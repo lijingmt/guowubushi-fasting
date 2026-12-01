@@ -72,6 +72,9 @@ export interface UserSettings {
   cyclePauseUntilDate?: string;
   athleteMode?: boolean;
   athleteDayPhase?: 'training' | 'pre_game' | 'game_day' | 'recovery';
+  athleteEventName?: string;
+  athleteEventDate?: string;
+  athleteCampCheckIns?: Record<string, boolean>;
 }
 
 // 打坐类型

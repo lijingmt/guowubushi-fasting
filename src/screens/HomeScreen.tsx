@@ -12,12 +12,18 @@ import { WellnessCard } from '../components/WellnessCard';
 import { RhythmCoachCard } from '../components/RhythmCoachCard';
 import { VitalityTransmutationModal } from '../components/VitalityTransmutationModal';
 import { StillMind7DayModal } from '../components/StillMind7DayModal';
-import { ATHLETE_PHASE_CATALOG, getAthletePhaseMeta } from '../utils/athleteRhythm';
+import {
+  ATHLETE_PHASE_CATALOG,
+  computeAthleteCampStreak,
+  computeAthleteCountdown,
+  getAthletePhaseMeta,
+} from '../utils/athleteRhythm';
+import { isVitalityResetAllowed } from '../utils/vitalityReset';
 import * as Haptics from 'expo-haptics';
 import { responsiveSize, fs, rs, vs, layout, responsive } from '../theme/responsive';
 import { computePilgrimageProgress } from '../utils/pilgrimage';
 import { isProPosterStyle, resolveEffectivePosterStyle } from '../utils/proCatalog';
-import { isChineseLanguage } from '../utils/date';
+import { addLocalDays, getLocalDateString, isChineseLanguage } from '../utils/date';
 import { captureRef } from 'react-native-view-shot';
 import { shareAsync } from 'expo-sharing';
 import { useNavigation } from '@react-navigation/native';
@@ -313,63 +319,221 @@ export const HomeScreen: React.FC = () => {
         }}
       />
 
-      {settings.athleteMode && (
-        <View
-          style={{
-            backgroundColor: colors.card,
-            borderRadius: rs(16),
-            padding: rs(12),
-            marginBottom: vs(12),
-            borderWidth: 1,
-            borderColor: colors.primary + '36',
-          }}
-        >
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: vs(8) }}>
-            <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
-              {isZh ? '🏆 职业运动员节律状态' : isEs ? '🏆 Modo Atleta Pro' : '🏆 Pro Athlete Rhythm'}
-            </Text>
-            <Text style={{ fontSize: fs(11), color: colors.textSecondary }}>
-              {isZh
-                ? getAthletePhaseMeta(settings.athleteDayPhase).titleZh.split(' · ')[0]
-                : getAthletePhaseMeta(settings.athleteDayPhase).shortEn}
-            </Text>
-          </View>
-          <View style={{ flexDirection: 'row', gap: rs(6) }}>
-            {ATHLETE_PHASE_CATALOG.map((p) => {
-              const active = (settings.athleteDayPhase || 'training') === p.id;
-              return (
-                <TouchableOpacity
-                  key={p.id}
+      {settings.athleteMode && (() => {
+        const todayStr = getLocalDateString();
+        const campCountdown = computeAthleteCountdown(settings.athleteEventDate, todayStr);
+        const campStreak = computeAthleteCampStreak(settings.athleteCampCheckIns, todayStr);
+        const campCheckedToday = Boolean(settings.athleteCampCheckIns?.[todayStr]);
+        const maleAllowed = isVitalityResetAllowed(settings.vitalityProfile);
+        const activeMeta = getAthletePhaseMeta(settings.athleteDayPhase);
+
+        return (
+          <View
+            style={{
+              backgroundColor: colors.card,
+              borderRadius: rs(16),
+              padding: rs(12),
+              marginBottom: vs(12),
+              borderWidth: 1,
+              borderColor: colors.primary + '36',
+            }}
+          >
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: vs(8), gap: rs(6) }}>
+              <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
+                {isZh ? '🏆 职业运动员 · 封训专业模式' : isEs ? '🏆 Modo Atleta Pro' : '🏆 Pro Athlete · Fight Camp'}
+              </Text>
+              <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.warning }}>
+                {isZh ? campCountdown.badgeZh : isEs ? campCountdown.badgeEs : campCountdown.badgeEn}
+              </Text>
+            </View>
+
+            <View style={{ flexDirection: 'row', gap: rs(6) }}>
+              {ATHLETE_PHASE_CATALOG.map((p) => {
+                const active = (settings.athleteDayPhase || 'training') === p.id;
+                return (
+                  <TouchableOpacity
+                    key={p.id}
+                    style={{
+                      flex: 1,
+                      paddingVertical: vs(7),
+                      borderRadius: rs(10),
+                      borderWidth: 1,
+                      borderColor: active ? p.badgeColor : colors.border,
+                      backgroundColor: active ? p.badgeColor + '18' : colors.backgroundSecondary,
+                      alignItems: 'center',
+                    }}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      void updateSettings({ athleteDayPhase: p.id });
+                    }}
+                  >
+                    <Text style={{ fontSize: fs(11), fontWeight: '700', color: active ? p.badgeColor : colors.text }} numberOfLines={1}>
+                      {p.icon} {isZh ? p.shortZh : isEs ? p.shortEs : p.shortEn}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginTop: vs(8),
+                gap: rs(6),
+              }}
+            >
+              <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
+                {isZh ? '赛期倒计时：' : isEs ? 'Meta evento:' : 'Event Countdown:'}
+              </Text>
+              <View style={{ flexDirection: 'row', gap: rs(5) }}>
+                {[7, 14, 30].map((d) => {
+                  const targetDate = addLocalDays(todayStr, d);
+                  const active = settings.athleteEventDate === targetDate;
+                  return (
+                    <TouchableOpacity
+                      key={d}
+                      style={{
+                        paddingHorizontal: rs(8),
+                        paddingVertical: vs(3),
+                        borderRadius: rs(7),
+                        borderWidth: 1,
+                        borderColor: active ? colors.primary : colors.border,
+                        backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
+                      }}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        void updateSettings({
+                          athleteEventDate: targetDate,
+                          athleteDayPhase: d <= 14 ? 'pre_game' : 'training',
+                        });
+                      }}
+                    >
+                      <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: active ? colors.primary : colors.text }}>
+                        {d}d
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+                {settings.athleteEventDate ? (
+                  <TouchableOpacity
+                    style={{
+                      paddingHorizontal: rs(7),
+                      paddingVertical: vs(3),
+                      borderRadius: rs(7),
+                      backgroundColor: colors.backgroundSecondary,
+                    }}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      void updateSettings({ athleteEventDate: undefined });
+                    }}
+                  >
+                    <Text style={{ fontSize: fs(10.5), color: colors.textLight }}>✕</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            </View>
+
+            <View
+              style={{
+                marginTop: vs(8),
+                padding: rs(9),
+                borderRadius: rs(10),
+                backgroundColor: colors.backgroundSecondary,
+                gap: vs(4),
+              }}
+            >
+              <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text, lineHeight: fs(16) }}>
+                🛡️ {isZh ? campCountdown.restraintRuleZh : isEs ? campCountdown.restraintRuleEs : campCountdown.restraintRuleEn}
+              </Text>
+              <Text style={{ fontSize: fs(11), color: colors.textSecondary, lineHeight: fs(15) }}>
+                {isZh ? activeMeta.fuelingZh : isEs ? activeMeta.fuelingEs : activeMeta.fuelingEn}
+              </Text>
+            </View>
+
+            <View style={{ flexDirection: 'row', gap: rs(8), marginTop: vs(8) }}>
+              <TouchableOpacity
+                style={{
+                  flex: 1,
+                  paddingVertical: vs(8),
+                  paddingHorizontal: rs(10),
+                  borderRadius: rs(10),
+                  backgroundColor: campCheckedToday ? colors.success + '18' : colors.primary,
+                  borderWidth: campCheckedToday ? 1 : 0,
+                  borderColor: colors.success,
+                  alignItems: 'center',
+                }}
+                onPress={() => {
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  void updateSettings({
+                    athleteCampCheckIns: {
+                      ...(settings.athleteCampCheckIns || {}),
+                      [todayStr]: true,
+                    },
+                  });
+                }}
+              >
+                <Text
+                  numberOfLines={1}
                   style={{
-                    flex: 1,
-                    paddingVertical: vs(7),
+                    fontSize: fs(11.5),
+                    fontWeight: '800',
+                    color: campCheckedToday ? colors.success : '#FFFFFF',
+                  }}
+                >
+                  {campCheckedToday
+                    ? isZh ? `✓ 今日赛前禁欲蓄能已打卡 · 连守 ${campStreak} 天` : isEs ? `✓ Campamento OK · ${campStreak}d` : `✓ Conserved Today · ${campStreak}d`
+                    : isZh ? `🛡️ 赛前禁欲蓄能打卡 (${campStreak}d)` : isEs ? `🛡️ Registrar Disciplina (${campStreak}d)` : `🛡️ Log Camp Discipline (${campStreak}d)`}
+                </Text>
+              </TouchableOpacity>
+              {maleAllowed ? (
+                <TouchableOpacity
+                  style={{
+                    paddingVertical: vs(8),
+                    paddingHorizontal: rs(10),
                     borderRadius: rs(10),
                     borderWidth: 1,
-                    borderColor: active ? p.badgeColor : colors.border,
-                    backgroundColor: active ? p.badgeColor + '18' : colors.backgroundSecondary,
+                    borderColor: colors.primary + '55',
+                    backgroundColor: colors.primary + '12',
                     alignItems: 'center',
+                    justifyContent: 'center',
                   }}
                   onPress={() => {
                     Haptics.selectionAsync();
-                    void updateSettings({ athleteDayPhase: p.id });
+                    setShowVitalityModal(true);
                   }}
                 >
-                  <Text style={{ fontSize: fs(11), fontWeight: '700', color: active ? p.badgeColor : colors.text }} numberOfLines={1}>
-                    {p.icon} {isZh ? p.shortZh : isEs ? p.shortEs : p.shortEn}
+                  <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
+                    {isZh ? '🌅 炼精化气' : isEs ? '🌅 Vitalidad' : '🌅 Vitality Reset'}
                   </Text>
                 </TouchableOpacity>
-              );
-            })}
+              ) : (
+                <TouchableOpacity
+                  style={{
+                    paddingVertical: vs(8),
+                    paddingHorizontal: rs(10),
+                    borderRadius: rs(10),
+                    borderWidth: 1,
+                    borderColor: '#E8A5BC',
+                    backgroundColor: '#FFF0F5',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setShowVitalityModal(true);
+                  }}
+                >
+                  <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: '#B03A62' }}>
+                    {isZh ? '🌸 周期护航' : isEs ? '🌸 Ciclo' : '🌸 Cycle-Safe'}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
           </View>
-          <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: vs(8), lineHeight: fs(16) }}>
-            {isZh
-              ? getAthletePhaseMeta(settings.athleteDayPhase).fuelingZh
-              : isEs
-              ? getAthletePhaseMeta(settings.athleteDayPhase).fuelingEs
-              : getAthletePhaseMeta(settings.athleteDayPhase).fuelingEn}
-          </Text>
-        </View>
-      )}
+        );
+      })()}
 
       <TouchableOpacity
         style={{
@@ -968,6 +1132,10 @@ export const HomeScreen: React.FC = () => {
     <VitalityTransmutationModal
       visible={showVitalityModal}
       onClose={() => setShowVitalityModal(false)}
+      onOpenStillMind={() => {
+        setShowVitalityModal(false);
+        setShowStillMindModal(true);
+      }}
     />
 
     <StillMind7DayModal

@@ -464,6 +464,39 @@ export const SettingsScreen: React.FC = () => {
         <View style={styles.settingItem}>
           <View style={{ flex: 1, paddingRight: 12 }}>
             <Text style={[styles.settingLabel, { color: colors.text }]}>
+              {isZh ? '⚖️ 生理节律安全模式' : isEs ? '⚖️ Perfil Fisiológico' : '⚖️ Physiology Mode'}
+            </Text>
+            <Text style={[styles.settingDesc, { color: colors.textLight }]}>
+              {isZh
+                ? (settings.vitalityProfile === 'female_cycle'
+                    ? '女性护航模式：默认安全禁用「炼精化气」，提供免费 7 天经期暂停'
+                    : '男性节律模式：开放「晨起炼精化气」与职业运动员封训辅助')
+                : isEs
+                ? (settings.vitalityProfile === 'female_cycle'
+                    ? 'Modo femenino: retención desactivada por seguridad y pausa menstrual gratis'
+                    : 'Modo masculino: habilita Ritual Vital Matinal y foco atlético')
+                : (settings.vitalityProfile === 'female_cycle'
+                    ? 'Female Cycle-Safe: breath-retention disabled; Free 7d Period Pause ready'
+                    : 'Male Rhythm: enables Morning Vitality Reset & Camp Conservation assist')}
+            </Text>
+          </View>
+          <Switch
+            value={settings.vitalityProfile === 'female_cycle'}
+            onValueChange={(isFemale) => {
+              Haptics.selectionAsync();
+              void updateSettings({
+                vitalityProfile: isFemale ? 'female_cycle' : 'classic_male',
+                ...(isFemale ? {} : { cyclePauseActive: false, cyclePauseUntilDate: undefined }),
+              });
+            }}
+            trackColor={{ false: '#ccc', true: '#D47B96' }}
+            thumbColor="#fff"
+          />
+        </View>
+        <Divider />
+        <View style={styles.settingItem}>
+          <View style={{ flex: 1, paddingRight: 12 }}>
+            <Text style={[styles.settingLabel, { color: colors.text }]}>
               {isZh ? '🩸 女性生理期温养暂停（免费）' : isEs ? '🩸 Pausa Menstrual (Gratis)' : '🩸 Period Rest Mode (Free)'}
             </Text>
             <Text style={[styles.settingDesc, { color: colors.textLight }]}>
@@ -911,7 +944,7 @@ export const SettingsScreen: React.FC = () => {
           onPress={handleShareApp}
           rightElement={<Text style={{ fontSize: 20 }}>📤</Text>}
         />
-        <SettingItem label={t.version} value={Constants.expoConfig?.version || '1.0.47'} />
+        <SettingItem label={t.version} value={Constants.expoConfig?.version || '1.0.48'} />
         <SettingItem
           label={(language === 'zh' || language === 'zh-Hant') ? '隐私政策' : 'Privacy Policy'}
           onPress={() => {

@@ -39,8 +39,18 @@ import {
   getRecommendedTier,
   getSundialRhythmState,
 } from '../src/utils/fastingRhythm';
-import { FEMALE_VITALITY_STAGES, getVitalityPhaseAt, computeVitalityStats } from '../src/utils/vitalityReset';
-import { ATHLETE_PHASE_CATALOG, getAthletePhaseMeta } from '../src/utils/athleteRhythm';
+import {
+  FEMALE_VITALITY_STAGES,
+  getVitalityPhaseAt,
+  computeVitalityStats,
+  isVitalityResetAllowed,
+} from '../src/utils/vitalityReset';
+import {
+  ATHLETE_PHASE_CATALOG,
+  computeAthleteCampStreak,
+  computeAthleteCountdown,
+  getAthletePhaseMeta,
+} from '../src/utils/athleteRhythm';
 import {
   DEFAULT_STILL_MIND_STATE,
   DISTRACTION_TAGS,
@@ -1655,6 +1665,60 @@ async function main() {
       'en'
     );
     assert.equal(cjkRegex.test(enGrowth.title), false, `EN growth title leaked CJK: ${enGrowth.title}`);
+  });
+
+  await runSection('30. Female Safety Disable, Athlete Fight Camp Countdown & Vitality Conservation', () => {
+    const cjkRegex = /[\u4e00-\u9fff]/;
+
+    // 1. Female mode disables Jing-to-Qi breath retention while male/classic allows it
+    assert.equal(isVitalityResetAllowed(undefined), true);
+    assert.equal(isVitalityResetAllowed('classic_male'), true);
+    assert.equal(isVitalityResetAllowed('female_cycle'), false);
+
+    // Morning Rhythm Coach skips 'vitality_reset' when vitalityProfile === 'female_cycle'
+    const femaleMorningCoach = buildDailyCoachInsight({
+      stats: { completedDays: 10, currentStreak: 10 },
+      wellnessRecords: [],
+      cravingEvents: [],
+      settings: { fastingTier: 'beginner', vitalityProfile: 'female_cycle' },
+      vitalityTodayCount: 0,
+      now: new Date(2026, 11, 1, 7, 30),
+      language: 'en',
+    });
+    assert.notEqual(femaleMorningCoach.id, 'vitality_reset');
+
+    // 2. Pro Athlete Competition Countdown stages (base_camp, peak_restraint, final_taper, game_day)
+    const baseCamp = computeAthleteCountdown('2026-12-21', '2026-12-01');
+    assert.equal(baseCamp.stage, 'base_camp');
+    assert.equal(baseCamp.daysLeft, 20);
+
+    const peakCamp = computeAthleteCountdown('2026-12-11', '2026-12-01');
+    assert.equal(peakCamp.stage, 'peak_restraint');
+    assert.equal(peakCamp.daysLeft, 10);
+
+    const finalCamp = computeAthleteCountdown('2026-12-03', '2026-12-01');
+    assert.equal(finalCamp.stage, 'final_taper');
+    assert.equal(finalCamp.daysLeft, 2);
+
+    const matchDay = computeAthleteCountdown('2026-12-01', '2026-12-01');
+    assert.equal(matchDay.stage, 'game_day');
+
+    for (const snap of [baseCamp, peakCamp, finalCamp, matchDay]) {
+      assert.equal(cjkRegex.test(snap.badgeEn + snap.restraintRuleEn + snap.maleAssistEn), false);
+      assert.equal(cjkRegex.test(snap.badgeEs + snap.restraintRuleEs + snap.maleAssistEs), false);
+    }
+
+    // 3. Athlete Camp Vitality Conservation consecutive streak
+    const campStreak = computeAthleteCampStreak(
+      {
+        '2026-11-28': true,
+        '2026-11-29': true,
+        '2026-11-30': true,
+        '2026-12-01': true,
+      },
+      '2026-12-01'
+    );
+    assert.equal(campStreak, 4);
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

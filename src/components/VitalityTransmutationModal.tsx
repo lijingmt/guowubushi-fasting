@@ -14,9 +14,9 @@ import { fs, rs, vs } from '../theme/responsive';
 import { addLocalDays, getLocalDateString, isChineseLanguage } from '../utils/date';
 import {
   getVitalityPhaseAt,
+  isVitalityResetAllowed,
   VITALITY_INTENTIONS,
   VITALITY_STAGES,
-  FEMALE_VITALITY_STAGES,
   type VitalityIntentionId,
   type VitalityProfile,
 } from '../utils/vitalityReset';
@@ -24,11 +24,13 @@ import {
 interface VitalityTransmutationModalProps {
   visible: boolean;
   onClose: () => void;
+  onOpenStillMind?: () => void;
 }
 
 export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProps> = ({
   visible,
   onClose,
+  onOpenStillMind,
 }) => {
   const {
     colors,
@@ -62,7 +64,8 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
     () => getVitalityPhaseAt(elapsedSec, durationSec, profile),
     [elapsedSec, durationSec, profile]
   );
-  const activeStages = profile === 'female_cycle' ? FEMALE_VITALITY_STAGES : VITALITY_STAGES;
+  const maleResetAllowed = isVitalityResetAllowed(profile);
+  const activeStages = VITALITY_STAGES;
 
   useEffect(() => {
     if (!visible) {
@@ -172,24 +175,28 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
             <View style={{ flex: 1 }}>
               <Text style={[styles.eyebrow, { color: colors.primary }]}>
                 {isZh
-                  ? profile === 'female_cycle'
-                    ? `🌸 女性养血调气 · 连续 ${vitalityStats.currentStreak} 天`
+                  ? !maleResetAllowed
+                    ? '🌸 女性周期护航 · 安全禁用炼精化气'
                     : `🌅 晨起炼精化气 · 连续 ${vitalityStats.currentStreak} 天`
                   : isEs
-                  ? `🌅 RITUAL VITAL · RACHA ${vitalityStats.currentStreak}D`
-                  : profile === 'female_cycle'
-                  ? `🌸 CYCLE VITALITY · ${vitalityStats.currentStreak}D STREAK`
-                  : `🌅 URGE SURFING · ${vitalityStats.currentStreak}D STREAK`}
+                  ? !maleResetAllowed
+                    ? '🌸 MODO FEMENINO SEGURO'
+                    : `🌅 RITUAL VITAL · RACHA ${vitalityStats.currentStreak}D`
+                  : !maleResetAllowed
+                  ? '🌸 FEMALE CYCLE-SAFE · BREATH-HOLD DISABLED'
+                  : `🌅 MALE URGE SURFING · ${vitalityStats.currentStreak}D STREAK`}
               </Text>
               <Text style={[styles.title, { color: colors.text }]}>
                 {isZh
-                  ? profile === 'female_cycle'
-                    ? '女性养血调气静坐'
+                  ? !maleResetAllowed
+                    ? '女性生理安全护航'
                     : '清晨元气转化静坐'
                   : isEs
-                  ? 'Ritual Vital Matinal'
-                  : profile === 'female_cycle'
-                  ? 'Female Cycle Vitality'
+                  ? !maleResetAllowed
+                    ? 'Protección Femenina Gratuita'
+                    : 'Ritual Vital Matinal'
+                  : !maleResetAllowed
+                  ? 'Cycle-Safe Sanctuary'
                   : 'Morning Vitality Reset'}
               </Text>
             </View>
@@ -203,8 +210,8 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
 
           <View style={styles.modeRow}>
             {([
-              { id: 'classic_male' as const, zh: '☯️ 升阳化气 (男)', en: '☯️ Classic Reset', es: '☯️ Clásico' },
-              { id: 'female_cycle' as const, zh: '🌸 养血调气 (女)', en: '🌸 Female Cycle', es: '🌸 Femenino' },
+              { id: 'classic_male' as const, zh: '☯️ 男性专属 · 炼精化气', en: '☯️ Male · Vitality', es: '☯️ Masculino' },
+              { id: 'female_cycle' as const, zh: '🌸 女性护航 · 已禁用', en: '🌸 Female · Disabled', es: '🌸 Femenino' },
             ]).map((item) => {
               const active = profile === item.id;
               return (
@@ -232,30 +239,68 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
             })}
           </View>
 
-          {isCyclePaused ? (
+          {!maleResetAllowed || isCyclePaused ? (
             <View style={styles.doneBox}>
-              <Text style={{ fontSize: fs(40), marginBottom: vs(8) }}>🌺</Text>
+              <Text style={{ fontSize: fs(40), marginBottom: vs(8) }}>
+                {isCyclePaused ? '🌺' : '🌸'}
+              </Text>
               <Text style={[styles.doneTitle, { color: colors.text }]}>
-                {isZh ? '生理期温养护航中' : isEs ? 'Descanso Menstrual Activo' : 'Period Rest Sanctuary'}
+                {isCyclePaused
+                  ? isZh ? '生理期温养护航中（7日免费）' : isEs ? 'Descanso Menstrual Activo' : 'Period Rest Sanctuary'
+                  : isZh ? '女性默认安全禁用「炼精化气」' : isEs ? 'Retención Desactivada por Seguridad' : 'Breath-Hold Reset Disabled for Safety'}
               </Text>
               <Text style={[styles.doneBody, { color: colors.textSecondary }]}>
-                {isZh
-                  ? `经期宜静卧保暖、勿行强力升阳导气；已为您免费暂停炼精化气与严格断食，连胜自动保留（护航至 ${settings.cyclePauseUntilDate || today}）。`
+                {isCyclePaused
+                  ? isZh
+                    ? `经期宜静卧保暖、勿行导气或长时断食；连胜自动免费保留至 ${settings.cyclePauseUntilDate || today}，您随时也可使用免费的「7日一念代万念」舒缓静心。`
+                    : isEs
+                    ? `Tu racha y descanso están protegidos gratis hasta ${settings.cyclePauseUntilDate || today}.`
+                    : `Strict fasts & breath-retention are paused with free streak protection through ${settings.cyclePauseUntilDate || today}.`
+                  : isZh
+                  ? '「炼精化气」针对男性晨间雄激素节律设计；为保护女性盆底肌张力、腹压与 HPO 轴周期内分泌健康，女性模式默认停用此项。建议改用免费的「7日一念代万念」或「生理期 7 天免费护航」。'
                   : isEs
-                  ? `Tu práctica intensa y ayunos estrictos están en pausa gratuita con protección de racha hasta ${settings.cyclePauseUntilDate || today}.`
-                  : `Upward breathwork & strict fasts are gently paused for warm recovery (streak free-protected through ${settings.cyclePauseUntilDate || today}).`}
+                  ? 'Por seguridad del suelo pélvico y equilibrio hormonal femenino, esta técnica masculina está desactivada. Usa la Pausa Menstrual gratis o el reto de Mente Serena.'
+                  : 'Upward Jing-to-Qi breath-retention targets male morning androgen spikes. For pelvic-floor & HPO-axis safety, female mode keeps it disabled. Use Free Still-Mind or Period Rest below.'}
               </Text>
               <TouchableOpacity
-                style={[styles.primaryBtn, { backgroundColor: colors.primary, width: '100%' }]}
+                style={[
+                  styles.primaryBtn,
+                  {
+                    backgroundColor: isCyclePaused ? colors.backgroundSecondary : '#B03A62',
+                    borderWidth: isCyclePaused ? 1 : 0,
+                    borderColor: colors.border,
+                    width: '100%',
+                    marginBottom: vs(8),
+                  },
+                ]}
                 onPress={() => {
-                  Haptics.selectionAsync();
-                  void updateSettings({ cyclePauseActive: false, cyclePauseUntilDate: undefined });
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  if (isCyclePaused) {
+                    void updateSettings({ cyclePauseActive: false, cyclePauseUntilDate: undefined });
+                  } else {
+                    void updateSettings({
+                      cyclePauseActive: true,
+                      cyclePauseUntilDate: addLocalDays(today, 6),
+                    });
+                  }
                 }}
               >
-                <Text style={styles.primaryBtnText}>
-                  {isZh ? '✓ 经期结束，恢复练习' : isEs ? '✓ Reanudar Práctica' : '✓ Resume Vitality Practice'}
+                <Text style={[styles.primaryBtnText, isCyclePaused && { color: colors.text }]}>
+                  {isCyclePaused
+                    ? isZh ? '✓ 经期结束，解除休养暂停' : isEs ? '✓ Finalizar Pausa' : '✓ End Period Rest Pause'
+                    : isZh ? '🩸 今天生理期：开启 7 天免费暂停（不扣连胜）' : isEs ? '🩸 Activar Pausa Menstrual Gratis (7d)' : '🩸 Period Started: Free 7d Streak Pause'}
                 </Text>
               </TouchableOpacity>
+              {onOpenStillMind && (
+                <TouchableOpacity
+                  style={[styles.primaryBtn, { backgroundColor: colors.success, width: '100%' }]}
+                  onPress={onOpenStillMind}
+                >
+                  <Text style={styles.primaryBtnText}>
+                    {isZh ? '🪷 打开 100% 免费「7日一念代万念」静心' : isEs ? '🪷 Abrir Mente Serena Gratis' : '🪷 Open Free 7-Day Still-Mind'}
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
           ) : step === 'session' ? (
             <>
@@ -293,37 +338,6 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                   );
                 })}
               </View>
-
-              {profile === 'female_cycle' && (
-                <TouchableOpacity
-                  style={{
-                    marginBottom: vs(10),
-                    paddingVertical: vs(7),
-                    paddingHorizontal: rs(10),
-                    borderRadius: rs(10),
-                    backgroundColor: '#FFF0F5',
-                    borderWidth: 1,
-                    borderColor: '#E8A5BC',
-                    alignItems: 'center',
-                  }}
-                  onPress={() => {
-                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                    setIsRunning(false);
-                    void updateSettings({
-                      cyclePauseActive: true,
-                      cyclePauseUntilDate: addLocalDays(today, 6),
-                    });
-                  }}
-                >
-                  <Text style={{ fontSize: fs(12), fontWeight: '700', color: '#9E335A' }}>
-                    {isZh
-                      ? '🩸 我今天生理期：一键免费暂停（保护连胜 7 天）'
-                      : isEs
-                      ? '🩸 Estoy en mi periodo: Pausar gratis (7d)'
-                      : '🩸 On my period: Activate Free Rest Pause (7d)'}
-                  </Text>
-                </TouchableOpacity>
-              )}
 
               <View style={styles.stageRow}>
                 {activeStages.map((st, idx) => {

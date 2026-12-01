@@ -673,58 +673,113 @@ export const MeditationScreen = () => {
       {/* 晨起炼精化气 / Morning Vitality Reset Spotlight */}
       {!hasActiveSession && (
         <View style={{ paddingHorizontal: layout.contentPadding, marginBottom: vs(8) }}>
-          <TouchableOpacity
-            style={{
-              backgroundColor: colors.card,
-              borderRadius: rs(16),
-              padding: rs(14),
-              borderWidth: 1,
-              borderColor: colors.primary + '38',
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: rs(10),
-            }}
-            activeOpacity={0.85}
-            onPress={() => {
-              Haptics.selectionAsync();
-              setShowVitalityModal(true);
-            }}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary, marginBottom: vs(2) }}>
-                {isZh
-                  ? `🌅 晨起炼精化气 · 连续 ${vitalityStats.currentStreak} 天`
-                  : isEs
-                  ? `🌅 RITUAL VITAL · ${vitalityStats.currentStreak}D`
-                  : `🌅 URGE SURFING · ${vitalityStats.currentStreak}D STREAK`}
-              </Text>
-              <Text style={{ fontSize: fs(15), fontWeight: '800', color: colors.text }}>
-                {isZh ? '清晨元气转化静坐 (3 min)' : isEs ? 'Ritual Vital Matinal (3 min)' : 'Morning Vitality Reset (3 min)'}
-              </Text>
-              <Text style={{ fontSize: fs(12), color: colors.textSecondary, marginTop: vs(2) }}>
-                {isZh
-                  ? '4-4-8 长呼降躁，还精补脑开启今日专注'
-                  : isEs
-                  ? 'Calma impulsos con respiración 4-4-8 y enfoque'
-                  : '4-4-8 breathwork turns morning restlessness into clarity'}
-              </Text>
-            </View>
-            <View
+          {settings.vitalityProfile === 'female_cycle' ? (
+            <TouchableOpacity
               style={{
-                backgroundColor: colors.primary,
-                borderRadius: rs(10),
-                paddingHorizontal: rs(12),
-                paddingVertical: vs(8),
+                backgroundColor: colors.card,
+                borderRadius: rs(16),
+                padding: rs(14),
+                borderWidth: 1,
+                borderColor: '#E8A5BC',
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: rs(10),
+              }}
+              activeOpacity={0.85}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setShowVitalityModal(true);
               }}
             >
-              <Text style={{ color: '#FFFFFF', fontSize: fs(12), fontWeight: '800' }}>
-                {vitalityStats.todayCount > 0
-                  ? isZh ? '再练 ✓' : 'Again ✓'
-                  : isZh ? '化气' : isEs ? 'Iniciar' : 'Start'}
-              </Text>
-            </View>
-          </TouchableOpacity>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: fs(11), fontWeight: '700', color: '#B03A62', marginBottom: vs(2) }}>
+                  {isZh
+                    ? '🌸 女性周期护航 · 已安全禁用炼精化气'
+                    : isEs
+                    ? '🌸 MODO FEMENINO SEGURO · PAUSA GRATIS'
+                    : '🌸 FEMALE CYCLE-SAFE · BREATH-HOLD DISABLED'}
+                </Text>
+                <Text style={{ fontSize: fs(15), fontWeight: '800', color: colors.text }}>
+                  {settings.cyclePauseActive
+                    ? isZh ? '生理期温养暂停中（7日免扣连胜）' : isEs ? 'Descanso Menstrual Activo' : 'Period Rest Mode Active (7d Free)'
+                    : isZh ? '生理期免费暂停 & 周期安全管理' : isEs ? 'Pausa Menstrual Gratuita' : 'Free Period Rest Sanctuary'}
+                </Text>
+                <Text style={{ fontSize: fs(12), color: colors.textSecondary, marginTop: vs(2) }}>
+                  {isZh
+                    ? '保护盆底肌与内分泌节律，经期一键免费暂停不断连胜'
+                    : isEs
+                    ? 'Protege suelo pélvico y hormonas sin perder tu racha'
+                    : 'Protects pelvic-floor & hormonal rhythm; use Still-Mind below'}
+                </Text>
+              </View>
+              <View
+                style={{
+                  backgroundColor: '#B03A62',
+                  borderRadius: rs(10),
+                  paddingHorizontal: rs(12),
+                  paddingVertical: vs(8),
+                }}
+              >
+                <Text style={{ color: '#FFFFFF', fontSize: fs(12), fontWeight: '800' }}>
+                  {settings.cyclePauseActive ? (isZh ? '休养 ✓' : 'On ✓') : (isZh ? '管理' : 'Open')}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              style={{
+                backgroundColor: colors.card,
+                borderRadius: rs(16),
+                padding: rs(14),
+                borderWidth: 1,
+                borderColor: colors.primary + '38',
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: rs(10),
+              }}
+              activeOpacity={0.85}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setShowVitalityModal(true);
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary, marginBottom: vs(2) }}>
+                  {isZh
+                    ? `🌅 男性晨起炼精化气 · 连续 ${vitalityStats.currentStreak} 天`
+                    : isEs
+                    ? `🌅 RITUAL VITAL MASCULINO · ${vitalityStats.currentStreak}D`
+                    : `🌅 MALE URGE SURFING · ${vitalityStats.currentStreak}D STREAK`}
+                </Text>
+                <Text style={{ fontSize: fs(15), fontWeight: '800', color: colors.text }}>
+                  {isZh ? '清晨元气转化静坐 (3 min)' : isEs ? 'Ritual Vital Matinal (3 min)' : 'Morning Vitality Reset (3 min)'}
+                </Text>
+                <Text style={{ fontSize: fs(12), color: colors.textSecondary, marginTop: vs(2) }}>
+                  {isZh
+                    ? '4-4-8 长呼降躁，还精补脑开启今日专注'
+                    : isEs
+                    ? 'Calma impulsos con respiración 4-4-8 y enfoque'
+                    : '4-4-8 breathwork turns morning restlessness into clarity'}
+                </Text>
+              </View>
+              <View
+                style={{
+                  backgroundColor: colors.primary,
+                  borderRadius: rs(10),
+                  paddingHorizontal: rs(12),
+                  paddingVertical: vs(8),
+                }}
+              >
+                <Text style={{ color: '#FFFFFF', fontSize: fs(12), fontWeight: '800' }}>
+                  {vitalityStats.todayCount > 0
+                    ? isZh ? '再练 ✓' : 'Again ✓'
+                    : isZh ? '化气' : isEs ? 'Iniciar' : 'Start'}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          )}
 
           <TouchableOpacity
             style={{
@@ -1168,6 +1223,10 @@ export const MeditationScreen = () => {
       <VitalityTransmutationModal
         visible={showVitalityModal}
         onClose={() => setShowVitalityModal(false)}
+        onOpenStillMind={() => {
+          setShowVitalityModal(false);
+          setShowStillMindModal(true);
+        }}
       />
 
       <StillMind7DayModal

@@ -5,6 +5,7 @@ import { getAthletePhaseMeta } from './athleteRhythm';
 import { getLocalDateString, isChineseLanguage } from './date';
 import { FASTING_TIERS, getEffectiveDaySchedule, getRecommendedTier } from './fastingRhythm';
 import { getSolarTermInfo } from './solarTerm';
+import { isVitalityResetAllowed } from './vitalityReset';
 
 export type CoachActionType =
   | 'hunger_rescue'
@@ -57,6 +58,7 @@ export function buildDailyCoachInsight({
     | 'cyclePauseUntilDate'
     | 'athleteMode'
     | 'athleteDayPhase'
+    | 'vitalityProfile'
   >;
   vitalityTodayCount?: number;
   now?: Date;
@@ -106,8 +108,13 @@ export function buildDailyCoachInsight({
     };
   }
 
-  // 0. Morning window (05:00-10:59): suggest Morning Vitality Reset / Urge Surfing if not yet completed today
-  if (currentHour >= 5 && currentHour <= 10 && vitalityTodayCount === 0) {
+  // 0. Morning window (05:00-10:59): suggest Morning Vitality Reset ONLY when male/classic mode is enabled
+  if (
+    isVitalityResetAllowed(settings.vitalityProfile) &&
+    currentHour >= 5 &&
+    currentHour <= 10 &&
+    vitalityTodayCount === 0
+  ) {
     return {
       id: 'vitality_reset',
       icon: '🌅',

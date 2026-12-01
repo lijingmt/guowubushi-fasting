@@ -1,6 +1,14 @@
 import { addLocalDays, getLocalDateString } from './date';
 
 export type VitalityProfile = 'classic_male' | 'female_cycle';
+
+/**
+ * Guardrail: Upward Jing-to-Qi breath-retention / arousal transmutation targets male circadian
+ * morning rhythm; disabled for female cycle-safe mode to protect pelvic-floor & HPO axis balance.
+ */
+export function isVitalityResetAllowed(profile?: VitalityProfile): boolean {
+  return profile !== 'female_cycle';
+}
 export type VitalityIntentionId = 'deep_work' | 'training' | 'study' | 'calm_mind';
 export type VitalityStageId = 'cool_calm' | 'ascending_breath' | 'focus_anchor';
 export type BreathCuePhase = 'inhale' | 'hold' | 'exhale';
