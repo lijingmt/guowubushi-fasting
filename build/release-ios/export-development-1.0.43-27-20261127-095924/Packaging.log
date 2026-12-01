@@ -1,0 +1,514 @@
+2026-11-27 15:01:23 +0000 [MT] Initial pipeline context: <IDEDistributionProcessingPipelineContext: 0x715d27300; archive(resolved)="<IDEArchive: 0x716b07410>", distributionTask(resolved)="2", distributionDestination(resolved)="1", distributionMethod(resolved)="<IDEDistributionMethodDevelopmentSigned: 0x718e2d2e0>", team(resolved)="<IDEProvisioningBasicTeam: 0x718f14c80; teamID='JDNC3D9869', teamName='(null)'>">
+	Chain (14, self inclusive):
+	<IDEDistributionProcessingPipelineContext: 0x715d27300; archive = "<IDEArchive: 0x716b07410>", distributionMethod="<IDEDistributionMethodDevelopmentSigned: 0x718e2d2e0>", team="<IDEProvisioningBasicTeam: 0x718f14c80; teamID='JDNC3D9869', teamName='(null)'>">
+	<IDEDistributionProcessingPipelineContext: 0x715d27000; archive = "<IDEArchive: 0x716b07410>", distributionMethod="<IDEDistributionMethodDevelopmentSigned: 0x718e2d2e0>", team="<IDEProvisioningBasicTeam: 0x718f14c80; teamID='JDNC3D9869', teamName='(null)'>">
+	<IDEDistributionContext: 0x718e05b80; archive = "<IDEArchive: 0x716b07410>", distributionMethod="<IDEDistributionMethodDevelopmentSigned: 0x718e2d2e0>", team="<IDEProvisioningBasicTeam: 0x718f14c80; teamID='JDNC3D9869', teamName='(null)'>">
+	<IDEDistributionContext: 0x718e05900; archive = "<IDEArchive: 0x716b07410>", distributionMethod="<IDEDistributionMethodDevelopmentSigned: 0x718e2d2e0>", team="<IDEProvisioningBasicTeam: 0x718f14c80; teamID='JDNC3D9869', teamName='(null)'>">
+	<IDEDistributionContext: 0x718e05680; archive = "<IDEArchive: 0x716b07410>", distributionMethod="<IDEDistributionMethodDevelopmentSigned: 0x718e2d2e0>", team="<IDEProvisioningBasicTeam: 0x718f14c80; teamID='JDNC3D9869', teamName='(null)'>">
+	<IDEDistributionContext: 0x718e05400; archive = "<IDEArchive: 0x716b07410>", distributionMethod="<IDEDistributionMethodDevelopmentSigned: 0x718e2d2e0>", team="<IDEProvisioningBasicTeam: 0x718f14c80; teamID='JDNC3D9869', teamName='(null)'>">
+	<IDEDistributionContext: 0x718e05180; archive = "<IDEArchive: 0x716b07410>", distributionMethod="<IDEDistributionMethodDevelopmentSigned: 0x718e2d2e0>", team="<IDEProvisioningBasicTeam: 0x718f14c80; teamID='JDNC3D9869', teamName='(null)'>">
+	<IDEDistributionContext: 0x718e04f00; archive = "<IDEArchive: 0x716b07410>", distributionMethod="<IDEDistributionMethodDevelopmentSigned: 0x718e2d2e0>", team="<IDEProvisioningBasicTeam: 0x718f14c80; teamID='JDNC3D9869', teamName='(null)'>">
+	<IDEDistributionContext: 0x718e04c80; archive = "<IDEArchive: 0x716b07410>", distributionMethod="<IDEDistributionMethodDevelopmentSigned: 0x718e2d2e0>", team="<IDEProvisioningBasicTeam: 0x718f14c80; teamID='JDNC3D9869', teamName='(null)'>">
+	<IDEDistributionContext: 0x718e04a00; archive = "<IDEArchive: 0x716b07410>", distributionMethod="<IDEDistributionMethodDevelopmentSigned: 0x718e2d2e0>", team="(null)">
+	<IDEDistributionContext: 0x718e04780; archive = "<IDEArchive: 0x716b07410>", distributionMethod="<IDEDistributionMethodDevelopmentSigned: 0x718e2d2e0>", team="(null)">
+	<IDEDistributionContext: 0x718e04500; archive = "<IDEArchive: 0x716b07410>", distributionMethod="<IDEDistributionMethodDevelopmentSigned: 0x718e2d2e0>", team="(null)">
+	<IDEDistributionContext: 0x718e04280; archive = "<IDEArchive: 0x716b07410>", distributionMethod="<IDEDistributionMethodDevelopmentSigned: 0x718e2d2e0>", team="(null)">
+	<IDEDistributionContext: 0x105bdee60; archive = "<IDEArchive: 0x716b07410>", distributionMethod="(null)", team="(null)">
+</IDEDistributionProcessingPipelineContext: 0x715d27300>
+2026-11-27 15:01:23 +0000 [MT] Processing step: IDEDistributionCreateDestRootStep
+2026-11-27 15:01:23 +0000 [MT] Processing step: IDEDistributionCopyItemStep
+2026-11-27 15:01:23 +0000 [MT] Running /usr/bin/ditto '-V' '/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app' '/var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/Root/Payload/app.app'
+2026-11-27 15:01:23 +0000  >>> Copying /usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app 
+2026-11-27 15:01:23 +0000  copying file ./_CodeSignature/CodeResources ... 
+2026-11-27 15:01:23 +0000  22901 bytes for ./_CodeSignature/CodeResources
+2026-11-27 15:01:23 +0000  copying file ./zh-Hans.lproj/InfoPlist.strings ... 
+2026-11-27 15:01:23 +0000  93 bytes for ./zh-Hans.lproj/InfoPlist.strings
+2026-11-27 15:01:23 +0000  copying file ./SplashScreen.storyboardc/EXPO-VIEWCONTROLLER-1-view-EXPO-ContainerView.nib ... 
+2026-11-27 15:01:23 +0000  2220 bytes for ./SplashScreen.storyboardc/EXPO-VIEWCONTROLLER-1-view-EXPO-ContainerView.nib
+2026-11-27 15:01:23 +0000  copying file ./SplashScreen.storyboardc/SplashScreenViewController.nib ... 
+2026-11-27 15:01:23 +0000  1004 bytes for ./SplashScreen.storyboardc/SplashScreenViewController.nib
+2026-11-27 15:01:23 +0000  copying file ./SplashScreen.storyboardc/Info.plist ... 
+2026-11-27 15:01:23 +0000  225 bytes for ./SplashScreen.storyboardc/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./en.lproj/InfoPlist.strings ... 
+2026-11-27 15:01:23 +0000  98 bytes for ./en.lproj/InfoPlist.strings
+2026-11-27 15:01:23 +0000  copying file ./app ... 
+2026-11-27 15:01:23 +0000  5500224 bytes for ./app
+2026-11-27 15:01:23 +0000  copying file ./es.lproj/InfoPlist.strings ... 
+96 bytes for ./es.lproj/InfoPlist.strings
+2026-11-27 15:01:23 +0000  copying file ./ExpoLocalization_privacy.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:23 +0000  607 bytes for ./ExpoLocalization_privacy.bundle/PrivacyInfo.xcprivacy
+2026-11-27 15:01:23 +0000  copying file ./ExpoLocalization_privacy.bundle/Info.plist ... 
+2026-11-27 15:01:23 +0000  796 bytes for ./ExpoLocalization_privacy.bundle/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./AppIcon60x60@2x.png ... 
+2026-11-27 15:01:23 +0000  8316 bytes for ./AppIcon60x60@2x.png
+2026-11-27 15:01:23 +0000  copying file ./ExpoConstants_privacy.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:23 +0000  607 bytes for ./ExpoConstants_privacy.bundle/PrivacyInfo.xcprivacy
+2026-11-27 15:01:23 +0000  copying file ./ExpoConstants_privacy.bundle/Info.plist ... 
+2026-11-27 15:01:23 +0000  791 bytes for ./ExpoConstants_privacy.bundle/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./React-cxxreact_privacy.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:23 +0000  552 bytes for ./React-cxxreact_privacy.bundle/PrivacyInfo.xcprivacy
+2026-11-27 15:01:23 +0000  copying file ./React-cxxreact_privacy.bundle/Info.plist ... 
+2026-11-27 15:01:23 +0000  792 bytes for ./React-cxxreact_privacy.bundle/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./ExpoApplication_privacy.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:23 +0000  608 bytes for ./ExpoApplication_privacy.bundle/PrivacyInfo.xcprivacy
+2026-11-27 15:01:23 +0000  copying file ./ExpoApplication_privacy.bundle/Info.plist ... 
+2026-11-27 15:01:23 +0000  793 bytes for ./ExpoApplication_privacy.bundle/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./zh-Hant.lproj/InfoPlist.strings ... 
+2026-11-27 15:01:23 +0000  93 bytes for ./zh-Hant.lproj/InfoPlist.strings
+2026-11-27 15:01:23 +0000  copying file ./Assets.car ... 
+2026-11-27 15:01:23 +0000  737800 bytes for ./Assets.car
+2026-11-27 15:01:23 +0000  copying file ./AppIcon76x76@2x~ipad.png ... 
+2026-11-27 15:01:23 +0000  11572 bytes for ./AppIcon76x76@2x~ipad.png
+2026-11-27 15:01:23 +0000  copying file ./main.jsbundle ... 
+2026-11-27 15:01:23 +0000  6019005 bytes for ./main.jsbundle
+2026-11-27 15:01:23 +0000  copying file ./EXConstants.bundle/app.config ... 
+1589 bytes for ./EXConstants.bundle/app.config
+copying file ./EXConstants.bundle/Info.plist ... 
+2026-11-27 15:01:23 +0000  769 bytes for ./EXConstants.bundle/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./ExpoDevice_privacy.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:23 +0000  609 bytes for ./ExpoDevice_privacy.bundle/PrivacyInfo.xcprivacy
+2026-11-27 15:01:23 +0000  copying file ./ExpoDevice_privacy.bundle/Info.plist ... 
+2026-11-27 15:01:23 +0000  784 bytes for ./ExpoDevice_privacy.bundle/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:23 +0000  1283 bytes for ./PrivacyInfo.xcprivacy
+2026-11-27 15:01:23 +0000  copying file ./ExpoNotifications_privacy.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:23 +0000  607 bytes for ./ExpoNotifications_privacy.bundle/PrivacyInfo.xcprivacy
+2026-11-27 15:01:23 +0000  copying file ./ExpoNotifications_privacy.bundle/Info.plist ... 
+2026-11-27 15:01:23 +0000  799 bytes for ./ExpoNotifications_privacy.bundle/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./RNSVGFilters.bundle/RNSVGArithmeticFilter.iphoneos.metallib ... 
+2026-11-27 15:01:23 +0000  3993 bytes for ./RNSVGFilters.bundle/RNSVGArithmeticFilter.iphoneos.metallib
+2026-11-27 15:01:23 +0000  copying file ./RNSVGFilters.bundle/RNSVGCompositeXor.iphoneos.metallib ... 
+2026-11-27 15:01:23 +0000  3509 bytes for ./RNSVGFilters.bundle/RNSVGCompositeXor.iphoneos.metallib
+2026-11-27 15:01:23 +0000  copying file ./RNSVGFilters.bundle/Info.plist ... 
+2026-11-27 15:01:23 +0000  771 bytes for ./RNSVGFilters.bundle/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./ExpoFileSystem_privacy.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:23 +0000  877 bytes for ./ExpoFileSystem_privacy.bundle/PrivacyInfo.xcprivacy
+2026-11-27 15:01:23 +0000  copying file ./ExpoFileSystem_privacy.bundle/Info.plist ... 
+2026-11-27 15:01:23 +0000  793 bytes for ./ExpoFileSystem_privacy.bundle/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./Frameworks/React.framework/_CodeSignature/CodeResources ... 
+2026-11-27 15:01:23 +0000  1798 bytes for ./Frameworks/React.framework/_CodeSignature/CodeResources
+2026-11-27 15:01:23 +0000  copying file ./Frameworks/React.framework/React ... 
+2026-11-27 15:01:23 +0000  11372576 bytes for ./Frameworks/React.framework/React
+2026-11-27 15:01:23 +0000  copying file ./Frameworks/React.framework/Info.plist ... 
+749 bytes for ./Frameworks/React.framework/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./Frameworks/ReactNativeDependencies.framework/_CodeSignature/CodeResources ... 
+2026-11-27 15:01:23 +0000  3548 bytes for ./Frameworks/ReactNativeDependencies.framework/_CodeSignature/CodeResources
+2026-11-27 15:01:23 +0000  copying file ./Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_folly.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:23 +0000  552 bytes for ./Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_folly.bundle/PrivacyInfo.xcprivacy
+2026-11-27 15:01:23 +0000  copying file ./Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_folly.bundle/Info.plist ... 
+2026-11-27 15:01:23 +0000  690 bytes for ./Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_folly.bundle/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies ... 
+2026-11-27 15:01:23 +0000  1287280 bytes for ./Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies
+2026-11-27 15:01:23 +0000  copying file ./Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_glog.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:23 +0000  552 bytes for ./Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_glog.bundle/PrivacyInfo.xcprivacy
+2026-11-27 15:01:23 +0000  copying file ./Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_glog.bundle/Info.plist ... 
+2026-11-27 15:01:23 +0000  688 bytes for ./Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_glog.bundle/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_boost.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:23 +0000  776 bytes for ./Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_boost.bundle/PrivacyInfo.xcprivacy
+2026-11-27 15:01:23 +0000  copying file ./Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_boost.bundle/Info.plist ... 
+2026-11-27 15:01:23 +0000  690 bytes for ./Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_boost.bundle/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./Frameworks/ReactNativeDependencies.framework/Info.plist ... 
+2026-11-27 15:01:23 +0000  782 bytes for ./Frameworks/ReactNativeDependencies.framework/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./Frameworks/hermes.framework/_CodeSignature/CodeResources ... 
+2026-11-27 15:01:23 +0000  1798 bytes for ./Frameworks/hermes.framework/_CodeSignature/CodeResources
+2026-11-27 15:01:23 +0000  copying file ./Frameworks/hermes.framework/hermes ... 
+2026-11-27 15:01:23 +0000  4755616 bytes for ./Frameworks/hermes.framework/hermes
+2026-11-27 15:01:23 +0000  copying file ./Frameworks/hermes.framework/Info.plist ... 
+859 bytes for ./Frameworks/hermes.framework/Info.plist
+copying file ./embedded.mobileprovision ... 
+2026-11-27 15:01:23 +0000  14749 bytes for ./embedded.mobileprovision
+2026-11-27 15:01:23 +0000  copying file ./assets/node_modules/@react-navigation/elements/lib/module/assets/back-icon@3x.png ... 
+2026-11-27 15:01:23 +0000  761 bytes for ./assets/node_modules/@react-navigation/elements/lib/module/assets/back-icon@3x.png
+2026-11-27 15:01:23 +0000  copying file ./assets/node_modules/@react-navigation/elements/lib/module/assets/back-icon@2x.png ... 
+2026-11-27 15:01:23 +0000  405 bytes for ./assets/node_modules/@react-navigation/elements/lib/module/assets/back-icon@2x.png
+2026-11-27 15:01:23 +0000  copying file ./assets/node_modules/@react-navigation/elements/lib/module/assets/search-icon@2x.png ... 
+2026-11-27 15:01:23 +0000  589 bytes for ./assets/node_modules/@react-navigation/elements/lib/module/assets/search-icon@2x.png
+2026-11-27 15:01:23 +0000  copying file ./assets/node_modules/@react-navigation/elements/lib/module/assets/clear-icon@3x.png ... 
+2026-11-27 15:01:23 +0000  502 bytes for ./assets/node_modules/@react-navigation/elements/lib/module/assets/clear-icon@3x.png
+2026-11-27 15:01:23 +0000  copying file ./assets/node_modules/@react-navigation/elements/lib/module/assets/back-icon.png ... 
+2026-11-27 15:01:23 +0000  290 bytes for ./assets/node_modules/@react-navigation/elements/lib/module/assets/back-icon.png
+2026-11-27 15:01:23 +0000  copying file ./assets/node_modules/@react-navigation/elements/lib/module/assets/clear-icon@2x.png ... 
+2026-11-27 15:01:23 +0000  334 bytes for ./assets/node_modules/@react-navigation/elements/lib/module/assets/clear-icon@2x.png
+2026-11-27 15:01:23 +0000  copying file ./assets/node_modules/@react-navigation/elements/lib/module/assets/search-icon@3x.png ... 
+2026-11-27 15:01:23 +0000  839 bytes for ./assets/node_modules/@react-navigation/elements/lib/module/assets/search-icon@3x.png
+2026-11-27 15:01:23 +0000  copying file ./assets/node_modules/@react-navigation/elements/lib/module/assets/close-icon.png ... 
+2026-11-27 15:01:23 +0000  141 bytes for ./assets/node_modules/@react-navigation/elements/lib/module/assets/close-icon.png
+2026-11-27 15:01:23 +0000  copying file ./assets/node_modules/@react-navigation/elements/lib/module/assets/back-icon-mask.png ... 
+2026-11-27 15:01:23 +0000  653 bytes for ./assets/node_modules/@react-navigation/elements/lib/module/assets/back-icon-mask.png
+2026-11-27 15:01:23 +0000  copying file ./assets/node_modules/@react-navigation/elements/lib/module/assets/close-icon@2x.png ... 
+2026-11-27 15:01:23 +0000  201 bytes for ./assets/node_modules/@react-navigation/elements/lib/module/assets/close-icon@2x.png
+2026-11-27 15:01:23 +0000  copying file ./assets/node_modules/@react-navigation/elements/lib/module/assets/close-icon@3x.png ... 
+2026-11-27 15:01:23 +0000  266 bytes for ./assets/node_modules/@react-navigation/elements/lib/module/assets/close-icon@3x.png
+2026-11-27 15:01:23 +0000  copying file ./assets/node_modules/@react-navigation/elements/lib/module/assets/clear-icon.png ... 
+2026-11-27 15:01:23 +0000  220 bytes for ./assets/node_modules/@react-navigation/elements/lib/module/assets/clear-icon.png
+2026-11-27 15:01:23 +0000  copying file ./assets/node_modules/@react-navigation/elements/lib/module/assets/search-icon.png ... 
+2026-11-27 15:01:23 +0000  317 bytes for ./assets/node_modules/@react-navigation/elements/lib/module/assets/search-icon.png
+2026-11-27 15:01:23 +0000  copying file ./assets/assets/sounds/temple_bell.mp3 ... 
+2026-11-27 15:01:23 +0000  116736 bytes for ./assets/assets/sounds/temple_bell.mp3
+2026-11-27 15:01:23 +0000  copying file ./assets/assets/sounds/birds.mp3 ... 
+2026-11-27 15:01:23 +0000  1440539 bytes for ./assets/assets/sounds/birds.mp3
+2026-11-27 15:01:23 +0000  copying file ./assets/assets/sounds/ocean.mp3 ... 
+2026-11-27 15:01:23 +0000  1368650 bytes for ./assets/assets/sounds/ocean.mp3
+2026-11-27 15:01:23 +0000  copying file ./assets/assets/sounds/rain.mp3 ... 
+2026-11-27 15:01:23 +0000  1448480 bytes for ./assets/assets/sounds/rain.mp3
+2026-11-27 15:01:23 +0000  copying file ./assets/assets/sounds/insects.mp3 ... 
+2026-11-27 15:01:23 +0000  1440539 bytes for ./assets/assets/sounds/insects.mp3
+2026-11-27 15:01:23 +0000  copying file ./assets/assets/brand_logo.jpg ... 
+2026-11-27 15:01:23 +0000  525838 bytes for ./assets/assets/brand_logo.jpg
+2026-11-27 15:01:23 +0000  copying file ./Info.plist ... 
+2026-11-27 15:01:23 +0000  2527 bytes for ./Info.plist
+2026-11-27 15:01:23 +0000  copying file ./Expo.plist ... 
+2026-11-27 15:01:23 +0000  207 bytes for ./Expo.plist
+2026-11-27 15:01:23 +0000  copying file ./RNCAsyncStorage_resources.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:23 +0000  512 bytes for ./RNCAsyncStorage_resources.bundle/PrivacyInfo.xcprivacy
+2026-11-27 15:01:23 +0000  copying file ./RNCAsyncStorage_resources.bundle/Info.plist ... 
+2026-11-27 15:01:23 +0000  797 bytes for ./RNCAsyncStorage_resources.bundle/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./PkgInfo ... 
+2026-11-27 15:01:23 +0000  8 bytes for ./PkgInfo
+2026-11-27 15:01:23 +0000  copying file ./React-Core_privacy.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:23 +0000  768 bytes for ./React-Core_privacy.bundle/PrivacyInfo.xcprivacy
+2026-11-27 15:01:23 +0000  copying file ./React-Core_privacy.bundle/Info.plist ... 
+2026-11-27 15:01:23 +0000  784 bytes for ./React-Core_privacy.bundle/Info.plist
+2026-11-27 15:01:23 +0000 [MT] /usr/bin/ditto exited with 0
+2026-11-27 15:01:23 +0000 [MT] Processing step: IDEDistributionEmbedProfileStep
+2026-11-27 15:01:23 +0000 [MT] Skipping profile for item: <IDEDistributionItem: 0x718730d80; bundleID='react-native.React', path='<DVTFilePath:0x718d49380:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/React.framework'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x718d4a220; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x718e41880; name='Apple Development: Jianyao Huang (T2BU3AY64U)', hash='EA4C2B3B55E4ADD018E38E80FBEFFCAC0D8BE8E2', serialNumber='7700426D62F253D29D8EFB892DA187CA', certificateKinds='(
+    "1.2.840.113635.100.6.1.12",
+    "1.2.840.113635.100.6.1.2"
+), issueDate='2026-04-20 00:54:13 +0000''>', entitlements='(null)', teamID='JDNC3D9869', identifier='react-native.React', executablePath='<DVTFilePath:0x718d49500:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/React.framework/React'>', hardenedRuntime='0'>'>
+2026-11-27 15:01:23 +0000 [MT] Skipping profile for item: <IDEDistributionItem: 0x718d4a100; bundleID='third-party.ReactNativeDependencies', path='<DVTFilePath:0x71878a780:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/ReactNativeDependencies.framework'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x718d4a160; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x718e410a0; name='Apple Development: Jianyao Huang (T2BU3AY64U)', hash='EA4C2B3B55E4ADD018E38E80FBEFFCAC0D8BE8E2', serialNumber='7700426D62F253D29D8EFB892DA187CA', certificateKinds='(
+    "1.2.840.113635.100.6.1.12",
+    "1.2.840.113635.100.6.1.2"
+), issueDate='2026-04-20 00:54:13 +0000''>', entitlements='(null)', teamID='JDNC3D9869', identifier='third-party.ReactNativeDependencies', executablePath='<DVTFilePath:0x716ba3170:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies'>', hardenedRuntime='0'>'>
+2026-11-27 15:01:23 +0000 [MT] Skipping profile for item: <IDEDistributionItem: 0x718d4a0a0; bundleID='dev.hermesengine.iphoneos', path='<DVTFilePath:0x716ba3640:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/hermes.framework'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x718d4a040; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x718e408c0; name='Apple Development: Jianyao Huang (T2BU3AY64U)', hash='EA4C2B3B55E4ADD018E38E80FBEFFCAC0D8BE8E2', serialNumber='7700426D62F253D29D8EFB892DA187CA', certificateKinds='(
+    "1.2.840.113635.100.6.1.12",
+    "1.2.840.113635.100.6.1.2"
+), issueDate='2026-04-20 00:54:13 +0000''>', entitlements='(null)', teamID='JDNC3D9869', identifier='dev.hermesengine.iphoneos', executablePath='<DVTFilePath:0x718d49b60:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/hermes.framework/hermes'>', hardenedRuntime='0'>'>
+2026-11-27 15:01:23 +0000 [MT] Processing step: IDEDistributionInfoPlistStep
+2026-11-27 15:01:23 +0000 [MT] Skipping step: IDEDistributionInfoPlistStep because it said so
+2026-11-27 15:01:23 +0000 [MT] Skipping step: IDEDistributionInfoPlistStep because it said so
+2026-11-27 15:01:23 +0000 [MT] Skipping step: IDEDistributionInfoPlistStep because it said so
+2026-11-27 15:01:23 +0000 [MT] Skipping step: IDEDistributionInfoPlistStep because it said so
+2026-11-27 15:01:23 +0000 [MT] Processing step: IDEDistributionAppThinningPlistStep
+2026-11-27 15:01:23 +0000 [MT] Skipping step: IDEDistributionAppThinningPlistStep because it said so
+2026-11-27 15:01:23 +0000 [MT] Processing step: IDEDistributionSymbolsStep
+2026-11-27 15:01:23 +0000 [MT] Skipping step: IDEDistributionSymbolsStep because it said so
+2026-11-27 15:01:23 +0000 [MT] Processing step: IDEDistributionAppThinningStep
+2026-11-27 15:01:23 +0000 [MT] Skipping step: IDEDistributionAppThinningStep because it said so
+2026-11-27 15:01:23 +0000 [MT] Processing step: IDEDistributionArchThinningStep
+2026-11-27 15:01:23 +0000 [MT] Archs to thin for item /usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/React.framework are []
+2026-11-27 15:01:23 +0000 [MT] Archs to thin for item /usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/ReactNativeDependencies.framework are []
+2026-11-27 15:01:23 +0000 [MT] Archs to thin for item /usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/hermes.framework are []
+2026-11-27 15:01:23 +0000 [MT] Archs to thin for item /usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app are []
+2026-11-27 15:01:23 +0000 [MT] Processing step: IDEDistributionODRStep
+2026-11-27 15:01:23 +0000 [MT] Processing step: IDEDistributionStripXattrsStep
+2026-11-27 15:01:23 +0000 [MT] Skipping stripping extended attributes because the codesign step will strip them.
+2026-11-27 15:01:23 +0000 [MT] Skipping stripping extended attributes because the codesign step will strip them.
+2026-11-27 15:01:23 +0000 [MT] Skipping stripping extended attributes because the codesign step will strip them.
+2026-11-27 15:01:23 +0000 [MT] Skipping stripping extended attributes because the codesign step will strip them.
+2026-11-27 15:01:23 +0000 [MT] Processing step: IDEDistributionCodesignStep
+2026-11-27 15:01:23 +0000 [MT] Entitlements for <IDEDistributionItem: 0x718730d80; bundleID='react-native.React', path='<DVTFilePath:0x718d49380:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/React.framework'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x718d4a220; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x718fb6ae0; name='Apple Development: Jianyao Huang (T2BU3AY64U)', hash='EA4C2B3B55E4ADD018E38E80FBEFFCAC0D8BE8E2', serialNumber='7700426D62F253D29D8EFB892DA187CA', certificateKinds='(
+    "1.2.840.113635.100.6.1.12",
+    "1.2.840.113635.100.6.1.2"
+), issueDate='2026-04-20 00:54:13 +0000''>', entitlements='(null)', teamID='JDNC3D9869', identifier='react-native.React', executablePath='<DVTFilePath:0x718d49500:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/React.framework/React'>', hardenedRuntime='0'>'>: {
+}
+2026-11-27 15:01:23 +0000 [MT] Associated App Clip Identifiers Filter: Skipping because "com.apple.developer.associated-appclip-app-identifiers" is not present
+2026-11-27 15:01:23 +0000 [MT] Entitlements for <IDEDistributionItem: 0x718730d80; bundleID='react-native.React', path='<DVTFilePath:0x718d49380:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/React.framework'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x718d4a220; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x718fb6ae0; name='Apple Development: Jianyao Huang (T2BU3AY64U)', hash='EA4C2B3B55E4ADD018E38E80FBEFFCAC0D8BE8E2', serialNumber='7700426D62F253D29D8EFB892DA187CA', certificateKinds='(
+    "1.2.840.113635.100.6.1.12",
+    "1.2.840.113635.100.6.1.2"
+), issueDate='2026-04-20 00:54:13 +0000''>', entitlements='(null)', teamID='JDNC3D9869', identifier='react-native.React', executablePath='<DVTFilePath:0x718d49500:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/React.framework/React'>', hardenedRuntime='0'>'> are: {
+}
+2026-11-27 15:01:23 +0000 [MT] Writing entitlements for <IDEDistributionItem: 0x718730d80; bundleID='react-native.React', path='<DVTFilePath:0x718d49380:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/React.framework'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x718d4a220; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x718fb6ae0; name='Apple Development: Jianyao Huang (T2BU3AY64U)', hash='EA4C2B3B55E4ADD018E38E80FBEFFCAC0D8BE8E2', serialNumber='7700426D62F253D29D8EFB892DA187CA', certificateKinds='(
+    "1.2.840.113635.100.6.1.12",
+    "1.2.840.113635.100.6.1.2"
+), issueDate='2026-04-20 00:54:13 +0000''>', entitlements='(null)', teamID='JDNC3D9869', identifier='react-native.React', executablePath='<DVTFilePath:0x718d49500:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/React.framework/React'>', hardenedRuntime='0'>'> to: /var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/entitlements~~~erShcj
+2026-11-27 15:01:23 +0000 [MT] invoking codesign: <NSConcreteTask: 0x715e50050; launchPath='/usr/bin/codesign', arguments='(
+    "-f",
+    "-s",
+    EA4C2B3B55E4ADD018E38E80FBEFFCAC0D8BE8E2,
+    "--entitlements",
+    "/var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/entitlements~~~erShcj",
+    "--preserve-metadata=identifier,flags,runtime,launch-constraints,library-constraints",
+    "--generate-entitlement-der",
+    "--strip-disallowed-xattrs",
+    "-vvv",
+    "/var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/Root/Payload/app.app/Frameworks/React.framework"
+)'>
+2026-11-27 15:01:23 +0000 [MT] codesign output: /var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/Root/Payload/app.app/Frameworks/React.framework: replacing existing signature
+/var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/Root/Payload/app.app/Frameworks/React.framework: signed bundle with Mach-O thin (arm64) [react-native.React]
+2026-11-27 15:01:23 +0000 [MT] Entitlements for <IDEDistributionItem: 0x718d4a100; bundleID='third-party.ReactNativeDependencies', path='<DVTFilePath:0x71878a780:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/ReactNativeDependencies.framework'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x718d4a160; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x718fb73a0; name='Apple Development: Jianyao Huang (T2BU3AY64U)', hash='EA4C2B3B55E4ADD018E38E80FBEFFCAC0D8BE8E2', serialNumber='7700426D62F253D29D8EFB892DA187CA', certificateKinds='(
+    "1.2.840.113635.100.6.1.12",
+    "1.2.840.113635.100.6.1.2"
+), issueDate='2026-04-20 00:54:13 +0000''>', entitlements='(null)', teamID='JDNC3D9869', identifier='third-party.ReactNativeDependencies', executablePath='<DVTFilePath:0x716ba3170:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies'>', hardenedRuntime='0'>'>: {
+}
+2026-11-27 15:01:23 +0000 [MT] Associated App Clip Identifiers Filter: Skipping because "com.apple.developer.associated-appclip-app-identifiers" is not present
+2026-11-27 15:01:23 +0000 [MT] Entitlements for <IDEDistributionItem: 0x718d4a100; bundleID='third-party.ReactNativeDependencies', path='<DVTFilePath:0x71878a780:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/ReactNativeDependencies.framework'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x718d4a160; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x718fb73a0; name='Apple Development: Jianyao Huang (T2BU3AY64U)', hash='EA4C2B3B55E4ADD018E38E80FBEFFCAC0D8BE8E2', serialNumber='7700426D62F253D29D8EFB892DA187CA', certificateKinds='(
+    "1.2.840.113635.100.6.1.12",
+    "1.2.840.113635.100.6.1.2"
+), issueDate='2026-04-20 00:54:13 +0000''>', entitlements='(null)', teamID='JDNC3D9869', identifier='third-party.ReactNativeDependencies', executablePath='<DVTFilePath:0x716ba3170:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies'>', hardenedRuntime='0'>'> are: {
+}
+2026-11-27 15:01:23 +0000 [MT] Writing entitlements for <IDEDistributionItem: 0x718d4a100; bundleID='third-party.ReactNativeDependencies', path='<DVTFilePath:0x71878a780:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/ReactNativeDependencies.framework'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x718d4a160; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x718fb73a0; name='Apple Development: Jianyao Huang (T2BU3AY64U)', hash='EA4C2B3B55E4ADD018E38E80FBEFFCAC0D8BE8E2', serialNumber='7700426D62F253D29D8EFB892DA187CA', certificateKinds='(
+    "1.2.840.113635.100.6.1.12",
+    "1.2.840.113635.100.6.1.2"
+), issueDate='2026-04-20 00:54:13 +0000''>', entitlements='(null)', teamID='JDNC3D9869', identifier='third-party.ReactNativeDependencies', executablePath='<DVTFilePath:0x716ba3170:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies'>', hardenedRuntime='0'>'> to: /var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/entitlements~~~Pop1NM
+2026-11-27 15:01:23 +0000 [MT] invoking codesign: <NSConcreteTask: 0x715e50190; launchPath='/usr/bin/codesign', arguments='(
+    "-f",
+    "-s",
+    EA4C2B3B55E4ADD018E38E80FBEFFCAC0D8BE8E2,
+    "--entitlements",
+    "/var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/entitlements~~~Pop1NM",
+    "--preserve-metadata=identifier,flags,runtime,launch-constraints,library-constraints",
+    "--generate-entitlement-der",
+    "--strip-disallowed-xattrs",
+    "-vvv",
+    "/var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/Root/Payload/app.app/Frameworks/ReactNativeDependencies.framework"
+)'>
+2026-11-27 15:01:23 +0000 [MT] codesign output: /var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/Root/Payload/app.app/Frameworks/ReactNativeDependencies.framework: replacing existing signature
+/var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/Root/Payload/app.app/Frameworks/ReactNativeDependencies.framework: signed bundle with Mach-O thin (arm64) [third-party.ReactNativeDependencies]
+2026-11-27 15:01:23 +0000 [MT] Entitlements for <IDEDistributionItem: 0x718d4a0a0; bundleID='dev.hermesengine.iphoneos', path='<DVTFilePath:0x716ba3640:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/hermes.framework'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x718d4a040; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x718fb7f00; name='Apple Development: Jianyao Huang (T2BU3AY64U)', hash='EA4C2B3B55E4ADD018E38E80FBEFFCAC0D8BE8E2', serialNumber='7700426D62F253D29D8EFB892DA187CA', certificateKinds='(
+    "1.2.840.113635.100.6.1.12",
+    "1.2.840.113635.100.6.1.2"
+), issueDate='2026-04-20 00:54:13 +0000''>', entitlements='(null)', teamID='JDNC3D9869', identifier='dev.hermesengine.iphoneos', executablePath='<DVTFilePath:0x718d49b60:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/hermes.framework/hermes'>', hardenedRuntime='0'>'>: {
+}
+2026-11-27 15:01:23 +0000 [MT] Associated App Clip Identifiers Filter: Skipping because "com.apple.developer.associated-appclip-app-identifiers" is not present
+2026-11-27 15:01:23 +0000 [MT] Entitlements for <IDEDistributionItem: 0x718d4a0a0; bundleID='dev.hermesengine.iphoneos', path='<DVTFilePath:0x716ba3640:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/hermes.framework'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x718d4a040; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x718fb7f00; name='Apple Development: Jianyao Huang (T2BU3AY64U)', hash='EA4C2B3B55E4ADD018E38E80FBEFFCAC0D8BE8E2', serialNumber='7700426D62F253D29D8EFB892DA187CA', certificateKinds='(
+    "1.2.840.113635.100.6.1.12",
+    "1.2.840.113635.100.6.1.2"
+), issueDate='2026-04-20 00:54:13 +0000''>', entitlements='(null)', teamID='JDNC3D9869', identifier='dev.hermesengine.iphoneos', executablePath='<DVTFilePath:0x718d49b60:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/hermes.framework/hermes'>', hardenedRuntime='0'>'> are: {
+}
+2026-11-27 15:01:23 +0000 [MT] Writing entitlements for <IDEDistributionItem: 0x718d4a0a0; bundleID='dev.hermesengine.iphoneos', path='<DVTFilePath:0x716ba3640:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/hermes.framework'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x718d4a040; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x718fb7f00; name='Apple Development: Jianyao Huang (T2BU3AY64U)', hash='EA4C2B3B55E4ADD018E38E80FBEFFCAC0D8BE8E2', serialNumber='7700426D62F253D29D8EFB892DA187CA', certificateKinds='(
+    "1.2.840.113635.100.6.1.12",
+    "1.2.840.113635.100.6.1.2"
+), issueDate='2026-04-20 00:54:13 +0000''>', entitlements='(null)', teamID='JDNC3D9869', identifier='dev.hermesengine.iphoneos', executablePath='<DVTFilePath:0x718d49b60:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/Frameworks/hermes.framework/hermes'>', hardenedRuntime='0'>'> to: /var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/entitlements~~~p9tsna
+2026-11-27 15:01:23 +0000 [MT] invoking codesign: <NSConcreteTask: 0x715e501e0; launchPath='/usr/bin/codesign', arguments='(
+    "-f",
+    "-s",
+    EA4C2B3B55E4ADD018E38E80FBEFFCAC0D8BE8E2,
+    "--entitlements",
+    "/var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/entitlements~~~p9tsna",
+    "--preserve-metadata=identifier,flags,runtime,launch-constraints,library-constraints",
+    "--generate-entitlement-der",
+    "--strip-disallowed-xattrs",
+    "-vvv",
+    "/var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/Root/Payload/app.app/Frameworks/hermes.framework"
+)'>
+2026-11-27 15:01:23 +0000 [MT] codesign output: /var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/Root/Payload/app.app/Frameworks/hermes.framework: replacing existing signature
+/var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/Root/Payload/app.app/Frameworks/hermes.framework: signed bundle with Mach-O thin (arm64) [dev.hermesengine.iphoneos]
+2026-11-27 15:01:23 +0000 [MT] Entitlements for <IDEDistributionItem: 0x718d4a2e0; bundleID='com.guowu.fasting', path='<DVTFilePath:0x7174f3660:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x718d4a1c0; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x718fb7e20; name='Apple Development: Jianyao Huang (T2BU3AY64U)', hash='EA4C2B3B55E4ADD018E38E80FBEFFCAC0D8BE8E2', serialNumber='7700426D62F253D29D8EFB892DA187CA', certificateKinds='(
+    "1.2.840.113635.100.6.1.12",
+    "1.2.840.113635.100.6.1.2"
+), issueDate='2026-04-20 00:54:13 +0000''>', entitlements='{
+    "application-identifier" = "JDNC3D9869.com.guowu.fasting";
+    "aps-environment" = development;
+    "com.apple.developer.team-identifier" = JDNC3D9869;
+    "get-task-allow" = 1;
+}', teamID='JDNC3D9869', identifier='com.guowu.fasting', executablePath='<DVTFilePath:0x718d48960:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/app'>', hardenedRuntime='0'>'>: {
+    "application-identifier" = "JDNC3D9869.com.guowu.fasting";
+    "aps-environment" = development;
+    "com.apple.developer.team-identifier" = JDNC3D9869;
+    "get-task-allow" = 1;
+}
+2026-11-27 15:01:23 +0000 [MT] Associated App Clip Identifiers Filter: Skipping because "com.apple.developer.associated-appclip-app-identifiers" is not present
+2026-11-27 15:01:23 +0000 [MT] Entitlements for <IDEDistributionItem: 0x718d4a2e0; bundleID='com.guowu.fasting', path='<DVTFilePath:0x7174f3660:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x718d4a1c0; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x718fb7e20; name='Apple Development: Jianyao Huang (T2BU3AY64U)', hash='EA4C2B3B55E4ADD018E38E80FBEFFCAC0D8BE8E2', serialNumber='7700426D62F253D29D8EFB892DA187CA', certificateKinds='(
+    "1.2.840.113635.100.6.1.12",
+    "1.2.840.113635.100.6.1.2"
+), issueDate='2026-04-20 00:54:13 +0000''>', entitlements='{
+    "application-identifier" = "JDNC3D9869.com.guowu.fasting";
+    "aps-environment" = development;
+    "com.apple.developer.team-identifier" = JDNC3D9869;
+    "get-task-allow" = 1;
+}', teamID='JDNC3D9869', identifier='com.guowu.fasting', executablePath='<DVTFilePath:0x718d48960:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/app'>', hardenedRuntime='0'>'> are: {
+    "application-identifier" = "JDNC3D9869.com.guowu.fasting";
+    "aps-environment" = development;
+    "com.apple.developer.team-identifier" = JDNC3D9869;
+    "get-task-allow" = 1;
+}
+2026-11-27 15:01:23 +0000 [MT] Writing entitlements for <IDEDistributionItem: 0x718d4a2e0; bundleID='com.guowu.fasting', path='<DVTFilePath:0x7174f3660:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x718d4a1c0; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x718fb7e20; name='Apple Development: Jianyao Huang (T2BU3AY64U)', hash='EA4C2B3B55E4ADD018E38E80FBEFFCAC0D8BE8E2', serialNumber='7700426D62F253D29D8EFB892DA187CA', certificateKinds='(
+    "1.2.840.113635.100.6.1.12",
+    "1.2.840.113635.100.6.1.2"
+), issueDate='2026-04-20 00:54:13 +0000''>', entitlements='{
+    "application-identifier" = "JDNC3D9869.com.guowu.fasting";
+    "aps-environment" = development;
+    "com.apple.developer.team-identifier" = JDNC3D9869;
+    "get-task-allow" = 1;
+}', teamID='JDNC3D9869', identifier='com.guowu.fasting', executablePath='<DVTFilePath:0x718d48960:'/usr/local/games/guowubushi/GuowuBushiFasting/build/release-ios/app-1.0.43-27-20261127-095924.xcarchive/Products/Applications/app.app/app'>', hardenedRuntime='0'>'> to: /var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/entitlements~~~ENF7h6
+2026-11-27 15:01:23 +0000 [MT] invoking codesign: <NSConcreteTask: 0x715e50190; launchPath='/usr/bin/codesign', arguments='(
+    "-f",
+    "-s",
+    EA4C2B3B55E4ADD018E38E80FBEFFCAC0D8BE8E2,
+    "--entitlements",
+    "/var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/entitlements~~~ENF7h6",
+    "--preserve-metadata=identifier,flags,runtime,launch-constraints,library-constraints",
+    "--generate-entitlement-der",
+    "--strip-disallowed-xattrs",
+    "-vvv",
+    "/var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/Root/Payload/app.app"
+)'>
+2026-11-27 15:01:23 +0000 [MT] codesign output: /var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/Root/Payload/app.app: replacing existing signature
+/var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/Root/Payload/app.app: signed app bundle with Mach-O thin (arm64) [com.guowu.fasting]
+2026-11-27 15:01:23 +0000 [MT] Processing step: IDEDistributionZipODRItemStep
+2026-11-27 15:01:23 +0000 [MT] Skipping step: IDEDistributionZipODRItemStep because it said so
+2026-11-27 15:01:23 +0000 [MT] Skipping step: IDEDistributionZipODRItemStep because it said so
+2026-11-27 15:01:23 +0000 [MT] Skipping step: IDEDistributionZipODRItemStep because it said so
+2026-11-27 15:01:23 +0000 [MT] Skipping step: IDEDistributionZipODRItemStep because it said so
+2026-11-27 15:01:23 +0000 [MT] Processing step: IDEDistributionCreateIPAStep
+2026-11-27 15:01:23 +0000 [MT] Running /usr/bin/ditto '-V' '-c' '-k' '--norsrc' '/var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/Root' '/var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/Packages/app.ipa'
+2026-11-27 15:01:23 +0000  >>> Copying /var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/Root 
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/_CodeSignature/CodeResources ... 
+2026-11-27 15:01:23 +0000  22901 bytes for ./Payload/app.app/_CodeSignature/CodeResources
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/zh-Hans.lproj/InfoPlist.strings ... 
+2026-11-27 15:01:23 +0000  93 bytes for ./Payload/app.app/zh-Hans.lproj/InfoPlist.strings
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/SplashScreen.storyboardc/EXPO-VIEWCONTROLLER-1-view-EXPO-ContainerView.nib ... 
+2026-11-27 15:01:23 +0000  2220 bytes for ./Payload/app.app/SplashScreen.storyboardc/EXPO-VIEWCONTROLLER-1-view-EXPO-ContainerView.nib
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/SplashScreen.storyboardc/SplashScreenViewController.nib ... 
+2026-11-27 15:01:23 +0000  1004 bytes for ./Payload/app.app/SplashScreen.storyboardc/SplashScreenViewController.nib
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/SplashScreen.storyboardc/Info.plist ... 
+225 bytes for ./Payload/app.app/SplashScreen.storyboardc/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/en.lproj/InfoPlist.strings ... 
+2026-11-27 15:01:23 +0000  98 bytes for ./Payload/app.app/en.lproj/InfoPlist.strings
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/app ... 
+2026-11-27 15:01:23 +0000  5500224 bytes for ./Payload/app.app/app
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/es.lproj/InfoPlist.strings ... 
+96 bytes for ./Payload/app.app/es.lproj/InfoPlist.strings
+copying file ./Payload/app.app/ExpoLocalization_privacy.bundle/PrivacyInfo.xcprivacy ... 
+607 bytes for ./Payload/app.app/ExpoLocalization_privacy.bundle/PrivacyInfo.xcprivacy
+copying file ./Payload/app.app/ExpoLocalization_privacy.bundle/Info.plist ... 
+796 bytes for ./Payload/app.app/ExpoLocalization_privacy.bundle/Info.plist
+copying file ./Payload/app.app/AppIcon60x60@2x.png ... 
+2026-11-27 15:01:23 +0000  8316 bytes for ./Payload/app.app/AppIcon60x60@2x.png
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/ExpoConstants_privacy.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:23 +0000  607 bytes for ./Payload/app.app/ExpoConstants_privacy.bundle/PrivacyInfo.xcprivacy
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/ExpoConstants_privacy.bundle/Info.plist ... 
+791 bytes for ./Payload/app.app/ExpoConstants_privacy.bundle/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/React-cxxreact_privacy.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:23 +0000  552 bytes for ./Payload/app.app/React-cxxreact_privacy.bundle/PrivacyInfo.xcprivacy
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/React-cxxreact_privacy.bundle/Info.plist ... 
+792 bytes for ./Payload/app.app/React-cxxreact_privacy.bundle/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/ExpoApplication_privacy.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:23 +0000  608 bytes for ./Payload/app.app/ExpoApplication_privacy.bundle/PrivacyInfo.xcprivacy
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/ExpoApplication_privacy.bundle/Info.plist ... 
+793 bytes for ./Payload/app.app/ExpoApplication_privacy.bundle/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/zh-Hant.lproj/InfoPlist.strings ... 
+2026-11-27 15:01:23 +0000  93 bytes for ./Payload/app.app/zh-Hant.lproj/InfoPlist.strings
+copying file ./Payload/app.app/Assets.car ... 
+2026-11-27 15:01:23 +0000  737800 bytes for ./Payload/app.app/Assets.car
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/AppIcon76x76@2x~ipad.png ... 
+2026-11-27 15:01:23 +0000  11572 bytes for ./Payload/app.app/AppIcon76x76@2x~ipad.png
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/main.jsbundle ... 
+2026-11-27 15:01:23 +0000  6019005 bytes for ./Payload/app.app/main.jsbundle
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/EXConstants.bundle/app.config ... 
+2026-11-27 15:01:23 +0000  1589 bytes for ./Payload/app.app/EXConstants.bundle/app.config
+copying file ./Payload/app.app/EXConstants.bundle/Info.plist ... 
+2026-11-27 15:01:23 +0000  769 bytes for ./Payload/app.app/EXConstants.bundle/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/ExpoDevice_privacy.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:23 +0000  609 bytes for ./Payload/app.app/ExpoDevice_privacy.bundle/PrivacyInfo.xcprivacy
+copying file ./Payload/app.app/ExpoDevice_privacy.bundle/Info.plist ... 
+2026-11-27 15:01:23 +0000  784 bytes for ./Payload/app.app/ExpoDevice_privacy.bundle/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/PrivacyInfo.xcprivacy ... 
+1283 bytes for ./Payload/app.app/PrivacyInfo.xcprivacy
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/ExpoNotifications_privacy.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:23 +0000  607 bytes for ./Payload/app.app/ExpoNotifications_privacy.bundle/PrivacyInfo.xcprivacy
+copying file ./Payload/app.app/ExpoNotifications_privacy.bundle/Info.plist ... 
+2026-11-27 15:01:23 +0000  799 bytes for ./Payload/app.app/ExpoNotifications_privacy.bundle/Info.plist
+copying file ./Payload/app.app/RNSVGFilters.bundle/RNSVGArithmeticFilter.iphoneos.metallib ... 
+2026-11-27 15:01:23 +0000  3993 bytes for ./Payload/app.app/RNSVGFilters.bundle/RNSVGArithmeticFilter.iphoneos.metallib
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/RNSVGFilters.bundle/RNSVGCompositeXor.iphoneos.metallib ... 
+2026-11-27 15:01:23 +0000  3509 bytes for ./Payload/app.app/RNSVGFilters.bundle/RNSVGCompositeXor.iphoneos.metallib
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/RNSVGFilters.bundle/Info.plist ... 
+2026-11-27 15:01:23 +0000  771 bytes for ./Payload/app.app/RNSVGFilters.bundle/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/ExpoFileSystem_privacy.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:23 +0000  877 bytes for ./Payload/app.app/ExpoFileSystem_privacy.bundle/PrivacyInfo.xcprivacy
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/ExpoFileSystem_privacy.bundle/Info.plist ... 
+2026-11-27 15:01:23 +0000  793 bytes for ./Payload/app.app/ExpoFileSystem_privacy.bundle/Info.plist
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/Frameworks/React.framework/_CodeSignature/CodeResources ... 
+2026-11-27 15:01:23 +0000  1798 bytes for ./Payload/app.app/Frameworks/React.framework/_CodeSignature/CodeResources
+2026-11-27 15:01:23 +0000  copying file ./Payload/app.app/Frameworks/React.framework/React ... 
+2026-11-27 15:01:24 +0000  11372576 bytes for ./Payload/app.app/Frameworks/React.framework/React
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/Frameworks/React.framework/Info.plist ... 
+749 bytes for ./Payload/app.app/Frameworks/React.framework/Info.plist
+copying file ./Payload/app.app/Frameworks/ReactNativeDependencies.framework/_CodeSignature/CodeResources ... 
+2026-11-27 15:01:24 +0000  3548 bytes for ./Payload/app.app/Frameworks/ReactNativeDependencies.framework/_CodeSignature/CodeResources
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_folly.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:24 +0000  552 bytes for ./Payload/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_folly.bundle/PrivacyInfo.xcprivacy
+copying file ./Payload/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_folly.bundle/Info.plist ... 
+2026-11-27 15:01:24 +0000  690 bytes for ./Payload/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_folly.bundle/Info.plist
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies ... 
+2026-11-27 15:01:24 +0000  1287280 bytes for ./Payload/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_glog.bundle/PrivacyInfo.xcprivacy ... 
+552 bytes for ./Payload/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_glog.bundle/PrivacyInfo.xcprivacy
+copying file ./Payload/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_glog.bundle/Info.plist ... 
+2026-11-27 15:01:24 +0000  688 bytes for ./Payload/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_glog.bundle/Info.plist
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_boost.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:24 +0000  776 bytes for ./Payload/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_boost.bundle/PrivacyInfo.xcprivacy
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_boost.bundle/Info.plist ... 
+2026-11-27 15:01:24 +0000  690 bytes for ./Payload/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_boost.bundle/Info.plist
+copying file ./Payload/app.app/Frameworks/ReactNativeDependencies.framework/Info.plist ... 
+782 bytes for ./Payload/app.app/Frameworks/ReactNativeDependencies.framework/Info.plist
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/Frameworks/hermes.framework/_CodeSignature/CodeResources ... 
+2026-11-27 15:01:24 +0000  1798 bytes for ./Payload/app.app/Frameworks/hermes.framework/_CodeSignature/CodeResources
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/Frameworks/hermes.framework/hermes ... 
+2026-11-27 15:01:24 +0000  4755616 bytes for ./Payload/app.app/Frameworks/hermes.framework/hermes
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/Frameworks/hermes.framework/Info.plist ... 
+859 bytes for ./Payload/app.app/Frameworks/hermes.framework/Info.plist
+copying file ./Payload/app.app/embedded.mobileprovision ... 
+2026-11-27 15:01:24 +0000  14749 bytes for ./Payload/app.app/embedded.mobileprovision
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/back-icon@3x.png ... 
+2026-11-27 15:01:24 +0000  761 bytes for ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/back-icon@3x.png
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/back-icon@2x.png ... 
+2026-11-27 15:01:24 +0000  405 bytes for ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/back-icon@2x.png
+copying file ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/search-icon@2x.png ... 
+2026-11-27 15:01:24 +0000  589 bytes for ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/search-icon@2x.png
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/clear-icon@3x.png ... 
+502 bytes for ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/clear-icon@3x.png
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/back-icon.png ... 
+2026-11-27 15:01:24 +0000  290 bytes for ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/back-icon.png
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/clear-icon@2x.png ... 
+334 bytes for ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/clear-icon@2x.png
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/search-icon@3x.png ... 
+2026-11-27 15:01:24 +0000  839 bytes for ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/search-icon@3x.png
+copying file ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/close-icon.png ... 
+2026-11-27 15:01:24 +0000  141 bytes for ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/close-icon.png
+copying file ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/back-icon-mask.png ... 
+2026-11-27 15:01:24 +0000  653 bytes for ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/back-icon-mask.png
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/close-icon@2x.png ... 
+201 bytes for ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/close-icon@2x.png
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/close-icon@3x.png ... 
+2026-11-27 15:01:24 +0000  266 bytes for ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/close-icon@3x.png
+copying file ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/clear-icon.png ... 
+2026-11-27 15:01:24 +0000  220 bytes for ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/clear-icon.png
+copying file ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/search-icon.png ... 
+2026-11-27 15:01:24 +0000  317 bytes for ./Payload/app.app/assets/node_modules/@react-navigation/elements/lib/module/assets/search-icon.png
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/assets/assets/sounds/temple_bell.mp3 ... 
+2026-11-27 15:01:24 +0000  116736 bytes for ./Payload/app.app/assets/assets/sounds/temple_bell.mp3
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/assets/assets/sounds/birds.mp3 ... 
+2026-11-27 15:01:24 +0000  1440539 bytes for ./Payload/app.app/assets/assets/sounds/birds.mp3
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/assets/assets/sounds/ocean.mp3 ... 
+2026-11-27 15:01:24 +0000  1368650 bytes for ./Payload/app.app/assets/assets/sounds/ocean.mp3
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/assets/assets/sounds/rain.mp3 ... 
+2026-11-27 15:01:24 +0000  1448480 bytes for ./Payload/app.app/assets/assets/sounds/rain.mp3
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/assets/assets/sounds/insects.mp3 ... 
+2026-11-27 15:01:24 +0000  1440539 bytes for ./Payload/app.app/assets/assets/sounds/insects.mp3
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/assets/assets/brand_logo.jpg ... 
+2026-11-27 15:01:24 +0000  525838 bytes for ./Payload/app.app/assets/assets/brand_logo.jpg
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/Info.plist ... 
+2026-11-27 15:01:24 +0000  2527 bytes for ./Payload/app.app/Info.plist
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/Expo.plist ... 
+207 bytes for ./Payload/app.app/Expo.plist
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/RNCAsyncStorage_resources.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:24 +0000  512 bytes for ./Payload/app.app/RNCAsyncStorage_resources.bundle/PrivacyInfo.xcprivacy
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/RNCAsyncStorage_resources.bundle/Info.plist ... 
+2026-11-27 15:01:24 +0000  797 bytes for ./Payload/app.app/RNCAsyncStorage_resources.bundle/Info.plist
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/PkgInfo ... 
+2026-11-27 15:01:24 +0000  8 bytes for ./Payload/app.app/PkgInfo
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/React-Core_privacy.bundle/PrivacyInfo.xcprivacy ... 
+2026-11-27 15:01:24 +0000  768 bytes for ./Payload/app.app/React-Core_privacy.bundle/PrivacyInfo.xcprivacy
+2026-11-27 15:01:24 +0000  copying file ./Payload/app.app/React-Core_privacy.bundle/Info.plist ... 
+2026-11-27 15:01:24 +0000  784 bytes for ./Payload/app.app/React-Core_privacy.bundle/Info.plist
+2026-11-27 15:01:24 +0000 [MT] /usr/bin/ditto exited with 0
+2026-11-27 15:01:24 +0000 [MT] Processing step: IDEDistributionAppStoreInformationStep
+2026-11-27 15:01:24 +0000 [MT] Skipping step: IDEDistributionAppStoreInformationStep because it said so
+2026-11-27 15:01:24 +0000 [MT] Processing step: IDEDistributionGenerateProcessedDistributionItems
+2026-11-27 15:01:24 +0000 [MT] IDEDistributionItem init <DVTFilePath:0x718d4aa00:'/var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/Root/Payload/app.app/Frameworks/React.framework'>
+2026-11-27 15:01:24 +0000 [MT] IDEDistributionItem init <DVTFilePath:0x719492a00:'/var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/Root/Payload/app.app/Frameworks/ReactNativeDependencies.framework'>
+2026-11-27 15:01:24 +0000 [MT] IDEDistributionItem init <DVTFilePath:0x715dcc000:'/var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/Root/Payload/app.app/Frameworks/hermes.framework'>
+2026-11-27 15:01:24 +0000 [MT] IDEDistributionItem init <DVTFilePath:0x718d4a9a0:'/var/folders/1j/t506mx2968d15mp91s66qq1w0000gn/T/XcodeDistPipeline.~~~gsswcn/Root/Payload/app.app'>
+2026-11-27 15:01:24 +0000 [MT] Processing step: IDEDistributionCreateManifestStep

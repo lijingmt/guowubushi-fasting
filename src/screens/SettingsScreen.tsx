@@ -469,15 +469,15 @@ export const SettingsScreen: React.FC = () => {
             <Text style={[styles.settingDesc, { color: colors.textLight }]}>
               {isZh
                 ? (settings.vitalityProfile === 'female_cycle'
-                    ? '女性护航模式：默认安全禁用「炼精化气」，提供免费 7 天经期暂停'
-                    : '男性节律模式：开放「晨起炼精化气」与职业运动员封训辅助')
+                    ? '女性护航模式：⛔ 已禁止「炼精化气」，提供免费 7 天经期暂停与耳根圆通打坐'
+                    : '男性节律模式：开放「晨起炼精化气打坐」与职业运动员封训辅助（女性请开启此项）')
                 : isEs
                 ? (settings.vitalityProfile === 'female_cycle'
-                    ? 'Modo femenino: retención desactivada por seguridad y pausa menstrual gratis'
-                    : 'Modo masculino: habilita Ritual Vital Matinal y foco atlético')
+                    ? 'Modo femenino: ⛔ Retención desactivada por seguridad y pausa menstrual gratis'
+                    : 'Modo masculino: habilita meditación vital matinal y foco atlético')
                 : (settings.vitalityProfile === 'female_cycle'
-                    ? 'Female Cycle-Safe: breath-retention disabled; Free 7d Period Pause ready'
-                    : 'Male Rhythm: enables Morning Vitality Reset & Camp Conservation assist')}
+                    ? 'Female Cycle-Safe: ⛔ Jing-to-Qi disabled for safety; Free 7d Period Pause ready'
+                    : 'Male Rhythm: enables Morning Vitality Meditation & Camp Conservation assist')}
             </Text>
           </View>
           <Switch
@@ -488,6 +488,20 @@ export const SettingsScreen: React.FC = () => {
                 vitalityProfile: isFemale ? 'female_cycle' : 'classic_male',
                 ...(isFemale ? {} : { cyclePauseActive: false, cyclePauseUntilDate: undefined }),
               });
+              if (isFemale) {
+                Alert.alert(
+                  isZh
+                    ? '已开启女性生理安全护航'
+                    : isEs
+                    ? 'Modo Femenino Seguro Activado'
+                    : 'Female Safety Mode Enabled',
+                  isZh
+                    ? '为保护盆底肌与经期节律，已自动禁止「炼精化气」功能；您仍可免费使用 7 日生理期暂停、7 日一念代万念与进阶「耳根圆通」打坐。'
+                    : isEs
+                    ? 'Por seguridad del suelo pélvico y equilibrio hormonal, la práctica masculina se ha desactivado automáticamente. Puedes usar gratis la Pausa Menstrual, Mente Serena y Meditación Auditiva.'
+                    : 'For pelvic-floor & hormonal cycle safety, Jing-to-Qi breath-retention is now disabled. Free 7d Period Rest, 7-Day Still-Mind, and Ear-Organ meditation remain available.'
+                );
+              }
             }}
             trackColor={{ false: '#ccc', true: '#D47B96' }}
             thumbColor="#fff"

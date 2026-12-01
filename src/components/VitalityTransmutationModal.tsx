@@ -3,6 +3,7 @@ import {
   Animated,
   Easing,
   Modal,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -12,6 +13,7 @@ import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { fs, rs, vs } from '../theme/responsive';
 import { addLocalDays, getLocalDateString, isChineseLanguage } from '../utils/date';
+import { VITALITY_MEDITATION_STAGES } from '../utils/meditationModes';
 import {
   getVitalityPhaseAt,
   isVitalityResetAllowed,
@@ -25,12 +27,22 @@ interface VitalityTransmutationModalProps {
   visible: boolean;
   onClose: () => void;
   onOpenStillMind?: () => void;
+  onStartMeditation?: (durationMin: number) => void;
+  onStartEarOrgan?: () => void;
+  initialStep?: 'session' | 'seal';
+  completedDurationSec?: number;
 }
+
+const SEATED_DURATIONS = [3, 5, 10, 15] as const;
 
 export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProps> = ({
   visible,
   onClose,
   onOpenStillMind,
+  onStartMeditation,
+  onStartEarOrgan,
+  initialStep = 'session',
+  completedDurationSec,
 }) => {
   const {
     colors,
@@ -52,6 +64,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
       (!settings.cyclePauseUntilDate || today <= settings.cyclePauseUntilDate)
   );
 
+  const [seatedDurationMin, setSeatedDurationMin] = useState<number>(5);
   const [durationSec, setDurationSec] = useState<180 | 300>(180);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
@@ -74,8 +87,12 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
       setStep('session');
       lastPhaseRef.current = '';
       orbAnim.setValue(0);
+    } else {
+      setIsRunning(false);
+      setElapsedSec(0);
+      setStep(initialStep === 'seal' ? 'seal' : 'session');
     }
-  }, [visible, orbAnim]);
+  }, [visible, initialStep, orbAnim]);
 
   useEffect(() => {
     if (!visible || !isRunning || step !== 'session') return;
@@ -160,8 +177,14 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
 
   const handleSealIntention = async () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const recordedDuration =
+      completedDurationSec && completedDurationSec >= 30
+        ? completedDurationSec
+        : elapsedSec >= 30
+        ? elapsedSec
+        : durationSec;
     await recordVitalityReset({
-      durationSec: elapsedSec >= 30 ? elapsedSec : durationSec,
+      durationSec: recordedDuration,
       intention: selectedIntention,
     });
     setStep('done');
@@ -208,296 +231,417 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
             </TouchableOpacity>
           </View>
 
-          <View style={styles.modeRow}>
-            {([
-              { id: 'classic_male' as const, zh: '☯️ 男性专属 · 炼精化气', en: '☯️ Male · Vitality', es: '☯️ Masculino' },
-              { id: 'female_cycle' as const, zh: '🌸 女性护航 · 已禁用', en: '🌸 Female · Disabled', es: '🌸 Femenino' },
-            ]).map((item) => {
-              const active = profile === item.id;
-              return (
-                <TouchableOpacity
-                  key={item.id}
-                  style={[
-                    styles.modeChip,
-                    {
-                      backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
-                      borderColor: active ? colors.primary : colors.border,
-                    },
-                  ]}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    setIsRunning(false);
-                    setElapsedSec(0);
-                    void updateSettings({ vitalityProfile: item.id });
-                  }}
-                >
-                  <Text style={[styles.modeChipText, { color: active ? colors.primary : colors.textSecondary }]}>
-                    {isZh ? item.zh : isEs ? item.es : item.en}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          {!maleResetAllowed || isCyclePaused ? (
-            <View style={styles.doneBox}>
-              <Text style={{ fontSize: fs(40), marginBottom: vs(8) }}>
-                {isCyclePaused ? '🌺' : '🌸'}
-              </Text>
-              <Text style={[styles.doneTitle, { color: colors.text }]}>
-                {isCyclePaused
-                  ? isZh ? '生理期温养护航中（7日免费）' : isEs ? 'Descanso Menstrual Activo' : 'Period Rest Sanctuary'
-                  : isZh ? '女性默认安全禁用「炼精化气」' : isEs ? 'Retención Desactivada por Seguridad' : 'Breath-Hold Reset Disabled for Safety'}
-              </Text>
-              <Text style={[styles.doneBody, { color: colors.textSecondary }]}>
-                {isCyclePaused
-                  ? isZh
-                    ? `经期宜静卧保暖、勿行导气或长时断食；连胜自动免费保留至 ${settings.cyclePauseUntilDate || today}，您随时也可使用免费的「7日一念代万念」舒缓静心。`
-                    : isEs
-                    ? `Tu racha y descanso están protegidos gratis hasta ${settings.cyclePauseUntilDate || today}.`
-                    : `Strict fasts & breath-retention are paused with free streak protection through ${settings.cyclePauseUntilDate || today}.`
-                  : isZh
-                  ? '「炼精化气」针对男性晨间雄激素节律设计；为保护女性盆底肌张力、腹压与 HPO 轴周期内分泌健康，女性模式默认停用此项。建议改用免费的「7日一念代万念」或「生理期 7 天免费护航」。'
-                  : isEs
-                  ? 'Por seguridad del suelo pélvico y equilibrio hormonal femenino, esta técnica masculina está desactivada. Usa la Pausa Menstrual gratis o el reto de Mente Serena.'
-                  : 'Upward Jing-to-Qi breath-retention targets male morning androgen spikes. For pelvic-floor & HPO-axis safety, female mode keeps it disabled. Use Free Still-Mind or Period Rest below.'}
-              </Text>
-              <TouchableOpacity
-                style={[
-                  styles.primaryBtn,
-                  {
-                    backgroundColor: isCyclePaused ? colors.backgroundSecondary : '#B03A62',
-                    borderWidth: isCyclePaused ? 1 : 0,
-                    borderColor: colors.border,
-                    width: '100%',
-                    marginBottom: vs(8),
-                  },
-                ]}
-                onPress={() => {
-                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                  if (isCyclePaused) {
-                    void updateSettings({ cyclePauseActive: false, cyclePauseUntilDate: undefined });
-                  } else {
-                    void updateSettings({
-                      cyclePauseActive: true,
-                      cyclePauseUntilDate: addLocalDays(today, 6),
-                    });
-                  }
-                }}
-              >
-                <Text style={[styles.primaryBtnText, isCyclePaused && { color: colors.text }]}>
-                  {isCyclePaused
-                    ? isZh ? '✓ 经期结束，解除休养暂停' : isEs ? '✓ Finalizar Pausa' : '✓ End Period Rest Pause'
-                    : isZh ? '🩸 今天生理期：开启 7 天免费暂停（不扣连胜）' : isEs ? '🩸 Activar Pausa Menstrual Gratis (7d)' : '🩸 Period Started: Free 7d Streak Pause'}
-                </Text>
-              </TouchableOpacity>
-              {onOpenStillMind && (
-                <TouchableOpacity
-                  style={[styles.primaryBtn, { backgroundColor: colors.success, width: '100%' }]}
-                  onPress={onOpenStillMind}
-                >
-                  <Text style={styles.primaryBtnText}>
-                    {isZh ? '🪷 打开 100% 免费「7日一念代万念」静心' : isEs ? '🪷 Abrir Mente Serena Gratis' : '🪷 Open Free 7-Day Still-Mind'}
-                  </Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          ) : step === 'session' ? (
-            <>
-              <View style={styles.modeRow}>
-                {([180, 300] as const).map((secs) => {
-                  const locked = secs === 300 && isBillingEnabled && !isProUnlocked;
-                  const active = durationSec === secs;
-                  return (
-                    <TouchableOpacity
-                      key={secs}
-                      style={[
-                        styles.modeChip,
-                        {
-                          backgroundColor: active ? colors.primary + '18' : colors.backgroundSecondary,
-                          borderColor: active ? colors.primary : colors.border,
-                        },
-                      ]}
-                      onPress={() => handleSelectDuration(secs)}
-                    >
-                      <Text
-                        style={[
-                          styles.modeChipText,
-                          { color: active ? colors.primary : colors.textSecondary },
-                        ]}
-                      >
-                        {secs === 180
-                          ? isZh ? '3 分钟 · 快速平复' : isEs ? '3 min · Rápido' : '3 min · Quick Reset'
-                          : isZh
-                          ? `5 分钟 · 深度化气${locked ? ' 🔒' : ''}`
-                          : isEs
-                          ? `5 min · Profundo${locked ? ' 🔒' : ''}`
-                          : `5 min · Deep Mode${locked ? ' 🔒' : ''}`}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-
-              <View style={styles.stageRow}>
-                {activeStages.map((st, idx) => {
-                  const current = idx === snapshot.stageIndex;
-                  const done = idx < snapshot.stageIndex;
-                  return (
-                    <View
-                      key={st.id}
-                      style={[
-                        styles.stagePill,
-                        {
-                          backgroundColor: current
-                            ? colors.primary + '16'
-                            : done
-                            ? colors.success + '14'
-                            : colors.backgroundSecondary,
-                          borderColor: current ? colors.primary : 'transparent',
-                        },
-                      ]}
-                    >
-                      <Text style={styles.stageIcon}>{st.icon}</Text>
-                      <Text
-                        numberOfLines={1}
-                        style={[
-                          styles.stagePillText,
-                          { color: current ? colors.primary : colors.textSecondary },
-                        ]}
-                      >
-                        {isZh ? st.titleZh.split(' · ')[0] : isEs ? st.titleEs : st.titleEn}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </View>
-
-              <View style={[styles.orbCard, { backgroundColor: colors.backgroundSecondary }]}>
-                <Animated.View
-                  style={[
-                    styles.breathOrb,
-                    {
-                      backgroundColor: colors.primary + '22',
-                      borderColor: colors.primary,
-                      transform: [{ scale: orbScale }],
-                    },
-                  ]}
-                >
-                  <Text style={[styles.timerText, { color: colors.text }]}>
-                    {formatMMSS(snapshot.remainingSec)}
-                  </Text>
-                  <Text style={[styles.cueText, { color: colors.primary }]}>{breathCueLabel}</Text>
-                </Animated.View>
-                <Text style={[styles.stageDesc, { color: colors.textSecondary }]}>
-                  {isZh
-                    ? snapshot.stage.subtitleZh
-                    : isEs
-                    ? snapshot.stage.subtitleEs
-                    : snapshot.stage.subtitleEn}
-                </Text>
-              </View>
-
-              <View style={styles.actionsRow}>
-                <TouchableOpacity
-                  style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    setIsRunning((prev) => !prev);
-                  }}
-                >
-                  <Text style={styles.primaryBtnText}>
-                    {isRunning
-                      ? isZh ? '⏸ 暂停静观' : isEs ? '⏸ Pausar' : '⏸ Pause'
-                      : elapsedSec > 0
-                      ? isZh ? '▶ 继续化气' : isEs ? '▶ Continuar' : '▶ Resume'
-                      : isZh ? '▶ 开始 4-4-8 化气呼吸' : isEs ? '▶ Iniciar 4-4-8' : '▶ Start 4-4-8 Breathwork'}
-                  </Text>
-                </TouchableOpacity>
-                {elapsedSec >= 30 && (
+          <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
+            <View style={styles.modeRow}>
+              {([
+                { id: 'classic_male' as const, zh: '☯️ 男性专属 · 炼精化气', en: '☯️ Male · Vitality', es: '☯️ Masculino' },
+                { id: 'female_cycle' as const, zh: '🌸 女性护航 · 已禁用', en: '🌸 Female · Disabled', es: '🌸 Femenino' },
+              ]).map((item) => {
+                const active = profile === item.id;
+                return (
                   <TouchableOpacity
-                    style={[styles.secondaryBtn, { borderColor: colors.border }]}
-                    onPress={handleFinishEarly}
+                    key={item.id}
+                    style={[
+                      styles.modeChip,
+                      {
+                        backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
+                        borderColor: active ? colors.primary : colors.border,
+                      },
+                    ]}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setIsRunning(false);
+                      setElapsedSec(0);
+                      void updateSettings({ vitalityProfile: item.id });
+                    }}
                   >
-                    <Text style={[styles.secondaryBtnText, { color: colors.text }]}>
-                      {isZh ? '完成并立志 →' : isEs ? 'Fijar Meta →' : 'Anchor Focus →'}
+                    <Text style={[styles.modeChipText, { color: active ? colors.primary : colors.textSecondary }]}>
+                      {isZh ? item.zh : isEs ? item.es : item.en}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {(!maleResetAllowed || isCyclePaused) ? (
+              <View style={styles.doneBox}>
+                <View style={styles.safetyCallout}>
+                  <View style={styles.safetyPill}>
+                    <Text style={styles.safetyPillText}>
+                      {isZh
+                        ? '⛔ 安全提示 · 女性禁止练习「炼精化气」'
+                        : isEs
+                        ? '⛔ AVISO DE SEGURIDAD · DESACTIVADO'
+                        : '⛔ SAFETY NOTICE · DISABLED FOR FEMALE USERS'}
+                    </Text>
+                  </View>
+                  <Text style={styles.safetyHeadline}>
+                    {isCyclePaused
+                      ? isZh ? '生理期温养护航中（7日免费）' : isEs ? 'Descanso Menstrual Activo' : 'Period Rest Sanctuary Active'
+                      : isZh ? '已全面锁定女性「炼精化气」入口' : isEs ? 'Práctica bloqueada por seguridad' : 'Upward Jing-to-Qi Reset Blocked'}
+                  </Text>
+                  <Text style={styles.safetyBody}>
+                    {isCyclePaused
+                      ? isZh
+                        ? `经期宜静卧保暖、严禁导气或强行屏息；连胜自动免费保留至 ${settings.cyclePauseUntilDate || today}，建议改用下方免费静心与温和打坐。`
+                        : isEs
+                        ? `Tu racha está protegida gratis hasta ${settings.cyclePauseUntilDate || today}. Usa las prácticas suaves abajo.`
+                        : `Intense breath-retention & strict fasts stay paused with free streak protection until ${settings.cyclePauseUntilDate || today}.`
+                      : isZh
+                      ? '「炼精化气」针对男性晨间雄激素节律设计；女性练习导气与提息易引发盆底肌过度紧张、腹压升高及经期/HPO轴内分泌紊乱，本版本已为您强制禁止。请改用安全的「耳根圆通」打坐或免费「7日一念代万念」。'
+                      : isEs
+                      ? 'Para proteger el suelo pélvico, presión abdominal y equilibrio hormonal HPO, esta práctica masculina está estrictamente desactivada. Usa Mente Serena gratis o Meditación Auditiva.'
+                      : 'Upward breath-retention targets male morning androgen rhythms. To protect pelvic-floor tone, abdominal pressure & HPO hormonal balance, this practice is strictly disabled for female users. Use Free Still-Mind or Ear-Organ Meditation below.'}
+                  </Text>
+                </View>
+
+                <TouchableOpacity
+                  style={[
+                    styles.primaryBtn,
+                    {
+                      backgroundColor: isCyclePaused ? colors.backgroundSecondary : '#B03A62',
+                      borderWidth: isCyclePaused ? 1 : 0,
+                      borderColor: colors.border,
+                      width: '100%',
+                      marginBottom: vs(8),
+                    },
+                  ]}
+                  onPress={() => {
+                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                    if (isCyclePaused) {
+                      void updateSettings({ cyclePauseActive: false, cyclePauseUntilDate: undefined });
+                    } else {
+                      void updateSettings({
+                        cyclePauseActive: true,
+                        cyclePauseUntilDate: addLocalDays(today, 6),
+                      });
+                    }
+                  }}
+                >
+                  <Text style={[styles.primaryBtnText, isCyclePaused && { color: colors.text }]}>
+                    {isCyclePaused
+                      ? isZh ? '✓ 经期结束，解除休养暂停' : isEs ? '✓ Finalizar Pausa' : '✓ End Period Rest Pause'
+                      : isZh ? '🩸 今天生理期：开启 7 天免费暂停（不扣连胜）' : isEs ? '🩸 Activar Pausa Menstrual Gratis (7d)' : '🩸 Period Started: Free 7d Streak Pause'}
+                  </Text>
+                </TouchableOpacity>
+                {onOpenStillMind && (
+                  <TouchableOpacity
+                    style={[styles.primaryBtn, { backgroundColor: colors.success, width: '100%', marginBottom: vs(8) }]}
+                    onPress={onOpenStillMind}
+                  >
+                    <Text style={styles.primaryBtnText}>
+                      {isZh ? '🪷 打开 100% 免费「7日一念代万念」静心' : isEs ? '🪷 Abrir Mente Serena Gratis' : '🪷 Open Free 7-Day Still-Mind'}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+                {onStartEarOrgan && (
+                  <TouchableOpacity
+                    style={[styles.secondaryBtn, { borderColor: colors.primary, width: '100%' }]}
+                    onPress={onStartEarOrgan}
+                  >
+                    <Text style={[styles.secondaryBtnText, { color: colors.primary }]}>
+                      {isZh ? '👂 进入进阶「耳根圆通」打坐（安全适合所有用户）' : isEs ? '👂 Meditación Auditiva Avanzada' : '👂 Try Advanced Ear-Organ Meditation'}
                     </Text>
                   </TouchableOpacity>
                 )}
               </View>
-            </>
-          ) : step === 'seal' ? (
-            <View style={{ paddingTop: vs(8) }}>
-              <Text style={[styles.sealPrompt, { color: colors.text }]}>
-                {isZh
-                  ? '躁气已归清净。选择你今天要将这股清明元气投入的正事：'
-                  : isEs
-                  ? 'Energía centrada. Elige en qué enfoque dirigirás tu claridad hoy:'
-                  : 'Energy calmed & centered. Channel today’s focus into:'}
-              </Text>
-              <View style={styles.intentionGrid}>
-                {VITALITY_INTENTIONS.map((item) => {
-                  const active = selectedIntention === item.id;
-                  return (
-                    <TouchableOpacity
-                      key={item.id}
-                      style={[
-                        styles.intentionCard,
-                        {
-                          backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
-                          borderColor: active ? colors.primary : colors.border,
-                        },
-                      ]}
-                      onPress={() => {
-                        Haptics.selectionAsync();
-                        setSelectedIntention(item.id);
-                      }}
-                    >
-                      <Text style={{ fontSize: fs(22), marginBottom: vs(4) }}>{item.icon}</Text>
-                      <Text
+            ) : step === 'session' ? (
+              onStartMeditation ? (
+                <>
+                  <View style={styles.inlineSafetyStrip}>
+                    <Text style={styles.inlineSafetyText}>
+                      {isZh
+                        ? '⚠️ 仅限男性练习 · 女性生理安全已禁止（若为女性请切至上方「女性护航」）'
+                        : isEs
+                        ? '⚠️ Solo práctica masculina · Desactivado en modo femenino por seguridad.'
+                        : '⚠️ Male-only practice · Disabled for female physiological safety.'}
+                    </Text>
+                  </View>
+
+                  <View style={[styles.reuseNoticeBadge, { backgroundColor: colors.primary + '12', borderColor: colors.primary + '36' }]}>
+                    <Text style={[styles.reuseNoticeText, { color: colors.primary }]}>
+                      {isZh
+                        ? '🪷 复用打坐界面：自带雨声/双轨氛围混音、始末钵声与全程 4 阶段打坐引导'
+                        : isEs
+                        ? '🪷 Reutiliza la interfaz de meditación: música ambiental, campana y guía en 4 etapas'
+                        : '🪷 Reuses Meditation UI: ambient music, dual mixer, temple bells & 4-stage guidance'}
+                    </Text>
+                  </View>
+
+                  <Text style={[styles.durationHeading, { color: colors.textSecondary }]}>
+                    {isZh ? '选择炼精化气打坐时长' : isEs ? 'Elige la duración de meditación' : 'Choose Seated Meditation Duration'}
+                  </Text>
+                  <View style={styles.modeRow}>
+                    {SEATED_DURATIONS.map((mins) => {
+                      const active = seatedDurationMin === mins;
+                      return (
+                        <TouchableOpacity
+                          key={mins}
+                          style={[
+                            styles.modeChip,
+                            {
+                              backgroundColor: active ? colors.primary : colors.backgroundSecondary,
+                              borderColor: active ? colors.primary : colors.border,
+                            },
+                          ]}
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            setSeatedDurationMin(mins);
+                          }}
+                        >
+                          <Text style={[styles.modeChipText, { color: active ? '#FFFFFF' : colors.text }]}>
+                            {isZh ? `${mins} 分钟` : `${mins}m`}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+
+                  <View style={[styles.guideCard, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
+                    {VITALITY_MEDITATION_STAGES.map((st, idx) => (
+                      <View
+                        key={st.id}
                         style={[
-                          styles.intentionLabel,
-                          { color: active ? colors.primary : colors.text },
+                          styles.guideRow,
+                          idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: vs(8) },
                         ]}
                       >
-                        {isZh ? item.titleZh : isEs ? item.titleEs : item.titleEn}
+                        <Text style={styles.guideIcon}>{st.icon}</Text>
+                        <View style={{ flex: 1 }}>
+                          <Text style={[styles.guideTitle, { color: colors.text }]}>
+                            {isZh ? st.titleZh : isEs ? st.titleEs : st.titleEn}
+                          </Text>
+                          <Text style={[styles.guideDesc, { color: colors.textSecondary }]}>
+                            {isZh ? st.guidanceZh : isEs ? st.guidanceEs : st.guidanceEn}
+                          </Text>
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+
+                  <TouchableOpacity
+                    style={[styles.primaryBtn, { backgroundColor: colors.primary, marginTop: vs(4) }]}
+                    onPress={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+                      onStartMeditation(seatedDurationMin);
+                    }}
+                  >
+                    <Text style={styles.primaryBtnText}>
+                      {isZh
+                        ? `🧘 开始炼精化气打坐（${seatedDurationMin} 分钟 · 含音乐引导）`
+                        : isEs
+                        ? `🧘 Iniciar Meditación Vital (${seatedDurationMin} min)`
+                        : `🧘 Start Vitality Meditation (${seatedDurationMin} min · Music)`}
+                    </Text>
+                  </TouchableOpacity>
+                </>
+              ) : (
+                <>
+                  <View style={styles.inlineSafetyStrip}>
+                    <Text style={styles.inlineSafetyText}>
+                      {isZh
+                        ? '⚠️ 仅限男性练习 · 女性生理安全已禁止'
+                        : isEs
+                        ? '⚠️ Solo práctica masculina · Desactivado en modo femenino.'
+                        : '⚠️ Male-only practice · Disabled for female safety.'}
+                    </Text>
+                  </View>
+                  <View style={styles.modeRow}>
+                    {([180, 300] as const).map((secs) => {
+                      const locked = secs === 300 && isBillingEnabled && !isProUnlocked;
+                      const active = durationSec === secs;
+                      return (
+                        <TouchableOpacity
+                          key={secs}
+                          style={[
+                            styles.modeChip,
+                            {
+                              backgroundColor: active ? colors.primary + '18' : colors.backgroundSecondary,
+                              borderColor: active ? colors.primary : colors.border,
+                            },
+                          ]}
+                          onPress={() => handleSelectDuration(secs)}
+                        >
+                          <Text
+                            style={[
+                              styles.modeChipText,
+                              { color: active ? colors.primary : colors.textSecondary },
+                            ]}
+                          >
+                            {secs === 180
+                              ? isZh ? '3 分钟 · 快速平复' : isEs ? '3 min · Rápido' : '3 min · Quick Reset'
+                              : isZh
+                              ? `5 分钟 · 深度化气${locked ? ' 🔒' : ''}`
+                              : isEs
+                              ? `5 min · Profundo${locked ? ' 🔒' : ''}`
+                              : `5 min · Deep Mode${locked ? ' 🔒' : ''}`}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+
+                  <View style={styles.stageRow}>
+                    {activeStages.map((st, idx) => {
+                      const current = idx === snapshot.stageIndex;
+                      const done = idx < snapshot.stageIndex;
+                      return (
+                        <View
+                          key={st.id}
+                          style={[
+                            styles.stagePill,
+                            {
+                              backgroundColor: current
+                                ? colors.primary + '16'
+                                : done
+                                ? colors.success + '14'
+                                : colors.backgroundSecondary,
+                              borderColor: current ? colors.primary : 'transparent',
+                            },
+                          ]}
+                        >
+                          <Text style={styles.stageIcon}>{st.icon}</Text>
+                          <Text
+                            numberOfLines={1}
+                            style={[
+                              styles.stagePillText,
+                              { color: current ? colors.primary : colors.textSecondary },
+                            ]}
+                          >
+                            {isZh ? st.titleZh.split(' · ')[0] : isEs ? st.titleEs : st.titleEn}
+                          </Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+
+                  <View style={[styles.orbCard, { backgroundColor: colors.backgroundSecondary }]}>
+                    <Animated.View
+                      style={[
+                        styles.breathOrb,
+                        {
+                          backgroundColor: colors.primary + '22',
+                          borderColor: colors.primary,
+                          transform: [{ scale: orbScale }],
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.timerText, { color: colors.text }]}>
+                        {formatMMSS(snapshot.remainingSec)}
+                      </Text>
+                      <Text style={[styles.cueText, { color: colors.primary }]}>{breathCueLabel}</Text>
+                    </Animated.View>
+                    <Text style={[styles.stageDesc, { color: colors.textSecondary }]}>
+                      {isZh
+                        ? snapshot.stage.subtitleZh
+                        : isEs
+                        ? snapshot.stage.subtitleEs
+                        : snapshot.stage.subtitleEn}
+                    </Text>
+                  </View>
+
+                  <View style={styles.actionsRow}>
+                    <TouchableOpacity
+                      style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
+                      onPress={() => {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        setIsRunning((prev) => !prev);
+                      }}
+                    >
+                      <Text style={styles.primaryBtnText}>
+                        {isRunning
+                          ? isZh ? '⏸ 暂停静观' : isEs ? '⏸ Pausar' : '⏸ Pause'
+                          : elapsedSec > 0
+                          ? isZh ? '▶ 继续化气' : isEs ? '▶ Continuar' : '▶ Resume'
+                          : isZh ? '▶ 开始 4-4-8 化气呼吸' : isEs ? '▶ Iniciar 4-4-8' : '▶ Start 4-4-8 Breathwork'}
                       </Text>
                     </TouchableOpacity>
-                  );
-                })}
+                    {elapsedSec >= 30 && (
+                      <TouchableOpacity
+                        style={[styles.secondaryBtn, { borderColor: colors.border }]}
+                        onPress={handleFinishEarly}
+                      >
+                        <Text style={[styles.secondaryBtnText, { color: colors.text }]}>
+                          {isZh ? '完成并立志 →' : isEs ? 'Fijar Meta →' : 'Anchor Focus →'}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </>
+              )
+            ) : step === 'seal' ? (
+              <View style={{ paddingTop: vs(8) }}>
+                <Text style={[styles.sealPrompt, { color: colors.text }]}>
+                  {isZh
+                    ? '躁气已归清净。选择你今天要将这股清明元气投入的正事：'
+                    : isEs
+                    ? 'Energía centrada. Elige en qué enfoque dirigirás tu claridad hoy:'
+                    : 'Energy calmed & centered. Channel today’s focus into:'}
+                </Text>
+                <View style={styles.intentionGrid}>
+                  {VITALITY_INTENTIONS.map((item) => {
+                    const active = selectedIntention === item.id;
+                    return (
+                      <TouchableOpacity
+                        key={item.id}
+                        style={[
+                          styles.intentionCard,
+                          {
+                            backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
+                            borderColor: active ? colors.primary : colors.border,
+                          },
+                        ]}
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          setSelectedIntention(item.id);
+                        }}
+                      >
+                        <Text style={{ fontSize: fs(22), marginBottom: vs(4) }}>{item.icon}</Text>
+                        <Text
+                          style={[
+                            styles.intentionLabel,
+                            { color: active ? colors.primary : colors.text },
+                          ]}
+                        >
+                          {isZh ? item.titleZh : isEs ? item.titleEs : item.titleEn}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                <TouchableOpacity
+                  style={[styles.primaryBtn, { backgroundColor: colors.primary, marginTop: vs(12) }]}
+                  onPress={handleSealIntention}
+                >
+                  <Text style={styles.primaryBtnText}>
+                    {isZh ? '✓ 归元定志 · 记录今日转化' : isEs ? '✓ Guardar Ritual' : '✓ Seal Focus & Log Session'}
+                  </Text>
+                </TouchableOpacity>
               </View>
-              <TouchableOpacity
-                style={[styles.primaryBtn, { backgroundColor: colors.primary, marginTop: vs(12) }]}
-                onPress={handleSealIntention}
-              >
-                <Text style={styles.primaryBtnText}>
-                  {isZh ? '✓ 归元定志 · 记录今日转化' : isEs ? '✓ Guardar Ritual' : '✓ Seal Focus & Log Session'}
+            ) : (
+              <View style={styles.doneBox}>
+                <Text style={{ fontSize: fs(42), marginBottom: vs(8) }}>🪷</Text>
+                <Text style={[styles.doneTitle, { color: colors.text }]}>
+                  {isZh ? '神清气爽，今日可成' : isEs ? 'Mente Clara y Fuerte' : 'Clear Mind, Steady Drive'}
                 </Text>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <View style={styles.doneBox}>
-              <Text style={{ fontSize: fs(42), marginBottom: vs(8) }}>🪷</Text>
-              <Text style={[styles.doneTitle, { color: colors.text }]}>
-                {isZh ? '神清气爽，今日可成' : isEs ? 'Mente Clara y Fuerte' : 'Clear Mind, Steady Drive'}
-              </Text>
-              <Text style={[styles.doneBody, { color: colors.textSecondary }]}>
-                {isZh
-                  ? `已完成 ${vitalityStats.totalCount} 次元气转化（连续 ${vitalityStats.currentStreak} 天）。现在直接投入你选定的正事吧！`
-                  : isEs
-                  ? `Llevas ${vitalityStats.totalCount} sesiones completadas (${vitalityStats.currentStreak} días). ¡Hora de actuar!`
-                  : `${vitalityStats.totalCount} resets logged (${vitalityStats.currentStreak}-day streak). Carry this clarity into your work.`}
-              </Text>
-              <TouchableOpacity
-                style={[styles.primaryBtn, { backgroundColor: colors.primary, width: '100%' }]}
-                onPress={onClose}
-              >
-                <Text style={styles.primaryBtnText}>
-                  {isZh ? '开启今日专注' : isEs ? 'Comenzar Día' : 'Start My Day'}
+                <Text style={[styles.doneBody, { color: colors.textSecondary }]}>
+                  {isZh
+                    ? `已完成 ${vitalityStats.totalCount} 次元气转化（连续 ${vitalityStats.currentStreak} 天）。现在直接投入你选定的正事吧！`
+                    : isEs
+                    ? `Llevas ${vitalityStats.totalCount} sesiones completadas (${vitalityStats.currentStreak} días). ¡Hora de actuar!`
+                    : `${vitalityStats.totalCount} resets logged (${vitalityStats.currentStreak}-day streak). Carry this clarity into your work.`}
                 </Text>
-              </TouchableOpacity>
-            </View>
-          )}
+                <TouchableOpacity
+                  style={[styles.primaryBtn, { backgroundColor: colors.primary, width: '100%' }]}
+                  onPress={onClose}
+                >
+                  <Text style={styles.primaryBtnText}>
+                    {isZh ? '开启今日专注' : isEs ? 'Comenzar Día' : 'Start My Day'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -516,6 +660,98 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: rs(20),
     paddingBottom: vs(28),
+    maxHeight: '90%',
+  },
+  safetyCallout: {
+    backgroundColor: '#FFF1F4',
+    borderColor: '#D94B72',
+    borderWidth: 1.5,
+    borderRadius: rs(14),
+    padding: rs(14),
+    width: '100%',
+    marginBottom: vs(12),
+    alignItems: 'center',
+  },
+  safetyPill: {
+    backgroundColor: '#D94B72',
+    borderRadius: rs(8),
+    paddingHorizontal: rs(10),
+    paddingVertical: vs(4),
+    marginBottom: vs(8),
+  },
+  safetyPillText: {
+    color: '#FFFFFF',
+    fontSize: fs(11),
+    fontWeight: '800',
+  },
+  safetyHeadline: {
+    fontSize: fs(17),
+    fontWeight: '800',
+    color: '#8E1F40',
+    textAlign: 'center',
+    marginBottom: vs(6),
+  },
+  safetyBody: {
+    fontSize: fs(12.5),
+    lineHeight: fs(18),
+    color: '#6E233A',
+    textAlign: 'center',
+  },
+  inlineSafetyStrip: {
+    backgroundColor: '#FFF5F7',
+    borderColor: '#E8A5BC',
+    borderWidth: 1,
+    borderRadius: rs(10),
+    padding: rs(8),
+    marginBottom: vs(10),
+  },
+  inlineSafetyText: {
+    fontSize: fs(11),
+    fontWeight: '700',
+    color: '#9C254A',
+    textAlign: 'center',
+  },
+  reuseNoticeBadge: {
+    borderWidth: 1,
+    borderRadius: rs(10),
+    padding: rs(9),
+    marginBottom: vs(10),
+  },
+  reuseNoticeText: {
+    fontSize: fs(11.5),
+    fontWeight: '700',
+    lineHeight: fs(16),
+    textAlign: 'center',
+  },
+  durationHeading: {
+    fontSize: fs(12),
+    fontWeight: '700',
+    marginBottom: vs(6),
+  },
+  guideCard: {
+    borderWidth: 1,
+    borderRadius: rs(14),
+    padding: rs(12),
+    gap: vs(8),
+    marginBottom: vs(10),
+  },
+  guideRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: rs(10),
+  },
+  guideIcon: {
+    fontSize: fs(18),
+    marginTop: vs(1),
+  },
+  guideTitle: {
+    fontSize: fs(12.5),
+    fontWeight: '800',
+    marginBottom: vs(2),
+  },
+  guideDesc: {
+    fontSize: fs(11.5),
+    lineHeight: fs(16),
   },
   headerRow: {
     flexDirection: 'row',

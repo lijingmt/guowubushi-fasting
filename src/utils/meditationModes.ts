@@ -1,0 +1,298 @@
+import { isVitalityResetAllowed, type VitalityProfile } from './vitalityReset';
+
+export type MeditationModeId = 'standard' | 'vitality_transmutation' | 'ear_organ_perfect';
+
+export interface MeditationGuideStage {
+  id: string;
+  startRatio: number;
+  endRatio: number;
+  icon: string;
+  shortZh: string;
+  shortEn: string;
+  shortEs: string;
+  titleZh: string;
+  titleEn: string;
+  titleEs: string;
+  guidanceZh: string;
+  guidanceEn: string;
+  guidanceEs: string;
+}
+
+export interface MeditationModeMeta {
+  id: MeditationModeId;
+  isAdvanced: boolean;
+  requiresMaleSafety: boolean;
+  defaultDurationMin: number;
+  recommendedSound: 'none' | 'rain' | 'ocean';
+  icon: string;
+  badgeZh: string;
+  badgeEn: string;
+  badgeEs: string;
+  titleZh: string;
+  titleEn: string;
+  titleEs: string;
+  subtitleZh: string;
+  subtitleEn: string;
+  subtitleEs: string;
+  stages: MeditationGuideStage[];
+}
+
+/**
+ * 4-stage seated meditation guidance for Male Morning Vitality Reset (炼精化气打坐).
+ * Reuses the main MeditationScreen UI (music, dual mixer, temple bell, animation, timer).
+ */
+export const VITALITY_MEDITATION_STAGES: MeditationGuideStage[] = [
+  {
+    id: 'settle_posture',
+    startRatio: 0,
+    endRatio: 0.25,
+    icon: '🪑',
+    shortZh: '调身入坐',
+    shortEn: 'Posture',
+    shortEs: 'Postura',
+    titleZh: '调身入坐 · 松静止念',
+    titleEn: 'Settle Posture & Soften',
+    titleEs: 'Postura y Calma',
+    guidanceZh:
+      '端身正坐（盘坐或平坐皆可），双肩自然下沉、轻闭双眼，耳听背景静水或雨声。如实觉察晨起欲念或躁动，既不压抑也不随逐。',
+    guidanceEn:
+      'Sit upright with relaxed shoulders and gently closed eyes. Listen to the ambient rain and notice morning restlessness without fighting or feeding it.',
+    guidanceEs:
+      'Siéntate erguido con los hombros sueltos y los ojos cerrados. Escucha el sonido ambiental y observa el impulso matinal sin luchar ni seguirlo.',
+  },
+  {
+    id: 'calm_exhale',
+    startRatio: 0.25,
+    endRatio: 0.6,
+    icon: '🌬️',
+    shortZh: '慢呼降躁',
+    shortEn: 'Exhale',
+    shortEs: 'Exhalar',
+    titleZh: '慢呼降躁 · 提息归元',
+    titleEs: 'Exhalación Profunda',
+    titleEn: 'Calm Exhale & Ground',
+    guidanceZh:
+      '跟随 4 秒吸气、4 秒停息、8 秒长呼的节律。每次长呼时放松小腹与盆底紧绷感，让浊热随呼气缓缓下沉散去。',
+    guidanceEn:
+      'Follow the calm 4-4-8 breath rhythm. With each long 8-second exhale, soften tension in the belly and pelvis so heat settles gently.',
+    guidanceEs:
+      'Sigue el ritmo 4-4-8. Con cada exhalación larga de 8 segundos, suaviza la tensión abdominal y pélvica para aquietar la inquietud.',
+  },
+  {
+    id: 'core_clarity',
+    startRatio: 0.6,
+    endRatio: 0.85,
+    icon: '🔆',
+    shortZh: '意守丹田',
+    shortEn: 'Alchemize',
+    shortEs: 'Claridad',
+    titleZh: '意守丹田 · 炼精化气',
+    titleEn: 'Lower-Core Clarity',
+    titleEs: 'Claridad Interior',
+    guidanceZh:
+      '不强行憋气。吸气时轻柔意守脐下三寸丹田与眉心清明，觉知饱满元气转化为沉稳定力与清澈脑力，静坐安住当下。',
+    guidanceEn:
+      'Do not strain breath-holds. Rest soft awareness at your lower core and brow center, letting restless vitality settle into clear mental poise.',
+    guidanceEs:
+      'Sin forzar la retención, mantén una atención suave en el centro abdominal y el entrecejo, transformando el impulso en calma y lucidez.',
+  },
+  {
+    id: 'seal_day',
+    startRatio: 0.85,
+    endRatio: 1.0,
+    icon: '🧭',
+    shortZh: '收功定志',
+    shortEn: 'Seal Day',
+    shortEs: 'Sellar',
+    titleZh: '收功定志 · 归于正事',
+    titleEn: 'Seal Clarity & Focus',
+    titleEs: 'Sellar Enfoque',
+    guidanceZh:
+      '待收功钟声响起后，搓热双手轻抚面庞，缓缓睁眼。把这份清净专注直接投入今天的深度创作、研读或体能训练。',
+    guidanceEn:
+      'At the closing bell, warm your palms over your face, open your eyes slowly, and carry this clean clarity into today’s highest-value work.',
+    guidanceEs:
+      'Al sonar la campana final, frota tus manos sobre el rostro, abre los ojos despacio y lleva esta claridad hacia tu objetivo principal de hoy.',
+  },
+];
+
+/**
+ * 4 authentic Śūraṅgama Ear-Organ Contemplation (耳根圆通) seated stages.
+ * Exclusively shipped as the first Advanced Meditation path in v1.0.49.
+ */
+export const EAR_ORGAN_STAGES: MeditationGuideStage[] = [
+  {
+    id: 'enter_stream',
+    startRatio: 0,
+    endRatio: 0.25,
+    icon: '🌊',
+    shortZh: '入流亡所',
+    shortEn: 'Enter Stream',
+    shortEs: 'Entrar',
+    titleZh: '初于闻中 · 入流亡所',
+    titleEn: 'Enter the Sound Stream',
+    titleEs: 'Entrar en el Sonido',
+    guidanceZh:
+      '端坐闭目，将注意力安住于「能听闻」本身。听海潮、雨声或四周细微声响，不去分辨好坏与远近，只是如实听见，不向外驰求所缘。',
+    guidanceEn:
+      'Sit still with eyes closed and rest in pure listening. Hear ambient waves, rain, or room tones without labeling or chasing their source.',
+    guidanceEs:
+      'Siéntate con los ojos cerrados y descansa en el escuchar puro. Percibe las olas, lluvia o sonidos presentes sin juzgar ni buscar su origen.',
+  },
+  {
+    id: 'motion_stillness',
+    startRatio: 0.25,
+    endRatio: 0.55,
+    icon: '🔔',
+    shortZh: '动静双泯',
+    shortEn: 'Motion & Still',
+    shortEs: 'Dualidad',
+    titleZh: '动静二相 · 了然不生',
+    titleEn: 'Sound & Silence Equal',
+    titleEs: 'Sonido y Silencio',
+    guidanceZh:
+      '声音生起是「动相」，声停间隙是「静相」。无论此刻听见声响还是寂静，心都不起贪著或排斥，了知动静皆是外尘，能闻之性本自不动。',
+    guidanceEn:
+      'Notice arising sound as motion and the silent pause as stillness. Neither cling to silence nor resist sound—both appear inside steady awareness.',
+    guidanceEs:
+      'Observa el sonido como movimiento y la pausa como quietud. No rechaces el sonido ni persigas el silencio; ambos surgen en la misma conciencia.',
+  },
+  {
+    id: 'turn_inward',
+    startRatio: 0.55,
+    endRatio: 0.85,
+    icon: '👂',
+    shortZh: '反闻自性',
+    shortEn: 'Turn Inward',
+    shortEs: 'Volver',
+    titleZh: '反闻闻自性 · 闻所闻尽',
+    titleEn: 'Turn Hearing Inward',
+    titleEs: 'Escucha Interior',
+    guidanceZh:
+      '不再顺着声音向外追逐，轻轻把听觉返照回来：「此刻是谁在听？」连同「我在听」的着力感一并放下，声尘与分别俱寂。',
+    guidanceEn:
+      'Gently turn listening back onto the listener itself: "Who is hearing?" Let even the effort of listening soften until observer and sound merge cleanly.',
+    guidanceEs:
+      'Vuelve la atención hacia quien escucha: "¿Quién oye?" Suelta incluso el esfuerzo de escuchar hasta que sonido y testigo reposen en paz.',
+  },
+  {
+    id: 'open_stillness',
+    startRatio: 0.85,
+    endRatio: 1.0,
+    icon: '🪷',
+    shortZh: '寂灭圆通',
+    shortEn: 'Round Stillness',
+    shortEs: 'Plenitud',
+    titleZh: '寂灭现前 · 圆通收功',
+    titleEn: 'Open Stillness & Return',
+    titleEs: 'Quietud y Cierre',
+    guidanceZh:
+      '于清明澄澈、不执内外之寂静中自然安住，不刻意造作任何境界。待圆功钟声响起，深呼吸两次，带着这份圆融定力起身。',
+    guidanceEn:
+      'Rest naturally in bright, effortless stillness without forcing any state. When the closing bell chimes, take two slow breaths and return calmly.',
+    guidanceEs:
+      'Reposar naturalmente en una quietud clara y sin esfuerzo. Al sonar la campana final, respira profundo dos veces y regresa con serenidad.',
+  },
+];
+
+export const MEDITATION_MODES: MeditationModeMeta[] = [
+  {
+    id: 'standard',
+    isAdvanced: false,
+    requiresMaleSafety: false,
+    defaultDurationMin: 15,
+    recommendedSound: 'none',
+    icon: '🪷',
+    badgeZh: '日常基础',
+    badgeEn: 'Everyday Sit',
+    badgeEs: 'Práctica Base',
+    titleZh: '常规静心打坐',
+    titleEn: 'Classic Silent Meditation',
+    titleEs: 'Meditación Clásica',
+    subtitleZh: '自由设定打坐时长，支持双轨氛围混音与闭眼触觉观息',
+    subtitleEn: 'Flexible silent timer with dual ambient sound mixer and haptic breath cues',
+    subtitleEs: 'Temporizador flexible con mezclador dual y guía táctil',
+    stages: [],
+  },
+  {
+    id: 'vitality_transmutation',
+    isAdvanced: false,
+    requiresMaleSafety: true,
+    defaultDurationMin: 5,
+    recommendedSound: 'rain',
+    icon: '🌅',
+    badgeZh: '男性晨起打坐 · 女性禁用',
+    badgeEn: 'Male Seated · Female Disabled',
+    badgeEs: 'Masculino · Desactivado Mujer',
+    titleZh: '炼精化气 · 引导打坐',
+    titleEn: 'Vitality Reset Meditation',
+    titleEs: 'Meditación Vital Matinal',
+    subtitleZh: '以打坐为主，复用背景音乐、钵声与 4 阶段还精补脑静坐引导',
+    subtitleEn: 'Seated meditation reusing ambient music, bell, and 4-stage calm focus guidance',
+    subtitleEs: 'Meditación guiada en 4 etapas con música ambiental y campana',
+    stages: VITALITY_MEDITATION_STAGES,
+  },
+  {
+    id: 'ear_organ_perfect',
+    isAdvanced: true,
+    requiresMaleSafety: false,
+    defaultDurationMin: 15,
+    recommendedSound: 'ocean',
+    icon: '👂',
+    badgeZh: '进阶法门 · 耳根圆通',
+    badgeEn: 'Advanced · Ear-Organ',
+    badgeEs: 'Avanzado · Escucha',
+    titleZh: '耳根圆通 · 楞严观音打坐',
+    titleEn: 'Ear-Organ Awareness (Śūraṅgama)',
+    titleEs: 'Conciencia Auditiva (Śūraṅgama)',
+    subtitleZh: '借海潮与雨声入流亡所，体证动静双泯、反闻闻自性的进阶禅修',
+    subtitleEn: 'Use natural soundwaves to turn awareness inward from sound to stillness',
+    subtitleEs: 'Usa el sonido ambiental para volver la atención del oído hacia la quietud',
+    stages: EAR_ORGAN_STAGES,
+  },
+];
+
+export function getMeditationModeMeta(id: MeditationModeId): MeditationModeMeta {
+  return MEDITATION_MODES.find((m) => m.id === id) || MEDITATION_MODES[0];
+}
+
+/**
+ * Safety guardrail: Female cycle-safe profile disables 炼精化气 seated breathwork
+ * while keeping standard silent sit and advanced 耳根圆通 open.
+ */
+export function canStartMeditationMode(
+  id: MeditationModeId,
+  profile?: VitalityProfile
+): boolean {
+  if (id === 'vitality_transmutation') {
+    return isVitalityResetAllowed(profile);
+  }
+  return true;
+}
+
+/**
+ * Computes active meditation stage at elapsedSec out of totalSec.
+ */
+export function getMeditationModeStageAt(
+  id: MeditationModeId,
+  elapsedSec: number,
+  totalSec: number
+): { stage: MeditationGuideStage | null; stageIndex: number; progress: number } {
+  const meta = getMeditationModeMeta(id);
+  const stages = meta.stages;
+  if (!stages.length) {
+    return { stage: null, stageIndex: 0, progress: 0 };
+  }
+  const safeTotal = Math.max(60, totalSec);
+  const clampedElapsed = Math.max(0, Math.min(safeTotal, elapsedSec));
+  const progress = clampedElapsed / safeTotal;
+  let stageIndex = stages.findIndex(
+    (s) => progress >= s.startRatio && progress < s.endRatio
+  );
+  if (stageIndex < 0) stageIndex = stages.length - 1;
+  return {
+    stage: stages[stageIndex],
+    stageIndex,
+    progress,
+  };
+}

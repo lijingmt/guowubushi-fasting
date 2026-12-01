@@ -12,6 +12,7 @@ import {
   Keyboard,
 } from 'react-native';
 import { Audio } from 'expo-av';
+import { useRoute } from '@react-navigation/native';
 import { useApp } from '../context/AppContext';
 import { useSocial } from '../context/SocialContext';
 import { fs, rs, vs, layout, useResponsiveLayout } from '../theme/responsive';
@@ -27,6 +28,14 @@ import { VitalityTransmutationModal } from '../components/VitalityTransmutationM
 import { StillMind7DayModal } from '../components/StillMind7DayModal';
 import { getLocalDateString } from '../utils/date';
 import { saveMindfulMinutesToAppleHealth } from '../services/nativeHealth';
+import { getVitalityPhaseAt } from '../utils/vitalityReset';
+import {
+  EAR_ORGAN_STAGES,
+  canStartMeditationMode,
+  getMeditationModeMeta,
+  getMeditationModeStageAt,
+  type MeditationModeId,
+} from '../utils/meditationModes';
 import type { Language } from '../i18n/translations';
 
 const MEDITATION_DURATION_KEY = '@guowu_meditation_duration';
@@ -82,9 +91,11 @@ export const MeditationScreen = () => {
   } = useApp();
   const rl = useResponsiveLayout();
   const social = useSocial();
+  const route = useRoute<any>();
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isEs = language === 'es';
   const [selectedDuration, setSelectedDuration] = useState(15);
+  const [activeMode, setActiveMode] = useState<MeditationModeId>('standard');
   const [backgroundSound, setBackgroundSound] = useState<BackgroundSound>('none');
   const [secondarySound, setSecondarySound] = useState<BackgroundSound>('none');
   const [primaryVolume, setPrimaryVolume] = useState<number>(0.5);
@@ -93,6 +104,8 @@ export const MeditationScreen = () => {
   const [showSoundPicker, setShowSoundPicker] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showVitalityModal, setShowVitalityModal] = useState(false);
+  const [vitalityModalInitialStep, setVitalityModalInitialStep] = useState<'session' | 'seal'>('session');
+  const [vitalityCompletedSec, setVitalityCompletedSec] = useState(0);
   const [showStillMindModal, setShowStillMindModal] = useState(false);
   const [showSocial, setShowSocial] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
@@ -113,6 +126,9 @@ export const MeditationScreen = () => {
   const isTimerRunningRef = useRef(false);
   const endTimeRef = useRef<number>(0);
   const selectedDurationRef = useRef(15);
+  const activeModeRef = useRef<MeditationModeId>('standard');
+  const activeTotalSecRef = useRef<number>(900);
+  const lastLaunchTokenRef = useRef<number>(0);
   const completingRef = useRef(false);
   const scrollRef = useRef<ScrollView>(null);
   const getSoundLabel = (sound: BackgroundSound) => (
@@ -124,8 +140,49 @@ export const MeditationScreen = () => {
   }, [selectedDuration]);
 
   useEffect(() => {
+    activeModeRef.current = activeMode;
+  }, [activeMode]);
+
+  useEffect(() => {
     primaryVolumeRef.current = primaryVolume;
   }, [primaryVolume]);
+
+  useEffect(() => {
+    const params = route?.params as
+      | {
+          launchMode?: MeditationModeId;
+          durationMin?: number;
+          autoStart?: boolean;
+          launchToken?: number;
+        }
+      | undefined;
+    if (!params?.launchToken || params.launchToken === lastLaunchTokenRef.current) {
+      return;
+    }
+    lastLaunchTokenRef.current = params.launchToken;
+    const requestedMode: MeditationModeId = params.launchMode || 'standard';
+    if (!canStartMeditationMode(requestedMode, settings.vitalityProfile)) {
+      setVitalityModalInitialStep('session');
+      setShowVitalityModal(true);
+      return;
+    }
+    const modeMeta = getMeditationModeMeta(requestedMode);
+    const targetDuration =
+      typeof params.durationMin === 'number' && params.durationMin > 0
+        ? params.durationMin
+        : modeMeta.defaultDurationMin;
+
+    activeModeRef.current = requestedMode;
+    setActiveMode(requestedMode);
+    selectedDurationRef.current = targetDuration;
+    setSelectedDuration(targetDuration);
+    void saveSettings(targetDuration);
+    setTimeout(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), 80);
+
+    if (params.autoStart) {
+      startTimer(targetDuration, requestedMode);
+    }
+  }, [route?.params, settings.vitalityProfile]);
 
   // 播放钟声（用于完成和暂停）
   const playBellSound = async () => {
@@ -467,7 +524,14 @@ export const MeditationScreen = () => {
     }
   };
 
-  const startTimer = () => {
+  const startTimer = (overrideDurationMin?: number, overrideMode?: MeditationModeId) => {
+    const mode = overrideMode ?? activeModeRef.current;
+    if (!canStartMeditationMode(mode, settings.vitalityProfile)) {
+      setVitalityModalInitialStep('session');
+      setShowVitalityModal(true);
+      return;
+    }
+
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
 
     if (timerRef.current) {
@@ -475,9 +539,23 @@ export const MeditationScreen = () => {
       timerRef.current = null;
     }
 
-    const totalSeconds = selectedDuration * 60;
+    const durationMin = overrideDurationMin ?? selectedDurationRef.current;
+    const totalSeconds = durationMin * 60;
+    const modeMeta = getMeditationModeMeta(mode);
+    const effectiveSoundA: BackgroundSound =
+      backgroundSound !== 'none' ? backgroundSound : modeMeta.recommendedSound;
+
+    if (effectiveSoundA !== backgroundSound) {
+      setBackgroundSound(effectiveSoundA);
+      void persistMixer({ soundA: effectiveSoundA });
+    }
+
+    activeModeRef.current = mode;
+    setActiveMode(mode);
     completingRef.current = false;
-    selectedDurationRef.current = selectedDuration;
+    selectedDurationRef.current = durationMin;
+    setSelectedDuration(durationMin);
+    activeTotalSecRef.current = totalSeconds;
     sessionStartMsRef.current = Date.now();
     hapticTickRef.current = 0;
     endTimeRef.current = Date.now() + totalSeconds * 1000;
@@ -490,7 +568,7 @@ export const MeditationScreen = () => {
     playBellSound();
 
     // 开始播放双轨混音背景音乐
-    playBackgroundSound(backgroundSound, secondarySound, primaryVolume, secondaryVolume);
+    playBackgroundSound(effectiveSoundA, secondarySound, primaryVolume, secondaryVolume);
 
     timerRef.current = setInterval(() => {
       const remaining = Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000));
@@ -512,11 +590,25 @@ export const MeditationScreen = () => {
     }, 1000);
   };
 
+  const syncLiveAudioIfRunning = (
+    nextA: BackgroundSound,
+    nextB: BackgroundSound,
+    nextVolA: number,
+    nextVolB: number
+  ) => {
+    primaryVolumeRef.current = nextVolA;
+    if (isTimerRunningRef.current) {
+      void playBackgroundSound(nextA, nextB, nextVolA, nextVolB);
+    }
+  };
+
   const completeSession = async () => {
     if (completingRef.current || !isTimerRunningRef.current) return;
     completingRef.current = true;
     isTimerRunningRef.current = false;
     endTimeRef.current = 0;
+    const finishedMode = activeModeRef.current;
+    const totalSecs = activeTotalSecRef.current || selectedDurationRef.current * 60;
 
     if (timerRef.current) {
       clearInterval(timerRef.current);
@@ -538,6 +630,12 @@ export const MeditationScreen = () => {
     await playBellSound();
 
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+    if (finishedMode === 'vitality_transmutation' && canStartMeditationMode('vitality_transmutation', settings.vitalityProfile)) {
+      setVitalityCompletedSec(totalSecs);
+      setVitalityModalInitialStep('seal');
+      setShowVitalityModal(true);
+    }
   };
 
   const stopTimer = async () => {
@@ -548,6 +646,8 @@ export const MeditationScreen = () => {
       timerRef.current = null;
     }
 
+    const finishedMode = activeModeRef.current;
+    const totalSecs = activeTotalSecRef.current || selectedDurationRef.current * 60;
     const durationMins = selectedDurationRef.current;
     const remaining = endTimeRef.current > 0
       ? Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000))
@@ -558,7 +658,8 @@ export const MeditationScreen = () => {
     // 停止背景音乐
     await stopBackgroundSound();
 
-    const elapsedMinutes = Math.round((durationMins * 60 - remaining) / 60);
+    const elapsedSecs = Math.max(0, totalSecs - remaining);
+    const elapsedMinutes = Math.round(elapsedSecs / 60);
     if (elapsedMinutes > 0) {
       await addPractice('meditation', elapsedMinutes);
       if (settings.appleHealthEnabled && sessionStartMsRef.current > 0) {
@@ -572,6 +673,16 @@ export const MeditationScreen = () => {
     setIsTimerRunning(false);
     setHasActiveSession(false);
     setTimeLeft(0);
+
+    if (
+      finishedMode === 'vitality_transmutation' &&
+      elapsedSecs >= 60 &&
+      canStartMeditationMode('vitality_transmutation', settings.vitalityProfile)
+    ) {
+      setVitalityCompletedSec(elapsedSecs);
+      setVitalityModalInitialStep('seal');
+      setShowVitalityModal(true);
+    }
   };
 
   const formatTime = (seconds: number) => {
@@ -670,17 +781,17 @@ export const MeditationScreen = () => {
         </View>
       </View>
 
-      {/* 晨起炼精化气 / Morning Vitality Reset Spotlight */}
+      {/* 晨起炼精化气 / 女性安全禁用提示 / 一念代万念 / 进阶耳根圆通 */}
       {!hasActiveSession && (
         <View style={{ paddingHorizontal: layout.contentPadding, marginBottom: vs(8) }}>
           {settings.vitalityProfile === 'female_cycle' ? (
             <TouchableOpacity
               style={{
-                backgroundColor: colors.card,
+                backgroundColor: '#FFF2F5',
                 borderRadius: rs(16),
                 padding: rs(14),
-                borderWidth: 1,
-                borderColor: '#E8A5BC',
+                borderWidth: 1.5,
+                borderColor: '#D94B72',
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -689,28 +800,40 @@ export const MeditationScreen = () => {
               activeOpacity={0.85}
               onPress={() => {
                 Haptics.selectionAsync();
+                setVitalityModalInitialStep('session');
                 setShowVitalityModal(true);
               }}
             >
               <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: fs(11), fontWeight: '700', color: '#B03A62', marginBottom: vs(2) }}>
-                  {isZh
-                    ? '🌸 女性周期护航 · 已安全禁用炼精化气'
-                    : isEs
-                    ? '🌸 MODO FEMENINO SEGURO · PAUSA GRATIS'
-                    : '🌸 FEMALE CYCLE-SAFE · BREATH-HOLD DISABLED'}
-                </Text>
-                <Text style={{ fontSize: fs(15), fontWeight: '800', color: colors.text }}>
+                <View
+                  style={{
+                    alignSelf: 'flex-start',
+                    backgroundColor: '#D94B72',
+                    borderRadius: rs(6),
+                    paddingHorizontal: rs(8),
+                    paddingVertical: vs(2),
+                    marginBottom: vs(5),
+                  }}
+                >
+                  <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: '#FFFFFF' }}>
+                    {isZh
+                      ? '⛔ 安全提示 · 女性已禁止「炼精化气」'
+                      : isEs
+                      ? '⛔ AVISO SEGURO · RETENCIÓN DESACTIVADA'
+                      : '⛔ SAFETY NOTICE · BREATH-HOLD DISABLED'}
+                  </Text>
+                </View>
+                <Text style={{ fontSize: fs(15), fontWeight: '800', color: '#8E1F40' }}>
                   {settings.cyclePauseActive
-                    ? isZh ? '生理期温养暂停中（7日免扣连胜）' : isEs ? 'Descanso Menstrual Activo' : 'Period Rest Mode Active (7d Free)'
-                    : isZh ? '生理期免费暂停 & 周期安全管理' : isEs ? 'Pausa Menstrual Gratuita' : 'Free Period Rest Sanctuary'}
+                    ? isZh ? '生理期温养暂停中（7日免费护航）' : isEs ? 'Descanso Menstrual Activo' : 'Period Rest Mode Active (7d Free)'
+                    : isZh ? '女性模式禁用炼精化气（生理安全保护）' : isEs ? 'Práctica Desactivada por Seguridad' : 'Female Cycle-Safe Sanctuary'}
                 </Text>
-                <Text style={{ fontSize: fs(12), color: colors.textSecondary, marginTop: vs(2) }}>
+                <Text style={{ fontSize: fs(12), color: '#6E233A', marginTop: vs(3), lineHeight: fs(17) }}>
                   {isZh
-                    ? '保护盆底肌与内分泌节律，经期一键免费暂停不断连胜'
+                    ? '为保护盆底肌张力与 HPO 轴节律，女性已默认禁止炼精化气；可免费使用 7 日经期暂停、一念代万念或进阶「耳根圆通」。'
                     : isEs
-                    ? 'Protege suelo pélvico y hormonas sin perder tu racha'
-                    : 'Protects pelvic-floor & hormonal rhythm; use Still-Mind below'}
+                    ? 'Protege suelo pélvico y hormonas. Usa la Pausa Menstrual gratis o 耳根圆通 abajo.'
+                    : 'Protects pelvic-floor & HPO rhythm. Use Free Period Rest, Still-Mind, or Ear-Organ meditation below.'}
                 </Text>
               </View>
               <View
@@ -722,7 +845,7 @@ export const MeditationScreen = () => {
                 }}
               >
                 <Text style={{ color: '#FFFFFF', fontSize: fs(12), fontWeight: '800' }}>
-                  {settings.cyclePauseActive ? (isZh ? '休养 ✓' : 'On ✓') : (isZh ? '管理' : 'Open')}
+                  {settings.cyclePauseActive ? (isZh ? '护航中 ✓' : 'On ✓') : (isZh ? '已禁用' : 'Blocked')}
                 </Text>
               </View>
             </TouchableOpacity>
@@ -733,7 +856,7 @@ export const MeditationScreen = () => {
                 borderRadius: rs(16),
                 padding: rs(14),
                 borderWidth: 1,
-                borderColor: colors.primary + '38',
+                borderColor: activeMode === 'vitality_transmutation' ? colors.primary : colors.primary + '38',
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -742,26 +865,27 @@ export const MeditationScreen = () => {
               activeOpacity={0.85}
               onPress={() => {
                 Haptics.selectionAsync();
+                setVitalityModalInitialStep('session');
                 setShowVitalityModal(true);
               }}
             >
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary, marginBottom: vs(2) }}>
                   {isZh
-                    ? `🌅 男性晨起炼精化气 · 连续 ${vitalityStats.currentStreak} 天`
+                    ? `🌅 男性晨起炼精化气 · 连续 ${vitalityStats.currentStreak} 天 · 女性禁用`
                     : isEs
                     ? `🌅 RITUAL VITAL MASCULINO · ${vitalityStats.currentStreak}D`
                     : `🌅 MALE URGE SURFING · ${vitalityStats.currentStreak}D STREAK`}
                 </Text>
                 <Text style={{ fontSize: fs(15), fontWeight: '800', color: colors.text }}>
-                  {isZh ? '清晨元气转化静坐 (3 min)' : isEs ? 'Ritual Vital Matinal (3 min)' : 'Morning Vitality Reset (3 min)'}
+                  {isZh ? '炼精化气 · 引导打坐（含音乐）' : isEs ? 'Meditación Vital Matinal' : 'Morning Vitality Meditation'}
                 </Text>
-                <Text style={{ fontSize: fs(12), color: colors.textSecondary, marginTop: vs(2) }}>
+                <Text style={{ fontSize: fs(12), color: colors.textSecondary, marginTop: vs(2), lineHeight: fs(17) }}>
                   {isZh
-                    ? '4-4-8 长呼降躁，还精补脑开启今日专注'
+                    ? '以打坐为主，直接复用下方背景音乐、双轨混音、钵声与 4 阶段静坐引导'
                     : isEs
-                    ? 'Calma impulsos con respiración 4-4-8 y enfoque'
-                    : '4-4-8 breathwork turns morning restlessness into clarity'}
+                    ? 'Meditación sentada con música ambiental, campana y guía de calma 4-4-8'
+                    : 'Seated meditation reusing ambient music, temple bell & 4-stage focus guidance'}
                 </Text>
               </View>
               <View
@@ -773,9 +897,7 @@ export const MeditationScreen = () => {
                 }}
               >
                 <Text style={{ color: '#FFFFFF', fontSize: fs(12), fontWeight: '800' }}>
-                  {vitalityStats.todayCount > 0
-                    ? isZh ? '再练 ✓' : 'Again ✓'
-                    : isZh ? '化气' : isEs ? 'Iniciar' : 'Start'}
+                  {isZh ? '打坐化气' : isEs ? 'Meditar' : 'Meditate'}
                 </Text>
               </View>
             </TouchableOpacity>
@@ -834,6 +956,113 @@ export const MeditationScreen = () => {
               </Text>
             </View>
           </TouchableOpacity>
+
+          {/* 进阶打坐模式 · 仅上线「耳根圆通」 */}
+          <View
+            style={{
+              backgroundColor: colors.card,
+              borderRadius: rs(16),
+              padding: rs(14),
+              borderWidth: activeMode === 'ear_organ_perfect' ? 1.5 : 1,
+              borderColor: activeMode === 'ear_organ_perfect' ? colors.primary : colors.border,
+              marginTop: vs(10),
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: vs(6) }}>
+              <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
+                {isZh ? '🪷 进阶打坐模式 · 本版新增' : isEs ? '🪷 MODO AVANZADO · NUEVO' : '🪷 ADVANCED MEDITATION · NEW'}
+              </Text>
+              <View
+                style={{
+                  backgroundColor: colors.primary + '18',
+                  borderRadius: rs(6),
+                  paddingHorizontal: rs(8),
+                  paddingVertical: vs(2),
+                }}
+              >
+                <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.primary }}>
+                  {isZh ? '全用户适用 · 推荐海潮/雨声' : isEs ? 'Recomendado: Océano' : 'Pairs with Ocean/Rain'}
+                </Text>
+              </View>
+            </View>
+
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => {
+                Haptics.selectionAsync();
+                const nextMode: MeditationModeId = activeMode === 'ear_organ_perfect' ? 'standard' : 'ear_organ_perfect';
+                activeModeRef.current = nextMode;
+                setActiveMode(nextMode);
+                if (nextMode === 'ear_organ_perfect' && backgroundSound === 'none') {
+                  setBackgroundSound('ocean');
+                  void persistMixer({ soundA: 'ocean' });
+                }
+              }}
+            >
+              <Text style={{ fontSize: fs(15.5), fontWeight: '800', color: colors.text }}>
+                {isZh ? '👂 耳根圆通 · 楞严观音打坐' : isEs ? '👂 Conciencia Auditiva · Śūraṅgama' : '👂 Ear-Organ Awareness (Śūraṅgama)'}
+              </Text>
+              <Text style={{ fontSize: fs(12), color: colors.textSecondary, marginTop: vs(3), lineHeight: fs(17) }}>
+                {isZh
+                  ? '初于闻中、入流亡所；借自然声波体证动静双泯、反闻闻自性，寂灭现前。'
+                  : isEs
+                  ? 'Escucha los sonidos sin apego para volver la atención del oído hacia la quietud interior.'
+                  : 'Listen without chasing sound: realize motion and stillness as equal, then turn hearing inward.'}
+              </Text>
+
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6), marginTop: vs(8) }}>
+                {EAR_ORGAN_STAGES.map((st, idx) => (
+                  <View
+                    key={st.id}
+                    style={{
+                      backgroundColor: colors.backgroundSecondary,
+                      borderRadius: rs(8),
+                      paddingHorizontal: rs(8),
+                      paddingVertical: vs(4),
+                    }}
+                  >
+                    <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary }}>
+                      {idx + 1}. {isZh ? st.shortZh : isEs ? st.shortEs : st.shortEn}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </TouchableOpacity>
+
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginTop: vs(10),
+                gap: rs(8),
+              }}
+            >
+              <Text style={{ flex: 1, fontSize: fs(11), color: colors.textLight }}>
+                {isZh
+                  ? '其他进阶法门将于下一版本陆续推出'
+                  : isEs
+                  ? 'Más caminos avanzados en la próxima versión'
+                  : 'Additional advanced paths arrive in the next update'}
+              </Text>
+              <TouchableOpacity
+                style={{
+                  backgroundColor: colors.primary,
+                  borderRadius: rs(10),
+                  paddingHorizontal: rs(12),
+                  paddingVertical: vs(8),
+                }}
+                onPress={() => {
+                  const mins = selectedDuration >= 5 ? selectedDuration : 15;
+                  startTimer(mins, 'ear_organ_perfect');
+                }}
+              >
+                <Text style={{ color: '#FFFFFF', fontSize: fs(12), fontWeight: '800' }}>
+                  {isZh ? '开始耳根圆通' : isEs ? 'Iniciar' : 'Start Practice'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         </View>
       )}
 
@@ -879,25 +1108,185 @@ export const MeditationScreen = () => {
           </View>
         )}
 
-        {hasActiveSession ? (
-          <View style={[styles.timerDisplay, { backgroundColor: colors.card }]}>
-            {/* 背景音效动画 */}
-            {isTimerRunning && backgroundSound !== 'none' && (
-              <MeditationAnimation soundType={backgroundSound as 'rain' | 'ocean' | 'insects' | 'birds'} />
-            )}
-            <Text style={[styles.timerValue, { color: colors.primary }]}>{formatTime(timeLeft)}</Text>
-            <Text style={[styles.timerLabel, { color: colors.textSecondary }]}>
-              {getMeditatingLabel()}
-            </Text>
-            <TouchableOpacity
-              style={[styles.stopButton, { backgroundColor: colors.error }]}
-              onPress={stopTimer}
-            >
-              <Text style={styles.stopButtonText}>{getStopLabel()}</Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
+        {hasActiveSession ? (() => {
+          const modeMeta = getMeditationModeMeta(activeMode);
+          const totalSecs = activeTotalSecRef.current || selectedDuration * 60;
+          const elapsedSecs = Math.max(0, totalSecs - timeLeft);
+          const guideSnap = getMeditationModeStageAt(activeMode, elapsedSecs, totalSecs);
+          const breathSnap =
+            activeMode === 'vitality_transmutation'
+              ? getVitalityPhaseAt(elapsedSecs, totalSecs, 'classic_male')
+              : null;
+          const breathCueText = breathSnap
+            ? breathSnap.breathPhase === 'inhale'
+              ? isZh ? `🌬️ 吸气升清 · ${breathSnap.breathSecondsLeft}s` : isEs ? `🌬️ Inhala · ${breathSnap.breathSecondsLeft}s` : `🌬️ Inhale · ${breathSnap.breathSecondsLeft}s`
+              : breathSnap.breathPhase === 'hold'
+              ? isZh ? `🔆 停息凝神 · ${breathSnap.breathSecondsLeft}s` : isEs ? `🔆 Mantén · ${breathSnap.breathSecondsLeft}s` : `🔆 Hold · ${breathSnap.breathSecondsLeft}s`
+              : isZh ? `🍃 长呼降躁 · ${breathSnap.breathSecondsLeft}s` : isEs ? `🍃 Exhala · ${breathSnap.breathSecondsLeft}s` : `🍃 Slow Exhale · ${breathSnap.breathSecondsLeft}s`
+            : null;
+
+          return (
+            <View style={[styles.timerDisplay, { backgroundColor: colors.card }]}>
+              <View
+                style={{
+                  backgroundColor: colors.primary + '16',
+                  borderColor: colors.primary + '44',
+                  borderWidth: 1,
+                  borderRadius: rs(999),
+                  paddingHorizontal: rs(12),
+                  paddingVertical: vs(4),
+                  marginBottom: vs(10),
+                }}
+              >
+                <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
+                  {modeMeta.icon} {isZh ? modeMeta.titleZh : isEs ? modeMeta.titleEs : modeMeta.titleEn}
+                </Text>
+              </View>
+
+              {/* 背景音效动画 */}
+              {isTimerRunning && backgroundSound !== 'none' && (
+                <MeditationAnimation soundType={backgroundSound as 'rain' | 'ocean' | 'insects' | 'birds'} />
+              )}
+              <Text style={[styles.timerValue, { color: colors.primary }]}>{formatTime(timeLeft)}</Text>
+              <Text style={[styles.timerLabel, { color: colors.textSecondary, marginBottom: guideSnap.stage ? vs(12) : vs(20) }]}>
+                {getMeditatingLabel()}
+              </Text>
+
+              {guideSnap.stage && (
+                <View
+                  style={{
+                    width: '100%',
+                    backgroundColor: colors.backgroundSecondary,
+                    borderRadius: rs(14),
+                    padding: rs(12),
+                    borderWidth: 1,
+                    borderColor: colors.primary + '36',
+                    marginBottom: vs(14),
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', gap: rs(5), marginBottom: vs(10) }}>
+                    {modeMeta.stages.map((st, idx) => {
+                      const current = idx === guideSnap.stageIndex;
+                      const done = idx < guideSnap.stageIndex;
+                      return (
+                        <View
+                          key={st.id}
+                          style={{
+                            flex: 1,
+                            paddingVertical: vs(5),
+                            paddingHorizontal: rs(3),
+                            borderRadius: rs(8),
+                            alignItems: 'center',
+                            borderWidth: 1,
+                            borderColor: current ? colors.primary : 'transparent',
+                            backgroundColor: current
+                              ? colors.primary + '18'
+                              : done
+                              ? colors.success + '18'
+                              : colors.card,
+                          }}
+                        >
+                          <Text style={{ fontSize: fs(12) }}>{st.icon}</Text>
+                          <Text
+                            numberOfLines={1}
+                            style={{
+                              fontSize: fs(10),
+                              fontWeight: '700',
+                              color: current ? colors.primary : colors.textSecondary,
+                            }}
+                          >
+                            {isZh ? st.shortZh : isEs ? st.shortEs : st.shortEn}
+                          </Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+
+                  <Text style={{ fontSize: fs(14), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(4) }}>
+                    {guideSnap.stage.icon} {isZh ? guideSnap.stage.titleZh : isEs ? guideSnap.stage.titleEs : guideSnap.stage.titleEn}
+                  </Text>
+                  <Text style={{ fontSize: fs(12.5), lineHeight: fs(18.5), color: colors.textSecondary, textAlign: 'center' }}>
+                    {isZh ? guideSnap.stage.guidanceZh : isEs ? guideSnap.stage.guidanceEs : guideSnap.stage.guidanceEn}
+                  </Text>
+
+                  {breathCueText && (
+                    <View
+                      style={{
+                        alignSelf: 'center',
+                        marginTop: vs(10),
+                        backgroundColor: colors.primary + '18',
+                        borderRadius: rs(999),
+                        paddingHorizontal: rs(12),
+                        paddingVertical: vs(5),
+                      }}
+                    >
+                      <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
+                        {breathCueText}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+              )}
+
+              <TouchableOpacity
+                style={{
+                  backgroundColor: colors.backgroundSecondary,
+                  borderRadius: rs(10),
+                  paddingHorizontal: rs(14),
+                  paddingVertical: vs(7),
+                  marginBottom: vs(14),
+                }}
+                onPress={() => setShowSoundPicker(true)}
+              >
+                <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary }}>
+                  🎧 {isZh ? '背景音' : isEs ? 'Fondo' : 'Sound'}: {getSoundLabel(backgroundSound)} · {isZh ? '切换混音' : isEs ? 'Cambiar' : 'Mixer'} ›
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.stopButton, { backgroundColor: colors.error }]}
+                onPress={stopTimer}
+              >
+                <Text style={styles.stopButtonText}>{getStopLabel()}</Text>
+              </TouchableOpacity>
+            </View>
+          );
+        })() : (
           <>
+            {activeMode !== 'standard' && (() => {
+              const modeMeta = getMeditationModeMeta(activeMode);
+              return (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    backgroundColor: colors.primary + '14',
+                    borderColor: colors.primary + '44',
+                    borderWidth: 1,
+                    borderRadius: rs(12),
+                    paddingHorizontal: rs(12),
+                    paddingVertical: vs(8),
+                    marginBottom: vs(12),
+                  }}
+                >
+                  <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.primary, flex: 1 }}>
+                    {modeMeta.icon} {isZh ? `当前模式：${modeMeta.titleZh}` : isEs ? `Modo: ${modeMeta.titleEs}` : `Mode: ${modeMeta.titleEn}`}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      activeModeRef.current = 'standard';
+                      setActiveMode('standard');
+                    }}
+                  >
+                    <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary }}>
+                      {isZh ? '切回常规 ✕' : isEs ? 'Clásico ✕' : 'Reset ✕'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              );
+            })()}
             <View style={styles.durationsGrid}>
               {DURATIONS.map((duration) => (
                 <TouchableOpacity
@@ -938,9 +1327,15 @@ export const MeditationScreen = () => {
 
             <TouchableOpacity
               style={[styles.startButton, { backgroundColor: colors.primary }]}
-              onPress={startTimer}
+              onPress={() => startTimer()}
             >
-              <Text style={styles.startButtonText}>{getStartLabel()}</Text>
+              <Text style={styles.startButtonText}>
+                {activeMode === 'ear_organ_perfect'
+                  ? (isZh ? '👂 开始耳根圆通打坐' : isEs ? '👂 Iniciar Escucha' : '👂 Start Ear-Organ Sit')
+                  : activeMode === 'vitality_transmutation'
+                  ? (isZh ? '🌅 开始炼精化气打坐' : isEs ? '🌅 Iniciar Meditación Vital' : '🌅 Start Vitality Sit')
+                  : getStartLabel()}
+              </Text>
             </TouchableOpacity>
           </>
         )}
@@ -1065,6 +1460,7 @@ export const MeditationScreen = () => {
                       setPrimaryVolume(preset.volA);
                       setSecondaryVolume(preset.volB);
                       void persistMixer({ soundA: preset.soundA, soundB: preset.soundB, volA: preset.volA, volB: preset.volB });
+                      syncLiveAudioIfRunning(preset.soundA, preset.soundB, preset.volA, preset.volB);
                     }}
                   >
                     <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
@@ -1092,6 +1488,7 @@ export const MeditationScreen = () => {
                       Haptics.selectionAsync();
                       setPrimaryVolume(vol);
                       void persistMixer({ volA: vol });
+                      syncLiveAudioIfRunning(backgroundSound, secondarySound, vol, secondaryVolume);
                     }}
                   >
                     <Text style={{ fontSize: fs(11), fontWeight: '700', color: primaryVolume === vol ? '#FFF' : colors.textSecondary }}>
@@ -1112,6 +1509,7 @@ export const MeditationScreen = () => {
                     Haptics.selectionAsync();
                     setBackgroundSound(sound);
                     void persistMixer({ soundA: sound });
+                    syncLiveAudioIfRunning(sound, secondarySound, primaryVolume, secondaryVolume);
                   }}
                 >
                   <Text style={[styles.soundOptionText, { color: colors.text, fontSize: fs(14) }]}>
@@ -1152,6 +1550,7 @@ export const MeditationScreen = () => {
                       }
                       setSecondaryVolume(vol);
                       void persistMixer({ volB: vol });
+                      syncLiveAudioIfRunning(backgroundSound, secondarySound, primaryVolume, vol);
                     }}
                   >
                     <Text style={{ fontSize: fs(11), fontWeight: '700', color: secondaryVolume === vol ? '#FFF' : colors.textSecondary }}>
@@ -1184,6 +1583,7 @@ export const MeditationScreen = () => {
                     }
                     setSecondarySound(sound);
                     void persistMixer({ soundB: sound });
+                    syncLiveAudioIfRunning(backgroundSound, sound, primaryVolume, secondaryVolume);
                   }}
                 >
                   <Text style={[styles.soundOptionText, { color: colors.text, fontSize: fs(14) }]}>
@@ -1222,10 +1622,26 @@ export const MeditationScreen = () => {
 
       <VitalityTransmutationModal
         visible={showVitalityModal}
-        onClose={() => setShowVitalityModal(false)}
+        onClose={() => {
+          setShowVitalityModal(false);
+          setVitalityModalInitialStep('session');
+        }}
+        initialStep={vitalityModalInitialStep}
+        completedDurationSec={vitalityCompletedSec}
         onOpenStillMind={() => {
           setShowVitalityModal(false);
           setShowStillMindModal(true);
+        }}
+        onStartMeditation={(mins) => {
+          setShowVitalityModal(false);
+          setVitalityModalInitialStep('session');
+          startTimer(mins, 'vitality_transmutation');
+        }}
+        onStartEarOrgan={() => {
+          setShowVitalityModal(false);
+          setVitalityModalInitialStep('session');
+          const mins = selectedDurationRef.current >= 5 ? selectedDurationRef.current : 15;
+          startTimer(mins, 'ear_organ_perfect');
         }}
       />
 

@@ -46,6 +46,14 @@ import {
   isVitalityResetAllowed,
 } from '../src/utils/vitalityReset';
 import {
+  MEDITATION_MODES,
+  EAR_ORGAN_STAGES,
+  VITALITY_MEDITATION_STAGES,
+  canStartMeditationMode,
+  getMeditationModeMeta,
+  getMeditationModeStageAt,
+} from '../src/utils/meditationModes';
+import {
   ATHLETE_PHASE_CATALOG,
   computeAthleteCampStreak,
   computeAthleteCountdown,
@@ -1719,6 +1727,52 @@ async function main() {
       '2026-12-01'
     );
     assert.equal(campStreak, 4);
+  });
+
+  await runSection('31. Meditation Modes (Vitality Seated Guidance, Ear-Organ Advanced Mode & Female Guardrail)', () => {
+    const cjkRegex = /[\u4e00-\u9fff]/;
+
+    // 1. Exactly 3 modes in v1.0.49; only ear_organ_perfect is marked Advanced
+    assert.deepEqual(
+      MEDITATION_MODES.map((m) => m.id),
+      ['standard', 'vitality_transmutation', 'ear_organ_perfect']
+    );
+    const advancedModes = MEDITATION_MODES.filter((m) => m.isAdvanced);
+    assert.deepEqual(advancedModes.map((m) => m.id), ['ear_organ_perfect']);
+
+    // 2. Female safety blocks vitality_transmutation but allows standard & ear_organ_perfect
+    assert.equal(canStartMeditationMode('vitality_transmutation', 'female_cycle'), false);
+    assert.equal(canStartMeditationMode('vitality_transmutation', 'classic_male'), true);
+    assert.equal(canStartMeditationMode('ear_organ_perfect', 'female_cycle'), true);
+    assert.equal(canStartMeditationMode('standard', 'female_cycle'), true);
+
+    // 3. Vitality seated meditation visits all 4 stages across 300s
+    const vitalityMeta = getMeditationModeMeta('vitality_transmutation');
+    assert.equal(vitalityMeta.recommendedSound, 'rain');
+    assert.equal(VITALITY_MEDITATION_STAGES.length, 4);
+    const vitVisited = [10, 100, 210, 280].map(
+      (sec) => getMeditationModeStageAt('vitality_transmutation', sec, 300).stage?.id
+    );
+    assert.deepEqual(vitVisited, ['settle_posture', 'calm_exhale', 'core_clarity', 'seal_day']);
+
+    // 4. Ear-Organ contemplation visits all 4 Surangama stages across 900s
+    const earMeta = getMeditationModeMeta('ear_organ_perfect');
+    assert.equal(earMeta.recommendedSound, 'ocean');
+    assert.equal(EAR_ORGAN_STAGES.length, 4);
+    const earVisited = [30, 300, 600, 860].map(
+      (sec) => getMeditationModeStageAt('ear_organ_perfect', sec, 900).stage?.id
+    );
+    assert.deepEqual(earVisited, ['enter_stream', 'motion_stillness', 'turn_inward', 'open_stillness']);
+
+    // 5. Zero CJK leakage in EN or ES strings
+    for (const mode of MEDITATION_MODES) {
+      assert.equal(cjkRegex.test(mode.badgeEn + mode.titleEn + mode.subtitleEn), false);
+      assert.equal(cjkRegex.test(mode.badgeEs + mode.titleEs + mode.subtitleEs), false);
+      for (const st of mode.stages) {
+        assert.equal(cjkRegex.test(st.shortEn + st.titleEn + st.guidanceEn), false);
+        assert.equal(cjkRegex.test(st.shortEs + st.titleEs + st.guidanceEs), false);
+      }
+    }
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

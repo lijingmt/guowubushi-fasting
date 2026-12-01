@@ -514,9 +514,9 @@ export const HomeScreen: React.FC = () => {
                     paddingVertical: vs(8),
                     paddingHorizontal: rs(10),
                     borderRadius: rs(10),
-                    borderWidth: 1,
-                    borderColor: '#E8A5BC',
-                    backgroundColor: '#FFF0F5',
+                    borderWidth: 1.5,
+                    borderColor: '#D94B72',
+                    backgroundColor: '#FFF0F4',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
@@ -525,8 +525,8 @@ export const HomeScreen: React.FC = () => {
                     setShowVitalityModal(true);
                   }}
                 >
-                  <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: '#B03A62' }}>
-                    {isZh ? '🌸 周期护航' : isEs ? '🌸 Ciclo' : '🌸 Cycle-Safe'}
+                  <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: '#B02A50' }}>
+                    {isZh ? '⛔ 女性禁用化气' : isEs ? '⛔ Desactivado' : '⛔ Disabled · Safe'}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -1135,6 +1135,24 @@ export const HomeScreen: React.FC = () => {
       onOpenStillMind={() => {
         setShowVitalityModal(false);
         setShowStillMindModal(true);
+      }}
+      onStartMeditation={(durationMin) => {
+        setShowVitalityModal(false);
+        navigation.navigate('Meditation', {
+          launchMode: 'vitality_transmutation',
+          durationMin,
+          autoStart: true,
+          launchToken: Date.now(),
+        });
+      }}
+      onStartEarOrgan={() => {
+        setShowVitalityModal(false);
+        navigation.navigate('Meditation', {
+          launchMode: 'ear_organ_perfect',
+          durationMin: 15,
+          autoStart: true,
+          launchToken: Date.now(),
+        });
       }}
     />
 
