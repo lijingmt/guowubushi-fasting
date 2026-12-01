@@ -16,6 +16,8 @@ import {
   CravingEvent,
   BackupPayload,
 } from '../types';
+import type { VitalityResetRecord } from '../utils/vitalityReset';
+import { DEFAULT_STILL_MIND_STATE, type StillMindState } from '../utils/stillMindChallenge';
 import { DEFAULT_SETTINGS } from '../constants/achievements';
 import { addLocalDays, diffLocalDays, getLocalDateString } from '../utils/date';
 import { normalizeRetentionState } from '../utils/retention';
@@ -42,6 +44,8 @@ const KEYS = {
   WELLNESS_RECORDS: '@guowu_wellness_records', // 身心体感与腰围记录
   CRAVING_EVENTS: '@guowu_craving_events', // 十二时辰欲念潮汐记录
   HUNGER_RESCUE_COUNT: '@guowu_hunger_rescue_count', // 抗饿急救成功次数
+  VITALITY_RESETS: '@guowu_vitality_resets', // 晨起炼精化气 / 元气转化记录
+  STILL_MIND_STATE: '@guowu_still_mind_state', // 连续7天一念不生免费核心功课
 };
 
 // 设置相关
@@ -824,6 +828,55 @@ export const incrementHungerRescueCount = async (): Promise<number> => {
   const next = (await getHungerRescueCount()) + 1;
   await AsyncStorage.setItem(KEYS.HUNGER_RESCUE_COUNT, String(next)).catch(() => {});
   return next;
+};
+
+export const getVitalityResetRecords = async (): Promise<VitalityResetRecord[]> => {
+  try {
+    const data = await AsyncStorage.getItem(KEYS.VITALITY_RESETS);
+    return data ? JSON.parse(data) : [];
+  } catch (error) {
+    console.error('Error getting vitality reset records:', error);
+    return [];
+  }
+};
+
+export const saveVitalityResetRecord = async (
+  record: VitalityResetRecord
+): Promise<VitalityResetRecord[]> => {
+  try {
+    const existing = await getVitalityResetRecords();
+    const next = [...existing, record].slice(-400);
+    await AsyncStorage.setItem(KEYS.VITALITY_RESETS, JSON.stringify(next));
+    return next;
+  } catch (error) {
+    console.error('Error saving vitality reset record:', error);
+    return getVitalityResetRecords();
+  }
+};
+
+export const getStillMindState = async (): Promise<StillMindState> => {
+  try {
+    const data = await AsyncStorage.getItem(KEYS.STILL_MIND_STATE);
+    if (!data) return DEFAULT_STILL_MIND_STATE;
+    const parsed = JSON.parse(data) as Partial<StillMindState>;
+    return {
+      ...DEFAULT_STILL_MIND_STATE,
+      ...parsed,
+      logs: parsed.logs && typeof parsed.logs === 'object' ? parsed.logs : {},
+    };
+  } catch (error) {
+    console.error('Error getting still mind state:', error);
+    return DEFAULT_STILL_MIND_STATE;
+  }
+};
+
+export const saveStillMindState = async (state: StillMindState): Promise<StillMindState> => {
+  try {
+    await AsyncStorage.setItem(KEYS.STILL_MIND_STATE, JSON.stringify(state));
+  } catch (error) {
+    console.error('Error saving still mind state:', error);
+  }
+  return state;
 };
 
 // ============ 一键导出/恢复全量本地备份 ============

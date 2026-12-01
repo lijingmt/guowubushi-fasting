@@ -1,0 +1,111 @@
+import React, { useMemo } from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useApp } from '../context/AppContext';
+import { buildDailyCoachInsight, type CoachActionType } from '../utils/rhythmCoach';
+import { fs, rs, vs } from '../theme/responsive';
+
+interface RhythmCoachCardProps {
+  onAction: (actionType: CoachActionType) => void;
+}
+
+export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = ({ onAction }) => {
+  const { colors, language, stats, wellnessRecords, cravingEvents, settings, vitalityStats } = useApp();
+
+  const insight = useMemo(
+    () =>
+      buildDailyCoachInsight({
+        stats,
+        wellnessRecords,
+        cravingEvents,
+        settings,
+        vitalityTodayCount: vitalityStats.todayCount,
+        language,
+      }),
+    [stats, wellnessRecords, cravingEvents, settings, vitalityStats.todayCount, language]
+  );
+
+  return (
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.primary + '36',
+        },
+      ]}
+    >
+      <View style={styles.topRow}>
+        <View style={[styles.badgePill, { backgroundColor: colors.primary + '14' }]}>
+          <Text style={[styles.badgeText, { color: colors.primary }]}>
+            {insight.icon} {insight.badge}
+          </Text>
+        </View>
+      </View>
+
+      <Text style={[styles.title, { color: colors.text }]}>{insight.title}</Text>
+      <Text style={[styles.body, { color: colors.textSecondary }]}>{insight.body}</Text>
+
+      <TouchableOpacity
+        style={[styles.actionBtn, { borderColor: colors.primary + '55', backgroundColor: colors.primary + '10' }]}
+        onPress={() => {
+          Haptics.selectionAsync();
+          onAction(insight.actionType);
+        }}
+        activeOpacity={0.82}
+      >
+        <Text style={[styles.actionBtnText, { color: colors.primary }]}>{insight.actionLabel} ›</Text>
+      </TouchableOpacity>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  card: {
+    borderRadius: rs(18),
+    borderWidth: 1,
+    padding: rs(16),
+    marginBottom: vs(14),
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: vs(8),
+  },
+  badgePill: {
+    borderRadius: rs(999),
+    paddingHorizontal: rs(10),
+    paddingVertical: vs(4),
+  },
+  badgeText: {
+    fontSize: fs(11),
+    fontWeight: '800',
+  },
+  title: {
+    fontSize: fs(15),
+    fontWeight: '800',
+    marginBottom: vs(5),
+    lineHeight: fs(21),
+  },
+  body: {
+    fontSize: fs(12.5),
+    lineHeight: fs(18),
+    marginBottom: vs(12),
+  },
+  actionBtn: {
+    alignSelf: 'flex-start',
+    borderRadius: rs(10),
+    borderWidth: 1,
+    paddingHorizontal: rs(12),
+    paddingVertical: vs(7),
+  },
+  actionBtnText: {
+    fontSize: fs(12.5),
+    fontWeight: '700',
+  },
+});

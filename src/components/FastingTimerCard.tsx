@@ -9,7 +9,7 @@ import {
   getLastFastingDuration,
   saveLastFastingDuration,
 } from '../services/storage';
-import { getPhysiologicalStage } from '../utils/fastingRhythm';
+import { EXTENDED_FASTING_PROTOCOLS, getPhysiologicalStage } from '../utils/fastingRhythm';
 import { RefeedRitualModal } from './RefeedRitualModal';
 import type { Language } from '../i18n/translations';
 
@@ -27,6 +27,11 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
     logManualFastingSession,
     cancelFastingSession,
     completeFastingSession,
+    isProUnlocked,
+    isBillingEnabled,
+    openProStore,
+    todayWellness,
+    saveDailyWellness,
   } = useApp();
   const [showSetupModal, setShowSetupModal] = useState(false);
   const [showDisclaimerModal, setShowDisclaimerModal] = useState(false);
@@ -37,7 +42,8 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
   const [backfillEndedHoursAgo, setBackfillEndedHoursAgo] = useState(0);
   const [pendingQuickStart, setPendingQuickStart] = useState(false); // 是否在同意免责声明后快速开始
   const [disclaimerAgreed, setDisclaimerAgreed] = useState(false);
-  const [lastFastingDuration, setLastFastingDuration] = useState(8); // 默认8小时
+  const [lastFastingDuration, setLastFastingDuration] = useState(16); // 默认16小时
+  const [showPostFastMood, setShowPostFastMood] = useState(false);
   const [timeLeft, setTimeLeft] = useState({ hours: 0, minutes: 0, seconds: 0 });
   const [initialized, setInitialized] = useState(false);
 
@@ -98,6 +104,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
       const completedHours = Math.max(1, (Date.now() - activeFasting.startTime) / (1000 * 60 * 60));
       completeFastingSession();
       setInitialized(false);
+      setShowPostFastMood(true);
       if (completedHours >= 8) {
         setRefeedHours(Math.round(completedHours * 10) / 10);
         setShowRefeedModal(true);
@@ -242,6 +249,62 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                 {(language === 'zh' || language === 'zh-Hant') ? '📝 忘了打开计时？补录已完成断食' : '📝 Forgot timer? Log past fast'}
               </Text>
             </TouchableOpacity>
+            {showPostFastMood && (
+              <View
+                style={{
+                  marginTop: vs(10),
+                  padding: rs(10),
+                  borderRadius: rs(12),
+                  backgroundColor: colors.primary + '12',
+                  borderWidth: 1,
+                  borderColor: colors.primary + '36',
+                }}
+              >
+                <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text, marginBottom: vs(6) }}>
+                  {language === 'zh' || language === 'zh-Hant'
+                    ? '🪷 断食刚结束！一键记录此刻体感：'
+                    : language === 'es'
+                    ? '🪷 Ayuno completado. ¿Cómo te sientes?'
+                    : '🪷 Fast complete! Tap your post-fast energy:'}
+                </Text>
+                <View style={{ flexDirection: 'row', gap: rs(6) }}>
+                  {[
+                    { score: 5, emoji: '✨', zh: '神清气爽', en: 'Energized', es: 'Con Energía' },
+                    { score: 4, emoji: '😌', zh: '平稳舒适', en: 'Steady', es: 'Estable' },
+                    { score: 2, emoji: '🥱', zh: '略感疲乏', en: 'Tired', es: 'Cansado' },
+                  ].map((opt) => (
+                    <TouchableOpacity
+                      key={opt.score}
+                      style={{
+                        flex: 1,
+                        paddingVertical: vs(7),
+                        borderRadius: rs(8),
+                        backgroundColor: colors.card,
+                        borderWidth: 1,
+                        borderColor: colors.border,
+                        alignItems: 'center',
+                      }}
+                      onPress={async () => {
+                        Haptics.selectionAsync();
+                        await saveDailyWellness({
+                          energy: opt.score,
+                          mood: opt.score,
+                          hunger: 3,
+                          sleep: todayWellness?.sleep ?? 4,
+                          waistCm: todayWellness?.waistCm,
+                          note: todayWellness?.note,
+                        });
+                        setShowPostFastMood(false);
+                      }}
+                    >
+                      <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text }}>
+                        {opt.emoji} {language === 'zh' || language === 'zh-Hant' ? opt.zh : language === 'es' ? opt.es : opt.en}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            )}
           </>
         )}
 
@@ -430,6 +493,12 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
         colors={colors}
         language={language}
         initialHours={lastFastingDuration}
+        isProUnlocked={isProUnlocked}
+        isBillingEnabled={isBillingEnabled}
+        onRequirePro={(hint) => {
+          setShowSetupModal(false);
+          openProStore(hint, 'pro');
+        }}
       />
 
       <RefeedRitualModal
@@ -712,6 +781,9 @@ interface FastingSetupModalProps {
   colors: any;
   language: Language;
   initialHours?: number;
+  isProUnlocked: boolean;
+  isBillingEnabled: boolean;
+  onRequirePro: (hint: string) => void;
 }
 
 const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
@@ -720,19 +792,22 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
   onStart,
   colors,
   language,
-  initialHours = 8,
+  initialHours = 16,
+  isProUnlocked,
+  isBillingEnabled,
+  onRequirePro,
 }) => {
+  const isZh = language === 'zh' || language === 'zh-Hant';
+  const isEs = language === 'es';
   const [selectedHours, setSelectedHours] = useState(initialHours);
   const [warningAcknowledged, setWarningAcknowledged] = useState(false);
 
   // 当弹窗打开时，更新选择的时长为初始值
   useEffect(() => {
     if (visible) {
-      setSelectedHours(initialHours);
+      setSelectedHours(initialHours >= 14 ? initialHours : 16);
     }
   }, [visible, initialHours]);
-
-  const hours = [1, 2, 4, 6, 8, 10, 12];
 
   const getModalTitle = () => {
     if (language === 'en') return 'Select Duration';
@@ -810,29 +885,55 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
           <Text style={[styles.modalTitle, { color: colors.text }]}>{getModalTitle()}</Text>
 
           <View style={styles.hoursGrid}>
-            {hours.map((h) => (
-              <TouchableOpacity
-                key={h}
-                style={[
-                  styles.hourButton,
-                  selectedHours === h ? { backgroundColor: colors.primary } : { backgroundColor: colors.backgroundSecondary },
-                ]}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  setSelectedHours(h);
-                }}
-              >
-                <Text
+            {EXTENDED_FASTING_PROTOCOLS.map((proto) => {
+              const locked = proto.requiresPro && isBillingEnabled && !isProUnlocked;
+              const selected = selectedHours === proto.hours;
+              return (
+                <TouchableOpacity
+                  key={proto.hours}
                   style={[
-                    styles.hourButtonText,
-                    selectedHours === h ? { color: '#fff' } : { color: colors.text },
+                    styles.hourButton,
+                    selected
+                      ? { backgroundColor: colors.primary }
+                      : { backgroundColor: colors.backgroundSecondary },
+                    locked && { opacity: 0.78 },
                   ]}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    if (locked) {
+                      onRequirePro(
+                        isZh
+                          ? `${proto.labelZh} 高阶协议属于全享 Pro 权益（14h / 16h / 18h 永久免费）`
+                          : isEs
+                          ? `El protocolo ${proto.labelEs} requiere NoonFast Pro (14h/16h/18h son gratis).`
+                          : `${proto.labelEn} is unlocked with NoonFast Pro (14h, 16h & 18h stay free forever).`
+                      );
+                      return;
+                    }
+                    setSelectedHours(proto.hours);
+                  }}
                 >
-                  {h}h
-                </Text>
-              </TouchableOpacity>
-            ))}
+                  <Text
+                    style={[
+                      styles.hourButtonText,
+                      selected ? { color: '#fff' } : { color: colors.text },
+                    ]}
+                  >
+                    {proto.hours}h{locked ? ' 🔒' : ''}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
+          {(() => {
+            const activeProto = EXTENDED_FASTING_PROTOCOLS.find((p) => p.hours === selectedHours);
+            if (!activeProto) return null;
+            return (
+              <Text style={{ fontSize: fs(12), color: colors.textSecondary, textAlign: 'center', marginBottom: vs(10) }}>
+                {isZh ? `${activeProto.labelZh} · ${activeProto.descZh}` : isEs ? `${activeProto.labelEs} · ${activeProto.descEs}` : `${activeProto.labelEn} · ${activeProto.descEn}`}
+              </Text>
+            );
+          })()}
 
           <View style={[styles.warningBox, { backgroundColor: colors.warning + '15' }]}>
             <Text style={[styles.warningTitle, { color: colors.warning }]}>⚠️ {getHealthWarningTitle()}</Text>

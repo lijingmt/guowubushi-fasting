@@ -24,6 +24,8 @@ export interface OnboardingResult {
 interface WelcomeScreenProps {
   onDismiss: () => void;
   onComplete?: (prefs: OnboardingResult) => Promise<void> | void;
+  showTrialOffer?: boolean;
+  onRequestTrial?: () => void;
   colors: any;
   language: Language;
 }
@@ -31,10 +33,12 @@ interface WelcomeScreenProps {
 export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   onDismiss,
   onComplete,
+  showTrialOffer = false,
+  onRequestTrial,
   colors,
   language,
 }) => {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [selectedGoal, setSelectedGoal] = useState<FastingGoal>('mindful_discipline');
   const [selectedTier, setSelectedTier] = useState<FastingTier>('intermediate');
   const [agreed, setAgreed] = useState(false);
@@ -52,8 +56,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
     }
   };
 
-  const handleGetStarted = async () => {
-    if (!agreed) return;
+  const persistOnboardingAndFinish = async (openTrialAfter: boolean) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     const goalMeta = FASTING_GOALS.find((g) => g.id === selectedGoal);
     await AsyncStorage.setItem(TERMS_AGREED_KEY, 'true');
@@ -65,12 +68,25 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
       });
     }
     onDismiss();
+    if (openTrialAfter && onRequestTrial) {
+      onRequestTrial();
+    }
+  };
+
+  const handleGetStarted = async () => {
+    if (!agreed) return;
+    if (showTrialOffer && step === 3) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setStep(4);
+      return;
+    }
+    await persistOnboardingAndFinish(false);
   };
 
   const getTermsCopy = () => {
     if (isEs) {
       return {
-        appName: 'Guowu · Ayuno Consciente',
+        appName: 'NoonFast',
         agreeText: 'He leído y acepto los ',
         termsLink: 'Términos de Servicio',
         getStarted: 'Comenzar Mi Ritmo',
@@ -105,7 +121,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
     }
     if (!isZh) {
       return {
-        appName: 'Guowu · Circadian Fasting',
+        appName: 'NoonFast',
         agreeText: 'I have read and agree to the ',
         termsLink: 'Terms of Service',
         getStarted: 'Start My Rhythm',
@@ -183,7 +199,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
       >
         {/* Step Indicator */}
         <View style={styles.stepRow}>
-          {[1, 2, 3].map((num) => (
+          {(showTrialOffer ? [1, 2, 3, 4] : [1, 2, 3]).map((num) => (
             <View
               key={num}
               style={[
@@ -198,7 +214,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         </View>
 
         <View style={[styles.emblem, { backgroundColor: colors.primary + '16', borderColor: colors.primary + '44' }]}>
-          <Text style={styles.emblemIcon}>{step === 1 ? '🌿' : step === 2 ? '⏳' : '🪷'}</Text>
+          <Text style={styles.emblemIcon}>{step === 1 ? '🌿' : step === 2 ? '⏳' : step === 3 ? '🪷' : '✨'}</Text>
         </View>
 
         <Text style={[styles.appName, { color: colors.primary }]}>{termsCopy.appName}</Text>
@@ -397,9 +413,61 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 onPress={handleGetStarted}
                 disabled={!agreed}
               >
-                <Text style={styles.primaryBtnText}>{termsCopy.getStarted}</Text>
+                <Text style={styles.primaryBtnText}>
+                  {showTrialOffer ? (isZh ? '生成我的节律方案' : isEs ? 'Crear Mi Plan' : 'Build My Plan') : termsCopy.getStarted}
+                </Text>
               </TouchableOpacity>
             </View>
+          </>
+        )}
+
+        {step === 4 && (
+          <>
+            <Text style={[styles.stepTitle, { color: colors.text }]}>
+              {isZh ? '你的专属节律已就绪' : isEs ? 'Tu Plan Está Listo' : 'Your Personal Rhythm Is Ready'}
+            </Text>
+            <Text style={[styles.stepSubtitle, { color: colors.textSecondary }]}>
+              {isZh
+                ? `${FASTING_TIERS[selectedTier].nameZh} (${FASTING_TIERS[selectedTier].ratio}) · ${FASTING_TIERS[selectedTier].windowZh}`
+                : isEs
+                ? `${FASTING_TIERS[selectedTier].nameEs} (${FASTING_TIERS[selectedTier].ratio}) · ${FASTING_TIERS[selectedTier].windowEs}`
+                : `${FASTING_TIERS[selectedTier].nameEn} (${FASTING_TIERS[selectedTier].ratio}) · ${FASTING_TIERS[selectedTier].windowEn}`}
+            </Text>
+
+            <View style={[styles.summaryBox, { backgroundColor: colors.card, borderColor: colors.primary + '44' }]}>
+              <Text style={[styles.trialHeader, { color: colors.primary }]}>
+                {isZh
+                  ? '🎁 新用户专享 · Pro 全享 7 天免费试用'
+                  : isEs
+                  ? '🎁 Prueba Pro Gratis 7 Días'
+                  : '🎁 Start With a 7-Day Free Pro Trial'}
+              </Text>
+              <Text style={[styles.summaryText, { color: colors.textSecondary }]}>
+                {isZh
+                  ? '· 今日应付 ¥0：立刻体验全部国风皮肤、节气日签与双轨禅音\n· 第 5 天提醒：到期前系统提示，可在系统设置随时一键取消\n· 零广告承诺：核心断食计时与每日打卡永久免费无干扰'
+                  : isEs
+                  ? '· Hoy $0: desbloquea todos los temas, pósters, mezclador y analítica 90 días\n· Día 5: recordatorio previo, cancela cuando quieras en Ajustes\n· Sin anuncios: el temporizador y el registro diario son gratis para siempre'
+                  : '· Today $0: unlock all Eastern themes, Solar-Term posters, 90d trends & iCloud\n· Day 5 reminder before renewal — cancel anytime in one tap\n· Zero ads forever: core timer, check-ins & Health sync stay 100% free'}
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
+              onPress={() => persistOnboardingAndFinish(true)}
+            >
+              <Text style={styles.primaryBtnText}>
+                {isZh ? '开启 7 天免费试用' : isEs ? 'Probar Pro 7 Días Gratis' : 'Try Pro Free for 7 Days'}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.skipTrialBtn}
+              onPress={() => persistOnboardingAndFinish(false)}
+            >
+              <Text style={[styles.skipTrialText, { color: colors.textSecondary }]}>
+                {isZh ? '先用永久免费版开始 ›' : isEs ? 'Continuar con la versión gratuita ›' : 'Continue with Free Forever ›'}
+              </Text>
+            </TouchableOpacity>
           </>
         )}
       </ScrollView>
@@ -646,6 +714,20 @@ const styles = StyleSheet.create({
   modalCloseButtonText: {
     color: '#fff',
     fontSize: fs(15),
+    fontWeight: '600',
+  },
+  trialHeader: {
+    fontSize: fs(15),
+    fontWeight: '800',
+    marginBottom: vs(8),
+  },
+  skipTrialBtn: {
+    marginTop: vs(12),
+    paddingVertical: vs(10),
+    alignItems: 'center',
+  },
+  skipTrialText: {
+    fontSize: fs(13.5),
     fontWeight: '600',
   },
 });

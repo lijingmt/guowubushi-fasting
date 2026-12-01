@@ -64,6 +64,14 @@ export interface UserSettings {
   selectedStampId?: string;
   weeklySchedule?: WeeklySchedule;
   pausePass?: PausePass | null;
+  targetWeightKg?: number;
+  customCutoffHour?: number;
+  customFastingHours?: number;
+  vitalityProfile?: 'classic_male' | 'female_cycle';
+  cyclePauseActive?: boolean;
+  cyclePauseUntilDate?: string;
+  athleteMode?: boolean;
+  athleteDayPhase?: 'training' | 'pre_game' | 'game_day' | 'recovery';
 }
 
 // 打坐类型
@@ -98,6 +106,9 @@ export interface PracticeRecord {
   timestamp: number; // 记录时间戳
 }
 
+export type MealQualityTag = 'protein' | 'fiber' | 'whole_food' | 'sugar_refined' | 'late_heavy';
+export type DrinkSubtype = 'water' | 'tea' | 'coffee' | 'electrolyte';
+
 // 饮食记录类型
 export interface MealRecord {
   id: string;
@@ -107,6 +118,7 @@ export interface MealRecord {
   calories: number; // 卡路里
   type: 'breakfast' | 'lunch' | 'dinner' | 'snack'; // 餐型
   notes?: string; // 备注
+  qualityTags?: MealQualityTag[];
 }
 
 // 体重记录类型
@@ -360,6 +372,7 @@ export interface WaterRecord {
   date: string; // YYYY-MM-DD
   amount: number; // 毫升
   time: string; // HH:mm
+  drinkType?: DrinkSubtype;
 }
 
 // 健康数据同步状态

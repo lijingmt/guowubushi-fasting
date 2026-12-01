@@ -1,4 +1,4 @@
-import type { ActiveFastingState, FastingGoal, FastingTier, PauseReason, UserSettings } from '../types';
+import type { ActiveFastingState, FastingGoal, FastingTier, MealQualityTag, PauseReason, UserSettings } from '../types';
 import { addLocalDays, getLocalDateString, isValidDateString, parseLocalDate } from './date';
 
 export interface FastingTierMeta {
@@ -63,13 +63,13 @@ export const FASTING_TIERS: Record<FastingTier, FastingTierMeta> = {
     unlockDays: 14,
     nameZh: '高阶·过午',
     nameEn: 'Classic Noon Fast',
-    nameEs: 'Tradición Guowu',
+    nameEs: 'NoonFast Clásico',
     windowZh: '13:00 止食',
     windowEn: 'Finish by 1:00 PM',
     windowEs: 'Hasta las 13:00',
     descZh: '古法过午不食，午时后仅饮清水清茶，身轻神明（建议满14天）',
-    descEn: 'Traditional Guowu rhythm — only water & herbal tea after midday.',
-    descEs: 'Ritmo clásico Guowu: solo agua e infusiones después del mediodía.',
+    descEn: 'Classic NoonFast rhythm — only water & herbal tea after midday.',
+    descEs: 'Ritmo clásico NoonFast: solo agua e infusiones después del mediodía.',
   },
 };
 
@@ -128,9 +128,9 @@ export const FASTING_GOALS: FastingGoalMeta[] = [
     icon: '🪷',
     titleZh: '传统过午修行',
     titleEn: 'Eastern Noon-Fast Tradition',
-    titleEs: 'Tradición Oriental Guowu',
+    titleEs: 'Tradición NoonFast',
     subtitleZh: '严守午后不食、静坐观息与云行脚',
-    subtitleEn: 'Classic Guowu post-noon fast, Zen sitting & sacred trails',
+    subtitleEn: 'Classic NoonFast rhythm, Zen sitting & sacred trails',
     subtitleEs: 'Ayuno clásico tras el mediodía, meditación Zen y rutas sagradas',
     recommendedTier: 'classic',
     traditionalMode: true,
@@ -287,9 +287,29 @@ const EATING_START_HOUR = 7;
 export function getSundialRhythmState(
   now: Date,
   tierId: FastingTier = 'classic',
-  activeFasting?: ActiveFastingState | null
+  activeFasting?: ActiveFastingState | null,
+  customWindow?: { cutoffHour?: number; fastingHours?: number }
 ): SundialRhythmState {
-  const tier = FASTING_TIERS[tierId] || FASTING_TIERS.classic;
+  const baseTier = FASTING_TIERS[tierId] || FASTING_TIERS.classic;
+  const hasCustom =
+    typeof customWindow?.cutoffHour === 'number' &&
+    customWindow.cutoffHour >= 11 &&
+    customWindow.cutoffHour <= 20 &&
+    typeof customWindow?.fastingHours === 'number' &&
+    customWindow.fastingHours >= 12 &&
+    customWindow.fastingHours <= 23;
+  const tier: FastingTierMeta = hasCustom
+    ? {
+        ...baseTier,
+        cutoffHour: customWindow!.cutoffHour!,
+        fastingHours: customWindow!.fastingHours!,
+        eatingHours: 24 - customWindow!.fastingHours!,
+        ratio: `${customWindow!.fastingHours!}:${24 - customWindow!.fastingHours!}`,
+        windowZh: `${String(customWindow!.cutoffHour!).padStart(2, '0')}:00 止食`,
+        windowEn: `Finish by ${customWindow!.cutoffHour! > 12 ? `${customWindow!.cutoffHour! - 12}:00 PM` : '12:00 PM'}`,
+        windowEs: `Hasta las ${String(customWindow!.cutoffHour!).padStart(2, '0')}:00`,
+      }
+    : baseTier;
   const shichen = getChineseShichen(now.getHours());
 
   if (activeFasting && activeFasting.startTime > 0 && activeFasting.endTime > activeFasting.startTime) {
@@ -396,10 +416,25 @@ export interface EffectiveDaySchedule {
  */
 export function getEffectiveDaySchedule(
   date: Date,
-  settings: Pick<UserSettings, 'fastingTier' | 'weeklySchedule' | 'pausePass'>
+  settings: Pick<
+    UserSettings,
+    'fastingTier' | 'weeklySchedule' | 'pausePass' | 'cyclePauseActive' | 'cyclePauseUntilDate'
+  >
 ): EffectiveDaySchedule {
   const fallbackTier: FastingTier = settings.fastingTier || 'classic';
   const dateStr = getLocalDateString(date);
+
+  if (
+    settings.cyclePauseActive &&
+    isValidDateString(settings.cyclePauseUntilDate || '') &&
+    dateStr <= settings.cyclePauseUntilDate!
+  ) {
+    return {
+      status: 'paused',
+      tierId: fallbackTier,
+      pauseReason: 'period',
+    };
+  }
 
   const pausePass = settings.pausePass;
   if (
@@ -433,12 +468,30 @@ export function getEffectiveDaySchedule(
  * Expands active Pause Pass date range and scheduled weekly 'rest' weekdays into YYYY-MM-DD protected dates.
  */
 export function getProtectedDates(
-  settings: Pick<UserSettings, 'pausePass' | 'weeklySchedule'>,
+  settings: Pick<
+    UserSettings,
+    'pausePass' | 'weeklySchedule' | 'cyclePauseActive' | 'cyclePauseUntilDate'
+  >,
   referenceToday: string = getLocalDateString(),
   lookbackDays: number = 400
 ): string[] {
   const protectedSet = new Set<string>();
   const startBoundary = addLocalDays(referenceToday, -Math.max(1, lookbackDays));
+
+  if (
+    settings.cyclePauseActive &&
+    isValidDateString(settings.cyclePauseUntilDate || '')
+  ) {
+    const cap = settings.cyclePauseUntilDate! > referenceToday ? referenceToday : settings.cyclePauseUntilDate!;
+    let cur = addLocalDays(settings.cyclePauseUntilDate!, -6);
+    if (cur < startBoundary) cur = startBoundary;
+    let guard = 0;
+    while (cur <= cap && guard < 14) {
+      protectedSet.add(cur);
+      cur = addLocalDays(cur, 1);
+      guard += 1;
+    }
+  }
 
   const pausePass = settings.pausePass;
   if (
@@ -477,4 +530,325 @@ export function getProtectedDates(
   }
 
   return Array.from(protectedSet).sort();
+}
+
+export interface PhysiologicalStageGuide {
+  id: PhysiologicalStageId;
+  hoursLabel: string;
+  titleZh: string;
+  titleEn: string;
+  titleEs: string;
+  mechanismZh: string;
+  mechanismEn: string;
+  mechanismEs: string;
+  signalsZh: string;
+  signalsEn: string;
+  signalsEs: string;
+  tipZh: string;
+  tipEn: string;
+  tipEs: string;
+}
+
+export const PHYSIOLOGICAL_STAGE_GUIDES: PhysiologicalStageGuide[] = [
+  {
+    id: 'digestion',
+    hoursLabel: '0–4h',
+    titleZh: '消化吸收期',
+    titleEn: 'Digestion & Absorption',
+    titleEs: 'Digestión y Absorción',
+    mechanismZh: '胃肠消化餐食，血糖与胰岛素上升并逐步回落，身体优先消耗刚摄入的葡萄糖。',
+    mechanismEn: 'Your gut digests your last meal while blood glucose and insulin rise and begin tapering down.',
+    mechanismEs: 'El estómago digiere la última comida mientras la glucosa y la insulina suben y empiezan a bajar.',
+    signalsZh: '温润饱腹、消化系统忙碌，适合温和散步 10–15 分钟助运脾胃。',
+    signalsEn: 'Fullness and digestive warmth; a gentle 10–15 min walk supports gut motility.',
+    signalsEs: 'Sensación de saciedad; una caminata suave de 10–15 min ayuda a la digestión.',
+    tipZh: '避开剧烈运动，可饮少许温水，不必急于补水冲淡胃液。',
+    tipEn: 'Avoid intense workouts; sip small amounts of warm water gently.',
+    tipEs: 'Evita ejercicio intenso y bebe agua tibia a sorbos pequeños.',
+  },
+  {
+    id: 'steady_glucose',
+    hoursLabel: '4–12h',
+    titleZh: '稳糖动用期',
+    titleEn: 'Steady Glucose & Glycogen',
+    titleEs: 'Glucosa Estable',
+    mechanismZh: '血糖回归平稳基线，胰岛素明显下降，肝脏开始动员肌糖原与肝糖原供能。',
+    mechanismEn: 'Blood sugar settles to baseline as insulin drops; your liver taps stored glycogen for steady fuel.',
+    mechanismEs: 'La glucosa vuelve a su base y baja la insulina; el hígado usa el glucógeno almacenado.',
+    signalsZh: '部分人会在第 6–10 小时习惯性口馋（非真正饥饿），常源于日常进食记忆。',
+    signalsEn: 'Routine cravings often peak around hours 6–10 from habit rather than true caloric deficit.',
+    signalsEs: 'Entre las horas 6 y 10 aparecen antojos por rutina, no por hambre real.',
+    tipZh: '喝一杯温开水或淡茶，配合 2 分钟正念呼吸引导即可平稳度过波峰。',
+    tipEn: 'Drink warm water or plain herbal tea and ride out cravings with 2 minutes of calm breathing.',
+    tipEs: 'Bebe agua tibia o té sin calorías y respira con calma durante 2 minutos.',
+  },
+  {
+    id: 'fat_burn',
+    hoursLabel: '12–16h',
+    titleZh: '脂肪代谢开关',
+    titleEn: 'Fat-Burning Shift',
+    titleEs: 'Quema de Grasas',
+    mechanismZh: '肝糖原逐渐消耗殆尽，身体开启代谢切换：游离脂肪酸释放增加，轻度生酮供能大脑。',
+    mechanismEn: 'Glycogen depletes and your body flips the metabolic switch toward lipolysis and mild ketones.',
+    mechanismEs: 'Al agotarse el glucógeno, el cuerpo activa la quema de grasas y cetonas suaves.',
+    signalsZh: '肢体轻盈、困倦减少、大脑清晰感逐步上升，可能有轻微口干。',
+    signalsEn: 'Lightness, fewer energy crashes, and sharper mental clarity alongside mild thirst.',
+    signalsEs: 'Ligereza física, menos somnolencia y mayor claridad mental.',
+    tipZh: '足量补水；若微感乏力可饮 1 杯 250ml 温水（仅 0 卡无糖无奶饮品）。',
+    tipEn: 'Stay well hydrated with plain water, sparkling water, or unsweetened black coffee/tea.',
+    tipEs: 'Hidrátate bien con agua natural, agua con gas o té sin azúcar.',
+  },
+  {
+    id: 'autophagy',
+    hoursLabel: '16h+',
+    titleZh: '深度自噬清明',
+    titleEn: 'Deep Autophagy & Calm',
+    titleEs: 'Autofagia Profunda',
+    mechanismZh: '细胞自噬修复机制增强，炎症标志物水平下行，生长激素脉冲上升保护肌肉。',
+    mechanismEn: 'Cellular housekeeping (autophagy) upregulates while oxidative stress eases and focus peaks.',
+    mechanismEs: 'Se intensifica la limpieza celular (autofagia) mientras baja la inflamación.',
+    signalsZh: '深度宁静、感官敏感，适合静坐观息与轻柔伸展，忌暴食破戒。',
+    signalsEn: 'Deep inner stillness and heightened clarity—ideal for meditation and mindful gentle breaking of fast.',
+    signalsEs: 'Serenidad profunda ideal para meditar y preparar una ruptura de ayuno suave.',
+    tipZh: '结束时用温水或清汤慢咽复食，前 15 分钟先吃易消化蛋白与少油蔬食。',
+    tipEn: 'Break your fast gently with warm water, broth, light protein, and well-chewed cooked veggies.',
+    tipEs: 'Rompe el ayuno suavemente con agua tibia, caldo ligero y proteína suave.',
+  },
+];
+
+export interface CleanFastDrinkItem {
+  id: string;
+  allowed: boolean;
+  icon: string;
+  zh: string;
+  en: string;
+  es: string;
+  noteZh: string;
+  noteEn: string;
+  noteEs: string;
+}
+
+export const CLEAN_FAST_DRINKS: CleanFastDrinkItem[] = [
+  {
+    id: 'water',
+    allowed: true,
+    icon: '💧',
+    zh: '温开水 / 气泡水',
+    en: 'Plain & Sparkling Water',
+    es: 'Agua Natural o con Gas',
+    noteZh: '0 热量，全时段无限推荐',
+    noteEn: '0 kcal · Always safe and hydrating',
+    noteEs: '0 kcal · Siempre seguro',
+  },
+  {
+    id: 'tea',
+    allowed: true,
+    icon: '🍵',
+    zh: '纯清茶 / 草本花茶',
+    en: 'Unsweetened Green / Herbal Tea',
+    es: 'Té Verde / Infusiones sin Azúcar',
+    noteZh: '不加糖、奶、蜂蜜或果干，温和暖胃',
+    noteEn: 'Plain leaves only; skip honey, milk, or sweet fruit',
+    noteEs: 'Solo hojas puras; sin miel ni leche',
+  },
+  {
+    id: 'black_coffee',
+    allowed: true,
+    icon: '☕',
+    zh: '纯黑咖啡（无糖无奶）',
+    en: 'Black Coffee (No Milk/Sugar)',
+    es: 'Café Solo (Sin Leche/Azúcar)',
+    noteZh: '可抑制饥饿感，避免下午 2 点后饮用以免影响睡眠',
+    noteEn: 'Supports alertness; avoid late afternoon to protect sleep',
+    noteEs: 'Aporta enfoque; evítalo por la tarde',
+  },
+  {
+    id: 'break_fast',
+    allowed: false,
+    icon: '🥛',
+    zh: '拿铁 / 蜂蜜水 / 果蔬汁',
+    en: 'Latte / Honey Water / Juice / Diet Soda',
+    es: 'Café con Leche / Miel / Zumos',
+    noteZh: '含糖、蛋白质或代糖刺激胰岛素，会中断纯净断食状态',
+    noteEn: 'Sugar, milk, broth calories, or sweeteners stimulate insulin',
+    noteEs: 'Azúcares, lácteos o edulcorantes rompen el ayuno limpio',
+  },
+];
+
+export interface FastingMilestoneTrigger {
+  hours: 12 | 16;
+  triggerAtMs: number;
+}
+
+/**
+ * Computes future physiological milestone notifications (12h Fat-Burning, 16h Autophagy)
+ * strictly inside an active fast that lasts beyond each milestone.
+ */
+export function computeFastingMilestoneTriggers(
+  startTimeMs: number,
+  durationHours: number,
+  nowMs: number = Date.now()
+): FastingMilestoneTrigger[] {
+  const milestones: Array<12 | 16> = [12, 16];
+  const out: FastingMilestoneTrigger[] = [];
+  for (const hrs of milestones) {
+    if (durationHours > hrs) {
+      const triggerAtMs = startTimeMs + hrs * 3600_000;
+      if (triggerAtMs > nowMs + 5000) {
+        out.push({ hours: hrs, triggerAtMs });
+      }
+    }
+  }
+  return out;
+}
+
+export interface ExtendedFastingProtocol {
+  hours: number;
+  labelZh: string;
+  labelEn: string;
+  labelEs: string;
+  descZh: string;
+  descEn: string;
+  descEs: string;
+  requiresPro: boolean;
+}
+
+export const EXTENDED_FASTING_PROTOCOLS: ExtendedFastingProtocol[] = [
+  {
+    hours: 14,
+    labelZh: '14 小时 · 轻柔入门',
+    labelEn: '14:10 Gentle Start',
+    labelEs: '14:10 Suave',
+    descZh: '平稳适应晚间清腹与夜间血糖回稳',
+    descEn: 'Easy evening gut rest & steady overnight recovery',
+    descEs: 'Descanso digestivo suave y estable',
+    requiresPro: false,
+  },
+  {
+    hours: 16,
+    labelZh: '16 小时 · 经典 16:8',
+    labelEn: '16:8 Classic Lean',
+    labelEs: '16:8 Clásico',
+    descZh: '公认黄金轻断食窗口，稳步切入脂肪供能',
+    descEn: 'Balanced fat-burn switch and clean metabolic rhythm',
+    descEs: 'Ventana dorada de quema de grasa',
+    requiresPro: false,
+  },
+  {
+    hours: 18,
+    labelZh: '18 小时 · 过午 18:6',
+    labelEn: '18:6 Deep Noon',
+    labelEs: '18:6 Profundo',
+    descZh: '古法过午节律，深度清空肠胃与提升神清气爽',
+    descEn: 'Signature NoonFast depth for renewal & clarity',
+    descEs: 'Ayuno tras mediodía para máxima claridad',
+    requiresPro: false,
+  },
+  {
+    hours: 20,
+    labelZh: '20 小时 · 战士 20:4',
+    labelEn: '20:4 Warrior',
+    labelEs: '20:4 Guerrero',
+    descZh: '高阶 4 小时进食窗，延长脂肪氧化与细胞整理',
+    descEn: 'Focused 4h nourish window · deeper fat oxidation',
+    descEs: 'Ventana compacta de 4h · mayor oxidación',
+    requiresPro: true,
+  },
+  {
+    hours: 23,
+    labelZh: '23 小时 · 一日一餐 OMAD',
+    labelEn: '23:1 OMAD',
+    labelEs: '23:1 OMAD',
+    descZh: '极简一日一餐节律，适合已稳健进阶者',
+    descEn: 'One mindful meal a day · peak digestive focus',
+    descEs: 'Una comida al día · enfoque total',
+    requiresPro: true,
+  },
+  {
+    hours: 24,
+    labelZh: '24 小时 · 全日重启',
+    labelEn: '24h Full-Day Reset',
+    labelEs: '24h Reinicio Total',
+    descZh: '完整昼夜消化休息周期，仅饮水清茶电解质',
+    descEn: 'Complete 24-hour gut reset with clean hydration',
+    descEs: 'Ciclo completo de descanso digestivo',
+    requiresPro: true,
+  },
+  {
+    hours: 36,
+    labelZh: '36 小时 · 深度焕新',
+    labelEn: '36h Extended Clean',
+    labelEs: '36h Renovación Profunda',
+    descZh: '深度代谢整理模式，注意补充电解质与倾听体感',
+    descEn: 'Deep metabolic reset · monitor electrolytes & sleep',
+    descEs: 'Ayuno extendido · cuida hidratación y descanso',
+    requiresPro: true,
+  },
+];
+
+export interface MealQualityTagMeta {
+  id: MealQualityTag;
+  icon: string;
+  zh: string;
+  en: string;
+  es: string;
+  delta: number;
+}
+
+export const MEAL_QUALITY_TAG_META: MealQualityTagMeta[] = [
+  { id: 'protein', icon: '🥚', zh: '优质蛋白', en: 'High Protein', es: 'Proteína', delta: 20 },
+  { id: 'fiber', icon: '🥦', zh: '高纤蔬果', en: 'High Fiber', es: 'Fibra', delta: 20 },
+  { id: 'whole_food', icon: '🌾', zh: '全食物少加工', en: 'Whole Foods', es: 'Integral', delta: 15 },
+  { id: 'sugar_refined', icon: '🧁', zh: '精制糖/甜饮', en: 'Added Sugar', es: 'Azúcar', delta: -25 },
+  { id: 'late_heavy', icon: '🍟', zh: '高油盐/重口', en: 'Heavy/Fried', es: 'Pesada', delta: -20 },
+];
+
+export interface MealQualityScoreResult {
+  grade: 'A' | 'B' | 'C';
+  score: number;
+  labelZh: string;
+  labelEn: string;
+  labelEs: string;
+  color: string;
+}
+
+/**
+ * Scores a meal's fasting-friendliness from nutrient & clean-eating tags (A/B/C).
+ */
+export function computeMealQualityScore(tags?: readonly MealQualityTag[]): MealQualityScoreResult {
+  const uniqueTags = Array.from(new Set(tags || []));
+  let score = 60;
+  for (const tagId of uniqueTags) {
+    const meta = MEAL_QUALITY_TAG_META.find((m) => m.id === tagId);
+    if (meta) score += meta.delta;
+  }
+  const clamped = Math.max(0, Math.min(100, score));
+  if (clamped >= 75) {
+    return {
+      grade: 'A',
+      score: clamped,
+      labelZh: 'A · 稳糖护断食',
+      labelEn: 'A · Clean & Steady',
+      labelEs: 'A · Óptima',
+      color: '#2E7D5B',
+    };
+  }
+  if (clamped >= 50) {
+    return {
+      grade: 'B',
+      score: clamped,
+      labelZh: 'B · 均衡适中',
+      labelEn: 'B · Balanced',
+      labelEs: 'B · Equilibrada',
+      color: '#C68B33',
+    };
+  }
+  return {
+    grade: 'C',
+    score: clamped,
+    labelZh: 'C · 易升糖馋饿',
+    labelEn: 'C · Craving Trigger',
+    labelEs: 'C · Antojo Probable',
+    color: '#C0524C',
+  };
 }

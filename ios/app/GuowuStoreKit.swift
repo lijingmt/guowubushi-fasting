@@ -1,5 +1,6 @@
 import Foundation
 import StoreKit
+import UIKit
 
 @objc(GuowuStoreKit)
 final class GuowuStoreKit: NSObject {
@@ -203,6 +204,27 @@ final class GuowuStoreKit: NSObject {
       } catch {
         reject("STOREKIT_RESTORE_ERROR", error.localizedDescription, error)
       }
+    }
+  }
+
+  @objc(requestReview:rejecter:)
+  func requestReview(
+    _ resolve: @escaping RCTPromiseResolveBlock,
+    rejecter reject: @escaping RCTPromiseRejectBlock
+  ) {
+    DispatchQueue.main.async {
+      if #available(iOS 14.0, *) {
+        let scene = UIApplication.shared.connectedScenes
+          .compactMap { $0 as? UIWindowScene }
+          .first { $0.activationState == .foregroundActive }
+          ?? UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        if let activeScene = scene {
+          SKStoreReviewController.requestReview(in: activeScene)
+          resolve(true)
+          return
+        }
+      }
+      resolve(false)
     }
   }
 }

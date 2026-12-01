@@ -25,7 +25,7 @@ import { useSocial } from '../context/SocialContext';
 import { Card } from '../components/Card';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { getLocalDateString, isChineseLanguage } from '../utils/date';
+import { addLocalDays, getLocalDateString, isChineseLanguage } from '../utils/date';
 import { vs, useResponsiveLayout } from '../theme/responsive';
 import { THEME_SKINS } from '../theme/colors';
 import { FASTING_GOALS, FASTING_TIERS, PAUSE_REASONS } from '../utils/fastingRhythm';
@@ -129,8 +129,8 @@ export const SettingsScreen: React.FC = () => {
     const shareMessage = (language === 'zh' || language === 'zh-Hant')
       ? `我正在使用"过午不食"app来追踪禁食习惯，推荐你也试试！\n${appUrl}`
       : language === 'es'
-      ? `Estoy usando la app "Guowu · Ayuno Circadiano" para seguir mis hábitos de ayuno. ¡Te la recomiendo!\n${appUrl}`
-      : `I'm practicing Circadian Zen Fasting with Guowu — mindful fasting meets Eastern rhythm!\n${appUrl}`;
+      ? `Estoy usando la app "NoonFast · Ayuno Circadiano" para seguir mis hábitos de ayuno. ¡Te la recomiendo!\n${appUrl}`
+      : `I'm practicing Circadian Zen Fasting with NoonFast — mindful fasting meets Eastern rhythm!\n${appUrl}`;
 
     const copyAndAlert = async () => {
       await Clipboard.setStringAsync(appUrl);
@@ -358,16 +358,16 @@ export const SettingsScreen: React.FC = () => {
       {isBillingEnabled && (
         <>
           <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-            {isZh ? '清修会员与随喜奉茶' : isEs ? 'Membresía Guowu y Té' : 'Guowu Membership & Tea'}
+            {isZh ? '清修会员与随喜奉茶' : isEs ? 'Membresía NoonFast y Té' : 'NoonFast Membership & Tea'}
           </Text>
           <Card>
             <SettingItem
               label={
                 isProUnlocked
-                  ? isZh ? '🪷 禅境全享 Pro 生效中' : isEs ? '🪷 Guowu Pro Activo' : '🪷 Guowu Pro Active'
+                  ? isZh ? '🪷 禅境全享 Pro 生效中' : isEs ? '🪷 NoonFast Pro Activo' : '🪷 NoonFast Pro Active'
                   : isLiteUnlocked
-                  ? isZh ? '🎋 雅致清修 Lite 生效中' : isEs ? '🎋 Guowu Lite Activo' : '🎋 Guowu Lite Active'
-                  : isZh ? '🪷 清修会员 · 雅致 / 全享 Pro' : isEs ? '🪷 Membresía Lite y Pro' : '🪷 Guowu Lite & Pro Plans'
+                  ? isZh ? '🎋 雅致清修 Lite 生效中' : isEs ? '🎋 NoonFast Lite Activo' : '🎋 NoonFast Lite Active'
+                  : isZh ? '🪷 清修会员 · 雅致 / 全享 Pro' : isEs ? '🪷 Membresía Lite y Pro' : '🪷 NoonFast Lite & Pro Plans'
               }
               value={
                 subscriptionTier === 'pro'
@@ -416,7 +416,7 @@ export const SettingsScreen: React.FC = () => {
         <View style={styles.settingItem}>
           <View style={{ flex: 1, paddingRight: 12 }}>
             <Text style={[styles.settingLabel, { color: colors.text }]}>
-              {isZh ? '传统过午修行风格' : isEs ? 'Estilo Tradicional Guowu' : 'Traditional Practice Style'}
+              {isZh ? '传统过午修行风格' : isEs ? 'Estilo Tradicional NoonFast' : 'Traditional Practice Style'}
             </Text>
             <Text style={[styles.settingDesc, { color: colors.textLight }]}>
               {isZh
@@ -429,6 +429,62 @@ export const SettingsScreen: React.FC = () => {
           <Switch
             value={Boolean(settings.traditionalMode)}
             onValueChange={(val) => updateSettings({ traditionalMode: val })}
+            trackColor={{ false: '#ccc', true: colors.primary }}
+            thumbColor="#fff"
+          />
+        </View>
+        <Divider />
+        <View style={styles.settingItem}>
+          <View style={{ flex: 1, paddingRight: 12 }}>
+            <Text style={[styles.settingLabel, { color: colors.text }]}>
+              {isZh ? '🏆 职业运动员专业模式' : isEs ? '🏆 Modo Atleta Pro' : '🏆 Pro Athlete Rhythm Mode'}
+            </Text>
+            <Text style={[styles.settingDesc, { color: colors.textLight }]}>
+              {isZh
+                ? '适配训练日 / 赛前蓄能 / 比赛日 / 赛后 HRV 修复节律（免费开启）'
+                : isEs
+                ? 'Fases de Entreno, Pre-Juego, Partido y Recuperación HRV (Gratis)'
+                : 'Adapts fueling, box breathing & HRV recovery for Training/Taper/Match (Free)'}
+            </Text>
+          </View>
+          <Switch
+            value={Boolean(settings.athleteMode)}
+            onValueChange={(val) => {
+              Haptics.selectionAsync();
+              void updateSettings({
+                athleteMode: val,
+                athleteDayPhase: settings.athleteDayPhase || 'training',
+              });
+            }}
+            trackColor={{ false: '#ccc', true: colors.primary }}
+            thumbColor="#fff"
+          />
+        </View>
+        <Divider />
+        <View style={styles.settingItem}>
+          <View style={{ flex: 1, paddingRight: 12 }}>
+            <Text style={[styles.settingLabel, { color: colors.text }]}>
+              {isZh ? '🩸 女性生理期温养暂停（免费）' : isEs ? '🩸 Pausa Menstrual (Gratis)' : '🩸 Period Rest Mode (Free)'}
+            </Text>
+            <Text style={[styles.settingDesc, { color: colors.textLight }]}>
+              {isZh
+                ? '经期一键暂停炼精化气与严格断食，自动保留连胜 7 天（不扣暂停券）'
+                : isEs
+                ? 'Pausa gratuita de 7 días con protección de racha y sin respiración intensa'
+                : 'Pauses strict fasts & upward breathwork with free 7-day streak protection'}
+            </Text>
+          </View>
+          <Switch
+            value={Boolean(settings.cyclePauseActive)}
+            onValueChange={(val) => {
+              Haptics.selectionAsync();
+              const today = getLocalDateString();
+              void updateSettings({
+                cyclePauseActive: val,
+                cyclePauseUntilDate: val ? addLocalDays(today, 6) : undefined,
+                vitalityProfile: val ? 'female_cycle' : settings.vitalityProfile,
+              });
+            }}
             trackColor={{ false: '#ccc', true: colors.primary }}
             thumbColor="#fff"
           />
@@ -608,8 +664,8 @@ export const SettingsScreen: React.FC = () => {
                         isZh
                           ? `「${skin.nameZh}」属于雅致版 Lite / 全享 Pro 东方美学皮肤`
                           : isEs
-                          ? `El tema "${skin.nameEs}" requiere Guowu Lite o Pro.`
-                          : `"${skin.nameEn}" is included in Guowu Lite & Pro.`,
+                          ? `El tema "${skin.nameEs}" requiere NoonFast Lite o Pro.`
+                          : `"${skin.nameEn}" is included in NoonFast Lite & Pro.`,
                         'lite'
                       );
                       return;
@@ -692,7 +748,7 @@ export const SettingsScreen: React.FC = () => {
                   {!isProUnlocked
                     ? isZh
                       ? '全享 Pro 权益（本地 JSON 导出导入永久免费）'
-                      : 'Included in Guowu Pro (local JSON export stays free)'
+                      : 'Included in NoonFast Pro (local JSON export stays free)'
                     : cloudSyncStatus.lastSyncedAt
                     ? `${isZh ? '上次同步：' : 'Last synced: '}${new Date(cloudSyncStatus.lastSyncedAt).toLocaleString()}`
                     : isZh
@@ -709,8 +765,8 @@ export const SettingsScreen: React.FC = () => {
                       isZh
                         ? 'Apple iCloud 私有自动备份与云恢复属于全享 Pro 权益（可先 7 天免费试用）'
                         : isEs
-                        ? 'La copia automática en iCloud requiere Guowu Pro.'
-                        : 'Private iCloud Auto-Backup requires Guowu Pro (7-day free trial).',
+                        ? 'La copia automática en iCloud requiere NoonFast Pro.'
+                        : 'Private iCloud Auto-Backup requires NoonFast Pro (7-day free trial).',
                       'pro'
                     );
                     return;
@@ -736,7 +792,7 @@ export const SettingsScreen: React.FC = () => {
                   openProStore(
                     isZh
                       ? 'iCloud 私有同步属于全享 Pro 权益（本地 JSON 备份永久免费）'
-                      : 'iCloud sync requires Guowu Pro (local JSON backup stays free).',
+                      : 'iCloud sync requires NoonFast Pro (local JSON backup stays free).',
                     'pro'
                   );
                   return;
@@ -757,7 +813,7 @@ export const SettingsScreen: React.FC = () => {
                   openProStore(
                     isZh
                       ? '从 iCloud 恢复备份属于全享 Pro 权益'
-                      : 'iCloud restore requires Guowu Pro.',
+                      : 'iCloud restore requires NoonFast Pro.',
                     'pro'
                   );
                   return;
@@ -855,7 +911,7 @@ export const SettingsScreen: React.FC = () => {
           onPress={handleShareApp}
           rightElement={<Text style={{ fontSize: 20 }}>📤</Text>}
         />
-        <SettingItem label={t.version} value={Constants.expoConfig?.version || '1.0.45'} />
+        <SettingItem label={t.version} value={Constants.expoConfig?.version || '1.0.47'} />
         <SettingItem
           label={(language === 'zh' || language === 'zh-Hant') ? '隐私政策' : 'Privacy Policy'}
           onPress={() => {

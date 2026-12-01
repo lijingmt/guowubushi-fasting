@@ -1,0 +1,237 @@
+import { addLocalDays, getLocalDateString } from './date';
+
+export type VitalityProfile = 'classic_male' | 'female_cycle';
+export type VitalityIntentionId = 'deep_work' | 'training' | 'study' | 'calm_mind';
+export type VitalityStageId = 'cool_calm' | 'ascending_breath' | 'focus_anchor';
+export type BreathCuePhase = 'inhale' | 'hold' | 'exhale';
+
+export interface VitalityResetRecord {
+  id: string;
+  date: string;
+  timestamp: number;
+  durationSec: number;
+  intention: VitalityIntentionId;
+  hour: number;
+}
+
+export interface VitalityStageMeta {
+  id: VitalityStageId;
+  startRatio: number;
+  endRatio: number;
+  icon: string;
+  titleZh: string;
+  titleEn: string;
+  titleEs: string;
+  subtitleZh: string;
+  subtitleEn: string;
+  subtitleEs: string;
+}
+
+export interface VitalityIntentionMeta {
+  id: VitalityIntentionId;
+  icon: string;
+  titleZh: string;
+  titleEn: string;
+  titleEs: string;
+}
+
+export interface VitalityPhaseSnapshot {
+  stage: VitalityStageMeta;
+  stageIndex: number;
+  progress: number;
+  remainingSec: number;
+  breathPhase: BreathCuePhase;
+  breathSecondsLeft: number;
+}
+
+export interface VitalityStats {
+  totalCount: number;
+  todayCount: number;
+  totalMinutes: number;
+  currentStreak: number;
+}
+
+export const VITALITY_STAGES: VitalityStageMeta[] = [
+  {
+    id: 'cool_calm',
+    startRatio: 0,
+    endRatio: 0.34,
+    icon: '🌬️',
+    titleZh: '稳息降温 · 安神定心',
+    titleEn: 'Calm & Steady Breath',
+    titleEs: 'Calma y Respiración',
+    subtitleZh: '放缓呼吸至 4-4-8 长呼气，让躁动与杂念随呼气下沉消散',
+    subtitleEn: 'Slow 4-4-8 exhale calms nervous-system arousal and settles urge waves',
+    subtitleEs: 'Exhala lento en 4-4-8 para calmar el impulso y centrar la mente',
+  },
+  {
+    id: 'ascending_breath',
+    startRatio: 0.34,
+    endRatio: 0.72,
+    icon: '🔆',
+    titleZh: '炼精化气 · 升清降浊',
+    titleEn: 'Ascending Vitality',
+    titleEs: 'Transmutación Vital',
+    subtitleZh: '吸气时观想清气沿脊柱轻柔上行至眉心清明，守而不追、转化清明',
+    subtitleEn: 'Channel morning vitality up along your posture into calm mental clarity',
+    subtitleEs: 'Canaliza la energía matinal hacia tu postura y claridad mental',
+  },
+  {
+    id: 'focus_anchor',
+    startRatio: 0.72,
+    endRatio: 1.0,
+    icon: '🧭',
+    titleZh: '凝神立志 · 归于正事',
+    titleEn: 'Anchor Daily Focus',
+    titleEs: 'Ancla tu Enfoque',
+    subtitleZh: '收敛精神准备开启今日创造、训练或专注研习，念起即觉、觉之即转',
+    subtitleEn: 'Lock this clean vitality into today’s highest-value focus or training goal',
+    subtitleEs: 'Dirige esta vitalidad limpia hacia tu prioridad principal del día',
+  },
+];
+
+export const VITALITY_INTENTIONS: VitalityIntentionMeta[] = [
+  {
+    id: 'deep_work',
+    icon: '🎯',
+    titleZh: '深度创造 · 专注办公',
+    titleEn: 'Deep Work',
+    titleEs: 'Trabajo Profundo',
+  },
+  {
+    id: 'training',
+    icon: '🏋️',
+    titleZh: '强身健体 · 挥汗自律',
+    titleEn: 'Training',
+    titleEs: 'Entreno',
+  },
+  {
+    id: 'study',
+    icon: '📚',
+    titleZh: '静心研读 · 精进学业',
+    titleEn: 'Study & Craft',
+    titleEs: 'Estudio',
+  },
+  {
+    id: 'calm_mind',
+    icon: '🪷',
+    titleZh: '清净定力 · 从容一天',
+    titleEn: 'Calm Clarity',
+    titleEs: 'Serenidad',
+  },
+];
+
+export const FEMALE_VITALITY_STAGES: VitalityStageMeta[] = [
+  {
+    id: 'cool_calm',
+    startRatio: 0,
+    endRatio: 0.34,
+    icon: '🌸',
+    titleZh: '温心定息 · 舒肝解郁',
+    titleEn: 'Soft Heart Breath',
+    titleEs: 'Respiración Suave',
+    subtitleZh: '温和的 4-2-6 自然腹式呼吸，抚平晨间焦虑、荷尔蒙起伏与紧绷感',
+    subtitleEn: 'Gentle 4-2-6 diaphragmatic flow settles morning tension and mood swings',
+    subtitleEs: 'Flujo 4-2-6 suave que calma la tensión matinal',
+  },
+  {
+    id: 'ascending_breath',
+    startRatio: 0.34,
+    endRatio: 0.72,
+    icon: '🌺',
+    titleZh: '养血调气 · 温养中焦',
+    titleEn: 'Nourish & Balance',
+    titleEs: 'Nutrir y Equilibrar',
+    subtitleZh: '掌心温热小腹与心口，柔和行气养血（非生理期适用；经期请一键暂停）',
+    subtitleEn: 'Soft belly-and-heart warmth balances hormonal rhythm (pause during menstruation)',
+    subtitleEs: 'Calma el centro abdominal y equilibra el ciclo (pausar durante la regla)',
+  },
+  {
+    id: 'focus_anchor',
+    startRatio: 0.72,
+    endRatio: 1.0,
+    icon: '🪷',
+    titleZh: '清宁归元 · 笃定从容',
+    titleEn: 'Radiant Clarity',
+    titleEs: 'Claridad Serena',
+    subtitleZh: '以不疾不徐的安定心力开启今日工作、创作或温和伸展',
+    subtitleEn: 'Step into deep work, creative craft, or gentle movement with grounded calm',
+    subtitleEs: 'Inicia tu día de trabajo o movimiento con calma firme',
+  },
+];
+
+const BREATH_CYCLE_SEC = 16; // Classic 4s inhale + 4s hold + 8s exhale
+const FEMALE_BREATH_CYCLE_SEC = 12; // Gentle 4s inhale + 2s pause + 6s exhale
+
+/**
+ * Pure snapshot helper for Morning Vitality Reset guided breathwork session.
+ */
+export function getVitalityPhaseAt(
+  elapsedSec: number,
+  totalSec: number,
+  profile: VitalityProfile = 'classic_male'
+): VitalityPhaseSnapshot {
+  const safeTotal = Math.max(60, totalSec);
+  const clampedElapsed = Math.max(0, Math.min(safeTotal, elapsedSec));
+  const progress = clampedElapsed / safeTotal;
+  const stages = profile === 'female_cycle' ? FEMALE_VITALITY_STAGES : VITALITY_STAGES;
+
+  let stageIndex = stages.findIndex(
+    (s) => progress >= s.startRatio && progress < s.endRatio
+  );
+  if (stageIndex < 0) stageIndex = stages.length - 1;
+
+  const isFemale = profile === 'female_cycle';
+  const cycleLen = isFemale ? FEMALE_BREATH_CYCLE_SEC : BREATH_CYCLE_SEC;
+  const holdEnd = isFemale ? 6 : 8;
+  const cyclePos = clampedElapsed % cycleLen;
+  let breathPhase: BreathCuePhase = 'exhale';
+  let breathSecondsLeft = cycleLen - cyclePos;
+  if (cyclePos < 4) {
+    breathPhase = 'inhale';
+    breathSecondsLeft = Math.max(1, Math.ceil(4 - cyclePos));
+  } else if (cyclePos < holdEnd) {
+    breathPhase = 'hold';
+    breathSecondsLeft = Math.max(1, Math.ceil(holdEnd - cyclePos));
+  } else {
+    breathPhase = 'exhale';
+    breathSecondsLeft = Math.max(1, Math.ceil(cycleLen - cyclePos));
+  }
+
+  return {
+    stage: stages[stageIndex],
+    stageIndex,
+    progress,
+    remainingSec: Math.max(0, Math.ceil(safeTotal - clampedElapsed)),
+    breathPhase,
+    breathSecondsLeft,
+  };
+}
+
+/**
+ * Aggregates count, today completions, minutes, and consecutive-day streak for vitality resets.
+ */
+export function computeVitalityStats(
+  records: readonly VitalityResetRecord[],
+  todayDate: string = getLocalDateString()
+): VitalityStats {
+  const totalCount = records.length;
+  const todayCount = records.filter((r) => r.date === todayDate).length;
+  const totalSeconds = records.reduce((sum, r) => sum + Math.max(0, r.durationSec || 0), 0);
+  const totalMinutes = Math.round(totalSeconds / 60);
+
+  const uniqueDates = new Set(records.map((r) => r.date));
+  let currentStreak = 0;
+  let cursor = uniqueDates.has(todayDate) ? todayDate : addLocalDays(todayDate, -1);
+  while (uniqueDates.has(cursor)) {
+    currentStreak += 1;
+    cursor = addLocalDays(cursor, -1);
+  }
+
+  return {
+    totalCount,
+    todayCount,
+    totalMinutes,
+    currentStreak,
+  };
+}

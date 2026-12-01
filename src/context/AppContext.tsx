@@ -26,12 +26,34 @@ import {
   WellnessRecord,
   CravingEvent,
   CravingTrigger,
+  MealQualityTag,
+  DrinkSubtype,
 } from '../types';
+import {
+  computeVitalityStats,
+  type VitalityIntentionId,
+  type VitalityResetRecord,
+  type VitalityStats,
+} from '../utils/vitalityReset';
+import {
+  DEFAULT_STILL_MIND_STATE,
+  computeStillMindProgress,
+  type DistractionTag,
+  type StillMindAnchor,
+  type StillMindProgress,
+  type StillMindState,
+} from '../utils/stillMindChallenge';
 import Constants from 'expo-constants';
 import { DEFAULT_SETTINGS } from '../constants/achievements';
 import { getLocalDateString, isChineseLanguage } from '../utils/date';
 import { resolveDeviceLocale, type DeviceLocaleInput } from '../utils/locale';
-import { FASTING_TIERS, getChineseShichen, getProtectedDates } from '../utils/fastingRhythm';
+import {
+  FASTING_TIERS,
+  computeFastingMilestoneTriggers,
+  getChineseShichen,
+  getProtectedDates,
+} from '../utils/fastingRhythm';
+import { maybeRequestStoreReview } from '../services/storeReview';
 import { computeUserStats } from '../utils/stats';
 import { parseAndValidateBackupPayload, type BackupSummary } from '../utils/backup';
 import {
@@ -66,6 +88,10 @@ import {
   saveCravingEvent,
   getHungerRescueCount,
   incrementHungerRescueCount,
+  getVitalityResetRecords,
+  saveVitalityResetRecord,
+  getStillMindState,
+  saveStillMindState,
   exportAllLocalData,
   restoreAllLocalData,
 } from '../services/storage';
@@ -119,6 +145,7 @@ import {
 const DAILY_REMINDER_NOTIFICATION_ID_KEY = '@guowu_daily_reminder_notification_id';
 const CUTOFF_REMINDER_NOTIFICATION_ID_KEY = '@guowu_cutoff_reminder_notification_id';
 const FASTING_NOTIFICATION_ID_KEY = '@guowu_fasting_notification_id';
+const FASTING_MILESTONE_IDS_KEY = '@guowu_fasting_milestone_notification_ids';
 const DAILY_REMINDER_NOTIFICATION_KIND = 'dailyReminder';
 const DAILY_REMINDER_IDENTIFIER = 'guowu-daily-reminder';
 const CUTOFF_REMINDER_IDENTIFIER = 'guowu-cutoff-reminder';
@@ -189,7 +216,7 @@ interface AppContextType {
   // 饮水
   waterRecords: WaterRecord[];
   todayWater: number;
-  addWater: (amount: number) => Promise<void>;
+  addWater: (amount: number, drinkType?: DrinkSubtype) => Promise<void>;
 
   // 统计
   stats: UserStats;
@@ -225,6 +252,15 @@ interface AppContextType {
   recordCravingEvent: (input: { trigger: CravingTrigger; survived: boolean; durationSec?: number }) => Promise<void>;
   hungerRescueCount: number;
   recordHungerRescue: () => Promise<number>;
+  vitalityRecords: VitalityResetRecord[];
+  vitalityStats: VitalityStats;
+  recordVitalityReset: (input: { durationSec: number; intention: VitalityIntentionId }) => Promise<VitalityResetRecord[]>;
+  stillMindState: StillMindState;
+  stillMindProgress: StillMindProgress;
+  logStillMindCatch: (tag: DistractionTag) => Promise<void>;
+  logStillMindChant: () => Promise<void>;
+  completeStillMindPractice: (minutes: number) => Promise<void>;
+  updateStillMindAnchor: (anchor: StillMindAnchor) => Promise<void>;
   healthMetrics: NativeHealthMetrics | null;
   syncAppleHealth: () => Promise<NativeHealthMetrics>;
   cloudSyncStatus: CloudSyncStatus;
@@ -388,6 +424,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [wellnessRecords, setWellnessRecords] = useState<WellnessRecord[]>([]);
   const [cravingEvents, setCravingEvents] = useState<CravingEvent[]>([]);
   const [hungerRescueCount, setHungerRescueCount] = useState(0);
+  const [vitalityRecords, setVitalityRecords] = useState<VitalityResetRecord[]>([]);
+  const [stillMindState, setStillMindState] = useState<StillMindState>(DEFAULT_STILL_MIND_STATE);
   const [healthMetrics, setHealthMetrics] = useState<NativeHealthMetrics | null>(null);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>({
     available: false,
@@ -402,6 +440,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, [retentionState]);
 
   const todayDate = getDateString();
+
+  const vitalityStats = useMemo(
+    () => computeVitalityStats(vitalityRecords, todayDate),
+    [vitalityRecords, todayDate]
+  );
+
+  const stillMindProgress = useMemo(
+    () => computeStillMindProgress(stillMindState, todayDate),
+    [stillMindState, todayDate]
+  );
 
   const dailyTasks = useMemo(
     () =>
@@ -476,8 +524,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // 初始化数据
   useEffect(() => {
-    initializeData();
-    setupNotifications();
+    void initializeData();
   }, []);
 
   // 计算统计数据（设置中的周休假/暂停护航变化也需重算连胜保护）
@@ -538,6 +585,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         savedWellness,
         savedCravings,
         savedRescueCount,
+        savedVitalityResets,
+        savedStillMindState,
         initialCloudStatus,
         savedProState,
         billingSupport,
@@ -554,6 +603,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         getWellnessRecords(),
         getCravingEvents(),
         getHungerRescueCount(),
+        getVitalityResetRecords(),
+        getStillMindState(),
         getICloudStatus(),
         loadProState(),
         detectNativeBillingSupport(),
@@ -614,7 +665,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setWellnessRecords(savedWellness);
       setCravingEvents(savedCravings);
       setHungerRescueCount(savedRescueCount);
+      setVitalityRecords(savedVitalityResets);
+      setStillMindState(savedStillMindState);
       setCloudSyncStatus(initialCloudStatus);
+
+      if (savedSettings.enableNotifications) {
+        const agreed = await AsyncStorage.getItem('@guowu_terms_agreed');
+        if (agreed === 'true') {
+          void setupNotifications();
+        }
+      }
       proStateRef.current = savedProState;
       setProState(savedProState);
       setIsBillingEnabled(billingSupport.enabled);
@@ -813,6 +873,81 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
+  const cancelFastingMilestoneNotifications = async () => {
+    try {
+      const raw = await AsyncStorage.getItem(FASTING_MILESTONE_IDS_KEY);
+      if (!raw) return;
+      const ids = JSON.parse(raw) as string[];
+      if (Array.isArray(ids)) {
+        for (const id of ids) {
+          if (id) {
+            await Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
+          }
+        }
+      }
+      await AsyncStorage.removeItem(FASTING_MILESTONE_IDS_KEY);
+    } catch (error) {
+      console.error('Error cancelling milestone notifications:', error);
+    }
+  };
+
+  const scheduleFastingMilestoneNotifications = async (startTimeMs: number, durationHours: number) => {
+    if (!settings.enableNotifications || Platform.OS === 'web') return;
+    await cancelFastingMilestoneNotifications();
+    const milestones = computeFastingMilestoneTriggers(startTimeMs, durationHours);
+    if (milestones.length === 0) return;
+
+    const isZh = isChineseLanguage(language);
+    const isEs = language === 'es';
+    const scheduledIds: string[] = [];
+    for (const m of milestones) {
+      try {
+        const title =
+          m.hours === 12
+            ? isZh
+              ? '🔥 12小时达成 · 开启脂肪代谢'
+              : isEs
+              ? '🔥 12h alcanzadas · Quema de grasas activa'
+              : '🔥 12h Milestone · Fat-Burning Shift'
+            : isZh
+            ? '✨ 16小时达成 · 进入深度自噬清明'
+            : isEs
+            ? '✨ 16h alcanzadas · Autofagia profunda'
+            : '✨ 16h Milestone · Deep Autophagy Zone';
+        const body =
+          m.hours === 12
+            ? isZh
+              ? '肝糖原逐步清空，身体开始切换至温和燃脂供能，记得多喝温水！'
+              : isEs
+              ? 'Tu cuerpo empieza a usar reservas de grasa como energía. Bebe agua tibia.'
+              : 'Glycogen is low and fat oxidation is picking up. Sip warm water or plain tea!'
+            : isZh
+            ? '细胞自噬与净空清明感增强，静心守护，结束时记得温润慢咽复食。'
+            : isEs
+            ? 'Se intensifica la limpieza celular. Disfruta tu claridad y prepárate para romper el ayuno suavemente.'
+            : 'Cellular cleanup deepens and clarity peaks. Prepare for a gentle mindful refeed later.';
+        const id = await Notifications.scheduleNotificationAsync({
+          content: {
+            title,
+            body,
+            sound: 'default',
+            priority: Notifications.AndroidNotificationPriority.DEFAULT,
+          },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.DATE,
+            date: new Date(m.triggerAtMs),
+          },
+        });
+        scheduledIds.push(id);
+      } catch (error) {
+        console.error(`Error scheduling ${m.hours}h milestone notification:`, error);
+      }
+    }
+    if (scheduledIds.length > 0) {
+      await AsyncStorage.setItem(FASTING_MILESTONE_IDS_KEY, JSON.stringify(scheduledIds));
+    }
+  };
+
   const calculateStats = async () => {
     const fastingStats = await calculateFastingStats();
     const today = getLocalDateString();
@@ -888,6 +1023,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
       const updatedRecords = await getCheckInRecords();
       setCheckInRecords(updatedRecords);
+      if (completed) {
+        const nextStreak = computeUserStats({
+          checkInRecords: updatedRecords,
+          weightRecords,
+          practiceRecords,
+          fastingStats: { totalSessions: 0, totalMinutes: 0, currentStreak: 0, longestStreak: 0 },
+          today,
+          protectedDates: getProtectedDates(settings, today, 400),
+        }).currentStreak;
+        if (nextStreak === 3) {
+          void maybeRequestStoreReview('streak_3');
+        } else if (nextStreak === 7) {
+          void maybeRequestStoreReview('streak_7');
+        }
+      }
     }
   };
 
@@ -941,7 +1091,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     );
   };
 
-  const addWater = async (amount: number) => {
+  const addWater = async (amount: number, drinkType: DrinkSubtype = 'water') => {
     const today = getLocalDateString();
     const now = new Date();
     const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
@@ -951,6 +1101,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       date: today,
       amount,
       time,
+      drinkType,
     };
 
     await saveWaterRecord(newRecord);
@@ -1076,6 +1227,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         activeState.notificationId = identifier;
         await saveActiveFastingState(activeState);
         await AsyncStorage.setItem(FASTING_NOTIFICATION_ID_KEY, identifier);
+        await scheduleFastingMilestoneNotifications(now, durationHours);
       } catch (error) {
         console.error('Error scheduling notification:', error);
       }
@@ -1099,6 +1251,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (Platform.OS !== 'web') {
       try {
         await cancelStoredNotification(FASTING_NOTIFICATION_ID_KEY);
+        await cancelFastingMilestoneNotifications();
         // 重新调度每日提醒
         await scheduleDailyReminder();
       } catch (error) {
@@ -1115,6 +1268,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // 完成禁食会话
   const completeFastingSession = async () => {
     if (!activeFasting) return;
+    const elapsedHours = (Date.now() - activeFasting.startTime) / 3600_000;
 
     // 更新会话状态为完成
     await updateFastingSessionStatus(activeFasting.sessionId, 'completed', Date.now());
@@ -1124,6 +1278,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (settings.enableNotifications && Platform.OS !== 'web') {
       try {
         await cancelStoredNotification(FASTING_NOTIFICATION_ID_KEY);
+        await cancelFastingMilestoneNotifications();
         await Notifications.scheduleNotificationAsync({
           content: {
             title: (language === 'zh' || language === 'zh-Hant') ? '🎉 禁食结束！' : language === 'es' ? '¡Ayuno terminado!' : 'Fasting Complete!',
@@ -1146,11 +1301,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (Platform.OS !== 'web') {
         try {
           await cancelStoredNotification(FASTING_NOTIFICATION_ID_KEY);
+          await cancelFastingMilestoneNotifications();
           await scheduleDailyReminder();
         } catch (error) {
           console.error('Error cancelling scheduled notification:', error);
         }
       }
+    }
+
+    if (elapsedHours >= 12) {
+      void maybeRequestStoreReview('fast_12h');
     }
 
     // 更新状态
@@ -1183,12 +1343,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
 
     if (newEnd <= now) {
+      await cancelFastingMilestoneNotifications();
       await updateFastingSessionStatus(activeFasting.sessionId, 'completed', now);
       await saveActiveFastingState(null);
       setActiveFasting(null);
     } else {
       await saveActiveFastingState(updatedActive);
       setActiveFasting(updatedActive);
+      await scheduleFastingMilestoneNotifications(clampedStart, activeFasting.durationHours);
     }
     setFastingSessions(await getFastingSessions());
   };
@@ -1257,6 +1419,123 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return next;
   };
 
+  const recordVitalityReset = async (input: {
+    durationSec: number;
+    intention: VitalityIntentionId;
+  }): Promise<VitalityResetRecord[]> => {
+    const now = new Date();
+    const rec: VitalityResetRecord = {
+      id: `vitality_${Date.now()}`,
+      date: getLocalDateString(now),
+      timestamp: Date.now(),
+      durationSec: Math.max(60, Math.round(input.durationSec || 180)),
+      intention: input.intention,
+      hour: now.getHours(),
+    };
+    const next = await saveVitalityResetRecord(rec);
+    setVitalityRecords(next);
+    const mins = Math.max(1, Math.round(rec.durationSec / 60));
+    await addPractice('meditation', mins);
+    return next;
+  };
+
+  const logStillMindCatch = async (tag: DistractionTag): Promise<void> => {
+    const today = getLocalDateString();
+    const cur = stillMindState;
+    const prevLog = cur.logs[today] || {
+      date: today,
+      dayNumber: stillMindProgress.currentDay,
+      caughtCount: 0,
+      chantCount: 0,
+      minutesPracticed: 0,
+      tags: {},
+      completed: false,
+    };
+    const nextLog = {
+      ...prevLog,
+      caughtCount: prevLog.caughtCount + 1,
+      tags: {
+        ...prevLog.tags,
+        [tag]: (prevLog.tags?.[tag] || 0) + 1,
+      },
+    };
+    const nextState: StillMindState = {
+      ...cur,
+      active: true,
+      startDate: cur.startDate || today,
+      logs: { ...cur.logs, [today]: nextLog },
+    };
+    setStillMindState(nextState);
+    await saveStillMindState(nextState);
+  };
+
+  const logStillMindChant = async (): Promise<void> => {
+    const today = getLocalDateString();
+    const cur = stillMindState;
+    const prevLog = cur.logs[today] || {
+      date: today,
+      dayNumber: stillMindProgress.currentDay,
+      caughtCount: 0,
+      chantCount: 0,
+      minutesPracticed: 0,
+      tags: {},
+      completed: false,
+    };
+    const nextLog = {
+      ...prevLog,
+      chantCount: (prevLog.chantCount || 0) + 1,
+    };
+    const nextState: StillMindState = {
+      ...cur,
+      active: true,
+      startDate: cur.startDate || today,
+      logs: { ...cur.logs, [today]: nextLog },
+    };
+    setStillMindState(nextState);
+    await saveStillMindState(nextState);
+  };
+
+  const completeStillMindPractice = async (minutes: number): Promise<void> => {
+    const today = getLocalDateString();
+    const cur = stillMindState;
+    const prevLog = cur.logs[today] || {
+      date: today,
+      dayNumber: stillMindProgress.currentDay,
+      caughtCount: 0,
+      minutesPracticed: 0,
+      tags: {},
+      completed: false,
+    };
+    const wasDone = prevLog.completed;
+    const nextLog = {
+      ...prevLog,
+      minutesPracticed: prevLog.minutesPracticed + Math.max(1, Math.round(minutes)),
+      completed: true,
+    };
+    const nextLogs = { ...cur.logs, [today]: nextLog };
+    const prevStreak = computeStillMindProgress(cur, today).consecutiveDays;
+    const newCompletedCycle = !wasDone && prevStreak + 1 >= 7 && (prevStreak + 1) % 7 === 0 ? 1 : 0;
+    const nextState: StillMindState = {
+      ...cur,
+      active: true,
+      startDate: cur.startDate || today,
+      completedCycles: (cur.completedCycles || 0) + newCompletedCycle,
+      logs: nextLogs,
+    };
+    setStillMindState(nextState);
+    await saveStillMindState(nextState);
+    await addPractice('meditation', Math.max(1, Math.round(minutes)));
+  };
+
+  const updateStillMindAnchor = async (anchor: StillMindAnchor): Promise<void> => {
+    const nextState: StillMindState = {
+      ...stillMindState,
+      anchor,
+    };
+    setStillMindState(nextState);
+    await saveStillMindState(nextState);
+  };
+
   const syncAppleHealth = async (): Promise<NativeHealthMetrics> => {
     const metrics = await syncAppleHealthMetrics();
     setHealthMetrics(metrics);
@@ -1300,7 +1579,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (!pulled.found || !pulled.jsonString) {
       return {
         success: false,
-        message: isZh ? '您的 iCloud 中暂无可恢复的过午不食备份。' : 'No Guowu Fasting backup found in iCloud.',
+        message: isZh ? '您的 iCloud 中暂无可恢复的过午不食备份。' : 'No NoonFast backup found in iCloud.',
       };
     }
     const res = await importBackupJson(pulled.jsonString);
@@ -1598,10 +1877,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             unlockedTier === 'pro'
               ? isZhLang
                 ? '🪷 已解锁禅境全享 Pro'
-                : '🪷 Guowu Pro Unlocked'
+                : '🪷 NoonFast Pro Unlocked'
               : isZhLang
               ? '🎋 已解锁雅致清修 Lite'
-              : '🎋 Guowu Lite Unlocked',
+              : '🎋 NoonFast Lite Unlocked',
             unlockedTier === 'pro'
               ? isZhLang
                 ? Platform.OS === 'ios'
@@ -1662,10 +1941,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           state.tier === 'pro'
             ? isZhLang
               ? '已为您恢复「禅境全享 Pro」订阅权益。'
-              : 'Your Guowu Pro subscription has been restored.'
+              : 'Your NoonFast Pro subscription has been restored.'
             : isZhLang
             ? '已为您恢复「雅致清修 Lite」订阅权益。'
-            : 'Your Guowu Lite subscription has been restored.'
+            : 'Your NoonFast Lite subscription has been restored.'
         );
       } else {
         Alert.alert(
@@ -1772,6 +2051,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         recordCravingEvent,
         hungerRescueCount,
         recordHungerRescue,
+        vitalityRecords,
+        vitalityStats,
+        recordVitalityReset,
+        stillMindState,
+        stillMindProgress,
+        logStillMindCatch,
+        logStillMindChant,
+        completeStillMindPractice,
+        updateStillMindAnchor,
         healthMetrics,
         syncAppleHealth,
         cloudSyncStatus,

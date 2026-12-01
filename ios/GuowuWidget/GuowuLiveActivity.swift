@@ -60,7 +60,7 @@ struct GuowuFastingLiveActivity: Widget {
             Text(isZh ? context.state.stageTitleZh : context.state.stageTitleEn)
               .font(.subheadline.bold())
             Spacer()
-            Text(isZh ? "过午修心 · \(Int(context.state.targetHours))h" : "Guowu · \(Int(context.state.targetHours))h")
+            Text(isZh ? "过午修心 · \(Int(context.state.targetHours))h" : "NoonFast · \(Int(context.state.targetHours))h")
               .font(.caption)
               .foregroundColor(.secondary)
           }

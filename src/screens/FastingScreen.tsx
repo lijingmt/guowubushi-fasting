@@ -459,7 +459,7 @@ export const FastingScreen: React.FC = () => {
                     </Text>
                     <Text style={styles.shareFooterLink}>apps.apple.com/app/id6762360504</Text>
                     <Text style={styles.shareFooterBrand}>
-                      {isZh ? '「过午不食」东方节律轻断食' : 'Guowu · Circadian Zen Fasting'}
+                      {isZh ? '「过午不食」东方节律轻断食' : 'NoonFast · Circadian Zen Fasting'}
                     </Text>
                   </View>
                 </View>

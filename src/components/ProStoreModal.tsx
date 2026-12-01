@@ -95,6 +95,24 @@ export const ProStoreModal: React.FC = () => {
   const selectedHasTrial =
     selectedPlanId === PRO_YEARLY_ID && (selectedLive ? selectedLive.hasFreeTrial : true);
 
+  const getMonthlyEquivalentText = (planId: string) => {
+    if (planId !== LITE_YEARLY_ID && planId !== PRO_YEARLY_ID) return null;
+    const live = findProduct(planId);
+    const fb = ALL_SUBSCRIPTION_FALLBACKS[planId];
+    const fallbackNum = fb ? (isZh ? 198 : 29.99) : 0;
+    const rawNum =
+      typeof live?.price === 'number' && live.price > 0
+        ? live.price
+        : planId === PRO_YEARLY_ID
+        ? isZh ? 398 : 59.99
+        : fallbackNum;
+    const monthly = (rawNum / 12).toFixed(isZh ? 1 : 2);
+    const priceStr = getPriceText(planId);
+    const symMatch = priceStr.match(/^[^\d.,\s]+/);
+    const sym = symMatch ? symMatch[0] : isZh ? '¥' : '$';
+    return isZh ? `约 ${sym}${monthly}/月` : `≈ ${sym}${monthly}/mo`;
+  };
+
   const supporterBadge = getTeaSupporterBadge(proState.teaTipsCount);
 
   const liteFeatures = isZh
@@ -117,24 +135,27 @@ export const ProStoreModal: React.FC = () => {
 
   const proFeatures = isZh
     ? [
-        '✨ 包含「雅致清修 Lite」全部皮肤、日签与双轨混音',
-        '📊 近 30 日 / 90 日身心体感与腰围趋势深度对比',
-        '🛡️ 护航暂停券每月不限次数（免费版每月 1 次）',
+        '🎯 自由定制每日止食/断食窗 + 20:4 / OMAD / 24h / 36h 高阶协议',
+        '🌅 5 分钟深度「晨起炼精化气」引导与专注连续统计',
+        '📊 近 30 / 90 日体感腰围趋势 + 一键生成 30 天蜕变战报',
+        '🛡️ 护航暂停券无限次 · 包含全部 Lite 皮肤/日签/混音',
         ...(Platform.OS === 'ios'
           ? ['☁️ Apple iCloud 私有自动备份与换机一键恢复']
           : ['📤 本地 JSON 完整数据迁移随身携行']),
       ]
     : isEs
     ? [
-        '✨ Incluye todo lo de Guowu Lite (temas, pósters y mezclador)',
-        '📊 Tendencias avanzadas de bienestar y cintura (30 y 90 días)',
-        '🛡️ Pases de pausa ilimitados al mes (1 gratis en básico)',
-        ...(Platform.OS === 'ios' ? ['☁️ Copia privada automática y restauración en iCloud'] : []),
+        '🎯 Ventana diaria personalizada + protocolos 20:4, OMAD y 36h',
+        '🌅 Ritual Vital Matinal profundo de 5 min',
+        '📊 Tendencias 30/90d y Reporte de Transformación 30 Días',
+        '🛡️ Pases de pausa ilimitados + todo NoonFast Lite',
+        ...(Platform.OS === 'ios' ? ['☁️ Copia automática y restauración en iCloud'] : []),
       ]
     : [
-        '✨ Everything in Guowu Lite (themes, posters & mixer)',
-        '📊 30-day & 90-day wellness & waist trend analytics',
-        '🛡️ Unlimited monthly Pause Passes (free includes 1/mo)',
+        '🎯 Custom Daily Window + 20:4 / OMAD / 24h / 36h Protocols',
+        '🌅 5-Min Deep Morning Vitality Reset (Urge Surfing Pro)',
+        '📊 30/90-Day Analytics & Shareable 30-Day Report Card',
+        '🛡️ Unlimited Pause Passes + all NoonFast Lite perks',
         ...(Platform.OS === 'ios' ? ['☁️ Private iCloud Auto-Backup & cross-device restore'] : []),
       ];
 
@@ -182,8 +203,8 @@ export const ProStoreModal: React.FC = () => {
                 {isZh
                   ? '清修会员 · 分层定制与奉茶'
                   : isEs
-                  ? 'Membresía Guowu · Planes y Apoyo'
-                  : 'Guowu Membership · Lite & Pro'}
+                  ? 'Planes NoonFast · Lite y Pro'
+                  : 'NoonFast Lite & Pro'}
               </Text>
               <TouchableOpacity
                 style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
@@ -235,8 +256,8 @@ export const ProStoreModal: React.FC = () => {
                     >
                       <Text style={[styles.activeTitle, { color: colors.success }]}>
                         {isProUnlocked
-                          ? isZh ? '✓ 禅境全享 Pro 生效中' : isEs ? '✓ Guowu Pro Activo' : '✓ Guowu Pro Active'
-                          : isZh ? '✓ 雅致清修 Lite 生效中' : isEs ? '✓ Guowu Lite Activo' : '✓ Guowu Lite Active'}
+                          ? isZh ? '✓ 禅境全享 Pro 生效中' : isEs ? '✓ NoonFast Pro Activo' : '✓ NoonFast Pro Active'
+                          : isZh ? '✓ 雅致清修 Lite 生效中' : isEs ? '✓ NoonFast Lite Activo' : '✓ NoonFast Lite Active'}
                       </Text>
                       {proState.expiresAtMs ? (
                         <Text style={[styles.activeMeta, { color: colors.textSecondary }]}>
@@ -319,7 +340,7 @@ export const ProStoreModal: React.FC = () => {
                         })}
                       </View>
 
-                      {!alreadyOwnsDisplayedTier && (
+                  {!alreadyOwnsDisplayedTier && (
                         <View style={styles.planRow}>
                           {currentPlanIds.map((planId) => {
                             const fb = currentFallbacks[planId];
@@ -359,6 +380,11 @@ export const ProStoreModal: React.FC = () => {
                                 <Text style={[styles.planSub, { color: colors.textSecondary }]}>
                                   {isZh ? fb.periodLabelZh : isEs ? fb.periodLabelEs : fb.periodLabelEn}
                                 </Text>
+                                {getMonthlyEquivalentText(planId) ? (
+                                  <Text style={[styles.planMonthlyHint, { color: colors.primary }]}>
+                                    {getMonthlyEquivalentText(planId)}
+                                  </Text>
+                                ) : null}
                               </TouchableOpacity>
                             );
                           })}
@@ -375,8 +401,8 @@ export const ProStoreModal: React.FC = () => {
                   >
                     <Text style={[styles.featuresHeading, { color: colors.text }]}>
                       {activeTierTab === 'lite'
-                        ? isZh ? '🎋 雅致版 Lite 包含以下 3 项美学静心体验' : isEs ? 'Incluye 3 funciones Lite' : 'Guowu Lite Aesthetics'
-                        : isZh ? '🪷 全享版 Pro 包含以下全套 4 大进阶权益' : isEs ? 'Incluye todo Guowu Pro' : 'Guowu Pro Complete Suite'}
+                        ? isZh ? '🎋 雅致版 Lite 包含以下 3 项美学静心体验' : isEs ? 'Incluye 3 funciones Lite' : 'NoonFast Lite Aesthetics'
+                        : isZh ? '🪷 全享版 Pro 包含以下全套进阶权益' : isEs ? 'Incluye todo NoonFast Pro' : 'NoonFast Pro Complete Suite'}
                     </Text>
                     {features.map((line, i) => (
                       <Text key={i} style={[styles.featureItem, { color: colors.textSecondary }]}>
@@ -384,6 +410,51 @@ export const ProStoreModal: React.FC = () => {
                       </Text>
                     ))}
                   </View>
+
+                  {selectedHasTrial && !alreadyOwnsDisplayedTier && (
+                    <View
+                      style={[
+                        styles.timelineBox,
+                        { backgroundColor: colors.primary + '0E', borderColor: colors.primary + '36' },
+                      ]}
+                    >
+                      <Text style={[styles.timelineHeading, { color: colors.primary }]}>
+                        {isZh
+                          ? '✨ 7 天零风险免费试用流程（随时可在设置取消）'
+                          : isEs
+                          ? '✨ Cómo funciona tu prueba gratis de 7 días'
+                          : '✨ How Your 7-Day Free Trial Works'}
+                      </Text>
+                      <View style={styles.timelineStepsRow}>
+                        <View style={styles.timelineStep}>
+                          <Text style={[styles.timelineDay, { color: colors.primary }]}>
+                            {isZh ? '今日 ¥0' : isEs ? 'Hoy $0' : 'Today $0'}
+                          </Text>
+                          <Text style={[styles.timelineDesc, { color: colors.textSecondary }]}>
+                            {isZh ? '解锁全套皮肤/深析/iCloud' : isEs ? 'Acceso Pro inmediato' : 'Instant full Pro unlock'}
+                          </Text>
+                        </View>
+                        <View style={[styles.timelineSep, { backgroundColor: colors.divider }]} />
+                        <View style={styles.timelineStep}>
+                          <Text style={[styles.timelineDay, { color: colors.text }]}>
+                            {isZh ? '第 5 天' : isEs ? 'Día 5' : 'Day 5'}
+                          </Text>
+                          <Text style={[styles.timelineDesc, { color: colors.textSecondary }]}>
+                            {isZh ? '系统到期前通知提醒' : isEs ? 'Aviso antes de cobrar' : 'Pre-renewal reminder'}
+                          </Text>
+                        </View>
+                        <View style={[styles.timelineSep, { backgroundColor: colors.divider }]} />
+                        <View style={styles.timelineStep}>
+                          <Text style={[styles.timelineDay, { color: colors.text }]}>
+                            {isZh ? '第 7 天' : isEs ? 'Día 7' : 'Day 7'}
+                          </Text>
+                          <Text style={[styles.timelineDesc, { color: colors.textSecondary }]}>
+                            {isZh ? `未取消则按 ${getPriceText(PRO_YEARLY_ID)}/年` : isEs ? `${getPriceText(PRO_YEARLY_ID)}/año` : `Billed ${getPriceText(PRO_YEARLY_ID)}/yr`}
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
+                  )}
 
                   {!alreadyOwnsDisplayedTier && (
                     <TouchableOpacity
@@ -526,8 +597,8 @@ export const ProStoreModal: React.FC = () => {
               {isZh
                 ? `已收到您的诚挚茶礼，感谢支持《过午不食》坚持零广告独立更新！「${supporterBadge?.titleZh || '🍵 清茶知音'}」荣誉小印已在您的个人档案点亮。`
                 : isEs
-                ? 'Tu apoyo mantiene Guowu libre de anuncios. Tu sello de honor ya brilla en tu perfil.'
-                : 'Your kindness helps keep Guowu ad-free and open. Your Supporter Seal is now lit in Settings.'}
+                ? 'Tu apoyo mantiene NoonFast libre de anuncios. Tu sello de honor ya brilla en tu perfil.'
+                : 'Your kindness helps keep NoonFast ad-free and open. Your Supporter Seal is now lit in Settings.'}
             </Text>
             <TouchableOpacity
               style={[styles.subscribeBtn, { backgroundColor: colors.primary, width: '100%' }]}
@@ -693,6 +764,45 @@ const styles = StyleSheet.create({
   },
   planSub: {
     fontSize: fs(11),
+    marginTop: vs(2),
+    textAlign: 'center',
+  },
+  planMonthlyHint: {
+    fontSize: fs(10.5),
+    fontWeight: '700',
+    marginTop: vs(3),
+  },
+  timelineBox: {
+    borderRadius: rs(14),
+    borderWidth: 1,
+    padding: rs(12),
+    marginBottom: vs(12),
+  },
+  timelineHeading: {
+    fontSize: fs(12),
+    fontWeight: '800',
+    marginBottom: vs(8),
+    textAlign: 'center',
+  },
+  timelineStepsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  timelineStep: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  timelineSep: {
+    width: 1,
+    height: vs(28),
+    marginHorizontal: rs(4),
+  },
+  timelineDay: {
+    fontSize: fs(12),
+    fontWeight: '800',
+  },
+  timelineDesc: {
+    fontSize: fs(10),
     marginTop: vs(2),
     textAlign: 'center',
   },

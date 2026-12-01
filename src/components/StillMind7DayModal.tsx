@@ -1,0 +1,535 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useApp } from '../context/AppContext';
+import { fs, rs, vs } from '../theme/responsive';
+import { isChineseLanguage } from '../utils/date';
+import {
+  DISTRACTION_TAGS,
+  SEVEN_DAY_STILL_MIND_CURRICULUM,
+  type DistractionTag,
+  type StillMindAnchor,
+} from '../utils/stillMindChallenge';
+
+interface StillMind7DayModalProps {
+  visible: boolean;
+  onClose: () => void;
+}
+
+export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
+  visible,
+  onClose,
+}) => {
+  const {
+    colors,
+    language,
+    stillMindState,
+    stillMindProgress,
+    logStillMindCatch,
+    logStillMindChant,
+    completeStillMindPractice,
+    updateStillMindAnchor,
+  } = useApp();
+
+  const isZh = isChineseLanguage(language);
+  const isEs = language === 'es';
+  const [selectedDay, setSelectedDay] = useState<number>(stillMindProgress.currentDay || 1);
+  const [sitMinutes, setSitMinutes] = useState<5 | 10 | 15>(5);
+  const [secondsLeft, setSecondsLeft] = useState(300);
+  const [isSitting, setIsSitting] = useState(false);
+  const [lastReleaseCue, setLastReleaseCue] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (visible) {
+      setSelectedDay(stillMindProgress.currentDay || 1);
+      setIsSitting(false);
+      setSecondsLeft(sitMinutes * 60);
+      setLastReleaseCue(null);
+    }
+  }, [visible, stillMindProgress.currentDay, sitMinutes]);
+
+  useEffect(() => {
+    if (!visible || !isSitting) return;
+    const timer = setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setIsSitting(false);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          void completeStillMindPractice(sitMinutes);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [visible, isSitting, sitMinutes, completeStillMindPractice]);
+
+  const curriculumDay = useMemo(
+    () =>
+      SEVEN_DAY_STILL_MIND_CURRICULUM.find((d) => d.day === selectedDay) ||
+      SEVEN_DAY_STILL_MIND_CURRICULUM[0],
+    [selectedDay]
+  );
+
+  const handleCatchDistraction = async (tag: DistractionTag) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const meta = DISTRACTION_TAGS.find((m) => m.id === tag);
+    if (meta) {
+      setLastReleaseCue(isZh ? meta.releaseZh : isEs ? meta.releaseEs : meta.releaseEn);
+    }
+    await logStillMindCatch(tag);
+  };
+
+  const formatTimer = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={styles.overlay}>
+        <View style={[styles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={styles.headerRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.eyebrow, { color: colors.primary }]}>
+                {isZh
+                  ? `🪷 核心心法 · 一念代万念 · 永久免费 · 连贯 ${stillMindProgress.consecutiveDays}/7 天`
+                  : isEs
+                  ? `🪷 ANCLA ÚNICA · 100% GRATIS · RACHA ${stillMindProgress.consecutiveDays}/7 DÍAS`
+                  : `🪷 ONE ANCHOR · 100% FREE · ${stillMindProgress.consecutiveDays}/7D`}
+              </Text>
+              <Text style={[styles.title, { color: colors.text }]}>
+                {isZh ? '7 日「一念代万念 · 一念不生」' : isEs ? 'Reto 7D · Un Pensamiento Puro' : '7-Day Still-Mind · One Anchor'}
+              </Text>
+              <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: vs(2), lineHeight: fs(16) }}>
+                {isZh
+                  ? '心法：不压制、不对抗，贪嗔痴慢疑来时，以一句「阿弥陀佛」取代万千妄念。'
+                  : isEs
+                  ? 'Principio: no luches contra el impulso; sustituye mil distracciones con un ancla serena.'
+                  : 'One Anchor replaces 10,000 thoughts — never fight urges, swap them calmly.'}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
+              onPress={onClose}
+            >
+              <Text style={[styles.closeText, { color: colors.text }]}>✕</Text>
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: vs(12) }}>
+            <View style={styles.dayRow}>
+              {SEVEN_DAY_STILL_MIND_CURRICULUM.map((d) => {
+                const selected = selectedDay === d.day;
+                const isDone = d.day <= stillMindProgress.consecutiveDays;
+                return (
+                  <TouchableOpacity
+                    key={d.day}
+                    style={[
+                      styles.dayChip,
+                      {
+                        backgroundColor: selected
+                          ? colors.primary
+                          : isDone
+                          ? colors.success + '22'
+                          : colors.backgroundSecondary,
+                        borderColor: selected ? colors.primary : isDone ? colors.success : colors.border,
+                      },
+                    ]}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setSelectedDay(d.day);
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: fs(11.5),
+                        fontWeight: '800',
+                        color: selected ? '#FFFFFF' : isDone ? colors.success : colors.text,
+                      }}
+                    >
+                      D{d.day}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <View style={[styles.lessonCard, { backgroundColor: colors.backgroundSecondary }]}>
+              <Text style={[styles.lessonTitle, { color: colors.text }]}>
+                {isZh ? curriculumDay.titleZh : isEs ? curriculumDay.titleEs : curriculumDay.titleEn}
+              </Text>
+              <Text style={[styles.lessonLine, { color: colors.primary }]}>
+                🏮 {isZh ? curriculumDay.pureLandZh : isEs ? curriculumDay.pureLandEs : curriculumDay.pureLandEn}
+              </Text>
+              <Text style={[styles.lessonLine, { color: colors.textSecondary }]}>
+                🧠 {isZh ? curriculumDay.westernZh : isEs ? curriculumDay.westernEs : curriculumDay.westernEn}
+              </Text>
+              <Text style={[styles.lessonDrill, { color: colors.text }]}>
+                {isZh ? curriculumDay.drillZh : isEs ? curriculumDay.drillEs : curriculumDay.drillEn}
+              </Text>
+            </View>
+
+            <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
+              {isZh ? '定心之锚（念起即念阿弥陀佛 · 以一念代万念）' : isEs ? 'Ancla Mental (Namo Amitabha)' : 'Focus Anchor (Free)'}
+            </Text>
+            <View style={styles.anchorRow}>
+              {([
+                { id: 'pure_anchor' as StillMindAnchor, zh: '🙏 念阿弥陀佛', en: '🙏 Namo Amitabha', es: '🙏 Namo Amitabha' },
+                { id: 'breath_count' as StillMindAnchor, zh: '🌬️ 数息观住', en: '🌬️ Breath Count', es: '🌬️ Contar Respiro' },
+                { id: 'mental_noting' as StillMindAnchor, zh: '🏷️ 念起标记', en: '🏷️ Mental Noting', es: '🏷️ Etiquetar' },
+              ]).map((a) => {
+                const active = stillMindState.anchor === a.id;
+                return (
+                  <TouchableOpacity
+                    key={a.id}
+                    style={[
+                      styles.anchorChip,
+                      {
+                        backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
+                        borderColor: active ? colors.primary : colors.border,
+                      },
+                    ]}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      void updateStillMindAnchor(a.id);
+                    }}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        fontSize: fs(11.5),
+                        fontWeight: '700',
+                        color: active ? colors.primary : colors.textSecondary,
+                      }}
+                    >
+                      {isZh ? a.zh : isEs ? a.es : a.en}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {stillMindState.anchor === 'pure_anchor' && (
+              <TouchableOpacity
+                style={[
+                  styles.chantBtn,
+                  {
+                    backgroundColor: colors.primary + '12',
+                    borderColor: colors.primary + '44',
+                  },
+                ]}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setLastReleaseCue(
+                    isZh
+                      ? '「阿弥陀佛」—— 一句清净佛号，妄念当下化空。'
+                      : isEs
+                      ? '"Namo Amitabha" — un solo pensamiento sereno reemplaza la distracción.'
+                      : '"Namo Amitabha" — one clear anchor dissolves stray noise.'
+                  );
+                  void logStillMindChant();
+                }}
+              >
+                <Text style={[styles.chantBtnTitle, { color: colors.primary }]}>
+                  {isZh ? '🙏 默念一声「阿弥陀佛」转念' : isEs ? '🙏 Recitar "Namo Amitabha"' : '🙏 Recite "Namo Amitabha"'}
+                </Text>
+                <Text style={[styles.chantBtnSub, { color: colors.textSecondary }]}>
+                  {isZh
+                    ? `今日已念 ${stillMindProgress.todayChants} 声 · 以此一念代万念（贪嗔痴慢疑起时即点）`
+                    : isEs
+                    ? `Hoy: ${stillMindProgress.todayChants} veces · Sustituye cualquier impulso`
+                    : `Today: ${stillMindProgress.todayChants}x · Replace craving, anger, ego & anxiety`}
+                </Text>
+              </TouchableOpacity>
+            )}
+
+            <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
+              {isZh
+                ? `⚡ 贪嗔痴慢疑来袭 → 念阿弥陀佛化念（今日 ${stillMindProgress.todayCaught} 次）`
+                : isEs
+                ? `⚡ Toca al notar impulso → "Namo Amitabha" (Hoy: ${stillMindProgress.todayCaught})`
+                : `⚡ Catch Urges → Drop with Focus Anchor (Today: ${stillMindProgress.todayCaught})`}
+            </Text>
+            <View style={styles.tagGrid}>
+              {DISTRACTION_TAGS.map((tag) => (
+                <TouchableOpacity
+                  key={tag.id}
+                  style={[
+                    styles.tagBtn,
+                    {
+                      backgroundColor: colors.backgroundSecondary,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                  onPress={() => handleCatchDistraction(tag.id)}
+                >
+                  <Text numberOfLines={1} style={[styles.tagBtnText, { color: colors.text }]}>
+                    {tag.icon} {isZh ? tag.zh : isEs ? tag.es : tag.en}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            {lastReleaseCue && (
+              <View style={[styles.cueBanner, { backgroundColor: colors.success + '14', borderColor: colors.success + '50' }]}>
+                <Text style={[styles.cueText, { color: colors.success }]}>✓ {lastReleaseCue}</Text>
+              </View>
+            )}
+
+            <View style={[styles.sitCard, { backgroundColor: colors.backgroundSecondary }]}>
+              <View style={styles.sitHeaderRow}>
+                <Text style={[styles.sitTimerText, { color: colors.primary }]}>
+                  {formatTimer(secondsLeft)}
+                </Text>
+                <View style={{ flexDirection: 'row', gap: rs(6) }}>
+                  {([5, 10, 15] as const).map((m) => (
+                    <TouchableOpacity
+                      key={m}
+                      style={[
+                        styles.minChip,
+                        {
+                          backgroundColor: sitMinutes === m ? colors.primary : colors.card,
+                          borderColor: sitMinutes === m ? colors.primary : colors.border,
+                        },
+                      ]}
+                      onPress={() => {
+                        setIsSitting(false);
+                        setSitMinutes(m);
+                        setSecondsLeft(m * 60);
+                      }}
+                    >
+                      <Text style={{ fontSize: fs(11), fontWeight: '700', color: sitMinutes === m ? '#FFF' : colors.text }}>
+                        {m}m
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+
+              <View style={{ flexDirection: 'row', gap: rs(8), marginTop: vs(8) }}>
+                <TouchableOpacity
+                  style={[styles.primaryBtn, { backgroundColor: colors.primary, flex: 1 }]}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setIsSitting((prev) => !prev);
+                  }}
+                >
+                  <Text style={styles.primaryBtnText}>
+                    {isSitting
+                      ? isZh ? '⏸ 暂停静守' : isEs ? '⏸ Pausar' : '⏸ Pause'
+                      : isZh ? '▶ 开始净念静定' : isEs ? '▶ Iniciar Quietud' : '▶ Start Still Sit'}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.doneBtn,
+                    {
+                      borderColor: colors.primary,
+                      backgroundColor: stillMindProgress.todayDone ? colors.success + '18' : 'transparent',
+                    },
+                  ]}
+                  onPress={async () => {
+                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                    setIsSitting(false);
+                    await completeStillMindPractice(sitMinutes);
+                  }}
+                >
+                  <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: stillMindProgress.todayDone ? colors.success : colors.primary }}>
+                    {stillMindProgress.todayDone
+                      ? isZh ? '今日 ✓' : 'Done ✓'
+                      : isZh ? '完成今日' : 'Finish'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.52)',
+    justifyContent: 'flex-end',
+  },
+  sheet: {
+    borderTopLeftRadius: rs(24),
+    borderTopRightRadius: rs(24),
+    borderWidth: 1,
+    padding: rs(18),
+    maxHeight: '90%',
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: vs(10),
+  },
+  eyebrow: {
+    fontSize: fs(11),
+    fontWeight: '700',
+    letterSpacing: 0.3,
+    marginBottom: vs(2),
+  },
+  title: {
+    fontSize: fs(19),
+    fontWeight: '800',
+  },
+  closeBtn: {
+    width: rs(32),
+    height: rs(32),
+    borderRadius: rs(16),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeText: {
+    fontSize: fs(15),
+    fontWeight: '700',
+  },
+  dayRow: {
+    flexDirection: 'row',
+    gap: rs(6),
+    marginBottom: vs(10),
+  },
+  dayChip: {
+    flex: 1,
+    paddingVertical: vs(7),
+    borderRadius: rs(9),
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  lessonCard: {
+    borderRadius: rs(14),
+    padding: rs(12),
+    marginBottom: vs(10),
+    gap: vs(5),
+  },
+  lessonTitle: {
+    fontSize: fs(14),
+    fontWeight: '800',
+  },
+  lessonLine: {
+    fontSize: fs(12),
+    lineHeight: fs(17),
+  },
+  lessonDrill: {
+    fontSize: fs(12),
+    fontWeight: '600',
+    marginTop: vs(2),
+  },
+  sectionLabel: {
+    fontSize: fs(12),
+    fontWeight: '700',
+    marginBottom: vs(6),
+    marginTop: vs(4),
+  },
+  anchorRow: {
+    flexDirection: 'row',
+    gap: rs(6),
+    marginBottom: vs(10),
+  },
+  anchorChip: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: rs(10),
+    paddingVertical: vs(7),
+    paddingHorizontal: rs(4),
+    alignItems: 'center',
+  },
+  chantBtn: {
+    borderWidth: 1,
+    borderRadius: rs(12),
+    paddingVertical: vs(9),
+    paddingHorizontal: rs(12),
+    alignItems: 'center',
+    marginBottom: vs(10),
+  },
+  chantBtnTitle: {
+    fontSize: fs(14),
+    fontWeight: '800',
+  },
+  chantBtnSub: {
+    fontSize: fs(11),
+    marginTop: vs(2),
+    textAlign: 'center',
+  },
+  tagGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: rs(7),
+    marginBottom: vs(10),
+  },
+  tagBtn: {
+    width: '48%',
+    borderWidth: 1,
+    borderRadius: rs(10),
+    paddingVertical: vs(8),
+    paddingHorizontal: rs(8),
+    alignItems: 'center',
+  },
+  tagBtnText: {
+    fontSize: fs(12),
+    fontWeight: '700',
+  },
+  cueBanner: {
+    borderWidth: 1,
+    borderRadius: rs(10),
+    padding: rs(9),
+    marginBottom: vs(10),
+  },
+  cueText: {
+    fontSize: fs(12),
+    fontWeight: '700',
+    lineHeight: fs(17),
+  },
+  sitCard: {
+    borderRadius: rs(14),
+    padding: rs(12),
+  },
+  sitHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sitTimerText: {
+    fontSize: fs(26),
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  minChip: {
+    borderWidth: 1,
+    borderRadius: rs(8),
+    paddingHorizontal: rs(10),
+    paddingVertical: vs(5),
+  },
+  primaryBtn: {
+    borderRadius: rs(12),
+    paddingVertical: vs(11),
+    alignItems: 'center',
+  },
+  primaryBtnText: {
+    color: '#FFFFFF',
+    fontSize: fs(13.5),
+    fontWeight: '800',
+  },
+  doneBtn: {
+    borderWidth: 1.5,
+    borderRadius: rs(12),
+    paddingHorizontal: rs(14),
+    paddingVertical: vs(11),
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+});

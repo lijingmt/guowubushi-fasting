@@ -10,7 +10,7 @@ import {
   getLocalWeekKey,
   parseLocalDate,
 } from '../src/utils/date';
-import { computeUserStats, isAbstinenceCompleted } from '../src/utils/stats';
+import { computeUserStats, isAbstinenceCompleted, build30DayHeatmap, computeTargetWeightProgress } from '../src/utils/stats';
 import { CALORIE_REFERENCES_EN, CALORIE_REFERENCES_ES } from '../src/constants/achievements';
 import { translations } from '../src/i18n/translations';
 import { resolveDeviceLocale } from '../src/utils/locale';
@@ -24,9 +24,14 @@ import {
 } from '../src/utils/retention';
 import { calculatePeriodStats } from '../src/utils/leaderboardStats';
 import {
+  CLEAN_FAST_DRINKS,
+  EXTENDED_FASTING_PROTOCOLS,
   FASTING_GOALS,
   FASTING_TIERS,
   PAUSE_REASONS,
+  PHYSIOLOGICAL_STAGE_GUIDES,
+  computeFastingMilestoneTriggers,
+  computeMealQualityScore,
   getChineseShichen,
   getEffectiveDaySchedule,
   getPhysiologicalStage,
@@ -34,6 +39,16 @@ import {
   getRecommendedTier,
   getSundialRhythmState,
 } from '../src/utils/fastingRhythm';
+import { FEMALE_VITALITY_STAGES, getVitalityPhaseAt, computeVitalityStats } from '../src/utils/vitalityReset';
+import { ATHLETE_PHASE_CATALOG, getAthletePhaseMeta } from '../src/utils/athleteRhythm';
+import {
+  DEFAULT_STILL_MIND_STATE,
+  DISTRACTION_TAGS,
+  SEVEN_DAY_STILL_MIND_CURRICULUM,
+  computeStillMindProgress,
+} from '../src/utils/stillMindChallenge';
+import { buildDailyCoachInsight } from '../src/utils/rhythmCoach';
+import { getLocalizedSacredSite } from '../src/utils/sacredSiteLocale';
 import { SOLAR_TERMS, getSeasonalNutritionGuide, getSolarTermInfo } from '../src/utils/solarTerm';
 import { PILGRIMAGE_ROUTES, calculatePilgrimageKm, computePilgrimageProgress } from '../src/utils/pilgrimage';
 import { SACRED_SITES } from '../src/data/sacredSites';
@@ -1301,6 +1316,345 @@ async function main() {
     assert.equal(resolveBillingEnabledFromChannel('android', false), false);
     assert.equal(resolveBillingEnabledFromChannel('web', true), false);
     assert.ok(GOOGLE_PLAY_MANAGE_SUBS_URL.includes('com.guowu.fasting'));
+  });
+
+  await runSection('27. v1.0.47 upgrades: Stage guides, milestones, 30d heatmap, target weight, Rhythm Coach & zero-CJK Sacred Sites', () => {
+    assert.equal(PHYSIOLOGICAL_STAGE_GUIDES.length, 4);
+    assert.ok(CLEAN_FAST_DRINKS.some((d) => d.allowed) && CLEAN_FAST_DRINKS.some((d) => !d.allowed));
+
+    const start = Date.now();
+    assert.equal(computeFastingMilestoneTriggers(start, 8, start).length, 0);
+    assert.deepEqual(
+      computeFastingMilestoneTriggers(start, 14, start).map((m) => m.hours),
+      [12]
+    );
+    assert.deepEqual(
+      computeFastingMilestoneTriggers(start, 18, start).map((m) => m.hours),
+      [12, 16]
+    );
+
+    const hm = build30DayHeatmap(
+      [
+        { id: '1', date: '2026-12-01', completed: true, brokeAfterNoon: false, checkInTime: 1 },
+        { id: '2', date: '2026-11-30', completed: true, brokeAfterNoon: false, checkInTime: 2 },
+        { id: '3', date: '2026-11-28', completed: false, brokeAfterNoon: true, checkInTime: 3 },
+      ],
+      ['2026-11-29'],
+      '2026-12-01'
+    );
+    assert.equal(hm.cells.length, 30);
+    assert.equal(hm.completedCount, 2);
+    assert.equal(hm.protectedCount, 1);
+    assert.equal(hm.cells[29].isToday, true);
+    assert.equal(hm.cells[29].status, 'completed');
+    assert.equal(hm.cells[27].status, 'protected');
+    assert.equal(hm.cells[26].status, 'missed');
+
+    const tw = computeTargetWeightProgress(
+      [
+        { id: 'w1', date: '2026-11-01', weight: 70 },
+        { id: 'w2', date: '2026-12-01', weight: 65 },
+      ],
+      60
+    );
+    assert.ok(tw && tw.progress01 === 0.5 && tw.remainingKg === 5 && !tw.reached);
+    assert.equal(computeTargetWeightProgress([{ id: 'w1', date: '2026-12-01', weight: 60 }], 60)?.reached, true);
+
+    // Rhythm Coach 4 branches
+    const fatigueCoach = buildDailyCoachInsight({
+      stats: { completedDays: 5, currentStreak: 5 },
+      wellnessRecords: [{ id: '1', date: '2026-12-01', energy: 2, hunger: 3, mood: 3, sleep: 2, timestamp: 1 }],
+      cravingEvents: [],
+      settings: { fastingTier: 'intermediate' },
+      now: new Date(2026, 11, 1, 16, 0),
+      language: 'en',
+    });
+    assert.equal(fatigueCoach.id, 'fatigue_flex');
+
+    const cravingCoach = buildDailyCoachInsight({
+      stats: { completedDays: 5, currentStreak: 5 },
+      wellnessRecords: [],
+      cravingEvents: [
+        { id: 'c1', date: '2026-11-29', hour: 20, shichenIndex: 10, trigger: 'habit', survived: true, durationSec: 120, timestamp: 1 },
+        { id: 'c2', date: '2026-11-30', hour: 20, shichenIndex: 10, trigger: 'habit', survived: true, durationSec: 120, timestamp: 2 },
+      ],
+      settings: { fastingTier: 'beginner' },
+      now: new Date(2026, 11, 1, 19, 0),
+      language: 'es',
+    });
+    assert.equal(cravingCoach.id, 'craving_prep');
+
+    const upgradeCoach = buildDailyCoachInsight({
+      stats: { completedDays: 10, currentStreak: 10 },
+      wellnessRecords: [],
+      cravingEvents: [],
+      settings: { fastingTier: 'beginner' },
+      vitalityTodayCount: 1,
+      now: new Date(2026, 11, 1, 10, 0),
+      language: 'zh',
+    });
+    assert.equal(upgradeCoach.id, 'tier_upgrade');
+
+    // Verify ALL 175 SACRED_SITES contain zero CJK characters in en & es modes
+    const cjkRegex = /[\u4e00-\u9fff]/;
+    for (const site of SACRED_SITES) {
+      for (const lang of ['en', 'es'] as const) {
+        const loc = getLocalizedSacredSite(site, lang);
+        for (const fieldVal of [
+          loc.displayName,
+          loc.cityLabel,
+          loc.address,
+          loc.founded,
+          loc.steward,
+          loc.description,
+          loc.pilgrimageFocus,
+          loc.etiquette,
+        ]) {
+          assert.equal(
+            cjkRegex.test(fieldVal),
+            false,
+            `CJK leaked in ${lang} for site ${site.id}: ${fieldVal}`
+          );
+        }
+      }
+    }
+  });
+
+  await runSection('28. NoonFast rebrand, Morning Vitality Reset, custom window, extended protocols & meal A/B/C score', () => {
+    // 1. Zero EN/ES user-facing "Guowu" leaks in rebranded modules
+    const checkNoGuowu = (label: string, text: string) => {
+      assert.equal(/guowu/i.test(text), false, `Found leaked Guowu copy in ${label}: ${text}`);
+    };
+    for (const [k, v] of Object.entries(translations.en)) {
+      if (typeof v === 'string') checkNoGuowu(`translations.en.${k}`, v);
+    }
+    for (const [k, v] of Object.entries(translations.es)) {
+      if (typeof v === 'string') checkNoGuowu(`translations.es.${k}`, v);
+    }
+    for (const item of [...Object.values(LITE_PRODUCT_FALLBACKS), ...Object.values(PRO_PRODUCT_FALLBACKS), ...TEA_TIP_FALLBACKS]) {
+      checkNoGuowu(`catalog.${item.id}.titleEn`, item.titleEn);
+      checkNoGuowu(`catalog.${item.id}.titleEs`, item.titleEs);
+      checkNoGuowu(`catalog.${item.id}.descEn`, item.descEn);
+      checkNoGuowu(`catalog.${item.id}.descEs`, item.descEs);
+    }
+    for (const tier of Object.values(FASTING_TIERS)) {
+      checkNoGuowu(`tier.${tier.id}.nameEn`, tier.nameEn);
+      checkNoGuowu(`tier.${tier.id}.nameEs`, tier.nameEs);
+      checkNoGuowu(`tier.${tier.id}.descEn`, tier.descEn);
+      checkNoGuowu(`tier.${tier.id}.descEs`, tier.descEs);
+    }
+    for (const goal of FASTING_GOALS) {
+      checkNoGuowu(`goal.${goal.id}.titleEn`, goal.titleEn);
+      checkNoGuowu(`goal.${goal.id}.titleEs`, goal.titleEs);
+      checkNoGuowu(`goal.${goal.id}.subtitleEn`, goal.subtitleEn);
+      checkNoGuowu(`goal.${goal.id}.subtitleEs`, goal.subtitleEs);
+    }
+    checkNoGuowu('sacredSite.en.desc', getLocalizedSacredSite(SACRED_SITES[0], 'en').description);
+    checkNoGuowu('sacredSite.es.desc', getLocalizedSacredSite(SACRED_SITES[0], 'es').description);
+
+    // 2. Morning Coach prompts Morning Vitality Reset between 05:00-10:59 when todayCount === 0
+    const morningCoach = buildDailyCoachInsight({
+      stats: { completedDays: 10, currentStreak: 10 },
+      wellnessRecords: [],
+      cravingEvents: [],
+      settings: { fastingTier: 'beginner' },
+      vitalityTodayCount: 0,
+      now: new Date(2026, 11, 1, 7, 30),
+      language: 'en',
+    });
+    assert.equal(morningCoach.id, 'vitality_reset');
+    assert.equal(morningCoach.actionType, 'vitality_reset');
+
+    // 3. Vitality phase progression & 3-day consecutive streak math
+    assert.equal(getVitalityPhaseAt(0, 180).stage.id, 'cool_calm');
+    assert.equal(getVitalityPhaseAt(0, 180).breathPhase, 'inhale');
+    assert.equal(getVitalityPhaseAt(90, 180).stage.id, 'ascending_breath');
+    assert.equal(getVitalityPhaseAt(160, 180).stage.id, 'focus_anchor');
+    const vStats = computeVitalityStats(
+      [
+        { id: 'v1', date: '2026-11-29', timestamp: 1, durationSec: 180, intention: 'deep_work', hour: 7 },
+        { id: 'v2', date: '2026-11-30', timestamp: 2, durationSec: 300, intention: 'training', hour: 7 },
+        { id: 'v3', date: '2026-12-01', timestamp: 3, durationSec: 180, intention: 'calm_mind', hour: 8 },
+      ],
+      '2026-12-01'
+    );
+    assert.equal(vStats.totalCount, 3);
+    assert.equal(vStats.todayCount, 1);
+    assert.equal(vStats.totalMinutes, 11);
+    assert.equal(vStats.currentStreak, 3);
+
+    // 4. Custom daily window overrides Sundial tier cutoff/fasting hours
+    const customSundial = getSundialRhythmState(
+      new Date(2026, 11, 1, 14, 0),
+      'beginner',
+      null,
+      { cutoffHour: 15, fastingHours: 17 }
+    );
+    assert.equal(customSundial.tier.cutoffHour, 15);
+    assert.equal(customSundial.tier.fastingHours, 17);
+    assert.equal(customSundial.tier.ratio, '17:7');
+    assert.equal(customSundial.mode, 'eating');
+
+    // 5. Extended fasting protocols preserve 14/16/18 free and 20/23/24/36 Pro
+    const freeHours = EXTENDED_FASTING_PROTOCOLS.filter((p) => !p.requiresPro).map((p) => p.hours);
+    const proHours = EXTENDED_FASTING_PROTOCOLS.filter((p) => p.requiresPro).map((p) => p.hours);
+    assert.deepEqual(freeHours, [14, 16, 18]);
+    assert.deepEqual(proHours, [20, 23, 24, 36]);
+
+    // 6. Meal Quality Score (A/B/C)
+    assert.equal(computeMealQualityScore(['protein', 'fiber']).grade, 'A');
+    assert.equal(computeMealQualityScore([]).grade, 'B');
+    assert.equal(computeMealQualityScore(['sugar_refined', 'late_heavy']).grade, 'C');
+  });
+
+  await runSection('29. Female Cycle Pause, Pro Athlete Rhythm Mode & Free 7-Day Still-Mind Challenge', () => {
+    const cjkRegex = /[\u4e00-\u9fff]/;
+
+    // 1. Female vitality profile stages + gentler 4-2-6 (12s) cadence
+    assert.equal(FEMALE_VITALITY_STAGES.length, 3);
+    assert.equal(getVitalityPhaseAt(0, 180, 'female_cycle').breathPhase, 'inhale');
+    assert.equal(getVitalityPhaseAt(4, 180, 'female_cycle').breathPhase, 'hold');
+    assert.equal(getVitalityPhaseAt(7, 180, 'female_cycle').breathPhase, 'exhale');
+
+    // 2. Free Menstrual Cycle Pause overrides schedule to 'paused' & protects streak dates without pausePass
+    const cycleSettings = {
+      fastingTier: 'classic' as const,
+      cyclePauseActive: true,
+      cyclePauseUntilDate: '2026-12-07',
+    };
+    const daySchedule = getEffectiveDaySchedule(new Date(2026, 11, 2, 14, 0), cycleSettings);
+    assert.equal(daySchedule.status, 'paused');
+    assert.equal(daySchedule.pauseReason, 'period');
+    const protectedDays = getProtectedDates(cycleSettings, '2026-12-03', 30);
+    assert.equal(protectedDays.includes('2026-12-01'), true);
+    assert.equal(protectedDays.includes('2026-12-03'), true);
+
+    // Cycle Pause coach overrides Morning Vitality Reset
+    const cycleCoach = buildDailyCoachInsight({
+      stats: { completedDays: 5, currentStreak: 5 },
+      wellnessRecords: [],
+      cravingEvents: [],
+      settings: cycleSettings,
+      vitalityTodayCount: 0,
+      now: new Date(2026, 11, 2, 8, 0),
+      language: 'en',
+    });
+    assert.equal(cycleCoach.id, 'cycle_rest');
+    assert.equal(cycleCoach.actionType, 'still_mind');
+
+    // 3. Pro Athlete Rhythm Mode 4 phases & clean EN/ES localization
+    assert.equal(ATHLETE_PHASE_CATALOG.length, 4);
+    for (const p of ATHLETE_PHASE_CATALOG) {
+      assert.equal(cjkRegex.test(p.titleEn + p.fastingRuleEn + p.fuelingEn + p.breathRuleEn), false);
+      assert.equal(cjkRegex.test(p.titleEs + p.fastingRuleEs + p.fuelingEs + p.breathRuleEs), false);
+    }
+    const athleteCoach = buildDailyCoachInsight({
+      stats: { completedDays: 20, currentStreak: 20 },
+      wellnessRecords: [],
+      cravingEvents: [],
+      settings: { fastingTier: 'intermediate', athleteMode: true, athleteDayPhase: 'game_day' },
+      vitalityTodayCount: 0,
+      now: new Date(2026, 11, 2, 8, 0),
+      language: 'en',
+    });
+    assert.equal(athleteCoach.id, 'athlete_phase');
+    assert.equal(getAthletePhaseMeta('game_day').id, 'game_day');
+
+    // 4. Free 7-Day Still-Mind Challenge (Pure Land x Western CBT/ACT)
+    assert.equal(SEVEN_DAY_STILL_MIND_CURRICULUM.length, 7);
+    assert.equal(DISTRACTION_TAGS.length, 6);
+    for (const day of SEVEN_DAY_STILL_MIND_CURRICULUM) {
+      assert.equal(cjkRegex.test(day.titleEn + day.pureLandEn + day.westernEn + day.drillEn), false);
+      assert.equal(cjkRegex.test(day.titleEs + day.pureLandEs + day.westernEs + day.drillEs), false);
+    }
+    const smProgress = computeStillMindProgress(
+      {
+        ...DEFAULT_STILL_MIND_STATE,
+        startDate: '2026-11-30',
+        logs: {
+          '2026-11-30': {
+            date: '2026-11-30',
+            dayNumber: 1,
+            caughtCount: 4,
+            minutesPracticed: 10,
+            tags: { anxiety: 3, greed: 1 },
+            completed: true,
+          },
+          '2026-12-01': {
+            date: '2026-12-01',
+            dayNumber: 2,
+            caughtCount: 3,
+            minutesPracticed: 5,
+            tags: { anger: 2, anxiety: 1 },
+            completed: true,
+          },
+        },
+      },
+      '2026-12-01'
+    );
+    assert.equal(smProgress.consecutiveDays, 2);
+    assert.equal(smProgress.totalCaught, 7);
+    assert.equal(smProgress.todayDone, true);
+    assert.equal(smProgress.topDistraction, 'anxiety');
+
+    // 5. All 6 distraction cues instruct "阿弥陀佛" & EN/ES translations have 0 missing keys vs ZH
+    for (const tag of DISTRACTION_TAGS) {
+      assert.equal(tag.releaseZh.includes('阿弥陀佛'), true, `Missing 阿弥陀佛 cue on ${tag.id}`);
+    }
+    const zhKeys = Object.keys(translations.zh);
+    const missingEn = zhKeys.filter((k) => !(k in translations.en));
+    const missingEs = zhKeys.filter((k) => !(k in translations.es));
+    assert.deepEqual(missingEn, []);
+    assert.deepEqual(missingEs, []);
+    const enGrowth = buildGrowthProfile(
+      {
+        totalCheckInDays: 10,
+        completedDays: 10,
+        currentStreak: 10,
+        longestStreak: 10,
+        totalMealsSkipped: 10,
+        totalCaloriesSaved: 5000,
+        totalWeightLost: 1,
+        achievements: [],
+        completionRate: 100,
+        totalHoursSaved: 100,
+        currentAbstinenceStreak: 10,
+        longestAbstinenceStreak: 10,
+        streakInGracePeriod: false,
+        totalMeditationMinutes: 120,
+        totalMeditationDays: 5,
+        longestMeditationStreak: 5,
+        meditationSessionCount: 6,
+        longestMeditationSession: 20,
+        totalStandingMeditationMinutes: 0,
+        totalStandingMeditationDays: 0,
+        totalMerit: 0,
+        totalSingleFastingSessions: 2,
+        totalSingleFastingMinutes: 1920,
+        currentSingleFastingStreak: 2,
+        longestSingleFastingStreak: 2,
+        fastingCaloriesSaved: 1000,
+        fastingEstimatedWeightLoss: 0.2,
+      },
+      DEFAULT_RETENTION_STATE,
+      {
+        weekKey: '2026-W49',
+        startDate: '2026-11-25',
+        endDate: '2026-12-01',
+        checkInDays: 7,
+        fastingDays: 7,
+        meditationMinutes: 120,
+        waterMl: 14000,
+        waterGoalDays: 7,
+        mealRecordDays: 7,
+        fastingSessions: 2,
+        perfectDays: 5,
+        averageStars: 4.8,
+        completionRate: 95,
+      },
+      'en'
+    );
+    assert.equal(cjkRegex.test(enGrowth.title), false, `EN growth title leaked CJK: ${enGrowth.title}`);
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

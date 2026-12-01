@@ -23,6 +23,8 @@ import { MeditationAnimation } from '../components/MeditationAnimation';
 import { OnlineMeditatorsList } from '../components/OnlineMeditatorsList';
 import { NicknameEditField } from '../components/NicknameEditField';
 import { HeartLampPool } from '../components/HeartLampPool';
+import { VitalityTransmutationModal } from '../components/VitalityTransmutationModal';
+import { StillMind7DayModal } from '../components/StillMind7DayModal';
 import { getLocalDateString } from '../utils/date';
 import { saveMindfulMinutesToAppleHealth } from '../services/nativeHealth';
 import type { Language } from '../i18n/translations';
@@ -63,7 +65,21 @@ const MIXER_PRESETS: Array<{
 ];
 
 export const MeditationScreen = () => {
-  const { t, addPractice, stats, settings, checkInRecords, practiceRecords, colors, language, isBillingEnabled, isLiteUnlocked, openProStore } = useApp();
+  const {
+    t,
+    addPractice,
+    stats,
+    settings,
+    checkInRecords,
+    practiceRecords,
+    colors,
+    language,
+    isBillingEnabled,
+    isLiteUnlocked,
+    openProStore,
+    vitalityStats,
+    stillMindProgress,
+  } = useApp();
   const rl = useResponsiveLayout();
   const social = useSocial();
   const isZh = language === 'zh' || language === 'zh-Hant';
@@ -76,6 +92,8 @@ export const MeditationScreen = () => {
   const [hapticBreathEnabled, setHapticBreathEnabled] = useState<boolean>(false);
   const [showSoundPicker, setShowSoundPicker] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showVitalityModal, setShowVitalityModal] = useState(false);
+  const [showStillMindModal, setShowStillMindModal] = useState(false);
   const [showSocial, setShowSocial] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
@@ -652,6 +670,118 @@ export const MeditationScreen = () => {
         </View>
       </View>
 
+      {/* 晨起炼精化气 / Morning Vitality Reset Spotlight */}
+      {!hasActiveSession && (
+        <View style={{ paddingHorizontal: layout.contentPadding, marginBottom: vs(8) }}>
+          <TouchableOpacity
+            style={{
+              backgroundColor: colors.card,
+              borderRadius: rs(16),
+              padding: rs(14),
+              borderWidth: 1,
+              borderColor: colors.primary + '38',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: rs(10),
+            }}
+            activeOpacity={0.85}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setShowVitalityModal(true);
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary, marginBottom: vs(2) }}>
+                {isZh
+                  ? `🌅 晨起炼精化气 · 连续 ${vitalityStats.currentStreak} 天`
+                  : isEs
+                  ? `🌅 RITUAL VITAL · ${vitalityStats.currentStreak}D`
+                  : `🌅 URGE SURFING · ${vitalityStats.currentStreak}D STREAK`}
+              </Text>
+              <Text style={{ fontSize: fs(15), fontWeight: '800', color: colors.text }}>
+                {isZh ? '清晨元气转化静坐 (3 min)' : isEs ? 'Ritual Vital Matinal (3 min)' : 'Morning Vitality Reset (3 min)'}
+              </Text>
+              <Text style={{ fontSize: fs(12), color: colors.textSecondary, marginTop: vs(2) }}>
+                {isZh
+                  ? '4-4-8 长呼降躁，还精补脑开启今日专注'
+                  : isEs
+                  ? 'Calma impulsos con respiración 4-4-8 y enfoque'
+                  : '4-4-8 breathwork turns morning restlessness into clarity'}
+              </Text>
+            </View>
+            <View
+              style={{
+                backgroundColor: colors.primary,
+                borderRadius: rs(10),
+                paddingHorizontal: rs(12),
+                paddingVertical: vs(8),
+              }}
+            >
+              <Text style={{ color: '#FFFFFF', fontSize: fs(12), fontWeight: '800' }}>
+                {vitalityStats.todayCount > 0
+                  ? isZh ? '再练 ✓' : 'Again ✓'
+                  : isZh ? '化气' : isEs ? 'Iniciar' : 'Start'}
+              </Text>
+            </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={{
+              backgroundColor: colors.card,
+              borderRadius: rs(16),
+              padding: rs(14),
+              borderWidth: 1,
+              borderColor: colors.success + '44',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: rs(10),
+              marginTop: vs(10),
+            }}
+            activeOpacity={0.85}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setShowStillMindModal(true);
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.success, marginBottom: vs(2) }}>
+                {isZh
+                  ? `🪷 核心免费 · 第 ${stillMindProgress.currentDay}/7 天 · 连贯 ${stillMindProgress.consecutiveDays} 天`
+                  : isEs
+                  ? `🪷 100% GRATIS · DÍA ${stillMindProgress.currentDay}/7`
+                  : `🪷 100% FREE CORE · DAY ${stillMindProgress.currentDay}/7`}
+              </Text>
+              <Text style={{ fontSize: fs(15), fontWeight: '800', color: colors.text }}>
+                {isZh ? '7 日「一念代万念 · 一念不生」' : isEs ? 'Reto 7D · Mente Serena' : '7-Day Still-Mind · One Anchor'}
+              </Text>
+              <Text style={{ fontSize: fs(12), color: colors.textSecondary, marginTop: vs(2) }}>
+                {isZh
+                  ? '贪嗔痴慢疑起时念「阿弥陀佛」，以一念代万念'
+                  : isEs
+                  ? 'Sustituye ansiedad y apego con un ancla serena (Gratis)'
+                  : 'One anchor swaps craving, anger, ego & anxiety (Free)'}
+              </Text>
+            </View>
+            <View
+              style={{
+                backgroundColor: colors.success,
+                borderRadius: rs(10),
+                paddingHorizontal: rs(12),
+                paddingVertical: vs(8),
+              }}
+            >
+              <Text style={{ color: '#FFFFFF', fontSize: fs(12), fontWeight: '800' }}>
+                {stillMindProgress.todayDone
+                  ? isZh ? '今日 ✓' : 'Done ✓'
+                  : isZh ? '修行' : isEs ? 'Abrir' : 'Train'}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+      )}
+
       {/* 打坐计时器 */}
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>{getTimerLabel()}</Text>
@@ -869,8 +999,8 @@ export const MeditationScreen = () => {
                           isZh
                             ? '白噪音双轨混音台与禅意预设属于雅致版 Lite / 全享 Pro 体验'
                             : isEs
-                            ? 'Los preajustes duales requieren Guowu Lite o Pro.'
-                            : 'Dual-track mixer presets require Guowu Lite or Pro.',
+                            ? 'Los preajustes duales requieren NoonFast Lite o Pro.'
+                            : 'Dual-track mixer presets require NoonFast Lite or Pro.',
                           'lite'
                         );
                         return;
@@ -960,7 +1090,7 @@ export const MeditationScreen = () => {
                         openProStore(
                           isZh
                             ? '白噪音双轨叠加与独立音量调节属于雅致版 Lite / 全享 Pro'
-                            : 'Dual-track ambient sound mixer requires Guowu Lite or Pro.',
+                            : 'Dual-track ambient sound mixer requires NoonFast Lite or Pro.',
                           'lite'
                         );
                         return;
@@ -991,8 +1121,8 @@ export const MeditationScreen = () => {
                         isZh
                           ? '白噪音双轨混音台（如雨声 + 虫鸣）属于雅致版 Lite / 全享 Pro'
                           : isEs
-                          ? 'La segunda pista ambiental requiere Guowu Lite o Pro.'
-                          : 'Dual-track ambient sound mixer requires Guowu Lite or Pro.',
+                          ? 'La segunda pista ambiental requiere NoonFast Lite o Pro.'
+                          : 'Dual-track ambient sound mixer requires NoonFast Lite or Pro.',
                         'lite'
                       );
                       return;
@@ -1034,6 +1164,16 @@ export const MeditationScreen = () => {
           onClose={() => setShowShareModal(false)}
         />
       )}
+
+      <VitalityTransmutationModal
+        visible={showVitalityModal}
+        onClose={() => setShowVitalityModal(false)}
+      />
+
+      <StillMind7DayModal
+        visible={showStillMindModal}
+        onClose={() => setShowStillMindModal(false)}
+      />
     </ScrollView>
   );
 };

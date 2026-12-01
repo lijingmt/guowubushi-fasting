@@ -46,7 +46,7 @@ export const SplashScreen: React.FC<{ onFinished: () => void }> = ({ onFinished 
           resizeMode="contain"
         />
         <Text style={styles.title}>
-          {language === 'zh-Hant' ? '過午不食' : isZh ? '过午不食' : isEs ? 'Guowu Ayuno' : 'Guowu Fasting'}
+          {language === 'zh-Hant' ? '過午不食' : isZh ? '过午不食' : 'NoonFast'}
         </Text>
         {!isZh && (
           <Text style={styles.subtitle}>

@@ -2,9 +2,17 @@ import React from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
+import { isChineseLanguage, parseLocalDate } from '../utils/date';
+
+const ZH_WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+const EN_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const ES_WEEKDAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export const HistoryScreen: React.FC = () => {
-  const { checkInRecords, colors, t } = useApp();
+  const { checkInRecords, colors, t, language } = useApp();
+  const isZh = isChineseLanguage(language);
+  const isEs = language === 'es';
 
   const sortedRecords = [...checkInRecords].sort(
     (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
@@ -12,12 +20,17 @@ export const HistoryScreen: React.FC = () => {
 
   const formatDate = (dateStr: string) => {
     try {
-      const d = new Date(dateStr);
+      const d = parseLocalDate(dateStr);
       const month = d.getMonth() + 1;
       const day = d.getDate();
-      const weekday = t.weekdayFull[d.getDay()];
-      const monthDay = t.monthDay.replace('{{month}}', month.toString()).replace('{{day}}', day.toString());
-      return `${monthDay} ${weekday}`;
+      const dow = d.getDay();
+      if (isZh) {
+        return `${month}月${day}日 ${ZH_WEEKDAYS[dow]}`;
+      }
+      if (isEs) {
+        return `${day}/${month} · ${ES_WEEKDAYS[dow]}`;
+      }
+      return `${EN_MONTHS[d.getMonth()]} ${day} · ${EN_WEEKDAYS[dow]}`;
     } catch {
       return dateStr;
     }

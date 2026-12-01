@@ -150,7 +150,7 @@ struct GuowuFastingWidgetView: View {
 
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 2) {
-        Text(isZh ? (isFasting ? "过午修整中" : "早午进食窗") : (isFasting ? "Guowu Fasting" : "Nourish Window"))
+        Text(isZh ? (isFasting ? "过午修整中" : "早午进食窗") : (isFasting ? "NoonFast Active" : "Nourish Window"))
           .font(.headline)
         Text(isZh ? (entry.snapshot.stageTitleZh ?? "轻断食节律") : (entry.snapshot.stageTitleEn ?? "Circadian Rhythm"))
           .font(.caption)
@@ -214,7 +214,7 @@ struct GuowuFastingWidgetView: View {
     default:
       VStack(alignment: .leading, spacing: 8) {
         HStack {
-          Text(isZh ? "过午日晷" : "Guowu")
+          Text(isZh ? "过午日晷" : "NoonFast")
             .font(.system(size: 12, weight: .bold))
             .foregroundColor(accentColor)
           Spacer()

@@ -288,6 +288,8 @@ export const buildWeeklySummary = (input: Omit<DailyTaskInput, 'date'> & { endDa
 };
 
 const growthTitles = ['初心', '入门', '持戒', '清心', '精进', '定力', '明净', '自在', '圆融', '不退'];
+const growthTitlesEn = ['Beginner', 'Initiate', 'Steadfast', 'Clear', 'Diligent', 'Anchored', 'Radiant', 'Serene', 'Unified', 'Unshakable'];
+const growthTitlesEs = ['Inicio', 'Aprendiz', 'Firme', 'Claro', 'Constante', 'Sereno', 'Radiante', 'Pleno', 'Armonioso', 'Invicto'];
 const growthThresholds = [0, 80, 220, 500, 900, 1500, 2400, 3600, 5200, 7500];
 
 export const buildGrowthProfile = (
@@ -367,9 +369,10 @@ export const buildGrowthProfile = (
     },
   ];
 
+  const titleList = zh ? growthTitles : language === 'es' ? growthTitlesEs : growthTitlesEn;
   return {
     level,
-    title: growthTitles[Math.min(level - 1, growthTitles.length - 1)],
+    title: titleList[Math.min(level - 1, titleList.length - 1)],
     lifetimeEnergy,
     availableEnergy: retentionState.totalEnergy,
     nextLevelEnergy,

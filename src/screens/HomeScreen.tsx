@@ -9,6 +9,10 @@ import { SundialCompassCard } from '../components/SundialCompassCard';
 import { DailyZenPoster, POSTER_STYLES } from '../components/DailyZenPoster';
 import { HungerRescueModal } from '../components/HungerRescueModal';
 import { WellnessCard } from '../components/WellnessCard';
+import { RhythmCoachCard } from '../components/RhythmCoachCard';
+import { VitalityTransmutationModal } from '../components/VitalityTransmutationModal';
+import { StillMind7DayModal } from '../components/StillMind7DayModal';
+import { ATHLETE_PHASE_CATALOG, getAthletePhaseMeta } from '../utils/athleteRhythm';
 import * as Haptics from 'expo-haptics';
 import { responsiveSize, fs, rs, vs, layout, responsive } from '../theme/responsive';
 import { computePilgrimageProgress } from '../utils/pilgrimage';
@@ -39,6 +43,7 @@ export const HomeScreen: React.FC = () => {
     recordShareAction,
     isLiteUnlocked,
     openProStore,
+    stillMindProgress,
   } = useApp();
 
   const navigation = useNavigation<any>();
@@ -53,10 +58,12 @@ export const HomeScreen: React.FC = () => {
   const [showWaterModal, setShowWaterModal] = useState(false);
   const [waterInput, setWaterInput] = useState('2000');
   const [showHungerRescueModal, setShowHungerRescueModal] = useState(false);
+  const [showVitalityModal, setShowVitalityModal] = useState(false);
+  const [showStillMindModal, setShowStillMindModal] = useState(false);
 
-  const handleAddWater = () => {
+  const handleAddWater = (amount: number = 250, drinkType: 'water' | 'tea' | 'coffee' | 'electrolyte' = 'water') => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    addWater(250);
+    addWater(amount, drinkType);
   };
 
   const handleSaveCalorieGoal = async () => {
@@ -288,6 +295,123 @@ export const HomeScreen: React.FC = () => {
         onOpenQiZheng={() => navigation.navigate('QiZheng')}
       />
 
+      <RhythmCoachCard
+        onAction={(actionType) => {
+          if (actionType === 'vitality_reset') {
+            setShowVitalityModal(true);
+          } else if (actionType === 'still_mind') {
+            setShowStillMindModal(true);
+          } else if (actionType === 'hunger_rescue') {
+            setShowHungerRescueModal(true);
+          } else if (actionType === 'meditation') {
+            navigation.navigate('Meditation');
+          } else if (actionType === 'fasting_timer' || actionType === 'tier_upgrade' as any) {
+            navigation.navigate('Fasting');
+          } else {
+            navigation.navigate('Fasting');
+          }
+        }}
+      />
+
+      {settings.athleteMode && (
+        <View
+          style={{
+            backgroundColor: colors.card,
+            borderRadius: rs(16),
+            padding: rs(12),
+            marginBottom: vs(12),
+            borderWidth: 1,
+            borderColor: colors.primary + '36',
+          }}
+        >
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: vs(8) }}>
+            <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
+              {isZh ? '🏆 职业运动员节律状态' : isEs ? '🏆 Modo Atleta Pro' : '🏆 Pro Athlete Rhythm'}
+            </Text>
+            <Text style={{ fontSize: fs(11), color: colors.textSecondary }}>
+              {isZh
+                ? getAthletePhaseMeta(settings.athleteDayPhase).titleZh.split(' · ')[0]
+                : getAthletePhaseMeta(settings.athleteDayPhase).shortEn}
+            </Text>
+          </View>
+          <View style={{ flexDirection: 'row', gap: rs(6) }}>
+            {ATHLETE_PHASE_CATALOG.map((p) => {
+              const active = (settings.athleteDayPhase || 'training') === p.id;
+              return (
+                <TouchableOpacity
+                  key={p.id}
+                  style={{
+                    flex: 1,
+                    paddingVertical: vs(7),
+                    borderRadius: rs(10),
+                    borderWidth: 1,
+                    borderColor: active ? p.badgeColor : colors.border,
+                    backgroundColor: active ? p.badgeColor + '18' : colors.backgroundSecondary,
+                    alignItems: 'center',
+                  }}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    void updateSettings({ athleteDayPhase: p.id });
+                  }}
+                >
+                  <Text style={{ fontSize: fs(11), fontWeight: '700', color: active ? p.badgeColor : colors.text }} numberOfLines={1}>
+                    {p.icon} {isZh ? p.shortZh : isEs ? p.shortEs : p.shortEn}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: vs(8), lineHeight: fs(16) }}>
+            {isZh
+              ? getAthletePhaseMeta(settings.athleteDayPhase).fuelingZh
+              : isEs
+              ? getAthletePhaseMeta(settings.athleteDayPhase).fuelingEs
+              : getAthletePhaseMeta(settings.athleteDayPhase).fuelingEn}
+          </Text>
+        </View>
+      )}
+
+      <TouchableOpacity
+        style={{
+          backgroundColor: colors.card,
+          borderRadius: rs(14),
+          paddingVertical: vs(10),
+          paddingHorizontal: rs(14),
+          marginBottom: vs(12),
+          borderWidth: 1,
+          borderColor: colors.success + '44',
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: rs(8),
+        }}
+        activeOpacity={0.85}
+        onPress={() => {
+          Haptics.selectionAsync();
+          setShowStillMindModal(true);
+        }}
+      >
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.success }}>
+            {isZh
+              ? `🪷 一念代万念 · 7 日「一念不生」免费 (Day ${stillMindProgress.currentDay}/7)`
+              : isEs
+              ? `🪷 MENTE SERENA 7D · GRATIS (Día ${stillMindProgress.currentDay}/7)`
+              : `🪷 ONE-ANCHOR STILL MIND · FREE (Day ${stillMindProgress.currentDay}/7)`}
+          </Text>
+          <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.text, marginTop: vs(2) }} numberOfLines={1}>
+            {isZh
+              ? `贪嗔痴慢疑起 → 念「阿弥陀佛」 · 今日觉察 ${stillMindProgress.todayCaught} 次`
+              : isEs
+              ? 'Sustituye impulsos al instante · Toca aquí'
+              : `Catch & swap urges fast · ${stillMindProgress.todayCaught} caught today`}
+          </Text>
+        </View>
+        <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.success }}>
+          {stillMindProgress.todayDone ? '✓' : '›'}
+        </Text>
+      </TouchableOpacity>
+
       <CheckInCard />
 
       <WellnessCard />
@@ -449,14 +573,41 @@ export const HomeScreen: React.FC = () => {
             ]}
           />
         </View>
-        <TouchableOpacity
-          style={[styles.waterButton, { backgroundColor: colors.info }]}
-          onPress={handleAddWater}
-        >
-          <Text style={styles.waterButtonText}>
-            {!isZh && settings.weightUnit === 'lb' ? '+ 250 ml (8 oz)' : '+ 250ml'}
-          </Text>
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), marginTop: vs(12) }}>
+          {[
+            { type: 'water' as const, amount: 250, icon: '💧', zh: '清水 +250', en: 'Water +250', es: 'Agua +250' },
+            { type: 'tea' as const, amount: 250, icon: '🍵', zh: '清茶 +250', en: 'Tea +250', es: 'Té +250' },
+            { type: 'coffee' as const, amount: 200, icon: '☕', zh: '黑咖 +200', en: 'Coffee +200', es: 'Café +200' },
+            { type: 'electrolyte' as const, amount: 250, icon: '🧂', zh: '电解质 +250', en: 'Salt +250', es: 'Sales +250' },
+          ].map((item) => (
+            <TouchableOpacity
+              key={item.type}
+              style={{
+                flexBasis: '48%',
+                flexGrow: 1,
+                backgroundColor: item.type === 'water' ? colors.info : colors.backgroundSecondary,
+                borderWidth: item.type === 'water' ? 0 : 1,
+                borderColor: colors.border,
+                borderRadius: responsiveSize.borderRadius.md,
+                paddingVertical: vs(10),
+                paddingHorizontal: rs(10),
+                alignItems: 'center',
+              }}
+              onPress={() => handleAddWater(item.amount, item.type)}
+            >
+              <Text
+                numberOfLines={1}
+                style={{
+                  fontSize: fs(13),
+                  fontWeight: '700',
+                  color: item.type === 'water' ? '#FFFFFF' : colors.text,
+                }}
+              >
+                {item.icon} {isZh ? item.zh : isEs ? item.es : item.en}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
       </Card>
 
       <Card style={styles.calorieCard}>
@@ -505,10 +656,10 @@ export const HomeScreen: React.FC = () => {
               : '东方节律轻断食 · 减负又静心'
             : isEs
             ? settings.traditionalMode
-              ? 'Tradición Guowu · Cuerpo y Mente'
+              ? 'Tradición NoonFast · Cuerpo y Mente'
               : 'Ayuno Circadiano · Ritmo Oriental'
             : settings.traditionalMode
-            ? 'Ancient Guowu Rhythm · Body & Mind'
+            ? 'NoonFast Classic Rhythm · Body & Mind'
             : 'Circadian Fasting · Eastern Rhythm'}
         </Text>
       </View>
@@ -702,7 +853,7 @@ export const HomeScreen: React.FC = () => {
                           isZh
                             ? `切换「${st.nameZh}」等 3 套限定节气日签需雅致版 Lite / 全享 Pro`
                             : isEs
-                            ? `El estilo "${st.nameEs}" requiere Guowu Lite o Pro.`
+                            ? `El estilo "${st.nameEs}" requiere NoonFast Lite o Pro.`
                             : `Unlock "${st.nameEn}" and all Solar-Term poster styles with Lite or Pro.`,
                           'lite'
                         );
@@ -812,6 +963,16 @@ export const HomeScreen: React.FC = () => {
     <HungerRescueModal
       visible={showHungerRescueModal}
       onClose={() => setShowHungerRescueModal(false)}
+    />
+
+    <VitalityTransmutationModal
+      visible={showVitalityModal}
+      onClose={() => setShowVitalityModal(false)}
+    />
+
+    <StillMind7DayModal
+      visible={showStillMindModal}
+      onClose={() => setShowStillMindModal(false)}
     />
     </View>
   );

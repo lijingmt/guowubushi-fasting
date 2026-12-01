@@ -51,7 +51,7 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = ({
         <View style={styles.headerRow}>
           <View>
             <Text style={[styles.brandTitle, { color: palette.titleColor }]}>
-              {isZh ? '过午不食 · 日签' : isEs ? 'Guowu · Nota Zen' : 'Guowu · Daily Zen Note'}
+              {isZh ? '过午不食 · 日签' : isEs ? 'NoonFast · Nota Zen' : 'NoonFast · Daily Zen Note'}
             </Text>
             <Text style={[styles.dateText, { color: palette.mutedColor }]}>{dateStr}</Text>
           </View>

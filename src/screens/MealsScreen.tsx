@@ -13,6 +13,8 @@ import { Card } from '../components/Card';
 import { SeasonalNutritionCard } from '../components/SeasonalNutritionCard';
 import { CALORIE_REFERENCES, CALORIE_REFERENCES_EN, CALORIE_REFERENCES_ES } from '../constants/achievements';
 import { isChineseLanguage } from '../utils/date';
+import { MEAL_QUALITY_TAG_META, computeMealQualityScore } from '../utils/fastingRhythm';
+import type { MealQualityTag } from '../types';
 import { useResponsiveLayout } from '../theme/responsive';
 
 export const MealsScreen: React.FC = () => {
@@ -29,10 +31,12 @@ export const MealsScreen: React.FC = () => {
     language,
   } = useApp();
   const isZh = isChineseLanguage(language);
+  const isEs = language === 'es';
   const [showAddModal, setShowAddModal] = useState(false);
   const [mealName, setMealName] = useState('');
   const [mealCalories, setMealCalories] = useState('');
   const [mealNotes, setMealNotes] = useState('');
+  const [selectedTags, setSelectedTags] = useState<MealQualityTag[]>([]);
 
   const handleAddMeal = async () => {
     if (!mealName.trim() || !mealCalories) return;
@@ -46,11 +50,13 @@ export const MealsScreen: React.FC = () => {
       calories: parseInt(mealCalories, 10) || 0,
       type: 'snack',
       notes: mealNotes || undefined,
+      qualityTags: selectedTags.length > 0 ? selectedTags : undefined,
     });
 
     setMealName('');
     setMealCalories('');
     setMealNotes('');
+    setSelectedTags([]);
     setShowAddModal(false);
   };
 
@@ -69,24 +75,41 @@ export const MealsScreen: React.FC = () => {
     return labels[type] || type;
   };
 
-  const todayMealCards = todayMeals.map((meal) => (
-    <Card key={meal.id} style={styles.mealCard}>
-      <View style={styles.mealHeader}>
-        <Text style={[styles.mealName, { color: colors.text }]}>{meal.name}</Text>
-        <Text style={[styles.mealCalories, { color: colors.textSecondary }]}>{meal.calories} kcal</Text>
-      </View>
-      <View style={styles.mealDetails}>
-        <Text style={[styles.mealTime, { color: colors.textLight }]}>{meal.time}</Text>
-        {meal.notes && <Text style={[styles.mealNotes, { color: colors.textSecondary }]}>{meal.notes}</Text>}
-      </View>
-      <TouchableOpacity
-        style={[styles.deleteButton, { borderColor: colors.border }]}
-        onPress={() => removeMeal(meal.id)}
-      >
-        <Text style={[styles.deleteButtonText, { color: colors.error }]}>{t.delete}</Text>
-      </TouchableOpacity>
-    </Card>
-  ));
+  const todayMealCards = todayMeals.map((meal) => {
+    const quality = computeMealQualityScore(meal.qualityTags);
+    return (
+      <Card key={meal.id} style={styles.mealCard}>
+        <View style={styles.mealHeader}>
+          <Text style={[styles.mealName, { color: colors.text, flex: 1, marginRight: 8 }]} numberOfLines={1}>
+            {meal.name}
+          </Text>
+          <Text style={[styles.mealCalories, { color: colors.textSecondary }]}>{meal.calories} kcal</Text>
+        </View>
+        <View style={[styles.mealDetails, { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }]}>
+          <Text style={[styles.mealTime, { color: colors.textLight }]}>{meal.time}</Text>
+          <View
+            style={{
+              paddingHorizontal: 7,
+              paddingVertical: 2,
+              borderRadius: 6,
+              backgroundColor: quality.color + '1C',
+            }}
+          >
+            <Text style={{ fontSize: 11, fontWeight: '800', color: quality.color }}>
+              {isZh ? quality.labelZh : isEs ? quality.labelEs : quality.labelEn}
+            </Text>
+          </View>
+          {meal.notes && <Text style={[styles.mealNotes, { color: colors.textSecondary }]}>{meal.notes}</Text>}
+        </View>
+        <TouchableOpacity
+          style={[styles.deleteButton, { borderColor: colors.border }]}
+          onPress={() => removeMeal(meal.id)}
+        >
+          <Text style={[styles.deleteButtonText, { color: colors.error }]}>{t.delete}</Text>
+        </TouchableOpacity>
+      </Card>
+    );
+  });
 
   const remainingCalories = settings.dailyCalorieGoal - todayCalories;
   const isOverGoal = todayCalories > settings.dailyCalorieGoal;
@@ -184,6 +207,37 @@ export const MealsScreen: React.FC = () => {
                 onChangeText={setMealNotes}
                 multiline
               />
+
+              <Text style={[styles.quickAddTitle, { color: colors.textSecondary }]}>
+                {isZh ? '餐食护断食标签（自动评 A / B / C）' : isEs ? 'Calidad de Comida (A/B/C)' : 'Meal Quality Tags (Auto A/B/C)'}
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
+                {MEAL_QUALITY_TAG_META.map((tag) => {
+                  const active = selectedTags.includes(tag.id);
+                  return (
+                    <TouchableOpacity
+                      key={tag.id}
+                      onPress={() =>
+                        setSelectedTags((prev) =>
+                          prev.includes(tag.id) ? prev.filter((id) => id !== tag.id) : [...prev, tag.id]
+                        )
+                      }
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        borderRadius: 16,
+                        borderWidth: 1,
+                        borderColor: active ? colors.primary : colors.border,
+                        backgroundColor: active ? colors.primary + '1C' : colors.backgroundSecondary,
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: active ? colors.primary : colors.text }}>
+                        {tag.icon} {isZh ? tag.zh : isEs ? tag.es : tag.en}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
 
               <Text style={[styles.quickAddTitle, { color: colors.textSecondary }]}>{t.quickAdd}</Text>
               <ScrollView

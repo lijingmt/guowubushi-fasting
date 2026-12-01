@@ -247,3 +247,101 @@ export function computeUserStats({
 
   return baseStats;
 }
+
+export interface HeatmapDayCell {
+  date: string;
+  dayNum: number;
+  status: 'completed' | 'protected' | 'missed' | 'empty';
+  isToday: boolean;
+}
+
+export interface ThirtyDayHeatmap {
+  cells: HeatmapDayCell[];
+  completedCount: number;
+  protectedCount: number;
+  ratePercent: number;
+}
+
+/**
+ * Builds an ordered 30-day calendar matrix ending today for compact streak visualization.
+ */
+export function build30DayHeatmap(
+  checkInRecords: DailyCheckIn[],
+  protectedDates: string[] = [],
+  today: string = getLocalDateString()
+): ThirtyDayHeatmap {
+  const completedSet = new Set(checkInRecords.filter((r) => r.completed).map((r) => r.date));
+  const loggedMissedSet = new Set(
+    checkInRecords.filter((r) => !r.completed && r.brokeAfterNoon).map((r) => r.date)
+  );
+  const protectedSet = new Set(protectedDates.filter(isValidDateString));
+
+  const cells: HeatmapDayCell[] = [];
+  let completedCount = 0;
+  let protectedCount = 0;
+
+  for (let i = 29; i >= 0; i--) {
+    const dateStr = addLocalDays(today, -i);
+    const dayNum = Number(dateStr.slice(8, 10));
+    const isToday = i === 0;
+    let status: HeatmapDayCell['status'] = 'empty';
+    if (completedSet.has(dateStr)) {
+      status = 'completed';
+      completedCount += 1;
+    } else if (protectedSet.has(dateStr)) {
+      status = 'protected';
+      protectedCount += 1;
+    } else if (loggedMissedSet.has(dateStr)) {
+      status = 'missed';
+    }
+    cells.push({ date: dateStr, dayNum, status, isToday });
+  }
+
+  const effectiveDenom = Math.max(1, 30 - protectedCount);
+  const ratePercent = Math.min(100, Math.round((completedCount / effectiveDenom) * 100));
+  return { cells, completedCount, protectedCount, ratePercent };
+}
+
+export interface TargetWeightProgress {
+  startKg: number;
+  currentKg: number;
+  targetKg: number;
+  remainingKg: number;
+  progress01: number;
+  reached: boolean;
+  isLossGoal: boolean;
+}
+
+/**
+ * Computes progress toward an optional targetWeightKg using chronological WeightRecord[].
+ */
+export function computeTargetWeightProgress(
+  weightRecords: WeightRecord[],
+  targetWeightKg?: number
+): TargetWeightProgress | null {
+  if (
+    !targetWeightKg ||
+    !Number.isFinite(targetWeightKg) ||
+    targetWeightKg <= 20 ||
+    !weightRecords ||
+    weightRecords.length === 0
+  ) {
+    return null;
+  }
+  const sorted = [...weightRecords].sort((a, b) => a.date.localeCompare(b.date));
+  const startKg = sorted[0].weight;
+  const currentKg = sorted[sorted.length - 1].weight;
+  const targetKg = Number(targetWeightKg.toFixed(1));
+  const isLossGoal = startKg >= targetKg;
+  const totalSpan = Math.abs(startKg - targetKg);
+  const moved = isLossGoal ? startKg - currentKg : currentKg - startKg;
+  const remainingKg = Number(Math.max(0, isLossGoal ? currentKg - targetKg : targetKg - currentKg).toFixed(1));
+  const reached = isLossGoal ? currentKg <= targetKg : currentKg >= targetKg;
+  const progress01 = reached
+    ? 1
+    : totalSpan > 0.05
+    ? Math.max(0, Math.min(1, moved / totalSpan))
+    : 0;
+
+  return { startKg, currentKg, targetKg, remainingKg, progress01, reached, isLossGoal };
+}

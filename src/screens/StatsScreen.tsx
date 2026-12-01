@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -7,7 +7,11 @@ import {
   TouchableOpacity,
   Modal,
   Platform,
+  TextInput,
+  Alert,
 } from 'react-native';
+import { captureRef } from 'react-native-view-shot';
+import { shareAsync } from 'expo-sharing';
 import { LineChart, BarChart } from 'react-native-chart-kit';
 import Svg, { Circle as SvgCircle, Line as SvgLine, Path as SvgPath, Text as SvgText } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
@@ -19,6 +23,8 @@ import { getLocalDateString, isChineseLanguage, parseLocalDate } from '../utils/
 import { computeWellnessSummary } from '../utils/backup';
 import { analyzeCravingTide } from '../utils/cravingTide';
 import { isProWellnessWindow } from '../utils/proCatalog';
+import { getProtectedDates } from '../utils/fastingRhythm';
+import { build30DayHeatmap, computeTargetWeightProgress } from '../utils/stats';
 import { useResponsiveLayout } from '../theme/responsive';
 
 function colorWithOpacity(color: string, opacity: number): string {
@@ -45,6 +51,7 @@ export const StatsScreen: React.FC = () => {
     t,
     stats,
     settings,
+    updateSettings,
     checkInRecords,
     weightRecords,
     wellnessRecords,
@@ -60,7 +67,10 @@ export const StatsScreen: React.FC = () => {
   const rl = useResponsiveLayout();
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
-  const useInches = !isZh && settings.weightUnit === 'lb';
+  const useLb = settings.weightUnit === 'lb';
+  const useInches = !isZh && useLb;
+  const formatWeight = (kg: number) =>
+    useLb ? `${(kg * 2.20462).toFixed(1)} lb` : `${kg.toFixed(1)} kg`;
   const formatWaist = (cm: number) => (useInches ? `${(cm / 2.54).toFixed(1)} in` : `${cm.toFixed(1)} cm`);
   const formatWaistDelta = (deltaCm: number) => {
     const val = useInches ? Math.abs(deltaCm) / 2.54 : Math.abs(deltaCm);
@@ -72,6 +82,10 @@ export const StatsScreen: React.FC = () => {
   const [viewMode, setViewMode] = useState<'overview' | 'weight' | 'wellness' | 'achievements'>('overview');
   const [wellnessWindow, setWellnessWindow] = useState<7 | 30 | 90>(7);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showTargetModal, setShowTargetModal] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
+  const reportCardRef = useRef<View>(null);
+  const [targetWeightInput, setTargetWeightInput] = useState('');
 
   useEffect(() => {
     if (!isProUnlocked && isProWellnessWindow(wellnessWindow)) {
@@ -98,7 +112,7 @@ export const StatsScreen: React.FC = () => {
     return { labels: days, data: completed };
   };
 
-  // 准备体重变化数据
+  // 准备体重变化数据（按用户单位换算）
   const getWeightData = () => {
     const recentWeights = weightRecords.slice(-7);
     return {
@@ -106,12 +120,50 @@ export const StatsScreen: React.FC = () => {
         const d = parseLocalDate(r.date);
         return `${d.getMonth() + 1}/${d.getDate()}`;
       }),
-      data: recentWeights.map((r) => r.weight),
+      data: recentWeights.map((r) =>
+        useLb ? Number((r.weight * 2.20462).toFixed(1)) : r.weight
+      ),
     };
   };
 
   const weekData = getLast7DaysData();
   const weightData = getWeightData();
+  const heatmap30 = useMemo(() => {
+    const today = getLocalDateString();
+    const protectedDates = getProtectedDates(settings, today, 45);
+    return build30DayHeatmap(checkInRecords, protectedDates, today);
+  }, [checkInRecords, settings]);
+  const targetWeightProgress = useMemo(
+    () => computeTargetWeightProgress(weightRecords, settings.targetWeightKg),
+    [weightRecords, settings.targetWeightKg]
+  );
+
+  const openTargetWeightEditor = () => {
+    Haptics.selectionAsync();
+    if (settings.targetWeightKg) {
+      const displayVal = useLb
+        ? (settings.targetWeightKg * 2.20462).toFixed(1)
+        : settings.targetWeightKg.toFixed(1);
+      setTargetWeightInput(displayVal);
+    } else {
+      setTargetWeightInput('');
+    }
+    setShowTargetModal(true);
+  };
+
+  const handleSaveTargetWeight = async () => {
+    const raw = parseFloat(targetWeightInput);
+    if (!Number.isFinite(raw) || raw <= 0) {
+      await updateSettings({ targetWeightKg: undefined });
+      setShowTargetModal(false);
+      return;
+    }
+    const kg = useLb ? raw / 2.20462 : raw;
+    if (kg < 25 || kg > 300) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    await updateSettings({ targetWeightKg: Number(kg.toFixed(1)) });
+    setShowTargetModal(false);
+  };
   const wellnessSummary = useMemo(
     () => computeWellnessSummary(wellnessRecords, checkInRecords, undefined, wellnessWindow),
     [wellnessRecords, checkInRecords, wellnessWindow]
@@ -297,11 +349,147 @@ export const StatsScreen: React.FC = () => {
               <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t.totalHoursSaved}</Text>
             </Card>
           </View>
+
+          <Card style={styles.heatmapCard}>
+            <View style={styles.heatmapHeader}>
+              <Text style={[styles.chartTitle, { color: colors.text, marginBottom: 0 }]}>
+                {isZh ? '近 30 日修行热力图' : isEs ? 'Mapa de 30 Días' : '30-Day Consistency Heatmap'}
+              </Text>
+              <Text style={[styles.heatmapRateBadge, { color: colors.primary, backgroundColor: colors.primary + '16' }]}>
+                {heatmap30.completedCount}/30 · {heatmap30.ratePercent}%
+              </Text>
+            </View>
+            <View style={styles.heatmapGrid}>
+              {heatmap30.cells.map((cell) => {
+                const bg =
+                  cell.status === 'completed'
+                    ? colors.primary
+                    : cell.status === 'protected'
+                    ? colors.info + '36'
+                    : cell.status === 'missed'
+                    ? colors.error + '24'
+                    : colors.backgroundSecondary;
+                const txtColor =
+                  cell.status === 'completed'
+                    ? '#FFFFFF'
+                    : cell.status === 'protected'
+                    ? colors.info
+                    : colors.textSecondary;
+                return (
+                  <View
+                    key={cell.date}
+                    style={[
+                      styles.heatmapCell,
+                      {
+                        backgroundColor: bg,
+                        borderColor: cell.isToday ? colors.warning : 'transparent',
+                        borderWidth: cell.isToday ? 1.5 : 0,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.heatmapCellText, { color: txtColor }]}>{cell.dayNum}</Text>
+                  </View>
+                );
+              })}
+            </View>
+            <View style={styles.heatmapLegendRow}>
+              <View style={styles.heatmapLegendItem}>
+                <View style={[styles.heatmapDot, { backgroundColor: colors.primary }]} />
+                <Text style={[styles.heatmapLegendText, { color: colors.textSecondary }]}>
+                  {isZh ? '已完成' : isEs ? 'Logrado' : 'Done'}
+                </Text>
+              </View>
+              <View style={styles.heatmapLegendItem}>
+                <View style={[styles.heatmapDot, { backgroundColor: colors.info + '55' }]} />
+                <Text style={[styles.heatmapLegendText, { color: colors.textSecondary }]}>
+                  {isZh ? '休养/护航' : isEs ? 'Pausa' : 'Protected'}
+                </Text>
+              </View>
+              <View style={styles.heatmapLegendItem}>
+                <View style={[styles.heatmapDot, { backgroundColor: colors.backgroundSecondary, borderWidth: 1, borderColor: colors.warning }]} />
+                <Text style={[styles.heatmapLegendText, { color: colors.textSecondary }]}>
+                  {isZh ? '今日' : isEs ? 'Hoy' : 'Today'}
+                </Text>
+              </View>
+            </View>
+            <TouchableOpacity
+              style={{
+                marginTop: 12,
+                paddingVertical: 10,
+                paddingHorizontal: 14,
+                borderRadius: 10,
+                backgroundColor: colors.primary + '14',
+                borderWidth: 1,
+                borderColor: colors.primary + '40',
+                alignItems: 'center',
+              }}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setShowReportModal(true);
+              }}
+            >
+              <Text style={{ fontSize: 13, fontWeight: '700', color: colors.primary }}>
+                {isZh ? '📜 生成近 30 日蜕变战报' : isEs ? '📜 Reporte de 30 Días' : '📜 30-Day Transformation Report'}
+              </Text>
+            </TouchableOpacity>
+          </Card>
         </>
       )}
 
       {viewMode === 'weight' && (
         <>
+          <Card style={styles.targetCard}>
+            <View style={styles.heatmapHeader}>
+              <Text style={[styles.chartTitle, { color: colors.text, marginBottom: 0 }]}>
+                {isZh ? '🎯 目标体重进度' : isEs ? '🎯 Peso Objetivo' : '🎯 Target Weight Progress'}
+              </Text>
+              <TouchableOpacity onPress={openTargetWeightEditor}>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: colors.primary }}>
+                  {settings.targetWeightKg
+                    ? isZh ? '修改目标' : isEs ? 'Editar' : 'Edit Goal'
+                    : isZh ? '+ 设定目标' : isEs ? '+ Definir' : '+ Set Goal'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+            {targetWeightProgress ? (
+              <>
+                <View style={styles.targetStatsRow}>
+                  <Text style={{ fontSize: 13, color: colors.textSecondary }}>
+                    {isZh ? '当前 ' : isEs ? 'Actual ' : 'Current '}
+                    <Text style={{ fontWeight: '800', color: colors.text }}>{formatWeight(targetWeightProgress.currentKg)}</Text>
+                    {'  →  '}
+                    {isZh ? '目标 ' : isEs ? 'Meta ' : 'Goal '}
+                    <Text style={{ fontWeight: '800', color: colors.primary }}>{formatWeight(targetWeightProgress.targetKg)}</Text>
+                  </Text>
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: targetWeightProgress.reached ? colors.success : colors.primary }}>
+                    {targetWeightProgress.reached
+                      ? isZh ? '🎉 已达成' : isEs ? '🎉 ¡Logrado!' : '🎉 Reached'
+                      : isZh ? `还差 ${formatWeight(targetWeightProgress.remainingKg)}` : `${formatWeight(targetWeightProgress.remainingKg)} left`}
+                  </Text>
+                </View>
+                <View style={[styles.targetProgressTrack, { backgroundColor: colors.backgroundSecondary }]}>
+                  <View
+                    style={[
+                      styles.targetProgressFill,
+                      {
+                        backgroundColor: targetWeightProgress.reached ? colors.success : colors.primary,
+                        width: `${Math.round(targetWeightProgress.progress01 * 100)}%`,
+                      },
+                    ]}
+                  />
+                </View>
+              </>
+            ) : (
+              <Text style={{ fontSize: 12.5, color: colors.textSecondary, marginTop: 6 }}>
+                {isZh
+                  ? '设定一个温和可达的目标体重，配合日晷趋势清晰追踪阶段变化。'
+                  : isEs
+                  ? 'Define tu peso objetivo para seguir tu progreso gradual aquí.'
+                  : 'Set a gentle target weight to track milestone progress automatically.'}
+              </Text>
+            )}
+          </Card>
+
           {weightRecords.length >= 2 ? (
             <Card style={styles.chartCard}>
               <Text style={[styles.chartTitle, { color: colors.text }]}>{t.weightTrend}</Text>
@@ -337,7 +525,7 @@ export const StatsScreen: React.FC = () => {
             <Card key={record.id} style={styles.weightRecordCard}>
               <View style={styles.weightRecordRow}>
                 <Text style={[styles.weightDate, { color: colors.textSecondary }]}>{record.date}</Text>
-                <Text style={[styles.weightValue, { color: colors.text }]}>{record.weight} kg</Text>
+                <Text style={[styles.weightValue, { color: colors.text }]}>{formatWeight(record.weight)}</Text>
               </View>
               {record.note && (
                 <Text style={[styles.weightNote, { color: colors.textLight }]}>{record.note}</Text>
@@ -414,8 +602,8 @@ export const StatsScreen: React.FC = () => {
                         isZh
                           ? `近 ${days} 日深度身心与腰围趋势对比为全享 Pro 功能`
                           : isEs
-                          ? `Tendencias de ${days} días requieren Guowu Pro.`
-                          : `${days}-day wellness & waist trend analytics require Guowu Pro.`,
+                          ? `Tendencias de ${days} días requieren NoonFast Pro.`
+                          : `${days}-day wellness & waist trend analytics require NoonFast Pro.`,
                         'pro'
                       );
                       return;
@@ -741,6 +929,53 @@ export const StatsScreen: React.FC = () => {
 
       {/* Share Achievement Modal */}
       <Modal
+        visible={showTargetModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowTargetModal(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 22 }}>
+          <Card style={{ width: '100%', maxWidth: 360, padding: 18 }}>
+            <Text style={[styles.chartTitle, { color: colors.text }]}>
+              {isZh ? `设定目标体重 (${useLb ? 'lb' : 'kg'})` : isEs ? `Peso Objetivo (${useLb ? 'lb' : 'kg'})` : `Set Target Weight (${useLb ? 'lb' : 'kg'})`}
+            </Text>
+            <TextInput
+              value={targetWeightInput}
+              onChangeText={setTargetWeightInput}
+              keyboardType="decimal-pad"
+              placeholder={useLb ? 'e.g. 135.0 (empty to clear)' : 'e.g. 60.0 (留空清除)'}
+              placeholderTextColor={colors.textLight}
+              style={{
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 10,
+                paddingHorizontal: 12,
+                paddingVertical: 10,
+                fontSize: 16,
+                color: colors.text,
+                backgroundColor: colors.backgroundSecondary,
+                marginBottom: 14,
+              }}
+            />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <TouchableOpacity
+                style={{ flex: 1, paddingVertical: 11, borderRadius: 10, backgroundColor: colors.divider, alignItems: 'center' }}
+                onPress={() => setShowTargetModal(false)}
+              >
+                <Text style={{ fontWeight: '700', color: colors.text }}>{isZh ? '取消' : 'Cancel'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={{ flex: 1, paddingVertical: 11, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center' }}
+                onPress={handleSaveTargetWeight}
+              >
+                <Text style={{ fontWeight: '700', color: '#FFFFFF' }}>{isZh ? '保存' : 'Save'}</Text>
+              </TouchableOpacity>
+            </View>
+          </Card>
+        </View>
+      </Modal>
+
+      <Modal
         visible={showShareModal}
         animationType="slide"
         onRequestClose={() => setShowShareModal(false)}
@@ -772,6 +1007,117 @@ export const StatsScreen: React.FC = () => {
               colors={colors}
             />
           </ScrollView>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={showReportModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowReportModal(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.58)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+          <View style={{ width: '100%', maxWidth: 360 }}>
+            <View
+              ref={reportCardRef}
+              collapsable={false}
+              style={{
+                backgroundColor: colors.card,
+                borderRadius: 20,
+                padding: 20,
+                borderWidth: 1,
+                borderColor: colors.primary + '44',
+              }}
+            >
+              <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary, letterSpacing: 0.5 }}>
+                {isZh ? '🪷 过午不食 · 30 天蜕变战报' : isEs ? '🪷 NOONFAST · REPORTE 30 DÍAS' : '🪷 NOONFAST · 30-DAY REPORT'}
+              </Text>
+              <Text style={{ fontSize: 20, fontWeight: '800', color: colors.text, marginTop: 4, marginBottom: 14 }}>
+                {isZh ? '近 30 日节律成果总览' : isEs ? 'Tu Progreso de 30 Días' : 'Your 30-Day Transformation'}
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
+                {[
+                  {
+                    val: `${heatmap30.completedCount}/30`,
+                    lbl: isZh ? '达成天数' : isEs ? 'Días Logrados' : 'Days Hit',
+                  },
+                  {
+                    val: `${stats.currentStreak}d`,
+                    lbl: isZh ? '当前连胜' : isEs ? 'Racha' : 'Streak',
+                  },
+                  {
+                    val: `${stats.totalHoursSaved}h`,
+                    lbl: isZh ? '累计断食' : isEs ? 'Horas Ayuno' : 'Fasted Hours',
+                  },
+                  {
+                    val:
+                      stats.totalWeightLost > 0
+                        ? formatWeight(stats.totalWeightLost)
+                        : `${heatmap30.ratePercent}%`,
+                    lbl:
+                      stats.totalWeightLost > 0
+                        ? isZh ? '体重变化' : isEs ? 'Peso Perdido' : 'Weight Lost'
+                        : isZh ? '30日达成率' : isEs ? 'Tasa 30d' : '30d Rate',
+                  },
+                ].map((m, idx) => (
+                  <View
+                    key={idx}
+                    style={{
+                      width: '47%',
+                      backgroundColor: colors.backgroundSecondary,
+                      borderRadius: 12,
+                      padding: 12,
+                    }}
+                  >
+                    <Text style={{ fontSize: 19, fontWeight: '800', color: colors.primary }}>{m.val}</Text>
+                    <Text style={{ fontSize: 11, color: colors.textSecondary, marginTop: 2 }}>{m.lbl}</Text>
+                  </View>
+                ))}
+              </View>
+              <Text style={{ fontSize: 11, color: colors.textLight, textAlign: 'center' }}>
+                {isZh ? '「过午不食」东方节律轻断食' : 'NoonFast · Circadian Zen Fasting'}
+              </Text>
+            </View>
+
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+              <TouchableOpacity
+                style={{ flex: 1, paddingVertical: 12, borderRadius: 12, backgroundColor: colors.card, alignItems: 'center' }}
+                onPress={() => setShowReportModal(false)}
+              >
+                <Text style={{ fontWeight: '700', color: colors.text }}>{isZh ? '关闭' : isEs ? 'Cerrar' : 'Close'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={{ flex: 1.4, paddingVertical: 12, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center' }}
+                onPress={async () => {
+                  Haptics.selectionAsync();
+                  if (!isProUnlocked) {
+                    setShowReportModal(false);
+                    openProStore(
+                      isZh
+                        ? '高清导出分享 30 天蜕变战报属于全享 Pro 权益（支持 7 天免费试用）'
+                        : isEs
+                        ? 'Exportar el reporte de 30 días requiere NoonFast Pro.'
+                        : 'Sharing the 30-Day Transformation Report is included in NoonFast Pro.',
+                      'pro'
+                    );
+                    return;
+                  }
+                  try {
+                    const uri = await captureRef(reportCardRef, { format: 'png', quality: 1 });
+                    await shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png' });
+                  } catch {
+                    Alert.alert('Share', isZh ? '当前无法导出图片，请直接截图分享' : 'Please take a screenshot to share.');
+                  }
+                }}
+              >
+                <Text style={{ fontWeight: '800', color: '#FFFFFF' }}>
+                  {isProUnlocked
+                    ? isZh ? '📤 分享战报' : isEs ? '📤 Compartir' : '📤 Share Card'
+                    : isZh ? '📤 分享 (Pro 🔒)' : '📤 Share (Pro 🔒)'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         </View>
       </Modal>
     </ScrollView>
@@ -833,14 +1179,13 @@ const styles = StyleSheet.create({
   statsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    marginHorizontal: -4,
+    justifyContent: 'space-between',
     marginTop: 16,
   },
   statItem: {
-    width: '50%',
+    width: '48.5%',
     padding: 16,
-    marginHorizontal: 4,
-    marginBottom: 8,
+    marginBottom: 10,
     alignItems: 'center',
   },
   fullWidthCard: {
@@ -1011,5 +1356,78 @@ const styles = StyleSheet.create({
   shareModalScrollContent: {
     padding: 16,
     paddingBottom: 32,
+  },
+  heatmapCard: {
+    marginTop: 14,
+    padding: 16,
+  },
+  heatmapHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  heatmapRateBadge: {
+    fontSize: 12,
+    fontWeight: '800',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999,
+    overflow: 'hidden',
+  },
+  heatmapGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  heatmapCell: {
+    width: '12.5%',
+    aspectRatio: 1,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heatmapCellText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  heatmapLegendRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 12,
+    marginTop: 10,
+  },
+  heatmapLegendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  heatmapDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 3,
+  },
+  heatmapLegendText: {
+    fontSize: 11,
+  },
+  targetCard: {
+    marginBottom: 14,
+    padding: 16,
+  },
+  targetStatsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 4,
+    marginBottom: 8,
+  },
+  targetProgressTrack: {
+    height: 9,
+    borderRadius: 5,
+    overflow: 'hidden',
+  },
+  targetProgressFill: {
+    height: '100%',
+    borderRadius: 5,
   },
 });

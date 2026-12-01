@@ -50,6 +50,7 @@ import {
 import { getSacredSiteCheckIns, saveSacredSiteCheckIn } from '../services/storage';
 import { useApp } from '../context/AppContext';
 import { getLocalDateString } from '../utils/date';
+import { getLocalizedSacredSite } from '../utils/sacredSiteLocale';
 import { PILGRIMAGE_ROUTES, computePilgrimageProgress } from '../utils/pilgrimage';
 import { fs, layout, responsiveSize, rs, vs } from '../theme/responsive';
 import { SacredRegion, SacredRite, SacredSite, SacredSiteCheckIn, SacredTradition } from '../types';
@@ -318,7 +319,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
     const traditionLabel = TRADITION_LABELS[selectedSite.tradition][isZh ? 'zh' : 'en'];
     const message = isZh
       ? `我在「过午不食」地图打卡了${traditionLabel}道场「${selectedSite.name}」：${label}。\n${selectedSite.city} · ${selectedSite.address}\n愿今日清净、节制、向善。`
-      : `I checked in at ${selectedSite.localName || selectedSite.name} on Guowu Fasting: ${label}.\n${selectedSite.city} · ${selectedSite.address}\nA quiet moment for discipline and kindness.`;
+      : `I checked in at ${selectedSite.localName || selectedSite.name} on NoonFast: ${label}.\n${selectedSite.city} · ${selectedSite.address}\nA quiet moment for discipline and kindness.`;
     await Share.share({ message });
     await recordShareAction('daily');
   };
@@ -833,7 +834,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const renderSelectedSite = () => {
     if (!selectedSite) return null;
     const traditionMeta = TRADITION_LABELS[selectedSite.tradition];
-    const leadership = selectedSite.abbot || selectedSite.steward || (isZh ? '以寺观公告为准' : 'See official notice');
+    const localized = getLocalizedSacredSite(selectedSite, language);
     return (
       <Card style={[styles.selectedCard, { borderColor: traditionMeta.color + '55' }]}>
         <View style={styles.selectedTop}>
@@ -842,7 +843,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
           </View>
           <View style={styles.selectedTitleBlock}>
             <View style={styles.titleRow}>
-              <Text style={[styles.selectedName, { color: colors.text }]} numberOfLines={1}>{getSiteDisplayName(selectedSite)}</Text>
+              <Text style={[styles.selectedName, { color: colors.text }]} numberOfLines={1}>{localized.displayName}</Text>
               {todaySiteCheckIn && (
                 <View style={[styles.todayBadge, { backgroundColor: colors.success + '18' }]}>
                   <Text style={[styles.todayBadgeText, { color: colors.success }]}>{copy.todayDone}</Text>
@@ -850,21 +851,21 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               )}
             </View>
             <Text style={[styles.selectedMeta, { color: colors.textSecondary }]} numberOfLines={1}>
-              {traditionMeta[isZh ? 'zh' : 'en']} · {getSacredSiteRegionTitle(selectedSite.region, language)} · {selectedSite.city}
+              {traditionMeta[isZh ? 'zh' : 'en']} · {getSacredSiteRegionTitle(selectedSite.region, language)} · {localized.cityLabel}
             </Text>
           </View>
         </View>
 
-        <Text style={[styles.description, { color: colors.text }]}>{selectedSite.description}</Text>
+        <Text style={[styles.description, { color: colors.text }]}>{localized.description}</Text>
 
         <View style={styles.infoGrid}>
-          <InfoTile label={isZh ? '地址' : 'Address'} value={selectedSite.address} colors={colors} />
-          <InfoTile label={copy.steward} value={leadership} colors={colors} />
-          <InfoTile label={isZh ? '始建' : 'Founded'} value={selectedSite.founded || (isZh ? '待补充' : 'TBD')} colors={colors} />
-          <InfoTile label={copy.focus} value={selectedSite.pilgrimageFocus} colors={colors} />
+          <InfoTile label={isZh ? '地址' : isEs ? 'Dirección' : 'Address'} value={localized.address} colors={colors} />
+          <InfoTile label={copy.steward} value={localized.steward} colors={colors} />
+          <InfoTile label={isZh ? '始建' : isEs ? 'Fundación' : 'Founded'} value={localized.founded} colors={colors} />
+          <InfoTile label={copy.focus} value={localized.pilgrimageFocus} colors={colors} />
         </View>
 
-        <Text style={[styles.etiquette, { color: colors.textSecondary }]}>{selectedSite.etiquette}</Text>
+        <Text style={[styles.etiquette, { color: colors.textSecondary }]}>{localized.etiquette}</Text>
 
         <View style={styles.riteRow}>
           {RITE_OPTIONS.map((rite) => {
