@@ -1,0 +1,483 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
+import { useApp } from '../context/AppContext';
+import { fs, rs, vs } from '../theme/responsive';
+import { isChineseLanguage } from '../utils/date';
+import {
+  CANTONGQI_BOOK_CHAPTERS,
+  type CantongqiChapter,
+  type CantongqiVolume,
+} from '../data/cantongqiBook';
+import { CANTONGQI_DISCLAIMER } from '../utils/cantongqi';
+
+type ReaderMode = 'zh' | 'zh_en' | 'en' | 'es';
+type VolumeFilter = 'all' | CantongqiVolume;
+
+interface CantongqiBookModalProps {
+  visible: boolean;
+  onClose: () => void;
+  initialChapterId?: string;
+  highlightContextLabel?: string;
+  onStartSitForShichen?: (shichenIndex: number) => void;
+}
+
+export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
+  visible,
+  onClose,
+  initialChapterId,
+  highlightContextLabel,
+  onStartSitForShichen,
+}) => {
+  const { colors, language } = useApp();
+  const insets = useSafeAreaInsets();
+  const isZh = isChineseLanguage(language);
+  const isEs = language === 'es';
+
+  const [volumeFilter, setVolumeFilter] = useState<VolumeFilter>('all');
+  const [readerMode, setReaderMode] = useState<ReaderMode>(() =>
+    isZh ? 'zh_en' : isEs ? 'es' : 'en'
+  );
+  const [highlightedId, setHighlightedId] = useState<string | undefined>(initialChapterId);
+
+  const scrollRef = useRef<ScrollView>(null);
+  const chapterYMapRef = useRef<Record<string, number>>({});
+
+  useEffect(() => {
+    if (visible) {
+      setVolumeFilter('all');
+      setHighlightedId(initialChapterId);
+      setReaderMode(isZh ? 'zh_en' : isEs ? 'es' : 'en');
+    }
+  }, [visible, initialChapterId, isZh, isEs]);
+
+  const filteredChapters = useMemo(() => {
+    if (volumeFilter === 'all') return CANTONGQI_BOOK_CHAPTERS;
+    return CANTONGQI_BOOK_CHAPTERS.filter((c) => c.volume === volumeFilter);
+  }, [volumeFilter]);
+
+  useEffect(() => {
+    if (!visible || !initialChapterId) return;
+    const timer = setTimeout(() => {
+      const y = chapterYMapRef.current[initialChapterId];
+      if (typeof y === 'number') {
+        scrollRef.current?.scrollTo({ y: Math.max(0, y - 10), animated: true });
+      }
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [visible, initialChapterId, volumeFilter]);
+
+  const renderChapterBody = (ch: CantongqiChapter) => {
+    if (readerMode === 'en') {
+      return (
+        <>
+          <Text style={[styles.classicalText, { color: colors.textSecondary, fontSize: fs(12.5) }]}>
+            {ch.originalZh}
+          </Text>
+          <Text style={[styles.bodyText, { color: colors.text }]}>{ch.translationEn}</Text>
+          <View style={[styles.keyTipBox, { backgroundColor: colors.backgroundSecondary }]}>
+            <Text style={[styles.keyTipText, { color: colors.primary }]}>
+              ☯️ Practice Key: {ch.practiceKeyEn}
+            </Text>
+          </View>
+        </>
+      );
+    }
+
+    if (readerMode === 'es') {
+      return (
+        <>
+          <Text style={[styles.classicalText, { color: colors.textSecondary, fontSize: fs(12.5) }]}>
+            {ch.originalZh}
+          </Text>
+          <Text style={[styles.bodyText, { color: colors.text }]}>{ch.translationEs}</Text>
+          <View style={[styles.keyTipBox, { backgroundColor: colors.backgroundSecondary }]}>
+            <Text style={[styles.keyTipText, { color: colors.primary }]}>
+              ☯️ Clave Práctica: {ch.practiceKeyEs}
+            </Text>
+          </View>
+        </>
+      );
+    }
+
+    if (readerMode === 'zh_en') {
+      return (
+        <>
+          <View style={[styles.originalBox, { backgroundColor: colors.backgroundSecondary, borderLeftColor: colors.primary }]}>
+            <Text style={[styles.originalLabel, { color: colors.primary }]}>【原文】</Text>
+            <Text style={[styles.classicalText, { color: colors.text }]}>{ch.originalZh}</Text>
+          </View>
+          <Text style={[styles.bodyText, { color: colors.text }]}>
+            <Text style={{ fontWeight: '800' }}>【白话精解】</Text>
+            {ch.modernZh}
+          </Text>
+          <Text style={[styles.enSubText, { color: colors.textSecondary }]}>
+            EN: {ch.translationEn}
+          </Text>
+          <View style={[styles.keyTipBox, { backgroundColor: colors.backgroundSecondary }]}>
+            <Text style={[styles.keyTipText, { color: colors.primary }]}>
+              ☯️ 修炼要诀：{ch.practiceKeyZh}
+            </Text>
+          </View>
+        </>
+      );
+    }
+
+    return (
+      <>
+        <View style={[styles.originalBox, { backgroundColor: colors.backgroundSecondary, borderLeftColor: colors.primary }]}>
+          <Text style={[styles.originalLabel, { color: colors.primary }]}>【原文】</Text>
+          <Text style={[styles.classicalText, { color: colors.text }]}>{ch.originalZh}</Text>
+        </View>
+        <Text style={[styles.bodyText, { color: colors.text }]}>
+          <Text style={{ fontWeight: '800' }}>【白话精解】</Text>
+          {ch.modernZh}
+        </Text>
+        <View style={[styles.keyTipBox, { backgroundColor: colors.backgroundSecondary }]}>
+          <Text style={[styles.keyTipText, { color: colors.primary }]}>
+            ☯️ 修炼要诀：{ch.practiceKeyZh}
+          </Text>
+        </View>
+      </>
+    );
+  };
+
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <View
+        style={[
+          styles.container,
+          { backgroundColor: colors.background, paddingTop: Math.max(insets.top, vs(12)) },
+        ]}
+      >
+        {/* 顶部栏 */}
+        <View style={[styles.header, { borderBottomColor: colors.border }]}>
+          <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), marginBottom: vs(2) }}>
+              <Text style={[styles.headerEyebrow, { color: colors.primary }]}>
+                {isZh ? '东汉 · 魏伯阳原著' : isEs ? 'Wei Boyang · Dinastía Han' : 'Wei Boyang · Eastern Han'}
+              </Text>
+              <View style={styles.freePill}>
+                <Text style={styles.freePillText}>
+                  {isZh ? '🆓 100% 永久免费' : isEs ? '🆓 100% GRATIS' : '🆓 100% FREE'}
+                </Text>
+              </View>
+            </View>
+            <Text style={[styles.headerTitle, { color: colors.text }]}>
+              {isZh ? '《周易参同契》原典译注' : isEs ? 'Zhouyi Cantongqi Bilingüe' : 'Cantongqi · Classical Text'}
+            </Text>
+          </View>
+          <TouchableOpacity
+            style={[styles.closeBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+            onPress={onClose}
+          >
+            <Text style={[styles.closeText, { color: colors.text }]}>
+              {isZh ? '关闭 ✕' : '✕'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* 多语言阅读模式切换 */}
+        <View style={styles.controlsBar}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6) }}>
+            {([
+              { id: 'zh' as const, label: '中文精注' },
+              { id: 'zh_en' as const, label: '中英对照' },
+              { id: 'en' as const, label: 'English' },
+              { id: 'es' as const, label: 'Español' },
+            ]).map((m) => {
+              const active = readerMode === m.id;
+              return (
+                <TouchableOpacity
+                  key={m.id}
+                  style={[
+                    styles.filterChip,
+                    {
+                      backgroundColor: active ? colors.primary : colors.card,
+                      borderColor: active ? colors.primary : colors.border,
+                    },
+                  ]}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setReaderMode(m.id);
+                  }}
+                >
+                  <Text style={[styles.filterText, { color: active ? '#FFF' : colors.textSecondary }]}>
+                    {m.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6), marginTop: vs(6) }}>
+            {([
+              { id: 'all' as const, zh: '全本 (25)', en: 'All (25)', es: 'Todo (25)' },
+              { id: 'upper' as const, zh: '上篇·易理纳甲', en: 'Upper·Yijing', es: 'Vol. Superior' },
+              { id: 'middle' as const, zh: '中篇·十二消息', en: 'Middle·12 Hours', es: 'Vol. Medio' },
+              { id: 'lower' as const, zh: '下篇·铅汞鼎器', en: 'Lower·Alchemy', es: 'Vol. Inferior' },
+            ]).map((v) => {
+              const active = volumeFilter === v.id;
+              return (
+                <TouchableOpacity
+                  key={v.id}
+                  style={[
+                    styles.filterChip,
+                    {
+                      backgroundColor: active ? colors.primary + '18' : colors.backgroundSecondary,
+                      borderColor: active ? colors.primary : 'transparent',
+                    },
+                  ]}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setVolumeFilter(v.id);
+                  }}
+                >
+                  <Text style={[styles.filterText, { color: active ? colors.primary : colors.textSecondary }]}>
+                    {isZh ? v.zh : isEs ? v.es : v.en}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+
+        <ScrollView
+          ref={scrollRef}
+          style={{ flex: 1 }}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: Math.max(insets.bottom, vs(24)) + vs(16) },
+          ]}
+        >
+          {/* 顶部免责与免费提示 */}
+          <View style={styles.topSafetyBanner}>
+            <Text style={styles.topSafetyText}>
+              {isZh
+                ? CANTONGQI_DISCLAIMER.shortZh
+                : isEs
+                ? CANTONGQI_DISCLAIMER.shortEs
+                : CANTONGQI_DISCLAIMER.shortEn}
+            </Text>
+          </View>
+
+          {filteredChapters.map((ch) => {
+            const isHighlighted = highlightedId === ch.id;
+            return (
+              <View
+                key={ch.id}
+                onLayout={(e) => {
+                  chapterYMapRef.current[ch.id] = e.nativeEvent.layout.y;
+                }}
+                style={[
+                  styles.chapterCard,
+                  {
+                    backgroundColor: colors.card,
+                    borderColor: isHighlighted ? colors.primary : colors.border,
+                    borderWidth: isHighlighted ? 2 : 1,
+                  },
+                ]}
+              >
+                <View style={styles.chapterMetaRow}>
+                  <Text style={[styles.chapterTag, { color: colors.primary }]}>
+                    {isZh ? ch.chapterLabelZh : isEs ? ch.chapterLabelEs : ch.chapterLabelEn}
+                  </Text>
+                  {isHighlighted && (
+                    <View style={[styles.jumpBadge, { backgroundColor: colors.primary }]}>
+                      <Text style={styles.jumpBadgeText}>
+                        📍{' '}
+                        {highlightContextLabel ||
+                          (isZh ? '当前直达段落' : isEs ? 'Pasaje Seleccionado' : 'Linked Passage')}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+
+                <Text style={[styles.chapterTitle, { color: colors.text }]}>
+                  {isZh ? ch.titleZh : isEs ? ch.titleEs : ch.titleEn}
+                </Text>
+
+                {renderChapterBody(ch)}
+
+                {ch.linkedShichenIndices && ch.linkedShichenIndices.length > 0 && onStartSitForShichen && (
+                  <TouchableOpacity
+                    style={[styles.sitNowBtn, { borderColor: colors.primary, backgroundColor: colors.primary + '12' }]}
+                    onPress={() => {
+                      onClose();
+                      onStartSitForShichen(ch.linkedShichenIndices![0]);
+                    }}
+                  >
+                    <Text style={[styles.sitNowText, { color: colors.primary }]}>
+                      {isZh
+                        ? '🧘 依本卦当下直入打坐 →'
+                        : isEs
+                        ? '🧘 Meditar con este pasaje →'
+                        : '🧘 Meditate with This Passage →'}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            );
+          })}
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: rs(16),
+    paddingBottom: vs(10),
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: rs(10),
+  },
+  headerEyebrow: {
+    fontSize: fs(11),
+    fontWeight: '700',
+  },
+  freePill: {
+    backgroundColor: '#E7F6EC',
+    borderRadius: rs(6),
+    paddingHorizontal: rs(7),
+    paddingVertical: vs(2),
+  },
+  freePillText: {
+    color: '#1E7E46',
+    fontSize: fs(10),
+    fontWeight: '800',
+  },
+  headerTitle: {
+    fontSize: fs(18),
+    fontWeight: '800',
+  },
+  closeBtn: {
+    borderWidth: 1,
+    borderRadius: rs(10),
+    paddingHorizontal: rs(11),
+    paddingVertical: vs(7),
+  },
+  closeText: {
+    fontSize: fs(12.5),
+    fontWeight: '700',
+  },
+  controlsBar: {
+    paddingHorizontal: rs(16),
+    paddingVertical: vs(9),
+  },
+  filterChip: {
+    borderWidth: 1,
+    borderRadius: rs(999),
+    paddingHorizontal: rs(12),
+    paddingVertical: vs(5),
+  },
+  filterText: {
+    fontSize: fs(11.5),
+    fontWeight: '700',
+  },
+  scrollContent: {
+    paddingHorizontal: rs(16),
+    gap: vs(12),
+  },
+  topSafetyBanner: {
+    backgroundColor: '#FFF5F6',
+    borderColor: '#E59AA8',
+    borderWidth: 1,
+    borderRadius: rs(12),
+    padding: rs(10),
+  },
+  topSafetyText: {
+    fontSize: fs(11.5),
+    lineHeight: fs(17),
+    color: '#8D243C',
+    fontWeight: '600',
+  },
+  chapterCard: {
+    borderRadius: rs(16),
+    padding: rs(14),
+    gap: vs(8),
+  },
+  chapterMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: rs(6),
+  },
+  chapterTag: {
+    fontSize: fs(11),
+    fontWeight: '800',
+  },
+  jumpBadge: {
+    borderRadius: rs(6),
+    paddingHorizontal: rs(8),
+    paddingVertical: vs(2),
+  },
+  jumpBadgeText: {
+    color: '#FFFFFF',
+    fontSize: fs(10),
+    fontWeight: '800',
+  },
+  chapterTitle: {
+    fontSize: fs(16),
+    fontWeight: '800',
+  },
+  originalBox: {
+    borderLeftWidth: 3,
+    borderRadius: rs(8),
+    padding: rs(10),
+  },
+  originalLabel: {
+    fontSize: fs(11),
+    fontWeight: '800',
+    marginBottom: vs(3),
+  },
+  classicalText: {
+    fontSize: fs(14),
+    lineHeight: fs(22),
+    fontWeight: '600',
+  },
+  bodyText: {
+    fontSize: fs(13),
+    lineHeight: fs(20),
+  },
+  enSubText: {
+    fontSize: fs(12),
+    lineHeight: fs(18),
+    fontStyle: 'italic',
+  },
+  keyTipBox: {
+    borderRadius: rs(10),
+    padding: rs(9),
+  },
+  keyTipText: {
+    fontSize: fs(12),
+    lineHeight: fs(17.5),
+    fontWeight: '700',
+  },
+  sitNowBtn: {
+    borderWidth: 1,
+    borderRadius: rs(10),
+    paddingVertical: vs(9),
+    alignItems: 'center',
+    marginTop: vs(2),
+  },
+  sitNowText: {
+    fontSize: fs(12.5),
+    fontWeight: '800',
+  },
+});

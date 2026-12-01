@@ -54,6 +54,25 @@ import {
   getMeditationModeStageAt,
 } from '../src/utils/meditationModes';
 import {
+  CANTONGQI_24H_GUIDE,
+  CANTONGQI_CORE_PRINCIPLES,
+  CANTONGQI_DAILY_ANCHORS,
+  CANTONGQI_DISCLAIMER,
+  CANTONGQI_SLOTS,
+  FIRE_PHASE_META,
+  HEART_KIDNEY_ALCHEMY_STEPS,
+  getCantongqiHourEntry,
+  getCantongqiSlotByHour,
+  getCantongqiSlotByIndex,
+  getCantongqiStageAt,
+  getDailyAnchorForShichen,
+  getLunarNaJiaInfo,
+} from '../src/utils/cantongqi';
+import {
+  CANTONGQI_BOOK_CHAPTERS,
+  getCantongqiChapterById,
+} from '../src/data/cantongqiBook';
+import {
   ATHLETE_PHASE_CATALOG,
   computeAthleteCampStreak,
   computeAthleteCountdown,
@@ -1732,18 +1751,19 @@ async function main() {
   await runSection('31. Meditation Modes (Vitality Seated Guidance, Ear-Organ Advanced Mode & Female Guardrail)', () => {
     const cjkRegex = /[\u4e00-\u9fff]/;
 
-    // 1. Exactly 3 modes in v1.0.49; only ear_organ_perfect is marked Advanced
+    // 1. Exactly 4 modes; only ear_organ_perfect is marked Advanced
     assert.deepEqual(
       MEDITATION_MODES.map((m) => m.id),
-      ['standard', 'vitality_transmutation', 'ear_organ_perfect']
+      ['standard', 'vitality_transmutation', 'ear_organ_perfect', 'cantongqi_alchemy']
     );
     const advancedModes = MEDITATION_MODES.filter((m) => m.isAdvanced);
     assert.deepEqual(advancedModes.map((m) => m.id), ['ear_organ_perfect']);
 
-    // 2. Female safety blocks vitality_transmutation but allows standard & ear_organ_perfect
+    // 2. Female safety blocks vitality_transmutation but allows standard, ear_organ_perfect & cantongqi_alchemy
     assert.equal(canStartMeditationMode('vitality_transmutation', 'female_cycle'), false);
     assert.equal(canStartMeditationMode('vitality_transmutation', 'classic_male'), true);
     assert.equal(canStartMeditationMode('ear_organ_perfect', 'female_cycle'), true);
+    assert.equal(canStartMeditationMode('cantongqi_alchemy', 'female_cycle'), true);
     assert.equal(canStartMeditationMode('standard', 'female_cycle'), true);
 
     // 3. Vitality seated meditation visits all 4 stages across 300s
@@ -1772,6 +1792,199 @@ async function main() {
         assert.equal(cjkRegex.test(st.shortEn + st.titleEn + st.guidanceEn), false);
         assert.equal(cjkRegex.test(st.shortEs + st.titleEs + st.guidanceEs), false);
       }
+    }
+  });
+
+  await runSection('32. Cantongqi 12-Shichen Fire Clock, 12 Hexagrams, Bathing Nodes & Daily Anchors', () => {
+    const cjkRegex = /[\u4e00-\u9fff]/;
+
+    // 1. 12 slots cover 0..11 in exact order: 复->临->泰->大壮->夬->乾->姤->遯->否->观->剥->坤
+    assert.equal(CANTONGQI_SLOTS.length, 12);
+    assert.deepEqual(
+      CANTONGQI_SLOTS.map((s) => s.shichenIndex),
+      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    );
+    assert.deepEqual(
+      CANTONGQI_SLOTS.map((s) => s.yangLines),
+      [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1, 0]
+    );
+
+    // 2. Mao (3) and You (9) are bathe_stillness; 0,1,2,4,5 are advance_yang; 6,7,8,10,11 are retreat_yin
+    assert.equal(getCantongqiSlotByIndex(3).firePhase, 'bathe_stillness');
+    assert.equal(getCantongqiSlotByIndex(9).firePhase, 'bathe_stillness');
+    for (const idx of [0, 1, 2, 4, 5]) {
+      assert.equal(getCantongqiSlotByIndex(idx).firePhase, 'advance_yang');
+      assert.equal(getCantongqiSlotByIndex(idx).cycleHalf, 'morning_zhun');
+    }
+    assert.equal(getCantongqiSlotByIndex(3).cycleHalf, 'morning_zhun');
+    for (const idx of [6, 7, 8, 10, 11]) {
+      assert.equal(getCantongqiSlotByIndex(idx).firePhase, 'retreat_yin');
+      assert.equal(getCantongqiSlotByIndex(idx).cycleHalf, 'evening_meng');
+    }
+    assert.equal(getCantongqiSlotByIndex(9).cycleHalf, 'evening_meng');
+
+    // 3. Hour mapping boundaries
+    assert.equal(getCantongqiSlotByHour(23).branchZh, '子时');
+    assert.equal(getCantongqiSlotByHour(0).branchZh, '子时');
+    assert.equal(getCantongqiSlotByHour(6).branchZh, '卯时');
+    assert.equal(getCantongqiSlotByHour(12).branchZh, '午时');
+    assert.equal(getCantongqiSlotByHour(18).branchZh, '酉时');
+
+    // 4. Every slot has 4 seated stages & daily anchors cover all 12 Shichen cleanly
+    const coveredByAnchors = new Set<number>();
+    for (const anchor of CANTONGQI_DAILY_ANCHORS) {
+      for (const idx of anchor.shichenIndices) coveredByAnchors.add(idx);
+    }
+    assert.equal(coveredByAnchors.size, 12);
+    assert.equal(getDailyAnchorForShichen(6), 'noon_gou');
+    assert.equal(getDailyAnchorForShichen(9), 'dusk_bath');
+
+    for (const slot of CANTONGQI_SLOTS) {
+      assert.equal(slot.stages.length, 4, `Slot ${slot.branchZh} missing 4 stages`);
+      const s0 = getCantongqiStageAt(slot.shichenIndex, 10, 600);
+      const s3 = getCantongqiStageAt(slot.shichenIndex, 580, 600);
+      assert.equal(s0.stageIndex, 0);
+      assert.equal(s3.stageIndex, 3);
+      assert.equal(
+        cjkRegex.test(
+          slot.branchEn +
+            slot.hexagramEn +
+            slot.breathEn +
+            slot.focusPointEn +
+            slot.classicQuoteEn +
+            slot.practiceTitleEn +
+            slot.practiceSummaryEn +
+            slot.modernBridgeEn +
+            slot.femaleGentleNoteEn
+        ),
+        false
+      );
+      assert.equal(
+        cjkRegex.test(
+          slot.branchEs +
+            slot.hexagramEs +
+            slot.breathEs +
+            slot.focusPointEs +
+            slot.classicQuoteEs +
+            slot.practiceTitleEs +
+            slot.practiceSummaryEs +
+            slot.modernBridgeEs +
+            slot.femaleGentleNoteEs
+        ),
+        false
+      );
+      for (const st of slot.stages) {
+        assert.equal(cjkRegex.test(st.shortEn + st.titleEn + st.guidanceEn), false);
+        assert.equal(cjkRegex.test(st.shortEs + st.titleEs + st.guidanceEs), false);
+      }
+    }
+
+    for (const a of CANTONGQI_DAILY_ANCHORS) {
+      assert.equal(cjkRegex.test(a.titleEn + a.subtitleEn + a.titleEs + a.subtitleEs), false);
+    }
+    for (const p of Object.values(FIRE_PHASE_META)) {
+      assert.equal(cjkRegex.test(p.labelEn + p.shortRuleEn + p.labelEs + p.shortRuleEs), false);
+    }
+    for (const c of CANTONGQI_CORE_PRINCIPLES) {
+      assert.equal(cjkRegex.test(c.titleEn + c.summaryEn + c.titleEs + c.summaryEs), false);
+    }
+  });
+
+  await runSection('33. Cantongqi Full Text Reader, 24-Hour Deep Links, Lunar NaJia & Free/Disclaimer Guardrails', () => {
+    const cjkRegex = /[\u4e00-\u9fff]/;
+
+    // 1. 25 classical chapters spanning upper, middle, lower + accurate orthography (阳终于巳)
+    assert.equal(CANTONGQI_BOOK_CHAPTERS.length, 25);
+    const volumes = new Set(CANTONGQI_BOOK_CHAPTERS.map((c) => c.volume));
+    assert.deepEqual(Array.from(volumes).sort(), ['lower', 'middle', 'upper']);
+    const chapterIds = new Set(CANTONGQI_BOOK_CHAPTERS.map((c) => c.id));
+    assert.equal(chapterIds.size, 25);
+    const siChapter = getCantongqiChapterById('ch17_xiaoxi_si_qian');
+    assert.equal(siChapter.originalZh.includes('阳终于巳'), true);
+
+    for (const ch of CANTONGQI_BOOK_CHAPTERS) {
+      assert.ok(ch.originalZh.length > 10, `${ch.id} original empty`);
+      assert.ok(ch.modernZh.length > 10, `${ch.id} modern empty`);
+      assert.ok(ch.translationEn.length > 15, `${ch.id} EN empty`);
+      assert.ok(ch.translationEs.length > 15, `${ch.id} ES empty`);
+      assert.equal(
+        cjkRegex.test(
+          ch.chapterLabelEn + ch.titleEn + ch.translationEn + ch.practiceKeyEn
+        ),
+        false,
+        `CJK leaked in EN of ${ch.id}`
+      );
+      assert.equal(
+        cjkRegex.test(
+          ch.chapterLabelEs + ch.titleEs + ch.translationEs + ch.practiceKeyEs
+        ),
+        false,
+        `CJK leaked in ES of ${ch.id}`
+      );
+    }
+
+    // 2. 24-hour guide covers 0..23 with exact shichen alignment & valid chapter links
+    assert.equal(CANTONGQI_24H_GUIDE.length, 24);
+    assert.equal(getCantongqiHourEntry(23).shichenIndex, 0);
+    assert.equal(getCantongqiHourEntry(23).halfPhase, 'chu');
+    assert.equal(getCantongqiHourEntry(0).shichenIndex, 0);
+    assert.equal(getCantongqiHourEntry(0).halfPhase, 'zheng');
+    assert.equal(getCantongqiHourEntry(12).shichenIndex, 6);
+    assert.equal(getCantongqiHourEntry(12).chapterId, 'ch18_xiaoxi_wu_gou');
+    assert.equal(getCantongqiHourEntry(18).secondaryChapterId, 'ch11_xingde');
+
+    for (let h = 0; h < 24; h++) {
+      const entry = getCantongqiHourEntry(h);
+      assert.equal(entry.hour, h);
+      assert.ok(chapterIds.has(entry.chapterId), `Missing primary chapterId ${entry.chapterId}`);
+      assert.ok(chapterIds.has(entry.secondaryChapterId), `Missing secondary chapterId ${entry.secondaryChapterId}`);
+      assert.equal(
+        cjkRegex.test(
+          entry.keLabelEn + entry.heartFireEn + entry.kidneyWaterEn + entry.hourlyActionEn
+        ),
+        false
+      );
+      assert.equal(
+        cjkRegex.test(
+          entry.keLabelEs + entry.heartFireEs + entry.kidneyWaterEs + entry.hourlyActionEs
+        ),
+        false
+      );
+    }
+
+    // 3. Lunar NaJia spans all 6 phases cleanly over 30 synodic days
+    const seenStems = new Set<string>();
+    const baseMs = Date.UTC(2026, 0, 1);
+    for (let d = 0; d < 30; d++) {
+      const info = getLunarNaJiaInfo(new Date(baseMs + d * 86400 * 1000));
+      seenStems.add(info.stemZh);
+      assert.ok(chapterIds.has(info.chapterId));
+      assert.equal(
+        cjkRegex.test(info.phaseTitleEn + info.observationEn + info.guidanceEn),
+        false
+      );
+      assert.equal(
+        cjkRegex.test(info.phaseTitleEs + info.observationEs + info.guidanceEs),
+        false
+      );
+    }
+    assert.equal(seenStems.size, 6);
+
+    // 4. Heart-Kidney steps & disclaimers clean + zero paywalls in CantongqiScreen & CantongqiBookModal
+    for (const st of HEART_KIDNEY_ALCHEMY_STEPS) {
+      assert.ok(chapterIds.has(st.chapterId));
+      assert.equal(cjkRegex.test(st.titleEn + st.summaryEn + st.titleEs + st.summaryEs), false);
+    }
+    assert.equal(cjkRegex.test(CANTONGQI_DISCLAIMER.shortEn + CANTONGQI_DISCLAIMER.fullEn), false);
+    assert.equal(cjkRegex.test(CANTONGQI_DISCLAIMER.shortEs + CANTONGQI_DISCLAIMER.fullEs), false);
+
+    const screenSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/CantongqiScreen.tsx'), 'utf8');
+    const modalSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/CantongqiBookModal.tsx'), 'utf8');
+    for (const src of [screenSrc, modalSrc]) {
+      assert.equal(src.includes('openProStore'), false, 'Cantongqi must stay 100% free');
+      assert.equal(src.includes('isProUnlocked'), false, 'Cantongqi must stay 100% free');
+      assert.equal(src.includes('isLiteUnlocked'), false, 'Cantongqi must stay 100% free');
+      assert.equal(src.includes('CANTONGQI_DISCLAIMER'), true, 'Cantongqi must display disclaimer');
     }
   });
 

@@ -74,6 +74,30 @@ export const MountainTabIcon: React.FC<TabIconProps> = ({ color, focused, size =
 );
 
 /**
+ * 太极炉鼎图标：代表《周易参同契》"丹道"十二时辰火候静坐
+ */
+export const TripodTabIcon: React.FC<TabIconProps> = ({ color, focused, size = 24 }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle
+      cx={12}
+      cy={12}
+      r={8.8}
+      stroke={color}
+      strokeWidth={focused ? 2 : 1.7}
+      fill={focused ? color + '16' : 'none'}
+    />
+    <Path
+      d="M12 3.2C14.8 5.2 14.8 9.8 12 12C9.2 14.2 9.2 18.8 12 20.8"
+      stroke={color}
+      strokeWidth={1.65}
+      strokeLinecap="round"
+    />
+    <Circle cx={12} cy={7.8} r={1.35} fill={color} />
+    <Circle cx={12} cy={16.2} r={1.35} stroke={color} strokeWidth={1.5} />
+  </Svg>
+);
+
+/**
  * 印章图标：代表"我的"修行档案与设置
  */
 export const SealTabIcon: React.FC<TabIconProps> = ({ color, focused, size = 24 }) => (

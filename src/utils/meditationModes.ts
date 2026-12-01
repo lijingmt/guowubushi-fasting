@@ -1,6 +1,10 @@
 import { isVitalityResetAllowed, type VitalityProfile } from './vitalityReset';
 
-export type MeditationModeId = 'standard' | 'vitality_transmutation' | 'ear_organ_perfect';
+export type MeditationModeId =
+  | 'standard'
+  | 'vitality_transmutation'
+  | 'ear_organ_perfect'
+  | 'cantongqi_alchemy';
 
 export interface MeditationGuideStage {
   id: string;
@@ -23,7 +27,7 @@ export interface MeditationModeMeta {
   isAdvanced: boolean;
   requiresMaleSafety: boolean;
   defaultDurationMin: number;
-  recommendedSound: 'none' | 'rain' | 'ocean';
+  recommendedSound: 'none' | 'rain' | 'ocean' | 'insects' | 'birds';
   icon: string;
   badgeZh: string;
   badgeEn: string;
@@ -249,6 +253,24 @@ export const MEDITATION_MODES: MeditationModeMeta[] = [
     subtitleEn: 'Use natural soundwaves to turn awareness inward from sound to stillness',
     subtitleEs: 'Usa el sonido ambiental para volver la atención del oído hacia la quietud',
     stages: EAR_ORGAN_STAGES,
+  },
+  {
+    id: 'cantongqi_alchemy',
+    isAdvanced: false,
+    requiresMaleSafety: false,
+    defaultDurationMin: 10,
+    recommendedSound: 'ocean',
+    icon: '☯️',
+    badgeZh: '参同契 · 时辰丹道',
+    badgeEn: 'Cantongqi · Fire Clock',
+    badgeEs: 'Cantongqi · Alquimia',
+    titleZh: '参同契 · 顺时火候打坐',
+    titleEn: 'Cantongqi · Shichen Meditation',
+    titleEs: 'Cantongqi · Meditación Horaria',
+    subtitleZh: '依《周易参同契》进阳火、退阴符与卯酉沐浴，温和顺时静养',
+    subtitleEn: 'Align gentle breathing and stillness with the 12-Shichen Cantongqi rhythm',
+    subtitleEs: 'Alinea la respiración suave y la calma con el ciclo diario del Cantongqi',
+    stages: VITALITY_MEDITATION_STAGES,
   },
 ];
 

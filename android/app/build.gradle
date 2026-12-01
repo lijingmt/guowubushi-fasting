@@ -102,8 +102,8 @@ android {
         applicationId 'com.guowu.fasting'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 36
-        versionName "1.0.49"
+        versionCode 37
+        versionName "1.0.50"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
         buildConfigField "String", "GUOWU_BILLING_MODE", "\"${findProperty('guowuBillingMode') ?: 'auto'}\""

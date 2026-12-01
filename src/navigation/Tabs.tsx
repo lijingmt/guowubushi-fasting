@@ -19,7 +19,8 @@ import { RetentionScreen } from '../screens/RetentionScreen';
 import { TempleMapScreen } from '../screens/TempleMapScreen';
 import { JourneyScreen } from '../screens/JourneyScreen';
 import { QiZhengScreen } from '../screens/QiZhengScreen';
-import { SundialTabIcon, LotusTabIcon, MountainTabIcon, SealTabIcon } from '../components/TabIcons';
+import { CantongqiScreen } from '../screens/CantongqiScreen';
+import { SundialTabIcon, LotusTabIcon, TripodTabIcon, MountainTabIcon, SealTabIcon } from '../components/TabIcons';
 import { responsiveSize, fs, vs, rs, layout, responsive, useResponsiveLayout } from '../theme/responsive';
 
 const Tab = createBottomTabNavigator();
@@ -74,6 +75,16 @@ const TabNavigator = () => {
           tabBarLabel: isZh ? '静心' : language === 'es' ? 'Calma' : 'Zen',
           tabBarIcon: ({ color, focused }) => (
             <LotusTabIcon color={color} focused={focused} size={23} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Cantongqi"
+        component={CantongqiScreen}
+        options={{
+          tabBarLabel: isZh ? '丹道' : language === 'es' ? 'Alquimia' : 'Alchemy',
+          tabBarIcon: ({ color, focused }) => (
+            <TripodTabIcon color={color} focused={focused} size={23} />
           ),
         }}
       />
