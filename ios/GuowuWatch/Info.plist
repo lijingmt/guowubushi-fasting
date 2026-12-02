@@ -33,10 +33,13 @@
 	<string>在打坐禅修时读取柔和心率供参考，不用于医疗诊断。</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>在打坐结束时将正念分钟数与身心训练记录写入 Apple 健康。</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>WKBackgroundModes</key>
 	<array>
 		<string>workout-processing</string>
-		<string>audio</string>
 	</array>
 	<key>WKApplication</key>
 	<true/>

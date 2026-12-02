@@ -2216,6 +2216,7 @@ async function main() {
     );
     assert.equal(watchAudioSwift.includes('AVAudioSession'), true);
     assert.equal(watchAudioSwift.includes('watch_bell'), true);
+    assert.equal(watchInfoPlist.includes('<key>UIBackgroundModes</key>'), true);
     assert.equal(watchInfoPlist.includes('<string>audio</string>'), true);
     assert.equal(wearAudioKt.includes('MediaPlayer'), true);
     assert.equal(wearAudioKt.includes('watch_bell'), true);
