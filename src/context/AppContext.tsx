@@ -2023,6 +2023,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       todayMeditationMinutes,
       todayCravingSurvivedCount,
       language,
+      subscriptionTier,
     });
     latestWatchSnapshotRef.current = watchSnapshot;
     void pushWatchSnapshot(watchSnapshot);
@@ -2031,6 +2032,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     settings.customCutoffHour,
     settings.dailyWaterGoal,
     settings.themeSkin,
+    subscriptionTier,
     isLiteUnlocked,
     activeFasting,
     stats.currentStreak,

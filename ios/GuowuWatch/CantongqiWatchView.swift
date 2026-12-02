@@ -6,6 +6,7 @@ struct CantongqiWatchView: View {
   @EnvironmentObject var workoutManager: MeditationWorkoutManager
 
   @State private var selectedHour: Int = Calendar.current.component(.hour, from: Date())
+  @AppStorage(WatchAudioManager.savedSoundDefaultsKey) private var savedSoundRaw: String = WatchAmbientSound.rain.rawValue
 
   var body: some View {
     let zh = sessionManager.state.isZh
@@ -70,13 +71,16 @@ struct CantongqiWatchView: View {
         .background(Color.white.opacity(0.07))
         .cornerRadius(10)
 
-        // Direct Start CTA matching this hour's outline
+        // Direct Start CTA matching this hour's outline (always 100% free)
         Button {
+          let saved = WatchAmbientSound(rawValue: savedSoundRaw) ?? .rain
+          let resolvedSound = (!saved.requiresLite || sessionManager.state.isLiteUnlocked) ? saved : .rain
           workoutManager.startMeditation(
             mode: .cantongqi,
             durationMinutes: entry.recommendedMin,
             hour: entry.hour,
-            intervalMinutes: entry.recommendedMin >= 30 ? 15 : 0,
+            intervalMinutes: (entry.recommendedMin >= 30 && sessionManager.state.isLiteUnlocked) ? 15 : 0,
+            sound: resolvedSound,
             isZh: zh
           )
         } label: {

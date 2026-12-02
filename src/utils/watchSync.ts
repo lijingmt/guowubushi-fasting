@@ -19,6 +19,7 @@ export interface WatchSyncSnapshot {
   todayMeditationMinutes: number;
   todayCravingSurvivedCount: number;
   language: string;
+  subscriptionTier: 'free' | 'lite' | 'pro';
 }
 
 export type WatchActionType =
@@ -65,6 +66,7 @@ export function buildWatchSyncSnapshot(params: {
   todayMeditationMinutes: number;
   todayCravingSurvivedCount: number;
   language?: string;
+  subscriptionTier?: 'free' | 'lite' | 'pro';
   now?: Date;
 }): WatchSyncSnapshot {
   const now = params.now || new Date();
@@ -89,6 +91,7 @@ export function buildWatchSyncSnapshot(params: {
     todayMeditationMinutes: Math.max(0, Math.round(params.todayMeditationMinutes)),
     todayCravingSurvivedCount: Math.max(0, Math.round(params.todayCravingSurvivedCount)),
     language: params.language || 'zh',
+    subscriptionTier: params.subscriptionTier || 'free',
   };
 }
 

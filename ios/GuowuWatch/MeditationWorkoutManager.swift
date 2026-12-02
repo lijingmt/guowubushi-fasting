@@ -24,6 +24,7 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
   @Published var targetDurationSec: Int = 900
   @Published var elapsedSec: Int = 0
   @Published var intervalChimeMinutes: Int = 30 // 0, 15, 30
+  @Published var activeSound: WatchAmbientSound = WatchAudioManager.savedSound
   @Published var currentHeartRate: Int? = nil
   @Published var currentStageIndex: Int = 0
   @Published var completionSummary: CompletedMeditationSummary? = nil
@@ -71,34 +72,47 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
     }
   }
 
-  func startMeditation(mode: WatchMeditationMode, durationMinutes: Int, hour: Int, intervalMinutes: Int, isZh: Bool) {
-    stopAllInternal(resetSummary: false)
+  func startMeditation(
+    mode: WatchMeditationMode,
+    durationMinutes: Int,
+    hour: Int,
+    intervalMinutes: Int,
+    sound: WatchAmbientSound = WatchAudioManager.savedSound,
+    isZh: Bool,
+    initialElapsedSec: Int = 0,
+    skipPermissionPrompt: Bool = false
+  ) {
+    stopAllInternal(resetSummary: false, stopAudio: false)
 
     let totalSec = max(60, durationMinutes * 60)
     let now = Date()
+    let seedElapsed = min(totalSec - 5, max(0, initialElapsedSec))
 
     activeMode = mode
     activeHour = ((hour % 24) + 24) % 24
     targetDurationSec = totalSec
     intervalChimeMinutes = intervalMinutes
-    elapsedSec = 0
-    currentStageIndex = 0
-    lastNotifiedStageIndex = 0
+    activeSound = sound
+    elapsedSec = seedElapsed
+    currentStageIndex = min(3, max(0, (seedElapsed * 4) / max(1, totalSec)))
+    lastNotifiedStageIndex = currentStageIndex
     lastChimeStep = 0
-    currentHeartRate = nil
+    currentHeartRate = skipPermissionPrompt ? 64 : nil
     completionSummary = nil
-    sessionStartDate = now
+    sessionStartDate = now.addingTimeInterval(-TimeInterval(seedElapsed))
     pauseStartedAt = nil
     accumulatedPauseSec = 0
     isPaused = false
     isActive = true
 
     WKInterfaceDevice.current().play(.start)
-
-    requestPermissionsIfNeeded { [weak self] in
-      guard let self, self.isActive else { return }
-      self.startWorkoutKeepAlive(startDate: now)
-      self.scheduleCompletionNotification(afterSeconds: TimeInterval(totalSec), isZh: isZh)
+    if !skipPermissionPrompt {
+      WatchAudioManager.shared.startSessionAudio(sound: sound)
+      requestPermissionsIfNeeded { [weak self] in
+        guard let self, self.isActive else { return }
+        self.startWorkoutKeepAlive(startDate: now)
+        self.scheduleCompletionNotification(afterSeconds: TimeInterval(totalSec), isZh: isZh)
+      }
     }
 
     ticker?.invalidate()
@@ -116,12 +130,14 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
       pauseStartedAt = nil
       isPaused = false
       workoutSession?.resume()
+      WatchAudioManager.shared.resumeAmbient()
       scheduleCompletionNotification(afterSeconds: TimeInterval(remainingSec), isZh: isZh)
       WKInterfaceDevice.current().play(.start)
     } else {
       pauseStartedAt = Date()
       isPaused = true
       workoutSession?.pause()
+      WatchAudioManager.shared.pauseAmbient()
       UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [notificationId])
       WKInterfaceDevice.current().play(.stop)
     }
@@ -159,6 +175,7 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
       if step > lastChimeStep {
         lastChimeStep = step
         WKInterfaceDevice.current().play(.click)
+        WatchAudioManager.shared.playIntervalChime()
       }
     }
 
@@ -174,8 +191,12 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
     let mode = activeMode
     let plannedMin = max(1, targetDurationSec / 60)
     let hour = activeHour
+    let shouldPlayEndBell = activeSound.hasBell && (completedFully || actualMinutes > 0)
 
-    stopAllInternal(resetSummary: false)
+    stopAllInternal(resetSummary: false, stopAudio: !shouldPlayEndBell)
+    if shouldPlayEndBell {
+      WatchAudioManager.shared.completeSessionAudio(playBell: true)
+    }
 
     if completedFully {
       WKInterfaceDevice.current().play(.notification)
@@ -212,11 +233,14 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
     }
   }
 
-  private func stopAllInternal(resetSummary: Bool) {
+  private func stopAllInternal(resetSummary: Bool, stopAudio: Bool = true) {
     ticker?.invalidate()
     ticker = nil
     isActive = false
     isPaused = false
+    if stopAudio {
+      WatchAudioManager.shared.stopAll()
+    }
     UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [notificationId])
     if resetSummary {
       completionSummary = nil

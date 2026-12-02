@@ -8,6 +8,12 @@ struct MeditationSetupView: View {
   @State private var selectedMode: WatchMeditationMode = .cantongqi
   @State private var durationIndex: Double = 2 // 15 min default
   @State private var intervalChimeMinutes: Int = 30
+  @State private var showLiteSheet: Bool = false
+  @AppStorage(WatchAudioManager.savedSoundDefaultsKey) private var savedSoundRaw: String = WatchAmbientSound.rain.rawValue
+
+  private var selectedSound: WatchAmbientSound {
+    WatchAmbientSound(rawValue: savedSoundRaw) ?? .rain
+  }
 
   private let durations = WatchMeditationMode.supportedDurationsMin
 
@@ -18,14 +24,38 @@ struct MeditationSetupView: View {
 
   var body: some View {
     let zh = sessionManager.state.isZh
+    let unlocked = sessionManager.state.isLiteUnlocked
+    let durationLocked = selectedDuration > 30 && !unlocked
+    let intervalLocked = intervalChimeMinutes > 0 && !unlocked
+    let soundLocked = selectedSound.requiresLite && !unlocked
+    let anySelectionLocked = durationLocked || intervalLocked || soundLocked
     let currentHour = Calendar.current.component(.hour, from: Date())
     let hourOutline = CantongqiWatchCatalog.outline(forHour: currentHour)
 
     ScrollView {
       VStack(spacing: 8) {
-        Text(zh ? "起坐禅修" : "Start Sit")
-          .font(.headline)
-          .foregroundColor(selectedMode.accentColor)
+        HStack(spacing: 4) {
+          Text(zh ? "起坐禅修" : "Start Sit")
+            .font(.headline)
+            .foregroundColor(selectedMode.accentColor)
+          if sessionManager.state.isProUnlocked {
+            Text("PRO")
+              .font(.system(size: 8, weight: .bold))
+              .padding(.horizontal, 4)
+              .padding(.vertical, 1)
+              .background(Color.yellow.opacity(0.25))
+              .foregroundColor(.yellow)
+              .clipShape(Capsule())
+          } else if unlocked {
+            Text("LITE")
+              .font(.system(size: 8, weight: .bold))
+              .padding(.horizontal, 4)
+              .padding(.vertical, 1)
+              .background(Color.green.opacity(0.25))
+              .foregroundColor(.green)
+              .clipShape(Capsule())
+          }
+        }
 
         // 2x2 Mode Grid tuned for watch screen tap targets
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
@@ -75,12 +105,21 @@ struct MeditationSetupView: View {
             Spacer()
 
             VStack(spacing: 1) {
-              Text(WatchTimeFormatter.durationChip(selectedDuration, zh: zh))
-                .font(.system(size: 20, weight: .bold, design: .rounded))
-                .foregroundColor(selectedMode.accentColor)
-              Text(zh ? "旋表冠调时长 (5分–3时)" : "Crown: 5m–3h")
+              HStack(spacing: 3) {
+                Text(WatchTimeFormatter.durationChip(selectedDuration, zh: zh))
+                  .font(.system(size: 20, weight: .bold, design: .rounded))
+                  .foregroundColor(selectedMode.accentColor)
+                if durationLocked {
+                  Image(systemName: "lock.fill")
+                    .font(.system(size: 10))
+                    .foregroundColor(.yellow)
+                }
+              }
+              Text(durationLocked
+                ? (zh ? "Lite/Pro 解锁 45m–3h" : "Lite/Pro for 45m–3h")
+                : (zh ? "旋表冠调时长 (5分–3时)" : "Crown: 5m–3h"))
                 .font(.system(size: 9))
-                .foregroundColor(.secondary)
+                .foregroundColor(durationLocked ? .yellow : .secondary)
             }
 
             Spacer()
@@ -132,6 +171,42 @@ struct MeditationSetupView: View {
             )
             .font(.system(size: 11, weight: .medium))
             Spacer()
+            if intervalLocked {
+              Image(systemName: "lock.fill")
+                .font(.system(size: 9))
+                .foregroundColor(.yellow)
+            }
+          }
+          .padding(.horizontal, 10)
+          .padding(.vertical, 6)
+          .background(Color.white.opacity(0.07))
+          .cornerRadius(8)
+        }
+        .buttonStyle(.plain)
+
+        // Gentle ambient sound + temple bell selector
+        Button {
+          let all = WatchAmbientSound.allCases
+          if let idx = all.firstIndex(of: selectedSound) {
+            savedSoundRaw = all[(idx + 1) % all.count].rawValue
+          } else {
+            savedSoundRaw = WatchAmbientSound.rain.rawValue
+          }
+          WKInterfaceDevice.current().play(.click)
+        } label: {
+          HStack {
+            Image(systemName: selectedSound.iconName)
+              .font(.caption2)
+              .foregroundColor(selectedMode.accentColor)
+            Text(selectedSound.buttonLabel(zh))
+              .font(.system(size: 11, weight: .medium))
+              .lineLimit(1)
+            Spacer()
+            if soundLocked {
+              Image(systemName: "lock.fill")
+                .font(.system(size: 9))
+                .foregroundColor(.yellow)
+            }
           }
           .padding(.horizontal, 10)
           .padding(.vertical, 6)
@@ -142,20 +217,31 @@ struct MeditationSetupView: View {
 
         // Start CTA
         Button {
+          if anySelectionLocked {
+            WKInterfaceDevice.current().play(.notification)
+            showLiteSheet = true
+            return
+          }
           workoutManager.startMeditation(
             mode: selectedMode,
             durationMinutes: selectedDuration,
             hour: currentHour,
             intervalMinutes: intervalChimeMinutes,
+            sound: selectedSound,
             isZh: zh
           )
         } label: {
-          Label(zh ? "起坐 · 息屏保活" : "Begin Sit", systemImage: "play.fill")
+          Label(
+            anySelectionLocked
+              ? (zh ? "同步 iPhone 会员解锁" : "Unlock via iPhone")
+              : (zh ? "起坐 · 息屏保活" : "Begin Sit"),
+            systemImage: anySelectionLocked ? "crown.fill" : "play.fill"
+          )
             .font(.footnote.weight(.bold))
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
-        .tint(selectedMode.accentColor)
+        .tint(anySelectionLocked ? .yellow : selectedMode.accentColor)
         .foregroundColor(.black)
 
         if selectedMode == .cantongqi {
@@ -168,5 +254,51 @@ struct MeditationSetupView: View {
       .padding(.horizontal, 4)
     }
     .background(Color.black)
+    .sheet(isPresented: $showLiteSheet) {
+      ScrollView {
+        VStack(spacing: 8) {
+          Image(systemName: "sparkles")
+            .font(.title3)
+            .foregroundColor(.yellow)
+          Text(zh ? "清修权益随手机同步" : "Synced with iPhone Plan")
+            .font(.footnote.weight(.bold))
+          Text(zh
+            ? "45分–3小时长坐、途中提醒与海潮/虫鸣/鸟语音声为雅致 Lite / Pro 权益；在 iPhone 端《过午不食》订阅后手表自动同步解锁，无需重复付费。"
+            : "45m–3h sits, interval chimes & extra soundscapes unlock automatically when you subscribe to Lite/Pro on iPhone — no double purchase.")
+            .font(.system(size: 11))
+            .foregroundColor(.secondary)
+            .multilineTextAlignment(.center)
+          Button {
+            sessionManager.refreshEntitlementsFromUserTap()
+          } label: {
+            Text(sessionManager.isRefreshingEntitlements
+              ? (zh ? "正在同步..." : "Syncing...")
+              : (zh ? "刷新同步权益" : "Sync Purchases"))
+              .font(.system(size: 12, weight: .bold))
+              .frame(maxWidth: .infinity)
+          }
+          .buttonStyle(.borderedProminent)
+          .tint(.yellow)
+          .foregroundColor(.black)
+
+          Button {
+            if selectedDuration > 30, let idx30 = durations.firstIndex(of: 30) {
+              durationIndex = Double(idx30)
+            }
+            if selectedSound.requiresLite {
+              savedSoundRaw = WatchAmbientSound.rain.rawValue
+            }
+            intervalChimeMinutes = 0
+            showLiteSheet = false
+          } label: {
+            Text(zh ? "切回免费版 (30分 · 微雨)" : "Use Free (30m · Rain)")
+              .font(.system(size: 11, weight: .medium))
+              .frame(maxWidth: .infinity)
+          }
+          .buttonStyle(.bordered)
+        }
+        .padding(8)
+      }
+    }
   }
 }

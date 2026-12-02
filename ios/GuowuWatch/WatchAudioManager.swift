@@ -1,0 +1,198 @@
+import AVFoundation
+import Foundation
+import WatchKit
+
+enum WatchAmbientSound: String, CaseIterable, Identifiable {
+  case rain = "rain"
+  case ocean = "ocean"
+  case insects = "insects"
+  case birds = "birds"
+  case bellOnly = "bell_only"
+  case silent = "silent"
+
+  var id: String { rawValue }
+
+  var resourceName: String? {
+    switch self {
+    case .rain: return "watch_rain"
+    case .ocean: return "watch_ocean"
+    case .insects: return "watch_insects"
+    case .birds: return "watch_birds"
+    case .bellOnly, .silent: return nil
+    }
+  }
+
+  var hasBell: Bool {
+    self != .silent
+  }
+
+  var requiresLite: Bool {
+    self == .ocean || self == .insects || self == .birds
+  }
+
+  var iconName: String {
+    switch self {
+    case .rain: return "cloud.rain.fill"
+    case .ocean: return "water.waves"
+    case .insects: return "moon.stars.fill"
+    case .birds: return "bird.fill"
+    case .bellOnly: return "bell.fill"
+    case .silent: return "speaker.slash.fill"
+    }
+  }
+
+  func title(_ zh: Bool) -> String {
+    switch self {
+    case .rain: return zh ? "微雨轻音" : "Gentle Rain"
+    case .ocean: return zh ? "松涛海潮" : "Soft Ocean"
+    case .insects: return zh ? "夜静虫鸣" : "Night Crickets"
+    case .birds: return zh ? "晨林鸟语" : "Morning Birds"
+    case .bellOnly: return zh ? "仅起止禅钟" : "Bell Only"
+    case .silent: return zh ? "静音仅震动" : "Silent (Haptic)"
+    }
+  }
+
+  func buttonLabel(_ zh: Bool) -> String {
+    let prefix = zh ? "音声" : "Audio"
+    return "\(prefix): \(title(zh))"
+  }
+}
+
+final class WatchAudioManager: NSObject, ObservableObject {
+  static let shared = WatchAudioManager()
+  static let savedSoundDefaultsKey = "guowu_watch_sound"
+
+  static var savedSound: WatchAmbientSound {
+    if let raw = UserDefaults.standard.string(forKey: savedSoundDefaultsKey),
+       let sound = WatchAmbientSound(rawValue: raw) {
+      return sound
+    }
+    return .rain
+  }
+
+  @Published var isMuted: Bool = false
+  @Published var currentSound: WatchAmbientSound = .rain
+  @Published var ambientVolume: Float = 0.28 // Soft background level suited for wrist speaker
+
+  private var ambientPlayer: AVAudioPlayer?
+  private var bellPlayer: AVAudioPlayer?
+
+  private override init() {
+    super.init()
+  }
+
+  func configureSession(active: Bool) {
+    let session = AVAudioSession.sharedInstance()
+    do {
+      if active {
+        try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        try session.setActive(true)
+      } else {
+        try session.setActive(false, options: .notifyOthersOnDeactivation)
+      }
+    } catch {
+      // Best effort: Watch simulator or strict lock modes still allow haptic fallback
+    }
+  }
+
+  func startSessionAudio(sound: WatchAmbientSound) {
+    stopPlayersOnly()
+    currentSound = sound
+    isMuted = (sound == .silent)
+
+    guard sound != .silent else {
+      configureSession(active: false)
+      return
+    }
+
+    configureSession(active: true)
+
+    if sound.hasBell {
+      playBell(volume: 0.40)
+    }
+
+    if let resource = sound.resourceName,
+       let url = audioURL(named: resource),
+       let player = try? AVAudioPlayer(contentsOf: url) {
+      player.numberOfLoops = -1
+      player.volume = 0.0
+      player.prepareToPlay()
+      player.play()
+      player.setVolume(ambientVolume, fadeDuration: 1.6)
+      ambientPlayer = player
+    }
+  }
+
+  func pauseAmbient() {
+    ambientPlayer?.pause()
+  }
+
+  func resumeAmbient() {
+    guard !isMuted, currentSound.resourceName != nil else { return }
+    configureSession(active: true)
+    ambientPlayer?.volume = ambientVolume
+    ambientPlayer?.play()
+  }
+
+  func toggleMute() {
+    isMuted.toggle()
+    if let player = ambientPlayer {
+      if isMuted {
+        player.setVolume(0.0, fadeDuration: 0.25)
+      } else {
+        configureSession(active: true)
+        if !player.isPlaying {
+          player.play()
+        }
+        player.setVolume(ambientVolume, fadeDuration: 0.35)
+      }
+    }
+    WKInterfaceDevice.current().play(.click)
+  }
+
+  func playIntervalChime() {
+    guard !isMuted, currentSound.hasBell else { return }
+    configureSession(active: true)
+    playBell(volume: 0.22)
+  }
+
+  func completeSessionAudio(playBell shouldPlayBell: Bool) {
+    ambientPlayer?.stop()
+    ambientPlayer = nil
+    if shouldPlayBell && !isMuted && currentSound.hasBell {
+      configureSession(active: true)
+      playBell(volume: 0.42)
+    } else {
+      configureSession(active: false)
+    }
+  }
+
+  func stopAll() {
+    stopPlayersOnly()
+    configureSession(active: false)
+  }
+
+  private func stopPlayersOnly() {
+    ambientPlayer?.stop()
+    ambientPlayer = nil
+    bellPlayer?.stop()
+    bellPlayer = nil
+  }
+
+  private func playBell(volume: Float) {
+    guard let url = audioURL(named: "watch_bell"),
+          let player = try? AVAudioPlayer(contentsOf: url) else {
+      return
+    }
+    player.numberOfLoops = 0
+    player.volume = volume
+    player.prepareToPlay()
+    player.play()
+    bellPlayer = player
+  }
+
+  private func audioURL(named name: String) -> URL? {
+    Bundle.main.url(forResource: name, withExtension: "m4a", subdirectory: "Sounds")
+      ?? Bundle.main.url(forResource: name, withExtension: "m4a")
+  }
+}

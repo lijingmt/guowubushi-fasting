@@ -3,9 +3,11 @@ import SwiftUI
 struct ActiveMeditationView: View {
   @EnvironmentObject var workoutManager: MeditationWorkoutManager
   @EnvironmentObject var sessionManager: WatchSessionManager
+  @ObservedObject private var audioManager = WatchAudioManager.shared
   @Environment(\.isLuminanceReduced) private var isLuminanceReduced
 
   @State private var showEndDialog = false
+  @State private var showScriptureScroll = true
 
   var body: some View {
     let zh = sessionManager.state.isZh
@@ -28,6 +30,26 @@ struct ActiveMeditationView: View {
     ZStack {
       Color.black.ignoresSafeArea()
 
+      if mode == .cantongqi && !isLuminanceReduced && showScriptureScroll {
+        CantongqiScrollingBackdrop(
+          outline: outline,
+          zh: zh,
+          accent: accent,
+          isPaused: workoutManager.isPaused
+        )
+        .ignoresSafeArea()
+
+        // Gentle center radial vignette keeps countdown numerals crisp over scrolling text
+        RadialGradient(
+          gradient: Gradient(colors: [Color.black.opacity(0.76), Color.black.opacity(0.32), Color.clear]),
+          center: .center,
+          startRadius: 12,
+          endRadius: 96
+        )
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+      }
+
       // Outer progress ring hugging the watch perimeter
       Circle()
         .stroke(accent.opacity(0.14), lineWidth: isLuminanceReduced ? 4 : 6)
@@ -40,13 +62,28 @@ struct ActiveMeditationView: View {
         .padding(4)
         .animation(.linear(duration: 0.4), value: workoutManager.progress)
 
-      VStack(spacing: 6) {
-        // Top stage indicator
-        Text(mode == .cantongqi
-          ? "\(stageIdx + 1)/4 · \(outline.shichenName(zh))"
-          : mode.title(zh))
-          .font(.system(size: 11, weight: .semibold))
-          .foregroundColor(accent)
+      VStack(spacing: 5) {
+        // Top stage indicator (tap in Cantongqi mode to toggle scripture backdrop)
+        Button {
+          if mode == .cantongqi {
+            showScriptureScroll.toggle()
+            WKInterfaceDevice.current().play(.click)
+          }
+        } label: {
+          HStack(spacing: 4) {
+            Text(mode == .cantongqi
+              ? "\(stageIdx + 1)/4 · \(outline.shichenName(zh)) \(outline.hexagramSymbol)"
+              : mode.title(zh))
+              .font(.system(size: 11, weight: .semibold))
+              .foregroundColor(accent)
+            if mode == .cantongqi && !isLuminanceReduced {
+              Image(systemName: showScriptureScroll ? "text.aligncenter" : "eye.slash")
+                .font(.system(size: 9))
+                .foregroundColor(accent.opacity(0.75))
+            }
+          }
+        }
+        .buttonStyle(.plain)
 
         // Clock: Always-On hides volatile seconds to save OLED & keep calm
         if isLuminanceReduced {
@@ -89,13 +126,25 @@ struct ActiveMeditationView: View {
         }
 
         if !isLuminanceReduced {
-          HStack(spacing: 12) {
+          HStack(spacing: 8) {
+            if workoutManager.activeSound != .silent {
+              Button {
+                audioManager.toggleMute()
+              } label: {
+                Image(systemName: audioManager.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                  .font(.footnote.weight(.bold))
+                  .frame(width: 38, height: 32)
+              }
+              .buttonStyle(.bordered)
+              .tint(audioManager.isMuted ? .gray : accent)
+            }
+
             Button {
               workoutManager.togglePause(isZh: zh)
             } label: {
               Image(systemName: workoutManager.isPaused ? "play.fill" : "pause.fill")
                 .font(.footnote.weight(.bold))
-                .frame(width: 44, height: 34)
+                .frame(width: 40, height: 32)
             }
             .buttonStyle(.bordered)
             .tint(accent)
@@ -105,7 +154,7 @@ struct ActiveMeditationView: View {
             } label: {
               Image(systemName: "xmark")
                 .font(.footnote.weight(.bold))
-                .frame(width: 44, height: 34)
+                .frame(width: 40, height: 32)
             }
             .buttonStyle(.bordered)
             .tint(.red)
@@ -169,5 +218,87 @@ struct ActiveMeditationView: View {
       .padding(.horizontal, 6)
     }
     .background(Color.black)
+  }
+}
+
+private struct BackdropHeightPreferenceKey: PreferenceKey {
+  static var defaultValue: CGFloat = 0
+  static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+    let next = nextValue()
+    if next > 0 { value = next }
+  }
+}
+
+struct CantongqiScrollingBackdrop: View {
+  let outline: CantongqiWatchHour
+  let zh: Bool
+  let accent: Color
+  let isPaused: Bool
+
+  @State private var blockHeight: CGFloat = 380
+  @State private var anchorDate = Date()
+
+  private var lines: [(tag: String, body: String)] {
+    outline.scrollingLines(zh)
+  }
+
+  var body: some View {
+    GeometryReader { geo in
+      TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: isPaused)) { timeline in
+        let elapsed = max(0, timeline.date.timeIntervalSince(anchorDate))
+        let cycle = max(140, blockHeight + 18)
+        let offsetY = -CGFloat((elapsed * 14.0).truncatingRemainder(dividingBy: Double(cycle)))
+
+        VStack(alignment: .center, spacing: 18) {
+          scriptureBlock
+            .background(
+              GeometryReader { inner in
+                Color.clear.preference(key: BackdropHeightPreferenceKey.self, value: inner.size.height)
+              }
+            )
+          scriptureBlock
+        }
+        .frame(width: geo.size.width - 28, alignment: .center)
+        .padding(.horizontal, 14)
+        .offset(y: offsetY)
+      }
+      .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+      .clipped()
+      .mask(
+        LinearGradient(
+          gradient: Gradient(stops: [
+            .init(color: .clear, location: 0.0),
+            .init(color: .white, location: 0.14),
+            .init(color: .white, location: 0.84),
+            .init(color: .clear, location: 1.0),
+          ]),
+          startPoint: .top,
+          endPoint: .bottom
+        )
+      )
+      .onPreferenceChange(BackdropHeightPreferenceKey.self) { h in
+        if h > 40 {
+          blockHeight = h
+        }
+      }
+    }
+    .allowsHitTesting(false)
+  }
+
+  private var scriptureBlock: some View {
+    VStack(spacing: 8) {
+      ForEach(Array(lines.enumerated()), id: \.offset) { _, item in
+        VStack(spacing: 1) {
+          Text(item.tag)
+            .font(.system(size: 9.5, weight: .bold))
+            .foregroundColor(accent.opacity(0.42))
+          Text(item.body)
+            .font(.system(size: 10.5, weight: .regular))
+            .foregroundColor(Color.white.opacity(0.32))
+            .multilineTextAlignment(.center)
+            .lineSpacing(1.5)
+        }
+      }
+    }
   }
 }

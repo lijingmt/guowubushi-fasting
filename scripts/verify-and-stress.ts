@@ -2087,6 +2087,21 @@ async function main() {
     assert.equal(snap.todayWaterMl, 1250);
     assert.equal(snap.todayMeditationMinutes, 45);
     assert.equal(snap.todayCravingSurvivedCount, 2);
+    assert.equal(snap.subscriptionTier, 'free');
+
+    const proSnap = buildWatchSyncSnapshot({
+      tier: 'classic',
+      cutoffHour: 13,
+      activeFasting: null,
+      currentStreak: 3,
+      hasCheckedToday: false,
+      todayWaterMl: 500,
+      todayMeditationMinutes: 15,
+      todayCravingSurvivedCount: 0,
+      subscriptionTier: 'pro',
+      now,
+    });
+    assert.equal(proSnap.subscriptionTier, 'pro');
 
     // 2. Watch inbound action parsing & deduplication across offline retries
     const raw1 = JSON.stringify({
@@ -2121,6 +2136,9 @@ async function main() {
       stepsEn: string[];
       tabooZh: string;
       tabooEn: string;
+      classicQuoteZh?: string;
+      heartFireZh?: string;
+      kidneyWaterZh?: string;
     }>;
     assert.equal(watchHours.length, 24);
     const watchJsonText = fs.readFileSync(watchJsonPath, 'utf8');
@@ -2134,9 +2152,12 @@ async function main() {
       assert.equal(w.recommendedMin, master.outline.recommendedMin);
       assert.equal(w.stepsZh.length, 4);
       assert.equal(w.stepsEn.length, 4);
+      assert.ok(w.classicQuoteZh && w.classicQuoteZh.length > 0);
+      assert.ok(w.heartFireZh && w.heartFireZh.length > 0);
+      assert.ok(w.kidneyWaterZh && w.kidneyWaterZh.length > 0);
     }
 
-    // 4. Verify watchOS Swift sources implement 3h workout keep-alive, AOD, haptics, complications & zero paywalls
+    // 4. Verify watchOS Swift sources implement 3h workout keep-alive, AOD, scrolling Cantongqi text, StoreKit/phone sync & Cantongqi free guardrails
     const workoutSwift = fs.readFileSync(
       path.join(process.cwd(), 'ios/GuowuWatch/MeditationWorkoutManager.swift'),
       'utf8'
@@ -2153,18 +2174,54 @@ async function main() {
       path.join(process.cwd(), 'ios/GuowuWatch/MeditationSetupView.swift'),
       'utf8'
     );
+    const cantongqiWatchSwift = fs.readFileSync(
+      path.join(process.cwd(), 'ios/GuowuWatch/CantongqiWatchView.swift'),
+      'utf8'
+    );
+    const sessionSwift = fs.readFileSync(
+      path.join(process.cwd(), 'ios/GuowuWatch/WatchSessionManager.swift'),
+      'utf8'
+    );
     assert.equal(workoutSwift.includes('HKWorkoutSession'), true);
     assert.equal(workoutSwift.includes('.mindAndBody'), true);
     assert.equal(workoutSwift.includes('WKInterfaceDevice.current().play'), true);
     assert.equal(workoutSwift.includes('UNNotificationRequest'), true);
     assert.equal(activeSwift.includes('isLuminanceReduced'), true);
     assert.equal(activeSwift.includes('confirmationDialog'), true);
+    assert.equal(activeSwift.includes('CantongqiScrollingBackdrop'), true);
+    assert.equal(activeSwift.includes('TimelineView'), true);
     assert.equal(setupSwift.includes('digitalCrownRotation'), true);
+    assert.equal(setupSwift.includes('isLiteUnlocked'), true);
+    assert.equal(sessionSwift.includes('Transaction.currentEntitlements'), true);
+    assert.equal(sessionSwift.includes('subscriptionTier'), true);
     assert.equal(widgetSwift.includes('.accessoryCircular'), true);
     assert.equal(widgetSwift.includes('.accessoryRectangular'), true);
     assert.equal(widgetSwift.includes('.accessoryCorner'), true);
-    for (const s of [workoutSwift, activeSwift, widgetSwift, setupSwift]) {
-      assert.equal(/ProStore|isProUnlocked|StoreKit/.test(s), false, 'Watch app must remain paywall-free');
+    for (const s of [workoutSwift, activeSwift, widgetSwift, cantongqiWatchSwift]) {
+      assert.equal(/ProStore|isProUnlocked|StoreKit/.test(s), false, 'Cantongqi & core sit views must remain paywall-free');
+    }
+
+    // 4b. Verify gentle Watch ambient audio + bell support (iOS Watch + Wear OS)
+    const watchAudioSwift = fs.readFileSync(
+      path.join(process.cwd(), 'ios/GuowuWatch/WatchAudioManager.swift'),
+      'utf8'
+    );
+    const watchInfoPlist = fs.readFileSync(
+      path.join(process.cwd(), 'ios/GuowuWatch/Info.plist'),
+      'utf8'
+    );
+    const wearAudioKt = fs.readFileSync(
+      path.join(process.cwd(), 'android/wear/src/main/java/com/guowu/fasting/wear/WearAudioManager.kt'),
+      'utf8'
+    );
+    assert.equal(watchAudioSwift.includes('AVAudioSession'), true);
+    assert.equal(watchAudioSwift.includes('watch_bell'), true);
+    assert.equal(watchInfoPlist.includes('<string>audio</string>'), true);
+    assert.equal(wearAudioKt.includes('MediaPlayer'), true);
+    assert.equal(wearAudioKt.includes('watch_bell'), true);
+    for (const clip of ['watch_bell.m4a', 'watch_rain.m4a', 'watch_ocean.m4a', 'watch_insects.m4a', 'watch_birds.m4a']) {
+      assert.equal(fs.existsSync(path.join(process.cwd(), 'ios/GuowuWatch/Sounds', clip)), true, `Missing iOS watch clip ${clip}`);
+      assert.equal(fs.existsSync(path.join(process.cwd(), 'android/wear/src/main/res/raw', clip)), true, `Missing Wear clip ${clip}`);
     }
 
     // 5. Verify Android Wear OS module & Galaxy Watch UX/vibration/Tile + phone Data Layer bridge
@@ -2172,12 +2229,23 @@ async function main() {
       path.join(process.cwd(), 'android/wear/src/main/assets/cantongqi_24h.json'),
       'utf8'
     );
-    const wearHours = JSON.parse(wearJsonText) as Array<{ hour: number; recommendedMin: number }>;
+    const wearHours = JSON.parse(wearJsonText) as Array<{
+      hour: number;
+      recommendedMin: number;
+      classicQuoteZh?: string;
+      heartFireZh?: string;
+      kidneyWaterZh?: string;
+    }>;
     assert.equal(wearHours.length, 24);
     assert.equal(metalRegex.test(wearJsonText), false);
+    assert.ok(wearHours[0].classicQuoteZh && wearHours[0].heartFireZh && wearHours[0].kidneyWaterZh);
 
     const wearFgService = fs.readFileSync(
       path.join(process.cwd(), 'android/wear/src/main/java/com/guowu/fasting/wear/MeditationForegroundService.kt'),
+      'utf8'
+    );
+    const wearActive = fs.readFileSync(
+      path.join(process.cwd(), 'android/wear/src/main/java/com/guowu/fasting/wear/ActiveMeditationActivity.kt'),
       'utf8'
     );
     const wearHaptics = fs.readFileSync(
@@ -2198,12 +2266,14 @@ async function main() {
     );
     assert.equal(wearFgService.includes('PARTIAL_WAKE_LOCK'), true);
     assert.equal(wearFgService.includes('setExactAndAllowWhileIdle'), true);
+    assert.equal(wearActive.includes('scrollingLines'), true);
     assert.equal(wearHaptics.includes('createWaveform'), true);
     assert.equal(wearMain.includes('AXIS_SCROLL'), true);
+    assert.equal(wearMain.includes('isLiteUnlocked'), true);
     assert.equal(wearTile.includes('TileService'), true);
     assert.equal(androidPhoneBridge.includes('GuowuWatchBridge'), true);
-    for (const s of [wearFgService, wearHaptics, wearMain, wearTile]) {
-      assert.equal(/ProStore|isProUnlocked|BillingClient/.test(s), false, 'Wear OS app must remain paywall-free');
+    for (const s of [wearFgService, wearActive, wearHaptics, wearTile]) {
+      assert.equal(/ProStore|isProUnlocked|BillingClient/.test(s), false, 'Wear OS service & active screens must remain paywall-free');
     }
   });
 

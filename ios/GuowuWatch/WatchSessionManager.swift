@@ -1,15 +1,30 @@
 import Foundation
+import StoreKit
 import WatchConnectivity
 import WatchKit
 
 final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
   static let shared = WatchSessionManager()
 
+  private static let proProductIds: Set<String> = [
+    "com.guowu.fasting.pro.yearly",
+    "com.guowu.fasting.pro.monthly",
+  ]
+  private static let liteProductIds: Set<String> = [
+    "com.guowu.fasting.lite.yearly",
+    "com.guowu.fasting.lite.monthly",
+  ]
+
   private let storageKey = "guowu_watch_local_state_v1"
 
   @Published var state: WatchState
   @Published var isPhoneReachable: Bool = false
   @Published var lastSyncAt: Date? = nil
+  @Published var isRefreshingEntitlements: Bool = false
+
+  private var phoneSyncedTier: String = "free"
+  private var storeKitTier: String = "free"
+  private var transactionListenerTask: Task<Void, Never>? = nil
 
   private override init() {
     if let data = UserDefaults.standard.data(forKey: storageKey),
@@ -30,6 +45,14 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
   }
 
   func activate() {
+    refreshStoreKitEntitlements(syncAppleID: false)
+    if transactionListenerTask == nil {
+      transactionListenerTask = Task { [weak self] in
+        for await _ in Transaction.updates {
+          self?.refreshStoreKitEntitlements(syncAppleID: false)
+        }
+      }
+    }
     guard WCSession.isSupported() else { return }
     let session = WCSession.default
     session.delegate = self
@@ -166,6 +189,54 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
     }
   }
 
+  private static func tierRank(_ tier: String) -> Int {
+    switch tier {
+    case "pro": return 2
+    case "lite": return 1
+    default: return 0
+    }
+  }
+
+  private static func higherTier(_ a: String, _ b: String) -> String {
+    tierRank(a) >= tierRank(b) ? a : b
+  }
+
+  func refreshStoreKitEntitlements(syncAppleID: Bool = false) {
+    Task { @MainActor in
+      if syncAppleID {
+        isRefreshingEntitlements = true
+        try? await AppStore.sync()
+      }
+      var resolved = "free"
+      for await result in Transaction.currentEntitlements {
+        if case .verified(let tx) = result {
+          let active = tx.revocationDate == nil && (tx.expirationDate == nil || tx.expirationDate! > Date())
+          guard active else { continue }
+          if Self.proProductIds.contains(tx.productID) {
+            resolved = Self.higherTier(resolved, "pro")
+          } else if Self.liteProductIds.contains(tx.productID) {
+            resolved = Self.higherTier(resolved, "lite")
+          }
+        }
+      }
+      self.storeKitTier = resolved
+      let merged = Self.higherTier(self.phoneSyncedTier, resolved)
+      if self.state.subscriptionTier != merged {
+        self.state.subscriptionTier = merged
+        self.persistState()
+      }
+      if syncAppleID {
+        self.isRefreshingEntitlements = false
+      }
+    }
+  }
+
+  func refreshEntitlementsFromUserTap() {
+    WKInterfaceDevice.current().play(.click)
+    requestFreshSync()
+    refreshStoreKitEntitlements(syncAppleID: true)
+  }
+
   private func applyIncomingStateJson(_ jsonString: String) {
     guard let data = jsonString.data(using: .utf8),
           let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
@@ -204,6 +275,13 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
       if let medMin = dict["todayMeditationMinutes"] as? Int { next.todayMeditationMinutes = max(medMin, next.todayMeditationMinutes) }
       if let craving = dict["todayCravingSurvivedCount"] as? Int { next.todayCravingSurvivedCount = max(craving, next.todayCravingSurvivedCount) }
       if let lang = dict["language"] as? String { next.language = lang }
+      if let tier = dict["subscriptionTier"] as? String,
+         tier == "free" || tier == "lite" || tier == "pro" {
+        self.phoneSyncedTier = tier
+        next.subscriptionTier = Self.higherTier(tier, self.storeKitTier)
+      } else {
+        next.subscriptionTier = Self.higherTier(self.phoneSyncedTier, self.storeKitTier)
+      }
 
       self.state = next
       self.lastSyncAt = Date()

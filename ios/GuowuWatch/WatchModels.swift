@@ -21,6 +21,20 @@ struct CantongqiWatchHour: Codable, Identifiable, Equatable {
   let tabooEn: String
   let stepsZh: [String]
   let stepsEn: [String]
+  let keLabelZh: String?
+  let keLabelEn: String?
+  let heartFireZh: String?
+  let heartFireEn: String?
+  let kidneyWaterZh: String?
+  let kidneyWaterEn: String?
+  let hourlyActionZh: String?
+  let hourlyActionEn: String?
+  let classicQuoteZh: String?
+  let classicQuoteEn: String?
+  let practiceSummaryZh: String?
+  let practiceSummaryEn: String?
+  let modernBridgeZh: String?
+  let modernBridgeEn: String?
 
   var id: Int { hour }
 
@@ -33,6 +47,53 @@ struct CantongqiWatchHour: Codable, Identifiable, Equatable {
   func mindText(_ zh: Bool) -> String { zh ? mindZh : mindEn }
   func tabooText(_ zh: Bool) -> String { zh ? tabooZh : tabooEn }
   func steps(_ zh: Bool) -> [String] { zh ? stepsZh : stepsEn }
+  func keText(_ zh: Bool) -> String { (zh ? keLabelZh : keLabelEn) ?? shichenName(zh) }
+  func heartFireText(_ zh: Bool) -> String { (zh ? heartFireZh : heartFireEn) ?? mindText(zh) }
+  func kidneyWaterText(_ zh: Bool) -> String { (zh ? kidneyWaterZh : kidneyWaterEn) ?? breathText(zh) }
+  func hourlyActionText(_ zh: Bool) -> String { (zh ? hourlyActionZh : hourlyActionEn) ?? "" }
+  func classicQuoteText(_ zh: Bool) -> String { (zh ? classicQuoteZh : classicQuoteEn) ?? "" }
+  func practiceSummaryText(_ zh: Bool) -> String { (zh ? practiceSummaryZh : practiceSummaryEn) ?? "" }
+  func modernBridgeText(_ zh: Bool) -> String { (zh ? modernBridgeZh : modernBridgeEn) ?? "" }
+
+  func scrollingLines(_ zh: Bool) -> [(tag: String, body: String)] {
+    var lines: [(String, String)] = []
+    lines.append((
+      zh ? "\(shichenName(true)) · \(keText(true))" : "\(shichenName(false)) · \(keText(false))",
+      "\(hexagramSymbol) \(hexagramName(zh))"
+    ))
+    let quote = classicQuoteText(zh)
+    if !quote.isEmpty {
+      lines.append((zh ? "【丹经纲要】" : "CANTONGQI VERSE", quote))
+    }
+    let hf = heartFireText(zh)
+    if !hf.isEmpty {
+      lines.append((zh ? "【心火调候】" : "HEART STILLNESS", hf))
+    }
+    let kw = kidneyWaterText(zh)
+    if !kw.isEmpty {
+      lines.append((zh ? "【肾水滋养】" : "VITAL ROOT", kw))
+    }
+    let act = hourlyActionText(zh)
+    if !act.isEmpty {
+      lines.append((zh ? "【此时行持】" : "HOURLY GUIDANCE", act))
+    }
+    lines.append((zh ? "【坐姿调身】" : "POSTURE", postureText(zh)))
+    lines.append((zh ? "【绵柔呼吸】" : "BREATH", breathText(zh)))
+    lines.append((zh ? "【止观心法】" : "MIND METHOD", mindText(zh)))
+    let summary = practiceSummaryText(zh)
+    if !summary.isEmpty {
+      lines.append((zh ? "【火候总论】" : "FIRE TIMING", summary))
+    }
+    let bridge = modernBridgeText(zh)
+    if !bridge.isEmpty {
+      lines.append((zh ? "【现代身心】" : "MODERN VIEW", bridge))
+    }
+    for (i, st) in steps(zh).enumerated() {
+      lines.append((zh ? "【第\(i + 1)步】" : "STEP \(i + 1)", st))
+    }
+    lines.append((zh ? "【宜忌护持】" : "CAUTION", tabooText(zh)))
+    return lines
+  }
 
   func suitabilityLabel(_ zh: Bool) -> String {
     switch suitability {
@@ -85,7 +146,21 @@ enum CantongqiWatchCatalog {
         tabooZh: "不熬夜硬坐，勿急躁憋气。",
         tabooEn: "Never sacrifice sleep or force breath holds.",
         stepsZh: ["安坐调身", "匀细鼻息", "心息相依", "温和收功"],
-        stepsEn: ["Settle posture", "Soften breath", "Rest awareness", "Gentle close"]
+        stepsEn: ["Settle posture", "Soften breath", "Rest awareness", "Gentle close"],
+        keLabelZh: nil,
+        keLabelEn: nil,
+        heartFireZh: nil,
+        heartFireEn: nil,
+        kidneyWaterZh: nil,
+        kidneyWaterEn: nil,
+        hourlyActionZh: nil,
+        hourlyActionEn: nil,
+        classicQuoteZh: nil,
+        classicQuoteEn: nil,
+        practiceSummaryZh: nil,
+        practiceSummaryEn: nil,
+        modernBridgeZh: nil,
+        modernBridgeEn: nil
       )
     }
   }()
@@ -180,7 +255,81 @@ struct WatchState: Codable, Equatable {
   var todayMeditationMinutes: Int
   var todayCravingSurvivedCount: Int
   var language: String
+  var subscriptionTier: String
   var lastDayString: String
+
+  enum CodingKeys: String, CodingKey {
+    case updatedAt, mode, cutoffHour, fastStartEpochMs, fastEndEpochMs, targetDurationHours
+    case stageTitleZh, stageTitleEn, shichenZh, shichenEn
+    case currentStreak, hasCheckedToday, todayWaterMl, dailyWaterGoalMl
+    case todayMeditationMinutes, todayCravingSurvivedCount, language, subscriptionTier, lastDayString
+  }
+
+  init(
+    updatedAt: Double,
+    mode: String,
+    cutoffHour: Int,
+    fastStartEpochMs: Double?,
+    fastEndEpochMs: Double?,
+    targetDurationHours: Double,
+    stageTitleZh: String,
+    stageTitleEn: String,
+    shichenZh: String,
+    shichenEn: String,
+    currentStreak: Int,
+    hasCheckedToday: Bool,
+    todayWaterMl: Int,
+    dailyWaterGoalMl: Int,
+    todayMeditationMinutes: Int,
+    todayCravingSurvivedCount: Int,
+    language: String,
+    subscriptionTier: String = "free",
+    lastDayString: String
+  ) {
+    self.updatedAt = updatedAt
+    self.mode = mode
+    self.cutoffHour = cutoffHour
+    self.fastStartEpochMs = fastStartEpochMs
+    self.fastEndEpochMs = fastEndEpochMs
+    self.targetDurationHours = targetDurationHours
+    self.stageTitleZh = stageTitleZh
+    self.stageTitleEn = stageTitleEn
+    self.shichenZh = shichenZh
+    self.shichenEn = shichenEn
+    self.currentStreak = currentStreak
+    self.hasCheckedToday = hasCheckedToday
+    self.todayWaterMl = todayWaterMl
+    self.dailyWaterGoalMl = dailyWaterGoalMl
+    self.todayMeditationMinutes = todayMeditationMinutes
+    self.todayCravingSurvivedCount = todayCravingSurvivedCount
+    self.language = language
+    self.subscriptionTier = subscriptionTier
+    self.lastDayString = lastDayString
+  }
+
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    let fallback = WatchState.defaultState
+    updatedAt = try c.decodeIfPresent(Double.self, forKey: .updatedAt) ?? fallback.updatedAt
+    mode = try c.decodeIfPresent(String.self, forKey: .mode) ?? fallback.mode
+    cutoffHour = try c.decodeIfPresent(Int.self, forKey: .cutoffHour) ?? fallback.cutoffHour
+    fastStartEpochMs = try c.decodeIfPresent(Double.self, forKey: .fastStartEpochMs)
+    fastEndEpochMs = try c.decodeIfPresent(Double.self, forKey: .fastEndEpochMs)
+    targetDurationHours = try c.decodeIfPresent(Double.self, forKey: .targetDurationHours) ?? fallback.targetDurationHours
+    stageTitleZh = try c.decodeIfPresent(String.self, forKey: .stageTitleZh) ?? fallback.stageTitleZh
+    stageTitleEn = try c.decodeIfPresent(String.self, forKey: .stageTitleEn) ?? fallback.stageTitleEn
+    shichenZh = try c.decodeIfPresent(String.self, forKey: .shichenZh) ?? fallback.shichenZh
+    shichenEn = try c.decodeIfPresent(String.self, forKey: .shichenEn) ?? fallback.shichenEn
+    currentStreak = try c.decodeIfPresent(Int.self, forKey: .currentStreak) ?? 0
+    hasCheckedToday = try c.decodeIfPresent(Bool.self, forKey: .hasCheckedToday) ?? false
+    todayWaterMl = try c.decodeIfPresent(Int.self, forKey: .todayWaterMl) ?? 0
+    dailyWaterGoalMl = try c.decodeIfPresent(Int.self, forKey: .dailyWaterGoalMl) ?? 1800
+    todayMeditationMinutes = try c.decodeIfPresent(Int.self, forKey: .todayMeditationMinutes) ?? 0
+    todayCravingSurvivedCount = try c.decodeIfPresent(Int.self, forKey: .todayCravingSurvivedCount) ?? 0
+    language = try c.decodeIfPresent(String.self, forKey: .language) ?? fallback.language
+    subscriptionTier = try c.decodeIfPresent(String.self, forKey: .subscriptionTier) ?? "free"
+    lastDayString = try c.decodeIfPresent(String.self, forKey: .lastDayString) ?? fallback.lastDayString
+  }
 
   static let defaultState: WatchState = {
     let now = Date()
@@ -204,6 +353,7 @@ struct WatchState: Codable, Equatable {
       todayMeditationMinutes: 0,
       todayCravingSurvivedCount: 0,
       language: localeZh ? "zh" : "en",
+      subscriptionTier: "free",
       lastDayString: WatchState.todayString(from: now)
     )
   }()
@@ -218,6 +368,14 @@ struct WatchState: Codable, Equatable {
   var isZh: Bool {
     let l = language.lowercased()
     return l == "zh" || l == "zh-hans" || l == "zh-hant"
+  }
+
+  var isLiteUnlocked: Bool {
+    subscriptionTier == "lite" || subscriptionTier == "pro"
+  }
+
+  var isProUnlocked: Bool {
+    subscriptionTier == "pro"
   }
 
   var isManualFastActive: Bool {

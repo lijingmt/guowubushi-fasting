@@ -22,6 +22,12 @@
 		F010000D2F06000100112233 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F020000D2F06000100112233 /* Assets.xcassets */; };
 		F010000E2F06000100112233 /* cantongqi_24h.json in Resources */ = {isa = PBXBuildFile; fileRef = F020000E2F06000100112233 /* cantongqi_24h.json */; };
 		F010000F2F06000100112233 /* GuowuWatchWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = F020000F2F06000100112233 /* GuowuWatchWidgets.swift */; };
+		F01000202F06000100112233 /* WatchAudioManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F02000202F06000100112233 /* WatchAudioManager.swift */; };
+		F01000212F06000100112233 /* watch_bell.m4a in Resources */ = {isa = PBXBuildFile; fileRef = F02000212F06000100112233 /* watch_bell.m4a */; };
+		F01000222F06000100112233 /* watch_rain.m4a in Resources */ = {isa = PBXBuildFile; fileRef = F02000222F06000100112233 /* watch_rain.m4a */; };
+		F01000232F06000100112233 /* watch_ocean.m4a in Resources */ = {isa = PBXBuildFile; fileRef = F02000232F06000100112233 /* watch_ocean.m4a */; };
+		F01000242F06000100112233 /* watch_insects.m4a in Resources */ = {isa = PBXBuildFile; fileRef = F02000242F06000100112233 /* watch_insects.m4a */; };
+		F01000252F06000100112233 /* watch_birds.m4a in Resources */ = {isa = PBXBuildFile; fileRef = F02000252F06000100112233 /* watch_birds.m4a */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		D1E2F3A42F03000200112233 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = D1E2F3A42F03000100112233 /* InfoPlist.strings */; };
 		3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */; };
@@ -124,8 +130,14 @@
 		F020000A2F06000100112233 /* MeditationSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeditationSetupView.swift; sourceTree = "<group>"; };
 		F020000B2F06000100112233 /* ActiveMeditationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveMeditationView.swift; sourceTree = "<group>"; };
 		F020000C2F06000100112233 /* CantongqiWatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CantongqiWatchView.swift; sourceTree = "<group>"; };
+		F02000202F06000100112233 /* WatchAudioManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchAudioManager.swift; sourceTree = "<group>"; };
 		F020000D2F06000100112233 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F020000E2F06000100112233 /* cantongqi_24h.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = cantongqi_24h.json; sourceTree = "<group>"; };
+		F02000212F06000100112233 /* watch_bell.m4a */ = {isa = PBXFileReference; lastKnownFileType = audio.m4a; name = watch_bell.m4a; path = Sounds/watch_bell.m4a; sourceTree = "<group>"; };
+		F02000222F06000100112233 /* watch_rain.m4a */ = {isa = PBXFileReference; lastKnownFileType = audio.m4a; name = watch_rain.m4a; path = Sounds/watch_rain.m4a; sourceTree = "<group>"; };
+		F02000232F06000100112233 /* watch_ocean.m4a */ = {isa = PBXFileReference; lastKnownFileType = audio.m4a; name = watch_ocean.m4a; path = Sounds/watch_ocean.m4a; sourceTree = "<group>"; };
+		F02000242F06000100112233 /* watch_insects.m4a */ = {isa = PBXFileReference; lastKnownFileType = audio.m4a; name = watch_insects.m4a; path = Sounds/watch_insects.m4a; sourceTree = "<group>"; };
+		F02000252F06000100112233 /* watch_birds.m4a */ = {isa = PBXFileReference; lastKnownFileType = audio.m4a; name = watch_birds.m4a; path = Sounds/watch_birds.m4a; sourceTree = "<group>"; };
 		F02000102F06000100112233 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F02000112F06000100112233 /* GuowuWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GuowuWatch.entitlements; sourceTree = "<group>"; };
 		F020000F2F06000100112233 /* GuowuWatchWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuowuWatchWidgets.swift; sourceTree = "<group>"; };
@@ -219,8 +231,14 @@
 				F020000A2F06000100112233 /* MeditationSetupView.swift */,
 				F020000B2F06000100112233 /* ActiveMeditationView.swift */,
 				F020000C2F06000100112233 /* CantongqiWatchView.swift */,
+				F02000202F06000100112233 /* WatchAudioManager.swift */,
 				F020000D2F06000100112233 /* Assets.xcassets */,
 				F020000E2F06000100112233 /* cantongqi_24h.json */,
+				F02000212F06000100112233 /* watch_bell.m4a */,
+				F02000222F06000100112233 /* watch_rain.m4a */,
+				F02000232F06000100112233 /* watch_ocean.m4a */,
+				F02000242F06000100112233 /* watch_insects.m4a */,
+				F02000252F06000100112233 /* watch_birds.m4a */,
 				F02000102F06000100112233 /* Info.plist */,
 				F02000112F06000100112233 /* GuowuWatch.entitlements */,
 			);
@@ -493,6 +511,11 @@
 			files = (
 				F010000D2F06000100112233 /* Assets.xcassets in Resources */,
 				F010000E2F06000100112233 /* cantongqi_24h.json in Resources */,
+				F01000212F06000100112233 /* watch_bell.m4a in Resources */,
+				F01000222F06000100112233 /* watch_rain.m4a in Resources */,
+				F01000232F06000100112233 /* watch_ocean.m4a in Resources */,
+				F01000242F06000100112233 /* watch_insects.m4a in Resources */,
+				F01000252F06000100112233 /* watch_birds.m4a in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -668,6 +691,7 @@
 				F010000A2F06000100112233 /* MeditationSetupView.swift in Sources */,
 				F010000B2F06000100112233 /* ActiveMeditationView.swift in Sources */,
 				F010000C2F06000100112233 /* CantongqiWatchView.swift in Sources */,
+				F01000202F06000100112233 /* WatchAudioManager.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -752,7 +776,7 @@
 				CODE_SIGN_ENTITLEMENTS = GuowuWatch/GuowuWatch.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 38;
+				CURRENT_PROJECT_VERSION = 39;
 				DEVELOPMENT_TEAM = JDNC3D9869;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GuowuWatch/Info.plist;
@@ -783,7 +807,7 @@
 				CODE_SIGN_ENTITLEMENTS = GuowuWatch/GuowuWatch.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 38;
+				CURRENT_PROJECT_VERSION = 39;
 				DEVELOPMENT_TEAM = JDNC3D9869;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GuowuWatch/Info.plist;
@@ -810,7 +834,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 38;
+				CURRENT_PROJECT_VERSION = 39;
 				DEVELOPMENT_TEAM = JDNC3D9869;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GuowuWatchWidgets/Info.plist;
@@ -839,7 +863,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 38;
+				CURRENT_PROJECT_VERSION = 39;
 				DEVELOPMENT_TEAM = JDNC3D9869;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GuowuWatchWidgets/Info.plist;
@@ -869,7 +893,7 @@
 				CODE_SIGN_ENTITLEMENTS = app/app.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 38;
+				CURRENT_PROJECT_VERSION = 39;
 				DEVELOPMENT_TEAM = JDNC3D9869;
 				ENABLE_BITCODE = NO;
 				GCC_PREPROCESSOR_DEFINITIONS = (
@@ -909,7 +933,7 @@
 				CODE_SIGN_ENTITLEMENTS = app/app.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 38;
+				CURRENT_PROJECT_VERSION = 39;
 				DEVELOPMENT_TEAM = JDNC3D9869;
 				INFOPLIST_FILE = app/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
@@ -1059,7 +1083,7 @@
 				CODE_SIGN_ENTITLEMENTS = GuowuWidget/GuowuWidget.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 38;
+				CURRENT_PROJECT_VERSION = 39;
 				DEVELOPMENT_TEAM = JDNC3D9869;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GuowuWidget/Info.plist;
@@ -1090,7 +1114,7 @@
 				CODE_SIGN_ENTITLEMENTS = GuowuWidget/GuowuWidget.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 38;
+				CURRENT_PROJECT_VERSION = 39;
 				DEVELOPMENT_TEAM = JDNC3D9869;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GuowuWidget/Info.plist;
