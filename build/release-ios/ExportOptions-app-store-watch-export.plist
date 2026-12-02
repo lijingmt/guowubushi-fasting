@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>destination</key>
+	<string>export</string>
+	<key>manageAppVersionAndBuildNumber</key>
+	<false/>
+	<key>method</key>
+	<string>app-store-connect</string>
+	<key>provisioningProfiles</key>
+	<dict>
+		<key>com.guowu.fasting</key>
+		<string>guowu_main_appstore_v28</string>
+		<key>com.guowu.fasting.GuowuWidget</key>
+		<string>guowu_widget_appstore_v28</string>
+		<key>com.guowu.fasting.watchkitapp</key>
+		<string>guowu_watch_appstore</string>
+		<key>com.guowu.fasting.watchkitapp.widgets</key>
+		<string>guowu_watch_widgets_appstore</string>
+	</dict>
+	<key>signingCertificate</key>
+	<string>Apple Distribution</string>
+	<key>signingStyle</key>
+	<string>manual</string>
+	<key>stripSwiftSymbols</key>
+	<true/>
+	<key>teamID</key>
+	<string>JDNC3D9869</string>
+	<key>uploadSymbols</key>
+	<true/>
+</dict>
+</plist>
