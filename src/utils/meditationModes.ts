@@ -318,3 +318,17 @@ export function getMeditationModeStageAt(
     progress,
   };
 }
+
+export const VITALITY_SEATED_DURATIONS_MIN = [5, 15, 30, 60, 90, 120, 180] as const;
+export const EAR_ORGAN_DURATIONS_MIN = [15, 30, 60, 90, 120, 180] as const;
+
+export function formatMeditationDurationLabel(
+  mins: number,
+  lang: 'zh' | 'en' | 'es' = 'zh'
+): string {
+  if (mins >= 60) {
+    const hours = Number((mins / 60).toFixed(1));
+    return lang === 'zh' ? `${hours} 小时` : `${hours}h`;
+  }
+  return lang === 'zh' ? `${mins} 分钟` : `${mins}m`;
+}

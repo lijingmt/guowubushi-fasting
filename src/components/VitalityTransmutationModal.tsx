@@ -13,7 +13,11 @@ import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { fs, rs, vs } from '../theme/responsive';
 import { addLocalDays, getLocalDateString, isChineseLanguage } from '../utils/date';
-import { VITALITY_MEDITATION_STAGES } from '../utils/meditationModes';
+import {
+  VITALITY_MEDITATION_STAGES,
+  VITALITY_SEATED_DURATIONS_MIN,
+  formatMeditationDurationLabel,
+} from '../utils/meditationModes';
 import {
   getVitalityPhaseAt,
   isVitalityResetAllowed,
@@ -32,8 +36,6 @@ interface VitalityTransmutationModalProps {
   initialStep?: 'session' | 'seal';
   completedDurationSec?: number;
 }
-
-const SEATED_DURATIONS = [3, 5, 10, 15] as const;
 
 export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProps> = ({
   visible,
@@ -64,7 +66,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
       (!settings.cyclePauseUntilDate || today <= settings.cyclePauseUntilDate)
   );
 
-  const [seatedDurationMin, setSeatedDurationMin] = useState<number>(5);
+  const [seatedDurationMin, setSeatedDurationMin] = useState<number>(15);
   const [durationSec, setDurationSec] = useState<180 | 300>(180);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
@@ -369,10 +371,10 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                   </View>
 
                   <Text style={[styles.durationHeading, { color: colors.textSecondary }]}>
-                    {isZh ? '选择炼精化气打坐时长' : isEs ? 'Elige la duración de meditación' : 'Choose Seated Meditation Duration'}
+                    {isZh ? '选择炼精化气打坐时长（最长支持 3 小时）' : isEs ? 'Elige duración (hasta 3h)' : 'Choose Seated Duration (up to 3h)'}
                   </Text>
-                  <View style={styles.modeRow}>
-                    {SEATED_DURATIONS.map((mins) => {
+                  <View style={[styles.modeRow, { flexWrap: 'wrap', gap: rs(6) }]}>
+                    {VITALITY_SEATED_DURATIONS_MIN.map((mins) => {
                       const active = seatedDurationMin === mins;
                       return (
                         <TouchableOpacity
@@ -380,6 +382,8 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                           style={[
                             styles.modeChip,
                             {
+                              flex: 0,
+                              minWidth: '23%',
                               backgroundColor: active ? colors.primary : colors.backgroundSecondary,
                               borderColor: active ? colors.primary : colors.border,
                             },
@@ -390,7 +394,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                           }}
                         >
                           <Text style={[styles.modeChipText, { color: active ? '#FFFFFF' : colors.text }]}>
-                            {isZh ? `${mins} 分钟` : `${mins}m`}
+                            {formatMeditationDurationLabel(mins, isZh ? 'zh' : isEs ? 'es' : 'en')}
                           </Text>
                         </TouchableOpacity>
                       );
@@ -427,11 +431,17 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     }}
                   >
                     <Text style={styles.primaryBtnText}>
-                      {isZh
-                        ? `🧘 开始炼精化气打坐（${seatedDurationMin} 分钟 · 含音乐引导）`
-                        : isEs
-                        ? `🧘 Iniciar Meditación Vital (${seatedDurationMin} min)`
-                        : `🧘 Start Vitality Meditation (${seatedDurationMin} min · Music)`}
+                      {(() => {
+                        const durLabel = formatMeditationDurationLabel(
+                          seatedDurationMin,
+                          isZh ? 'zh' : isEs ? 'es' : 'en'
+                        );
+                        return isZh
+                          ? `🧘 开始炼精化气打坐（${durLabel} · 含音乐引导）`
+                          : isEs
+                          ? `🧘 Iniciar Meditación Vital (${durLabel})`
+                          : `🧘 Start Vitality Meditation (${durLabel} · Music)`;
+                      })()}
                     </Text>
                   </TouchableOpacity>
                 </>

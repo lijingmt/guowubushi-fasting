@@ -160,13 +160,13 @@ export const CANTONGQI_BOOK_CHAPTERS: CantongqiChapter[] = [
     chapterLabelZh: '上篇 · 第八章',
     chapterLabelEn: 'Upper Vol · Ch. 8',
     chapterLabelEs: 'Vol. Superior · Cap. 8',
-    titleZh: '知白守黑 · 坎水真铅',
+    titleZh: '知白守黑 · 坎水肾精',
     titleEn: 'Know the White, Guard the Black · Kidney Water',
     titleEs: 'Conocer lo Blanco y Guardar lo Oscuro',
     originalZh:
       '知白守黑，神明自来。白者金精，黑者水基。水者道枢，其数名一。阴阳之始，玄含黄芽。五金之主，北方河车。故铅外黑，内怀金华。被褐怀玉，外为狂夫。',
     modernZh:
-      '化用《道德经》「知其白，守其黑」：明知清明灵光的可贵，却甘心稳稳守住沉潜安静的「肾水根基（坎铅）」，神明定力自会生发。真正的底气外看朴拙内敛，内藏生发不竭的真阳金华。',
+      '化用《道德经》「知其白，守其黑」：原文所借「黑铅」，并非现实金属，而是专指沉潜安静的**「肾水元精根基」**。明知清明灵光的可贵，却甘心稳稳守住内敛沉稳的肾水定力，神明清明自会生发。',
     translationEn:
       'Know bright clarity yet anchor yourself in dark quietude—that is how clarity naturally stays. Water (Kidney/Kan) is the pivot of the Way, seemingly dark and humble on the outside while holding luminous potential within.',
     translationEs:
@@ -548,16 +548,16 @@ export const CANTONGQI_BOOK_CHAPTERS: CantongqiChapter[] = [
     chapterLabelEn: 'Lower Vol · Alchemy Core',
     chapterLabelEs: 'Vol. Inferior · Núcleo Alquímico',
     titleZh: '太阳流珠 · 河上姹女（心火与肾水制化）',
-    titleEn: 'Mercury & Lead: Restraining Wandering Heart-Fire',
-    titleEs: 'Mercurio y Plomo: Templar el Fuego Cardíaco',
+    titleEn: 'Heart-Fire & Kidney-Water: Grounding the Wandering Mind',
+    titleEs: 'Fuego Cardíaco y Agua Renal: Serenar la Mente',
     originalZh:
       '太阳流珠，常欲去人。卒得金华，转而相因。化为白液，凝而至坚。……河上姹女，灵而最神。得火则飞，不见埃尘。鬼隐龙匿，莫知所存。将欲制之，黄芽为根。火动炎上，水流润下，非有师导，使其然也。',
     modernZh:
-      '魏伯阳用最生动的寓言写「高阶炼精化气」：**太阳流珠 / 河上姹女** 都是指人心浮躁飘忽的「心火识神（汞）」，最爱往外乱飞（情绪、淫欲、焦虑，一点火就化作灰尘不见了）；想留住它，必须靠北方坎水中生出的「黄芽 / 金华（肾精真阳之铅）」作根基，把向上窜的心火拉下温水，把向下流漏的肾水蒸腾化气，水火交感方能凝定神气。',
+      '魏伯阳用最生动的寓言写「高阶炼精化气」（注：原文借喻皆指人体心肾气机，绝非现实重金属）：**太阳流珠 / 河上姹女** 专指人心浮躁飘忽的**「心火与识神」**，最爱往外乱飞（情绪、欲念、焦虑，一躁动就如流珠飞散）；想留住它，必须靠北方**「肾水元精（金华/黄芽）」**作根基，把向上窜的心火引下温润肾水，把向下流漏的肾水化作清明之气，水火交感方能凝定神气。',
     translationEn:
-      '"Solar Quicksilver" and the "Maiden on the River" symbolize restless Heart-Fire (mind and fleeting desire): the moment it heats up, attention scatters like smoke. Only grounded Kidney-Water vitality ("Yellow Sprout / Golden Flower") can anchor it—naturally turning fiery agitation downward to warm stillness and lifting vital warmth upward into clear calm.',
+      'In classical inner-alchemy metaphor (never literal metals), the "Radiant Flowing Pearl" and "Maiden on the River" symbolize restless Heart-Fire—wandering thoughts and fleeting impulses that scatter the moment agitation rises. Grounded Kidney-Water vitality ("Yellow Sprout / Golden Flower") anchors this wandering fire, drawing heat gently downward into calm stillness and lifting steady clarity upward.',
     translationEs:
-      'El «Mercurio Solar» representa la mente inquieta que huye y se dispersa en cuanto se agita. Solo la reserva profunda del Agua Renal sirve de raíz para anclar el fuego cardíaco y convertir el impulso en lucidez serena.',
+      'En la metáfora clásica de la alquimia interior (nunca metales reales), la «Perla Radiante» simboliza el Fuego Cardíaco inquieto que se dispersa ante cualquier agitación. Solo la reserva serena del Agua Renal sirve de raíz para anclar ese fuego y convertir el impulso en lucidez tranquila.',
     practiceKeyZh: '高阶炼精化气口诀：火不上炎、水不下漏；欲起即以「黄芽觉察」下照丹田。',
     practiceKeyEn: 'Do not fight desire with tension; anchor wandering Heart-Fire smoothly down into calm lower-belly breathing.',
     practiceKeyEs: 'No luches con rigidez contra el impulso; desciende la atención agitada hacia una respiración abdominal serena.',

@@ -284,11 +284,11 @@ export const CantongqiScreen: React.FC = () => {
             </View>
           </View>
 
-          {/* 心火(离汞) × 肾水(坎铅) 实时两药对照 */}
+          {/* 心火(离) × 肾水(坎) 实时两药对照 */}
           <View style={styles.paramGrid}>
             <View style={[styles.paramItem, { backgroundColor: '#FFF5EF', borderColor: '#F2C5AA', borderWidth: 1 }]}>
               <Text style={[styles.paramLbl, { color: '#B34D1B' }]}>
-                {isZh ? '🔥 心火（离汞 · 神）' : isEs ? '🔥 Fuego Cardíaco' : '🔥 Heart-Fire (Li)'}
+                {isZh ? '🔥 心火（离 · 神）' : isEs ? '🔥 Fuego Cardíaco' : '🔥 Heart-Fire (Li)'}
               </Text>
               <Text style={[styles.paramVal, { color: '#5A2A12' }]}>
                 {isZh ? hourEntry.heartFireZh : isEs ? hourEntry.heartFireEs : hourEntry.heartFireEn}
@@ -296,7 +296,7 @@ export const CantongqiScreen: React.FC = () => {
             </View>
             <View style={[styles.paramItem, { backgroundColor: '#EFF7FC', borderColor: '#B8D8ED', borderWidth: 1 }]}>
               <Text style={[styles.paramLbl, { color: '#1F618D' }]}>
-                {isZh ? '💧 肾水（坎铅 · 精）' : isEs ? '💧 Agua Renal' : '💧 Kidney-Water (Kan)'}
+                {isZh ? '💧 肾水（坎 · 精）' : isEs ? '💧 Agua Renal' : '💧 Kidney-Water (Kan)'}
               </Text>
               <Text style={[styles.paramVal, { color: '#163D57' }]}>
                 {isZh ? hourEntry.kidneyWaterZh : isEs ? hourEntry.kidneyWaterEs : hourEntry.kidneyWaterEn}
@@ -444,7 +444,7 @@ export const CantongqiScreen: React.FC = () => {
               </Text>
               <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: vs(2) }}>
                 {isZh
-                  ? '坎铅制离汞 · 不强憋不硬忍，用「水火既济」替代耗神'
+                  ? '肾水济心火 · 不强憋不硬忍，用「水火既济」替代耗神'
                   : isEs
                   ? 'Sin rigidez ni retenciones forzadas; armonía suave en 3 pasos'
                   : 'Anchor restless Heart-Fire with grounded Kidney stillness—zero force'}

@@ -46,10 +46,13 @@ import {
   isVitalityResetAllowed,
 } from '../src/utils/vitalityReset';
 import {
-  MEDITATION_MODES,
+  EAR_ORGAN_DURATIONS_MIN,
   EAR_ORGAN_STAGES,
+  MEDITATION_MODES,
   VITALITY_MEDITATION_STAGES,
+  VITALITY_SEATED_DURATIONS_MIN,
   canStartMeditationMode,
+  formatMeditationDurationLabel,
   getMeditationModeMeta,
   getMeditationModeStageAt,
 } from '../src/utils/meditationModes';
@@ -1775,7 +1778,7 @@ async function main() {
     );
     assert.deepEqual(vitVisited, ['settle_posture', 'calm_exhale', 'core_clarity', 'seal_day']);
 
-    // 4. Ear-Organ contemplation visits all 4 Surangama stages across 900s
+    // 4. Ear-Organ contemplation visits all 4 Surangama stages across 900s and 3h (10800s)
     const earMeta = getMeditationModeMeta('ear_organ_perfect');
     assert.equal(earMeta.recommendedSound, 'ocean');
     assert.equal(EAR_ORGAN_STAGES.length, 4);
@@ -1783,6 +1786,20 @@ async function main() {
       (sec) => getMeditationModeStageAt('ear_organ_perfect', sec, 900).stage?.id
     );
     assert.deepEqual(earVisited, ['enter_stream', 'motion_stillness', 'turn_inward', 'open_stillness']);
+
+    // 4b. Both Vitality Seated Meditation & Ear-Organ Meditation support up to 3 hours (180 min)
+    assert.equal(VITALITY_SEATED_DURATIONS_MIN[VITALITY_SEATED_DURATIONS_MIN.length - 1], 180);
+    assert.equal(EAR_ORGAN_DURATIONS_MIN[EAR_ORGAN_DURATIONS_MIN.length - 1], 180);
+    assert.equal(formatMeditationDurationLabel(180, 'zh'), '3 小时');
+    assert.equal(formatMeditationDurationLabel(180, 'en'), '3h');
+    assert.deepEqual(
+      [600, 3600, 7200, 10000].map((s) => getMeditationModeStageAt('vitality_transmutation', s, 10800).stage?.id),
+      ['settle_posture', 'calm_exhale', 'core_clarity', 'seal_day']
+    );
+    assert.deepEqual(
+      [600, 3600, 7200, 10000].map((s) => getMeditationModeStageAt('ear_organ_perfect', s, 10800).stage?.id),
+      ['enter_stream', 'motion_stillness', 'turn_inward', 'open_stillness']
+    );
 
     // 5. Zero CJK leakage in EN or ES strings
     for (const mode of MEDITATION_MODES) {
@@ -1980,11 +1997,19 @@ async function main() {
 
     const screenSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/CantongqiScreen.tsx'), 'utf8');
     const modalSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/CantongqiBookModal.tsx'), 'utf8');
+    const bookSrc = fs.readFileSync(path.join(process.cwd(), 'src/data/cantongqiBook.ts'), 'utf8');
+    const utilSrc = fs.readFileSync(path.join(process.cwd(), 'src/utils/cantongqi.ts'), 'utf8');
     for (const src of [screenSrc, modalSrc]) {
       assert.equal(src.includes('openProStore'), false, 'Cantongqi must stay 100% free');
       assert.equal(src.includes('isProUnlocked'), false, 'Cantongqi must stay 100% free');
       assert.equal(src.includes('isLiteUnlocked'), false, 'Cantongqi must stay 100% free');
       assert.equal(src.includes('CANTONGQI_DISCLAIMER'), true, 'Cantongqi must display disclaimer');
+    }
+
+    // Never translate Heart-Fire/Kidney-Water as heavy metals (Mercury/Lead/Quicksilver)
+    const metalRegex = /\b(mercury|quicksilver|lead|mercurio|plomo)\b/i;
+    for (const src of [bookSrc, utilSrc, screenSrc, modalSrc]) {
+      assert.equal(metalRegex.test(src), false, 'Found literal heavy metal word in Cantongqi files');
     }
   });
 

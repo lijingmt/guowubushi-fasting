@@ -223,7 +223,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
               { id: 'all' as const, zh: '全本 (25)', en: 'All (25)', es: 'Todo (25)' },
               { id: 'upper' as const, zh: '上篇·易理纳甲', en: 'Upper·Yijing', es: 'Vol. Superior' },
               { id: 'middle' as const, zh: '中篇·十二消息', en: 'Middle·12 Hours', es: 'Vol. Medio' },
-              { id: 'lower' as const, zh: '下篇·铅汞鼎器', en: 'Lower·Alchemy', es: 'Vol. Inferior' },
+              { id: 'lower' as const, zh: '下篇·水火鼎器', en: 'Lower·Alchemy', es: 'Vol. Inferior' },
             ]).map((v) => {
               const active = volumeFilter === v.id;
               return (

@@ -1221,7 +1221,7 @@ const HOUR_OVERRIDES: Record<
     heartFireZh: '潜藏归寂，勿看手机耗神',
     heartFireEn: 'Hidden deep; protect mind from blue light',
     heartFireEs: 'Oculto en quietud; evita pantallas',
-    kidneyWaterZh: '正子一阳初萌，深睡即最上蓄铅',
+    kidneyWaterZh: '正子一阳初萌，深睡即最上蓄肾水',
     kidneyWaterEn: 'First midnight spark; deep sleep seals Kidney reserve',
     kidneyWaterEs: 'Primer brote vital; dormir profundo sella la reserva',
     hourlyActionZh: '安眠护微阳；若尚未睡，坐 5 分钟极柔呼吸后立即就寝。',
@@ -1497,7 +1497,7 @@ const HOUR_OVERRIDES: Record<
     heartFireZh: '夜子时离火退尽，神游清净之乡',
     heartFireEn: 'Night Zi threshold: active thoughts fully powered down',
     heartFireEs: 'Umbral de medianoche: mente completamente en reposo',
-    kidneyWaterZh: '坎水沉渊暗自蓄铅，睡越沉功越厚',
+    kidneyWaterZh: '坎水沉渊暗自蓄肾水，睡越沉功越厚',
     kidneyWaterEn: 'Deep unconscious rest replenishes foundational vitality',
     kidneyWaterEs: 'El sueño profundo recarga la energía esencial del organismo',
     hourlyActionZh: '夜子初候：此时已在睡梦中即是最上丹道；切忌熬夜打坐硬撑！',
@@ -1646,7 +1646,7 @@ export function getLunarNaJiaInfo(date: Date = new Date()): LunarNaJiaInfo {
     lunarDay,
     trigramSymbol: '☷',
     stemZh: '坤纳乙 · 晦日归藏',
-    phaseTitleZh: `农历约${lunarDay}日 · 坤乙晦朔蓄铅`,
+    phaseTitleZh: `农历约${lunarDay}日 · 坤乙晦朔蓄肾水`,
     phaseTitleEn: `Lunar Day ~${lunarDay} · Kun-Yi (Dark Moon Rest)`,
     phaseTitleEs: `Día Lunar ~${lunarDay} · Kun-Yi (Luna Oscura)`,
     observationZh: '「坤乙三十日，东北丧其朋……继体复生龙」——纯阴深藏，以待新月再起。',
@@ -1664,11 +1664,11 @@ export const HEART_KIDNEY_ALCHEMY_STEPS: HeartKidneyStep[] = [
     id: 'step_three_treasures',
     stepNo: 1,
     icon: '🔥',
-    titleZh: '第一步 · 闭三宝降心火（制离汞）',
+    titleZh: '第一步 · 闭三宝降心火（收心定神）',
     titleEn: '1. Guard Three Gates & Calm Heart-Fire',
     titleEs: '1. Cerrar las Puertas y Calmar el Fuego',
     summaryZh:
-      '欲念、焦虑皆因心火（离汞/流珠）逐耳目口鼻向外乱飞。坐前闭眼、远屏、闭口微呼吸，先截断外耗，让「太阳流珠」自动掉头下沉。',
+      '欲念、焦虑皆因心火与神识逐耳目口鼻向外乱飞。坐前闭眼、远屏、闭口微呼吸，先截断外耗，让浮躁心火自动掉头下沉。',
     summaryEn:
       'Craving and stress spark when Heart-Fire chases screens and noise outward. Close your eyes gently, silence notifications, and breathe nasally so wandering fire stops scattering.',
     summaryEs:
@@ -1683,7 +1683,7 @@ export const HEART_KIDNEY_ALCHEMY_STEPS: HeartKidneyStep[] = [
     titleEn: '2. Central Awareness Unites Fire & Water',
     titleEs: '2. Atención Ecuánime Une Fuego y Agua',
     summaryZh:
-      '不靠咬牙忍耐，而用「戊己黄婆」（不偏不倚的温和觉察）轻照下丹田：心火下温肾水（坎铅），水得热化清气上润脑神，躁热立成清明定力。',
+      '不靠咬牙忍耐，而用「戊己黄婆」（不偏不倚的温和觉察）轻照下丹田：心火下温肾水元精，水得热化清气上润脑神，躁热立成清明定力。',
     summaryEn:
       'Skip forceful suppression. Rest calm, impartial awareness ("Yellow Matchmaker") gently in the lower belly: descending warmth settles Kidney stillness while clarity rises smoothly.',
     summaryEs:

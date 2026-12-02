@@ -30,8 +30,10 @@ import { getLocalDateString } from '../utils/date';
 import { saveMindfulMinutesToAppleHealth } from '../services/nativeHealth';
 import { getVitalityPhaseAt } from '../utils/vitalityReset';
 import {
+  EAR_ORGAN_DURATIONS_MIN,
   EAR_ORGAN_STAGES,
   canStartMeditationMode,
+  formatMeditationDurationLabel,
   getMeditationModeMeta,
   getMeditationModeStageAt,
   type MeditationModeId,
@@ -103,6 +105,7 @@ export const MeditationScreen = () => {
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isEs = language === 'es';
   const [selectedDuration, setSelectedDuration] = useState(15);
+  const [earOrganDurationMin, setEarOrganDurationMin] = useState<number>(30);
   const [activeMode, setActiveMode] = useState<MeditationModeId>('standard');
   const [cantongqiShichenIndex, setCantongqiShichenIndex] = useState<number>(
     () => getCantongqiSlotByHour(new Date().getHours()).shichenIndex
@@ -744,8 +747,12 @@ export const MeditationScreen = () => {
   };
 
   const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
+    const hrs = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
     const secs = seconds % 60;
+    if (hrs > 0) {
+      return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   };
 
@@ -1087,6 +1094,38 @@ export const MeditationScreen = () => {
               </View>
             </TouchableOpacity>
 
+            <View style={{ marginTop: vs(10) }}>
+              <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
+                {isZh ? '打坐时长（最长 3 小时）：' : isEs ? 'Duración (hasta 3h):' : 'Duration (up to 3h):'}
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
+                {EAR_ORGAN_DURATIONS_MIN.map((mins) => {
+                  const active = earOrganDurationMin === mins;
+                  return (
+                    <TouchableOpacity
+                      key={`ear-${mins}`}
+                      style={{
+                        paddingHorizontal: rs(10),
+                        paddingVertical: vs(5),
+                        borderRadius: rs(8),
+                        borderWidth: 1,
+                        borderColor: active ? colors.primary : colors.border,
+                        backgroundColor: active ? colors.primary : colors.backgroundSecondary,
+                      }}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        setEarOrganDurationMin(mins);
+                      }}
+                    >
+                      <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: active ? '#FFFFFF' : colors.text }}>
+                        {formatMeditationDurationLabel(mins, isZh ? 'zh' : isEs ? 'es' : 'en')}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
             <View
               style={{
                 flexDirection: 'row',
@@ -1111,12 +1150,21 @@ export const MeditationScreen = () => {
                   paddingVertical: vs(8),
                 }}
                 onPress={() => {
-                  const mins = selectedDuration >= 5 ? selectedDuration : 15;
-                  startTimer(mins, 'ear_organ_perfect');
+                  startTimer(earOrganDurationMin, 'ear_organ_perfect');
                 }}
               >
                 <Text style={{ color: '#FFFFFF', fontSize: fs(12), fontWeight: '800' }}>
-                  {isZh ? '开始耳根圆通' : isEs ? 'Iniciar' : 'Start Practice'}
+                  {(() => {
+                    const durLabel = formatMeditationDurationLabel(
+                      earOrganDurationMin,
+                      isZh ? 'zh' : isEs ? 'es' : 'en'
+                    );
+                    return isZh
+                      ? `开始耳根圆通 (${durLabel})`
+                      : isEs
+                      ? `Iniciar (${durLabel})`
+                      : `Start (${durLabel})`;
+                  })()}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -1732,8 +1780,7 @@ export const MeditationScreen = () => {
         onStartEarOrgan={() => {
           setShowVitalityModal(false);
           setVitalityModalInitialStep('session');
-          const mins = selectedDurationRef.current >= 5 ? selectedDurationRef.current : 15;
-          startTimer(mins, 'ear_organ_perfect');
+          startTimer(earOrganDurationMin, 'ear_organ_perfect');
         }}
       />
 
