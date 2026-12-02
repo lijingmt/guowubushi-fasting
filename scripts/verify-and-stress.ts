@@ -46,6 +46,11 @@ import {
   isVitalityResetAllowed,
 } from '../src/utils/vitalityReset';
 import {
+  buildWatchSyncSnapshot,
+  filterUnprocessedWatchActions,
+  parseWatchInboundAction,
+} from '../src/utils/watchSync';
+import {
   EAR_ORGAN_DURATIONS_MIN,
   EAR_ORGAN_STAGES,
   MEDITATION_MODES,
@@ -2051,6 +2056,154 @@ async function main() {
     const metalRegex = /\b(mercury|quicksilver|lead|mercurio|plomo)\b/i;
     for (const src of [bookSrc, utilSrc, screenSrc, modalSrc]) {
       assert.equal(metalRegex.test(src), false, 'Found literal heavy metal word in Cantongqi files');
+    }
+  });
+
+  await runSection('34. Apple Watch Companion Sync, 24h Watch Bundle, Workout Keep-Alive & UX Guardrails', () => {
+    // 1. Watch sync snapshot accurately captures active fasting + daily habit counters
+    const now = new Date(2026, 11, 2, 20, 15, 0); // 20:15 -> Xu shichen
+    const activeStart = now.getTime() - 5 * 3600_000;
+    const snap = buildWatchSyncSnapshot({
+      tier: 'classic',
+      cutoffHour: 13,
+      activeFasting: {
+        sessionId: 'fast_watch_1',
+        startTime: activeStart,
+        endTime: activeStart + 16 * 3600_000,
+        durationHours: 16,
+      },
+      currentStreak: 12,
+      hasCheckedToday: true,
+      todayWaterMl: 1250,
+      dailyWaterGoalMl: 2000,
+      todayMeditationMinutes: 45,
+      todayCravingSurvivedCount: 2,
+      language: 'zh',
+      now,
+    });
+    assert.equal(snap.mode, 'fasting');
+    assert.equal(snap.shichenZh, '戌时');
+    assert.equal(snap.currentStreak, 12);
+    assert.equal(snap.todayWaterMl, 1250);
+    assert.equal(snap.todayMeditationMinutes, 45);
+    assert.equal(snap.todayCravingSurvivedCount, 2);
+
+    // 2. Watch inbound action parsing & deduplication across offline retries
+    const raw1 = JSON.stringify({
+      actionId: 'watch_act_1',
+      type: 'complete_meditation',
+      durationMinutes: 90,
+      savedToHealthOnWatch: true,
+      timestamp: now.getTime(),
+    });
+    const raw2 = JSON.stringify({
+      actionId: 'watch_act_2',
+      type: 'add_water',
+      amountMl: 250,
+      timestamp: now.getTime() + 1000,
+    });
+    const parsed1 = parseWatchInboundAction(raw1);
+    const parsed2 = parseWatchInboundAction(raw2);
+    assert.ok(parsed1 && parsed2);
+    const seen = new Set<string>();
+    const firstPass = filterUnprocessedWatchActions([parsed1, parsed2, parsed1], seen);
+    assert.equal(firstPass.length, 2);
+    const replayPass = filterUnprocessedWatchActions([parsed1, parsed2], seen);
+    assert.equal(replayPass.length, 0);
+
+    // 3. Offline Watch 24h Cantongqi bundle parity & non-metal / free guardrails
+    const watchJsonPath = path.join(process.cwd(), 'ios/GuowuWatch/cantongqi_24h.json');
+    const watchHours = JSON.parse(fs.readFileSync(watchJsonPath, 'utf8')) as Array<{
+      hour: number;
+      suitability: string;
+      recommendedMin: number;
+      stepsZh: string[];
+      stepsEn: string[];
+      tabooZh: string;
+      tabooEn: string;
+    }>;
+    assert.equal(watchHours.length, 24);
+    const watchJsonText = fs.readFileSync(watchJsonPath, 'utf8');
+    const metalRegex = /\b(mercury|quicksilver|lead|mercurio|plomo)\b/i;
+    assert.equal(metalRegex.test(watchJsonText), false);
+    for (let h = 0; h < 24; h++) {
+      const w = watchHours[h];
+      const master = getCantongqiHourEntry(h);
+      assert.equal(w.hour, h);
+      assert.equal(w.suitability, master.outline.suitability);
+      assert.equal(w.recommendedMin, master.outline.recommendedMin);
+      assert.equal(w.stepsZh.length, 4);
+      assert.equal(w.stepsEn.length, 4);
+    }
+
+    // 4. Verify watchOS Swift sources implement 3h workout keep-alive, AOD, haptics, complications & zero paywalls
+    const workoutSwift = fs.readFileSync(
+      path.join(process.cwd(), 'ios/GuowuWatch/MeditationWorkoutManager.swift'),
+      'utf8'
+    );
+    const activeSwift = fs.readFileSync(
+      path.join(process.cwd(), 'ios/GuowuWatch/ActiveMeditationView.swift'),
+      'utf8'
+    );
+    const widgetSwift = fs.readFileSync(
+      path.join(process.cwd(), 'ios/GuowuWatchWidgets/GuowuWatchWidgets.swift'),
+      'utf8'
+    );
+    const setupSwift = fs.readFileSync(
+      path.join(process.cwd(), 'ios/GuowuWatch/MeditationSetupView.swift'),
+      'utf8'
+    );
+    assert.equal(workoutSwift.includes('HKWorkoutSession'), true);
+    assert.equal(workoutSwift.includes('.mindAndBody'), true);
+    assert.equal(workoutSwift.includes('WKInterfaceDevice.current().play'), true);
+    assert.equal(workoutSwift.includes('UNNotificationRequest'), true);
+    assert.equal(activeSwift.includes('isLuminanceReduced'), true);
+    assert.equal(activeSwift.includes('confirmationDialog'), true);
+    assert.equal(setupSwift.includes('digitalCrownRotation'), true);
+    assert.equal(widgetSwift.includes('.accessoryCircular'), true);
+    assert.equal(widgetSwift.includes('.accessoryRectangular'), true);
+    assert.equal(widgetSwift.includes('.accessoryCorner'), true);
+    for (const s of [workoutSwift, activeSwift, widgetSwift, setupSwift]) {
+      assert.equal(/ProStore|isProUnlocked|StoreKit/.test(s), false, 'Watch app must remain paywall-free');
+    }
+
+    // 5. Verify Android Wear OS module & Galaxy Watch UX/vibration/Tile + phone Data Layer bridge
+    const wearJsonText = fs.readFileSync(
+      path.join(process.cwd(), 'android/wear/src/main/assets/cantongqi_24h.json'),
+      'utf8'
+    );
+    const wearHours = JSON.parse(wearJsonText) as Array<{ hour: number; recommendedMin: number }>;
+    assert.equal(wearHours.length, 24);
+    assert.equal(metalRegex.test(wearJsonText), false);
+
+    const wearFgService = fs.readFileSync(
+      path.join(process.cwd(), 'android/wear/src/main/java/com/guowu/fasting/wear/MeditationForegroundService.kt'),
+      'utf8'
+    );
+    const wearHaptics = fs.readFileSync(
+      path.join(process.cwd(), 'android/wear/src/main/java/com/guowu/fasting/wear/WearHaptics.kt'),
+      'utf8'
+    );
+    const wearMain = fs.readFileSync(
+      path.join(process.cwd(), 'android/wear/src/main/java/com/guowu/fasting/wear/MainWatchActivity.kt'),
+      'utf8'
+    );
+    const wearTile = fs.readFileSync(
+      path.join(process.cwd(), 'android/wear/src/main/java/com/guowu/fasting/wear/GuowuWearTileService.kt'),
+      'utf8'
+    );
+    const androidPhoneBridge = fs.readFileSync(
+      path.join(process.cwd(), 'android/app/src/main/java/com/guowu/fasting/GuowuWatchBridgeModule.kt'),
+      'utf8'
+    );
+    assert.equal(wearFgService.includes('PARTIAL_WAKE_LOCK'), true);
+    assert.equal(wearFgService.includes('setExactAndAllowWhileIdle'), true);
+    assert.equal(wearHaptics.includes('createWaveform'), true);
+    assert.equal(wearMain.includes('AXIS_SCROLL'), true);
+    assert.equal(wearTile.includes('TileService'), true);
+    assert.equal(androidPhoneBridge.includes('GuowuWatchBridge'), true);
+    for (const s of [wearFgService, wearHaptics, wearMain, wearTile]) {
+      assert.equal(/ProStore|isProUnlocked|BillingClient/.test(s), false, 'Wear OS app must remain paywall-free');
     }
   });
 

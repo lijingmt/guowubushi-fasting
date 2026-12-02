@@ -7,6 +7,21 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F01000012F06000100112233 /* GuowuWatchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F02000012F06000100112233 /* GuowuWatchBridge.swift */; };
+		F01000022F06000100112233 /* GuowuWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = F02000022F06000100112233 /* GuowuWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F01000032F06000100112233 /* GuowuWatchWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F02000032F06000100112233 /* GuowuWatchWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F01000042F06000100112233 /* GuowuWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F02000042F06000100112233 /* GuowuWatchApp.swift */; };
+		F01000052F06000100112233 /* WatchModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F02000052F06000100112233 /* WatchModels.swift */; };
+		F01000062F06000100112233 /* WatchSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F02000062F06000100112233 /* WatchSessionManager.swift */; };
+		F01000072F06000100112233 /* MeditationWorkoutManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F02000072F06000100112233 /* MeditationWorkoutManager.swift */; };
+		F01000082F06000100112233 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F02000082F06000100112233 /* ContentView.swift */; };
+		F01000092F06000100112233 /* FastingWatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F02000092F06000100112233 /* FastingWatchView.swift */; };
+		F010000A2F06000100112233 /* MeditationSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F020000A2F06000100112233 /* MeditationSetupView.swift */; };
+		F010000B2F06000100112233 /* ActiveMeditationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F020000B2F06000100112233 /* ActiveMeditationView.swift */; };
+		F010000C2F06000100112233 /* CantongqiWatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F020000C2F06000100112233 /* CantongqiWatchView.swift */; };
+		F010000D2F06000100112233 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F020000D2F06000100112233 /* Assets.xcassets */; };
+		F010000E2F06000100112233 /* cantongqi_24h.json in Resources */ = {isa = PBXBuildFile; fileRef = F020000E2F06000100112233 /* cantongqi_24h.json */; };
+		F010000F2F06000100112233 /* GuowuWatchWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = F020000F2F06000100112233 /* GuowuWatchWidgets.swift */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		D1E2F3A42F03000200112233 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = D1E2F3A42F03000100112233 /* InfoPlist.strings */; };
 		3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */; };
@@ -37,6 +52,20 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		F04000012F06000100112233 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 83CBB9F71A601CBA00E9B192 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F04000102F06000100112233;
+			remoteInfo = GuowuWatch;
+		};
+		F04000022F06000100112233 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 83CBB9F71A601CBA00E9B192 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F04000202F06000100112233;
+			remoteInfo = GuowuWatchWidgetsExtension;
+		};
 		E04000032F04000100112233 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 83CBB9F71A601CBA00E9B192 /* Project object */;
@@ -47,6 +76,28 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		F04000032F06000100112233 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				F01000022F06000100112233 /* GuowuWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F04000042F06000100112233 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F01000032F06000100112233 /* GuowuWatchWidgetsExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		E04000022F04000100112233 /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -61,6 +112,24 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F02000012F06000100112233 /* GuowuWatchBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GuowuWatchBridge.swift; path = app/GuowuWatchBridge.swift; sourceTree = "<group>"; };
+		F02000022F06000100112233 /* GuowuWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GuowuWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F02000032F06000100112233 /* GuowuWatchWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GuowuWatchWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F02000042F06000100112233 /* GuowuWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuowuWatchApp.swift; sourceTree = "<group>"; };
+		F02000052F06000100112233 /* WatchModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchModels.swift; sourceTree = "<group>"; };
+		F02000062F06000100112233 /* WatchSessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSessionManager.swift; sourceTree = "<group>"; };
+		F02000072F06000100112233 /* MeditationWorkoutManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeditationWorkoutManager.swift; sourceTree = "<group>"; };
+		F02000082F06000100112233 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		F02000092F06000100112233 /* FastingWatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FastingWatchView.swift; sourceTree = "<group>"; };
+		F020000A2F06000100112233 /* MeditationSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeditationSetupView.swift; sourceTree = "<group>"; };
+		F020000B2F06000100112233 /* ActiveMeditationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveMeditationView.swift; sourceTree = "<group>"; };
+		F020000C2F06000100112233 /* CantongqiWatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CantongqiWatchView.swift; sourceTree = "<group>"; };
+		F020000D2F06000100112233 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F020000E2F06000100112233 /* cantongqi_24h.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = cantongqi_24h.json; sourceTree = "<group>"; };
+		F02000102F06000100112233 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F02000112F06000100112233 /* GuowuWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GuowuWatch.entitlements; sourceTree = "<group>"; };
+		F020000F2F06000100112233 /* GuowuWatchWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuowuWatchWidgets.swift; sourceTree = "<group>"; };
+		F02000122F06000100112233 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		077D1639D2C63CADE0A3086E /* Pods-app.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-app.release.xcconfig"; path = "Target Support Files/Pods-app/Pods-app.release.xcconfig"; sourceTree = "<group>"; };
 		0F1A708BADA63F8550DAD7DD /* libPods-app.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-app.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		1332D14891951E0B7F6D2FE7 /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-app/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
@@ -99,6 +168,20 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		F04000122F06000100112233 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F04000222F06000100112233 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		13B07F8C1A680F5B00A75B9A /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -124,6 +207,35 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		F03000012F06000100112233 /* GuowuWatch */ = {
+			isa = PBXGroup;
+			children = (
+				F02000042F06000100112233 /* GuowuWatchApp.swift */,
+				F02000052F06000100112233 /* WatchModels.swift */,
+				F02000062F06000100112233 /* WatchSessionManager.swift */,
+				F02000072F06000100112233 /* MeditationWorkoutManager.swift */,
+				F02000082F06000100112233 /* ContentView.swift */,
+				F02000092F06000100112233 /* FastingWatchView.swift */,
+				F020000A2F06000100112233 /* MeditationSetupView.swift */,
+				F020000B2F06000100112233 /* ActiveMeditationView.swift */,
+				F020000C2F06000100112233 /* CantongqiWatchView.swift */,
+				F020000D2F06000100112233 /* Assets.xcassets */,
+				F020000E2F06000100112233 /* cantongqi_24h.json */,
+				F02000102F06000100112233 /* Info.plist */,
+				F02000112F06000100112233 /* GuowuWatch.entitlements */,
+			);
+			path = GuowuWatch;
+			sourceTree = "<group>";
+		};
+		F03000022F06000100112233 /* GuowuWatchWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				F020000F2F06000100112233 /* GuowuWatchWidgets.swift */,
+				F02000122F06000100112233 /* Info.plist */,
+			);
+			path = GuowuWatchWidgets;
+			sourceTree = "<group>";
+		};
 		13B07FAE1A68108700A75B9A /* app */ = {
 			isa = PBXGroup;
 			children = (
@@ -135,6 +247,7 @@
 				E02000042F04000100112233 /* GuowuWidgetBridge.swift */,
 				E02000052F04000100112233 /* GuowuNativeBridge.m */,
 				E02000112F05000100112233 /* GuowuStoreKit.swift */,
+				F02000012F06000100112233 /* GuowuWatchBridge.swift */,
 				F11748442D0722820044C1D9 /* app-Bridging-Header.h */,
 				BB2F792B24A3F905000567C9 /* Supporting */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
@@ -191,6 +304,8 @@
 			children = (
 				13B07FAE1A68108700A75B9A /* app */,
 				E04000012F04000100112233 /* GuowuWidget */,
+				F03000012F06000100112233 /* GuowuWatch */,
+				F03000022F06000100112233 /* GuowuWatchWidgets */,
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
@@ -207,6 +322,8 @@
 			children = (
 				13B07F961A680F5B00A75B9A /* app.app */,
 				E020000F2F04000100112233 /* GuowuWidgetExtension.appex */,
+				F02000022F06000100112233 /* GuowuWatch.app */,
+				F02000032F06000100112233 /* GuowuWatchWidgetsExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -240,6 +357,42 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		F04000102F06000100112233 /* GuowuWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F04000192F06000100112233 /* Build configuration list for PBXNativeTarget "GuowuWatch" */;
+			buildPhases = (
+				F04000112F06000100112233 /* Sources */,
+				F04000122F06000100112233 /* Frameworks */,
+				F04000132F06000100112233 /* Resources */,
+				F04000042F06000100112233 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F04000062F06000100112233 /* PBXTargetDependency */,
+			);
+			name = GuowuWatch;
+			productName = GuowuWatch;
+			productReference = F02000022F06000100112233 /* GuowuWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F04000202F06000100112233 /* GuowuWatchWidgetsExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F04000292F06000100112233 /* Build configuration list for PBXNativeTarget "GuowuWatchWidgetsExtension" */;
+			buildPhases = (
+				F04000212F06000100112233 /* Sources */,
+				F04000222F06000100112233 /* Frameworks */,
+				F04000232F06000100112233 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = GuowuWatchWidgetsExtension;
+			productName = GuowuWatchWidgetsExtension;
+			productReference = F02000032F06000100112233 /* GuowuWatchWidgetsExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		13B07F861A680F5B00A75B9A /* app */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "app" */;
@@ -253,11 +406,13 @@
 				800E24972A6A228C8D4807E9 /* [CP] Copy Pods Resources */,
 				1F3782179E580F257DC75CAB /* [CP] Embed Pods Frameworks */,
 				E04000022F04000100112233 /* Embed Foundation Extensions */,
+				F04000032F06000100112233 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				E04000042F04000100112233 /* PBXTargetDependency */,
+				F04000052F06000100112233 /* PBXTargetDependency */,
 			);
 			name = app;
 			productName = app;
@@ -297,6 +452,14 @@
 						CreatedOnToolsVersion = 15.0;
 						ProvisioningStyle = Manual;
 					};
+					F04000102F06000100112233 = {
+						CreatedOnToolsVersion = 15.0;
+						ProvisioningStyle = Manual;
+					};
+					F04000202F06000100112233 = {
+						CreatedOnToolsVersion = 15.0;
+						ProvisioningStyle = Manual;
+					};
 				};
 			};
 			buildConfigurationList = 83CBB9FA1A601CBA00E9B192 /* Build configuration list for PBXProject "app" */;
@@ -317,11 +480,29 @@
 			targets = (
 				13B07F861A680F5B00A75B9A /* app */,
 				E04000052F04000100112233 /* GuowuWidgetExtension */,
+				F04000102F06000100112233 /* GuowuWatch */,
+				F04000202F06000100112233 /* GuowuWatchWidgetsExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		F04000132F06000100112233 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F010000D2F06000100112233 /* Assets.xcassets in Resources */,
+				F010000E2F06000100112233 /* cantongqi_24h.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F04000232F06000100112233 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		13B07F8E1A680F5B00A75B9A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -474,6 +655,30 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		F04000112F06000100112233 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F01000042F06000100112233 /* GuowuWatchApp.swift in Sources */,
+				F01000052F06000100112233 /* WatchModels.swift in Sources */,
+				F01000062F06000100112233 /* WatchSessionManager.swift in Sources */,
+				F01000072F06000100112233 /* MeditationWorkoutManager.swift in Sources */,
+				F01000082F06000100112233 /* ContentView.swift in Sources */,
+				F01000092F06000100112233 /* FastingWatchView.swift in Sources */,
+				F010000A2F06000100112233 /* MeditationSetupView.swift in Sources */,
+				F010000B2F06000100112233 /* ActiveMeditationView.swift in Sources */,
+				F010000C2F06000100112233 /* CantongqiWatchView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F04000212F06000100112233 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F010000F2F06000100112233 /* GuowuWatchWidgets.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		13B07F871A680F5B00A75B9A /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -486,6 +691,7 @@
 				E01000042F04000100112233 /* GuowuWidgetBridge.swift in Sources */,
 				E01000052F04000100112233 /* GuowuNativeBridge.m in Sources */,
 				E01000112F05000100112233 /* GuowuStoreKit.swift in Sources */,
+				F01000012F06000100112233 /* GuowuWatchBridge.swift in Sources */,
 				FAA641F568907E4B10B3D6D4 /* ExpoModulesProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -504,6 +710,16 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		F04000052F06000100112233 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F04000102F06000100112233 /* GuowuWatch */;
+			targetProxy = F04000012F06000100112233 /* PBXContainerItemProxy */;
+		};
+		F04000062F06000100112233 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F04000202F06000100112233 /* GuowuWatchWidgetsExtension */;
+			targetProxy = F04000022F06000100112233 /* PBXContainerItemProxy */;
+		};
 		E04000042F04000100112233 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = E04000052F04000100112233 /* GuowuWidgetExtension */;
@@ -526,6 +742,124 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		F04000172F06000100112233 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = GuowuWatch/GuowuWatch.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 37;
+				DEVELOPMENT_TEAM = JDNC3D9869;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = GuowuWatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.51;
+				PRODUCT_BUNDLE_IDENTIFIER = com.guowu.fasting.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "guowu_watch_dev";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		F04000182F06000100112233 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = GuowuWatch/GuowuWatch.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Distribution";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 37;
+				DEVELOPMENT_TEAM = JDNC3D9869;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = GuowuWatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.51;
+				PRODUCT_BUNDLE_IDENTIFIER = com.guowu.fasting.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "guowu_watch_appstore";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		F04000272F06000100112233 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 37;
+				DEVELOPMENT_TEAM = JDNC3D9869;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = GuowuWatchWidgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.51;
+				PRODUCT_BUNDLE_IDENTIFIER = com.guowu.fasting.watchkitapp.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "guowu_watch_widgets_dev";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		F04000282F06000100112233 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_IDENTITY = "Apple Distribution";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 37;
+				DEVELOPMENT_TEAM = JDNC3D9869;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = GuowuWatchWidgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.51;
+				PRODUCT_BUNDLE_IDENTIFIER = com.guowu.fasting.watchkitapp.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "guowu_watch_widgets_appstore";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 		13B07F941A680F5B00A75B9A /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = FB5E22F8BDD4A4AF52A8C181 /* Pods-app.debug.xcconfig */;
@@ -780,6 +1114,24 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		F04000192F06000100112233 /* Build configuration list for PBXNativeTarget "GuowuWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F04000172F06000100112233 /* Debug */,
+				F04000182F06000100112233 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F04000292F06000100112233 /* Build configuration list for PBXNativeTarget "GuowuWatchWidgetsExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F04000272F06000100112233 /* Debug */,
+				F04000282F06000100112233 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "app" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

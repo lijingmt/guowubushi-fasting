@@ -1,0 +1,698 @@
+[
+  {
+    "hour": 0,
+    "timeRange": "00:00-01:00",
+    "hexagramZh": "地雷复 · 复卦",
+    "hexagramEn": "Return (Fu · 1 Yang)",
+    "hexagramSymbol": "䷗",
+    "suitability": "sleep_priority",
+    "recommendedMin": 5,
+    "postureZh": "吉祥卧（右侧微蜷）或靠床静坐，腰腹盖暖，切忌冷地板盘坐。",
+    "postureEn": "Side-lying rest or propped comfortably in bed under a warm blanket.",
+    "breathZh": "极细微鼻息 4-2-6，出入无声、如羽毛拂过鼻端。",
+    "breathEn": "Whisper-soft 4-2-6 nasal breath, nearly silent at the nostrils.",
+    "mindZh": "「复卦」一阳初动于深睡中：闭三宝熄心火，仅以微意轻暖脐下，随即入眠。",
+    "mindEn": "First spark of midnight renewal grows best in unconscious sleep; release phone and drift off.",
+    "tabooZh": "严禁熬夜打坐到凌晨一点！刷短视频或强行提气会瞬间打散初阳。",
+    "tabooEn": "Never stay up past midnight forcing sits or scrolling—sleep IS the alchemy now.",
+    "stepsZh": [
+      "熄灭手机屏幕并调暗卧室温光（闭目宝）",
+      "仰卧或吉祥卧，双掌轻覆脐下小腹",
+      "跟随 5 分钟极柔 4-2-6 鼻息褪去思虑",
+      "任呼吸自行变浅，安然进入深睡养元"
+    ],
+    "stepsEn": [
+      "Turn off screens and keep the bedroom completely dark",
+      "Recline warmly with light palms resting over your lower belly",
+      "Follow 5 minutes of feather-soft 4-2-6 breaths to let thoughts fade",
+      "Let awareness melt naturally into deep restorative sleep"
+    ]
+  },
+  {
+    "hour": 1,
+    "timeRange": "01:00-02:00",
+    "hexagramZh": "地泽临 · 临卦",
+    "hexagramEn": "Approach (Lin · 2 Yang)",
+    "hexagramSymbol": "䷒",
+    "suitability": "sleep_priority",
+    "recommendedMin": 5,
+    "postureZh": "保持全卧熟睡；唯有失眠难睡时才坐床沿或倚靠片刻。",
+    "postureEn": "Remain asleep; only prop up quietly if insomnia wakes you.",
+    "breathZh": "无声腹式慢呼 4-0-6，呼尽不憋气、下颌完全放松。",
+    "breathEn": "Silent belly breath 4-0-6 with zero holding and relaxed jaw.",
+    "mindZh": "丑初临卦：肝血归藏，意守两足心或被窝温热处，令虚浮心火降入坎渊。",
+    "mindEn": "Let liver & blood restore uninterrupted; notice warm bed contact rather than thoughts.",
+    "tabooZh": "切忌夜半看表计较睡眠时长，也不要开亮灯。",
+    "tabooEn": "Do not check the clock or turn on overhead lights.",
+    "stepsZh": [
+      "若熟睡中请勿打扰；夜醒时保持闭眼勿看时钟",
+      "将双手叠放脐下，感受腹壁随吸气微隆、呼气微落",
+      "默数十息「呼气松肩放胯」",
+      "身心温沉后顺势翻身继续深睡"
+    ],
+    "stepsEn": [
+      "Stay asleep if undisturbed; if awake, keep eyes gently closed",
+      "Rest hands over your navel feeling slow rhythmic rise and fall",
+      "Count ten unhurried 4-0-6 exhales releasing shoulder tension",
+      "Settle back onto your pillow as drowsiness returns"
+    ]
+  },
+  {
+    "hour": 2,
+    "timeRange": "02:00-03:00",
+    "hexagramZh": "地泽临 · 临卦",
+    "hexagramEn": "Approach (Lin · 2 Yang)",
+    "hexagramSymbol": "䷒",
+    "suitability": "sleep_priority",
+    "recommendedMin": 5,
+    "postureZh": "以卧养神为主；若因多梦易醒，可平躺抬掌温脐 5 分钟。",
+    "postureEn": "Full horizontal rest; place warm palms gently over lower abdomen if awake.",
+    "breathZh": "慢呼 4-0-6，呼气时感觉腰背深陷床垫之中。",
+    "breathEn": "Slow 4-0-6 exhales feeling upper back melt deeper into the mattress.",
+    "mindZh": "丑正固潜：二阳渐长而不露形，心不逐梦境，稳守肾水清宁之根。",
+    "mindEn": "Two Yang lines strengthen invisibly in darkness; do not analyze dreams.",
+    "tabooZh": "忌深夜思考白天未完账目或情绪争执。",
+    "tabooEn": "Avoid rehearsing next-day to-do lists during early-morning stillness.",
+    "stepsZh": [
+      "觉察醒来时不懊恼，先轻吐一口浊气",
+      "意想热流从额头缓缓滑向肚脐与脚心",
+      "听夜间虫鸣白噪音，不再分辨任何念头",
+      "在平稳暖意中重返安眠"
+    ],
+    "stepsEn": [
+      "If waking before dawn, exhale once without frustration",
+      "Imagine warm heaviness draining gently from forehead to feet",
+      "Rest hearing softly on quiet night ambient tones",
+      "Drift smoothly back into deep slumber"
+    ]
+  },
+  {
+    "hour": 3,
+    "timeRange": "03:00-04:00",
+    "hexagramZh": "地天泰 · 泰卦",
+    "hexagramEn": "Peace (Tai · 3 Yang)",
+    "hexagramSymbol": "䷊",
+    "suitability": "sleep_priority",
+    "recommendedMin": 10,
+    "postureZh": "多数人继续熟睡；仅惯常早起者披好坎肩直背盘坐（护腰膝）。",
+    "postureEn": "Keep sleeping; habitual dawn risers sit upright wrapped warmly around shoulders and knees.",
+    "breathZh": "轻柔鼻吸 4-2-6，胸腔微开不耸肩，顺应肺经初醒。",
+    "breathEn": "Gentle 4-2-6 nasal breath expanding lower ribs without lifting shoulders.",
+    "mindZh": "寅初泰卦将启：天地静待黎明交泰，心火温和而不躁，肺水相生。",
+    "mindEn": "Calm dawn harmony prepares clean respiratory circulation before sunlight.",
+    "tabooZh": "切忌天未亮时赤膊迎风打坐，肺经值时极怕肩背受寒。",
+    "tabooEn": "Never sit in cold drafts with uncovered shoulders before sunrise.",
+    "stepsZh": [
+      "若属正常作息时间，继续安眠即合天道",
+      "早起者先饮半杯温开水并披暖肩膝",
+      "轻竖腰脊闭三宝，感觉晨间微凉空气入肺",
+      "安住 10 分钟清净无念，静候晨光微露"
+    ],
+    "stepsEn": [
+      "Keep sleeping if your schedule rises later",
+      "Early risers sip warm water and drape a warm layer over shoulders",
+      "Sit upright with soft closed eyes noticing crisp dawn breath",
+      "Rest peacefully for 10 unhurried minutes before dawn"
+    ]
+  },
+  {
+    "hour": 4,
+    "timeRange": "04:00-05:00",
+    "hexagramZh": "地天泰 · 泰卦",
+    "hexagramEn": "Peace (Tai · 3 Yang)",
+    "hexagramSymbol": "䷊",
+    "suitability": "recommended",
+    "recommendedMin": 15,
+    "postureZh": "散盘或椅坐前三分之一，脊柱如松垂悬，下颌微收、舌抵上腭。",
+    "postureEn": "Cross-legged or upright chair sit, crown lifted lightly, tongue resting softly on upper palate.",
+    "breathZh": "寅正进阳火 4-2-6：鼻吸清气至肺底微停 2 秒，缓呼沉至小腹。",
+    "breathEn": "Sunrise Yang breath 4-2-6: crisp 4s inhale, brief 2s settle, smooth 6s release to lower belly.",
+    "mindZh": "三阳开泰核心课：借黎明清气滋肺，令心火朗照膻中与丹田，开一日光明气象。",
+    "mindEn": "Three-Yang Peace: clean dawn air meets bright calm intent across chest and core.",
+    "tabooZh": "忌刚睡醒未活动筋骨就死盘硬掰，先轻转腰肩再入坐。",
+    "tabooEn": "Warm up stiff joints lightly before sitting deep into crossed legs.",
+    "stepsZh": [
+      "起床洗漱、喝温水 200ml，轻甩手转腰半分钟",
+      "安坐闭目闭口，耳听鸟鸣或静夜微风（闭三宝）",
+      "行 4-2-6 清明鼻息 10 分钟，吸清呼浊舒展胸中膻中",
+      "口中生津分三口缓缓咽下入丹田，搓手抚面收功"
+    ],
+    "stepsEn": [
+      "Rinse, sip 200 ml warm water, and loosen spine gently",
+      "Sit tall, close eyes softly, and listen to dawn bird tones",
+      "Practice 4-2-6 clean nasal breathing expanding chest ease",
+      "Swallow calm saliva gently and warm palms over face to finish"
+    ]
+  },
+  {
+    "hour": 5,
+    "timeRange": "05:00-06:00",
+    "hexagramZh": "雷天大壮 · 大壮",
+    "hexagramEn": "Great Power (Dazhuang · 4 Yang)",
+    "hexagramSymbol": "䷡",
+    "suitability": "recommended",
+    "recommendedMin": 15,
+    "postureZh": "端身正坐（盘坐或平坐皆宜），两手合抱或掌心朝下轻放膝上，头颈中正。",
+    "postureEn": "Upright balanced sit with hands resting palms-down on knees or cupped softly at lap.",
+    "breathZh": "卯初过渡（大壮启门）：前 3 分钟用 4-0-8 长呼收躁，之后转纯自然柔息。",
+    "breathEn": "First 3 min use 4-0-8 soothing exhale to settle waking heat, then pure effortless natural breath.",
+    "mindZh": "★ 清晨核心实修：男性若遇晨间阳动/欲火，切忌强憋硬忍，按「闭三宝→长呼降心火→温柔化清气」安坐 15 分钟；女性纯自然观息。",
+    "mindEn": "★ Key morning sit: calm waking restlessness smoothly via long exhales and soft lower-core poise—never strained.",
+    "tabooZh": "严禁强提盆底憋气！女性用户绝对禁止任何上冲导气动作。",
+    "tabooEn": "Never strain pelvic floor or force breath-holds; female users stay strictly on soft natural flow.",
+    "stepsZh": [
+      "醒后不下猛床、不看手机推送，饮温水一杯",
+      "端坐闭目，做 5~10 次 4-0-8 缓长呼气退散晨间躁火",
+      "转入顺其自然的均匀呼吸，轻照丹田安稳如山",
+      "设定今日最重要专注，从容睁眼起身"
+    ],
+    "stepsEn": [
+      "Wake unhurriedly without grabbing notifications; sip warm water",
+      "Sit tall and take 5–10 slow 4-0-8 exhales to cool waking restlessness",
+      "Transition into effortless natural breathing grounded in calm core stillness",
+      "Anchor one clear priority for today before standing up"
+    ]
+  },
+  {
+    "hour": 6,
+    "timeRange": "06:00-07:00",
+    "hexagramZh": "雷天大壮 · 大壮",
+    "hexagramEn": "Great Power (Dazhuang · 4 Yang)",
+    "hexagramSymbol": "䷡",
+    "suitability": "recommended",
+    "recommendedMin": 10,
+    "postureZh": "松肩直坐于晨光窗畔或垫上，双手掌心微仰置大腿，胸腹毫不用力。",
+    "postureEn": "Relaxed upright sit near morning daylight, palms upturned gently on thighs.",
+    "breathZh": "「卯酉沐浴」真诀：完全不计秒、不调控深浅，如沐春风任呼吸自动来去。",
+    "breathEn": "True Mao Bathing: drop all counting and breath control; let breathing flow by itself.",
+    "mindZh": "刑德并会停火涤尘：清晨最怕「刚起床就焦急赶路」，静坐 10 分钟洗去急躁，令神气平润。",
+    "mindEn": "Pause pushing before the workday starts—bathe mind and body in equal twilight stillness.",
+    "tabooZh": "忌在卯时沐浴强行做深吸憋气或激烈「武火」，违背停火本义。",
+    "tabooEn": "Do NOT practice aggressive breath-holds or intense fiery counts during Bathing hours.",
+    "stepsZh": [
+      "端坐松开双肩与眉头，先完整听 1 分钟海潮声",
+      "彻底放弃控制呼吸长短，只旁观鼻息自动进出",
+      "感受晨光与空气温润包裹全身（沐浴涤尘意）",
+      "伸展双臂轻转颈肩，温和开始早间饮食与活动"
+    ],
+    "stepsEn": [
+      "Drop shoulders and forehead tension while listening cleanly for 1 minute",
+      "Release every urge to lengthen or force breath—simply witness it",
+      "Sense quiet morning light washing over your posture like clear water",
+      "Stretch arms overhead softly to transition into your morning"
+    ]
+  },
+  {
+    "hour": 7,
+    "timeRange": "07:00-08:00",
+    "hexagramZh": "泽天夬 · 夬卦",
+    "hexagramEn": "Breakthrough (Guai · 5 Yang)",
+    "hexagramSymbol": "䷪",
+    "suitability": "optional_light",
+    "recommendedMin": 5,
+    "postureZh": "饭后宜稍立或缓步 5 分钟，再平坐椅上静养，切忌刚吃饱立刻弯腰深盘。",
+    "postureEn": "Wait 5 min after warm breakfast or sit upright in a chair—never compress a full stomach.",
+    "breathZh": "轻柔 4-1-5 鼻息，气到胸腹自然即止，助中宫戊己土受纳运化。",
+    "breathEn": "Light 4-1-5 nasal breath without deep abdominal compression.",
+    "mindZh": "辰初夬卦决阴翳：护胃气就是护「黄婆戊己土」——吃温热干净食物，收心不受杂讯扰胃。",
+    "mindEn": "Breakfast mindfulness protects digestive Earth (Huangpo) before work begins.",
+    "tabooZh": "忌冰饮空腹猛灌或边吃早饭边回复工作急件。",
+    "tabooEn": "Avoid ice-cold drinks on an empty stomach or frantic multitasking while eating.",
+    "stepsZh": [
+      "慢嚼温热早餐，少油少糖保持神清",
+      "餐毕轻靠椅背，双手温摩腹中十下（顺时针）",
+      "静坐 5 分钟 4-1-5 柔和呼吸稳住中焦胃气",
+      "理清上午唯一关键任务，准备开干"
+    ],
+    "stepsEn": [
+      "Enjoy a warm unhurried breakfast free of screen stress",
+      "Rest upright on a chair with palms gently warming upper belly",
+      "Take 5 minutes of light 4-1-5 calm breathing to aid digestion",
+      "Clarify your #1 morning priority"
+    ]
+  },
+  {
+    "hour": 8,
+    "timeRange": "08:00-09:00",
+    "hexagramZh": "泽天夬 · 夬卦",
+    "hexagramEn": "Breakthrough (Guai · 5 Yang)",
+    "hexagramSymbol": "䷪",
+    "suitability": "recommended",
+    "recommendedMin": 5,
+    "postureZh": "书桌前直坐不跷二郎腿，双脚踏实踩地，掌心覆膝、眼神内收。",
+    "postureEn": "Sit tall at your desk with both feet flat on the floor and palms resting steadily.",
+    "breathZh": "辰正进阳火 4-1-5：吸气明朗提神、短停定志、呼气沉稳落地。",
+    "breathEn": "Bright 4-1-5 focus breath: crisp inhale, 1s anchor, steady grounded exhale.",
+    "mindZh": "★ 朝屯定神：夬卦振索宿尘——用 5 分钟把散在群聊、焦虑上的心火全数收束为一根金针。",
+    "mindEn": "★ Morning Focus Sit: pull wandering attention back from chat feeds into one clean beam.",
+    "tabooZh": "忌一上午被琐事割裂，未定志先看十几个软件通知。",
+    "tabooEn": "Do not dive straight into reactive messages before setting your anchor.",
+    "stepsZh": [
+      "闭上桌面多余窗口，手放膝上坐正 10 秒",
+      "行 4-1-5 清醒呼吸，随每次呼气抖落残留慵懒",
+      "内心默定上午只专心做好的那 1 件事",
+      "铃响睁眼，一鼓作气进入专注状态"
+    ],
+    "stepsEn": [
+      "Clear clutter and plant both feet solidly on the floor",
+      "Practice crisp 4-1-5 breaths shaking off lingering grogginess",
+      "State silently the single deep-work task you own this morning",
+      "Open eyes cleanly and execute without multitasking"
+    ]
+  },
+  {
+    "hour": 9,
+    "timeRange": "09:00-10:00",
+    "hexagramZh": "乾为天 · 乾卦",
+    "hexagramEn": "Creative Heaven (Qian · 6 Yang)",
+    "hexagramSymbol": "䷀",
+    "suitability": "optional_light",
+    "recommendedMin": 5,
+    "postureZh": "伏案间隙靠坐调姿，头正肩沉勿前倾探颈，每 50 分钟微调一次。",
+    "postureEn": "Desk posture check every 50 min: stack ears gently over shoulders without forward head strain.",
+    "breathZh": "平稳 4-2-6 鼻息，使大脑充氧清醒同时心跳保持慢拍。",
+    "breathEn": "Measured 4-2-6 nasal breathing keeping mind sharp while pulse stays calm.",
+    "mindZh": "巳初乾健盛明：全天创造力巅峰！把心火化为高度定力，少闲言（守口宝）以防漏气。",
+    "mindEn": "Creative peak hour: guard speech and use steady breath to sustain flow without tension.",
+    "tabooZh": "忌久坐驼背憋气盯屏幕，易引发肩颈火郁头痛。",
+    "tabooEn": "Avoid hunched shoulders and unconscious screen-apnea (holding breath while typing).",
+    "stepsZh": [
+      "暂停打字 3 分钟，双肩后绕三圈下沉",
+      "闭目护目宝，看远方或内视黑暗处放空视神经",
+      "做 4-2-6 平稳鼻息让紧张眉宇化开",
+      "继续投入核心工作，保持语缓心定"
+    ],
+    "stepsEn": [
+      "Pause typing, roll shoulders back smoothly three times, and drop them",
+      "Close eyes for 60 seconds to rest visual nerve fatigue",
+      "Take steady 4-2-6 breaths until brow tension softens completely",
+      "Return cleanly to your highest-value craft"
+    ]
+  },
+  {
+    "hour": 10,
+    "timeRange": "10:00-11:00",
+    "hexagramZh": "乾为天 · 乾卦",
+    "hexagramEn": "Creative Heaven (Qian · 6 Yang)",
+    "hexagramSymbol": "䷀",
+    "suitability": "optional_light",
+    "recommendedMin": 5,
+    "postureZh": "站起远眺一分钟后端坐椅上，咬肌彻底松开（上下牙微留隙），防肝心火亢。",
+    "postureEn": "Stand briefly to look far outside, then sit upright with teeth slightly parted to soften jaw tension.",
+    "breathZh": "转用轻微降温呼气 4-0-7：重点放慢呼出，泄去上午积累的燥热。",
+    "breathEn": "Switch to 4-0-7 cooling exhale to vent late-morning mental overheating.",
+    "mindZh": "巳正「阳终于巳」：亢龙必须知戒！用 5 分钟把浮起的心火撤回胸腹，不为小事发火。",
+    "mindEn": "Peak Yang warns against burnout: cool rising impatience before midday.",
+    "tabooZh": "忌接近正午仍猛灌浓黑咖啡叠加精神焦灼，伤心阴耗肾水。",
+    "tabooEn": "Avoid stacking extra espresso over stress-induced restlessness right before noon.",
+    "stepsZh": [
+      "喝几口常温白开水润泽咽喉（防津伤）",
+      "松开紧咬的牙关与握拳手指，垂手安坐",
+      "慢做 4-0-7 呼气 5 分钟，令浮躁热气从胸口降下",
+      "带着平和心情准备正午主餐，莫带怒气吃饭"
+    ],
+    "stepsEn": [
+      "Sip room-temperature water to moisten dry throat",
+      "Unclench jaw, tongue, and hands completely while seated upright",
+      "Breathe 4-0-7 for 5 minutes letting upper-chest heat settle",
+      "Transition peacefully toward your midday meal"
+    ]
+  },
+  {
+    "hour": 11,
+    "timeRange": "11:00-12:00",
+    "hexagramZh": "天风姤 · 姤卦",
+    "hexagramEn": "Coming to Meet (Gou · 1 Yin)",
+    "hexagramSymbol": "䷫",
+    "suitability": "optional_light",
+    "recommendedMin": 5,
+    "postureZh": "饭前静坐 2 分钟感恩安神，餐时端坐细嚼，切忌狼吞虎咽压迫脾胃。",
+    "postureEn": "Sit calmly 2 min before eating, chew unhurriedly, and finish comfortably satisfied.",
+    "breathZh": "餐前轻缓 3~5 次 4-0-6 呼气，调出消化副交感模式后再动筷。",
+    "breathEn": "Take 3–5 slow 4-0-6 exhales pre-meal to activate relaxed parasympathetic digestion.",
+    "mindZh": "午初正餐与心火极盛之界：知足七八分饱最养中宫戊己；心平则午后不困、断食窗顺滑。",
+    "mindEn": "Balanced midday nourishment sets up effortless afternoon fasting clarity.",
+    "tabooZh": "严禁暴饮暴食撑满腹腔，也忌边吃边生闷气。",
+    "tabooEn": "Never overeat heavily out of fear of afternoon fasting, or eat while upset.",
+    "stepsZh": [
+      "动筷前停下手机工作，做 5 次 4-0-6 深缓呼吸",
+      "细嚼慢咽营养均衡的正餐至七八分饱即可",
+      "餐后轻缓站立或散步 5~10 分钟",
+      "核对过午止食时间点，平稳切入下午节律"
+    ],
+    "stepsEn": [
+      "Put devices away and take 5 calm 4-0-6 breaths before eating",
+      "Chew a balanced, nourishing lunch slowly to 80% fullness",
+      "Take an easy 5–10 min post-meal stroll",
+      "Prepare smoothly to open your NoonFast window at noon"
+    ]
+  },
+  {
+    "hour": 12,
+    "timeRange": "12:00-13:00",
+    "hexagramZh": "天风姤 · 姤卦",
+    "hexagramEn": "Coming to Meet (Gou · 1 Yin)",
+    "hexagramSymbol": "䷫",
+    "suitability": "recommended",
+    "recommendedMin": 10,
+    "postureZh": "午睡位或靠背正坐，脊背松直、头微靠枕或虚悬，双手暖交脐下（过午止食第一坐）。",
+    "postureEn": "Supported upright sit or quiet chair rest, hands softly folded over lower belly as fasting begins.",
+    "breathZh": "午正退阴符主节奏 4-0-8：不刻意大吸，把 8 秒长呼送入清凉深处。",
+    "breathEn": "Noon Cooling Breath 4-0-8: soft 4s inhale, unhurried 8s cooling exhale settling chest.",
+    "mindZh": "★ 每日第一重要交合（姤卦·井底寒泉）：阳极一阴生，过午收口止食，以 4-0-8 长呼引心火下交肾水，化午困为清凉神采。",
+    "mindEn": "★ #1 Daily Turning Point (Noon Gou): begin NoonFast and let 4-0-8 exhales draw midday Heart-Fire downward into cool Kidney stillness.",
+    "tabooZh": "饭后切勿深憋气猛压腹部，全程只需柔和松沉降火。",
+    "tabooEn": "Never compress a recently fed belly with forceful breath retention.",
+    "stepsZh": [
+      "止食漱口，开启下午轻断食窗口并远离零嘴",
+      "端坐或舒适靠背闭目，听雨声白噪音降噪",
+      "行 4-0-8 长呼气 10 分钟，觉知胸口燥热溶化为清凉甘霖",
+      "感受精力轻盈回升，安然进入下午事务"
+    ],
+    "stepsEn": [
+      "Close eating window, rinse mouth cleanly, and sit undisturbed",
+      "Rest upright with closed eyes on gentle rain sounds",
+      "Breathe 4-0-8 for 10 min feeling midday chest heat melt into coolness",
+      "Rise refreshed without afternoon heaviness"
+    ]
+  },
+  {
+    "hour": 13,
+    "timeRange": "13:00-14:00",
+    "hexagramZh": "天山遯 · 遯卦",
+    "hexagramEn": "Retreat (Dun · 2 Yin)",
+    "hexagramSymbol": "䷠",
+    "suitability": "optional_light",
+    "recommendedMin": 5,
+    "postureZh": "散步消食或端坐调息，避免刚用完午餐就窝在沙发弯腰低头。",
+    "postureEn": "Easy upright sit or light stroll—avoid slumping folded over a sofa.",
+    "breathZh": "顺畅 4-0-7 鼻息，如丝缓吐，不急不躁。",
+    "breathEn": "Smooth 4-0-7 nasal flow with zero strain.",
+    "mindZh": "未初遯卦收锋：小肠分清浊之时，不与低效琐事纠缠，保住午休后的一点清醒元气。",
+    "mindEn": "Early afternoon conservation: avoid reactive busywork and keep vitality unhurried.",
+    "tabooZh": "忌靠含糖奶茶、甜点强行对抗午困（会直接破坏过午节律）。",
+    "tabooEn": "Never reach for sugary snacks or sweetened drinks to beat afternoon sleepiness.",
+    "stepsZh": [
+      "喝半杯温水润胃清口",
+      "闭目靠坐 5 分钟 4-0-7 呼吸，让血液温和流回大脑",
+      "过滤下午无关紧要的干扰请求",
+      "以从容稳步重启工作"
+    ],
+    "stepsEn": [
+      "Drink half a glass of plain warm water",
+      "Sit resting softly for 5 min with 4-0-7 breaths",
+      "Decline low-value distractions calmly",
+      "Step steadily into afternoon tasks"
+    ]
+  },
+  {
+    "hour": 14,
+    "timeRange": "14:00-15:00",
+    "hexagramZh": "天山遯 · 遯卦",
+    "hexagramEn": "Retreat (Dun · 2 Yin)",
+    "hexagramSymbol": "䷠",
+    "suitability": "optional_light",
+    "recommendedMin": 10,
+    "postureZh": "直腰盘坐或工位靠坐，双肩刻意向下垂落一寸，释放下午焦躁。",
+    "postureEn": "Sit tall letting shoulders drop a full inch downward on every exhale.",
+    "breathZh": "4-0-7 退符观馋呼吸：馋念或倦意升起时，只加长呼气而不对抗。",
+    "breathEn": "4-0-7 urge-surfing breath: lengthen each exhale whenever afternoon snack urges arise.",
+    "mindZh": "未正「遁世去位」：把想吃零食、想摸鱼刷屏的那股心火当成窗外雨水——只看不追，念自平。",
+    "mindEn": "Watch late-afternoon boredom or cravings like rain outside a window until the wave fades.",
+    "tabooZh": "忌因一点假性饥饿或无聊就破戒啃食。",
+    "tabooEn": "Do not mistake habitual afternoon boredom for true nutritional hunger.",
+    "stepsZh": [
+      "喝一杯温水或淡白水，稳住胃壁节律",
+      "闭眼听雨声 10 分钟，给浮起的欲望贴上「过客」标签",
+      "做 4-0-7 慢呼直至喉舌与腹部重新松软",
+      "带着更清醒的自控感继续工作"
+    ],
+    "stepsEn": [
+      "Sip a full glass of clean warm water first",
+      "Close eyes for 10 min labeling snack urges as passing waves",
+      "Hold 4-0-7 slow exhales until stomach and jaw soften",
+      "Return with renewed self-command"
+    ]
+  },
+  {
+    "hour": 15,
+    "timeRange": "15:00-16:00",
+    "hexagramZh": "天地否 · 否卦",
+    "hexagramEn": "Standstill (Pi · 3 Yin)",
+    "hexagramSymbol": "䷋",
+    "suitability": "optional_light",
+    "recommendedMin": 10,
+    "postureZh": "先站立伸臂拔背一次，再回坐姿，腰后可垫薄靠枕防塌腰。",
+    "postureEn": "Stand to lengthen your spine once, then sit upright with light lumbar support.",
+    "breathZh": "清润 4-0-7 呼吸，吸气略微舒展腰背，呼气松开胯与膝。",
+    "breathEn": "Smooth 4-0-7 breaths gently broadening the lower back on inhale and releasing hips on exhale.",
+    "mindZh": "申初膀胱经当令（天地否转通）：全天水液代谢关键小时！借净水润下、静坐舒通久坐滞闷。",
+    "mindEn": "Hydration & circulation reset: water and stillness unblock stale desk energy.",
+    "tabooZh": "忌从下午坐到傍晚一滴水不喝且憋尿忍便。",
+    "tabooEn": "Never go hours without drinking water or ignore natural bathroom breaks.",
+    "stepsZh": [
+      "先喝 300ml 温水（过午纯净水不破断食）",
+      "起立轻扣后腰八髎与命门一分钟",
+      "回坐行 4-0-7 疏通呼吸 10 分钟（配海潮声）",
+      "清空疲惫，轻松收尾今日核心工作"
+    ],
+    "stepsEn": [
+      "Drink 300 ml clean water (keeps fasting clean)",
+      "Stand and tap lower back gently for 60 seconds",
+      "Sit for 10 min of 4-0-7 fluid breathing with ocean sounds",
+      "Finish afternoon priorities with light clarity"
+    ]
+  },
+  {
+    "hour": 16,
+    "timeRange": "16:00-17:00",
+    "hexagramZh": "天地否 · 否卦",
+    "hexagramEn": "Standstill (Pi · 3 Yin)",
+    "hexagramSymbol": "䷋",
+    "suitability": "optional_light",
+    "recommendedMin": 10,
+    "postureZh": "工位收尾坐姿，双肩大幅向后展开、两手轻搓温腰后再正放膝面。",
+    "postureEn": "Sit open-chested after rubbing palms warmly over your low back.",
+    "breathZh": "4-0-7 退潮长呼，每呼气一次便默放掉一件今天遇到的烦心事。",
+    "breathEn": "4-0-7 tide-ebbing exhale: release one daytime worry per slow breath.",
+    "mindZh": "申正破否：打通上下淤堵——别把工作上的郁气心火憋到回家后向家人爆发，先在坐中消融。",
+    "mindEn": "Discharge desk frustration cleanly before heading home so stress stays at work.",
+    "tabooZh": "忌带着满腔火气与赶路焦虑直接切换进家庭与晚间。",
+    "tabooEn": "Do not carry raw work irritation directly into your evening home life.",
+    "stepsZh": [
+      "列出明天待办并合上工作笔记本（封存日事）",
+      "掌心搓热贴敷后腰命门 30 秒",
+      "静坐 10 分钟 4-0-7 呼气排空残留烦躁",
+      "心轻神明，准时切换至下班状态"
+    ],
+    "stepsEn": [
+      "Jot down tomorrow’s list and close work apps deliberately",
+      "Warm lower back briefly with rubbed palms",
+      "Sit 10 min exhaling lingering pressure via 4-0-7 pace",
+      "Close the workday cleanly and cleanly detached"
+    ]
+  },
+  {
+    "hour": 17,
+    "timeRange": "17:00-18:00",
+    "hexagramZh": "风地观 · 观卦",
+    "hexagramEn": "Contemplation (Guan · 4 Yin)",
+    "hexagramSymbol": "䷓",
+    "suitability": "recommended",
+    "recommendedMin": 10,
+    "postureZh": "归家后洗净面手，坐于安静角落，脊背轻直、下腹完全舒展无束缚。",
+    "postureEn": "Wash hands and face on arriving home, loosen tight belts, and sit quietly upright.",
+    "breathZh": "酉初进入「酉时沐浴」前导：停止一切急促控制，转为柔润自然鼻息。",
+    "breathEn": "Enter the Dusk Bathing threshold: soften into unhurried natural nasal flow.",
+    "mindZh": "★ 肾经值时起点（观卦）：停止对外追逐，不再制造新焦虑——把散在世界里的心神全部喊回家。",
+    "mindEn": "★ Key Sunset Shift: stop generating fresh stress and call attention home to nourish Kidney reserves.",
+    "tabooZh": "忌傍晚因贪嘴吃夜宵或空腹剧烈狂练耗伤肾精。",
+    "tabooEn": "Avoid impulsive evening snacking or draining high-intensity workouts late in the day.",
+    "stepsZh": [
+      "换上宽松居家服，洗去面手尘灰（外沐浴）",
+      "喝少量温水后安坐 10 分钟远离工作群",
+      "任呼吸轻缓出入，不做任何刻意计数",
+      "体会黄昏降临的宁静过渡，安稳承接夜晚"
+    ],
+    "stepsEn": [
+      "Change into loose comfortable clothes and wash hands/face",
+      "Drink a sip of warm water and step off work chats for 10 min",
+      "Let breath move lightly without forcing length or counting",
+      "Sense evening stillness replacing daytime noise"
+    ]
+  },
+  {
+    "hour": 18,
+    "timeRange": "18:00-19:00",
+    "hexagramZh": "风地观 · 观卦",
+    "hexagramEn": "Contemplation (Guan · 4 Yin)",
+    "hexagramSymbol": "䷓",
+    "suitability": "recommended",
+    "recommendedMin": 15,
+    "postureZh": "散盘或正坐，垂肩闭目，手结子午诀或轻放膝头，心如秋水明镜。",
+    "postureEn": "Seated comfortably with eyes closed, hands relaxed on thighs, mind like a still autumn lake.",
+    "breathZh": "「酉正沐浴」核心：彻底放下呼吸技术！如观夕阳落海，听自然海潮声自行调匀。",
+    "breathEn": "Pure You Bathing: ZERO forced counts—rest awareness in ocean waves and let breath regulate itself.",
+    "mindZh": "★ 黄昏第一洗心法（观卦 + 耳根圆通绝配）：不迎不拒白日记忆，纯观声音与寂静，肾水自充、神气自清。",
+    "mindEn": "★ Master Sunset Bath (pairs with Ear-Organ): witness sound and silence equally until daytime fatigue dissolves completely.",
+    "tabooZh": "严禁酉时行强烈武火催气或边复盘白日仇怨边打坐。",
+    "tabooEn": "Never replay daytime arguments or force fiery breath drills during twilight bathing.",
+    "stepsZh": [
+      "闭上眼耳口三宝，开启海潮白噪音（或直开耳根圆通）",
+      "放下呼吸控制，像洗澡一样让声音洗净今日心尘",
+      "察觉声音生起又寂灭，能闻之心原本澄澈不动",
+      "15 分钟后静静吞津，面带微暖与轻松结束晚课"
+    ],
+    "stepsEn": [
+      "Close outer gates and listen effortlessly to ocean waves",
+      "Drop every breath-control habit and let sound rinse the mind",
+      "Notice noise rising and fading inside steady quiet awareness",
+      "Finish after 15 min calm, washed clean of workday residue"
+    ]
+  },
+  {
+    "hour": 19,
+    "timeRange": "19:00-20:00",
+    "hexagramZh": "山地剥 · 剥卦",
+    "hexagramEn": "Splitting Apart (Bo · 5 Yin)",
+    "hexagramSymbol": "䷖",
+    "suitability": "optional_light",
+    "recommendedMin": 10,
+    "postureZh": "温和散步后静坐沙发或禅垫 10 分钟，脊柱微舒、双腿松放勿麻痹。",
+    "postureEn": "After an easy evening stroll, sit softly on cushion or sofa for 10 unhurried minutes.",
+    "breathZh": "柔缓 4-0-8 晚间长呼，逐渐把交感兴奋拉向夜间休息档。",
+    "breathEn": "Soft 4-0-8 evening exhales gradually shifting nervous tone into night rest.",
+    "mindZh": "戌初心包经护心：暮蒙降临，少看冲突争吵新闻、少刷短视频，用温暖平和护住一腔清明。",
+    "mindEn": "Protect heart-peace under Evening Meng: step away from inflammatory feeds and loud stimulation.",
+    "tabooZh": "忌睡前三小时看血腥刺激影视或暴食重油夜宵。",
+    "tabooEn": "Avoid distressing thrillers, heated debates, or heavy late-night snacks.",
+    "stepsZh": [
+      "远离电子喧嚣，室外缓走 15 分钟后再坐",
+      "正坐闭目做 4-0-8 慢呼 10 分钟",
+      "让白天的胜负心与焦虑像落叶般静静沉落",
+      "保持柔和微笑安度晚间时光"
+    ],
+    "stepsEn": [
+      "Step away from noisy feeds for a gentle 15-min walk first",
+      "Sit calmly with eyes closed following 4-0-8 slow exhales",
+      "Let daytime competitiveness settle like autumn leaves",
+      "Spend the evening in warm, unhurried quietness"
+    ]
+  },
+  {
+    "hour": 20,
+    "timeRange": "20:00-21:00",
+    "hexagramZh": "山地剥 · 剥卦",
+    "hexagramEn": "Splitting Apart (Bo · 5 Yin)",
+    "hexagramSymbol": "䷖",
+    "suitability": "recommended",
+    "recommendedMin": 15,
+    "postureZh": "睡前最佳「暮蒙封炉」大坐：盘坐或靠床直坐，温水泡脚后穿袜保暖，掌心贴暖丹田。",
+    "postureEn": "Primary Night Seal sit: after warm foot-soak, sit upright wrapped warmly with hands cupped over lower belly.",
+    "breathZh": "核心 4-0-8 剥虑长呼：每呼气 8 秒时自觉烦忧层层剥落、热气从心窝下流丹田。",
+    "breathEn": "Core 4-0-8 unwinding breath: peel away one layer of mental chatter on each 8s exhale.",
+    "mindZh": "★ 暮蒙总收功（剥卦）：一阴到五阴，把所有杂念与晚间食欲剥洗干净——心火（离）甘愿下归肾水（坎）深渊安住。",
+    "mindEn": "★ Master Night Closure (Peeling Away): strip off thoughts and late-night cravings cleanly so Heart-Fire returns peacefully into Kidney stillness.",
+    "tabooZh": "忌此时强提兴奋神经（禁打激战游戏、禁复盘明天难题）。",
+    "tabooEn": "Strictly avoid intense gaming, stressful planning, or late-night stimulation now.",
+    "stepsZh": [
+      "温水泡脚 10 分钟引火下行，随即安坐调匀身姿",
+      "伴随绵柔雨声做 15 分钟 4-0-8 慢呼剥落杂念",
+      "若念头仍来，可轻持一念（如阿弥陀佛或观呼吸）收摄回中",
+      "钟响后双掌轻摩小腹三周，心如止水准备入睡"
+    ],
+    "stepsEn": [
+      "Warm feet in water 10 min to draw head-heat downward, then sit",
+      "Follow 15 min of 4-0-8 soothing exhales over gentle rain audio",
+      "If thoughts linger, anchor gently on breath or one peaceful phrase",
+      "Finish with warm palms resting over lower belly ahead of sleep"
+    ]
+  },
+  {
+    "hour": 21,
+    "timeRange": "21:00-22:00",
+    "hexagramZh": "坤为地 · 坤卦",
+    "hexagramEn": "Pure Yin Earth (Kun · 0 Yang)",
+    "hexagramSymbol": "䷁",
+    "suitability": "optional_light",
+    "recommendedMin": 10,
+    "postureZh": "调暗室内灯光，可斜靠床头或半盘坐于温暖毯上，准备熄灯休息。",
+    "postureEn": "Dim warm lights and sit softly propped on bed pillows ready for sleep.",
+    "breathZh": "极缓 4-0-8 晚安呼吸，嘴微闭而舌松落、眼皮自然沉重。",
+    "breathEn": "Gentle 4-0-8 bedtime breath letting eyelids and tongue grow naturally heavy.",
+    "mindZh": "亥初归坤：三焦百脉渐归大定，彻底放下手机蓝光——让褪黑素顺利接管夜晚修复。",
+    "mindEn": "Pure Yin welcomes sleep: drop blue screens so melatonin and deep recovery take over.",
+    "tabooZh": "严禁把手机带入被窝刷到十一点半以后，彻底破功耗神。",
+    "tabooEn": "Never bring scrolling screens into bed—blue light shatters deep Kidney restoration.",
+    "stepsZh": [
+      "开启手机睡眠勿扰模式并放离床头一臂外",
+      "依靠软枕闭目做 10 分钟 4-0-8 松全身呼吸",
+      "从头皮、眼周、肩臂到脚趾逐段彻底放重",
+      "神气归根后直接躺平盖被安寝"
+    ],
+    "stepsEn": [
+      "Enable Sleep Focus and set phone outside arm’s reach",
+      "Rest propped gently for 10 min of 4-0-8 full-body softening",
+      "Release scalp, jaw, shoulders, hips, and toes segment by segment",
+      "Lie back smoothly into darkness"
+    ]
+  },
+  {
+    "hour": 22,
+    "timeRange": "22:00-23:00",
+    "hexagramZh": "坤为地 · 坤卦",
+    "hexagramEn": "Pure Yin Earth (Kun · 0 Yang)",
+    "hexagramSymbol": "䷁",
+    "suitability": "recommended",
+    "recommendedMin": 10,
+    "postureZh": "床上仰卧或吉祥右侧卧，枕高适中、手覆丹田，准备 23:00 前进入深睡。",
+    "postureEn": "Bedtime supine or right-side sleep posture under warm covers, ready for lights out before 11 PM.",
+    "breathZh": "纯坤无为呼吸：呼气比吸气略长且极轻柔，做到几乎忘掉自己在呼吸。",
+    "breathEn": "Effortless Kun breathing—exhales softly longer than inhales until counting fades away.",
+    "mindZh": "★ 睡前归坤（亥正封炉）：一切得失交托大地承托——含光默默、睡前最后 10 分钟静躺即全天最高封炉。",
+    "mindEn": "★ Final Sleep Entry: entrust every worry to silence—these 10 dark bed-minutes seal the entire 24-hour cycle.",
+    "tabooZh": "切勿喝茶咖啡或看高刺激剧情；确保在子时前闭眼入睡。",
+    "tabooEn": "No caffeine or stimulating thoughts; aim to be asleep before 23:00.",
+    "stepsZh": [
+      "全部关灯，室内静听微弱夜间虫鸣",
+      "感觉身体重量完全交由床垫承托（坤厚载物）",
+      "呼气时在心中轻念一声「放」，手心感受小腹微暖",
+      "不求完成计时，睡意一来直接自然熟睡"
+    ],
+    "stepsEn": [
+      "Turn out all lights and let night crickets settle the room",
+      "Feel every ounce of body weight held safely by the bed",
+      "Breathe warmth calmly under resting palms over lower belly",
+      "If sleep arrives mid-session, surrender straight into rest"
+    ]
+  },
+  {
+    "hour": 23,
+    "timeRange": "23:00-00:00",
+    "hexagramZh": "地雷复 · 复卦",
+    "hexagramEn": "Return (Fu · 1 Yang)",
+    "hexagramSymbol": "䷗",
+    "suitability": "sleep_priority",
+    "recommendedMin": 5,
+    "postureZh": "夜子初候：安卧熟睡中即合丹道！切忌起身盘坐熬夜；仅偶发晚归未睡时斜躺调息 5 分钟即眠。",
+    "postureEn": "Already sound asleep is gold standard; if returning late, take only 5 gentle minutes reclining before lights out.",
+    "breathZh": "极微细 4-0-8 睡息，不深吸、不提气、全程松净。",
+    "breathEn": "Ultra-soft 4-0-8 sleep breath with zero deep striving.",
+    "mindZh": "阴尽阳将转（子初护炉）：遵《参同契》「昼夜不卧寐」之大戒，睡沉本身就是在为明日暗蓄真阳。",
+    "mindEn": "Obey Wei Boyang’s warning against sleep deprivation: deep unconscious rest rebuilds tomorrow’s vitality.",
+    "tabooZh": "严格禁止凌晨熬夜练功！熬夜耗尽肾水心阴，绝非参同契正道。",
+    "tabooEn": "NEVER sacrifice midnight sleep for late-night practice—sleep deprivation directly depletes vitality.",
+    "stepsZh": [
+      "若已入睡请继续安睡（无需醒来）",
+      "若仍未睡，立刻放下一切事物躺上床",
+      "掌心暖脐听虫鸣做 5 分钟极柔 4-0-8 呼吸",
+      "彻底放空，立刻入眠迎接子正一阳来复"
+    ],
+    "stepsEn": [
+      "If already asleep, keep sleeping undisturbed",
+      "If still awake, stop all tasks and lie down immediately",
+      "Rest warm palms on belly for 5 min of ultra-soft 4-0-8 breathing",
+      "Drift straight into sleep ahead of midnight renewal"
+    ]
+  }
+]

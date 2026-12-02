@@ -1,0 +1,152 @@
+import SwiftUI
+import WatchKit
+
+struct CantongqiWatchView: View {
+  @EnvironmentObject var sessionManager: WatchSessionManager
+  @EnvironmentObject var workoutManager: MeditationWorkoutManager
+
+  @State private var selectedHour: Int = Calendar.current.component(.hour, from: Date())
+
+  var body: some View {
+    let zh = sessionManager.state.isZh
+    let entry = CantongqiWatchCatalog.outline(forHour: selectedHour)
+    let nowHour = Calendar.current.component(.hour, from: Date())
+    let accent = entry.suitabilityColor
+
+    ScrollView {
+      VStack(alignment: .leading, spacing: 8) {
+        // Hour Navigator
+        HStack {
+          Button {
+            selectedHour = (selectedHour + 23) % 24
+            WKInterfaceDevice.current().play(.click)
+          } label: {
+            Image(systemName: "chevron.left")
+              .font(.caption.weight(.bold))
+              .frame(width: 24, height: 24)
+          }
+          .buttonStyle(.bordered)
+
+          Spacer()
+
+          VStack(spacing: 1) {
+            Text(String(format: "%02d:00 · %@", entry.hour, entry.shichenName(zh)))
+              .font(.system(size: 13, weight: .bold))
+            Text(selectedHour == nowHour ? (zh ? "此时火候" : "Current Hour") : entry.timeRange)
+              .font(.system(size: 9))
+              .foregroundColor(.secondary)
+          }
+
+          Spacer()
+
+          Button {
+            selectedHour = (selectedHour + 1) % 24
+            WKInterfaceDevice.current().play(.click)
+          } label: {
+            Image(systemName: "chevron.right")
+              .font(.caption.weight(.bold))
+              .frame(width: 24, height: 24)
+          }
+          .buttonStyle(.bordered)
+        }
+
+        // Hexagram + Suitability Card
+        HStack {
+          Text(entry.hexagramSymbol)
+            .font(.title3)
+          Text(entry.hexagramName(zh))
+            .font(.caption2.weight(.semibold))
+            .lineLimit(1)
+          Spacer()
+          Text(entry.suitabilityLabel(zh))
+            .font(.system(size: 10, weight: .bold))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(accent.opacity(0.22))
+            .foregroundColor(accent)
+            .clipShape(Capsule())
+        }
+        .padding(8)
+        .background(Color.white.opacity(0.07))
+        .cornerRadius(10)
+
+        // Direct Start CTA matching this hour's outline
+        Button {
+          workoutManager.startMeditation(
+            mode: .cantongqi,
+            durationMinutes: entry.recommendedMin,
+            hour: entry.hour,
+            intervalMinutes: entry.recommendedMin >= 30 ? 15 : 0,
+            isZh: zh
+          )
+        } label: {
+          Label(
+            zh ? "此时起坐 (\(entry.recommendedMin)分)" : "Sit Now (\(entry.recommendedMin)m)",
+            systemImage: "play.fill"
+          )
+          .font(.footnote.weight(.bold))
+          .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(accent)
+        .foregroundColor(.black)
+
+        // Posture, Breath, Mind Method
+        outlineRow(icon: "figure.seated.side", title: zh ? "坐姿" : "Posture", text: entry.postureText(zh), color: .mint)
+        outlineRow(icon: "wind", title: zh ? "呼吸" : "Breath", text: entry.breathText(zh), color: .cyan)
+        outlineRow(icon: "flame", title: zh ? "心法" : "Mind", text: entry.mindText(zh), color: accent)
+        outlineRow(icon: "exclamationmark.triangle.fill", title: zh ? "禁忌" : "Caution", text: entry.tabooText(zh), color: .red)
+
+        // 4-Step Practice Outline
+        VStack(alignment: .leading, spacing: 4) {
+          Text(zh ? "四段行持纲要" : "4-Step Outline")
+            .font(.caption2.weight(.bold))
+            .foregroundColor(accent)
+          ForEach(Array(entry.steps(zh).enumerated()), id: \.offset) { idx, step in
+            HStack(alignment: .top, spacing: 5) {
+              Text("\(idx + 1).")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundColor(accent)
+              Text(step)
+                .font(.system(size: 11))
+                .foregroundColor(.primary)
+            }
+          }
+        }
+        .padding(8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white.opacity(0.06))
+        .cornerRadius(10)
+
+        Text(zh ? "100% 免费传统养生参考 · 禁熬夜憋气" : "100% free wellness reference · Never skip sleep")
+          .font(.system(size: 9))
+          .foregroundColor(.secondary)
+          .padding(.top, 2)
+      }
+      .padding(.horizontal, 4)
+    }
+    .background(Color.black)
+  }
+
+  @ViewBuilder
+  private func outlineRow(icon: String, title: String, text: String, color: Color) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      HStack(spacing: 4) {
+        Image(systemName: icon)
+          .font(.system(size: 10))
+          .foregroundColor(color)
+        Text(title)
+          .font(.system(size: 10, weight: .bold))
+          .foregroundColor(color)
+      }
+      Text(text)
+        .font(.system(size: 11))
+        .foregroundColor(.primary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .padding(7)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(Color.white.opacity(0.06))
+    .cornerRadius(9)
+  }
+}

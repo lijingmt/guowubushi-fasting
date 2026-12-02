@@ -1,0 +1,297 @@
+import Foundation
+import HealthKit
+import UserNotifications
+import WatchKit
+
+struct CompletedMeditationSummary: Equatable {
+  let mode: WatchMeditationMode
+  let plannedMinutes: Int
+  let actualMinutes: Int
+  let savedToHealth: Bool
+  let completedFully: Bool
+}
+
+final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDelegate {
+  static let shared = MeditationWorkoutManager()
+
+  private let healthStore = HKHealthStore()
+  private let notificationId = "guowu_watch_meditation_complete"
+
+  @Published var isActive: Bool = false
+  @Published var isPaused: Bool = false
+  @Published var activeMode: WatchMeditationMode = .cantongqi
+  @Published var activeHour: Int = Calendar.current.component(.hour, from: Date())
+  @Published var targetDurationSec: Int = 900
+  @Published var elapsedSec: Int = 0
+  @Published var intervalChimeMinutes: Int = 30 // 0, 15, 30
+  @Published var currentHeartRate: Int? = nil
+  @Published var currentStageIndex: Int = 0
+  @Published var completionSummary: CompletedMeditationSummary? = nil
+
+  private var sessionStartDate: Date?
+  private var pauseStartedAt: Date?
+  private var accumulatedPauseSec: TimeInterval = 0
+  private var lastChimeStep: Int = 0
+  private var lastNotifiedStageIndex: Int = 0
+  private var ticker: Timer?
+
+  private var workoutSession: HKWorkoutSession?
+  private var workoutBuilder: HKLiveWorkoutBuilder?
+  private var healthWriteGranted: Bool = false
+
+  var remainingSec: Int {
+    max(0, targetDurationSec - elapsedSec)
+  }
+
+  var progress: Double {
+    guard targetDurationSec > 0 else { return 0 }
+    return min(1.0, max(0.0, Double(elapsedSec) / Double(targetDurationSec)))
+  }
+
+  func requestPermissionsIfNeeded(completion: @escaping () -> Void = {}) {
+    UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+
+    guard HKHealthStore.isHealthDataAvailable() else {
+      completion()
+      return
+    }
+    var shareTypes: Set<HKSampleType> = [HKObjectType.workoutType()]
+    if let mindfulType = HKObjectType.categoryType(forIdentifier: .mindfulSession) {
+      shareTypes.insert(mindfulType)
+    }
+    var readTypes: Set<HKObjectType> = []
+    if let hrType = HKObjectType.quantityType(forIdentifier: .heartRate) {
+      readTypes.insert(hrType)
+    }
+    healthStore.requestAuthorization(toShare: shareTypes, read: readTypes) { success, _ in
+      DispatchQueue.main.async {
+        self.healthWriteGranted = success
+        completion()
+      }
+    }
+  }
+
+  func startMeditation(mode: WatchMeditationMode, durationMinutes: Int, hour: Int, intervalMinutes: Int, isZh: Bool) {
+    stopAllInternal(resetSummary: false)
+
+    let totalSec = max(60, durationMinutes * 60)
+    let now = Date()
+
+    activeMode = mode
+    activeHour = ((hour % 24) + 24) % 24
+    targetDurationSec = totalSec
+    intervalChimeMinutes = intervalMinutes
+    elapsedSec = 0
+    currentStageIndex = 0
+    lastNotifiedStageIndex = 0
+    lastChimeStep = 0
+    currentHeartRate = nil
+    completionSummary = nil
+    sessionStartDate = now
+    pauseStartedAt = nil
+    accumulatedPauseSec = 0
+    isPaused = false
+    isActive = true
+
+    WKInterfaceDevice.current().play(.start)
+
+    requestPermissionsIfNeeded { [weak self] in
+      guard let self, self.isActive else { return }
+      self.startWorkoutKeepAlive(startDate: now)
+      self.scheduleCompletionNotification(afterSeconds: TimeInterval(totalSec), isZh: isZh)
+    }
+
+    ticker?.invalidate()
+    ticker = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+      self?.tick()
+    }
+  }
+
+  func togglePause(isZh: Bool) {
+    guard isActive else { return }
+    if isPaused {
+      if let pausedAt = pauseStartedAt {
+        accumulatedPauseSec += Date().timeIntervalSince(pausedAt)
+      }
+      pauseStartedAt = nil
+      isPaused = false
+      workoutSession?.resume()
+      scheduleCompletionNotification(afterSeconds: TimeInterval(remainingSec), isZh: isZh)
+      WKInterfaceDevice.current().play(.start)
+    } else {
+      pauseStartedAt = Date()
+      isPaused = true
+      workoutSession?.pause()
+      UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [notificationId])
+      WKInterfaceDevice.current().play(.stop)
+    }
+  }
+
+  func finishEarlyOrCancel() {
+    guard isActive else { return }
+    tick()
+    let actualMinutes = elapsedSec >= 45 ? max(1, (elapsedSec + 30) / 60) : 0
+    finalizeSession(completedFully: false, actualMinutes: actualMinutes)
+  }
+
+  func dismissCompletion() {
+    completionSummary = nil
+  }
+
+  private func tick() {
+    guard isActive, !isPaused, let start = sessionStartDate else { return }
+    let elapsed = max(0, Int(Date().timeIntervalSince(start) - accumulatedPauseSec))
+    elapsedSec = min(targetDurationSec, elapsed)
+
+    // Update 4-step stage progression
+    let stage = min(3, max(0, (elapsedSec * 4) / max(1, targetDurationSec)))
+    if stage != currentStageIndex {
+      currentStageIndex = stage
+      if stage > lastNotifiedStageIndex {
+        lastNotifiedStageIndex = stage
+        WKInterfaceDevice.current().play(.click)
+      }
+    }
+
+    // Optional soft interval tap (every 15 or 30 min)
+    if intervalChimeMinutes > 0 && elapsedSec > 0 && elapsedSec < targetDurationSec - 10 {
+      let step = elapsedSec / (intervalChimeMinutes * 60)
+      if step > lastChimeStep {
+        lastChimeStep = step
+        WKInterfaceDevice.current().play(.click)
+      }
+    }
+
+    if elapsedSec >= targetDurationSec {
+      let plannedMin = max(1, targetDurationSec / 60)
+      finalizeSession(completedFully: true, actualMinutes: plannedMin)
+    }
+  }
+
+  private func finalizeSession(completedFully: Bool, actualMinutes: Int) {
+    let start = sessionStartDate ?? Date()
+    let end = Date()
+    let mode = activeMode
+    let plannedMin = max(1, targetDurationSec / 60)
+    let hour = activeHour
+
+    stopAllInternal(resetSummary: false)
+
+    if completedFully {
+      WKInterfaceDevice.current().play(.notification)
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.85) {
+        WKInterfaceDevice.current().play(.success)
+      }
+    } else if actualMinutes > 0 {
+      WKInterfaceDevice.current().play(.success)
+    } else {
+      WKInterfaceDevice.current().play(.stop)
+    }
+
+    guard actualMinutes > 0 else {
+      completionSummary = nil
+      return
+    }
+
+    saveMindfulSample(start: start, end: end) { [weak self] savedHealth in
+      DispatchQueue.main.async {
+        WatchSessionManager.shared.recordCompletedMeditation(
+          minutes: actualMinutes,
+          modeRaw: mode.rawValue,
+          hour: hour,
+          savedToHealthOnWatch: savedHealth
+        )
+        self?.completionSummary = CompletedMeditationSummary(
+          mode: mode,
+          plannedMinutes: plannedMin,
+          actualMinutes: actualMinutes,
+          savedToHealth: savedHealth,
+          completedFully: completedFully
+        )
+      }
+    }
+  }
+
+  private func stopAllInternal(resetSummary: Bool) {
+    ticker?.invalidate()
+    ticker = nil
+    isActive = false
+    isPaused = false
+    UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [notificationId])
+    if resetSummary {
+      completionSummary = nil
+    }
+    if let session = workoutSession {
+      session.end()
+    }
+    if let builder = workoutBuilder {
+      builder.endCollection(withEnd: Date()) { _, _ in
+        builder.finishWorkout { _, _ in }
+      }
+    }
+    workoutSession = nil
+    workoutBuilder = nil
+  }
+
+  private func startWorkoutKeepAlive(startDate: Date) {
+    guard HKHealthStore.isHealthDataAvailable() else { return }
+    let config = HKWorkoutConfiguration()
+    config.activityType = .mindAndBody
+    config.locationType = .indoor
+    do {
+      let session = try HKWorkoutSession(healthStore: healthStore, configuration: config)
+      let builder = session.associatedWorkoutBuilder()
+      builder.dataSource = HKLiveWorkoutDataSource(healthStore: healthStore, workoutConfiguration: config)
+      session.delegate = self
+      builder.delegate = self
+      workoutSession = session
+      workoutBuilder = builder
+      session.startActivity(with: startDate)
+      builder.beginCollection(withStart: startDate) { _, _ in }
+    } catch {
+      // Fallback relies on Date-based elapsed calc + scheduled UNUserNotification
+    }
+  }
+
+  private func saveMindfulSample(start: Date, end: Date, completion: @escaping (Bool) -> Void) {
+    guard HKHealthStore.isHealthDataAvailable(),
+          let mindfulType = HKObjectType.categoryType(forIdentifier: .mindfulSession),
+          end.timeIntervalSince(start) >= 30 else {
+      completion(false)
+      return
+    }
+    let sample = HKCategorySample(type: mindfulType, value: HKCategoryValue.notApplicable.rawValue, start: start, end: end)
+    healthStore.save(sample) { success, _ in
+      completion(success)
+    }
+  }
+
+  private func scheduleCompletionNotification(afterSeconds: TimeInterval, isZh: Bool) {
+    UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [notificationId])
+    guard afterSeconds > 5 else { return }
+    let content = UNMutableNotificationContent()
+    content.title = isZh ? "禅修圆满 · 收功" : "Meditation Complete"
+    content.body = isZh ? "功德圆满，缓缓睁眼、掌心捂面微搓收功。" : "Rest in calm awareness and open your eyes slowly."
+    content.sound = .default
+    let trigger = UNTimeIntervalNotificationTrigger(timeInterval: afterSeconds, repeats: false)
+    let req = UNNotificationRequest(identifier: notificationId, content: content, trigger: trigger)
+    UNUserNotificationCenter.current().add(req, withCompletionHandler: nil)
+  }
+
+  // MARK: - HKWorkoutSessionDelegate
+  func workoutSession(_ workoutSession: HKWorkoutSession, didChangeTo toState: HKWorkoutSessionState, from fromState: HKWorkoutSessionState, date: Date) {}
+  func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {}
+
+  // MARK: - HKLiveWorkoutBuilderDelegate
+  func workoutBuilderDidCollectEvent(_ workoutBuilder: HKLiveWorkoutBuilder) {}
+  func workoutBuilder(_ workoutBuilder: HKLiveWorkoutBuilder, didCollectDataOf collectedTypes: Set<HKSampleType>) {
+    guard let hrType = HKObjectType.quantityType(forIdentifier: .heartRate),
+          collectedTypes.contains(hrType),
+          let stats = workoutBuilder.statistics(for: hrType),
+          let qty = stats.mostRecentQuantity() else { return }
+    let bpm = Int(qty.doubleValue(for: HKUnit(from: "count/min")).rounded())
+    DispatchQueue.main.async {
+      self.currentHeartRate = bpm
+    }
+  }
+}

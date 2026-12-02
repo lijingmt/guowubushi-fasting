@@ -1,0 +1,189 @@
+import SwiftUI
+import WidgetKit
+
+struct GuowuWatchTimelineEntry: TimelineEntry {
+  let date: Date
+  let shichenZh: String
+  let shichenChar: String
+  let shichenEn: String
+  let hexagramZh: String
+  let hexagramSymbol: String
+  let fireCueZh: String
+  let fireCueEn: String
+  let isFasting: Bool
+  let progress: Double
+  let remainingText: String
+}
+
+struct GuowuWatchProvider: TimelineProvider {
+  func placeholder(in context: Context) -> GuowuWatchTimelineEntry {
+    makeEntry(for: Date())
+  }
+
+  func getSnapshot(in context: Context, completion: @escaping (GuowuWatchTimelineEntry) -> Void) {
+    completion(makeEntry(for: Date()))
+  }
+
+  func getTimeline(in context: Context, completion: @escaping (Timeline<GuowuWatchTimelineEntry>) -> Void) {
+    let now = Date()
+    var entries: [GuowuWatchTimelineEntry] = []
+    for offset in 0..<8 {
+      if let d = Calendar.current.date(byAdding: .minute, value: offset * 15, to: now) {
+        entries.append(makeEntry(for: d))
+      }
+    }
+    let nextUpdate = Calendar.current.date(byAdding: .hour, value: 2, to: now) ?? now.addingTimeInterval(7200)
+    completion(Timeline(entries: entries, policy: .after(nextUpdate)))
+  }
+
+  private func makeEntry(for date: Date) -> GuowuWatchTimelineEntry {
+    let cal = Calendar.current
+    let hour = cal.component(.hour, from: date)
+    let shichens = [
+      ("子时", "子", "Zi", "复卦", "䷗", "一阳初动"),
+      ("丑时", "丑", "Chou", "临卦", "䷒", "深睡养阴"),
+      ("寅时", "寅", "Yin", "泰卦", "䷊", "卯前舒气"),
+      ("卯时", "卯", "Mao", "大壮", "䷡", "沐浴调息"),
+      ("辰时", "辰", "Chen", "夬卦", "䷪", "温养升清"),
+      ("巳时", "巳", "Si", "乾卦", "䷀", "纯阳正餐"),
+      ("午时", "午", "Wu", "姤卦", "䷫", "过午界限"),
+      ("未时", "未", "Wei", "遁卦", "䷠", "降火敛神"),
+      ("申时", "申", "Shen", "否卦", "䷋", "静坐良时"),
+      ("酉时", "酉", "You", "观卦", "䷓", "晚浴放空"),
+      ("戌时", "戌", "Xu", "剥卦", "䷖", "安神入静"),
+      ("亥时", "亥", "Hai", "坤卦", "䷁", "归坤深眠"),
+    ]
+    let idx = (hour == 23 || hour == 0) ? 0 : (hour + 1) / 2
+    let item = shichens[min(11, max(0, idx))]
+
+    let cutoff = 13
+    let eatStart = 5
+    let isFasting = hour >= cutoff || hour < eatStart
+    let progress: Double
+    let remHours: Int
+    let remMins: Int
+    if isFasting {
+      let startToday = cal.date(bySettingHour: cutoff, minute: 0, second: 0, of: date) ?? date
+      let start = hour >= cutoff ? startToday : (cal.date(byAdding: .day, value: -1, to: startToday) ?? date)
+      let end = cal.date(byAdding: .hour, value: 16, to: start) ?? date
+      let total = max(1.0, end.timeIntervalSince(start))
+      let elapsed = max(0.0, date.timeIntervalSince(start))
+      let rem = max(0, Int(end.timeIntervalSince(date)))
+      progress = min(1.0, elapsed / total)
+      remHours = rem / 3600
+      remMins = (rem % 3600) / 60
+    } else {
+      let start = cal.date(bySettingHour: eatStart, minute: 0, second: 0, of: date) ?? date
+      let end = cal.date(bySettingHour: cutoff, minute: 0, second: 0, of: date) ?? date
+      let total = max(1.0, end.timeIntervalSince(start))
+      let elapsed = max(0.0, date.timeIntervalSince(start))
+      let rem = max(0, Int(end.timeIntervalSince(date)))
+      progress = min(1.0, elapsed / total)
+      remHours = rem / 3600
+      remMins = (rem % 3600) / 60
+    }
+
+    let isZh = Locale.preferredLanguages.first?.lowercased().hasPrefix("zh") ?? true
+    let remText = isZh ? "\(remHours)h\(remMins)m" : "\(remHours)h \(remMins)m"
+
+    return GuowuWatchTimelineEntry(
+      date: date,
+      shichenZh: item.0,
+      shichenChar: item.1,
+      shichenEn: item.2,
+      hexagramZh: item.3,
+      hexagramSymbol: item.4,
+      fireCueZh: item.5,
+      fireCueEn: item.2,
+      isFasting: isFasting,
+      progress: progress,
+      remainingText: remText
+    )
+  }
+}
+
+struct GuowuWatchWidgetEntryView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: GuowuWatchTimelineEntry
+
+  private var isZh: Bool {
+    Locale.preferredLanguages.first?.lowercased().hasPrefix("zh") ?? true
+  }
+
+  private var accent: Color {
+    entry.isFasting
+      ? Color(red: 0.27, green: 0.78, blue: 0.58)
+      : Color(red: 0.92, green: 0.72, blue: 0.29)
+  }
+
+  var body: some View {
+    Group {
+      switch family {
+      case .accessoryCircular:
+        Gauge(value: entry.progress) {
+          Text(entry.shichenChar)
+        } currentValueLabel: {
+          Text(entry.shichenChar)
+            .font(.system(size: 16, weight: .bold))
+            .foregroundColor(accent)
+        }
+        .gaugeStyle(.accessoryCircularCapacity)
+        .tint(accent)
+
+      case .accessoryRectangular:
+        VStack(alignment: .leading, spacing: 2) {
+          HStack(spacing: 4) {
+            Text(entry.hexagramSymbol)
+            Text(isZh ? "\(entry.shichenZh)·\(entry.hexagramZh)" : "\(entry.shichenEn) · Sit")
+              .font(.caption.weight(.bold))
+              .foregroundColor(accent)
+          }
+          Text(isZh ? entry.fireCueZh : "NoonFast")
+            .font(.caption2)
+            .foregroundColor(.secondary)
+          Text(isZh
+            ? (entry.isFasting ? "过午修行中 · 余 \(entry.remainingText)" : "进食期 · \(entry.remainingText)")
+            : (entry.isFasting ? "Fasting · \(entry.remainingText)" : "Eating · \(entry.remainingText)"))
+            .font(.caption2.monospacedDigit())
+        }
+
+      case .accessoryInline:
+        Text(isZh
+          ? "\(entry.shichenZh)·\(entry.hexagramZh) \(entry.isFasting ? "断食中" : "进食")"
+          : "\(entry.shichenEn) · \(entry.isFasting ? "Fasting" : "Eating")")
+
+      case .accessoryCorner:
+        Text(entry.shichenChar)
+          .font(.system(size: 20, weight: .bold))
+          .foregroundColor(accent)
+          .widgetLabel {
+            Text(isZh ? "\(entry.hexagramZh) \(entry.remainingText)" : entry.remainingText)
+          }
+
+      default:
+        Text(entry.shichenZh)
+      }
+    }
+    .containerBackground(.black, for: .widget)
+    .widgetURL(URL(string: "guowuwatch://meditate"))
+  }
+}
+
+@main
+struct GuowuWatchWidget: Widget {
+  let kind: String = "GuowuWatchComplication"
+
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: GuowuWatchProvider()) { entry in
+      GuowuWatchWidgetEntryView(entry: entry)
+    }
+    .configurationDisplayName("过午时辰 · 参同契")
+    .description("抬腕直看十二时辰火候与过午断食进度，轻点起坐。")
+    .supportedFamilies([
+      .accessoryCircular,
+      .accessoryRectangular,
+      .accessoryInline,
+      .accessoryCorner,
+    ])
+  }
+}

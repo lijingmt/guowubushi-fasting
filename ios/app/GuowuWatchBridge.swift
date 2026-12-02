@@ -1,0 +1,199 @@
+import Foundation
+import React
+import WatchConnectivity
+
+final class GuowuWatchSessionManager: NSObject, WCSessionDelegate {
+  static let shared = GuowuWatchSessionManager()
+
+  private let pendingActionsKey = "guowu_watch_pending_actions_v1"
+  private let cachedStateKey = "guowu_watch_last_state_json_v1"
+  private let queueLock = NSLock()
+
+  weak var bridge: GuowuWatchBridge?
+  var hasListeners: Bool = false
+
+  private override init() {
+    super.init()
+  }
+
+  func activate() {
+    guard WCSession.isSupported() else { return }
+    let session = WCSession.default
+    if session.delegate !== self {
+      session.delegate = self
+    }
+    if session.activationState != .activated {
+      session.activate()
+    }
+  }
+
+  func pushState(_ jsonString: String) {
+    UserDefaults.standard.set(jsonString, forKey: cachedStateKey)
+    guard WCSession.isSupported() else { return }
+    activate()
+    let session = WCSession.default
+    guard session.activationState == .activated else { return }
+
+    let context: [String: Any] = [
+      "stateJson": jsonString,
+      "updatedAt": Date().timeIntervalSince1970 * 1000,
+    ]
+    try? session.updateApplicationContext(context)
+    if session.isReachable {
+      session.sendMessage(["type": "state", "stateJson": jsonString], replyHandler: nil, errorHandler: nil)
+    }
+  }
+
+  func getStatus() -> [String: Any] {
+    guard WCSession.isSupported() else {
+      return [
+        "isSupported": false,
+        "isPaired": false,
+        "isWatchAppInstalled": false,
+        "isReachable": false,
+      ]
+    }
+    activate()
+    let session = WCSession.default
+    return [
+      "isSupported": true,
+      "isPaired": session.isPaired,
+      "isWatchAppInstalled": session.isWatchAppInstalled,
+      "isReachable": session.isReachable,
+    ]
+  }
+
+  func drainPendingActions() -> [String] {
+    queueLock.lock()
+    defer { queueLock.unlock() }
+    let existing = UserDefaults.standard.stringArray(forKey: pendingActionsKey) ?? []
+    UserDefaults.standard.removeObject(forKey: pendingActionsKey)
+    return existing
+  }
+
+  private func handleInboundDictionary(_ payload: [String: Any]) {
+    if let type = payload["type"] as? String, type == "sync_request" {
+      if let cached = UserDefaults.standard.string(forKey: cachedStateKey) {
+        pushState(cached)
+      }
+    }
+
+    guard let jsonData = try? JSONSerialization.data(withJSONObject: payload, options: []),
+          let jsonString = String(data: jsonData, encoding: .utf8) else {
+      return
+    }
+
+    if let activeBridge = bridge, hasListeners {
+      DispatchQueue.main.async {
+        activeBridge.emitActionJson(jsonString)
+      }
+      return
+    }
+
+    queueLock.lock()
+    var pending = UserDefaults.standard.stringArray(forKey: pendingActionsKey) ?? []
+    pending.append(jsonString)
+    if pending.count > 60 {
+      pending = Array(pending.suffix(60))
+    }
+    UserDefaults.standard.set(pending, forKey: pendingActionsKey)
+    queueLock.unlock()
+  }
+
+  // MARK: - WCSessionDelegate
+  func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+    if activationState == .activated,
+       let cached = UserDefaults.standard.string(forKey: cachedStateKey) {
+      try? session.updateApplicationContext([
+        "stateJson": cached,
+        "updatedAt": Date().timeIntervalSince1970 * 1000,
+      ])
+    }
+  }
+
+  func sessionDidBecomeInactive(_ session: WCSession) {}
+
+  func sessionDidDeactivate(_ session: WCSession) {
+    WCSession.default.activate()
+  }
+
+  func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+    handleInboundDictionary(message)
+  }
+
+  func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
+    handleInboundDictionary(message)
+    if let type = message["type"] as? String, type == "sync_request",
+       let cached = UserDefaults.standard.string(forKey: cachedStateKey) {
+      replyHandler(["ok": true, "stateJson": cached])
+    } else {
+      replyHandler(["ok": true])
+    }
+  }
+
+  func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+    handleInboundDictionary(userInfo)
+  }
+
+  func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+    if applicationContext["type"] != nil {
+      handleInboundDictionary(applicationContext)
+    }
+  }
+}
+
+@objc(GuowuWatchBridge)
+final class GuowuWatchBridge: RCTEventEmitter {
+  override init() {
+    super.init()
+    GuowuWatchSessionManager.shared.bridge = self
+    GuowuWatchSessionManager.shared.activate()
+  }
+
+  override static func requiresMainQueueSetup() -> Bool {
+    false
+  }
+
+  override func supportedEvents() -> [String]! {
+    ["GuowuWatchAction"]
+  }
+
+  override func startObserving() {
+    GuowuWatchSessionManager.shared.hasListeners = true
+  }
+
+  override func stopObserving() {
+    GuowuWatchSessionManager.shared.hasListeners = false
+  }
+
+  func emitActionJson(_ jsonString: String) {
+    sendEvent(withName: "GuowuWatchAction", body: ["json": jsonString])
+  }
+
+  @objc(pushWatchState:resolver:rejecter:)
+  func pushWatchState(
+    _ jsonString: String,
+    resolver resolve: RCTPromiseResolveBlock,
+    rejecter reject: RCTPromiseRejectBlock
+  ) {
+    GuowuWatchSessionManager.shared.pushState(jsonString)
+    resolve(true)
+  }
+
+  @objc(drainPendingWatchActions:rejecter:)
+  func drainPendingWatchActions(
+    _ resolve: RCTPromiseResolveBlock,
+    rejecter reject: RCTPromiseRejectBlock
+  ) {
+    let items = GuowuWatchSessionManager.shared.drainPendingActions()
+    resolve(items)
+  }
+
+  @objc(getWatchStatus:rejecter:)
+  func getWatchStatus(
+    _ resolve: RCTPromiseResolveBlock,
+    rejecter reject: RCTPromiseRejectBlock
+  ) {
+    resolve(GuowuWatchSessionManager.shared.getStatus())
+  }
+}

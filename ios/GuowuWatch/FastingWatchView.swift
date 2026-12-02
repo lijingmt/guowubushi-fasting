@@ -1,0 +1,176 @@
+import SwiftUI
+
+struct FastingWatchView: View {
+  @EnvironmentObject var sessionManager: WatchSessionManager
+  let onOpenMeditate: () -> Void
+
+  @State private var showEndConfirm = false
+
+  var body: some View {
+    let st = sessionManager.state
+    let zh = st.isZh
+
+    TimelineView(.periodic(from: .now, by: 1.0)) { context in
+      let phase = st.currentPhaseProgressAndRemaining(now: context.date)
+      let ringColor = phase.isFasting
+        ? Color(red: 0.27, green: 0.78, blue: 0.58)
+        : Color(red: 0.92, green: 0.72, blue: 0.29)
+
+      ScrollView {
+        VStack(spacing: 8) {
+          // Top Header: Shichen & Streak
+          HStack(spacing: 6) {
+            Text(zh ? st.shichenZh : st.shichenEn)
+              .font(.caption2.weight(.semibold))
+              .padding(.horizontal, 6)
+              .padding(.vertical, 2)
+              .background(ringColor.opacity(0.22))
+              .foregroundColor(ringColor)
+              .clipShape(Capsule())
+
+            Spacer()
+
+            HStack(spacing: 3) {
+              Image(systemName: "flame.fill")
+                .font(.caption2)
+                .foregroundColor(.orange)
+              Text("\(st.currentStreak)\(zh ? "天" : "d")")
+                .font(.caption2.weight(.bold))
+            }
+          }
+
+          // Hero Circular Progress Ring
+          ZStack {
+            Circle()
+              .stroke(ringColor.opacity(0.18), lineWidth: 8)
+
+            Circle()
+              .trim(from: 0, to: CGFloat(phase.progress))
+              .stroke(ringColor, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+              .rotationEffect(.degrees(-90))
+              .animation(.easeOut(duration: 0.4), value: phase.progress)
+
+            VStack(spacing: 2) {
+              Text(phase.isFasting ? (zh ? "过午修行中" : "Fasting") : (zh ? "进食窗口" : "Eating"))
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(ringColor)
+
+              Text(WatchTimeFormatter.hms(phase.remainingSec))
+                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .minimumScaleFactor(0.75)
+
+              Text(zh ? phase.stageZh : phase.stageEn)
+                .font(.system(size: 10))
+                .foregroundColor(.secondary)
+                .lineLimit(1)
+            }
+            .padding(.horizontal, 10)
+          }
+          .frame(width: 122, height: 122)
+          .padding(.vertical, 2)
+
+          // Primary Fasting Action
+          if st.isManualFastActive {
+            Button {
+              showEndConfirm = true
+            } label: {
+              Label(zh ? "结束今日过午" : "Complete Fast", systemImage: "checkmark.circle.fill")
+                .font(.footnote.weight(.semibold))
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(ringColor)
+            .confirmationDialog(
+              zh ? "确认结束本次断食？" : "Finish this fast?",
+              isPresented: $showEndConfirm,
+              titleVisibility: .visible
+            ) {
+              Button(zh ? "完成并打卡" : "Complete & Check In") {
+                sessionManager.completeFasting()
+              }
+              Button(zh ? "取消本次计时" : "Cancel Session", role: .destructive) {
+                sessionManager.cancelFasting()
+              }
+            }
+          } else {
+            Button {
+              sessionManager.startFasting(durationHours: 16)
+            } label: {
+              Label(zh ? "开启 16h 过午" : "Start 16h Fast", systemImage: "play.fill")
+                .font(.footnote.weight(.semibold))
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(ringColor)
+          }
+
+          // Quick One-Tap Habits (Water / Craving Rescue / Check-in)
+          HStack(spacing: 6) {
+            Button {
+              sessionManager.addWater(amountMl: 250)
+            } label: {
+              VStack(spacing: 1) {
+                Text("💧")
+                  .font(.caption)
+                Text("\(st.todayWaterMl)")
+                  .font(.system(size: 10, weight: .semibold))
+                  .monospacedDigit()
+              }
+              .frame(maxWidth: .infinity, minHeight: 38)
+            }
+            .buttonStyle(.bordered)
+            .tint(.cyan)
+
+            Button {
+              sessionManager.recordCravingSurvived()
+            } label: {
+              VStack(spacing: 1) {
+                Text("🛡️")
+                  .font(.caption)
+                Text(zh ? "护戒\(st.todayCravingSurvivedCount > 0 ? "(\(st.todayCravingSurvivedCount))" : "")" : "Calm")
+                  .font(.system(size: 10, weight: .semibold))
+                  .lineLimit(1)
+              }
+              .frame(maxWidth: .infinity, minHeight: 38)
+            }
+            .buttonStyle(.bordered)
+            .tint(.orange)
+
+            Button {
+              sessionManager.recordDailyCheckIn()
+            } label: {
+              VStack(spacing: 1) {
+                Image(systemName: st.hasCheckedToday ? "checkmark.seal.fill" : "seal")
+                  .font(.caption)
+                Text(zh ? (st.hasCheckedToday ? "已打卡" : "打卡") : (st.hasCheckedToday ? "Done" : "Check"))
+                  .font(.system(size: 10, weight: .semibold))
+                  .lineLimit(1)
+              }
+              .frame(maxWidth: .infinity, minHeight: 38)
+            }
+            .buttonStyle(.bordered)
+            .tint(st.hasCheckedToday ? .green : .gray)
+          }
+
+          // Quick Shortcut to Meditation Tab
+          Button {
+            onOpenMeditate()
+          } label: {
+            HStack {
+              Image(systemName: "figure.mind.and.body")
+              Text(zh ? "打坐 · 今日 \(st.todayMeditationMinutes) 分" : "Sit · \(st.todayMeditationMinutes)m")
+                .font(.caption2.weight(.medium))
+            }
+            .frame(maxWidth: .infinity)
+          }
+          .buttonStyle(.plain)
+          .foregroundColor(.secondary)
+          .padding(.top, 2)
+        }
+        .padding(.horizontal, 4)
+      }
+      .background(Color.black)
+    }
+  }
+}

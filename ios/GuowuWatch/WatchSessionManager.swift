@@ -1,0 +1,250 @@
+import Foundation
+import WatchConnectivity
+import WatchKit
+
+final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
+  static let shared = WatchSessionManager()
+
+  private let storageKey = "guowu_watch_local_state_v1"
+
+  @Published var state: WatchState
+  @Published var isPhoneReachable: Bool = false
+  @Published var lastSyncAt: Date? = nil
+
+  private override init() {
+    if let data = UserDefaults.standard.data(forKey: storageKey),
+       var decoded = try? JSONDecoder().decode(WatchState.self, from: data) {
+      let today = WatchState.todayString()
+      if decoded.lastDayString != today {
+        decoded.todayWaterMl = 0
+        decoded.todayMeditationMinutes = 0
+        decoded.todayCravingSurvivedCount = 0
+        decoded.hasCheckedToday = false
+        decoded.lastDayString = today
+      }
+      self.state = decoded
+    } else {
+      self.state = WatchState.defaultState
+    }
+    super.init()
+  }
+
+  func activate() {
+    guard WCSession.isSupported() else { return }
+    let session = WCSession.default
+    session.delegate = self
+    session.activate()
+    DispatchQueue.main.async {
+      self.isPhoneReachable = session.isReachable
+    }
+    if let jsonString = session.receivedApplicationContext["stateJson"] as? String {
+      applyIncomingStateJson(jsonString)
+    }
+  }
+
+  func requestFreshSync() {
+    guard WCSession.isSupported() else { return }
+    let session = WCSession.default
+    if session.isReachable {
+      session.sendMessage(
+        ["type": "sync_request", "actionId": UUID().uuidString, "timestamp": Date().timeIntervalSince1970 * 1000],
+        replyHandler: nil,
+        errorHandler: nil
+      )
+    }
+  }
+
+  func startFasting(durationHours: Double = 16) {
+    let nowMs = Date().timeIntervalSince1970 * 1000
+    state.mode = "fasting"
+    state.fastStartEpochMs = nowMs
+    state.fastEndEpochMs = nowMs + durationHours * 3600_000
+    state.targetDurationHours = durationHours
+    persistState()
+    WKInterfaceDevice.current().play(.start)
+    dispatchAction(type: "start_fasting", payload: ["durationHours": durationHours])
+  }
+
+  func completeFasting() {
+    state.mode = "eating"
+    state.fastStartEpochMs = nil
+    state.fastEndEpochMs = nil
+    state.hasCheckedToday = true
+    persistState()
+    WKInterfaceDevice.current().play(.success)
+    dispatchAction(type: "complete_fasting", payload: [:])
+  }
+
+  func cancelFasting() {
+    state.mode = "eating"
+    state.fastStartEpochMs = nil
+    state.fastEndEpochMs = nil
+    persistState()
+    WKInterfaceDevice.current().play(.stop)
+    dispatchAction(type: "cancel_fasting", payload: [:])
+  }
+
+  func addWater(amountMl: Int = 250) {
+    ensureTodayBucket()
+    state.todayWaterMl += amountMl
+    persistState()
+    WKInterfaceDevice.current().play(.click)
+    dispatchAction(type: "add_water", payload: ["amountMl": amountMl, "drinkType": "water"])
+  }
+
+  func recordDailyCheckIn() {
+    ensureTodayBucket()
+    if !state.hasCheckedToday {
+      state.currentStreak += 1
+    }
+    state.hasCheckedToday = true
+    persistState()
+    WKInterfaceDevice.current().play(.success)
+    dispatchAction(type: "daily_checkin", payload: ["completed": true])
+  }
+
+  func recordCravingSurvived() {
+    ensureTodayBucket()
+    state.todayCravingSurvivedCount += 1
+    persistState()
+    WKInterfaceDevice.current().play(.success)
+    dispatchAction(type: "record_craving", payload: ["survived": true, "durationSec": 60])
+  }
+
+  func recordCompletedMeditation(minutes: Int, modeRaw: String, hour: Int, savedToHealthOnWatch: Bool) {
+    ensureTodayBucket()
+    state.todayMeditationMinutes += max(1, minutes)
+    persistState()
+    dispatchAction(
+      type: "complete_meditation",
+      payload: [
+        "durationMinutes": max(1, minutes),
+        "mode": modeRaw,
+        "hour": hour,
+        "savedToHealthOnWatch": savedToHealthOnWatch,
+      ]
+    )
+  }
+
+  private func ensureTodayBucket() {
+    let today = WatchState.todayString()
+    if state.lastDayString != today {
+      state.todayWaterMl = 0
+      state.todayMeditationMinutes = 0
+      state.todayCravingSurvivedCount = 0
+      state.hasCheckedToday = false
+      state.lastDayString = today
+    }
+  }
+
+  private func persistState() {
+    state.updatedAt = Date().timeIntervalSince1970 * 1000
+    if let encoded = try? JSONEncoder().encode(state) {
+      UserDefaults.standard.set(encoded, forKey: storageKey)
+    }
+  }
+
+  private func dispatchAction(type: String, payload: [String: Any]) {
+    guard WCSession.isSupported() else { return }
+    let session = WCSession.default
+    var message: [String: Any] = [
+      "actionId": UUID().uuidString,
+      "type": type,
+      "timestamp": Date().timeIntervalSince1970 * 1000,
+    ]
+    for (k, v) in payload {
+      message[k] = v
+    }
+
+    if session.activationState == .activated && session.isReachable {
+      session.sendMessage(message, replyHandler: nil) { _ in
+        // Fallback to guaranteed background delivery if live channel drops
+        session.transferUserInfo(message)
+      }
+    } else if session.activationState == .activated {
+      session.transferUserInfo(message)
+    }
+  }
+
+  private func applyIncomingStateJson(_ jsonString: String) {
+    guard let data = jsonString.data(using: .utf8),
+          let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+      return
+    }
+    DispatchQueue.main.async {
+      var next = self.state
+      let today = WatchState.todayString()
+      next.lastDayString = today
+
+      if let updatedAt = dict["updatedAt"] as? Double { next.updatedAt = updatedAt }
+      if let mode = dict["mode"] as? String { next.mode = mode }
+      if let cutoff = dict["cutoffHour"] as? Int { next.cutoffHour = cutoff }
+      if let targetHours = dict["targetDurationHours"] as? Double { next.targetDurationHours = targetHours }
+
+      if dict["fastStartEpochMs"] is NSNull {
+        next.fastStartEpochMs = nil
+      } else if let startMs = dict["fastStartEpochMs"] as? Double {
+        next.fastStartEpochMs = startMs
+      }
+
+      if dict["fastEndEpochMs"] is NSNull {
+        next.fastEndEpochMs = nil
+      } else if let endMs = dict["fastEndEpochMs"] as? Double {
+        next.fastEndEpochMs = endMs
+      }
+
+      if let stZh = dict["stageTitleZh"] as? String { next.stageTitleZh = stZh }
+      if let stEn = dict["stageTitleEn"] as? String { next.stageTitleEn = stEn }
+      if let scZh = dict["shichenZh"] as? String { next.shichenZh = scZh }
+      if let scEn = dict["shichenEn"] as? String { next.shichenEn = scEn }
+      if let streak = dict["currentStreak"] as? Int { next.currentStreak = streak }
+      if let checked = dict["hasCheckedToday"] as? Bool { next.hasCheckedToday = checked }
+      if let water = dict["todayWaterMl"] as? Int { next.todayWaterMl = max(water, next.todayWaterMl) }
+      if let waterGoal = dict["dailyWaterGoalMl"] as? Int { next.dailyWaterGoalMl = max(500, waterGoal) }
+      if let medMin = dict["todayMeditationMinutes"] as? Int { next.todayMeditationMinutes = max(medMin, next.todayMeditationMinutes) }
+      if let craving = dict["todayCravingSurvivedCount"] as? Int { next.todayCravingSurvivedCount = max(craving, next.todayCravingSurvivedCount) }
+      if let lang = dict["language"] as? String { next.language = lang }
+
+      self.state = next
+      self.lastSyncAt = Date()
+      if let encoded = try? JSONEncoder().encode(next) {
+        UserDefaults.standard.set(encoded, forKey: self.storageKey)
+      }
+    }
+  }
+
+  // MARK: - WCSessionDelegate
+  func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+    DispatchQueue.main.async {
+      self.isPhoneReachable = session.isReachable
+    }
+    if let jsonString = session.receivedApplicationContext["stateJson"] as? String {
+      applyIncomingStateJson(jsonString)
+    }
+  }
+
+  func sessionReachabilityDidChange(_ session: WCSession) {
+    DispatchQueue.main.async {
+      self.isPhoneReachable = session.isReachable
+    }
+  }
+
+  func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+    if let jsonString = applicationContext["stateJson"] as? String {
+      applyIncomingStateJson(jsonString)
+    }
+  }
+
+  func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+    if let jsonString = message["stateJson"] as? String {
+      applyIncomingStateJson(jsonString)
+    }
+  }
+
+  func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
+    if let jsonString = message["stateJson"] as? String {
+      applyIncomingStateJson(jsonString)
+    }
+    replyHandler(["ok": true])
+  }
+}

@@ -96,9 +96,18 @@ import {
   restoreAllLocalData,
 } from '../services/storage';
 import {
+  saveMindfulMinutesToAppleHealth,
   syncAppleHealthMetrics,
   type NativeHealthMetrics,
 } from '../services/nativeHealth';
+import {
+  buildWatchSyncSnapshot,
+  drainPendingWatchActions,
+  filterUnprocessedWatchActions,
+  pushWatchSnapshot,
+  subscribeWatchActions,
+  type WatchInboundAction,
+} from '../services/watchBridge';
 import {
   getICloudStatus,
   pullBackupFromICloud,
@@ -1975,6 +1984,24 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setProState(next);
   };
 
+  const processedWatchIdsRef = useRef<Set<string>>(new Set());
+  const watchIdsLoadedRef = useRef(false);
+  const latestWatchSnapshotRef = useRef<ReturnType<typeof buildWatchSyncSnapshot> | null>(null);
+  const watchActionHandlerRef = useRef<(action: WatchInboundAction) => Promise<void>>(async () => {});
+
+  const todayMeditationMinutes = useMemo(
+    () =>
+      practiceRecords
+        .filter((r) => r.date === todayDate && r.type === 'meditation')
+        .reduce((sum, r) => sum + (r.duration || 0), 0),
+    [practiceRecords, todayDate]
+  );
+
+  const todayCravingSurvivedCount = useMemo(
+    () => cravingEvents.filter((e) => e.date === todayDate && e.survived).length,
+    [cravingEvents, todayDate]
+  );
+
   useEffect(() => {
     void saveWidgetSnapshot({
       tier: settings.fastingTier || 'classic',
@@ -1984,7 +2011,149 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       language,
       themeSkin: resolveEffectiveThemeSkin(settings.themeSkin || 'bamboo', isLiteUnlocked),
     });
-  }, [settings.fastingTier, settings.themeSkin, isLiteUnlocked, activeFasting, stats.currentStreak, hasCheckedToday, language]);
+
+    const watchSnapshot = buildWatchSyncSnapshot({
+      tier: settings.fastingTier || 'classic',
+      cutoffHour: settings.customCutoffHour,
+      activeFasting,
+      currentStreak: stats.currentStreak,
+      hasCheckedToday,
+      todayWaterMl: todayWater,
+      dailyWaterGoalMl: settings.dailyWaterGoal,
+      todayMeditationMinutes,
+      todayCravingSurvivedCount,
+      language,
+    });
+    latestWatchSnapshotRef.current = watchSnapshot;
+    void pushWatchSnapshot(watchSnapshot);
+  }, [
+    settings.fastingTier,
+    settings.customCutoffHour,
+    settings.dailyWaterGoal,
+    settings.themeSkin,
+    isLiteUnlocked,
+    activeFasting,
+    stats.currentStreak,
+    hasCheckedToday,
+    todayWater,
+    todayMeditationMinutes,
+    todayCravingSurvivedCount,
+    language,
+  ]);
+
+  watchActionHandlerRef.current = async (action: WatchInboundAction) => {
+    switch (action.type) {
+      case 'sync_request': {
+        if (latestWatchSnapshotRef.current) {
+          await pushWatchSnapshot(latestWatchSnapshotRef.current);
+        }
+        return;
+      }
+      case 'start_fasting': {
+        if (!activeFasting) {
+          await startFastingSession(action.durationHours ?? 16);
+        }
+        return;
+      }
+      case 'complete_fasting': {
+        if (activeFasting) {
+          await completeFastingSession();
+        } else {
+          await dailyCheckIn(true, 'Apple Watch');
+        }
+        return;
+      }
+      case 'cancel_fasting': {
+        if (activeFasting) {
+          await cancelFastingSession();
+        }
+        return;
+      }
+      case 'daily_checkin': {
+        await dailyCheckIn(action.completed ?? true, 'Apple Watch');
+        return;
+      }
+      case 'add_water': {
+        await addWater(action.amountMl ?? 250, action.drinkType ?? 'water');
+        return;
+      }
+      case 'record_craving': {
+        await recordCravingEvent({
+          trigger: 'habit',
+          survived: action.survived ?? true,
+          durationSec: action.durationSec ?? 60,
+        });
+        await recordHungerRescue();
+        return;
+      }
+      case 'complete_meditation': {
+        const minutes = Math.max(1, Math.round(action.durationMinutes ?? 15));
+        await addPractice('meditation', minutes, 'cross_leg');
+        if (!action.savedToHealthOnWatch && Platform.OS === 'ios' && settings.appleHealthEnabled) {
+          const endMs = action.timestamp || Date.now();
+          await saveMindfulMinutesToAppleHealth(endMs - minutes * 60_000, endMs);
+        }
+        return;
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (isLoading || (Platform.OS !== 'ios' && Platform.OS !== 'android')) return;
+
+    const processBatch = async (rawActions: WatchInboundAction[]) => {
+      if (!watchIdsLoadedRef.current) {
+        watchIdsLoadedRef.current = true;
+        try {
+          const stored = await AsyncStorage.getItem('@guowu_watch_processed_ids');
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            if (Array.isArray(parsed)) {
+              for (const id of parsed) {
+                if (typeof id === 'string') processedWatchIdsRef.current.add(id);
+              }
+            }
+          }
+        } catch {
+          // Ignore corrupted dedup storage
+        }
+      }
+
+      const fresh = filterUnprocessedWatchActions(rawActions, processedWatchIdsRef.current);
+      if (fresh.length === 0) return;
+
+      AsyncStorage.setItem(
+        '@guowu_watch_processed_ids',
+        JSON.stringify(Array.from(processedWatchIdsRef.current))
+      ).catch(() => {});
+
+      for (const item of fresh) {
+        await watchActionHandlerRef.current(item);
+      }
+    };
+
+    const syncPending = async () => {
+      const pending = await drainPendingWatchActions();
+      if (pending.length > 0) {
+        await processBatch(pending);
+      }
+    };
+
+    void syncPending();
+    const unsubscribe = subscribeWatchActions((action) => {
+      void processBatch([action]);
+    });
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        void syncPending();
+      }
+    });
+
+    return () => {
+      unsubscribe();
+      appStateSub.remove();
+    };
+  }, [isLoading]);
 
   useEffect(() => {
     if (isLoading || !isProUnlocked || !settings.iCloudAutoSync || Platform.OS !== 'ios') return;
