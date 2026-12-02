@@ -40,6 +40,8 @@ import {
 } from '../utils/meditationModes';
 import {
   CANTONGQI_DAILY_LOG_KEY,
+  getCantongqiHourEntry,
+  getCantongqiHourStageAt,
   getCantongqiSlotByHour,
   getCantongqiSlotByIndex,
   getCantongqiStageAt,
@@ -110,6 +112,7 @@ export const MeditationScreen = () => {
   const [cantongqiShichenIndex, setCantongqiShichenIndex] = useState<number>(
     () => getCantongqiSlotByHour(new Date().getHours()).shichenIndex
   );
+  const [cantongqiHour, setCantongqiHour] = useState<number>(() => new Date().getHours());
   const [backgroundSound, setBackgroundSound] = useState<BackgroundSound>('none');
   const [secondarySound, setSecondarySound] = useState<BackgroundSound>('none');
   const [primaryVolume, setPrimaryVolume] = useState<number>(0.5);
@@ -142,6 +145,7 @@ export const MeditationScreen = () => {
   const selectedDurationRef = useRef(15);
   const activeModeRef = useRef<MeditationModeId>('standard');
   const cantongqiShichenRef = useRef<number>(cantongqiShichenIndex);
+  const cantongqiHourRef = useRef<number>(cantongqiHour);
   const activeTotalSecRef = useRef<number>(900);
   const lastLaunchTokenRef = useRef<number>(0);
   const completingRef = useRef(false);
@@ -163,6 +167,10 @@ export const MeditationScreen = () => {
   }, [cantongqiShichenIndex]);
 
   useEffect(() => {
+    cantongqiHourRef.current = cantongqiHour;
+  }, [cantongqiHour]);
+
+  useEffect(() => {
     primaryVolumeRef.current = primaryVolume;
   }, [primaryVolume]);
 
@@ -174,6 +182,7 @@ export const MeditationScreen = () => {
           autoStart?: boolean;
           launchToken?: number;
           shichenIndex?: number;
+          hour?: number;
           recommendedSound?: BackgroundSound;
         }
       | undefined;
@@ -190,10 +199,16 @@ export const MeditationScreen = () => {
     const modeMeta = getMeditationModeMeta(requestedMode);
     let resolvedSound = params.recommendedSound;
     if (requestedMode === 'cantongqi_alchemy') {
+      const targetHour =
+        typeof params.hour === 'number'
+          ? ((Math.floor(params.hour) % 24) + 24) % 24
+          : new Date().getHours();
+      cantongqiHourRef.current = targetHour;
+      setCantongqiHour(targetHour);
       const slot =
         typeof params.shichenIndex === 'number'
           ? getCantongqiSlotByIndex(params.shichenIndex)
-          : getCantongqiSlotByHour(new Date().getHours());
+          : getCantongqiSlotByHour(targetHour);
       cantongqiShichenRef.current = slot.shichenIndex;
       setCantongqiShichenIndex(slot.shichenIndex);
       if (!resolvedSound) {
@@ -1218,6 +1233,7 @@ export const MeditationScreen = () => {
           const modeMeta = getMeditationModeMeta(activeMode);
           const isCantongqi = activeMode === 'cantongqi_alchemy';
           const cantongqiSlot = isCantongqi ? getCantongqiSlotByIndex(cantongqiShichenIndex) : null;
+          const cantongqiHourEntry = isCantongqi ? getCantongqiHourEntry(cantongqiHour) : null;
           const cantongqiFire = cantongqiSlot ? getFirePhaseMeta(cantongqiSlot.firePhase) : null;
           const cantongqiStages = cantongqiSlot ? cantongqiSlot.stages : modeMeta.stages;
           const totalSecs = activeTotalSecRef.current || selectedDuration * 60;
@@ -1225,6 +1241,9 @@ export const MeditationScreen = () => {
           const guideSnap = isCantongqi && cantongqiSlot
             ? getCantongqiStageAt(cantongqiSlot.shichenIndex, elapsedSecs, totalSecs)
             : getMeditationModeStageAt(activeMode, elapsedSecs, totalSecs);
+          const cantongqiHourStepSnap = isCantongqi && cantongqiHourEntry
+            ? getCantongqiHourStageAt(cantongqiHourEntry.hour, elapsedSecs, totalSecs)
+            : null;
           const isFemaleSafetyProfile =
             settings.vitalityProfile === 'female_cycle' || Boolean(settings.cyclePauseActive);
           const breathSnap =
@@ -1237,8 +1256,8 @@ export const MeditationScreen = () => {
               : breathSnap.breathPhase === 'hold'
               ? isZh ? `🔆 停息凝神 · ${breathSnap.breathSecondsLeft}s` : isEs ? `🔆 Mantén · ${breathSnap.breathSecondsLeft}s` : `🔆 Hold · ${breathSnap.breathSecondsLeft}s`
               : isZh ? `🍃 长呼降躁 · ${breathSnap.breathSecondsLeft}s` : isEs ? `🍃 Exhala · ${breathSnap.breathSecondsLeft}s` : `🍃 Slow Exhale · ${breathSnap.breathSecondsLeft}s`
-            : cantongqiSlot
-            ? `${cantongqiFire?.icon || '☯️'} ${isZh ? cantongqiSlot.breathZh : isEs ? cantongqiSlot.breathEs : cantongqiSlot.breathEn}`
+            : cantongqiHourEntry
+            ? `${cantongqiFire?.icon || '☯️'} ${isZh ? cantongqiHourEntry.outline.breathDetailZh : isEs ? cantongqiHourEntry.outline.breathDetailEs : cantongqiHourEntry.outline.breathDetailEn}`
             : null;
 
           return (
@@ -1255,12 +1274,12 @@ export const MeditationScreen = () => {
                 }}
               >
                 <Text style={{ fontSize: fs(12), fontWeight: '800', color: cantongqiFire?.color || colors.primary }}>
-                  {cantongqiSlot && cantongqiFire
+                  {cantongqiSlot && cantongqiHourEntry && cantongqiFire
                     ? isZh
-                      ? `☯️ ${cantongqiSlot.branchZh} · ${cantongqiSlot.hexagramSymbol} ${cantongqiSlot.hexagramZh} · ${cantongqiFire.labelZh}`
+                      ? `☯️ ${cantongqiHourEntry.timeRange} · ${cantongqiHourEntry.keLabelZh.split('（')[0]} · ${cantongqiSlot.hexagramSymbol}${cantongqiSlot.hexagramZh}`
                       : isEs
-                      ? `☯️ ${cantongqiSlot.branchEs} · ${cantongqiSlot.hexagramSymbol} ${cantongqiSlot.hexagramEs}`
-                      : `☯️ ${cantongqiSlot.branchEn} · ${cantongqiSlot.hexagramSymbol} ${cantongqiSlot.hexagramEn}`
+                      ? `☯️ ${cantongqiHourEntry.timeRange} · ${cantongqiSlot.branchEs} · ${cantongqiSlot.hexagramSymbol}`
+                      : `☯️ ${cantongqiHourEntry.timeRange} · ${cantongqiHourEntry.keLabelEn} · ${cantongqiSlot.hexagramSymbol}`
                     : `${modeMeta.icon} ${isZh ? modeMeta.titleZh : isEs ? modeMeta.titleEs : modeMeta.titleEn}`}
                 </Text>
               </View>
@@ -1288,8 +1307,9 @@ export const MeditationScreen = () => {
                 >
                   <View style={{ flexDirection: 'row', gap: rs(5), marginBottom: vs(10) }}>
                     {cantongqiStages.map((st, idx) => {
-                      const current = idx === guideSnap.stageIndex;
-                      const done = idx < guideSnap.stageIndex;
+                      const activeIdx = cantongqiHourStepSnap ? cantongqiHourStepSnap.stepIndex : guideSnap.stageIndex;
+                      const current = idx === activeIdx;
+                      const done = idx < activeIdx;
                       const stageColor = cantongqiFire?.color || colors.primary;
                       return (
                         <View
@@ -1325,12 +1345,35 @@ export const MeditationScreen = () => {
                     })}
                   </View>
 
-                  <Text style={{ fontSize: fs(14), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(4) }}>
-                    {guideSnap.stage.icon} {isZh ? guideSnap.stage.titleZh : isEs ? guideSnap.stage.titleEs : guideSnap.stage.titleEn}
-                  </Text>
-                  <Text style={{ fontSize: fs(12.5), lineHeight: fs(18.5), color: colors.textSecondary, textAlign: 'center' }}>
-                    {isZh ? guideSnap.stage.guidanceZh : isEs ? guideSnap.stage.guidanceEs : guideSnap.stage.guidanceEn}
-                  </Text>
+                  {cantongqiHourStepSnap && cantongqiHourEntry ? (
+                    <>
+                      <Text style={{ fontSize: fs(14), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(4) }}>
+                        {isZh
+                          ? `📋 本小时第 ${cantongqiHourStepSnap.stepIndex + 1}/4 步纲要`
+                          : isEs
+                          ? `📋 Paso Horario ${cantongqiHourStepSnap.stepIndex + 1}/4`
+                          : `📋 Hourly Step ${cantongqiHourStepSnap.stepIndex + 1}/4`}
+                      </Text>
+                      <Text style={{ fontSize: fs(13), fontWeight: '700', lineHeight: fs(19), color: colors.text, textAlign: 'center', marginBottom: vs(6) }}>
+                        {isZh ? cantongqiHourStepSnap.stepZh : isEs ? cantongqiHourStepSnap.stepEs : cantongqiHourStepSnap.stepEn}
+                      </Text>
+                      <Text style={{ fontSize: fs(11.5), lineHeight: fs(17), color: colors.textSecondary, textAlign: 'center' }}>
+                        🪑 {isZh ? cantongqiHourEntry.outline.postureZh : isEs ? cantongqiHourEntry.outline.postureEs : cantongqiHourEntry.outline.postureEn}
+                      </Text>
+                      <Text style={{ fontSize: fs(11), lineHeight: fs(16), color: '#B03A62', textAlign: 'center', marginTop: vs(4), fontWeight: '700' }}>
+                        🚫 {isZh ? cantongqiHourEntry.outline.tabooZh : isEs ? cantongqiHourEntry.outline.tabooEs : cantongqiHourEntry.outline.tabooEn}
+                      </Text>
+                    </>
+                  ) : (
+                    <>
+                      <Text style={{ fontSize: fs(14), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(4) }}>
+                        {guideSnap.stage.icon} {isZh ? guideSnap.stage.titleZh : isEs ? guideSnap.stage.titleEs : guideSnap.stage.titleEn}
+                      </Text>
+                      <Text style={{ fontSize: fs(12.5), lineHeight: fs(18.5), color: colors.textSecondary, textAlign: 'center' }}>
+                        {isZh ? guideSnap.stage.guidanceZh : isEs ? guideSnap.stage.guidanceEs : guideSnap.stage.guidanceEn}
+                      </Text>
+                    </>
+                  )}
 
                   {breathCueText && (
                     <View

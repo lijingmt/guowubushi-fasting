@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -9,13 +9,15 @@ import { Card } from '../components/Card';
 import { CantongqiBookModal } from '../components/CantongqiBookModal';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { getLocalDateString, isChineseLanguage } from '../utils/date';
-import { getCantongqiChapterById } from '../data/cantongqiBook';
+import { CANTONGQI_BOOK_CHAPTERS, getCantongqiChapterById, type CantongqiVolume } from '../data/cantongqiBook';
+import { formatMeditationDurationLabel } from '../utils/meditationModes';
 import {
   CANTONGQI_24H_GUIDE,
   CANTONGQI_CORE_PRINCIPLES,
   CANTONGQI_DAILY_ANCHORS,
   CANTONGQI_DAILY_LOG_KEY,
   CANTONGQI_DISCLAIMER,
+  CANTONGQI_SIT_DURATIONS_MIN,
   CANTONGQI_SLOTS,
   HEART_KIDNEY_ALCHEMY_STEPS,
   getCantongqiHourEntry,
@@ -24,12 +26,16 @@ import {
   getFirePhaseMeta,
   getLunarNaJiaInfo,
   type CantongqiDailyAnchorId,
+  type CantongqiSitSuitability,
 } from '../utils/cantongqi';
 
 interface CantongqiDayLog {
   anchors: CantongqiDailyAnchorId[];
   shichens: number[];
 }
+
+type CantongqiSectionTab = 'hourly' | 'schedule24' | 'library';
+type ScheduleFilter = 'all' | 'recommended' | 'sleep_priority' | 'shichen12';
 
 export const CantongqiScreen: React.FC = () => {
   const { colors, language, settings } = useApp();
@@ -38,17 +44,21 @@ export const CantongqiScreen: React.FC = () => {
   const rl = useResponsiveLayout();
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
+  const langKey = isZh ? 'zh' : isEs ? 'es' : 'en';
 
   const [now, setNow] = useState(() => new Date());
   const currentHour = now.getHours();
-  const currentHourEntry = getCantongqiHourEntry(currentHour);
   const currentHourSlot = getCantongqiSlotByHour(currentHour);
 
+  const [sectionTab, setSectionTab] = useState<CantongqiSectionTab>('hourly');
   const [selectedHour, setSelectedHour] = useState<number>(currentHour);
+  const [selectedSitMin, setSelectedSitMin] = useState<number>(
+    () => getCantongqiHourEntry(currentHour).outline.recommendedMin
+  );
   const [dayLog, setDayLog] = useState<CantongqiDayLog>({ anchors: [], shichens: [] });
-  const [gridView, setGridView] = useState<'shichen12' | 'hours24'>('hours24');
-  const [showHighOrder, setShowHighOrder] = useState(true);
-  const [showPrinciples, setShowPrinciples] = useState(false);
+  const [scheduleFilter, setScheduleFilter] = useState<ScheduleFilter>('all');
+  const [expandedHour24, setExpandedHour24] = useState<number | null>(currentHour);
+  const [volumeFilter, setVolumeFilter] = useState<'all' | CantongqiVolume>('all');
 
   const [bookVisible, setBookVisible] = useState(false);
   const [bookChapterId, setBookChapterId] = useState<string | undefined>(undefined);
@@ -84,6 +94,13 @@ export const CantongqiScreen: React.FC = () => {
       void loadTodayLog();
     }, [loadTodayLog])
   );
+
+  const selectHour = (nextHour: number) => {
+    const normalized = ((Math.floor(nextHour) % 24) + 24) % 24;
+    const entry = getCantongqiHourEntry(normalized);
+    setSelectedHour(normalized);
+    setSelectedSitMin(entry.outline.recommendedMin);
+  };
 
   const openBookAt = (chapterId?: string, contextLabel?: string) => {
     Haptics.selectionAsync();
@@ -125,14 +142,39 @@ export const CantongqiScreen: React.FC = () => {
   const primaryChapter = getCantongqiChapterById(hourEntry.chapterId);
   const secondaryChapter = getCantongqiChapterById(hourEntry.secondaryChapterId);
 
-  const launchSitForSlot = (targetShichenIndex: number) => {
-    const target = getCantongqiSlotByIndex(targetShichenIndex);
+  const getSuitabilityBadge = (s: CantongqiSitSuitability) => {
+    if (s === 'recommended') {
+      return {
+        bg: '#FEF3C7',
+        fg: '#92400E',
+        label: isZh ? '⭐ 宜静坐' : isEs ? '⭐ Ideal Meditar' : '⭐ Prime Sit',
+      };
+    }
+    if (s === 'sleep_priority') {
+      return {
+        bg: '#E0E7FF',
+        fg: '#3730A3',
+        label: isZh ? '🌙 深睡优先' : isEs ? '🌙 Prioridad Sueño' : '🌙 Sleep Priority',
+      };
+    }
+    return {
+      bg: '#E0F2FE',
+      fg: '#075985',
+      label: isZh ? '🌿 宜轻调' : isEs ? '🌿 Pausa Suave' : '🌿 Light Reset',
+    };
+  };
+
+  const launchSitForHour = (targetHour: number, overrideDuration?: number) => {
+    const targetEntry = getCantongqiHourEntry(targetHour);
+    const targetSlot = getCantongqiSlotByIndex(targetEntry.shichenIndex);
+    const mins = overrideDuration ?? targetEntry.outline.recommendedMin;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     navigation.navigate('Meditation', {
       launchMode: 'cantongqi_alchemy',
-      shichenIndex: target.shichenIndex,
-      durationMin: target.recommendedMin,
-      recommendedSound: target.recommendedSound,
+      shichenIndex: targetSlot.shichenIndex,
+      hour: targetEntry.hour,
+      durationMin: mins,
+      recommendedSound: targetSlot.recommendedSound,
       autoStart: true,
       launchToken: Date.now(),
     });
@@ -146,6 +188,23 @@ export const CantongqiScreen: React.FC = () => {
   const clockLabel = `${String(now.getHours()).padStart(2, '0')}:${String(
     now.getMinutes()
   ).padStart(2, '0')}`;
+
+  const suitabilityBadge = getSuitabilityBadge(hourEntry.outline.suitability);
+
+  const filtered24Hours = useMemo(() => {
+    if (scheduleFilter === 'recommended') {
+      return CANTONGQI_24H_GUIDE.filter((e) => e.outline.suitability === 'recommended');
+    }
+    if (scheduleFilter === 'sleep_priority') {
+      return CANTONGQI_24H_GUIDE.filter((e) => e.outline.suitability === 'sleep_priority');
+    }
+    return CANTONGQI_24H_GUIDE;
+  }, [scheduleFilter]);
+
+  const filteredChapters = useMemo(() => {
+    if (volumeFilter === 'all') return CANTONGQI_BOOK_CHAPTERS;
+    return CANTONGQI_BOOK_CHAPTERS.filter((c) => c.volume === volumeFilter);
+  }, [volumeFilter]);
 
   return (
     <>
@@ -163,12 +222,12 @@ export const CantongqiScreen: React.FC = () => {
           },
         ]}
       >
-        {/* 标题、永久免费徽章与原典直达按钮 */}
+        {/* 独立页头：标题 + 永久免费徽章 + 原典直达 */}
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), marginBottom: vs(2) }}>
               <Text style={[styles.eyebrow, { color: colors.primary }]}>
-                {isZh ? '☯️ 魏伯阳 · 周易参同契' : isEs ? '☯️ WEI BOYANG · CANTONGQI' : '☯️ WEI BOYANG · CANTONGQI'}
+                {isZh ? '☯️ 魏伯阳 · 周易参同契独立修持馆' : isEs ? '☯️ WEI BOYANG · CANTONGQI' : '☯️ WEI BOYANG · CANTONGQI SANCTUARY'}
               </Text>
               <View style={styles.freePill}>
                 <Text style={styles.freePillText}>
@@ -177,7 +236,7 @@ export const CantongqiScreen: React.FC = () => {
               </View>
             </View>
             <Text style={[styles.title, { color: colors.text }]}>
-              {isZh ? '参同契 · 丹道典藏' : isEs ? 'Cantongqi · Alquimia' : 'Cantongqi · Fire Clock'}
+              {isZh ? '参同契 · 24时丹道' : isEs ? 'Cantongqi · Alquimia 24h' : 'Cantongqi · 24h Alchemy'}
             </Text>
           </View>
           <TouchableOpacity
@@ -190,13 +249,20 @@ export const CantongqiScreen: React.FC = () => {
             }
           >
             <Text style={styles.bookHeaderBtnText}>
-              {isZh ? '📜 参同契原典' : isEs ? '📜 Texto' : '📜 Read Book'}
+              {isZh ? '📜 阅原典' : isEs ? '📜 Texto' : '📜 Read Text'}
             </Text>
           </TouchableOpacity>
         </View>
 
-        {/* 顶部醒目健康与免责声明条 */}
-        <View style={styles.topDisclaimerBanner}>
+        {/* 顶部醒目健康与安全免责声明 */}
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => {
+            Haptics.selectionAsync();
+            setSectionTab('library');
+          }}
+          style={styles.topDisclaimerBanner}
+        >
           <Text style={styles.topDisclaimerText}>
             {isZh
               ? CANTONGQI_DISCLAIMER.shortZh
@@ -204,237 +270,626 @@ export const CantongqiScreen: React.FC = () => {
               ? CANTONGQI_DISCLAIMER.shortEs
               : CANTONGQI_DISCLAIMER.shortEn}
           </Text>
+        </TouchableOpacity>
+
+        {/* 独立三段导航：此时纲要 | 24时总表 | 原典与心法 */}
+        <View style={[styles.sectionTabBar, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          {([
+            { id: 'hourly' as const, zh: '🕰️ 此时纲要', en: '🕰️ Now & Outline', es: '🕰️ Ahora' },
+            { id: 'schedule24' as const, zh: '📋 24时总表', en: '📋 24h Schedule', es: '📋 Tabla 24h' },
+            { id: 'library' as const, zh: '📜 原典心法', en: '📜 Book & Laws', es: '📜 Libro y Leyes' },
+          ]).map((tab) => {
+            const active = sectionTab === tab.id;
+            return (
+              <TouchableOpacity
+                key={tab.id}
+                style={[styles.sectionTabBtn, active && { backgroundColor: colors.primary }]}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setSectionTab(tab.id);
+                }}
+              >
+                <Text style={[styles.sectionTabText, { color: active ? '#FFFFFF' : colors.textSecondary }]}>
+                  {isZh ? tab.zh : isEs ? tab.es : tab.en}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
-        {/* 实时 24 小时逐时指南 + 直入本时辰原典 */}
-        <Card style={[styles.heroCard, { borderColor: fireMeta.color + '55', borderWidth: 1.5 }]}>
-          {/* 24小时切换条 */}
-          <View style={styles.hourNavRow}>
-            <TouchableOpacity
-              style={[styles.hourNavBtn, { backgroundColor: colors.backgroundSecondary }]}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setSelectedHour((h) => (h + 23) % 24);
-              }}
-            >
-              <Text style={[styles.hourNavBtnText, { color: colors.text }]}>◀ -1h</Text>
-            </TouchableOpacity>
+        {sectionTab === 'hourly' && (
+          <>
+            {/* 24小时实修主卡 */}
+            <Card style={[styles.heroCard, { borderColor: fireMeta.color + '55', borderWidth: 1.5 }]}>
+              <View style={styles.hourNavRow}>
+                <TouchableOpacity
+                  style={[styles.hourNavBtn, { backgroundColor: colors.backgroundSecondary }]}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    selectHour((selectedHour + 23) % 24);
+                  }}
+                >
+                  <Text style={[styles.hourNavBtnText, { color: colors.text }]}>◀ -1h</Text>
+                </TouchableOpacity>
 
-            <TouchableOpacity
-              style={[
-                styles.nowPill,
-                {
-                  backgroundColor: isNowHour ? fireMeta.color + '16' : colors.backgroundSecondary,
-                  borderColor: isNowHour ? fireMeta.color : colors.border,
-                },
-              ]}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setSelectedHour(currentHour);
-              }}
-            >
-              <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: fireMeta.color }}>
-                {isNowHour
-                  ? `${clockLabel} · ${isZh ? '此时' : isEs ? 'Ahora' : 'Now'} (${hourEntry.timeRange})`
-                  : `${hourEntry.timeRange} · ${isZh ? '点此回此刻' : isEs ? 'Volver a Ahora' : 'Back to Now'}`}
-              </Text>
-            </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.nowPill,
+                    {
+                      backgroundColor: isNowHour ? fireMeta.color + '16' : colors.backgroundSecondary,
+                      borderColor: isNowHour ? fireMeta.color : colors.border,
+                    },
+                  ]}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    selectHour(currentHour);
+                  }}
+                >
+                  <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: fireMeta.color }}>
+                    {isNowHour
+                      ? `${clockLabel} · ${isZh ? '此刻' : isEs ? 'Ahora' : 'Now'} (${hourEntry.timeRange})`
+                      : `${hourEntry.timeRange} · ${isZh ? '回此刻' : isEs ? 'Volver' : 'Now'}`}
+                  </Text>
+                </TouchableOpacity>
 
-            <TouchableOpacity
-              style={[styles.hourNavBtn, { backgroundColor: colors.backgroundSecondary }]}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setSelectedHour((h) => (h + 1) % 24);
-              }}
-            >
-              <Text style={[styles.hourNavBtnText, { color: colors.text }]}>+1h ▶</Text>
-            </TouchableOpacity>
-          </View>
+                <TouchableOpacity
+                  style={[styles.hourNavBtn, { backgroundColor: colors.backgroundSecondary }]}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    selectHour((selectedHour + 1) % 24);
+                  }}
+                >
+                  <Text style={[styles.hourNavBtnText, { color: colors.text }]}>+1h ▶</Text>
+                </TouchableOpacity>
+              </View>
 
-          <View style={styles.heroTop}>
-            <View style={[styles.hexBox, { backgroundColor: fireMeta.color + '16' }]}>
-              <Text style={[styles.hexSymbol, { color: fireMeta.color }]}>{slot.hexagramSymbol}</Text>
-              <Text style={[styles.yangCounter, { color: fireMeta.color }]}>
-                {isZh ? `${slot.yangLines}阳` : `${slot.yangLines}Y`}
-              </Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6), marginBottom: vs(4) }}>
-                <View style={[styles.badgePill, { backgroundColor: fireMeta.color }]}>
-                  <Text style={styles.badgePillText}>
-                    {fireMeta.icon}{' '}
-                    {isZh ? fireMeta.labelZh : isEs ? fireMeta.labelEs : fireMeta.labelEn}
+              <View style={styles.heroTop}>
+                <View style={[styles.hexBox, { backgroundColor: fireMeta.color + '16' }]}>
+                  <Text style={[styles.hexSymbol, { color: fireMeta.color }]}>{slot.hexagramSymbol}</Text>
+                  <Text style={[styles.yangCounter, { color: fireMeta.color }]}>
+                    {isZh ? `${slot.yangLines}阳` : `${slot.yangLines}Y`}
                   </Text>
                 </View>
-                {hourEntry.isKeyHour && (
-                  <View style={[styles.badgePill, { backgroundColor: '#8B5CF6' }]}>
-                    <Text style={styles.badgePillText}>
-                      {isZh ? '★ 黄金修持时' : isEs ? '★ Hora Clave' : '★ Key Hour'}
+                <View style={{ flex: 1 }}>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6), marginBottom: vs(4) }}>
+                    <View style={[styles.badgePill, { backgroundColor: fireMeta.color }]}>
+                      <Text style={styles.badgePillText}>
+                        {fireMeta.icon}{' '}
+                        {isZh ? fireMeta.labelZh : isEs ? fireMeta.labelEs : fireMeta.labelEn}
+                      </Text>
+                    </View>
+                    <View style={[styles.badgePill, { backgroundColor: suitabilityBadge.bg }]}>
+                      <Text style={{ color: suitabilityBadge.fg, fontSize: fs(10.5), fontWeight: '800' }}>
+                        {suitabilityBadge.label}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={[styles.slotHeadline, { color: colors.text }]}>
+                    {isZh ? hourEntry.keLabelZh : isEs ? hourEntry.keLabelEs : hourEntry.keLabelEn} ·{' '}
+                    {isZh ? slot.hexagramZh : isEs ? slot.hexagramEs : slot.hexagramEn}
+                  </Text>
+                  <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: vs(1) }}>
+                    {isZh ? slot.practiceTitleZh : isEs ? slot.practiceTitleEs : slot.practiceTitleEn}
+                  </Text>
+                </View>
+              </View>
+
+              {/* 心火(离) × 肾水(坎) 实时两药对照 */}
+              <View style={styles.paramGrid}>
+                <View style={[styles.paramItem, { backgroundColor: '#FFF5EF', borderColor: '#F2C5AA', borderWidth: 1 }]}>
+                  <Text style={[styles.paramLbl, { color: '#B34D1B' }]}>
+                    {isZh ? '🔥 心火（离 · 神）' : isEs ? '🔥 Fuego Cardíaco' : '🔥 Heart-Fire (Li)'}
+                  </Text>
+                  <Text style={[styles.paramVal, { color: '#5A2A12' }]}>
+                    {isZh ? hourEntry.heartFireZh : isEs ? hourEntry.heartFireEs : hourEntry.heartFireEn}
+                  </Text>
+                </View>
+                <View style={[styles.paramItem, { backgroundColor: '#EFF7FC', borderColor: '#B8D8ED', borderWidth: 1 }]}>
+                  <Text style={[styles.paramLbl, { color: '#1F618D' }]}>
+                    {isZh ? '💧 肾水（坎 · 精）' : isEs ? '💧 Agua Renal' : '💧 Kidney-Water (Kan)'}
+                  </Text>
+                  <Text style={[styles.paramVal, { color: '#163D57' }]}>
+                    {isZh ? hourEntry.kidneyWaterZh : isEs ? hourEntry.kidneyWaterEs : hourEntry.kidneyWaterEn}
+                  </Text>
+                </View>
+              </View>
+
+              {/* 本小时详细打坐实修纲要 */}
+              <View style={[styles.outlineBox, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
+                <Text style={[styles.outlineHeading, { color: colors.primary }]}>
+                  {isZh
+                    ? `📋 ${hourEntry.timeRange} 本小时打坐实修纲要`
+                    : isEs
+                    ? `📋 Guía Horaria ${hourEntry.timeRange}`
+                    : `📋 Hourly Meditation Outline (${hourEntry.timeRange})`}
+                </Text>
+
+                <View style={styles.outlineField}>
+                  <Text style={[styles.outlineFieldTitle, { color: colors.text }]}>
+                    {isZh ? '🪑 坐姿与手式' : isEs ? '🪑 Postura y Manos' : '🪑 Posture & Hands'}
+                  </Text>
+                  <Text style={[styles.outlineFieldText, { color: colors.textSecondary }]}>
+                    {isZh ? hourEntry.outline.postureZh : isEs ? hourEntry.outline.postureEs : hourEntry.outline.postureEn}
+                  </Text>
+                </View>
+
+                <View style={styles.outlineField}>
+                  <Text style={[styles.outlineFieldTitle, { color: colors.text }]}>
+                    {isZh ? '🌬️ 呼吸火候' : isEs ? '🌬️ Ritmo Respiratorio' : '🌬️ Breath & Fire Timing'}
+                  </Text>
+                  <Text style={[styles.outlineFieldText, { color: colors.textSecondary }]}>
+                    {isZh ? hourEntry.outline.breathDetailZh : isEs ? hourEntry.outline.breathDetailEs : hourEntry.outline.breathDetailEn}
+                  </Text>
+                </View>
+
+                <View style={styles.outlineField}>
+                  <Text style={[styles.outlineFieldTitle, { color: colors.text }]}>
+                    {isZh ? '☯️ 心肾意守' : isEs ? '☯️ Contemplación' : '☯️ Mind-Body Contemplation'}
+                  </Text>
+                  <Text style={[styles.outlineFieldText, { color: colors.textSecondary }]}>
+                    {isZh ? hourEntry.outline.mindMethodZh : isEs ? hourEntry.outline.mindMethodEs : hourEntry.outline.mindMethodEn}
+                  </Text>
+                </View>
+
+                <View style={[styles.stepsContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <Text style={[styles.outlineFieldTitle, { color: colors.primary, marginBottom: vs(4) }]}>
+                    {isZh ? '📝 四步打坐纲要（顺序行持）' : isEs ? '📝 4 Pasos de Práctica' : '📝 4-Step Sit Outline'}
+                  </Text>
+                  {(isZh
+                    ? hourEntry.outline.stepsZh
+                    : isEs
+                    ? hourEntry.outline.stepsEs
+                    : hourEntry.outline.stepsEn
+                  ).map((stepLine, idx) => (
+                    <Text key={idx} style={[styles.stepLineText, { color: colors.text }]}>
+                      {idx + 1}. {stepLine}
+                    </Text>
+                  ))}
+                </View>
+
+                <View style={styles.tabooBox}>
+                  <Text style={styles.tabooText}>
+                    🚫 {isZh ? '本小时禁忌：' : isEs ? 'Evitar ahora: ' : 'Hour Caution: '}
+                    {isZh ? hourEntry.outline.tabooZh : isEs ? hourEntry.outline.tabooEs : hourEntry.outline.tabooEn}
+                  </Text>
+                </View>
+              </View>
+
+              {isFemaleSafe && (
+                <View style={styles.femaleSafeBox}>
+                  <Text style={styles.femaleSafeText}>
+                    🌸 {isZh ? slot.femaleGentleNoteZh : isEs ? slot.femaleGentleNoteEs : slot.femaleGentleNoteEn}
+                  </Text>
+                </View>
+              )}
+
+              {/* 自选打坐时长（5分 ~ 3小时） */}
+              <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
+                {isZh
+                  ? `⏱️ 选择打坐时长（本小时默认 ${formatMeditationDurationLabel(hourEntry.outline.recommendedMin, 'zh')} · 最长 3 小时）：`
+                  : isEs
+                  ? `⏱️ Duración (hasta 3h):`
+                  : `⏱️ Sit Duration (up to 3h):`}
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6), marginBottom: vs(10) }}>
+                {CANTONGQI_SIT_DURATIONS_MIN.map((mins) => {
+                  const active = selectedSitMin === mins;
+                  return (
+                    <TouchableOpacity
+                      key={`ctq-${mins}`}
+                      style={{
+                        paddingHorizontal: rs(10),
+                        paddingVertical: vs(5),
+                        borderRadius: rs(8),
+                        borderWidth: 1,
+                        borderColor: active ? fireMeta.color : colors.border,
+                        backgroundColor: active ? fireMeta.color : colors.backgroundSecondary,
+                      }}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        setSelectedSitMin(mins);
+                      }}
+                    >
+                      <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: active ? '#FFFFFF' : colors.text }}>
+                        {formatMeditationDurationLabel(mins, langKey)}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <View style={{ gap: vs(8) }}>
+                <TouchableOpacity
+                  style={[styles.ctaButton, { backgroundColor: fireMeta.color }]}
+                  activeOpacity={0.88}
+                  onPress={() => launchSitForHour(hourEntry.hour, selectedSitMin)}
+                >
+                  <Text style={styles.ctaText}>
+                    {isZh
+                      ? `🧘 按「${hourEntry.timeRange}」纲要静坐 (${formatMeditationDurationLabel(selectedSitMin, 'zh')})`
+                      : isEs
+                      ? `🧘 Iniciar Guía ${hourEntry.timeRange} (${formatMeditationDurationLabel(selectedSitMin, 'es')})`
+                      : `🧘 Start ${hourEntry.timeRange} Sit (${formatMeditationDurationLabel(selectedSitMin, 'en')})`}
+                  </Text>
+                </TouchableOpacity>
+
+                <View style={{ flexDirection: 'row', gap: rs(8) }}>
+                  <TouchableOpacity
+                    style={[
+                      styles.bookJumpBtn,
+                      { flex: 1, borderColor: colors.primary, backgroundColor: colors.primary + '12' },
+                    ]}
+                    onPress={() =>
+                      openBookAt(
+                        hourEntry.chapterId,
+                        `${hourEntry.timeRange} · ${isZh ? primaryChapter.titleZh : isEs ? primaryChapter.titleEs : primaryChapter.titleEn}`
+                      )
+                    }
+                  >
+                    <Text numberOfLines={1} style={[styles.bookJumpText, { color: colors.primary }]}>
+                      📖 {isZh ? `直达原文：${primaryChapter.titleZh}` : isEs ? `Texto: ${primaryChapter.titleEs}` : `Read: ${primaryChapter.titleEn}`}
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      styles.bookJumpBtn,
+                      { borderColor: colors.border, backgroundColor: colors.backgroundSecondary, paddingHorizontal: rs(10) },
+                    ]}
+                    onPress={() =>
+                      openBookAt(
+                        hourEntry.secondaryChapterId,
+                        `${hourEntry.timeRange} · ${isZh ? secondaryChapter.titleZh : isEs ? secondaryChapter.titleEs : secondaryChapter.titleEn}`
+                      )
+                    }
+                  >
+                    <Text style={[styles.bookJumpText, { color: colors.textSecondary }]}>
+                      {isZh ? '延展心法 ›' : isEs ? 'Más ›' : 'Deepen ›'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </Card>
+
+            {/* 今日简修 4 枢纽打卡 */}
+            <Card style={styles.sectionCard}>
+              <View style={styles.sectionHeader}>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                  {isZh ? '🪷 今日简修 4 枢纽（日常只需择 1~4 刻）' : isEs ? '🪷 4 Anclas Diarias Simples' : '🪷 4 Simple Daily Anchors'}
+                </Text>
+                <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.primary }}>
+                  {dayLog.anchors.length}/4
+                </Text>
+              </View>
+              <Text style={[styles.sectionSub, { color: colors.textSecondary }]}>
+                {isZh
+                  ? '不必 24 小时全坐！选清晨、正午过午止食、黄昏沐浴、睡前封炉这 4 个枢纽即可，静坐满 1 分钟自动记入。'
+                  : isEs
+                  ? 'Basta elegir 1–4 pausas clave al día; meditar >1 min las registra automáticamente.'
+                  : 'Pick 1–4 key anchors daily; any Cantongqi sit over 1 minute logs automatically.'}
+              </Text>
+
+              <View style={styles.anchorList}>
+                {CANTONGQI_DAILY_ANCHORS.map((anchor) => {
+                  const done = dayLog.anchors.includes(anchor.id);
+                  const isSelected = anchor.shichenIndices.includes(slot.shichenIndex);
+                  return (
+                    <View
+                      key={anchor.id}
+                      style={[
+                        styles.anchorRow,
+                        {
+                          backgroundColor: colors.backgroundSecondary,
+                          borderColor: isSelected ? colors.primary : done ? colors.success + '66' : 'transparent',
+                          borderWidth: 1,
+                        },
+                      ]}
+                    >
+                      <TouchableOpacity
+                        style={{ flex: 1 }}
+                        activeOpacity={0.8}
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          selectHour(defaultHourForShichen(anchor.defaultShichenIndex));
+                        }}
+                      >
+                        <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.text }}>
+                          {anchor.icon} {isZh ? anchor.titleZh : isEs ? anchor.titleEs : anchor.titleEn} ·{' '}
+                          <Text style={{ fontSize: fs(11), fontWeight: '600', color: colors.textLight }}>
+                            {anchor.timeWindow}
+                          </Text>
+                        </Text>
+                        <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: vs(2), lineHeight: fs(16) }}>
+                          {isZh ? anchor.subtitleZh : isEs ? anchor.subtitleEs : anchor.subtitleEn}
+                        </Text>
+                      </TouchableOpacity>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
+                        <TouchableOpacity
+                          style={[
+                            styles.checkBtn,
+                            {
+                              backgroundColor: done ? colors.success : colors.card,
+                              borderColor: done ? colors.success : colors.border,
+                            },
+                          ]}
+                          onPress={() => void toggleAnchorDone(anchor.id)}
+                        >
+                          <Text style={{ fontSize: fs(12), fontWeight: '800', color: done ? '#FFF' : colors.textSecondary }}>
+                            {done ? '✓' : '○'}
+                          </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[styles.miniSitBtn, { backgroundColor: colors.primary }]}
+                          onPress={() => launchSitForHour(defaultHourForShichen(anchor.defaultShichenIndex))}
+                        >
+                          <Text style={{ color: '#FFF', fontSize: fs(11), fontWeight: '800' }}>
+                            {isZh ? '静坐' : isEs ? 'Ir' : 'Sit'}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            </Card>
+          </>
+        )}
+
+        {sectionTab === 'schedule24' && (
+          <Card style={styles.sectionCard}>
+            <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: vs(4) }]}>
+              {isZh ? '📋 24 小时逐时丹道纲要总表' : isEs ? '📋 Horario Completo 24h' : '📋 Complete 24-Hour Meditation Outline'}
+            </Text>
+            <Text style={[styles.sectionSub, { color: colors.textSecondary }]}>
+              {isZh
+                ? '展开任意小时即可查看坐姿、呼吸火候、心肾意守、4 步纲要及禁忌，并可直入原典与打坐。'
+                : isEs
+                ? 'Expande cualquier hora para ver postura, respiración, 4 pasos y acceso al texto clásico.'
+                : 'Expand any hour for full posture, breath timing, 4-step sit outline, caution, and classical passage.'}
+            </Text>
+
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6), marginBottom: vs(10) }}>
+              {([
+                { id: 'all' as const, zh: '全部 24h', en: 'All 24h', es: 'Todas 24h' },
+                { id: 'recommended' as const, zh: '⭐ 宜静坐 (8h)', en: '⭐ Prime Sits', es: '⭐ Ideales' },
+                { id: 'sleep_priority' as const, zh: '🌙 夜间深睡 (5h)', en: '🌙 Sleep Hours', es: '🌙 Sueño' },
+                { id: 'shichen12' as const, zh: '☯️ 12 时辰卦盘', en: '☯️ 12-Shichen Grid', es: '☯️ 12 Horarios' },
+              ]).map((f) => {
+                const active = scheduleFilter === f.id;
+                return (
+                  <TouchableOpacity
+                    key={f.id}
+                    style={[
+                      styles.filterPill,
+                      {
+                        backgroundColor: active ? colors.primary : colors.backgroundSecondary,
+                        borderColor: active ? colors.primary : colors.border,
+                      },
+                    ]}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setScheduleFilter(f.id);
+                    }}
+                  >
+                    <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: active ? '#FFF' : colors.textSecondary }}>
+                      {isZh ? f.zh : isEs ? f.es : f.en}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+
+            {scheduleFilter === 'shichen12' ? (
+              <View style={styles.grid12}>
+                {CANTONGQI_SLOTS.map((item) => {
+                  const pMeta = getFirePhaseMeta(item.firePhase);
+                  const selected = item.shichenIndex === slot.shichenIndex;
+                  const nowHere = item.shichenIndex === currentHourSlot.shichenIndex;
+                  const doneHere = dayLog.shichens.includes(item.shichenIndex);
+                  return (
+                    <TouchableOpacity
+                      key={item.shichenIndex}
+                      activeOpacity={0.8}
+                      style={[
+                        styles.cell12,
+                        {
+                          backgroundColor: selected ? pMeta.color + '18' : colors.backgroundSecondary,
+                          borderColor: selected ? pMeta.color : nowHere ? colors.primary : 'transparent',
+                          borderWidth: selected || nowHere ? 1.5 : 1,
+                        },
+                      ]}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        selectHour(defaultHourForShichen(item.shichenIndex));
+                        setSectionTab('hourly');
+                      }}
+                    >
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <Text style={{ fontSize: fs(15), color: pMeta.color }}>{item.hexagramSymbol}</Text>
+                        <Text style={{ fontSize: fs(11) }}>{pMeta.icon}</Text>
+                      </View>
+                      <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.text, marginTop: vs(2) }}>
+                        {isZh ? item.branchZh : item.branchEs.split(' ')[0]} ·{' '}
+                        {isZh ? item.hexagramZh.split(' · ')[1] || item.hexagramZh : item.hexagramEn.split(' ')[0]}
+                      </Text>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: vs(2) }}>
+                        <Text style={{ fontSize: fs(10), color: colors.textLight }}>{item.range.slice(0, 5)}</Text>
+                        {doneHere ? (
+                          <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: colors.success }}>✓</Text>
+                        ) : nowHere ? (
+                          <Text style={{ fontSize: fs(9.5), fontWeight: '800', color: colors.primary }}>
+                            {isZh ? '此刻' : 'NOW'}
+                          </Text>
+                        ) : null}
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            ) : (
+              <View style={{ gap: vs(8) }}>
+                {filtered24Hours.map((entry) => {
+                  const entrySlot = getCantongqiSlotByIndex(entry.shichenIndex);
+                  const pMeta = getFirePhaseMeta(entrySlot.firePhase);
+                  const suit = getSuitabilityBadge(entry.outline.suitability);
+                  const isNow = entry.hour === currentHour;
+                  const expanded = expandedHour24 === entry.hour;
+
+                  return (
+                    <View
+                      key={entry.hour}
+                      style={[
+                        styles.scheduleCard,
+                        {
+                          backgroundColor: colors.backgroundSecondary,
+                          borderColor: expanded ? pMeta.color : isNow ? colors.primary : colors.border,
+                          borderWidth: expanded || isNow ? 1.5 : 1,
+                        },
+                      ]}
+                    >
+                      <TouchableOpacity
+                        activeOpacity={0.82}
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          setExpandedHour24((prev) => (prev === entry.hour ? null : entry.hour));
+                        }}
+                      >
+                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(6) }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), flex: 1, flexWrap: 'wrap' }}>
+                            <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: pMeta.color }}>
+                              {entry.timeRange}
+                            </Text>
+                            <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.text }}>
+                              {entrySlot.hexagramSymbol} {isZh ? entry.keLabelZh.split('（')[0] : isEs ? entry.keLabelEs : entry.keLabelEn}
+                            </Text>
+                            <View style={{ backgroundColor: suit.bg, borderRadius: rs(5), paddingHorizontal: rs(6), paddingVertical: vs(1) }}>
+                              <Text style={{ fontSize: fs(9.5), fontWeight: '800', color: suit.fg }}>{suit.label}</Text>
+                            </View>
+                            {isNow && (
+                              <View style={[styles.nowTinyTag, { backgroundColor: colors.primary }]}>
+                                <Text style={{ color: '#FFF', fontSize: fs(9.5), fontWeight: '800' }}>
+                                  {isZh ? '此刻' : 'NOW'}
+                                </Text>
+                              </View>
+                            )}
+                          </View>
+                          <Text style={{ fontSize: fs(12), color: colors.primary, fontWeight: '800' }}>
+                            {expanded ? '▲' : '▼'}
+                          </Text>
+                        </View>
+                        <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: vs(4), lineHeight: fs(16.5) }}>
+                          {isZh ? entry.hourlyActionZh : isEs ? entry.hourlyActionEs : entry.hourlyActionEn}
+                        </Text>
+                      </TouchableOpacity>
+
+                      {expanded && (
+                        <View style={[styles.expandedOutline, { borderTopColor: colors.border }]}>
+                          <Text style={{ fontSize: fs(11.5), color: colors.text, lineHeight: fs(17) }}>
+                            <Text style={{ fontWeight: '800' }}>{isZh ? '🪑 坐姿：' : '🪑 '}</Text>
+                            {isZh ? entry.outline.postureZh : isEs ? entry.outline.postureEs : entry.outline.postureEn}
+                          </Text>
+                          <Text style={{ fontSize: fs(11.5), color: colors.text, lineHeight: fs(17) }}>
+                            <Text style={{ fontWeight: '800' }}>{isZh ? '🌬️ 火候：' : '🌬️ '}</Text>
+                            {isZh ? entry.outline.breathDetailZh : isEs ? entry.outline.breathDetailEs : entry.outline.breathDetailEn}
+                          </Text>
+                          <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, lineHeight: fs(17) }}>
+                            <Text style={{ fontWeight: '800', color: colors.text }}>{isZh ? '☯️ 意守：' : '☯️ '}</Text>
+                            {isZh ? entry.outline.mindMethodZh : isEs ? entry.outline.mindMethodEs : entry.outline.mindMethodEn}
+                          </Text>
+                          <View style={{ backgroundColor: colors.card, borderRadius: rs(8), padding: rs(8), gap: vs(2) }}>
+                            {(isZh
+                              ? entry.outline.stepsZh
+                              : isEs
+                              ? entry.outline.stepsEs
+                              : entry.outline.stepsEn
+                            ).map((line, i) => (
+                              <Text key={i} style={{ fontSize: fs(11), color: colors.text, lineHeight: fs(16) }}>
+                                {i + 1}. {line}
+                              </Text>
+                            ))}
+                          </View>
+                          <Text style={styles.tabooText}>
+                            🚫 {isZh ? entry.outline.tabooZh : isEs ? entry.outline.tabooEs : entry.outline.tabooEn}
+                          </Text>
+
+                          <View style={{ flexDirection: 'row', gap: rs(6), marginTop: vs(4) }}>
+                            <TouchableOpacity
+                              style={[styles.miniActionBtn, { backgroundColor: pMeta.color, flex: 1 }]}
+                              onPress={() => launchSitForHour(entry.hour, entry.outline.recommendedMin)}
+                            >
+                              <Text style={{ color: '#FFF', fontSize: fs(11.5), fontWeight: '800' }}>
+                                🧘 {isZh ? `照此静坐 (${entry.outline.recommendedMin}m)` : isEs ? `Meditar (${entry.outline.recommendedMin}m)` : `Sit (${entry.outline.recommendedMin}m)`}
+                              </Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              style={[styles.miniActionBtn, { backgroundColor: colors.card, borderColor: colors.primary, borderWidth: 1 }]}
+                              onPress={() =>
+                                openBookAt(
+                                  entry.chapterId,
+                                  `${entry.timeRange} · ${isZh ? entry.keLabelZh.split('（')[0] : entry.keLabelEn}`
+                                )
+                              }
+                            >
+                              <Text style={{ color: colors.primary, fontSize: fs(11.5), fontWeight: '800' }}>
+                                📖 {isZh ? '原文' : isEs ? 'Texto' : 'Passage'}
+                              </Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              style={[styles.miniActionBtn, { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1 }]}
+                              onPress={() => {
+                                selectHour(entry.hour);
+                                setSectionTab('hourly');
+                              }}
+                            >
+                              <Text style={{ color: colors.textSecondary, fontSize: fs(11.5), fontWeight: '800' }}>
+                                {isZh ? '设为主视图' : 'Focus'}
+                              </Text>
+                            </TouchableOpacity>
+                          </View>
+                        </View>
+                      )}
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+          </Card>
+        )}
+
+        {sectionTab === 'library' && (
+          <>
+            {/* 今日月体纳甲 */}
+            <Card style={styles.sectionCard}>
+              <View style={styles.sectionHeader}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1 }}>
+                  <Text style={{ fontSize: fs(24) }}>{lunar.trigramSymbol}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                      {isZh ? lunar.phaseTitleZh : isEs ? lunar.phaseTitleEs : lunar.phaseTitleEn}
+                    </Text>
+                    <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary }}>
+                      {isZh ? `月体纳甲 · ${lunar.stemZh}` : isEs ? 'Ciclo NaJia Lunar' : 'Cantongqi Lunar NaJia'}
                     </Text>
                   </View>
-                )}
+                </View>
+                <TouchableOpacity
+                  style={[styles.miniOutlineBtn, { borderColor: colors.primary }]}
+                  onPress={() => openBookAt(lunar.chapterId, isZh ? lunar.phaseTitleZh : lunar.phaseTitleEn)}
+                >
+                  <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
+                    {isZh ? '📖 纳甲原文' : isEs ? '📖 Texto' : '📖 Passage'}
+                  </Text>
+                </TouchableOpacity>
               </View>
-              <Text style={[styles.slotHeadline, { color: colors.text }]}>
-                {isZh ? hourEntry.keLabelZh : isEs ? hourEntry.keLabelEs : hourEntry.keLabelEn} ·{' '}
-                {isZh ? slot.hexagramZh : isEs ? slot.hexagramEs : slot.hexagramEn}
+              <Text style={{ fontSize: fs(12), color: colors.textSecondary, lineHeight: fs(17.5), marginTop: vs(4) }}>
+                {isZh ? lunar.observationZh : isEs ? lunar.observationEs : lunar.observationEn}
               </Text>
-              <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: vs(1) }}>
-                {isZh ? slot.practiceTitleZh : isEs ? slot.practiceTitleEs : slot.practiceTitleEn}
+              <Text style={{ fontSize: fs(12), color: colors.text, fontWeight: '700', marginTop: vs(4), lineHeight: fs(17.5) }}>
+                💡 {isZh ? lunar.guidanceZh : isEs ? lunar.guidanceEs : lunar.guidanceEn}
               </Text>
-            </View>
-          </View>
+            </Card>
 
-          {/* 心火(离) × 肾水(坎) 实时两药对照 */}
-          <View style={styles.paramGrid}>
-            <View style={[styles.paramItem, { backgroundColor: '#FFF5EF', borderColor: '#F2C5AA', borderWidth: 1 }]}>
-              <Text style={[styles.paramLbl, { color: '#B34D1B' }]}>
-                {isZh ? '🔥 心火（离 · 神）' : isEs ? '🔥 Fuego Cardíaco' : '🔥 Heart-Fire (Li)'}
-              </Text>
-              <Text style={[styles.paramVal, { color: '#5A2A12' }]}>
-                {isZh ? hourEntry.heartFireZh : isEs ? hourEntry.heartFireEs : hourEntry.heartFireEn}
-              </Text>
-            </View>
-            <View style={[styles.paramItem, { backgroundColor: '#EFF7FC', borderColor: '#B8D8ED', borderWidth: 1 }]}>
-              <Text style={[styles.paramLbl, { color: '#1F618D' }]}>
-                {isZh ? '💧 肾水（坎 · 精）' : isEs ? '💧 Agua Renal' : '💧 Kidney-Water (Kan)'}
-              </Text>
-              <Text style={[styles.paramVal, { color: '#163D57' }]}>
-                {isZh ? hourEntry.kidneyWaterZh : isEs ? hourEntry.kidneyWaterEs : hourEntry.kidneyWaterEn}
-              </Text>
-            </View>
-          </View>
-
-          <View style={[styles.quoteBox, { backgroundColor: colors.backgroundSecondary }]}>
-            <Text style={[styles.quoteText, { color: colors.text }]}>
-              🧭 {isZh ? hourEntry.hourlyActionZh : isEs ? hourEntry.hourlyActionEs : hourEntry.hourlyActionEn}
-            </Text>
-            <Text style={[styles.summaryText, { color: colors.textSecondary }]}>
-              「{isZh ? slot.classicQuoteZh : isEs ? slot.classicQuoteEs : slot.classicQuoteEn}」
-            </Text>
-          </View>
-
-          <View style={styles.paramGrid}>
-            <View style={[styles.paramItem, { backgroundColor: colors.backgroundSecondary }]}>
-              <Text style={[styles.paramLbl, { color: colors.textLight }]}>
-                {isZh ? '呼吸节律' : isEs ? 'Respiración' : 'Breath Pace'}
-              </Text>
-              <Text style={[styles.paramVal, { color: colors.text }]}>
-                {isZh ? slot.breathZh : isEs ? slot.breathEs : slot.breathEn}
-              </Text>
-            </View>
-            <View style={[styles.paramItem, { backgroundColor: colors.backgroundSecondary }]}>
-              <Text style={[styles.paramLbl, { color: colors.textLight }]}>
-                {isZh ? '意守归处' : isEs ? 'Foco Mental' : 'Focus Point'}
-              </Text>
-              <Text style={[styles.paramVal, { color: colors.text }]}>
-                {isZh ? slot.focusPointZh : isEs ? slot.focusPointEs : slot.focusPointEn}
-              </Text>
-            </View>
-          </View>
-
-          {isFemaleSafe && (
-            <View style={styles.femaleSafeBox}>
-              <Text style={styles.femaleSafeText}>
-                🌸 {isZh ? slot.femaleGentleNoteZh : isEs ? slot.femaleGentleNoteEs : slot.femaleGentleNoteEn}
-              </Text>
-            </View>
-          )}
-
-          {/* 双动作按钮：打坐 + 直达本时辰原典章节 */}
-          <View style={{ gap: vs(8) }}>
-            <TouchableOpacity
-              style={[styles.ctaButton, { backgroundColor: fireMeta.color }]}
-              activeOpacity={0.88}
-              onPress={() => launchSitForSlot(slot.shichenIndex)}
-            >
-              <Text style={styles.ctaText}>
-                {isZh
-                  ? `🧘 依「${hourEntry.keLabelZh.split('（')[0]} · ${fireMeta.labelZh.split(' · ')[0]}」打坐 (${slot.recommendedMin} 分钟)`
-                  : isEs
-                  ? `🧘 Iniciar Meditación ${slot.branchEs.split(' ')[0]} (${slot.recommendedMin} min)`
-                  : `🧘 Start ${slot.branchEn.split(' ')[0]} Guided Sit (${slot.recommendedMin} min)`}
-              </Text>
-            </TouchableOpacity>
-
-            <View style={{ flexDirection: 'row', gap: rs(8) }}>
-              <TouchableOpacity
-                style={[
-                  styles.bookJumpBtn,
-                  { flex: 1, borderColor: colors.primary, backgroundColor: colors.primary + '12' },
-                ]}
-                onPress={() =>
-                  openBookAt(
-                    hourEntry.chapterId,
-                    `${hourEntry.timeRange} · ${isZh ? primaryChapter.titleZh : isEs ? primaryChapter.titleEs : primaryChapter.titleEn}`
-                  )
-                }
-              >
-                <Text numberOfLines={1} style={[styles.bookJumpText, { color: colors.primary }]}>
-                  📖 {isZh ? `直达原文：${primaryChapter.titleZh}` : isEs ? `Texto: ${primaryChapter.titleEs}` : `Read: ${primaryChapter.titleEn}`}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.bookJumpBtn,
-                  { borderColor: colors.border, backgroundColor: colors.backgroundSecondary, paddingHorizontal: rs(10) },
-                ]}
-                onPress={() =>
-                  openBookAt(
-                    hourEntry.secondaryChapterId,
-                    `${hourEntry.timeRange} · ${isZh ? secondaryChapter.titleZh : isEs ? secondaryChapter.titleEs : secondaryChapter.titleEn}`
-                  )
-                }
-              >
-                <Text style={[styles.bookJumpText, { color: colors.textSecondary }]}>
-                  {isZh ? '延展秘诀 ›' : isEs ? 'Más ›' : 'Deepen ›'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </Card>
-
-        {/* 今日月体纳甲 · 农历月相火候 */}
-        <Card style={styles.sectionCard}>
-          <View style={styles.sectionHeader}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1 }}>
-              <Text style={{ fontSize: fs(24) }}>{lunar.trigramSymbol}</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                  {isZh ? lunar.phaseTitleZh : isEs ? lunar.phaseTitleEs : lunar.phaseTitleEn}
-                </Text>
-                <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary }}>
-                  {isZh ? `月体纳甲 · ${lunar.stemZh}` : isEs ? 'Ciclo NaJia Lunar' : 'Cantongqi Lunar NaJia'}
-                </Text>
-              </View>
-            </View>
-            <TouchableOpacity
-              style={[styles.miniOutlineBtn, { borderColor: colors.primary }]}
-              onPress={() => openBookAt(lunar.chapterId, isZh ? lunar.phaseTitleZh : lunar.phaseTitleEn)}
-            >
-              <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
-                {isZh ? '📖 纳甲原文' : isEs ? '📖 Texto' : '📖 Passage'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-          <Text style={{ fontSize: fs(12), color: colors.textSecondary, lineHeight: fs(17.5), marginTop: vs(4) }}>
-            {isZh ? lunar.observationZh : isEs ? lunar.observationEs : lunar.observationEn}
-          </Text>
-          <Text style={{ fontSize: fs(12), color: colors.text, fontWeight: '700', marginTop: vs(4), lineHeight: fs(17.5) }}>
-            💡 {isZh ? lunar.guidanceZh : isEs ? lunar.guidanceEs : lunar.guidanceEn}
-          </Text>
-        </Card>
-
-        {/* 高阶「心火 × 肾水」炼精化气三步法 */}
-        <Card style={styles.sectionCard}>
-          <TouchableOpacity
-            style={styles.collapseHeader}
-            activeOpacity={0.8}
-            onPress={() => {
-              Haptics.selectionAsync();
-              setShowHighOrder((v) => !v);
-            }}
-          >
-            <View style={{ flex: 1 }}>
+            {/* 高阶心火肾水三步法 */}
+            <Card style={styles.sectionCard}>
               <Text style={[styles.sectionTitle, { color: colors.text }]}>
                 {isZh
                   ? '☯️ 心火·肾水为药：高阶炼精化气三步法'
@@ -442,347 +897,136 @@ export const CantongqiScreen: React.FC = () => {
                   ? '☯️ Alquimia Superior: Fuego Cardíaco y Agua Renal'
                   : '☯️ High-Order Alchemy: Heart-Fire & Kidney-Water'}
               </Text>
-              <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: vs(2) }}>
+              <Text style={[styles.sectionSub, { color: colors.textSecondary }]}>
                 {isZh
                   ? '肾水济心火 · 不强憋不硬忍，用「水火既济」替代耗神'
                   : isEs
                   ? 'Sin rigidez ni retenciones forzadas; armonía suave en 3 pasos'
                   : 'Anchor restless Heart-Fire with grounded Kidney stillness—zero force'}
               </Text>
-            </View>
-            <Text style={{ fontSize: fs(14), color: colors.primary, fontWeight: '700' }}>
-              {showHighOrder ? '▲' : '▼'}
-            </Text>
-          </TouchableOpacity>
-
-          {showHighOrder && (
-            <View style={{ gap: vs(8), marginTop: vs(10) }}>
-              {HEART_KIDNEY_ALCHEMY_STEPS.map((st) => (
-                <View
-                  key={st.id}
-                  style={{
-                    backgroundColor: colors.backgroundSecondary,
-                    borderRadius: rs(12),
-                    padding: rs(11),
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8), marginBottom: vs(4) }}>
-                    <Text style={{ flex: 1, fontSize: fs(13), fontWeight: '800', color: colors.text }}>
-                      {st.icon} {isZh ? st.titleZh : isEs ? st.titleEs : st.titleEn}
-                    </Text>
-                    <TouchableOpacity
-                      style={[styles.miniOutlineBtn, { borderColor: colors.primary }]}
-                      onPress={() => openBookAt(st.chapterId, isZh ? st.titleZh : st.titleEn)}
-                    >
-                      <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: colors.primary }}>
-                        {isZh ? '📖 原文' : isEs ? '📖 Ver' : '📖 Text'}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                  <Text style={{ fontSize: fs(12), lineHeight: fs(17.5), color: colors.textSecondary }}>
-                    {isZh ? st.summaryZh : isEs ? st.summaryEs : st.summaryEn}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          )}
-        </Card>
-
-        {/* 极简每日 4 枢纽打卡 */}
-        <Card style={styles.sectionCard}>
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              {isZh ? '🪷 今日简修 4 枢纽（不必坐满 24 小时）' : isEs ? '🪷 4 Anclas Diarias Simples' : '🪷 4 Simple Daily Anchors'}
-            </Text>
-            <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.primary }}>
-              {dayLog.anchors.length}/4
-            </Text>
-          </View>
-          <Text style={[styles.sectionSub, { color: colors.textSecondary }]}>
-            {isZh
-              ? '日常只需择其 1~4 个关键节点静坐 5~15 分钟，打坐满 1 分钟自动记入今日。'
-              : isEs
-              ? 'Basta elegir 1–4 pausas clave al día; meditar >1 min las registra automáticamente.'
-              : 'Pick just 1–4 key anchors daily; completing any Cantongqi sit logs automatically.'}
-          </Text>
-
-          <View style={styles.anchorList}>
-            {CANTONGQI_DAILY_ANCHORS.map((anchor) => {
-              const done = dayLog.anchors.includes(anchor.id);
-              const isSelected = anchor.shichenIndices.includes(slot.shichenIndex);
-              return (
-                <View
-                  key={anchor.id}
-                  style={[
-                    styles.anchorRow,
-                    {
-                      backgroundColor: colors.backgroundSecondary,
-                      borderColor: isSelected ? colors.primary : done ? colors.success + '66' : 'transparent',
-                      borderWidth: 1,
-                    },
-                  ]}
-                >
-                  <TouchableOpacity
-                    style={{ flex: 1 }}
-                    activeOpacity={0.8}
-                    onPress={() => {
-                      Haptics.selectionAsync();
-                      setSelectedHour(defaultHourForShichen(anchor.defaultShichenIndex));
-                    }}
+              <View style={{ gap: vs(8) }}>
+                {HEART_KIDNEY_ALCHEMY_STEPS.map((st) => (
+                  <View
+                    key={st.id}
+                    style={{ backgroundColor: colors.backgroundSecondary, borderRadius: rs(12), padding: rs(11) }}
                   >
-                    <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.text }}>
-                      {anchor.icon} {isZh ? anchor.titleZh : isEs ? anchor.titleEs : anchor.titleEn} ·{' '}
-                      <Text style={{ fontSize: fs(11), fontWeight: '600', color: colors.textLight }}>
-                        {anchor.timeWindow}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8), marginBottom: vs(4) }}>
+                      <Text style={{ flex: 1, fontSize: fs(13), fontWeight: '800', color: colors.text }}>
+                        {st.icon} {isZh ? st.titleZh : isEs ? st.titleEs : st.titleEn}
                       </Text>
+                      <TouchableOpacity
+                        style={[styles.miniOutlineBtn, { borderColor: colors.primary }]}
+                        onPress={() => openBookAt(st.chapterId, isZh ? st.titleZh : st.titleEn)}
+                      >
+                        <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: colors.primary }}>
+                          {isZh ? '📖 原文' : isEs ? '📖 Ver' : '📖 Text'}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                    <Text style={{ fontSize: fs(12), lineHeight: fs(17.5), color: colors.textSecondary }}>
+                      {isZh ? st.summaryZh : isEs ? st.summaryEs : st.summaryEn}
                     </Text>
-                    <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: vs(2), lineHeight: fs(16) }}>
-                      {isZh ? anchor.subtitleZh : isEs ? anchor.subtitleEs : anchor.subtitleEn}
+                  </View>
+                ))}
+              </View>
+            </Card>
+
+            {/* 参同契极简四诀 */}
+            <Card style={styles.sectionCard}>
+              <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: vs(8) }]}>
+                {isZh ? '📜 《参同契》四诀总纲' : isEs ? '📜 Fundamentos del Cantongqi' : '📜 Core Fire-Clock Principles'}
+              </Text>
+              <View style={{ gap: vs(8) }}>
+                {CANTONGQI_CORE_PRINCIPLES.map((card) => (
+                  <View key={card.id} style={{ backgroundColor: colors.backgroundSecondary, borderRadius: rs(12), padding: rs(11) }}>
+                    <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.text, marginBottom: vs(3) }}>
+                      {card.icon} {isZh ? card.titleZh : isEs ? card.titleEs : card.titleEn}
                     </Text>
-                  </TouchableOpacity>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
+                    <Text style={{ fontSize: fs(12), lineHeight: fs(17.5), color: colors.textSecondary }}>
+                      {isZh ? card.summaryZh : isEs ? card.summaryEs : card.summaryEn}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </Card>
+
+            {/* 25 篇免费全本目录 */}
+            <Card style={styles.sectionCard}>
+              <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: vs(6) }]}>
+                {isZh ? '📚 《周易参同契》25 篇全目录（免费直达）' : isEs ? '📚 Índice Completo (25 Pasajes)' : '📚 Full 25-Chapter Index (Free)'}
+              </Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6), marginBottom: vs(10) }}>
+                {([
+                  { id: 'all' as const, zh: '全部 (25)', en: 'All (25)', es: 'Todo (25)' },
+                  { id: 'upper' as const, zh: '上篇·易理', en: 'Upper', es: 'Superior' },
+                  { id: 'middle' as const, zh: '中篇·十二消息', en: 'Middle', es: 'Medio' },
+                  { id: 'lower' as const, zh: '下篇·水火鼎器', en: 'Lower', es: 'Inferior' },
+                ]).map((v) => {
+                  const active = volumeFilter === v.id;
+                  return (
                     <TouchableOpacity
+                      key={v.id}
                       style={[
-                        styles.checkBtn,
+                        styles.filterPill,
                         {
-                          backgroundColor: done ? colors.success : colors.card,
-                          borderColor: done ? colors.success : colors.border,
+                          backgroundColor: active ? colors.primary : colors.backgroundSecondary,
+                          borderColor: active ? colors.primary : colors.border,
                         },
                       ]}
-                      onPress={() => void toggleAnchorDone(anchor.id)}
-                    >
-                      <Text style={{ fontSize: fs(12), fontWeight: '800', color: done ? '#FFF' : colors.textSecondary }}>
-                        {done ? '✓' : '○'}
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[styles.miniSitBtn, { backgroundColor: colors.primary }]}
-                      onPress={() => launchSitForSlot(anchor.defaultShichenIndex)}
-                    >
-                      <Text style={{ color: '#FFF', fontSize: fs(11), fontWeight: '800' }}>
-                        {isZh ? '静坐' : isEs ? 'Ir' : 'Sit'}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-        </Card>
-
-        {/* 24 小时逐时指南 & 12 时辰卦盘切换卡 */}
-        <Card style={styles.sectionCard}>
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: colors.text, flex: 1 }]}>
-              {isZh ? '🕰️ 24 小时 / 12 时辰全天候直达' : isEs ? '🕰️ Guía Horaria 24h / 12' : '🕰️ 24h Hourly & 12-Shichen Map'}
-            </Text>
-          </View>
-
-          <View style={[styles.segmentBar, { backgroundColor: colors.backgroundSecondary }]}>
-            <TouchableOpacity
-              style={[styles.segmentBtn, gridView === 'hours24' && { backgroundColor: colors.primary }]}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setGridView('hours24');
-              }}
-            >
-              <Text style={[styles.segmentText, { color: gridView === 'hours24' ? '#FFF' : colors.textSecondary }]}>
-                {isZh ? '⏰ 24 小时逐时表' : isEs ? '⏰ Tabla 24 Horas' : '⏰ 24-Hour Guide'}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.segmentBtn, gridView === 'shichen12' && { backgroundColor: colors.primary }]}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setGridView('shichen12');
-              }}
-            >
-              <Text style={[styles.segmentText, { color: gridView === 'shichen12' ? '#FFF' : colors.textSecondary }]}>
-                {isZh ? '☯️ 12 时辰消息卦盘' : isEs ? '☯️ 12 Hexagramas' : '☯️ 12-Shichen Clock'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {gridView === 'hours24' ? (
-            <View style={{ gap: vs(6), marginTop: vs(8) }}>
-              {CANTONGQI_24H_GUIDE.map((entry) => {
-                const entrySlot = getCantongqiSlotByIndex(entry.shichenIndex);
-                const pMeta = getFirePhaseMeta(entrySlot.firePhase);
-                const selected = entry.hour === selectedHour;
-                const isNow = entry.hour === currentHour;
-                return (
-                  <View
-                    key={entry.hour}
-                    style={[
-                      styles.hourRow,
-                      {
-                        backgroundColor: selected ? pMeta.color + '14' : colors.backgroundSecondary,
-                        borderColor: selected ? pMeta.color : isNow ? colors.primary : 'transparent',
-                        borderWidth: selected || isNow ? 1.25 : 1,
-                      },
-                    ]}
-                  >
-                    <TouchableOpacity
-                      style={{ flex: 1 }}
-                      activeOpacity={0.8}
                       onPress={() => {
                         Haptics.selectionAsync();
-                        setSelectedHour(entry.hour);
+                        setVolumeFilter(v.id);
                       }}
                     >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), flexWrap: 'wrap' }}>
-                        <Text style={{ fontSize: fs(12), fontWeight: '800', color: pMeta.color }}>
-                          {entry.timeRange}
-                        </Text>
-                        <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.text }}>
-                          {entrySlot.hexagramSymbol} {isZh ? entry.keLabelZh.split('（')[0] : isEs ? entry.keLabelEs : entry.keLabelEn}
-                        </Text>
-                        <Text style={{ fontSize: fs(11) }}>{pMeta.icon}</Text>
-                        {isNow && (
-                          <View style={[styles.nowTinyTag, { backgroundColor: colors.primary }]}>
-                            <Text style={{ color: '#FFF', fontSize: fs(9.5), fontWeight: '800' }}>
-                              {isZh ? '现在' : 'NOW'}
-                            </Text>
-                          </View>
-                        )}
-                      </View>
-                      <Text
-                        numberOfLines={2}
-                        style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: vs(2), lineHeight: fs(16) }}
-                      >
-                        {isZh ? entry.hourlyActionZh : isEs ? entry.hourlyActionEs : entry.hourlyActionEn}
+                      <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: active ? '#FFF' : colors.textSecondary }}>
+                        {isZh ? v.zh : isEs ? v.es : v.en}
                       </Text>
                     </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
 
-                    <TouchableOpacity
-                      style={[styles.hourBookBtn, { borderColor: colors.primary, backgroundColor: colors.card }]}
-                      onPress={() =>
-                        openBookAt(
-                          entry.chapterId,
-                          `${entry.timeRange} · ${isZh ? entry.keLabelZh.split('（')[0] : entry.keLabelEn}`
-                        )
-                      }
-                    >
-                      <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
-                        {isZh ? '📖 原文' : isEs ? '📖 Texto' : '📖 Book'}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                );
-              })}
-            </View>
-          ) : (
-            <View style={[styles.grid12, { marginTop: vs(10) }]}>
-              {CANTONGQI_SLOTS.map((item) => {
-                const pMeta = getFirePhaseMeta(item.firePhase);
-                const selected = item.shichenIndex === slot.shichenIndex;
-                const nowHere = item.shichenIndex === currentHourSlot.shichenIndex;
-                const doneHere = dayLog.shichens.includes(item.shichenIndex);
-                return (
+              <View style={{ gap: vs(6) }}>
+                {filteredChapters.map((ch) => (
                   <TouchableOpacity
-                    key={item.shichenIndex}
-                    activeOpacity={0.8}
-                    style={[
-                      styles.cell12,
-                      {
-                        backgroundColor: selected ? pMeta.color + '18' : colors.backgroundSecondary,
-                        borderColor: selected ? pMeta.color : nowHere ? colors.primary : 'transparent',
-                        borderWidth: selected || nowHere ? 1.5 : 1,
-                      },
-                    ]}
-                    onPress={() => {
-                      Haptics.selectionAsync();
-                      setSelectedHour(defaultHourForShichen(item.shichenIndex));
-                    }}
+                    key={ch.id}
+                    style={[styles.chapterIndexRow, { backgroundColor: colors.backgroundSecondary }]}
+                    onPress={() =>
+                      openBookAt(ch.id, isZh ? ch.chapterLabelZh : isEs ? ch.chapterLabelEs : ch.chapterLabelEn)
+                    }
                   >
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Text style={{ fontSize: fs(15), color: pMeta.color }}>{item.hexagramSymbol}</Text>
-                      <Text style={{ fontSize: fs(11) }}>{pMeta.icon}</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: colors.primary }}>
+                        {isZh ? ch.chapterLabelZh : isEs ? ch.chapterLabelEs : ch.chapterLabelEn}
+                      </Text>
+                      <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.text }}>
+                        {isZh ? ch.titleZh : isEs ? ch.titleEs : ch.titleEn}
+                      </Text>
+                      <Text numberOfLines={1} style={{ fontSize: fs(11), color: colors.textSecondary, marginTop: vs(1) }}>
+                        {ch.originalZh}
+                      </Text>
                     </View>
-                    <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.text, marginTop: vs(2) }}>
-                      {isZh ? item.branchZh : item.branchEs.split(' ')[0]} ·{' '}
-                      {isZh ? item.hexagramZh.split(' · ')[1] || item.hexagramZh : item.hexagramEn.split(' ')[0]}
-                    </Text>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: vs(2) }}>
-                      <Text style={{ fontSize: fs(10), color: colors.textLight }}>{item.range.slice(0, 5)}</Text>
-                      {doneHere ? (
-                        <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: colors.success }}>✓</Text>
-                      ) : nowHere ? (
-                        <Text style={{ fontSize: fs(9.5), fontWeight: '800', color: colors.primary }}>
-                          {isZh ? '此刻' : 'NOW'}
-                        </Text>
-                      ) : null}
-                    </View>
+                    <Text style={{ fontSize: fs(13), color: colors.primary, fontWeight: '800' }}>📖 ›</Text>
                   </TouchableOpacity>
-                );
-              })}
-            </View>
-          )}
-        </Card>
+                ))}
+              </View>
+            </Card>
 
-        {/* 《参同契》极简四诀折叠科普 */}
-        <Card style={styles.sectionCard}>
-          <TouchableOpacity
-            style={styles.collapseHeader}
-            activeOpacity={0.8}
-            onPress={() => {
-              Haptics.selectionAsync();
-              setShowPrinciples((v) => !v);
-            }}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                {isZh ? '📜 三分钟读懂《周易参同契》四核心' : isEs ? '📜 Fundamentos del Cantongqi' : '📜 Cantongqi Fire-Clock Essentials'}
+            {/* 完整健康、修持与文化研读免责声明 */}
+            <Card style={[styles.disclaimerCard, { borderColor: '#E59AA8', borderWidth: 1 }]}>
+              <Text style={[styles.disclaimerTitle, { color: '#8D243C' }]}>
+                {isZh ? '🛡️ 重要健康、修持与免责声明' : isEs ? '🛡️ Descargo de Responsabilidad' : '🛡️ Health, Practice & Study Disclaimer'}
               </Text>
-              <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: vs(2) }}>
+              <Text style={[styles.disclaimerBody, { color: colors.textSecondary }]}>
                 {isZh
-                  ? '进阳火 · 退阴符 · 卯酉沐浴 · 朝屯暮蒙白话简解'
+                  ? CANTONGQI_DISCLAIMER.fullZh
                   : isEs
-                  ? 'Explicación práctica sin jerga hermética'
-                  : 'Plain-language guide to fire timing, bathing pauses & circadian fasting'}
+                  ? CANTONGQI_DISCLAIMER.fullEs
+                  : CANTONGQI_DISCLAIMER.fullEn}
               </Text>
-            </View>
-            <Text style={{ fontSize: fs(14), color: colors.primary, fontWeight: '700' }}>
-              {showPrinciples ? '▲' : '▼'}
-            </Text>
-          </TouchableOpacity>
-
-          {showPrinciples && (
-            <View style={{ gap: vs(8), marginTop: vs(10) }}>
-              {CANTONGQI_CORE_PRINCIPLES.map((card) => (
-                <View
-                  key={card.id}
-                  style={{
-                    backgroundColor: colors.backgroundSecondary,
-                    borderRadius: rs(12),
-                    padding: rs(11),
-                  }}
-                >
-                  <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.text, marginBottom: vs(3) }}>
-                    {card.icon} {isZh ? card.titleZh : isEs ? card.titleEs : card.titleEn}
-                  </Text>
-                  <Text style={{ fontSize: fs(12), lineHeight: fs(17.5), color: colors.textSecondary }}>
-                    {isZh ? card.summaryZh : isEs ? card.summaryEs : card.summaryEn}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          )}
-        </Card>
-
-        {/* 完整免责声明 */}
-        <Card style={[styles.disclaimerCard, { borderColor: '#E59AA8', borderWidth: 1 }]}>
-          <Text style={[styles.disclaimerTitle, { color: '#8D243C' }]}>
-            {isZh ? '🛡️ 重要健康与免责声明' : isEs ? '🛡️ Descargo de Responsabilidad' : '🛡️ Health & Study Disclaimer'}
-          </Text>
-          <Text style={[styles.disclaimerBody, { color: colors.textSecondary }]}>
-            {isZh
-              ? CANTONGQI_DISCLAIMER.fullZh
-              : isEs
-              ? CANTONGQI_DISCLAIMER.fullEs
-              : CANTONGQI_DISCLAIMER.fullEn}
-          </Text>
-        </Card>
+            </Card>
+          </>
+        )}
       </ScrollView>
 
       <CantongqiBookModal
@@ -790,7 +1034,7 @@ export const CantongqiScreen: React.FC = () => {
         onClose={() => setBookVisible(false)}
         initialChapterId={bookChapterId}
         highlightContextLabel={bookContextLabel}
-        onStartSitForShichen={(shichenIdx) => launchSitForSlot(shichenIdx)}
+        onStartSitForShichen={(shichenIdx) => launchSitForHour(defaultHourForShichen(shichenIdx))}
       />
     </>
   );
@@ -809,9 +1053,9 @@ const styles = StyleSheet.create({
     gap: rs(10),
   },
   eyebrow: {
-    fontSize: fs(11),
+    fontSize: fs(10.5),
     fontWeight: '800',
-    letterSpacing: 0.4,
+    letterSpacing: 0.3,
   },
   freePill: {
     backgroundColor: '#E7F6EC',
@@ -825,7 +1069,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   title: {
-    fontSize: fs(23),
+    fontSize: fs(22),
     fontWeight: '800',
   },
   bookHeaderBtn: {
@@ -844,13 +1088,32 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: rs(12),
     padding: rs(10),
-    marginBottom: vs(12),
+    marginBottom: vs(10),
   },
   topDisclaimerText: {
     fontSize: fs(11.5),
     lineHeight: fs(16.5),
     color: '#8D243C',
     fontWeight: '600',
+  },
+  sectionTabBar: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderRadius: rs(13),
+    padding: rs(4),
+    gap: rs(4),
+    marginBottom: vs(12),
+  },
+  sectionTabBtn: {
+    flex: 1,
+    borderRadius: rs(9),
+    paddingVertical: vs(8),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionTabText: {
+    fontSize: fs(12),
+    fontWeight: '800',
   },
   heroCard: {
     marginBottom: vs(12),
@@ -915,25 +1178,10 @@ const styles = StyleSheet.create({
     fontSize: fs(15),
     fontWeight: '800',
   },
-  quoteBox: {
-    borderRadius: rs(12),
-    padding: rs(11),
-    marginBottom: vs(8),
-    gap: vs(4),
-  },
-  quoteText: {
-    fontSize: fs(12.5),
-    fontWeight: '700',
-    lineHeight: fs(18),
-  },
-  summaryText: {
-    fontSize: fs(11.5),
-    lineHeight: fs(17),
-  },
   paramGrid: {
     flexDirection: 'row',
     gap: rs(8),
-    marginBottom: vs(8),
+    marginBottom: vs(10),
   },
   paramItem: {
     flex: 1,
@@ -949,6 +1197,50 @@ const styles = StyleSheet.create({
     fontSize: fs(11.5),
     fontWeight: '700',
     lineHeight: fs(16),
+  },
+  outlineBox: {
+    borderWidth: 1,
+    borderRadius: rs(14),
+    padding: rs(12),
+    gap: vs(8),
+    marginBottom: vs(10),
+  },
+  outlineHeading: {
+    fontSize: fs(13.5),
+    fontWeight: '800',
+  },
+  outlineField: {
+    gap: vs(2),
+  },
+  outlineFieldTitle: {
+    fontSize: fs(12),
+    fontWeight: '800',
+  },
+  outlineFieldText: {
+    fontSize: fs(12),
+    lineHeight: fs(17.5),
+  },
+  stepsContainer: {
+    borderWidth: 1,
+    borderRadius: rs(10),
+    padding: rs(10),
+    gap: vs(3),
+  },
+  stepLineText: {
+    fontSize: fs(12),
+    lineHeight: fs(17.5),
+    fontWeight: '600',
+  },
+  tabooBox: {
+    backgroundColor: '#FFF1F3',
+    borderRadius: rs(9),
+    padding: rs(8),
+  },
+  tabooText: {
+    fontSize: fs(11.5),
+    lineHeight: fs(16.5),
+    color: '#9C254A',
+    fontWeight: '700',
   },
   femaleSafeBox: {
     backgroundColor: '#FFF1F5',
@@ -1013,6 +1305,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: rs(9),
     paddingVertical: vs(4),
   },
+  filterPill: {
+    borderWidth: 1,
+    borderRadius: rs(999),
+    paddingHorizontal: rs(11),
+    paddingVertical: vs(5),
+  },
   anchorList: {
     gap: vs(8),
   },
@@ -1036,40 +1334,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: rs(10),
     paddingVertical: vs(6),
   },
-  segmentBar: {
-    flexDirection: 'row',
-    borderRadius: rs(10),
-    padding: rs(3),
-    marginTop: vs(4),
-    gap: rs(4),
+  scheduleCard: {
+    borderRadius: rs(12),
+    padding: rs(11),
   },
-  segmentBtn: {
-    flex: 1,
+  expandedOutline: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginTop: vs(8),
+    paddingTop: vs(8),
+    gap: vs(5),
+  },
+  miniActionBtn: {
     borderRadius: rs(8),
+    paddingHorizontal: rs(10),
     paddingVertical: vs(7),
     alignItems: 'center',
-  },
-  segmentText: {
-    fontSize: fs(11.5),
-    fontWeight: '800',
-  },
-  hourRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: rs(11),
-    padding: rs(10),
-    gap: rs(8),
+    justifyContent: 'center',
   },
   nowTinyTag: {
     borderRadius: rs(5),
     paddingHorizontal: rs(5),
     paddingVertical: vs(1),
-  },
-  hourBookBtn: {
-    borderWidth: 1,
-    borderRadius: rs(8),
-    paddingHorizontal: rs(8),
-    paddingVertical: vs(6),
   },
   grid12: {
     flexDirection: 'row',
@@ -1081,9 +1366,11 @@ const styles = StyleSheet.create({
     borderRadius: rs(11),
     padding: rs(8),
   },
-  collapseHeader: {
+  chapterIndexRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    borderRadius: rs(11),
+    padding: rs(10),
     gap: rs(10),
   },
   disclaimerCard: {

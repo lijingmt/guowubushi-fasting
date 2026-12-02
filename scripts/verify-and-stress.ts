@@ -61,10 +61,12 @@ import {
   CANTONGQI_CORE_PRINCIPLES,
   CANTONGQI_DAILY_ANCHORS,
   CANTONGQI_DISCLAIMER,
+  CANTONGQI_SIT_DURATIONS_MIN,
   CANTONGQI_SLOTS,
   FIRE_PHASE_META,
   HEART_KIDNEY_ALCHEMY_STEPS,
   getCantongqiHourEntry,
+  getCantongqiHourStageAt,
   getCantongqiSlotByHour,
   getCantongqiSlotByIndex,
   getCantongqiStageAt,
@@ -1950,20 +1952,59 @@ async function main() {
     assert.equal(getCantongqiHourEntry(12).chapterId, 'ch18_xiaoxi_wu_gou');
     assert.equal(getCantongqiHourEntry(18).secondaryChapterId, 'ch11_xingde');
 
+    assert.equal(CANTONGQI_SIT_DURATIONS_MIN[CANTONGQI_SIT_DURATIONS_MIN.length - 1], 180);
+    const noonStage = getCantongqiHourStageAt(12, 100, 600);
+    assert.equal(noonStage.stepIndex, 0);
+    assert.ok(noonStage.stepZh.length > 5 && noonStage.stepEn.length > 5 && noonStage.stepEs.length > 5);
+
+    // Verify chu & zheng hours within each Shichen have distinct hourly outline guidance
+    for (const [chu, zheng] of [[23, 0], [1, 2], [3, 4], [5, 6], [7, 8], [9, 10], [11, 12], [13, 14], [15, 16], [17, 18], [19, 20], [21, 22]]) {
+      const a = getCantongqiHourEntry(chu);
+      const b = getCantongqiHourEntry(zheng);
+      assert.notEqual(a.hourlyActionZh, b.hourlyActionZh);
+      assert.notEqual(a.outline.mindMethodZh, b.outline.mindMethodZh);
+    }
+
     for (let h = 0; h < 24; h++) {
       const entry = getCantongqiHourEntry(h);
       assert.equal(entry.hour, h);
       assert.ok(chapterIds.has(entry.chapterId), `Missing primary chapterId ${entry.chapterId}`);
       assert.ok(chapterIds.has(entry.secondaryChapterId), `Missing secondary chapterId ${entry.secondaryChapterId}`);
+      assert.ok(entry.outline.postureZh.length > 5 && entry.outline.breathDetailZh.length > 5);
+      assert.ok(entry.outline.mindMethodZh.length > 5 && entry.outline.tabooZh.length > 5);
+      assert.equal(entry.outline.stepsZh.length, 4);
+      assert.equal(entry.outline.stepsEn.length, 4);
+      assert.equal(entry.outline.stepsEs.length, 4);
+      for (let i = 0; i < 4; i++) {
+        assert.ok(entry.outline.stepsZh[i].length > 4);
+        assert.ok(entry.outline.stepsEn[i].length > 4);
+        assert.ok(entry.outline.stepsEs[i].length > 4);
+      }
       assert.equal(
         cjkRegex.test(
-          entry.keLabelEn + entry.heartFireEn + entry.kidneyWaterEn + entry.hourlyActionEn
+          entry.keLabelEn +
+            entry.heartFireEn +
+            entry.kidneyWaterEn +
+            entry.hourlyActionEn +
+            entry.outline.postureEn +
+            entry.outline.breathDetailEn +
+            entry.outline.mindMethodEn +
+            entry.outline.tabooEn +
+            entry.outline.stepsEn.join(' ')
         ),
         false
       );
       assert.equal(
         cjkRegex.test(
-          entry.keLabelEs + entry.heartFireEs + entry.kidneyWaterEs + entry.hourlyActionEs
+          entry.keLabelEs +
+            entry.heartFireEs +
+            entry.kidneyWaterEs +
+            entry.hourlyActionEs +
+            entry.outline.postureEs +
+            entry.outline.breathDetailEs +
+            entry.outline.mindMethodEs +
+            entry.outline.tabooEs +
+            entry.outline.stepsEs.join(' ')
         ),
         false
       );
