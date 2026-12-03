@@ -60,6 +60,7 @@ import {
   formatMeditationDurationLabel,
   getMeditationModeMeta,
   getMeditationModeStageAt,
+  getStageTransitionWoodenFishStrikes,
 } from '../src/utils/meditationModes';
 import {
   CANTONGQI_24H_GUIDE,
@@ -2590,6 +2591,32 @@ async function main() {
     assert.ok(androidManifest.includes('android.permission.CAMERA'));
     assert.ok(mainAppKt.includes('GuowuMealVisionPackage') && mealVisionKt.includes('colorToHSV'));
     assert.ok(mealsSrc.includes('analyzeMealPhoto'));
+  });
+
+  await runSection('37. 4-Stage Meditation Wooden Fish Cues, Audio Asset & Cleanup Guardrails', () => {
+    // 1. Audio asset presence and healthy encoded size (> 10 KB)
+    const woodenFishPath = path.join(process.cwd(), 'assets/sounds/wooden_fish.mp3');
+    assert.equal(fs.existsSync(woodenFishPath), true, 'assets/sounds/wooden_fish.mp3 must exist');
+    const stat = fs.statSync(woodenFishPath);
+    assert.ok(stat.size > 10 * 1024, `wooden_fish.mp3 too small: ${stat.size}`);
+
+    // 2. Stage-transition strike logic (Stage 1 -> 0, Stage 2 -> 1, Stage 3 -> 2, Stage 4 -> 3)
+    assert.equal(getStageTransitionWoodenFishStrikes(null, 0), 0);
+    assert.equal(getStageTransitionWoodenFishStrikes(null, 1), 0);
+    assert.equal(getStageTransitionWoodenFishStrikes(0, 0), 0);
+    assert.equal(getStageTransitionWoodenFishStrikes(0, 1), 1);
+    assert.equal(getStageTransitionWoodenFishStrikes(1, 2), 2);
+    assert.equal(getStageTransitionWoodenFishStrikes(2, 3), 3);
+    assert.equal(getStageTransitionWoodenFishStrikes(2, 1), 0);
+    assert.equal(getStageTransitionWoodenFishStrikes(3, 5), 3);
+
+    // 3. MeditationScreen wiring & cleanup guardrails
+    const medSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/MeditationScreen.tsx'), 'utf8');
+    assert.ok(medSrc.includes("require('../../assets/sounds/wooden_fish.mp3')"));
+    assert.ok(medSrc.includes('getStageTransitionWoodenFishStrikes'));
+    assert.ok(medSrc.includes('playWoodenFishStrikes'));
+    assert.ok(medSrc.includes('clearWoodenFishCues'));
+    assert.ok(medSrc.includes('stageWoodenFishEnabled'));
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

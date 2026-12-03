@@ -332,3 +332,17 @@ export function formatMeditationDurationLabel(
   }
   return lang === 'zh' ? `${mins} 分钟` : `${mins}m`;
 }
+
+/**
+ * Computes how many gentle wooden fish strikes to play when meditation advances
+ * into a deeper guided stage (Stage 2 -> 1 strike, Stage 3 -> 2 strikes, Stage 4 -> 3 strikes).
+ */
+export function getStageTransitionWoodenFishStrikes(
+  previousStageIndex: number | null,
+  nextStageIndex: number
+): number {
+  if (previousStageIndex === null) return 0;
+  if (!Number.isFinite(previousStageIndex) || !Number.isFinite(nextStageIndex)) return 0;
+  if (nextStageIndex < 1 || nextStageIndex <= previousStageIndex) return 0;
+  return Math.min(3, Math.floor(nextStageIndex));
+}

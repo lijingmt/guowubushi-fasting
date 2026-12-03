@@ -36,6 +36,7 @@ import {
   formatMeditationDurationLabel,
   getMeditationModeMeta,
   getMeditationModeStageAt,
+  getStageTransitionWoodenFishStrikes,
   type MeditationModeId,
 } from '../utils/meditationModes';
 import {
@@ -118,6 +119,7 @@ export const MeditationScreen = () => {
   const [primaryVolume, setPrimaryVolume] = useState<number>(0.5);
   const [secondaryVolume, setSecondaryVolume] = useState<number>(0.25);
   const [hapticBreathEnabled, setHapticBreathEnabled] = useState<boolean>(false);
+  const [stageWoodenFishEnabled, setStageWoodenFishEnabled] = useState<boolean>(true);
   const [showSoundPicker, setShowSoundPicker] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showVitalityModal, setShowVitalityModal] = useState(false);
@@ -131,6 +133,10 @@ export const MeditationScreen = () => {
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const bellSoundRef = useRef<Audio.Sound | null>(null);
+  const woodenFishSoundRef = useRef<Audio.Sound | null>(null);
+  const stageCueTimeoutsRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const stageWoodenFishEnabledRef = useRef<boolean>(true);
+  const lastStageIndexRef = useRef<number | null>(null);
   const activeSoundRef = useRef<Audio.Sound | null>(null);
   const standbySoundRef = useRef<Audio.Sound | null>(null);
   const secondaryAudioRef = useRef<Audio.Sound | null>(null);
@@ -250,6 +256,59 @@ export const MeditationScreen = () => {
       });
     } catch (error) {
       console.error('Error playing bell sound:', error);
+    }
+  };
+
+  // 停止并释放 4 阶段木鱼提示音与定时队列
+  const clearWoodenFishCues = async () => {
+    for (const tid of stageCueTimeoutsRef.current) {
+      clearTimeout(tid);
+    }
+    stageCueTimeoutsRef.current = [];
+    const existing = woodenFishSoundRef.current;
+    woodenFishSoundRef.current = null;
+    if (existing) {
+      try {
+        existing.setOnPlaybackStatusUpdate(null);
+        await existing.stopAsync();
+        await existing.unloadAsync();
+      } catch {
+        // Ignore cleanup errors
+      }
+    }
+  };
+
+  // 播放柔和空腔木鱼声（支持连敲 1 / 2 / 3 声用于阶段转换提示与试听）
+  const playWoodenFishStrikes = async (strikes: number) => {
+    if (!Number.isFinite(strikes) || strikes <= 0) return;
+    const count = Math.min(3, Math.floor(strikes));
+    try {
+      await clearWoodenFishCues();
+      const { sound } = await Audio.Sound.createAsync(
+        require('../../assets/sounds/wooden_fish.mp3'),
+        { shouldPlay: true, volume: 0.78 }
+      );
+      woodenFishSoundRef.current = sound;
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
+      for (let i = 1; i < count; i += 1) {
+        const tid = setTimeout(() => {
+          if (woodenFishSoundRef.current !== sound) return;
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          void sound.setPositionAsync(0).then(() => sound.playAsync()).catch(() => {});
+        }, i * 520);
+        stageCueTimeoutsRef.current.push(tid);
+      }
+
+      const unloadTid = setTimeout(() => {
+        if (woodenFishSoundRef.current === sound) {
+          woodenFishSoundRef.current = null;
+          void sound.unloadAsync().catch(() => {});
+        }
+      }, (count - 1) * 520 + 1150);
+      stageCueTimeoutsRef.current.push(unloadTid);
+    } catch (error) {
+      console.error('Error playing wooden fish sound:', error);
     }
   };
 
@@ -518,6 +577,8 @@ export const MeditationScreen = () => {
     }
     isTimerRunningRef.current = false;
     endTimeRef.current = 0;
+    lastStageIndexRef.current = null;
+    void clearWoodenFishCues();
     stopBackgroundSound();
   };
 
@@ -535,6 +596,10 @@ export const MeditationScreen = () => {
         if (typeof parsed.volA === 'number') setPrimaryVolume(parsed.volA);
         if (typeof parsed.volB === 'number') setSecondaryVolume(parsed.volB);
         if (typeof parsed.hapticBreath === 'boolean') setHapticBreathEnabled(parsed.hapticBreath);
+        if (typeof parsed.stageWoodenFish === 'boolean') {
+          setStageWoodenFishEnabled(parsed.stageWoodenFish);
+          stageWoodenFishEnabledRef.current = parsed.stageWoodenFish;
+        }
       } else {
         const savedSound = await AsyncStorage.getItem(MEDITATION_SOUND_KEY);
         if (savedSound && (savedSound === 'none' || savedSound === 'insects' || savedSound === 'ocean' || savedSound === 'rain' || savedSound === 'birds')) {
@@ -552,6 +617,7 @@ export const MeditationScreen = () => {
     volA?: number;
     volB?: number;
     hapticBreath?: boolean;
+    stageWoodenFish?: boolean;
   }) => {
     const payload = {
       soundA: next.soundA ?? backgroundSound,
@@ -559,6 +625,7 @@ export const MeditationScreen = () => {
       volA: next.volA ?? primaryVolume,
       volB: next.volB ?? secondaryVolume,
       hapticBreath: next.hapticBreath ?? hapticBreathEnabled,
+      stageWoodenFish: next.stageWoodenFish ?? stageWoodenFishEnabledRef.current,
     };
     await AsyncStorage.setItem(MEDITATION_MIXER_KEY, JSON.stringify(payload)).catch(() => {});
     await AsyncStorage.setItem(MEDITATION_SOUND_KEY, payload.soundA).catch(() => {});
@@ -630,6 +697,7 @@ export const MeditationScreen = () => {
     activeTotalSecRef.current = totalSeconds;
     sessionStartMsRef.current = Date.now();
     hapticTickRef.current = 0;
+    lastStageIndexRef.current = 0;
     endTimeRef.current = Date.now() + totalSeconds * 1000;
     isTimerRunningRef.current = true;
     setTimeLeft(totalSeconds);
@@ -656,7 +724,20 @@ export const MeditationScreen = () => {
           void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
         }
       }
-      if (remaining <= 0) {
+      if (remaining > 0) {
+        const elapsedSecs = Math.max(0, totalSeconds - remaining);
+        const currentStageIdx =
+          mode === 'cantongqi_alchemy'
+            ? getCantongqiHourStageAt(cantongqiHourRef.current, elapsedSecs, totalSeconds).stepIndex
+            : getMeditationModeStageAt(mode, elapsedSecs, totalSeconds).stageIndex;
+        const strikes = getStageTransitionWoodenFishStrikes(lastStageIndexRef.current, currentStageIdx);
+        if (currentStageIdx >= 0) {
+          lastStageIndexRef.current = currentStageIdx;
+        }
+        if (strikes > 0 && stageWoodenFishEnabledRef.current) {
+          void playWoodenFishStrikes(strikes);
+        }
+      } else {
         void completeSession();
       }
     }, 1000);
@@ -690,7 +771,9 @@ export const MeditationScreen = () => {
     setIsTimerRunning(false);
     setHasActiveSession(false);
 
-    // 停止背景音乐
+    // 停止背景音乐与阶段木鱼队列
+    lastStageIndexRef.current = null;
+    await clearWoodenFishCues();
     await stopBackgroundSound();
 
     await addPractice('meditation', selectedDurationRef.current);
@@ -729,7 +812,9 @@ export const MeditationScreen = () => {
     isTimerRunningRef.current = false;
     endTimeRef.current = 0;
 
-    // 停止背景音乐
+    // 停止背景音乐与阶段木鱼队列
+    lastStageIndexRef.current = null;
+    await clearWoodenFishCues();
     await stopBackgroundSound();
 
     const elapsedSecs = Math.max(0, totalSecs - remaining);
@@ -1226,6 +1311,55 @@ export const MeditationScreen = () => {
                 {hapticBreathEnabled ? (isZh ? '已开启' : 'ON') : (isZh ? '关闭' : 'OFF')}
               </Text>
             </TouchableOpacity>
+            <View style={[styles.soundSelector, { backgroundColor: colors.card, marginBottom: 0 }]}>
+              <Text style={[styles.soundSelectorLabel, { color: colors.textSecondary, flex: 1 }]} numberOfLines={1}>
+                {isZh
+                  ? '🪵 4阶段木鱼提示音 (1/2/3声)'
+                  : isEs
+                  ? '🪵 Pez de Madera por Etapa (1/2/3)'
+                  : '🪵 Stage Wooden Fish Cues (1/2/3)'}
+              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(10) }}>
+                <TouchableOpacity
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    void playWoodenFishStrikes(1);
+                  }}
+                  style={{
+                    paddingHorizontal: rs(8),
+                    paddingVertical: vs(3),
+                    borderRadius: rs(8),
+                    backgroundColor: colors.primary + '18',
+                  }}
+                >
+                  <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
+                    {isZh ? '试听' : isEs ? 'Probar' : 'Test'}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => {
+                    const next = !stageWoodenFishEnabled;
+                    Haptics.selectionAsync();
+                    stageWoodenFishEnabledRef.current = next;
+                    setStageWoodenFishEnabled(next);
+                    if (!next) {
+                      void clearWoodenFishCues();
+                    }
+                    void persistMixer({ stageWoodenFish: next });
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: fs(13),
+                      fontWeight: '800',
+                      color: stageWoodenFishEnabled ? colors.primary : colors.textLight,
+                    }}
+                  >
+                    {stageWoodenFishEnabled ? (isZh ? '已开启' : 'ON') : (isZh ? '关闭' : 'OFF')}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
           </View>
         )}
 
@@ -1305,6 +1439,45 @@ export const MeditationScreen = () => {
                     marginBottom: vs(14),
                   }}
                 >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: vs(6) }}>
+                    <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary }}>
+                      {isZh
+                        ? '阶梯切入自动敲木鱼（2/3/4阶段为1/2/3声）'
+                        : isEs
+                        ? 'Aviso con pez de madera (1/2/3 toques)'
+                        : 'Wooden fish chime at stages 2/3/4 (1/2/3 strikes)'}
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() => {
+                        const next = !stageWoodenFishEnabled;
+                        Haptics.selectionAsync();
+                        stageWoodenFishEnabledRef.current = next;
+                        setStageWoodenFishEnabled(next);
+                        if (!next) {
+                          void clearWoodenFishCues();
+                        }
+                        void persistMixer({ stageWoodenFish: next });
+                      }}
+                      style={{
+                        paddingHorizontal: rs(7),
+                        paddingVertical: vs(2),
+                        borderRadius: rs(8),
+                        backgroundColor: stageWoodenFishEnabled ? colors.primary + '1C' : colors.card,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: fs(10.5),
+                          fontWeight: '800',
+                          color: stageWoodenFishEnabled ? colors.primary : colors.textLight,
+                        }}
+                      >
+                        {stageWoodenFishEnabled
+                          ? isZh ? '🪵 木鱼 开' : isEs ? '🪵 ON' : '🪵 Chime ON'
+                          : isZh ? '🔇 木鱼 关' : isEs ? '🔇 OFF' : '🔇 OFF'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
                   <View style={{ flexDirection: 'row', gap: rs(5), marginBottom: vs(10) }}>
                     {cantongqiStages.map((st, idx) => {
                       const activeIdx = cantongqiHourStepSnap ? cantongqiHourStepSnap.stepIndex : guideSnap.stageIndex;
