@@ -83,154 +83,154 @@ export interface VoiceGuideUiStrings {
 
 const VOICE_UI_BY_LANG: Record<Language, VoiceGuideUiStrings> = {
   zh: {
-    label: '🎙️ AI 语音开场纲要',
+    label: '🎙️ AI 轻声导引（纲要+阶段）',
     testBtn: '试听',
     stopBtn: '停止',
     onLabel: '已开启',
     offLabel: '关闭',
     pillOn: '🎙️ 语音 开',
     pillOff: '🔇 语音 关',
-    speakingBanner: '🎙️ 正在语音导引纲要 · 轻点可暂停',
+    speakingBanner: '🎙️ 正在轻声语音导引 · 轻点暂停',
   },
   'zh-Hant': {
-    label: '🎙️ AI 語音開場綱要',
+    label: '🎙️ AI 輕聲導引（綱要+階段）',
     testBtn: '試聽',
     stopBtn: '停止',
     onLabel: '已開啟',
     offLabel: '關閉',
     pillOn: '🎙️ 語音 開',
     pillOff: '🔇 語音 關',
-    speakingBanner: '🎙️ 正在語音導引綱要 · 輕點可暫停',
+    speakingBanner: '🎙️ 正在輕聲語音導引 · 輕點暫停',
   },
   en: {
-    label: '🎙️ AI Spoken Outline Intro',
+    label: '🎙️ Soft AI Voice (Intro + Stages)',
     testBtn: 'Test',
     stopBtn: 'Stop',
     onLabel: 'ON',
     offLabel: 'OFF',
     pillOn: '🎙️ Voice ON',
     pillOff: '🔇 Voice OFF',
-    speakingBanner: '🎙️ Speaking opening outline · Tap to silence',
+    speakingBanner: '🎙️ Soft voice guiding · Tap to silence',
   },
   es: {
-    label: '🎙️ Guía de Voz Inicial (IA)',
+    label: '🎙️ Voz Suave IA (Inicio + Etapas)',
     testBtn: 'Probar',
     stopBtn: 'Parar',
     onLabel: 'ON',
     offLabel: 'OFF',
     pillOn: '🎙️ Voz ON',
     pillOff: '🔇 Voz OFF',
-    speakingBanner: '🎙️ Narrando el guion inicial · Toca para silenciar',
+    speakingBanner: '🎙️ Guía suave en curso · Toca para silenciar',
   },
   ja: {
-    label: '🎙️ AI 開始ガイダンス音声',
+    label: '🎙️ AI 穏やか音声案内（開始+各段階）',
     testBtn: '試聴',
     stopBtn: '停止',
     onLabel: 'ON',
     offLabel: 'OFF',
     pillOn: '🎙️ 音声 ON',
     pillOff: '🔇 音声 OFF',
-    speakingBanner: '🎙️ ガイド音声を再生中・タップで停止',
+    speakingBanner: '🎙️ 優しい音声で案内中・タップで停止',
   },
   ko: {
-    label: '🎙️ AI 명상 개요 음성 안내',
+    label: '🎙️ AI 부드러운 음성 안내 (개요+단계)',
     testBtn: '미리듣기',
     stopBtn: '중지',
     onLabel: '켜짐',
     offLabel: '꺼짐',
     pillOn: '🎙️ 음성 ON',
     pillOff: '🔇 음성 OFF',
-    speakingBanner: '🎙️ 시작 개요 음성 안내 중 · 탭하여 중지',
+    speakingBanner: '🎙️ 부드러운 음성 안내 중 · 탭하여 중지',
   },
   fr: {
-    label: '🎙️ Voix IA d’ouverture',
+    label: '🎙️ Voix Douce IA (Début + Étapes)',
     testBtn: 'Tester',
     stopBtn: 'Arrêter',
     onLabel: 'ON',
     offLabel: 'OFF',
     pillOn: '🎙️ Voix ON',
     pillOff: '🔇 Voix OFF',
-    speakingBanner: '🎙️ Lecture du guide d’ouverture · Toucher pour couper',
+    speakingBanner: '🎙️ Voix douce en cours · Toucher pour couper',
   },
   de: {
-    label: '🎙️ KI-Sprachführung (Start)',
+    label: '🎙️ Sanfte KI-Stimme (Start + Phasen)',
     testBtn: 'Testen',
     stopBtn: 'Stopp',
     onLabel: 'AN',
     offLabel: 'AUS',
     pillOn: '🎙️ Stimme AN',
     pillOff: '🔇 AUS',
-    speakingBanner: '🎙️ Einführungsleitfaden wird gesprochen · Tippen zum Stummschalten',
+    speakingBanner: '🎙️ Sanfte Sprachführung · Tippen zum Stummschalten',
   },
   pt: {
-    label: '🎙️ Guia de Voz Inicial (IA)',
+    label: '🎙️ Voz Suave IA (Início + Etapas)',
     testBtn: 'Testar',
     stopBtn: 'Parar',
     onLabel: 'ON',
     offLabel: 'OFF',
     pillOn: '🎙️ Voz ON',
     pillOff: '🔇 Voz OFF',
-    speakingBanner: '🎙️ Narrando guia inicial · Toque para silenciar',
+    speakingBanner: '🎙️ Voz suave em curso · Toque para silenciar',
   },
   ru: {
-    label: '🎙️ Голосовой гид ИИ (старт)',
+    label: '🎙️ Мягкий голос ИИ (старт + этапы)',
     testBtn: 'Тест',
     stopBtn: 'Стоп',
     onLabel: 'ВКЛ',
     offLabel: 'ВЫКЛ',
     pillOn: '🎙️ Голос ВКЛ',
     pillOff: '🔇 Голос ВЫКЛ',
-    speakingBanner: '🎙️ Озвучивание плана практики · Нажмите, чтобы выключить',
+    speakingBanner: '🎙️ Мягкое голосовое ведение · Нажмите, чтобы выключить',
   },
   ar: {
-    label: '🎙️ الدليل الصوتي بالذكاء الاصطناعي',
+    label: '🎙️ صوت هادئ بالذكاء الاصطناعي (البداية + المراحل)',
     testBtn: 'تجربة',
     stopBtn: 'إيقاف',
     onLabel: 'مفعل',
     offLabel: 'مغلق',
     pillOn: '🎙️ صوت ON',
     pillOff: '🔇 صامت',
-    speakingBanner: '🎙️ جاري قراءة الدليل · اضغط للإيقاف',
+    speakingBanner: '🎙️ التوجيه الصوتي الهادئ قيد التشغيل · اضغط للإيقاف',
   },
   it: {
-    label: '🎙️ Guida Vocale IA Iniziale',
+    label: '🎙️ Voce Morbida IA (Inizio + Fasi)',
     testBtn: 'Prova',
     stopBtn: 'Stop',
     onLabel: 'ON',
     offLabel: 'OFF',
     pillOn: '🎙️ Voce ON',
     pillOff: '🔇 Voce OFF',
-    speakingBanner: '🎙️ Guida iniziale in corso · Tocca per silenziare',
+    speakingBanner: '🎙️ Guida morbida in corso · Tocca per silenziare',
   },
   hi: {
-    label: '🎙️ AI प्रारंभिक ध्वनि मार्गदर्शन',
+    label: '🎙️ मधुर AI ध्वनि मार्गदर्शन (आरंभ + चरण)',
     testBtn: 'सुनें',
     stopBtn: 'रोकें',
     onLabel: 'चालू',
     offLabel: 'बंद',
     pillOn: '🎙️ ध्वनि ON',
     pillOff: '🔇 बंद',
-    speakingBanner: '🎙️ ध्यान की रूपरेखा चल रही है · रोकने के लिए टैप करें',
+    speakingBanner: '🎙️ मधुर आवाज चल रही है · रोकने के लिए टैप करें',
   },
   vi: {
-    label: '🎙️ Giọng nói AI mở đầu',
+    label: '🎙️ Giọng AI êm dịu (Mở đầu + Giai đoạn)',
     testBtn: 'Nghe thử',
     stopBtn: 'Dừng',
     onLabel: 'BẬT',
     offLabel: 'TẮT',
     pillOn: '🎙️ Giọng BẬT',
     pillOff: '🔇 TẮT',
-    speakingBanner: '🎙️ Đang đọc dàn ý thiền · Chạm để tắt tiếng',
+    speakingBanner: '🎙️ Đang dẫn giọng êm dịu · Chạm để tắt tiếng',
   },
   th: {
-    label: '🎙️ เสียง AI แนะนำก่อนนั่งสมาธิ',
+    label: '🎙️ เสียง AI นุ่มนวล (เริ่มต้น + ทุกระยะ)',
     testBtn: 'ทดลองฟัง',
     stopBtn: 'หยุด',
     onLabel: 'เปิด',
     offLabel: 'ปิด',
     pillOn: '🎙️ เสียง เปิด',
     pillOff: '🔇 ปิด',
-    speakingBanner: '🎙️ กำลังบรรยายขั้นตอนเริ่มต้น · แตะเพื่อปิดเสียง',
+    speakingBanner: '🎙️ กำลังแนะนำด้วยเสียงเบาๆ · แตะเพื่อปิด',
   },
 };
 
@@ -432,6 +432,274 @@ export function buildMeditationVoiceIntro(params: {
   }
   return {
     text: `Beginning ${duration} minutes of classic silent meditation. Sit upright with relaxed shoulders, close your eyes gently, and let your awareness rest softly on each natural breath.`,
+    bcp47Locale,
+  };
+}
+
+const OTHER_LANG_STAGE_CUES: Record<
+  Exclude<Language, 'zh' | 'zh-Hant' | 'en' | 'es'>,
+  Record<'vitality_transmutation' | 'ear_organ_perfect' | 'cantongqi_alchemy', [string, string, string]>
+> = {
+  ja: {
+    vitality_transmutation: [
+      '第2段階に入りました。4秒吸って4秒保ち、8秒の長い呼気で下腹の力を抜きましょう。',
+      '第3段階に入りました。へその下の丹田と眉間に静かに意識を収め、澄んだ安らぎを味わいます。',
+      '第4段階に入りました。心を静かに定め、穏やかな集中のまま締めくくりへ向かいます。',
+    ],
+    ear_organ_perfect: [
+      '第2段階に入りました。音が生まれる動きと、音の止んだ静寂を等しく観じます。',
+      '第3段階に入りました。外の音ではなく、今聞いている働きそのものへ意識を返しましょう。',
+      '第4段階に入りました。内外の境界を解き放ち、澄みきった静けさに安住します。',
+    ],
+    cantongqi_alchemy: [
+      '第2段階に入りました。この時辰のリズムに合わせ、細く長く均一な呼吸を保ちます。',
+      '第3段階に入りました。強張りをゆるめ、温かな気が自然に巡るのを感じましょう。',
+      '第4段階に入りました。息を調えて収功へ向かい、穏やかに目を開く準備をします。',
+    ],
+  },
+  ko: {
+    vitality_transmutation: [
+      '2단계로 들어갑니다. 4초 들이마시고 4초 멈춘 뒤 8초간 길게 내쉬며 아랫배의 긴장을 푸세요.',
+      '3단계로 들어갑니다. 배꼽 아래 단전과 미간에 부드럽게 마음을 모으고 고요히 머뭅니다.',
+      '4단계 마무리입니다. 맑아진 집중력을 고요히 갈무리하며 천천히 마칠 준비를 하세요.',
+    ],
+    ear_organ_perfect: [
+      '2단계로 들어갑니다. 소리가 일어나는 움직임과 멈춘 고요함을 똑같이 바라보세요.',
+      '3단계로 들어갑니다. 바깥 소리가 아니라 지금 듣고 있는 주체로 주의를 돌리세요.',
+      '4단계로 들어갑니다. 아무런 애씀 없이 맑고 고요한 자리에서 편안히 쉬어 갑니다.',
+    ],
+    cantongqi_alchemy: [
+      '2단계로 들어갑니다. 현재 시진의 흐름에 맞춰 호흡을 가늘고 고르게 유지하세요.',
+      '3단계로 들어갑니다. 온몸의 힘을 빼고 따뜻한 기운이 고요히 감도는 것을 느낍니다.',
+      '4단계 마무리입니다. 호흡을 가다듬고 차분하게 수공할 준비를 합니다.',
+    ],
+  },
+  fr: {
+    vitality_transmutation: [
+      'Étape deux. Expirez lentement sur huit secondes en relâchant toute tension du ventre.',
+      'Étape trois. Posez doucement votre attention sous le nombril dans une clarté paisible.',
+      'Étape quatre. Scellez ce calme profond et préparez un retour lucide et serein.',
+    ],
+    ear_organ_perfect: [
+      'Étape deux. Observez avec équanimité l’apparition du son et les intervalles de silence.',
+      'Étape trois. Retournez doucement l’écoute vers l’intérieur : qui entend en cet instant ?',
+      'Étape quatre. Reposez naturellement dans une quietude claire, sans aucun effort.',
+    ],
+    cantongqi_alchemy: [
+      'Étape deux. Gardez un souffle fin, régulier et accordé au rythme présent.',
+      'Étape trois. Adoucissez l’effort et laissez l’énergie calme circuler doucement.',
+      'Étape quatre. Rassemblez votre souffle tranquillement pour clôturer la séance.',
+    ],
+  },
+  de: {
+    vitality_transmutation: [
+      'Phase zwei. Atme acht Sekunden lang ruhig aus und löse jede Spannung im Bauchraum.',
+      'Phase drei. Sammele die Aufmerksamkeit sanft in deiner unteren Körpermitte und bleibe wach.',
+      'Phase vier. Bewahre diese stille Klarheit und bereite dich ruhig auf den Abschluss vor.',
+    ],
+    ear_organ_perfect: [
+      'Phase zwei. Nimm Klang und Stille gleichmütig wahr, ohne festzuhalten oder abzuwehren.',
+      'Phase drei. Wende das Hören sanft nach innen zu dem, der in diesem Moment lauscht.',
+      'Phase vier. Ruhe mühelos in weiter, heller Stille bis zum abschließenden Klang.',
+    ],
+    cantongqi_alchemy: [
+      'Phase zwei. Halte den Atem fein, gleichmäßig und im Einklang mit der jetzigen Tageszeit.',
+      'Phase drei. Lasse Anspannung los und spüre ruhige Wärme in deinem Inneren.',
+      'Phase vier. Sammele den Atem sanft zum Ausklang deiner Praxis.',
+    ],
+  },
+  pt: {
+    vitality_transmutation: [
+      'Etapa dois. Solte o ar devagar por oito segundos, relaxando o abdômen e os ombros.',
+      'Etapa três. Repouse a atenção com suavidade no centro abaixo do umbigo em calma clareza.',
+      'Etapa quatro. Sele essa serenidade firme e prepare-se para encerrar com lucidez.',
+    ],
+    ear_organ_perfect: [
+      'Etapa dois. Observe o som e o silêncio com a mesma calma, sem apego nem resistência.',
+      'Etapa três. Volte a escuta para dentro, percebendo silenciosamente quem está ouvindo.',
+      'Etapa quatro. Descanse naturalmente em quietude aberta até o sino final.',
+    ],
+    cantongqi_alchemy: [
+      'Etapa dois. Mantenha a respiração fina, uniforme e alinhada com a hora atual.',
+      'Etapa três. Suavize qualquer esforço e deixe a energia tranquila se assentar.',
+      'Etapa quatro. Recolha a respiração com serenidade para concluir a prática.',
+    ],
+  },
+  ru: {
+    vitality_transmutation: [
+      'Второй этап. Выдыхайте спокойно восемь секунд, мягко расслабляя низ живота.',
+      'Третий этап. Мягко соберите внимание в центре живота и ощутите ясное спокойствие.',
+      'Четвёртый этап. Закрепите внутреннюю тишину и готовьтесь плавно завершить практику.',
+    ],
+    ear_organ_perfect: [
+      'Второй этап. Наблюдайте возникновение звука и паузы тишины с ровным спокойствием.',
+      'Третий этап. Поверните слушание внутрь и осознайте сам источник внимания.',
+      'Четвёртый этап. Пребывайте в чистой невозмутимой тишине без малейшего напряжения.',
+    ],
+    cantongqi_alchemy: [
+      'Второй этап. Сохраняйте тонкое, ровное дыхание в ладу с текущим временем суток.',
+      'Третий этап. Отпустите лишнее усилие и позвольте спокойному теплу уравновеситься.',
+      'Четвёртый этап. Мягко завершайте дыхательный цикл в тихой собранности.',
+    ],
+  },
+  ar: {
+    vitality_transmutation: [
+      'ننتقل الآن إلى المرحلة الثانية. أطلق زفيراً بطيئاً لثماني ثوانٍ وأرخِ البطن بلطف.',
+      'ننتقل الآن إلى المرحلة الثالثة. ثبّت انتباهك بهدوء في مركز البطن مع صفاء الذهن.',
+      'المرحلة الرابعة والأخيرة. استقر في هذا الهدوء العميق واستعد للختام بسكينة.',
+    ],
+    ear_organ_perfect: [
+      'ننتقل الآن إلى المرحلة الثانية. لاحظ الصوت والصمت بهدوء تام دون تمسك أو نفور.',
+      'ننتقل الآن إلى المرحلة الثالثة. وجّه السمع نحو الداخل وراقب السكون الواعي.',
+      'المرحلة الرابعة والأخيرة. استرح في صفاء السكينة حتى سماع جرس الختام.',
+    ],
+    cantongqi_alchemy: [
+      'ننتقل الآن إلى المرحلة الثانية. حافظ على تنفس هادئ ومنتظم منسجم مع إيقاع الوقت.',
+      'ننتقل الآن إلى المرحلة الثالثة. خفف أي جهد ودع السكينة تسري بلطف في الجسد.',
+      'المرحلة الرابعة والأخيرة. اجمع أنفاسك بهدوء واستعد لإنهاء الجلسة بصفاء.',
+    ],
+  },
+  it: {
+    vitality_transmutation: [
+      'Fase due. Espira lentamente per otto secondi rilassando profondamente l’addome.',
+      'Fase tre. Posa l’attenzione con dolcezza nel centro interiore in chiara presenza.',
+      'Fase quattro. Custodisci questa quiete limpida e preparati a concludere con calma.',
+    ],
+    ear_organ_perfect: [
+      'Fase due. Osserva il sorgere del suono e gli spazi di silenzio con mente equanime.',
+      'Fase tre. Rivolgi l’ascolto verso l’interno, dimorando in chi è consapevole.',
+      'Fase quattro. Riposa senza sforzo nella quiete aperta fino al suono finale.',
+    ],
+    cantongqi_alchemy: [
+      'Fase due. Mantieni un respiro sottile, regolare e armonizzato con l’ora presente.',
+      'Fase tre. Lascia andare ogni tensione e lascia che la calma si diffonda.',
+      'Fase quattro. Raccogli il respiro serenamente verso la chiusura della pratica.',
+    ],
+  },
+  hi: {
+    vitality_transmutation: [
+      'अब दूसरा चरण शुरू होता है। आठ सेकंड का लंबा शांत श्वास छोड़ें और पेट को ढीला करें।',
+      'अब तीसरा चरण शुरू होता है। नाभि के नीचे सहज ध्यान टिकाएं और मन को शांत रखें।',
+      'अब चौथा चरण शुरू होता है। इस निर्मल स्थिरता को संजोएं और शांति से समापन की ओर बढ़ें।',
+    ],
+    ear_organ_perfect: [
+      'अब दूसरा चरण शुरू होता है। ध्वनि और मौन दोनों को समान भाव से देखते रहें।',
+      'अब तीसरा चरण शुरू होता है। बाहर के शोर से ध्यान हटाकर सुनने की चेतना को भीतर मोड़ें।',
+      'अब चौथा चरण शुरू होता है। बिना किसी प्रयास के गहरी शांत नीरवता में विश्राम करें।',
+    ],
+    cantongqi_alchemy: [
+      'अब दूसरा चरण शुरू होता है। वर्तमान समय के अनुकूल कोमल और सम श्वास बनाए रखें।',
+      'अब तीसरा चरण शुरू होता है। शरीर का सारा तनाव छोड़कर शांत ऊर्जा को सहज रहने दें।',
+      'अब चौथा चरण शुरू होता है। धीरे-धीरे श्वास समेटें और शांत समापन के लिए तैयार हों।',
+    ],
+  },
+  vi: {
+    vitality_transmutation: [
+      'Bước sang giai đoạn hai. Thở ra chậm tám giây và thả lỏng vùng bụng dưới thật nhẹ nhàng.',
+      'Bước sang giai đoạn ba. An trú tâm nhẹ ở đan điền và giữa hai chân mày trong tĩnh lặng.',
+      'Bước sang giai đoạn bốn. Thu giữ sự thanh tịnh này và chuẩn bị nhẹ nhàng kết thúc.',
+    ],
+    ear_organ_perfect: [
+      'Bước sang giai đoạn hai. Quán chiếu âm thanh và khoảng lặng với tâm bình thản như nhau.',
+      'Bước sang giai đoạn ba. Quay sự lắng nghe vào bên trong, nhận biết chính người đang nghe.',
+      'Bước sang giai đoạn bốn. An nhiên nghỉ trong sự tĩnh lặng sáng suốt cho đến tiếng chuông kết.',
+    ],
+    cantongqi_alchemy: [
+      'Bước sang giai đoạn hai. Giữ hơi thở nhỏ nhẹ, đều đặn thuận theo nhịp thời thần hiện tại.',
+      'Bước sang giai đoạn ba. Buông thư mọi gồng cứng, để nội khí lưu thông êm dịu tự nhiên.',
+      'Bước sang giai đoạn bốn. Điều hòa hơi thở về lại tĩnh tại để chuẩn bị thu công.',
+    ],
+  },
+  th: {
+    vitality_transmutation: [
+      'เข้าสู่ระยะที่สอง ผ่อนลมหายใจออกช้าๆ แปดวินาที พร้อมคลายความตึงบริเวณหน้าท้อง',
+      'เข้าสู่ระยะที่สาม ประคองสติไว้เบาๆ ที่จุดศูนย์กลางกายด้วยความสงบผ่องใส',
+      'เข้าสู่ระยะที่สี่ สำรวมความสงบนิ่งนี้ไว้และเตรียมปิดท้ายสมาธิอย่างอ่อนโยน',
+    ],
+    ear_organ_perfect: [
+      'เข้าสู่ระยะที่สอง เฝ้าดูทั้งเสียงที่เกิดขึ้นและความเงียบสงบด้วยใจที่เป็นกลาง',
+      'เข้าสู่ระยะที่สาม น้อมความรับรู้กลับมาภายใน ดูว่าใครคือผู้ที่กำลังรับฟังอยู่',
+      'เข้าสู่ระยะที่สี่ พักอยู่ในความสงบใสสะอาดอย่างเป็นธรรมชาติจนครบเวลา',
+    ],
+    cantongqi_alchemy: [
+      'เข้าสู่ระยะที่สอง รักษาลมหายใจให้ละเอียดสม่ำเสมอตามจังหวะเวลาปัจจุบัน',
+      'เข้าสู่ระยะที่สาม ผ่อนคลายความตึงเครียดทั้งหมด ปล่อยให้พลังงานหมุนเวียนอย่างนุ่มนวล',
+      'เข้าสู่ระยะที่สี่ ค่อยๆ รวมลมหายใจกลับสู่ความสงบเพื่อเตรียมปิดการฝึก',
+    ],
+  },
+};
+
+/**
+ * Generates a soft spoken transition cue when meditation enters Stage 2, 3, or 4 (indexes 1, 2, 3).
+ * Returns null for Stage 1 (index 0) or non-staged silent meditation.
+ */
+export function buildStageTransitionVoiceCue(params: {
+  mode: MeditationModeId;
+  stageIndex: number;
+  language: Language;
+  cantongqiHour?: number;
+}): { text: string; bcp47Locale: string } | null {
+  if (params.mode === 'standard' || !Number.isFinite(params.stageIndex)) return null;
+  const idx = Math.floor(params.stageIndex);
+  if (idx < 1 || idx > 3) return null;
+
+  const bcp47Locale = LANGUAGE_TO_BCP47[params.language] || 'en-US';
+  const stageNum = idx + 1;
+
+  if (
+    params.language !== 'zh' &&
+    params.language !== 'zh-Hant' &&
+    params.language !== 'en' &&
+    params.language !== 'es'
+  ) {
+    const modeCues = OTHER_LANG_STAGE_CUES[params.language]?.[params.mode];
+    const cue = modeCues?.[idx - 1];
+    return cue ? { text: cue, bcp47Locale } : null;
+  }
+
+  if (params.mode === 'cantongqi_alchemy') {
+    const hour =
+      typeof params.cantongqiHour === 'number' && Number.isFinite(params.cantongqiHour)
+        ? ((Math.floor(params.cantongqiHour) % 24) + 24) % 24
+        : 12;
+    const entry = getCantongqiHourEntry(hour);
+    const o = entry.outline;
+    if (params.language === 'zh' || params.language === 'zh-Hant') {
+      return {
+        text: `进入第${stageNum}阶段。${o.stepsZh[idx]}`,
+        bcp47Locale,
+      };
+    }
+    if (params.language === 'es') {
+      return {
+        text: `Etapa ${stageNum}. ${o.stepsEs[idx]}`,
+        bcp47Locale,
+      };
+    }
+    return {
+      text: `Stage ${stageNum}. ${o.stepsEn[idx]}`,
+      bcp47Locale,
+    };
+  }
+
+  const modeMeta = getMeditationModeMeta(params.mode);
+  const stage = modeMeta.stages[idx];
+  if (!stage) return null;
+
+  if (params.language === 'zh' || params.language === 'zh-Hant') {
+    return {
+      text: `进入第${stageNum}阶段，${stage.titleZh}。${stage.guidanceZh}`,
+      bcp47Locale,
+    };
+  }
+  if (params.language === 'es') {
+    return {
+      text: `Etapa ${stageNum}: ${stage.titleEs}. ${stage.guidanceEs}`,
+      bcp47Locale,
+    };
+  }
+  return {
+    text: `Stage ${stageNum}: ${stage.titleEn}. ${stage.guidanceEn}`,
     bcp47Locale,
   };
 }

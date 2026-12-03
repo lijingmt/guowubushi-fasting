@@ -171,6 +171,7 @@ import { classifyMealFromVisionSignals } from '../src/utils/mealPhotoAnalyzer';
 import {
   LANGUAGE_TO_BCP47,
   buildMeditationVoiceIntro,
+  buildStageTransitionVoiceCue,
   getVoiceGuideUiStrings,
   pickBestVoiceFromList,
 } from '../src/utils/meditationVoiceScript';
@@ -2655,6 +2656,19 @@ async function main() {
           assert.equal(cjkRegex.test(res.text), false, `CJK leak in voice intro for ${lang}/${mode}: ${res.text}`);
         }
       }
+
+      // Stage 2/3/4 spoken transition cues across all 15 languages & 3 guided modes
+      for (const guidedMode of ['vitality_transmutation', 'ear_organ_perfect', 'cantongqi_alchemy'] as const) {
+        assert.equal(buildStageTransitionVoiceCue({ mode: guidedMode, stageIndex: 0, language: lang, cantongqiHour: 7 }), null);
+        for (const stageIndex of [1, 2, 3]) {
+          const cue = buildStageTransitionVoiceCue({ mode: guidedMode, stageIndex, language: lang, cantongqiHour: 7 });
+          assert.ok(cue && cue.text.length >= 16, `Missing stage cue for ${lang}/${guidedMode}/stage=${stageIndex}`);
+          if (!cjkExpectedLangs.has(lang)) {
+            assert.equal(cjkRegex.test(cue.text), false, `CJK leak in stage cue for ${lang}/${guidedMode}: ${cue.text}`);
+          }
+        }
+      }
+      assert.equal(buildStageTransitionVoiceCue({ mode: 'standard', stageIndex: 1, language: lang }), null);
     }
 
     // Neural/Enhanced voice priority
@@ -2668,12 +2682,22 @@ async function main() {
     );
     assert.equal(bestEn, 'com.apple.voice.enhanced.en-US.Ava');
 
-    // Screen wiring & softer volume verification
+    // Screen wiring & native soft-volume TTS verification
     const medSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/MeditationScreen.tsx'), 'utf8');
+    const swiftSrc = fs.readFileSync(path.join(process.cwd(), 'ios/app/GuowuHealthKit.swift'), 'utf8');
+    const bridgeM = fs.readFileSync(path.join(process.cwd(), 'ios/app/GuowuNativeBridge.m'), 'utf8');
+    const ktSrc = fs.readFileSync(
+      path.join(process.cwd(), 'android/app/src/main/java/com/guowu/fasting/GuowuSoftSpeechModule.kt'),
+      'utf8'
+    );
     assert.ok(medSrc.includes('speakMeditationOutline'));
     assert.ok(medSrc.includes('stopMeditationVoice'));
+    assert.ok(medSrc.includes('buildStageTransitionVoiceCue'));
     assert.ok(medSrc.includes('voiceGuideEnabled'));
     assert.ok(medSrc.includes('volume: 0.42'));
+    assert.ok(swiftSrc.includes('GuowuSoftSpeech') && swiftSrc.includes('utterance.volume'));
+    assert.ok(bridgeM.includes('GuowuSoftSpeech'));
+    assert.ok(ktSrc.includes('KEY_PARAM_VOLUME'));
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

@@ -36,3 +36,8 @@ RCT_EXTERN_METHOD(getWatchStatus:(RCTPromiseResolveBlock)resolve rejecter:(RCTPr
 @interface RCT_EXTERN_MODULE(GuowuMealVision, NSObject)
 RCT_EXTERN_METHOD(analyzePhoto:(NSString *)uriString resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
 @end
+
+@interface RCT_EXTERN_MODULE(GuowuSoftSpeech, NSObject)
+RCT_EXTERN_METHOD(speak:(NSString *)text locale:(NSString *)locale volume:(double)volume rateMultiplier:(double)rateMultiplier pitch:(double)pitch resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
+RCT_EXTERN_METHOD(stop:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
+@end

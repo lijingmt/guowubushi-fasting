@@ -51,6 +51,7 @@ import {
 } from '../utils/cantongqi';
 import {
   buildMeditationVoiceIntro,
+  buildStageTransitionVoiceCue,
   getVoiceGuideUiStrings,
 } from '../utils/meditationVoiceScript';
 import {
@@ -335,7 +336,7 @@ export const MeditationScreen = () => {
     await stopMeditationVoice();
   };
 
-  // 使用本机高质量 AI 语音在打坐开场朗读当前模式纲要（支持全 15 种语言）
+  // 使用本机高质量 AI 语音在打坐开场朗读当前模式纲要（轻声，支持全 15 种语言）
   const triggerVoiceOutline = async (
     mode: MeditationModeId,
     durationMin: number
@@ -350,6 +351,28 @@ export const MeditationScreen = () => {
     await speakMeditationOutline({
       text: script.text,
       bcp47Locale: script.bcp47Locale,
+      volume: 0.38,
+      onStart: () => setIsSpeakingIntro(true),
+      onDone: () => setIsSpeakingIntro(false),
+    });
+  };
+
+  // 进入第 2 / 3 / 4 阶段后轻声语音提示当前阶段要点（支持全 15 种语言）
+  const triggerStageVoiceCue = async (
+    mode: MeditationModeId,
+    stageIndex: number
+  ) => {
+    const cue = buildStageTransitionVoiceCue({
+      mode,
+      stageIndex,
+      language,
+      cantongqiHour: cantongqiHourRef.current,
+    });
+    if (!cue) return;
+    await speakMeditationOutline({
+      text: cue.text,
+      bcp47Locale: cue.bcp47Locale,
+      volume: 0.36,
       onStart: () => setIsSpeakingIntro(true),
       onDone: () => setIsSpeakingIntro(false),
     });
@@ -794,8 +817,23 @@ export const MeditationScreen = () => {
         if (currentStageIdx >= 0) {
           lastStageIndexRef.current = currentStageIdx;
         }
-        if (strikes > 0 && stageWoodenFishEnabledRef.current) {
-          void playWoodenFishStrikes(strikes);
+        if (strikes > 0) {
+          const fishEnabled = stageWoodenFishEnabledRef.current;
+          if (fishEnabled) {
+            void playWoodenFishStrikes(strikes);
+          }
+          if (voiceGuideEnabledRef.current) {
+            if (voiceIntroTimeoutRef.current) {
+              clearTimeout(voiceIntroTimeoutRef.current);
+              voiceIntroTimeoutRef.current = null;
+            }
+            const voiceDelayMs = fishEnabled ? (strikes - 1) * 520 + 650 : 0;
+            voiceIntroTimeoutRef.current = setTimeout(() => {
+              if (isTimerRunningRef.current && voiceGuideEnabledRef.current) {
+                void triggerStageVoiceCue(mode, currentStageIdx);
+              }
+            }, voiceDelayMs);
+          }
         }
       } else {
         void completeSession();

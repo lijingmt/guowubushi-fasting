@@ -1,4 +1,5 @@
 import Foundation
+import AVFoundation
 import HealthKit
 import UIKit
 import Vision
@@ -303,5 +304,116 @@ final class GuowuMealVision: NSObject {
       "avgBrightness": brightnessSum / denom,
       "avgSaturation": saturationSum / denom,
     ]
+  }
+}
+
+@objc(GuowuSoftSpeech)
+final class GuowuSoftSpeech: NSObject, AVSpeechSynthesizerDelegate {
+  private let synthesizer = AVSpeechSynthesizer()
+  private var pendingResolve: RCTPromiseResolveBlock?
+
+  override init() {
+    super.init()
+    synthesizer.delegate = self
+    synthesizer.usesApplicationAudioSession = false
+  }
+
+  @objc static func requiresMainQueueSetup() -> Bool {
+    true
+  }
+
+  @objc(speak:locale:volume:rateMultiplier:pitch:resolver:rejecter:)
+  func speak(
+    _ text: String,
+    locale: String,
+    volume: Double,
+    rateMultiplier: Double,
+    pitch: Double,
+    resolver resolve: @escaping RCTPromiseResolveBlock,
+    rejecter reject: @escaping RCTPromiseRejectBlock
+  ) {
+    DispatchQueue.main.async { [weak self] in
+      guard let self else {
+        resolve(false)
+        return
+      }
+      if let prev = self.pendingResolve {
+        self.pendingResolve = nil
+        prev(false)
+      }
+      if self.synthesizer.isSpeaking {
+        self.synthesizer.stopSpeaking(at: .immediate)
+      }
+
+      let utterance = AVSpeechUtterance(string: text)
+      if let voice = Self.selectBestVoice(for: locale) {
+        utterance.voice = voice
+      }
+      utterance.volume = Float(max(0.05, min(1.0, volume)))
+      utterance.rate = AVSpeechUtteranceDefaultSpeechRate * Float(max(0.5, min(1.2, rateMultiplier)))
+      utterance.pitchMultiplier = Float(max(0.75, min(1.25, pitch)))
+      utterance.preUtteranceDelay = 0.08
+
+      self.pendingResolve = resolve
+      self.synthesizer.speak(utterance)
+    }
+  }
+
+  @objc(stop:rejecter:)
+  func stop(
+    _ resolve: @escaping RCTPromiseResolveBlock,
+    rejecter reject: @escaping RCTPromiseRejectBlock
+  ) {
+    DispatchQueue.main.async { [weak self] in
+      guard let self else {
+        resolve(true)
+        return
+      }
+      if self.synthesizer.isSpeaking {
+        self.synthesizer.stopSpeaking(at: .immediate)
+      }
+      if let prev = self.pendingResolve {
+        self.pendingResolve = nil
+        prev(false)
+      }
+      resolve(true)
+    }
+  }
+
+  func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+    if let resolve = pendingResolve {
+      pendingResolve = nil
+      resolve(true)
+    }
+  }
+
+  func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+    if let resolve = pendingResolve {
+      pendingResolve = nil
+      resolve(false)
+    }
+  }
+
+  private static func selectBestVoice(for locale: String) -> AVSpeechSynthesisVoice? {
+    let target = locale.lowercased()
+    let prefix = String(target.split(separator: "-").first ?? Substring(target))
+    let voices = AVSpeechSynthesisVoice.speechVoices()
+    let matching = voices.filter { v in
+      let vLang = v.language.lowercased()
+      return vLang == target || vLang.hasPrefix("\(prefix)-") || vLang == prefix
+    }
+    let ranked = matching.sorted { a, b in
+      func rank(_ v: AVSpeechSynthesisVoice) -> Int {
+        var score = v.language.lowercased() == target ? 100 : 50
+        if #available(iOS 16.0, *), v.quality == .premium {
+          score += 60
+        } else if v.quality == .enhanced {
+          score += 40
+        }
+        return score
+      }
+      return rank(a) > rank(b)
+    }
+    return ranked.first ?? AVSpeechSynthesisVoice(language: locale)
   }
 }
