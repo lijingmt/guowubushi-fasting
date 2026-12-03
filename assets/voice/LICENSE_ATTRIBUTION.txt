@@ -1,0 +1,23 @@
+Meditation Voice Pack Attribution & Commercial License Record
+《过午不食》打坐语音包商用授权与合规说明
+==========================================================
+
+Audited on / 核验日期: 2026-12-03
+
+All 563 bundled meditation audio clips under assets/voice/<lang>/*.mp3 (15
+languages) are synthesized via an authorized paid OpenAI Platform API account
+(`gpt-4o-mini-tts`, voice preset `sage`) using original meditation guidance
+scripts authored in this repository.
+
+1. Model & Voice Preset / 合成模型与预设音色:
+   - Model: OpenAI `gpt-4o-mini-tts`
+   - Built-in Voice: `sage` (instructed soft, slow, calm meditation pacing)
+   - Languages Covered: zh, zh-Hant, en, es, ja, ko, fr, de, pt, ru, it, ar, hi, vi, th
+
+2. Commercial Rights & Compliance / 商用版权合规说明:
+   - Synthesized via paid OpenAI Platform API credits (`https://api.openai.com/v1/audio/speech`).
+   - Under OpenAI Terms of Use (Ownership of Content), the account holder owns
+     all generated audio output and holds full commercial distribution rights,
+     including bundling inside iOS App Store and Google Play apps.
+   - Zero external human voice cloning, zero third-party copyright recordings,
+     and all previously tested browser-TTS files have been deleted.

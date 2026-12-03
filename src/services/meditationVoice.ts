@@ -1,7 +1,7 @@
 import { Audio } from 'expo-av';
-import * as FileSystem from 'expo-file-system/legacy';
 import * as Speech from 'expo-speech';
 import { NativeModules, Platform } from 'react-native';
+import { getBundledMeditationVoiceAsset } from '../utils/meditationVoiceAssets';
 import { pickBestVoiceFromList } from '../utils/meditationVoiceScript';
 
 interface NativeSoftSpeechModule {
@@ -20,65 +20,6 @@ const nativeSoftSpeech = NativeModules.GuowuSoftSpeech as NativeSoftSpeechModule
 let cachedVoices: Speech.Voice[] | null = null;
 let activeVoiceSound: Audio.Sound | null = null;
 let voicePlaybackSeq = 0;
-
-function getCacheRootDir(): string | null {
-  const base = FileSystem.cacheDirectory;
-  if (!base) return null;
-  return `${base}guowu_voice_v1`;
-}
-
-function getLocalClipPath(language: string, clipKey: string): string | null {
-  const root = getCacheRootDir();
-  if (!root) return null;
-  const safeLang = language.replace(/[^a-zA-Z0-9_-]/g, '_');
-  const safeKey = clipKey.replace(/[^a-zA-Z0-9_-]/g, '_');
-  return `${root}/${safeLang}/${safeKey}.mp3`;
-}
-
-async function ensureCachedMp3(
-  language: string,
-  clipKey: string,
-  clipUrl: string,
-  timeoutMs = 5000
-): Promise<string | null> {
-  if (Platform.OS === 'web') return null;
-  const localPath = getLocalClipPath(language, clipKey);
-  if (!localPath) return null;
-
-  try {
-    const info = await FileSystem.getInfoAsync(localPath);
-    if (info.exists && typeof info.size === 'number' && info.size > 1500) {
-      return localPath;
-    }
-
-    const dir = localPath.slice(0, localPath.lastIndexOf('/'));
-    await FileSystem.makeDirectoryAsync(dir, { intermediates: true }).catch(() => {});
-
-    const tempPath = `${localPath}.tmp`;
-    await FileSystem.deleteAsync(tempPath, { idempotent: true }).catch(() => {});
-
-    const downloadPromise = FileSystem.downloadAsync(clipUrl, tempPath);
-    const timeoutPromise = new Promise<null>((resolve) =>
-      setTimeout(() => resolve(null), timeoutMs)
-    );
-    const res = await Promise.race([downloadPromise, timeoutPromise]);
-    if (!res || res.status !== 200) {
-      await FileSystem.deleteAsync(tempPath, { idempotent: true }).catch(() => {});
-      return null;
-    }
-
-    const tempInfo = await FileSystem.getInfoAsync(tempPath);
-    if (!tempInfo.exists || (typeof tempInfo.size === 'number' && tempInfo.size <= 1500)) {
-      await FileSystem.deleteAsync(tempPath, { idempotent: true }).catch(() => {});
-      return null;
-    }
-
-    await FileSystem.moveAsync({ from: tempPath, to: localPath });
-    return localPath;
-  } catch {
-    return null;
-  }
-}
 
 async function resolveBestNeuralVoice(bcp47Locale: string): Promise<string | undefined> {
   if (Platform.OS === 'web') return undefined;
@@ -115,20 +56,13 @@ async function stopActiveVoiceAudio(): Promise<void> {
 }
 
 /**
- * Background pre-caches stage 1..4 Neural AI voice MP3s on disk when a session begins
- * so transitions between meditation stages are instantaneous and offline-resilient.
+ * Keeps the prefetch API for session setup; all 563 OpenAI AI meditation clips
+ * are bundled natively inside the app binary so no network fetch is required.
  */
 export async function prefetchMeditationVoiceClips(
-  items: Array<{ clipKey: string; language: string; clipUrl: string }>
+  _items: Array<{ clipKey: string; language: string; clipUrl: string }>
 ): Promise<void> {
-  if (Platform.OS === 'web') return;
-  for (const item of items) {
-    try {
-      await ensureCachedMp3(item.language, item.clipKey, item.clipUrl, 8000);
-    } catch {
-      // Ignore individual prefetch failure
-    }
-  }
+  // All 563 clips are statically bundled in assets/voice/ for zero-latency offline playback.
 }
 
 /**
@@ -150,8 +84,9 @@ export async function stopMeditationVoice(): Promise<void> {
 }
 
 /**
- * Plays studio-grade Neural AI meditation voice MP3 (cached on-device from CDN)
- * at a soft meditative volume, with automatic fallback to offline native soft TTS.
+ * Plays bundled OpenAI AI meditation voice MP3 directly from the app package
+ * (100% offline, zero server dependency) at a soft meditative volume, with
+ * automatic fallback to offline native soft TTS on web or unbundled edge cases.
  */
 export async function speakMeditationOutline(params: {
   text: string;
@@ -167,37 +102,34 @@ export async function speakMeditationOutline(params: {
   const seq = voicePlaybackSeq;
   const vol = typeof params.volume === 'number' ? Math.max(0.08, Math.min(1, params.volume)) : 0.44;
 
-  // 1. Try cached / CDN Neural AI MP3 first for natural studio voice
-  if (Platform.OS !== 'web' && params.clipKey && params.language && params.clipUrl) {
-    const localUri = await ensureCachedMp3(params.language, params.clipKey, params.clipUrl, 4500);
-    if (seq !== voicePlaybackSeq) return;
+  // 1. Play bundled offline AI voice MP3 directly from app assets (zero network dependency)
+  const bundledAsset =
+    Platform.OS !== 'web' && params.clipKey && params.language
+      ? getBundledMeditationVoiceAsset(params.language, params.clipKey)
+      : null;
 
-    if (localUri) {
-      try {
-        const { sound } = await Audio.Sound.createAsync(
-          { uri: localUri },
-          { shouldPlay: true, volume: vol }
-        );
-        if (seq !== voicePlaybackSeq) {
-          await sound.stopAsync().catch(() => {});
-          await sound.unloadAsync().catch(() => {});
-          return;
-        }
-        activeVoiceSound = sound;
-        params.onStart?.();
-        sound.setOnPlaybackStatusUpdate((status) => {
-          if (status.isLoaded && status.didJustFinish) {
-            if (activeVoiceSound === sound) {
-              activeVoiceSound = null;
-            }
-            void sound.unloadAsync().catch(() => {});
-            params.onDone?.();
-          }
-        });
+  if (bundledAsset != null) {
+    try {
+      const { sound } = await Audio.Sound.createAsync(bundledAsset, { shouldPlay: true, volume: vol });
+      if (seq !== voicePlaybackSeq) {
+        await sound.stopAsync().catch(() => {});
+        await sound.unloadAsync().catch(() => {});
         return;
-      } catch {
-        await stopActiveVoiceAudio();
       }
+      activeVoiceSound = sound;
+      params.onStart?.();
+      sound.setOnPlaybackStatusUpdate((status) => {
+        if (status.isLoaded && status.didJustFinish) {
+          if (activeVoiceSound === sound) {
+            activeVoiceSound = null;
+          }
+          void sound.unloadAsync().catch(() => {});
+          params.onDone?.();
+        }
+      });
+      return;
+    } catch {
+      await stopActiveVoiceAudio();
     }
   }
 

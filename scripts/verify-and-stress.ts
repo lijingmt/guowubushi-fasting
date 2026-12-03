@@ -2688,9 +2688,11 @@ async function main() {
     );
     assert.equal(bestEn, 'com.apple.voice.enhanced.en-US.Ava');
 
-    // Screen wiring, Neural MP3 cache/prefetch & native soft-volume TTS verification
+    // Screen wiring, offline bundled OpenAI MP3 manifest & native soft-volume TTS verification
     const medSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/MeditationScreen.tsx'), 'utf8');
     const voiceSvcSrc = fs.readFileSync(path.join(process.cwd(), 'src/services/meditationVoice.ts'), 'utf8');
+    const assetsManifestSrc = fs.readFileSync(path.join(process.cwd(), 'src/utils/meditationVoiceAssets.ts'), 'utf8');
+    const voiceLicenseSrc = fs.readFileSync(path.join(process.cwd(), 'assets/voice/LICENSE_ATTRIBUTION.txt'), 'utf8');
     const swiftSrc = fs.readFileSync(path.join(process.cwd(), 'ios/app/GuowuHealthKit.swift'), 'utf8');
     const bridgeM = fs.readFileSync(path.join(process.cwd(), 'ios/app/GuowuNativeBridge.m'), 'utf8');
     const ktSrc = fs.readFileSync(
@@ -2702,7 +2704,37 @@ async function main() {
     assert.ok(medSrc.includes('buildStageTransitionVoiceCue'));
     assert.ok(medSrc.includes('voiceGuideEnabled'));
     assert.ok(medSrc.includes('volume: 0.42'));
-    assert.ok(voiceSvcSrc.includes('Audio.Sound.createAsync') && voiceSvcSrc.includes('downloadAsync'));
+    assert.ok(voiceSvcSrc.includes('Audio.Sound.createAsync') && voiceSvcSrc.includes('getBundledMeditationVoiceAsset'));
+    assert.ok(!voiceSvcSrc.includes('downloadAsync'), 'Voice service should use offline bundled MP3s without network download');
+    assert.ok(voiceLicenseSrc.includes('gpt-4o-mini-tts') && voiceLicenseSrc.includes('OpenAI'));
+
+    // Verify all 563 bundled MP3 files exist (> 1500 bytes) and are statically mapped in meditationVoiceAssets.ts
+    const expectedKeys = new Set<string>();
+    for (const lang of allLanguages) {
+      for (const m of modes) {
+        const hours =
+          m === 'cantongqi_alchemy' && (lang === 'zh' || lang === 'zh-Hant' || lang === 'en' || lang === 'es')
+            ? Array.from({ length: 24 }, (_, i) => i)
+            : [12];
+        for (const h of hours) {
+          const intro = buildMeditationVoiceIntro({ mode: m, durationMin: 15, language: lang, cantongqiHour: h });
+          expectedKeys.add(`${lang}/${intro.clipKey}`);
+          if (m !== 'standard') {
+            for (const s of [1, 2, 3]) {
+              const cue = buildStageTransitionVoiceCue({ mode: m, stageIndex: s, language: lang, cantongqiHour: h });
+              if (cue) expectedKeys.add(`${lang}/${cue.clipKey}`);
+            }
+          }
+        }
+      }
+    }
+    assert.equal(expectedKeys.size, 563, `Expected 563 unique voice clips, got ${expectedKeys.size}`);
+    for (const k of expectedKeys) {
+      assert.ok(assetsManifestSrc.includes(`'${k}': require('../../assets/voice/${k}.mp3')`), `Missing static require for ${k}`);
+      const mp3Stat = fs.statSync(path.join(process.cwd(), `assets/voice/${k}.mp3`));
+      assert.ok(mp3Stat.size > 1500, `Voice MP3 too small: ${k} (${mp3Stat.size}B)`);
+    }
+
     assert.ok(swiftSrc.includes('GuowuSoftSpeech') && swiftSrc.includes('utterance.volume'));
     assert.ok(bridgeM.includes('GuowuSoftSpeech'));
     assert.ok(ktSrc.includes('KEY_PARAM_VOLUME'));
