@@ -170,8 +170,10 @@ import { generatePersonalInsights } from '../src/utils/personalInsights';
 import { classifyMealFromVisionSignals } from '../src/utils/mealPhotoAnalyzer';
 import {
   LANGUAGE_TO_BCP47,
+  VOICE_CDN_BASE_URL,
   buildMeditationVoiceIntro,
   buildStageTransitionVoiceCue,
+  getMeditationVoiceClipUrl,
   getVoiceGuideUiStrings,
   pickBestVoiceFromList,
 } from '../src/utils/meditationVoiceScript';
@@ -2652,6 +2654,10 @@ async function main() {
         });
         assert.ok(res.bcp47Locale.length >= 4);
         assert.ok(res.text.length >= 25, `Voice intro too short for ${lang}/${mode}`);
+        assert.ok(res.clipUrl.startsWith(`${VOICE_CDN_BASE_URL}/${lang}/`));
+        assert.equal(res.clipUrl, getMeditationVoiceClipUrl({ mode, stageIndex: 0, language: lang, cantongqiHour: 7 }));
+        // Opening narration introduces Stage 1 ONLY, never enumerating stages 2/3/4 upfront
+        assert.equal(/第二阶段|Stage two|Etapa dos|第2段階|2단계|Étape deux|Phase zwei/i.test(res.text), false);
         if (!cjkExpectedLangs.has(lang)) {
           assert.equal(cjkRegex.test(res.text), false, `CJK leak in voice intro for ${lang}/${mode}: ${res.text}`);
         }
@@ -2682,19 +2688,21 @@ async function main() {
     );
     assert.equal(bestEn, 'com.apple.voice.enhanced.en-US.Ava');
 
-    // Screen wiring & native soft-volume TTS verification
+    // Screen wiring, Neural MP3 cache/prefetch & native soft-volume TTS verification
     const medSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/MeditationScreen.tsx'), 'utf8');
+    const voiceSvcSrc = fs.readFileSync(path.join(process.cwd(), 'src/services/meditationVoice.ts'), 'utf8');
     const swiftSrc = fs.readFileSync(path.join(process.cwd(), 'ios/app/GuowuHealthKit.swift'), 'utf8');
     const bridgeM = fs.readFileSync(path.join(process.cwd(), 'ios/app/GuowuNativeBridge.m'), 'utf8');
     const ktSrc = fs.readFileSync(
       path.join(process.cwd(), 'android/app/src/main/java/com/guowu/fasting/GuowuSoftSpeechModule.kt'),
       'utf8'
     );
-    assert.ok(medSrc.includes('speakMeditationOutline'));
+    assert.ok(medSrc.includes('speakMeditationOutline') && medSrc.includes('prefetchMeditationVoiceClips'));
     assert.ok(medSrc.includes('stopMeditationVoice'));
     assert.ok(medSrc.includes('buildStageTransitionVoiceCue'));
     assert.ok(medSrc.includes('voiceGuideEnabled'));
     assert.ok(medSrc.includes('volume: 0.42'));
+    assert.ok(voiceSvcSrc.includes('Audio.Sound.createAsync') && voiceSvcSrc.includes('downloadAsync'));
     assert.ok(swiftSrc.includes('GuowuSoftSpeech') && swiftSrc.includes('utterance.volume'));
     assert.ok(bridgeM.includes('GuowuSoftSpeech'));
     assert.ok(ktSrc.includes('KEY_PARAM_VOLUME'));

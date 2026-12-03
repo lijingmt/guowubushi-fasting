@@ -55,6 +55,7 @@ import {
   getVoiceGuideUiStrings,
 } from '../utils/meditationVoiceScript';
 import {
+  prefetchMeditationVoiceClips,
   speakMeditationOutline,
   stopMeditationVoice,
 } from '../services/meditationVoice';
@@ -336,7 +337,7 @@ export const MeditationScreen = () => {
     await stopMeditationVoice();
   };
 
-  // 使用本机高质量 AI 语音在打坐开场朗读当前模式纲要（轻声，支持全 15 种语言）
+  // 使用工作室级 Neural AI 柔和语音在开场仅介绍第 1 阶段详情（支持全 15 种语言）
   const triggerVoiceOutline = async (
     mode: MeditationModeId,
     durationMin: number
@@ -351,7 +352,10 @@ export const MeditationScreen = () => {
     await speakMeditationOutline({
       text: script.text,
       bcp47Locale: script.bcp47Locale,
-      volume: 0.38,
+      clipKey: script.clipKey,
+      language,
+      clipUrl: script.clipUrl,
+      volume: 0.46,
       onStart: () => setIsSpeakingIntro(true),
       onDone: () => setIsSpeakingIntro(false),
     });
@@ -372,7 +376,10 @@ export const MeditationScreen = () => {
     await speakMeditationOutline({
       text: cue.text,
       bcp47Locale: cue.bcp47Locale,
-      volume: 0.36,
+      clipKey: cue.clipKey,
+      language,
+      clipUrl: cue.clipUrl,
+      volume: 0.44,
       onStart: () => setIsSpeakingIntro(true),
       onDone: () => setIsSpeakingIntro(false),
     });
@@ -780,9 +787,29 @@ export const MeditationScreen = () => {
     // 开始时播放钟声
     playBellSound();
 
-    // 钟声余韵 1.6s 后按当前语言播报本次打坐纲要（默认开启，可随时关闭）
+    // 钟声余韵 1.6s 后按当前语言播报第 1 阶段详情，并预缓存第 2/3/4 阶段音频
     void clearVoiceIntro();
     if (voiceGuideEnabledRef.current) {
+      if (mode !== 'standard') {
+        const stageClips: Array<{ clipKey: string; language: string; clipUrl: string }> = [];
+        const intro = buildMeditationVoiceIntro({
+          mode,
+          durationMin,
+          language,
+          cantongqiHour: cantongqiHourRef.current,
+        });
+        stageClips.push({ clipKey: intro.clipKey, language, clipUrl: intro.clipUrl });
+        for (const stIdx of [1, 2, 3]) {
+          const cue = buildStageTransitionVoiceCue({
+            mode,
+            stageIndex: stIdx,
+            language,
+            cantongqiHour: cantongqiHourRef.current,
+          });
+          if (cue) stageClips.push({ clipKey: cue.clipKey, language, clipUrl: cue.clipUrl });
+        }
+        void prefetchMeditationVoiceClips(stageClips);
+      }
       voiceIntroTimeoutRef.current = setTimeout(() => {
         if (isTimerRunningRef.current && voiceGuideEnabledRef.current) {
           void triggerVoiceOutline(mode, durationMin);

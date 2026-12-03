@@ -238,124 +238,165 @@ export function getVoiceGuideUiStrings(language: Language): VoiceGuideUiStrings 
   return VOICE_UI_BY_LANG[language] || VOICE_UI_BY_LANG.en;
 }
 
+export const VOICE_CDN_BASE_URL = 'https://guowubushi.net/voice/v1';
+
+export function getMeditationVoiceClipKey(params: {
+  mode: MeditationModeId;
+  stageIndex: number;
+  language: Language;
+  cantongqiHour?: number;
+}): string {
+  const stageNum = Math.max(1, Math.min(4, Math.floor(params.stageIndex) + 1));
+  if (params.mode === 'standard') {
+    return 'standard_s1';
+  }
+  if (params.mode === 'cantongqi_alchemy') {
+    if (
+      params.language === 'zh' ||
+      params.language === 'zh-Hant' ||
+      params.language === 'en' ||
+      params.language === 'es'
+    ) {
+      const hour =
+        typeof params.cantongqiHour === 'number' && Number.isFinite(params.cantongqiHour)
+          ? ((Math.floor(params.cantongqiHour) % 24) + 24) % 24
+          : 12;
+      return `cantongqi_alchemy_h${String(hour).padStart(2, '0')}_s${stageNum}`;
+    }
+    return `cantongqi_alchemy_s${stageNum}`;
+  }
+  return `${params.mode}_s${stageNum}`;
+}
+
+export function getMeditationVoiceClipUrl(params: {
+  mode: MeditationModeId;
+  stageIndex: number;
+  language: Language;
+  cantongqiHour?: number;
+}): string {
+  const key = getMeditationVoiceClipKey(params);
+  return `${VOICE_CDN_BASE_URL}/${params.language}/${key}.mp3`;
+}
+
 const OTHER_LANG_INTROS: Record<
   Exclude<Language, 'zh' | 'zh-Hant' | 'en' | 'es'>,
-  Record<MeditationModeId, (dur: number) => string>
+  Record<MeditationModeId, () => string>
 > = {
   ja: {
-    standard: (d) =>
-      `これから${d}分間の静かな瞑想を始めます。背筋を自然に伸ばし、肩の力を抜いて目を軽く閉じ、ゆっくりとした呼吸に意識を戻しましょう。`,
-    vitality_transmutation: (d) =>
-      `これから${d}分間の養生調息瞑想を始めます。4段階の流れで進みます。第1に姿勢を整え、第2に長い呼気で落ち着き、第3に丹田に静かに意識を収め、第4に澄んだ心で締めくくります。各段階の切り替わりは柔らかな木魚でお知らせします。`,
-    ear_organ_perfect: (d) =>
-      `これから${d}分間の楞厳耳根円通瞑想を始めます。第1に入流亡所、第2に動静を等しく観じ、第3に聞く働きそのものへ意識を返し、第4に静寂に安住します。段階ごとに柔らかな木魚が響きます。`,
-    cantongqi_alchemy: (d) =>
-      `これから${d}分間の参同契・十二時辰調和瞑想を始めます。第1に身と呼吸を調え、第2に節度ある火候で保ち、第3に穏やかに退き養い、第4に静かに収功します。木魚の音を目印にゆったりお続けください。`,
+    standard: () =>
+      '静かな瞑想を始めます。背筋を自然に伸ばして肩の力を抜き、目を軽く閉じて、今この瞬間のゆったりとした呼吸に意識を戻しましょう。',
+    vitality_transmutation: () =>
+      '第1段階、姿勢を整え心を鎮めます。背筋を伸ばして楽に座り、両肩を落として目を軽く閉じ、背景の静かな響きに耳を傾けながら、朝の落ち着かない感覚を抑えつけずただ静かに見守りましょう。',
+    ear_organ_perfect: () =>
+      '第1段階、音の入り口から静けさへ入ります。目を閉じて端座し、「聞いている」という働きそのものに意識を安住させ、周囲の波や雨音、微かな物音を良し悪しで分けずそのまま聴き続けましょう。',
+    cantongqi_alchemy: () =>
+      '第1段階、身と呼吸の調和を整えます。背をまっすぐ伸ばして腹式呼吸をゆるめ、今の時辰のリズムに合わせて無理なく静かに座りましょう。',
   },
   ko: {
-    standard: (d) =>
-      `지금부터 ${d}분간 고요한 명상을 시작합니다. 허리를 편안히 세우고 어깨의 힘을 뺀 뒤, 자연스러운 호흡에 마음을 머물게 하세요.`,
-    vitality_transmutation: (d) =>
-      `지금부터 ${d}분간 4단계 활력 명상을 시작합니다. 1단계 자세 안정, 2단계 깊은 내쉼으로 이완, 3단계 단전 집중, 4단계 고요한 마무리 순으로 진행되며, 단계 전환 시 부드러운 목탁 소리가 울립니다.`,
-    ear_organ_perfect: (d) =>
-      `지금부터 ${d}분간 이근원통 명상을 시작합니다. 1단계 소리의 흐름에 들기, 2단계 움직임과 고요함 바라보기, 3단계 듣는 성품으로 돌이키기, 4단계 맑은 고요에 머물기로 이어지며 단계마다 목탁이 울립니다.`,
-    cantongqi_alchemy: (d) =>
-      `지금부터 ${d}분간 참동계 시진 조화 명상을 시작합니다. 1단계 몸과 호흡 고르기, 2단계 고른 숨 유지, 3단계 온화한 이완, 4단계 차분한 마무리 순서로 진행됩니다.`,
+    standard: () =>
+      '고요한 명상을 시작합니다. 허리를 편안히 세우고 어깨의 힘을 뺀 뒤, 눈을 지그시 감고 지금 이 순간의 자연스러운 호흡에 마음을 머물게 하세요.',
+    vitality_transmutation: () =>
+      '1단계, 자세를 바로잡고 마음을 가라앉힙니다. 편안하게 허리를 세우고 어깨 긴장을 푼 채 눈을 가볍게 감고, 주변의 잔잔한 소리를 들으며 떠오르는 조급함이나 잡념을 억누르지 말고 그대로 바라보세요.',
+    ear_organ_perfect: () =>
+      '1단계, 소리의 흐름 속으로 들어가 대상을 놓습니다. 고요히 앉아 눈을 감고, 듣는 성품 자체에 주의를 두어 파도나 빗소리, 주변의 작은 소리들을 분별하거나 따라가지 말고 있는 그대로 들으세요.',
+    cantongqi_alchemy: () =>
+      '1단계, 몸과 호흡을 고릅니다. 허리를 편안히 펴고 고른 숨을 내쉬며 현재 시진의 리듬에 맞춰 잔잔하게 입정하세요.',
   },
   fr: {
-    standard: (d) =>
-      `Nous commençons une méditation silencieuse de ${d} minutes. Tenez le dos droit sans tension, fermez doucement les yeux et reposez votre attention sur le souffle.`,
-    vitality_transmutation: (d) =>
-      `Méditation guidée en 4 étapes de ${d} minutes : 1, installer la posture ; 2, apaiser par une longue expiration ; 3, centrer l’attention au bas du ventre ; 4, sceller votre clarté. Un bloc de bois doux signalera chaque étape.`,
-    ear_organ_perfect: (d) =>
-      `Contemplation auditive en 4 étapes pendant ${d} minutes : entrer dans le flux sonore, observer son et silence, retourner l’écoute vers l’intérieur, puis reposer dans le calme ouvert.`,
-    cantongqi_alchemy: (d) =>
-      `Méditation circadienne Cantongqi de ${d} minutes en 4 temps : aligner le corps, équilibrer le souffle, adoucir l’effort, puis revenir sereinement.`,
+    standard: () =>
+      'Commençons une méditation silencieuse. Tenez le dos droit sans tension, fermez doucement les yeux et laissez votre attention reposer sur le rythme naturel de la respiration.',
+    vitality_transmutation: () =>
+      'Première étape : installer la posture et apaiser l’esprit. Asseyez-vous le dos droit, épaules relâchées, yeux doucement clos. Écoutez l’ambiance sonore et observez toute agitation intérieure sans lutter ni la suivre.',
+    ear_organ_perfect: () =>
+      'Première étape : entrer dans le flux sonore. Asseyez-vous calmement et reposez dans la pure écoute, en percevant les sons environnants sans les juger ni chercher leur origine.',
+    cantongqi_alchemy: () =>
+      'Première étape : aligner le corps et le souffle au rythme présent. Détendez les épaules, fermez les yeux et entrez doucement dans le calme intérieur.',
   },
   de: {
-    standard: (d) =>
-      `Wir beginnen eine ruhige ${d}-minütige Meditation. Richte die Wirbelsäule locker auf, schließe sanft die Augen und kehre zum natürlichen Atem zurück.`,
-    vitality_transmutation: (d) =>
-      `Geführte ${d}-Minuten-Meditation in 4 Phasen: Haltung finden, ruhig ausatmen, innere Mitte sammeln und Klarheit bewahren. Ein sanfter Holzblock begleitet jeden Übergang.`,
-    ear_organ_perfect: (d) =>
-      `Achtsame Klangmeditation in 4 Stufen für ${d} Minuten: in den Klangstrom treten, Klang und Stille beobachten, das Hören nach innen wenden und in weiter Ruhe verweilen.`,
-    cantongqi_alchemy: (d) =>
-      `Rhythmische ${d}-Minuten-Praxis nach dem Cantongqi in 4 Schritten: Körper sammeln, Atem harmonisieren, Spannung lösen und ruhig abschließen.`,
+    standard: () =>
+      'Wir beginnen eine ruhige Meditation. Richte die Wirbelsäule locker auf, schließe sanft die Augen und kehre mit weicher Aufmerksamkeit zum natürlichen Atem zurück.',
+    vitality_transmutation: () =>
+      'Erste Phase: Haltung finden und Gedanken beruhigen. Sitze aufrecht mit entspannten Schultern, lausche den sanften Umgebungsgeräuschen und nimm morgendliche Unruhe wahr, ohne gegen sie anzukämpfen.',
+    ear_organ_perfect: () =>
+      'Erste Phase: In den Klangstrom eintreten. Ruhe still im reinen Hören und nimm Regen, Wellen oder Raumklänge wahr, ohne sie zu bewerten oder ihnen nachzujagen.',
+    cantongqi_alchemy: () =>
+      'Erste Phase: Körper sammeln und Atem dem gegenwärtigen Rhythmus anpassen. Schließe sanft die Augen und komme ruhig bei dir an.',
   },
   pt: {
-    standard: (d) =>
-      `Vamos iniciar uma meditação silenciosa de ${d} minutos. Mantenha a coluna ereta e relaxada, feche os olhos suavemente e observe a respiração natural.`,
-    vitality_transmutation: (d) =>
-      `Meditação guiada em 4 etapas durante ${d} minutos: ajustar a postura, soltar com expiração longa, repousar a atenção no centro interior e selar a clareza do dia. Um toque suave de bloco de madeira indicará cada etapa.`,
-    ear_organ_perfect: (d) =>
-      `Meditação auditiva em 4 fases por ${d} minutos: entrar no fluxo sonoro, observar som e silêncio, voltar a escuta para dentro e descansar na quietude.`,
-    cantongqi_alchemy: (d) =>
-      `Prática horária Cantongqi de ${d} minutos em 4 passos: assentar o corpo, equilibrar o ritmo respiratório, suavizar e encerrar com serenidade.`,
+    standard: () =>
+      'Vamos iniciar uma meditação silenciosa. Mantenha a coluna ereta e solta, feche suavemente os olhos e deixe a atenção repousar em cada respiração natural.',
+    vitality_transmutation: () =>
+      'Primeira etapa: assentar a postura e suavizar a mente. Sente-se com os ombros relaxados e olhos fechados, ouvindo o som ambiente e observando qualquer inquietação sem resistir nem alimentá-la.',
+    ear_organ_perfect: () =>
+      'Primeira etapa: entrar no fluxo sonoro. Descanse na escuta pura, percebendo o som das ondas, da chuva ou do ambiente sem rotular nem perseguir sua origem.',
+    cantongqi_alchemy: () =>
+      'Primeira etapa: alinhar postura e respiração ao ritmo do momento atual. Solte os ombros, feche os olhos e recolha a mente com serenidade.',
   },
   ru: {
-    standard: (d) =>
-      `Мы начинаем спокойную медитацию на ${d} минут. Держите спину ровно без напряжения, мягко закройте глаза и наблюдайте естественное дыхание.`,
-    vitality_transmutation: (d) =>
-      `Управляемая медитация из 4 этапов на ${d} минут: выравнивание осанки, долгий спокойный выдох, мягкая концентрация в центре живота и тихое завершение. Мягкий звук деревянной рыбки отметит каждый переход.`,
-    ear_organ_perfect: (d) =>
-      `Медитация осознавания звука из 4 этапов на ${d} минут: вход в поток звуков, равенство звука и тишины, обращение внимания внутрь и пребывание в покое.`,
-    cantongqi_alchemy: (d) =>
-      `Гармонизирующая практика Цаньтунци на ${d} минут в 4 шага: успокоить позу, выровнять дыхание, мягко отпустить усилие и спокойно завершить.`,
+    standard: () =>
+      'Начинаем спокойную тихую медитацию. Выпрямите спину без напряжения, мягко закройте глаза и верните внимание к естественному, ровному дыханию.',
+    vitality_transmutation: () =>
+      'Первый этап: выровнять осанку и успокоить ум. Сядьте ровно с расслабленными плечами, мягко закройте глаза и слушайте фоновые звуки, спокойно наблюдая внутреннее беспокойство без борьбы.',
+    ear_organ_perfect: () =>
+      'Первый этап: войти в поток слушания. Погрузитесь в чистое восприятие звука, слыша шум дождя, волн или комнаты без оценки и погони за их источником.',
+    cantongqi_alchemy: () =>
+      'Первый этап: настроить позу и дыхание в ладу с текущим часом. Расслабьте плечи, закройте глаза и спокойно входите в тишину.',
   },
   ar: {
-    standard: (d) =>
-      `نبدأ الآن جلسة تأمل هادئة لمدة ${d} دقيقة. اجلس باعتدال واسترخِ وأغلق عينيك بلطف وراقب أنفاسك الطبيعية.`,
-    vitality_transmutation: (d) =>
-      `تأمل موجه من أربع مراحل لمدة ${d} دقيقة: تهيئة الجلسة، زفير هادئ، تركيز لطيف في المركز الداخلي، وختام صافٍ. سيصدر صوت إيقاع خشبي خفيف عند كل مرحلة.`,
-    ear_organ_perfect: (d) =>
-      `تأمل سمعي من أربع مراحل لمدة ${d} دقيقة: الاستماع الهادئ، إدراك الصوت والصمت، توجيه الانتباه للداخل، والاستقرار في السكينة.`,
-    cantongqi_alchemy: (d) =>
-      `جلسة توازن إيقاعي لمدة ${d} دقيقة بأربع خطوات: تهدئة الجسد، تنظيم التنفس، التخفيف اللطيف، والختام المطمئن.`,
+    standard: () =>
+      'نبدأ الآن جلسة تأمل هادئة. اجلس باعتدال مع إرخاء الكتفين، وأغلق عينيك بلطف، وراقب أنفاسك الطبيعية بسكينة.',
+    vitality_transmutation: () =>
+      'المرحلة الأولى: تهيئة الجلسة وتهدئة الخواطر. اجلس معتدلاً وأرخِ كتفيك، واستمع إلى الأصوات الهادئة مع ملاحظة أي قلق عابر دون مقاومة.',
+    ear_organ_perfect: () =>
+      'المرحلة الأولى: الدخول في تيار السمع الصافي. استقر في الاستماع الخالص لأصوات الطبيعة من حولك دون حكم أو ملاحقة.',
+    cantongqi_alchemy: () =>
+      'المرحلة الأولى: ضبط الجسد والتنفس بما يناسب إيقاع الوقت الحاضر. أغمض عينيك برفق وابدأ بالاسترخاء.',
   },
   it: {
-    standard: (d) =>
-      `Iniziamo una meditazione silenziosa di ${d} minuti. Mantieni la schiena dritta e rilassata, chiudi dolcemente gli occhi e torna al respiro naturale.`,
-    vitality_transmutation: (d) =>
-      `Meditazione guidata in 4 fasi da ${d} minuti: posizione serena, espirazione lunga e calma, attenzione al centro interiore e chiusura lucida. Un lieve tocco di legno segnerà ogni passaggio.`,
-    ear_organ_perfect: (d) =>
-      `Meditazione sull’ascolto in 4 fasi per ${d} minuti: entrare nel suono, osservare suono e silenzio, rivolgere l’ascolto all’interno e riposare nella quiete.`,
-    cantongqi_alchemy: (d) =>
-      `Pratica armonica Cantongqi di ${d} minuti in 4 tappe: stabilizzare il corpo, regolare il respiro, lasciare andare e concludere con calma.`,
+    standard: () =>
+      'Iniziamo una meditazione silenziosa. Tieni la schiena dritta ma rilassata, chiudi dolcemente gli occhi e porta l’attenzione al respiro naturale.',
+    vitality_transmutation: () =>
+      'Prima fase: stabilizzare la postura e acquietare la mente. Siediti con le spalle morbide e gli occhi chiusi, ascoltando i suoni naturali e osservando ogni irrequietezza senza contrastarla.',
+    ear_organ_perfect: () =>
+      'Prima fase: entrare nel flusso del suono. Riposa nel puro ascolto percependo onde, pioggia o suoni sottili senza giudicare né inseguire la sorgente.',
+    cantongqi_alchemy: () =>
+      'Prima fase: armonizzare postura e respiro al ritmo dell’ora attuale. Rilassa il corpo, chiudi gli occhi e entra dolcemente nella quiete.',
   },
   hi: {
-    standard: (d) =>
-      `अब हम ${d} मिनट का शांत ध्यान शुरू करते हैं। रीढ़ सीधी और सहज रखें, आँखें धीरे से बंद करें और अपनी स्वाभाविक सांस पर ध्यान टिकाएं।`,
-    vitality_transmutation: (d) =>
-      `अब ${d} मिनट का 4 चरणों वाला मार्गदर्शन ध्यान शुरू होता है: आसन स्थिर करना, लंबा शांत श्वास छोड़ना, नाभि केंद्र में सहज एकाग्रता और शांत समापन। हर नए चरण पर हल्की काष्ठ ध्वनि सुनाई देगी।`,
-    ear_organ_perfect: (d) =>
-      `अब ${d} मिनट का श्रवण जागरूकता ध्यान 4 चरणों में शुरू होता है: ध्वनि प्रवाह में प्रवेश, ध्वनि और मौन का समभाव, सुनने की चेतना को भीतर मोड़ना और गहरी शांति में विश्राम।`,
-    cantongqi_alchemy: (d) =>
-      `अब ${d} मिनट का संतुलित समय-चक्र ध्यान 4 चरणों में शुरू होता है: शरीर शांत करना, सहज श्वास संतुलन, कोमल विश्रांति और स्थिर समापन।`,
+    standard: () =>
+      'शांत ध्यान शुरू करते हैं। रीढ़ को सहज रूप से सीधा रखें, कंधे ढीले छोड़ें, आँखें धीरे से बंद करें और अपनी स्वाभाविक सांस पर ध्यान टिकाएं।',
+    vitality_transmutation: () =>
+      'पहला चरण: आसन स्थिर करना और मन शांत करना। कंधों को ढीला छोड़कर सीधे बैठें, परिवेश की शांत ध्वनि सुनें और मन की किसी भी चंचलता को बिना लड़े सहजता से देखें।',
+    ear_organ_perfect: () =>
+      'पहला चरण: ध्वनि प्रवाह में प्रवेश। आँखें बंद कर केवल सुनने के भाव में स्थिर रहें, और बिना किसी निर्णय के वर्षा या लहरों की ध्वनि को सहज सुनते रहें।',
+    cantongqi_alchemy: () =>
+      'पहला चरण: शरीर और सांस को वर्तमान समय-चक्र के साथ संतुलित करना। धीरे से आँखें बंद करें और भीतर की शांति में उतरें।',
   },
   vi: {
-    standard: (d) =>
-      `Bắt đầu bài thiền tĩnh tâm ${d} phút. Giữ lưng thẳng tự nhiên, thả lỏng vai, nhắm nhẹ mắt và quay về với hơi thở êm dịu.`,
-    vitality_transmutation: (d) =>
-      `Bài thiền 4 giai đoạn trong ${d} phút: ổn định tư thế, thở ra chậm thư giãn, an trú vùng đan điền và thu công thanh tịnh. Tiếng mõ gỗ nhẹ sẽ báo hiệu khi chuyển sang mỗi giai đoạn.`,
-    ear_organ_perfect: (d) =>
-      `Bài thiền nhĩ căn viên thông 4 giai đoạn trong ${d} phút: nhập dòng âm thanh, quán chiếu động tĩnh, phản văn tự tính và an trú thanh tịnh.`,
-    cantongqi_alchemy: (d) =>
-      `Bài thiền điều hòa theo thời thần ${d} phút gồm 4 bước: điều thân an tọa, điều tức êm dịu, thư giãn tự nhiên và thu công nhẹ nhàng.`,
+    standard: () =>
+      'Bắt đầu giờ thiền tĩnh tâm. Giữ lưng thẳng tự nhiên, thả lỏng hai vai, nhắm nhẹ mắt và quay về an trú trong từng hơi thở êm dịu.',
+    vitality_transmutation: () =>
+      'Giai đoạn một: điều thân an tọa và làm dịu tạp niệm. Ngồi ngay ngắn, thả lỏng vai và nhắm mắt lắng nghe âm thanh nền, quan sát mọi bồn chồn mà không đè nén hay chạy theo.',
+    ear_organ_perfect: () =>
+      'Giai đoạn một: nhập vào dòng âm thanh và buông đối tượng bên ngoài. An trú nơi tánh nghe thanh tịnh, nghe tiếng sóng, tiếng mưa mà không phân biệt hay tìm cầu.',
+    cantongqi_alchemy: () =>
+      'Giai đoạn một: điều hòa thân thế và hơi thở thuận theo thời thần hiện tại. Nhắm mắt nhẹ nhàng và thả lỏng toàn thân vào tĩnh lặng.',
   },
   th: {
-    standard: (d) =>
-      `เริ่มต้นการนั่งสมาธิอย่างสงบเป็นเวลา ${d} นาที ตั้งกายให้ตรงผ่อนคลาย หลับตาลงเบาๆ แล้วรับรู้ลมหายใจเข้าออกอย่างเป็นธรรมชาติ`,
-    vitality_transmutation: (d) =>
-      `เริ่มต้นสมาธิแบบ 4 ระยะเป็นเวลา ${d} นาที ได้แก่ ปรับท่านั่งให้ผ่อนคลาย ผ่อนลมหายใจยาวอย่างสงบ รวมสติไว้ที่ศูนย์กลางกาย และปิดท้ายอย่างแจ่มใส โดยจะมีเสียงเคาะไม้เบาๆ เตือนเมื่อเปลี่ยนระยะ`,
-    ear_organ_perfect: (d) =>
-      `เริ่มต้นสมาธิการรับฟัง 4 ระยะเป็นเวลา ${d} นาที ตั้งแต่เข้าสู่กระแสเสียง สังเกตความเคลื่อนไหวและความสงบ ย้อนสติกลับมาภายใน และพักในความเงียบสงบ`,
-    cantongqi_alchemy: (d) =>
-      `เริ่มต้นสมาธิปรับสมดุลเวลา 4 ขั้นตอนเป็นเวลา ${d} นาที จัดระเบียบกาย ปรับลมหายใจอย่างอ่อนโยน ผ่อนคลาย และปิดท้ายด้วยความสงบ`,
+    standard: () =>
+      'เริ่มต้นการนั่งสมาธิอย่างสงบ ตั้งกายให้ตรงผ่อนคลาย วางไหล่ให้สบาย หลับตาลงเบาๆ แล้วรับรู้ลมหายใจเข้าออกอย่างเป็นธรรมชาติ',
+    vitality_transmutation: () =>
+      'ระยะที่หนึ่ง ปรับท่านั่งและผ่อนคลายความคิด นั่งหลังตรงอย่างสบาย ปล่อยไหล่ให้ผ่อนคลาย ฟังเสียงธรรมชาติรอบข้าง และเฝ้าดูความฟุ้งซ่านโดยไม่กดข่มหรือไหลตาม',
+    ear_organ_perfect: () =>
+      'ระยะที่หนึ่ง ก้าวเข้าสู่กระแสแห่งเสียง นั่งสงบหลับตา วางสติไว้ที่การรับฟังอันบริสุทธิ์ รับรู้เสียงคลื่นหรือสายฝนตามความเป็นจริงโดยไม่ปรุงแต่ง',
+    cantongqi_alchemy: () =>
+      'ระยะที่หนึ่ง ปรับกายและลมหายใจให้กลมกลืนกับจังหวะเวลาปัจจุบัน หลับตาเบาๆ แล้วค่อยๆ เข้าสู่ความสงบ',
   },
 };
 
 /**
- * Generates an AI TTS opening script summarizing the active meditation outline in all 15 app languages.
+ * Generates an opening voice script introducing ONLY Stage 1 + its detailed guidance
+ * across all 15 app languages, plus the matching CDN Neural MP3 key/URL.
  */
 export function buildMeditationVoiceIntro(params: {
   mode: MeditationModeId;
@@ -363,76 +404,83 @@ export function buildMeditationVoiceIntro(params: {
   language: Language;
   cantongqiHour?: number;
   stageWoodenFishEnabled?: boolean;
-}): { text: string; bcp47Locale: string } {
+}): { text: string; bcp47Locale: string; clipKey: string; clipUrl: string } {
   const bcp47Locale = LANGUAGE_TO_BCP47[params.language] || 'en-US';
-  const duration = Math.max(1, Math.round(params.durationMin));
   const modeMeta = getMeditationModeMeta(params.mode);
   const hour =
     typeof params.cantongqiHour === 'number' && Number.isFinite(params.cantongqiHour)
       ? ((Math.floor(params.cantongqiHour) % 24) + 24) % 24
       : 12;
+  const clipKey = getMeditationVoiceClipKey({
+    mode: params.mode,
+    stageIndex: 0,
+    language: params.language,
+    cantongqiHour: hour,
+  });
+  const clipUrl = getMeditationVoiceClipUrl({
+    mode: params.mode,
+    stageIndex: 0,
+    language: params.language,
+    cantongqiHour: hour,
+  });
 
   if (params.language !== 'zh' && params.language !== 'zh-Hant' && params.language !== 'en' && params.language !== 'es') {
     const langFns = OTHER_LANG_INTROS[params.language];
     const fn = langFns?.[params.mode] || OTHER_LANG_INTROS.ja.standard;
-    return { text: fn(duration), bcp47Locale };
+    return { text: fn(), bcp47Locale, clipKey, clipUrl };
   }
-
-  const cueNoteZh = params.stageWoodenFishEnabled !== false ? '进入第2、3、4阶段时，将分别以一、二、三声轻柔木鱼提示。' : '';
-  const cueNoteEn =
-    params.stageWoodenFishEnabled !== false
-      ? 'Gentle wooden fish strikes will softly cue stages two, three, and four.'
-      : '';
-  const cueNoteEs =
-    params.stageWoodenFishEnabled !== false
-      ? 'Un toque suave de pez de madera indicará las etapas dos, tres y cuatro.'
-      : '';
 
   if (params.mode === 'cantongqi_alchemy') {
     const entry = getCantongqiHourEntry(hour);
     const o = entry.outline;
     if (params.language === 'zh' || params.language === 'zh-Hant') {
-      const text = `即将开始 ${duration} 分钟参同契顺时火候打坐，当前时段为 ${entry.timeRange}。本时纲要共四步：第一步，${o.stepsZh[0]}；第二步，${o.stepsZh[1]}；第三步，${o.stepsZh[2]}；第四步，${o.stepsZh[3]}。坐姿要点：${o.postureZh}。呼吸要点：${o.breathDetailZh}。${cueNoteZh}现在请轻闭双眼，安心入静。`;
-      return { text, bcp47Locale };
+      const text = `第一阶段，${o.stepsZh[0]}。坐姿要点：${o.postureZh}。呼吸要点：${o.breathDetailZh}。请轻闭双眼，安心入静。`;
+      return { text, bcp47Locale, clipKey, clipUrl };
     }
     if (params.language === 'es') {
-      const text = `Iniciando ${duration} minutos de meditación Cantongqi para la franja ${entry.timeRange}. Guion de cuatro pasos: primero, ${o.stepsEs[0]}; segundo, ${o.stepsEs[1]}; tercero, ${o.stepsEs[2]}; cuarto, ${o.stepsEs[3]}. ${cueNoteEs} Cierra los ojos suavemente y descansa en calma.`;
-      return { text, bcp47Locale };
+      const text = `Etapa uno: ${o.stepsEs[0]}. Postura: ${o.postureEs}. Respiración: ${o.breathDetailEs}. Cierra los ojos suavemente y descansa en calma.`;
+      return { text, bcp47Locale, clipKey, clipUrl };
     }
-    const text = `Beginning your ${duration}-minute Cantongqi seasonal meditation for ${entry.timeRange}. Four-step outline: first, ${o.stepsEn[0]}; second, ${o.stepsEn[1]}; third, ${o.stepsEn[2]}; fourth, ${o.stepsEn[3]}. Posture: ${o.postureEn}. Breath: ${o.breathDetailEn}. ${cueNoteEn} Gently close your eyes and settle into stillness.`;
-    return { text, bcp47Locale };
+    const text = `Stage one: ${o.stepsEn[0]}. Posture: ${o.postureEn}. Breath: ${o.breathDetailEn}. Gently close your eyes and settle into stillness.`;
+    return { text, bcp47Locale, clipKey, clipUrl };
   }
 
-  if (modeMeta.stages.length >= 4) {
-    const [s1, s2, s3, s4] = modeMeta.stages;
+  if (modeMeta.stages.length >= 1) {
+    const s1 = modeMeta.stages[0];
     if (params.language === 'zh' || params.language === 'zh-Hant') {
-      const text = `即将开始 ${duration} 分钟${modeMeta.titleZh}。本次静坐分为四个阶段：第一阶段，${s1.shortZh}；第二阶段，${s2.shortZh}；第三阶段，${s3.shortZh}；第四阶段，${s4.shortZh}。${cueNoteZh}现在请端身正坐，轻闭双眼，缓缓呼气入静。`;
-      return { text, bcp47Locale };
+      const text = `第一阶段，${s1.titleZh}。${s1.guidanceZh}`;
+      return { text, bcp47Locale, clipKey, clipUrl };
     }
     if (params.language === 'es') {
-      const text = `Iniciando ${duration} minutos de ${modeMeta.titleEs}. Cuatro etapas: primera, ${s1.titleEs}; segunda, ${s2.titleEs}; tercera, ${s3.titleEs}; cuarta, ${s4.titleEs}. ${cueNoteEs} Siéntate cómodo y respira con suavidad.`;
-      return { text, bcp47Locale };
+      const text = `Etapa uno: ${s1.titleEs}. ${s1.guidanceEs}`;
+      return { text, bcp47Locale, clipKey, clipUrl };
     }
-    const text = `Beginning ${duration} minutes of ${modeMeta.titleEn}. Four guided stages: first, ${s1.titleEn}; second, ${s2.titleEn}; third, ${s3.titleEn}; fourth, ${s4.titleEn}. ${cueNoteEn} Relax your shoulders, close your eyes gently, and begin.`;
-    return { text, bcp47Locale };
+    const text = `Stage one: ${s1.titleEn}. ${s1.guidanceEn}`;
+    return { text, bcp47Locale, clipKey, clipUrl };
   }
 
   // Standard silent meditation
   if (params.language === 'zh' || params.language === 'zh-Hant') {
     return {
-      text: `即将开始 ${duration} 分钟常规静心打坐。请端身正坐，双肩自然下沉，轻闭双眼，放下杂念，把注意力温柔地带回此刻一呼一吸之间。`,
+      text: '现在开始静心打坐。请端身正坐，双肩自然下沉，轻闭双眼，放下杂念，把注意力温柔地带回此刻一呼一吸之间。',
       bcp47Locale,
+      clipKey,
+      clipUrl,
     };
   }
   if (params.language === 'es') {
     return {
-      text: `Comenzando ${duration} minutos de meditación silenciosa clásica. Mantén la espalda relajada, cierra los ojos suavemente y descansa tu atención en cada respiración.`,
+      text: 'Comenzamos la meditación silenciosa. Mantén la espalda relajada, cierra los ojos suavemente y descansa tu atención en cada respiración.',
       bcp47Locale,
+      clipKey,
+      clipUrl,
     };
   }
   return {
-    text: `Beginning ${duration} minutes of classic silent meditation. Sit upright with relaxed shoulders, close your eyes gently, and let your awareness rest softly on each natural breath.`,
+    text: 'Beginning classic silent meditation. Sit upright with relaxed shoulders, close your eyes gently, and let your awareness rest softly on each natural breath.',
     bcp47Locale,
+    clipKey,
+    clipUrl,
   };
 }
 
@@ -638,13 +686,25 @@ export function buildStageTransitionVoiceCue(params: {
   stageIndex: number;
   language: Language;
   cantongqiHour?: number;
-}): { text: string; bcp47Locale: string } | null {
+}): { text: string; bcp47Locale: string; clipKey: string; clipUrl: string } | null {
   if (params.mode === 'standard' || !Number.isFinite(params.stageIndex)) return null;
   const idx = Math.floor(params.stageIndex);
   if (idx < 1 || idx > 3) return null;
 
   const bcp47Locale = LANGUAGE_TO_BCP47[params.language] || 'en-US';
   const stageNum = idx + 1;
+  const clipKey = getMeditationVoiceClipKey({
+    mode: params.mode,
+    stageIndex: idx,
+    language: params.language,
+    cantongqiHour: params.cantongqiHour,
+  });
+  const clipUrl = getMeditationVoiceClipUrl({
+    mode: params.mode,
+    stageIndex: idx,
+    language: params.language,
+    cantongqiHour: params.cantongqiHour,
+  });
 
   if (
     params.language !== 'zh' &&
@@ -654,7 +714,7 @@ export function buildStageTransitionVoiceCue(params: {
   ) {
     const modeCues = OTHER_LANG_STAGE_CUES[params.language]?.[params.mode];
     const cue = modeCues?.[idx - 1];
-    return cue ? { text: cue, bcp47Locale } : null;
+    return cue ? { text: cue, bcp47Locale, clipKey, clipUrl } : null;
   }
 
   if (params.mode === 'cantongqi_alchemy') {
@@ -668,17 +728,23 @@ export function buildStageTransitionVoiceCue(params: {
       return {
         text: `进入第${stageNum}阶段。${o.stepsZh[idx]}`,
         bcp47Locale,
+        clipKey,
+        clipUrl,
       };
     }
     if (params.language === 'es') {
       return {
         text: `Etapa ${stageNum}. ${o.stepsEs[idx]}`,
         bcp47Locale,
+        clipKey,
+        clipUrl,
       };
     }
     return {
       text: `Stage ${stageNum}. ${o.stepsEn[idx]}`,
       bcp47Locale,
+      clipKey,
+      clipUrl,
     };
   }
 
@@ -690,16 +756,22 @@ export function buildStageTransitionVoiceCue(params: {
     return {
       text: `进入第${stageNum}阶段，${stage.titleZh}。${stage.guidanceZh}`,
       bcp47Locale,
+      clipKey,
+      clipUrl,
     };
   }
   if (params.language === 'es') {
     return {
       text: `Etapa ${stageNum}: ${stage.titleEs}. ${stage.guidanceEs}`,
       bcp47Locale,
+      clipKey,
+      clipUrl,
     };
   }
   return {
     text: `Stage ${stageNum}: ${stage.titleEn}. ${stage.guidanceEn}`,
     bcp47Locale,
+    clipKey,
+    clipUrl,
   };
 }
