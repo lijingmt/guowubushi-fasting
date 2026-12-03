@@ -318,13 +318,13 @@ export const StatsScreen: React.FC = () => {
       {viewMode === 'overview' && (
         <>
           <Card style={styles.chartCard}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <Text style={[styles.chartTitle, { color: colors.text, marginBottom: 0 }]}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+              <Text style={[styles.chartTitle, { flex: 1, flexShrink: 1, color: colors.text, marginBottom: 0 }]} numberOfLines={1}>
                 {isZh ? '✨ 个人节律深度归因洞察' : isEs ? '✨ Análisis Personalizado' : '✨ Personal Rhythm Insights'}
               </Text>
               {personalInsightsReport.plateauDetected && (
-                <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: colors.warning + '22' }}>
-                  <Text style={{ fontSize: 10.5, fontWeight: '800', color: colors.warning }}>
+                <View style={{ flexShrink: 0, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: colors.warning + '22' }}>
+                  <Text style={{ fontSize: 10.5, fontWeight: '800', color: colors.warning }} numberOfLines={1}>
                     {isZh ? '平台期提示' : 'Plateau Tip'}
                   </Text>
                 </View>
@@ -344,12 +344,12 @@ export const StatsScreen: React.FC = () => {
                     marginBottom: 8,
                   }}
                 >
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                    <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                    <Text style={{ flex: 1, flexShrink: 1, fontSize: 12, fontWeight: '800', color: colors.primary }} numberOfLines={1}>
                       {insight.icon} {isZh ? insight.badgeZh : isEs ? insight.badgeEs : insight.badgeEn}
                     </Text>
-                    <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: colors.card }}>
-                      <Text style={{ fontSize: 11, fontWeight: '800', color: colors.text }}>
+                    <View style={{ flexShrink: 0, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: colors.card }}>
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: colors.text }} numberOfLines={1}>
                         {locked ? 'Pro 🔒' : insight.metricPill}
                       </Text>
                     </View>

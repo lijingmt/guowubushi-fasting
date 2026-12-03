@@ -1410,11 +1410,11 @@ export const MeditationScreen = () => {
               style={[styles.soundSelector, { backgroundColor: colors.card, marginBottom: 0 }]}
               onPress={() => setShowSoundPicker(true)}
             >
-              <Text style={[styles.soundSelectorLabel, { color: colors.textSecondary }]}>
+              <Text style={[styles.soundSelectorLabel, { color: colors.textSecondary, flex: 1, flexShrink: 1 }]} numberOfLines={1}>
                 {isZh ? '双轨氛围混音' : isEs ? 'Mezclador Dual' : 'Dual Sound Mixer'}
               </Text>
-              <View style={styles.soundSelectorValue}>
-                <Text style={[styles.soundSelectorText, { color: colors.text }]}>
+              <View style={[styles.soundSelectorValue, { flexShrink: 0, maxWidth: '58%' }]}>
+                <Text style={[styles.soundSelectorText, { color: colors.text, flexShrink: 1 }]} numberOfLines={1}>
                   {isLiteUnlocked && secondarySound !== 'none'
                     ? `${getSoundLabel(backgroundSound)} + ${getSoundLabel(secondarySound)}`
                     : getSoundLabel(backgroundSound)}
@@ -1431,22 +1431,22 @@ export const MeditationScreen = () => {
                 void persistMixer({ hapticBreath: next });
               }}
             >
-              <Text style={[styles.soundSelectorLabel, { color: colors.textSecondary }]}>
+              <Text style={[styles.soundSelectorLabel, { color: colors.textSecondary, flex: 1, flexShrink: 1 }]} numberOfLines={1}>
                 {isZh ? '🪷 闭眼触觉观息 (4-4-6)' : isEs ? '🪷 Guía Táctil 4-4-6' : '🪷 Eyes-Closed Haptic Breath'}
               </Text>
-              <Text style={{ fontSize: fs(13), fontWeight: '800', color: hapticBreathEnabled ? colors.primary : colors.textLight }}>
+              <Text style={{ fontSize: fs(13), fontWeight: '800', color: hapticBreathEnabled ? colors.primary : colors.textLight, flexShrink: 0 }}>
                 {hapticBreathEnabled ? (isZh ? '已开启' : 'ON') : (isZh ? '关闭' : 'OFF')}
               </Text>
             </TouchableOpacity>
             <View style={[styles.soundSelector, { backgroundColor: colors.card, marginBottom: 0 }]}>
-              <Text style={[styles.soundSelectorLabel, { color: colors.textSecondary, flex: 1 }]} numberOfLines={1}>
+              <Text style={[styles.soundSelectorLabel, { color: colors.textSecondary, flex: 1, flexShrink: 1 }]} numberOfLines={1}>
                 {isZh
                   ? '🪵 4阶段木鱼提示音 (1/2/3声)'
                   : isEs
-                  ? '🪵 Pez de Madera por Etapa (1/2/3)'
-                  : '🪵 Stage Wooden Fish Cues (1/2/3)'}
+                  ? '🪵 Pez de Madera (1/2/3)'
+                  : '🪵 Stage Wooden Fish (1/2/3)'}
               </Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(10) }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(10), flexShrink: 0 }}>
                 <TouchableOpacity
                   onPress={() => {
                     Haptics.selectionAsync();
@@ -1488,10 +1488,10 @@ export const MeditationScreen = () => {
               </View>
             </View>
             <View style={[styles.soundSelector, { backgroundColor: colors.card, marginBottom: 0 }]}>
-              <Text style={[styles.soundSelectorLabel, { color: colors.textSecondary, flex: 1 }]} numberOfLines={1}>
+              <Text style={[styles.soundSelectorLabel, { color: colors.textSecondary, flex: 1, flexShrink: 1 }]} numberOfLines={1}>
                 {voiceUi.label}
               </Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(10) }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(10), flexShrink: 0 }}>
                 <TouchableOpacity
                   onPress={() => {
                     Haptics.selectionAsync();
@@ -1609,7 +1609,17 @@ export const MeditationScreen = () => {
                 {getMeditatingLabel()}
               </Text>
 
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), marginBottom: vs(guideSnap.stage ? 10 : 16) }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  maxWidth: '100%',
+                  gap: rs(8),
+                  marginBottom: vs(guideSnap.stage ? 10 : 16),
+                }}
+              >
                 <TouchableOpacity
                   onPress={() => {
                     const next = !voiceGuideEnabled;
@@ -1624,6 +1634,8 @@ export const MeditationScreen = () => {
                     void persistMixer({ voiceGuide: next });
                   }}
                   style={{
+                    maxWidth: '100%',
+                    flexShrink: 1,
                     paddingHorizontal: rs(10),
                     paddingVertical: vs(4),
                     borderRadius: rs(999),
@@ -1632,7 +1644,10 @@ export const MeditationScreen = () => {
                     backgroundColor: voiceGuideEnabled ? colors.primary + '14' : colors.backgroundSecondary,
                   }}
                 >
-                  <Text style={{ fontSize: fs(11), fontWeight: '800', color: voiceGuideEnabled ? colors.primary : colors.textLight }}>
+                  <Text
+                    style={{ fontSize: fs(11), fontWeight: '800', color: voiceGuideEnabled ? colors.primary : colors.textLight }}
+                    numberOfLines={1}
+                  >
                     {voiceGuideEnabled ? voiceUi.pillOn : voiceUi.pillOff}
                   </Text>
                 </TouchableOpacity>
@@ -1641,6 +1656,8 @@ export const MeditationScreen = () => {
                   <TouchableOpacity
                     onPress={() => void clearVoiceIntro()}
                     style={{
+                      maxWidth: '100%',
+                      flexShrink: 1,
                       paddingHorizontal: rs(10),
                       paddingVertical: vs(4),
                       borderRadius: rs(999),
@@ -1666,13 +1683,16 @@ export const MeditationScreen = () => {
                     marginBottom: vs(14),
                   }}
                 >
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: vs(6) }}>
-                    <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: rs(8), marginBottom: vs(6) }}>
+                    <Text
+                      style={{ flex: 1, flexShrink: 1, fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary }}
+                      numberOfLines={2}
+                    >
                       {isZh
                         ? '阶梯切入自动敲木鱼（2/3/4阶段为1/2/3声）'
                         : isEs
                         ? 'Aviso con pez de madera (1/2/3 toques)'
-                        : 'Wooden fish chime at stages 2/3/4 (1/2/3 strikes)'}
+                        : 'Wooden fish chime at stages 2–4 (1/2/3)'}
                     </Text>
                     <TouchableOpacity
                       onPress={() => {
@@ -1686,6 +1706,7 @@ export const MeditationScreen = () => {
                         void persistMixer({ stageWoodenFish: next });
                       }}
                       style={{
+                        flexShrink: 0,
                         paddingHorizontal: rs(7),
                         paddingVertical: vs(2),
                         borderRadius: rs(8),
@@ -1693,6 +1714,7 @@ export const MeditationScreen = () => {
                       }}
                     >
                       <Text
+                        numberOfLines={1}
                         style={{
                           fontSize: fs(10.5),
                           fontWeight: '800',
@@ -2278,6 +2300,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: rs(8),
     borderRadius: rs(12),
     padding: rs(16),
     marginBottom: vs(16),

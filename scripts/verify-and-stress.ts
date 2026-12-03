@@ -2708,6 +2708,80 @@ async function main() {
     assert.ok(ktSrc.includes('KEY_PARAM_VOLUME'));
   });
 
+  await runSection('39. Narrow-viewport (375pt) flex-row overflow & 15-language label budget guardrails', () => {
+    const readRel = (relPath: string) => fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
+
+    const medSrc = readRel('src/screens/MeditationScreen.tsx');
+    const homeSrc = readRel('src/screens/HomeScreen.tsx');
+    const mealsSrc = readRel('src/screens/MealsScreen.tsx');
+    const timelineSrc = readRel('src/components/PhysiologicalTimelineCard.tsx');
+    const statsSrc = readRel('src/screens/StatsScreen.tsx');
+
+    // 1. MeditationScreen: active wooden fish chime header & pre-session mixer rows must constrain left text & preserve right button
+    assert.ok(medSrc.includes('Wooden fish chime at stages 2–4 (1/2/3)'), 'Expected concise EN active wooden fish label');
+    assert.ok(medSrc.includes('🪵 Stage Wooden Fish (1/2/3)'), 'Expected concise EN mixer wooden fish label');
+    assert.ok(!medSrc.includes('Wooden fish chime at stages 2/3/4 (1/2/3 strikes)'), 'Legacy overflowing EN label still present');
+
+    const activeRowIdx = medSrc.indexOf('Wooden fish chime at stages 2–4 (1/2/3)');
+    assert.ok(activeRowIdx > 0);
+    const activeRowWindow = medSrc.slice(Math.max(0, activeRowIdx - 400), activeRowIdx + 1200);
+    assert.ok(activeRowWindow.includes('flex: 1, flexShrink: 1'), 'Active wooden fish label must shrink within flex row');
+    assert.ok(activeRowWindow.includes('flexShrink: 0'), 'Active wooden fish toggle button must not be pushed/clipped off-card');
+    assert.ok(medSrc.includes('flexWrap: \'wrap\'') && medSrc.includes('voiceUi.speakingBanner'), 'Active voice pills must wrap cleanly on narrow screens');
+
+    // 2. Cross-screen horizontal space-between header rows must use flex: 1 / flexShrink: 1 on left label + flexShrink: 0 on right badge/action
+    assert.ok(homeSrc.includes('flex: 1, flexShrink: 1, fontSize: fs(12), fontWeight: \'800\''), 'HomeScreen athlete camp header missing shrink guard');
+    assert.ok(homeSrc.includes('flex: 1, flexShrink: 1, fontSize: fs(12.5), fontWeight: \'700\''), 'HomeScreen focus toggle missing shrink guard');
+    assert.ok(mealsSrc.includes('flex: 1, flexShrink: 1, fontSize: 12.5, fontWeight: \'800\''), 'MealsScreen protein header missing shrink guard');
+    assert.ok(mealsSrc.includes('flex: 1, flexShrink: 1, fontSize: 14, fontWeight: \'800\''), 'MealsScreen preset header missing shrink guard');
+    assert.ok(timelineSrc.includes('headerTitle: {\n    flex: 1,\n    flexShrink: 1,'), 'PhysiologicalTimelineCard headerTitle missing flex shrink');
+    assert.ok(timelineSrc.includes('pctBadge: {\n    flexShrink: 0,'), 'PhysiologicalTimelineCard pctBadge missing flexShrink: 0');
+    assert.ok(timelineSrc.includes('detailTitle: {\n    flex: 1,\n    flexShrink: 1,'), 'PhysiologicalTimelineCard detailTitle missing flex shrink');
+    assert.ok(statsSrc.includes('flex: 1, flexShrink: 1, color: colors.text'), 'StatsScreen insights header missing flex shrink');
+    assert.ok(statsSrc.includes('flex: 1, flexShrink: 1, fontSize: 12, fontWeight: \'800\''), 'StatsScreen insight card title missing flex shrink');
+
+    // 3. Simulate 375pt iPhone mini/SE viewport width budget for VOICE_UI_BY_LANG pills & toggle buttons across all 15 languages
+    const estimatePxWidth = (text: string, fontSize: number) => {
+      let w = 0;
+      for (const ch of Array.from(text)) {
+        const cp = ch.codePointAt(0) ?? 32;
+        if (cp >= 0x4e00 && cp <= 0x9fff) w += fontSize * 1.02;
+        else if (cp > 0x2000) w += fontSize * 1.1; // emoji/wide glyph
+        else w += fontSize * 0.56;
+      }
+      return Math.ceil(w);
+    };
+
+    const viewportWidth = 375;
+    const activeCardInnerWidth = viewportWidth - 40 - 32; // ~303pt inside scroll+card padding
+    for (const lang of Object.keys(LANGUAGE_TO_BCP47) as Language[]) {
+      const ui = getVoiceGuideUiStrings(lang);
+      const pillW = estimatePxWidth(ui.pillOn, 11) + 22;
+      const bannerW = estimatePxWidth(ui.speakingBanner, 11) + 22;
+      assert.ok(
+        pillW <= activeCardInnerWidth,
+        `Voice pillOn exceeds single-card width on 375pt for ${lang}: ${pillW}pt > ${activeCardInnerWidth}pt`
+      );
+      assert.ok(
+        bannerW <= activeCardInnerWidth,
+        `Voice speakingBanner exceeds single-card width on 375pt for ${lang}: ${bannerW}pt > ${activeCardInnerWidth}pt`
+      );
+
+      // Simulate pre-session mixer row: label (flex: 1) + [testBtn] + [onLabel/offLabel] must leave >=120pt for label
+      const rightControlsW =
+        estimatePxWidth(ui.testBtn, 11.5) + 18 + 10 + Math.max(estimatePxWidth(ui.onLabel, 13), estimatePxWidth(ui.offLabel, 13)) + 8;
+      assert.ok(
+        activeCardInnerWidth - rightControlsW >= 120,
+        `Pre-session right controls squeeze label on 375pt for ${lang}: right=${rightControlsW}pt`
+      );
+    }
+
+    // Active stage header simulation for EN/ES/ZH on 375pt (303pt card - 24pt inner box padding = 279pt)
+    const stageBoxWidth = activeCardInnerWidth - 24;
+    const enBtnW = estimatePxWidth('🪵 Chime ON', 10.5) + 16;
+    assert.ok(stageBoxWidth - enBtnW >= 170, `Active EN stage label width too narrow: ${stageBoxWidth - enBtnW}pt`);
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

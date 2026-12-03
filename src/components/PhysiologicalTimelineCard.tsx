@@ -69,7 +69,7 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
       ]}
     >
       <View style={styles.headerRow}>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>
+        <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>
           {isZh
             ? `🧬 身体代谢节律 (${elapsedHours.toFixed(1)}h)`
             : isEs
@@ -77,7 +77,7 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
             : `🧬 Body Stage Timeline (${elapsedHours.toFixed(1)}h)`}
         </Text>
         <View style={[styles.pctBadge, { backgroundColor: colors.primary + '1C' }]}>
-          <Text style={[styles.pctBadgeText, { color: colors.primary }]}>
+          <Text style={[styles.pctBadgeText, { color: colors.primary }]} numberOfLines={1}>
             {progress.overallProgressPct}%
           </Text>
         </View>
@@ -167,11 +167,11 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
         ]}
       >
         <View style={styles.detailTitleRow}>
-          <Text style={[styles.detailTitle, { color: colors.text }]}>
+          <Text style={[styles.detailTitle, { color: colors.text }]} numberOfLines={2}>
             {inspectedNode.icon} {inspectedNode.hourThreshold}h · {getTitle(inspectedNode)}
           </Text>
           {elapsedHours >= inspectedNode.hourThreshold ? (
-            <Text style={[styles.statusTag, { color: colors.success }]}>
+            <Text style={[styles.statusTag, { color: colors.success }]} numberOfLines={1}>
               {isZh ? '已开启' : isEs ? 'Activo' : 'Active'}
             </Text>
           ) : (
@@ -206,12 +206,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: rs(8),
   },
   headerTitle: {
+    flex: 1,
+    flexShrink: 1,
     fontSize: fs(13),
     fontWeight: '800',
   },
   pctBadge: {
+    flexShrink: 0,
     paddingHorizontal: rs(8),
     paddingVertical: vs(2),
     borderRadius: rs(99),
@@ -282,12 +286,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: rs(8),
   },
   detailTitle: {
+    flex: 1,
+    flexShrink: 1,
     fontSize: fs(12.5),
     fontWeight: '800',
   },
   statusTag: {
+    flexShrink: 0,
     fontSize: fs(11),
     fontWeight: '700',
   },

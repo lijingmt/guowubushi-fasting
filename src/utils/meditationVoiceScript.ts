@@ -110,7 +110,7 @@ const VOICE_UI_BY_LANG: Record<Language, VoiceGuideUiStrings> = {
     offLabel: 'OFF',
     pillOn: '🎙️ Voice ON',
     pillOff: '🔇 Voice OFF',
-    speakingBanner: '🎙️ Soft voice guiding · Tap to silence',
+    speakingBanner: '🎙️ Voice guiding · Tap to mute',
   },
   es: {
     label: '🎙️ Voz Suave IA (Inicio + Etapas)',
@@ -120,7 +120,7 @@ const VOICE_UI_BY_LANG: Record<Language, VoiceGuideUiStrings> = {
     offLabel: 'OFF',
     pillOn: '🎙️ Voz ON',
     pillOff: '🔇 Voz OFF',
-    speakingBanner: '🎙️ Guía suave en curso · Toca para silenciar',
+    speakingBanner: '🎙️ Voz guiando · Toca p/ silenciar',
   },
   ja: {
     label: '🎙️ AI 穏やか音声案内（開始+各段階）',
@@ -130,7 +130,7 @@ const VOICE_UI_BY_LANG: Record<Language, VoiceGuideUiStrings> = {
     offLabel: 'OFF',
     pillOn: '🎙️ 音声 ON',
     pillOff: '🔇 音声 OFF',
-    speakingBanner: '🎙️ 優しい音声で案内中・タップで停止',
+    speakingBanner: '🎙️ 音声案内中 · タップで停止',
   },
   ko: {
     label: '🎙️ AI 부드러운 음성 안내 (개요+단계)',
@@ -140,7 +140,7 @@ const VOICE_UI_BY_LANG: Record<Language, VoiceGuideUiStrings> = {
     offLabel: '꺼짐',
     pillOn: '🎙️ 음성 ON',
     pillOff: '🔇 음성 OFF',
-    speakingBanner: '🎙️ 부드러운 음성 안내 중 · 탭하여 중지',
+    speakingBanner: '🎙️ 음성 안내 중 · 탭하여 중지',
   },
   fr: {
     label: '🎙️ Voix Douce IA (Début + Étapes)',
@@ -150,7 +150,7 @@ const VOICE_UI_BY_LANG: Record<Language, VoiceGuideUiStrings> = {
     offLabel: 'OFF',
     pillOn: '🎙️ Voix ON',
     pillOff: '🔇 Voix OFF',
-    speakingBanner: '🎙️ Voix douce en cours · Toucher pour couper',
+    speakingBanner: '🎙️ Voix active · Toucher p/ couper',
   },
   de: {
     label: '🎙️ Sanfte KI-Stimme (Start + Phasen)',
@@ -160,7 +160,7 @@ const VOICE_UI_BY_LANG: Record<Language, VoiceGuideUiStrings> = {
     offLabel: 'AUS',
     pillOn: '🎙️ Stimme AN',
     pillOff: '🔇 AUS',
-    speakingBanner: '🎙️ Sanfte Sprachführung · Tippen zum Stummschalten',
+    speakingBanner: '🎙️ Sprachführung · Tippen = Stumm',
   },
   pt: {
     label: '🎙️ Voz Suave IA (Início + Etapas)',
@@ -170,7 +170,7 @@ const VOICE_UI_BY_LANG: Record<Language, VoiceGuideUiStrings> = {
     offLabel: 'OFF',
     pillOn: '🎙️ Voz ON',
     pillOff: '🔇 Voz OFF',
-    speakingBanner: '🎙️ Voz suave em curso · Toque para silenciar',
+    speakingBanner: '🎙️ Voz guiando · Toque p/ silenciar',
   },
   ru: {
     label: '🎙️ Мягкий голос ИИ (старт + этапы)',
@@ -180,7 +180,7 @@ const VOICE_UI_BY_LANG: Record<Language, VoiceGuideUiStrings> = {
     offLabel: 'ВЫКЛ',
     pillOn: '🎙️ Голос ВКЛ',
     pillOff: '🔇 Голос ВЫКЛ',
-    speakingBanner: '🎙️ Мягкое голосовое ведение · Нажмите, чтобы выключить',
+    speakingBanner: '🎙️ Голос · Нажмите для откл.',
   },
   ar: {
     label: '🎙️ صوت هادئ بالذكاء الاصطناعي (البداية + المراحل)',
@@ -190,7 +190,7 @@ const VOICE_UI_BY_LANG: Record<Language, VoiceGuideUiStrings> = {
     offLabel: 'مغلق',
     pillOn: '🎙️ صوت ON',
     pillOff: '🔇 صامت',
-    speakingBanner: '🎙️ التوجيه الصوتي الهادئ قيد التشغيل · اضغط للإيقاف',
+    speakingBanner: '🎙️ توجيه صوتي · اضغط للإيقاف',
   },
   it: {
     label: '🎙️ Voce Morbida IA (Inizio + Fasi)',
@@ -200,7 +200,7 @@ const VOICE_UI_BY_LANG: Record<Language, VoiceGuideUiStrings> = {
     offLabel: 'OFF',
     pillOn: '🎙️ Voce ON',
     pillOff: '🔇 Voce OFF',
-    speakingBanner: '🎙️ Guida morbida in corso · Tocca per silenziare',
+    speakingBanner: '🎙️ Voce attiva · Tocca p/ tacere',
   },
   hi: {
     label: '🎙️ मधुर AI ध्वनि मार्गदर्शन (आरंभ + चरण)',
@@ -210,7 +210,7 @@ const VOICE_UI_BY_LANG: Record<Language, VoiceGuideUiStrings> = {
     offLabel: 'बंद',
     pillOn: '🎙️ ध्वनि ON',
     pillOff: '🔇 बंद',
-    speakingBanner: '🎙️ मधुर आवाज चल रही है · रोकने के लिए टैप करें',
+    speakingBanner: '🎙️ ध्वनि सक्रिय · टैप से रोकें',
   },
   vi: {
     label: '🎙️ Giọng AI êm dịu (Mở đầu + Giai đoạn)',
@@ -220,7 +220,7 @@ const VOICE_UI_BY_LANG: Record<Language, VoiceGuideUiStrings> = {
     offLabel: 'TẮT',
     pillOn: '🎙️ Giọng BẬT',
     pillOff: '🔇 TẮT',
-    speakingBanner: '🎙️ Đang dẫn giọng êm dịu · Chạm để tắt tiếng',
+    speakingBanner: '🎙️ Giọng đang dẫn · Chạm để tắt',
   },
   th: {
     label: '🎙️ เสียง AI นุ่มนวล (เริ่มต้น + ทุกระยะ)',
@@ -230,7 +230,7 @@ const VOICE_UI_BY_LANG: Record<Language, VoiceGuideUiStrings> = {
     offLabel: 'ปิด',
     pillOn: '🎙️ เสียง เปิด',
     pillOff: '🔇 ปิด',
-    speakingBanner: '🎙️ กำลังแนะนำด้วยเสียงเบาๆ · แตะเพื่อปิด',
+    speakingBanner: '🎙️ กำลังนำเสียง · แตะเพื่อปิด',
   },
 };
 

@@ -331,16 +331,16 @@ export const MealsScreen: React.FC = () => {
 
         {/* Protein & Satiety Readiness Bar */}
         <View style={{ width: '100%', marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-            <Text style={{ fontSize: 12.5, fontWeight: '800', color: colors.text }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+            <Text style={{ flex: 1, flexShrink: 1, fontSize: 12.5, fontWeight: '800', color: colors.text }} numberOfLines={1}>
               {isZh
                 ? `💪 蛋白进食 ${satietySummary.totalProteinGrams}g / ${satietySummary.proteinGoalGrams}g`
                 : isEs
                 ? `💪 Proteína ${satietySummary.totalProteinGrams}g / ${satietySummary.proteinGoalGrams}g`
                 : `💪 Protein ${satietySummary.totalProteinGrams}g / ${satietySummary.proteinGoalGrams}g`}
             </Text>
-            <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: colors.primary + '1C' }}>
-              <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }}>
+            <View style={{ flexShrink: 0, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: colors.primary + '1C' }}>
+              <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }} numberOfLines={1}>
                 {isZh ? `饱腹评级 ${satietySummary.grade}` : `Satiety ${satietySummary.grade}`}
               </Text>
             </View>
@@ -363,8 +363,8 @@ export const MealsScreen: React.FC = () => {
 
       {/* 3-Second High-Satiety Preset Strip */}
       <Card style={{ marginBottom: 16 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-          <Text style={{ fontSize: 14, fontWeight: '800', color: colors.text }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+          <Text style={{ flex: 1, flexShrink: 1, fontSize: 14, fontWeight: '800', color: colors.text }} numberOfLines={1}>
             {isZh ? '⚡ 3秒快记 · 东方饱腹餐单' : isEs ? '⚡ Registro en 3s · Platos Saciedad' : '⚡ 3-Sec Satiety Presets'}
           </Text>
           <TouchableOpacity
@@ -373,13 +373,14 @@ export const MealsScreen: React.FC = () => {
               void pickMealPhoto('camera');
             }}
             style={{
+              flexShrink: 0,
               paddingHorizontal: 10,
               paddingVertical: 5,
               borderRadius: 12,
               backgroundColor: colors.primary + '18',
             }}
           >
-            <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }}>
+            <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }} numberOfLines={1}>
               📸 {isZh ? '拍餐盘' : isEs ? 'Foto' : 'Snap'}
             </Text>
           </TouchableOpacity>

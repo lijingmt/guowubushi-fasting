@@ -493,10 +493,10 @@ export const HomeScreen: React.FC = () => {
             }}
           >
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: vs(8), gap: rs(6) }}>
-              <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
+              <Text style={{ flex: 1, flexShrink: 1, fontSize: fs(12), fontWeight: '800', color: colors.primary }} numberOfLines={1}>
                 {isZh ? '🏆 职业运动员 · 封训专业模式' : isEs ? '🏆 Modo Atleta Pro' : '🏆 Pro Athlete · Fight Camp'}
               </Text>
-              <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.warning }}>
+              <Text style={{ flexShrink: 0, fontSize: fs(11), fontWeight: '700', color: colors.warning }} numberOfLines={1}>
                 {isZh ? campCountdown.badgeZh : isEs ? campCountdown.badgeEs : campCountdown.badgeEn}
               </Text>
             </View>
@@ -1003,6 +1003,7 @@ export const HomeScreen: React.FC = () => {
                 flexDirection: 'row',
                 justifyContent: 'space-between',
                 alignItems: 'center',
+                gap: rs(8),
               }}
               activeOpacity={0.8}
               onPress={() => {
@@ -1010,7 +1011,7 @@ export const HomeScreen: React.FC = () => {
                 setShowAllHomeCards((prev) => !prev);
               }}
             >
-              <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.text }}>
+              <Text style={{ flex: 1, flexShrink: 1, fontSize: fs(12.5), fontWeight: '700', color: colors.text }} numberOfLines={1}>
                 {showAllHomeCards
                   ? isZh
                     ? '▲ 收起详细统计、喝水与饮食进度卡片'
@@ -1023,7 +1024,7 @@ export const HomeScreen: React.FC = () => {
                   ? `▼ Ver más métricas (${todayWater}ml · Racha ${stats.currentStreak}d)`
                   : `▼ More Health Metrics & Cards (${todayWater}ml · ${stats.currentStreak}d)`}
               </Text>
-              <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
+              <Text style={{ flexShrink: 0, fontSize: fs(12), fontWeight: '800', color: colors.primary }} numberOfLines={1}>
                 {showAllHomeCards
                   ? isZh ? '专注' : 'Focus'
                   : isZh ? '展开' : 'More'}
