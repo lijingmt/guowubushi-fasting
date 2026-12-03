@@ -168,6 +168,13 @@ import {
 } from '../src/utils/onboardingBlueprint';
 import { generatePersonalInsights } from '../src/utils/personalInsights';
 import { classifyMealFromVisionSignals } from '../src/utils/mealPhotoAnalyzer';
+import {
+  LANGUAGE_TO_BCP47,
+  buildMeditationVoiceIntro,
+  getVoiceGuideUiStrings,
+  pickBestVoiceFromList,
+} from '../src/utils/meditationVoiceScript';
+import type { Language } from '../src/i18n/translations';
 import FastingServer from '../partykit/server';
 import type {
   DailyCheckIn,
@@ -2617,6 +2624,56 @@ async function main() {
     assert.ok(medSrc.includes('playWoodenFishStrikes'));
     assert.ok(medSrc.includes('clearWoodenFishCues'));
     assert.ok(medSrc.includes('stageWoodenFishEnabled'));
+  });
+
+  await runSection('38. 15-Language AI Voice Guide Script, Neural Voice Selector & Softer Cues', () => {
+    const cjkRegex = /[\u4e00-\u9fff]/;
+    const allLanguages = Object.keys(LANGUAGE_TO_BCP47) as Language[];
+    assert.equal(allLanguages.length, 15);
+
+    const modes = ['standard', 'vitality_transmutation', 'ear_organ_perfect', 'cantongqi_alchemy'] as const;
+    const cjkExpectedLangs = new Set<Language>(['zh', 'zh-Hant', 'ja']);
+
+    for (const lang of allLanguages) {
+      const ui = getVoiceGuideUiStrings(lang);
+      assert.ok(ui.label && ui.testBtn && ui.speakingBanner);
+      if (!cjkExpectedLangs.has(lang)) {
+        assert.equal(cjkRegex.test(`${ui.label} ${ui.testBtn} ${ui.pillOn} ${ui.speakingBanner}`), false, `CJK leak in UI for ${lang}`);
+      }
+
+      for (const mode of modes) {
+        const res = buildMeditationVoiceIntro({
+          mode,
+          durationMin: 15,
+          language: lang,
+          cantongqiHour: 7,
+          stageWoodenFishEnabled: true,
+        });
+        assert.ok(res.bcp47Locale.length >= 4);
+        assert.ok(res.text.length >= 25, `Voice intro too short for ${lang}/${mode}`);
+        if (!cjkExpectedLangs.has(lang)) {
+          assert.equal(cjkRegex.test(res.text), false, `CJK leak in voice intro for ${lang}/${mode}: ${res.text}`);
+        }
+      }
+    }
+
+    // Neural/Enhanced voice priority
+    const bestEn = pickBestVoiceFromList(
+      [
+        { identifier: 'com.apple.voice.compact.en-US.Samantha', language: 'en-US', quality: 'Default', name: 'Samantha' },
+        { identifier: 'com.apple.voice.enhanced.en-US.Ava', language: 'en-US', quality: 'Enhanced', name: 'Ava (Enhanced)' },
+        { identifier: 'com.apple.voice.enhanced.zh-CN.Tingting', language: 'zh-CN', quality: 'Enhanced', name: 'Tingting' },
+      ],
+      'en-US'
+    );
+    assert.equal(bestEn, 'com.apple.voice.enhanced.en-US.Ava');
+
+    // Screen wiring & softer volume verification
+    const medSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/MeditationScreen.tsx'), 'utf8');
+    assert.ok(medSrc.includes('speakMeditationOutline'));
+    assert.ok(medSrc.includes('stopMeditationVoice'));
+    assert.ok(medSrc.includes('voiceGuideEnabled'));
+    assert.ok(medSrc.includes('volume: 0.42'));
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

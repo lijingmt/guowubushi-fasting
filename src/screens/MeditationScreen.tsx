@@ -49,6 +49,14 @@ import {
   getDailyAnchorForShichen,
   getFirePhaseMeta,
 } from '../utils/cantongqi';
+import {
+  buildMeditationVoiceIntro,
+  getVoiceGuideUiStrings,
+} from '../utils/meditationVoiceScript';
+import {
+  speakMeditationOutline,
+  stopMeditationVoice,
+} from '../services/meditationVoice';
 import type { Language } from '../i18n/translations';
 
 const MEDITATION_DURATION_KEY = '@guowu_meditation_duration';
@@ -120,6 +128,8 @@ export const MeditationScreen = () => {
   const [secondaryVolume, setSecondaryVolume] = useState<number>(0.25);
   const [hapticBreathEnabled, setHapticBreathEnabled] = useState<boolean>(false);
   const [stageWoodenFishEnabled, setStageWoodenFishEnabled] = useState<boolean>(true);
+  const [voiceGuideEnabled, setVoiceGuideEnabled] = useState<boolean>(true);
+  const [isSpeakingIntro, setIsSpeakingIntro] = useState<boolean>(false);
   const [showSoundPicker, setShowSoundPicker] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showVitalityModal, setShowVitalityModal] = useState(false);
@@ -136,7 +146,10 @@ export const MeditationScreen = () => {
   const woodenFishSoundRef = useRef<Audio.Sound | null>(null);
   const stageCueTimeoutsRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const stageWoodenFishEnabledRef = useRef<boolean>(true);
+  const voiceGuideEnabledRef = useRef<boolean>(true);
+  const voiceIntroTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastStageIndexRef = useRef<number | null>(null);
+  const voiceUi = getVoiceGuideUiStrings(language);
   const activeSoundRef = useRef<Audio.Sound | null>(null);
   const standbySoundRef = useRef<Audio.Sound | null>(null);
   const secondaryAudioRef = useRef<Audio.Sound | null>(null);
@@ -286,15 +299,15 @@ export const MeditationScreen = () => {
       await clearWoodenFishCues();
       const { sound } = await Audio.Sound.createAsync(
         require('../../assets/sounds/wooden_fish.mp3'),
-        { shouldPlay: true, volume: 0.78 }
+        { shouldPlay: true, volume: 0.42 }
       );
       woodenFishSoundRef.current = sound;
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
 
       for (let i = 1; i < count; i += 1) {
         const tid = setTimeout(() => {
           if (woodenFishSoundRef.current !== sound) return;
-          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
           void sound.setPositionAsync(0).then(() => sound.playAsync()).catch(() => {});
         }, i * 520);
         stageCueTimeoutsRef.current.push(tid);
@@ -310,6 +323,36 @@ export const MeditationScreen = () => {
     } catch (error) {
       console.error('Error playing wooden fish sound:', error);
     }
+  };
+
+  // 停止开场 AI 语音纲要播报
+  const clearVoiceIntro = async () => {
+    if (voiceIntroTimeoutRef.current) {
+      clearTimeout(voiceIntroTimeoutRef.current);
+      voiceIntroTimeoutRef.current = null;
+    }
+    setIsSpeakingIntro(false);
+    await stopMeditationVoice();
+  };
+
+  // 使用本机高质量 AI 语音在打坐开场朗读当前模式纲要（支持全 15 种语言）
+  const triggerVoiceOutline = async (
+    mode: MeditationModeId,
+    durationMin: number
+  ) => {
+    const script = buildMeditationVoiceIntro({
+      mode,
+      durationMin,
+      language,
+      cantongqiHour: cantongqiHourRef.current,
+      stageWoodenFishEnabled: stageWoodenFishEnabledRef.current,
+    });
+    await speakMeditationOutline({
+      text: script.text,
+      bcp47Locale: script.bcp47Locale,
+      onStart: () => setIsSpeakingIntro(true),
+      onDone: () => setIsSpeakingIntro(false),
+    });
   };
 
   // 停止背景音乐（安全卸载双轨实例与淡化定时器）
@@ -578,6 +621,7 @@ export const MeditationScreen = () => {
     isTimerRunningRef.current = false;
     endTimeRef.current = 0;
     lastStageIndexRef.current = null;
+    void clearVoiceIntro();
     void clearWoodenFishCues();
     stopBackgroundSound();
   };
@@ -600,6 +644,10 @@ export const MeditationScreen = () => {
           setStageWoodenFishEnabled(parsed.stageWoodenFish);
           stageWoodenFishEnabledRef.current = parsed.stageWoodenFish;
         }
+        if (typeof parsed.voiceGuide === 'boolean') {
+          setVoiceGuideEnabled(parsed.voiceGuide);
+          voiceGuideEnabledRef.current = parsed.voiceGuide;
+        }
       } else {
         const savedSound = await AsyncStorage.getItem(MEDITATION_SOUND_KEY);
         if (savedSound && (savedSound === 'none' || savedSound === 'insects' || savedSound === 'ocean' || savedSound === 'rain' || savedSound === 'birds')) {
@@ -618,6 +666,7 @@ export const MeditationScreen = () => {
     volB?: number;
     hapticBreath?: boolean;
     stageWoodenFish?: boolean;
+    voiceGuide?: boolean;
   }) => {
     const payload = {
       soundA: next.soundA ?? backgroundSound,
@@ -626,6 +675,7 @@ export const MeditationScreen = () => {
       volB: next.volB ?? secondaryVolume,
       hapticBreath: next.hapticBreath ?? hapticBreathEnabled,
       stageWoodenFish: next.stageWoodenFish ?? stageWoodenFishEnabledRef.current,
+      voiceGuide: next.voiceGuide ?? voiceGuideEnabledRef.current,
     };
     await AsyncStorage.setItem(MEDITATION_MIXER_KEY, JSON.stringify(payload)).catch(() => {});
     await AsyncStorage.setItem(MEDITATION_SOUND_KEY, payload.soundA).catch(() => {});
@@ -707,6 +757,16 @@ export const MeditationScreen = () => {
     // 开始时播放钟声
     playBellSound();
 
+    // 钟声余韵 1.6s 后按当前语言播报本次打坐纲要（默认开启，可随时关闭）
+    void clearVoiceIntro();
+    if (voiceGuideEnabledRef.current) {
+      voiceIntroTimeoutRef.current = setTimeout(() => {
+        if (isTimerRunningRef.current && voiceGuideEnabledRef.current) {
+          void triggerVoiceOutline(mode, durationMin);
+        }
+      }, 1600);
+    }
+
     // 开始播放双轨混音背景音乐
     playBackgroundSound(effectiveSoundA, secondarySound, primaryVolume, secondaryVolume);
 
@@ -771,8 +831,9 @@ export const MeditationScreen = () => {
     setIsTimerRunning(false);
     setHasActiveSession(false);
 
-    // 停止背景音乐与阶段木鱼队列
+    // 停止背景音乐、阶段木鱼队列与语音播报
     lastStageIndexRef.current = null;
+    await clearVoiceIntro();
     await clearWoodenFishCues();
     await stopBackgroundSound();
 
@@ -812,8 +873,9 @@ export const MeditationScreen = () => {
     isTimerRunningRef.current = false;
     endTimeRef.current = 0;
 
-    // 停止背景音乐与阶段木鱼队列
+    // 停止背景音乐、阶段木鱼队列与语音播报
     lastStageIndexRef.current = null;
+    await clearVoiceIntro();
     await clearWoodenFishCues();
     await stopBackgroundSound();
 
@@ -1360,6 +1422,61 @@ export const MeditationScreen = () => {
                 </TouchableOpacity>
               </View>
             </View>
+            <View style={[styles.soundSelector, { backgroundColor: colors.card, marginBottom: 0 }]}>
+              <Text style={[styles.soundSelectorLabel, { color: colors.textSecondary, flex: 1 }]} numberOfLines={1}>
+                {voiceUi.label}
+              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(10) }}>
+                <TouchableOpacity
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    if (isSpeakingIntro) {
+                      void clearVoiceIntro();
+                    } else {
+                      void triggerVoiceOutline(activeMode, selectedDuration);
+                    }
+                  }}
+                  style={{
+                    paddingHorizontal: rs(8),
+                    paddingVertical: vs(3),
+                    borderRadius: rs(8),
+                    backgroundColor: isSpeakingIntro ? colors.warning + '22' : colors.primary + '18',
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: fs(11.5),
+                      fontWeight: '800',
+                      color: isSpeakingIntro ? colors.warning : colors.primary,
+                    }}
+                  >
+                    {isSpeakingIntro ? voiceUi.stopBtn : voiceUi.testBtn}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => {
+                    const next = !voiceGuideEnabled;
+                    Haptics.selectionAsync();
+                    voiceGuideEnabledRef.current = next;
+                    setVoiceGuideEnabled(next);
+                    if (!next) {
+                      void clearVoiceIntro();
+                    }
+                    void persistMixer({ voiceGuide: next });
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: fs(13),
+                      fontWeight: '800',
+                      color: voiceGuideEnabled ? colors.primary : colors.textLight,
+                    }}
+                  >
+                    {voiceGuideEnabled ? voiceUi.onLabel : voiceUi.offLabel}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
           </View>
         )}
 
@@ -1423,9 +1540,54 @@ export const MeditationScreen = () => {
                 <MeditationAnimation soundType={backgroundSound as 'rain' | 'ocean' | 'insects' | 'birds'} />
               )}
               <Text style={[styles.timerValue, { color: colors.primary }]}>{formatTime(timeLeft)}</Text>
-              <Text style={[styles.timerLabel, { color: colors.textSecondary, marginBottom: guideSnap.stage ? vs(12) : vs(20) }]}>
+              <Text style={[styles.timerLabel, { color: colors.textSecondary, marginBottom: vs(8) }]}>
                 {getMeditatingLabel()}
               </Text>
+
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), marginBottom: vs(guideSnap.stage ? 10 : 16) }}>
+                <TouchableOpacity
+                  onPress={() => {
+                    const next = !voiceGuideEnabled;
+                    Haptics.selectionAsync();
+                    voiceGuideEnabledRef.current = next;
+                    setVoiceGuideEnabled(next);
+                    if (!next) {
+                      void clearVoiceIntro();
+                    } else {
+                      void triggerVoiceOutline(activeMode, Math.max(1, Math.round((activeTotalSecRef.current || 900) / 60)));
+                    }
+                    void persistMixer({ voiceGuide: next });
+                  }}
+                  style={{
+                    paddingHorizontal: rs(10),
+                    paddingVertical: vs(4),
+                    borderRadius: rs(999),
+                    borderWidth: 1,
+                    borderColor: voiceGuideEnabled ? colors.primary + '44' : colors.border,
+                    backgroundColor: voiceGuideEnabled ? colors.primary + '14' : colors.backgroundSecondary,
+                  }}
+                >
+                  <Text style={{ fontSize: fs(11), fontWeight: '800', color: voiceGuideEnabled ? colors.primary : colors.textLight }}>
+                    {voiceGuideEnabled ? voiceUi.pillOn : voiceUi.pillOff}
+                  </Text>
+                </TouchableOpacity>
+
+                {isSpeakingIntro && (
+                  <TouchableOpacity
+                    onPress={() => void clearVoiceIntro()}
+                    style={{
+                      paddingHorizontal: rs(10),
+                      paddingVertical: vs(4),
+                      borderRadius: rs(999),
+                      backgroundColor: colors.warning + '20',
+                    }}
+                  >
+                    <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.warning }} numberOfLines={1}>
+                      {voiceUi.speakingBanner}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </View>
 
               {guideSnap.stage && (
                 <View
