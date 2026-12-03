@@ -27,6 +27,7 @@ class MainApplication : Application(), ReactApplication {
               // add(MyReactNativePackage())
               add(GuowuPlayBillingPackage())
               add(GuowuWatchBridgePackage())
+              add(GuowuMealVisionPackage())
             }
 
           override fun getJSMainModuleName(): String = ".expo/.virtual-metro-entry"

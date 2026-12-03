@@ -166,6 +166,7 @@ import {
   buildOnboardingBlueprint,
 } from '../src/utils/onboardingBlueprint';
 import { generatePersonalInsights } from '../src/utils/personalInsights';
+import { classifyMealFromVisionSignals } from '../src/utils/mealPhotoAnalyzer';
 import FastingServer from '../partykit/server';
 import type {
   DailyCheckIn,
@@ -2504,6 +2505,91 @@ async function main() {
     assert.ok(welcomeSrc.includes('buildOnboardingBlueprint') && welcomeSrc.includes('ONBOARDING_CHALLENGES'));
     assert.ok(statsSrc.includes('generatePersonalInsights'));
     assert.ok(appCtxSrc.includes('syncSmartNotifications'));
+  });
+
+  await runSection('36. On-Device Meal Photo Recognition (Apple Vision, Android HSV & Camera Permissions)', () => {
+    const cjkRegex = /[\u4e00-\u9fff]/;
+
+    // 1. Apple Vision high-protein fish + greens classification
+    const salmonRes = classifyMealFromVisionSignals({
+      engine: 'apple_vision',
+      hourOfDay: 12,
+      labels: [
+        { identifier: 'salmon', confidence: 0.91 },
+        { identifier: 'vegetables', confidence: 0.72 },
+      ],
+    });
+    assert.equal(salmonRes.engine, 'apple_vision');
+    assert.equal(salmonRes.confidence, 'high');
+    assert.ok(salmonRes.primaryDish.proteinGrams >= 30);
+    assert.ok(salmonRes.primaryDish.qualityTags.includes('protein'));
+    assert.ok(salmonRes.primaryDish.satietyScore >= 80);
+    assert.equal(salmonRes.candidates.length, 3);
+    assert.equal(cjkRegex.test(`${salmonRes.primaryDish.nameEn} ${salmonRes.detectedTagsEn.join(' ')}`), false);
+    assert.equal(cjkRegex.test(`${salmonRes.primaryDish.nameEs} ${salmonRes.detectedTagsEs.join(' ')}`), false);
+
+    // 2. Dessert/refined sugar detection
+    const cakeRes = classifyMealFromVisionSignals({
+      engine: 'apple_vision',
+      hourOfDay: 15,
+      labels: [{ identifier: 'cake', confidence: 0.88 }],
+    });
+    assert.ok(cakeRes.primaryDish.qualityTags.includes('sugar_refined'));
+    assert.equal(cjkRegex.test(`${cakeRes.primaryDish.nameEn} ${cakeRes.primaryDish.nameEs}`), false);
+
+    // 3. Android HSV color-only estimation (green veggie salad vs pale warm broth)
+    const greenPlate = classifyMealFromVisionSignals({
+      engine: 'android_hsv',
+      hourOfDay: 12,
+      colorProfile: {
+        greenRatio: 0.42,
+        warmProteinRatio: 0.14,
+        goldenCarbRatio: 0.1,
+        brothLightRatio: 0.15,
+        avgBrightness: 0.6,
+        avgSaturation: 0.55,
+      },
+    });
+    assert.equal(greenPlate.engine, 'android_hsv');
+    assert.equal(greenPlate.confidence, 'medium');
+    assert.ok(greenPlate.primaryDish.qualityTags.includes('fiber'));
+    assert.equal(cjkRegex.test(`${greenPlate.detectedTagsEn.join(' ')} ${greenPlate.detectedTagsEs.join(' ')}`), false);
+
+    const brothBowl = classifyMealFromVisionSignals({
+      engine: 'android_hsv',
+      hourOfDay: 8,
+      colorProfile: {
+        greenRatio: 0.04,
+        warmProteinRatio: 0.08,
+        goldenCarbRatio: 0.12,
+        brothLightRatio: 0.52,
+        avgBrightness: 0.78,
+        avgSaturation: 0.14,
+      },
+    });
+    assert.equal(brothBowl.primaryDish.mealType, 'breakfast');
+
+    // 4. Native camera permission & Vision bridge verification
+    const infoPlist = fs.readFileSync(path.join(process.cwd(), 'ios/app/Info.plist'), 'utf8');
+    const nativeBridgeM = fs.readFileSync(path.join(process.cwd(), 'ios/app/GuowuNativeBridge.m'), 'utf8');
+    const healthSwift = fs.readFileSync(path.join(process.cwd(), 'ios/app/GuowuHealthKit.swift'), 'utf8');
+    const androidManifest = fs.readFileSync(path.join(process.cwd(), 'android/app/src/main/AndroidManifest.xml'), 'utf8');
+    const mainAppKt = fs.readFileSync(
+      path.join(process.cwd(), 'android/app/src/main/java/com/guowu/fasting/MainApplication.kt'),
+      'utf8'
+    );
+    const mealVisionKt = fs.readFileSync(
+      path.join(process.cwd(), 'android/app/src/main/java/com/guowu/fasting/GuowuMealVisionModule.kt'),
+      'utf8'
+    );
+    const mealsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/MealsScreen.tsx'), 'utf8');
+
+    assert.ok(infoPlist.includes('NSCameraUsageDescription') && infoPlist.includes('NSPhotoLibraryUsageDescription'));
+    assert.ok(nativeBridgeM.includes('GuowuMealVision') && healthSwift.includes('VNClassifyImageRequest'));
+    assert.equal(androidManifest.includes('CAMERA" tools:node="remove"'), false);
+    assert.ok(androidManifest.includes('android.permission.CAMERA'));
+    assert.ok(mainAppKt.includes('GuowuMealVisionPackage') && mealVisionKt.includes('colorToHSV'));
+    assert.ok(mealsSrc.includes('analyzeMealPhoto'));
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

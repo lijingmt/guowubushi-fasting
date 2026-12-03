@@ -9,6 +9,7 @@ import {
   TextInput,
   Image,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
@@ -25,6 +26,8 @@ import {
   type MealPresetCategory,
   type SatietyMealPreset,
 } from '../utils/mealSatiety';
+import { analyzeMealPhoto } from '../services/mealVision';
+import type { MealPhotoAnalysisResult } from '../utils/mealPhotoAnalyzer';
 import type { MealQualityTag, MealRecord } from '../types';
 import { useResponsiveLayout } from '../theme/responsive';
 
@@ -49,9 +52,33 @@ export const MealsScreen: React.FC = () => {
   const [mealProtein, setMealProtein] = useState('');
   const [mealType, setMealType] = useState<MealRecord['type']>('lunch');
   const [mealPhotoUri, setMealPhotoUri] = useState<string | undefined>(undefined);
+  const [analyzingPhoto, setAnalyzingPhoto] = useState(false);
+  const [photoAnalysis, setPhotoAnalysis] = useState<MealPhotoAnalysisResult | null>(null);
   const [mealNotes, setMealNotes] = useState('');
   const [selectedTags, setSelectedTags] = useState<MealQualityTag[]>([]);
   const [presetCategory, setPresetCategory] = useState<MealPresetCategory>('pre_fast_lunch');
+
+  const applyPhotoAnalysisResult = (analysis: MealPhotoAnalysisResult) => {
+    const dish = analysis.primaryDish;
+    setMealName(isZh ? dish.nameZh : isEs ? dish.nameEs : dish.nameEn);
+    setMealCalories(String(dish.calories));
+    setMealProtein(String(dish.proteinGrams));
+    setMealType(dish.mealType);
+    setSelectedTags(dish.qualityTags);
+  };
+
+  const runOnDeviceVisionForUri = async (uri: string) => {
+    setMealPhotoUri(uri);
+    setAnalyzingPhoto(true);
+    setPhotoAnalysis(null);
+    try {
+      const analysis = await analyzeMealPhoto(uri);
+      setPhotoAnalysis(analysis);
+      applyPhotoAnalysisResult(analysis);
+    } finally {
+      setAnalyzingPhoto(false);
+    }
+  };
 
   const satietySummary = useMemo(
     () => getDailySatietySummary(todayMeals, settings.dailyProteinGoalGrams || 70),
@@ -95,7 +122,7 @@ export const MealsScreen: React.FC = () => {
         });
         if (!res.canceled && res.assets?.[0]?.uri) {
           Haptics.selectionAsync();
-          setMealPhotoUri(res.assets[0].uri);
+          await runOnDeviceVisionForUri(res.assets[0].uri);
         }
       } else {
         const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -118,7 +145,7 @@ export const MealsScreen: React.FC = () => {
         });
         if (!res.canceled && res.assets?.[0]?.uri) {
           Haptics.selectionAsync();
-          setMealPhotoUri(res.assets[0].uri);
+          await runOnDeviceVisionForUri(res.assets[0].uri);
         }
       }
     } catch (error) {
@@ -178,6 +205,7 @@ export const MealsScreen: React.FC = () => {
     setMealCalories('');
     setMealProtein('');
     setMealPhotoUri(undefined);
+    setPhotoAnalysis(null);
     setMealNotes('');
     setSelectedTags([]);
     setShowAddModal(false);
@@ -536,8 +564,101 @@ export const MealsScreen: React.FC = () => {
                     style={{ width: '100%', height: 120, borderRadius: 10 }}
                     resizeMode="cover"
                   />
+                  {analyzingPhoto && (
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 8,
+                        marginTop: 8,
+                        padding: 10,
+                        borderRadius: 10,
+                        backgroundColor: colors.backgroundSecondary,
+                      }}
+                    >
+                      <ActivityIndicator size="small" color={colors.primary} />
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textSecondary }}>
+                        {isZh
+                          ? '正在本机离线识别菜品与营养结构…'
+                          : isEs
+                          ? 'Analizando foto localmente en el dispositivo…'
+                          : 'Analyzing meal privately on-device…'}
+                      </Text>
+                    </View>
+                  )}
+                  {!analyzingPhoto && photoAnalysis && (
+                    <View
+                      style={{
+                        marginTop: 8,
+                        padding: 10,
+                        borderRadius: 10,
+                        borderWidth: 1,
+                        borderColor: colors.primary + '44',
+                        backgroundColor: colors.primary + '12',
+                      }}
+                    >
+                      <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }}>
+                        🧠{' '}
+                        {photoAnalysis.engine === 'apple_vision'
+                          ? isZh
+                            ? 'Apple Vision 离线识图（零上传）'
+                            : isEs
+                            ? 'Apple Vision Local (Sin Nube)'
+                            : 'Apple Vision On-Device (Private)'
+                          : photoAnalysis.engine === 'android_hsv'
+                          ? isZh
+                            ? '本机色彩与营养结构估算（离线）'
+                            : isEs
+                            ? 'Estimación Visual Local (Sin Nube)'
+                            : 'On-Device Visual Color Analysis'
+                          : isZh
+                          ? '本机时段智能匹配'
+                          : isEs
+                          ? 'Coincidencia Inteligente Local'
+                          : 'Smart On-Device Match'}
+                      </Text>
+                      <Text style={{ fontSize: 11, color: colors.textSecondary, marginTop: 3 }}>
+                        {(isZh
+                          ? photoAnalysis.detectedTagsZh
+                          : isEs
+                          ? photoAnalysis.detectedTagsEs
+                          : photoAnalysis.detectedTagsEn
+                        ).join(' · ')}
+                      </Text>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 7 }}>
+                        {photoAnalysis.candidates.map((cand) => (
+                          <TouchableOpacity
+                            key={cand.id}
+                            onPress={() => {
+                              Haptics.selectionAsync();
+                              setMealName(isZh ? cand.nameZh : isEs ? cand.nameEs : cand.nameEn);
+                              setMealCalories(String(cand.calories));
+                              setMealProtein(String(cand.proteinGrams));
+                              setMealType(cand.mealType);
+                              setSelectedTags(cand.qualityTags);
+                            }}
+                            style={{
+                              paddingHorizontal: 8,
+                              paddingVertical: 4,
+                              borderRadius: 8,
+                              borderWidth: 1,
+                              borderColor: colors.border,
+                              backgroundColor: colors.card,
+                            }}
+                          >
+                            <Text style={{ fontSize: 11, fontWeight: '700', color: colors.text }}>
+                              {cand.icon} {isZh ? cand.nameZh : isEs ? cand.nameEs : cand.nameEn}
+                            </Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    </View>
+                  )}
                   <TouchableOpacity
-                    onPress={() => setMealPhotoUri(undefined)}
+                    onPress={() => {
+                      setMealPhotoUri(undefined);
+                      setPhotoAnalysis(null);
+                    }}
                     style={{ alignSelf: 'flex-end', marginTop: 4 }}
                   >
                     <Text style={{ fontSize: 11.5, color: colors.error, fontWeight: '700' }}>

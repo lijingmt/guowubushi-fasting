@@ -1,5 +1,7 @@
 import Foundation
 import HealthKit
+import UIKit
+import Vision
 
 @objc(GuowuHealthKit)
 final class GuowuHealthKit: NSObject {
@@ -160,5 +162,146 @@ final class GuowuHealthKit: NSObject {
       if let lastNightSleepHours { result["lastNightSleepHours"] = lastNightSleepHours }
       resolve(result)
     }
+  }
+}
+
+@objc(GuowuMealVision)
+final class GuowuMealVision: NSObject {
+  @objc static func requiresMainQueueSetup() -> Bool {
+    false
+  }
+
+  @objc(analyzePhoto:resolver:rejecter:)
+  func analyzePhoto(
+    _ uriString: String,
+    resolver resolve: @escaping RCTPromiseResolveBlock,
+    rejecter reject: @escaping RCTPromiseRejectBlock
+  ) {
+    DispatchQueue.global(qos: .userInitiated).async {
+      let resolvedUrl: URL? = {
+        if let parsed = URL(string: uriString), parsed.isFileURL {
+          return parsed
+        }
+        return URL(fileURLWithPath: uriString)
+      }()
+
+      guard let fileUrl = resolvedUrl,
+            let image = UIImage(contentsOfFile: fileUrl.path),
+            let cgImage = image.cgImage else {
+        reject("E_IMAGE_LOAD", "Unable to decode meal photo at URI", nil)
+        return
+      }
+
+      var labelList: [[String: Any]] = []
+      if #available(iOS 13.0, *) {
+        let request = VNClassifyImageRequest()
+        let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+        do {
+          try handler.perform([request])
+          if let observations = request.results {
+            for obs in observations where obs.confidence >= 0.08 {
+              labelList.append([
+                "identifier": obs.identifier,
+                "confidence": Double(obs.confidence),
+              ])
+              if labelList.count >= 10 { break }
+            }
+          }
+        } catch {
+          // Continue with HSV plate color profile if Vision request cannot run
+        }
+      }
+
+      let colorProfile = Self.computeColorProfile(cgImage: cgImage)
+      resolve([
+        "engine": "apple_vision",
+        "labels": labelList,
+        "colorProfile": colorProfile,
+      ])
+    }
+  }
+
+  private static func computeColorProfile(cgImage: CGImage) -> [String: Double] {
+    let size = 48
+    let totalPixels = size * size
+    var pixels = [UInt8](repeating: 0, count: totalPixels * 4)
+    let colorSpace = CGColorSpaceCreateDeviceRGB()
+
+    guard let ctx = CGContext(
+      data: &pixels,
+      width: size,
+      height: size,
+      bitsPerComponent: 8,
+      bytesPerRow: size * 4,
+      space: colorSpace,
+      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ) else {
+      return [
+        "greenRatio": 0,
+        "warmProteinRatio": 0,
+        "goldenCarbRatio": 0,
+        "brothLightRatio": 0,
+        "avgBrightness": 0.5,
+        "avgSaturation": 0.3,
+      ]
+    }
+
+    ctx.interpolationQuality = .low
+    ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: size, height: size))
+
+    var greenCount = 0
+    var warmProteinCount = 0
+    var goldenCarbCount = 0
+    var brothLightCount = 0
+    var brightnessSum = 0.0
+    var saturationSum = 0.0
+
+    for i in 0..<totalPixels {
+      let base = i * 4
+      let r = Double(pixels[base]) / 255.0
+      let g = Double(pixels[base + 1]) / 255.0
+      let b = Double(pixels[base + 2]) / 255.0
+
+      let maxC = max(r, max(g, b))
+      let minC = min(r, min(g, b))
+      let delta = maxC - minC
+
+      let v = maxC
+      let s = maxC > 0 ? delta / maxC : 0
+      var h = 0.0
+      if delta > 0.0001 {
+        if maxC == r {
+          h = 60.0 * (((g - b) / delta).truncatingRemainder(dividingBy: 6.0))
+        } else if maxC == g {
+          h = 60.0 * (((b - r) / delta) + 2.0)
+        } else {
+          h = 60.0 * (((r - g) / delta) + 4.0)
+        }
+        if h < 0 { h += 360.0 }
+      }
+
+      brightnessSum += v
+      saturationSum += s
+
+      if h >= 65.0 && h <= 165.0 && s >= 0.2 {
+        greenCount += 1
+      } else if ((h >= 0.0 && h <= 32.0) || h >= 335.0) && s >= 0.22 && v >= 0.18 && v <= 0.85 {
+        warmProteinCount += 1
+      } else if h > 32.0 && h < 65.0 && s >= 0.22 && v >= 0.35 {
+        goldenCarbCount += 1
+      } else if s < 0.2 && v >= 0.62 {
+        brothLightCount += 1
+      }
+    }
+
+    let denom = Double(max(1, totalPixels))
+    return [
+      "greenRatio": Double(greenCount) / denom,
+      "warmProteinRatio": Double(warmProteinCount) / denom,
+      "goldenCarbRatio": Double(goldenCarbCount) / denom,
+      "brothLightRatio": Double(brothLightCount) / denom,
+      "avgBrightness": brightnessSum / denom,
+      "avgSaturation": saturationSum / denom,
+    ]
   }
 }

@@ -71,6 +71,10 @@
     <string>Sync your sleep, weight and daily steps to compare fasting days with regular days on your device.</string>
     <key>NSHealthUpdateUsageDescription</key>
     <string>Save completed meditation sessions as Mindful Minutes in Apple Health.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Take quick photos of your meals for on-device nutrition and satiety estimation.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>Select meal photos from your library to keep a private on-device plate journal.</string>
     <key>NSSupportsLiveActivities</key>
     <true/>
     <key>LSMinimumSystemVersion</key>
