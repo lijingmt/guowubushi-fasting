@@ -9,9 +9,11 @@ import {
 import { fs, rs, vs } from '../theme/responsive';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
+import Svg, { Path as SvgPath, Circle as SvgCircle, Line as SvgLine, Text as SvgText } from 'react-native-svg';
 import type { Language } from '../i18n/translations';
-import type { FastingGoal, FastingTier } from '../types';
+import type { FastingGoal, FastingTier, OnboardingChallenge } from '../types';
 import { FASTING_GOALS, FASTING_TIERS } from '../utils/fastingRhythm';
+import { ONBOARDING_CHALLENGES, buildOnboardingBlueprint } from '../utils/onboardingBlueprint';
 
 const TERMS_AGREED_KEY = '@guowu_terms_agreed';
 
@@ -19,6 +21,7 @@ export interface OnboardingResult {
   fastingGoal: FastingGoal;
   fastingTier: FastingTier;
   traditionalMode: boolean;
+  onboardingChallenge?: OnboardingChallenge;
 }
 
 interface WelcomeScreenProps {
@@ -41,6 +44,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [selectedGoal, setSelectedGoal] = useState<FastingGoal>('mindful_discipline');
   const [selectedTier, setSelectedTier] = useState<FastingTier>('intermediate');
+  const [selectedChallenge, setSelectedChallenge] = useState<OnboardingChallenge>('late_cravings');
   const [agreed, setAgreed] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
 
@@ -65,6 +69,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         fastingGoal: selectedGoal,
         fastingTier: selectedTier,
         traditionalMode: Boolean(goalMeta?.traditionalMode),
+        onboardingChallenge: selectedChallenge,
       });
     }
     onDismiss();
@@ -75,7 +80,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
   const handleGetStarted = async () => {
     if (!agreed) return;
-    if (showTrialOffer && step === 3) {
+    if (step === 3) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       setStep(4);
       return;
@@ -199,7 +204,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
       >
         {/* Step Indicator */}
         <View style={styles.stepRow}>
-          {(showTrialOffer ? [1, 2, 3, 4] : [1, 2, 3]).map((num) => (
+          {[1, 2, 3, 4].map((num) => (
             <View
               key={num}
               style={[
@@ -325,6 +330,37 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               })}
             </View>
 
+            <Text style={[styles.stepSubtitle, { color: colors.text, fontWeight: '700', marginBottom: vs(8), marginTop: vs(4) }]}>
+              {isZh ? '目前最容易打乱节奏的困扰是？' : isEs ? '¿Cuál es tu mayor obstáculo hoy?' : 'What is your biggest hurdle today?'}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), width: '100%', marginBottom: vs(14) }}>
+              {ONBOARDING_CHALLENGES.map((item) => {
+                const active = selectedChallenge === item.id;
+                return (
+                  <TouchableOpacity
+                    key={item.id}
+                    style={{
+                      width: '48%',
+                      padding: rs(10),
+                      borderRadius: rs(12),
+                      borderWidth: 1,
+                      borderColor: active ? colors.primary : colors.border,
+                      backgroundColor: active ? colors.primary + '16' : colors.card,
+                    }}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setSelectedChallenge(item.id);
+                    }}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: active ? colors.primary : colors.text }} numberOfLines={1}>
+                      {item.icon} {isZh ? item.titleZh : isEs ? item.titleEs : item.titleEn}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
             <View style={styles.navRow}>
               <TouchableOpacity
                 style={[styles.backBtn, { backgroundColor: colors.divider }]}
@@ -414,62 +450,114 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 disabled={!agreed}
               >
                 <Text style={styles.primaryBtnText}>
-                  {showTrialOffer ? (isZh ? '生成我的节律方案' : isEs ? 'Crear Mi Plan' : 'Build My Plan') : termsCopy.getStarted}
+                  {isZh ? '生成专属 28 天蓝图' : isEs ? 'Ver Plan de 28 Días' : 'Build 28-Day Blueprint'}
                 </Text>
               </TouchableOpacity>
             </View>
           </>
         )}
 
-        {step === 4 && (
-          <>
-            <Text style={[styles.stepTitle, { color: colors.text }]}>
-              {isZh ? '你的专属节律已就绪' : isEs ? 'Tu Plan Está Listo' : 'Your Personal Rhythm Is Ready'}
-            </Text>
-            <Text style={[styles.stepSubtitle, { color: colors.textSecondary }]}>
-              {isZh
-                ? `${FASTING_TIERS[selectedTier].nameZh} (${FASTING_TIERS[selectedTier].ratio}) · ${FASTING_TIERS[selectedTier].windowZh}`
-                : isEs
-                ? `${FASTING_TIERS[selectedTier].nameEs} (${FASTING_TIERS[selectedTier].ratio}) · ${FASTING_TIERS[selectedTier].windowEs}`
-                : `${FASTING_TIERS[selectedTier].nameEn} (${FASTING_TIERS[selectedTier].ratio}) · ${FASTING_TIERS[selectedTier].windowEn}`}
-            </Text>
+        {step === 4 && (() => {
+          const blueprint = buildOnboardingBlueprint({
+            fastingGoal: selectedGoal,
+            fastingTier: selectedTier,
+            challenge: selectedChallenge,
+          });
+          const pts = blueprint.adaptationCurve;
+          const svgW = 280;
+          const svgH = 96;
+          const padX = 24;
+          const coords = pts.map((pt, i) => ({
+            x: padX + (i * (svgW - padX * 2)) / Math.max(1, pts.length - 1),
+            y: svgH - 22 - ((pt.readinessPct / 100) * (svgH - 36)),
+            pt,
+          }));
+          const pathD = coords
+            .map((c, idx) => `${idx === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
+            .join(' ');
 
-            <View style={[styles.summaryBox, { backgroundColor: colors.card, borderColor: colors.primary + '44' }]}>
-              <Text style={[styles.trialHeader, { color: colors.primary }]}>
-                {isZh
-                  ? '🎁 新用户专享 · Pro 全享 7 天免费试用'
-                  : isEs
-                  ? '🎁 Prueba Pro Gratis 7 Días'
-                  : '🎁 Start With a 7-Day Free Pro Trial'}
+          return (
+            <>
+              <Text style={[styles.stepTitle, { color: colors.text }]}>
+                {isZh ? '你的专属 28 天节律蓝图' : isEs ? 'Tu Plan de 28 Días Listo' : 'Your 28-Day Rhythm Blueprint'}
               </Text>
-              <Text style={[styles.summaryText, { color: colors.textSecondary }]}>
-                {isZh
-                  ? '· 今日应付 ¥0：立刻体验全部国风皮肤、节气日签与双轨禅音\n· 第 5 天提醒：到期前系统提示，可在系统设置随时一键取消\n· 零广告承诺：核心断食计时与每日打卡永久免费无干扰'
-                  : isEs
-                  ? '· Hoy $0: desbloquea todos los temas, pósters, mezclador y analítica 90 días\n· Día 5: recordatorio previo, cancela cuando quieras en Ajustes\n· Sin anuncios: el temporizador y el registro diario son gratis para siempre'
-                  : '· Today $0: unlock all Eastern themes, Solar-Term posters, 90d trends & iCloud\n· Day 5 reminder before renewal — cancel anytime in one tap\n· Zero ads forever: core timer, check-ins & Health sync stay 100% free'}
+              <Text style={[styles.stepSubtitle, { color: colors.primary, fontWeight: '700' }]}>
+                {isZh ? blueprint.tierSummaryZh : isEs ? blueprint.tierSummaryEs : blueprint.tierSummaryEn}
               </Text>
-            </View>
 
-            <TouchableOpacity
-              style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
-              onPress={() => persistOnboardingAndFinish(true)}
-            >
-              <Text style={styles.primaryBtnText}>
-                {isZh ? '开启 7 天免费试用' : isEs ? 'Probar Pro 7 Días Gratis' : 'Try Pro Free for 7 Days'}
-              </Text>
-            </TouchableOpacity>
+              {/* 4-Week Adaptation Curve */}
+              <View style={[styles.summaryBox, { backgroundColor: colors.card, borderColor: colors.border, alignItems: 'center' }]}>
+                <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.text, alignSelf: 'flex-start', marginBottom: vs(6) }}>
+                  {isZh ? '📈 28 天身体适应度与轻松度曲线' : isEs ? '📈 Curva de Adaptación (4 Semanas)' : '📈 4-Week Adaptation Curve'}
+                </Text>
+                <Svg width={svgW} height={svgH}>
+                  <SvgLine x1={padX} y1={svgH - 22} x2={svgW - padX} y2={svgH - 22} stroke={colors.border} strokeWidth={1} />
+                  <SvgPath d={pathD} stroke={colors.primary} strokeWidth={2.5} fill="none" />
+                  {coords.map(({ x, y, pt }) => (
+                    <React.Fragment key={pt.week}>
+                      <SvgCircle cx={x} cy={y} r={4.5} fill={colors.primary} />
+                      <SvgText x={x} y={y - 9} fontSize={10} fontWeight="bold" fill={colors.primary} textAnchor="middle">
+                        {pt.readinessPct}%
+                      </SvgText>
+                      <SvgText x={x} y={svgH - 6} fontSize={9.5} fill={colors.textSecondary} textAnchor="middle">
+                        {isZh ? pt.labelZh : isEs ? pt.labelEs : pt.labelEn}
+                      </SvgText>
+                    </React.Fragment>
+                  ))}
+                </Svg>
+              </View>
 
-            <TouchableOpacity
-              style={styles.skipTrialBtn}
-              onPress={() => persistOnboardingAndFinish(false)}
-            >
-              <Text style={[styles.skipTrialText, { color: colors.textSecondary }]}>
-                {isZh ? '先用永久免费版开始 ›' : isEs ? 'Continuar con la versión gratuita ›' : 'Continue with Free Forever ›'}
-              </Text>
-            </TouchableOpacity>
-          </>
-        )}
+              {/* Tailored Daily Schedule & Hurdle Strategy */}
+              <View style={[styles.summaryBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.text, marginBottom: vs(6) }}>
+                  {isZh ? '⏰ 每日定制时间轴' : isEs ? '⏰ Horario Diario Personalizado' : '⏰ Daily Rhythm Schedule'}
+                </Text>
+                {blueprint.dailySchedule.map((slot) => (
+                  <View key={slot.time} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: vs(6), gap: rs(8) }}>
+                    <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary, width: rs(44) }}>{slot.time}</Text>
+                    <Text style={{ fontSize: fs(13) }}>{slot.icon}</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
+                        {isZh ? slot.titleZh : isEs ? slot.titleEs : slot.titleEn}
+                      </Text>
+                      <Text style={{ fontSize: fs(10.5), color: colors.textSecondary }}>
+                        {isZh ? slot.detailZh : isEs ? slot.detailEs : slot.detailEn}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+                <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: vs(8), marginTop: vs(4) }}>
+                  <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
+                    💡 {isZh ? blueprint.strategyZh : isEs ? blueprint.strategyEs : blueprint.strategyEn}
+                  </Text>
+                  <Text style={{ fontSize: fs(11), color: colors.textSecondary, marginTop: vs(3) }}>
+                    ✨ {isZh ? blueprint.expectedOutcomeZh : isEs ? blueprint.expectedOutcomeEs : blueprint.expectedOutcomeEn}
+                  </Text>
+                </View>
+              </View>
+
+              <TouchableOpacity
+                style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
+                onPress={() => persistOnboardingAndFinish(false)}
+              >
+                <Text style={styles.primaryBtnText}>
+                  {isZh ? '开启我的 28 天节律之旅（免费）' : isEs ? 'Iniciar Plan Gratis (28 Días)' : 'Start My Free 28-Day Plan'}
+                </Text>
+              </TouchableOpacity>
+
+              {showTrialOffer && (
+                <TouchableOpacity
+                  style={styles.skipTrialBtn}
+                  onPress={() => persistOnboardingAndFinish(true)}
+                >
+                  <Text style={[styles.skipTrialText, { color: colors.primary }]}>
+                    {isZh ? '🎁 免费领 7 天 Pro 体验（全皮肤·深度洞察·无广告）›' : isEs ? '🎁 Prueba Pro 7 días gratis ›' : '🎁 Claim Optional 7-Day Free Pro Trial ›'}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </>
+          );
+        })()}
       </ScrollView>
 
       {showTerms && (

@@ -1,0 +1,308 @@
+import React, { useEffect, useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useApp } from '../context/AppContext';
+import {
+  getPhysiologicalTimelineProgress,
+  type PhysiologicalNodeId,
+} from '../utils/physiologicalTimeline';
+import { fs, rs, vs } from '../theme/responsive';
+
+interface PhysiologicalTimelineCardProps {
+  elapsedHours: number;
+  targetDurationHours?: number;
+}
+
+/**
+ * Interactive 5-node physiological stage bar (0h, 4h, 10h, 12h, 16h) showing
+ * exact countdown to the next milestone plus trilingual science & Eastern rhythm notes.
+ */
+export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps> = ({
+  elapsedHours,
+  targetDurationHours = 16,
+}) => {
+  const { colors, language } = useApp();
+  const isZh = language === 'zh' || language === 'zh-Hant';
+  const isEs = language === 'es';
+
+  const progress = getPhysiologicalTimelineProgress(elapsedHours);
+  const [selectedId, setSelectedId] = useState<PhysiologicalNodeId>(progress.activeNode.id);
+
+  useEffect(() => {
+    setSelectedId(progress.activeNode.id);
+  }, [progress.activeNode.id]);
+
+  const inspectedNode =
+    progress.nodes.find((n) => n.id === selectedId) || progress.activeNode;
+
+  const getTitle = (n: typeof inspectedNode) =>
+    isZh ? n.titleZh : isEs ? n.titleEs : n.titleEn;
+  const getSubtitle = (n: typeof inspectedNode) =>
+    isZh ? n.subtitleZh : isEs ? n.subtitleEs : n.subtitleEn;
+
+  const nextText = progress.nextNode
+    ? isZh
+      ? `距下一阶段「${progress.nextNode.titleZh}」还剩 ${
+          progress.hoursToNext > 0 ? `${progress.hoursToNext}小时` : ''
+        }${progress.minutesToNext}分钟`
+      : isEs
+      ? `Siguiente hito (${progress.nextNode.titleEs}) en ${
+          progress.hoursToNext > 0 ? `${progress.hoursToNext}h ` : ''
+        }${progress.minutesToNext}m`
+      : `Next milestone (${progress.nextNode.titleEn}) in ${
+          progress.hoursToNext > 0 ? `${progress.hoursToNext}h ` : ''
+        }${progress.minutesToNext}m`
+    : isZh
+    ? `已达 16h 自噬深化窗口 · 今日目标 ${targetDurationHours}h`
+    : isEs
+    ? `Ventana de autofagia 16h alcanzada · Meta ${targetDurationHours}h`
+    : `Deep 16h autophagy window reached · Goal ${targetDurationHours}h`;
+
+  return (
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: colors.backgroundSecondary,
+          borderColor: colors.border,
+        },
+      ]}
+    >
+      <View style={styles.headerRow}>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>
+          {isZh
+            ? `🧬 身体代谢节律 (${elapsedHours.toFixed(1)}h)`
+            : isEs
+            ? `🧬 Ritmo Metabólico (${elapsedHours.toFixed(1)}h)`
+            : `🧬 Body Stage Timeline (${elapsedHours.toFixed(1)}h)`}
+        </Text>
+        <View style={[styles.pctBadge, { backgroundColor: colors.primary + '1C' }]}>
+          <Text style={[styles.pctBadgeText, { color: colors.primary }]}>
+            {progress.overallProgressPct}%
+          </Text>
+        </View>
+      </View>
+
+      <Text style={[styles.nextCountdown, { color: colors.primary }]}>
+        ⏱ {nextText}
+      </Text>
+
+      {/* 5-node interactive progress track */}
+      <View style={styles.trackWrapper}>
+        <View style={[styles.trackLineBg, { backgroundColor: colors.border }]} />
+        <View
+          style={[
+            styles.trackLineFill,
+            {
+              backgroundColor: colors.primary,
+              width: `${Math.max(6, progress.overallProgressPct)}%`,
+            },
+          ]}
+        />
+        <View style={styles.nodesRow}>
+          {progress.nodes.map((node, index) => {
+            const reached = elapsedHours >= node.hourThreshold;
+            const isActive = index === progress.activeNodeIndex;
+            const isSelected = node.id === inspectedNode.id;
+
+            return (
+              <TouchableOpacity
+                key={node.id}
+                style={styles.nodeItem}
+                activeOpacity={0.75}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setSelectedId(node.id);
+                }}
+              >
+                <View
+                  style={[
+                    styles.nodeCircle,
+                    {
+                      backgroundColor: reached ? colors.primary : colors.card,
+                      borderColor: isSelected
+                        ? colors.text
+                        : isActive
+                        ? colors.primary
+                        : reached
+                        ? colors.primary
+                        : colors.border,
+                      borderWidth: isSelected ? 2 : 1.5,
+                    },
+                  ]}
+                >
+                  <Text style={styles.nodeIcon}>{node.icon}</Text>
+                </View>
+                <Text
+                  style={[
+                    styles.nodeHour,
+                    {
+                      color: isSelected || reached ? colors.primary : colors.textSecondary,
+                      fontWeight: isSelected ? '800' : '600',
+                    },
+                  ]}
+                >
+                  {node.id}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.nodeShortTitle,
+                    { color: isSelected ? colors.text : colors.textSecondary },
+                  ]}
+                >
+                  {getSubtitle(node)}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* Detail panel for the inspected physiological node */}
+      <View
+        style={[
+          styles.detailBox,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        <View style={styles.detailTitleRow}>
+          <Text style={[styles.detailTitle, { color: colors.text }]}>
+            {inspectedNode.icon} {inspectedNode.hourThreshold}h · {getTitle(inspectedNode)}
+          </Text>
+          {elapsedHours >= inspectedNode.hourThreshold ? (
+            <Text style={[styles.statusTag, { color: colors.success }]}>
+              {isZh ? '已开启' : isEs ? 'Activo' : 'Active'}
+            </Text>
+          ) : (
+            <Text style={[styles.statusTag, { color: colors.textSecondary }]}>
+              {isZh ? '即将进入' : isEs ? 'Próximo' : 'Upcoming'}
+            </Text>
+          )}
+        </View>
+
+        <Text style={[styles.detailBody, { color: colors.textSecondary }]}>
+          {isZh ? inspectedNode.scienceZh : isEs ? inspectedNode.scienceEs : inspectedNode.scienceEn}
+        </Text>
+        <Text style={[styles.easternLine, { color: colors.primary }]}>
+          🎋 {isZh ? inspectedNode.easternZh : isEs ? inspectedNode.easternEs : inspectedNode.easternEn}
+        </Text>
+        <Text style={[styles.tipLine, { color: colors.text }]}>
+          💡 {isZh ? inspectedNode.tipZh : isEs ? inspectedNode.tipEs : inspectedNode.tipEn}
+        </Text>
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    borderRadius: rs(14),
+    borderWidth: 1,
+    padding: rs(12),
+    marginBottom: vs(10),
+  },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  headerTitle: {
+    fontSize: fs(13),
+    fontWeight: '800',
+  },
+  pctBadge: {
+    paddingHorizontal: rs(8),
+    paddingVertical: vs(2),
+    borderRadius: rs(99),
+  },
+  pctBadgeText: {
+    fontSize: fs(11),
+    fontWeight: '800',
+  },
+  nextCountdown: {
+    fontSize: fs(11.5),
+    fontWeight: '700',
+    marginTop: vs(4),
+    marginBottom: vs(10),
+  },
+  trackWrapper: {
+    position: 'relative',
+    marginBottom: vs(10),
+  },
+  trackLineBg: {
+    position: 'absolute',
+    top: rs(16),
+    left: '8%',
+    right: '8%',
+    height: 3,
+    borderRadius: 2,
+  },
+  trackLineFill: {
+    position: 'absolute',
+    top: rs(16),
+    left: '8%',
+    maxWidth: '84%',
+    height: 3,
+    borderRadius: 2,
+  },
+  nodesRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  nodeItem: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  nodeCircle: {
+    width: rs(32),
+    height: rs(32),
+    borderRadius: rs(16),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nodeIcon: {
+    fontSize: fs(14),
+  },
+  nodeHour: {
+    fontSize: fs(10.5),
+    marginTop: vs(4),
+  },
+  nodeShortTitle: {
+    fontSize: fs(9.5),
+    marginTop: vs(1),
+  },
+  detailBox: {
+    borderRadius: rs(10),
+    borderWidth: 1,
+    padding: rs(10),
+    gap: vs(4),
+  },
+  detailTitleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  detailTitle: {
+    fontSize: fs(12.5),
+    fontWeight: '800',
+  },
+  statusTag: {
+    fontSize: fs(11),
+    fontWeight: '700',
+  },
+  detailBody: {
+    fontSize: fs(11.5),
+    lineHeight: fs(16),
+  },
+  easternLine: {
+    fontSize: fs(11.5),
+    fontWeight: '600',
+    lineHeight: fs(16),
+  },
+  tipLine: {
+    fontSize: fs(11),
+    lineHeight: fs(15.5),
+    opacity: 0.9,
+  },
+});

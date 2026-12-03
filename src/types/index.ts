@@ -10,6 +10,7 @@ export type PauseReason = 'social' | 'period' | 'travel' | 'recovery';
 export type ThemeSkinId = 'bamboo' | 'celadon' | 'dunhuang' | 'ink';
 export type PosterStyleId = 'xuan_paper' | 'song_celadon' | 'vermilion_gilt' | 'midnight_ink';
 export type CravingTrigger = 'physical' | 'stress' | 'habit' | 'social';
+export type OnboardingChallenge = 'late_cravings' | 'afternoon_slump' | 'consistency' | 'sleep_stress';
 
 export interface CravingEvent {
   id: string;
@@ -75,6 +76,13 @@ export interface UserSettings {
   athleteEventName?: string;
   athleteEventDate?: string;
   athleteCampCheckIns?: Record<string, boolean>;
+  homeFocusMode?: boolean;
+  onboardingChallenge?: OnboardingChallenge;
+  dailyProteinGoalGrams?: number;
+  smartNotifications?: {
+    cravingGuard?: boolean;
+    streakRescue?: boolean;
+  };
 }
 
 // 打坐类型
@@ -122,6 +130,9 @@ export interface MealRecord {
   type: 'breakfast' | 'lunch' | 'dinner' | 'snack'; // 餐型
   notes?: string; // 备注
   qualityTags?: MealQualityTag[];
+  photoUri?: string;
+  proteinGrams?: number;
+  satietyScore?: number;
 }
 
 // 体重记录类型

@@ -10,6 +10,7 @@ import {
   saveLastFastingDuration,
 } from '../services/storage';
 import { EXTENDED_FASTING_PROTOCOLS, getPhysiologicalStage } from '../utils/fastingRhythm';
+import { PhysiologicalTimelineCard } from './PhysiologicalTimelineCard';
 import { RefeedRitualModal } from './RefeedRitualModal';
 import type { Language } from '../i18n/translations';
 
@@ -312,18 +313,13 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
           <>
             {(() => {
               const elapsedHrs = Math.max(0, (Date.now() - activeFasting.startTime) / (1000 * 60 * 60));
-              const stage = getPhysiologicalStage(elapsedHrs);
               const isZh = language === 'zh' || language === 'zh-Hant';
               return (
                 <>
-                  <View style={{ backgroundColor: colors.backgroundSecondary, borderRadius: rs(12), padding: rs(10), marginBottom: vs(8) }}>
-                    <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.primary }}>
-                      {isZh ? `身体状态 · ${stage.titleZh} (${elapsedHrs.toFixed(1)}h)` : `Stage · ${stage.titleEn} (${elapsedHrs.toFixed(1)}h)`}
-                    </Text>
-                    <Text style={{ fontSize: fs(11), color: colors.textSecondary, marginTop: vs(2) }}>
-                      {isZh ? stage.detailZh : stage.detailEn}
-                    </Text>
-                  </View>
+                  <PhysiologicalTimelineCard
+                    elapsedHours={elapsedHrs}
+                    targetDurationHours={activeFasting.durationHours}
+                  />
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), marginBottom: vs(10) }}>
                     <Text style={{ fontSize: fs(11), color: colors.textSecondary, fontWeight: '600' }}>
                       {isZh ? '补改开始：' : 'Backdate:'}

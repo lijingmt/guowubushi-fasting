@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -7,14 +7,25 @@ import {
   TouchableOpacity,
   Modal,
   TextInput,
+  Image,
+  Alert,
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
 import { SeasonalNutritionCard } from '../components/SeasonalNutritionCard';
 import { CALORIE_REFERENCES, CALORIE_REFERENCES_EN, CALORIE_REFERENCES_ES } from '../constants/achievements';
 import { isChineseLanguage } from '../utils/date';
 import { MEAL_QUALITY_TAG_META, computeMealQualityScore } from '../utils/fastingRhythm';
-import type { MealQualityTag } from '../types';
+import {
+  SATIETY_MEAL_PRESETS,
+  computeMealSatietyScore,
+  getDailySatietySummary,
+  type MealPresetCategory,
+  type SatietyMealPreset,
+} from '../utils/mealSatiety';
+import type { MealQualityTag, MealRecord } from '../types';
 import { useResponsiveLayout } from '../theme/responsive';
 
 export const MealsScreen: React.FC = () => {
@@ -35,26 +46,138 @@ export const MealsScreen: React.FC = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [mealName, setMealName] = useState('');
   const [mealCalories, setMealCalories] = useState('');
+  const [mealProtein, setMealProtein] = useState('');
+  const [mealType, setMealType] = useState<MealRecord['type']>('lunch');
+  const [mealPhotoUri, setMealPhotoUri] = useState<string | undefined>(undefined);
   const [mealNotes, setMealNotes] = useState('');
   const [selectedTags, setSelectedTags] = useState<MealQualityTag[]>([]);
+  const [presetCategory, setPresetCategory] = useState<MealPresetCategory>('pre_fast_lunch');
+
+  const satietySummary = useMemo(
+    () => getDailySatietySummary(todayMeals, settings.dailyProteinGoalGrams || 70),
+    [todayMeals, settings.dailyProteinGoalGrams]
+  );
+
+  const recentPhotos = useMemo(
+    () =>
+      mealRecords
+        .filter((m) => Boolean(m.photoUri))
+        .slice(-8)
+        .reverse(),
+    [mealRecords]
+  );
+
+  const filteredPresets = useMemo(
+    () => SATIETY_MEAL_PRESETS.filter((p) => p.category === presetCategory),
+    [presetCategory]
+  );
+
+  const pickMealPhoto = async (source: 'camera' | 'library') => {
+    try {
+      if (source === 'camera') {
+        const perm = await ImagePicker.requestCameraPermissionsAsync();
+        if (!perm.granted) {
+          Alert.alert(
+            isZh ? '需要相机权限' : isEs ? 'Permiso de Cámara' : 'Camera Permission Needed',
+            isZh
+              ? '请在系统设置中开启相机权限以便拍照记录餐食。'
+              : isEs
+              ? 'Habilita la cámara en Ajustes para fotografiar tus comidas.'
+              : 'Enable camera access in Settings to snap a quick meal photo.'
+          );
+          return;
+        }
+        const res = await ImagePicker.launchCameraAsync({
+          mediaTypes: ['images'],
+          quality: 0.7,
+          allowsEditing: true,
+          aspect: [4, 3],
+        });
+        if (!res.canceled && res.assets?.[0]?.uri) {
+          Haptics.selectionAsync();
+          setMealPhotoUri(res.assets[0].uri);
+        }
+      } else {
+        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!perm.granted) {
+          Alert.alert(
+            isZh ? '需要相册权限' : isEs ? 'Permiso de Galería' : 'Photo Library Permission Needed',
+            isZh
+              ? '请在系统设置中允许访问相册以选择餐食照片。'
+              : isEs
+              ? 'Permite el acceso a fotos para elegir imágenes de tu comida.'
+              : 'Allow photo library access in Settings to attach a meal photo.'
+          );
+          return;
+        }
+        const res = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ['images'],
+          quality: 0.7,
+          allowsEditing: true,
+          aspect: [4, 3],
+        });
+        if (!res.canceled && res.assets?.[0]?.uri) {
+          Haptics.selectionAsync();
+          setMealPhotoUri(res.assets[0].uri);
+        }
+      }
+    } catch (error) {
+      console.warn('pickMealPhoto failed:', error);
+    }
+  };
+
+  const handleQuickPresetAdd = async (preset: SatietyMealPreset) => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const now = new Date();
+    const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const name = isZh ? preset.nameZh : isEs ? preset.nameEs : preset.nameEn;
+    const score = computeMealSatietyScore({
+      proteinGrams: preset.proteinGrams,
+      calories: preset.calories,
+      qualityTags: preset.qualityTags,
+    });
+    await addMeal({
+      time,
+      name,
+      calories: preset.calories,
+      proteinGrams: preset.proteinGrams,
+      satietyScore: score,
+      type: preset.mealType,
+      notes: isZh ? preset.tipZh : isEs ? preset.tipEs : preset.tipEn,
+      qualityTags: preset.qualityTags,
+    });
+  };
 
   const handleAddMeal = async () => {
     if (!mealName.trim() || !mealCalories) return;
 
     const now = new Date();
     const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const cal = parseInt(mealCalories, 10) || 0;
+    const protein = mealProtein ? parseInt(mealProtein, 10) || 0 : undefined;
+    const tags = selectedTags.length > 0 ? selectedTags : undefined;
+    const satietyScore = computeMealSatietyScore({
+      proteinGrams: protein,
+      calories: cal,
+      qualityTags: tags,
+    });
 
     await addMeal({
       time,
       name: mealName,
-      calories: parseInt(mealCalories, 10) || 0,
-      type: 'snack',
+      calories: cal,
+      proteinGrams: protein,
+      satietyScore,
+      photoUri: mealPhotoUri,
+      type: mealType,
       notes: mealNotes || undefined,
-      qualityTags: selectedTags.length > 0 ? selectedTags : undefined,
+      qualityTags: tags,
     });
 
     setMealName('');
     setMealCalories('');
+    setMealProtein('');
+    setMealPhotoUri(undefined);
     setMealNotes('');
     setSelectedTags([]);
     setShowAddModal(false);
@@ -83,8 +206,17 @@ export const MealsScreen: React.FC = () => {
           <Text style={[styles.mealName, { color: colors.text, flex: 1, marginRight: 8 }]} numberOfLines={1}>
             {meal.name}
           </Text>
-          <Text style={[styles.mealCalories, { color: colors.textSecondary }]}>{meal.calories} kcal</Text>
+          <Text style={[styles.mealCalories, { color: colors.textSecondary }]}>
+            {meal.calories} kcal{typeof meal.proteinGrams === 'number' ? ` · ${meal.proteinGrams}g` : ''}
+          </Text>
         </View>
+        {meal.photoUri && (
+          <Image
+            source={{ uri: meal.photoUri }}
+            style={{ width: '100%', height: 132, borderRadius: 12, marginBottom: 8, backgroundColor: colors.backgroundSecondary }}
+            resizeMode="cover"
+          />
+        )}
         <View style={[styles.mealDetails, { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }]}>
           <Text style={[styles.mealTime, { color: colors.textLight }]}>{meal.time}</Text>
           <View
@@ -99,6 +231,20 @@ export const MealsScreen: React.FC = () => {
               {isZh ? quality.labelZh : isEs ? quality.labelEs : quality.labelEn}
             </Text>
           </View>
+          {typeof meal.satietyScore === 'number' && (
+            <View
+              style={{
+                paddingHorizontal: 7,
+                paddingVertical: 2,
+                borderRadius: 6,
+                backgroundColor: colors.primary + '18',
+              }}
+            >
+              <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }}>
+                {isZh ? `饱腹 ${meal.satietyScore}分` : `Satiety ${meal.satietyScore}`}
+              </Text>
+            </View>
+          )}
           {meal.notes && <Text style={[styles.mealNotes, { color: colors.textSecondary }]}>{meal.notes}</Text>}
         </View>
         <TouchableOpacity
@@ -154,7 +300,147 @@ export const MealsScreen: React.FC = () => {
         <Text style={[styles.remainingLabel, { color: isOverGoal ? colors.error : colors.success }]}>
           {isOverGoal ? t.overGoal : t.remainingCalories}: {Math.abs(remainingCalories)} kcal
         </Text>
+
+        {/* Protein & Satiety Readiness Bar */}
+        <View style={{ width: '100%', marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+            <Text style={{ fontSize: 12.5, fontWeight: '800', color: colors.text }}>
+              {isZh
+                ? `💪 蛋白进食 ${satietySummary.totalProteinGrams}g / ${satietySummary.proteinGoalGrams}g`
+                : isEs
+                ? `💪 Proteína ${satietySummary.totalProteinGrams}g / ${satietySummary.proteinGoalGrams}g`
+                : `💪 Protein ${satietySummary.totalProteinGrams}g / ${satietySummary.proteinGoalGrams}g`}
+            </Text>
+            <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: colors.primary + '1C' }}>
+              <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }}>
+                {isZh ? `饱腹评级 ${satietySummary.grade}` : `Satiety ${satietySummary.grade}`}
+              </Text>
+            </View>
+          </View>
+          <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.backgroundSecondary, overflow: 'hidden' }}>
+            <View
+              style={{
+                width: `${satietySummary.proteinGoalProgressPct}%`,
+                height: '100%',
+                backgroundColor: satietySummary.preFastReady ? colors.success : colors.primary,
+                borderRadius: 4,
+              }}
+            />
+          </View>
+          <Text style={{ fontSize: 11.5, color: colors.textSecondary, marginTop: 6 }}>
+            {isZh ? satietySummary.messageZh : isEs ? satietySummary.messageEs : satietySummary.messageEn}
+          </Text>
+        </View>
       </Card>
+
+      {/* 3-Second High-Satiety Preset Strip */}
+      <Card style={{ marginBottom: 16 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+          <Text style={{ fontSize: 14, fontWeight: '800', color: colors.text }}>
+            {isZh ? '⚡ 3秒快记 · 东方饱腹餐单' : isEs ? '⚡ Registro en 3s · Platos Saciedad' : '⚡ 3-Sec Satiety Presets'}
+          </Text>
+          <TouchableOpacity
+            onPress={() => {
+              setShowAddModal(true);
+              void pickMealPhoto('camera');
+            }}
+            style={{
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+              borderRadius: 12,
+              backgroundColor: colors.primary + '18',
+            }}
+          >
+            <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }}>
+              📸 {isZh ? '拍餐盘' : isEs ? 'Foto' : 'Snap'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>
+          {([
+            { id: 'pre_fast_lunch', zh: '封斋正餐', en: 'Pre-Fast', es: 'Pre-Ayuno' },
+            { id: 'gentle_refeed', zh: '温和复食', en: 'Refeed', es: 'Suave' },
+            { id: 'light_snack', zh: '轻量加餐', en: 'Snack', es: 'Ligero' },
+          ] as const).map((cat) => {
+            const active = presetCategory === cat.id;
+            return (
+              <TouchableOpacity
+                key={cat.id}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setPresetCategory(cat.id);
+                }}
+                style={{
+                  flex: 1,
+                  paddingVertical: 6,
+                  borderRadius: 10,
+                  borderWidth: 1,
+                  borderColor: active ? colors.primary : colors.border,
+                  backgroundColor: active ? colors.primary + '18' : colors.backgroundSecondary,
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: active ? colors.primary : colors.textSecondary }}>
+                  {isZh ? cat.zh : isEs ? cat.es : cat.en}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {filteredPresets.map((preset) => (
+              <TouchableOpacity
+                key={preset.id}
+                onPress={() => void handleQuickPresetAdd(preset)}
+                style={{
+                  width: 152,
+                  padding: 10,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  backgroundColor: colors.backgroundSecondary,
+                }}
+              >
+                <Text style={{ fontSize: 13, fontWeight: '800', color: colors.text }} numberOfLines={1}>
+                  {preset.icon} {isZh ? preset.nameZh : isEs ? preset.nameEs : preset.nameEn}
+                </Text>
+                <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primary, marginTop: 4 }}>
+                  {preset.calories} kcal · {preset.proteinGrams}g {isZh ? '蛋白' : 'pro'}
+                </Text>
+                <Text style={{ fontSize: 10, color: colors.textSecondary, marginTop: 3 }} numberOfLines={2}>
+                  {isZh ? preset.tipZh : isEs ? preset.tipEs : preset.tipEn}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </ScrollView>
+      </Card>
+
+      {recentPhotos.length > 0 && (
+        <Card style={{ marginBottom: 16 }}>
+          <Text style={{ fontSize: 13, fontWeight: '800', color: colors.text, marginBottom: 8 }}>
+            📷 {isZh ? '最近餐盘相册' : isEs ? 'Galería Reciente' : 'Recent Plate Album'}
+          </Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {recentPhotos.map((m) => (
+                <View key={m.id} style={{ width: 84 }}>
+                  <Image
+                    source={{ uri: m.photoUri }}
+                    style={{ width: 84, height: 64, borderRadius: 10, backgroundColor: colors.backgroundSecondary }}
+                  />
+                  <Text style={{ fontSize: 10.5, color: colors.textSecondary, marginTop: 3 }} numberOfLines={1}>
+                    {m.name}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </ScrollView>
+        </Card>
+      )}
 
       {todayMeals.length > 0 ? (
         <View style={styles.mealsContainer}>{todayMealCards}</View>
@@ -198,6 +484,68 @@ export const MealsScreen: React.FC = () => {
                 onChangeText={setMealCalories}
                 keyboardType="numeric"
               />
+
+              <TextInput
+                style={[styles.input, { color: colors.text, backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
+                placeholder={isZh ? '蛋白质 (g，选填，提升饱腹评分)' : isEs ? 'Proteína (g, opcional)' : 'Protein (g, optional)'}
+                placeholderTextColor={colors.textLight}
+                value={mealProtein}
+                onChangeText={setMealProtein}
+                keyboardType="numeric"
+              />
+
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+                <TouchableOpacity
+                  onPress={() => void pickMealPhoto('camera')}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 10,
+                    borderRadius: 10,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    backgroundColor: colors.backgroundSecondary,
+                    alignItems: 'center',
+                  }}
+                >
+                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.text }}>
+                    📷 {isZh ? '拍照记录' : isEs ? 'Cámara' : 'Camera'}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => void pickMealPhoto('library')}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 10,
+                    borderRadius: 10,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    backgroundColor: colors.backgroundSecondary,
+                    alignItems: 'center',
+                  }}
+                >
+                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.text }}>
+                    🖼️ {isZh ? '从相册选择' : isEs ? 'Galería' : 'Library'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {mealPhotoUri && (
+                <View style={{ marginBottom: 12 }}>
+                  <Image
+                    source={{ uri: mealPhotoUri }}
+                    style={{ width: '100%', height: 120, borderRadius: 10 }}
+                    resizeMode="cover"
+                  />
+                  <TouchableOpacity
+                    onPress={() => setMealPhotoUri(undefined)}
+                    style={{ alignSelf: 'flex-end', marginTop: 4 }}
+                  >
+                    <Text style={{ fontSize: 11.5, color: colors.error, fontWeight: '700' }}>
+                      {isZh ? '移除照片' : isEs ? 'Quitar foto' : 'Remove photo'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
 
               <TextInput
                 style={[styles.input, styles.textArea, { color: colors.text, backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}

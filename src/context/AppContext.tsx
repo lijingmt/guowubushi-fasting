@@ -54,6 +54,7 @@ import {
   getProtectedDates,
 } from '../utils/fastingRhythm';
 import { maybeRequestStoreReview } from '../services/storeReview';
+import { syncSmartNotifications } from '../services/smartNotifications';
 import { computeUserStats } from '../utils/stats';
 import { parseAndValidateBackupPayload, type BackupSummary } from '../utils/backup';
 import {
@@ -1977,6 +1978,34 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }),
     [isProUnlocked, proState.pausePassUsageMonth, proState.pausePassMonthlyCount]
   );
+
+  // 智能欲念防护与晚间连胜提醒调度
+  useEffect(() => {
+    if (isLoading) return;
+    void syncSmartNotifications({
+      enabled: Boolean(settings.enableNotifications),
+      cravingGuardEnabled: settings.smartNotifications?.cravingGuard !== false,
+      streakRescueEnabled: settings.smartNotifications?.streakRescue !== false,
+      language,
+      cravingEvents,
+      todayCheckedIn: Boolean(todayCheckIn?.completed),
+      currentStreak: stats.currentStreak,
+      pausePassesRemaining: canActivatePausePassThisMonth ? (isProUnlocked ? 3 : 1) : 0,
+      traditionalMode: settings.traditionalMode,
+    });
+  }, [
+    isLoading,
+    settings.enableNotifications,
+    settings.smartNotifications?.cravingGuard,
+    settings.smartNotifications?.streakRescue,
+    settings.traditionalMode,
+    language,
+    cravingEvents,
+    todayCheckIn?.completed,
+    stats.currentStreak,
+    canActivatePausePassThisMonth,
+    isProUnlocked,
+  ]);
 
   const recordPausePassUsage = async (): Promise<void> => {
     const next = await incrementMonthlyPausePassUsage(proStateRef.current);

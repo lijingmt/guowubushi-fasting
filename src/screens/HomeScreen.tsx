@@ -24,6 +24,7 @@ import { responsiveSize, fs, rs, vs, layout, responsive } from '../theme/respons
 import { computePilgrimageProgress } from '../utils/pilgrimage';
 import { isProPosterStyle, resolveEffectivePosterStyle } from '../utils/proCatalog';
 import { addLocalDays, getLocalDateString, isChineseLanguage } from '../utils/date';
+import { getPhysiologicalTimelineProgress } from '../utils/physiologicalTimeline';
 import { captureRef } from 'react-native-view-shot';
 import { shareAsync } from 'expo-sharing';
 import { useNavigation } from '@react-navigation/native';
@@ -36,6 +37,7 @@ export const HomeScreen: React.FC = () => {
     stats,
     todayWater,
     todayCalories,
+    activeFasting,
     settings,
     updateSettings,
     addWater,
@@ -60,6 +62,8 @@ export const HomeScreen: React.FC = () => {
   const [showSharePreview, setShowSharePreview] = useState(false);
   const [showShareCardModal, setShowShareCardModal] = useState(false);
   const [showCalorieModal, setShowCalorieModal] = useState(false);
+  const [showAllHomeCards, setShowAllHomeCards] = useState(false);
+  const focusModeEnabled = settings.homeFocusMode !== false;
   const [calorieInput, setCalorieInput] = useState(settings.dailyCalorieGoal.toString());
   const [showWaterModal, setShowWaterModal] = useState(false);
   const [waterInput, setWaterInput] = useState('2000');
@@ -300,6 +304,156 @@ export const HomeScreen: React.FC = () => {
         onOpenHungerRescue={() => setShowHungerRescueModal(true)}
         onOpenQiZheng={() => navigation.navigate('QiZheng')}
       />
+
+      {/* Quick Action Capsule Strip */}
+      <View
+        style={{
+          flexDirection: 'row',
+          gap: rs(8),
+          marginBottom: vs(10),
+        }}
+      >
+        <TouchableOpacity
+          style={{
+            flex: 1,
+            backgroundColor: colors.card,
+            borderRadius: rs(14),
+            borderWidth: 1,
+            borderColor: colors.border,
+            paddingVertical: vs(9),
+            alignItems: 'center',
+          }}
+          activeOpacity={0.8}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            void addWater(250);
+          }}
+        >
+          <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.info }} numberOfLines={1}>
+            💧 +250
+          </Text>
+          <Text style={{ fontSize: fs(10), color: colors.textSecondary, marginTop: vs(1) }} numberOfLines={1}>
+            {todayWater > 0 ? `${todayWater}ml` : isZh ? '饮水' : isEs ? 'Agua' : 'Water'}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={{
+            flex: 1,
+            backgroundColor: colors.card,
+            borderRadius: rs(14),
+            borderWidth: 1,
+            borderColor: colors.border,
+            paddingVertical: vs(9),
+            alignItems: 'center',
+          }}
+          activeOpacity={0.8}
+          onPress={() => {
+            Haptics.selectionAsync();
+            navigation.navigate('Meals');
+          }}
+        >
+          <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.primary }} numberOfLines={1}>
+            🍽️ {isZh ? '记一餐' : isEs ? 'Comida' : 'Meal'}
+          </Text>
+          <Text style={{ fontSize: fs(10), color: colors.textSecondary, marginTop: vs(1) }} numberOfLines={1}>
+            {todayCalories > 0 ? `${todayCalories}kcal` : isZh ? '3秒快记' : isEs ? 'Rápido' : 'Quick Log'}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={{
+            flex: 1,
+            backgroundColor: colors.card,
+            borderRadius: rs(14),
+            borderWidth: 1,
+            borderColor: colors.border,
+            paddingVertical: vs(9),
+            alignItems: 'center',
+          }}
+          activeOpacity={0.8}
+          onPress={() => {
+            Haptics.selectionAsync();
+            setShowHungerRescueModal(true);
+          }}
+        >
+          <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.success }} numberOfLines={1}>
+            🧘 {isZh ? '抗饿呼吸' : isEs ? 'Calma' : 'Breathe'}
+          </Text>
+          <Text style={{ fontSize: fs(10), color: colors.textSecondary, marginTop: vs(1) }} numberOfLines={1}>
+            {isZh ? '3分钟稳心' : isEs ? '3m Alivio' : '3m Relief'}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={{
+            flex: 1,
+            backgroundColor: colors.card,
+            borderRadius: rs(14),
+            borderWidth: 1,
+            borderColor: colors.border,
+            paddingVertical: vs(9),
+            alignItems: 'center',
+          }}
+          activeOpacity={0.8}
+          onPress={() => {
+            Haptics.selectionAsync();
+            navigation.navigate('Stats');
+          }}
+        >
+          <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.text }} numberOfLines={1}>
+            📊 {isZh ? '洞察' : isEs ? 'Datos' : 'Insights'}
+          </Text>
+          <Text style={{ fontSize: fs(10), color: colors.textSecondary, marginTop: vs(1) }} numberOfLines={1}>
+            {isZh ? `${stats.currentStreak}天连胜` : `${stats.currentStreak}d Streak`}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Live Physiological Milestone Pill */}
+      {(() => {
+        if (activeFasting) {
+          const elapsedHrs = Math.max(0, (Date.now() - activeFasting.startTime) / (1000 * 60 * 60));
+          const progress = getPhysiologicalTimelineProgress(elapsedHrs);
+          return (
+            <TouchableOpacity
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                backgroundColor: colors.primary + '14',
+                borderRadius: rs(12),
+                borderWidth: 1,
+                borderColor: colors.primary + '36',
+                paddingHorizontal: rs(12),
+                paddingVertical: vs(8),
+                marginBottom: vs(10),
+              }}
+              activeOpacity={0.8}
+              onPress={() => navigation.navigate('Fasting')}
+            >
+              <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.primary, flex: 1 }} numberOfLines={1}>
+                {progress.activeNode.icon}{' '}
+                {isZh
+                  ? `${progress.activeNode.titleZh} (${elapsedHrs.toFixed(1)}h)`
+                  : isEs
+                  ? `${progress.activeNode.titleEs} (${elapsedHrs.toFixed(1)}h)`
+                  : `${progress.activeNode.titleEn} (${elapsedHrs.toFixed(1)}h)`}
+              </Text>
+              <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
+                {progress.nextNode
+                  ? isZh
+                    ? `距 ${progress.nextNode.id} ${progress.hoursToNext}h${progress.minutesToNext}m ›`
+                    : `${progress.nextNode.id} in ${progress.hoursToNext}h${progress.minutesToNext}m ›`
+                  : isZh
+                  ? '16h 自噬中 ›'
+                  : '16h+ ›'}
+              </Text>
+            </TouchableOpacity>
+          );
+        }
+        return null;
+      })()}
 
       <RhythmCoachCard
         onAction={(actionType) => {
@@ -836,7 +990,47 @@ export const HomeScreen: React.FC = () => {
       ) : (
         <>
           {primaryColumnContent}
-          {secondaryColumnContent}
+          {focusModeEnabled && (
+            <TouchableOpacity
+              style={{
+                backgroundColor: colors.card,
+                borderRadius: rs(14),
+                borderWidth: 1,
+                borderColor: colors.border,
+                paddingVertical: vs(10),
+                paddingHorizontal: rs(14),
+                marginBottom: vs(12),
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+              activeOpacity={0.8}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setShowAllHomeCards((prev) => !prev);
+              }}
+            >
+              <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.text }}>
+                {showAllHomeCards
+                  ? isZh
+                    ? '▲ 收起详细统计、喝水与饮食进度卡片'
+                    : isEs
+                    ? '▲ Ocultar tarjetas secundarias'
+                    : '▲ Collapse Detailed Metrics & Water Card'
+                  : isZh
+                  ? `▼ 展开更多健康卡片（饮水 ${todayWater}ml · 连胜 ${stats.currentStreak}天）`
+                  : isEs
+                  ? `▼ Ver más métricas (${todayWater}ml · Racha ${stats.currentStreak}d)`
+                  : `▼ More Health Metrics & Cards (${todayWater}ml · ${stats.currentStreak}d)`}
+              </Text>
+              <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
+                {showAllHomeCards
+                  ? isZh ? '专注' : 'Focus'
+                  : isZh ? '展开' : 'More'}
+              </Text>
+            </TouchableOpacity>
+          )}
+          {(!focusModeEnabled || showAllHomeCards) && secondaryColumnContent}
         </>
       )}
 

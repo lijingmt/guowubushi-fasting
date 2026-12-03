@@ -25,6 +25,7 @@ import { analyzeCravingTide } from '../utils/cravingTide';
 import { isProWellnessWindow } from '../utils/proCatalog';
 import { getProtectedDates } from '../utils/fastingRhythm';
 import { build30DayHeatmap, computeTargetWeightProgress } from '../utils/stats';
+import { generatePersonalInsights } from '../utils/personalInsights';
 import { useResponsiveLayout } from '../theme/responsive';
 
 function colorWithOpacity(color: string, opacity: number): string {
@@ -56,6 +57,9 @@ export const StatsScreen: React.FC = () => {
     weightRecords,
     wellnessRecords,
     cravingEvents,
+    practiceRecords,
+    fastingSessions,
+    proState,
     hungerRescueCount,
     healthMetrics,
     syncAppleHealth,
@@ -169,6 +173,31 @@ export const StatsScreen: React.FC = () => {
     [wellnessRecords, checkInRecords, wellnessWindow]
   );
   const cravingTide = useMemo(() => analyzeCravingTide(cravingEvents), [cravingEvents]);
+  const personalInsightsReport = useMemo(
+    () =>
+      generatePersonalInsights({
+        checkInRecords,
+        weightRecords,
+        wellnessRecords,
+        cravingEvents,
+        practiceRecords,
+        fastingSessions,
+        currentStreak: stats.currentStreak,
+        pausePassesUsed: proState?.pausePassMonthlyCount || 0,
+        weightUnit: (settings.weightUnit as 'kg' | 'jin' | 'lb') || 'kg',
+      }),
+    [
+      checkInRecords,
+      weightRecords,
+      wellnessRecords,
+      cravingEvents,
+      practiceRecords,
+      fastingSessions,
+      stats.currentStreak,
+      proState?.pausePassMonthlyCount,
+      settings.weightUnit,
+    ]
+  );
   const appleHealthSleepComparison = useMemo(() => {
     const map = healthMetrics?.sleepByDate || {};
     const entries = Object.entries(map);
@@ -288,6 +317,68 @@ export const StatsScreen: React.FC = () => {
 
       {viewMode === 'overview' && (
         <>
+          <Card style={styles.chartCard}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <Text style={[styles.chartTitle, { color: colors.text, marginBottom: 0 }]}>
+                {isZh ? '✨ 个人节律深度归因洞察' : isEs ? '✨ Análisis Personalizado' : '✨ Personal Rhythm Insights'}
+              </Text>
+              {personalInsightsReport.plateauDetected && (
+                <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: colors.warning + '22' }}>
+                  <Text style={{ fontSize: 10.5, fontWeight: '800', color: colors.warning }}>
+                    {isZh ? '平台期提示' : 'Plateau Tip'}
+                  </Text>
+                </View>
+              )}
+            </View>
+            {personalInsightsReport.insights.map((insight) => {
+              const locked = insight.tier === 'pro' && !isProUnlocked;
+              return (
+                <View
+                  key={insight.id}
+                  style={{
+                    padding: 10,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: insight.isPlateauAlert ? colors.warning + '66' : colors.border,
+                    backgroundColor: colors.backgroundSecondary,
+                    marginBottom: 8,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
+                      {insight.icon} {isZh ? insight.badgeZh : isEs ? insight.badgeEs : insight.badgeEn}
+                    </Text>
+                    <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: colors.card }}>
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: colors.text }}>
+                        {locked ? 'Pro 🔒' : insight.metricPill}
+                      </Text>
+                    </View>
+                  </View>
+                  {locked ? (
+                    <TouchableOpacity onPress={() => openProStore(undefined, 'pro')} activeOpacity={0.8}>
+                      <Text style={{ fontSize: 12, color: colors.textSecondary, lineHeight: 17 }}>
+                        {isZh
+                          ? '解锁 Pro 查看你的「欲念高峰·体重平台破局·连胜抗波动」专属一句归因建议 ›'
+                          : isEs
+                          ? 'Desbloquea Pro para ver tu análisis de antojos, mesetas y racha ›'
+                          : 'Unlock Pro to view craving peak, weight plateau & streak insights ›'}
+                      </Text>
+                    </TouchableOpacity>
+                  ) : (
+                    <>
+                      <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.text, lineHeight: 18 }}>
+                        {isZh ? insight.headlineZh : isEs ? insight.headlineEs : insight.headlineEn}
+                      </Text>
+                      <Text style={{ fontSize: 11.5, color: colors.textSecondary, marginTop: 3, lineHeight: 16 }}>
+                        💡 {isZh ? insight.actionZh : isEs ? insight.actionEs : insight.actionEn}
+                      </Text>
+                    </>
+                  )}
+                </View>
+              );
+            })}
+          </Card>
+
           <Card style={styles.chartCard}>
             <Text style={[styles.chartTitle, { color: colors.text }]}>{t.weeklyProgress}</Text>
             <BarChart

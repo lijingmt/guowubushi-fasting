@@ -416,6 +416,30 @@ export const SettingsScreen: React.FC = () => {
         <View style={styles.settingItem}>
           <View style={{ flex: 1, paddingRight: 12 }}>
             <Text style={[styles.settingLabel, { color: colors.text }]}>
+              {isZh ? '🏠 首页极简专注视图' : isEs ? '🏠 Vista Enfocada de Inicio' : '🏠 Home Focus Mode'}
+            </Text>
+            <Text style={[styles.settingDesc, { color: colors.textLight }]}>
+              {isZh
+                ? '首屏仅突出时钟罗盘、4键快记与打卡，折叠次要统计卡片'
+                : isEs
+                ? 'Muestra reloj, acciones rápidas y registro al frente; colapsa tarjetas extra'
+                : 'Keeps first screen focused on compass, quick actions & check-in'}
+            </Text>
+          </View>
+          <Switch
+            value={settings.homeFocusMode !== false}
+            onValueChange={(val) => {
+              Haptics.selectionAsync();
+              void updateSettings({ homeFocusMode: val });
+            }}
+            trackColor={{ false: '#ccc', true: colors.primary }}
+            thumbColor="#fff"
+          />
+        </View>
+        <Divider />
+        <View style={styles.settingItem}>
+          <View style={{ flex: 1, paddingRight: 12 }}>
+            <Text style={[styles.settingLabel, { color: colors.text }]}>
               {isZh ? '传统过午修行风格' : isEs ? 'Estilo Tradicional NoonFast' : 'Traditional Practice Style'}
             </Text>
             <Text style={[styles.settingDesc, { color: colors.textLight }]}>
@@ -585,6 +609,64 @@ export const SettingsScreen: React.FC = () => {
                 setShowTimePicker(true);
               }}
             />
+            <Divider />
+            <View style={styles.settingItem}>
+              <View style={{ flex: 1, paddingRight: 12 }}>
+                <Text style={[styles.settingLabel, { color: colors.text }]}>
+                  {isZh ? '🌊 欲念高峰前 15 分钟防护' : isEs ? '🌊 Guardia 15m Pre-Antojo' : '🌊 15m Pre-Craving Guard'}
+                </Text>
+                <Text style={[styles.settingDesc, { color: colors.textLight }]}>
+                  {isZh
+                    ? '按历史嘴馋高发时辰（默认 20:45）发送温和喝水呼吸提示'
+                    : isEs
+                    ? 'Aviso suave 15 min antes de tu franja crítica de antojo'
+                    : 'Gentle hydration & breath cue 15m before your peak craving window'}
+                </Text>
+              </View>
+              <Switch
+                value={settings.smartNotifications?.cravingGuard !== false}
+                onValueChange={(val) => {
+                  Haptics.selectionAsync();
+                  void updateSettings({
+                    smartNotifications: {
+                      ...(settings.smartNotifications || {}),
+                      cravingGuard: val,
+                    },
+                  });
+                }}
+                trackColor={{ false: '#ccc', true: colors.primary }}
+                thumbColor="#fff"
+              />
+            </View>
+            <Divider />
+            <View style={styles.settingItem}>
+              <View style={{ flex: 1, paddingRight: 12 }}>
+                <Text style={[styles.settingLabel, { color: colors.text }]}>
+                  {isZh ? '🛡️ 晚间连胜守护提醒' : isEs ? '🛡️ Rescate Nocturno de Racha' : '🛡️ Evening Streak Rescue'}
+                </Text>
+                <Text style={[styles.settingDesc, { color: colors.textLight }]}>
+                  {isZh
+                    ? '21:30 尚未打卡时温馨提示完成记录或使用连胜豁免券'
+                    : isEs
+                    ? 'Aviso a las 21:30 si falta tu registro para no perder tu racha'
+                    : '21:30 nudge when you have a streak to log or apply a Pause Pass'}
+                </Text>
+              </View>
+              <Switch
+                value={settings.smartNotifications?.streakRescue !== false}
+                onValueChange={(val) => {
+                  Haptics.selectionAsync();
+                  void updateSettings({
+                    smartNotifications: {
+                      ...(settings.smartNotifications || {}),
+                      streakRescue: val,
+                    },
+                  });
+                }}
+                trackColor={{ false: '#ccc', true: colors.primary }}
+                thumbColor="#fff"
+              />
+            </View>
           </>
         )}
       </Card>

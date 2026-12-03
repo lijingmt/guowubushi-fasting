@@ -147,6 +147,25 @@ import {
   getWangXiangStatus,
   type FiveElement,
 } from '../src/utils/qizheng';
+import {
+  PHYSIOLOGICAL_NODES,
+  getPhysiologicalTimelineProgress,
+} from '../src/utils/physiologicalTimeline';
+import {
+  CRAVING_GUARD_ID,
+  STREAK_RESCUE_ID,
+  planSmartNotifications,
+} from '../src/utils/smartNotificationPlanner';
+import {
+  SATIETY_MEAL_PRESETS,
+  computeMealSatietyScore,
+  getDailySatietySummary,
+} from '../src/utils/mealSatiety';
+import {
+  ONBOARDING_CHALLENGES,
+  buildOnboardingBlueprint,
+} from '../src/utils/onboardingBlueprint';
+import { generatePersonalInsights } from '../src/utils/personalInsights';
 import FastingServer from '../partykit/server';
 import type {
   DailyCheckIn,
@@ -2276,6 +2295,215 @@ async function main() {
     for (const s of [wearFgService, wearActive, wearHaptics, wearTile]) {
       assert.equal(/ProStore|isProUnlocked|BillingClient/.test(s), false, 'Wear OS service & active screens must remain paywall-free');
     }
+  });
+
+  await runSection('35. Competitor-Benchmarked UX Modules (Timeline, Smart Alerts, Satiety, 28d Blueprint, Insights)', () => {
+    const cjkRegex = /[\u4e00-\u9fff]/;
+
+    // 1. Physiological 5-node timeline
+    assert.deepEqual(
+      PHYSIOLOGICAL_NODES.map((n) => n.id),
+      ['0h', '4h', '10h', '12h', '16h']
+    );
+    const midFast = getPhysiologicalTimelineProgress(11.5);
+    assert.equal(midFast.activeNode.id, '10h');
+    assert.equal(midFast.nextNode?.id, '12h');
+    assert.equal(midFast.hoursToNext, 0);
+    assert.equal(midFast.minutesToNext, 30);
+
+    const deepFast = getPhysiologicalTimelineProgress(18);
+    assert.equal(deepFast.activeNode.id, '16h');
+    assert.equal(deepFast.nextNode, null);
+    assert.equal(deepFast.overallProgressPct, 100);
+
+    for (const n of PHYSIOLOGICAL_NODES) {
+      assert.equal(cjkRegex.test(`${n.titleEn} ${n.subtitleEn} ${n.scienceEn} ${n.easternEn} ${n.tipEn}`), false);
+      assert.equal(cjkRegex.test(`${n.titleEs} ${n.subtitleEs} ${n.scienceEs} ${n.easternEs} ${n.tipEs}`), false);
+    }
+
+    // 2. Smart notification planner (Craving Guard & Streak Rescue)
+    const disabledPlan = planSmartNotifications({
+      enabled: false,
+      language: 'en',
+      cravingEvents: [],
+      todayCheckedIn: false,
+      currentStreak: 5,
+      pausePassesRemaining: 1,
+    });
+    assert.equal(disabledPlan.schedule.length, 0);
+    assert.ok(disabledPlan.cancelIds.includes(CRAVING_GUARD_ID));
+    assert.ok(disabledPlan.cancelIds.includes(STREAK_RESCUE_ID));
+
+    const sampleCravings = [21, 22, 22].map((hour, idx) => ({
+      id: `cr_${idx}`,
+      date: '2026-12-01',
+      hour,
+      shichenIndex: 11,
+      durationSec: 180,
+      trigger: 'habit' as const,
+      survived: true,
+      timestamp: Date.now() + idx,
+    }));
+    const activeEnPlan = planSmartNotifications({
+      enabled: true,
+      cravingGuardEnabled: true,
+      streakRescueEnabled: true,
+      language: 'en',
+      cravingEvents: sampleCravings,
+      todayCheckedIn: false,
+      currentStreak: 6,
+      pausePassesRemaining: 1,
+    });
+    const guardItem = activeEnPlan.schedule.find((s) => s.identifier === CRAVING_GUARD_ID);
+    const rescueItem = activeEnPlan.schedule.find((s) => s.identifier === STREAK_RESCUE_ID);
+    assert.ok(guardItem);
+    assert.equal(guardItem.minute, 45);
+    assert.ok(rescueItem);
+    assert.equal(rescueItem.hour, 21);
+    assert.equal(rescueItem.minute, 30);
+    assert.equal(cjkRegex.test(`${guardItem.title} ${guardItem.body} ${rescueItem.title} ${rescueItem.body}`), false);
+
+    const activeEsPlan = planSmartNotifications({
+      enabled: true,
+      cravingGuardEnabled: true,
+      streakRescueEnabled: true,
+      language: 'es',
+      cravingEvents: sampleCravings,
+      todayCheckedIn: false,
+      currentStreak: 4,
+      pausePassesRemaining: 1,
+    });
+    for (const item of activeEsPlan.schedule) {
+      assert.equal(cjkRegex.test(`${item.title} ${item.body}`), false);
+    }
+
+    const checkedInPlan = planSmartNotifications({
+      enabled: true,
+      cravingGuardEnabled: true,
+      streakRescueEnabled: true,
+      language: 'zh',
+      cravingEvents: sampleCravings,
+      todayCheckedIn: true,
+      currentStreak: 6,
+      pausePassesRemaining: 1,
+    });
+    assert.ok(checkedInPlan.cancelIds.includes(STREAK_RESCUE_ID));
+
+    // 3. 3-second meal presets & protein/satiety scoring
+    assert.equal(SATIETY_MEAL_PRESETS.length, 12);
+    for (const p of SATIETY_MEAL_PRESETS) {
+      assert.equal(cjkRegex.test(`${p.nameEn} ${p.tipEn} ${p.nameEs} ${p.tipEs}`), false);
+    }
+    const highScore = computeMealSatietyScore({
+      proteinGrams: 40,
+      calories: 500,
+      qualityTags: ['protein', 'fiber', 'whole_food'],
+    });
+    const lowScore = computeMealSatietyScore({
+      proteinGrams: 4,
+      calories: 650,
+      qualityTags: ['sugar_refined'],
+    });
+    assert.ok(highScore >= 80 && highScore <= 100);
+    assert.ok(highScore > lowScore + 25);
+
+    const satietySummary = getDailySatietySummary([
+      {
+        id: 'm1',
+        date: '2026-12-01',
+        time: '08:30',
+        name: 'Egg Bowl',
+        calories: 380,
+        proteinGrams: 24,
+        satietyScore: 86,
+        type: 'breakfast',
+      },
+      {
+        id: 'm2',
+        date: '2026-12-01',
+        time: '12:15',
+        name: 'Sea Bass & Rice',
+        calories: 520,
+        proteinGrams: 38,
+        satietyScore: 92,
+        type: 'lunch',
+      },
+    ]);
+    assert.equal(satietySummary.totalProteinGrams, 62);
+    assert.equal(satietySummary.preFastReady, true);
+    assert.ok(['S', 'A'].includes(satietySummary.grade));
+    assert.equal(cjkRegex.test(`${satietySummary.messageEn} ${satietySummary.messageEs}`), false);
+
+    // 4. 30s diagnostic & 28-day onboarding blueprint
+    assert.equal(ONBOARDING_CHALLENGES.length, 4);
+    for (const c of ONBOARDING_CHALLENGES) {
+      assert.equal(cjkRegex.test(`${c.titleEn} ${c.descEn} ${c.strategyEn} ${c.titleEs} ${c.descEs} ${c.strategyEs}`), false);
+    }
+    for (const goal of ['weight_loss', 'gut_sleep', 'mindful_discipline', 'traditional_practice'] as const) {
+      const bp = buildOnboardingBlueprint({
+        fastingGoal: goal,
+        fastingTier: 'intermediate',
+        challenge: 'late_cravings',
+      });
+      assert.equal(bp.adaptationCurve.length, 4);
+      assert.equal(bp.dailySchedule.length, 4);
+      assert.equal(cjkRegex.test(`${bp.tierSummaryEn} ${bp.strategyEn} ${bp.expectedOutcomeEn}`), false);
+      assert.equal(cjkRegex.test(`${bp.tierSummaryEs} ${bp.strategyEs} ${bp.expectedOutcomeEs}`), false);
+    }
+
+    // 5. Personal insights & plateau detector
+    const flatWeights = [
+      { id: 'w1', date: '2026-11-25', weight: 70.0 },
+      { id: 'w2', date: '2026-11-26', weight: 70.1 },
+      { id: 'w3', date: '2026-11-27', weight: 70.0 },
+      { id: 'w4', date: '2026-11-28', weight: 69.9 },
+      { id: 'w5', date: '2026-11-29', weight: 70.1 },
+      { id: 'w6', date: '2026-11-30', weight: 70.0 },
+    ];
+    const report = generatePersonalInsights({
+      checkInRecords: [
+        { id: 'c1', date: '2026-11-28', completed: true, brokeAfterNoon: false, checkInTime: 1 },
+        { id: 'c2', date: '2026-11-29', completed: true, brokeAfterNoon: false, checkInTime: 2 },
+        { id: 'c3', date: '2026-11-30', completed: true, brokeAfterNoon: false, checkInTime: 3 },
+      ],
+      weightRecords: flatWeights,
+      wellnessRecords: [
+        { id: 'wl1', date: '2026-11-28', energy: 5, sleep: 4, mood: 5, hunger: 2, timestamp: 1 },
+        { id: 'wl2', date: '2026-11-29', energy: 4, sleep: 5, mood: 4, hunger: 2, timestamp: 2 },
+        { id: 'wl3', date: '2026-11-27', energy: 3, sleep: 3, mood: 3, hunger: 4, timestamp: 3 },
+      ],
+      cravingEvents: sampleCravings,
+      practiceRecords: [{ id: 'p1', date: '2026-11-29', type: 'meditation', duration: 10, timestamp: 1 }],
+      fastingSessions: [],
+      currentStreak: 3,
+      pausePassesUsed: 1,
+      weightUnit: 'kg',
+    });
+    assert.equal(report.insights.length, 4);
+    assert.equal(report.insights[0].tier, 'free');
+    assert.equal(report.insights[1].tier, 'pro');
+    assert.equal(report.plateauDetected, true);
+    assert.ok(report.plateauDays >= 5);
+    assert.equal(report.insights[2].isPlateauAlert, true);
+    for (const card of report.insights) {
+      assert.equal(cjkRegex.test(`${card.badgeEn} ${card.headlineEn} ${card.actionEn}`), false);
+      assert.equal(cjkRegex.test(`${card.badgeEs} ${card.headlineEs} ${card.actionEs}`), false);
+    }
+
+    // 6. Screen & Context integration guardrails
+    const homeSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/HomeScreen.tsx'), 'utf8');
+    const timerCardSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/FastingTimerCard.tsx'), 'utf8');
+    const mealsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/MealsScreen.tsx'), 'utf8');
+    const welcomeSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/WelcomeScreen.tsx'), 'utf8');
+    const statsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/StatsScreen.tsx'), 'utf8');
+    const appCtxSrc = fs.readFileSync(path.join(process.cwd(), 'src/context/AppContext.tsx'), 'utf8');
+
+    assert.ok(homeSrc.includes('homeFocusMode') && homeSrc.includes('getPhysiologicalTimelineProgress'));
+    assert.ok(timerCardSrc.includes('PhysiologicalTimelineCard'));
+    assert.ok(mealsSrc.includes('expo-image-picker') && mealsSrc.includes('SATIETY_MEAL_PRESETS'));
+    assert.ok(welcomeSrc.includes('buildOnboardingBlueprint') && welcomeSrc.includes('ONBOARDING_CHALLENGES'));
+    assert.ok(statsSrc.includes('generatePersonalInsights'));
+    assert.ok(appCtxSrc.includes('syncSmartNotifications'));
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
