@@ -238,6 +238,56 @@ export function getVoiceGuideUiStrings(language: Language): VoiceGuideUiStrings 
   return VOICE_UI_BY_LANG[language] || VOICE_UI_BY_LANG.en;
 }
 
+export type ChineseVoiceDialect =
+  | 'mandarin'
+  | 'taiwan'
+  | 'cantonese'
+  | 'hokkien'
+  | 'sichuan'
+  | 'henan'
+  | 'shandong'
+  | 'dongbei'
+  | 'shanghai'
+  | 'shaanxi'
+  | 'beijing';
+
+export interface ChineseVoiceDialectOption {
+  id: ChineseVoiceDialect;
+  assetKeyPrefix: string;
+  labelZh: string;
+  labelZhHant: string;
+}
+
+export const CHINESE_VOICE_DIALECTS: readonly ChineseVoiceDialectOption[] = [
+  { id: 'mandarin', assetKeyPrefix: 'zh', labelZh: '普通话', labelZhHant: '普通話' },
+  { id: 'taiwan', assetKeyPrefix: 'zh-Hant', labelZh: '台湾腔', labelZhHant: '台灣腔' },
+  { id: 'cantonese', assetKeyPrefix: 'zh-yue', labelZh: '广东话', labelZhHant: '廣東話' },
+  { id: 'hokkien', assetKeyPrefix: 'zh-min', labelZh: '福建话', labelZhHant: '福建話' },
+  { id: 'sichuan', assetKeyPrefix: 'zh-sc', labelZh: '四川话', labelZhHant: '四川話' },
+  { id: 'henan', assetKeyPrefix: 'zh-ha', labelZh: '河南话', labelZhHant: '河南話' },
+  { id: 'shandong', assetKeyPrefix: 'zh-sd', labelZh: '山东话', labelZhHant: '山東話' },
+  { id: 'dongbei', assetKeyPrefix: 'zh-db', labelZh: '东北话', labelZhHant: '東北話' },
+  { id: 'shanghai', assetKeyPrefix: 'zh-sh', labelZh: '上海话', labelZhHant: '上海話' },
+  { id: 'shaanxi', assetKeyPrefix: 'zh-sn', labelZh: '陕西话', labelZhHant: '陝西話' },
+  { id: 'beijing', assetKeyPrefix: 'zh-bj', labelZh: '北京话', labelZhHant: '北京話' },
+];
+
+export function getDefaultChineseVoiceDialect(language: Language): ChineseVoiceDialect {
+  return language === 'zh-Hant' ? 'taiwan' : 'mandarin';
+}
+
+export function resolveVoiceAssetLanguageKey(
+  language: Language,
+  dialect?: ChineseVoiceDialect
+): string {
+  if (language === 'zh' || language === 'zh-Hant') {
+    const resolvedId = dialect ?? getDefaultChineseVoiceDialect(language);
+    const hit = CHINESE_VOICE_DIALECTS.find((d) => d.id === resolvedId);
+    if (hit) return hit.assetKeyPrefix;
+  }
+  return language;
+}
+
 export const VOICE_CDN_BASE_URL = 'https://guowubushi.net/voice/v1';
 
 export function getMeditationVoiceClipKey(params: {

@@ -50,9 +50,13 @@ import {
   getFirePhaseMeta,
 } from '../utils/cantongqi';
 import {
+  CHINESE_VOICE_DIALECTS,
   buildMeditationVoiceIntro,
   buildStageTransitionVoiceCue,
+  getDefaultChineseVoiceDialect,
   getVoiceGuideUiStrings,
+  resolveVoiceAssetLanguageKey,
+  type ChineseVoiceDialect,
 } from '../utils/meditationVoiceScript';
 import {
   prefetchMeditationVoiceClips,
@@ -131,6 +135,9 @@ export const MeditationScreen = () => {
   const [hapticBreathEnabled, setHapticBreathEnabled] = useState<boolean>(false);
   const [stageWoodenFishEnabled, setStageWoodenFishEnabled] = useState<boolean>(true);
   const [voiceGuideEnabled, setVoiceGuideEnabled] = useState<boolean>(true);
+  const [voiceDialect, setVoiceDialect] = useState<ChineseVoiceDialect>(() =>
+    getDefaultChineseVoiceDialect(language)
+  );
   const [isSpeakingIntro, setIsSpeakingIntro] = useState<boolean>(false);
   const [showSoundPicker, setShowSoundPicker] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
@@ -149,9 +156,17 @@ export const MeditationScreen = () => {
   const stageCueTimeoutsRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const stageWoodenFishEnabledRef = useRef<boolean>(true);
   const voiceGuideEnabledRef = useRef<boolean>(true);
+  const voiceDialectRef = useRef<ChineseVoiceDialect>(getDefaultChineseVoiceDialect(language));
+  const hasExplicitDialectRef = useRef<boolean>(false);
   const voiceIntroTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastStageIndexRef = useRef<number | null>(null);
   const voiceUi = getVoiceGuideUiStrings(language);
+  const activeDialectOption = CHINESE_VOICE_DIALECTS.find((d) => d.id === voiceDialect);
+  const activeDialectLabel = activeDialectOption
+    ? language === 'zh-Hant'
+      ? activeDialectOption.labelZhHant
+      : activeDialectOption.labelZh
+    : '';
   const activeSoundRef = useRef<Audio.Sound | null>(null);
   const standbySoundRef = useRef<Audio.Sound | null>(null);
   const secondaryAudioRef = useRef<Audio.Sound | null>(null);
@@ -178,6 +193,14 @@ export const MeditationScreen = () => {
   useEffect(() => {
     selectedDurationRef.current = selectedDuration;
   }, [selectedDuration]);
+
+  useEffect(() => {
+    if (!hasExplicitDialectRef.current) {
+      const next = getDefaultChineseVoiceDialect(language);
+      voiceDialectRef.current = next;
+      setVoiceDialect(next);
+    }
+  }, [language]);
 
   useEffect(() => {
     activeModeRef.current = activeMode;
@@ -337,10 +360,11 @@ export const MeditationScreen = () => {
     await stopMeditationVoice();
   };
 
-  // 使用工作室级 Neural AI 柔和语音在开场仅介绍第 1 阶段详情（支持全 15 种语言）
+  // 使用 OpenAI 商用轻声 AI 语音在开场仅介绍第 1 阶段详情（支持 15 语种及 5 大中文方言）
   const triggerVoiceOutline = async (
     mode: MeditationModeId,
-    durationMin: number
+    durationMin: number,
+    dialectOverride?: ChineseVoiceDialect
   ) => {
     const script = buildMeditationVoiceIntro({
       mode,
@@ -349,11 +373,15 @@ export const MeditationScreen = () => {
       cantongqiHour: cantongqiHourRef.current,
       stageWoodenFishEnabled: stageWoodenFishEnabledRef.current,
     });
+    const assetLangKey = resolveVoiceAssetLanguageKey(
+      language,
+      dialectOverride ?? voiceDialectRef.current
+    );
     await speakMeditationOutline({
       text: script.text,
       bcp47Locale: script.bcp47Locale,
       clipKey: script.clipKey,
-      language,
+      language: assetLangKey,
       clipUrl: script.clipUrl,
       volume: 0.46,
       onStart: () => setIsSpeakingIntro(true),
@@ -361,7 +389,7 @@ export const MeditationScreen = () => {
     });
   };
 
-  // 进入第 2 / 3 / 4 阶段后轻声语音提示当前阶段要点（支持全 15 种语言）
+  // 进入第 2 / 3 / 4 阶段后轻声语音提示当前阶段要点（支持 15 语种及 5 大中文方言）
   const triggerStageVoiceCue = async (
     mode: MeditationModeId,
     stageIndex: number
@@ -373,11 +401,12 @@ export const MeditationScreen = () => {
       cantongqiHour: cantongqiHourRef.current,
     });
     if (!cue) return;
+    const assetLangKey = resolveVoiceAssetLanguageKey(language, voiceDialectRef.current);
     await speakMeditationOutline({
       text: cue.text,
       bcp47Locale: cue.bcp47Locale,
       clipKey: cue.clipKey,
-      language,
+      language: assetLangKey,
       clipUrl: cue.clipUrl,
       volume: 0.44,
       onStart: () => setIsSpeakingIntro(true),
@@ -678,6 +707,14 @@ export const MeditationScreen = () => {
           setVoiceGuideEnabled(parsed.voiceGuide);
           voiceGuideEnabledRef.current = parsed.voiceGuide;
         }
+        if (
+          typeof parsed.voiceDialect === 'string' &&
+          CHINESE_VOICE_DIALECTS.some((d) => d.id === parsed.voiceDialect)
+        ) {
+          hasExplicitDialectRef.current = true;
+          voiceDialectRef.current = parsed.voiceDialect as ChineseVoiceDialect;
+          setVoiceDialect(parsed.voiceDialect as ChineseVoiceDialect);
+        }
       } else {
         const savedSound = await AsyncStorage.getItem(MEDITATION_SOUND_KEY);
         if (savedSound && (savedSound === 'none' || savedSound === 'insects' || savedSound === 'ocean' || savedSound === 'rain' || savedSound === 'birds')) {
@@ -697,6 +734,7 @@ export const MeditationScreen = () => {
     hapticBreath?: boolean;
     stageWoodenFish?: boolean;
     voiceGuide?: boolean;
+    voiceDialect?: ChineseVoiceDialect;
   }) => {
     const payload = {
       soundA: next.soundA ?? backgroundSound,
@@ -706,6 +744,7 @@ export const MeditationScreen = () => {
       hapticBreath: next.hapticBreath ?? hapticBreathEnabled,
       stageWoodenFish: next.stageWoodenFish ?? stageWoodenFishEnabledRef.current,
       voiceGuide: next.voiceGuide ?? voiceGuideEnabledRef.current,
+      voiceDialect: next.voiceDialect ?? voiceDialectRef.current,
     };
     await AsyncStorage.setItem(MEDITATION_MIXER_KEY, JSON.stringify(payload)).catch(() => {});
     await AsyncStorage.setItem(MEDITATION_SOUND_KEY, payload.soundA).catch(() => {});
@@ -792,13 +831,14 @@ export const MeditationScreen = () => {
     if (voiceGuideEnabledRef.current) {
       if (mode !== 'standard') {
         const stageClips: Array<{ clipKey: string; language: string; clipUrl: string }> = [];
+        const assetLangKey = resolveVoiceAssetLanguageKey(language, voiceDialectRef.current);
         const intro = buildMeditationVoiceIntro({
           mode,
           durationMin,
           language,
           cantongqiHour: cantongqiHourRef.current,
         });
-        stageClips.push({ clipKey: intro.clipKey, language, clipUrl: intro.clipUrl });
+        stageClips.push({ clipKey: intro.clipKey, language: assetLangKey, clipUrl: intro.clipUrl });
         for (const stIdx of [1, 2, 3]) {
           const cue = buildStageTransitionVoiceCue({
             mode,
@@ -806,7 +846,7 @@ export const MeditationScreen = () => {
             language,
             cantongqiHour: cantongqiHourRef.current,
           });
-          if (cue) stageClips.push({ clipKey: cue.clipKey, language, clipUrl: cue.clipUrl });
+          if (cue) stageClips.push({ clipKey: cue.clipKey, language: assetLangKey, clipUrl: cue.clipUrl });
         }
         void prefetchMeditationVoiceClips(stageClips);
       }
@@ -1542,6 +1582,60 @@ export const MeditationScreen = () => {
                 </TouchableOpacity>
               </View>
             </View>
+            {isZh && voiceGuideEnabled && (
+              <View
+                style={{
+                  backgroundColor: colors.card,
+                  borderRadius: rs(12),
+                  paddingHorizontal: rs(16),
+                  paddingVertical: vs(12),
+                }}
+              >
+                <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(8) }}>
+                  {language === 'zh-Hant' ? '🗣️ 語音腔調 / 方言切換' : '🗣️ 语音腔调 / 方言切换'}
+                </Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
+                  {CHINESE_VOICE_DIALECTS.map((d) => {
+                    const active = voiceDialect === d.id;
+                    const label = language === 'zh-Hant' ? d.labelZhHant : d.labelZh;
+                    return (
+                      <TouchableOpacity
+                        key={d.id}
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          hasExplicitDialectRef.current = true;
+                          voiceDialectRef.current = d.id;
+                          setVoiceDialect(d.id);
+                          void persistMixer({ voiceDialect: d.id });
+                          if (isSpeakingIntro) {
+                            void triggerVoiceOutline(activeMode, selectedDuration, d.id);
+                          }
+                        }}
+                        style={{
+                          paddingHorizontal: rs(10),
+                          paddingVertical: vs(5),
+                          borderRadius: rs(999),
+                          borderWidth: 1,
+                          borderColor: active ? colors.primary : colors.border,
+                          backgroundColor: active ? colors.primary + '1C' : colors.backgroundSecondary,
+                        }}
+                      >
+                        <Text
+                          numberOfLines={1}
+                          style={{
+                            fontSize: fs(12),
+                            fontWeight: active ? '800' : '600',
+                            color: active ? colors.primary : colors.textSecondary,
+                          }}
+                        >
+                          {label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
           </View>
         )}
 
@@ -1648,7 +1742,11 @@ export const MeditationScreen = () => {
                     style={{ fontSize: fs(11), fontWeight: '800', color: voiceGuideEnabled ? colors.primary : colors.textLight }}
                     numberOfLines={1}
                   >
-                    {voiceGuideEnabled ? voiceUi.pillOn : voiceUi.pillOff}
+                    {voiceGuideEnabled
+                      ? isZh && activeDialectLabel
+                        ? `${voiceUi.pillOn} · ${activeDialectLabel}`
+                        : voiceUi.pillOn
+                      : voiceUi.pillOff}
                   </Text>
                 </TouchableOpacity>
 

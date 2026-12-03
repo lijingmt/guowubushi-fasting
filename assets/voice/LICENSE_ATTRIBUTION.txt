@@ -4,15 +4,27 @@ Meditation Voice Pack Attribution & Commercial License Record
 
 Audited on / 核验日期: 2026-12-03
 
-All 563 bundled meditation audio clips under assets/voice/<lang>/*.mp3 (15
-languages) are synthesized via an authorized paid OpenAI Platform API account
-(`gpt-4o-mini-tts`, voice preset `sage`) using original meditation guidance
-scripts authored in this repository.
+All 1,508 bundled meditation audio clips under assets/voice/<lang>/*.mp3 (15
+languages plus 11 Chinese voice dialects) are synthesized via an authorized
+paid OpenAI Platform API account (`gpt-4o-mini-tts`, voice preset `sage`) using
+original meditation guidance scripts authored in this repository.
 
 1. Model & Voice Preset / 合成模型与预设音色:
-   - Model: OpenAI `gpt-4o-mini-tts`
+   - Model: OpenAI `gpt-4o-mini-tts` (`22.05kHz / 24kbps` mono normalized MP3)
    - Built-in Voice: `sage` (instructed soft, slow, calm meditation pacing)
-   - Languages Covered: zh, zh-Hant, en, es, ja, ko, fr, de, pt, ru, it, ar, hi, vi, th
+   - Chinese 11 Switchable Dialects / 中文 11 大方言语音包:
+     * `zh` (普通话): Standard soothing Mandarin
+     * `zh-Hant` (台湾腔): Soft Taiwanese Mandarin accent (台灣國語)
+     * `zh-yue` (广东话): Gentle Cantonese style (廣東話)
+     * `zh-min` (福建话): Gentle Hokkien / Minnan style (福建話)
+     * `zh-sc` (四川话): Gentle Sichuan Mandarin accent (四川话)
+     * `zh-ha` (河南话): Gentle Henan Mandarin accent (河南话)
+     * `zh-sd` (山东话): Gentle Shandong Mandarin accent (山东话)
+     * `zh-db` (东北话): Gentle Northeastern Dongbei Mandarin accent (东北话)
+     * `zh-sh` (上海话): Gentle Shanghainese Wu-accented style (上海话)
+     * `zh-sn` (陕西话): Gentle Shaanxi Guanzhong accent (陕西话)
+     * `zh-bj` (北京话): Gentle Beijing Mandarin accent (北京话)
+   - Other Languages Covered: en, es, ja, ko, fr, de, pt, ru, it, ar, hi, vi, th
 
 2. Commercial Rights & Compliance / 商用版权合规说明:
    - Synthesized via paid OpenAI Platform API credits (`https://api.openai.com/v1/audio/speech`).

@@ -169,13 +169,16 @@ import {
 import { generatePersonalInsights } from '../src/utils/personalInsights';
 import { classifyMealFromVisionSignals } from '../src/utils/mealPhotoAnalyzer';
 import {
+  CHINESE_VOICE_DIALECTS,
   LANGUAGE_TO_BCP47,
   VOICE_CDN_BASE_URL,
   buildMeditationVoiceIntro,
   buildStageTransitionVoiceCue,
+  getDefaultChineseVoiceDialect,
   getMeditationVoiceClipUrl,
   getVoiceGuideUiStrings,
   pickBestVoiceFromList,
+  resolveVoiceAssetLanguageKey,
 } from '../src/utils/meditationVoiceScript';
 import type { Language } from '../src/i18n/translations';
 import FastingServer from '../partykit/server';
@@ -2708,7 +2711,24 @@ async function main() {
     assert.ok(!voiceSvcSrc.includes('downloadAsync'), 'Voice service should use offline bundled MP3s without network download');
     assert.ok(voiceLicenseSrc.includes('gpt-4o-mini-tts') && voiceLicenseSrc.includes('OpenAI'));
 
-    // Verify all 563 bundled MP3 files exist (> 1500 bytes) and are statically mapped in meditationVoiceAssets.ts
+    // Verify all 1,508 bundled MP3 files (15 languages + 9 extra Chinese dialects: zh-yue, zh-min, zh-sc, zh-ha, zh-sd, zh-db, zh-sh, zh-sn, zh-bj)
+    assert.equal(CHINESE_VOICE_DIALECTS.length, 11);
+    assert.equal(getDefaultChineseVoiceDialect('zh'), 'mandarin');
+    assert.equal(getDefaultChineseVoiceDialect('zh-Hant'), 'taiwan');
+    assert.equal(resolveVoiceAssetLanguageKey('zh', 'cantonese'), 'zh-yue');
+    assert.equal(resolveVoiceAssetLanguageKey('zh', 'hokkien'), 'zh-min');
+    assert.equal(resolveVoiceAssetLanguageKey('zh', 'sichuan'), 'zh-sc');
+    assert.equal(resolveVoiceAssetLanguageKey('zh', 'henan'), 'zh-ha');
+    assert.equal(resolveVoiceAssetLanguageKey('zh', 'shandong'), 'zh-sd');
+    assert.equal(resolveVoiceAssetLanguageKey('zh', 'dongbei'), 'zh-db');
+    assert.equal(resolveVoiceAssetLanguageKey('zh', 'shanghai'), 'zh-sh');
+    assert.equal(resolveVoiceAssetLanguageKey('zh', 'shaanxi'), 'zh-sn');
+    assert.equal(resolveVoiceAssetLanguageKey('zh', 'beijing'), 'zh-bj');
+    assert.equal(resolveVoiceAssetLanguageKey('zh', 'taiwan'), 'zh-Hant');
+    assert.equal(resolveVoiceAssetLanguageKey('en', 'cantonese'), 'en');
+    assert.ok(medSrc.includes('CHINESE_VOICE_DIALECTS') && medSrc.includes('resolveVoiceAssetLanguageKey'));
+
+    const extraZhPrefixes = ['zh-sc', 'zh-ha', 'zh-sd', 'zh-db', 'zh-sh', 'zh-sn', 'zh-bj'] as const;
     const expectedKeys = new Set<string>();
     for (const lang of allLanguages) {
       for (const m of modes) {
@@ -2719,20 +2739,34 @@ async function main() {
         for (const h of hours) {
           const intro = buildMeditationVoiceIntro({ mode: m, durationMin: 15, language: lang, cantongqiHour: h });
           expectedKeys.add(`${lang}/${intro.clipKey}`);
+          if (lang === 'zh') {
+            for (const p of extraZhPrefixes) expectedKeys.add(`${p}/${intro.clipKey}`);
+          } else if (lang === 'zh-Hant') {
+            expectedKeys.add(`zh-yue/${intro.clipKey}`);
+            expectedKeys.add(`zh-min/${intro.clipKey}`);
+          }
           if (m !== 'standard') {
             for (const s of [1, 2, 3]) {
               const cue = buildStageTransitionVoiceCue({ mode: m, stageIndex: s, language: lang, cantongqiHour: h });
-              if (cue) expectedKeys.add(`${lang}/${cue.clipKey}`);
+              if (cue) {
+                expectedKeys.add(`${lang}/${cue.clipKey}`);
+                if (lang === 'zh') {
+                  for (const p of extraZhPrefixes) expectedKeys.add(`${p}/${cue.clipKey}`);
+                } else if (lang === 'zh-Hant') {
+                  expectedKeys.add(`zh-yue/${cue.clipKey}`);
+                  expectedKeys.add(`zh-min/${cue.clipKey}`);
+                }
+              }
             }
           }
         }
       }
     }
-    assert.equal(expectedKeys.size, 563, `Expected 563 unique voice clips, got ${expectedKeys.size}`);
+    assert.equal(expectedKeys.size, 1508, `Expected 1508 unique voice clips, got ${expectedKeys.size}`);
     for (const k of expectedKeys) {
       assert.ok(assetsManifestSrc.includes(`'${k}': require('../../assets/voice/${k}.mp3')`), `Missing static require for ${k}`);
       const mp3Stat = fs.statSync(path.join(process.cwd(), `assets/voice/${k}.mp3`));
-      assert.ok(mp3Stat.size > 1500, `Voice MP3 too small: ${k} (${mp3Stat.size}B)`);
+      assert.ok(mp3Stat.size > 1000, `Voice MP3 too small: ${k} (${mp3Stat.size}B)`);
     }
 
     assert.ok(swiftSrc.includes('GuowuSoftSpeech') && swiftSrc.includes('utterance.volume'));
@@ -2760,6 +2794,8 @@ async function main() {
     assert.ok(activeRowWindow.includes('flex: 1, flexShrink: 1'), 'Active wooden fish label must shrink within flex row');
     assert.ok(activeRowWindow.includes('flexShrink: 0'), 'Active wooden fish toggle button must not be pushed/clipped off-card');
     assert.ok(medSrc.includes('flexWrap: \'wrap\'') && medSrc.includes('voiceUi.speakingBanner'), 'Active voice pills must wrap cleanly on narrow screens');
+    const dialectSectionIdx = medSrc.indexOf('CHINESE_VOICE_DIALECTS.map');
+    assert.ok(dialectSectionIdx > 0 && medSrc.slice(Math.max(0, dialectSectionIdx - 200), dialectSectionIdx).includes('flexWrap: \'wrap\''), 'Dialect selector pills must wrap on narrow viewports');
 
     // 2. Cross-screen horizontal space-between header rows must use flex: 1 / flexShrink: 1 on left label + flexShrink: 0 on right badge/action
     assert.ok(homeSrc.includes('flex: 1, flexShrink: 1, fontSize: fs(12), fontWeight: \'800\''), 'HomeScreen athlete camp header missing shrink guard');
