@@ -313,6 +313,7 @@ export const DEFAULT_SETTINGS = {
   fastingGoal: 'mindful_discipline' as const,
   fastingTier: 'classic' as const,
   traditionalMode: false,
+  autoCloudSync: true,
   selectedPilgrimageRouteId: 'jiangnan-zen',
 };
 

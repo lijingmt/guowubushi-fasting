@@ -134,6 +134,17 @@ import {
   type MeditationTypeKey,
 } from '../src/utils/meditationAnalytics';
 import {
+  buildCloudSyncFingerprint,
+  shouldOfferCloudRestore,
+  shouldTriggerAutoCloudSync,
+} from '../src/utils/cloudAutoSync';
+import { buildWeeklyInsightReport } from '../src/utils/weeklyInsightReport';
+import {
+  SCRIPTURE_ANNOTATED_TEXTS,
+  parseAnnotatedSegments,
+  stripRubyMarkers,
+} from '../src/data/scriptureAnnotatedTexts';
+import {
   computeMissingPracticeAdditions,
   deriveAutoCheckInState,
   mergeAutoPracticeIntoNotes,
@@ -2782,8 +2793,12 @@ async function main() {
     assert.ok(medSrc.includes('buildStageTransitionVoiceCue'));
     assert.ok(medSrc.includes('voiceGuideEnabled'));
     assert.ok(medSrc.includes('volume: 0.42'));
-    assert.ok(voiceSvcSrc.includes('Audio.Sound.createAsync') && voiceSvcSrc.includes('getBundledMeditationVoiceAsset'));
-    assert.ok(!voiceSvcSrc.includes('downloadAsync'), 'Voice service should use offline bundled MP3s without network download');
+    assert.ok(
+      voiceSvcSrc.includes('Audio.Sound.createAsync') &&
+        voiceSvcSrc.includes('getBundledMeditationVoiceAsset') &&
+        voiceSvcSrc.includes('getCachedOrDownloadVoiceUri'),
+      'Voice service must support core bundled MP3s plus CDN disk-cache fallback'
+    );
     assert.ok(voiceLicenseSrc.includes('gpt-4o-mini-tts') && voiceLicenseSrc.includes('OpenAI'));
 
     // Verify all 1,508 bundled MP3 files (15 languages + 9 extra Chinese dialects: zh-yue, zh-min, zh-sc, zh-ha, zh-sd, zh-db, zh-sh, zh-sn, zh-bj)
@@ -2839,10 +2854,20 @@ async function main() {
     }
     assert.equal(expectedKeys.size, 1508, `Expected 1508 unique voice clips, got ${expectedKeys.size}`);
     for (const k of expectedKeys) {
-      assert.ok(assetsManifestSrc.includes(`'${k}': require('../../assets/voice/${k}.mp3')`), `Missing static require for ${k}`);
       const mp3Stat = fs.statSync(path.join(process.cwd(), `assets/voice/${k}.mp3`));
       assert.ok(mp3Stat.size > 1000, `Voice MP3 too small: ${k} (${mp3Stat.size}B)`);
     }
+    const bundledRequires =
+      assetsManifestSrc.match(/require\('\.\.\/\.\.\/assets\/voice\/[^']+\.mp3'\)/g) || [];
+    assert.equal(
+      bundledRequires.length,
+      132,
+      `Expected slim core of 132 bundled voice clips in meditationVoiceAssets.ts, got ${bundledRequires.length}`
+    );
+    assert.ok(
+      assetsManifestSrc.includes('BUNDLED_MEDITATION_VOICE_COUNT = 132'),
+      'meditationVoiceAssets.ts must export BUNDLED_MEDITATION_VOICE_COUNT = 132'
+    );
 
     assert.ok(swiftSrc.includes('GuowuSoftSpeech') && swiftSrc.includes('utterance.volume'));
     assert.ok(bridgeM.includes('GuowuSoftSpeech'));
@@ -3099,12 +3124,21 @@ async function main() {
       assert.equal(wavBuf.subarray(8, 12).toString('ascii'), 'WAVE', `Invalid WAV WAVE header: ${tempoOpt.assetFile}`);
     }
 
+    const bundledCoreFiles = new Set(['amitabha_chant.mp3', 'heart_sutra.mp3', 'qingjing_jing.mp3']);
     for (const item of MEDITATION_SCRIPTURES) {
       if (!item.assetFile) continue;
-      assert.ok(
-        assetsModule.includes(`../../assets/scriptures/${item.assetFile}`),
-        `Missing static require for ${item.assetFile}`
-      );
+      if (bundledCoreFiles.has(item.assetFile)) {
+        assert.ok(
+          assetsModule.includes(`../../assets/scriptures/${item.assetFile}`),
+          `Missing core static require for ${item.assetFile}`
+        );
+      } else {
+        assert.equal(
+          assetsModule.includes(`../../assets/scriptures/${item.assetFile}`),
+          false,
+          `Large track ${item.assetFile} must be CDN-cached rather than statically bundled`
+        );
+      }
       assert.ok(
         attributionText.includes(item.assetFile),
         `Missing attribution entry for ${item.assetFile}`
@@ -3733,6 +3767,343 @@ async function main() {
     assert.ok(checkInCardSrc.includes('deriveAutoCheckInState') && checkInCardSrc.includes('openCheckInModal'));
     assert.ok(appCtxSrc2.includes('syncAutoPracticeToTodayCheckIn'));
     assert.ok(medScreenSrc2.includes('recordTodayScriptureListeningOnce'));
+  });
+
+  await runSection('45. Audio CDN On-Demand Cache & Slimmed Core Manifest', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const cacheSrc = fs.readFileSync(path.join(rootDir, 'src/services/audioAssetCache.ts'), 'utf8');
+    const scriptureAssetsSrc = fs.readFileSync(path.join(rootDir, 'src/utils/meditationScriptureAssets.ts'), 'utf8');
+    const scriptureAudioSrc = fs.readFileSync(path.join(rootDir, 'src/services/meditationScriptureAudio.ts'), 'utf8');
+    const voiceSvcSrc = fs.readFileSync(path.join(rootDir, 'src/services/meditationVoice.ts'), 'utf8');
+
+    for (const token of [
+      "AUDIO_CDN_BASE = 'https://guowubushi.net/audio'",
+      '.tmp',
+      'moveAsync',
+      'getVoiceCdnUrl',
+      'getScriptureCdnUrl',
+      'isScriptureCachedLocally',
+      'getCachedOrDownloadVoiceUri',
+      'getCachedOrDownloadScriptureUri',
+      'downloadAllScripturesForOffline',
+      'getAudioCacheStats',
+      'clearAudioCache',
+    ]) {
+      assert.ok(cacheSrc.includes(token), `audioAssetCache.ts missing token: ${token}`);
+    }
+    assert.ok(scriptureAssetsSrc.includes('BUNDLED_CORE_SCRIPTURE_IDS') && scriptureAssetsSrc.includes('SCRIPTURE_FILE_SIZES_MB'));
+    assert.ok(scriptureAudioSrc.includes('getCachedOrDownloadScriptureUri') && scriptureAudioSrc.includes('runGentleFadeIn'));
+    assert.ok(voiceSvcSrc.includes('getCachedOrDownloadVoiceUri'));
+  });
+
+  await runSection('46. Focus Stage, Personal Presets & Bottom Config Sheets', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const presetsSrc = fs.readFileSync(path.join(rootDir, 'src/utils/meditationPresets.ts'), 'utf8');
+    const sheetsSrc = fs.readFileSync(path.join(rootDir, 'src/components/MeditationConfigSheets.tsx'), 'utf8');
+    const medSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MeditationScreen.tsx'), 'utf8');
+
+    for (const token of [
+      'BUILTIN_MEDITATION_PRESETS',
+      'loadMeditationPresets',
+      'saveCustomMeditationPreset',
+      'deleteCustomMeditationPreset',
+      'getMeditationPresetLabel',
+    ]) {
+      assert.ok(presetsSrc.includes(token), `meditationPresets.ts missing ${token}`);
+    }
+    for (const token of [
+      'modeSheet',
+      'scriptureSheet',
+      'soundSheet',
+      'savePresetSheet',
+      'downloadAllScripturesForOffline',
+      'SCRIPTURE_FILE_SIZES_MB',
+      'isScriptureBundled',
+    ]) {
+      assert.ok(sheetsSrc.includes(token), `MeditationConfigSheets.tsx missing ${token}`);
+    }
+    for (const token of [
+      'focusStageMode',
+      'MeditationConfigSheets',
+      'loadMeditationPresets',
+      'saveCustomMeditationPreset',
+      'activeConfigSheet',
+    ]) {
+      assert.ok(medSrc.includes(token), `MeditationScreen.tsx missing Focus Stage token: ${token}`);
+    }
+  });
+
+  await runSection('47. Dual-Mode iOS Live Activities & Native Lock Screen Media Controls', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const liveSwift = fs.readFileSync(path.join(rootDir, 'ios/GuowuWidget/GuowuLiveActivity.swift'), 'utf8');
+    const widgetBridgeSwift = fs.readFileSync(path.join(rootDir, 'ios/app/GuowuWidgetBridge.swift'), 'utf8');
+    const nowPlayingSwift = fs.readFileSync(path.join(rootDir, 'ios/app/GuowuNowPlaying.swift'), 'utf8');
+    const bridgingHeader = fs.readFileSync(path.join(rootDir, 'ios/app/app-Bridging-Header.h'), 'utf8');
+    const nativeBridgeM = fs.readFileSync(path.join(rootDir, 'ios/app/GuowuNativeBridge.m'), 'utf8');
+    const pbxproj = fs.readFileSync(path.join(rootDir, 'ios/app.xcodeproj/project.pbxproj'), 'utf8');
+    const nowPlayingTs = fs.readFileSync(path.join(rootDir, 'src/services/nowPlaying.ts'), 'utf8');
+    const widgetBridgeTs = fs.readFileSync(path.join(rootDir, 'src/services/widgetBridge.ts'), 'utf8');
+
+    assert.ok(liveSwift.includes('context.state.mode == "meditation"') && liveSwift.includes('ProgressView') && widgetBridgeTs.includes("'fasting'"));
+    assert.ok(widgetBridgeSwift.includes('mode: String') && widgetBridgeSwift.includes('mode == "meditation"'));
+    assert.ok(
+      nowPlayingSwift.includes('MPNowPlayingInfoCenter') &&
+        nowPlayingSwift.includes('MPRemoteCommandCenter') &&
+        nowPlayingSwift.includes('RCTEventEmitter')
+    );
+    assert.ok(bridgingHeader.includes('RCTBridgeModule.h') && bridgingHeader.includes('RCTEventEmitter.h'));
+    assert.ok(nativeBridgeM.includes('GuowuNowPlaying'));
+    assert.ok(pbxproj.includes('GuowuNowPlaying.swift'));
+    assert.ok(nowPlayingTs.includes('updateNowPlayingInfo') && nowPlayingTs.includes('clearNowPlayingInfo') && nowPlayingTs.includes('subscribeNowPlayingCommands'));
+    assert.ok(widgetBridgeTs.includes('syncMeditationLiveActivity'));
+  });
+
+  await runSection('48. Persona-Tailored Onboarding (Eastern Zen vs Secular Modern)', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const typesSrc = fs.readFileSync(path.join(rootDir, 'src/types/index.ts'), 'utf8');
+    const welcomeSrc = fs.readFileSync(path.join(rootDir, 'src/components/WelcomeScreen.tsx'), 'utf8');
+    const appCtxSrc = fs.readFileSync(path.join(rootDir, 'src/context/AppContext.tsx'), 'utf8');
+    const appSrc = fs.readFileSync(path.join(rootDir, 'App.tsx'), 'utf8');
+    const settingsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/SettingsScreen.tsx'), 'utf8');
+
+    assert.ok(typesSrc.includes('onboardingPersona'));
+    assert.ok(welcomeSrc.includes('eastern_zen') && welcomeSrc.includes('secular_modern'));
+    assert.ok(appCtxSrc.includes('onboardingRerunNonce') && appCtxSrc.includes('requestOnboardingRerun'));
+    assert.ok(appSrc.includes('onboardingRerunNonce'));
+    assert.ok(settingsSrc.includes('requestOnboardingRerun'));
+  });
+
+  await runSection('49. Silent iCloud Auto-Sync, Fresh-Device Restore & Android Auto Backup', () => {
+    const fp1 = buildCloudSyncFingerprint({
+      checkInsCount: 5,
+      fastingCount: 3,
+      wellnessCount: 2,
+      weightCount: 4,
+      practiceCount: 6,
+      stillMindKeysCount: 1,
+    });
+    const fp2 = buildCloudSyncFingerprint({
+      checkInsCount: 5,
+      fastingCount: 3,
+      wellnessCount: 2,
+      weightCount: 4,
+      practiceCount: 6,
+      stillMindKeysCount: 1,
+    });
+    assert.equal(fp1, fp2);
+    assert.equal(
+      shouldTriggerAutoCloudSync({
+        enabled: true,
+        lastSyncedAt: 1000,
+        lastFingerprint: fp1,
+        nextFingerprint: fp1,
+        nowMs: 10_000_000,
+      }),
+      false
+    );
+    assert.equal(
+      shouldTriggerAutoCloudSync({
+        enabled: true,
+        lastSyncedAt: 1000,
+        lastFingerprint: '0:0:0:0:0:0',
+        nextFingerprint: fp1,
+        nowMs: 10_000_000,
+      }),
+      true
+    );
+    assert.equal(
+      shouldOfferCloudRestore({
+        localCheckIns: 0,
+        localPractices: 0,
+        cloudStatus: { available: true, hasBackup: true, lastSyncedAt: Date.now() },
+      }),
+      true
+    );
+    assert.equal(
+      shouldOfferCloudRestore({
+        localCheckIns: 1,
+        localPractices: 0,
+        cloudStatus: { available: true, hasBackup: true, lastSyncedAt: Date.now() },
+      }),
+      false
+    );
+
+    const rootDir = path.resolve(__dirname, '..');
+    const appCtxSrc = fs.readFileSync(path.join(rootDir, 'src/context/AppContext.tsx'), 'utf8');
+    const backupRules = fs.readFileSync(path.join(rootDir, 'android/app/src/main/res/xml/backup_rules.xml'), 'utf8');
+    const extractionRules = fs.readFileSync(path.join(rootDir, 'android/app/src/main/res/xml/data_extraction_rules.xml'), 'utf8');
+    const manifest = fs.readFileSync(path.join(rootDir, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
+
+    assert.ok(appCtxSrc.includes('shouldOfferCloudRestore') && appCtxSrc.includes('shouldTriggerAutoCloudSync'));
+    assert.ok(backupRules.includes('RCTAsyncLocalStorage_V1') && backupRules.includes('guowu_audio_cache'));
+    assert.ok(extractionRules.includes('RCTAsyncLocalStorage_V1') && extractionRules.includes('guowu_audio_cache'));
+    assert.ok(
+      manifest.includes('android:allowBackup="true"') &&
+        manifest.includes('android:fullBackupContent="@xml/backup_rules"') &&
+        manifest.includes('android:dataExtractionRules="@xml/data_extraction_rules"')
+    );
+  });
+
+  await runSection('50. Weekly Fasting x Meditation Mind-Body Insight Report', () => {
+    const cjkRegex = /[\u4e00-\u9fff]/;
+    const today = '2026-12-04';
+    const reportZh = buildWeeklyInsightReport({
+      today,
+      checkInRecords: [
+        { date: '2026-12-04', completed: true, abstinence: true, fasting: true },
+        { date: '2026-12-03', completed: true, abstinence: true, fasting: true },
+        { date: '2026-12-02', completed: false, abstinence: false, fasting: false },
+        { date: '2026-12-01', completed: false, abstinence: false, fasting: false },
+      ] as any,
+      practiceRecords: [
+        {
+          id: 'm1',
+          date: '2026-12-04',
+          type: 'meditation',
+          duration: 30,
+          mode: 'cantongqi_alchemy',
+          scriptureId: 'amitabha_chant',
+          timestamp: Date.now(),
+        },
+        {
+          id: 'm2',
+          date: '2026-12-03',
+          type: 'meditation',
+          duration: 20,
+          mode: 'cantongqi_alchemy',
+          scriptureId: 'heart_sutra',
+          timestamp: Date.now(),
+        },
+      ] as any,
+      fastingSessions: [{ id: 'f1', date: '2026-12-04', status: 'completed' }] as any,
+      cravingEvents: [{ id: 'c1', date: '2026-12-03' }] as any,
+      stillMindState: {
+        ...DEFAULT_STILL_MIND_STATE,
+        active: true,
+        startDate: '2026-12-03',
+        logs: {
+          '2026-12-04': { date: '2026-12-04', dayNumber: 2, caughtCount: 2, chantCount: 6, minutesPracticed: 10, tags: {}, completed: true },
+        },
+      },
+      language: 'zh',
+    });
+
+    assert.equal(reportZh.meditationDayFastRatePct, 100);
+    assert.equal(reportZh.nonMeditationDayFastRatePct, 0);
+    assert.equal(reportZh.correlationDeltaPct, 100);
+    assert.equal(reportZh.totalMeditationMinutes, 50);
+    assert.equal(reportZh.topMeditationMode, 'cantongqi_alchemy');
+    assert.ok(reportZh.topScriptureId !== null);
+    assert.equal(reportZh.totalStillMindChants, 6);
+
+    for (const loc of ['en', 'es'] as const) {
+      const rLoc = buildWeeklyInsightReport({
+        today,
+        checkInRecords: [{ date: '2026-12-04', completed: true }] as any,
+        practiceRecords: [{ id: 'm1', date: '2026-12-04', type: 'meditation', duration: 15, timestamp: 1 }] as any,
+        fastingSessions: [],
+        cravingEvents: [],
+        stillMindState: DEFAULT_STILL_MIND_STATE,
+        language: loc,
+      });
+      assert.equal(cjkRegex.test(rLoc.headline), false, `CJK leaked in WeeklyInsight headline (${loc})`);
+      assert.equal(cjkRegex.test(rLoc.insightBody), false, `CJK leaked in WeeklyInsight body (${loc})`);
+    }
+
+    const rootDir = path.resolve(__dirname, '..');
+    const modalSrc = fs.readFileSync(path.join(rootDir, 'src/components/WeeklyInsightReportModal.tsx'), 'utf8');
+    const statsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/StatsScreen.tsx'), 'utf8');
+    assert.ok(modalSrc.includes('WeeklyInsightReportModal') && modalSrc.includes('captureRef'));
+    assert.ok(statsSrc.includes('WeeklyInsightReportModal') && statsSrc.includes('buildWeeklyInsightReport'));
+  });
+
+  await runSection('51. Unified Eastern SVG Icon System (ZenIcon) & Gentle Audio Fades', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const zenIconSrc = fs.readFileSync(path.join(rootDir, 'src/components/ZenIcon.tsx'), 'utf8');
+    const tabsSrc = fs.readFileSync(path.join(rootDir, 'src/navigation/Tabs.tsx'), 'utf8');
+    const audioSrc = fs.readFileSync(path.join(rootDir, 'src/services/meditationScriptureAudio.ts'), 'utf8');
+
+    for (const iconName of [
+      'lotus', 'mokugyo', 'scroll', 'bell', 'flame', 'sundial', 'water', 'meditation', 'spark', 'cloud',
+      'chart', 'play', 'pause', 'sound', 'preset', 'subtitle', 'check', 'settings', 'download', 'share',
+    ]) {
+      assert.ok(zenIconSrc.includes(`'${iconName}'`), `ZenIcon.tsx missing icon name ${iconName}`);
+    }
+    assert.ok(tabsSrc.includes('<ZenIcon'), 'Tabs.tsx must render ZenIcon');
+    assert.ok(audioSrc.includes('runGentleFadeIn') && audioSrc.includes('unloadSoundSafely'));
+  });
+
+  await runSection('52. Live Polyphone-Annotated Scripture Reader (Orthodox Pronunciations)', () => {
+    for (const trackId of ALL_SCRIPTURE_TRACK_IDS) {
+      const doc = SCRIPTURE_ANNOTATED_TEXTS[trackId];
+      assert.ok(doc && doc.paragraphs.length > 0, `Missing annotated text for ${trackId}`);
+    }
+
+    const diamondJoined = SCRIPTURE_ANNOTATED_TEXTS.diamond_sutra.paragraphs.join('\n');
+    assert.ok(diamondJoined.includes('给[jǐ]'), 'Diamond Sutra missing polyphone 给[jǐ]');
+    assert.ok(diamondJoined.includes('般[bō]若[rě]'), 'Diamond Sutra missing 般[bō]若[rě]');
+
+    const chantJoined = SCRIPTURE_ANNOTATED_TEXTS.amitabha_chant.paragraphs.join('\n');
+    assert.ok(chantJoined.includes('南[ná]无[mó]阿[ā]'), 'Amitabha chant missing 南[ná]无[mó]阿[ā]');
+
+    const heartJoined = SCRIPTURE_ANNOTATED_TEXTS.heart_sutra.paragraphs.join('\n');
+    assert.ok(heartJoined.includes('般[bō]若[rě]'), 'Heart Sutra missing 般[bō]若[rě]');
+
+    const parsed = parseAnnotatedSegments('祇[qí]树给[jǐ]孤独园');
+    assert.ok(parsed.some((seg) => seg.text === '给' && seg.pinyin === 'jǐ'));
+    assert.equal(stripRubyMarkers('祇[qí]树给[jǐ]孤独园'), '祇树给孤独园');
+
+    const rootDir = path.resolve(__dirname, '..');
+    const readerSrc = fs.readFileSync(path.join(rootDir, 'src/components/ScriptureReaderModal.tsx'), 'utf8');
+    const medSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    assert.ok(readerSrc.includes('parseAnnotatedSegments') && readerSrc.includes('stripRubyMarkers'));
+    assert.ok(medSrc.includes('ScriptureReaderModal'));
+  });
+
+  await runSection('53. iPhone Duo Single-Screen (Cover) & Dual-Screen (Unfolded) Adaptation', () => {
+    const duoCover = computeResponsiveLayout(466, 678);
+    assert.equal(duoCover.formFactor, 'duo_cover');
+    assert.equal(duoCover.isDuoCover, true);
+    assert.equal(duoCover.isDualColumn, false);
+    assert.equal(duoCover.isCompactHeight, true);
+    assert.equal(duoCover.hingeGutter, 0);
+
+    const duoUnfolded = computeResponsiveLayout(890, 626);
+    assert.equal(duoUnfolded.formFactor, 'duo_unfolded');
+    assert.equal(duoUnfolded.isDuoUnfolded, true);
+    assert.equal(duoUnfolded.isFoldableExpanded, true);
+    assert.equal(duoUnfolded.isDualColumn, true);
+    assert.equal(duoUnfolded.isCompactHeight, true);
+    assert.equal(duoUnfolded.hingeGutter, 28);
+    assert.ok(duoUnfolded.columnWidth >= 380);
+
+    const squareFoldable = computeResponsiveLayout(740, 800);
+    assert.equal(squareFoldable.isDualColumn, true);
+    assert.equal(squareFoldable.isFoldableExpanded, true);
+    assert.ok(squareFoldable.hingeGutter >= 20);
+
+    const standardPhone = computeResponsiveLayout(390, 844);
+    assert.equal(standardPhone.formFactor, 'compact');
+    assert.equal(standardPhone.isDualColumn, false);
+
+    const rootDir = path.resolve(__dirname, '..');
+    const duoUiFiles = [
+      'src/components/ScriptureReaderModal.tsx',
+      'src/components/MeditationConfigSheets.tsx',
+      'src/components/WeeklyInsightReportModal.tsx',
+      'src/components/WelcomeScreen.tsx',
+      'src/screens/MeditationScreen.tsx',
+      'src/screens/StatsScreen.tsx',
+    ];
+    for (const relPath of duoUiFiles) {
+      const src = fs.readFileSync(path.join(rootDir, relPath), 'utf8');
+      assert.ok(src.includes('useResponsiveLayout'), `${relPath} missing useResponsiveLayout`);
+      assert.ok(src.includes('isDualColumn'), `${relPath} missing isDualColumn dual-screen layout`);
+      assert.ok(src.includes('hingeGutter'), `${relPath} missing hingeGutter fold gap`);
+      if (relPath !== 'src/screens/StatsScreen.tsx') {
+        assert.ok(src.includes('isCompactHeight'), `${relPath} missing isCompactHeight single-screen guard`);
+      }
+    }
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

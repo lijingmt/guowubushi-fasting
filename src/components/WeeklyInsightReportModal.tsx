@@ -1,0 +1,342 @@
+import React, { useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { captureRef } from 'react-native-view-shot';
+import { isAvailableAsync, shareAsync } from 'expo-sharing';
+import * as Haptics from 'expo-haptics';
+import type { Language } from '../i18n/translations';
+import type { WeeklyInsightReport } from '../utils/weeklyInsightReport';
+import { ZenIcon } from './ZenIcon';
+import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
+
+interface WeeklyInsightReportModalProps {
+  visible: boolean;
+  onClose: () => void;
+  report: WeeklyInsightReport;
+  colors: any;
+  language: Language;
+}
+
+export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> = ({
+  visible,
+  onClose,
+  report,
+  colors,
+  language,
+}) => {
+  const rl = useResponsiveLayout();
+  const posterRef = useRef<View>(null);
+  const [sharing, setSharing] = useState(false);
+
+  const isZh = language === 'zh' || language === 'zh-Hant';
+  const isEs = language === 'es';
+
+  const handleShare = async () => {
+    if (sharing || !posterRef.current) return;
+    Haptics.selectionAsync();
+    setSharing(true);
+    try {
+      const uri = await captureRef(posterRef.current, {
+        format: 'png',
+        quality: 0.95,
+      });
+      if (await isAvailableAsync()) {
+        await shareAsync(uri, {
+          mimeType: 'image/png',
+          dialogTitle: isZh ? '分享本周断食×禅修报告' : 'Share Weekly Insight Report',
+        });
+      }
+    } catch {
+      // Ignore user cancel
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.overlay}>
+        <View
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.primary + '44',
+              maxWidth: rl.isDualColumn ? Math.min(rl.effectiveContentWidth, 740) : Math.min(rl.width - 28, 400),
+              maxHeight: rl.isCompactHeight ? '92%' : '88%',
+            },
+          ]}
+        >
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <View
+              ref={posterRef}
+              collapsable={false}
+              style={[styles.posterBox, { backgroundColor: '#FAF7F0', borderColor: '#D6CEBA' }]}
+            >
+              <View style={styles.posterTop}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
+                  <ZenIcon name="lotus" size={18} color="#265947" />
+                  <Text style={styles.brandText}>
+                    {isZh ? '过午不食 · 周度身心洞察' : isEs ? 'NoonFast · Resumen Semanal' : 'NoonFast · Mind-Body Insight'}
+                  </Text>
+                </View>
+                <Text style={styles.dateRange}>{`${report.weekStart} ~ ${report.weekEnd}`}</Text>
+              </View>
+
+              {rl.isDualColumn ? (
+                <View style={{ flexDirection: 'row', gap: rl.hingeGutter, alignItems: 'flex-start' }}>
+                  <View style={{ flex: 1 }}>
+                    <View style={styles.headlineCard}>
+                      <Text style={styles.headlineText}>{report.headline}</Text>
+                    </View>
+
+                    <View style={[styles.kpiRow, { marginBottom: 0 }]}>
+                      <View style={styles.kpiBox}>
+                        <Text style={styles.kpiValue}>{`${report.meditationDayFastRatePct}%`}</Text>
+                        <Text style={styles.kpiLabel}>
+                          {isZh ? '打坐日断食率' : isEs ? 'Éxito zen' : 'Zen Day Rate'}
+                        </Text>
+                      </View>
+                      <View style={styles.kpiBox}>
+                        <Text style={styles.kpiValue}>{`${report.totalMeditationMinutes}m`}</Text>
+                        <Text style={styles.kpiLabel}>
+                          {isZh ? '本周累计打坐' : isEs ? 'Minutos Zen' : 'Mindful Min'}
+                        </Text>
+                      </View>
+                      <View style={styles.kpiBox}>
+                        <Text style={styles.kpiValue}>{`${report.fastingDaysCompleted}d`}</Text>
+                        <Text style={styles.kpiLabel}>
+                          {isZh ? '本周过午打卡' : isEs ? 'Días Ayuno' : 'Fasting Days'}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  <View style={{ flex: 1 }}>
+                    <View style={styles.metaGrid}>
+                      <View style={styles.metaRow}>
+                        <ZenIcon name="sundial" size={14} color="#265947" />
+                        <Text style={styles.metaLabel}>{isZh ? '常修功法：' : isEs ? 'Método: ' : 'Top Path: '}</Text>
+                        <Text numberOfLines={1} style={styles.metaVal}>{report.topMeditationModeLabel}</Text>
+                      </View>
+                      <View style={styles.metaRow}>
+                        <ZenIcon name="scroll" size={14} color="#265947" />
+                        <Text style={styles.metaLabel}>{isZh ? '常诵经典：' : isEs ? 'Sutra: ' : 'Top Sutra: '}</Text>
+                        <Text numberOfLines={1} style={styles.metaVal}>{report.topScriptureLabel}</Text>
+                      </View>
+                      <View style={styles.metaRow}>
+                        <ZenIcon name="flame" size={14} color="#C68B33" />
+                        <Text style={styles.metaLabel}>{isZh ? '化念抗饿：' : isEs ? 'Impulsos: ' : 'Cravings Surfed: '}</Text>
+                        <Text numberOfLines={1} style={styles.metaVal}>
+                          {`${report.totalStillMindChants + report.totalStillMindCatches + report.cravingRescueCount}`}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <Text style={styles.bodyText}>{report.insightBody}</Text>
+                  </View>
+                </View>
+              ) : (
+                <>
+                  <View style={styles.headlineCard}>
+                    <Text style={styles.headlineText}>{report.headline}</Text>
+                  </View>
+
+                  <View style={styles.kpiRow}>
+                    <View style={styles.kpiBox}>
+                      <Text style={styles.kpiValue}>{`${report.meditationDayFastRatePct}%`}</Text>
+                      <Text style={styles.kpiLabel}>
+                        {isZh ? '打坐日断食完成率' : isEs ? 'Éxito en meditación' : 'Meditation Day Rate'}
+                      </Text>
+                    </View>
+                    <View style={styles.kpiBox}>
+                      <Text style={styles.kpiValue}>{`${report.totalMeditationMinutes}m`}</Text>
+                      <Text style={styles.kpiLabel}>
+                        {isZh ? '本周累计打坐' : isEs ? 'Minutos Zen' : 'Mindful Minutes'}
+                      </Text>
+                    </View>
+                    <View style={styles.kpiBox}>
+                      <Text style={styles.kpiValue}>{`${report.fastingDaysCompleted}d`}</Text>
+                      <Text style={styles.kpiLabel}>
+                        {isZh ? '本周过午打卡' : isEs ? 'Días Ayuno' : 'Fasting Days'}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.metaGrid}>
+                    <View style={styles.metaRow}>
+                      <ZenIcon name="sundial" size={14} color="#265947" />
+                      <Text style={styles.metaLabel}>{isZh ? '常修功法：' : isEs ? 'Método: ' : 'Top Path: '}</Text>
+                      <Text numberOfLines={1} style={styles.metaVal}>{report.topMeditationModeLabel}</Text>
+                    </View>
+                    <View style={styles.metaRow}>
+                      <ZenIcon name="scroll" size={14} color="#265947" />
+                      <Text style={styles.metaLabel}>{isZh ? '常诵经典：' : isEs ? 'Sutra: ' : 'Top Sutra: '}</Text>
+                      <Text numberOfLines={1} style={styles.metaVal}>{report.topScriptureLabel}</Text>
+                    </View>
+                    <View style={styles.metaRow}>
+                      <ZenIcon name="flame" size={14} color="#C68B33" />
+                      <Text style={styles.metaLabel}>{isZh ? '化念抗饿：' : isEs ? 'Impulsos: ' : 'Cravings Surfed: '}</Text>
+                      <Text numberOfLines={1} style={styles.metaVal}>
+                        {`${report.totalStillMindChants + report.totalStillMindCatches + report.cravingRescueCount}`}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <Text style={styles.bodyText}>{report.insightBody}</Text>
+                </>
+              )}
+            </View>
+          </ScrollView>
+
+          <View style={styles.footerRow}>
+            <TouchableOpacity
+              onPress={onClose}
+              style={[styles.footerBtn, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
+            >
+              <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.text }}>
+                {isZh ? '关闭' : isEs ? 'Cerrar' : 'Close'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={handleShare}
+              disabled={sharing}
+              style={[styles.footerBtn, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+            >
+              {sharing ? (
+                <ActivityIndicator size="small" color="#FFF" />
+              ) : (
+                <ZenIcon name="share" size={15} color="#FFF" />
+              )}
+              <Text style={{ fontSize: fs(13), fontWeight: '800', color: '#FFF' }}>
+                {isZh ? '保存 / 分享周报长图' : isEs ? 'Compartir Imagen' : 'Share Poster'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.58)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: rs(16),
+  },
+  sheet: {
+    width: '100%',
+    maxWidth: rs(390),
+    maxHeight: '88%',
+    borderRadius: rs(22),
+    padding: rs(14),
+    borderWidth: 1,
+  },
+  posterBox: {
+    borderRadius: rs(18),
+    padding: rs(16),
+    borderWidth: 1,
+  },
+  posterTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: vs(12),
+  },
+  brandText: {
+    fontSize: fs(13),
+    fontWeight: '800',
+    color: '#265947',
+  },
+  dateRange: {
+    fontSize: fs(10.5),
+    color: '#6E746D',
+    fontWeight: '600',
+  },
+  headlineCard: {
+    backgroundColor: '#265947',
+    borderRadius: rs(12),
+    padding: rs(12),
+    marginBottom: vs(12),
+  },
+  headlineText: {
+    fontSize: fs(14),
+    fontWeight: '800',
+    color: '#FFFFFF',
+    lineHeight: fs(20),
+  },
+  kpiRow: {
+    flexDirection: 'row',
+    gap: rs(8),
+    marginBottom: vs(12),
+  },
+  kpiBox: {
+    flex: 1,
+    backgroundColor: '#F2ECE0',
+    borderRadius: rs(10),
+    paddingVertical: vs(10),
+    paddingHorizontal: rs(6),
+    alignItems: 'center',
+  },
+  kpiValue: {
+    fontSize: fs(18),
+    fontWeight: '900',
+    color: '#265947',
+  },
+  kpiLabel: {
+    fontSize: fs(10),
+    color: '#5C645B',
+    marginTop: vs(2),
+    textAlign: 'center',
+  },
+  metaGrid: {
+    gap: vs(6),
+    marginBottom: vs(12),
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rs(6),
+  },
+  metaLabel: {
+    fontSize: fs(12),
+    color: '#5C645B',
+    fontWeight: '700',
+  },
+  metaVal: {
+    fontSize: fs(12),
+    color: '#1F2A24',
+    fontWeight: '800',
+    flex: 1,
+  },
+  bodyText: {
+    fontSize: fs(12),
+    lineHeight: fs(18.5),
+    color: '#3F4742',
+  },
+  footerRow: {
+    flexDirection: 'row',
+    gap: rs(10),
+    marginTop: vs(12),
+  },
+  footerBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: rs(6),
+    paddingVertical: vs(11),
+    borderRadius: rs(12),
+    borderWidth: 1,
+  },
+});

@@ -33,6 +33,9 @@ import { isProWellnessWindow } from '../utils/proCatalog';
 import { getProtectedDates } from '../utils/fastingRhythm';
 import { build30DayHeatmap, computeTargetWeightProgress } from '../utils/stats';
 import { generatePersonalInsights } from '../utils/personalInsights';
+import { buildWeeklyInsightReport } from '../utils/weeklyInsightReport';
+import { WeeklyInsightReportModal } from '../components/WeeklyInsightReportModal';
+import { ZenIcon } from '../components/ZenIcon';
 import { useResponsiveLayout } from '../theme/responsive';
 
 function colorWithOpacity(color: string, opacity: number): string {
@@ -66,6 +69,7 @@ export const StatsScreen: React.FC = () => {
     cravingEvents,
     practiceRecords,
     fastingSessions,
+    stillMindState,
     proState,
     hungerRescueCount,
     healthMetrics,
@@ -95,6 +99,7 @@ export const StatsScreen: React.FC = () => {
   const [wellnessWindow, setWellnessWindow] = useState<7 | 30 | 90>(7);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showMeditationShare, setShowMeditationShare] = useState(false);
+  const [showWeeklyInsight, setShowWeeklyInsight] = useState(false);
   const [showTargetModal, setShowTargetModal] = useState(false);
 
   const practitionerBadge = useMemo(() => {
@@ -221,6 +226,26 @@ export const StatsScreen: React.FC = () => {
       settings.weightUnit,
     ]
   );
+  const weeklyInsight = useMemo(
+    () =>
+      buildWeeklyInsightReport({
+        today: getLocalDateString(),
+        checkInRecords,
+        practiceRecords,
+        fastingSessions,
+        cravingEvents,
+        stillMindState,
+        language,
+      }),
+    [
+      checkInRecords,
+      practiceRecords,
+      fastingSessions,
+      cravingEvents,
+      stillMindState,
+      language,
+    ]
+  );
   const appleHealthSleepComparison = useMemo(() => {
     const map = healthMetrics?.sleepByDate || {};
     const entries = Object.entries(map);
@@ -265,15 +290,15 @@ export const StatsScreen: React.FC = () => {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.background }}
-      contentContainerStyle={[
-        styles.content,
-        {
-          maxWidth: rl.singleColumnMaxWidth,
-          width: '100%',
-          alignSelf: 'center',
-          paddingHorizontal: rl.horizontalPadding,
-        },
-      ]}
+        contentContainerStyle={[
+          styles.content,
+          {
+            maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
+            width: '100%',
+            alignSelf: 'center',
+            paddingHorizontal: rl.horizontalPadding,
+          },
+        ]}
     >
       <Text style={[styles.title, { color: colors.text }]}>{t.statistics}</Text>
 
@@ -338,7 +363,81 @@ export const StatsScreen: React.FC = () => {
 
       {viewMode === 'overview' && (
         <>
-          <Card style={styles.chartCard}>
+          <View
+            style={
+              rl.isDualColumn
+                ? { flexDirection: 'row', gap: rl.hingeGutter, alignItems: 'flex-start' }
+                : undefined
+            }
+          >
+          <TouchableOpacity
+            activeOpacity={0.84}
+            style={rl.isDualColumn ? { flex: 1 } : undefined}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setShowWeeklyInsight(true);
+            }}
+          >
+            <Card
+              style={[
+                styles.chartCard,
+                {
+                  borderColor: colors.primary + '55',
+                  borderWidth: 1,
+                  backgroundColor: colors.card,
+                },
+              ]}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <View
+                  style={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: 19,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: colors.primary + '16',
+                    flexShrink: 0,
+                  }}
+                >
+                  <ZenIcon name="chart" size={20} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1, flexShrink: 1 }}>
+                  <Text
+                    style={{ fontSize: 13.5, fontWeight: '800', color: colors.text }}
+                    numberOfLines={1}
+                  >
+                    {isZh
+                      ? '本周「断食 × 禅修」身心洞察报告'
+                      : isEs
+                      ? 'Resumen Semanal Ayuno × Meditación'
+                      : 'Weekly Fasting × Meditation Insight'}
+                  </Text>
+                  <Text
+                    style={{ fontSize: 11.5, color: colors.textSecondary, marginTop: 2 }}
+                    numberOfLines={2}
+                  >
+                    {weeklyInsight.headline}
+                  </Text>
+                </View>
+                <View
+                  style={{
+                    flexShrink: 0,
+                    paddingHorizontal: 10,
+                    paddingVertical: 5,
+                    borderRadius: 12,
+                    backgroundColor: colors.primary,
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#FFFFFF' }} numberOfLines={1}>
+                    {isZh ? '查看周报 ›' : isEs ? 'Ver ›' : 'View ›'}
+                  </Text>
+                </View>
+              </View>
+            </Card>
+          </TouchableOpacity>
+
+          <Card style={[styles.chartCard, rl.isDualColumn && { flex: 1 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
               <Text style={[styles.chartTitle, { flex: 1, flexShrink: 1, color: colors.text, marginBottom: 0 }]} numberOfLines={1}>
                 {isZh ? '✨ 个人节律深度归因洞察' : isEs ? '✨ Análisis Personalizado' : '✨ Personal Rhythm Insights'}
@@ -399,6 +498,7 @@ export const StatsScreen: React.FC = () => {
               );
             })}
           </Card>
+          </View>
 
           <Card style={styles.chartCard}>
             <Text style={[styles.chartTitle, { color: colors.text }]}>{t.weeklyProgress}</Text>
@@ -1260,6 +1360,13 @@ export const StatsScreen: React.FC = () => {
           onClose={() => setShowMeditationShare(false)}
         />
       )}
+      <WeeklyInsightReportModal
+        visible={showWeeklyInsight}
+        onClose={() => setShowWeeklyInsight(false)}
+        report={weeklyInsight}
+        colors={colors}
+        language={language}
+      />
     </ScrollView>
   );
 };

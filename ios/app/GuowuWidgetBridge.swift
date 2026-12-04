@@ -84,7 +84,9 @@ final class GuowuWidgetBridge: NSObject {
         }
 
         do {
-          let label = language.hasPrefix("zh") ? "过午轻断食" : "Guowu Fasting"
+          let label = mode == "meditation"
+            ? (language.hasPrefix("zh") ? "禅修打坐" : "Zen Meditation")
+            : (language.hasPrefix("zh") ? "过午轻断食" : "Guowu Fasting")
           _ = try Activity.request(
             attributes: GuowuFastingAttributes(sessionLabel: label),
             content: content,

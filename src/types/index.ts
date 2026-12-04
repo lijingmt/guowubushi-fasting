@@ -87,6 +87,8 @@ export interface UserSettings {
   athleteEventDate?: string;
   athleteCampCheckIns?: Record<string, boolean>;
   homeFocusMode?: boolean;
+  onboardingPersona?: 'eastern_zen' | 'secular_modern';
+  autoCloudSync?: boolean;
   onboardingChallenge?: OnboardingChallenge;
   dailyProteinGoalGrams?: number;
   smartNotifications?: {

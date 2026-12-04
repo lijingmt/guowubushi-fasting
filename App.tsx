@@ -17,13 +17,19 @@ if (__DEV__) {
 
 // 内部组件：处理欢迎页面的显示逻辑
 const AppContent: React.FC = () => {
-  const { colors, language, isLoading, updateSettings, isBillingEnabled, isProUnlocked, openProStore } = useApp();
+  const { colors, language, isLoading, updateSettings, isBillingEnabled, isProUnlocked, openProStore, onboardingRerunNonce } = useApp();
   const [showSplash, setShowSplash] = useState(true);
   const [showWelcome, setShowWelcome] = useState<boolean | null>(null);
 
   useEffect(() => {
     checkWelcomeStatus();
   }, []);
+
+  useEffect(() => {
+    if (onboardingRerunNonce > 0) {
+      setShowWelcome(true);
+    }
+  }, [onboardingRerunNonce]);
 
   const checkWelcomeStatus = async () => {
     const agreed = await checkTermsAgreed();

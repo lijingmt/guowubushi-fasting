@@ -20,7 +20,7 @@ import { TempleMapScreen } from '../screens/TempleMapScreen';
 import { JourneyScreen } from '../screens/JourneyScreen';
 import { QiZhengScreen } from '../screens/QiZhengScreen';
 import { CantongqiScreen } from '../screens/CantongqiScreen';
-import { SundialTabIcon, LotusTabIcon, TripodTabIcon, MountainTabIcon, SealTabIcon } from '../components/TabIcons';
+import { ZenIcon } from '../components/ZenIcon';
 import { responsiveSize, fs, vs, rs, layout, responsive, useResponsiveLayout } from '../theme/responsive';
 
 const Tab = createBottomTabNavigator();
@@ -64,7 +64,7 @@ const TabNavigator = () => {
         options={{
           tabBarLabel: isZh ? '今日' : language === 'es' ? 'Hoy' : 'Today',
           tabBarIcon: ({ color, focused }) => (
-            <SundialTabIcon color={color} focused={focused} size={23} />
+            <ZenIcon name="sundial" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
           ),
         }}
       />
@@ -74,7 +74,7 @@ const TabNavigator = () => {
         options={{
           tabBarLabel: isZh ? '静心' : language === 'es' ? 'Calma' : 'Zen',
           tabBarIcon: ({ color, focused }) => (
-            <LotusTabIcon color={color} focused={focused} size={23} />
+            <ZenIcon name="lotus" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
           ),
         }}
       />
@@ -84,7 +84,7 @@ const TabNavigator = () => {
         options={{
           tabBarLabel: isZh ? '丹道' : language === 'es' ? 'Alquimia' : 'Alchemy',
           tabBarIcon: ({ color, focused }) => (
-            <TripodTabIcon color={color} focused={focused} size={23} />
+            <ZenIcon name="flame" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
           ),
         }}
       />
@@ -94,7 +94,7 @@ const TabNavigator = () => {
         options={{
           tabBarLabel: isZh ? '行脚' : language === 'es' ? 'Camino' : 'Journey',
           tabBarIcon: ({ color, focused }) => (
-            <MountainTabIcon color={color} focused={focused} size={23} />
+            <ZenIcon name="chart" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
           ),
         }}
       />
@@ -104,7 +104,7 @@ const TabNavigator = () => {
         options={{
           tabBarLabel: isZh ? '我的' : language === 'es' ? 'Perfil' : 'Me',
           tabBarIcon: ({ color, focused }) => (
-            <SealTabIcon color={color} focused={focused} size={23} />
+            <ZenIcon name="settings" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
           ),
         }}
       />

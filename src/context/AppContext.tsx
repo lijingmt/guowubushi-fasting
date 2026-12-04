@@ -63,6 +63,11 @@ import {
   type DailyCheckInPracticePatch,
 } from '../utils/checkInAutoSync';
 import {
+  buildCloudSyncFingerprint,
+  shouldOfferCloudRestore,
+  shouldTriggerAutoCloudSync,
+} from '../utils/cloudAutoSync';
+import {
   getSettings,
   saveSettings,
   getCheckInRecords,
@@ -289,6 +294,8 @@ interface AppContextType {
   cloudSyncStatus: CloudSyncStatus;
   syncToICloud: () => Promise<{ success: boolean; message: string }>;
   restoreFromICloud: () => Promise<{ success: boolean; message: string }>;
+  onboardingRerunNonce: number;
+  requestOnboardingRerun: () => void;
   exportBackupJson: () => Promise<string>;
   importBackupJson: (rawJson: string) => Promise<{ success: boolean; message: string; summary?: BackupSummary }>;
 
@@ -2334,21 +2341,88 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
   }, [isLoading]);
 
+  const [onboardingRerunNonce, setOnboardingRerunNonce] = useState<number>(0);
+  const lastCloudFingerprintRef = useRef<string | null>(null);
+  const hasPromptedCloudRestoreRef = useRef<boolean>(false);
+  const requestOnboardingRerun = () => {
+    setOnboardingRerunNonce((n) => n + 1);
+  };
+
   useEffect(() => {
-    if (isLoading || !isProUnlocked || !settings.iCloudAutoSync || Platform.OS !== 'ios') return;
+    if (isLoading || hasPromptedCloudRestoreRef.current || Platform.OS !== 'ios') return;
+    hasPromptedCloudRestoreRef.current = true;
+    void (async () => {
+      const status = await getICloudStatus();
+      setCloudSyncStatus(status);
+      if (
+        shouldOfferCloudRestore({
+          localCheckIns: checkInRecords.length,
+          localPractices: practiceRecords.length,
+          cloudStatus: status,
+        })
+      ) {
+        const isZh = isChineseLanguage(language);
+        Alert.alert(
+          isZh ? '发现 iCloud 修行云备份' : 'iCloud Backup Found',
+          isZh
+            ? '检测到您此前的过午不食与打坐记录已保存在 iCloud 中，是否一键恢复到当前设备？'
+            : 'Found a previous NoonFast backup in your private iCloud. Restore your history now?',
+          [
+            { text: isZh ? '暂不' : 'Later', style: 'cancel' },
+            {
+              text: isZh ? '立即恢复' : 'Restore',
+              onPress: () => {
+                void restoreFromICloud().then((res) => {
+                  Alert.alert('iCloud', res.message);
+                });
+              },
+            },
+          ]
+        );
+      }
+    })();
+  }, [isLoading]);
+
+  useEffect(() => {
+    if (isLoading || Platform.OS !== 'ios') return;
+    const autoEnabled =
+      settings.autoCloudSync !== false &&
+      (settings.iCloudAutoSync !== false);
+    const nextFingerprint = buildCloudSyncFingerprint({
+      checkInsCount: checkInRecords.length,
+      fastingCount: fastingSessions.length,
+      wellnessCount: wellnessRecords.length,
+      weightCount: weightRecords.length,
+      practiceCount: practiceRecords.length,
+      stillMindKeysCount: Object.keys(stillMindState.logs || {}).length,
+    });
+    if (
+      !shouldTriggerAutoCloudSync({
+        enabled: autoEnabled,
+        lastSyncedAt: cloudSyncStatus.lastSyncedAt,
+        lastFingerprint: lastCloudFingerprintRef.current,
+        nextFingerprint,
+        nowMs: Date.now(),
+      })
+    ) {
+      return;
+    }
     const timer = setTimeout(() => {
+      lastCloudFingerprintRef.current = nextFingerprint;
       void syncToICloud();
-    }, 3500);
+    }, 15000);
     return () => clearTimeout(timer);
   }, [
     isLoading,
-    isProUnlocked,
+    settings.autoCloudSync,
     settings.iCloudAutoSync,
+    cloudSyncStatus.lastSyncedAt,
     checkInRecords.length,
     fastingSessions.length,
     wellnessRecords.length,
     weightRecords.length,
     practiceRecords.length,
+    stillMindState,
   ]);
 
   const t = getTranslations(language);
@@ -2413,6 +2487,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         cloudSyncStatus,
         syncToICloud,
         restoreFromICloud,
+        onboardingRerunNonce,
+        requestOnboardingRerun,
         exportBackupJson,
         importBackupJson,
         retentionState,

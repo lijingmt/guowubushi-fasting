@@ -1,4 +1,5 @@
 #import <React/RCTBridgeModule.h>
+#import <React/RCTEventEmitter.h>
 
 @interface RCT_EXTERN_MODULE(GuowuHealthKit, NSObject)
 RCT_EXTERN_METHOD(isAvailable:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
@@ -40,4 +41,9 @@ RCT_EXTERN_METHOD(analyzePhoto:(NSString *)uriString resolver:(RCTPromiseResolve
 @interface RCT_EXTERN_MODULE(GuowuSoftSpeech, NSObject)
 RCT_EXTERN_METHOD(speak:(NSString *)text locale:(NSString *)locale volume:(double)volume rateMultiplier:(double)rateMultiplier pitch:(double)pitch resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
 RCT_EXTERN_METHOD(stop:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
+@end
+
+@interface RCT_EXTERN_MODULE(GuowuNowPlaying, RCTEventEmitter)
+RCT_EXTERN_METHOD(updateNowPlaying:(NSString *)title artist:(NSString *)artist durationSec:(double)durationSec elapsedSec:(double)elapsedSec isPlaying:(BOOL)isPlaying resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
+RCT_EXTERN_METHOD(clearNowPlaying:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
 @end

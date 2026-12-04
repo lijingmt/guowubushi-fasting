@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
   ScrollView,
 } from 'react-native';
-import { fs, rs, vs } from '../theme/responsive';
+import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import Svg, { Path as SvgPath, Circle as SvgCircle, Line as SvgLine, Text as SvgText } from 'react-native-svg';
@@ -14,6 +14,7 @@ import type { Language } from '../i18n/translations';
 import type { FastingGoal, FastingTier, OnboardingChallenge } from '../types';
 import { FASTING_GOALS, FASTING_TIERS } from '../utils/fastingRhythm';
 import { ONBOARDING_CHALLENGES, buildOnboardingBlueprint } from '../utils/onboardingBlueprint';
+import { ZenIcon } from './ZenIcon';
 
 const TERMS_AGREED_KEY = '@guowu_terms_agreed';
 
@@ -21,6 +22,9 @@ export interface OnboardingResult {
   fastingGoal: FastingGoal;
   fastingTier: FastingTier;
   traditionalMode: boolean;
+  onboardingPersona: 'eastern_zen' | 'secular_modern';
+  homeFocusMode: boolean;
+  autoCloudSync: boolean;
   onboardingChallenge?: OnboardingChallenge;
 }
 
@@ -41,9 +45,13 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   colors,
   language,
 }) => {
+  const rl = useResponsiveLayout();
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [selectedGoal, setSelectedGoal] = useState<FastingGoal>('mindful_discipline');
   const [selectedTier, setSelectedTier] = useState<FastingTier>('intermediate');
+  const [selectedPersona, setSelectedPersona] = useState<'eastern_zen' | 'secular_modern'>(() =>
+    language === 'zh' || language === 'zh-Hant' ? 'eastern_zen' : 'secular_modern'
+  );
   const [selectedChallenge, setSelectedChallenge] = useState<OnboardingChallenge>('late_cravings');
   const [agreed, setAgreed] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
@@ -57,18 +65,23 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
     const meta = FASTING_GOALS.find((g) => g.id === goalId);
     if (meta) {
       setSelectedTier(meta.recommendedTier);
+      setSelectedPersona(meta.traditionalMode ? 'eastern_zen' : 'secular_modern');
     }
   };
 
   const persistOnboardingAndFinish = async (openTrialAfter: boolean) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     const goalMeta = FASTING_GOALS.find((g) => g.id === selectedGoal);
+    const isEastern = selectedPersona === 'eastern_zen';
     await AsyncStorage.setItem(TERMS_AGREED_KEY, 'true');
     if (onComplete) {
       await onComplete({
         fastingGoal: selectedGoal,
         fastingTier: selectedTier,
-        traditionalMode: Boolean(goalMeta?.traditionalMode),
+        traditionalMode: isEastern || Boolean(goalMeta?.traditionalMode),
+        onboardingPersona: selectedPersona,
+        homeFocusMode: !isEastern,
+        autoCloudSync: true,
         onboardingChallenge: selectedChallenge,
       });
     }
@@ -199,7 +212,16 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
+            width: '100%',
+            alignSelf: 'center',
+            paddingHorizontal: rl.horizontalPadding,
+            ...(rl.isCompactHeight ? { paddingVertical: vs(12) } : {}),
+          },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {/* Step Indicator */}
@@ -237,7 +259,16 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 : 'Modern circadian fasting rooted in 2,500-year-old Eastern rhythm — personalized in 30s'}
             </Text>
 
-            <View style={styles.optionsList}>
+            <View
+              style={[
+                styles.optionsList,
+                rl.isDualColumn && {
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  gap: rl.hingeGutter,
+                },
+              ]}
+            >
               {FASTING_GOALS.map((goal) => {
                 const active = selectedGoal === goal.id;
                 return (
@@ -245,6 +276,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     key={goal.id}
                     style={[
                       styles.optionCard,
+                      rl.isDualColumn && { width: rl.columnWidth },
                       {
                         backgroundColor: active ? colors.primary + '14' : colors.card,
                         borderColor: active ? colors.primary : colors.border,
@@ -262,6 +294,63 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                         {isZh ? goal.subtitleZh : isEs ? goal.subtitleEs : goal.subtitleEn}
                       </Text>
                     </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary, alignSelf: 'flex-start', marginBottom: vs(8) }}>
+              {isZh ? '偏好界面与修行风格' : isEs ? 'Estilo de Interfaz' : 'Preferred Style'}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: rl.isDualColumn ? rl.hingeGutter : rs(8), width: '100%', marginBottom: vs(14) }}>
+              {([
+                {
+                  id: 'eastern_zen' as const,
+                  icon: 'lotus' as const,
+                  zh: '东方禅修风',
+                  subZh: '开启传统诵经、打坐与时辰提示',
+                  en: 'Eastern Zen',
+                  subEn: 'Traditional sutras, zen bell & solar rhythm',
+                  es: 'Zen Oriental',
+                  subEs: 'Sutras clásicos y ritmo solar',
+                },
+                {
+                  id: 'secular_modern' as const,
+                  icon: 'sundial' as const,
+                  zh: '现代极简风',
+                  subZh: '首页聚焦计时圆环与轻量打卡',
+                  en: 'Clean Circadian',
+                  subEn: 'Minimalist fasting focus & metabolic timer',
+                  es: 'Minimal Moderno',
+                  subEs: 'Enfoque limpio en reloj circadiano',
+                },
+              ]).map((p) => {
+                const active = selectedPersona === p.id;
+                return (
+                  <TouchableOpacity
+                    key={p.id}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setSelectedPersona(p.id);
+                    }}
+                    style={{
+                      flex: 1,
+                      borderWidth: 1.5,
+                      borderRadius: rs(14),
+                      padding: rs(10),
+                      borderColor: active ? colors.primary : colors.border,
+                      backgroundColor: active ? colors.primary + '14' : colors.card,
+                    }}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), marginBottom: vs(4) }}>
+                      <ZenIcon name={p.icon} size={16} color={active ? colors.primary : colors.textSecondary} />
+                      <Text style={{ fontSize: fs(13), fontWeight: '800', color: active ? colors.primary : colors.text }}>
+                        {isZh ? p.zh : isEs ? p.es : p.en}
+                      </Text>
+                    </View>
+                    <Text style={{ fontSize: fs(11), color: colors.textSecondary, lineHeight: fs(15) }}>
+                      {isZh ? p.subZh : isEs ? p.subEs : p.subEn}
+                    </Text>
                   </TouchableOpacity>
                 );
               })}

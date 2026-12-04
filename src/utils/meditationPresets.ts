@@ -1,0 +1,109 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { Language } from '../i18n/translations';
+import type { MeditationModeId } from './meditationModes';
+import type { MokugyoTempoId, ScriptureId } from './meditationScriptures';
+
+export type PresetBackgroundSound = 'none' | 'insects' | 'ocean' | 'rain' | 'birds';
+
+export interface MeditationPreset {
+  id: string;
+  nameZh: string;
+  nameEn: string;
+  nameEs: string;
+  mode: MeditationModeId;
+  durationMin: number;
+  scriptureId: ScriptureId;
+  mokugyoTempo: MokugyoTempoId;
+  backgroundSound: PresetBackgroundSound;
+  voiceGuideEnabled: boolean;
+  isBuiltIn?: boolean;
+}
+
+const PRESETS_STORAGE_KEY = '@guowu_meditation_presets_v1';
+const MAX_CUSTOM_PRESETS = 6;
+
+export const BUILTIN_MEDITATION_PRESETS: readonly MeditationPreset[] = [
+  {
+    id: 'preset_morning_diamond',
+    nameZh: '早课 · 双盘金刚经 30分',
+    nameEn: 'Morning Diamond Sutra · 30m',
+    nameEs: 'Mañana · Diamante 30m',
+    mode: 'standard',
+    durationMin: 30,
+    scriptureId: 'diamond_sutra',
+    mokugyoTempo: 'normal',
+    backgroundSound: 'none',
+    voiceGuideEnabled: true,
+    isBuiltIn: true,
+  },
+  {
+    id: 'preset_still_amitabha',
+    nameZh: '静心 · 南无阿弥陀佛 15分',
+    nameEn: 'Namo Amitabha Loop · 15m',
+    nameEs: 'Namo Amitabha · 15m',
+    mode: 'standard',
+    durationMin: 15,
+    scriptureId: 'amitabha_chant',
+    mokugyoTempo: 'normal',
+    backgroundSound: 'none',
+    voiceGuideEnabled: true,
+    isBuiltIn: true,
+  },
+  {
+    id: 'preset_evening_qingjing',
+    nameZh: '睡前 · 清静经养神 10分',
+    nameEn: 'Evening Qingjing · 10m',
+    nameEs: 'Noche · Qingjing 10m',
+    mode: 'cantongqi_alchemy',
+    durationMin: 10,
+    scriptureId: 'qingjing_jing',
+    mokugyoTempo: 'slow',
+    backgroundSound: 'rain',
+    voiceGuideEnabled: true,
+    isBuiltIn: true,
+  },
+];
+
+export function getMeditationPresetLabel(preset: MeditationPreset, language: Language): string {
+  if (language === 'zh' || language === 'zh-Hant') return preset.nameZh;
+  if (language === 'es') return preset.nameEs;
+  return preset.nameEn;
+}
+
+export async function loadMeditationPresets(): Promise<MeditationPreset[]> {
+  try {
+    const raw = await AsyncStorage.getItem(PRESETS_STORAGE_KEY);
+    if (!raw) return [...BUILTIN_MEDITATION_PRESETS];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [...BUILTIN_MEDITATION_PRESETS];
+    const custom = parsed.filter(
+      (p): p is MeditationPreset =>
+        Boolean(p && typeof p.id === 'string' && typeof p.nameZh === 'string' && !p.isBuiltIn)
+    );
+    return [...BUILTIN_MEDITATION_PRESETS, ...custom.slice(0, MAX_CUSTOM_PRESETS)];
+  } catch {
+    return [...BUILTIN_MEDITATION_PRESETS];
+  }
+}
+
+export async function saveCustomMeditationPreset(
+  preset: Omit<MeditationPreset, 'id' | 'isBuiltIn'>
+): Promise<MeditationPreset[]> {
+  const existing = await loadMeditationPresets();
+  const customOnly = existing.filter((p) => !p.isBuiltIn);
+  const nextItem: MeditationPreset = {
+    ...preset,
+    id: `custom_preset_${Date.now()}`,
+    isBuiltIn: false,
+  };
+  const nextCustom = [nextItem, ...customOnly].slice(0, MAX_CUSTOM_PRESETS);
+  await AsyncStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(nextCustom));
+  return [...BUILTIN_MEDITATION_PRESETS, ...nextCustom];
+}
+
+export async function deleteCustomMeditationPreset(id: string): Promise<MeditationPreset[]> {
+  const existing = await loadMeditationPresets();
+  const nextCustom = existing.filter((p) => !p.isBuiltIn && p.id !== id);
+  await AsyncStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(nextCustom));
+  return [...BUILTIN_MEDITATION_PRESETS, ...nextCustom];
+}

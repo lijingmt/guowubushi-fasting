@@ -2,6 +2,7 @@ import { Audio } from 'expo-av';
 import * as Speech from 'expo-speech';
 import { NativeModules, Platform } from 'react-native';
 import { getBundledMeditationVoiceAsset } from '../utils/meditationVoiceAssets';
+import { getCachedOrDownloadVoiceUri } from './audioAssetCache';
 import { pickBestVoiceFromList } from '../utils/meditationVoiceScript';
 
 interface NativeSoftSpeechModule {
@@ -56,13 +57,33 @@ async function stopActiveVoiceAudio(): Promise<void> {
 }
 
 /**
- * Keeps the prefetch API for session setup; all 563 OpenAI AI meditation clips
- * are bundled natively inside the app binary so no network fetch is required.
+ * Prefetches any non-bundled (CDN-hosted dialect / regional / hourly) voice clips
+ * into the permanent local disk cache with bounded concurrency (2 workers).
  */
 export async function prefetchMeditationVoiceClips(
-  _items: Array<{ clipKey: string; language: string; clipUrl: string }>
+  items: Array<{ clipKey: string; language: string; clipUrl: string }>
 ): Promise<void> {
-  // All 563 clips are statically bundled in assets/voice/ for zero-latency offline playback.
+  if (Platform.OS === 'web' || !items || items.length === 0) return;
+  const remoteQueue = items.filter(
+    (item) =>
+      item.clipKey &&
+      item.language &&
+      getBundledMeditationVoiceAsset(item.language, item.clipKey) === null
+  );
+  if (remoteQueue.length === 0) return;
+
+  const workers = Array.from({ length: Math.min(2, remoteQueue.length) }, async () => {
+    while (remoteQueue.length > 0) {
+      const next = remoteQueue.shift();
+      if (!next) break;
+      try {
+        await getCachedOrDownloadVoiceUri(next.language, next.clipKey);
+      } catch {
+        // Non-blocking background prefetch
+      }
+    }
+  });
+  await Promise.all(workers);
 }
 
 /**
@@ -84,9 +105,9 @@ export async function stopMeditationVoice(): Promise<void> {
 }
 
 /**
- * Plays bundled OpenAI AI meditation voice MP3 directly from the app package
- * (100% offline, zero server dependency) at a soft meditative volume, with
- * automatic fallback to offline native soft TTS on web or unbundled edge cases.
+ * Plays core bundled OpenAI AI voice MP3 OR on-demand cached CDN voice MP3
+ * (`https://guowubushi.net/audio/voice/...`), falling back seamlessly to
+ * soft offline native TTS if offline & uncached.
  */
 export async function speakMeditationOutline(params: {
   text: string;
@@ -102,15 +123,30 @@ export async function speakMeditationOutline(params: {
   const seq = voicePlaybackSeq;
   const vol = typeof params.volume === 'number' ? Math.max(0.08, Math.min(1, params.volume)) : 0.44;
 
-  // 1. Play bundled offline AI voice MP3 directly from app assets (zero network dependency)
-  const bundledAsset =
-    Platform.OS !== 'web' && params.clipKey && params.language
-      ? getBundledMeditationVoiceAsset(params.language, params.clipKey)
-      : null;
+  // 1. Resolve bundled offline core asset OR cached/downloaded CDN asset
+  let soundSource: number | { uri: string } | null = null;
+  if (Platform.OS !== 'web' && params.clipKey && params.language) {
+    const bundledAsset = getBundledMeditationVoiceAsset(params.language, params.clipKey);
+    if (bundledAsset != null) {
+      soundSource = bundledAsset;
+    } else {
+      const cachedUri = await getCachedOrDownloadVoiceUri(params.language, params.clipKey);
+      if (cachedUri) {
+        soundSource = { uri: cachedUri };
+      }
+    }
+  } else if (Platform.OS === 'web' && params.clipKey && params.language) {
+    const webUri = await getCachedOrDownloadVoiceUri(params.language, params.clipKey);
+    if (webUri) {
+      soundSource = { uri: webUri };
+    }
+  }
 
-  if (bundledAsset != null) {
+  if (seq !== voicePlaybackSeq) return;
+
+  if (soundSource != null) {
     try {
-      const { sound } = await Audio.Sound.createAsync(bundledAsset, { shouldPlay: true, volume: vol });
+      const { sound } = await Audio.Sound.createAsync(soundSource, { shouldPlay: true, volume: vol });
       if (seq !== voicePlaybackSeq) {
         await sound.stopAsync().catch(() => {});
         await sound.unloadAsync().catch(() => {});
@@ -149,19 +185,21 @@ export async function speakMeditationOutline(params: {
     }
   }
 
-  const voice = await resolveBestNeuralVoice(params.bcp47Locale);
-  if (seq !== voicePlaybackSeq) return;
-
-  Speech.speak(params.text, {
-    language: params.bcp47Locale,
-    ...(voice ? { voice } : {}),
-    rate: Platform.OS === 'ios' ? 0.43 : 0.86,
-    pitch: 0.96,
-    volume: fallbackVol,
-    useApplicationAudioSession: false,
-    onStart: () => params.onStart?.(),
-    onDone: () => params.onDone?.(),
-    onStopped: () => params.onDone?.(),
-    onError: () => params.onDone?.(),
-  });
+  try {
+    const voice = await resolveBestNeuralVoice(params.bcp47Locale);
+    if (seq !== voicePlaybackSeq) return;
+    params.onStart?.();
+    Speech.speak(params.text, {
+      language: params.bcp47Locale,
+      ...(voice ? { voice } : {}),
+      rate: 0.78,
+      pitch: 0.94,
+      volume: fallbackVol,
+      onDone: () => params.onDone?.(),
+      onStopped: () => params.onDone?.(),
+      onError: () => params.onDone?.(),
+    });
+  } catch {
+    params.onDone?.();
+  }
 }

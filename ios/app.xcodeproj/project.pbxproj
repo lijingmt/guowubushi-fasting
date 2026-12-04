@@ -40,6 +40,7 @@
 		E01000012F04000100112233 /* GuowuFastingAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = E02000012F04000100112233 /* GuowuFastingAttributes.swift */; };
 		E01000022F04000100112233 /* GuowuHealthKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = E02000022F04000100112233 /* GuowuHealthKit.swift */; };
 		E01000032F04000100112233 /* GuowuCloudSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = E02000032F04000100112233 /* GuowuCloudSync.swift */; };
+		E01000212F07000100112233 /* GuowuNowPlaying.swift in Sources */ = {isa = PBXBuildFile; fileRef = E02000212F07000100112233 /* GuowuNowPlaying.swift */; };
 		E01000042F04000100112233 /* GuowuWidgetBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = E02000042F04000100112233 /* GuowuWidgetBridge.swift */; };
 		E01000052F04000100112233 /* GuowuNativeBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = E02000052F04000100112233 /* GuowuNativeBridge.m */; };
 		E01000112F05000100112233 /* GuowuStoreKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = E02000112F05000100112233 /* GuowuStoreKit.swift */; };
@@ -163,6 +164,7 @@
 		E02000012F04000100112233 /* GuowuFastingAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GuowuFastingAttributes.swift; path = app/GuowuFastingAttributes.swift; sourceTree = "<group>"; };
 		E02000022F04000100112233 /* GuowuHealthKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GuowuHealthKit.swift; path = app/GuowuHealthKit.swift; sourceTree = "<group>"; };
 		E02000032F04000100112233 /* GuowuCloudSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GuowuCloudSync.swift; path = app/GuowuCloudSync.swift; sourceTree = "<group>"; };
+		E02000212F07000100112233 /* GuowuNowPlaying.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GuowuNowPlaying.swift; path = app/GuowuNowPlaying.swift; sourceTree = "<group>"; };
 		E02000042F04000100112233 /* GuowuWidgetBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GuowuWidgetBridge.swift; path = app/GuowuWidgetBridge.swift; sourceTree = "<group>"; };
 		E02000052F04000100112233 /* GuowuNativeBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = GuowuNativeBridge.m; path = app/GuowuNativeBridge.m; sourceTree = "<group>"; };
 		E02000112F05000100112233 /* GuowuStoreKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GuowuStoreKit.swift; path = app/GuowuStoreKit.swift; sourceTree = "<group>"; };
@@ -262,6 +264,7 @@
 				E02000012F04000100112233 /* GuowuFastingAttributes.swift */,
 				E02000022F04000100112233 /* GuowuHealthKit.swift */,
 				E02000032F04000100112233 /* GuowuCloudSync.swift */,
+				E02000212F07000100112233 /* GuowuNowPlaying.swift */,
 				E02000042F04000100112233 /* GuowuWidgetBridge.swift */,
 				E02000052F04000100112233 /* GuowuNativeBridge.m */,
 				E02000112F05000100112233 /* GuowuStoreKit.swift */,
@@ -712,6 +715,7 @@
 				E01000012F04000100112233 /* GuowuFastingAttributes.swift in Sources */,
 				E01000022F04000100112233 /* GuowuHealthKit.swift in Sources */,
 				E01000032F04000100112233 /* GuowuCloudSync.swift in Sources */,
+				E01000212F07000100112233 /* GuowuNowPlaying.swift in Sources */,
 				E01000042F04000100112233 /* GuowuWidgetBridge.swift in Sources */,
 				E01000052F04000100112233 /* GuowuNativeBridge.m in Sources */,
 				E01000112F05000100112233 /* GuowuStoreKit.swift in Sources */,

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <include domain="sharedpref" path="." />
+    <include domain="database" path="." />
+    <!-- Only AsyncStorage store is backed up; guowu_audio_cache is excluded by allowlist -->
+    <include domain="file" path="RCTAsyncLocalStorage_V1" />
+</full-backup-content>

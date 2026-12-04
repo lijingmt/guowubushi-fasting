@@ -92,6 +92,7 @@ export const SettingsScreen: React.FC = () => {
     isProUnlocked,
     openProStore,
     restoreProPurchases,
+    requestOnboardingRerun,
   } = useApp();
   const social = useSocial();
   const [showTimePicker, setShowTimePicker] = useState(false);
@@ -883,42 +884,26 @@ export const SettingsScreen: React.FC = () => {
               <View style={{ flex: 1, paddingRight: 10 }}>
                 <Text style={[styles.settingLabel, { color: colors.text }]}>
                   {isZh ? '☁️ iCloud 私有自动备份' : isEs ? '☁️ Copia en iCloud' : '☁️ iCloud Auto Backup'}
-                  {!isProUnlocked ? ' (Pro 🔒)' : ''}
                 </Text>
                 <Text style={[styles.settingDesc, { color: colors.textSecondary, marginTop: 2 }]}>
-                  {!isProUnlocked
-                    ? isZh
-                      ? '全享 Pro 权益（本地 JSON 导出导入永久免费）'
-                      : 'Included in NoonFast Pro (local JSON export stays free)'
-                    : cloudSyncStatus.lastSyncedAt
+                  {cloudSyncStatus.lastSyncedAt
                     ? `${isZh ? '上次同步：' : 'Last synced: '}${new Date(cloudSyncStatus.lastSyncedAt).toLocaleString()}`
                     : isZh
-                    ? '换机无感恢复所有打卡与记录'
+                    ? '静默同步打卡与打坐记录，换机一键恢复'
                     : 'Private iCloud sync across your iPhones'}
                 </Text>
               </View>
               <Switch
-                value={isProUnlocked && Boolean(settings.iCloudAutoSync)}
+                value={settings.autoCloudSync !== false && settings.iCloudAutoSync !== false}
                 onValueChange={(val) => {
                   Haptics.selectionAsync();
-                  if (!isProUnlocked) {
-                    openProStore(
-                      isZh
-                        ? 'Apple iCloud 私有自动备份与云恢复属于全享 Pro 权益（可先 7 天免费试用）'
-                        : isEs
-                        ? 'La copia automática en iCloud requiere NoonFast Pro.'
-                        : 'Private iCloud Auto-Backup requires NoonFast Pro (7-day free trial).',
-                      'pro'
-                    );
-                    return;
-                  }
-                  void updateSettings({ iCloudAutoSync: val });
+                  void updateSettings({ autoCloudSync: val, iCloudAutoSync: val });
                   if (val) {
                     void syncToICloud();
                   }
                 }}
                 trackColor={{ false: colors.divider, true: colors.primary + '80' }}
-                thumbColor={isProUnlocked && settings.iCloudAutoSync ? colors.primary : colors.textLight}
+                thumbColor={settings.autoCloudSync !== false && settings.iCloudAutoSync !== false ? colors.primary : colors.textLight}
               />
             </View>
             <Divider />
@@ -1040,6 +1025,15 @@ export const SettingsScreen: React.FC = () => {
           onPress={() => {
             setImportJsonText('');
             setShowImportModal(true);
+          }}
+        />
+        <Divider />
+        <SettingItem
+          label={isZh ? '🪷 重新运行个性化引导' : isEs ? '🪷 Reconfigurar Guía Inicial' : '🪷 Re-run Personalization Onboarding'}
+          value={settings.onboardingPersona === 'eastern_zen' ? (isZh ? '东方禅修风' : 'Eastern Zen') : (isZh ? '现代极简风' : 'Clean Circadian')}
+          onPress={() => {
+            Haptics.selectionAsync();
+            requestOnboardingRerun();
           }}
         />
       </Card>

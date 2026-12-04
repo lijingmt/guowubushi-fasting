@@ -98,6 +98,24 @@ import {
   isValidTempleAffiliation,
 } from '../utils/templeAffiliation';
 import { getMeditationShareCopy } from '../utils/meditationShareFormat';
+import { ZenIcon } from '../components/ZenIcon';
+import {
+  MeditationConfigSheets,
+  type ActiveConfigSheet,
+} from '../components/MeditationConfigSheets';
+import { ScriptureReaderModal } from '../components/ScriptureReaderModal';
+import {
+  getMeditationPresetLabel,
+  loadMeditationPresets,
+  saveCustomMeditationPreset,
+  type MeditationPreset,
+} from '../utils/meditationPresets';
+import {
+  clearNowPlayingInfo,
+  subscribeNowPlayingCommands,
+  updateNowPlayingInfo,
+} from '../services/nowPlaying';
+import { syncMeditationLiveActivity } from '../services/widgetBridge';
 import type { Language } from '../i18n/translations';
 
 const MEDITATION_DURATION_KEY = '@guowu_meditation_duration';
@@ -188,6 +206,12 @@ export const MeditationScreen = () => {
   const [vitalityModalInitialStep, setVitalityModalInitialStep] = useState<'session' | 'seal'>('session');
   const [vitalityCompletedSec, setVitalityCompletedSec] = useState(0);
   const [showStillMindModal, setShowStillMindModal] = useState(false);
+  const [focusStageMode, setFocusStageMode] = useState(true);
+  const [activeConfigSheet, setActiveConfigSheet] = useState<ActiveConfigSheet>(null);
+  const [presets, setPresets] = useState<MeditationPreset[]>([]);
+  const [showReaderModal, setShowReaderModal] = useState(false);
+  const [readerTrackId, setReaderTrackId] = useState<ScriptureTrackId>('diamond_sutra');
+  const [scriptureDownloadPct, setScriptureDownloadPct] = useState<number | null>(null);
   const [showSocial, setShowSocial] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
@@ -748,6 +772,29 @@ export const MeditationScreen = () => {
     }).catch(console.error);
 
     loadSettings();
+    void loadMeditationPresets().then(setPresets);
+
+    const unsubNowPlaying = subscribeNowPlayingCommands((cmd) => {
+      if (!isTimerRunningRef.current || scriptureIdRef.current === 'none') return;
+      if (cmd === 'pause') {
+        setIsScripturePausedInSession(true);
+        void stopScripturePlayback();
+      } else if (cmd === 'play' || (cmd === 'toggle' && isScripturePausedInSession)) {
+        setIsScripturePausedInSession(false);
+        void startScripturePlayback(
+          scriptureIdRef.current,
+          scriptureVolumeRef.current,
+          (trackId) => setActiveMixTrackId(trackId),
+          {
+            mokugyoTempo: mokugyoTempoRef.current,
+            onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+          }
+        );
+      } else if (cmd === 'toggle') {
+        setIsScripturePausedInSession(true);
+        void stopScripturePlayback();
+      }
+    });
 
     // Connect to social and go online
     social.connect();
@@ -768,6 +815,7 @@ export const MeditationScreen = () => {
 
     return () => {
       cleanup();
+      unsubNowPlaying();
       subscription.remove();
       // Don't disconnect - keep WebSocket alive for other tabs (leaderboard, chat)
     };
@@ -798,6 +846,18 @@ export const MeditationScreen = () => {
     setIsScripturePausedInSession(false);
     setShowActiveScripturePanel(false);
     setActiveMixTrackId(null);
+    void syncMeditationLiveActivity({
+      active: false,
+      startTimeMs: 0,
+      endTimeMs: 0,
+      durationMinutes: 0,
+      stageTitleZh: '',
+      stageTitleEn: '',
+      subtitleZh: '',
+      subtitleEn: '',
+      language,
+    });
+    void clearNowPlayingInfo();
     void clearVoiceIntro();
     void clearWoodenFishCues();
     void stopScripturePlayback();
@@ -963,6 +1023,36 @@ export const MeditationScreen = () => {
     // 开始时播放钟声
     playBellSound();
 
+    // 同步锁屏灵动岛（iOS Live Activity）与锁屏播放器控制（Now Playing）
+    const activeScriptureTitleZh =
+      scriptureIdRef.current !== 'none'
+        ? getScriptureShortLabel(getScriptureMeta(scriptureIdRef.current), 'zh')
+        : modeMeta.titleZh;
+    const activeScriptureTitleEn =
+      scriptureIdRef.current !== 'none'
+        ? getScriptureShortLabel(getScriptureMeta(scriptureIdRef.current), 'en')
+        : modeMeta.titleEn;
+    void syncMeditationLiveActivity({
+      active: true,
+      startTimeMs: sessionStartMsRef.current,
+      endTimeMs: endTimeRef.current,
+      durationMinutes: durationMin,
+      stageTitleZh: modeMeta.titleZh,
+      stageTitleEn: modeMeta.titleEn,
+      subtitleZh: activeScriptureTitleZh,
+      subtitleEn: activeScriptureTitleEn,
+      language,
+    });
+    if (scriptureIdRef.current !== 'none') {
+      void updateNowPlayingInfo({
+        title: `${activeScriptureTitleZh} · 禅修打坐`,
+        artist: '过午不食 · NoonFast',
+        durationSec: totalSeconds,
+        elapsedSec: 0,
+        isPlaying: true,
+      });
+    }
+
     // 钟声余韵 1.6s 后按当前语言播报第 1 阶段详情，并预缓存第 2/3/4 阶段音频
     void clearVoiceIntro({ keepScriptureYield: voiceGuideEnabledRef.current });
     if (voiceGuideEnabledRef.current) {
@@ -1006,6 +1096,18 @@ export const MeditationScreen = () => {
     setIsScripturePausedInSession(false);
     setShowActiveScripturePanel(false);
     setActiveMixTrackId(null);
+    void syncMeditationLiveActivity({
+      active: false,
+      startTimeMs: 0,
+      endTimeMs: 0,
+      durationMinutes: 0,
+      stageTitleZh: '',
+      stageTitleEn: '',
+      subtitleZh: '',
+      subtitleEn: '',
+      language,
+    });
+    void clearNowPlayingInfo();
     if (scriptureAvailableRef.current && scriptureIdRef.current !== 'none') {
       void startScripturePlayback(
         scriptureIdRef.current,
@@ -1169,6 +1271,18 @@ export const MeditationScreen = () => {
     setIsScripturePausedInSession(false);
     setShowActiveScripturePanel(false);
     setActiveMixTrackId(null);
+    void syncMeditationLiveActivity({
+      active: false,
+      startTimeMs: 0,
+      endTimeMs: 0,
+      durationMinutes: 0,
+      stageTitleZh: '',
+      stageTitleEn: '',
+      subtitleZh: '',
+      subtitleEn: '',
+      language,
+    });
+    void clearNowPlayingInfo();
     await clearVoiceIntro();
     await clearWoodenFishCues();
     await stopScripturePlayback();
@@ -1219,6 +1333,18 @@ export const MeditationScreen = () => {
     setIsScripturePausedInSession(false);
     setShowActiveScripturePanel(false);
     setActiveMixTrackId(null);
+    void syncMeditationLiveActivity({
+      active: false,
+      startTimeMs: 0,
+      endTimeMs: 0,
+      durationMinutes: 0,
+      stageTitleZh: '',
+      stageTitleEn: '',
+      subtitleZh: '',
+      subtitleEn: '',
+      language,
+    });
+    void clearNowPlayingInfo();
     await clearVoiceIntro();
     await clearWoodenFishCues();
     await stopScripturePlayback();
@@ -1254,6 +1380,48 @@ export const MeditationScreen = () => {
     } else if (finishedMode === 'cantongqi_alchemy' && elapsedSecs >= 60) {
       void persistCantongqiCompletion(cantongqiShichenRef.current);
     }
+  };
+
+  const applyPreset = (preset: MeditationPreset) => {
+    Haptics.selectionAsync();
+    activeModeRef.current = preset.mode;
+    setActiveMode(preset.mode);
+    selectedDurationRef.current = preset.durationMin;
+    setSelectedDuration(preset.durationMin);
+    void saveSettings(preset.durationMin);
+    scriptureIdRef.current = preset.scriptureId;
+    setScriptureId(preset.scriptureId);
+    mokugyoTempoRef.current = preset.mokugyoTempo;
+    setMokugyoTempo(preset.mokugyoTempo);
+    setBackgroundSound(preset.backgroundSound);
+    voiceGuideEnabledRef.current = preset.voiceGuideEnabled;
+    setVoiceGuideEnabled(preset.voiceGuideEnabled);
+    void persistMixer({
+      soundA: preset.backgroundSound,
+      scriptureId: preset.scriptureId,
+      scriptureMokugyoTempo: preset.mokugyoTempo,
+      voiceGuide: preset.voiceGuideEnabled,
+    });
+  };
+
+  const handleSavePreset = async (customName: string) => {
+    const modeLabel = getMeditationModeMeta(activeMode).titleZh;
+    const scLabel =
+      scriptureId === 'none' ? '' : `·${getScriptureShortLabel(getScriptureMeta(scriptureId), 'zh')}`;
+    const fallbackZh = `${modeLabel}${scLabel} ${selectedDuration}分`;
+    const nameZh = customName || fallbackZh;
+    const next = await saveCustomMeditationPreset({
+      nameZh,
+      nameEn: customName || `${getMeditationModeMeta(activeMode).titleEn} · ${selectedDuration}m`,
+      nameEs: customName || `${getMeditationModeMeta(activeMode).titleEs} · ${selectedDuration}m`,
+      mode: activeMode,
+      durationMin: selectedDuration,
+      scriptureId,
+      mokugyoTempo,
+      backgroundSound,
+      voiceGuideEnabled,
+    });
+    setPresets(next);
   };
 
   const formatTime = (seconds: number) => {
@@ -1348,9 +1516,10 @@ export const MeditationScreen = () => {
       contentContainerStyle={[
         styles.content,
         {
-          maxWidth: rl.singleColumnMaxWidth,
+          maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
           width: '100%',
           alignSelf: 'center',
+          ...(rl.isDualColumn ? { paddingHorizontal: rl.horizontalPadding } : {}),
           ...(rl.isCompactHeight ? { paddingTop: vs(20), paddingBottom: vs(24) } : {}),
         },
       ]}
@@ -1366,8 +1535,202 @@ export const MeditationScreen = () => {
         </View>
       </View>
 
-      {/* 晨起炼精化气 / 女性安全禁用提示 / 一念代万念 / 进阶耳根圆通 */}
+      {/* 极简禅境 Focus Stage：常用法门预设 + 3 胶囊精简配置条 */}
       {!hasActiveSession && (
+        <View style={{ paddingHorizontal: rl.isDualColumn ? 0 : layout.contentPadding, marginBottom: rl.isCompactHeight ? vs(6) : vs(10) }}>
+          <View
+            style={{
+              backgroundColor: colors.card,
+              borderRadius: rs(18),
+              padding: rl.isCompactHeight ? rs(11) : rs(14),
+              borderWidth: 1,
+              borderColor: colors.primary + '2E',
+              gap: rl.isCompactHeight ? vs(7) : vs(10),
+              ...(rl.isDualColumn
+                ? { flexDirection: 'row', alignItems: 'flex-start', gap: rl.hingeGutter }
+                : {}),
+            }}
+          >
+            <View style={rl.isDualColumn ? { flex: 1, gap: vs(8) } : { gap: rl.isCompactHeight ? vs(7) : vs(10) }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8) }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), flex: 1 }}>
+                  <ZenIcon name="preset" size={16} color={colors.primary} />
+                  <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.text }}>
+                    {isZh ? '常用法门预设' : isEs ? 'Preajustes Zen' : 'Quick Ritual Presets'}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => setActiveConfigSheet('savePresetSheet')}
+                  style={{
+                    paddingHorizontal: rs(9),
+                    paddingVertical: vs(4),
+                    borderRadius: rs(999),
+                    backgroundColor: colors.primary + '14',
+                  }}
+                >
+                  <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary }}>
+                    {isZh ? '+ 保存当前' : '+ Save'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: rs(8) }}
+              >
+                {presets.map((preset) => {
+                  const isSelected =
+                    activeMode === preset.mode &&
+                    selectedDuration === preset.durationMin &&
+                    scriptureId === preset.scriptureId;
+                  return (
+                    <TouchableOpacity
+                      key={preset.id}
+                      onPress={() => applyPreset(preset)}
+                      style={{
+                        paddingHorizontal: rs(12),
+                        paddingVertical: vs(7),
+                        borderRadius: rs(999),
+                        borderWidth: 1,
+                        borderColor: isSelected ? colors.primary : colors.border,
+                        backgroundColor: isSelected ? colors.primary + '18' : colors.backgroundSecondary,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: fs(12),
+                          fontWeight: isSelected ? '800' : '600',
+                          color: isSelected ? colors.primary : colors.text,
+                        }}
+                      >
+                        {getMeditationPresetLabel(preset, language)}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+
+            <View style={rl.isDualColumn ? { flex: 1, gap: vs(8) } : { gap: rl.isCompactHeight ? vs(7) : vs(10) }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8) }}>
+                <TouchableOpacity
+                  onPress={() => setActiveConfigSheet('modeSheet')}
+                  style={{
+                    flex: 1,
+                    minWidth: rs(92),
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: rs(6),
+                    backgroundColor: colors.backgroundSecondary,
+                    borderColor: colors.border,
+                    borderWidth: 1,
+                    borderRadius: rs(12),
+                    paddingHorizontal: rs(10),
+                    paddingVertical: vs(8),
+                  }}
+                >
+                  <ZenIcon name="lotus" size={15} color={colors.primary} />
+                  <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text, flex: 1 }}>
+                    {isZh
+                      ? getMeditationModeMeta(activeMode).titleZh.split('·')[0].trim()
+                      : getMeditationModeMeta(activeMode).titleEn}
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => setActiveConfigSheet('scriptureSheet')}
+                  style={{
+                    flex: 1,
+                    minWidth: rs(110),
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: rs(6),
+                    backgroundColor: colors.backgroundSecondary,
+                    borderColor: scriptureId !== 'none' ? colors.primary + '66' : colors.border,
+                    borderWidth: 1,
+                    borderRadius: rs(12),
+                    paddingHorizontal: rs(10),
+                    paddingVertical: vs(8),
+                  }}
+                >
+                  <ZenIcon name="scroll" size={15} color={colors.primary} />
+                  <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text, flex: 1 }}>
+                    {scriptureId === 'none'
+                      ? isZh
+                        ? '经文：关'
+                        : 'Sutra: Off'
+                      : `${getScriptureShortLabel(activeScriptureMeta, language)}`}
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => setActiveConfigSheet('soundSheet')}
+                  style={{
+                    flex: 1,
+                    minWidth: rs(96),
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: rs(6),
+                    backgroundColor: colors.backgroundSecondary,
+                    borderColor: colors.border,
+                    borderWidth: 1,
+                    borderRadius: rs(12),
+                    paddingHorizontal: rs(10),
+                    paddingVertical: vs(8),
+                  }}
+                >
+                  <ZenIcon name="sound" size={15} color={colors.primary} />
+                  <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text, flex: 1 }}>
+                    {backgroundSound === 'none' ? (isZh ? '声景与语音' : 'Sound/Voice') : getSoundLabel(backgroundSound)}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: rs(8) }}>
+                <TouchableOpacity
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setFocusStageMode((prev) => !prev);
+                  }}
+                  style={{ paddingVertical: vs(2) }}
+                >
+                  <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
+                    {focusStageMode
+                      ? isZh
+                        ? '展开全部功法与详细混音参数 ▾'
+                        : 'Show full controls ▾'
+                      : isZh
+                      ? '收起至极简禅境视图 ▴'
+                      : 'Collapse to Focus Stage ▴'}
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => {
+                    const target =
+                      activeMixTrackId ??
+                      (scriptureId !== 'none' && scriptureId !== 'all_mix'
+                        ? scriptureId
+                        : 'amitabha_chant');
+                    setReaderTrackId(target);
+                    setShowReaderModal(true);
+                  }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: rs(4) }}
+                >
+                  <ZenIcon name="subtitle" size={14} color={colors.textSecondary} />
+                  <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.textSecondary }}>
+                    {isZh ? '经文多音字注音' : 'Annotated Reader'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {/* 晨起炼精化气 / 女性安全禁用提示 / 一念代万念 / 进阶耳根圆通 */}
+      {!hasActiveSession && !focusStageMode && (
         <View style={{ paddingHorizontal: layout.contentPadding, marginBottom: vs(8) }}>
           {settings.vitalityProfile === 'female_cycle' ? (
             <TouchableOpacity
@@ -1697,7 +2060,7 @@ export const MeditationScreen = () => {
         <Text style={[styles.sectionTitle, { color: colors.text }]}>{getTimerLabel()}</Text>
 
         {/* 背景音乐双轨混音选择 + 闭眼触觉观息 */}
-        {!hasActiveSession && (
+        {!hasActiveSession && !focusStageMode && (
           <View style={{ gap: vs(8), marginBottom: vs(14) }}>
             <TouchableOpacity
               style={[styles.soundSelector, { backgroundColor: colors.card, marginBottom: 0 }]}
@@ -2344,6 +2707,35 @@ export const MeditationScreen = () => {
                     </Text>
                   </TouchableOpacity>
                 )}
+
+                <TouchableOpacity
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    const target =
+                      activeMixTrackId ??
+                      (scriptureId !== 'none' && scriptureId !== 'all_mix'
+                        ? scriptureId
+                        : 'amitabha_chant');
+                    setReaderTrackId(target);
+                    setShowReaderModal(true);
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: rs(4),
+                    paddingHorizontal: rs(9),
+                    paddingVertical: vs(4),
+                    borderRadius: rs(999),
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    backgroundColor: colors.backgroundSecondary,
+                  }}
+                >
+                  <ZenIcon name="subtitle" size={13} color={colors.primary} />
+                  <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary }}>
+                    {isZh ? '经文注音' : 'Reader'}
+                  </Text>
+                </TouchableOpacity>
               </View>
 
               {scriptureAvailable && showActiveScripturePanel && (
@@ -3195,6 +3587,115 @@ export const MeditationScreen = () => {
       <StillMind7DayModal
         visible={showStillMindModal}
         onClose={() => setShowStillMindModal(false)}
+      />
+
+      <MeditationConfigSheets
+        activeSheet={activeConfigSheet}
+        onClose={() => setActiveConfigSheet(null)}
+        colors={colors}
+        language={language}
+        activeMode={activeMode}
+        onSelectMode={(m) => {
+          activeModeRef.current = m;
+          setActiveMode(m);
+        }}
+        scriptureId={scriptureId}
+        onSelectScripture={(nextId) => {
+          scriptureIdRef.current = nextId;
+          setScriptureId(nextId);
+          void persistMixer({ scriptureId: nextId });
+          if (nextId === 'none') {
+            setIsPreviewingScripture(false);
+            setActiveMixTrackId(null);
+            void stopScripturePlayback();
+          } else if (isPreviewingScripture) {
+            void startScripturePlayback(
+              nextId,
+              scriptureVolumeRef.current,
+              (trackId) => setActiveMixTrackId(trackId),
+              {
+                mokugyoTempo: mokugyoTempoRef.current,
+                onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+              }
+            );
+          }
+        }}
+        scriptureVolume={scriptureVolume}
+        onCycleScriptureVolume={() => {
+          const curIdx = SCRIPTURE_VOLUME_STEPS.findIndex(
+            (v) => Math.abs(v - scriptureVolume) < 0.05
+          );
+          const nextVol = SCRIPTURE_VOLUME_STEPS[(curIdx + 1) % SCRIPTURE_VOLUME_STEPS.length];
+          scriptureVolumeRef.current = nextVol;
+          setScriptureVolumeState(nextVol);
+          void setScriptureVolume(nextVol);
+          void persistMixer({ scriptureVolume: nextVol });
+        }}
+        isPreviewingScripture={isPreviewingScripture}
+        onTogglePreviewScripture={() => {
+          if (isPreviewingScripture) {
+            setIsPreviewingScripture(false);
+            setActiveMixTrackId(null);
+            void stopScripturePlayback();
+          } else {
+            setIsPreviewingScripture(true);
+            void startScripturePlayback(
+              scriptureIdRef.current,
+              scriptureVolumeRef.current,
+              (trackId) => setActiveMixTrackId(trackId),
+              {
+                mokugyoTempo: mokugyoTempoRef.current,
+                onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+              }
+            );
+            void recordTodayScriptureListeningOnce(scriptureIdRef.current);
+          }
+        }}
+        mokugyoTempo={mokugyoTempo}
+        onSelectMokugyoTempo={(nextTempo) => {
+          mokugyoTempoRef.current = nextTempo;
+          setMokugyoTempo(nextTempo);
+          void setScriptureMokugyoTempo(nextTempo);
+          void persistMixer({ scriptureMokugyoTempo: nextTempo });
+        }}
+        scriptureDownloadPct={scriptureDownloadPct}
+        onOpenReader={(tid) => {
+          setReaderTrackId(tid);
+          setShowReaderModal(true);
+        }}
+        backgroundSound={backgroundSound}
+        onSelectBackgroundSound={(s) => {
+          setBackgroundSound(s);
+          void persistMixer({ soundA: s });
+        }}
+        voiceGuideEnabled={voiceGuideEnabled}
+        onToggleVoiceGuide={(next) => {
+          voiceGuideEnabledRef.current = next;
+          setVoiceGuideEnabled(next);
+          void persistMixer({ voiceGuide: next });
+        }}
+        voiceDialect={voiceDialect}
+        onSelectVoiceDialect={(d) => {
+          hasExplicitDialectRef.current = true;
+          voiceDialectRef.current = d;
+          setVoiceDialect(d);
+          void persistMixer({ voiceDialect: d });
+        }}
+        hapticBreathEnabled={hapticBreathEnabled}
+        onToggleHapticBreath={(next) => {
+          setHapticBreathEnabled(next);
+          void persistMixer({ hapticBreath: next });
+        }}
+        onSavePreset={handleSavePreset}
+      />
+
+      <ScriptureReaderModal
+        visible={showReaderModal}
+        trackId={readerTrackId}
+        onClose={() => setShowReaderModal(false)}
+        onSelectTrack={(tid) => setReaderTrackId(tid)}
+        colors={colors}
+        language={language}
       />
     </ScrollView>
   );

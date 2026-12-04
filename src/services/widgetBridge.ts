@@ -44,3 +44,33 @@ export async function pushWidgetAndLiveActivitySnapshot(snapshot: WidgetSnapshot
     // Ignore on iOS < 16.2 or when Live Activities are disabled by user
   }
 }
+
+export async function syncMeditationLiveActivity(params: {
+  active: boolean;
+  startTimeMs: number;
+  endTimeMs: number;
+  durationMinutes: number;
+  stageTitleZh: string;
+  stageTitleEn: string;
+  subtitleZh: string;
+  subtitleEn: string;
+  language: string;
+}): Promise<void> {
+  if (Platform.OS !== 'ios' || !nativeModule?.syncLiveActivity) return;
+  try {
+    await nativeModule.syncLiveActivity(
+      params.active,
+      'meditation',
+      params.startTimeMs,
+      params.endTimeMs,
+      params.durationMinutes / 60,
+      params.stageTitleZh,
+      params.stageTitleEn,
+      params.subtitleZh,
+      params.subtitleEn,
+      params.language
+    );
+  } catch {
+    // Ignore when Live Activities unavailable
+  }
+}
