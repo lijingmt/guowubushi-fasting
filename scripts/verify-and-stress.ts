@@ -119,6 +119,13 @@ import {
 } from '../src/utils/stillMindChallenge';
 import { buildDailyCoachInsight } from '../src/utils/rhythmCoach';
 import {
+  computeAverageMeditationMinutes,
+  formatMeditationDurationParts,
+  getMeditationRankBadge,
+  getMeditationShareCopy,
+  getMeditationShareQuote,
+} from '../src/utils/meditationShareFormat';
+import {
   ALL_PRACTITIONER_ROLES,
   CUSTOM_STATUS_PRESETS,
   TEMPLE_AFFILIATION_ROLES,
@@ -3285,6 +3292,92 @@ async function main() {
     }
     assert.ok(settingsSrc.includes('templeAffiliation'), 'SettingsScreen missing templeAffiliation status item');
     assert.ok(settingsSrc.includes('showAffiliationModal'), 'SettingsScreen missing affiliation modal');
+  });
+
+  await runSection('42. Redesigned Eastern Zen Meditation Share Card & Duration Formatting', () => {
+    const cjkRegex = /[\u4e00-\u9fff]/;
+
+    // 1. Duration part & compact formatting across 0 / 45 / 60 / 135 minutes in 4 locales
+    const zh135 = formatMeditationDurationParts(135, 'zh');
+    assert.equal(zh135.hours, 2);
+    assert.equal(zh135.minutes, 15);
+    assert.equal(zh135.compact, '2时15分');
+    assert.equal(zh135.compact.includes('分钟'), false);
+
+    const zhHant135 = formatMeditationDurationParts(135, 'zh-Hant');
+    assert.equal(zhHant135.compact, '2時15分');
+
+    const en135 = formatMeditationDurationParts(135, 'en');
+    assert.equal(en135.compact, '2h 15m');
+    assert.equal(formatMeditationDurationParts(135, 'es').compact, '2h 15m');
+
+    assert.equal(formatMeditationDurationParts(60, 'zh').compact, '1小时');
+    assert.equal(formatMeditationDurationParts(60, 'zh-Hant').compact, '1小時');
+    assert.equal(formatMeditationDurationParts(60, 'en').compact, '1h');
+    assert.equal(formatMeditationDurationParts(45, 'zh').compact, '45分钟');
+    assert.equal(formatMeditationDurationParts(45, 'en').compact, '45 min');
+    assert.equal(formatMeditationDurationParts(0, 'zh').compact, '0分钟');
+    assert.equal(formatMeditationDurationParts(0, 'en').compact, '0 min');
+
+    assert.equal(computeAverageMeditationMinutes(135, 3), 45);
+    assert.equal(computeAverageMeditationMinutes(0, 0), 0);
+
+    // 2. All 4 tiers of rank & quote + UI copy have zero CJK leaks in EN and ES
+    for (const sampleMins of [15, 120, 450, 1200]) {
+      for (const loc of ['en', 'es'] as const) {
+        const rank = getMeditationRankBadge(sampleMins, loc);
+        const q = getMeditationShareQuote(sampleMins, loc);
+        assert.ok(rank.length > 0);
+        assert.ok(q.quote.length > 0 && q.source.length > 0);
+        assert.equal(cjkRegex.test(rank), false, `CJK leaked in rank (${loc}): ${rank}`);
+        assert.equal(cjkRegex.test(q.quote), false, `CJK leaked in quote (${loc}): ${q.quote}`);
+        assert.equal(cjkRegex.test(q.source), false, `CJK leaked in source (${loc}): ${q.source}`);
+      }
+    }
+    for (const loc of ['en', 'es'] as const) {
+      const copy = getMeditationShareCopy(loc);
+      for (const [k, v] of Object.entries(copy)) {
+        assert.ok(typeof v === 'string' && v.length > 0, `Empty copy key ${k} for ${loc}`);
+        assert.equal(cjkRegex.test(v), false, `CJK leaked in MeditationShareCopy (${loc}.${k}): ${v}`);
+      }
+    }
+
+    // 3. Static inspection of redesigned MeditationShareCard & MeditationScreen wiring
+    const rootDir = path.resolve(__dirname, '..');
+    const cardSrc = fs.readFileSync(
+      path.join(rootDir, 'src/components/MeditationShareCard.tsx'),
+      'utf8'
+    );
+    const medSrc = fs.readFileSync(
+      path.join(rootDir, 'src/screens/MeditationScreen.tsx'),
+      'utf8'
+    );
+    for (const legacyHex of ['#667eea', '#764ba2', '#f093fb']) {
+      assert.equal(
+        cardSrc.toLowerCase().includes(legacyHex),
+        false,
+        `MeditationShareCard must not retain legacy gradient hex ${legacyHex}`
+      );
+    }
+    for (const requiredToken of [
+      'POSTER_STYLES',
+      'getSolarTermInfo',
+      'getStampById',
+      'QRCode',
+      'practitionerBadge',
+      'formatMeditationDurationParts',
+      'top: -2400',
+    ]) {
+      assert.ok(cardSrc.includes(requiredToken), `MeditationShareCard missing ${requiredToken}`);
+    }
+    for (const wiredProp of [
+      'todayMinutes={todayMeditationMinutes}',
+      'selectedStampId={settings.selectedStampId}',
+      'initialPosterStyle={',
+      'practitionerBadge={practitionerBadge}',
+    ]) {
+      assert.ok(medSrc.includes(wiredProp), `MeditationScreen missing wired prop ${wiredProp}`);
+    }
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

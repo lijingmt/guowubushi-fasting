@@ -1,10 +1,33 @@
-import React, { useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Share } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import React, { useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Modal,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import * as Haptics from 'expo-haptics';
+import QRCode from 'react-native-qrcode-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
-import { Paths, File } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
-import { responsiveSize, fs, rs, vs } from '../theme/responsive';
+import type { PosterStyleId } from '../types';
+import { getSolarTermInfo } from '../utils/solarTerm';
+import { getStampById } from '../utils/pilgrimage';
+import { POSTER_STYLES } from '../utils/posterStyles';
+import {
+  computeAverageMeditationMinutes,
+  formatMeditationDurationParts,
+  getMeditationRankBadge,
+  getMeditationShareCopy,
+  getMeditationShareQuote,
+} from '../utils/meditationShareFormat';
+import { fs, rs, vs } from '../theme/responsive';
+
+const ANDROID_APK_URL = 'https://guowubushi.net/download/app-release.apk';
 
 interface MeditationShareCardProps {
   totalMinutes: number;
@@ -13,8 +36,15 @@ interface MeditationShareCardProps {
   language: string;
   colors: any;
   onClose: () => void;
+  todayMinutes?: number;
+  selectedStampId?: string;
+  initialPosterStyle?: PosterStyleId;
+  practitionerBadge?: string | null;
 }
 
+/**
+ * 东方美学「静坐禅录」分享雅笺（4 套水墨宣纸主题 + 节气印章 + 修行身份徽章）
+ */
 export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
   totalMinutes,
   sessionCount,
@@ -22,216 +52,419 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
   language,
   colors,
   onClose,
+  todayMinutes = 0,
+  selectedStampId,
+  initialPosterStyle = 'xuan_paper',
+  practitionerBadge = null,
 }) => {
   const viewRef = useRef<View>(null);
+  const [posterStyle, setPosterStyle] = useState<PosterStyleId>(initialPosterStyle);
+  const [isSharing, setIsSharing] = useState(false);
 
-  const getGreeting = () => {
-    if (language === 'en') return 'My Meditation Journey';
-    if (language === 'es') return 'Mi Viaje de Meditación';
-    return '我的打坐之旅';
-  };
+  const palette = POSTER_STYLES.find((p) => p.id === posterStyle) || POSTER_STYLES[0];
+  const copy = getMeditationShareCopy(language);
+  const heroParts = formatMeditationDurationParts(totalMinutes, language);
+  const longestParts = formatMeditationDurationParts(longestSession, language);
+  const avgMinutes = computeAverageMeditationMinutes(totalMinutes, sessionCount);
+  const avgParts = formatMeditationDurationParts(avgMinutes, language);
+  const todayParts = formatMeditationDurationParts(todayMinutes, language);
+  const rankBadge = getMeditationRankBadge(totalMinutes, language);
+  const quoteObj = getMeditationShareQuote(totalMinutes, language);
 
-  const getSubtitle = () => {
-    if (language === 'en') return 'Finding inner peace, one breath at a time';
-    if (language === 'es') return 'Encontrando paz interior, respiración a respiración';
-    return '寻找内心平静，一呼一吸间';
-  };
+  const now = new Date();
+  const solarTerm = getSolarTermInfo(now);
+  const stamp = getStampById(selectedStampId);
+  const isZh = language === 'zh' || language === 'zh-Hant';
+  const isEs = language === 'es';
 
-  const getDownloadText = () => {
-    if (language === 'en') return 'Download the app:';
-    if (language === 'es') return 'Descarga la app:';
-    return '下载app：';
-  };
+  const sealText = stamp
+    ? isZh
+      ? stamp.stampTextZh
+      : stamp.stampTextEn
+    : copy.defaultSeal;
 
-  const getTotalTimeLabel = () => {
-    if (language === 'en') return 'Total Meditation';
-    if (language === 'es') return 'Meditación Total';
-    return '累计打坐';
-  };
+  const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
 
-  const getSessionsLabel = () => {
-    if (language === 'en') return 'Sessions';
-    if (language === 'es') return 'Sesiones';
-    return '打坐次数';
-  };
+  const getStyleDisplayName = (st: (typeof POSTER_STYLES)[number]) =>
+    isZh ? st.nameZh : isEs ? st.nameEs : st.nameEn;
 
-  const getLongestLabel = () => {
-    if (language === 'en') return 'Longest Session';
-    if (language === 'es') return 'Sesión Más Larga';
-    return '最长时间';
-  };
-
-  const getMinutesLabel = () => {
-    if (language === 'en') return 'minutes';
-    if (language === 'es') return 'minutos';
-    return '分钟';
-  };
-
-  const getShareButtonText = () => {
-    if ((language === 'zh' || language === 'zh-Hant')) return '📤 分享我的打坐';
-    if (language === 'es') return '📤 Compartir';
-    return '📤 Share My Meditation';
-  };
-
-  const getCloseText = () => {
-    if ((language === 'zh' || language === 'zh-Hant')) return '✕';
-    if (language === 'es') return '✕';
-    return '✕';
-  };
-
-  const shareAchievement = async () => {
+  const shareMeditation = async () => {
+    if (isSharing) return;
+    setIsSharing(true);
+    Haptics.selectionAsync();
     try {
-      if (__DEV__) {
-        console.log('Starting share capture...');
-      }
-
-      // Capture the view
+      await new Promise((resolve) => setTimeout(resolve, 120));
       const uri = await captureRef(viewRef, {
         format: 'png',
         quality: 1,
+        result: 'tmpfile',
       });
-
-      if (__DEV__) {
-        console.log('Captured URI:', uri);
+      if (!uri) {
+        throw new Error('captureRef returned empty URI');
       }
-
-      // For some platforms, the URI might already be in the right location
-      let shareUri = uri;
-
-      // Only copy if needed (iOS sometimes returns a temp URI)
-      if (!uri.includes('cache') && !uri.includes('Caches')) {
-        const sourceFile = new File(uri);
-        const destFile = new File(Paths.cache, `meditation_share_${Date.now()}.png`);
-        await sourceFile.copy(destFile);
-        shareUri = destFile.uri;
-      }
-
-      if (__DEV__) {
-        console.log('Sharing URI:', shareUri);
-      }
-
-      await shareAsync(shareUri, {
+      await shareAsync(uri, {
         mimeType: 'image/png',
-        dialogTitle: (language === 'zh' || language === 'zh-Hant') ? '分享打坐成就' : language === 'es' ? 'Compartir' : 'Share Meditation',
+        dialogTitle: copy.shareDialogTitle,
       });
     } catch (error) {
-      console.error('Error sharing meditation:', error);
-      // Show fallback - just share text
-      await Share.share({
-        message: (language === 'zh' || language === 'zh-Hant')
-          ? `我在"过午不食"App中累计打坐${totalMinutes}分钟，最长时间${longestSession}分钟！下载体验：https://apps.apple.com/app/id6762360504`
-          : language === 'es'
-          ? `He meditado ${totalMinutes} minutos en "NoonFast", ¡descárgalo! https://apps.apple.com/app/id6762360504`
-          : `I've meditated ${totalMinutes} minutes with "NoonFast"! Download: https://apps.apple.com/app/id6762360504`,
-      });
+      console.error('Error sharing meditation card:', error);
+      const fallbackText = isZh
+        ? `我在「过午不食」累计静坐 ${heroParts.compact}（${sessionCount}次，最长 ${longestParts.compact}）。少食知足 · 静坐观心：https://guowubushi.net`
+        : isEs
+        ? `Llevo ${heroParts.compact} de meditación en NoonFast (${sessionCount} sesiones). https://guowubushi.net`
+        : `I've completed ${heroParts.compact} of meditation in NoonFast (${sessionCount} sessions). https://guowubushi.net`;
+      try {
+        await Share.share({ message: fallbackText });
+      } catch {
+        // user cancelled
+      }
+    } finally {
+      setIsSharing(false);
     }
   };
 
-  const formatTime = (minutes: number): string => {
-    if (minutes < 60) return `${minutes}`;
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-    return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
-  };
+  const renderPosterCard = () => (
+    <View style={[styles.paper, { backgroundColor: palette.paperBg }]}>
+      <View
+        style={[
+          styles.innerFrame,
+          { borderColor: palette.border, backgroundColor: palette.innerBg },
+        ]}
+      >
+        {/* Subtle SVG Ink-Wash Layer: Zen Enso + Distant Mountains + Corner Framing */}
+        <Svg
+          viewBox="0 0 300 420"
+          style={StyleSheet.absoluteFillObject}
+          pointerEvents="none"
+        >
+          {/* Open brushed Enso behind upper hero */}
+          <Circle
+            cx={222}
+            cy={126}
+            r={64}
+            stroke={palette.titleColor}
+            strokeOpacity={0.09}
+            strokeWidth={11}
+            strokeDasharray="340 62"
+            strokeLinecap="round"
+            fill="none"
+          />
+          {/* Subtle distant ink mountain silhouettes above footer */}
+          <Path
+            d="M 0 338 Q 58 294 128 318 T 250 296 L 300 315 L 300 365 L 0 365 Z"
+            fill={palette.titleColor}
+            fillOpacity={0.045}
+          />
+          <Path
+            d="M 0 348 Q 85 316 172 336 T 300 322 L 300 365 L 0 365 Z"
+            fill={palette.titleColor}
+            fillOpacity={0.03}
+          />
+          {/* Four corner L-bracket accents */}
+          <Path
+            d="M 10 22 L 10 10 L 22 10 M 278 10 L 290 10 L 290 22 M 10 398 L 10 410 L 22 410 M 278 410 L 290 410 L 290 398"
+            stroke={palette.border}
+            strokeOpacity={0.65}
+            strokeWidth={1.5}
+            fill="none"
+          />
+        </Svg>
 
-  // Render the card content
-  const renderCardContent = () => (
-    <View style={styles.cardContainer}>
-      {/* Background gradient - zen colors */}
-      <LinearGradient
-        colors={['#667eea', '#764ba2', '#f093fb']}
-        style={styles.backgroundGradient}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-      />
+        {/* Header Row: Brand + Date/Solar Term + Traditional Vermilion Seal */}
+        <View style={styles.headerRow}>
+          <View style={styles.headerLeft}>
+            <Text style={[styles.brandTitle, { color: palette.titleColor }]}>
+              {copy.brandTitle}
+            </Text>
+            <View style={styles.metaLine}>
+              <Text style={[styles.dateText, { color: palette.mutedColor }]}>{dateStr}</Text>
+              <View style={[styles.termPill, { borderColor: palette.border, backgroundColor: palette.tileBg }]}>
+                <Text style={[styles.termText, { color: palette.titleColor }]}>
+                  {isZh ? solarTerm.nameZh : solarTerm.nameEn}
+                </Text>
+              </View>
+            </View>
+          </View>
 
-      {/* Decorative circles */}
-      <View style={[styles.circle, styles.circle1]} />
-      <View style={[styles.circle, styles.circle2]} />
-      <View style={[styles.circle, styles.circle3]} />
+          <View
+            style={[
+              styles.sealBox,
+              { borderColor: palette.sealBorder, backgroundColor: palette.sealBg },
+            ]}
+          >
+            <Text style={[styles.sealText, { color: palette.sealText }]}>{sealText}</Text>
+          </View>
+        </View>
 
-      {/* Content */}
-      <View style={styles.content}>
-        {/* Header */}
-        <Text style={styles.greeting}>{getGreeting()}</Text>
-        <Text style={styles.subtitle}>{getSubtitle()}</Text>
-
-        {/* Main Stats */}
-        <View style={styles.mainStatsContainer}>
-          <View style={styles.mainStatItem}>
-            <Text style={styles.mainStatValue}>{formatTime(totalMinutes)}</Text>
-            <Text style={styles.mainStatLabel}>
-              {getMinutesLabel()}
+        {/* Optional Practitioner / Monastery Identity Pill */}
+        {practitionerBadge ? (
+          <View
+            style={[
+              styles.affiliationPill,
+              { backgroundColor: palette.tileBg, borderColor: palette.border },
+            ]}
+          >
+            <Text
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              style={[styles.affiliationText, { color: palette.bodyColor }]}
+            >
+              {practitionerBadge}
             </Text>
           </View>
-          <View style={styles.statDivider} />
-          <View style={styles.mainStatItem}>
-            <Text style={styles.mainStatValue}>{sessionCount}</Text>
-            <Text style={styles.mainStatLabel}>
-              {getSessionsLabel()}
+        ) : null}
+
+        {/* Hero Meditation Duration Block */}
+        <View style={styles.heroBlock}>
+          <View style={styles.heroEyebrowRow}>
+            <Text style={[styles.heroLabel, { color: palette.bodyColor }]}>
+              {copy.heroLabel}
+            </Text>
+            <View
+              style={[
+                styles.rankChip,
+                { borderColor: palette.titleColor + '55', backgroundColor: palette.titleColor + '14' },
+              ]}
+            >
+              <Text style={[styles.rankChipText, { color: palette.titleColor }]}>
+                {rankBadge}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.heroReadoutLine}>
+            {heroParts.hours > 0 ? (
+              <>
+                <Text style={[styles.heroNumber, { color: palette.numberColor }]}>
+                  {heroParts.hours}
+                </Text>
+                <Text style={[styles.heroUnit, { color: palette.titleColor }]}>
+                  {heroParts.hoursUnit}
+                </Text>
+                {heroParts.minutes > 0 ? (
+                  <>
+                    <Text
+                      style={[
+                        styles.heroNumber,
+                        styles.heroNumberGap,
+                        { color: palette.numberColor },
+                      ]}
+                    >
+                      {heroParts.minutes}
+                    </Text>
+                    <Text style={[styles.heroUnit, { color: palette.titleColor }]}>
+                      {heroParts.shortMinutesUnit}
+                    </Text>
+                  </>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <Text style={[styles.heroNumber, { color: palette.numberColor }]}>
+                  {heroParts.minutes}
+                </Text>
+                <Text style={[styles.heroUnit, { color: palette.titleColor }]}>
+                  {heroParts.minutesUnit}
+                </Text>
+              </>
+            )}
+          </View>
+
+          {todayMinutes > 0 ? (
+            <View style={[styles.todayPill, { backgroundColor: palette.tileBg }]}>
+              <Text style={[styles.todayPillText, { color: palette.bodyColor }]}>
+                {copy.todayPrefix} · {todayParts.compact}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+
+        {/* 3-Column Metrics Strip */}
+        <View style={styles.metricsRow}>
+          <View style={[styles.metricTile, { backgroundColor: palette.tileBg }]}>
+            <Text style={[styles.metricVal, { color: palette.numberColor }]}>
+              {sessionCount}
+            </Text>
+            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>
+              {copy.sessionsLabel}
             </Text>
           </View>
-          <View style={styles.statDivider} />
-          <View style={styles.mainStatItem}>
-            <Text style={styles.mainStatValue}>{formatTime(longestSession)}</Text>
-            <Text style={styles.mainStatLabel}>
-              {getLongestLabel()}
+
+          <View style={[styles.metricTile, { backgroundColor: palette.tileBg }]}>
+            <Text style={[styles.metricVal, { color: palette.numberColor }]}>
+              {longestParts.compact}
+            </Text>
+            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>
+              {copy.longestLabel}
+            </Text>
+          </View>
+
+          <View style={[styles.metricTile, { backgroundColor: palette.tileBg }]}>
+            <Text style={[styles.metricVal, { color: palette.numberColor }]}>
+              {avgParts.compact}
+            </Text>
+            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>
+              {copy.averageLabel}
             </Text>
           </View>
         </View>
 
-        {/* Zen Quote */}
-        <View style={styles.quoteContainer}>
-          <Text style={styles.quoteIcon}>🧘</Text>
-          <Text style={styles.quoteText}>
-            {(language === 'zh' || language === 'zh-Hant') ? '"静能生慧，定能生智"' :
-             language === 'es' ? '"El silencio es el lenguaje de Dios"' :
-             '"Stillness reveals the truth"'}
+        {/* Classical Zen Quote Block */}
+        <View style={[styles.quoteBlock, { borderColor: palette.border }]}>
+          <Text style={[styles.quoteText, { color: palette.titleColor }]}>
+            “{quoteObj.quote}”
+          </Text>
+          <Text style={[styles.quoteSource, { color: palette.mutedColor }]}>
+            —— {quoteObj.source}
           </Text>
         </View>
 
-        {/* App Link */}
-        <View style={styles.footer}>
-          <View style={styles.footerLine} />
-          <Text style={styles.footerText}>{getDownloadText()}</Text>
-          <Text style={styles.footerLink}>apps.apple.com/app/id6762360504</Text>
-          <Text style={styles.footerBrand}>
-            {language === 'zh' || language === 'zh-Hant' ? '「过午不食」东方节律轻断食' : 'NoonFast · Circadian Zen Fasting'}
-          </Text>
+        {/* Footer Brand + Download QR */}
+        <View style={styles.footerRow}>
+          <View style={styles.footerLeft}>
+            <Text style={[styles.footerHeading, { color: palette.numberColor }]}>
+              {copy.footerTagline}
+            </Text>
+            <Text style={[styles.footerSub, { color: palette.mutedColor }]}>
+              guowubushi.net
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.qrFrame,
+              { backgroundColor: palette.qrBg, borderColor: palette.border },
+            ]}
+          >
+            <QRCode
+              value={ANDROID_APK_URL}
+              size={44}
+              color={palette.qrColor}
+              backgroundColor={palette.qrBg}
+            />
+          </View>
         </View>
       </View>
     </View>
   );
 
   return (
-    <Modal visible={true} transparent animationType="fade">
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
-        <View style={styles.modalContainer}>
-          {/* Header with close button */}
+        <View
+          style={[
+            styles.modalSheet,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
+          {/* High-contrast Modal Header */}
           <View style={styles.modalHeader}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '分享打坐成就' : language === 'es' ? 'Compartir Logro' : 'Share Meditation'}
+              {copy.modalTitle}
             </Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-              <Text style={[styles.closeButtonText, { color: colors.text }]}>{getCloseText()}</Text>
+            <TouchableOpacity
+              onPress={onClose}
+              style={[styles.closeButton, { backgroundColor: colors.backgroundSecondary }]}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Text style={[styles.closeButtonText, { color: colors.textSecondary }]}>✕</Text>
             </TouchableOpacity>
           </View>
 
-          {/* Share Preview */}
-          <View style={styles.previewContainer}>
-            {renderCardContent()}
-          </View>
+          <ScrollView
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.scrollContent}
+          >
+            {/* Card Preview */}
+            <View style={styles.previewWrap}>{renderPosterCard()}</View>
 
-          {/* Share Button */}
-          <TouchableOpacity style={styles.shareButton} onPress={shareAchievement}>
-            <Text style={styles.shareButtonText}>{getShareButtonText()}</Text>
-          </TouchableOpacity>
+            {/* 4 Eastern Poster Swatches */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.swatchScroll}
+              contentContainerStyle={styles.swatchRow}
+            >
+              {POSTER_STYLES.map((st) => {
+                const active = posterStyle === st.id;
+                return (
+                  <TouchableOpacity
+                    key={st.id}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setPosterStyle(st.id);
+                    }}
+                    style={[
+                      styles.swatchPill,
+                      {
+                        borderColor: active ? colors.primary : colors.border,
+                        backgroundColor: active
+                          ? colors.primary + '1C'
+                          : colors.backgroundSecondary,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.swatchDot,
+                        { backgroundColor: st.paperBg, borderColor: st.titleColor },
+                      ]}
+                    />
+                    <Text
+                      style={[
+                        styles.swatchLabel,
+                        { color: active ? colors.primary : colors.text },
+                      ]}
+                    >
+                      {getStyleDisplayName(st)}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </ScrollView>
+
+          {/* Bottom Actions */}
+          <View style={styles.actionsRow}>
+            <TouchableOpacity
+              style={[
+                styles.actionBtn,
+                styles.cancelBtn,
+                { backgroundColor: colors.backgroundSecondary, borderColor: colors.border },
+              ]}
+              onPress={onClose}
+              disabled={isSharing}
+            >
+              <Text style={[styles.cancelBtnText, { color: colors.text }]}>
+                {copy.cancelBtn}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.actionBtn,
+                styles.shareBtn,
+                { backgroundColor: colors.primary },
+              ]}
+              onPress={shareMeditation}
+              disabled={isSharing}
+            >
+              {isSharing ? (
+                <View style={styles.sharingRow}>
+                  <ActivityIndicator size="small" color="#fff" />
+                  <Text style={styles.shareBtnText}>{copy.sharingBtn}</Text>
+                </View>
+              ) : (
+                <Text style={styles.shareBtnText}>{copy.shareBtn}</Text>
+              )}
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
 
-      {/* Hidden view for capture */}
+      {/* Off-screen opaque capture container */}
       <View ref={viewRef} collapsable={false} style={styles.hiddenCard}>
-        {renderCardContent()}
+        {renderPosterCard()}
       </View>
     </Modal>
   );
@@ -240,180 +473,317 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
 const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(10, 14, 12, 0.64)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: rs(20),
+    paddingHorizontal: rs(16),
+    paddingVertical: vs(20),
   },
-  modalContainer: {
-    width: '100%',
-    maxWidth: rs(400),
+  modalSheet: {
+    width: '94%',
+    maxWidth: rs(382),
+    maxHeight: '92%',
+    borderRadius: rs(22),
+    borderWidth: 1,
+    paddingHorizontal: rs(14),
+    paddingTop: vs(14),
+    paddingBottom: vs(14),
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: vs(10) },
+    shadowOpacity: 0.28,
+    shadowRadius: rs(18),
+    elevation: 10,
   },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: vs(16),
+    marginBottom: vs(10),
+    paddingHorizontal: rs(4),
   },
   modalTitle: {
-    fontSize: fs(18),
-    fontWeight: 'bold',
+    fontSize: fs(16),
+    fontWeight: '800',
   },
   closeButton: {
-    padding: rs(8),
+    width: rs(28),
+    height: rs(28),
+    borderRadius: rs(14),
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   closeButtonText: {
-    fontSize: fs(24),
-    fontWeight: '300',
+    fontSize: fs(14),
+    fontWeight: '700',
   },
-  previewContainer: {
-    width: '100%',
-    aspectRatio: 375 / 600,
-    borderRadius: rs(20),
-    overflow: 'hidden',
-    marginBottom: vs(16),
-  },
-  shareButton: {
-    backgroundColor: '#667eea',
-    paddingVertical: vs(16),
-    borderRadius: rs(16),
+  scrollContent: {
     alignItems: 'center',
+    paddingBottom: vs(4),
   },
-  shareButtonText: {
+  previewWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: vs(10),
+  },
+  swatchScroll: {
+    maxHeight: vs(40),
+    marginBottom: vs(10),
+  },
+  swatchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rs(6),
+    paddingHorizontal: rs(4),
+  },
+  swatchPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rs(5),
+    paddingHorizontal: rs(10),
+    paddingVertical: vs(6),
+    borderRadius: rs(10),
+    borderWidth: 1,
+  },
+  swatchDot: {
+    width: rs(10),
+    height: rs(10),
+    borderRadius: rs(5),
+    borderWidth: 1,
+  },
+  swatchLabel: {
+    fontSize: fs(11),
+    fontWeight: '700',
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    gap: rs(10),
+    marginTop: vs(2),
+  },
+  actionBtn: {
+    paddingVertical: vs(12),
+    borderRadius: rs(14),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancelBtn: {
+    flex: 1,
+    borderWidth: 1,
+  },
+  shareBtn: {
+    flex: 1.7,
+  },
+  cancelBtnText: {
+    fontSize: fs(14),
+    fontWeight: '700',
+  },
+  shareBtnText: {
     color: '#fff',
-    fontSize: fs(18),
-    fontWeight: 'bold',
+    fontSize: fs(14),
+    fontWeight: '800',
   },
-  // Hidden card for capture
+  sharingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rs(6),
+  },
   hiddenCard: {
     position: 'absolute',
+    top: -2400,
     left: 0,
-    top: 0,
-    width: 375,
-    height: 600,
-    opacity: 0,
-    zIndex: -1000,
+    opacity: 1,
+    backgroundColor: 'transparent',
   },
-  cardContainer: {
-    width: '100%',
-    height: '100%',
+  paper: {
+    width: rs(316),
+    borderRadius: rs(18),
+    padding: rs(11),
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: vs(6) },
+    shadowOpacity: 0.16,
+    shadowRadius: rs(12),
+    elevation: 6,
+  },
+  innerFrame: {
+    borderWidth: 1,
+    borderRadius: rs(12),
+    padding: rs(16),
     overflow: 'hidden',
   },
-  backgroundGradient: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  circle: {
-    position: 'absolute',
-    borderRadius: 1000,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  circle1: {
-    width: 200,
-    height: 200,
-    top: -50,
-    right: -50,
-  },
-  circle2: {
-    width: 150,
-    height: 150,
-    bottom: 100,
-    left: -30,
-  },
-  circle3: {
-    width: 100,
-    height: 100,
-    bottom: -30,
-    right: 50,
-  },
-  content: {
-    flex: 1,
-    padding: 30,
-    alignItems: 'center',
-  },
-  greeting: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#fff',
-    marginTop: 40,
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.9)',
-    marginBottom: 30,
-    textAlign: 'center',
-  },
-  mainStatsContainer: {
+  headerRow: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderRadius: 20,
-    padding: 20,
-    marginBottom: 20,
-    width: '100%',
-    justifyContent: 'space-around',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: vs(10),
   },
-  mainStatItem: {
+  headerLeft: {
+    flex: 1,
+    paddingRight: rs(8),
+  },
+  brandTitle: {
+    fontSize: fs(13.5),
+    fontWeight: '800',
+    letterSpacing: 0.3,
+  },
+  metaLine: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: rs(6),
+    marginTop: vs(4),
   },
-  mainStatValue: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#fff',
+  dateText: {
+    fontSize: fs(11),
+    fontVariant: ['tabular-nums'],
   },
-  mainStatLabel: {
-    fontSize: 11,
-    color: 'rgba(255, 255, 255, 0.9)',
-    marginTop: 4,
+  termPill: {
+    borderWidth: 1,
+    borderRadius: rs(8),
+    paddingHorizontal: rs(6),
+    paddingVertical: vs(1.5),
+  },
+  termText: {
+    fontSize: fs(10),
+    fontWeight: '700',
+  },
+  sealBox: {
+    width: rs(48),
+    height: rs(48),
+    borderRadius: rs(7),
+    borderWidth: 1.8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: rs(3),
+  },
+  sealText: {
+    fontSize: fs(10.5),
+    lineHeight: fs(13),
+    fontWeight: '900',
     textAlign: 'center',
   },
-  statDivider: {
-    width: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+  affiliationPill: {
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderRadius: rs(10),
+    paddingHorizontal: rs(9),
+    paddingVertical: vs(4),
+    marginBottom: vs(10),
+    maxWidth: '100%',
   },
-  quoteContainer: {
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    borderRadius: 16,
-    padding: 16,
-    marginTop: 10,
+  affiliationText: {
+    fontSize: fs(10.5),
+    fontWeight: '600',
+  },
+  heroBlock: {
+    marginBottom: vs(12),
+  },
+  heroEyebrowRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: vs(2),
+  },
+  heroLabel: {
+    fontSize: fs(11.5),
+    fontWeight: '700',
+  },
+  rankChip: {
+    borderWidth: 1,
+    borderRadius: rs(8),
+    paddingHorizontal: rs(7),
+    paddingVertical: vs(2),
+  },
+  rankChipText: {
+    fontSize: fs(10),
+    fontWeight: '800',
+  },
+  heroReadoutLine: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    marginTop: vs(2),
+  },
+  heroNumber: {
+    fontSize: fs(38),
+    fontWeight: '900',
+    fontVariant: ['tabular-nums'],
+    lineHeight: fs(44),
+  },
+  heroNumberGap: {
+    marginLeft: rs(6),
+  },
+  heroUnit: {
+    fontSize: fs(13.5),
+    fontWeight: '700',
+    marginLeft: rs(3),
+  },
+  todayPill: {
+    alignSelf: 'flex-start',
+    borderRadius: rs(8),
+    paddingHorizontal: rs(8),
+    paddingVertical: vs(3),
+    marginTop: vs(4),
+  },
+  todayPillText: {
+    fontSize: fs(10.5),
+    fontWeight: '600',
+  },
+  metricsRow: {
+    flexDirection: 'row',
+    gap: rs(7),
+    marginBottom: vs(12),
+  },
+  metricTile: {
+    flex: 1,
+    borderRadius: rs(10),
+    paddingVertical: vs(8),
+    paddingHorizontal: rs(4),
     alignItems: 'center',
   },
-  quoteIcon: {
-    fontSize: 24,
-    marginBottom: 4,
+  metricVal: {
+    fontSize: fs(14),
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  metricLbl: {
+    fontSize: fs(10),
+    marginTop: vs(2),
+    textAlign: 'center',
+  },
+  quoteBlock: {
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    paddingVertical: vs(9),
+    marginBottom: vs(11),
   },
   quoteText: {
-    fontSize: 14,
-    color: '#fff',
-    fontStyle: 'italic',
+    fontSize: fs(12.5),
+    fontWeight: '700',
     textAlign: 'center',
+    lineHeight: fs(18),
   },
-  footer: {
-    position: 'absolute',
-    bottom: 30,
-    left: 30,
-    right: 30,
+  quoteSource: {
+    fontSize: fs(10),
+    textAlign: 'center',
+    marginTop: vs(3),
+  },
+  footerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
   },
-  footerLine: {
-    height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.3)',
-    width: '100%',
-    marginBottom: 12,
+  footerLeft: {
+    flex: 1,
+    paddingRight: rs(8),
   },
-  footerText: {
-    fontSize: 11,
-    color: 'rgba(255, 255, 255, 0.8)',
-    marginBottom: 4,
+  footerHeading: {
+    fontSize: fs(12),
+    fontWeight: '800',
   },
-  footerLink: {
-    fontSize: 12,
-    color: '#fff',
-    fontWeight: 'bold',
-    marginBottom: 4,
+  footerSub: {
+    fontSize: fs(10),
+    marginTop: vs(2),
   },
-  footerBrand: {
-    fontSize: 10,
-    color: 'rgba(255, 255, 255, 0.7)',
+  qrFrame: {
+    padding: rs(4),
+    borderRadius: rs(8),
+    borderWidth: 1,
   },
 });

@@ -90,6 +90,15 @@ import {
   startScripturePlayback,
   stopScripturePlayback,
 } from '../services/meditationScriptureAudio';
+import { getSacredSiteById } from '../data/sacredSites';
+import {
+  formatTempleAffiliationBadge,
+  isValidTempleAffiliation,
+} from '../utils/templeAffiliation';
+import {
+  formatMeditationDurationParts,
+  getMeditationShareCopy,
+} from '../utils/meditationShareFormat';
 import type { Language } from '../i18n/translations';
 
 const MEDITATION_DURATION_KEY = '@guowu_meditation_duration';
@@ -136,6 +145,7 @@ export const MeditationScreen = () => {
     checkInRecords,
     practiceRecords,
     colors,
+    isDarkMode,
     language,
     isBillingEnabled,
     isLiteUnlocked,
@@ -1246,11 +1256,21 @@ export const MeditationScreen = () => {
       .reduce((sum, r) => sum + (r.duration || 0), 0);
   };
 
-  const getTodayStatsLabel = () => {
-    if ((language === 'zh' || language === 'zh-Hant')) return '今日打坐';
-    if (language === 'es') return 'Meditación de Hoy';
-    return "Today's Meditation";
-  };
+  const todayMeditationMinutes = getTodayMinutes();
+  const meditationShareCopy = getMeditationShareCopy(language);
+  const practitionerBadge = (() => {
+    const aff = isValidTempleAffiliation(settings.templeAffiliation)
+      ? settings.templeAffiliation
+      : null;
+    if (!aff) return null;
+    const affSite = aff.siteId ? getSacredSiteById(aff.siteId) || null : null;
+    const affSiteName = affSite
+      ? isZh
+        ? affSite.name
+        : affSite.localName || affSite.name
+      : null;
+    return formatTempleAffiliationBadge(aff, affSiteName, language);
+  })();
 
   return (
     <ScrollView
@@ -2773,14 +2793,79 @@ export const MeditationScreen = () => {
         )}
       </View>
 
-      {/* 今日打坐统计 */}
-      <View style={[styles.todayStats, { backgroundColor: colors.card }]}>
-        <Text style={[styles.todayStatsTitle, { color: colors.text }]}>
-          {getTodayStatsLabel()}
-        </Text>
-        <Text style={[styles.todayStatsValue, { color: colors.primary }]}>
-          {getTodayMinutes()} {getMinutesLabel()}
-        </Text>
+      {/* 静坐修持统计（禅意三栏分析卡 + 一键禅卡分享） */}
+      <View
+        style={[
+          styles.todayStats,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        <View style={styles.todayStatsHeader}>
+          <Text style={[styles.todayStatsTitle, { color: colors.text }]}>
+            🪷 {meditationShareCopy.inlineCardTitle}
+          </Text>
+          <TouchableOpacity
+            onPress={() => {
+              Haptics.selectionAsync();
+              setShowShareModal(true);
+            }}
+            style={[
+              styles.todayStatsSharePill,
+              {
+                borderColor: colors.primary + '55',
+                backgroundColor: colors.primary + '14',
+              },
+            ]}
+          >
+            <Text style={[styles.todayStatsSharePillText, { color: colors.primary }]}>
+              📤 {meditationShareCopy.inlineSharePill}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <View
+          style={[
+            styles.todayStatsStrip,
+            { backgroundColor: colors.backgroundSecondary },
+          ]}
+        >
+          <View style={styles.todayStatCol}>
+            <Text style={[styles.todayStatValue, { color: colors.primary }]}>
+              {formatMeditationDurationParts(todayMeditationMinutes, language).compact}
+            </Text>
+            <Text style={[styles.todayStatLabel, { color: colors.textSecondary }]}>
+              {meditationShareCopy.inlineToday}
+            </Text>
+          </View>
+
+          <View style={[styles.todayStatDivider, { backgroundColor: colors.divider }]} />
+
+          <View style={styles.todayStatCol}>
+            <Text style={[styles.todayStatValue, { color: colors.text }]}>
+              {formatMeditationDurationParts(stats.totalMeditationMinutes || 0, language).compact}
+            </Text>
+            <Text style={[styles.todayStatLabel, { color: colors.textSecondary }]}>
+              {meditationShareCopy.inlineTotal}
+            </Text>
+          </View>
+
+          <View style={[styles.todayStatDivider, { backgroundColor: colors.divider }]} />
+
+          <View style={styles.todayStatCol}>
+            <Text style={[styles.todayStatValue, { color: colors.text }]}>
+              {stats.meditationSessionCount || 0}
+            </Text>
+            <Text style={[styles.todayStatLabel, { color: colors.textSecondary }]}>
+              {meditationShareCopy.inlineSessions}
+            </Text>
+            {(stats.longestMeditationSession || 0) > 0 && (
+              <Text style={[styles.todayStatSub, { color: colors.textLight }]}>
+                {meditationShareCopy.inlineLongest}{' '}
+                {formatMeditationDurationParts(stats.longestMeditationSession || 0, language).compact}
+              </Text>
+            )}
+          </View>
+        </View>
       </View>
 
       {/* 无言同频共修心灯池（零自由文本，100%合规） */}
@@ -2813,10 +2898,13 @@ export const MeditationScreen = () => {
       {/* 分享按钮 */}
       <TouchableOpacity
         style={[styles.shareButton, { backgroundColor: colors.primary }]}
-        onPress={() => setShowShareModal(true)}
+        onPress={() => {
+          Haptics.selectionAsync();
+          setShowShareModal(true);
+        }}
       >
         <Text style={styles.shareButtonText}>
-          📤 {(language === 'zh' || language === 'zh-Hant') ? '分享我的打坐' : language === 'es' ? 'Compartir' : 'Share My Meditation'}
+          🪷 {meditationShareCopy.bottomShareCta}
         </Text>
       </TouchableOpacity>
 
@@ -3044,10 +3132,16 @@ export const MeditationScreen = () => {
       {showShareModal && (
         <MeditationShareCard
           totalMinutes={stats.totalMeditationMinutes || 0}
+          todayMinutes={todayMeditationMinutes}
           sessionCount={stats.meditationSessionCount || 0}
           longestSession={stats.longestMeditationSession || 0}
           language={language}
           colors={colors}
+          selectedStampId={settings.selectedStampId}
+          initialPosterStyle={
+            settings.posterStyle || (isDarkMode ? 'midnight_ink' : 'xuan_paper')
+          }
+          practitionerBadge={practitionerBadge}
           onClose={() => setShowShareModal(false)}
         />
       )}
@@ -3216,32 +3310,71 @@ const styles = StyleSheet.create({
   },
   todayStats: {
     marginHorizontal: layout.contentPadding,
-    marginTop: vs(20),
+    marginTop: vs(18),
     borderRadius: rs(16),
-    padding: rs(16),
+    borderWidth: 1,
+    padding: rs(15),
+  },
+  todayStatsHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: vs(12),
   },
   todayStatsTitle: {
+    fontSize: fs(15.5),
+    fontWeight: '700',
+  },
+  todayStatsSharePill: {
+    borderWidth: 1,
+    borderRadius: rs(12),
+    paddingHorizontal: rs(10),
+    paddingVertical: vs(4),
+  },
+  todayStatsSharePillText: {
+    fontSize: fs(11.5),
+    fontWeight: '700',
+  },
+  todayStatsStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: rs(12),
+    paddingVertical: vs(10),
+    paddingHorizontal: rs(6),
+  },
+  todayStatCol: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  todayStatDivider: {
+    width: 1,
+    height: vs(28),
+  },
+  todayStatValue: {
     fontSize: fs(16),
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  todayStatLabel: {
+    fontSize: fs(11),
+    marginTop: vs(2),
     fontWeight: '600',
   },
-  todayStatsValue: {
-    fontSize: fs(20),
-    fontWeight: 'bold',
+  todayStatSub: {
+    fontSize: fs(9.5),
+    marginTop: vs(1),
   },
   shareButton: {
     marginHorizontal: layout.contentPadding,
     marginTop: vs(12),
-    paddingVertical: vs(16),
+    paddingVertical: vs(15),
     borderRadius: rs(16),
     alignItems: 'center',
   },
   shareButtonText: {
     color: '#fff',
-    fontSize: fs(18),
-    fontWeight: '600',
+    fontSize: fs(16.5),
+    fontWeight: '700',
   },
   attributionText: {
     fontSize: fs(11),
