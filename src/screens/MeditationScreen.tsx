@@ -103,12 +103,22 @@ import {
   setScriptureSleepTimerListener,
   setScriptureTrackInfoListener,
   setScriptureVolume,
+  seekScriptureByRatio,
   skipScriptureTrack,
+  startLiturgyPlayback,
   startScripturePlayback,
   stopScripturePlayback,
   type ScriptureSleepTimerState,
 } from '../services/meditationScriptureAudio';
 import { ScriptureStatsModal } from '../components/ScriptureStatsModal';
+import { ScriptureVerseSealModal } from '../components/ScriptureVerseSealModal';
+import { IncenseBurnTimer } from '../components/IncenseBurnTimer';
+import {
+  BREATH_HAPTIC_PRESETS,
+  getBreathHapticCue,
+  type BreathHapticPresetId,
+} from '../utils/breathHapticPattern';
+import type { LiturgyItem } from '../utils/scriptureLiturgy';
 import { buildScriptureListeningSummary } from '../utils/scriptureListeningStats';
 import { getSacredSiteById } from '../data/sacredSites';
 import {
@@ -241,9 +251,16 @@ export const MeditationScreen = () => {
   const [readerTrackId, setReaderTrackId] = useState<ScriptureTrackId>('diamond_sutra');
   const [scriptureDownloadPct, setScriptureDownloadPct] = useState<number | null>(null);
   const [showScriptureStatsModal, setShowScriptureStatsModal] = useState(false);
+  const [timerVisualMode, setTimerVisualMode] = useState<'digital' | 'incense'>('digital');
+  const [breathHapticPreset, setBreathHapticPreset] = useState<BreathHapticPresetId>('office_446');
+  const breathHapticPresetRef = useRef<BreathHapticPresetId>('office_446');
+  breathHapticPresetRef.current = breathHapticPreset;
+  const [showVerseSealModal, setShowVerseSealModal] = useState(false);
+  const [verseSealTrackId, setVerseSealTrackId] = useState<ScriptureTrackId | null>(null);
   const [liveScriptureProgress, setLiveScriptureProgress] = useState<{
     trackId: ScriptureTrackId;
     coveragePct: number;
+    positionRatio?: number;
     completedInPass: boolean;
   } | null>(null);
   const recordPassRef = useRef(recordScriptureListeningPass);
@@ -823,6 +840,12 @@ export const MeditationScreen = () => {
     setScripturePassCompleteListener((evt) => {
       void recordPassRef.current(evt);
       setLiveScriptureProgress(null);
+      if (evt.completed) {
+        setVerseSealTrackId(evt.trackId);
+        if (!isTimerRunningRef.current) {
+          setShowVerseSealModal(true);
+        }
+      }
     });
     setScriptureSleepTimerListener((st) => {
       setSleepTimerState(st);
@@ -997,6 +1020,13 @@ export const MeditationScreen = () => {
         if (typeof parsed.volA === 'number') setPrimaryVolume(parsed.volA);
         if (typeof parsed.volB === 'number') setSecondaryVolume(parsed.volB);
         if (typeof parsed.hapticBreath === 'boolean') setHapticBreathEnabled(parsed.hapticBreath);
+        if (parsed.timerVisualMode === 'digital' || parsed.timerVisualMode === 'incense') {
+          setTimerVisualMode(parsed.timerVisualMode);
+        }
+        if (parsed.breathHapticPreset === 'office_446' || parsed.breathHapticPreset === 'deep_478') {
+          setBreathHapticPreset(parsed.breathHapticPreset);
+          breathHapticPresetRef.current = parsed.breathHapticPreset;
+        }
         if (typeof parsed.stageWoodenFish === 'boolean') {
           setStageWoodenFishEnabled(parsed.stageWoodenFish);
           stageWoodenFishEnabledRef.current = parsed.stageWoodenFish;
@@ -1053,6 +1083,8 @@ export const MeditationScreen = () => {
     scriptureVolume?: number;
     scriptureRate?: ScripturePlaybackRate;
     scriptureMokugyoTempo?: MokugyoTempoId;
+    timerVisualMode?: 'digital' | 'incense';
+    breathHapticPreset?: BreathHapticPresetId;
   }) => {
     const payload = {
       soundA: next.soundA ?? backgroundSound,
@@ -1067,6 +1099,8 @@ export const MeditationScreen = () => {
       scriptureVolume: next.scriptureVolume ?? scriptureVolumeRef.current,
       scriptureRate: next.scriptureRate ?? scriptureRateRef.current,
       scriptureMokugyoTempo: next.scriptureMokugyoTempo ?? mokugyoTempoRef.current,
+      timerVisualMode: next.timerVisualMode ?? timerVisualMode,
+      breathHapticPreset: next.breathHapticPreset ?? breathHapticPresetRef.current,
     };
     await AsyncStorage.setItem(MEDITATION_MIXER_KEY, JSON.stringify(payload)).catch(() => {});
     await AsyncStorage.setItem(MEDITATION_SOUND_KEY, payload.soundA).catch(() => {});
@@ -1255,13 +1289,13 @@ export const MeditationScreen = () => {
       setTimeLeft(remaining);
       hapticTickRef.current += 1;
       if (hapticBreathEnabled) {
-        const secInCycle = hapticTickRef.current % 14;
-        if (secInCycle === 0 || secInCycle === 2) {
+        const cue = getBreathHapticCue(hapticTickRef.current, breathHapticPresetRef.current);
+        if (cue.haptic === 'light') {
           void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        } else if (secInCycle === 4) {
+        } else if (cue.haptic === 'medium') {
           void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-        } else if (secInCycle === 8 || secInCycle === 11) {
-          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
+        } else if (cue.haptic === 'heavy') {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
         }
       }
       if (remaining > 0) {
@@ -2310,6 +2344,46 @@ export const MeditationScreen = () => {
                 {hapticBreathEnabled ? (isZh ? '已开启' : 'ON') : (isZh ? '关闭' : 'OFF')}
               </Text>
             </TouchableOpacity>
+            {hapticBreathEnabled && (
+              <View style={{ flexDirection: 'row', gap: rs(8), paddingHorizontal: rs(4) }}>
+                {(['office_446', 'deep_478'] as const).map((pid) => {
+                  const preset = BREATH_HAPTIC_PRESETS[pid];
+                  const active = breathHapticPreset === pid;
+                  return (
+                    <TouchableOpacity
+                      key={pid}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        breathHapticPresetRef.current = pid;
+                        setBreathHapticPreset(pid);
+                        void persistMixer({ breathHapticPreset: pid });
+                      }}
+                      style={{
+                        flex: 1,
+                        paddingVertical: vs(6),
+                        paddingHorizontal: rs(10),
+                        borderRadius: rs(10),
+                        borderWidth: 1,
+                        borderColor: active ? colors.primary : colors.border,
+                        backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: fs(11.5),
+                          fontWeight: active ? '800' : '600',
+                          color: active ? colors.primary : colors.textSecondary,
+                          textAlign: 'center',
+                        }}
+                        numberOfLines={1}
+                      >
+                        {isZh ? preset.titleZh : preset.titleEn}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
             <View style={[styles.soundSelector, { backgroundColor: colors.card, marginBottom: 0 }]}>
               <Text style={[styles.soundSelectorLabel, { color: colors.textSecondary, flex: 1, flexShrink: 1 }]} numberOfLines={1}>
                 {isZh
@@ -2761,10 +2835,52 @@ export const MeditationScreen = () => {
               </View>
 
               {/* 背景音效动画 */}
-              {isTimerRunning && backgroundSound !== 'none' && (
+              {isTimerRunning && backgroundSound !== 'none' && timerVisualMode === 'digital' && (
                 <MeditationAnimation soundType={backgroundSound as 'rain' | 'ocean' | 'insects' | 'birds'} />
               )}
-              <Text style={[styles.timerValue, { color: colors.primary }]}>{formatTime(timeLeft)}</Text>
+              <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(6) }}>
+                {(
+                  [
+                    { id: 'digital', zh: '⏱️ 数字禅钟', en: '⏱️ Digital' },
+                    { id: 'incense', zh: '🕯️ 一炷沉香', en: '🕯️ Incense' },
+                  ] as const
+                ).map((modeOpt) => {
+                  const active = timerVisualMode === modeOpt.id;
+                  return (
+                    <TouchableOpacity
+                      key={modeOpt.id}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        setTimerVisualMode(modeOpt.id);
+                        void persistMixer({ timerVisualMode: modeOpt.id });
+                      }}
+                      style={{
+                        paddingHorizontal: rs(10),
+                        paddingVertical: vs(4),
+                        borderRadius: rs(999),
+                        borderWidth: 1,
+                        borderColor: active ? colors.primary + '55' : colors.border,
+                        backgroundColor: active ? colors.primary + '14' : colors.backgroundSecondary,
+                      }}
+                    >
+                      <Text style={{ fontSize: fs(11), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
+                        {isZh ? modeOpt.zh : modeOpt.en}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+              {timerVisualMode === 'incense' ? (
+                <IncenseBurnTimer
+                  totalSeconds={totalSecs}
+                  timeLeft={timeLeft}
+                  isRunning={isTimerRunning}
+                  colors={colors}
+                  isZh={isZh}
+                />
+              ) : (
+                <Text style={[styles.timerValue, { color: colors.primary }]}>{formatTime(timeLeft)}</Text>
+              )}
               <Text style={[styles.timerLabel, { color: colors.textSecondary, marginBottom: vs(8) }]}>
                 {getMeditatingLabel()}
               </Text>
@@ -4043,6 +4159,23 @@ export const MeditationScreen = () => {
         trackId={readerTrackId}
         onClose={() => setShowReaderModal(false)}
         onSelectTrack={(tid) => setReaderTrackId(tid)}
+        liveProgressRatio={
+          liveScriptureProgress?.trackId === readerTrackId
+            ? (liveScriptureProgress.positionRatio ?? null)
+            : null
+        }
+        isPlayingThisTrack={Boolean(
+          (isTimerRunning || isPreviewingScripture) &&
+            (activeMixTrackId ?? scriptureId) === readerTrackId
+        )}
+        onSeekParagraphRatio={(ratio) => {
+          void seekScriptureByRatio(ratio);
+        }}
+        onOpenVerseSeal={(tid) => {
+          setShowReaderModal(false);
+          setVerseSealTrackId(tid);
+          setShowVerseSealModal(true);
+        }}
         colors={colors}
         language={language}
       />
@@ -4058,6 +4191,41 @@ export const MeditationScreen = () => {
           setScriptureId(tid);
           void persistMixer({ scriptureId: tid });
         }}
+        onStartLiturgy={(items: LiturgyItem[]) => {
+          setShowScriptureStatsModal(false);
+          if (items.length === 0) return;
+          scriptureIdRef.current = items[0].trackId;
+          setScriptureId(items[0].trackId);
+          setIsPreviewingScripture(true);
+          void startLiturgyPlayback(
+            items,
+            scriptureVolumeRef.current,
+            (trackId) => setActiveMixTrackId(trackId),
+            {
+              mokugyoTempo: mokugyoTempoRef.current,
+              playbackRate: scriptureRateRef.current,
+              onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+            }
+          );
+        }}
+        onOpenVerseSeal={(tid) => {
+          setShowScriptureStatsModal(false);
+          setVerseSealTrackId(tid);
+          setShowVerseSealModal(true);
+        }}
+      />
+
+      <ScriptureVerseSealModal
+        visible={showVerseSealModal}
+        trackId={verseSealTrackId}
+        completedCount={
+          verseSealTrackId
+            ? (scriptureListeningStats[verseSealTrackId]?.completedCount ?? 1)
+            : 1
+        }
+        onClose={() => setShowVerseSealModal(false)}
+        colors={colors}
+        language={language}
       />
     </ScrollView>
   );

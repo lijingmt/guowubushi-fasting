@@ -36,6 +36,7 @@ import { generatePersonalInsights } from '../utils/personalInsights';
 import { buildWeeklyInsightReport } from '../utils/weeklyInsightReport';
 import { WeeklyInsightReportModal } from '../components/WeeklyInsightReportModal';
 import { ScriptureStatsModal } from '../components/ScriptureStatsModal';
+import { MindBodyResonanceCard } from '../components/MindBodyResonanceCard';
 import { buildScriptureListeningSummary } from '../utils/scriptureListeningStats';
 import { ZenIcon } from '../components/ZenIcon';
 import { useResponsiveLayout } from '../theme/responsive';
@@ -511,6 +512,16 @@ export const StatsScreen: React.FC = () => {
             </Card>
           </TouchableOpacity>
           </View>
+
+          <MindBodyResonanceCard
+            fastingSessions={fastingSessions}
+            practiceRecords={practiceRecords}
+            checkInRecords={checkInRecords}
+            wellnessRecords={wellnessRecords}
+            healthMetrics={healthMetrics}
+            colors={colors}
+            language={language}
+          />
 
           <Card style={[styles.chartCard, rl.isDualColumn && { flex: 1 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>

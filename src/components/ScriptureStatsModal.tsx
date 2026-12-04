@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -12,12 +12,27 @@ import { captureRef } from 'react-native-view-shot';
 import { isAvailableAsync, shareAsync } from 'expo-sharing';
 import * as Haptics from 'expo-haptics';
 import type { Language } from '../i18n/translations';
-import type { ScriptureTrackId, ScriptureTradition } from '../utils/meditationScriptures';
+import {
+  ALL_SCRIPTURE_TRACK_IDS,
+  getScriptureMeta,
+  getScriptureShortLabel,
+  type ScriptureTrackId,
+  type ScriptureTradition,
+} from '../utils/meditationScriptures';
 import {
   SCRIPTURE_COMPLETION_THRESHOLD,
   buildScriptureListeningSummary,
   type ScriptureListeningStatsMap,
 } from '../utils/scriptureListeningStats';
+import {
+  PRESET_LITURGIES,
+  computeVowProgress,
+  createScriptureVow,
+  loadScriptureVows,
+  saveScriptureVows,
+  type LiturgyItem,
+  type ScriptureVow,
+} from '../utils/scriptureLiturgy';
 import { ZenIcon } from './ZenIcon';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 
@@ -28,6 +43,8 @@ interface ScriptureStatsModalProps {
   colors: any;
   language: Language;
   onSelectScripture?: (id: ScriptureTrackId) => void;
+  onStartLiturgy?: (items: LiturgyItem[]) => void;
+  onOpenVerseSeal?: (id: ScriptureTrackId) => void;
 }
 
 export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
@@ -37,11 +54,22 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
   colors,
   language,
   onSelectScripture,
+  onStartLiturgy,
+  onOpenVerseSeal,
 }) => {
   const rl = useResponsiveLayout();
   const posterRef = useRef<View>(null);
   const [sharing, setSharing] = useState(false);
   const [traditionTab, setTraditionTab] = useState<'all' | ScriptureTradition>('all');
+  const [panelTab, setPanelTab] = useState<'leaderboard' | 'liturgy'>('leaderboard');
+  const [vows, setVows] = useState<ScriptureVow[]>([]);
+  const [vowTrack, setVowTrack] = useState<ScriptureTrackId>('heart_sutra');
+  const [vowTarget, setVowTarget] = useState<7 | 21 | 108>(21);
+
+  useEffect(() => {
+    if (!visible) return;
+    void loadScriptureVows().then(setVows);
+  }, [visible]);
 
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isEs = language === 'es';
@@ -128,7 +156,209 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
             </TouchableOpacity>
           </View>
 
+          <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(10) }}>
+            {([
+              { id: 'leaderboard' as const, zh: '覆盖与排行榜', en: 'Leaderboard & Poster' },
+              { id: 'liturgy' as const, zh: `早晚课播单 & 发愿 (${vows.length})`, en: `Liturgy & Vows (${vows.length})` },
+            ]).map((pt) => {
+              const active = panelTab === pt.id;
+              return (
+                <TouchableOpacity
+                  key={pt.id}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setPanelTab(pt.id);
+                  }}
+                  style={{
+                    flex: 1,
+                    paddingVertical: vs(7),
+                    borderRadius: rs(10),
+                    borderWidth: 1,
+                    alignItems: 'center',
+                    backgroundColor: active ? colors.primary : colors.backgroundSecondary,
+                    borderColor: active ? colors.primary : colors.border,
+                  }}
+                >
+                  <Text style={{ fontSize: fs(12), fontWeight: '800', color: active ? '#FFF' : colors.textSecondary }}>
+                    {isZh ? pt.zh : pt.en}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: vs(12) }}>
+            {panelTab === 'liturgy' ? (
+              <View style={{ gap: vs(12) }}>
+                <Text style={{ fontSize: fs(13.5), fontWeight: '800', color: colors.text }}>
+                  {isZh ? '🕯 预设早晚课功课播单（按遍自动流转）' : '🕯 Daily Liturgy Playlists'}
+                </Text>
+                {PRESET_LITURGIES.map((lit) => (
+                  <View
+                    key={lit.id}
+                    style={{
+                      borderRadius: rs(14),
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                      backgroundColor: colors.backgroundSecondary,
+                      padding: rs(12),
+                      gap: vs(6),
+                    }}
+                  >
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: rs(8) }}>
+                      <Text style={{ fontSize: fs(13.5), fontWeight: '800', color: colors.text, flex: 1 }}>
+                        {isZh ? lit.nameZh : lit.nameEn}
+                      </Text>
+                      {onStartLiturgy && (
+                        <TouchableOpacity
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            onStartLiturgy(lit.items);
+                            onClose();
+                          }}
+                          style={{
+                            paddingHorizontal: rs(12),
+                            paddingVertical: vs(5),
+                            borderRadius: rs(999),
+                            backgroundColor: colors.primary,
+                          }}
+                        >
+                          <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: '#FFF' }}>
+                            {isZh ? '一键开课' : 'Start'}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                    <Text style={{ fontSize: fs(11.5), color: colors.textSecondary }}>
+                      {isZh ? lit.subtitleZh : lit.subtitleEn}
+                    </Text>
+                  </View>
+                ))}
+
+                <View style={{ height: 1, backgroundColor: colors.divider, marginVertical: vs(2) }} />
+
+                <Text style={{ fontSize: fs(13.5), fontWeight: '800', color: colors.text }}>
+                  {isZh ? '📿 7日 / 21日 / 108遍发愿圆满环' : '📿 Scripture Completion Vow Ring'}
+                </Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6) }}>
+                  {ALL_SCRIPTURE_TRACK_IDS.map((tid) => {
+                    const meta = getScriptureMeta(tid);
+                    const active = vowTrack === tid;
+                    return (
+                      <TouchableOpacity
+                        key={tid}
+                        onPress={() => setVowTrack(tid)}
+                        style={{
+                          paddingHorizontal: rs(10),
+                          paddingVertical: vs(5),
+                          borderRadius: rs(999),
+                          borderWidth: 1,
+                          backgroundColor: active ? colors.primary + '1C' : colors.backgroundSecondary,
+                          borderColor: active ? colors.primary : colors.border,
+                        }}
+                      >
+                        <Text style={{ fontSize: fs(11), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
+                          {getScriptureShortLabel(meta, language)}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flexWrap: 'wrap' }}>
+                  {([7, 21, 108] as const).map((cnt) => {
+                    const active = vowTarget === cnt;
+                    return (
+                      <TouchableOpacity
+                        key={cnt}
+                        onPress={() => setVowTarget(cnt)}
+                        style={{
+                          paddingHorizontal: rs(12),
+                          paddingVertical: vs(6),
+                          borderRadius: rs(10),
+                          borderWidth: 1,
+                          backgroundColor: active ? colors.primary + '1C' : colors.backgroundSecondary,
+                          borderColor: active ? colors.primary : colors.border,
+                        }}
+                      >
+                        <Text style={{ fontSize: fs(12), fontWeight: '800', color: active ? colors.primary : colors.text }}>
+                          {isZh ? `${cnt} 遍小愿` : `${cnt}x Vow`}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                  <TouchableOpacity
+                    onPress={() => {
+                      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                      const nextVow = createScriptureVow(vowTrack, vowTarget, statsMap);
+                      setVows((prev) => {
+                        const updated = [nextVow, ...prev].slice(0, 12);
+                        void saveScriptureVows(updated);
+                        return updated;
+                      });
+                    }}
+                    style={{
+                      marginLeft: 'auto',
+                      paddingHorizontal: rs(14),
+                      paddingVertical: vs(6),
+                      borderRadius: rs(10),
+                      backgroundColor: '#A93226',
+                    }}
+                  >
+                    <Text style={{ fontSize: fs(12), fontWeight: '800', color: '#FFF' }}>
+                      {isZh ? '+ 立愿启修' : '+ Add Vow'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                {vows.map((vow) => {
+                  const prog = computeVowProgress(vow, statsMap);
+                  const meta = getScriptureMeta(vow.trackId);
+                  return (
+                    <View
+                      key={vow.id}
+                      style={{
+                        borderRadius: rs(12),
+                        borderWidth: 1,
+                        borderColor: prog.fulfilled ? colors.success : colors.border,
+                        backgroundColor: colors.backgroundSecondary,
+                        padding: rs(10),
+                        gap: vs(6),
+                      }}
+                    >
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.text }}>
+                          {`${getScriptureShortLabel(meta, language)} · ${prog.completed}/${prog.target} ${isZh ? '遍' : 'x'}`}
+                          {prog.fulfilled ? (isZh ? ' · ✨ 圆满' : ' · Fulfilled') : ''}
+                        </Text>
+                        <TouchableOpacity
+                          onPress={() => {
+                            setVows((prev) => {
+                              const next = prev.filter((item) => item.id !== vow.id);
+                              void saveScriptureVows(next);
+                              return next;
+                            });
+                          }}
+                        >
+                          <Text style={{ fontSize: fs(11), color: colors.textLight }}>{isZh ? '撤愿' : 'Del'}</Text>
+                        </TouchableOpacity>
+                      </View>
+                      <View style={[styles.barTrack, { backgroundColor: colors.divider }]}>
+                        <View
+                          style={[
+                            styles.barFill,
+                            {
+                              width: `${prog.pct}%`,
+                              backgroundColor: prog.fulfilled ? colors.success : colors.primary,
+                            },
+                          ]}
+                        />
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            ) : (
             <View style={rl.isDualColumn ? { flexDirection: 'row', gap: rl.hingeGutter, alignItems: 'flex-start' } : undefined}>
               <View style={rl.isDualColumn ? { flex: 1 } : undefined}>
                 <View
@@ -239,35 +469,57 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                   <Text style={{ fontSize: fs(13.5), fontWeight: '800', color: colors.text }}>
                     {isZh ? '全藏经文听经排行榜' : isEs ? 'Ranking de Sutras' : 'Scripture Leaderboard'}
                   </Text>
-                  <View style={{ flexDirection: 'row', gap: rs(5) }}>
-                    {([
-                      { id: 'all' as const, zh: '全部', en: 'All', es: 'Todos' },
-                      { id: 'buddhist' as const, zh: '佛法', en: 'Buddhist', es: 'Bud.' },
-                      { id: 'daoist' as const, zh: '道家', en: 'Daoist', es: 'Tao.' },
-                    ]).map((tab) => {
-                      const active = traditionTab === tab.id;
-                      return (
-                        <TouchableOpacity
-                          key={tab.id}
-                          onPress={() => {
-                            Haptics.selectionAsync();
-                            setTraditionTab(tab.id);
-                          }}
-                          style={{
-                            paddingHorizontal: rs(8),
-                            paddingVertical: vs(3),
-                            borderRadius: rs(999),
-                            borderWidth: 1,
-                            backgroundColor: active ? colors.primary : colors.backgroundSecondary,
-                            borderColor: active ? colors.primary : colors.border,
-                          }}
-                        >
-                          <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: active ? '#FFF' : colors.textSecondary }}>
-                            {isZh ? tab.zh : isEs ? tab.es : tab.en}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
+                    {onOpenVerseSeal && (
+                      <TouchableOpacity
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          onOpenVerseSeal(summary.topTrack?.trackId || 'heart_sutra');
+                        }}
+                        style={{
+                          paddingHorizontal: rs(8),
+                          paddingVertical: vs(3),
+                          borderRadius: rs(999),
+                          borderWidth: 1,
+                          borderColor: '#A93226',
+                          backgroundColor: '#A9322614',
+                        }}
+                      >
+                        <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: '#A93226' }}>
+                          {isZh ? '一偈印' : 'Seal'}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                    <View style={{ flexDirection: 'row', gap: rs(5) }}>
+                      {([
+                        { id: 'all' as const, zh: '全部', en: 'All', es: 'Todos' },
+                        { id: 'buddhist' as const, zh: '佛法', en: 'Buddhist', es: 'Bud.' },
+                        { id: 'daoist' as const, zh: '道家', en: 'Daoist', es: 'Tao.' },
+                      ]).map((tab) => {
+                        const active = traditionTab === tab.id;
+                        return (
+                          <TouchableOpacity
+                            key={tab.id}
+                            onPress={() => {
+                              Haptics.selectionAsync();
+                              setTraditionTab(tab.id);
+                            }}
+                            style={{
+                              paddingHorizontal: rs(8),
+                              paddingVertical: vs(3),
+                              borderRadius: rs(999),
+                              borderWidth: 1,
+                              backgroundColor: active ? colors.primary : colors.backgroundSecondary,
+                              borderColor: active ? colors.primary : colors.border,
+                            }}
+                          >
+                            <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: active ? '#FFF' : colors.textSecondary }}>
+                              {isZh ? tab.zh : isEs ? tab.es : tab.en}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
                   </View>
                 </View>
 
@@ -336,6 +588,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                 </View>
               </View>
             </View>
+            )}
           </ScrollView>
         </View>
       </View>

@@ -29,6 +29,8 @@ class MainApplication : Application(), ReactApplication {
               add(GuowuWatchBridgePackage())
               add(GuowuMealVisionPackage())
               add(GuowuSoftSpeechPackage())
+              add(GuowuHealthConnectPackage())
+              add(GuowuAndroidWidgetPackage())
             }
 
           override fun getJSMainModuleName(): String = ".expo/.virtual-metro-entry"

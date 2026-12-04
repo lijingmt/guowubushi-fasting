@@ -7,6 +7,7 @@ enum WatchAmbientSound: String, CaseIterable, Identifiable {
   case ocean = "ocean"
   case insects = "insects"
   case birds = "birds"
+  case amitabhaChant = "amitabha_chant"
   case bellOnly = "bell_only"
   case silent = "silent"
 
@@ -18,8 +19,16 @@ enum WatchAmbientSound: String, CaseIterable, Identifiable {
     case .ocean: return "watch_ocean"
     case .insects: return "watch_insects"
     case .birds: return "watch_birds"
-    case .bellOnly, .silent: return nil
+    case .amitabhaChant, .bellOnly, .silent: return nil
     }
+  }
+
+  var remoteCacheFileName: String? {
+    self == .amitabhaChant ? "amitabha_chant.mp3" : nil
+  }
+
+  var remoteURLString: String? {
+    self == .amitabhaChant ? "https://guowubushi.net/audio/scriptures/amitabha_chant.mp3" : nil
   }
 
   var hasBell: Bool {
@@ -36,6 +45,7 @@ enum WatchAmbientSound: String, CaseIterable, Identifiable {
     case .ocean: return "water.waves"
     case .insects: return "moon.stars.fill"
     case .birds: return "bird.fill"
+    case .amitabhaChant: return "music.note.list"
     case .bellOnly: return "bell.fill"
     case .silent: return "speaker.slash.fill"
     }
@@ -47,6 +57,7 @@ enum WatchAmbientSound: String, CaseIterable, Identifiable {
     case .ocean: return zh ? "松涛海潮" : "Soft Ocean"
     case .insects: return zh ? "夜静虫鸣" : "Night Crickets"
     case .birds: return zh ? "晨林鸟语" : "Morning Birds"
+    case .amitabhaChant: return zh ? "南无阿弥陀佛" : "Amitabha Chant"
     case .bellOnly: return zh ? "仅起止禅钟" : "Bell Only"
     case .silent: return zh ? "静音仅震动" : "Silent (Haptic)"
     }
@@ -120,7 +131,42 @@ final class WatchAudioManager: NSObject, ObservableObject {
       player.play()
       player.setVolume(ambientVolume, fadeDuration: 1.6)
       ambientPlayer = player
+    } else if sound == .amitabhaChant {
+      playRemoteCachedScripture(sound)
     }
+  }
+
+  private func playRemoteCachedScripture(_ sound: WatchAmbientSound) {
+    guard let cacheName = sound.remoteCacheFileName,
+          let urlStr = sound.remoteURLString,
+          let remoteURL = URL(string: urlStr),
+          let cacheDir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else {
+      return
+    }
+    let localURL = cacheDir.appendingPathComponent(cacheName)
+    let startLocalPlayer: (URL) -> Void = { [weak self] fileURL in
+      DispatchQueue.main.async {
+        guard let self, self.currentSound == .amitabhaChant, !self.isMuted else { return }
+        if let player = try? AVAudioPlayer(contentsOf: fileURL) {
+          player.numberOfLoops = -1
+          player.volume = 0.0
+          player.prepareToPlay()
+          player.play()
+          player.setVolume(self.ambientVolume, fadeDuration: 1.6)
+          self.ambientPlayer = player
+        }
+      }
+    }
+    if FileManager.default.fileExists(atPath: localURL.path) {
+      startLocalPlayer(localURL)
+      return
+    }
+    URLSession.shared.downloadTask(with: remoteURL) { tmpURL, _, _ in
+      guard let tmpURL else { return }
+      try? FileManager.default.removeItem(at: localURL)
+      try? FileManager.default.moveItem(at: tmpURL, to: localURL)
+      startLocalPlayer(localURL)
+    }.resume()
   }
 
   func pauseAmbient() {
@@ -128,7 +174,7 @@ final class WatchAudioManager: NSObject, ObservableObject {
   }
 
   func resumeAmbient() {
-    guard !isMuted, currentSound.resourceName != nil else { return }
+    guard !isMuted, (currentSound.resourceName != nil || currentSound == .amitabhaChant) else { return }
     configureSession(active: true)
     ambientPlayer?.volume = ambientVolume
     ambientPlayer?.play()

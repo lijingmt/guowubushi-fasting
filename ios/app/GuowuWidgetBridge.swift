@@ -10,6 +10,7 @@ import ActivityKit
 final class GuowuWidgetBridge: NSObject {
   private let appGroupId = "group.com.guowu.fasting"
   private let snapshotKey = "guowu_widget_snapshot"
+  private let pendingActionsKey = "guowu_widget_pending_actions"
 
   @objc static func requiresMainQueueSetup() -> Bool {
     false
@@ -30,6 +31,20 @@ final class GuowuWidgetBridge: NSObject {
     }
     #endif
     resolve(true)
+  }
+
+  @objc(drainPendingWidgetActions:rejecter:)
+  func drainPendingWidgetActions(
+    _ resolve: RCTPromiseResolveBlock,
+    rejecter reject: RCTPromiseRejectBlock
+  ) {
+    let defaults = UserDefaults(suiteName: appGroupId)
+    let items = defaults?.stringArray(forKey: pendingActionsKey) ?? []
+    if !items.isEmpty {
+      defaults?.removeObject(forKey: pendingActionsKey)
+      defaults?.synchronize()
+    }
+    resolve(items)
   }
 
   @objc(syncLiveActivity:mode:startTimeMs:endTimeMs:targetHours:stageTitleZh:stageTitleEn:shichenZh:shichenEn:language:resolver:rejecter:)

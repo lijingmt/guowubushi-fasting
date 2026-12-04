@@ -70,7 +70,7 @@
     <key>NSHealthShareUsageDescription</key>
     <string>Read sleep, weight, body fat, steps, active energy, resting heart rate, HRV, and mindful minutes strictly on your device to personalize fasting and meditation tips. All health data stays locally on your device and is never uploaded to any cloud server.</string>
     <key>NSHealthUpdateUsageDescription</key>
-    <string>Save completed meditation sessions as Mindful Minutes in Apple Health.</string>
+    <string>Save completed meditation minutes, hydration water intake, and weight logs back to Apple Health locally on your device.</string>
     <key>NSCameraUsageDescription</key>
     <string>Take quick photos of your meals for on-device nutrition and satiety estimation.</string>
     <key>NSPhotoLibraryUsageDescription</key>

@@ -12,6 +12,7 @@ export interface LocalHealthSignalSnapshot {
   activeCaloriesKcal?: number | null;
   bodyFatPct?: number | null;
   mindfulMinutes7d?: number | null;
+  recentMenstrualFlowDetected?: boolean;
   source?: 'apple_health' | 'local_manual';
   syncedAt?: number;
 }
@@ -102,6 +103,7 @@ export function buildLocalHealthAdvice(
   const lowSleep = sleep !== null && sleep < 6.0;
   const lowHrv = hrv !== null && hrv < 35;
   const highRhr = rhr !== null && rhr >= 78;
+  const menstrualPeriod = Boolean(metrics?.recentMenstrualFlowDetected);
   const highActivity = (steps !== null && steps >= 10000) || (kcal !== null && kcal >= 550);
 
   if (lowSleep) score -= 22;
@@ -113,11 +115,13 @@ export function buildLocalHealthAdvice(
   if (highRhr) score -= 14;
   else if (rhr !== null && rhr <= 62) score += 6;
 
+  if (menstrualPeriod) score -= 15;
+
   if (highActivity) score += 4;
 
   const readinessScore = Math.max(25, Math.min(98, score));
   const readinessTier: HealthReadinessTier =
-    lowSleep || lowHrv || highRhr || readinessScore < 60
+    lowSleep || lowHrv || highRhr || menstrualPeriod || readinessScore < 60
       ? 'gentle_recovery'
       : readinessScore >= 82
       ? 'optimal'
@@ -147,6 +151,11 @@ export function buildLocalHealthAdvice(
       reasonPartsZh.push(`静息心率偏高 ${Math.round(rhr)}bpm`);
       reasonPartsEn.push(`elevated RHR ${Math.round(rhr)}bpm`);
       reasonPartsEs.push(`FCR alta ${Math.round(rhr)}bpm`);
+    }
+    if (menstrualPeriod) {
+      reasonPartsZh.push('经期柔和护养');
+      reasonPartsEn.push('cycle gentle rest');
+      reasonPartsEs.push('cuidado menstrual');
     }
     return {
       readinessScore,

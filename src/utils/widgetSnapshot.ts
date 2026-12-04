@@ -28,6 +28,8 @@ export interface WidgetSnapshot {
   targetDurationHours: number;
   currentStreak: number;
   hasCheckedToday: boolean;
+  todayWaterMl?: number;
+  dailyWaterGoalMl?: number;
   language: string;
   themeSkin: ThemeSkinId;
 }
@@ -40,6 +42,8 @@ export async function saveWidgetSnapshot(params: {
   activeFasting: ActiveFastingState | null;
   currentStreak: number;
   hasCheckedToday: boolean;
+  todayWaterMl?: number;
+  dailyWaterGoalMl?: number;
   language?: string;
   themeSkin?: ThemeSkinId;
 }): Promise<WidgetSnapshot> {
@@ -70,6 +74,8 @@ export async function saveWidgetSnapshot(params: {
     targetDurationHours: params.activeFasting ? params.activeFasting.durationHours : 16,
     currentStreak: params.currentStreak,
     hasCheckedToday: params.hasCheckedToday,
+    todayWaterMl: params.todayWaterMl,
+    dailyWaterGoalMl: params.dailyWaterGoalMl,
     language: params.language || 'zh',
     themeSkin: params.themeSkin || 'bamboo',
   };

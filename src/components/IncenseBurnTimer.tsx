@@ -1,0 +1,177 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Text, TouchableOpacity, View } from 'react-native';
+import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import * as Haptics from 'expo-haptics';
+import { fs, rs, vs } from '../theme/responsive';
+
+interface IncenseBurnTimerProps {
+  totalSeconds: number;
+  timeLeft: number;
+  isRunning: boolean;
+  colors: any;
+  isZh: boolean;
+}
+
+/**
+ * 独创「一炷沉香」无字极简禅钟：
+ * 隐去压迫性数字倒计时，以随时间燃尽的沉香与袅袅轻烟进入“忘时”心流；轻触香炉才浮现柔和余时。
+ */
+export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
+  totalSeconds,
+  timeLeft,
+  isRunning,
+  colors,
+  isZh,
+}) => {
+  const [peekTime, setPeekTime] = useState(false);
+  const smokeAnim = useRef(new Animated.Value(0)).current;
+  const glowAnim = useRef(new Animated.Value(0.6)).current;
+  const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const smokeLoop = Animated.loop(
+      Animated.timing(smokeAnim, {
+        toValue: 1,
+        duration: 4200,
+        easing: Easing.inOut(Easing.sin),
+        useNativeDriver: true,
+      })
+    );
+    const glowLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowAnim, { toValue: 1, duration: 1500, useNativeDriver: true }),
+        Animated.timing(glowAnim, { toValue: 0.45, duration: 1500, useNativeDriver: true }),
+      ])
+    );
+    smokeLoop.start();
+    glowLoop.start();
+    return () => {
+      smokeLoop.stop();
+      glowLoop.stop();
+      if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+    };
+  }, [glowAnim, smokeAnim]);
+
+  const progress =
+    totalSeconds > 0
+      ? Math.max(0, Math.min(1, (totalSeconds - timeLeft) / totalSeconds))
+      : 0;
+  const remainingRatio = Math.max(0.06, 1 - progress);
+  const fullHeight = 108;
+  const stickHeight = Math.round(fullHeight * remainingRatio);
+  const tipY = 148 - stickHeight;
+
+  const mins = Math.floor(timeLeft / 60);
+  const secs = timeLeft % 60;
+
+  const smokeTranslateY = smokeAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, -24],
+  });
+  const smokeTranslateX = smokeAnim.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: [-3, 5, -2],
+  });
+
+  return (
+    <TouchableOpacity
+      activeOpacity={0.9}
+      onPress={() => {
+        Haptics.selectionAsync();
+        setPeekTime(true);
+        if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+        hideTimeoutRef.current = setTimeout(() => setPeekTime(false), 3200);
+      }}
+      style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: vs(6) }}
+    >
+      <View style={{ width: rs(160), height: rs(192), alignItems: 'center', justifyContent: 'center' }}>
+        <Animated.View
+          style={{
+            position: 'absolute',
+            top: Math.max(6, tipY - 46),
+            opacity: isRunning ? 0.72 : 0.25,
+            transform: [{ translateY: smokeTranslateY }, { translateX: smokeTranslateX }],
+          }}
+        >
+          <Svg width={44} height={54} viewBox="0 0 44 54">
+            <Path
+              d="M22 50 C14 38, 30 28, 20 14 C16 8, 24 4, 22 0"
+              stroke={colors.textLight || '#8C8478'}
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              fill="none"
+              opacity={0.65}
+            />
+            <Path
+              d="M25 52 C32 42, 18 30, 26 18"
+              stroke={colors.primary}
+              strokeWidth={1.1}
+              strokeLinecap="round"
+              fill="none"
+              opacity={0.4}
+            />
+          </Svg>
+        </Animated.View>
+
+        <Svg width={160} height={192} viewBox="0 0 160 192">
+          <Defs>
+            <LinearGradient id="censerGrad" x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0%" stopColor={colors.primary} stopOpacity="0.92" />
+              <Stop offset="100%" stopColor="#1B3C32" stopOpacity="1" />
+            </LinearGradient>
+            <LinearGradient id="stickGrad" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0%" stopColor="#8E6C48" stopOpacity="1" />
+              <Stop offset="100%" stopColor="#5D4226" stopOpacity="1" />
+            </LinearGradient>
+          </Defs>
+
+          {/* Subtle Song porcelain halo */}
+          <Circle cx={80} cy={96} r={74} stroke={colors.primary + '24'} strokeWidth={1.2} fill="none" />
+
+          {/* Remaining agarwood incense stick */}
+          <Rect x={77.5} y={tipY} width={5} height={stickHeight} rx={2.5} fill="url(#stickGrad)" />
+
+          {/* Glowing ember tip */}
+          {isRunning && (
+            <>
+              <Circle cx={80} cy={tipY} r={5} fill="#E05A2B" opacity={0.35} />
+              <Circle cx={80} cy={tipY} r={2.6} fill="#FF9642" />
+            </>
+          )}
+
+          {/* Celadon incense burner */}
+          <Ellipse cx={80} cy={150} rx={28} ry={7} fill="#E4DCD0" stroke={colors.primary + '55'} strokeWidth={1.2} />
+          <Path
+            d="M48 150 Q52 178 80 180 Q108 178 112 150 Z"
+            fill="url(#censerGrad)"
+          />
+          <Ellipse cx={80} cy={180} rx={18} ry={3.5} fill="#142C24" opacity={0.45} />
+        </Svg>
+
+        {isRunning && (
+          <Animated.View
+            style={{
+              position: 'absolute',
+              top: tipY - 4,
+              width: 10,
+              height: 10,
+              borderRadius: 5,
+              backgroundColor: '#FF8A3D',
+              opacity: glowAnim,
+            }}
+          />
+        )}
+      </View>
+
+      <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginTop: vs(2) }}>
+        {peekTime
+          ? isZh
+            ? `尚余香火 ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} · ${Math.round(remainingRatio * 100)}%`
+            : `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} remaining`
+          : isZh
+          ? '一炷沉香 · 轻触炉身窥余时'
+          : 'Incense Mode · Tap censer to peek'}
+      </Text>
+    </TouchableOpacity>
+  );
+};

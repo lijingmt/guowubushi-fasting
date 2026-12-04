@@ -27,6 +27,7 @@ import {
   type ScripturePassEvent,
   type ScripturePassTracker,
 } from '../utils/scriptureListeningStats';
+import type { LiturgyItem } from '../utils/scriptureLiturgy';
 
 export const VOICE_GUIDE_SCRIPTURE_MIN_VOLUME = 0.05;
 export const VOICE_GUIDE_MOKUGYO_DUCK_RATIO = 0.35;
@@ -58,12 +59,18 @@ let currentModeId: ScriptureId = 'none';
 let currentActiveTrackId: ScriptureTrackId | null = null;
 let activeTrackListener: ((trackId: ScriptureTrackId | null) => void) | null = null;
 let activeProgressListener:
-  | ((evt: { trackId: ScriptureTrackId; coveragePct: number; completedInPass: boolean }) => void)
+  | ((evt: {
+      trackId: ScriptureTrackId;
+      coveragePct: number;
+      positionRatio: number;
+      completedInPass: boolean;
+    }) => void)
   | null = null;
 let activePassCompleteListener: ((evt: ScripturePassEvent) => void) | null = null;
 let activePassTracker: ScripturePassTracker | null = null;
 let advancingMixTrack = false;
 let currentPlaybackRate: ScripturePlaybackRate = DEFAULT_SCRIPTURE_PLAYBACK_RATE;
+let liturgyQueue: Array<{ trackId: ScriptureTrackId; remainingPasses: number }> = [];
 
 export interface ScriptureTrackInfoEvent {
   trackId: ScriptureTrackId;
@@ -92,7 +99,12 @@ let activeSleepAutoStopListener: (() => void) | null = null;
 
 export function setScriptureProgressListener(
   listener:
-    | ((evt: { trackId: ScriptureTrackId; coveragePct: number; completedInPass: boolean }) => void)
+    | ((evt: {
+        trackId: ScriptureTrackId;
+        coveragePct: number;
+        positionRatio: number;
+        completedInPass: boolean;
+      }) => void)
     | null
 ): void {
   activeProgressListener = listener;
@@ -265,13 +277,40 @@ function attachCoverageMonitor(sound: Audio.Sound, trackId: ScriptureTrackId, se
       didJustFinish: Boolean(status.didJustFinish),
     });
     activePassTracker = tracker;
+    const positionRatio = durMs > 0 ? Math.max(0, Math.min(1, posMs / durMs)) : 0;
     activeProgressListener?.({
       trackId: tracker.trackId,
       coveragePct,
+      positionRatio,
       completedInPass: tracker.creditedInCurrentPass,
     });
     if (passEvent) {
       activePassCompleteListener?.(passEvent);
+      if (liturgyQueue.length > 0) {
+        liturgyQueue[0].remainingPasses -= 1;
+        if (liturgyQueue[0].remainingPasses <= 0) {
+          liturgyQueue.shift();
+          const nextEntry = liturgyQueue[0];
+          if (nextEntry) {
+            void startScripturePlayback(
+              nextEntry.trackId,
+              baseVolume,
+              activeTrackListener ?? undefined,
+              {
+                mokugyoTempo: currentMokugyoTempo,
+                playbackRate: currentPlaybackRate,
+                preserveLiturgyQueue: true,
+              }
+            );
+          } else {
+            const autoStop = activeSleepAutoStopListener;
+            void stopScripturePlayback().finally(() => {
+              autoStop?.();
+            });
+          }
+          return;
+        }
+      }
       if (sleepTimerMode === 'end_of_pass') {
         activePassTracker = null;
         resetSleepTimerState();
@@ -520,6 +559,7 @@ async function playNextMixTrack(
         activeProgressListener?.({
           trackId: tracker.trackId,
           coveragePct,
+          positionRatio: durMs > 0 ? Math.max(0, Math.min(1, posMs / durMs)) : 0,
           completedInPass: tracker.creditedInCurrentPass,
         });
         if (passEvent) {
@@ -567,8 +607,12 @@ export async function startScripturePlayback(
     mokugyoTempo?: MokugyoTempoId;
     playbackRate?: ScripturePlaybackRate;
     onDownloadProgress?: (pct: number) => void;
+    preserveLiturgyQueue?: boolean;
   }
 ): Promise<boolean> {
+  if (!options?.preserveLiturgyQueue) {
+    liturgyQueue = [];
+  }
   if (typeof volume === 'number') {
     baseVolume = clampVolume(volume);
   }
@@ -811,9 +855,49 @@ export async function setScriptureDucked(ducked: boolean): Promise<void> {
   await applyCurrentVolumes();
 }
 
+export async function seekScriptureByRatio(ratio: number): Promise<void> {
+  if (!activeScriptureSound) return;
+  try {
+    const status = await activeScriptureSound.getStatusAsync();
+    if (!status.isLoaded || !status.durationMillis || status.durationMillis <= 0) return;
+    const clamped = Math.max(0, Math.min(0.96, ratio));
+    const targetMs = Math.round(status.durationMillis * clamped);
+    await activeScriptureSound.setPositionAsync(targetMs);
+  } catch {
+    // Ignore transient seek failures
+  }
+}
+
+export async function startLiturgyPlayback(
+  items: readonly LiturgyItem[],
+  volume?: number,
+  onTrackChange?: (trackId: ScriptureTrackId | null) => void,
+  options?: {
+    mokugyoTempo?: MokugyoTempoId;
+    playbackRate?: ScripturePlaybackRate;
+    onDownloadProgress?: (pct: number) => void;
+  }
+): Promise<boolean> {
+  if (!Array.isArray(items) || items.length === 0) return false;
+  liturgyQueue = items.map((item) => ({
+    trackId: item.trackId,
+    remainingPasses: Math.max(1, item.targetPasses),
+  }));
+  return startScripturePlayback(
+    liturgyQueue[0].trackId,
+    volume,
+    onTrackChange,
+    {
+      ...options,
+      preserveLiturgyQueue: true,
+    }
+  );
+}
+
 export async function stopScripturePlayback(): Promise<void> {
   clearVoiceTimers();
   resetSleepTimerState();
+  liturgyQueue = [];
   pausedForVoice = false;
   duckedForVoice = false;
   scripturePlaybackSeq += 1;

@@ -28,6 +28,13 @@ import {
 } from '../utils/mealSatiety';
 import { analyzeMealPhoto } from '../services/mealVision';
 import type { MealPhotoAnalysisResult } from '../utils/mealPhotoAnalyzer';
+import {
+  REFEED_FOOD_LIBRARY,
+  SEASONAL_REFEED_RECIPES,
+  getSuggestedMealTypeForRefeed,
+  searchRefeedFoods,
+  type RefeedFoodCategory,
+} from '../utils/refeedFoodLibrary';
 import type { MealQualityTag, MealRecord } from '../types';
 import { useResponsiveLayout } from '../theme/responsive';
 
@@ -57,6 +64,19 @@ export const MealsScreen: React.FC = () => {
   const [mealNotes, setMealNotes] = useState('');
   const [selectedTags, setSelectedTags] = useState<MealQualityTag[]>([]);
   const [presetCategory, setPresetCategory] = useState<MealPresetCategory>('pre_fast_lunch');
+  const [refeedQuery, setRefeedQuery] = useState('');
+  const [refeedCategory, setRefeedCategory] = useState<'all' | RefeedFoodCategory>('all');
+
+  const searchedRefeedFoods = useMemo(
+    () => searchRefeedFoods(refeedQuery, refeedCategory),
+    [refeedQuery, refeedCategory]
+  );
+
+  const seasonalRefeedRecipe = useMemo(() => {
+    const month = new Date().getMonth() + 1;
+    const key = month >= 3 && month <= 5 ? 'spring' : month >= 6 && month <= 8 ? 'summer' : month >= 9 && month <= 11 ? 'autumn' : 'winter';
+    return SEASONAL_REFEED_RECIPES.find((r) => r.seasonKey === key) || SEASONAL_REFEED_RECIPES[0];
+  }, []);
 
   const applyPhotoAnalysisResult = (analysis: MealPhotoAnalysisResult) => {
     const dish = analysis.primaryDish;
@@ -313,6 +333,129 @@ export const MealsScreen: React.FC = () => {
       </View>
 
       <SeasonalNutritionCard />
+
+      <Card style={{ marginBottom: 16 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+          <Text style={{ fontSize: 14, fontWeight: '800', color: colors.text }}>
+            {isZh ? `🍲 当季破断食复食推荐 · ${seasonalRefeedRecipe.titleZh}` : `🍲 ${seasonalRefeedRecipe.titleEn}`}
+          </Text>
+          <TouchableOpacity
+            onPress={() => {
+              Haptics.selectionAsync();
+              void addMeal({
+                name: isZh ? seasonalRefeedRecipe.titleZh : seasonalRefeedRecipe.titleEn,
+                calories: seasonalRefeedRecipe.calories,
+                proteinGrams: seasonalRefeedRecipe.proteinGrams,
+                type: getSuggestedMealTypeForRefeed(),
+                time: new Date().toTimeString().slice(0, 5),
+                qualityTags: ['protein', 'whole_food'],
+              });
+            }}
+            style={{
+              paddingHorizontal: 10,
+              paddingVertical: 4,
+              borderRadius: 999,
+              backgroundColor: colors.primary + '1A',
+            }}
+          >
+            <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }}>
+              {isZh ? '+ 一键记此餐' : '+ Quick Log'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+        <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.textSecondary, marginBottom: 4 }}>
+          {isZh ? seasonalRefeedRecipe.ingredientsZh : seasonalRefeedRecipe.ingredientsEn}
+        </Text>
+        <Text style={{ fontSize: 11.5, color: colors.primary }}>
+          {isZh ? seasonalRefeedRecipe.tipZh : seasonalRefeedRecipe.tipEn}
+        </Text>
+
+        <View style={{ marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.divider, gap: 8 }}>
+          <Text style={{ fontSize: 13, fontWeight: '800', color: colors.text }}>
+            {isZh ? `🔍 中餐 / 素斋 / 轻食快搜库 (${REFEED_FOOD_LIBRARY.length} 项)` : '🔍 Clean Refeed Food Search'}
+          </Text>
+          <TextInput
+            value={refeedQuery}
+            onChangeText={setRefeedQuery}
+            placeholder={isZh ? '搜豆腐、鲈鱼、罗汉斋、小米粥、牛肉...' : 'Search tofu, bass, broth, eggs...'}
+            placeholderTextColor={colors.textLight}
+            style={{
+              borderWidth: 1,
+              borderColor: colors.border,
+              borderRadius: 10,
+              paddingHorizontal: 10,
+              paddingVertical: 7,
+              color: colors.text,
+              backgroundColor: colors.backgroundSecondary,
+              fontSize: 13,
+            }}
+          />
+          <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+            {([
+              { id: 'all' as const, zh: '全部', en: 'All' },
+              { id: 'chinese_home' as const, zh: '家常中餐', en: 'Chinese' },
+              { id: 'vegetarian' as const, zh: '素斋高纤', en: 'Vegan' },
+              { id: 'protein_clean' as const, zh: '高蛋白', en: 'Protein' },
+              { id: 'broth_drink' as const, zh: '暖汤温饮', en: 'Broth' },
+            ]).map((cat) => {
+              const active = refeedCategory === cat.id;
+              return (
+                <TouchableOpacity
+                  key={cat.id}
+                  onPress={() => setRefeedCategory(cat.id)}
+                  style={{
+                    paddingHorizontal: 9,
+                    paddingVertical: 4,
+                    borderRadius: 999,
+                    borderWidth: 1,
+                    backgroundColor: active ? colors.primary : colors.backgroundSecondary,
+                    borderColor: active ? colors.primary : colors.border,
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: active ? '#FFF' : colors.textSecondary }}>
+                    {isZh ? cat.zh : cat.en}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {searchedRefeedFoods.slice(0, 8).map((food) => (
+              <TouchableOpacity
+                key={food.id}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setMealName(isZh ? food.nameZh : food.nameEn);
+                  setMealCalories(String(food.calories));
+                  setMealProtein(String(food.proteinGrams));
+                  setMealType(getSuggestedMealTypeForRefeed());
+                  setSelectedTags(food.qualityTags);
+                  setShowAddModal(true);
+                }}
+                style={{
+                  width: 156,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  backgroundColor: colors.backgroundSecondary,
+                  padding: 10,
+                  gap: 4,
+                }}
+              >
+                <Text numberOfLines={1} style={{ fontSize: 12.5, fontWeight: '800', color: colors.text }}>
+                  {isZh ? food.nameZh : food.nameEn}
+                </Text>
+                <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primary }}>
+                  {`${food.calories} kcal · 蛋白 ${food.proteinGrams}g`}
+                </Text>
+                <Text numberOfLines={2} style={{ fontSize: 10.5, color: colors.textSecondary }}>
+                  {isZh ? food.refeedTipZh : food.refeedTipEn}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+      </Card>
 
       <Card style={styles.summaryCard}>
         <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{t.totalCalories}</Text>

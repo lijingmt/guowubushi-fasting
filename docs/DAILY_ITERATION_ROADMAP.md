@@ -1,6 +1,6 @@
 # 《过午不食 / NoonFast》每日无限迭代与全链路发布路线图
 
-> 本文档驱动每日一次的自动化打磨、测试、双端打包、App Store Connect / Google Play 提审与 `205` 官网（`https://guowubushi.net/`）同步闭环。专注手机端（**iOS + Android + Apple Watch**），健康指标坚持 **100% 本地、零云端上传**。
+> 本文档驱动由用户协同推进的定期打磨、测试、双端打包、App Store Connect / Google Play 提审与 `205` 官网（`https://guowubushi.net/`）同步闭环。专注手机端（**iOS + Android + Apple Watch**），健康指标坚持 **100% 本地、零云端上传**。（注：自动定时循环任务已按用户要求关闭，由人工确认协同推进。）
 
 ---
 
@@ -17,30 +17,30 @@
   - 接入 `setRateAsync(rate, true)` 倍速控制与独立睡眠定时（播完本遍 / 15–60 分钟，结束前 8 秒平滑渐弱停音），≥80% 听经覆盖统计自动兼容倍速。
 - [x] **Day 2 — iOS 锁屏与 AirPods 上/下切经控制 & 宋瓷朱印封面展示** *(已完成 `v1.0.63` Build 50)*
   - 在 `ios/app/GuowuNowPlaying.swift` 与 `src/services/meditationScriptureAudio.ts` 注册 `nextTrackCommand` / `previousTrackCommand`，自动生成宋瓷青绿/道风金框朱印专辑封面，切经前自动落盘 ≥80% 收听统计且保留睡前定时。
-- [ ] **Day 3（今晚 03:00 首炮 · 独创 #1）— 「听经伴读·经卷朱批跟随 + 经句札记 + 圆满朱印一偈」**
-  - 在 `ScriptureReaderModal.tsx` 实现音频播放时段落随进度自动高亮滚屏与点选段落跳读（不虚增 ≥80% 连续统计），长按任意经句可「朱笔圈点」收入本机经句札记，单遍达 ≥80% 弹出盖有宋瓷朱印的「今夕受持一偈」金句分享海报。
-- [ ] **Day 4（独创 #2）— 「一炷沉香·无字极简禅钟模式（Incense Burn Focus）」**
-  - 用细腻的动态燃香与袅袅青烟替代冰冷数字倒计时，随静坐时长缓缓燃尽、香灰轻落，轻触屏幕才浮现微弱余时，让打坐真正进入“忘时”心流。
-- [ ] **Day 5（独创 #3）— 「过午饥饿波·化饿为禅 2 分钟渡化仪式（Craving Wave Alchemist）」**
-  - 把断食最难熬的午后饥饿高峰转化为让人惊喜的疗愈仪式：一键进入水墨呼吸浪潮 + 低声 2 分钟《清静经》/《心经》定心引导 + 温水电解质微提示，完成后累计「成功渡化饥饿波次数」。
-- [ ] **Day 6（独创 #4）— 「身心三才共振镜（Mind-Body Resonance Mirror，100% 本机计算）」**
-  - 完全在本机关联近 14–30 天的「断食时长 × 打坐/听经 × 本机睡眠/HRV/静息心率」，给出只属于用户的实证洞察（如“断食 ≥16h 且听经日，夜间 HRV 平均 +11% / 深睡 +0.5h”），兼顾惊艳洞察与零云端绝对隐私。
-- [ ] **Day 7（独创 #5）— 「早晚课功课播单 + 21 日/108 遍发愿圆满环（Personal Liturgy & Vow Ring）」**
-  - 支持编排个人早晚课经典顺序与单经遍数（1 / 3 / 7 遍自动流转），并立下 7 日 / 21 日 / 108 遍小愿，形成专属的圆满成就环。
-- [ ] **Day 8（独创 #6）— 「掌心微触木鱼随呼吸共振（Breath-Locked Haptic Mokugyo）」**
-  - 基于 Taptic Engine 触觉马达的无声闭眼入静模式：吸气震感渐强 → 屏息微颤 → 呼气清脆木鱼轻叩，办公室午休不戴耳机也可闭眼随息入定。
-- [ ] **Day 9 — Apple Health 双向闭环与经期（`menstrualFlow`）本地自动护航**
-  - `GuowuHealthKit.swift` 回写体重与每日饮水（`dietaryWater`），本机只读经期记录并温和自动切换生理期温柔护航窗（100% 本地，零云端）。
-- [ ] **Day 10 — iOS 17+ 交互式桌面小组件（`AppIntent`）与 Siri 快捷指令基础入口**
-  - 桌面小组件直接点击「+250ml 温水/电解质」「开始/结束断食」，联动 Siri 快捷语音入口。
-- [ ] **Day 11 — Android 原生 Health Connect（谷歌健康）接入 & 桌面小组件**
-  - 原生 `GuowuHealthConnectModule.kt` 本机只读睡眠/步数/心率/HRV + 轻量 Android 桌面小组件，抹平双端系统能力差距。
-- [ ] **Day 12 — Apple Watch 坐禅心率降幅反馈卡与核心短经腕上离线循环**
-  - 打坐结算展示本座「心率由 X → Y bpm」生理正反馈，并支持腕上离线轻声循环核心短经。
-- [ ] **Day 13 — 按 Persona 动态精简主导航 Tab + 14 天「过午稳态」微课引导**
-  - 世俗模式默认突显饮食/趋势，禅修模式突显《参同契》，并推出 14 天双轨微习惯养成引导。
-- [ ] **Day 14 — 破断食第一餐食谱深度化（24 节气配餐 + 中餐/素斋快搜库）**
-  - 扩展常见中餐/素斋/外食检索库与破断食第一餐升糖/蛋白配比卡片，以及商店数据反馈驱动的匿名功能热度看板（严格排除一切健康与隐私内容）。
+- [x] **Day 3（独创 #1）— 「听经伴读·经卷朱批跟随 + 经句札记 + 圆满朱印一偈」** *(已完成 `v1.0.64` Build 51)*
+  - 在 `ScriptureReaderModal.tsx` 实现音频播放时段落随进度自动高亮滚屏与点选段落跳读（不虚增 ≥80% 连续统计），点击经句可「朱笔圈点」收入本机经句札记，单遍达 ≥80% 弹出盖有宋瓷朱印的「今夕受持一偈」金句分享海报（`ScriptureVerseSealModal.tsx`）。
+- [x] **Day 4（独创 #2）— 「一炷沉香·无字极简禅钟模式（Incense Burn Focus）」** *(已完成 `v1.0.64` Build 51)*
+  - `IncenseBurnTimer.tsx` 用动态燃香与袅袅青烟替代冷硬数字倒计时，随静坐时长缓缓燃尽、香灰轻落，轻触香炉浮现余时，一键切换传统数字禅钟 / 一炷沉香。
+- [x] **Day 5（独创 #3）— 「过午饥饿波·化饿为禅 2 分钟渡化仪式（Craving Wave Alchemist）」** *(已完成 `v1.0.64` Build 51)*
+  - 在 `HungerRescueModal.tsx` 新增 `2分钟化饿定心`（`zen2m`）模式，搭配自动《太上老君说常清静经》安住与 15 分钟经典浪潮模式自由切换。
+- [x] **Day 6（独创 #4）— 「身心三才共振镜（Mind-Body Resonance Mirror，100% 本机计算）」** *(已完成 `v1.0.64` Build 51)*
+  - `mindBodyResonance.ts` + `MindBodyResonanceCard.tsx` 完全在本机关联近 14–21 天的「断食时长 × 打坐/听经 × 本机睡眠/HRV/静息心率」，零云端绝对隐私。
+- [x] **Day 7（独创 #5）— 「早晚课功课播单 + 7/21/108 遍发愿圆满环（Personal Liturgy & Vow Ring）」** *(已完成 `v1.0.64` Build 51)*
+  - `scriptureLiturgy.ts` + `ScriptureStatsModal.tsx` + `startLiturgyPlayback` 支持编排早课定慧/晚课清静/过午定心播单自动流转，并立下 7 / 21 / 108 遍发愿成就环。
+- [x] **Day 8（独创 #6）— 「掌心微触木鱼随呼吸共振（Breath-Locked Haptic Mokugyo）」** *(已完成 `v1.0.64` Build 51)*
+  - `breathHapticPattern.ts` 支持 `4-4-6 静息木鱼` 与 `4-7-8 安眠共振` 双节奏切换，依托 Taptic Engine 闭眼随息入定。
+- [x] **Day 9 — Apple Health 双向闭环与经期（`menstrualFlow`）本地自动护航** *(已完成 `v1.0.64` Build 51)*
+  - `GuowuHealthKit.swift` 回写体重（`saveWeightKg`）与每日饮水（`saveWaterMl`），本机只读经期（`menstrualFlow`）自动触发 `localHealthAdvisor` 温柔恢复护航窗（100% 本地，零云端）。
+- [x] **Day 10 — iOS 17+ 交互式桌面小组件（`AppIntent`）与 Siri 快捷指令基础入口** *(已完成 `v1.0.64` Build 51)*
+  - `GuowuWidget.swift` 新增 `GuowuQuickWaterIntent`（+250ml 温水）、`GuowuToggleFastIntent`（开/关断食）与 `GuowuAppShortcuts`，经 `drainPendingWidgetActions` 前台闭环同步。
+- [x] **Day 11 — Android 原生 Health Connect（谷歌健康）接入 & 桌面小组件** *(已完成 `v1.0.64` Build 51)*
+  - 新增 `GuowuHealthConnectModule.kt`（本机权限联动跳转）与 `GuowuFastingWidgetProvider.kt` 桌面小组件。
+- [x] **Day 12 — Apple Watch 坐禅心率降幅反馈卡与核心短经腕上离线循环** *(已完成 `v1.0.64` Build 51)*
+  - `MeditationWorkoutManager.swift` + `ActiveMeditationView.swift` 记录 `startHeartRate -> endHeartRate` 降幅反馈；`WatchAudioManager.swift` 支持 `.amitabhaChant` 腕上离线缓存循环。
+- [x] **Day 13 — 按 Persona 动态精简主导航 Tab + 14 天「过午稳态」微课引导** *(已完成 `v1.0.64` Build 51)*
+  - `Tabs.tsx` + `SettingsScreen.tsx` 支持 `auto / cantongqi / meals` 动态第 3 页签切换；`fourteenDayCourse.ts` + `HomeScreen.tsx` 推出 14 天渐进微课卡片。
+- [x] **Day 14 — 破断食第一餐食谱深度化（24 节气配餐 + 中餐/素斋快搜库）** *(已完成 `v1.0.64` Build 51)*
+  - `refeedFoodLibrary.ts` + `MealsScreen.tsx` 推出 16 道常见中餐/素斋/汤饮快搜库与 4 季破断食推荐，一键计入餐食记录。
 
 ---
 

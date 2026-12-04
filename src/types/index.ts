@@ -88,6 +88,7 @@ export interface UserSettings {
   athleteCampCheckIns?: Record<string, boolean>;
   homeFocusMode?: boolean;
   onboardingPersona?: 'eastern_zen' | 'secular_modern';
+  thirdTabMode?: 'auto' | 'cantongqi' | 'meals';
   autoCloudSync?: boolean;
   onboardingChallenge?: OnboardingChallenge;
   dailyProteinGoalGrams?: number;

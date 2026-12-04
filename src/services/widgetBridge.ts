@@ -15,11 +15,26 @@ interface GuowuWidgetBridgeNative {
     shichenEn: string,
     language: string
   ): Promise<boolean>;
+  drainPendingWidgetActions?(): Promise<string[]>;
+}
+
+interface GuowuAndroidWidgetNative {
+  updateSnapshot(jsonString: string): Promise<boolean>;
 }
 
 const nativeModule = NativeModules.GuowuWidgetBridge as GuowuWidgetBridgeNative | undefined;
+const androidWidgetModule = NativeModules.GuowuAndroidWidget as GuowuAndroidWidgetNative | undefined;
 
 export async function pushWidgetAndLiveActivitySnapshot(snapshot: WidgetSnapshot): Promise<void> {
+  if (Platform.OS === 'android') {
+    if (!androidWidgetModule?.updateSnapshot) return;
+    try {
+      await androidWidgetModule.updateSnapshot(JSON.stringify(snapshot));
+    } catch {
+      // Non-fatal on Android devices without widgets pinned
+    }
+    return;
+  }
   if (Platform.OS !== 'ios' || !nativeModule) return;
   try {
     await nativeModule.updateSnapshot(JSON.stringify(snapshot));
@@ -72,5 +87,15 @@ export async function syncMeditationLiveActivity(params: {
     );
   } catch {
     // Ignore when Live Activities unavailable
+  }
+}
+
+export async function drainPendingWidgetActions(): Promise<string[]> {
+  if (Platform.OS !== 'ios' || !nativeModule?.drainPendingWidgetActions) return [];
+  try {
+    const actions = await nativeModule.drainPendingWidgetActions();
+    return Array.isArray(actions) ? actions : [];
+  } catch {
+    return [];
   }
 }

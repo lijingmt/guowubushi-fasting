@@ -1,5 +1,65 @@
 import WidgetKit
 import SwiftUI
+#if canImport(AppIntents)
+import AppIntents
+#endif
+
+#if canImport(AppIntents)
+@available(iOSApplicationExtension 17.0, *)
+struct GuowuQuickWaterIntent: AppIntent {
+  static var title: LocalizedStringResource = "Log 250ml Warm Water"
+  static var description = IntentDescription("Record a 250ml hydration drink cleanly in NoonFast.")
+
+  func perform() async throws -> some IntentResult {
+    let defaults = UserDefaults(suiteName: "group.com.guowu.fasting")
+    var pending = defaults?.stringArray(forKey: "guowu_widget_pending_actions") ?? []
+    pending.append("water_250|\(Int(Date().timeIntervalSince1970 * 1000))")
+    defaults?.set(pending, forKey: "guowu_widget_pending_actions")
+    defaults?.synchronize()
+    return .result()
+  }
+}
+
+@available(iOSApplicationExtension 17.0, *)
+struct GuowuToggleFastIntent: AppIntent {
+  static var title: LocalizedStringResource = "Toggle NoonFast Session"
+  static var description = IntentDescription("Start or wrap up your active fasting window.")
+
+  func perform() async throws -> some IntentResult {
+    let defaults = UserDefaults(suiteName: "group.com.guowu.fasting")
+    var pending = defaults?.stringArray(forKey: "guowu_widget_pending_actions") ?? []
+    pending.append("toggle_fast|\(Int(Date().timeIntervalSince1970 * 1000))")
+    defaults?.set(pending, forKey: "guowu_widget_pending_actions")
+    defaults?.synchronize()
+    WidgetCenter.shared.reloadAllTimelines()
+    return .result()
+  }
+}
+
+@available(iOSApplicationExtension 17.0, *)
+struct GuowuAppShortcuts: AppShortcutsProvider {
+  static var appShortcuts: [AppShortcut] {
+    AppShortcut(
+      intent: GuowuQuickWaterIntent(),
+      phrases: [
+        "Log water in \(.applicationName)",
+        "在 \(.applicationName) 记一杯水"
+      ],
+      shortTitle: "Log 250ml Water",
+      systemImageName: "drop.fill"
+    )
+    AppShortcut(
+      intent: GuowuToggleFastIntent(),
+      phrases: [
+        "Toggle fasting in \(.applicationName)",
+        "在 \(.applicationName) 启停断食"
+      ],
+      shortTitle: "Toggle Fasting",
+      systemImageName: "timer"
+    )
+  }
+}
+#endif
 
 struct GuowuWidgetSnapshot: Codable {
   let updatedAt: Double?
@@ -205,7 +265,35 @@ struct GuowuFastingWidgetView: View {
                : (entry.snapshot.solarTermQuoteEn ?? "Light digestion, calm spirit."))
             .font(.system(size: 11))
             .foregroundColor(.secondary)
-            .lineLimit(2)
+            .lineLimit(1)
+
+          #if canImport(AppIntents)
+          if #available(iOSApplicationExtension 17.0, *) {
+            HStack(spacing: 6) {
+              Button(intent: GuowuQuickWaterIntent()) {
+                Label(isZh ? "+250ml 温水" : "+250ml", systemImage: "drop.fill")
+                  .font(.system(size: 10.5, weight: .bold))
+                  .padding(.horizontal, 8)
+                  .padding(.vertical, 4)
+                  .background(accentColor.opacity(0.14))
+                  .foregroundColor(accentColor)
+                  .clipShape(Capsule())
+              }
+              .buttonStyle(.plain)
+
+              Button(intent: GuowuToggleFastIntent()) {
+                Label(isZh ? (isFasting ? "收窗" : "起断") : (isFasting ? "End" : "Start"), systemImage: isFasting ? "checkmark.circle.fill" : "play.circle.fill")
+                  .font(.system(size: 10.5, weight: .bold))
+                  .padding(.horizontal, 8)
+                  .padding(.vertical, 4)
+                  .background(accentColor)
+                  .foregroundColor(.white)
+                  .clipShape(Capsule())
+              }
+              .buttonStyle(.plain)
+            }
+          }
+          #endif
         }
       }
       .padding(4)

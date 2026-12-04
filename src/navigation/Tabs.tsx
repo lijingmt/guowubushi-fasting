@@ -27,12 +27,15 @@ const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
 const TabNavigator = () => {
-  const { t, colors, language } = useApp();
+  const { t, colors, language, settings } = useApp();
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
   const isZh = language === 'zh' || language === 'zh-Hant';
   const baseHeight = rl.isCompactHeight ? 54 : 60;
   const bottomPad = Math.max(insets.bottom, Platform.OS === 'ios' ? (rl.isCompactHeight ? 8 : 18) : 10);
+  const showMealsThirdTab =
+    settings.thirdTabMode === 'meals' ||
+    ((settings.thirdTabMode ?? 'auto') === 'auto' && settings.onboardingPersona === 'secular_modern');
 
   return (
     <Tab.Navigator
@@ -80,11 +83,21 @@ const TabNavigator = () => {
       />
       <Tab.Screen
         name="Cantongqi"
-        component={CantongqiScreen}
+        component={showMealsThirdTab ? MealsScreen : CantongqiScreen}
         options={{
-          tabBarLabel: isZh ? '丹道' : language === 'es' ? 'Alquimia' : 'Alchemy',
+          tabBarLabel: showMealsThirdTab
+            ? isZh
+              ? '复食'
+              : language === 'es'
+              ? 'Dieta'
+              : 'Meals'
+            : isZh
+            ? '丹道'
+            : language === 'es'
+            ? 'Alquimia'
+            : 'Alchemy',
           tabBarIcon: ({ color, focused }) => (
-            <ZenIcon name="flame" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
+            <ZenIcon name={showMealsThirdTab ? 'spark' : 'flame'} color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
           ),
         }}
       />
@@ -260,6 +273,11 @@ export const AppNavigator = () => {
           name="QiZheng"
           component={QiZhengScreen}
           options={{ title: isZh ? '七政流注 · 24h' : language === 'es' ? 'Reloj Corporal 24h' : 'TCM Body Clock · 24h' }}
+        />
+        <Stack.Screen
+          name="CantongqiDetail"
+          component={CantongqiScreen}
+          options={{ title: isZh ? '周易参同契' : 'Cantongqi Alchemy' }}
         />
       </Stack.Navigator>
     </NavigationContainer>

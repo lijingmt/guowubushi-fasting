@@ -184,6 +184,31 @@ import {
 import { buildLocalHealthAdvice } from '../src/utils/localHealthAdvisor';
 import { SACRED_SITES } from '../src/data/sacredSites';
 import {
+  SCRIPTURE_DAILY_VERSES,
+  estimateActiveParagraphIndex,
+  estimateParagraphSeekRatio,
+  toggleVerseBookmark,
+} from '../src/utils/scriptureInsights';
+import {
+  PRESET_LITURGIES,
+  computeVowProgress,
+  createScriptureVow,
+} from '../src/utils/scriptureLiturgy';
+import {
+  BREATH_HAPTIC_PRESETS,
+  getBreathHapticCue,
+} from '../src/utils/breathHapticPattern';
+import { buildMindBodyResonance } from '../src/utils/mindBodyResonance';
+import {
+  FOURTEEN_DAY_LESSONS,
+  getCourseLessonForProgress,
+} from '../src/utils/fourteenDayCourse';
+import {
+  REFEED_FOOD_LIBRARY,
+  SEASONAL_REFEED_RECIPES,
+  searchRefeedFoods,
+} from '../src/utils/refeedFoodLibrary';
+import {
   ALL_IAP_PRODUCT_IDS,
   GOOGLE_PLAY_MANAGE_SUBS_URL,
   LITE_MONTHLY_ID,
@@ -4419,6 +4444,168 @@ async function main() {
     assert.ok(nowPlayingTs.includes("'next'") && nowPlayingTs.includes("'previous'"));
     assert.ok(audioSrc.includes('skipScriptureTrack') && audioSrc.includes('setScriptureTrackInfoListener'));
     assert.ok(medSrc.includes('skipScriptureTrack') && medSrc.includes('setScriptureTrackInfoListener'));
+  });
+
+  await runSection('58. Live Synced Scripture Reader, Bookmarks & 18-Classic Daily Verses', () => {
+    for (const tid of ALL_SCRIPTURE_TRACK_IDS) {
+      const gatha = SCRIPTURE_DAILY_VERSES[tid];
+      assert.ok(gatha && gatha.verseZh.length > 0 && gatha.verseEn.length > 0 && gatha.sealZh.length >= 2, `Missing gatha for ${tid}`);
+    }
+    const paragraphs = ['第一段短句。', '第二段稍长一些的经文句子用来测试权重计算。', '第三段收尾偈颂。'];
+    assert.equal(estimateActiveParagraphIndex(0, paragraphs), 0);
+    assert.equal(estimateActiveParagraphIndex(0.95, paragraphs), 2);
+    const midRatio = estimateParagraphSeekRatio(1, paragraphs);
+    assert.ok(midRatio > 0 && midRatio < 0.96);
+
+    const added = toggleVerseBookmark([], 'heart_sutra', 1, '色不异空，空不异色', 1700000000000);
+    assert.equal(added.length, 1);
+    assert.equal(added[0].trackId, 'heart_sutra');
+    const removed = toggleVerseBookmark(added, 'heart_sutra', 1, '色不异空，空不异色', 1700000001000);
+    assert.equal(removed.length, 0);
+  });
+
+  await runSection('59. Scripture Morning/Evening Liturgies & 7/21/108 Vow Ring', () => {
+    assert.ok(PRESET_LITURGIES.length >= 3);
+    for (const lit of PRESET_LITURGIES) {
+      assert.ok(lit.items.length >= 3);
+      for (const item of lit.items) {
+        assert.ok(ALL_SCRIPTURE_TRACK_IDS.includes(item.trackId));
+      }
+    }
+    const stats = {
+      heart_sutra: {
+        trackId: 'heart_sutra' as ScriptureTrackId,
+        completedCount: 5,
+        totalListenedSeconds: 900,
+        bestCoveragePct: 100,
+        lastCoveragePct: 100,
+      },
+    };
+    const vow = createScriptureVow('heart_sutra', 7, stats, 1700000000000);
+    const snap0 = computeVowProgress(vow, stats);
+    assert.equal(snap0.completed, 0);
+    assert.equal(snap0.fulfilled, false);
+    const snapDone = computeVowProgress(vow, {
+      heart_sutra: { ...stats.heart_sutra, completedCount: 12 },
+    });
+    assert.equal(snapDone.completed, 7);
+    assert.equal(snapDone.pct, 100);
+    assert.equal(snapDone.fulfilled, true);
+  });
+
+  await runSection('60. Breath-Locked Haptic Mokugyo (4-4-6 & 4-7-8)', () => {
+    assert.equal(BREATH_HAPTIC_PRESETS.office_446.inhaleSec + BREATH_HAPTIC_PRESETS.office_446.holdSec + BREATH_HAPTIC_PRESETS.office_446.exhaleSec, 14);
+    assert.equal(BREATH_HAPTIC_PRESETS.deep_478.inhaleSec + BREATH_HAPTIC_PRESETS.deep_478.holdSec + BREATH_HAPTIC_PRESETS.deep_478.exhaleSec, 19);
+    const inhale0 = getBreathHapticCue(0, 'office_446');
+    assert.equal(inhale0.phase, 'inhale');
+    assert.equal(inhale0.haptic, 'light');
+    const holdStart = getBreathHapticCue(4, 'deep_478');
+    assert.equal(holdStart.phase, 'hold');
+    assert.equal(holdStart.haptic, 'heavy');
+    const exhaleEnd = getBreathHapticCue(18, 'deep_478');
+    assert.equal(exhaleEnd.phase, 'exhale');
+  });
+
+  await runSection('61. 100% On-Device Mind-Body Resonance Report', () => {
+    const empty = buildMindBodyResonance({
+      fastingSessions: [],
+      practiceRecords: [],
+      checkInRecords: [],
+      language: 'zh',
+    });
+    assert.ok(empty.overallResonanceScore >= 0 && empty.overallResonanceScore <= 100);
+    assert.ok(empty.privacyNote.includes('本机') && !empty.privacyNote.includes('cloud'));
+
+    const enReport = buildMindBodyResonance({
+      fastingSessions: [{ id: 'f1', date: '2026-12-01', startTime: 1, endTime: 2, durationHours: 16, status: 'completed' }],
+      practiceRecords: [{ id: 'p1', date: '2026-12-01', type: 'meditation', duration: 20, timestamp: 1 }],
+      checkInRecords: [
+        { id: 'c1', date: '2026-12-01', completed: true, brokeAfterNoon: false, checkInTime: 1 },
+        { id: 'c2', date: '2026-12-02', completed: true, brokeAfterNoon: false, checkInTime: 2 },
+      ],
+      wellnessRecords: [
+        { id: 'w1', date: '2026-12-01', energy: 4, hunger: 3, mood: 4, sleep: 4, timestamp: 1 },
+        { id: 'w2', date: '2026-12-02', energy: 3, hunger: 3, mood: 3, sleep: 2, timestamp: 2 },
+      ],
+      healthMetrics: { lastNightSleepHours: 7.9, hrvMs: 58, restingHeartRateBpm: 58 },
+      language: 'en',
+    });
+    assert.equal(enReport.syncedPracticeDays, 1);
+    assert.ok(enReport.sleepDeltaHours !== null && enReport.sleepDeltaHours > 0);
+    assert.ok(!/[\u4e00-\u9fff]/.test(enReport.insightHeadline), 'English resonance headline leaked CJK');
+  });
+
+  await runSection('62. Apple Health Menstrual Flow Cycle Protection in Local Advisor', () => {
+    const protectedAdvice = buildLocalHealthAdvice(
+      {
+        lastNightSleepHours: 7.8,
+        restingHeartRateBpm: 60,
+        hrvMs: 60,
+        recentMenstrualFlowDetected: true,
+      },
+      'zh'
+    );
+    assert.equal(protectedAdvice.readinessTier, 'gentle_recovery');
+    assert.ok(protectedAdvice.headline.includes('经期柔和护养'));
+
+    const protectedEn = buildLocalHealthAdvice(
+      {
+        lastNightSleepHours: 7.8,
+        restingHeartRateBpm: 60,
+        hrvMs: 60,
+        recentMenstrualFlowDetected: true,
+      },
+      'en'
+    );
+    assert.equal(protectedEn.readinessTier, 'gentle_recovery');
+    assert.ok(protectedEn.headline.includes('cycle gentle rest'));
+  });
+
+  await runSection('63. 14-Day Progressive Circadian & Zen Course', () => {
+    assert.equal(FOURTEEN_DAY_LESSONS.length, 14);
+    for (let i = 0; i < 14; i += 1) {
+      assert.equal(FOURTEEN_DAY_LESSONS[i].day, i + 1);
+      assert.ok(FOURTEEN_DAY_LESSONS[i].titleZh.length > 0 && FOURTEEN_DAY_LESSONS[i].titleEn.length > 0);
+    }
+    const day1 = getCourseLessonForProgress(0, 0, 'secular', 'zh');
+    assert.equal(day1.lesson.day, 1);
+    assert.ok(day1.badgeText.includes('代谢'));
+    const day14 = getCourseLessonForProgress(20, 20, 'zen', 'zh');
+    assert.equal(day14.lesson.day, 14);
+    assert.ok(day14.badgeText.includes('过午定慧'));
+  });
+
+  await runSection('64. Searchable Refeed Food & Seasonal Recipe Library', () => {
+    assert.equal(REFEED_FOOD_LIBRARY.length, 16);
+    assert.equal(SEASONAL_REFEED_RECIPES.length, 4);
+    const tofuMatches = searchRefeedFoods('豆腐', 'all');
+    assert.ok(tofuMatches.length >= 2);
+    const vegMatches = searchRefeedFoods('', 'vegetarian');
+    assert.ok(vegMatches.every((f) => f.category === 'vegetarian'));
+    const enMatches = searchRefeedFoods('salmon', 'protein_clean');
+    assert.equal(enMatches.length, 1);
+  });
+
+  await runSection('65. Cross-Platform Native Integrations Structural Integrity (Days 4-14)', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const checks: Array<[string, string[]]> = [
+      ['src/components/IncenseBurnTimer.tsx', ['IncenseBurnTimer', 'Svg', 'peekTime']],
+      ['src/components/ScriptureVerseSealModal.tsx', ['ScriptureVerseSealModal', 'captureRef', 'SCRIPTURE_DAILY_VERSES']],
+      ['src/components/HungerRescueModal.tsx', ["'zen2m'", "'wave15m'", 'qingjing_jing']],
+      ['src/navigation/Tabs.tsx', ['thirdTabMode', 'MealsScreen', 'CantongqiScreen']],
+      ['ios/app/GuowuHealthKit.swift', ['menstrualFlow', 'saveWeightKg', 'saveWaterMl']],
+      ['ios/GuowuWidget/GuowuWidget.swift', ['GuowuQuickWaterIntent', 'GuowuToggleFastIntent', 'GuowuAppShortcuts']],
+      ['ios/GuowuWatch/MeditationWorkoutManager.swift', ['startHeartRate', 'endHeartRate']],
+      ['ios/GuowuWatch/WatchAudioManager.swift', ['amitabhaChant']],
+      ['android/app/src/main/java/com/guowu/fasting/GuowuHealthConnectModule.kt', ['GuowuHealthConnect', 'openHealthConnect']],
+      ['android/app/src/main/java/com/guowu/fasting/GuowuFastingWidgetProvider.kt', ['todayWaterMl', 'dailyWaterGoalMl', 'stageTitleZh']],
+    ];
+    for (const [relPath, tokens] of checks) {
+      const content = fs.readFileSync(path.join(rootDir, relPath), 'utf8');
+      for (const token of tokens) {
+        assert.ok(content.includes(token), `Missing token "${token}" in ${relPath}`);
+      }
+    }
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

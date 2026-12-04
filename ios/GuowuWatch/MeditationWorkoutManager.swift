@@ -9,6 +9,8 @@ struct CompletedMeditationSummary: Equatable {
   let actualMinutes: Int
   let savedToHealth: Bool
   let completedFully: Bool
+  let startHeartRate: Int?
+  let endHeartRate: Int?
 }
 
 final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDelegate {
@@ -26,6 +28,7 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
   @Published var intervalChimeMinutes: Int = 30 // 0, 15, 30
   @Published var activeSound: WatchAmbientSound = WatchAudioManager.savedSound
   @Published var currentHeartRate: Int? = nil
+  @Published var startHeartRate: Int? = nil
   @Published var currentStageIndex: Int = 0
   @Published var completionSummary: CompletedMeditationSummary? = nil
 
@@ -98,6 +101,7 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
     lastNotifiedStageIndex = currentStageIndex
     lastChimeStep = 0
     currentHeartRate = skipPermissionPrompt ? 64 : nil
+    startHeartRate = skipPermissionPrompt ? 72 : nil
     completionSummary = nil
     sessionStartDate = now.addingTimeInterval(-TimeInterval(seedElapsed))
     pauseStartedAt = nil
@@ -199,6 +203,8 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
     let mode = activeMode
     let plannedMin = max(1, targetDurationSec / 60)
     let hour = activeHour
+    let capturedStartHr = startHeartRate
+    let capturedEndHr = currentHeartRate
     let shouldPlayEndBell = activeSound.hasBell && (completedFully || actualMinutes > 0)
 
     stopAllInternal(resetSummary: false, stopAudio: !shouldPlayEndBell)
@@ -235,7 +241,9 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
           plannedMinutes: plannedMin,
           actualMinutes: actualMinutes,
           savedToHealth: savedHealth,
-          completedFully: completedFully
+          completedFully: completedFully,
+          startHeartRate: capturedStartHr,
+          endHeartRate: capturedEndHr
         )
       }
     }
@@ -323,6 +331,9 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
           let qty = stats.mostRecentQuantity() else { return }
     let bpm = Int(qty.doubleValue(for: HKUnit(from: "count/min")).rounded())
     DispatchQueue.main.async {
+      if self.startHeartRate == nil {
+        self.startHeartRate = bpm
+      }
       self.currentHeartRate = bpm
     }
   }

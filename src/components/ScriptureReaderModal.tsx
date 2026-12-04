@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   ScrollView,
@@ -15,6 +15,14 @@ import {
   parseAnnotatedSegments,
   stripRubyMarkers,
 } from '../data/scriptureAnnotatedTexts';
+import {
+  estimateActiveParagraphIndex,
+  estimateParagraphSeekRatio,
+  loadVerseNotes,
+  saveVerseNotes,
+  toggleVerseBookmark,
+  type ScriptureVerseNote,
+} from '../utils/scriptureInsights';
 import type { Language } from '../i18n/translations';
 import {
   ALL_SCRIPTURE_TRACK_IDS,
@@ -30,6 +38,10 @@ interface ScriptureReaderModalProps {
   trackId: ScriptureTrackId;
   onClose: () => void;
   onSelectTrack?: (id: ScriptureTrackId) => void;
+  liveProgressRatio?: number | null;
+  isPlayingThisTrack?: boolean;
+  onSeekParagraphRatio?: (ratio: number) => void;
+  onOpenVerseSeal?: (trackId: ScriptureTrackId) => void;
   colors: any;
   language: Language;
 }
@@ -41,6 +53,10 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
   trackId,
   onClose,
   onSelectTrack,
+  liveProgressRatio,
+  isPlayingThisTrack,
+  onSeekParagraphRatio,
+  onOpenVerseSeal,
   colors,
   language,
 }) => {
@@ -49,10 +65,50 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
   const [showPinyin, setShowPinyin] = useState(true);
   const [fontScale, setFontScale] = useState<'sm' | 'md' | 'lg'>('md');
   const [traditionFilter, setTraditionFilter] = useState<'all' | ScriptureTradition>('all');
+  const [readerTab, setReaderTab] = useState<'text' | 'notes'>('text');
+  const [verseNotes, setVerseNotes] = useState<ScriptureVerseNote[]>([]);
+  const bodyScrollRef = useRef<ScrollView | null>(null);
+  const paraYMapRef = useRef<Record<number, number>>({});
+  const lastAutoScrolledParaRef = useRef<number>(-1);
 
   const doc = SCRIPTURE_ANNOTATED_TEXTS[trackId] || SCRIPTURE_ANNOTATED_TEXTS.amitabha_chant;
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isEs = language === 'es';
+
+  useEffect(() => {
+    if (!visible) return;
+    void loadVerseNotes().then(setVerseNotes);
+  }, [visible]);
+
+  const activeParagraphIdx = useMemo(() => {
+    if (!isPlayingThisTrack || typeof liveProgressRatio !== 'number') return -1;
+    return estimateActiveParagraphIndex(liveProgressRatio, doc.paragraphs);
+  }, [doc.paragraphs, isPlayingThisTrack, liveProgressRatio]);
+
+  useEffect(() => {
+    if (
+      visible &&
+      readerTab === 'text' &&
+      activeParagraphIdx >= 0 &&
+      activeParagraphIdx !== lastAutoScrolledParaRef.current
+    ) {
+      lastAutoScrolledParaRef.current = activeParagraphIdx;
+      const targetY = paraYMapRef.current[activeParagraphIdx];
+      if (typeof targetY === 'number' && bodyScrollRef.current) {
+        bodyScrollRef.current.scrollTo({ y: Math.max(0, targetY - 24), animated: true });
+      }
+    }
+  }, [activeParagraphIdx, readerTab, visible]);
+
+  const handleToggleNote = (pIdx: number, rawPara: string) => {
+    Haptics.selectionAsync();
+    const clean = stripRubyMarkers(rawPara);
+    setVerseNotes((prev) => {
+      const next = toggleVerseBookmark(prev, trackId, pIdx, clean);
+      void saveVerseNotes(next);
+      return next;
+    });
+  };
   const filteredReaderTracks = READER_TRACKS.filter((tid) => {
     if (traditionFilter === 'all') return true;
     return getScriptureMeta(tid).tradition === traditionFilter;
@@ -141,59 +197,188 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
     </View>
   );
 
-  const renderScriptureBody = () => (
-    <ScrollView
-      style={{ flex: 1 }}
-      contentContainerStyle={[
-        styles.bodyContent,
-        rl.isDualColumn && { paddingHorizontal: rs(12), paddingTop: vs(4) },
-      ]}
-      showsVerticalScrollIndicator={true}
-    >
-      {doc.paragraphs.map((para, pIdx) => {
-        if (!showPinyin) {
-          return (
-            <Text
-              key={pIdx}
-              style={[
-                styles.paragraph,
-                { color: colors.text, fontSize: bodySize, lineHeight },
-              ]}
-            >
-              {stripRubyMarkers(para)}
-            </Text>
-          );
-        }
-        const segs = parseAnnotatedSegments(para);
-        return (
-          <Text
-            key={pIdx}
-            style={[
-              styles.paragraph,
-              { color: colors.text, fontSize: bodySize, lineHeight },
-            ]}
-          >
-            {segs.map((seg, sIdx) =>
-              seg.pinyin ? (
-                <Text
-                  key={sIdx}
+  const renderScriptureBody = () => {
+    if (readerTab === 'notes') {
+      return (
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={[
+            styles.bodyContent,
+            rl.isDualColumn && { paddingHorizontal: rs(12), paddingTop: vs(4) },
+          ]}
+          showsVerticalScrollIndicator={true}
+        >
+          {verseNotes.length === 0 ? (
+            <View style={{ paddingVertical: vs(32), alignItems: 'center', gap: vs(8) }}>
+              <Text style={{ fontSize: fs(14), fontWeight: '700', color: colors.textSecondary }}>
+                {isZh ? '尚无经句朱批札记' : 'No saved verse notes yet'}
+              </Text>
+              <Text style={{ fontSize: fs(12), color: colors.textLight, textAlign: 'center' }}>
+                {isZh ? '阅读时点击任一段落右上角「朱批」即可私密珍藏在本机。' : 'Tap Bookmark on any verse paragraph while reading to save it locally.'}
+              </Text>
+            </View>
+          ) : (
+            verseNotes.map((note) => {
+              const noteDoc = SCRIPTURE_ANNOTATED_TEXTS[note.trackId];
+              return (
+                <View
+                  key={note.id}
                   style={{
-                    color: colors.primary,
-                    fontWeight: '800',
-                    backgroundColor: colors.primary + '14',
+                    backgroundColor: colors.card,
+                    borderColor: '#C4453644',
+                    borderWidth: 1,
+                    borderLeftWidth: 3,
+                    borderLeftColor: '#A93226',
+                    borderRadius: rs(12),
+                    padding: rs(12),
+                    marginBottom: vs(10),
+                    gap: vs(6),
                   }}
                 >
-                  {`${seg.text}(${seg.pinyin})`}
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: '#A93226' }}>
+                      {noteDoc?.titleZh || note.trackId}
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        setVerseNotes((prev) => {
+                          const next = prev.filter((n) => n.id !== note.id);
+                          void saveVerseNotes(next);
+                          return next;
+                        });
+                      }}
+                    >
+                      <Text style={{ fontSize: fs(11), color: colors.textSecondary, fontWeight: '700' }}>
+                        {isZh ? '移除' : 'Remove'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                  <Text style={{ fontSize: fs(14), lineHeight: fs(22), color: colors.text }}>
+                    {note.excerpt}
+                  </Text>
+                </View>
+              );
+            })
+          )}
+        </ScrollView>
+      );
+    }
+
+    return (
+      <ScrollView
+        ref={bodyScrollRef}
+        style={{ flex: 1 }}
+        contentContainerStyle={[
+          styles.bodyContent,
+          rl.isDualColumn && { paddingHorizontal: rs(12), paddingTop: vs(4) },
+        ]}
+        showsVerticalScrollIndicator={true}
+      >
+        {doc.paragraphs.map((para, pIdx) => {
+          const isCurrent = pIdx === activeParagraphIdx;
+          const isBookmarked = verseNotes.some(
+            (n) => n.trackId === trackId && n.paragraphIndex === pIdx
+          );
+          const clean = stripRubyMarkers(para);
+          const segs = showPinyin ? parseAnnotatedSegments(para) : null;
+
+          return (
+            <View
+              key={pIdx}
+              onLayout={(e) => {
+                paraYMapRef.current[pIdx] = e.nativeEvent.layout.y;
+              }}
+              style={[
+                {
+                  borderRadius: rs(10),
+                  paddingHorizontal: rs(8),
+                  paddingVertical: vs(6),
+                  marginBottom: vs(8),
+                  borderLeftWidth: isCurrent ? 3 : 0,
+                  borderLeftColor: isCurrent ? colors.primary : 'transparent',
+                  backgroundColor: isCurrent ? colors.primary + '14' : 'transparent',
+                },
+              ]}
+            >
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: vs(2) }}>
+                <TouchableOpacity
+                  disabled={!onSeekParagraphRatio || !isPlayingThisTrack}
+                  onPress={() => {
+                    if (!onSeekParagraphRatio || !isPlayingThisTrack) return;
+                    Haptics.selectionAsync();
+                    onSeekParagraphRatio(estimateParagraphSeekRatio(pIdx, doc.paragraphs));
+                  }}
+                >
+                  <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: isCurrent ? colors.primary : colors.textLight }}>
+                    {isCurrent
+                      ? isZh
+                        ? '▶ 正在诵读'
+                        : '▶ Now Chanting'
+                      : isPlayingThisTrack && onSeekParagraphRatio
+                      ? isZh
+                        ? `第 ${pIdx + 1} 段 · 点此随音跳读`
+                        : `Para ${pIdx + 1} · Tap to seek`
+                      : `· ${pIdx + 1} ·`}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => handleToggleNote(pIdx, para)}
+                  style={{
+                    paddingHorizontal: rs(7),
+                    paddingVertical: vs(2),
+                    borderRadius: rs(6),
+                    backgroundColor: isBookmarked ? '#A93226' : colors.backgroundSecondary,
+                    borderWidth: 1,
+                    borderColor: isBookmarked ? '#A93226' : colors.border,
+                  }}
+                >
+                  <Text style={{ fontSize: fs(10), fontWeight: '700', color: isBookmarked ? '#FFF' : colors.textSecondary }}>
+                    {isBookmarked ? (isZh ? '已朱批' : 'Saved') : isZh ? '朱批' : 'Pin'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {!segs ? (
+                <Text
+                  style={[
+                    styles.paragraph,
+                    { color: colors.text, fontSize: bodySize, lineHeight, marginBottom: 0 },
+                  ]}
+                >
+                  {clean}
                 </Text>
               ) : (
-                <Text key={sIdx}>{seg.text}</Text>
-              )
-            )}
-          </Text>
-        );
-      })}
-    </ScrollView>
-  );
+                <Text
+                  style={[
+                    styles.paragraph,
+                    { color: colors.text, fontSize: bodySize, lineHeight, marginBottom: 0 },
+                  ]}
+                >
+                  {segs.map((seg, sIdx) =>
+                    seg.pinyin ? (
+                      <Text
+                        key={sIdx}
+                        style={{
+                          color: colors.primary,
+                          fontWeight: '800',
+                          backgroundColor: colors.primary + '14',
+                        }}
+                      >
+                        {`${seg.text}(${seg.pinyin})`}
+                      </Text>
+                    ) : (
+                      <Text key={sIdx}>{seg.text}</Text>
+                    )
+                  )}
+                </Text>
+              )}
+            </View>
+          );
+        })}
+      </ScrollView>
+    );
+  };
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -228,14 +413,46 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
               </Text>
             </View>
           </View>
-          <TouchableOpacity
-            onPress={onClose}
-            style={[styles.closeBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
-          >
-            <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.text }}>
-              {isZh ? '关闭' : 'Close'}
-            </Text>
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
+            <TouchableOpacity
+              onPress={() => {
+                Haptics.selectionAsync();
+                setReaderTab((prev) => (prev === 'text' ? 'notes' : 'text'));
+              }}
+              style={[
+                styles.closeBtn,
+                {
+                  backgroundColor: readerTab === 'notes' ? '#A93226' : colors.backgroundSecondary,
+                  borderColor: readerTab === 'notes' ? '#A93226' : colors.border,
+                },
+              ]}
+            >
+              <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: readerTab === 'notes' ? '#FFF' : colors.text }}>
+                {isZh ? `朱批(${verseNotes.length})` : `Notes(${verseNotes.length})`}
+              </Text>
+            </TouchableOpacity>
+            {onOpenVerseSeal && (
+              <TouchableOpacity
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  onOpenVerseSeal(trackId);
+                }}
+                style={[styles.closeBtn, { backgroundColor: colors.primary + '16', borderColor: colors.primary }]}
+              >
+                <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
+                  {isZh ? '一偈' : 'Insight'}
+                </Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity
+              onPress={onClose}
+              style={[styles.closeBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+            >
+              <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.text }}>
+                {isZh ? '关闭' : 'Close'}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {rl.isDualColumn ? (

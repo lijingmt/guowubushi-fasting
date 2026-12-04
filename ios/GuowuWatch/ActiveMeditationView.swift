@@ -193,6 +193,15 @@ struct ActiveMeditationView: View {
           .font(.footnote)
           .foregroundColor(summary.mode.accentColor)
 
+        if let startHr = summary.startHeartRate, let endHr = summary.endHeartRate {
+          let delta = startHr - endHr
+          Text(zh
+            ? "心率变化：\(startHr) → \(endHr) bpm" + (delta > 0 ? "（↓\(delta)）" : "")
+            : "HR: \(startHr) → \(endHr) bpm" + (delta > 0 ? " (−\(delta))" : ""))
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundColor(.pink)
+        }
+
         if summary.savedToHealth {
           Label(zh ? "已写入 Apple 健康正念" : "Saved to Apple Health", systemImage: "heart.fill")
             .font(.system(size: 11))

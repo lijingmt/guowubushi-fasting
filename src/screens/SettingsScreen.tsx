@@ -27,6 +27,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { addLocalDays, getLocalDateString, isChineseLanguage } from '../utils/date';
 import { buildLocalHealthAdvice } from '../utils/localHealthAdvisor';
+import { getHealthConnectStatus, openAndroidHealthConnect } from '../services/nativeHealth';
 import { vs, useResponsiveLayout } from '../theme/responsive';
 import { THEME_SKINS } from '../theme/colors';
 import { FASTING_GOALS, FASTING_TIERS, PAUSE_REASONS } from '../utils/fastingRhythm';
@@ -1028,6 +1029,42 @@ export const SettingsScreen: React.FC = () => {
                 <Text style={{ fontSize: 12, color: colors.textSecondary, lineHeight: 18 }}>
                   {`${localAdvice.fastingTip}\n${localAdvice.meditationTip}`}
                 </Text>
+                {Platform.OS === 'android' && (
+                  <TouchableOpacity
+                    onPress={async () => {
+                      Haptics.selectionAsync();
+                      const status = await getHealthConnectStatus();
+                      if (!status.available) {
+                        Alert.alert(
+                          isZh ? 'Android Health Connect（仅本机）' : 'Android Health Connect (Local)',
+                          isZh
+                            ? '当前设备尚未启用 Health Connect 服务，您可继续使用上方「本机录入 / 更新」记录睡眠与心率，所有数据均严格保存在本机，绝不上云。'
+                            : 'Health Connect is not installed on this device yet. Use Local Input above—all health metrics remain 100% on-device.'
+                        );
+                        return;
+                      }
+                      await openAndroidHealthConnect();
+                    }}
+                    style={{
+                      marginTop: 4,
+                      paddingHorizontal: 12,
+                      paddingVertical: 8,
+                      borderRadius: 10,
+                      borderWidth: 1,
+                      borderColor: colors.primary + '40',
+                      backgroundColor: colors.primary + '10',
+                      alignSelf: 'flex-start',
+                    }}
+                  >
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
+                      {isZh
+                        ? '❤️ Android Health Connect 本机健康联动'
+                        : isEs
+                        ? '❤️ Android Health Connect (Local)'
+                        : '❤️ Android Health Connect Local Sync'}
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
             </Card>
           </>
@@ -1118,6 +1155,56 @@ export const SettingsScreen: React.FC = () => {
             requestOnboardingRerun();
           }}
         />
+        <Divider />
+        <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}>
+          <Text style={[styles.settingLabel, { color: colors.text }]}>
+            {isZh ? '🧭 底部第 3 页签切换模式' : isEs ? '🧭 Pestaña 3 Dinámica' : '🧭 Dynamic 3rd Tab Mode'}
+          </Text>
+          <Text style={[styles.settingDesc, { color: colors.textSecondary }]}>
+            {isZh
+              ? '自动按个性化定位展示「饮食营养」或「参同契丹道」，也可手动锁定'
+              : 'Follows your persona automatically, or lock your preferred tab'}
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 }}>
+            {(
+              [
+                { id: 'auto', zh: '智能跟随', en: 'Auto Persona' },
+                { id: 'cantongqi', zh: '丹道参同契', en: 'Alchemy' },
+                { id: 'meals', zh: '饮食营养', en: 'Nutrition' },
+              ] as const
+            ).map((opt) => {
+              const currentMode = settings.thirdTabMode || 'auto';
+              const active = currentMode === opt.id;
+              return (
+                <TouchableOpacity
+                  key={opt.id}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    void updateSettings({ thirdTabMode: opt.id });
+                  }}
+                  style={{
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                    borderRadius: 999,
+                    borderWidth: 1,
+                    borderColor: active ? colors.primary : colors.border,
+                    backgroundColor: active ? colors.primary + '18' : colors.backgroundSecondary,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontWeight: active ? '800' : '600',
+                      color: active ? colors.primary : colors.textSecondary,
+                    }}
+                  >
+                    {isZh ? opt.zh : opt.en}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
       </Card>
 
       {/* 关于 */}
@@ -1155,7 +1242,7 @@ export const SettingsScreen: React.FC = () => {
           onPress={handleShareApp}
           rightElement={<Text style={{ fontSize: 20 }}>📤</Text>}
         />
-        <SettingItem label={t.version} value={Constants.expoConfig?.version || '1.0.63'} />
+        <SettingItem label={t.version} value={Constants.expoConfig?.version || '1.0.64'} />
         <SettingItem
           label={(language === 'zh' || language === 'zh-Hant') ? '隐私政策' : 'Privacy Policy'}
           onPress={() => {

@@ -1,0 +1,123 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { ScriptureTrackId } from './meditationScriptures';
+import type { ScriptureListeningStatsMap } from './scriptureListeningStats';
+
+const SCRIPTURE_VOWS_STORAGE_KEY = '@guowu_scripture_vows_v1';
+
+export interface LiturgyItem {
+  trackId: ScriptureTrackId;
+  targetPasses: 1 | 3 | 7;
+}
+
+export interface LiturgyPlaylist {
+  id: string;
+  nameZh: string;
+  nameEn: string;
+  subtitleZh: string;
+  subtitleEn: string;
+  items: LiturgyItem[];
+}
+
+export interface ScriptureVow {
+  id: string;
+  trackId: ScriptureTrackId;
+  targetPasses: 7 | 21 | 108;
+  baselineCount: number;
+  createdAt: number;
+}
+
+export interface VowProgressSnapshot {
+  completed: number;
+  target: number;
+  pct: number;
+  fulfilled: boolean;
+}
+
+export const PRESET_LITURGIES: readonly LiturgyPlaylist[] = [
+  {
+    id: 'morning_pureland',
+    nameZh: '晨课定慧播单',
+    nameEn: 'Morning Clarity Liturgy',
+    subtitleZh: '《心经》1遍 → 《大悲咒》3遍 → 《南无阿弥陀佛》1遍',
+    subtitleEn: 'Heart Sutra x1 -> Great Compassion x3 -> Amitabha Chant x1',
+    items: [
+      { trackId: 'heart_sutra', targetPasses: 1 },
+      { trackId: 'dabei_zhou', targetPasses: 3 },
+      { trackId: 'amitabha_chant', targetPasses: 1 },
+    ],
+  },
+  {
+    id: 'evening_daoist',
+    nameZh: '晚课清静播单',
+    nameEn: 'Evening Stillness Liturgy',
+    subtitleZh: '《清静经》1遍 → 《心印妙经》1遍 → 《道德经》1遍',
+    subtitleEn: 'Qingjing Jing x1 -> Xinyin Jing x1 -> Dao De Jing x1',
+    items: [
+      { trackId: 'qingjing_jing', targetPasses: 1 },
+      { trackId: 'xinyin_miaojing', targetPasses: 1 },
+      { trackId: 'daode_jing', targetPasses: 1 },
+    ],
+  },
+  {
+    id: 'noon_rescue_calm',
+    nameZh: '过午定心短修',
+    nameEn: 'Midday Fast Reset',
+    subtitleZh: '《观世音圣号》1遍 → 《心信心铭》1遍 → 《金刚经》1遍',
+    subtitleEn: 'Guanyin Chant x1 -> Xinxin Ming x1 -> Diamond Sutra x1',
+    items: [
+      { trackId: 'guanyin_chant', targetPasses: 1 },
+      { trackId: 'xinxin_ming', targetPasses: 1 },
+      { trackId: 'diamond_sutra', targetPasses: 1 },
+    ],
+  },
+] as const;
+
+export function createScriptureVow(
+  trackId: ScriptureTrackId,
+  targetPasses: 7 | 21 | 108,
+  statsMap: ScriptureListeningStatsMap | null | undefined,
+  nowMs: number = Date.now()
+): ScriptureVow {
+  const baselineCount = statsMap?.[trackId]?.completedCount ?? 0;
+  return {
+    id: `vow_${trackId}_${targetPasses}_${nowMs}`,
+    trackId,
+    targetPasses,
+    baselineCount,
+    createdAt: nowMs,
+  };
+}
+
+export function computeVowProgress(
+  vow: ScriptureVow,
+  statsMap: ScriptureListeningStatsMap | null | undefined
+): VowProgressSnapshot {
+  const currentTotal = statsMap?.[vow.trackId]?.completedCount ?? 0;
+  const completed = Math.max(0, currentTotal - vow.baselineCount);
+  const pct = Math.min(100, Math.round((completed / Math.max(1, vow.targetPasses)) * 100));
+  return {
+    completed,
+    target: vow.targetPasses,
+    pct,
+    fulfilled: completed >= vow.targetPasses,
+  };
+}
+
+export async function loadScriptureVows(): Promise<ScriptureVow[]> {
+  try {
+    const raw = await AsyncStorage.getItem(SCRIPTURE_VOWS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as ScriptureVow[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveScriptureVows(vows: readonly ScriptureVow[]): Promise<void> {
+  try {
+    await AsyncStorage.setItem(SCRIPTURE_VOWS_STORAGE_KEY, JSON.stringify(vows));
+  } catch {
+    // Non-fatal
+  }
+}

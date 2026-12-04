@@ -30,12 +30,15 @@ final class GuowuHealthKit: NSObject {
     if let hrv = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN) { set.insert(hrv) }
     if let sleep = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { set.insert(sleep) }
     if let mindful = HKObjectType.categoryType(forIdentifier: .mindfulSession) { set.insert(mindful) }
+    if let menstrual = HKObjectType.categoryType(forIdentifier: .menstrualFlow) { set.insert(menstrual) }
     return set
   }
 
   private func shareTypes() -> Set<HKSampleType> {
     var set = Set<HKSampleType>()
     if let mindful = HKObjectType.categoryType(forIdentifier: .mindfulSession) { set.insert(mindful) }
+    if let weight = HKObjectType.quantityType(forIdentifier: .bodyMass) { set.insert(weight) }
+    if let water = HKObjectType.quantityType(forIdentifier: .dietaryWater) { set.insert(water) }
     return set
   }
 
@@ -74,6 +77,48 @@ final class GuowuHealthKit: NSObject {
     }
   }
 
+  @objc(saveWeightKg:timestampMs:resolver:rejecter:)
+  func saveWeightKg(
+    _ weightKg: Double,
+    timestampMs: Double,
+    resolver resolve: @escaping RCTPromiseResolveBlock,
+    rejecter reject: @escaping RCTPromiseRejectBlock
+  ) {
+    guard HKHealthStore.isHealthDataAvailable(),
+          let weightType = HKObjectType.quantityType(forIdentifier: .bodyMass),
+          weightKg > 20, weightKg < 300 else {
+      resolve(false)
+      return
+    }
+    let date = timestampMs > 0 ? Date(timeIntervalSince1970: timestampMs / 1000.0) : Date()
+    let qty = HKQuantity(unit: .gramUnit(with: .kilo), doubleValue: weightKg)
+    let sample = HKQuantitySample(type: weightType, quantity: qty, start: date, end: date)
+    store.save(sample) { success, _ in
+      resolve(success)
+    }
+  }
+
+  @objc(saveWaterMl:timestampMs:resolver:rejecter:)
+  func saveWaterMl(
+    _ waterMl: Double,
+    timestampMs: Double,
+    resolver resolve: @escaping RCTPromiseResolveBlock,
+    rejecter reject: @escaping RCTPromiseRejectBlock
+  ) {
+    guard HKHealthStore.isHealthDataAvailable(),
+          let waterType = HKObjectType.quantityType(forIdentifier: .dietaryWater),
+          waterMl > 0, waterMl <= 5000 else {
+      resolve(false)
+      return
+    }
+    let date = timestampMs > 0 ? Date(timeIntervalSince1970: timestampMs / 1000.0) : Date()
+    let qty = HKQuantity(unit: .literUnit(with: .milli), doubleValue: waterMl)
+    let sample = HKQuantitySample(type: waterType, quantity: qty, start: date, end: date)
+    store.save(sample) { success, _ in
+      resolve(success)
+    }
+  }
+
   @objc(syncLatestMetrics:rejecter:)
   func syncLatestMetrics(
     _ resolve: @escaping RCTPromiseResolveBlock,
@@ -93,6 +138,7 @@ final class GuowuHealthKit: NSObject {
     var hrvMs: Double?
     var mindfulMinutes7d: Double?
     var lastNightSleepHours: Double?
+    var recentMenstrualFlowDetected = false
     var sleepByDate: [String: Double] = [:]
 
     // 1. Latest body mass (kg)
@@ -244,8 +290,30 @@ final class GuowuHealthKit: NSObject {
       store.execute(query)
     }
 
+    // 4. Local-only check for menstrual flow in last 5 days (never uploaded)
+    if let menstrualType = HKObjectType.categoryType(forIdentifier: .menstrualFlow) {
+      group.enter()
+      let now = Date()
+      let start5d = Calendar.current.date(byAdding: .day, value: -5, to: now) ?? now.addingTimeInterval(-5 * 86400)
+      let predicate = HKQuery.predicateForSamples(withStart: start5d, end: now, options: .strictStartDate)
+      let query = HKSampleQuery(sampleType: menstrualType, predicate: predicate, limit: 1, sortDescriptors: nil) { _, samples, _ in
+        if let first = samples?.first as? HKCategorySample {
+          if #available(iOS 18.0, *) {
+            recentMenstrualFlowDetected = (first.value != HKCategoryValueVaginalBleeding.none.rawValue)
+          } else {
+            recentMenstrualFlowDetected = (first.value != HKCategoryValueMenstrualFlow.none.rawValue)
+          }
+        }
+        group.leave()
+      }
+      store.execute(query)
+    }
+
     group.notify(queue: .main) {
-      var result: [String: Any] = ["sleepByDate": sleepByDate]
+      var result: [String: Any] = [
+        "sleepByDate": sleepByDate,
+        "recentMenstrualFlowDetected": recentMenstrualFlowDetected,
+      ]
       if let latestWeightKg { result["latestWeightKg"] = latestWeightKg }
       if let bodyFatPct { result["bodyFatPct"] = bodyFatPct }
       if let todaySteps { result["todaySteps"] = todaySteps }

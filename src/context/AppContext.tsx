@@ -117,9 +117,12 @@ import {
   loadLocalHealthMetrics,
   saveManualLocalHealthMetrics,
   saveMindfulMinutesToAppleHealth,
+  saveWaterToAppleHealth,
+  saveWeightToAppleHealth,
   syncAppleHealthMetrics,
   type NativeHealthMetrics,
 } from '../services/nativeHealth';
+import { drainPendingWidgetActions } from '../services/widgetBridge';
 import {
   buildWatchSyncSnapshot,
   drainPendingWatchActions,
@@ -1210,6 +1213,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     await saveWeightRecord(newRecord);
     const updatedRecords = await getWeightRecords();
     setWeightRecords(updatedRecords);
+    if (Platform.OS === 'ios' && settings.appleHealthEnabled) {
+      void saveWeightToAppleHealth(weight, Date.now());
+    }
   };
 
   const removeWeight = async (id: string) => {
@@ -1241,6 +1247,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       .filter((r) => r.date === today)
       .reduce((sum, record) => sum + record.amount, 0);
     setTodayWater(water);
+    if (Platform.OS === 'ios' && settings.appleHealthEnabled) {
+      void saveWaterToAppleHealth(amount, Date.now());
+    }
   };
 
   const addPractice = async (
@@ -2223,6 +2232,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const watchIdsLoadedRef = useRef(false);
   const latestWatchSnapshotRef = useRef<ReturnType<typeof buildWatchSyncSnapshot> | null>(null);
   const watchActionHandlerRef = useRef<(action: WatchInboundAction) => Promise<void>>(async () => {});
+  const widgetActionHandlerRef = useRef<(rawAction: string) => Promise<void>>(async () => {});
 
   const todayMeditationMinutes = useMemo(
     () =>
@@ -2243,6 +2253,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       activeFasting,
       currentStreak: stats.currentStreak,
       hasCheckedToday,
+      todayWaterMl: todayWater,
+      dailyWaterGoalMl: settings.dailyWaterGoal,
       language,
       themeSkin: resolveEffectiveThemeSkin(settings.themeSkin || 'bamboo', isLiteUnlocked),
     });
@@ -2335,6 +2347,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
+  widgetActionHandlerRef.current = async (rawAction: string) => {
+    const [kind] = rawAction.split('|');
+    if (kind === 'water_250') {
+      await addWater(250, 'water');
+    } else if (kind === 'toggle_fast') {
+      if (activeFasting) {
+        await completeFastingSession();
+      } else {
+        await startFastingSession(16);
+      }
+    }
+  };
+
   useEffect(() => {
     if (isLoading || (Platform.OS !== 'ios' && Platform.OS !== 'android')) return;
 
@@ -2373,6 +2398,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const pending = await drainPendingWatchActions();
       if (pending.length > 0) {
         await processBatch(pending);
+      }
+      if (Platform.OS === 'ios') {
+        const widgetActions = await drainPendingWidgetActions();
+        for (const raw of widgetActions) {
+          await widgetActionHandlerRef.current(raw);
+        }
       }
     };
 

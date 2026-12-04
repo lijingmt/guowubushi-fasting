@@ -1,0 +1,248 @@
+import React, { useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Modal,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { captureRef } from 'react-native-view-shot';
+import * as Sharing from 'expo-sharing';
+import * as Haptics from 'expo-haptics';
+import type { Language } from '../i18n/translations';
+import {
+  getScriptureMeta,
+  getScriptureShortLabel,
+  type ScriptureTrackId,
+} from '../utils/meditationScriptures';
+import { SCRIPTURE_DAILY_VERSES } from '../utils/scriptureInsights';
+import { fs, rs, vs } from '../theme/responsive';
+
+interface ScriptureVerseSealModalProps {
+  visible: boolean;
+  trackId: ScriptureTrackId | null;
+  completedCount?: number;
+  onClose: () => void;
+  colors: any;
+  language: Language;
+}
+
+/**
+ * 听经圆满朱印「今夕受持一偈」导读与分享海报卡
+ */
+export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = ({
+  visible,
+  trackId,
+  completedCount = 1,
+  onClose,
+  colors,
+  language,
+}) => {
+  const cardRef = useRef<View | null>(null);
+  const [sharing, setSharing] = useState(false);
+
+  if (!trackId) return null;
+  const isZh = language === 'zh' || language === 'zh-Hant';
+  const meta = getScriptureMeta(trackId);
+  const gatha = SCRIPTURE_DAILY_VERSES[trackId];
+  const title = isZh
+    ? language === 'zh-Hant'
+      ? meta.titleZhHant
+      : meta.titleZh
+    : getScriptureShortLabel(meta, language);
+
+  const handleShare = async () => {
+    if (!cardRef.current) return;
+    setSharing(true);
+    try {
+      const uri = await captureRef(cardRef.current, { format: 'png', quality: 0.96 });
+      const available = await Sharing.isAvailableAsync();
+      if (available) {
+        await Sharing.shareAsync(uri, { mimeType: 'image/png' });
+      }
+    } catch {
+      Alert.alert(isZh ? '分享失败' : 'Share Failed', isZh ? '请稍后再试。' : 'Please try again.');
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.overlay}>
+        <View style={[styles.wrap, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View ref={cardRef} collapsable={false} style={styles.poster}>
+            <View style={styles.posterHeader}>
+              <Text style={styles.posterKicker}>
+                {meta.tradition === 'daoist'
+                  ? isZh
+                    ? '☯ 道家经典 · 受持一偈'
+                    : '☯ Daoist Daily Insight'
+                  : isZh
+                  ? '☸ 佛法经典 · 受持一偈'
+                  : '☸ Buddhist Daily Insight'}
+              </Text>
+              <View style={styles.sealBadge}>
+                <Text style={styles.sealBadgeText}>{gatha.sealZh}</Text>
+              </View>
+            </View>
+
+            <Text style={styles.classicTitle}>{title}</Text>
+            <Text style={styles.verseQuote}>
+              「{isZh ? gatha.verseZh : gatha.verseEn}」
+            </Text>
+
+            <View style={styles.divider} />
+
+            <Text style={styles.commentaryText}>
+              {isZh ? gatha.commentaryZh : gatha.commentaryEn}
+            </Text>
+
+            <View style={styles.posterFooter}>
+              <Text style={styles.footerMeta}>
+                {isZh ? `过午不食 · 本经已圆满 ${completedCount} 遍` : `NoonFast · ${completedCount} pass(es)`}
+              </Text>
+              <Text style={styles.footerDate}>{new Date().toISOString().slice(0, 10)}</Text>
+            </View>
+          </View>
+
+          <View style={styles.actions}>
+            <TouchableOpacity
+              onPress={() => {
+                Haptics.selectionAsync();
+                void handleShare();
+              }}
+              disabled={sharing}
+              style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
+            >
+              {sharing ? (
+                <ActivityIndicator size="small" color="#FFF" />
+              ) : (
+                <Text style={styles.primaryBtnText}>
+                  {isZh ? '保存 / 分享一偈朱印海报' : 'Share Insight Seal Card'}
+                </Text>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={onClose}
+              style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
+            >
+              <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.text }}>
+                {isZh ? '合十收持' : 'Close'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(12, 16, 14, 0.72)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: rs(20),
+  },
+  wrap: {
+    width: '100%',
+    maxWidth: 420,
+    borderRadius: rs(20),
+    borderWidth: 1,
+    padding: rs(16),
+    gap: vs(14),
+  },
+  poster: {
+    backgroundColor: '#F6F1E7',
+    borderRadius: rs(16),
+    borderWidth: 1.5,
+    borderColor: '#D6C6A6',
+    padding: rs(20),
+    gap: vs(10),
+  },
+  posterHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: rs(8),
+  },
+  posterKicker: {
+    fontSize: fs(11.5),
+    fontWeight: '700',
+    color: '#2B5B4A',
+  },
+  sealBadge: {
+    backgroundColor: '#A93226',
+    paddingHorizontal: rs(8),
+    paddingVertical: vs(3),
+    borderRadius: rs(6),
+    borderWidth: 1,
+    borderColor: '#E8D2AA',
+  },
+  sealBadgeText: {
+    color: '#FFF9F0',
+    fontSize: fs(11),
+    fontWeight: '800',
+  },
+  classicTitle: {
+    fontSize: fs(15),
+    fontWeight: '800',
+    color: '#1F2A24',
+  },
+  verseQuote: {
+    fontSize: fs(18),
+    lineHeight: fs(28),
+    fontWeight: '800',
+    color: '#1D4234',
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#DFD2BC',
+    marginVertical: vs(2),
+  },
+  commentaryText: {
+    fontSize: fs(13),
+    lineHeight: fs(21),
+    color: '#46524C',
+    fontWeight: '500',
+  },
+  posterFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: vs(6),
+  },
+  footerMeta: {
+    fontSize: fs(11),
+    fontWeight: '700',
+    color: '#7B6F5C',
+  },
+  footerDate: {
+    fontSize: fs(11),
+    color: '#7B6F5C',
+    fontWeight: '600',
+  },
+  actions: {
+    gap: vs(8),
+  },
+  primaryBtn: {
+    borderRadius: rs(12),
+    paddingVertical: vs(12),
+    alignItems: 'center',
+  },
+  primaryBtnText: {
+    color: '#FFF',
+    fontSize: fs(14),
+    fontWeight: '800',
+  },
+  closeBtn: {
+    borderRadius: rs(12),
+    borderWidth: 1,
+    paddingVertical: vs(10),
+    alignItems: 'center',
+  },
+});

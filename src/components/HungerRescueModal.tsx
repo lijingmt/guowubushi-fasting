@@ -15,6 +15,10 @@ import { useApp } from '../context/AppContext';
 import { isChineseLanguage } from '../utils/date';
 import { CRAVING_TRIGGERS } from '../utils/cravingTide';
 import type { CravingTrigger } from '../types';
+import {
+  startScripturePlayback,
+  stopScripturePlayback,
+} from '../services/meditationScriptureAudio';
 import { fs, rs, vs } from '../theme/responsive';
 
 interface HungerRescueModalProps {
@@ -22,7 +26,8 @@ interface HungerRescueModalProps {
   onClose: () => void;
 }
 
-const TOTAL_SECONDS = 15 * 60;
+const ZEN_RESCUE_SECONDS = 120;
+const DEEP_RESCUE_SECONDS = 15 * 60;
 const CYCLE_SECONDS = 14; // 4s inhale + 4s hold + 6s exhale
 
 function getBreathPhase(secInCycle: number, isZh: boolean, isEs: boolean): string {
@@ -40,7 +45,9 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
 
-  const [secondsLeft, setSecondsLeft] = useState(TOTAL_SECONDS);
+  const [rescueMode, setRescueMode] = useState<'zen2m' | 'wave15m'>('zen2m');
+  const activeTotalSeconds = rescueMode === 'zen2m' ? ZEN_RESCUE_SECONDS : DEEP_RESCUE_SECONDS;
+  const [secondsLeft, setSecondsLeft] = useState(ZEN_RESCUE_SECONDS);
   const [breathTick, setBreathTick] = useState(0);
   const [rainPlaying, setRainPlaying] = useState(false);
   const [waterAdded, setWaterAdded] = useState(false);
@@ -53,6 +60,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
 
   const stopAllAudio = async () => {
     try {
+      await stopScripturePlayback().catch(() => {});
       if (rainSoundRef.current) {
         await rainSoundRef.current.stopAsync().catch(() => {});
         await rainSoundRef.current.unloadAsync().catch(() => {});
@@ -74,9 +82,15 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
       return;
     }
 
-    setSecondsLeft(TOTAL_SECONDS);
+    setSecondsLeft(rescueMode === 'zen2m' ? ZEN_RESCUE_SECONDS : DEEP_RESCUE_SECONDS);
     setBreathTick(0);
     setWaterAdded(false);
+
+    if (rescueMode === 'zen2m') {
+      void startScripturePlayback('qingjing_jing', 0.35, undefined, { mokugyoTempo: 'off' });
+    } else {
+      void stopScripturePlayback();
+    }
 
     const timer = setInterval(() => {
       setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
@@ -110,7 +124,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
       breathLoop.stop();
       void stopAllAudio();
     };
-  }, [visible, breathScale, hapticBreath]);
+  }, [visible, breathScale, hapticBreath, rescueMode]);
 
   const toggleRainSound = async () => {
     Haptics.selectionAsync();
@@ -156,22 +170,22 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
   const handleOvercameCraving = async () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const nextCount = await recordHungerRescue();
-    const durationSec = Math.max(0, TOTAL_SECONDS - secondsLeft);
+    const durationSec = Math.max(0, activeTotalSeconds - secondsLeft);
     await recordCravingEvent({
       trigger: selectedTrigger,
       survived: true,
       durationSec,
     });
     const elapsedMin = Math.floor(durationSec / 60);
-    if (elapsedMin >= 3) {
-      await addPractice('meditation', elapsedMin, 'single_leg');
+    if (elapsedMin >= 2 || (rescueMode === 'zen2m' && durationSec >= 60)) {
+      await addPractice('meditation', Math.max(2, elapsedMin), 'single_leg');
     }
     await stopAllAudio();
     onClose();
     Alert.alert(
-      isZh ? '🪷 念起即觉 · 成功稳住' : isEs ? '🪷 ¡Antojo Superado!' : 'Craving Surfed!',
+      isZh ? '🪷 化饿为禅 · 成功渡过饥饿波' : isEs ? '🪷 ¡Antojo Superado!' : 'Craving Alchemized!',
       isZh
-        ? `你又熬过了一轮饥饿波峰！已累计成功抗饿 ${nextCount} 次，本次触发源已绘入「十二时辰欲念潮汐」。`
+        ? `你又稳稳渡过了一轮饥饿波峰！已累计渡化 ${nextCount} 次，并同步记录静心与十二时辰欲念潮汐。`
         : isEs
         ? `¡Pasaste otra ola de hambre! Total superadas: ${nextCount}.`
         : `Another hunger wave passed! Total rescues: ${nextCount}. Logged to your 12-Shichen Craving Tide.`
@@ -180,7 +194,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
 
   const mins = Math.floor(secondsLeft / 60);
   const secs = secondsLeft % 60;
-  const progress = 1 - secondsLeft / TOTAL_SECONDS;
+  const progress = 1 - secondsLeft / activeTotalSeconds;
   const size = rs(164);
   const strokeWidth = rs(9);
   const radius = (size - strokeWidth) / 2;
@@ -195,7 +209,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
           <View style={styles.topRow}>
             <Text style={styles.badge}>
               {isZh
-                ? `饥饿波峰急救 · 已成功 ${hungerRescueCount} 次`
+                ? `化饿为禅 · 已渡化 ${hungerRescueCount} 次`
                 : isEs
                 ? `Rescate de Antojo · ${hungerRescueCount} logrados`
                 : `Craving Rescue · ${hungerRescueCount} won`}
@@ -205,11 +219,55 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
             </TouchableOpacity>
           </View>
 
+          <View style={{ flexDirection: 'row', gap: rs(8), width: '100%', marginTop: vs(8) }}>
+            {([
+              { id: 'zen2m' as const, zh: '⚡ 2分钟·化饿为禅速渡', en: '⚡ 2m Zen Alchemist' },
+              { id: 'wave15m' as const, zh: '🕯 15分钟·深渡抗饿波', en: '🕯 15m Deep Wave' },
+            ]).map((m) => {
+              const active = rescueMode === m.id;
+              return (
+                <TouchableOpacity
+                  key={m.id}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setRescueMode(m.id);
+                  }}
+                  style={{
+                    flex: 1,
+                    paddingVertical: vs(6),
+                    paddingHorizontal: rs(8),
+                    borderRadius: rs(10),
+                    borderWidth: 1,
+                    alignItems: 'center',
+                    backgroundColor: active ? '#C68B3332' : '#20332D',
+                    borderColor: active ? '#E0A84E' : '#345047',
+                  }}
+                >
+                  <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '800', color: active ? '#F6E3BC' : '#9CB2A7' }}>
+                    {isZh ? m.zh : m.en}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
           <Text style={styles.title}>
-            {isZh ? '先停 15 分钟，欲望会自动退潮' : isEs ? 'Pausa 15 Min · El Antojo Pasa Solo' : 'Pause 15 Min · Urges Naturally Fade'}
+            {rescueMode === 'zen2m'
+              ? isZh
+                ? '化饿为禅 2 分钟 · 让饥饿变成定力'
+                : '2-Min Craving Alchemist · Turn Urges Into Calm'
+              : isZh
+              ? '先停 15 分钟，欲望会自动退潮'
+              : isEs
+              ? 'Pausa 15 Min · El Antojo Pasa Solo'
+              : 'Pause 15 Min · Urges Naturally Fade'}
           </Text>
           <Text style={styles.subtitle}>
-            {isZh
+            {rescueMode === 'zen2m'
+              ? isZh
+                ? '自动微声伴诵《常清静经》心要，跟着 4-4-6 吐纳喝一口淡盐温水，2 分钟后饥饿焦躁即刻化开。'
+                : 'Soft Qingjing Jing audio + 4-4-6 slow exhale + warm electrolyte sip melts evening urges in 2 minutes.'
+              : isZh
               ? '饥饿素（Ghrelin）峰值通常只持续 10–15 分钟，喝一杯温水、跟呼吸 4-4-6 走几轮，渴望就会消散。'
               : isEs
               ? 'Las olas de grelina suelen bajar en 10–15 minutos. Bebe agua tibia y sigue la respiración 4-4-6.'

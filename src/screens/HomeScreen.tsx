@@ -12,6 +12,7 @@ import { WellnessCard } from '../components/WellnessCard';
 import { RhythmCoachCard } from '../components/RhythmCoachCard';
 import { VitalityTransmutationModal } from '../components/VitalityTransmutationModal';
 import { StillMind7DayModal } from '../components/StillMind7DayModal';
+import { getCourseLessonForProgress } from '../utils/fourteenDayCourse';
 import {
   ATHLETE_PHASE_CATALOG,
   computeAthleteCampStreak,
@@ -70,6 +71,17 @@ export const HomeScreen: React.FC = () => {
   const [showHungerRescueModal, setShowHungerRescueModal] = useState(false);
   const [showVitalityModal, setShowVitalityModal] = useState(false);
   const [showStillMindModal, setShowStillMindModal] = useState(false);
+  const [courseExpanded, setCourseExpanded] = useState(false);
+  const courseLesson = useMemo(
+    () =>
+      getCourseLessonForProgress(
+        stats.completedDays,
+        stats.currentStreak,
+        settings.onboardingPersona === 'secular_modern' ? 'secular' : 'zen',
+        language
+      ),
+    [stats.completedDays, stats.currentStreak, settings.onboardingPersona, language]
+  );
 
   const handleAddWater = (amount: number = 250, drinkType: 'water' | 'tea' | 'coffee' | 'electrolyte' = 'water') => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -738,6 +750,51 @@ export const HomeScreen: React.FC = () => {
 
   const secondaryColumnContent = (
     <>
+      <TouchableOpacity
+        onPress={() => {
+          Haptics.selectionAsync();
+          setCourseExpanded((prev) => !prev);
+        }}
+        activeOpacity={0.86}
+        style={[
+          styles.retentionCard,
+          {
+            backgroundColor: colors.card,
+            borderWidth: 1,
+            borderColor: colors.primary + '36',
+          },
+        ]}
+      >
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+          <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }}>
+            {courseLesson.badgeText}
+          </Text>
+          <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary }}>
+            {courseExpanded ? (isZh ? '收起 ▴' : 'Hide ▴') : isZh ? '原理 ▾' : 'Why ▾'}
+          </Text>
+        </View>
+        <Text style={{ fontSize: 14.5, fontWeight: '800', color: colors.text, marginBottom: 4 }}>
+          {courseLesson.title}
+        </Text>
+        <Text style={{ fontSize: 12.5, lineHeight: 18, color: colors.textSecondary }}>
+          {courseLesson.action}
+        </Text>
+        {courseExpanded && (
+          <View
+            style={{
+              marginTop: 8,
+              paddingTop: 8,
+              borderTopWidth: 1,
+              borderTopColor: colors.divider,
+            }}
+          >
+            <Text style={{ fontSize: 12, lineHeight: 18, color: colors.primary, fontWeight: '600' }}>
+              {isZh ? `💡 代谢/心法原理：${courseLesson.why}` : `💡 ${courseLesson.why}`}
+            </Text>
+          </View>
+        )}
+      </TouchableOpacity>
+
       <TouchableOpacity
         style={[styles.retentionCard, { backgroundColor: colors.card }]}
         onPress={() => navigation.navigate('Retention')}
