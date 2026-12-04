@@ -6,6 +6,10 @@ export type MeditationModeId =
   | 'ear_organ_perfect'
   | 'cantongqi_alchemy';
 
+/** Proportional closing stage (last 5% of any session: e.g. final 3 min of 1 hour). */
+export const MEDITATION_CLOSING_STAGE_RATIO = 0.05;
+export const MEDITATION_CLOSING_START_RATIO = 1 - MEDITATION_CLOSING_STAGE_RATIO;
+
 export interface MeditationGuideStage {
   id: string;
   startRatio: number;
@@ -85,7 +89,7 @@ export const VITALITY_MEDITATION_STAGES: MeditationGuideStage[] = [
   {
     id: 'core_clarity',
     startRatio: 0.6,
-    endRatio: 0.85,
+    endRatio: 0.95,
     icon: '🔆',
     shortZh: '意守丹田',
     shortEn: 'Alchemize',
@@ -102,7 +106,7 @@ export const VITALITY_MEDITATION_STAGES: MeditationGuideStage[] = [
   },
   {
     id: 'seal_day',
-    startRatio: 0.85,
+    startRatio: 0.95,
     endRatio: 1.0,
     icon: '🧭',
     shortZh: '收功定志',
@@ -164,7 +168,7 @@ export const EAR_ORGAN_STAGES: MeditationGuideStage[] = [
   {
     id: 'turn_inward',
     startRatio: 0.55,
-    endRatio: 0.85,
+    endRatio: 0.95,
     icon: '👂',
     shortZh: '反闻自性',
     shortEn: 'Turn Inward',
@@ -181,7 +185,7 @@ export const EAR_ORGAN_STAGES: MeditationGuideStage[] = [
   },
   {
     id: 'open_stillness',
-    startRatio: 0.85,
+    startRatio: 0.95,
     endRatio: 1.0,
     icon: '🪷',
     shortZh: '寂灭圆通',

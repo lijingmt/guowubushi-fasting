@@ -27,11 +27,26 @@ import {
   type VitalityProfile,
 } from '../utils/vitalityReset';
 
+import {
+  ScriptureQuickPicker,
+  loadPersistedScripturePrefs,
+  savePersistedScripturePrefs,
+} from './ScriptureQuickPicker';
+import {
+  DEFAULT_MOKUGYO_TEMPO,
+  DEFAULT_SCRIPTURE_ID,
+  type MokugyoTempoId,
+  type ScriptureId,
+} from '../utils/meditationScriptures';
+
 interface VitalityTransmutationModalProps {
   visible: boolean;
   onClose: () => void;
   onOpenStillMind?: () => void;
-  onStartMeditation?: (durationMin: number) => void;
+  onStartMeditation?: (
+    durationMin: number,
+    scriptureOverride?: { scriptureId: ScriptureId; mokugyoTempo: MokugyoTempoId }
+  ) => void;
   onStartEarOrgan?: () => void;
   initialStep?: 'session' | 'seal';
   completedDurationSec?: number;
@@ -72,6 +87,8 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
   const [isRunning, setIsRunning] = useState(false);
   const [step, setStep] = useState<'session' | 'seal' | 'done'>('session');
   const [selectedIntention, setSelectedIntention] = useState<VitalityIntentionId>('deep_work');
+  const [scriptureId, setScriptureId] = useState<ScriptureId>(DEFAULT_SCRIPTURE_ID);
+  const [mokugyoTempo, setMokugyoTempo] = useState<MokugyoTempoId>(DEFAULT_MOKUGYO_TEMPO);
   const lastPhaseRef = useRef<string>('');
   const orbAnim = useRef(new Animated.Value(0)).current;
 
@@ -93,6 +110,10 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
       setIsRunning(false);
       setElapsedSec(0);
       setStep(initialStep === 'seal' ? 'seal' : 'session');
+      void loadPersistedScripturePrefs().then((prefs) => {
+        setScriptureId(prefs.scriptureId);
+        setMokugyoTempo(prefs.mokugyoTempo);
+      });
     }
   }, [visible, initialStep, orbAnim]);
 
@@ -423,11 +444,25 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     ))}
                   </View>
 
+                  <ScriptureQuickPicker
+                    scriptureId={scriptureId}
+                    mokugyoTempo={mokugyoTempo}
+                    accentColor={colors.primary}
+                    onSelectScripture={(nextId) => {
+                      setScriptureId(nextId);
+                      void savePersistedScripturePrefs({ scriptureId: nextId });
+                    }}
+                    onSelectTempo={(nextTempo) => {
+                      setMokugyoTempo(nextTempo);
+                      void savePersistedScripturePrefs({ mokugyoTempo: nextTempo });
+                    }}
+                  />
+
                   <TouchableOpacity
                     style={[styles.primaryBtn, { backgroundColor: colors.primary, marginTop: vs(4) }]}
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-                      onStartMeditation(seatedDurationMin);
+                      onStartMeditation(seatedDurationMin, { scriptureId, mokugyoTempo });
                     }}
                   >
                     <Text style={styles.primaryBtnText}>

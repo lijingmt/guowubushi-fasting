@@ -1,0 +1,264 @@
+import React from 'react';
+import { Text, TouchableOpacity, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Haptics from 'expo-haptics';
+import { useApp } from '../context/AppContext';
+import { fs, rs, vs } from '../theme/responsive';
+import {
+  DEFAULT_MOKUGYO_TEMPO,
+  DEFAULT_SCRIPTURE_ID,
+  MEDITATION_SCRIPTURES,
+  MOKUGYO_TEMPO_OPTIONS,
+  getMokugyoTempoLabel,
+  getScriptureMeta,
+  getScriptureShortLabel,
+  getScriptureSubtitle,
+  getScriptureUiStrings,
+  isValidMokugyoTempoId,
+  isValidScriptureId,
+  type MokugyoTempoId,
+  type ScriptureId,
+} from '../utils/meditationScriptures';
+
+const MEDITATION_MIXER_KEY = '@guowu_meditation_mixer';
+
+export interface PersistedScripturePrefs {
+  scriptureId: ScriptureId;
+  mokugyoTempo: MokugyoTempoId;
+}
+
+/**
+ * Loads saved scripture track and wooden-fish tempo from the shared meditation mixer storage.
+ */
+export async function loadPersistedScripturePrefs(): Promise<PersistedScripturePrefs> {
+  try {
+    const raw = await AsyncStorage.getItem(MEDITATION_MIXER_KEY);
+    if (!raw) {
+      return {
+        scriptureId: DEFAULT_SCRIPTURE_ID,
+        mokugyoTempo: DEFAULT_MOKUGYO_TEMPO,
+      };
+    }
+    const parsed = JSON.parse(raw);
+    return {
+      scriptureId: isValidScriptureId(parsed?.scriptureId)
+        ? parsed.scriptureId
+        : DEFAULT_SCRIPTURE_ID,
+      mokugyoTempo: isValidMokugyoTempoId(parsed?.scriptureMokugyoTempo)
+        ? parsed.scriptureMokugyoTempo
+        : DEFAULT_MOKUGYO_TEMPO,
+    };
+  } catch {
+    return {
+      scriptureId: DEFAULT_SCRIPTURE_ID,
+      mokugyoTempo: DEFAULT_MOKUGYO_TEMPO,
+    };
+  }
+}
+
+/**
+ * Merges updated scripture / wooden-fish tempo choices into shared mixer preferences
+ * without overwriting ambient sound or dialect settings.
+ */
+export async function savePersistedScripturePrefs(patch: {
+  scriptureId?: ScriptureId;
+  mokugyoTempo?: MokugyoTempoId;
+}): Promise<void> {
+  try {
+    const raw = await AsyncStorage.getItem(MEDITATION_MIXER_KEY);
+    const existing = raw ? JSON.parse(raw) : {};
+    const next = {
+      ...existing,
+      ...(patch.scriptureId !== undefined ? { scriptureId: patch.scriptureId } : {}),
+      ...(patch.mokugyoTempo !== undefined
+        ? { scriptureMokugyoTempo: patch.mokugyoTempo }
+        : {}),
+    };
+    await AsyncStorage.setItem(MEDITATION_MIXER_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage persistence errors
+  }
+}
+
+interface ScriptureQuickPickerProps {
+  scriptureId: ScriptureId;
+  mokugyoTempo: MokugyoTempoId;
+  onSelectScripture: (id: ScriptureId) => void;
+  onSelectTempo: (tempo: MokugyoTempoId) => void;
+  accentColor?: string;
+}
+
+/**
+ * Compact wrap-safe scripture chanting & mokugyo tempo selector reused across
+ * Cantongqi, Morning Vitality Reset, and meditation entry modals.
+ */
+export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = ({
+  scriptureId,
+  mokugyoTempo,
+  onSelectScripture,
+  onSelectTempo,
+  accentColor,
+}) => {
+  const { colors, language } = useApp();
+  const accent = accentColor || colors.primary;
+  const scriptureUi = getScriptureUiStrings(language);
+  const activeMeta = getScriptureMeta(scriptureId);
+
+  return (
+    <View
+      style={{
+        backgroundColor: colors.backgroundSecondary,
+        borderRadius: rs(12),
+        borderWidth: 1,
+        borderColor: colors.border,
+        paddingHorizontal: rs(12),
+        paddingVertical: vs(10),
+        marginBottom: vs(10),
+      }}
+    >
+      <View
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: rs(6),
+          marginBottom: vs(6),
+        }}
+      >
+        <Text
+          style={{
+            fontSize: fs(12),
+            fontWeight: '700',
+            color: colors.text,
+            flexShrink: 1,
+          }}
+        >
+          {scriptureUi.sectionTitle}
+        </Text>
+        {scriptureId === 'none' && (
+          <Text style={{ fontSize: fs(11), fontWeight: '600', color: colors.textLight }}>
+            {scriptureUi.defaultOffLabel}
+          </Text>
+        )}
+      </View>
+
+      {scriptureUi.chineseOnlyNotice && (
+        <View
+          style={{
+            backgroundColor: colors.warning + '14',
+            borderColor: colors.warning + '40',
+            borderWidth: 1,
+            borderRadius: rs(8),
+            paddingHorizontal: rs(9),
+            paddingVertical: vs(5),
+            marginBottom: vs(7),
+          }}
+        >
+          <Text style={{ fontSize: fs(10.5), fontWeight: '600', color: colors.warning }}>
+            {`🀄 ${scriptureUi.chineseOnlyNotice}`}
+          </Text>
+        </View>
+      )}
+
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
+        {MEDITATION_SCRIPTURES.map((item) => {
+          const active = scriptureId === item.id;
+          return (
+            <TouchableOpacity
+              key={item.id}
+              onPress={() => {
+                Haptics.selectionAsync();
+                onSelectScripture(item.id);
+              }}
+              style={{
+                paddingHorizontal: rs(9),
+                paddingVertical: vs(4),
+                borderRadius: rs(999),
+                borderWidth: 1,
+                borderColor: active ? accent : colors.border,
+                backgroundColor: active ? accent + '1C' : colors.card,
+              }}
+            >
+              <Text
+                numberOfLines={1}
+                style={{
+                  fontSize: fs(11.5),
+                  fontWeight: active ? '800' : '600',
+                  color: active ? accent : colors.textSecondary,
+                }}
+              >
+                {getScriptureShortLabel(item, language)}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {scriptureId !== 'none' && (
+        <View
+          style={{
+            marginTop: vs(8),
+            paddingTop: vs(7),
+            borderTopWidth: 1,
+            borderTopColor: colors.border,
+          }}
+        >
+          <Text
+            style={{
+              fontSize: fs(11),
+              fontWeight: '700',
+              color: colors.textSecondary,
+              marginBottom: vs(5),
+            }}
+          >
+            {scriptureUi.mokugyoTempoLabel}
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
+            {MOKUGYO_TEMPO_OPTIONS.map((t) => {
+              const active = mokugyoTempo === t.id;
+              return (
+                <TouchableOpacity
+                  key={t.id}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    onSelectTempo(t.id);
+                  }}
+                  style={{
+                    paddingHorizontal: rs(8),
+                    paddingVertical: vs(4),
+                    borderRadius: rs(999),
+                    borderWidth: 1,
+                    borderColor: active ? accent : colors.border,
+                    backgroundColor: active ? accent + '1C' : colors.card,
+                  }}
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      fontSize: fs(11),
+                      fontWeight: active ? '800' : '600',
+                      color: active ? accent : colors.textSecondary,
+                    }}
+                  >
+                    {getMokugyoTempoLabel(t, language)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+      )}
+
+      <Text
+        style={{
+          fontSize: fs(10.5),
+          color: colors.textSecondary,
+          marginTop: vs(6),
+        }}
+      >
+        {getScriptureSubtitle(activeMeta, language)}
+      </Text>
+    </View>
+  );
+};

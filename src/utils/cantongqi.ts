@@ -169,7 +169,7 @@ const buildCantongqiStages = (opts: {
       {
         id: 'nurture_core',
         startRatio: 0.6,
-        endRatio: 0.85,
+        endRatio: 0.95,
         icon: '☯️',
         shortZh: '意守温养',
         shortEn: 'Nurture',
@@ -183,7 +183,7 @@ const buildCantongqiStages = (opts: {
       },
       {
         id: 'seal_yang',
-        startRatio: 0.85,
+        startRatio: 0.95,
         endRatio: 1.0,
         icon: '🌅',
         shortZh: '收功行道',
@@ -234,7 +234,7 @@ const buildCantongqiStages = (opts: {
       {
         id: 'bath_center',
         startRatio: 0.6,
-        endRatio: 0.85,
+        endRatio: 0.95,
         icon: '⚖️',
         shortZh: '中平守一',
         shortEn: 'Equilibrium',
@@ -248,7 +248,7 @@ const buildCantongqiStages = (opts: {
       },
       {
         id: 'bath_close',
-        startRatio: 0.85,
+        startRatio: 0.95,
         endRatio: 1.0,
         icon: '🪷',
         shortZh: '温润收功',
@@ -298,7 +298,7 @@ const buildCantongqiStages = (opts: {
     {
       id: 'yin_hide',
       startRatio: 0.6,
-      endRatio: 0.85,
+      endRatio: 0.95,
       icon: '🌙',
       shortZh: '归根静寂',
       shortEn: 'Deep Rest',
@@ -312,7 +312,7 @@ const buildCantongqiStages = (opts: {
     },
     {
       id: 'seal_night',
-      startRatio: 0.85,
+      startRatio: 0.95,
       endRatio: 1.0,
       icon: '🪷',
       shortZh: '安炉收功',
@@ -2406,7 +2406,8 @@ export function getCantongqiHourStageAt(
   const safeTotal = Math.max(60, totalSec);
   const clamped = Math.max(0, Math.min(safeTotal, elapsedSec));
   const progress = clamped / safeTotal;
-  const stepIndex = Math.min(3, Math.floor(progress * 4));
+  const stepIndex =
+    progress < 0.25 ? 0 : progress < 0.6 ? 1 : progress < 0.95 ? 2 : 3;
   return {
     hourEntry,
     stepIndex,

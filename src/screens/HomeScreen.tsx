@@ -1331,11 +1331,13 @@ export const HomeScreen: React.FC = () => {
         setShowVitalityModal(false);
         setShowStillMindModal(true);
       }}
-      onStartMeditation={(durationMin) => {
+      onStartMeditation={(durationMin, scriptureOverride) => {
         setShowVitalityModal(false);
         navigation.navigate('Meditation', {
           launchMode: 'vitality_transmutation',
           durationMin,
+          scriptureId: scriptureOverride?.scriptureId,
+          mokugyoTempo: scriptureOverride?.mokugyoTempo,
           autoStart: true,
           launchToken: Date.now(),
         });

@@ -94,7 +94,7 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
     intervalChimeMinutes = intervalMinutes
     activeSound = sound
     elapsedSec = seedElapsed
-    currentStageIndex = min(3, max(0, (seedElapsed * 4) / max(1, totalSec)))
+    currentStageIndex = Self.stageIndex(elapsed: seedElapsed, total: totalSec)
     lastNotifiedStageIndex = currentStageIndex
     lastChimeStep = 0
     currentHeartRate = skipPermissionPrompt ? 64 : nil
@@ -154,13 +154,21 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
     completionSummary = nil
   }
 
+  private static func stageIndex(elapsed: Int, total: Int) -> Int {
+    let ratio = Double(max(0, elapsed)) / Double(max(1, total))
+    if ratio < 0.25 { return 0 }
+    if ratio < 0.60 { return 1 }
+    if ratio < 0.95 { return 2 }
+    return 3
+  }
+
   private func tick() {
     guard isActive, !isPaused, let start = sessionStartDate else { return }
     let elapsed = max(0, Int(Date().timeIntervalSince(start) - accumulatedPauseSec))
     elapsedSec = min(targetDurationSec, elapsed)
 
-    // Update 4-step stage progression
-    let stage = min(3, max(0, (elapsedSec * 4) / max(1, targetDurationSec)))
+    // Update 4-step stage progression (closing stage fixed at proportional final 5%)
+    let stage = Self.stageIndex(elapsed: elapsedSec, total: targetDurationSec)
     if stage != currentStageIndex {
       currentStageIndex = stage
       if stage > lastNotifiedStageIndex {

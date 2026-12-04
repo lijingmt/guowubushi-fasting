@@ -271,6 +271,8 @@ export const MeditationScreen = () => {
           shichenIndex?: number;
           hour?: number;
           recommendedSound?: BackgroundSound;
+          scriptureId?: ScriptureId;
+          mokugyoTempo?: MokugyoTempoId;
         }
       | undefined;
     if (!params?.launchToken || params.launchToken === lastLaunchTokenRef.current) {
@@ -311,6 +313,14 @@ export const MeditationScreen = () => {
     setActiveMode(requestedMode);
     selectedDurationRef.current = targetDuration;
     setSelectedDuration(targetDuration);
+    if (isValidScriptureId(params.scriptureId)) {
+      scriptureIdRef.current = params.scriptureId;
+      setScriptureId(params.scriptureId);
+    }
+    if (isValidMokugyoTempoId(params.mokugyoTempo)) {
+      mokugyoTempoRef.current = params.mokugyoTempo;
+      setMokugyoTempo(params.mokugyoTempo);
+    }
     void saveSettings(targetDuration);
     setTimeout(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), 80);
 
@@ -3054,9 +3064,17 @@ export const MeditationScreen = () => {
           setShowVitalityModal(false);
           setShowStillMindModal(true);
         }}
-        onStartMeditation={(mins) => {
+        onStartMeditation={(mins, scriptureOverride) => {
           setShowVitalityModal(false);
           setVitalityModalInitialStep('session');
+          if (scriptureOverride && isValidScriptureId(scriptureOverride.scriptureId)) {
+            scriptureIdRef.current = scriptureOverride.scriptureId;
+            setScriptureId(scriptureOverride.scriptureId);
+          }
+          if (scriptureOverride && isValidMokugyoTempoId(scriptureOverride.mokugyoTempo)) {
+            mokugyoTempoRef.current = scriptureOverride.mokugyoTempo;
+            setMokugyoTempo(scriptureOverride.mokugyoTempo);
+          }
           startTimer(mins, 'vitality_transmutation');
         }}
         onStartEarOrgan={() => {

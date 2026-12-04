@@ -63,7 +63,7 @@ export const VITALITY_STAGES: VitalityStageMeta[] = [
   {
     id: 'cool_calm',
     startRatio: 0,
-    endRatio: 0.34,
+    endRatio: 0.35,
     icon: '🌬️',
     titleZh: '稳息降温 · 安神定心',
     titleEn: 'Calm & Steady Breath',
@@ -74,8 +74,8 @@ export const VITALITY_STAGES: VitalityStageMeta[] = [
   },
   {
     id: 'ascending_breath',
-    startRatio: 0.34,
-    endRatio: 0.72,
+    startRatio: 0.35,
+    endRatio: 0.95,
     icon: '🔆',
     titleZh: '炼精化气 · 升清降浊',
     titleEn: 'Ascending Vitality',
@@ -86,7 +86,7 @@ export const VITALITY_STAGES: VitalityStageMeta[] = [
   },
   {
     id: 'focus_anchor',
-    startRatio: 0.72,
+    startRatio: 0.95,
     endRatio: 1.0,
     icon: '🧭',
     titleZh: '凝神立志 · 归于正事',
@@ -133,7 +133,7 @@ export const FEMALE_VITALITY_STAGES: VitalityStageMeta[] = [
   {
     id: 'cool_calm',
     startRatio: 0,
-    endRatio: 0.34,
+    endRatio: 0.35,
     icon: '🌸',
     titleZh: '温心定息 · 舒肝解郁',
     titleEn: 'Soft Heart Breath',
@@ -144,8 +144,8 @@ export const FEMALE_VITALITY_STAGES: VitalityStageMeta[] = [
   },
   {
     id: 'ascending_breath',
-    startRatio: 0.34,
-    endRatio: 0.72,
+    startRatio: 0.35,
+    endRatio: 0.95,
     icon: '🌺',
     titleZh: '养血调气 · 温养中焦',
     titleEn: 'Nourish & Balance',
@@ -156,7 +156,7 @@ export const FEMALE_VITALITY_STAGES: VitalityStageMeta[] = [
   },
   {
     id: 'focus_anchor',
-    startRatio: 0.72,
+    startRatio: 0.95,
     endRatio: 1.0,
     icon: '🪷',
     titleZh: '清宁归元 · 笃定从容',

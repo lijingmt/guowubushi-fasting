@@ -53,6 +53,7 @@ import {
 import {
   EAR_ORGAN_DURATIONS_MIN,
   EAR_ORGAN_STAGES,
+  MEDITATION_CLOSING_STAGE_RATIO,
   MEDITATION_MODES,
   VITALITY_MEDITATION_STAGES,
   VITALITY_SEATED_DURATIONS_MIN,
@@ -1567,11 +1568,12 @@ async function main() {
     assert.equal(morningCoach.id, 'vitality_reset');
     assert.equal(morningCoach.actionType, 'vitality_reset');
 
-    // 3. Vitality phase progression & 3-day consecutive streak math
+    // 3. Vitality phase progression & 3-day consecutive streak math (final 5% closing stage)
     assert.equal(getVitalityPhaseAt(0, 180).stage.id, 'cool_calm');
     assert.equal(getVitalityPhaseAt(0, 180).breathPhase, 'inhale');
     assert.equal(getVitalityPhaseAt(90, 180).stage.id, 'ascending_breath');
-    assert.equal(getVitalityPhaseAt(160, 180).stage.id, 'focus_anchor');
+    assert.equal(getVitalityPhaseAt(160, 180).stage.id, 'ascending_breath');
+    assert.equal(getVitalityPhaseAt(174, 180).stage.id, 'focus_anchor');
     const vStats = computeVitalityStats(
       [
         { id: 'v1', date: '2026-11-29', timestamp: 1, durationSec: 180, intention: 'deep_work', hour: 7 },
@@ -1831,11 +1833,11 @@ async function main() {
     assert.equal(canStartMeditationMode('cantongqi_alchemy', 'female_cycle'), true);
     assert.equal(canStartMeditationMode('standard', 'female_cycle'), true);
 
-    // 3. Vitality seated meditation visits all 4 stages across 300s
+    // 3. Vitality seated meditation visits all 4 stages across 300s (closing stage at final 5%)
     const vitalityMeta = getMeditationModeMeta('vitality_transmutation');
     assert.equal(vitalityMeta.recommendedSound, 'rain');
     assert.equal(VITALITY_MEDITATION_STAGES.length, 4);
-    const vitVisited = [10, 100, 210, 280].map(
+    const vitVisited = [10, 100, 210, 290].map(
       (sec) => getMeditationModeStageAt('vitality_transmutation', sec, 300).stage?.id
     );
     assert.deepEqual(vitVisited, ['settle_posture', 'calm_exhale', 'core_clarity', 'seal_day']);
@@ -1855,13 +1857,34 @@ async function main() {
     assert.equal(formatMeditationDurationLabel(180, 'zh'), '3 小时');
     assert.equal(formatMeditationDurationLabel(180, 'en'), '3h');
     assert.deepEqual(
-      [600, 3600, 7200, 10000].map((s) => getMeditationModeStageAt('vitality_transmutation', s, 10800).stage?.id),
+      [600, 3600, 7200, 10500].map((s) => getMeditationModeStageAt('vitality_transmutation', s, 10800).stage?.id),
       ['settle_posture', 'calm_exhale', 'core_clarity', 'seal_day']
     );
     assert.deepEqual(
-      [600, 3600, 7200, 10000].map((s) => getMeditationModeStageAt('ear_organ_perfect', s, 10800).stage?.id),
+      [600, 3600, 7200, 10500].map((s) => getMeditationModeStageAt('ear_organ_perfect', s, 10800).stage?.id),
       ['enter_stream', 'motion_stillness', 'turn_inward', 'open_stillness']
     );
+
+    // 4c. Proportional 5% closing stage rule across ALL modes & durations (exact last 3 min in 1 hour)
+    assert.equal(MEDITATION_CLOSING_STAGE_RATIO, 0.05);
+    assert.equal(getMeditationModeStageAt('vitality_transmutation', 3419, 3600).stageIndex, 2);
+    assert.equal(getMeditationModeStageAt('vitality_transmutation', 3420, 3600).stageIndex, 3);
+    assert.equal(getMeditationModeStageAt('ear_organ_perfect', 3419, 3600).stageIndex, 2);
+    assert.equal(getMeditationModeStageAt('ear_organ_perfect', 3420, 3600).stageIndex, 3);
+    assert.equal(getCantongqiStageAt(0, 3419, 3600).stageIndex, 2);
+    assert.equal(getCantongqiStageAt(0, 3420, 3600).stageIndex, 3);
+    assert.equal(getCantongqiHourStageAt(12, 3419, 3600).stepIndex, 2);
+    assert.equal(getCantongqiHourStageAt(12, 3420, 3600).stepIndex, 3);
+    // 30m -> last 90s (1710s); 15m -> last 45s (855s)
+    assert.equal(getMeditationModeStageAt('vitality_transmutation', 1709, 1800).stageIndex, 2);
+    assert.equal(getMeditationModeStageAt('vitality_transmutation', 1710, 1800).stageIndex, 3);
+    assert.equal(getCantongqiHourStageAt(6, 854, 900).stepIndex, 2);
+    assert.equal(getCantongqiHourStageAt(6, 855, 900).stepIndex, 3);
+    const watchMgrSrc = fs.readFileSync(
+      path.resolve(__dirname, '../ios/GuowuWatch/MeditationWorkoutManager.swift'),
+      'utf8'
+    );
+    assert.ok(watchMgrSrc.includes('ratio < 0.95'), 'Apple Watch workout manager missing proportional 5% closing threshold');
 
     // 5. Zero CJK leakage in EN or ES strings
     for (const mode of MEDITATION_MODES) {
@@ -3065,6 +3088,25 @@ async function main() {
       !meditationScreen.includes('setScriptureDucked'),
       'MeditationScreen must pause/resume scripture instead of volume-ducking over guided voice'
     );
+
+    // Verify ScriptureQuickPicker & launch-param propagation across Cantongqi, Vitality & Home
+    const cantongqiScreenSrc = fs.readFileSync(
+      path.join(rootDir, 'src/screens/CantongqiScreen.tsx'),
+      'utf8'
+    );
+    const vitalityModalSrc = fs.readFileSync(
+      path.join(rootDir, 'src/components/VitalityTransmutationModal.tsx'),
+      'utf8'
+    );
+    const homeScreenSrc = fs.readFileSync(
+      path.join(rootDir, 'src/screens/HomeScreen.tsx'),
+      'utf8'
+    );
+    assert.ok(cantongqiScreenSrc.includes('<ScriptureQuickPicker'), 'CantongqiScreen missing ScriptureQuickPicker');
+    assert.ok(cantongqiScreenSrc.includes('scriptureId,'), 'CantongqiScreen missing scriptureId route forwarding');
+    assert.ok(vitalityModalSrc.includes('<ScriptureQuickPicker'), 'VitalityTransmutationModal missing ScriptureQuickPicker');
+    assert.ok(homeScreenSrc.includes('scriptureOverride?.scriptureId'), 'HomeScreen missing scriptureOverride forwarding');
+    assert.ok(meditationScreen.includes('isValidScriptureId(params.scriptureId)'), 'MeditationScreen missing route scriptureId hydration');
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

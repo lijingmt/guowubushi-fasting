@@ -7,6 +7,17 @@ import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
 import { CantongqiBookModal } from '../components/CantongqiBookModal';
+import {
+  ScriptureQuickPicker,
+  loadPersistedScripturePrefs,
+  savePersistedScripturePrefs,
+} from '../components/ScriptureQuickPicker';
+import {
+  DEFAULT_MOKUGYO_TEMPO,
+  DEFAULT_SCRIPTURE_ID,
+  type MokugyoTempoId,
+  type ScriptureId,
+} from '../utils/meditationScriptures';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { getLocalDateString, isChineseLanguage } from '../utils/date';
 import { CANTONGQI_BOOK_CHAPTERS, getCantongqiChapterById, type CantongqiVolume } from '../data/cantongqiBook';
@@ -63,6 +74,8 @@ export const CantongqiScreen: React.FC = () => {
   const [bookVisible, setBookVisible] = useState(false);
   const [bookChapterId, setBookChapterId] = useState<string | undefined>(undefined);
   const [bookContextLabel, setBookContextLabel] = useState<string | undefined>(undefined);
+  const [scriptureId, setScriptureId] = useState<ScriptureId>(DEFAULT_SCRIPTURE_ID);
+  const [mokugyoTempo, setMokugyoTempo] = useState<MokugyoTempoId>(DEFAULT_MOKUGYO_TEMPO);
 
   const loadTodayLog = useCallback(async () => {
     try {
@@ -92,6 +105,10 @@ export const CantongqiScreen: React.FC = () => {
     useCallback(() => {
       setNow(new Date());
       void loadTodayLog();
+      void loadPersistedScripturePrefs().then((prefs) => {
+        setScriptureId(prefs.scriptureId);
+        setMokugyoTempo(prefs.mokugyoTempo);
+      });
     }, [loadTodayLog])
   );
 
@@ -175,6 +192,8 @@ export const CantongqiScreen: React.FC = () => {
       hour: targetEntry.hour,
       durationMin: mins,
       recommendedSound: targetSlot.recommendedSound,
+      scriptureId,
+      mokugyoTempo,
       autoStart: true,
       launchToken: Date.now(),
     });
@@ -497,6 +516,20 @@ export const CantongqiScreen: React.FC = () => {
                   );
                 })}
               </View>
+
+              <ScriptureQuickPicker
+                scriptureId={scriptureId}
+                mokugyoTempo={mokugyoTempo}
+                accentColor={fireMeta.color}
+                onSelectScripture={(nextId) => {
+                  setScriptureId(nextId);
+                  void savePersistedScripturePrefs({ scriptureId: nextId });
+                }}
+                onSelectTempo={(nextTempo) => {
+                  setMokugyoTempo(nextTempo);
+                  void savePersistedScripturePrefs({ mokugyoTempo: nextTempo });
+                }}
+              />
 
               <View style={{ gap: vs(8) }}>
                 <TouchableOpacity
