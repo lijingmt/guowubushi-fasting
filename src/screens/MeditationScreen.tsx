@@ -69,9 +69,13 @@ import {
   MEDITATION_SCRIPTURES,
   SCRIPTURE_VOLUME_STEPS,
   getScriptureMeta,
+  getScriptureShortLabel,
+  getScriptureSubtitle,
+  getScriptureUiStrings,
   isScriptureChantingAvailableForLanguage,
   isValidScriptureId,
   type ScriptureId,
+  type ScriptureTrackId,
 } from '../utils/meditationScriptures';
 import {
   setScriptureDucked,
@@ -159,6 +163,7 @@ export const MeditationScreen = () => {
   const [scriptureVolume, setScriptureVolumeState] = useState<number>(DEFAULT_SCRIPTURE_VOLUME);
   const [isPreviewingScripture, setIsPreviewingScripture] = useState<boolean>(false);
   const [isScripturePausedInSession, setIsScripturePausedInSession] = useState<boolean>(false);
+  const [activeMixTrackId, setActiveMixTrackId] = useState<ScriptureTrackId | null>(null);
   const [showSoundPicker, setShowSoundPicker] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showVitalityModal, setShowVitalityModal] = useState(false);
@@ -186,6 +191,7 @@ export const MeditationScreen = () => {
   const scriptureAvailableRef = useRef<boolean>(scriptureAvailable);
   scriptureAvailableRef.current = scriptureAvailable;
   const activeScriptureMeta = getScriptureMeta(scriptureId);
+  const scriptureUi = getScriptureUiStrings(language);
   const voiceUi = getVoiceGuideUiStrings(language);
   const activeDialectOption = CHINESE_VOICE_DIALECTS.find((d) => d.id === voiceDialect);
   const activeDialectLabel = activeDialectOption
@@ -711,14 +717,6 @@ export const MeditationScreen = () => {
     }
   };
 
-  useEffect(() => {
-    if (!scriptureAvailable) {
-      setIsPreviewingScripture(false);
-      setIsScripturePausedInSession(false);
-      void stopScripturePlayback();
-    }
-  }, [scriptureAvailable]);
-
   const cleanup = () => {
     if (timerRef.current) {
       clearInterval(timerRef.current);
@@ -729,6 +727,7 @@ export const MeditationScreen = () => {
     lastStageIndexRef.current = null;
     setIsPreviewingScripture(false);
     setIsScripturePausedInSession(false);
+    setActiveMixTrackId(null);
     void clearVoiceIntro();
     void clearWoodenFishCues();
     void stopScripturePlayback();
@@ -922,11 +921,14 @@ export const MeditationScreen = () => {
     // 开始播放双轨混音背景音乐
     playBackgroundSound(effectiveSoundA, secondarySound, primaryVolume, secondaryVolume);
 
-    // 中文模式下若用户主动选择了经典诵经音频，开启循环轻声伴奏（默认关闭）
+    // 若用户主动选择了经典诵经音频，开启单部或全部联播无限循环（默认关闭；全语种可用并标注中文音频）
     setIsPreviewingScripture(false);
     setIsScripturePausedInSession(false);
+    setActiveMixTrackId(null);
     if (scriptureAvailableRef.current && scriptureIdRef.current !== 'none') {
-      void startScripturePlayback(scriptureIdRef.current, scriptureVolumeRef.current);
+      void startScripturePlayback(scriptureIdRef.current, scriptureVolumeRef.current, (trackId) =>
+        setActiveMixTrackId(trackId)
+      );
     } else {
       void stopScripturePlayback();
     }
@@ -1011,6 +1013,7 @@ export const MeditationScreen = () => {
     lastStageIndexRef.current = null;
     setIsPreviewingScripture(false);
     setIsScripturePausedInSession(false);
+    setActiveMixTrackId(null);
     await clearVoiceIntro();
     await clearWoodenFishCues();
     await stopScripturePlayback();
@@ -1056,6 +1059,7 @@ export const MeditationScreen = () => {
     lastStageIndexRef.current = null;
     setIsPreviewingScripture(false);
     setIsScripturePausedInSession(false);
+    setActiveMixTrackId(null);
     await clearVoiceIntro();
     await clearWoodenFishCues();
     await stopScripturePlayback();
@@ -1733,7 +1737,7 @@ export const MeditationScreen = () => {
                   }}
                 >
                   <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.text, flexShrink: 1 }}>
-                    {language === 'zh-Hant' ? '📜 經典誦經背景（輕木魚伴行）' : '📜 经典诵经背景（轻木鱼伴行）'}
+                    {scriptureUi.sectionTitle}
                   </Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8) }}>
                     {scriptureId !== 'none' ? (
@@ -1761,7 +1765,7 @@ export const MeditationScreen = () => {
                           }}
                         >
                           <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
-                            {`${language === 'zh-Hant' ? '音量' : '音量'} ${Math.round(scriptureVolume * 100)}%`}
+                            {`${scriptureUi.volumeLabel} ${Math.round(scriptureVolume * 100)}%`}
                           </Text>
                         </TouchableOpacity>
                         <TouchableOpacity
@@ -1769,10 +1773,15 @@ export const MeditationScreen = () => {
                             Haptics.selectionAsync();
                             if (isPreviewingScripture) {
                               setIsPreviewingScripture(false);
+                              setActiveMixTrackId(null);
                               void stopScripturePlayback();
                             } else {
                               setIsPreviewingScripture(true);
-                              void startScripturePlayback(scriptureIdRef.current, scriptureVolumeRef.current);
+                              void startScripturePlayback(
+                                scriptureIdRef.current,
+                                scriptureVolumeRef.current,
+                                (trackId) => setActiveMixTrackId(trackId)
+                              );
                             }
                           }}
                           style={{
@@ -1793,27 +1802,38 @@ export const MeditationScreen = () => {
                               color: isPreviewingScripture ? colors.warning : colors.primary,
                             }}
                           >
-                            {isPreviewingScripture
-                              ? language === 'zh-Hant'
-                                ? '停止'
-                                : '停止'
-                              : language === 'zh-Hant'
-                                ? '試聽'
-                                : '试听'}
+                            {isPreviewingScripture ? scriptureUi.stopLabel : scriptureUi.previewLabel}
                           </Text>
                         </TouchableOpacity>
                       </>
                     ) : (
                       <Text style={{ fontSize: fs(11.5), fontWeight: '600', color: colors.textLight }}>
-                        {language === 'zh-Hant' ? '預設關閉' : '默认关闭'}
+                        {scriptureUi.defaultOffLabel}
                       </Text>
                     )}
                   </View>
                 </View>
+                {scriptureUi.chineseOnlyNotice && (
+                  <View
+                    style={{
+                      backgroundColor: colors.warning + '14',
+                      borderColor: colors.warning + '40',
+                      borderWidth: 1,
+                      borderRadius: rs(8),
+                      paddingHorizontal: rs(10),
+                      paddingVertical: vs(6),
+                      marginBottom: vs(8),
+                    }}
+                  >
+                    <Text style={{ fontSize: fs(11), fontWeight: '600', color: colors.warning }}>
+                      {`🀄 ${scriptureUi.chineseOnlyNotice}`}
+                    </Text>
+                  </View>
+                )}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
                   {MEDITATION_SCRIPTURES.map((item) => {
                     const active = scriptureId === item.id;
-                    const label = language === 'zh-Hant' ? item.shortZhHant : item.shortZh;
+                    const label = getScriptureShortLabel(item, language);
                     return (
                       <TouchableOpacity
                         key={item.id}
@@ -1824,9 +1844,14 @@ export const MeditationScreen = () => {
                           void persistMixer({ scriptureId: item.id });
                           if (item.id === 'none') {
                             setIsPreviewingScripture(false);
+                            setActiveMixTrackId(null);
                             void stopScripturePlayback();
                           } else if (isPreviewingScripture) {
-                            void startScripturePlayback(item.id, scriptureVolumeRef.current);
+                            void startScripturePlayback(
+                              item.id,
+                              scriptureVolumeRef.current,
+                              (trackId) => setActiveMixTrackId(trackId)
+                            );
                           }
                         }}
                         style={{
@@ -1859,7 +1884,11 @@ export const MeditationScreen = () => {
                     marginTop: vs(7),
                   }}
                 >
-                  {language === 'zh-Hant' ? activeScriptureMeta.subtitleZhHant : activeScriptureMeta.subtitleZh}
+                  {scriptureId === 'all_mix' && isPreviewingScripture && activeMixTrackId
+                    ? `${getScriptureSubtitle(activeScriptureMeta, language)} · ${
+                        scriptureUi.nowPlayingPrefix
+                      }${getScriptureShortLabel(getScriptureMeta(activeMixTrackId), language)}`
+                    : getScriptureSubtitle(activeScriptureMeta, language)}
                 </Text>
               </View>
             )}
@@ -2002,9 +2031,14 @@ export const MeditationScreen = () => {
                       const nextPaused = !isScripturePausedInSession;
                       setIsScripturePausedInSession(nextPaused);
                       if (nextPaused) {
+                        setActiveMixTrackId(null);
                         void stopScripturePlayback();
                       } else {
-                        void startScripturePlayback(scriptureIdRef.current, scriptureVolumeRef.current);
+                        void startScripturePlayback(
+                          scriptureIdRef.current,
+                          scriptureVolumeRef.current,
+                          (trackId) => setActiveMixTrackId(trackId)
+                        );
                       }
                     }}
                     style={{
@@ -2028,17 +2062,18 @@ export const MeditationScreen = () => {
                       }}
                       numberOfLines={1}
                     >
-                      {`📜 ${
-                        language === 'zh-Hant' ? activeScriptureMeta.shortZhHant : activeScriptureMeta.shortZh
-                      } · ${
-                        isScripturePausedInSession
-                          ? language === 'zh-Hant'
-                            ? '已靜音'
-                            : '已静音'
-                          : language === 'zh-Hant'
-                            ? '誦經中'
-                            : '诵经中'
-                      }`}
+                      {scriptureId === 'all_mix'
+                        ? !isScripturePausedInSession && activeMixTrackId
+                          ? `📜 ${scriptureUi.mixPrefix}·${getScriptureShortLabel(
+                              getScriptureMeta(activeMixTrackId),
+                              language
+                            )} · ${scriptureUi.playingLabel}`
+                          : `📜 ${scriptureUi.mixPrefix} · ${
+                              isScripturePausedInSession ? scriptureUi.mutedLabel : scriptureUi.playingLabel
+                            }`
+                        : `📜 ${getScriptureShortLabel(activeScriptureMeta, language)} · ${
+                            isScripturePausedInSession ? scriptureUi.mutedLabel : scriptureUi.playingLabel
+                          }`}
                     </Text>
                   </TouchableOpacity>
                 )}

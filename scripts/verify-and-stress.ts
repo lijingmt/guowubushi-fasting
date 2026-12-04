@@ -84,13 +84,20 @@ import {
   getCantongqiChapterById,
 } from '../src/data/cantongqiBook';
 import {
+  ALL_SCRIPTURE_TRACK_IDS,
   DEFAULT_SCRIPTURE_ID,
   DEFAULT_SCRIPTURE_VOLUME,
   MEDITATION_SCRIPTURES,
   SCRIPTURE_VOLUME_STEPS,
+  buildShuffledScriptureQueue,
   getScriptureMeta,
+  getScriptureShortLabel,
+  getScriptureSubtitle,
+  getScriptureUiStrings,
+  isChineseScriptureLocale,
   isScriptureChantingAvailableForLanguage,
   isValidScriptureId,
+  type ScriptureTrackId,
 } from '../src/utils/meditationScriptures';
 import {
   ATHLETE_PHASE_CATALOG,
@@ -2859,13 +2866,14 @@ async function main() {
     assert.ok(stageBoxWidth - enBtnW >= 170, `Active EN stage label width too narrow: ${stageBoxWidth - enBtnW}pt`);
   });
 
-  await runSection('40. Chinese-only classical scripture chanting tracks with soft mokugyo pulse', () => {
+  await runSection('40. Infinite single/mix-all classical scripture chanting & 15-language Chinese-audio notice', () => {
     assert.equal(DEFAULT_SCRIPTURE_ID, 'none');
     assert.equal(DEFAULT_SCRIPTURE_VOLUME, 0.45);
     assert.deepEqual(Array.from(SCRIPTURE_VOLUME_STEPS), [0.3, 0.45, 0.65, 0.85]);
 
     const expectedIds = [
       'none',
+      'all_mix',
       'heart_sutra',
       'qingjing_jing',
       'amitabha_sutra',
@@ -2878,24 +2886,57 @@ async function main() {
       expectedIds
     );
     assert.equal(MEDITATION_SCRIPTURES[0].assetFile, null);
+    assert.equal(MEDITATION_SCRIPTURES[1].assetFile, null);
     assert.equal(getScriptureMeta('none').id, 'none');
+    assert.equal(getScriptureMeta('all_mix').id, 'all_mix');
+    assert.equal(isValidScriptureId('all_mix'), true);
     assert.equal(isValidScriptureId('amitabha_sutra'), true);
     assert.equal(isValidScriptureId('pumenpin'), true);
     assert.equal(isValidScriptureId('invalid_sutra'), false);
 
-    // Strictly enabled ONLY on Chinese UI locales (zh & zh-Hant), disabled on all other languages
+    // Open across all 15 UI languages; non-Chinese languages must display explicit Chinese-only notice
     for (const lang of Object.keys(LANGUAGE_TO_BCP47) as Language[]) {
-      const expected = lang === 'zh' || lang === 'zh-Hant';
       assert.equal(
         isScriptureChantingAvailableForLanguage(lang),
-        expected,
-        `Language gate mismatch for ${lang}`
+        true,
+        `Expected scripture selector available for ${lang}`
       );
+      const isZhLoc = lang === 'zh' || lang === 'zh-Hant';
+      assert.equal(isChineseScriptureLocale(lang), isZhLoc);
+      const ui = getScriptureUiStrings(lang);
+      if (isZhLoc) {
+        assert.equal(ui.chineseOnlyNotice, null, `Chinese locale ${lang} should not need foreign audio disclaimer`);
+      } else {
+        assert.ok(
+          typeof ui.chineseOnlyNotice === 'string' && ui.chineseOnlyNotice.trim().length > 8,
+          `Missing explicit Chinese-only audio notice for ${lang}`
+        );
+      }
+      assert.ok(ui.sectionTitle.trim().length > 0 && ui.previewLabel.trim().length > 0 && ui.stopLabel.trim().length > 0);
+      assert.ok(ui.playingLabel.trim().length > 0 && ui.mutedLabel.trim().length > 0 && ui.mixPrefix.trim().length > 0);
+      assert.ok(getScriptureShortLabel(getScriptureMeta('all_mix'), lang).trim().length > 0);
+      assert.ok(getScriptureSubtitle(getScriptureMeta('all_mix'), lang).trim().length > 0);
+    }
+
+    // Verify 50 consecutive infinite mix cycles never drop tracks or repeat the boundary track back-to-back
+    let prevTail: ScriptureTrackId | undefined;
+    for (let cycle = 0; cycle < 50; cycle += 1) {
+      const q = buildShuffledScriptureQueue(prevTail);
+      assert.equal(q.length, ALL_SCRIPTURE_TRACK_IDS.length);
+      assert.deepEqual([...q].sort(), [...ALL_SCRIPTURE_TRACK_IDS].sort());
+      if (prevTail) {
+        assert.notEqual(q[0], prevTail, `Repeated boundary track ${prevTail} at cycle ${cycle}`);
+      }
+      prevTail = q[q.length - 1];
     }
 
     const rootDir = path.resolve(__dirname, '..');
     const assetsModule = fs.readFileSync(
       path.join(rootDir, 'src/utils/meditationScriptureAssets.ts'),
+      'utf8'
+    );
+    const audioService = fs.readFileSync(
+      path.join(rootDir, 'src/services/meditationScriptureAudio.ts'),
       'utf8'
     );
     const attributionText = fs.readFileSync(
@@ -2906,6 +2947,16 @@ async function main() {
       path.join(rootDir, 'src/screens/MeditationScreen.tsx'),
       'utf8'
     );
+
+    for (const token of [
+      'isLooping: true',
+      'didJustFinish',
+      'buildShuffledScriptureQueue',
+      'setOnPlaybackStatusUpdate(null)',
+      'playNextMixTrack',
+    ]) {
+      assert.ok(audioService.includes(token), `Scripture audio service missing infinite-loop token: ${token}`);
+    }
 
     for (const item of MEDITATION_SCRIPTURES) {
       if (!item.assetFile) continue;
@@ -2930,6 +2981,9 @@ async function main() {
 
     for (const token of [
       'DEFAULT_SCRIPTURE_ID',
+      'getScriptureUiStrings',
+      'chineseOnlyNotice',
+      'activeMixTrackId',
       'isScriptureChantingAvailableForLanguage',
       'startScripturePlayback',
       'stopScripturePlayback',
