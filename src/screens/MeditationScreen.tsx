@@ -414,16 +414,20 @@ export const MeditationScreen = () => {
   };
 
   // 停止开场 AI 语音纲要播报并解除读经避让暂停
-  const clearVoiceIntro = async () => {
+  const clearVoiceIntro = async (options?: { keepScriptureYield?: boolean }) => {
     if (voiceIntroTimeoutRef.current) {
       clearTimeout(voiceIntroTimeoutRef.current);
       voiceIntroTimeoutRef.current = null;
     }
-    activeVoiceYieldRef.current = 'none';
+    if (!options?.keepScriptureYield) {
+      activeVoiceYieldRef.current = 'none';
+    }
     setIsSpeakingIntro(false);
     await stopMeditationVoice();
-    void setScripturePausedForVoice(false);
-    void setScriptureDuckedForVoice(false);
+    if (!options?.keepScriptureYield) {
+      void setScripturePausedForVoice(false);
+      void setScriptureDuckedForVoice(false);
+    }
   };
 
   // 第 1 阶段开场语音：读经严格暂停，确保第 1 阶段引导词与经文语音零重叠
@@ -944,8 +948,9 @@ export const MeditationScreen = () => {
     playBellSound();
 
     // 钟声余韵 1.6s 后按当前语言播报第 1 阶段详情，并预缓存第 2/3/4 阶段音频
-    void clearVoiceIntro();
+    void clearVoiceIntro({ keepScriptureYield: voiceGuideEnabledRef.current });
     if (voiceGuideEnabledRef.current) {
+      activeVoiceYieldRef.current = 'stage1_pause';
       if (mode !== 'standard') {
         const stageClips: Array<{ clipKey: string; language: string; clipUrl: string }> = [];
         const assetLangKey = resolveVoiceAssetLanguageKey(language, voiceDialectRef.current);
@@ -970,6 +975,9 @@ export const MeditationScreen = () => {
       voiceIntroTimeoutRef.current = setTimeout(() => {
         if (isTimerRunningRef.current && voiceGuideEnabledRef.current) {
           void triggerVoiceOutline(mode, durationMin);
+        } else {
+          activeVoiceYieldRef.current = 'none';
+          void setScripturePausedForVoice(false);
         }
       }, 1600);
     }
@@ -1077,8 +1085,7 @@ export const MeditationScreen = () => {
       scriptureVolumeRef.current,
       (trackId) => setActiveMixTrackId(trackId),
       {
-        startPausedForVoice:
-          isSpeakingIntro && activeVoiceYieldRef.current === 'stage1_pause',
+        startPausedForVoice: activeVoiceYieldRef.current === 'stage1_pause',
         startDuckedForVoice:
           isSpeakingIntro && activeVoiceYieldRef.current === 'stage_duck',
         mokugyoTempo: mokugyoTempoRef.current,

@@ -3134,6 +3134,7 @@ async function main() {
       'await setScripturePausedForVoice(true)',
       'await setScriptureDuckedForVoice(true)',
       'startPausedForVoice: voiceGuideEnabledRef.current',
+      'keepScriptureYield: voiceGuideEnabledRef.current',
       "activeVoiceYieldRef.current === 'stage1_pause'",
       "activeVoiceYieldRef.current === 'stage_duck'",
       'pendingStageCue',
