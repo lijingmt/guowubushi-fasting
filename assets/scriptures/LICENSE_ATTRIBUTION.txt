@@ -4,8 +4,9 @@ Classic Scripture Chanting Audio Pack — Attribution & Commercial License
 
 Generated on / 生成日期: 2026-12-04
 
-All 6 offline bundled scripture chanting tracks under assets/scriptures/*.mp3
-combine:
+All 6 offline bundled pure-voice scripture chanting tracks and 5 adjustable
+wooden-fish (`木鱼`) rhythm tiles under `assets/scriptures/` combine:
+
 1. Public-domain classical texts (expired copyright > 1,000 years, sourced from
    Chinese Wikisource public domain editions):
    - heart_sutra.mp3     — 《般若波罗蜜多心经》（唐·玄奘译，268 字全文）
@@ -15,7 +16,7 @@ combine:
    - daode_jing.mp3      — 《道德经》（先秦·老子 王弼本八十一章 5,668 字全文）
    - diamond_sutra.mp3   — 《金刚般若波罗蜜经》（姚秦·鸠摩罗什译 三十二分 5,288 字全文）
 
-2. Authorized commercial AI vocal narration:
+2. Authorized commercial pure-voice AI vocal narration (decoupled from rhythm):
    - Model: OpenAI `gpt-4o-mini-tts`, built-in voice preset `sage`, calm serene
      temple-chanting pacing instructions.
    - Synthesized via authorized paid OpenAI Platform API account
@@ -23,7 +24,13 @@ combine:
      (Ownership of Content), the account holder owns all generated audio output
      and holds full commercial distribution rights inside iOS & Android apps.
 
-3. Original physically-modeled wooden fish (`木鱼`) rhythm accompaniment:
-   - Whisper-soft 50 BPM (1.20s period) wooden fish pulse mixed cleanly from
-     the repository's original mathematically synthesized camphor-wood acoustic
-     asset `assets/sounds/wooden_fish.mp3` (zero third-party samples).
+3. Decoupled adjustable physically-modeled wooden fish (`木鱼`) rhythm tiles:
+   - Default 100 BPM (2× faster than initial 50 BPM), user-selectable live
+     across Off / 50 / 75 / 100 / 125 / 150 BPM:
+     - mokugyo_50bpm.wav
+     - mokugyo_75bpm.wav
+     - mokugyo_100bpm.wav
+     - mokugyo_125bpm.wav
+     - mokugyo_150bpm.wav
+   - Generated cleanly from the repository's original mathematically synthesized
+     camphor-wood acoustic asset `assets/sounds/wooden_fish.mp3` (zero third-party samples).

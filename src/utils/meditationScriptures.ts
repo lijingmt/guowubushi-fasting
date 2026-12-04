@@ -10,6 +10,8 @@ export type ScriptureTrackId =
 
 export type ScriptureId = 'none' | 'all_mix' | ScriptureTrackId;
 
+export type MokugyoTempoId = 'off' | 'slow' | 'medium' | 'normal' | 'brisk' | 'fast';
+
 export const ALL_SCRIPTURE_TRACK_IDS: readonly ScriptureTrackId[] = [
   'heart_sutra',
   'qingjing_jing',
@@ -22,6 +24,75 @@ export const ALL_SCRIPTURE_TRACK_IDS: readonly ScriptureTrackId[] = [
 export const DEFAULT_SCRIPTURE_ID: ScriptureId = 'none';
 export const SCRIPTURE_VOLUME_STEPS = [0.3, 0.45, 0.65, 0.85] as const;
 export const DEFAULT_SCRIPTURE_VOLUME = 0.45;
+/** Default wooden-fish rhythm is 100 BPM (2x faster than the initial 50 BPM). */
+export const DEFAULT_MOKUGYO_TEMPO: MokugyoTempoId = 'normal';
+
+export interface MokugyoTempoOption {
+  id: MokugyoTempoId;
+  bpm: number;
+  labelZh: string;
+  labelZhHant: string;
+  labelEn: string;
+  labelEs: string;
+  assetFile: string | null;
+}
+
+export const MOKUGYO_TEMPO_OPTIONS: readonly MokugyoTempoOption[] = [
+  {
+    id: 'off',
+    bpm: 0,
+    labelZh: '关',
+    labelZhHant: '關',
+    labelEn: 'Off',
+    labelEs: 'No',
+    assetFile: null,
+  },
+  {
+    id: 'slow',
+    bpm: 50,
+    labelZh: '50 慢',
+    labelZhHant: '50 慢',
+    labelEn: '50 Slow',
+    labelEs: '50 Lento',
+    assetFile: 'mokugyo_50bpm.wav',
+  },
+  {
+    id: 'medium',
+    bpm: 75,
+    labelZh: '75 缓',
+    labelZhHant: '75 緩',
+    labelEn: '75 Mild',
+    labelEs: '75 Suave',
+    assetFile: 'mokugyo_75bpm.wav',
+  },
+  {
+    id: 'normal',
+    bpm: 100,
+    labelZh: '100 标准',
+    labelZhHant: '100 標準',
+    labelEn: '100 Std',
+    labelEs: '100 Est.',
+    assetFile: 'mokugyo_100bpm.wav',
+  },
+  {
+    id: 'brisk',
+    bpm: 125,
+    labelZh: '125 快',
+    labelZhHant: '125 快',
+    labelEn: '125 Brisk',
+    labelEs: '125 Ágil',
+    assetFile: 'mokugyo_125bpm.wav',
+  },
+  {
+    id: 'fast',
+    bpm: 150,
+    labelZh: '150 疾',
+    labelZhHant: '150 疾',
+    labelEn: '150 Fast',
+    labelEs: '150 Rápido',
+    assetFile: 'mokugyo_150bpm.wav',
+  },
+];
 
 export interface MeditationScriptureOption {
   id: ScriptureId;
@@ -61,10 +132,10 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
     shortZhHant: '全部聯播 ∞',
     shortEn: 'Mix All ∞',
     shortEs: 'Mezclar ∞',
-    subtitleZh: '六部经典随机顺序不间断联播 · 轻声木鱼50拍无限循环',
-    subtitleZhHant: '六部經典隨機順序不間斷聯播 · 輕聲木魚50拍無限循環',
-    subtitleEn: 'All 6 Chinese scriptures shuffled in endless loop · soft mokugyo beat (Chinese audio)',
-    subtitleEs: 'Los 6 textos en bucle infinito aleatorio · pez de madera suave (audio en chino)',
+    subtitleZh: '六部经典随机顺序不间断联播 · 可调木鱼节拍无限循环',
+    subtitleZhHant: '六部經典隨機順序不間斷聯播 · 可調木魚節拍無限循環',
+    subtitleEn: 'All 6 Chinese scriptures shuffled in endless loop · adjustable mokugyo (Chinese audio)',
+    subtitleEs: 'Los 6 textos en bucle infinito aleatorio · ritmo mokugyo ajustable (audio chino)',
     assetFile: null,
   },
   {
@@ -75,10 +146,10 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
     shortZhHant: '心經',
     shortEn: 'Heart Sutra',
     shortEs: 'Corazón',
-    subtitleZh: '玄奘译 268 字全文 · 轻声木鱼 50 拍无限循环',
-    subtitleZhHant: '玄奘譯 268 字全文 · 輕聲木魚 50 拍無限循環',
-    subtitleEn: 'Heart Sutra (268-char Chinese chant · soft mokugyo ∞)',
-    subtitleEs: 'Sutra del Corazón (canto en chino · pez de madera ∞)',
+    subtitleZh: '玄奘译 268 字全文 · 可调木鱼节拍无限循环',
+    subtitleZhHant: '玄奘譯 268 字全文 · 可調木魚節拍無限循環',
+    subtitleEn: 'Heart Sutra (268-char Chinese chant · adjustable mokugyo ∞)',
+    subtitleEs: 'Sutra del Corazón (canto en chino · mokugyo ajustable ∞)',
     assetFile: 'heart_sutra.mp3',
   },
   {
@@ -89,10 +160,10 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
     shortZhHant: '清靜經',
     shortEn: 'Qingjing',
     shortEs: 'Qingjing',
-    subtitleZh: '正统道藏全文 · 澄心遣欲 · 轻木鱼无限循环',
-    subtitleZhHant: '正統道藏全文 · 澄心遣欲 · 輕木魚無限循環',
-    subtitleEn: 'Qingjing Jing (Taoist Chinese chant · soft mokugyo ∞)',
-    subtitleEs: 'Qingjing Jing (canto taoísta en chino · pulso suave ∞)',
+    subtitleZh: '正统道藏全文 · 澄心遣欲 · 可调木鱼节拍无限循环',
+    subtitleZhHant: '正統道藏全文 · 澄心遣欲 · 可調木魚節拍無限循環',
+    subtitleEn: 'Qingjing Jing (Taoist Chinese chant · adjustable mokugyo ∞)',
+    subtitleEs: 'Qingjing Jing (canto taoísta chino · mokugyo ajustable ∞)',
     assetFile: 'qingjing_jing.mp3',
   },
   {
@@ -103,10 +174,10 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
     shortZhHant: '阿彌陀經',
     shortEn: 'Amitabha',
     shortEs: 'Amitabha',
-    subtitleZh: '鸠摩罗什译全文 · 安详净念 · 轻木鱼无限循环',
-    subtitleZhHant: '鳩摩羅什譯全文 · 安詳淨念 · 輕木魚無限循環',
-    subtitleEn: 'Amitabha Sutra (Chinese chant · soft mokugyo ∞)',
-    subtitleEs: 'Sutra de Amitabha (canto en chino · pez de madera ∞)',
+    subtitleZh: '鸠摩罗什译全文 · 安详净念 · 可调木鱼节拍无限循环',
+    subtitleZhHant: '鳩摩羅什譯全文 · 安詳淨念 · 可調木魚節拍無限循環',
+    subtitleEn: 'Amitabha Sutra (Chinese chant · adjustable mokugyo ∞)',
+    subtitleEs: 'Sutra de Amitabha (canto chino · mokugyo ajustable ∞)',
     assetFile: 'amitabha_sutra.mp3',
   },
   {
@@ -117,10 +188,10 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
     shortZhHant: '普門品',
     shortEn: 'Pumenpin',
     shortEs: 'Pumenpin',
-    subtitleZh: '法华经第二十五品全文 · 慈悲轻木鱼无限循环',
-    subtitleZhHant: '法華經第二十五品全文 · 慈悲輕木魚無限循環',
-    subtitleEn: 'Guanyin Pumenpin (Lotus Sutra Ch.25 Chinese chant ∞)',
-    subtitleEs: 'Guanyin Pumenpin (Sutra del Loto Cap.25 en chino ∞)',
+    subtitleZh: '法华经第二十五品全文 · 慈悲可调木鱼无限循环',
+    subtitleZhHant: '法華經第二十五品全文 · 慈悲可調木魚無限循環',
+    subtitleEn: 'Guanyin Pumenpin (Lotus Sutra Ch.25 Chinese chant · adjustable mokugyo ∞)',
+    subtitleEs: 'Guanyin Pumenpin (Loto Cap.25 chino · mokugyo ajustable ∞)',
     assetFile: 'pumenpin.mp3',
   },
   {
@@ -131,10 +202,10 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
     shortZhHant: '道德經',
     shortEn: 'Tao Te Ching',
     shortEs: 'Tao Te Ching',
-    subtitleZh: '先秦五千言全文 · 沉静轻木鱼无限循环',
-    subtitleZhHant: '先秦五千言全文 · 沉靜輕木魚無限循環',
-    subtitleEn: 'Tao Te Ching 81 Ch. (Chinese chant · soft mokugyo ∞)',
-    subtitleEs: 'Tao Te Ching 81 Cap. (canto en chino · pulso suave ∞)',
+    subtitleZh: '先秦五千言全文 · 沉静可调木鱼节拍无限循环',
+    subtitleZhHant: '先秦五千言全文 · 沉靜可調木魚節拍無限循環',
+    subtitleEn: 'Tao Te Ching 81 Ch. (Chinese chant · adjustable mokugyo ∞)',
+    subtitleEs: 'Tao Te Ching 81 Cap. (canto chino · mokugyo ajustable ∞)',
     assetFile: 'daode_jing.mp3',
   },
   {
@@ -145,10 +216,10 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
     shortZhHant: '金剛經',
     shortEn: 'Diamond Sutra',
     shortEs: 'Diamante',
-    subtitleZh: '鸠摩罗什译三十二分全文 · 轻声木鱼无限循环',
-    subtitleZhHant: '鳩摩羅什譯三十二分全文 · 輕聲木魚無限循環',
-    subtitleEn: 'Diamond Sutra 32 Sec. (Chinese chant · soft mokugyo ∞)',
-    subtitleEs: 'Sutra del Diamante 32 Sec. (canto en chino · ritmo suave ∞)',
+    subtitleZh: '鸠摩罗什译三十二分全文 · 可调木鱼节拍无限循环',
+    subtitleZhHant: '鳩摩羅什譯三十二分全文 · 可調木魚節拍無限循環',
+    subtitleEn: 'Diamond Sutra 32 Sec. (Chinese chant · adjustable mokugyo ∞)',
+    subtitleEs: 'Sutra del Diamante 32 Sec. (canto chino · mokugyo ajustable ∞)',
     assetFile: 'diamond_sutra.mp3',
   },
 ];
@@ -164,6 +235,8 @@ export interface ScriptureUiStrings {
   mutedLabel: string;
   mixPrefix: string;
   nowPlayingPrefix: string;
+  mokugyoTempoLabel: string;
+  mokugyoPillUnit: string;
 }
 
 const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
@@ -178,6 +251,8 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     mutedLabel: '已静音',
     mixPrefix: '联播',
     nowPlayingPrefix: '当前：',
+    mokugyoTempoLabel: '🪵 木鱼节奏（默认100拍）',
+    mokugyoPillUnit: '拍',
   },
   'zh-Hant': {
     sectionTitle: '📜 經典誦經背景（輕木魚無限循環）',
@@ -190,10 +265,12 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     mutedLabel: '已靜音',
     mixPrefix: '聯播',
     nowPlayingPrefix: '當前：',
+    mokugyoTempoLabel: '🪵 木魚節奏（預設100拍）',
+    mokugyoPillUnit: '拍',
   },
   en: {
     sectionTitle: '📜 Scripture Chanting Loop (Chinese Audio)',
-    chineseOnlyNotice: 'Audio note: Chanted only in Classical / Traditional Chinese with soft mokugyo beat.',
+    chineseOnlyNotice: 'Audio note: Chanted only in Classical / Traditional Chinese with adjustable mokugyo beat.',
     defaultOffLabel: 'Off by default',
     volumeLabel: 'Vol',
     previewLabel: 'Preview',
@@ -202,10 +279,12 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     mutedLabel: 'Muted',
     mixPrefix: 'Mix ∞',
     nowPlayingPrefix: 'Now: ',
+    mokugyoTempoLabel: '🪵 Mokugyo Tempo (100 BPM default)',
+    mokugyoPillUnit: ' BPM',
   },
   es: {
     sectionTitle: '📜 Cantos Clásicos (Audio en Chino ∞)',
-    chineseOnlyNotice: 'Nota: Los cantos son únicamente en chino clásico/tradicional con pez de madera.',
+    chineseOnlyNotice: 'Nota: Los cantos son únicamente en chino clásico/tradicional con pez de madera ajustable.',
     defaultOffLabel: 'Apagado por defecto',
     volumeLabel: 'Vol',
     previewLabel: 'Probar',
@@ -214,10 +293,12 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     mutedLabel: 'Silenciado',
     mixPrefix: 'Mezcla ∞',
     nowPlayingPrefix: 'Sonando: ',
+    mokugyoTempoLabel: '🪵 Ritmo Mokugyo (100 BPM)',
+    mokugyoPillUnit: ' BPM',
   },
   ja: {
     sectionTitle: '📜 経典読誦ループ（中国語音声のみ）',
-    chineseOnlyNotice: 'ご注意：経典読誦は中国語（繁体字/古典中国語）音声のみ＋木魚リズムです。',
+    chineseOnlyNotice: 'ご注意：経典読誦は中国語（繁体字/古典中国語）音声のみ＋木魚リズム調整可です。',
     defaultOffLabel: '初期設定はオフ',
     volumeLabel: '音量',
     previewLabel: '試聴',
@@ -226,10 +307,12 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     mutedLabel: '消音',
     mixPrefix: '連続再生',
     nowPlayingPrefix: '再生中：',
+    mokugyoTempoLabel: '🪵 木魚テンポ（標準100拍）',
+    mokugyoPillUnit: ' BPM',
   },
   ko: {
     sectionTitle: '📜 경전 독송 반복 (중국어 음성 전용)',
-    chineseOnlyNotice: '안내: 경전 낭송 오디오는 중국어(고전/번체)로만 제공되며 목탁 박자가 함께합니다.',
+    chineseOnlyNotice: '안내: 경전 낭송 오디오는 중국어(고전/번체)로만 제공되며 목탁 속도를 조절할 수 있습니다.',
     defaultOffLabel: '기본 꺼짐',
     volumeLabel: '음량',
     previewLabel: '미리듣기',
@@ -238,10 +321,12 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     mutedLabel: '음소거',
     mixPrefix: '전체 반복',
     nowPlayingPrefix: '현재: ',
+    mokugyoTempoLabel: '🪵 목탁 속도 (기본 100 BPM)',
+    mokugyoPillUnit: ' BPM',
   },
   fr: {
     sectionTitle: '📜 Récitation de Sutras (Audio chinois ∞)',
-    chineseOnlyNotice: 'Remarque : Récitation uniquement en chinois classique/traditionnel avec mokugyo.',
+    chineseOnlyNotice: 'Remarque : Récitation uniquement en chinois classique/traditionnel avec tempo mokugyo réglable.',
     defaultOffLabel: 'Désactivé par défaut',
     volumeLabel: 'Vol',
     previewLabel: 'Écouter',
@@ -250,10 +335,12 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     mutedLabel: 'Muet',
     mixPrefix: 'Tout ∞',
     nowPlayingPrefix: 'En cours : ',
+    mokugyoTempoLabel: '🪵 Tempo Mokugyo (100 BPM)',
+    mokugyoPillUnit: ' BPM',
   },
   de: {
     sectionTitle: '📜 Sutren-Rezitation (Nur Chinesisch ∞)',
-    chineseOnlyNotice: 'Hinweis: Die Rezitation erfolgt ausschließlich auf Chinesisch (klassisch/traditionell).',
+    chineseOnlyNotice: 'Hinweis: Die Rezitation erfolgt ausschließlich auf Chinesisch (klassisch/traditionell) mit einstellbarem Tempo.',
     defaultOffLabel: 'Standardmäßig aus',
     volumeLabel: 'Lautst.',
     previewLabel: 'Anhören',
@@ -262,10 +349,12 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     mutedLabel: 'Stumm',
     mixPrefix: 'Mix ∞',
     nowPlayingPrefix: 'Läuft: ',
+    mokugyoTempoLabel: '🪵 Mokugyo-Tempo (100 BPM)',
+    mokugyoPillUnit: ' BPM',
   },
   pt: {
     sectionTitle: '📜 Recitação de Sutras (Áudio em Chinês ∞)',
-    chineseOnlyNotice: 'Aviso: Os cantos estão disponíveis apenas em chinês clássico/tradicional com mokugyo.',
+    chineseOnlyNotice: 'Aviso: Os cantos estão disponíveis apenas em chinês clássico/tradicional com mokugyo ajustável.',
     defaultOffLabel: 'Desativado por padrão',
     volumeLabel: 'Vol',
     previewLabel: 'Ouvir',
@@ -274,10 +363,12 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     mutedLabel: 'Mudo',
     mixPrefix: 'Tudo ∞',
     nowPlayingPrefix: 'Agora: ',
+    mokugyoTempoLabel: '🪵 Ritmo Mokugyo (100 BPM)',
+    mokugyoPillUnit: ' BPM',
   },
   ru: {
     sectionTitle: '📜 Чтение сутр (только китайский аудио ∞)',
-    chineseOnlyNotice: 'Примечание: Чтение сутр доступно только на китайском языке с мягким ритмом мокугё.',
+    chineseOnlyNotice: 'Примечание: Чтение сутр доступно только на китайском языке с настраиваемым ритмом мокугё.',
     defaultOffLabel: 'По умолч. выкл',
     volumeLabel: 'Громк.',
     previewLabel: 'Проба',
@@ -286,10 +377,12 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     mutedLabel: 'Без звука',
     mixPrefix: 'Микс ∞',
     nowPlayingPrefix: 'Сейчас: ',
+    mokugyoTempoLabel: '🪵 Ритм мокугё (100 BPM)',
+    mokugyoPillUnit: ' BPM',
   },
   ar: {
     sectionTitle: '📜 تلاوة النصوص الكلاسيكية (بالصينية فقط ∞)',
-    chineseOnlyNotice: 'ملاحظة: التلاوة الصوتية باللغة الصينية الكلاسيكية/التقليدية فقط مع إيقاع خشبي خفيف.',
+    chineseOnlyNotice: 'ملاحظة: التلاوة الصوتية باللغة الصينية الكلاسيكية/التقليدية فقط مع إيقاع قابل للتعديل.',
     defaultOffLabel: 'إيقاف افتراضياً',
     volumeLabel: 'الصوت',
     previewLabel: 'استماع',
@@ -298,10 +391,12 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     mutedLabel: 'مكتوم',
     mixPrefix: 'مزج الكل ∞',
     nowPlayingPrefix: 'الآن: ',
+    mokugyoTempoLabel: '🪵 إيقاع الخشب (100 BPM)',
+    mokugyoPillUnit: ' BPM',
   },
   it: {
     sectionTitle: '📜 Recitazione Sutra (Solo audio cinese ∞)',
-    chineseOnlyNotice: 'Nota: I canti sono esclusivamente in cinese classico/tradizionale con mokugyo.',
+    chineseOnlyNotice: 'Nota: I canti sono esclusivamente in cinese classico/tradizionale con tempo mokugyo regolabile.',
     defaultOffLabel: 'Disattivato di base',
     volumeLabel: 'Vol',
     previewLabel: 'Ascolta',
@@ -310,10 +405,12 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     mutedLabel: 'Muto',
     mixPrefix: 'Misto ∞',
     nowPlayingPrefix: 'In onda: ',
+    mokugyoTempoLabel: '🪵 Tempo Mokugyo (100 BPM)',
+    mokugyoPillUnit: ' BPM',
   },
   hi: {
     sectionTitle: '📜 शास्त्रीय सूत्र पाठ (केवल चीनी ऑडियो ∞)',
-    chineseOnlyNotice: 'नोट: सूत्र पाठ केवल शास्त्रीय/पारंपरिक चीनी ऑडियो और हल्की लकड़ी की ताल में उपलब्ध है।',
+    chineseOnlyNotice: 'नोट: सूत्र पाठ केवल शास्त्रीय/पारंपरिक चीनी ऑडियो और समायोज्य लकड़ी की ताल में उपलब्ध है।',
     defaultOffLabel: 'डिफ़ॉल्ट रूप से बंद',
     volumeLabel: 'आवाज़',
     previewLabel: 'सुनें',
@@ -322,10 +419,12 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     mutedLabel: 'म्यूट',
     mixPrefix: 'सभी ∞',
     nowPlayingPrefix: 'अभी: ',
+    mokugyoTempoLabel: '🪵 मोग्युओ गति (100 BPM)',
+    mokugyoPillUnit: ' BPM',
   },
   vi: {
     sectionTitle: '📜 Tụng Kinh Cổ Điển (Chỉ âm thanh tiếng Trung ∞)',
-    chineseOnlyNotice: 'Lưu ý: Kinh văn chỉ có âm thanh tụng bằng tiếng Trung cổ điển/phồn thể kèm nhịp mõ nhẹ.',
+    chineseOnlyNotice: 'Lưu ý: Kinh văn chỉ có âm thanh tụng bằng tiếng Trung cổ điển/phồn thể với nhịp mõ tùy chỉnh.',
     defaultOffLabel: 'Mặc định tắt',
     volumeLabel: 'Âm lượng',
     previewLabel: 'Nghe thử',
@@ -334,10 +433,12 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     mutedLabel: 'Đã tắt tiếng',
     mixPrefix: 'Phát hết ∞',
     nowPlayingPrefix: 'Đang phát: ',
+    mokugyoTempoLabel: '🪵 Nhịp Mõ (Mặc định 100 BPM)',
+    mokugyoPillUnit: ' BPM',
   },
   th: {
     sectionTitle: '📜 เสียงสวดพระสูตร (เฉพาะภาษาจีน ∞)',
-    chineseOnlyNotice: 'หมายเหตุ: เสียงสวดมีเฉพาะภาษาจีนโบราณ/ตัวเต็ม พร้อมจังหวะเคาะไม้เบาๆ เท่านั้น',
+    chineseOnlyNotice: 'หมายเหตุ: เสียงสวดมีเฉพาะภาษาจีนโบราณ/ตัวเต็ม พร้อมปรับจังหวะเคาะไม้ได้',
     defaultOffLabel: 'ปิดเป็นค่าเริ่มต้น',
     volumeLabel: 'เสียง',
     previewLabel: 'ลองฟัง',
@@ -346,6 +447,8 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     mutedLabel: 'ปิดเสียง',
     mixPrefix: 'รวมทั้งหมด ∞',
     nowPlayingPrefix: 'กำลังเล่น: ',
+    mokugyoTempoLabel: '🪵 จังหวะเคาะไม้ (100 BPM)',
+    mokugyoPillUnit: ' BPM',
   },
 };
 
@@ -383,6 +486,27 @@ export function getScriptureSubtitle(
 
 export function getScriptureUiStrings(language: Language): ScriptureUiStrings {
   return SCRIPTURE_UI_MAP[language] || SCRIPTURE_UI_MAP.en;
+}
+
+export function isValidMokugyoTempoId(value: unknown): value is MokugyoTempoId {
+  return (
+    typeof value === 'string' &&
+    MOKUGYO_TEMPO_OPTIONS.some((item) => item.id === value)
+  );
+}
+
+export function getMokugyoTempoMeta(id: MokugyoTempoId): MokugyoTempoOption {
+  return MOKUGYO_TEMPO_OPTIONS.find((item) => item.id === id) || MOKUGYO_TEMPO_OPTIONS[3];
+}
+
+export function getMokugyoTempoLabel(
+  item: MokugyoTempoOption,
+  language: Language
+): string {
+  if (language === 'zh-Hant') return item.labelZhHant;
+  if (language === 'zh') return item.labelZh;
+  if (language === 'es') return item.labelEs;
+  return item.labelEn;
 }
 
 /**

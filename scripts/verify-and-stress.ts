@@ -85,17 +85,22 @@ import {
 } from '../src/data/cantongqiBook';
 import {
   ALL_SCRIPTURE_TRACK_IDS,
+  DEFAULT_MOKUGYO_TEMPO,
   DEFAULT_SCRIPTURE_ID,
   DEFAULT_SCRIPTURE_VOLUME,
   MEDITATION_SCRIPTURES,
+  MOKUGYO_TEMPO_OPTIONS,
   SCRIPTURE_VOLUME_STEPS,
   buildShuffledScriptureQueue,
+  getMokugyoTempoLabel,
+  getMokugyoTempoMeta,
   getScriptureMeta,
   getScriptureShortLabel,
   getScriptureSubtitle,
   getScriptureUiStrings,
   isChineseScriptureLocale,
   isScriptureChantingAvailableForLanguage,
+  isValidMokugyoTempoId,
   isValidScriptureId,
   type ScriptureTrackId,
 } from '../src/utils/meditationScriptures';
@@ -2955,6 +2960,9 @@ async function main() {
       'setOnPlaybackStatusUpdate(null)',
       'playNextMixTrack',
       'setScripturePausedForVoice',
+      'setScriptureMokugyoTempo',
+      'syncMokugyoTrack',
+      'activeMokugyoSound',
       'startPausedForVoice',
       'pauseAsync',
       'playAsync',
@@ -2962,6 +2970,39 @@ async function main() {
       'shouldPlay: !pausedForVoice',
     ]) {
       assert.ok(audioService.includes(token), `Scripture audio service missing token: ${token}`);
+    }
+
+    // Verify adjustable mokugyo tempo catalog (default 100 BPM = 2x faster than initial 50 BPM)
+    assert.equal(DEFAULT_MOKUGYO_TEMPO, 'normal');
+    assert.equal(getMokugyoTempoMeta('normal').bpm, 100);
+    assert.deepEqual(
+      MOKUGYO_TEMPO_OPTIONS.map((o) => o.id),
+      ['off', 'slow', 'medium', 'normal', 'brisk', 'fast']
+    );
+    assert.deepEqual(
+      MOKUGYO_TEMPO_OPTIONS.map((o) => o.bpm),
+      [0, 50, 75, 100, 125, 150]
+    );
+    assert.equal(isValidMokugyoTempoId('normal'), true);
+    assert.equal(isValidMokugyoTempoId('invalid_tempo'), false);
+    assert.ok(getMokugyoTempoLabel(getMokugyoTempoMeta('normal'), 'zh').includes('100'));
+
+    for (const tempoOpt of MOKUGYO_TEMPO_OPTIONS) {
+      if (!tempoOpt.assetFile) continue;
+      assert.ok(
+        assetsModule.includes(`../../assets/scriptures/${tempoOpt.assetFile}`),
+        `Missing static require for ${tempoOpt.assetFile}`
+      );
+      assert.ok(
+        attributionText.includes(tempoOpt.assetFile),
+        `Missing attribution entry for ${tempoOpt.assetFile}`
+      );
+      const wavPath = path.join(rootDir, 'assets/scriptures', tempoOpt.assetFile);
+      assert.ok(fs.existsSync(wavPath), `Missing mokugyo WAV asset ${wavPath}`);
+      const wavBuf = fs.readFileSync(wavPath);
+      assert.ok(wavBuf.length >= 10_000, `Mokugyo WAV unexpectedly small: ${tempoOpt.assetFile}`);
+      assert.equal(wavBuf.subarray(0, 4).toString('ascii'), 'RIFF', `Invalid WAV RIFF header: ${tempoOpt.assetFile}`);
+      assert.equal(wavBuf.subarray(8, 12).toString('ascii'), 'WAVE', `Invalid WAV WAVE header: ${tempoOpt.assetFile}`);
     }
 
     for (const item of MEDITATION_SCRIPTURES) {
@@ -2987,6 +3028,10 @@ async function main() {
 
     for (const token of [
       'DEFAULT_SCRIPTURE_ID',
+      'DEFAULT_MOKUGYO_TEMPO',
+      'MOKUGYO_TEMPO_OPTIONS',
+      'setScriptureMokugyoTempo',
+      'scriptureMokugyoTempo',
       'getScriptureUiStrings',
       'chineseOnlyNotice',
       'activeMixTrackId',
@@ -2996,6 +3041,7 @@ async function main() {
       'setScripturePausedForVoice',
       'await setScripturePausedForVoice(true)',
       'startPausedForVoice: voiceGuideEnabledRef.current',
+      'pendingStageCue',
       'scriptureAvailable &&',
       'parsed.scriptureId',
       'scriptureId: next.scriptureId',

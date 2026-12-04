@@ -64,20 +64,27 @@ import {
   stopMeditationVoice,
 } from '../services/meditationVoice';
 import {
+  DEFAULT_MOKUGYO_TEMPO,
   DEFAULT_SCRIPTURE_ID,
   DEFAULT_SCRIPTURE_VOLUME,
   MEDITATION_SCRIPTURES,
+  MOKUGYO_TEMPO_OPTIONS,
   SCRIPTURE_VOLUME_STEPS,
+  getMokugyoTempoLabel,
+  getMokugyoTempoMeta,
   getScriptureMeta,
   getScriptureShortLabel,
   getScriptureSubtitle,
   getScriptureUiStrings,
   isScriptureChantingAvailableForLanguage,
+  isValidMokugyoTempoId,
   isValidScriptureId,
+  type MokugyoTempoId,
   type ScriptureId,
   type ScriptureTrackId,
 } from '../utils/meditationScriptures';
 import {
+  setScriptureMokugyoTempo,
   setScripturePausedForVoice,
   setScriptureVolume,
   startScripturePlayback,
@@ -164,6 +171,7 @@ export const MeditationScreen = () => {
   const [isPreviewingScripture, setIsPreviewingScripture] = useState<boolean>(false);
   const [isScripturePausedInSession, setIsScripturePausedInSession] = useState<boolean>(false);
   const [activeMixTrackId, setActiveMixTrackId] = useState<ScriptureTrackId | null>(null);
+  const [mokugyoTempo, setMokugyoTempo] = useState<MokugyoTempoId>(DEFAULT_MOKUGYO_TEMPO);
   const [showSoundPicker, setShowSoundPicker] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showVitalityModal, setShowVitalityModal] = useState(false);
@@ -187,10 +195,12 @@ export const MeditationScreen = () => {
   const lastStageIndexRef = useRef<number | null>(null);
   const scriptureIdRef = useRef<ScriptureId>(DEFAULT_SCRIPTURE_ID);
   const scriptureVolumeRef = useRef<number>(DEFAULT_SCRIPTURE_VOLUME);
+  const mokugyoTempoRef = useRef<MokugyoTempoId>(DEFAULT_MOKUGYO_TEMPO);
   const scriptureAvailable = isScriptureChantingAvailableForLanguage(language);
   const scriptureAvailableRef = useRef<boolean>(scriptureAvailable);
   scriptureAvailableRef.current = scriptureAvailable;
   const activeScriptureMeta = getScriptureMeta(scriptureId);
+  const activeMokugyoTempoMeta = getMokugyoTempoMeta(mokugyoTempo);
   const scriptureUi = getScriptureUiStrings(language);
   const voiceUi = getVoiceGuideUiStrings(language);
   const activeDialectOption = CHINESE_VOICE_DIALECTS.find((d) => d.id === voiceDialect);
@@ -442,7 +452,10 @@ export const MeditationScreen = () => {
       language,
       cantongqiHour: cantongqiHourRef.current,
     });
-    if (!cue) return;
+    if (!cue) {
+      void setScripturePausedForVoice(false);
+      return;
+    }
     const assetLangKey = resolveVoiceAssetLanguageKey(language, voiceDialectRef.current);
     await setScripturePausedForVoice(true);
     try {
@@ -778,6 +791,10 @@ export const MeditationScreen = () => {
           scriptureVolumeRef.current = parsed.scriptureVolume;
           setScriptureVolumeState(parsed.scriptureVolume);
         }
+        if (isValidMokugyoTempoId(parsed.scriptureMokugyoTempo)) {
+          mokugyoTempoRef.current = parsed.scriptureMokugyoTempo;
+          setMokugyoTempo(parsed.scriptureMokugyoTempo);
+        }
       } else {
         const savedSound = await AsyncStorage.getItem(MEDITATION_SOUND_KEY);
         if (savedSound && (savedSound === 'none' || savedSound === 'insects' || savedSound === 'ocean' || savedSound === 'rain' || savedSound === 'birds')) {
@@ -800,6 +817,7 @@ export const MeditationScreen = () => {
     voiceDialect?: ChineseVoiceDialect;
     scriptureId?: ScriptureId;
     scriptureVolume?: number;
+    scriptureMokugyoTempo?: MokugyoTempoId;
   }) => {
     const payload = {
       soundA: next.soundA ?? backgroundSound,
@@ -812,6 +830,7 @@ export const MeditationScreen = () => {
       voiceDialect: next.voiceDialect ?? voiceDialectRef.current,
       scriptureId: next.scriptureId ?? scriptureIdRef.current,
       scriptureVolume: next.scriptureVolume ?? scriptureVolumeRef.current,
+      scriptureMokugyoTempo: next.scriptureMokugyoTempo ?? mokugyoTempoRef.current,
     };
     await AsyncStorage.setItem(MEDITATION_MIXER_KEY, JSON.stringify(payload)).catch(() => {});
     await AsyncStorage.setItem(MEDITATION_SOUND_KEY, payload.soundA).catch(() => {});
@@ -936,7 +955,10 @@ export const MeditationScreen = () => {
         scriptureIdRef.current,
         scriptureVolumeRef.current,
         (trackId) => setActiveMixTrackId(trackId),
-        { startPausedForVoice: voiceGuideEnabledRef.current }
+        {
+          startPausedForVoice: voiceGuideEnabledRef.current,
+          mokugyoTempo: mokugyoTempoRef.current,
+        }
       );
     } else {
       void stopScripturePlayback();
@@ -968,6 +990,18 @@ export const MeditationScreen = () => {
         }
         if (strikes > 0) {
           const fishEnabled = stageWoodenFishEnabledRef.current;
+          const pendingStageCue = voiceGuideEnabledRef.current
+            ? buildStageTransitionVoiceCue({
+                mode,
+                stageIndex: currentStageIdx,
+                language,
+                cantongqiHour: cantongqiHourRef.current,
+              })
+            : null;
+          if (pendingStageCue) {
+            // 阶段切换要点即将播报：立即暂停读经与木鱼伴奏，确保与敲钟及阶段引导词完全不重叠
+            void setScripturePausedForVoice(true);
+          }
           if (fishEnabled) {
             void playWoodenFishStrikes(strikes);
           }
@@ -980,6 +1014,8 @@ export const MeditationScreen = () => {
             voiceIntroTimeoutRef.current = setTimeout(() => {
               if (isTimerRunningRef.current && voiceGuideEnabledRef.current) {
                 void triggerStageVoiceCue(mode, currentStageIdx);
+              } else if (pendingStageCue) {
+                void setScripturePausedForVoice(false);
               }
             }, voiceDelayMs);
           }
@@ -1792,7 +1828,8 @@ export const MeditationScreen = () => {
                               void startScripturePlayback(
                                 scriptureIdRef.current,
                                 scriptureVolumeRef.current,
-                                (trackId) => setActiveMixTrackId(trackId)
+                                (trackId) => setActiveMixTrackId(trackId),
+                                { mokugyoTempo: mokugyoTempoRef.current }
                               );
                             }
                           }}
@@ -1865,7 +1902,8 @@ export const MeditationScreen = () => {
                             void startScripturePlayback(
                               item.id,
                               scriptureVolumeRef.current,
-                              (trackId) => setActiveMixTrackId(trackId)
+                              (trackId) => setActiveMixTrackId(trackId),
+                              { mokugyoTempo: mokugyoTempoRef.current }
                             );
                           }
                         }}
@@ -1905,6 +1943,49 @@ export const MeditationScreen = () => {
                       }${getScriptureShortLabel(getScriptureMeta(activeMixTrackId), language)}`
                     : getScriptureSubtitle(activeScriptureMeta, language)}
                 </Text>
+                {scriptureId !== 'none' && (
+                  <View style={{ marginTop: vs(10), paddingTop: vs(8), borderTopWidth: 1, borderTopColor: colors.border }}>
+                    <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
+                      {scriptureUi.mokugyoTempoLabel}
+                    </Text>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
+                      {MOKUGYO_TEMPO_OPTIONS.map((t) => {
+                        const active = mokugyoTempo === t.id;
+                        return (
+                          <TouchableOpacity
+                            key={t.id}
+                            onPress={() => {
+                              Haptics.selectionAsync();
+                              mokugyoTempoRef.current = t.id;
+                              setMokugyoTempo(t.id);
+                              void setScriptureMokugyoTempo(t.id);
+                              void persistMixer({ scriptureMokugyoTempo: t.id });
+                            }}
+                            style={{
+                              paddingHorizontal: rs(9),
+                              paddingVertical: vs(4),
+                              borderRadius: rs(999),
+                              borderWidth: 1,
+                              borderColor: active ? colors.primary : colors.border,
+                              backgroundColor: active ? colors.primary + '1C' : colors.backgroundSecondary,
+                            }}
+                          >
+                            <Text
+                              numberOfLines={1}
+                              style={{
+                                fontSize: fs(11.5),
+                                fontWeight: active ? '800' : '600',
+                                color: active ? colors.primary : colors.textSecondary,
+                              }}
+                            >
+                              {getMokugyoTempoLabel(t, language)}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                )}
               </View>
             )}
           </View>
@@ -2055,7 +2136,8 @@ export const MeditationScreen = () => {
                         void startScripturePlayback(
                           scriptureIdRef.current,
                           scriptureVolumeRef.current,
-                          (trackId) => setActiveMixTrackId(trackId)
+                          (trackId) => setActiveMixTrackId(trackId),
+                          { mokugyoTempo: mokugyoTempoRef.current }
                         );
                       }
                     }}
@@ -2092,6 +2174,46 @@ export const MeditationScreen = () => {
                         : `📜 ${getScriptureShortLabel(activeScriptureMeta, language)} · ${
                             isScripturePausedInSession ? scriptureUi.mutedLabel : scriptureUi.playingLabel
                           }`}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+
+                {scriptureAvailable && scriptureId !== 'none' && !isScripturePausedInSession && (
+                  <TouchableOpacity
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      const idx = MOKUGYO_TEMPO_OPTIONS.findIndex((o) => o.id === mokugyoTempoRef.current);
+                      const next = MOKUGYO_TEMPO_OPTIONS[(idx + 1) % MOKUGYO_TEMPO_OPTIONS.length];
+                      mokugyoTempoRef.current = next.id;
+                      setMokugyoTempo(next.id);
+                      void setScriptureMokugyoTempo(next.id);
+                      void persistMixer({ scriptureMokugyoTempo: next.id });
+                    }}
+                    style={{
+                      maxWidth: '100%',
+                      flexShrink: 1,
+                      paddingHorizontal: rs(10),
+                      paddingVertical: vs(4),
+                      borderRadius: rs(999),
+                      borderWidth: 1,
+                      borderColor: activeMokugyoTempoMeta.bpm > 0 ? colors.primary + '44' : colors.border,
+                      backgroundColor:
+                        activeMokugyoTempoMeta.bpm > 0 ? colors.primary + '12' : colors.backgroundSecondary,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: fs(11),
+                        fontWeight: '700',
+                        color: activeMokugyoTempoMeta.bpm > 0 ? colors.primary : colors.textLight,
+                      }}
+                      numberOfLines={1}
+                    >
+                      {`🪵 ${
+                        activeMokugyoTempoMeta.bpm > 0
+                          ? `${activeMokugyoTempoMeta.bpm}${scriptureUi.mokugyoPillUnit}`
+                          : getMokugyoTempoLabel(activeMokugyoTempoMeta, language)
+                      }`}
                     </Text>
                   </TouchableOpacity>
                 )}

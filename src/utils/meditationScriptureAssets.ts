@@ -1,8 +1,8 @@
-import type { ScriptureId, ScriptureTrackId } from './meditationScriptures';
+import type { MokugyoTempoId, ScriptureId, ScriptureTrackId } from './meditationScriptures';
 
 /**
- * Static React Native asset references so all 6 offline scripture chanting tracks
- * bundle inside the iOS & Android binaries and play with zero network latency.
+ * Static React Native asset references so all 6 offline pure-voice scripture tracks
+ * and all 5 wooden-fish tempo rhythm tiles bundle inside the iOS & Android binaries.
  */
 const BUNDLED_SCRIPTURE_ASSETS: Record<ScriptureTrackId, number> = {
   heart_sutra: require('../../assets/scriptures/heart_sutra.mp3'),
@@ -13,7 +13,20 @@ const BUNDLED_SCRIPTURE_ASSETS: Record<ScriptureTrackId, number> = {
   diamond_sutra: require('../../assets/scriptures/diamond_sutra.mp3'),
 };
 
+const BUNDLED_MOKUGYO_TEMPO_ASSETS: Record<Exclude<MokugyoTempoId, 'off'>, number> = {
+  slow: require('../../assets/scriptures/mokugyo_50bpm.wav'),
+  medium: require('../../assets/scriptures/mokugyo_75bpm.wav'),
+  normal: require('../../assets/scriptures/mokugyo_100bpm.wav'),
+  brisk: require('../../assets/scriptures/mokugyo_125bpm.wav'),
+  fast: require('../../assets/scriptures/mokugyo_150bpm.wav'),
+};
+
 export function getBundledScriptureAsset(id: ScriptureId): number | null {
   if (id === 'none' || id === 'all_mix') return null;
   return BUNDLED_SCRIPTURE_ASSETS[id] ?? null;
+}
+
+export function getBundledMokugyoTempoAsset(tempo: MokugyoTempoId): number | null {
+  if (tempo === 'off') return null;
+  return BUNDLED_MOKUGYO_TEMPO_ASSETS[tempo] ?? null;
 }
