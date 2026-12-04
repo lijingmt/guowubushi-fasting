@@ -1,14 +1,15 @@
 Classic Scripture Chanting Audio Pack — Attribution & Commercial License
-《过午不食》六部经典诵经冥想背景音频 — 开源古籍与商用合规说明
+《过午不食》七部经典与佛号诵经冥想背景音频 — 开源古籍与商用合规说明
 ======================================================================
 
 Generated on / 生成日期: 2026-12-04
 
-All 6 offline bundled pure-voice scripture chanting tracks and 5 adjustable
+All 7 offline bundled pure-voice scripture & sacred-name chanting tracks and 5 adjustable
 wooden-fish (`木鱼`) rhythm tiles under `assets/scriptures/` combine:
 
-1. Public-domain classical texts (expired copyright > 1,000 years, sourced from
-   Chinese Wikisource public domain editions):
+1. Public-domain classical texts & sacred liturgy (expired copyright > 1,000 years,
+   with orthodox Buddhist/Taoist polyphone pronunciation verified via acoustic audit):
+   - amitabha_chant.mp3  — 《南无阿弥陀佛》六字洪名（一念代万念正规佛音 ná mó ā mí tuó fó 无限循环）
    - heart_sutra.mp3     — 《般若波罗蜜多心经》（唐·玄奘译，268 字全文）
    - qingjing_jing.mp3   — 《太上老君说常清静经》（《正统道藏》595 字全文）
    - amitabha_sutra.mp3  — 《佛说阿弥陀经》（姚秦·鸠摩罗什译，完整全文）

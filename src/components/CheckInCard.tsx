@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Modal, TextInput, Switch, ScrollView, Dimensions, Animated } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
@@ -9,6 +9,11 @@ import { ScrollView as GestureScrollView } from 'react-native-gesture-handler';
 import { getLastWeight, saveLastWeight } from '../services/storage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocalDateString, isChineseLanguage } from '../utils/date';
+import {
+  computeMissingPracticeAdditions,
+  deriveAutoCheckInState,
+  type DailyCheckInPracticePatch,
+} from '../utils/checkInAutoSync';
 
 // Time options for meditation and standing meditation
 const TIME_OPTIONS = [
@@ -49,6 +54,7 @@ export const CheckInCard: React.FC = () => {
     weightRecords,
     practiceRecords,
     waterRecords,
+    stillMindState,
   } = useApp();
 
   const weightUnit = settings.weightUnit; // 'kg' or 'lb'
@@ -66,6 +72,18 @@ export const CheckInCard: React.FC = () => {
   const [showTraditionalOptions, setShowTraditionalOptions] = useState(Boolean(settings.traditionalMode));
   const isZh = isChineseLanguage(language);
   const revealTraditional = Boolean(settings.traditionalMode) || showTraditionalOptions;
+  const todayDateStr = getLocalDateString();
+  const autoState = useMemo(
+    () =>
+      deriveAutoCheckInState({
+        today: todayDateStr,
+        practiceRecords,
+        waterRecords,
+        stillMindState,
+        existingCheckIn: todayCheckIn,
+      }),
+    [todayDateStr, practiceRecords, waterRecords, stillMindState, todayCheckIn]
+  );
 
   // Unfreeze animation states
   const [showUnfreezeAnimation, setShowUnfreezeAnimation] = useState(false);
@@ -259,16 +277,22 @@ export const CheckInCard: React.FC = () => {
     });
   };
 
-  const openEditModal = () => {
+  const openCheckInModal = () => {
     // Reset form first
     resetForm();
+    const today = getLocalDateString();
+    const latestAuto = deriveAutoCheckInState({
+      today,
+      practiceRecords,
+      waterRecords,
+      stillMindState,
+      existingCheckIn: todayCheckIn,
+    });
 
-    // Load existing check-in data when editing
+    // Load existing check-in notes/abstinence when editing
     if (todayCheckIn) {
-      // Extract user notes only (remove auto-generated practice/water/abstinence notes)
       if (todayCheckIn.notes) {
         const notesStr = typeof todayCheckIn.notes === 'string' ? todayCheckIn.notes : JSON.stringify(todayCheckIn.notes);
-        // Filter out auto-generated notes (they start with emojis: 🙏, 💧, 🧘, 🧍, 📿, 🎧)
         const userNotes = notesStr
           .split('\n')
           .filter(line =>
@@ -283,112 +307,106 @@ export const CheckInCard: React.FC = () => {
           .trim();
         setNotes(userNotes);
 
-        // Check for abstinence in original notes to set the checkbox
         const notesLower = notesStr.toLowerCase();
         const hasAbstinence = notesLower.includes('炼丹') || notesLower.includes('禁欲') ||
                             notesLower.includes('abstinence') || notesLower.includes('mindful restraint') ||
                             notesLower.includes('abstinencia') || notesLower.includes('autocontrol consciente');
         setIsAbstinence(hasAbstinence);
       }
+    }
 
-      // Load today's practice records
-      const today = getLocalDateString();
-      const todayPractices = practiceRecords.filter(r => r.date === today);
+    // Auto-tick practices from meditation sessions, 7-day still-mind, scripture listening, standing meditation & water
+    if (latestAuto.meditation) {
+      setIsMeditation(true);
+      setMeditationType(latestAuto.meditationType || 'cross_leg');
+      setSelectedMeditationTime(latestAuto.meditationMinutes);
+    }
+    if (latestAuto.standingMeditation) {
+      setIsStandingMeditation(true);
+      setSelectedStandingTime(latestAuto.standingMeditationMinutes);
+    }
+    if (latestAuto.scriptureChanting) {
+      setIsScriptureChanting(true);
+    }
+    if (latestAuto.scriptureListening) {
+      setIsScriptureListening(true);
+    }
+    if (latestAuto.scriptureChanting || latestAuto.scriptureListening) {
+      setShowTraditionalOptions(true);
+    }
+    if (latestAuto.waterMl !== null) {
+      setSelectedWater(latestAuto.waterMl);
+    }
 
-      for (const practice of todayPractices) {
-        switch (practice.type) {
-          case 'meditation':
-            setIsMeditation(true);
-            setMeditationType(practice.subtype || 'cross_leg');
-            setSelectedMeditationTime(practice.duration || null);
-            break;
-          case 'standing_meditation':
-            setIsStandingMeditation(true);
-            setSelectedStandingTime(practice.duration || null);
-            break;
-          case 'scripture_chanting':
-            setIsScriptureChanting(true);
-            break;
-          case 'scripture_listening':
-            setIsScriptureListening(true);
-            break;
-        }
-      }
-
-      // Load today's water records
-      const todayWaterTotal = waterRecords
-        .filter(r => r.date === today)
-        .reduce((sum, r) => sum + r.amount, 0);
-
-      if (todayWaterTotal > 0) {
-        // Map to available options
-        if ([500, 1000, 1500, 2000].includes(todayWaterTotal)) {
-          setSelectedWater(todayWaterTotal);
-        } else if (todayWaterTotal >= 2500) {
-          setSelectedWater(2500);
-        }
-      }
-
-      // Load today's weight if exists
-      const todayWeightRecord = weightRecords.find(r => r.date === today);
-
-      if (todayWeightRecord) {
-        const weightInKg = todayWeightRecord.weight;
+    // Load today's weight or fallback to last recorded weight
+    const todayWeightRecord = weightRecords.find(r => r.date === today);
+    if (todayWeightRecord) {
+      const weightInKg = todayWeightRecord.weight;
+      setLastWeightKg(weightInKg);
+      const displayWeight = weightUnit === 'lb' ? kgToLb(weightInKg) : weightInKg;
+      setWeight(displayWeight.toString());
+      setTempWeight(displayWeight);
+    } else {
+      const lastWeightRec = weightRecords.length > 0 ? weightRecords[weightRecords.length - 1] : null;
+      if (lastWeightRec) {
+        const weightInKg = lastWeightRec.weight;
         setLastWeightKg(weightInKg);
         const displayWeight = weightUnit === 'lb' ? kgToLb(weightInKg) : weightInKg;
         setWeight(displayWeight.toString());
         setTempWeight(displayWeight);
-      } else {
-        // Use last weight if no today's record
-        const lastWeightRec = weightRecords.length > 0 ? weightRecords[weightRecords.length - 1] : null;
-        if (lastWeightRec) {
-          const weightInKg = lastWeightRec.weight;
-          setLastWeightKg(weightInKg);
-          const displayWeight = weightUnit === 'lb' ? kgToLb(weightInKg) : weightInKg;
-          setWeight(displayWeight.toString());
-          setTempWeight(displayWeight);
-        }
       }
     }
+
     setShowModal(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   };
 
   const handleCheckIn = async (completed: boolean) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-
-    // If editing, delete today's practice and water records first to avoid duplicates
-    if (hasCheckedToday) {
-      await deleteTodayPracticeAndWater();
-    }
+    const today = getLocalDateString();
 
     if (weight && parseFloat(weight) > 0) {
       let weightInKg = parseFloat(weight);
-      // Convert to kg if current unit is lb
       if (weightUnit === 'lb') {
         weightInKg = lbToKg(weightInKg);
       }
       await addWeight(weightInKg);
-      // Save as last weight (always in kg)
       await saveLastWeight(weightInKg);
       setLastWeightKg(weightInKg);
     }
 
     if (selectedWater) {
-      await addWater(selectedWater);
+      const todayWaterTotal = waterRecords
+        .filter(r => r.date === today)
+        .reduce((sum, r) => sum + r.amount, 0);
+      if (selectedWater > todayWaterTotal) {
+        await addWater(selectedWater - todayWaterTotal);
+      }
     }
 
-    // Save practice records
-    if (isMeditation && selectedMeditationTime) {
-      await addPractice('meditation', selectedMeditationTime, meditationType);
+    // Add only missing practice deltas so rich MeditationScreen/StillMind logs (mode/scriptureId) are never wiped or double-counted
+    const additions = computeMissingPracticeAdditions({
+      today,
+      existingPractices: practiceRecords,
+      desired: {
+        meditation: isMeditation,
+        meditationMinutes: selectedMeditationTime,
+        standingMeditation: isStandingMeditation,
+        standingMeditationMinutes: selectedStandingTime,
+        scriptureChanting: isScriptureChanting,
+        scriptureListening: isScriptureListening,
+      },
+    });
+    if (additions.addMeditationDeltaMinutes > 0) {
+      await addPractice('meditation', additions.addMeditationDeltaMinutes, meditationType);
     }
-    if (isStandingMeditation && selectedStandingTime) {
-      await addPractice('standing_meditation', selectedStandingTime);
+    if (additions.addStandingDeltaMinutes > 0) {
+      await addPractice('standing_meditation', additions.addStandingDeltaMinutes);
     }
-    if (isScriptureChanting) {
+    if (additions.addChanting) {
       await addPractice('scripture_chanting');
     }
-    if (isScriptureListening) {
+    if (additions.addListening) {
       await addPractice('scripture_listening');
     }
 
@@ -413,7 +431,17 @@ export const CheckInCard: React.FC = () => {
       finalNotes = finalNotes ? `${finalNotes}\n${getListeningNote()}` : getListeningNote();
     }
 
-    await dailyCheckIn(completed, finalNotes || undefined);
+    const practicePatch: DailyCheckInPracticePatch = {
+      meditation: isMeditation,
+      meditationType: isMeditation ? meditationType : undefined,
+      meditationMinutes: isMeditation ? (selectedMeditationTime || undefined) : undefined,
+      standingMeditation: isStandingMeditation,
+      standingMeditationMinutes: isStandingMeditation ? (selectedStandingTime || undefined) : undefined,
+      scriptureChanting: isScriptureChanting,
+      scriptureListening: isScriptureListening,
+    };
+
+    await dailyCheckIn(completed, finalNotes || undefined, practicePatch);
 
     // Check if user was in frozen state and just completed check-in
     const wasFrozen = stats.streakInGracePeriod && completed && !hasCheckedToday;
@@ -460,7 +488,7 @@ export const CheckInCard: React.FC = () => {
           {/* Edit/Re-check button */}
           <TouchableOpacity
             style={[styles.editCheckInButton, { backgroundColor: colors.card, borderColor: colors.border }]}
-            onPress={openEditModal}
+            onPress={openCheckInModal}
             activeOpacity={0.7}
           >
             <Text style={[styles.editCheckInButtonText, { color: colors.textSecondary }]}>
@@ -471,10 +499,23 @@ export const CheckInCard: React.FC = () => {
       );
     }
 
+    const autoPreviewParts: string[] = [];
+    if (autoState.meditation) {
+      autoPreviewParts.push(
+        isZh ? `打坐 ${autoState.meditationMinutes || 5}分钟` : `Meditation ${autoState.meditationMinutes || 5}m`
+      );
+    }
+    if (autoState.scriptureChanting) {
+      autoPreviewParts.push(isZh ? '诵经' : language === 'es' ? 'Canto' : 'Chanting');
+    }
+    if (autoState.scriptureListening) {
+      autoPreviewParts.push(isZh ? '听经' : language === 'es' ? 'Sutra' : 'Scripture');
+    }
+
     return (
       <TouchableOpacity
         style={styles.checkInButton}
-        onPress={() => setShowModal(true)}
+        onPress={openCheckInModal}
         activeOpacity={0.9}
       >
         <LinearGradient
@@ -485,6 +526,21 @@ export const CheckInCard: React.FC = () => {
         >
           <Text style={styles.checkInTitle}>{t.checkInToday}</Text>
           <Text style={styles.checkInSubtitle}>{t.checkInQuestion}</Text>
+          {autoState.hasAutoPractice && autoPreviewParts.length > 0 && (
+            <View
+              style={{
+                marginTop: vs(8),
+                paddingHorizontal: rs(10),
+                paddingVertical: vs(4),
+                borderRadius: rs(999),
+                backgroundColor: 'rgba(255,255,255,0.18)',
+              }}
+            >
+              <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: '#FFFFFF' }}>
+                {`✓ ${isZh ? '已自动记录：' : language === 'es' ? 'Auto-marcado: ' : 'Auto-logged: '}${autoPreviewParts.join(' · ')}`}
+              </Text>
+            </View>
+          )}
         </LinearGradient>
       </TouchableOpacity>
     );
@@ -589,6 +645,33 @@ export const CheckInCard: React.FC = () => {
 
               {/* === 修行部分 === */}
               <Text style={[styles.sectionTitle, { color: colors.text }]}>✨ {t.practiceTitle}</Text>
+              {autoState.hasAutoPractice && (
+                <View
+                  style={{
+                    backgroundColor: colors.success + '14',
+                    borderColor: colors.success + '44',
+                    borderWidth: 1,
+                    borderRadius: rs(10),
+                    paddingHorizontal: rs(10),
+                    paddingVertical: vs(6),
+                    marginBottom: vs(8),
+                  }}
+                >
+                  <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.success }}>
+                    {isZh
+                      ? `✨ 已根据今日修行（${[
+                          autoState.autoSources.includes('meditation') ? '打坐' : null,
+                          autoState.autoSources.includes('still_mind') ? '7日一念不起' : null,
+                          autoState.autoSources.includes('scripture_listening') ? '听经' : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' / ') || '修行记录'}）自动勾选`
+                      : language === 'es'
+                      ? '✨ Prácticas del día auto-marcadas automáticamente'
+                      : '✨ Auto-checked from your meditation / Still-Mind / scripture practice today'}
+                  </Text>
+                </View>
+              )}
 
               {/* 打坐 Meditation */}
               <View style={[styles.practiceSection, { backgroundColor: colors.backgroundSecondary }]}>
@@ -649,6 +732,28 @@ export const CheckInCard: React.FC = () => {
                     <View style={styles.subOptionSection}>
                       <Text style={[styles.subOptionLabel, { color: colors.textSecondary }]}>{t.meditationMinutes}</Text>
                       <View style={styles.timeOptionsContainer}>
+                        {selectedMeditationTime !== null &&
+                          !TIME_OPTIONS.some((o) => o.value === selectedMeditationTime) && (
+                            <TouchableOpacity
+                              key={`custom-${selectedMeditationTime}`}
+                              style={[
+                                styles.timeOption,
+                                { backgroundColor: colors.divider, borderColor: colors.border },
+                                styles.timeOptionSelected,
+                              ]}
+                              onPress={() => setSelectedMeditationTime(null)}
+                            >
+                              <Text
+                                style={[
+                                  styles.timeOptionText,
+                                  styles.timeOptionTextSelected,
+                                  { color: colors.info },
+                                ]}
+                              >
+                                {selectedMeditationTime}{t.minutes}
+                              </Text>
+                            </TouchableOpacity>
+                          )}
                         {TIME_OPTIONS.map((option) => (
                           <TouchableOpacity
                             key={option.value}

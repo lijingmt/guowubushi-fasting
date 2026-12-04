@@ -1,10 +1,11 @@
 import type { MokugyoTempoId, ScriptureId, ScriptureTrackId } from './meditationScriptures';
 
 /**
- * Static React Native asset references so all 6 offline pure-voice scripture tracks
+ * Static React Native asset references so all 7 offline pure-voice scripture/chant tracks
  * and all 5 wooden-fish tempo rhythm tiles bundle inside the iOS & Android binaries.
  */
 const BUNDLED_SCRIPTURE_ASSETS: Record<ScriptureTrackId, number> = {
+  amitabha_chant: require('../../assets/scriptures/amitabha_chant.mp3'),
   heart_sutra: require('../../assets/scriptures/heart_sutra.mp3'),
   qingjing_jing: require('../../assets/scriptures/qingjing_jing.mp3'),
   amitabha_sutra: require('../../assets/scriptures/amitabha_sutra.mp3'),

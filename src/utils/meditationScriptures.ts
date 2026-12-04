@@ -1,6 +1,7 @@
 import type { Language } from '../i18n/translations';
 
 export type ScriptureTrackId =
+  | 'amitabha_chant'
   | 'heart_sutra'
   | 'qingjing_jing'
   | 'amitabha_sutra'
@@ -13,6 +14,7 @@ export type ScriptureId = 'none' | 'all_mix' | ScriptureTrackId;
 export type MokugyoTempoId = 'off' | 'slow' | 'medium' | 'normal' | 'brisk' | 'fast';
 
 export const ALL_SCRIPTURE_TRACK_IDS: readonly ScriptureTrackId[] = [
+  'amitabha_chant',
   'heart_sutra',
   'qingjing_jing',
   'amitabha_sutra',
@@ -132,11 +134,25 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
     shortZhHant: '全部聯播 ∞',
     shortEn: 'Mix All ∞',
     shortEs: 'Mezclar ∞',
-    subtitleZh: '六部经典随机顺序不间断联播 · 可调木鱼节拍无限循环',
-    subtitleZhHant: '六部經典隨機順序不間斷聯播 · 可調木魚節拍無限循環',
-    subtitleEn: 'All 6 Chinese scriptures shuffled in endless loop · adjustable mokugyo (Chinese audio)',
-    subtitleEs: 'Los 6 textos en bucle infinito aleatorio · ritmo mokugyo ajustable (audio chino)',
+    subtitleZh: '七部经典与佛号随机顺序不间断联播 · 可调木鱼节拍无限循环',
+    subtitleZhHant: '七部經典與佛號隨機順序不間斷聯播 · 可調木魚節拍無限循環',
+    subtitleEn: 'All 7 Chinese scriptures & chants shuffled in endless loop · adjustable mokugyo (Chinese audio)',
+    subtitleEs: 'Los 7 textos y cantos en bucle infinito aleatorio · ritmo mokugyo ajustable (audio chino)',
     assetFile: null,
+  },
+  {
+    id: 'amitabha_chant',
+    titleZh: '《南无阿弥陀佛》六字洪名（一念代万念）',
+    titleZhHant: '《南無阿彌陀佛》六字洪名（一念代萬念）',
+    shortZh: '南无阿弥陀佛',
+    shortZhHant: '南無阿彌陀佛',
+    shortEn: 'Namo Amitabha',
+    shortEs: 'Namo Amitabha',
+    subtitleZh: '一念代万念 · 正规佛音 ná mó ā mí tuó fó · 可调木鱼无限循环',
+    subtitleZhHant: '一念代萬念 · 正規佛音 ná mó ā mí tuó fó · 可調木魚無限循環',
+    subtitleEn: 'One-thought Namo Amitabha chant (ná mó ā mí tuó fó) · adjustable mokugyo ∞',
+    subtitleEs: 'Canto Namo Amitabha (ná mó ā mí tuó fó) · mokugyo ajustable ∞',
+    assetFile: 'amitabha_chant.mp3',
   },
   {
     id: 'heart_sutra',

@@ -134,6 +134,11 @@ import {
   type MeditationTypeKey,
 } from '../src/utils/meditationAnalytics';
 import {
+  computeMissingPracticeAdditions,
+  deriveAutoCheckInState,
+  mergeAutoPracticeIntoNotes,
+} from '../src/utils/checkInAutoSync';
+import {
   ALL_PRACTITIONER_ROLES,
   CUSTOM_STATUS_PRESETS,
   TEMPLE_AFFILIATION_ROLES,
@@ -2928,6 +2933,7 @@ async function main() {
     const expectedIds = [
       'none',
       'all_mix',
+      'amitabha_chant',
       'heart_sutra',
       'qingjing_jing',
       'amitabha_sutra',
@@ -2944,6 +2950,7 @@ async function main() {
     assert.equal(getScriptureMeta('none').id, 'none');
     assert.equal(getScriptureMeta('all_mix').id, 'all_mix');
     assert.equal(isValidScriptureId('all_mix'), true);
+    assert.equal(isValidScriptureId('amitabha_chant'), true);
     assert.equal(isValidScriptureId('amitabha_sutra'), true);
     assert.equal(isValidScriptureId('pumenpin'), true);
     assert.equal(isValidScriptureId('invalid_sutra'), false);
@@ -3615,6 +3622,117 @@ async function main() {
     assert.ok(shareCardSrc.includes('medShareCurveGrad') && shareCardSrc.includes('analytics.recentItinerary'));
     assert.ok(medScreenSrc.includes('<MeditationAnalyticsCard') && medScreenSrc.includes('practiceRecords={practiceRecords}'));
     assert.ok(statsScreenSrc.includes('<MeditationAnalyticsCard') && statsScreenSrc.includes('<MeditationShareCard'));
+  });
+
+  await runSection('44. Daily Check-In Auto-Sync (Meditation, 7-Day Still-Mind & Scripture Listening)', async () => {
+    const today = '2026-12-04';
+
+    // 1. Meditation record with Namo Amitabha chant -> auto-ticks BOTH meditation & scriptureListening
+    const autoMed = deriveAutoCheckInState({
+      today,
+      practiceRecords: [
+        {
+          id: 'p1',
+          date: today,
+          type: 'meditation',
+          duration: 15,
+          mode: 'cantongqi_alchemy',
+          scriptureId: 'amitabha_chant',
+          merit: 0,
+          timestamp: Date.now(),
+        },
+      ],
+      waterRecords: [{ id: 'w1', date: today, amount: 1500, time: '09:00' }],
+      stillMindState: DEFAULT_STILL_MIND_STATE,
+      existingCheckIn: null,
+    });
+    assert.equal(autoMed.meditation, true);
+    assert.equal(autoMed.meditationMinutes, 15);
+    assert.equal(autoMed.scriptureListening, true);
+    assert.equal(autoMed.waterMl, 1500);
+    assert.ok(autoMed.autoSources.includes('meditation'));
+    assert.ok(autoMed.autoSources.includes('scripture_listening'));
+
+    // 2. 7-Day Still-Mind usage -> auto-ticks meditation + scriptureChanting even without separate PracticeRecord
+    const autoStillMind = deriveAutoCheckInState({
+      today,
+      practiceRecords: [],
+      waterRecords: [],
+      stillMindState: {
+        ...DEFAULT_STILL_MIND_STATE,
+        active: true,
+        startDate: today,
+        logs: {
+          [today]: {
+            date: today,
+            dayNumber: 1,
+            caughtCount: 2,
+            chantCount: 5,
+            minutesPracticed: 10,
+            tags: { greed: 2 },
+            completed: true,
+          },
+        },
+      },
+      existingCheckIn: null,
+    });
+    assert.equal(autoStillMind.meditation, true);
+    assert.equal(autoStillMind.meditationMinutes, 10);
+    assert.equal(autoStillMind.scriptureChanting, true);
+    assert.ok(autoStillMind.autoSources.includes('still_mind'));
+
+    // 3. No duplicate practice additions when rich MeditationScreen/StillMind logs already exist
+    const noDup = computeMissingPracticeAdditions({
+      today,
+      existingPractices: [
+        {
+          id: 'p_med',
+          date: today,
+          type: 'meditation',
+          duration: 15,
+          mode: 'ear_organ_perfect',
+          scriptureId: 'diamond_sutra',
+          merit: 0,
+          timestamp: 1,
+        },
+        { id: 'p_c', date: today, type: 'scripture_chanting', merit: 10, timestamp: 2 },
+        { id: 'p_l', date: today, type: 'scripture_listening', merit: 5, timestamp: 3 },
+      ],
+      desired: {
+        meditation: true,
+        meditationMinutes: 15,
+        standingMeditation: false,
+        standingMeditationMinutes: null,
+        scriptureChanting: true,
+        scriptureListening: true,
+      },
+    });
+    assert.equal(noDup.addMeditationDeltaMinutes, 0);
+    assert.equal(noDup.addChanting, false);
+    assert.equal(noDup.addListening, false);
+
+    // 4. Idempotent note merging never duplicates lines
+    const note1 = mergeAutoPracticeIntoNotes(
+      undefined,
+      { meditation: true, meditationType: 'cross_leg', meditationMinutes: 15, scriptureChanting: true, scriptureListening: true },
+      'zh'
+    );
+    const note2 = mergeAutoPracticeIntoNotes(
+      note1,
+      { meditation: true, meditationType: 'cross_leg', meditationMinutes: 15, scriptureChanting: true, scriptureListening: true },
+      'zh'
+    );
+    assert.ok(note1 && note1.includes('🧘') && note1.includes('📿') && note1.includes('🎧'));
+    assert.equal(note1, note2);
+
+    // 5. UI & Context wiring checks
+    const rootDir = path.resolve(__dirname, '..');
+    const checkInCardSrc = fs.readFileSync(path.join(rootDir, 'src/components/CheckInCard.tsx'), 'utf8');
+    const appCtxSrc2 = fs.readFileSync(path.join(rootDir, 'src/context/AppContext.tsx'), 'utf8');
+    const medScreenSrc2 = fs.readFileSync(path.join(rootDir, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    assert.ok(checkInCardSrc.includes('deriveAutoCheckInState') && checkInCardSrc.includes('openCheckInModal'));
+    assert.ok(appCtxSrc2.includes('syncAutoPracticeToTodayCheckIn'));
+    assert.ok(medScreenSrc2.includes('recordTodayScriptureListeningOnce'));
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

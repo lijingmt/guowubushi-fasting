@@ -59,6 +59,10 @@ import { syncSmartNotifications } from '../services/smartNotifications';
 import { computeUserStats } from '../utils/stats';
 import { parseAndValidateBackupPayload, type BackupSummary } from '../utils/backup';
 import {
+  mergeAutoPracticeIntoNotes,
+  type DailyCheckInPracticePatch,
+} from '../utils/checkInAutoSync';
+import {
   getSettings,
   saveSettings,
   getCheckInRecords,
@@ -210,7 +214,11 @@ interface AppContextType {
   checkInRecords: DailyCheckIn[];
   todayCheckIn: DailyCheckIn | null;
   hasCheckedToday: boolean;
-  dailyCheckIn: (completed: boolean, notes?: string) => Promise<void>;
+  dailyCheckIn: (
+    completed: boolean,
+    notes?: string,
+    practicePatch?: DailyCheckInPracticePatch
+  ) => Promise<void>;
 
   // 饮食
   mealRecords: MealRecord[];
@@ -998,7 +1006,58 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     await updateSettings({ theme: newTheme });
   };
 
-  const dailyCheckIn = async (completed: boolean, notes?: string) => {
+  const syncAutoPracticeToTodayCheckIn = async (patch: DailyCheckInPracticePatch) => {
+    const today = getLocalDateString();
+    const latestRecords = await getCheckInRecords();
+    const existingRecord =
+      latestRecords.find((r) => r.date === today) ||
+      (todayCheckIn && todayCheckIn.date === today ? todayCheckIn : undefined);
+    if (!existingRecord) return;
+
+    const mergedMedMinutes =
+      patch.meditationMinutes !== undefined
+        ? Math.max(patch.meditationMinutes, existingRecord.meditationMinutes || 0)
+        : existingRecord.meditationMinutes;
+    const mergedStandMinutes =
+      patch.standingMeditationMinutes !== undefined
+        ? Math.max(patch.standingMeditationMinutes, existingRecord.standingMeditationMinutes || 0)
+        : existingRecord.standingMeditationMinutes;
+
+    const mergedPatch: DailyCheckInPracticePatch = {
+      meditation: Boolean(existingRecord.meditation || patch.meditation),
+      meditationType: patch.meditationType || existingRecord.meditationType || (patch.meditation ? 'cross_leg' : undefined),
+      meditationMinutes: mergedMedMinutes,
+      standingMeditation: Boolean(existingRecord.standingMeditation || patch.standingMeditation),
+      standingMeditationMinutes: mergedStandMinutes,
+      scriptureChanting: Boolean(existingRecord.scriptureChanting || patch.scriptureChanting),
+      scriptureListening: Boolean(existingRecord.scriptureListening || patch.scriptureListening),
+    };
+
+    const updatedRecord: DailyCheckIn = {
+      ...existingRecord,
+      meditation: mergedPatch.meditation || existingRecord.meditation,
+      meditationType: mergedPatch.meditation ? mergedPatch.meditationType : existingRecord.meditationType,
+      meditationMinutes: mergedPatch.meditation ? mergedPatch.meditationMinutes : existingRecord.meditationMinutes,
+      standingMeditation: mergedPatch.standingMeditation || existingRecord.standingMeditation,
+      standingMeditationMinutes: mergedPatch.standingMeditation
+        ? mergedPatch.standingMeditationMinutes
+        : existingRecord.standingMeditationMinutes,
+      scriptureChanting: mergedPatch.scriptureChanting || existingRecord.scriptureChanting,
+      scriptureListening: mergedPatch.scriptureListening || existingRecord.scriptureListening,
+      notes: mergeAutoPracticeIntoNotes(existingRecord.notes, mergedPatch, language),
+    };
+
+    await saveCheckInRecord(updatedRecord);
+    setTodayCheckIn(updatedRecord);
+    const refreshed = await getCheckInRecords();
+    setCheckInRecords(refreshed);
+  };
+
+  const dailyCheckIn = async (
+    completed: boolean,
+    notes?: string,
+    practicePatch?: DailyCheckInPracticePatch
+  ) => {
     const today = getLocalDateString();
 
     // Check if there's already a check-in for today
@@ -1011,6 +1070,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         completed,
         brokeAfterNoon: !completed,
         notes,
+        ...(practicePatch ? {
+          meditation: practicePatch.meditation,
+          meditationType: practicePatch.meditation ? practicePatch.meditationType : undefined,
+          meditationMinutes: practicePatch.meditation ? practicePatch.meditationMinutes : undefined,
+          standingMeditation: practicePatch.standingMeditation,
+          standingMeditationMinutes: practicePatch.standingMeditation ? practicePatch.standingMeditationMinutes : undefined,
+          scriptureChanting: practicePatch.scriptureChanting,
+          scriptureListening: practicePatch.scriptureListening,
+        } : {}),
         // Keep original checkInTime but update the check-in time on edit
         checkInTime: Date.now(),
       };
@@ -1030,6 +1098,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         brokeAfterNoon: !completed,
         checkInTime: Date.now(),
         notes,
+        ...(practicePatch ? {
+          meditation: practicePatch.meditation,
+          meditationType: practicePatch.meditation ? practicePatch.meditationType : undefined,
+          meditationMinutes: practicePatch.meditation ? practicePatch.meditationMinutes : undefined,
+          standingMeditation: practicePatch.standingMeditation,
+          standingMeditationMinutes: practicePatch.standingMeditation ? practicePatch.standingMeditationMinutes : undefined,
+          scriptureChanting: practicePatch.scriptureChanting,
+          scriptureListening: practicePatch.scriptureListening,
+        } : {}),
       };
 
       await saveCheckInRecord(record);
@@ -1157,8 +1234,50 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
 
     await savePracticeRecord(newRecord);
+    const afterSave = await getPracticeRecords();
+    const withScriptureListening =
+      type === 'meditation' &&
+      Boolean(meta?.scriptureId && meta.scriptureId !== 'none') &&
+      !afterSave.some((r) => r.date === today && r.type === 'scripture_listening');
+
+    if (withScriptureListening) {
+      const listeningRecord: PracticeRecord = {
+        id: `practice_scripture_listening_${Date.now() + 1}`,
+        date: today,
+        type: 'scripture_listening',
+        scriptureId: meta?.scriptureId,
+        merit: 5,
+        timestamp: Date.now() + 1,
+      };
+      await savePracticeRecord(listeningRecord);
+    }
+
     const updatedRecords = await getPracticeRecords();
     setPracticeRecords(updatedRecords);
+
+    if (type === 'meditation') {
+      const totalMedToday = updatedRecords
+        .filter((r) => r.date === today && r.type === 'meditation')
+        .reduce((sum, r) => sum + (r.duration && r.duration > 0 ? r.duration : 0), 0);
+      await syncAutoPracticeToTodayCheckIn({
+        meditation: true,
+        meditationType: subtype || 'cross_leg',
+        meditationMinutes: totalMedToday > 0 ? totalMedToday : Math.max(1, duration || 5),
+        scriptureListening: Boolean(meta?.scriptureId && meta.scriptureId !== 'none'),
+      });
+    } else if (type === 'standing_meditation') {
+      const totalStandToday = updatedRecords
+        .filter((r) => r.date === today && r.type === 'standing_meditation')
+        .reduce((sum, r) => sum + (r.duration && r.duration > 0 ? r.duration : 0), 0);
+      await syncAutoPracticeToTodayCheckIn({
+        standingMeditation: true,
+        standingMeditationMinutes: totalStandToday > 0 ? totalStandToday : Math.max(1, duration || 5),
+      });
+    } else if (type === 'scripture_chanting') {
+      await syncAutoPracticeToTodayCheckIn({ scriptureChanting: true });
+    } else if (type === 'scripture_listening') {
+      await syncAutoPracticeToTodayCheckIn({ scriptureListening: true });
+    }
   };
 
   const deleteTodayPracticeAndWater = async () => {
@@ -1488,6 +1607,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
     setStillMindState(nextState);
     await saveStillMindState(nextState);
+    await syncAutoPracticeToTodayCheckIn({
+      meditation: true,
+      meditationType: 'cross_leg',
+      meditationMinutes: 5,
+      scriptureChanting: true,
+    });
   };
 
   const logStillMindChant = async (): Promise<void> => {
@@ -1514,6 +1639,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
     setStillMindState(nextState);
     await saveStillMindState(nextState);
+    await syncAutoPracticeToTodayCheckIn({
+      meditation: true,
+      meditationType: 'cross_leg',
+      meditationMinutes: 5,
+      scriptureChanting: true,
+    });
   };
 
   const completeStillMindPractice = async (minutes: number): Promise<void> => {
@@ -1546,6 +1677,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setStillMindState(nextState);
     await saveStillMindState(nextState);
     await addPractice('meditation', Math.max(1, Math.round(minutes)));
+    await syncAutoPracticeToTodayCheckIn({
+      meditation: true,
+      meditationType: 'cross_leg',
+      meditationMinutes: Math.max(1, Math.round(minutes)),
+      scriptureChanting: true,
+    });
   };
 
   const updateStillMindAnchor = async (anchor: StillMindAnchor): Promise<void> => {

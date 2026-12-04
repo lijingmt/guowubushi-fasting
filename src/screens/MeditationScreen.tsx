@@ -1016,6 +1016,7 @@ export const MeditationScreen = () => {
           mokugyoTempo: mokugyoTempoRef.current,
         }
       );
+      void recordTodayScriptureListeningOnce(scriptureIdRef.current);
     } else {
       void stopScripturePlayback();
     }
@@ -1095,6 +1096,19 @@ export const MeditationScreen = () => {
     }, 1000);
   };
 
+  const recordTodayScriptureListeningOnce = async (trackId: ScriptureId) => {
+    if (trackId === 'none') return;
+    const today = getLocalDateString();
+    const alreadyLogged = practiceRecords.some(
+      (r) => r.date === today && r.type === 'scripture_listening'
+    );
+    if (!alreadyLogged) {
+      await addPractice('scripture_listening', undefined, undefined, {
+        scriptureId: trackId,
+      });
+    }
+  };
+
   const handleSelectScriptureInSession = (nextId: ScriptureId) => {
     Haptics.selectionAsync();
     scriptureIdRef.current = nextId;
@@ -1118,6 +1132,7 @@ export const MeditationScreen = () => {
         mokugyoTempo: mokugyoTempoRef.current,
       }
     );
+    void recordTodayScriptureListeningOnce(nextId);
   };
 
   const syncLiveAudioIfRunning = (
@@ -1943,6 +1958,7 @@ export const MeditationScreen = () => {
                                 (trackId) => setActiveMixTrackId(trackId),
                                 { mokugyoTempo: mokugyoTempoRef.current }
                               );
+                              void recordTodayScriptureListeningOnce(scriptureIdRef.current);
                             }
                           }}
                           style={{
@@ -2017,6 +2033,7 @@ export const MeditationScreen = () => {
                               (trackId) => setActiveMixTrackId(trackId),
                               { mokugyoTempo: mokugyoTempoRef.current }
                             );
+                            void recordTodayScriptureListeningOnce(item.id);
                           }
                         }}
                         style={{
@@ -2403,6 +2420,7 @@ export const MeditationScreen = () => {
                                   (trackId) => setActiveMixTrackId(trackId),
                                   { mokugyoTempo: mokugyoTempoRef.current }
                                 );
+                                void recordTodayScriptureListeningOnce(scriptureIdRef.current);
                               }
                             }}
                             style={{
