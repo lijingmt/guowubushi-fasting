@@ -1,6 +1,6 @@
 import { NativeEventEmitter, NativeModules, Platform } from 'react-native';
 
-export type NowPlayingCommandType = 'play' | 'pause' | 'toggle';
+export type NowPlayingCommandType = 'play' | 'pause' | 'toggle' | 'next' | 'previous';
 
 interface GuowuNowPlayingNative {
   updateNowPlaying(

@@ -112,6 +112,7 @@ import {
   isValidScriptureId,
   isValidScripturePlaybackRate,
   isValidScriptureSleepTimerId,
+  stepScriptureTrack,
   type ScriptureTrackId,
 } from '../src/utils/meditationScriptures';
 import {
@@ -4391,6 +4392,33 @@ async function main() {
     assert.ok(audioSrc.includes('setScriptureSleepTimer') && audioSrc.includes("sleepTimerMode === 'end_of_pass'"));
     assert.ok(sheetsSrc.includes('SCRIPTURE_PLAYBACK_RATES') && sheetsSrc.includes('SCRIPTURE_SLEEP_TIMER_OPTIONS'));
     assert.ok(medSrc.includes('setScripturePlaybackRate') && medSrc.includes('setScriptureSleepTimer'));
+  });
+
+  await runSection('57. iOS Lock Screen & AirPods Next/Previous Switching & Song-Porcelain Artwork', () => {
+    assert.equal(stepScriptureTrack('daode_jing', 'next'), 'amitabha_chant', 'Forward skip wraps last track -> first');
+    assert.equal(stepScriptureTrack('amitabha_chant', 'previous'), 'daode_jing', 'Backward skip wraps first track -> last');
+    assert.equal(stepScriptureTrack('amitabha_chant', 'next'), 'guanyin_chant');
+    assert.equal(stepScriptureTrack('all_mix', 'next', 'heart_sutra'), 'dabei_zhou');
+    assert.equal(stepScriptureTrack('all_mix', 'previous', 'dabei_zhou'), 'heart_sutra');
+    assert.equal(stepScriptureTrack('none', 'next'), 'guanyin_chant');
+
+    const rootDir = path.resolve(__dirname, '..');
+    const swiftSrc = fs.readFileSync(path.join(rootDir, 'ios/app/GuowuNowPlaying.swift'), 'utf8');
+    const nowPlayingTs = fs.readFileSync(path.join(rootDir, 'src/services/nowPlaying.ts'), 'utf8');
+    const audioSrc = fs.readFileSync(path.join(rootDir, 'src/services/meditationScriptureAudio.ts'), 'utf8');
+    const medSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MeditationScreen.tsx'), 'utf8');
+
+    assert.ok(
+      swiftSrc.includes('nextTrackCommand') && swiftSrc.includes('previousTrackCommand'),
+      'GuowuNowPlaying.swift missing next/previous remote commands'
+    );
+    assert.ok(
+      swiftSrc.includes('MPMediaItemPropertyArtwork') && swiftSrc.includes('UIGraphicsImageRenderer'),
+      'GuowuNowPlaying.swift missing generated Song-porcelain cover artwork'
+    );
+    assert.ok(nowPlayingTs.includes("'next'") && nowPlayingTs.includes("'previous'"));
+    assert.ok(audioSrc.includes('skipScriptureTrack') && audioSrc.includes('setScriptureTrackInfoListener'));
+    assert.ok(medSrc.includes('skipScriptureTrack') && medSrc.includes('setScriptureTrackInfoListener'));
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

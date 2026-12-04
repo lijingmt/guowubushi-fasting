@@ -1,11 +1,14 @@
 import Foundation
 import MediaPlayer
 import React
+import UIKit
 
 @objc(GuowuNowPlaying)
 final class GuowuNowPlaying: RCTEventEmitter {
   private var hasListeners = false
   private var commandsConfigured = false
+  private var cachedArtworkKey: String?
+  private var cachedArtwork: MPMediaItemArtwork?
 
   override init() {
     super.init()
@@ -33,27 +36,121 @@ final class GuowuNowPlaying: RCTEventEmitter {
   }
 
   private func ensureRemoteCommandsConfigured() {
-    guard !commandsConfigured else { return }
-    commandsConfigured = true
     let center = MPRemoteCommandCenter.shared()
+    if !commandsConfigured {
+      commandsConfigured = true
+
+      center.playCommand.addTarget { [weak self] _ in
+        self?.emitCommand("play")
+        return .success
+      }
+
+      center.pauseCommand.addTarget { [weak self] _ in
+        self?.emitCommand("pause")
+        return .success
+      }
+
+      center.togglePlayPauseCommand.addTarget { [weak self] _ in
+        self?.emitCommand("toggle")
+        return .success
+      }
+
+      center.nextTrackCommand.addTarget { [weak self] _ in
+        self?.emitCommand("next")
+        return .success
+      }
+
+      center.previousTrackCommand.addTarget { [weak self] _ in
+        self?.emitCommand("previous")
+        return .success
+      }
+    }
 
     center.playCommand.isEnabled = true
-    center.playCommand.addTarget { [weak self] _ in
-      self?.emitCommand("play")
-      return .success
-    }
-
     center.pauseCommand.isEnabled = true
-    center.pauseCommand.addTarget { [weak self] _ in
-      self?.emitCommand("pause")
-      return .success
+    center.togglePlayPauseCommand.isEnabled = true
+    center.nextTrackCommand.isEnabled = true
+    center.previousTrackCommand.isEnabled = true
+  }
+
+  private func artworkForTrack(title: String, artist: String) -> MPMediaItemArtwork {
+    let cacheKey = "\(title)|\(artist)"
+    if cacheKey == cachedArtworkKey, let cached = cachedArtwork {
+      return cached
     }
 
-    center.togglePlayPauseCommand.isEnabled = true
-    center.togglePlayPauseCommand.addTarget { [weak self] _ in
-      self?.emitCommand("toggle")
-      return .success
+    let size = CGSize(width: 512, height: 512)
+    let isDaoist = artist.contains("道") || artist.localizedCaseInsensitiveContains("Dao")
+    let sealText = isDaoist ? "道" : (artist.contains("佛") || artist.localizedCaseInsensitiveContains("Buddhist") ? "佛" : "禅")
+
+    let image = UIGraphicsImageRenderer(size: size).image { ctx in
+      let cgCtx = ctx.cgContext
+      let colorSpace = CGColorSpaceCreateDeviceRGB()
+      let bgColors: [CGColor] = isDaoist
+        ? [
+            UIColor(red: 0.11, green: 0.18, blue: 0.22, alpha: 1.0).cgColor,
+            UIColor(red: 0.06, green: 0.10, blue: 0.13, alpha: 1.0).cgColor,
+          ]
+        : [
+            UIColor(red: 0.12, green: 0.27, blue: 0.21, alpha: 1.0).cgColor,
+            UIColor(red: 0.06, green: 0.14, blue: 0.11, alpha: 1.0).cgColor,
+          ]
+      if let gradient = CGGradient(colorsSpace: colorSpace, colors: bgColors as CFArray, locations: [0.0, 1.0]) {
+        cgCtx.drawLinearGradient(
+          gradient,
+          start: CGPoint(x: 0, y: 0),
+          end: CGPoint(x: size.width, y: size.height),
+          options: []
+        )
+      }
+
+      let goldColor = UIColor(red: 0.85, green: 0.72, blue: 0.45, alpha: 0.72)
+      cgCtx.setStrokeColor(goldColor.cgColor)
+      cgCtx.setLineWidth(3)
+      cgCtx.stroke(CGRect(x: 24, y: 24, width: size.width - 48, height: size.height - 48))
+      cgCtx.setLineWidth(1)
+      cgCtx.stroke(CGRect(x: 34, y: 34, width: size.width - 68, height: size.height - 68))
+
+      // Cinnabar seal badge
+      let sealRect = CGRect(x: size.width / 2 - 42, y: 88, width: 84, height: 84)
+      let sealBg = UIColor(red: 0.68, green: 0.19, blue: 0.16, alpha: 0.94)
+      cgCtx.setFillColor(sealBg.cgColor)
+      UIBezierPath(roundedRect: sealRect, cornerRadius: 16).fill()
+      cgCtx.setStrokeColor(UIColor(red: 0.94, green: 0.85, blue: 0.67, alpha: 0.8).cgColor)
+      cgCtx.setLineWidth(2)
+      UIBezierPath(roundedRect: sealRect.insetBy(dx: 5, dy: 5), cornerRadius: 12).stroke()
+
+      let sealPara = NSMutableParagraphStyle()
+      sealPara.alignment = .center
+      let sealAttrs: [NSAttributedString.Key: Any] = [
+        .font: UIFont.systemFont(ofSize: 44, weight: .bold),
+        .foregroundColor: UIColor(red: 0.98, green: 0.94, blue: 0.87, alpha: 1.0),
+        .paragraphStyle: sealPara,
+      ]
+      NSString(string: sealText).draw(in: CGRect(x: sealRect.minX, y: sealRect.minY + 14, width: sealRect.width, height: 56), withAttributes: sealAttrs)
+
+      let titlePara = NSMutableParagraphStyle()
+      titlePara.alignment = .center
+      titlePara.lineBreakMode = .byTruncatingTail
+      let titleAttrs: [NSAttributedString.Key: Any] = [
+        .font: UIFont.systemFont(ofSize: 38, weight: .bold),
+        .foregroundColor: UIColor(red: 0.97, green: 0.95, blue: 0.90, alpha: 1.0),
+        .paragraphStyle: titlePara,
+      ]
+      NSString(string: title).draw(in: CGRect(x: 48, y: 224, width: size.width - 96, height: 112), withAttributes: titleAttrs)
+
+      let subAttrs: [NSAttributedString.Key: Any] = [
+        .font: UIFont.systemFont(ofSize: 22, weight: .medium),
+        .foregroundColor: UIColor(red: 0.85, green: 0.78, blue: 0.62, alpha: 0.92),
+        .paragraphStyle: titlePara,
+      ]
+      NSString(string: artist).draw(in: CGRect(x: 48, y: 368, width: size.width - 96, height: 48), withAttributes: subAttrs)
     }
+
+    let artwork = MPMediaItemArtwork(boundsSize: size) { _ in image }
+    cachedArtworkKey = cacheKey
+    cachedArtwork = artwork
+    return artwork
   }
 
   @objc(updateNowPlaying:artist:durationSec:elapsedSec:isPlaying:resolver:rejecter:)
@@ -77,6 +174,7 @@ final class GuowuNowPlaying: RCTEventEmitter {
         MPMediaItemPropertyArtist: artist,
         MPNowPlayingInfoPropertyElapsedPlaybackTime: max(0, elapsedSec),
         MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
+        MPMediaItemPropertyArtwork: self.artworkForTrack(title: title, artist: artist),
       ]
       if durationSec > 0 {
         info[MPMediaItemPropertyPlaybackDuration] = durationSec
@@ -97,6 +195,8 @@ final class GuowuNowPlaying: RCTEventEmitter {
       center.playCommand.isEnabled = false
       center.pauseCommand.isEnabled = false
       center.togglePlayPauseCommand.isEnabled = false
+      center.nextTrackCommand.isEnabled = false
+      center.previousTrackCommand.isEnabled = false
       resolve(true)
     }
   }

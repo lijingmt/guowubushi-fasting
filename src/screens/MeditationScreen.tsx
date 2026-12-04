@@ -101,7 +101,9 @@ import {
   setScriptureSleepTimer,
   setScriptureSleepTimerAutoStopListener,
   setScriptureSleepTimerListener,
+  setScriptureTrackInfoListener,
   setScriptureVolume,
+  skipScriptureTrack,
   startScripturePlayback,
   stopScripturePlayback,
   type ScriptureSleepTimerState,
@@ -266,6 +268,12 @@ export const MeditationScreen = () => {
   const scriptureVolumeRef = useRef<number>(DEFAULT_SCRIPTURE_VOLUME);
   const scriptureRateRef = useRef<ScripturePlaybackRate>(DEFAULT_SCRIPTURE_PLAYBACK_RATE);
   const mokugyoTempoRef = useRef<MokugyoTempoId>(DEFAULT_MOKUGYO_TEMPO);
+  const isScripturePausedInSessionRef = useRef<boolean>(false);
+  isScripturePausedInSessionRef.current = isScripturePausedInSession;
+  const isPreviewingScriptureRef = useRef<boolean>(false);
+  isPreviewingScriptureRef.current = isPreviewingScripture;
+  const languageRef = useRef<Language>(language);
+  languageRef.current = language;
   const scriptureAvailable = isScriptureChantingAvailableForLanguage(language);
   const scriptureAvailableRef = useRef<boolean>(scriptureAvailable);
   scriptureAvailableRef.current = scriptureAvailable;
@@ -823,13 +831,63 @@ export const MeditationScreen = () => {
       setIsPreviewingScripture(false);
       setActiveMixTrackId(null);
     });
+    setScriptureTrackInfoListener((info) => {
+      if (!info) {
+        void clearNowPlayingInfo();
+        return;
+      }
+      const meta = getScriptureMeta(info.trackId);
+      const lang = languageRef.current;
+      const zhLoc = lang === 'zh' || lang === 'zh-Hant';
+      const title =
+        lang === 'zh-Hant'
+          ? meta.titleZhHant
+          : zhLoc
+          ? meta.titleZh
+          : getScriptureShortLabel(meta, lang);
+      const artist = zhLoc
+        ? `${meta.tradition === 'daoist' ? '道家经典' : '佛法经典'} · 过午不食`
+        : `${meta.tradition === 'daoist' ? 'Daoist Classic' : 'Buddhist Classic'} · NoonFast`;
+      void updateNowPlayingInfo({
+        title,
+        artist,
+        durationSec: info.durationSec,
+        elapsedSec: info.elapsedSec,
+        isPlaying: info.isPlaying,
+      });
+    });
 
     const unsubNowPlaying = subscribeNowPlayingCommands((cmd) => {
-      if (!isTimerRunningRef.current || scriptureIdRef.current === 'none') return;
+      if (cmd === 'next' || cmd === 'previous') {
+        if (!isTimerRunningRef.current && !isPreviewingScriptureRef.current) return;
+        void skipScriptureTrack(cmd, (pct) => setScriptureDownloadPct(pct)).then((switchedTrack) => {
+          if (!switchedTrack) return;
+          setIsScripturePausedInSession(false);
+          setActiveMixTrackId(switchedTrack);
+          if (scriptureIdRef.current !== 'all_mix') {
+            scriptureIdRef.current = switchedTrack;
+            setScriptureId(switchedTrack);
+            void persistMixer({ scriptureId: switchedTrack });
+          }
+          void recordTodayScriptureListeningOnce(
+            scriptureIdRef.current === 'all_mix' ? 'all_mix' : switchedTrack
+          );
+        });
+        return;
+      }
+
+      if (!isTimerRunningRef.current && !isPreviewingScriptureRef.current) return;
+      if (scriptureIdRef.current === 'none') return;
+
       if (cmd === 'pause') {
-        setIsScripturePausedInSession(true);
+        if (isTimerRunningRef.current) {
+          setIsScripturePausedInSession(true);
+        } else {
+          setIsPreviewingScripture(false);
+          setActiveMixTrackId(null);
+        }
         void stopScripturePlayback();
-      } else if (cmd === 'play' || (cmd === 'toggle' && isScripturePausedInSession)) {
+      } else if (cmd === 'play' || (cmd === 'toggle' && isScripturePausedInSessionRef.current)) {
         setIsScripturePausedInSession(false);
         void startScripturePlayback(
           scriptureIdRef.current,
@@ -842,7 +900,12 @@ export const MeditationScreen = () => {
           }
         );
       } else if (cmd === 'toggle') {
-        setIsScripturePausedInSession(true);
+        if (isTimerRunningRef.current) {
+          setIsScripturePausedInSession(true);
+        } else {
+          setIsPreviewingScripture(false);
+          setActiveMixTrackId(null);
+        }
         void stopScripturePlayback();
       }
     });
@@ -869,6 +932,7 @@ export const MeditationScreen = () => {
       setScripturePassCompleteListener(null);
       setScriptureSleepTimerListener(null);
       setScriptureSleepTimerAutoStopListener(null);
+      setScriptureTrackInfoListener(null);
       cleanup();
       unsubNowPlaying();
       subscription.remove();
@@ -3010,6 +3074,41 @@ export const MeditationScreen = () => {
                               {formatScriptureRateLabel(scriptureRate)}
                             </Text>
                           </TouchableOpacity>
+                          {(['previous', 'next'] as const).map((dir) => (
+                            <TouchableOpacity
+                              key={dir}
+                              onPress={() => {
+                                Haptics.selectionAsync();
+                                void skipScriptureTrack(dir, (pct) => setScriptureDownloadPct(pct)).then(
+                                  (switched) => {
+                                    if (!switched) return;
+                                    setIsScripturePausedInSession(false);
+                                    setActiveMixTrackId(switched);
+                                    if (scriptureIdRef.current !== 'all_mix') {
+                                      scriptureIdRef.current = switched;
+                                      setScriptureId(switched);
+                                      void persistMixer({ scriptureId: switched });
+                                    }
+                                    void recordTodayScriptureListeningOnce(
+                                      scriptureIdRef.current === 'all_mix' ? 'all_mix' : switched
+                                    );
+                                  }
+                                );
+                              }}
+                              style={{
+                                paddingHorizontal: rs(8),
+                                paddingVertical: vs(4),
+                                borderRadius: rs(8),
+                                backgroundColor: colors.card,
+                                borderWidth: 1,
+                                borderColor: colors.border,
+                              }}
+                            >
+                              <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
+                                {dir === 'previous' ? (isZh ? '上一经' : '⏮') : isZh ? '下一经' : '⏭'}
+                              </Text>
+                            </TouchableOpacity>
+                          ))}
                           <TouchableOpacity
                             onPress={async () => {
                               Haptics.selectionAsync();

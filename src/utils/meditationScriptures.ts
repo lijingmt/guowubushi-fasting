@@ -907,3 +907,26 @@ export function formatSleepCountdown(remainingMs: number): string {
   const secs = totalSec % 60;
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
+
+/**
+ * Steps cleanly to the next or previous classic across all 18 Buddhist & Daoist tracks,
+ * wrapping at both ends of `ALL_SCRIPTURE_TRACK_IDS`.
+ */
+export function stepScriptureTrack(
+  current: ScriptureId,
+  direction: 'next' | 'previous',
+  activeMixTrack?: ScriptureTrackId | null
+): ScriptureTrackId {
+  const baseTrack: ScriptureTrackId =
+    current === 'all_mix'
+      ? activeMixTrack || ALL_SCRIPTURE_TRACK_IDS[0]
+      : current === 'none'
+      ? ALL_SCRIPTURE_TRACK_IDS[0]
+      : current;
+  const idx = ALL_SCRIPTURE_TRACK_IDS.indexOf(baseTrack);
+  const safeIdx = idx >= 0 ? idx : 0;
+  const delta = direction === 'next' ? 1 : -1;
+  const nextIdx =
+    (safeIdx + delta + ALL_SCRIPTURE_TRACK_IDS.length) % ALL_SCRIPTURE_TRACK_IDS.length;
+  return ALL_SCRIPTURE_TRACK_IDS[nextIdx];
+}
