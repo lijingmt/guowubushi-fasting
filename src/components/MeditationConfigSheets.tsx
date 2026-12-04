@@ -20,13 +20,20 @@ import {
   ALL_SCRIPTURE_TRACK_IDS,
   MEDITATION_SCRIPTURES,
   MOKUGYO_TEMPO_OPTIONS,
+  SCRIPTURE_PLAYBACK_RATES,
+  SCRIPTURE_SLEEP_TIMER_OPTIONS,
   SCRIPTURE_VOLUME_STEPS,
+  formatScriptureRateLabel,
+  formatSleepCountdown,
   getMokugyoTempoLabel,
   getScriptureShortLabel,
+  getScriptureSleepTimerLabel,
   getScriptureSubtitle,
   getScriptureUiStrings,
   type MokugyoTempoId,
   type ScriptureId,
+  type ScripturePlaybackRate,
+  type ScriptureSleepTimerId,
   type ScriptureTrackId,
   type ScriptureTradition,
 } from '../utils/meditationScriptures';
@@ -69,6 +76,11 @@ interface MeditationConfigSheetsProps {
   onTogglePreviewScripture: () => void;
   mokugyoTempo: MokugyoTempoId;
   onSelectMokugyoTempo: (tempo: MokugyoTempoId) => void;
+  scriptureRate: ScripturePlaybackRate;
+  onSelectScriptureRate: (rate: ScripturePlaybackRate) => void;
+  sleepTimerMode: ScriptureSleepTimerId;
+  sleepTimerRemainingMs: number | null;
+  onSelectSleepTimer: (mode: ScriptureSleepTimerId) => void;
   scriptureDownloadPct: number | null;
   onOpenReader: (trackId: ScriptureTrackId) => void;
   backgroundSound: PresetBackgroundSound;
@@ -110,6 +122,11 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
   onTogglePreviewScripture,
   mokugyoTempo,
   onSelectMokugyoTempo,
+  scriptureRate,
+  onSelectScriptureRate,
+  sleepTimerMode,
+  sleepTimerRemainingMs,
+  onSelectSleepTimer,
   scriptureDownloadPct,
   onOpenReader,
   backgroundSound,
@@ -530,6 +547,81 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                           >
                             <Text style={{ fontSize: fs(11.5), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
                               {getMokugyoTempoLabel(opt, language)}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+
+                    <View style={{ height: 1, backgroundColor: colors.border + '66', marginVertical: vs(10) }} />
+
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: vs(6) }}>
+                      <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
+                        {isZh ? '诵经语速倍速' : isEs ? 'Velocidad' : 'Playback Speed'}
+                      </Text>
+                      <View style={{ flexDirection: 'row', gap: rs(6) }}>
+                        {SCRIPTURE_PLAYBACK_RATES.map((rate) => {
+                          const active = Math.abs(scriptureRate - rate) < 0.01;
+                          return (
+                            <TouchableOpacity
+                              key={String(rate)}
+                              onPress={() => {
+                                Haptics.selectionAsync();
+                                onSelectScriptureRate(rate);
+                              }}
+                              style={[
+                                styles.miniPill,
+                                {
+                                  backgroundColor: active ? colors.primary + '18' : colors.card,
+                                  borderColor: active ? colors.primary : colors.border,
+                                },
+                              ]}
+                            >
+                              <Text style={{ fontSize: fs(11), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
+                                {formatScriptureRateLabel(rate)}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    </View>
+
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: vs(4), marginBottom: vs(6) }}>
+                      <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
+                        {isZh ? '🌙 睡前定时渐弱停止' : isEs ? '🌙 Temporizador nocturno' : '🌙 Sleep Fade-Out Timer'}
+                      </Text>
+                      {sleepTimerMode !== 'off' && (
+                        <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
+                          {sleepTimerMode === 'end_of_pass'
+                            ? isZh
+                              ? '本遍结束后渐弱停'
+                              : 'After pass'
+                            : sleepTimerRemainingMs !== null
+                            ? formatSleepCountdown(sleepTimerRemainingMs)
+                            : ''}
+                        </Text>
+                      )}
+                    </View>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
+                      {SCRIPTURE_SLEEP_TIMER_OPTIONS.map((opt) => {
+                        const active = sleepTimerMode === opt.id;
+                        return (
+                          <TouchableOpacity
+                            key={opt.id}
+                            onPress={() => {
+                              Haptics.selectionAsync();
+                              onSelectSleepTimer(opt.id);
+                            }}
+                            style={[
+                              styles.miniPill,
+                              {
+                                backgroundColor: active ? colors.primary + '18' : colors.card,
+                                borderColor: active ? colors.primary : colors.border,
+                              },
+                            ]}
+                          >
+                            <Text style={{ fontSize: fs(11), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
+                              {getScriptureSleepTimerLabel(opt.id, language)}
                             </Text>
                           </TouchableOpacity>
                         );

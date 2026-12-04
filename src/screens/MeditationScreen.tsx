@@ -67,10 +67,14 @@ import {
 import {
   DEFAULT_MOKUGYO_TEMPO,
   DEFAULT_SCRIPTURE_ID,
+  DEFAULT_SCRIPTURE_PLAYBACK_RATE,
   DEFAULT_SCRIPTURE_VOLUME,
   MEDITATION_SCRIPTURES,
   MOKUGYO_TEMPO_OPTIONS,
+  SCRIPTURE_PLAYBACK_RATES,
   SCRIPTURE_VOLUME_STEPS,
+  formatScriptureRateLabel,
+  formatSleepCountdown,
   getMokugyoTempoLabel,
   getMokugyoTempoMeta,
   getScriptureMeta,
@@ -80,8 +84,11 @@ import {
   isScriptureChantingAvailableForLanguage,
   isValidMokugyoTempoId,
   isValidScriptureId,
+  isValidScripturePlaybackRate,
   type MokugyoTempoId,
   type ScriptureId,
+  type ScripturePlaybackRate,
+  type ScriptureSleepTimerId,
   type ScriptureTrackId,
 } from '../utils/meditationScriptures';
 import {
@@ -89,10 +96,15 @@ import {
   setScriptureMokugyoTempo,
   setScripturePassCompleteListener,
   setScripturePausedForVoice,
+  setScripturePlaybackRate,
   setScriptureProgressListener,
+  setScriptureSleepTimer,
+  setScriptureSleepTimerAutoStopListener,
+  setScriptureSleepTimerListener,
   setScriptureVolume,
   startScripturePlayback,
   stopScripturePlayback,
+  type ScriptureSleepTimerState,
 } from '../services/meditationScriptureAudio';
 import { ScriptureStatsModal } from '../components/ScriptureStatsModal';
 import { buildScriptureListeningSummary } from '../utils/scriptureListeningStats';
@@ -201,6 +213,14 @@ export const MeditationScreen = () => {
   const [isSpeakingIntro, setIsSpeakingIntro] = useState<boolean>(false);
   const [scriptureId, setScriptureId] = useState<ScriptureId>(DEFAULT_SCRIPTURE_ID);
   const [scriptureVolume, setScriptureVolumeState] = useState<number>(DEFAULT_SCRIPTURE_VOLUME);
+  const [scriptureRate, setScriptureRateState] = useState<ScripturePlaybackRate>(
+    DEFAULT_SCRIPTURE_PLAYBACK_RATE
+  );
+  const [sleepTimerState, setSleepTimerState] = useState<ScriptureSleepTimerState>({
+    mode: 'off',
+    remainingMs: null,
+    active: false,
+  });
   const [isPreviewingScripture, setIsPreviewingScripture] = useState<boolean>(false);
   const [isScripturePausedInSession, setIsScripturePausedInSession] = useState<boolean>(false);
   const [activeMixTrackId, setActiveMixTrackId] = useState<ScriptureTrackId | null>(null);
@@ -244,6 +264,7 @@ export const MeditationScreen = () => {
   const lastStageIndexRef = useRef<number | null>(null);
   const scriptureIdRef = useRef<ScriptureId>(DEFAULT_SCRIPTURE_ID);
   const scriptureVolumeRef = useRef<number>(DEFAULT_SCRIPTURE_VOLUME);
+  const scriptureRateRef = useRef<ScripturePlaybackRate>(DEFAULT_SCRIPTURE_PLAYBACK_RATE);
   const mokugyoTempoRef = useRef<MokugyoTempoId>(DEFAULT_MOKUGYO_TEMPO);
   const scriptureAvailable = isScriptureChantingAvailableForLanguage(language);
   const scriptureAvailableRef = useRef<boolean>(scriptureAvailable);
@@ -795,6 +816,13 @@ export const MeditationScreen = () => {
       void recordPassRef.current(evt);
       setLiveScriptureProgress(null);
     });
+    setScriptureSleepTimerListener((st) => {
+      setSleepTimerState(st);
+    });
+    setScriptureSleepTimerAutoStopListener(() => {
+      setIsPreviewingScripture(false);
+      setActiveMixTrackId(null);
+    });
 
     const unsubNowPlaying = subscribeNowPlayingCommands((cmd) => {
       if (!isTimerRunningRef.current || scriptureIdRef.current === 'none') return;
@@ -809,6 +837,7 @@ export const MeditationScreen = () => {
           (trackId) => setActiveMixTrackId(trackId),
           {
             mokugyoTempo: mokugyoTempoRef.current,
+            playbackRate: scriptureRateRef.current,
             onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
           }
         );
@@ -838,6 +867,8 @@ export const MeditationScreen = () => {
     return () => {
       setScriptureProgressListener(null);
       setScripturePassCompleteListener(null);
+      setScriptureSleepTimerListener(null);
+      setScriptureSleepTimerAutoStopListener(null);
       cleanup();
       unsubNowPlaying();
       subscription.remove();
@@ -926,6 +957,10 @@ export const MeditationScreen = () => {
           scriptureVolumeRef.current = parsed.scriptureVolume;
           setScriptureVolumeState(parsed.scriptureVolume);
         }
+        if (isValidScripturePlaybackRate(parsed.scriptureRate)) {
+          scriptureRateRef.current = parsed.scriptureRate;
+          setScriptureRateState(parsed.scriptureRate);
+        }
         if (isValidMokugyoTempoId(parsed.scriptureMokugyoTempo)) {
           mokugyoTempoRef.current = parsed.scriptureMokugyoTempo;
           setMokugyoTempo(parsed.scriptureMokugyoTempo);
@@ -952,6 +987,7 @@ export const MeditationScreen = () => {
     voiceDialect?: ChineseVoiceDialect;
     scriptureId?: ScriptureId;
     scriptureVolume?: number;
+    scriptureRate?: ScripturePlaybackRate;
     scriptureMokugyoTempo?: MokugyoTempoId;
   }) => {
     const payload = {
@@ -965,6 +1001,7 @@ export const MeditationScreen = () => {
       voiceDialect: next.voiceDialect ?? voiceDialectRef.current,
       scriptureId: next.scriptureId ?? scriptureIdRef.current,
       scriptureVolume: next.scriptureVolume ?? scriptureVolumeRef.current,
+      scriptureRate: next.scriptureRate ?? scriptureRateRef.current,
       scriptureMokugyoTempo: next.scriptureMokugyoTempo ?? mokugyoTempoRef.current,
     };
     await AsyncStorage.setItem(MEDITATION_MIXER_KEY, JSON.stringify(payload)).catch(() => {});
@@ -1140,6 +1177,8 @@ export const MeditationScreen = () => {
         {
           startPausedForVoice: voiceGuideEnabledRef.current,
           mokugyoTempo: mokugyoTempoRef.current,
+          playbackRate: scriptureRateRef.current,
+          onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
         }
       );
       void recordTodayScriptureListeningOnce(scriptureIdRef.current);
@@ -1256,6 +1295,8 @@ export const MeditationScreen = () => {
         startDuckedForVoice:
           isSpeakingIntro && activeVoiceYieldRef.current === 'stage_duck',
         mokugyoTempo: mokugyoTempoRef.current,
+        playbackRate: scriptureRateRef.current,
+        onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
       }
     );
     void recordTodayScriptureListeningOnce(nextId);
@@ -1684,7 +1725,7 @@ export const MeditationScreen = () => {
                       ? isZh
                         ? '经文：关'
                         : 'Sutra: Off'
-                      : `${getScriptureShortLabel(activeScriptureMeta, language)}`}
+                      : `${getScriptureShortLabel(activeScriptureMeta, language)}${scriptureRate !== 1 ? ` · ${formatScriptureRateLabel(scriptureRate)}` : ''}`}
                   </Text>
                 </TouchableOpacity>
 
@@ -1793,6 +1834,48 @@ export const MeditationScreen = () => {
                   </TouchableOpacity>
                 );
               })()}
+
+              {sleepTimerState.active && (
+                <TouchableOpacity
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setActiveConfigSheet('scriptureSheet');
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: rs(8),
+                    paddingHorizontal: rs(10),
+                    paddingVertical: vs(6),
+                    borderRadius: rs(11),
+                    borderWidth: 1,
+                    borderColor: colors.primary + '44',
+                    backgroundColor: colors.primary + '12',
+                  }}
+                >
+                  <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text }}>
+                    {isZh
+                      ? `🌙 睡前听经定时 · ${
+                          sleepTimerState.mode === 'end_of_pass'
+                            ? '播完本遍后渐弱停止'
+                            : sleepTimerState.remainingMs !== null
+                            ? `${formatSleepCountdown(sleepTimerState.remainingMs)} 后渐弱停`
+                            : ''
+                        }`
+                      : `🌙 Sleep Timer · ${
+                          sleepTimerState.mode === 'end_of_pass'
+                            ? 'After current pass'
+                            : sleepTimerState.remainingMs !== null
+                            ? formatSleepCountdown(sleepTimerState.remainingMs)
+                            : ''
+                        }`}
+                  </Text>
+                  <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
+                    {isZh ? '调整 ›' : 'Edit ›'}
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
         </View>
@@ -2388,7 +2471,10 @@ export const MeditationScreen = () => {
                                 scriptureIdRef.current,
                                 scriptureVolumeRef.current,
                                 (trackId) => setActiveMixTrackId(trackId),
-                                { mokugyoTempo: mokugyoTempoRef.current }
+                                {
+                                  mokugyoTempo: mokugyoTempoRef.current,
+                                  playbackRate: scriptureRateRef.current,
+                                }
                               );
                               void recordTodayScriptureListeningOnce(scriptureIdRef.current);
                             }
@@ -2463,7 +2549,10 @@ export const MeditationScreen = () => {
                               item.id,
                               scriptureVolumeRef.current,
                               (trackId) => setActiveMixTrackId(trackId),
-                              { mokugyoTempo: mokugyoTempoRef.current }
+                              {
+                                mokugyoTempo: mokugyoTempoRef.current,
+                                playbackRate: scriptureRateRef.current,
+                              }
                             );
                             void recordTodayScriptureListeningOnce(item.id);
                           }
@@ -2896,6 +2985,32 @@ export const MeditationScreen = () => {
                             </Text>
                           </TouchableOpacity>
                           <TouchableOpacity
+                            onPress={() => {
+                              Haptics.selectionAsync();
+                              const curRateIdx = SCRIPTURE_PLAYBACK_RATES.findIndex(
+                                (r) => Math.abs(r - scriptureRate) < 0.01
+                              );
+                              const nextRate =
+                                SCRIPTURE_PLAYBACK_RATES[(curRateIdx + 1) % SCRIPTURE_PLAYBACK_RATES.length];
+                              scriptureRateRef.current = nextRate;
+                              setScriptureRateState(nextRate);
+                              void setScripturePlaybackRate(nextRate);
+                              void persistMixer({ scriptureRate: nextRate });
+                            }}
+                            style={{
+                              paddingHorizontal: rs(8),
+                              paddingVertical: vs(4),
+                              borderRadius: rs(8),
+                              backgroundColor: colors.card,
+                              borderWidth: 1,
+                              borderColor: colors.border,
+                            }}
+                          >
+                            <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
+                              {formatScriptureRateLabel(scriptureRate)}
+                            </Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
                             onPress={async () => {
                               Haptics.selectionAsync();
                               const nextPaused = !isScripturePausedInSession;
@@ -2911,7 +3026,10 @@ export const MeditationScreen = () => {
                                   scriptureIdRef.current,
                                   scriptureVolumeRef.current,
                                   (trackId) => setActiveMixTrackId(trackId),
-                                  { mokugyoTempo: mokugyoTempoRef.current }
+                                  {
+                                    mokugyoTempo: mokugyoTempoRef.current,
+                                    playbackRate: scriptureRateRef.current,
+                                  }
                                 );
                                 void recordTodayScriptureListeningOnce(scriptureIdRef.current);
                               }
@@ -3716,6 +3834,7 @@ export const MeditationScreen = () => {
               (trackId) => setActiveMixTrackId(trackId),
               {
                 mokugyoTempo: mokugyoTempoRef.current,
+                playbackRate: scriptureRateRef.current,
                 onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
               }
             );
@@ -3746,6 +3865,7 @@ export const MeditationScreen = () => {
               (trackId) => setActiveMixTrackId(trackId),
               {
                 mokugyoTempo: mokugyoTempoRef.current,
+                playbackRate: scriptureRateRef.current,
                 onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
               }
             );
@@ -3758,6 +3878,35 @@ export const MeditationScreen = () => {
           setMokugyoTempo(nextTempo);
           void setScriptureMokugyoTempo(nextTempo);
           void persistMixer({ scriptureMokugyoTempo: nextTempo });
+        }}
+        scriptureRate={scriptureRate}
+        onSelectScriptureRate={(nextRate) => {
+          scriptureRateRef.current = nextRate;
+          setScriptureRateState(nextRate);
+          void setScripturePlaybackRate(nextRate);
+          void persistMixer({ scriptureRate: nextRate });
+        }}
+        sleepTimerMode={sleepTimerState.mode}
+        sleepTimerRemainingMs={sleepTimerState.remainingMs}
+        onSelectSleepTimer={async (nextMode: ScriptureSleepTimerId) => {
+          if (nextMode !== 'off' && !isTimerRunningRef.current && !isPreviewingScripture && scriptureIdRef.current !== 'none') {
+            if (isSpeakingIntro) {
+              await clearVoiceIntro();
+            }
+            setIsPreviewingScripture(true);
+            await startScripturePlayback(
+              scriptureIdRef.current,
+              scriptureVolumeRef.current,
+              (trackId) => setActiveMixTrackId(trackId),
+              {
+                mokugyoTempo: mokugyoTempoRef.current,
+                playbackRate: scriptureRateRef.current,
+                onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+              }
+            );
+            void recordTodayScriptureListeningOnce(scriptureIdRef.current);
+          }
+          setScriptureSleepTimer(nextMode);
         }}
         scriptureDownloadPct={scriptureDownloadPct}
         onOpenReader={(tid) => {

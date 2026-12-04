@@ -1,9 +1,18 @@
 import { Audio } from 'expo-av';
-import type { MokugyoTempoId, ScriptureId, ScriptureTrackId } from '../utils/meditationScriptures';
+import type {
+  MokugyoTempoId,
+  ScriptureId,
+  ScripturePlaybackRate,
+  ScriptureSleepTimerId,
+  ScriptureTrackId,
+} from '../utils/meditationScriptures';
 import {
   DEFAULT_MOKUGYO_TEMPO,
+  DEFAULT_SCRIPTURE_PLAYBACK_RATE,
   DEFAULT_SCRIPTURE_VOLUME,
   buildShuffledScriptureQueue,
+  getScriptureSleepTimerDurationMs,
+  isValidScripturePlaybackRate,
 } from '../utils/meditationScriptures';
 import {
   getBundledMokugyoTempoAsset,
@@ -50,6 +59,20 @@ let activeProgressListener:
 let activePassCompleteListener: ((evt: ScripturePassEvent) => void) | null = null;
 let activePassTracker: ScripturePassTracker | null = null;
 let advancingMixTrack = false;
+let currentPlaybackRate: ScripturePlaybackRate = DEFAULT_SCRIPTURE_PLAYBACK_RATE;
+
+export interface ScriptureSleepTimerState {
+  mode: ScriptureSleepTimerId;
+  remainingMs: number | null;
+  active: boolean;
+}
+
+const SLEEP_FADE_WINDOW_MS = 8000;
+let sleepTimerMode: ScriptureSleepTimerId = 'off';
+let sleepDeadlineMs: number | null = null;
+let sleepCheckInterval: ReturnType<typeof setInterval> | null = null;
+let activeSleepTimerListener: ((state: ScriptureSleepTimerState) => void) | null = null;
+let activeSleepAutoStopListener: (() => void) | null = null;
 
 export function setScriptureProgressListener(
   listener:
@@ -63,6 +86,106 @@ export function setScripturePassCompleteListener(
   listener: ((evt: ScripturePassEvent) => void) | null
 ): void {
   activePassCompleteListener = listener;
+}
+
+export function setScriptureSleepTimerListener(
+  listener: ((state: ScriptureSleepTimerState) => void) | null
+): void {
+  activeSleepTimerListener = listener;
+}
+
+export function setScriptureSleepTimerAutoStopListener(
+  listener: (() => void) | null
+): void {
+  activeSleepAutoStopListener = listener;
+}
+
+function clearSleepTimerIntervalOnly(): void {
+  if (sleepCheckInterval) {
+    clearInterval(sleepCheckInterval);
+    sleepCheckInterval = null;
+  }
+}
+
+function emitSleepTimerState(): void {
+  if (sleepTimerMode === 'off') {
+    activeSleepTimerListener?.({ mode: 'off', remainingMs: null, active: false });
+    return;
+  }
+  if (sleepTimerMode === 'end_of_pass') {
+    activeSleepTimerListener?.({ mode: 'end_of_pass', remainingMs: null, active: true });
+    return;
+  }
+  const remaining = sleepDeadlineMs ? Math.max(0, sleepDeadlineMs - Date.now()) : 0;
+  activeSleepTimerListener?.({ mode: sleepTimerMode, remainingMs: remaining, active: true });
+}
+
+function resetSleepTimerState(): void {
+  clearSleepTimerIntervalOnly();
+  sleepTimerMode = 'off';
+  sleepDeadlineMs = null;
+  emitSleepTimerState();
+}
+
+export function setScriptureSleepTimer(mode: ScriptureSleepTimerId): void {
+  clearSleepTimerIntervalOnly();
+  sleepTimerMode = mode;
+
+  if (mode === 'off') {
+    sleepDeadlineMs = null;
+    emitSleepTimerState();
+    void applyCurrentVolumes();
+    return;
+  }
+
+  if (mode === 'end_of_pass') {
+    sleepDeadlineMs = null;
+    emitSleepTimerState();
+    void applyCurrentVolumes();
+    return;
+  }
+
+  const durationMs = getScriptureSleepTimerDurationMs(mode);
+  if (!durationMs) {
+    resetSleepTimerState();
+    return;
+  }
+
+  sleepDeadlineMs = Date.now() + durationMs;
+  emitSleepTimerState();
+  sleepCheckInterval = setInterval(() => {
+    if (!sleepDeadlineMs || sleepTimerMode === 'off' || sleepTimerMode === 'end_of_pass') {
+      clearSleepTimerIntervalOnly();
+      return;
+    }
+    const remaining = sleepDeadlineMs - Date.now();
+    if (remaining <= 0) {
+      resetSleepTimerState();
+      const autoStop = activeSleepAutoStopListener;
+      void stopScripturePlayback().finally(() => {
+        autoStop?.();
+      });
+      return;
+    }
+    if (remaining <= SLEEP_FADE_WINDOW_MS && !pausedForVoice && activeScriptureSound) {
+      const fadeRatio = Math.max(0.03, remaining / SLEEP_FADE_WINDOW_MS);
+      const targetS = Math.max(0.02, getEffectiveVolume() * fadeRatio);
+      const targetM = Math.max(0.01, getEffectiveMokugyoVolume() * fadeRatio);
+      void activeScriptureSound.setVolumeAsync(targetS).catch(() => {});
+      if (activeMokugyoSound && currentMokugyoTempo !== 'off') {
+        void activeMokugyoSound.setVolumeAsync(targetM).catch(() => {});
+      }
+    }
+    emitSleepTimerState();
+  }, 1000);
+}
+
+export async function setScripturePlaybackRate(rate: ScripturePlaybackRate): Promise<void> {
+  if (!isValidScripturePlaybackRate(rate)) return;
+  currentPlaybackRate = rate;
+  if (activeScriptureSound) {
+    await activeScriptureSound.setRateAsync(rate, true).catch(() => {});
+  }
 }
 
 function flushCurrentPassTracker(): void {
@@ -94,6 +217,14 @@ function attachCoverageMonitor(sound: Audio.Sound, trackId: ScriptureTrackId, se
     });
     if (passEvent) {
       activePassCompleteListener?.(passEvent);
+      if (sleepTimerMode === 'end_of_pass') {
+        activePassTracker = null;
+        resetSleepTimerState();
+        const autoStop = activeSleepAutoStopListener;
+        void stopScripturePlayback().finally(() => {
+          autoStop?.();
+        });
+      }
     }
   });
 }
@@ -280,6 +411,8 @@ async function playNextMixTrack(
     const { sound } = await Audio.Sound.createAsync(source, {
       shouldPlay: !pausedForVoice,
       isLooping: false,
+      rate: currentPlaybackRate,
+      shouldCorrectPitch: true,
       volume: pausedForVoice ? getEffectiveVolume() : getEffectiveVolume() * 0.2,
     });
     if (seq !== scripturePlaybackSeq) {
@@ -328,6 +461,14 @@ async function playNextMixTrack(
       ) {
         finishedHandled = true;
         flushCurrentPassTracker();
+        if (sleepTimerMode === 'end_of_pass') {
+          resetSleepTimerState();
+          const autoStop = activeSleepAutoStopListener;
+          void stopScripturePlayback().finally(() => {
+            autoStop?.();
+          });
+          return;
+        }
         void playNextMixTrack(seq, onDownloadProgress);
       }
     });
@@ -352,6 +493,7 @@ export async function startScripturePlayback(
     startPausedForVoice?: boolean;
     startDuckedForVoice?: boolean;
     mokugyoTempo?: MokugyoTempoId;
+    playbackRate?: ScripturePlaybackRate;
     onDownloadProgress?: (pct: number) => void;
   }
 ): Promise<boolean> {
@@ -360,6 +502,9 @@ export async function startScripturePlayback(
   }
   if (options?.mokugyoTempo) {
     currentMokugyoTempo = options.mokugyoTempo;
+  }
+  if (isValidScripturePlaybackRate(options?.playbackRate)) {
+    currentPlaybackRate = options.playbackRate;
   }
   clearVoiceTimers();
   pausedForVoice = Boolean(options?.startPausedForVoice);
@@ -393,6 +538,8 @@ export async function startScripturePlayback(
         const { sound } = await Audio.Sound.createAsync(source, {
           shouldPlay: !pausedForVoice,
           isLooping: true,
+          rate: currentPlaybackRate,
+          shouldCorrectPitch: true,
           volume: pausedForVoice ? getEffectiveVolume() : getEffectiveVolume() * 0.2,
         });
         if (seq !== scripturePlaybackSeq) {
@@ -537,6 +684,7 @@ export async function setScriptureDucked(ducked: boolean): Promise<void> {
 
 export async function stopScripturePlayback(): Promise<void> {
   clearVoiceTimers();
+  resetSleepTimerState();
   pausedForVoice = false;
   duckedForVoice = false;
   scripturePlaybackSeq += 1;

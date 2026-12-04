@@ -53,6 +53,37 @@ export const DEFAULT_SCRIPTURE_VOLUME = 0.45;
 /** Default wooden-fish rhythm is 100 BPM (2x faster than the initial 50 BPM). */
 export const DEFAULT_MOKUGYO_TEMPO: MokugyoTempoId = 'normal';
 
+export const SCRIPTURE_PLAYBACK_RATES = [0.8, 1.0, 1.25] as const;
+export type ScripturePlaybackRate = (typeof SCRIPTURE_PLAYBACK_RATES)[number];
+export const DEFAULT_SCRIPTURE_PLAYBACK_RATE: ScripturePlaybackRate = 1.0;
+
+export type ScriptureSleepTimerId = 'off' | 'end_of_pass' | '15m' | '30m' | '45m' | '60m';
+
+export interface ScriptureSleepTimerOption {
+  id: ScriptureSleepTimerId;
+  durationMs: number | null;
+  labelZh: string;
+  labelZhHant: string;
+  labelEn: string;
+  labelEs: string;
+}
+
+export const SCRIPTURE_SLEEP_TIMER_OPTIONS: readonly ScriptureSleepTimerOption[] = [
+  { id: 'off', durationMs: null, labelZh: '关闭', labelZhHant: '關閉', labelEn: 'Off', labelEs: 'No' },
+  {
+    id: 'end_of_pass',
+    durationMs: null,
+    labelZh: '播完本遍',
+    labelZhHant: '播完本遍',
+    labelEn: '1 Pass',
+    labelEs: '1 Pasada',
+  },
+  { id: '15m', durationMs: 15 * 60 * 1000, labelZh: '15分', labelZhHant: '15分', labelEn: '15m', labelEs: '15m' },
+  { id: '30m', durationMs: 30 * 60 * 1000, labelZh: '30分', labelZhHant: '30分', labelEn: '30m', labelEs: '30m' },
+  { id: '45m', durationMs: 45 * 60 * 1000, labelZh: '45分', labelZhHant: '45分', labelEn: '45m', labelEs: '45m' },
+  { id: '60m', durationMs: 60 * 60 * 1000, labelZh: '60分', labelZhHant: '60分', labelEn: '60m', labelEs: '60m' },
+] as const;
+
 export interface MokugyoTempoOption {
   id: MokugyoTempoId;
   bpm: number;
@@ -834,4 +865,45 @@ export function isValidScriptureId(value: unknown): value is ScriptureId {
 
 export function getScriptureMeta(id: ScriptureId): MeditationScriptureOption {
   return MEDITATION_SCRIPTURES.find((item) => item.id === id) || MEDITATION_SCRIPTURES[0];
+}
+
+export function isValidScripturePlaybackRate(value: unknown): value is ScripturePlaybackRate {
+  return (
+    typeof value === 'number' &&
+    SCRIPTURE_PLAYBACK_RATES.some((r) => Math.abs(r - value) < 0.01)
+  );
+}
+
+export function formatScriptureRateLabel(rate: ScripturePlaybackRate): string {
+  return rate === 1 ? '1.0x' : `${rate}x`;
+}
+
+export function isValidScriptureSleepTimerId(value: unknown): value is ScriptureSleepTimerId {
+  return (
+    typeof value === 'string' &&
+    SCRIPTURE_SLEEP_TIMER_OPTIONS.some((item) => item.id === value)
+  );
+}
+
+export function getScriptureSleepTimerDurationMs(id: ScriptureSleepTimerId): number | null {
+  return SCRIPTURE_SLEEP_TIMER_OPTIONS.find((item) => item.id === id)?.durationMs ?? null;
+}
+
+export function getScriptureSleepTimerLabel(
+  id: ScriptureSleepTimerId,
+  language: Language
+): string {
+  const item =
+    SCRIPTURE_SLEEP_TIMER_OPTIONS.find((opt) => opt.id === id) || SCRIPTURE_SLEEP_TIMER_OPTIONS[0];
+  if (language === 'zh-Hant') return item.labelZhHant;
+  if (language === 'zh') return item.labelZh;
+  if (language === 'es') return item.labelEs;
+  return item.labelEn;
+}
+
+export function formatSleepCountdown(remainingMs: number): string {
+  const totalSec = Math.max(0, Math.ceil(remainingMs / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }

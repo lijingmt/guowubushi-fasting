@@ -88,21 +88,30 @@ import {
   ALL_SCRIPTURE_TRACK_IDS,
   DEFAULT_MOKUGYO_TEMPO,
   DEFAULT_SCRIPTURE_ID,
+  DEFAULT_SCRIPTURE_PLAYBACK_RATE,
   DEFAULT_SCRIPTURE_VOLUME,
   MEDITATION_SCRIPTURES,
   MOKUGYO_TEMPO_OPTIONS,
+  SCRIPTURE_PLAYBACK_RATES,
+  SCRIPTURE_SLEEP_TIMER_OPTIONS,
   SCRIPTURE_VOLUME_STEPS,
   buildShuffledScriptureQueue,
+  formatScriptureRateLabel,
+  formatSleepCountdown,
   getMokugyoTempoLabel,
   getMokugyoTempoMeta,
   getScriptureMeta,
   getScriptureShortLabel,
+  getScriptureSleepTimerDurationMs,
+  getScriptureSleepTimerLabel,
   getScriptureSubtitle,
   getScriptureUiStrings,
   isChineseScriptureLocale,
   isScriptureChantingAvailableForLanguage,
   isValidMokugyoTempoId,
   isValidScriptureId,
+  isValidScripturePlaybackRate,
+  isValidScriptureSleepTimerId,
   type ScriptureTrackId,
 } from '../src/utils/meditationScriptures';
 import {
@@ -4328,6 +4337,60 @@ async function main() {
       false,
       'Cloud sync must NEVER transmit on-device health metrics'
     );
+  });
+
+  await runSection('56. Scripture Playback Rate (0.8x/1.0x/1.25x) & Standalone Sleep Timer Fade-Out', () => {
+    assert.deepEqual(Array.from(SCRIPTURE_PLAYBACK_RATES), [0.8, 1.0, 1.25]);
+    assert.equal(DEFAULT_SCRIPTURE_PLAYBACK_RATE, 1.0);
+    assert.equal(isValidScripturePlaybackRate(0.8), true);
+    assert.equal(isValidScripturePlaybackRate(1.0), true);
+    assert.equal(isValidScripturePlaybackRate(1.25), true);
+    assert.equal(isValidScripturePlaybackRate(2.5), false);
+    assert.equal(formatScriptureRateLabel(0.8), '0.8x');
+    assert.equal(formatScriptureRateLabel(1.0), '1.0x');
+    assert.equal(formatScriptureRateLabel(1.25), '1.25x');
+
+    assert.deepEqual(
+      SCRIPTURE_SLEEP_TIMER_OPTIONS.map((o) => o.id),
+      ['off', 'end_of_pass', '15m', '30m', '45m', '60m']
+    );
+    assert.equal(isValidScriptureSleepTimerId('end_of_pass'), true);
+    assert.equal(isValidScriptureSleepTimerId('30m'), true);
+    assert.equal(isValidScriptureSleepTimerId('99m'), false);
+    assert.equal(getScriptureSleepTimerDurationMs('off'), null);
+    assert.equal(getScriptureSleepTimerDurationMs('end_of_pass'), null);
+    assert.equal(getScriptureSleepTimerDurationMs('15m'), 15 * 60_000);
+    assert.equal(getScriptureSleepTimerDurationMs('60m'), 60 * 60_000);
+    assert.equal(formatSleepCountdown(899_100), '15:00');
+    assert.equal(formatSleepCountdown(65_000), '01:05');
+
+    for (const opt of SCRIPTURE_SLEEP_TIMER_OPTIONS) {
+      const en = getScriptureSleepTimerLabel(opt.id, 'en');
+      const es = getScriptureSleepTimerLabel(opt.id, 'es');
+      assert.equal(/[\u4e00-\u9fff]/.test(en + es), false, `Sleep timer label leaked CJK for ${opt.id}`);
+    }
+
+    // Coverage accuracy at 1.25x: 64 ticks of +1250ms = 80s on a 100s track -> completed
+    let fastTracker = createPassTracker('heart_sutra', 100_000);
+    for (let i = 1; i <= 64; i++) {
+      fastTracker = advancePassTracker(fastTracker, {
+        positionMs: i * 1250,
+        durationMs: 100_000,
+        isPlaying: true,
+      }).tracker;
+    }
+    const fastPass = finalizePassTracker(fastTracker);
+    assert.ok(fastPass && fastPass.completed === true && fastPass.coveragePct === 80);
+
+    const rootDir = path.resolve(__dirname, '..');
+    const audioSrc = fs.readFileSync(path.join(rootDir, 'src/services/meditationScriptureAudio.ts'), 'utf8');
+    const sheetsSrc = fs.readFileSync(path.join(rootDir, 'src/components/MeditationConfigSheets.tsx'), 'utf8');
+    const medSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MeditationScreen.tsx'), 'utf8');
+
+    assert.ok(audioSrc.includes('setRateAsync') && audioSrc.includes('setScripturePlaybackRate'));
+    assert.ok(audioSrc.includes('setScriptureSleepTimer') && audioSrc.includes("sleepTimerMode === 'end_of_pass'"));
+    assert.ok(sheetsSrc.includes('SCRIPTURE_PLAYBACK_RATES') && sheetsSrc.includes('SCRIPTURE_SLEEP_TIMER_OPTIONS'));
+    assert.ok(medSrc.includes('setScripturePlaybackRate') && medSrc.includes('setScriptureSleepTimer'));
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
