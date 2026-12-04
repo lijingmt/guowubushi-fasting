@@ -34,9 +34,12 @@ import { parseAndValidateBackupPayload } from '../utils/backup';
 import { computePilgrimageProgress } from '../utils/pilgrimage';
 import { getSacredSiteById } from '../data/sacredSites';
 import {
+  CUSTOM_STATUS_PRESETS,
   formatTempleAffiliationBadge,
   getTempleAffiliationCopy,
   isValidTempleAffiliation,
+  normalizeCustomStatus,
+  normalizeDharmaTitle,
 } from '../utils/templeAffiliation';
 import * as Haptics from 'expo-haptics';
 import type { FastingGoal, FastingTier } from '../types';
@@ -101,6 +104,9 @@ export const SettingsScreen: React.FC = () => {
   const [showImportModal, setShowImportModal] = useState(false);
   const [importJsonText, setImportJsonText] = useState('');
   const [isBackupBusy, setIsBackupBusy] = useState(false);
+  const [showAffiliationModal, setShowAffiliationModal] = useState(false);
+  const [affCustomInput, setAffCustomInput] = useState('');
+  const [affDharmaInput, setAffDharmaInput] = useState('');
 
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
@@ -1046,7 +1052,7 @@ export const SettingsScreen: React.FC = () => {
           const aff = isValidTempleAffiliation(settings.templeAffiliation)
             ? settings.templeAffiliation
             : null;
-          const affSite = aff ? getSacredSiteById(aff.siteId) || null : null;
+          const affSite = aff?.siteId ? getSacredSiteById(aff.siteId) || null : null;
           const affSiteName = affSite
             ? isZh
               ? affSite.name
@@ -1059,18 +1065,9 @@ export const SettingsScreen: React.FC = () => {
                 label={affCopy.settingsLabel}
                 value={affBadge || affCopy.unsetLabel}
                 onPress={() => {
-                  if (aff && affBadge) {
-                    Alert.alert(affCopy.myStatusTitle, affBadge, [
-                      {
-                        text: affCopy.clearBtn,
-                        style: 'destructive',
-                        onPress: () => void updateSettings({ templeAffiliation: null }),
-                      },
-                      { text: t.ok, style: 'cancel' },
-                    ]);
-                  } else {
-                    Alert.alert(affCopy.myStatusTitle, affCopy.unsetLabel);
-                  }
+                  setAffCustomInput(aff?.customStatus || '');
+                  setAffDharmaInput(aff?.dharmaTitle || '');
+                  setShowAffiliationModal(true);
                 }}
               />
               <Divider />
@@ -1363,6 +1360,215 @@ export const SettingsScreen: React.FC = () => {
             >
               <Text style={[styles.cancelButtonText, { color: colors.text }]}>{t.cancel}</Text>
             </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Practitioner Status / Monastery Affiliation Modal */}
+      <Modal
+        visible={showAffiliationModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowAffiliationModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContentLarge, { backgroundColor: colors.card }]}>
+            {(() => {
+              const affCopy = getTempleAffiliationCopy(language);
+              const aff = isValidTempleAffiliation(settings.templeAffiliation)
+                ? settings.templeAffiliation
+                : null;
+              return (
+                <>
+                  <Text style={[styles.modalTitle, { color: colors.text }]}>
+                    {affCopy.modalTitle}
+                  </Text>
+                  <TouchableOpacity
+                    style={[
+                      styles.optionButton,
+                      {
+                        backgroundColor:
+                          aff?.role === 'home_lay' ? colors.primary : colors.backgroundSecondary,
+                      },
+                    ]}
+                    onPress={async () => {
+                      Haptics.selectionAsync();
+                      await updateSettings({
+                        templeAffiliation:
+                          aff?.role === 'home_lay'
+                            ? null
+                            : {
+                                role: 'home_lay',
+                                dharmaTitle: normalizeDharmaTitle(affDharmaInput),
+                                updatedAt: Date.now(),
+                              },
+                      });
+                      setShowAffiliationModal(false);
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.optionText,
+                        { color: aff?.role === 'home_lay' ? '#FFFFFF' : colors.text },
+                      ]}
+                    >
+                      {aff?.role === 'home_lay'
+                        ? affCopy.homeLayActiveBtn
+                        : affCopy.homeLayBtn}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      flexWrap: 'wrap',
+                      gap: 6,
+                      marginBottom: 10,
+                    }}
+                  >
+                    {CUSTOM_STATUS_PRESETS.map((preset) => {
+                      const presetText =
+                        language === 'zh-Hant'
+                          ? preset.zhHant
+                          : language === 'zh'
+                          ? preset.zh
+                          : language === 'es'
+                          ? preset.es
+                          : preset.en;
+                      const active = aff?.role === 'custom' && aff.customStatus === presetText;
+                      return (
+                        <TouchableOpacity
+                          key={preset.id}
+                          style={{
+                            paddingHorizontal: 10,
+                            paddingVertical: 6,
+                            borderRadius: 999,
+                            borderWidth: 1,
+                            borderColor: active ? colors.primary : colors.border,
+                            backgroundColor: active
+                              ? colors.primary
+                              : colors.backgroundSecondary,
+                          }}
+                          onPress={() => setAffCustomInput(presetText)}
+                        >
+                          <Text
+                            style={{
+                              fontSize: 12,
+                              fontWeight: '700',
+                              color: active ? '#FFFFFF' : colors.textSecondary,
+                            }}
+                          >
+                            {presetText}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+
+                  <TextInput
+                    value={affDharmaInput}
+                    onChangeText={setAffDharmaInput}
+                    maxLength={24}
+                    placeholder={affCopy.dharmaPlaceholder}
+                    placeholderTextColor={colors.textLight}
+                    style={{
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                      backgroundColor: colors.backgroundSecondary,
+                      color: colors.text,
+                      borderRadius: 10,
+                      paddingHorizontal: 12,
+                      paddingVertical: 8,
+                      fontSize: 13,
+                      marginBottom: 8,
+                    }}
+                  />
+
+                  <TextInput
+                    value={affCustomInput}
+                    onChangeText={setAffCustomInput}
+                    maxLength={28}
+                    placeholder={affCopy.customPlaceholder}
+                    placeholderTextColor={colors.textLight}
+                    style={{
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                      backgroundColor: colors.backgroundSecondary,
+                      color: colors.text,
+                      borderRadius: 10,
+                      paddingHorizontal: 12,
+                      paddingVertical: 8,
+                      fontSize: 13,
+                      marginBottom: 10,
+                    }}
+                  />
+
+                  <Text
+                    style={{
+                      fontSize: 11.5,
+                      color: colors.textSecondary,
+                      marginBottom: 12,
+                    }}
+                  >
+                    {affCopy.mapHint}
+                  </Text>
+
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <TouchableOpacity
+                      style={[
+                        styles.cancelButton,
+                        { flex: 1, backgroundColor: colors.primary },
+                      ]}
+                      onPress={async () => {
+                        const cleaned = normalizeCustomStatus(affCustomInput);
+                        if (!cleaned) return;
+                        Haptics.selectionAsync();
+                        await updateSettings({
+                          templeAffiliation: {
+                            role: 'custom',
+                            customStatus: cleaned,
+                            dharmaTitle: normalizeDharmaTitle(affDharmaInput),
+                            updatedAt: Date.now(),
+                          },
+                        });
+                        setShowAffiliationModal(false);
+                      }}
+                    >
+                      <Text style={[styles.cancelButtonText, { color: '#FFFFFF' }]}>
+                        {affCopy.saveCustomBtn}
+                      </Text>
+                    </TouchableOpacity>
+                    {aff && (
+                      <TouchableOpacity
+                        style={[
+                          styles.cancelButton,
+                          { paddingHorizontal: 14, backgroundColor: colors.divider },
+                        ]}
+                        onPress={async () => {
+                          await updateSettings({ templeAffiliation: null });
+                          setShowAffiliationModal(false);
+                        }}
+                      >
+                        <Text style={[styles.cancelButtonText, { color: colors.text }]}>
+                          {affCopy.clearBtn}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                    <TouchableOpacity
+                      style={[
+                        styles.cancelButton,
+                        { paddingHorizontal: 14, backgroundColor: colors.divider },
+                      ]}
+                      onPress={() => setShowAffiliationModal(false)}
+                    >
+                      <Text style={[styles.cancelButtonText, { color: colors.text }]}>
+                        {t.cancel}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
+              );
+            })()}
           </View>
         </View>
       </Modal>

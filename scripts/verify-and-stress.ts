@@ -119,11 +119,14 @@ import {
 } from '../src/utils/stillMindChallenge';
 import { buildDailyCoachInsight } from '../src/utils/rhythmCoach';
 import {
+  ALL_PRACTITIONER_ROLES,
+  CUSTOM_STATUS_PRESETS,
   TEMPLE_AFFILIATION_ROLES,
   formatTempleAffiliationBadge,
   getTempleAffiliationCopy,
   getTempleAffiliationRoleMeta,
   isValidTempleAffiliation,
+  normalizeCustomStatus,
   normalizeDharmaTitle,
 } from '../src/utils/templeAffiliation';
 import { getLocalizedSacredSite } from '../src/utils/sacredSiteLocale';
@@ -3117,7 +3120,7 @@ async function main() {
     assert.ok(meditationScreen.includes('isValidScriptureId(params.scriptureId)'), 'MeditationScreen missing route scriptureId hydration');
   });
 
-  await runSection('41. Worldwide monastery practitioner affiliation (resident / guest monk), localization & backup round-trip', () => {
+  await runSection('41. Practitioner statuses (monastery resident, guest monk, home lay & custom), localization & backup round-trip', () => {
     const cjkRegex = /[\u4e00-\u9fff]/;
 
     // 1. Role catalog & normalization
@@ -3125,11 +3128,20 @@ async function main() {
       TEMPLE_AFFILIATION_ROLES.map((r) => r.id),
       ['resident', 'guest_monk']
     );
+    assert.deepEqual(
+      ALL_PRACTITIONER_ROLES.map((r) => r.id),
+      ['resident', 'guest_monk', 'home_lay', 'custom']
+    );
     assert.equal(getTempleAffiliationRoleMeta('resident').icon, '🏛️');
     assert.equal(getTempleAffiliationRoleMeta('guest_monk').icon, '🥢');
+    assert.equal(getTempleAffiliationRoleMeta('home_lay').icon, '🏠');
+    assert.equal(getTempleAffiliationRoleMeta('custom').icon, '✍️');
     assert.equal(normalizeDharmaTitle('   '), undefined);
     assert.equal(normalizeDharmaTitle('  释  慧心 '), '释 慧心');
     assert.equal(normalizeDharmaTitle('A'.repeat(40))?.length, 24);
+    assert.equal(normalizeCustomStatus('   '), undefined);
+    assert.equal(normalizeCustomStatus('  闭关   禅修 '), '闭关 禅修');
+    assert.equal(normalizeCustomStatus('B'.repeat(40))?.length, 28);
 
     // 2. Validation guardrails
     const sampleRes = {
@@ -3143,10 +3155,24 @@ async function main() {
       role: 'guest_monk' as const,
       updatedAt: 1733300005000,
     };
+    const sampleHome = {
+      role: 'home_lay' as const,
+      dharmaTitle: '清风居士',
+      updatedAt: 1733300008000,
+    };
+    const sampleCustom = {
+      role: 'custom' as const,
+      customStatus: '山林闭关精进中',
+      dharmaTitle: '明心',
+      updatedAt: 1733300009000,
+    };
     assert.equal(isValidTempleAffiliation(sampleRes), true);
     assert.equal(isValidTempleAffiliation(sampleGuest), true);
+    assert.equal(isValidTempleAffiliation(sampleHome), true);
+    assert.equal(isValidTempleAffiliation(sampleCustom), true);
     assert.equal(isValidTempleAffiliation(null), false);
     assert.equal(isValidTempleAffiliation({ siteId: '', role: 'resident', updatedAt: 1 }), false);
+    assert.equal(isValidTempleAffiliation({ role: 'custom', customStatus: '   ', updatedAt: 1 }), false);
     assert.equal(isValidTempleAffiliation({ siteId: 'shaolin', role: 'visitor', updatedAt: 1 }), false);
 
     // 3. Localized badge formatting & zero CJK leakage in EN/ES
@@ -3154,54 +3180,84 @@ async function main() {
     assert.ok(zhRes && zhRes.includes('🏛️') && zhRes.includes('杭州灵隐寺') && zhRes.includes('释慧心'));
     const zhHantGuest = formatTempleAffiliationBadge(sampleGuest, '嵩山少林寺', 'zh-Hant');
     assert.ok(zhHantGuest && zhHantGuest.includes('🥢') && zhHantGuest.includes('掛單和尚'));
+    const zhHome = formatTempleAffiliationBadge(sampleHome, null, 'zh');
+    assert.ok(zhHome && zhHome.includes('🏠') && zhHome.includes('在家修持') && zhHome.includes('清风居士'));
+    const zhCustom = formatTempleAffiliationBadge(sampleCustom, null, 'zh');
+    assert.ok(zhCustom && zhCustom.includes('✍️') && zhCustom.includes('山林闭关精进中') && zhCustom.includes('明心'));
 
+    const enHome = formatTempleAffiliationBadge({ role: 'home_lay', updatedAt: 1 }, null, 'en');
+    const esCustom = formatTempleAffiliationBadge({ role: 'custom', customStatus: 'Retiro Silencioso', updatedAt: 1 }, null, 'es');
     const enGuest = formatTempleAffiliationBadge(sampleGuest, 'Shaolin Temple', 'en');
     const esRes = formatTempleAffiliationBadge(
       { siteId: 'lingyin', role: 'resident', dharmaTitle: 'Brother Clarity', updatedAt: 1 },
       'Lingyin Temple',
       'es'
     );
+    assert.ok(enHome && !cjkRegex.test(enHome), `CJK leak in EN home badge: ${enHome}`);
+    assert.ok(esCustom && !cjkRegex.test(esCustom), `CJK leak in ES custom badge: ${esCustom}`);
     assert.ok(enGuest && !cjkRegex.test(enGuest), `CJK leak in EN badge: ${enGuest}`);
     assert.ok(esRes && !cjkRegex.test(esRes), `CJK leak in ES badge: ${esRes}`);
 
-    for (const r of TEMPLE_AFFILIATION_ROLES) {
+    for (const p of CUSTOM_STATUS_PRESETS) {
+      assert.equal(cjkRegex.test(p.en + p.es), false, `CJK leak in preset ${p.id}`);
+    }
+    for (const r of ALL_PRACTITIONER_ROLES) {
       assert.equal(cjkRegex.test(r.labelEn + r.shortEn + r.actionEn + r.activeEn), false);
       assert.equal(cjkRegex.test(r.labelEs + r.shortEs + r.actionEs + r.activeEs), false);
     }
     for (const lang of ['en', 'es'] as Language[]) {
       const c = getTempleAffiliationCopy(lang);
       assert.equal(
-        cjkRegex.test(c.sectionTitle + c.sectionHint + c.dharmaPlaceholder + c.locateBtn + c.clearBtn + c.myStatusTitle + c.unsetLabel + c.saveTitleBtn + c.settingsLabel),
+        cjkRegex.test(
+          c.sectionTitle +
+            c.sectionHint +
+            c.dharmaPlaceholder +
+            c.locateBtn +
+            c.clearBtn +
+            c.myStatusTitle +
+            c.unsetLabel +
+            c.saveTitleBtn +
+            c.settingsLabel +
+            c.homeLayBtn +
+            c.homeLayActiveBtn +
+            c.customBtn +
+            c.customPlaceholder +
+            c.saveCustomBtn +
+            c.mapHint +
+            c.modalTitle
+        ),
         false,
         `CJK leak in ${lang} copy`
       );
     }
 
-    // 4. Backup serialization & parse round-trip preserves templeAffiliation
-    const rawJson = serializeBackupPayload({
-      settings: {
-        reminderTime: '21:00',
-        dailyCalorieGoal: 1800,
-        enableNotifications: true,
-        weightUnit: 'kg',
-        theme: 'auto',
-        language: 'zh',
-        templeAffiliation: sampleGuest,
-      },
-      checkInRecords: [],
-      mealRecords: [],
-      weightRecords: [],
-      waterRecords: [],
-      practiceRecords: [],
-      fastingSessions: [],
-      sacredSiteCheckIns: [],
-      wellnessRecords: [],
-      cravingEvents: [],
-    });
-    const parsedBackup = parseAndValidateBackupPayload(rawJson);
-    assert.equal(parsedBackup.ok, true);
-    if (parsedBackup.ok) {
-      assert.deepEqual(parsedBackup.payload.data.settings?.templeAffiliation, sampleGuest);
+    // 4. Backup serialization & parse round-trip preserves home_lay & custom affiliations
+    for (const aff of [sampleGuest, sampleHome, sampleCustom]) {
+      const rawJson = serializeBackupPayload({
+        settings: {
+          reminderTime: '21:00',
+          dailyCalorieGoal: 1800,
+          enableNotifications: true,
+          weightUnit: 'kg',
+          theme: 'auto',
+          language: 'zh',
+          templeAffiliation: aff,
+        },
+        checkInRecords: [],
+        mealRecords: [],
+        weightRecords: [],
+        waterRecords: [],
+        practiceRecords: [],
+        fastingSessions: [],
+        sacredSiteCheckIns: [],
+        wellnessRecords: [],
+        cravingEvents: [],
+      });
+      const parsedBackup = parseAndValidateBackupPayload(rawJson);
+      assert.equal(parsedBackup.ok, true);
+      if (parsedBackup.ok) {
+        assert.deepEqual(parsedBackup.payload.data.settings?.templeAffiliation, aff);
+      }
     }
 
     // 5. TempleMapScreen & SettingsScreen wiring verification
@@ -3216,14 +3272,19 @@ async function main() {
     );
     for (const token of [
       'handleToggleAffiliation',
+      'handleToggleHomeLay',
+      'handleSaveCustomStatus',
       'templeAffiliation',
       'dharmaInput',
+      'customStatusInput',
+      'CUSTOM_STATUS_PRESETS',
       'TEMPLE_AFFILIATION_ROLES',
       'formatTempleAffiliationBadge',
     ]) {
       assert.ok(templeMapSrc.includes(token), `TempleMapScreen missing affiliation token: ${token}`);
     }
     assert.ok(settingsSrc.includes('templeAffiliation'), 'SettingsScreen missing templeAffiliation status item');
+    assert.ok(settingsSrc.includes('showAffiliationModal'), 'SettingsScreen missing affiliation modal');
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

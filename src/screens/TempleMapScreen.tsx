@@ -54,11 +54,13 @@ import { getLocalDateString } from '../utils/date';
 import { getLocalizedSacredSite } from '../utils/sacredSiteLocale';
 import { PILGRIMAGE_ROUTES, computePilgrimageProgress } from '../utils/pilgrimage';
 import {
+  CUSTOM_STATUS_PRESETS,
   TEMPLE_AFFILIATION_ROLES,
   formatTempleAffiliationBadge,
   getTempleAffiliationCopy,
   getTempleAffiliationRoleMeta,
   isValidTempleAffiliation,
+  normalizeCustomStatus,
   normalizeDharmaTitle,
   type TempleAffiliationRole,
 } from '../utils/templeAffiliation';
@@ -187,9 +189,15 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const affiliation = isValidTempleAffiliation(settings.templeAffiliation)
     ? settings.templeAffiliation
     : null;
-  const affiliatedSite = affiliation ? getSacredSiteById(affiliation.siteId) || null : null;
+  const affiliatedSite = affiliation?.siteId
+    ? getSacredSiteById(affiliation.siteId) || null
+    : null;
   const affiliationCopy = getTempleAffiliationCopy(language);
   const [dharmaInput, setDharmaInput] = useState<string>(affiliation?.dharmaTitle || '');
+  const [customStatusInput, setCustomStatusInput] = useState<string>(
+    affiliation?.customStatus || ''
+  );
+  const [showCustomStatusEditor, setShowCustomStatusEditor] = useState<boolean>(false);
   const [mapZoom, setMapZoom] = useState(DEFAULT_MAP_ZOOM);
   const [mapViewportWidth, setMapViewportWidth] = useState(0);
   const mapScale = useSharedValue(DEFAULT_MAP_ZOOM);
@@ -218,6 +226,42 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
   useEffect(() => {
     setDharmaInput(affiliation?.dharmaTitle || '');
   }, [affiliation?.dharmaTitle]);
+
+  useEffect(() => {
+    setCustomStatusInput(affiliation?.customStatus || '');
+  }, [affiliation?.customStatus]);
+
+  const handleToggleHomeLay = () => {
+    void Haptics.selectionAsync();
+    if (affiliation?.role === 'home_lay') {
+      void updateSettings({ templeAffiliation: null });
+      return;
+    }
+    setShowCustomStatusEditor(false);
+    void updateSettings({
+      templeAffiliation: {
+        role: 'home_lay',
+        dharmaTitle: normalizeDharmaTitle(dharmaInput),
+        updatedAt: Date.now(),
+      },
+    });
+  };
+
+  const handleSaveCustomStatus = (overrideText?: string) => {
+    void Haptics.selectionAsync();
+    const cleaned = normalizeCustomStatus(overrideText ?? customStatusInput);
+    if (!cleaned) return;
+    setCustomStatusInput(cleaned);
+    setShowCustomStatusEditor(false);
+    void updateSettings({
+      templeAffiliation: {
+        role: 'custom',
+        customStatus: cleaned,
+        dharmaTitle: normalizeDharmaTitle(dharmaInput),
+        updatedAt: Date.now(),
+      },
+    });
+  };
 
   const handleToggleAffiliation = (site: SacredSite, role: TempleAffiliationRole) => {
     void Haptics.selectionAsync();
@@ -1284,43 +1328,48 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
           </Text>
         </View>
 
-        {affiliation && affiliatedSite && (
-          <Card style={[styles.affiliationCard, { borderColor: '#D4A01766' }]} variant="compact">
-            <View style={styles.affiliationBannerTop}>
-              <View style={{ flex: 1, flexShrink: 1 }}>
-                <Text style={[styles.affiliationBannerTitle, { color: '#9A6B12' }]}>
-                  {affiliationCopy.myStatusTitle}
-                </Text>
-                <Text style={[styles.affiliationBannerBadge, { color: colors.text }]}>
-                  {formatTempleAffiliationBadge(
-                    affiliation,
-                    getSiteDisplayName(affiliatedSite),
-                    language
-                  )}
-                </Text>
-              </View>
+        <Card style={[styles.affiliationCard, { borderColor: affiliation ? '#D4A01766' : colors.border }]} variant="compact">
+          <View style={styles.affiliationBannerTop}>
+            <View style={{ flex: 1, flexShrink: 1 }}>
+              <Text style={[styles.affiliationBannerTitle, { color: affiliation ? '#9A6B12' : colors.textSecondary }]}>
+                {affiliationCopy.myStatusTitle}
+              </Text>
+              <Text style={[styles.affiliationBannerBadge, { color: affiliation ? colors.text : colors.textSecondary }]}>
+                {affiliation
+                  ? formatTempleAffiliationBadge(
+                      affiliation,
+                      affiliatedSite ? getSiteDisplayName(affiliatedSite) : null,
+                      language
+                    ) || affiliationCopy.unsetLabel
+                  : affiliationCopy.unsetLabel}
+              </Text>
+            </View>
+            {affiliation && (
               <View style={styles.affiliationBannerBtns}>
-                <TouchableOpacity
-                  style={[styles.miniBannerBtn, { backgroundColor: '#C68B3318', borderColor: '#C68B3355' }]}
-                  onPress={() => {
-                    void Haptics.selectionAsync();
-                    if (region !== 'all' && region !== affiliatedSite.region) {
-                      setRegion(affiliatedSite.region);
-                    }
-                    setQuery('');
-                    setTradition('all');
-                    setSelectedId(affiliatedSite.id);
-                    setDetailOpen(true);
-                  }}
-                >
-                  <Text style={{ fontSize: fs(11), fontWeight: '800', color: '#9A6B12' }}>
-                    {affiliationCopy.locateBtn}
-                  </Text>
-                </TouchableOpacity>
+                {affiliatedSite && (
+                  <TouchableOpacity
+                    style={[styles.miniBannerBtn, { backgroundColor: '#C68B3318', borderColor: '#C68B3355' }]}
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      if (region !== 'all' && region !== affiliatedSite.region) {
+                        setRegion(affiliatedSite.region);
+                      }
+                      setQuery('');
+                      setTradition('all');
+                      setSelectedId(affiliatedSite.id);
+                      setDetailOpen(true);
+                    }}
+                  >
+                    <Text style={{ fontSize: fs(11), fontWeight: '800', color: '#9A6B12' }}>
+                      {affiliationCopy.locateBtn}
+                    </Text>
+                  </TouchableOpacity>
+                )}
                 <TouchableOpacity
                   style={[styles.miniBannerBtn, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
                   onPress={() => {
                     void Haptics.selectionAsync();
+                    setShowCustomStatusEditor(false);
                     void updateSettings({ templeAffiliation: null });
                   }}
                 >
@@ -1329,9 +1378,153 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                   </Text>
                 </TouchableOpacity>
               </View>
+            )}
+          </View>
+
+          <View style={styles.affiliationActionRow}>
+            <TouchableOpacity
+              style={[
+                styles.affiliationRoleBtn,
+                {
+                  backgroundColor: affiliation?.role === 'home_lay' ? '#C68B33' : colors.backgroundSecondary,
+                  borderColor: affiliation?.role === 'home_lay' ? '#C68B33' : colors.border,
+                },
+              ]}
+              onPress={handleToggleHomeLay}
+            >
+              <Text
+                style={[
+                  styles.affiliationRoleText,
+                  { color: affiliation?.role === 'home_lay' ? '#FFFFFF' : colors.text },
+                ]}
+                numberOfLines={1}
+              >
+                {affiliation?.role === 'home_lay'
+                  ? affiliationCopy.homeLayActiveBtn
+                  : affiliationCopy.homeLayBtn}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.affiliationRoleBtn,
+                {
+                  backgroundColor:
+                    affiliation?.role === 'custom' || showCustomStatusEditor
+                      ? '#2F4858'
+                      : colors.backgroundSecondary,
+                  borderColor:
+                    affiliation?.role === 'custom' || showCustomStatusEditor ? '#2F4858' : colors.border,
+                },
+              ]}
+              onPress={() => {
+                void Haptics.selectionAsync();
+                setShowCustomStatusEditor((prev) => !prev);
+              }}
+            >
+              <Text
+                style={[
+                  styles.affiliationRoleText,
+                  {
+                    color:
+                      affiliation?.role === 'custom' || showCustomStatusEditor
+                        ? '#FFFFFF'
+                        : colors.text,
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {`${affiliationCopy.customBtn} ${showCustomStatusEditor ? '▴' : '▾'}`}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {showCustomStatusEditor && (
+            <View style={{ gap: vs(7), paddingTop: vs(4) }}>
+              <View style={styles.affiliationActionRow}>
+                {CUSTOM_STATUS_PRESETS.map((preset) => {
+                  const presetText =
+                    language === 'zh-Hant'
+                      ? preset.zhHant
+                      : language === 'zh'
+                      ? preset.zh
+                      : language === 'es'
+                      ? preset.es
+                      : preset.en;
+                  const active = affiliation?.role === 'custom' && affiliation.customStatus === presetText;
+                  return (
+                    <TouchableOpacity
+                      key={preset.id}
+                      style={[
+                        styles.miniBannerBtn,
+                        {
+                          backgroundColor: active ? colors.primary : colors.backgroundSecondary,
+                          borderColor: active ? colors.primary : colors.border,
+                        },
+                      ]}
+                      onPress={() => handleSaveCustomStatus(presetText)}
+                    >
+                      <Text
+                        style={{
+                          fontSize: fs(11),
+                          fontWeight: '700',
+                          color: active ? '#FFFFFF' : colors.textSecondary,
+                        }}
+                      >
+                        {presetText}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+              <TextInput
+                value={dharmaInput}
+                onChangeText={setDharmaInput}
+                maxLength={24}
+                placeholder={affiliationCopy.dharmaPlaceholder}
+                placeholderTextColor={colors.textLight}
+                style={[
+                  styles.dharmaInput,
+                  {
+                    color: colors.text,
+                    backgroundColor: colors.backgroundSecondary,
+                    borderColor: colors.border,
+                  },
+                ]}
+              />
+              <View style={styles.dharmaRow}>
+                <TextInput
+                  value={customStatusInput}
+                  onChangeText={setCustomStatusInput}
+                  onSubmitEditing={() => handleSaveCustomStatus()}
+                  maxLength={28}
+                  placeholder={affiliationCopy.customPlaceholder}
+                  placeholderTextColor={colors.textLight}
+                  style={[
+                    styles.dharmaInput,
+                    {
+                      color: colors.text,
+                      backgroundColor: colors.backgroundSecondary,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                />
+                <TouchableOpacity
+                  style={[styles.saveTitleBtn, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+                  onPress={() => handleSaveCustomStatus()}
+                >
+                  <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: '#FFFFFF' }}>
+                    {affiliationCopy.saveCustomBtn}
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
-          </Card>
-        )}
+          )}
+
+          <Text style={[styles.affiliationHint, { color: colors.textSecondary }]}>
+            {affiliationCopy.mapHint}
+          </Text>
+        </Card>
 
         {renderPilgrimageCard()}
         {renderFilters()}

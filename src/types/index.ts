@@ -44,11 +44,12 @@ export interface WellnessRecord {
   timestamp: number;
 }
 
-export type TempleAffiliationRole = 'resident' | 'guest_monk';
+export type TempleAffiliationRole = 'resident' | 'guest_monk' | 'home_lay' | 'custom';
 
 export interface TempleAffiliation {
-  siteId: string;
+  siteId?: string;
   role: TempleAffiliationRole;
+  customStatus?: string;
   dharmaTitle?: string;
   updatedAt: number;
 }
