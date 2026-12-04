@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import Svg, {
@@ -52,6 +53,15 @@ import { useApp } from '../context/AppContext';
 import { getLocalDateString } from '../utils/date';
 import { getLocalizedSacredSite } from '../utils/sacredSiteLocale';
 import { PILGRIMAGE_ROUTES, computePilgrimageProgress } from '../utils/pilgrimage';
+import {
+  TEMPLE_AFFILIATION_ROLES,
+  formatTempleAffiliationBadge,
+  getTempleAffiliationCopy,
+  getTempleAffiliationRoleMeta,
+  isValidTempleAffiliation,
+  normalizeDharmaTitle,
+  type TempleAffiliationRole,
+} from '../utils/templeAffiliation';
 import { fs, layout, responsiveSize, rs, vs } from '../theme/responsive';
 import { SacredRegion, SacredRite, SacredSite, SacredSiteCheckIn, SacredTradition } from '../types';
 
@@ -174,6 +184,12 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const [selectedRite, setSelectedRite] = useState<SacredRite>('bow');
   const [checkIns, setCheckIns] = useState<SacredSiteCheckIn[]>([]);
   const [detailOpen, setDetailOpen] = useState(false);
+  const affiliation = isValidTempleAffiliation(settings.templeAffiliation)
+    ? settings.templeAffiliation
+    : null;
+  const affiliatedSite = affiliation ? getSacredSiteById(affiliation.siteId) || null : null;
+  const affiliationCopy = getTempleAffiliationCopy(language);
+  const [dharmaInput, setDharmaInput] = useState<string>(affiliation?.dharmaTitle || '');
   const [mapZoom, setMapZoom] = useState(DEFAULT_MAP_ZOOM);
   const [mapViewportWidth, setMapViewportWidth] = useState(0);
   const mapScale = useSharedValue(DEFAULT_MAP_ZOOM);
@@ -198,6 +214,39 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
   useEffect(() => {
     loadCheckIns();
   }, []);
+
+  useEffect(() => {
+    setDharmaInput(affiliation?.dharmaTitle || '');
+  }, [affiliation?.dharmaTitle]);
+
+  const handleToggleAffiliation = (site: SacredSite, role: TempleAffiliationRole) => {
+    void Haptics.selectionAsync();
+    if (affiliation && affiliation.siteId === site.id && affiliation.role === role) {
+      void updateSettings({ templeAffiliation: null });
+      return;
+    }
+    void updateSettings({
+      templeAffiliation: {
+        siteId: site.id,
+        role,
+        dharmaTitle: normalizeDharmaTitle(dharmaInput),
+        updatedAt: Date.now(),
+      },
+    });
+  };
+
+  const handleSaveDharmaTitleForSite = (site: SacredSite) => {
+    if (!affiliation || affiliation.siteId !== site.id) return;
+    const nextTitle = normalizeDharmaTitle(dharmaInput);
+    if (nextTitle === affiliation.dharmaTitle) return;
+    void updateSettings({
+      templeAffiliation: {
+        ...affiliation,
+        dharmaTitle: nextTitle,
+        updatedAt: Date.now(),
+      },
+    });
+  };
 
   useEffect(() => {
     mapBoundsWidth.value = baseMapWidth;
@@ -642,6 +691,16 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                             <Circle cx={point.x} cy={point.y} r={selectedInnerHaloRadius} fill={traditionMeta.color} opacity="0.22" />
                           </>
                         )}
+                        {affiliation?.siteId === site.id && (
+                          <Circle
+                            cx={point.x}
+                            cy={point.y}
+                            r={(isSelected ? selectedMarkerRadius : normalMarkerRadius) + 2.4 / zoomScale}
+                            fill="none"
+                            stroke="#D4A017"
+                            strokeWidth={1.6 / zoomScale}
+                          />
+                        )}
                         <Circle
                           cx={point.x}
                           cy={point.y}
@@ -865,6 +924,97 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
           <InfoTile label={copy.focus} value={localized.pilgrimageFocus} colors={colors} />
         </View>
 
+        <View
+          style={[
+            styles.affiliationBox,
+            {
+              backgroundColor: colors.backgroundSecondary,
+              borderColor:
+                affiliation?.siteId === selectedSite.id ? '#D4A017' : colors.border,
+            },
+          ]}
+        >
+          <Text style={[styles.affiliationTitle, { color: colors.text }]}>
+            {affiliationCopy.sectionTitle}
+          </Text>
+          <Text style={[styles.affiliationHint, { color: colors.textSecondary }]}>
+            {affiliationCopy.sectionHint}
+          </Text>
+          <View style={styles.dharmaRow}>
+            <TextInput
+              value={dharmaInput}
+              onChangeText={setDharmaInput}
+              onBlur={() => handleSaveDharmaTitleForSite(selectedSite)}
+              onSubmitEditing={() => handleSaveDharmaTitleForSite(selectedSite)}
+              maxLength={24}
+              placeholder={affiliationCopy.dharmaPlaceholder}
+              placeholderTextColor={colors.textLight}
+              style={[
+                styles.dharmaInput,
+                {
+                  color: colors.text,
+                  backgroundColor: colors.card,
+                  borderColor: colors.border,
+                },
+              ]}
+            />
+            {affiliation?.siteId === selectedSite.id && (
+              <TouchableOpacity
+                style={[styles.saveTitleBtn, { backgroundColor: colors.primary + '16', borderColor: colors.primary + '44' }]}
+                onPress={() => handleSaveDharmaTitleForSite(selectedSite)}
+              >
+                <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
+                  {affiliationCopy.saveTitleBtn}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+          <View style={styles.affiliationActionRow}>
+            {TEMPLE_AFFILIATION_ROLES.map((roleMeta) => {
+              const active =
+                affiliation?.siteId === selectedSite.id && affiliation.role === roleMeta.id;
+              const btnLabel = active
+                ? language === 'zh-Hant'
+                  ? roleMeta.activeZhHant
+                  : language === 'zh'
+                  ? roleMeta.activeZh
+                  : language === 'es'
+                  ? roleMeta.activeEs
+                  : roleMeta.activeEn
+                : language === 'zh-Hant'
+                ? roleMeta.actionZhHant
+                : language === 'zh'
+                ? roleMeta.actionZh
+                : language === 'es'
+                ? roleMeta.actionEs
+                : roleMeta.actionEn;
+              return (
+                <TouchableOpacity
+                  key={roleMeta.id}
+                  style={[
+                    styles.affiliationRoleBtn,
+                    {
+                      backgroundColor: active ? '#C68B33' : colors.card,
+                      borderColor: active ? '#C68B33' : colors.border,
+                    },
+                  ]}
+                  onPress={() => handleToggleAffiliation(selectedSite, roleMeta.id)}
+                >
+                  <Text
+                    style={[
+                      styles.affiliationRoleText,
+                      { color: active ? '#FFFFFF' : colors.text },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {btnLabel}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
         <Text style={[styles.etiquette, { color: colors.textSecondary }]}>{localized.etiquette}</Text>
 
         <View style={styles.riteRow}>
@@ -921,6 +1071,8 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const renderSiteCard = (site: SacredSite) => {
     const traditionMeta = TRADITION_LABELS[site.tradition];
     const checked = visitedSiteIds.has(site.id);
+    const siteRoleMeta =
+      affiliation?.siteId === site.id ? getTempleAffiliationRoleMeta(affiliation.role) : null;
     return (
       <TouchableOpacity
         key={site.id}
@@ -928,7 +1080,12 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
           styles.siteCard,
           {
             backgroundColor: colors.card,
-            borderColor: site.id === selectedSite?.id ? traditionMeta.color : colors.border,
+            borderColor:
+              affiliation?.siteId === site.id
+                ? '#D4A017'
+                : site.id === selectedSite?.id
+                ? traditionMeta.color
+                : colors.border,
           },
         ]}
         onPress={() => handleSelectSite(site)}
@@ -937,6 +1094,21 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
         <View style={styles.siteCardBody}>
           <View style={styles.siteCardTitleRow}>
             <Text style={[styles.siteCardTitle, { color: colors.text }]} numberOfLines={1}>{getSiteDisplayName(site)}</Text>
+            {siteRoleMeta && (
+              <View style={styles.siteAffilPill}>
+                <Text style={styles.siteAffilPillText}>
+                  {`${siteRoleMeta.icon} ${
+                    language === 'zh-Hant'
+                      ? siteRoleMeta.shortZhHant
+                      : language === 'zh'
+                      ? siteRoleMeta.shortZh
+                      : language === 'es'
+                      ? siteRoleMeta.shortEs
+                      : siteRoleMeta.shortEn
+                  }`}
+                </Text>
+              </View>
+            )}
             <Text style={[styles.siteCardType, { color: traditionMeta.color }]}>
               {traditionMeta[isZh ? 'zh' : 'en']}
             </Text>
@@ -1111,6 +1283,55 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                 : 'Turn sacred visits into a calm practice record.'}
           </Text>
         </View>
+
+        {affiliation && affiliatedSite && (
+          <Card style={[styles.affiliationCard, { borderColor: '#D4A01766' }]} variant="compact">
+            <View style={styles.affiliationBannerTop}>
+              <View style={{ flex: 1, flexShrink: 1 }}>
+                <Text style={[styles.affiliationBannerTitle, { color: '#9A6B12' }]}>
+                  {affiliationCopy.myStatusTitle}
+                </Text>
+                <Text style={[styles.affiliationBannerBadge, { color: colors.text }]}>
+                  {formatTempleAffiliationBadge(
+                    affiliation,
+                    getSiteDisplayName(affiliatedSite),
+                    language
+                  )}
+                </Text>
+              </View>
+              <View style={styles.affiliationBannerBtns}>
+                <TouchableOpacity
+                  style={[styles.miniBannerBtn, { backgroundColor: '#C68B3318', borderColor: '#C68B3355' }]}
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    if (region !== 'all' && region !== affiliatedSite.region) {
+                      setRegion(affiliatedSite.region);
+                    }
+                    setQuery('');
+                    setTradition('all');
+                    setSelectedId(affiliatedSite.id);
+                    setDetailOpen(true);
+                  }}
+                >
+                  <Text style={{ fontSize: fs(11), fontWeight: '800', color: '#9A6B12' }}>
+                    {affiliationCopy.locateBtn}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.miniBannerBtn, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    void updateSettings({ templeAffiliation: null });
+                  }}
+                >
+                  <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
+                    {affiliationCopy.clearBtn}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </Card>
+        )}
 
         {renderPilgrimageCard()}
         {renderFilters()}
@@ -1616,5 +1837,100 @@ const styles = StyleSheet.create({
   closeText: {
     fontSize: fs(26),
     lineHeight: fs(28),
+  },
+  affiliationCard: {
+    borderWidth: 1,
+    gap: vs(6),
+  },
+  affiliationBannerTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: rs(8),
+  },
+  affiliationBannerTitle: {
+    fontSize: fs(11),
+    fontWeight: '800',
+    marginBottom: vs(2),
+  },
+  affiliationBannerBadge: {
+    fontSize: fs(13),
+    fontWeight: '800',
+  },
+  affiliationBannerBtns: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rs(6),
+    flexShrink: 0,
+  },
+  miniBannerBtn: {
+    borderWidth: 1,
+    borderRadius: rs(999),
+    paddingHorizontal: rs(9),
+    paddingVertical: vs(4),
+  },
+  affiliationBox: {
+    borderWidth: 1,
+    borderRadius: rs(12),
+    padding: rs(11),
+    marginTop: vs(10),
+    marginBottom: vs(6),
+    gap: vs(7),
+  },
+  affiliationTitle: {
+    fontSize: fs(12.5),
+    fontWeight: '800',
+  },
+  affiliationHint: {
+    fontSize: fs(11),
+    lineHeight: fs(16),
+  },
+  dharmaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rs(8),
+  },
+  dharmaInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: rs(9),
+    paddingHorizontal: rs(10),
+    paddingVertical: vs(6),
+    fontSize: fs(12),
+  },
+  saveTitleBtn: {
+    borderWidth: 1,
+    borderRadius: rs(9),
+    paddingHorizontal: rs(10),
+    paddingVertical: vs(7),
+  },
+  affiliationActionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: rs(8),
+  },
+  affiliationRoleBtn: {
+    flexGrow: 1,
+    borderWidth: 1,
+    borderRadius: rs(10),
+    paddingHorizontal: rs(10),
+    paddingVertical: vs(8),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  affiliationRoleText: {
+    fontSize: fs(12),
+    fontWeight: '800',
+  },
+  siteAffilPill: {
+    backgroundColor: '#C68B3322',
+    borderRadius: rs(999),
+    paddingHorizontal: rs(7),
+    paddingVertical: vs(2),
+  },
+  siteAffilPillText: {
+    fontSize: fs(10),
+    fontWeight: '800',
+    color: '#9A6B12',
   },
 });

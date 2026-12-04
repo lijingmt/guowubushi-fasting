@@ -32,6 +32,12 @@ import { FASTING_GOALS, FASTING_TIERS, PAUSE_REASONS } from '../utils/fastingRhy
 import { getTeaSupporterBadge, isProSkin } from '../utils/proCatalog';
 import { parseAndValidateBackupPayload } from '../utils/backup';
 import { computePilgrimageProgress } from '../utils/pilgrimage';
+import { getSacredSiteById } from '../data/sacredSites';
+import {
+  formatTempleAffiliationBadge,
+  getTempleAffiliationCopy,
+  isValidTempleAffiliation,
+} from '../utils/templeAffiliation';
 import * as Haptics from 'expo-haptics';
 import type { FastingGoal, FastingTier } from '../types';
 
@@ -1035,12 +1041,48 @@ export const SettingsScreen: React.FC = () => {
       {/* 关于 */}
       <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t.about}</Text>
       <Card>
+        {(() => {
+          const affCopy = getTempleAffiliationCopy(language);
+          const aff = isValidTempleAffiliation(settings.templeAffiliation)
+            ? settings.templeAffiliation
+            : null;
+          const affSite = aff ? getSacredSiteById(aff.siteId) || null : null;
+          const affSiteName = affSite
+            ? isZh
+              ? affSite.name
+              : affSite.localName || affSite.name
+            : null;
+          const affBadge = formatTempleAffiliationBadge(aff, affSiteName, language);
+          return (
+            <>
+              <SettingItem
+                label={affCopy.settingsLabel}
+                value={affBadge || affCopy.unsetLabel}
+                onPress={() => {
+                  if (aff && affBadge) {
+                    Alert.alert(affCopy.myStatusTitle, affBadge, [
+                      {
+                        text: affCopy.clearBtn,
+                        style: 'destructive',
+                        onPress: () => void updateSettings({ templeAffiliation: null }),
+                      },
+                      { text: t.ok, style: 'cancel' },
+                    ]);
+                  } else {
+                    Alert.alert(affCopy.myStatusTitle, affCopy.unsetLabel);
+                  }
+                }}
+              />
+              <Divider />
+            </>
+          );
+        })()}
         <SettingItem
           label={(language === 'zh' || language === 'zh-Hant') ? '分享应用' : language === 'es' ? 'Compartir App' : 'Share App'}
           onPress={handleShareApp}
           rightElement={<Text style={{ fontSize: 20 }}>📤</Text>}
         />
-        <SettingItem label={t.version} value={Constants.expoConfig?.version || '1.0.57'} />
+        <SettingItem label={t.version} value={Constants.expoConfig?.version || '1.0.58'} />
         <SettingItem
           label={(language === 'zh' || language === 'zh-Hant') ? '隐私政策' : 'Privacy Policy'}
           onPress={() => {

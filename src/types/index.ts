@@ -44,6 +44,15 @@ export interface WellnessRecord {
   timestamp: number;
 }
 
+export type TempleAffiliationRole = 'resident' | 'guest_monk';
+
+export interface TempleAffiliation {
+  siteId: string;
+  role: TempleAffiliationRole;
+  dharmaTitle?: string;
+  updatedAt: number;
+}
+
 // 用户设置类型
 export interface UserSettings {
   reminderTime: string; // "21:00" - 每日提醒时间
@@ -83,6 +92,7 @@ export interface UserSettings {
     cravingGuard?: boolean;
     streakRescue?: boolean;
   };
+  templeAffiliation?: TempleAffiliation | null;
 }
 
 // 打坐类型
