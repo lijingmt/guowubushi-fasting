@@ -1,0 +1,29 @@
+Classic Scripture Chanting Audio Pack — Attribution & Commercial License
+《过午不食》六部经典诵经冥想背景音频 — 开源古籍与商用合规说明
+======================================================================
+
+Generated on / 生成日期: 2026-12-04
+
+All 6 offline bundled scripture chanting tracks under assets/scriptures/*.mp3
+combine:
+1. Public-domain classical texts (expired copyright > 1,000 years, sourced from
+   Chinese Wikisource public domain editions):
+   - heart_sutra.mp3     — 《般若波罗蜜多心经》（唐·玄奘译，268 字全文）
+   - qingjing_jing.mp3   — 《太上老君说常清静经》（《正统道藏》595 字全文）
+   - amitabha_sutra.mp3  — 《佛说阿弥陀经》（姚秦·鸠摩罗什译，完整全文）
+   - pumenpin.mp3        — 《妙法莲华经·观世音菩萨普门品第二十五》（姚秦·鸠摩罗什译，完整全文）
+   - daode_jing.mp3      — 《道德经》（先秦·老子 王弼本八十一章 5,668 字全文）
+   - diamond_sutra.mp3   — 《金刚般若波罗蜜经》（姚秦·鸠摩罗什译 三十二分 5,288 字全文）
+
+2. Authorized commercial AI vocal narration:
+   - Model: OpenAI `gpt-4o-mini-tts`, built-in voice preset `sage`, calm serene
+     temple-chanting pacing instructions.
+   - Synthesized via authorized paid OpenAI Platform API account
+     (`https://api.openai.com/v1/audio/speech`). Under OpenAI Terms of Use
+     (Ownership of Content), the account holder owns all generated audio output
+     and holds full commercial distribution rights inside iOS & Android apps.
+
+3. Original physically-modeled wooden fish (`木鱼`) rhythm accompaniment:
+   - Whisper-soft 50 BPM (1.20s period) wooden fish pulse mixed cleanly from
+     the repository's original mathematically synthesized camphor-wood acoustic
+     asset `assets/sounds/wooden_fish.mp3` (zero third-party samples).

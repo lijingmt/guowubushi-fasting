@@ -84,6 +84,15 @@ import {
   getCantongqiChapterById,
 } from '../src/data/cantongqiBook';
 import {
+  DEFAULT_SCRIPTURE_ID,
+  DEFAULT_SCRIPTURE_VOLUME,
+  MEDITATION_SCRIPTURES,
+  SCRIPTURE_VOLUME_STEPS,
+  getScriptureMeta,
+  isScriptureChantingAvailableForLanguage,
+  isValidScriptureId,
+} from '../src/utils/meditationScriptures';
+import {
   ATHLETE_PHASE_CATALOG,
   computeAthleteCampStreak,
   computeAthleteCountdown,
@@ -2848,6 +2857,89 @@ async function main() {
     const stageBoxWidth = activeCardInnerWidth - 24;
     const enBtnW = estimatePxWidth('🪵 Chime ON', 10.5) + 16;
     assert.ok(stageBoxWidth - enBtnW >= 170, `Active EN stage label width too narrow: ${stageBoxWidth - enBtnW}pt`);
+  });
+
+  await runSection('40. Chinese-only classical scripture chanting tracks with soft mokugyo pulse', () => {
+    assert.equal(DEFAULT_SCRIPTURE_ID, 'none');
+    assert.equal(DEFAULT_SCRIPTURE_VOLUME, 0.45);
+    assert.deepEqual(Array.from(SCRIPTURE_VOLUME_STEPS), [0.3, 0.45, 0.65, 0.85]);
+
+    const expectedIds = [
+      'none',
+      'heart_sutra',
+      'qingjing_jing',
+      'amitabha_sutra',
+      'pumenpin',
+      'daode_jing',
+      'diamond_sutra',
+    ];
+    assert.deepEqual(
+      MEDITATION_SCRIPTURES.map((s) => s.id),
+      expectedIds
+    );
+    assert.equal(MEDITATION_SCRIPTURES[0].assetFile, null);
+    assert.equal(getScriptureMeta('none').id, 'none');
+    assert.equal(isValidScriptureId('amitabha_sutra'), true);
+    assert.equal(isValidScriptureId('pumenpin'), true);
+    assert.equal(isValidScriptureId('invalid_sutra'), false);
+
+    // Strictly enabled ONLY on Chinese UI locales (zh & zh-Hant), disabled on all other languages
+    for (const lang of Object.keys(LANGUAGE_TO_BCP47) as Language[]) {
+      const expected = lang === 'zh' || lang === 'zh-Hant';
+      assert.equal(
+        isScriptureChantingAvailableForLanguage(lang),
+        expected,
+        `Language gate mismatch for ${lang}`
+      );
+    }
+
+    const rootDir = path.resolve(__dirname, '..');
+    const assetsModule = fs.readFileSync(
+      path.join(rootDir, 'src/utils/meditationScriptureAssets.ts'),
+      'utf8'
+    );
+    const attributionText = fs.readFileSync(
+      path.join(rootDir, 'assets/scriptures/LICENSE_ATTRIBUTION.txt'),
+      'utf8'
+    );
+    const meditationScreen = fs.readFileSync(
+      path.join(rootDir, 'src/screens/MeditationScreen.tsx'),
+      'utf8'
+    );
+
+    for (const item of MEDITATION_SCRIPTURES) {
+      if (!item.assetFile) continue;
+      assert.ok(
+        assetsModule.includes(`../../assets/scriptures/${item.assetFile}`),
+        `Missing static require for ${item.assetFile}`
+      );
+      assert.ok(
+        attributionText.includes(item.assetFile),
+        `Missing attribution entry for ${item.assetFile}`
+      );
+      const mp3Path = path.join(rootDir, 'assets/scriptures', item.assetFile);
+      assert.ok(fs.existsSync(mp3Path), `Missing MP3 asset ${mp3Path}`);
+      const stat = fs.statSync(mp3Path);
+      assert.ok(stat.size >= 200_000, `Scripture MP3 unexpectedly small (${stat.size}B): ${item.assetFile}`);
+      const head = fs.readFileSync(mp3Path).subarray(0, 3);
+      const isId3OrMpeg =
+        (head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33) ||
+        (head[0] === 0xff && (head[1] & 0xe0) === 0xe0);
+      assert.ok(isId3OrMpeg, `Invalid MP3 header for ${item.assetFile}: ${head.toString('hex')}`);
+    }
+
+    for (const token of [
+      'DEFAULT_SCRIPTURE_ID',
+      'isScriptureChantingAvailableForLanguage',
+      'startScripturePlayback',
+      'stopScripturePlayback',
+      'setScriptureDucked',
+      'scriptureAvailable &&',
+      'parsed.scriptureId',
+      'scriptureId: next.scriptureId',
+    ]) {
+      assert.ok(meditationScreen.includes(token), `MeditationScreen missing scripture wiring token: ${token}`);
+    }
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

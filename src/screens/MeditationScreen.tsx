@@ -63,6 +63,22 @@ import {
   speakMeditationOutline,
   stopMeditationVoice,
 } from '../services/meditationVoice';
+import {
+  DEFAULT_SCRIPTURE_ID,
+  DEFAULT_SCRIPTURE_VOLUME,
+  MEDITATION_SCRIPTURES,
+  SCRIPTURE_VOLUME_STEPS,
+  getScriptureMeta,
+  isScriptureChantingAvailableForLanguage,
+  isValidScriptureId,
+  type ScriptureId,
+} from '../utils/meditationScriptures';
+import {
+  setScriptureDucked,
+  setScriptureVolume,
+  startScripturePlayback,
+  stopScripturePlayback,
+} from '../services/meditationScriptureAudio';
 import type { Language } from '../i18n/translations';
 
 const MEDITATION_DURATION_KEY = '@guowu_meditation_duration';
@@ -139,6 +155,10 @@ export const MeditationScreen = () => {
     getDefaultChineseVoiceDialect(language)
   );
   const [isSpeakingIntro, setIsSpeakingIntro] = useState<boolean>(false);
+  const [scriptureId, setScriptureId] = useState<ScriptureId>(DEFAULT_SCRIPTURE_ID);
+  const [scriptureVolume, setScriptureVolumeState] = useState<number>(DEFAULT_SCRIPTURE_VOLUME);
+  const [isPreviewingScripture, setIsPreviewingScripture] = useState<boolean>(false);
+  const [isScripturePausedInSession, setIsScripturePausedInSession] = useState<boolean>(false);
   const [showSoundPicker, setShowSoundPicker] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showVitalityModal, setShowVitalityModal] = useState(false);
@@ -160,6 +180,12 @@ export const MeditationScreen = () => {
   const hasExplicitDialectRef = useRef<boolean>(false);
   const voiceIntroTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastStageIndexRef = useRef<number | null>(null);
+  const scriptureIdRef = useRef<ScriptureId>(DEFAULT_SCRIPTURE_ID);
+  const scriptureVolumeRef = useRef<number>(DEFAULT_SCRIPTURE_VOLUME);
+  const scriptureAvailable = isScriptureChantingAvailableForLanguage(language);
+  const scriptureAvailableRef = useRef<boolean>(scriptureAvailable);
+  scriptureAvailableRef.current = scriptureAvailable;
+  const activeScriptureMeta = getScriptureMeta(scriptureId);
   const voiceUi = getVoiceGuideUiStrings(language);
   const activeDialectOption = CHINESE_VOICE_DIALECTS.find((d) => d.id === voiceDialect);
   const activeDialectLabel = activeDialectOption
@@ -357,6 +383,7 @@ export const MeditationScreen = () => {
       voiceIntroTimeoutRef.current = null;
     }
     setIsSpeakingIntro(false);
+    void setScriptureDucked(false);
     await stopMeditationVoice();
   };
 
@@ -384,8 +411,14 @@ export const MeditationScreen = () => {
       language: assetLangKey,
       clipUrl: script.clipUrl,
       volume: 0.46,
-      onStart: () => setIsSpeakingIntro(true),
-      onDone: () => setIsSpeakingIntro(false),
+      onStart: () => {
+        setIsSpeakingIntro(true);
+        void setScriptureDucked(true);
+      },
+      onDone: () => {
+        setIsSpeakingIntro(false);
+        void setScriptureDucked(false);
+      },
     });
   };
 
@@ -409,8 +442,14 @@ export const MeditationScreen = () => {
       language: assetLangKey,
       clipUrl: cue.clipUrl,
       volume: 0.44,
-      onStart: () => setIsSpeakingIntro(true),
-      onDone: () => setIsSpeakingIntro(false),
+      onStart: () => {
+        setIsSpeakingIntro(true);
+        void setScriptureDucked(true);
+      },
+      onDone: () => {
+        setIsSpeakingIntro(false);
+        void setScriptureDucked(false);
+      },
     });
   };
 
@@ -672,6 +711,14 @@ export const MeditationScreen = () => {
     }
   };
 
+  useEffect(() => {
+    if (!scriptureAvailable) {
+      setIsPreviewingScripture(false);
+      setIsScripturePausedInSession(false);
+      void stopScripturePlayback();
+    }
+  }, [scriptureAvailable]);
+
   const cleanup = () => {
     if (timerRef.current) {
       clearInterval(timerRef.current);
@@ -680,8 +727,11 @@ export const MeditationScreen = () => {
     isTimerRunningRef.current = false;
     endTimeRef.current = 0;
     lastStageIndexRef.current = null;
+    setIsPreviewingScripture(false);
+    setIsScripturePausedInSession(false);
     void clearVoiceIntro();
     void clearWoodenFishCues();
+    void stopScripturePlayback();
     stopBackgroundSound();
   };
 
@@ -715,6 +765,14 @@ export const MeditationScreen = () => {
           voiceDialectRef.current = parsed.voiceDialect as ChineseVoiceDialect;
           setVoiceDialect(parsed.voiceDialect as ChineseVoiceDialect);
         }
+        if (isValidScriptureId(parsed.scriptureId)) {
+          scriptureIdRef.current = parsed.scriptureId;
+          setScriptureId(parsed.scriptureId);
+        }
+        if (typeof parsed.scriptureVolume === 'number') {
+          scriptureVolumeRef.current = parsed.scriptureVolume;
+          setScriptureVolumeState(parsed.scriptureVolume);
+        }
       } else {
         const savedSound = await AsyncStorage.getItem(MEDITATION_SOUND_KEY);
         if (savedSound && (savedSound === 'none' || savedSound === 'insects' || savedSound === 'ocean' || savedSound === 'rain' || savedSound === 'birds')) {
@@ -735,6 +793,8 @@ export const MeditationScreen = () => {
     stageWoodenFish?: boolean;
     voiceGuide?: boolean;
     voiceDialect?: ChineseVoiceDialect;
+    scriptureId?: ScriptureId;
+    scriptureVolume?: number;
   }) => {
     const payload = {
       soundA: next.soundA ?? backgroundSound,
@@ -745,6 +805,8 @@ export const MeditationScreen = () => {
       stageWoodenFish: next.stageWoodenFish ?? stageWoodenFishEnabledRef.current,
       voiceGuide: next.voiceGuide ?? voiceGuideEnabledRef.current,
       voiceDialect: next.voiceDialect ?? voiceDialectRef.current,
+      scriptureId: next.scriptureId ?? scriptureIdRef.current,
+      scriptureVolume: next.scriptureVolume ?? scriptureVolumeRef.current,
     };
     await AsyncStorage.setItem(MEDITATION_MIXER_KEY, JSON.stringify(payload)).catch(() => {});
     await AsyncStorage.setItem(MEDITATION_SOUND_KEY, payload.soundA).catch(() => {});
@@ -860,6 +922,15 @@ export const MeditationScreen = () => {
     // 开始播放双轨混音背景音乐
     playBackgroundSound(effectiveSoundA, secondarySound, primaryVolume, secondaryVolume);
 
+    // 中文模式下若用户主动选择了经典诵经音频，开启循环轻声伴奏（默认关闭）
+    setIsPreviewingScripture(false);
+    setIsScripturePausedInSession(false);
+    if (scriptureAvailableRef.current && scriptureIdRef.current !== 'none') {
+      void startScripturePlayback(scriptureIdRef.current, scriptureVolumeRef.current);
+    } else {
+      void stopScripturePlayback();
+    }
+
     timerRef.current = setInterval(() => {
       const remaining = Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000));
       setTimeLeft(remaining);
@@ -936,10 +1007,13 @@ export const MeditationScreen = () => {
     setIsTimerRunning(false);
     setHasActiveSession(false);
 
-    // 停止背景音乐、阶段木鱼队列与语音播报
+    // 停止背景音乐、阶段木鱼队列、经典诵经与语音播报
     lastStageIndexRef.current = null;
+    setIsPreviewingScripture(false);
+    setIsScripturePausedInSession(false);
     await clearVoiceIntro();
     await clearWoodenFishCues();
+    await stopScripturePlayback();
     await stopBackgroundSound();
 
     await addPractice('meditation', selectedDurationRef.current);
@@ -978,10 +1052,13 @@ export const MeditationScreen = () => {
     isTimerRunningRef.current = false;
     endTimeRef.current = 0;
 
-    // 停止背景音乐、阶段木鱼队列与语音播报
+    // 停止背景音乐、阶段木鱼队列、经典诵经与语音播报
     lastStageIndexRef.current = null;
+    setIsPreviewingScripture(false);
+    setIsScripturePausedInSession(false);
     await clearVoiceIntro();
     await clearWoodenFishCues();
+    await stopScripturePlayback();
     await stopBackgroundSound();
 
     const elapsedSecs = Math.max(0, totalSecs - remaining);
@@ -1636,6 +1713,156 @@ export const MeditationScreen = () => {
                 </View>
               </View>
             )}
+            {scriptureAvailable && (
+              <View
+                style={{
+                  backgroundColor: colors.card,
+                  borderRadius: rs(12),
+                  paddingHorizontal: rs(16),
+                  paddingVertical: vs(12),
+                }}
+              >
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: rs(8),
+                    marginBottom: vs(8),
+                  }}
+                >
+                  <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.text, flexShrink: 1 }}>
+                    {language === 'zh-Hant' ? '📜 經典誦經背景（輕木魚伴行）' : '📜 经典诵经背景（轻木鱼伴行）'}
+                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8) }}>
+                    {scriptureId !== 'none' ? (
+                      <>
+                        <TouchableOpacity
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            const curIdx = SCRIPTURE_VOLUME_STEPS.findIndex(
+                              (v) => Math.abs(v - scriptureVolume) < 0.05
+                            );
+                            const nextVol =
+                              SCRIPTURE_VOLUME_STEPS[(curIdx + 1) % SCRIPTURE_VOLUME_STEPS.length];
+                            scriptureVolumeRef.current = nextVol;
+                            setScriptureVolumeState(nextVol);
+                            void setScriptureVolume(nextVol);
+                            void persistMixer({ scriptureVolume: nextVol });
+                          }}
+                          style={{
+                            paddingHorizontal: rs(8),
+                            paddingVertical: vs(4),
+                            borderRadius: rs(8),
+                            backgroundColor: colors.backgroundSecondary,
+                            borderWidth: 1,
+                            borderColor: colors.border,
+                          }}
+                        >
+                          <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
+                            {`${language === 'zh-Hant' ? '音量' : '音量'} ${Math.round(scriptureVolume * 100)}%`}
+                          </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            if (isPreviewingScripture) {
+                              setIsPreviewingScripture(false);
+                              void stopScripturePlayback();
+                            } else {
+                              setIsPreviewingScripture(true);
+                              void startScripturePlayback(scriptureIdRef.current, scriptureVolumeRef.current);
+                            }
+                          }}
+                          style={{
+                            paddingHorizontal: rs(10),
+                            paddingVertical: vs(4),
+                            borderRadius: rs(8),
+                            borderWidth: 1,
+                            borderColor: isPreviewingScripture ? colors.warning : colors.primary,
+                            backgroundColor: isPreviewingScripture
+                              ? colors.warning + '18'
+                              : colors.primary + '14',
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontSize: fs(11.5),
+                              fontWeight: '700',
+                              color: isPreviewingScripture ? colors.warning : colors.primary,
+                            }}
+                          >
+                            {isPreviewingScripture
+                              ? language === 'zh-Hant'
+                                ? '停止'
+                                : '停止'
+                              : language === 'zh-Hant'
+                                ? '試聽'
+                                : '试听'}
+                          </Text>
+                        </TouchableOpacity>
+                      </>
+                    ) : (
+                      <Text style={{ fontSize: fs(11.5), fontWeight: '600', color: colors.textLight }}>
+                        {language === 'zh-Hant' ? '預設關閉' : '默认关闭'}
+                      </Text>
+                    )}
+                  </View>
+                </View>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
+                  {MEDITATION_SCRIPTURES.map((item) => {
+                    const active = scriptureId === item.id;
+                    const label = language === 'zh-Hant' ? item.shortZhHant : item.shortZh;
+                    return (
+                      <TouchableOpacity
+                        key={item.id}
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          scriptureIdRef.current = item.id;
+                          setScriptureId(item.id);
+                          void persistMixer({ scriptureId: item.id });
+                          if (item.id === 'none') {
+                            setIsPreviewingScripture(false);
+                            void stopScripturePlayback();
+                          } else if (isPreviewingScripture) {
+                            void startScripturePlayback(item.id, scriptureVolumeRef.current);
+                          }
+                        }}
+                        style={{
+                          paddingHorizontal: rs(10),
+                          paddingVertical: vs(5),
+                          borderRadius: rs(999),
+                          borderWidth: 1,
+                          borderColor: active ? colors.primary : colors.border,
+                          backgroundColor: active ? colors.primary + '1C' : colors.backgroundSecondary,
+                        }}
+                      >
+                        <Text
+                          numberOfLines={1}
+                          style={{
+                            fontSize: fs(12),
+                            fontWeight: active ? '800' : '600',
+                            color: active ? colors.primary : colors.textSecondary,
+                          }}
+                        >
+                          {label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                <Text
+                  style={{
+                    fontSize: fs(11),
+                    color: colors.textSecondary,
+                    marginTop: vs(7),
+                  }}
+                >
+                  {language === 'zh-Hant' ? activeScriptureMeta.subtitleZhHant : activeScriptureMeta.subtitleZh}
+                </Text>
+              </View>
+            )}
           </View>
         )}
 
@@ -1764,6 +1991,54 @@ export const MeditationScreen = () => {
                   >
                     <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.warning }} numberOfLines={1}>
                       {voiceUi.speakingBanner}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+
+                {scriptureAvailable && scriptureId !== 'none' && (
+                  <TouchableOpacity
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      const nextPaused = !isScripturePausedInSession;
+                      setIsScripturePausedInSession(nextPaused);
+                      if (nextPaused) {
+                        void stopScripturePlayback();
+                      } else {
+                        void startScripturePlayback(scriptureIdRef.current, scriptureVolumeRef.current);
+                      }
+                    }}
+                    style={{
+                      maxWidth: '100%',
+                      flexShrink: 1,
+                      paddingHorizontal: rs(10),
+                      paddingVertical: vs(4),
+                      borderRadius: rs(999),
+                      borderWidth: 1,
+                      borderColor: isScripturePausedInSession ? colors.border : colors.primary + '44',
+                      backgroundColor: isScripturePausedInSession
+                        ? colors.backgroundSecondary
+                        : colors.primary + '14',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: fs(11),
+                        fontWeight: '700',
+                        color: isScripturePausedInSession ? colors.textLight : colors.primary,
+                      }}
+                      numberOfLines={1}
+                    >
+                      {`📜 ${
+                        language === 'zh-Hant' ? activeScriptureMeta.shortZhHant : activeScriptureMeta.shortZh
+                      } · ${
+                        isScripturePausedInSession
+                          ? language === 'zh-Hant'
+                            ? '已靜音'
+                            : '已静音'
+                          : language === 'zh-Hant'
+                            ? '誦經中'
+                            : '诵经中'
+                      }`}
                     </Text>
                   </TouchableOpacity>
                 )}
