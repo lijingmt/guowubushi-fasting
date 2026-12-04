@@ -35,6 +35,8 @@ import { build30DayHeatmap, computeTargetWeightProgress } from '../utils/stats';
 import { generatePersonalInsights } from '../utils/personalInsights';
 import { buildWeeklyInsightReport } from '../utils/weeklyInsightReport';
 import { WeeklyInsightReportModal } from '../components/WeeklyInsightReportModal';
+import { ScriptureStatsModal } from '../components/ScriptureStatsModal';
+import { buildScriptureListeningSummary } from '../utils/scriptureListeningStats';
 import { ZenIcon } from '../components/ZenIcon';
 import { useResponsiveLayout } from '../theme/responsive';
 
@@ -70,6 +72,7 @@ export const StatsScreen: React.FC = () => {
     practiceRecords,
     fastingSessions,
     stillMindState,
+    scriptureListeningStats,
     proState,
     hungerRescueCount,
     healthMetrics,
@@ -100,6 +103,7 @@ export const StatsScreen: React.FC = () => {
   const [showShareModal, setShowShareModal] = useState(false);
   const [showMeditationShare, setShowMeditationShare] = useState(false);
   const [showWeeklyInsight, setShowWeeklyInsight] = useState(false);
+  const [showScriptureStats, setShowScriptureStats] = useState(false);
   const [showTargetModal, setShowTargetModal] = useState(false);
 
   const practitionerBadge = useMemo(() => {
@@ -246,6 +250,10 @@ export const StatsScreen: React.FC = () => {
       language,
     ]
   );
+  const scriptureSummary = useMemo(
+    () => buildScriptureListeningSummary(scriptureListeningStats, language),
+    [scriptureListeningStats, language]
+  );
   const appleHealthSleepComparison = useMemo(() => {
     const map = healthMetrics?.sleepByDate || {};
     const entries = Object.entries(map);
@@ -370,9 +378,9 @@ export const StatsScreen: React.FC = () => {
                 : undefined
             }
           >
+          <View style={rl.isDualColumn ? { flex: 1 } : undefined}>
           <TouchableOpacity
             activeOpacity={0.84}
-            style={rl.isDualColumn ? { flex: 1 } : undefined}
             onPress={() => {
               Haptics.selectionAsync();
               setShowWeeklyInsight(true);
@@ -436,6 +444,73 @@ export const StatsScreen: React.FC = () => {
               </View>
             </Card>
           </TouchableOpacity>
+
+          <TouchableOpacity
+            activeOpacity={0.84}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setShowScriptureStats(true);
+            }}
+          >
+            <Card
+              style={[
+                styles.chartCard,
+                {
+                  borderColor: colors.primary + '44',
+                  borderWidth: 1,
+                  backgroundColor: colors.card,
+                },
+              ]}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <View
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 18,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: colors.primary + '14',
+                    flexShrink: 0,
+                  }}
+                >
+                  <ZenIcon name="scroll" size={18} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1, flexShrink: 1 }}>
+                  <Text style={{ fontSize: 13.5, fontWeight: '800', color: colors.text }} numberOfLines={1}>
+                    {isZh
+                      ? `经典听经覆盖 · ${scriptureSummary.coveredClassics}/${scriptureSummary.totalClassics} 部 (${scriptureSummary.coveragePercent}%)`
+                      : isEs
+                      ? `Sutras Cubiertos · ${scriptureSummary.coveredClassics}/${scriptureSummary.totalClassics}`
+                      : `Classics Coverage · ${scriptureSummary.coveredClassics}/${scriptureSummary.totalClassics}`}
+                  </Text>
+                  <Text style={{ fontSize: 11.5, color: colors.textSecondary, marginTop: 2 }} numberOfLines={1}>
+                    {scriptureSummary.topTrack && scriptureSummary.topTrack.completedCount > 0
+                      ? isZh
+                        ? `🏆 榜首：${scriptureSummary.topTrack.label} (${scriptureSummary.topTrack.completedCount}遍) · 累计 ${scriptureSummary.totalCompletions} 遍`
+                        : `#1: ${scriptureSummary.topTrack.label} (${scriptureSummary.topTrack.completedCount}x) · Total ${scriptureSummary.totalCompletions}`
+                      : isZh
+                      ? '单遍收听 ≥80% 自动记 1 遍 · 排行榜 & 打卡海报'
+                      : '≥80% per loop counts as 1 full pass · Leaderboard & Poster'}
+                  </Text>
+                </View>
+                <View
+                  style={{
+                    flexShrink: 0,
+                    paddingHorizontal: 10,
+                    paddingVertical: 5,
+                    borderRadius: 12,
+                    backgroundColor: colors.primary + '1A',
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }} numberOfLines={1}>
+                    {isZh ? '排行榜 ›' : isEs ? 'Ver ›' : 'Rank ›'}
+                  </Text>
+                </View>
+              </View>
+            </Card>
+          </TouchableOpacity>
+          </View>
 
           <Card style={[styles.chartCard, rl.isDualColumn && { flex: 1 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
@@ -1364,6 +1439,13 @@ export const StatsScreen: React.FC = () => {
         visible={showWeeklyInsight}
         onClose={() => setShowWeeklyInsight(false)}
         report={weeklyInsight}
+        colors={colors}
+        language={language}
+      />
+      <ScriptureStatsModal
+        visible={showScriptureStats}
+        onClose={() => setShowScriptureStats(false)}
+        statsMap={scriptureListeningStats}
         colors={colors}
         language={language}
       />

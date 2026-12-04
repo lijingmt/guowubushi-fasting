@@ -163,6 +163,15 @@ import {
 import { getLocalizedSacredSite } from '../src/utils/sacredSiteLocale';
 import { SOLAR_TERMS, getSeasonalNutritionGuide, getSolarTermInfo } from '../src/utils/solarTerm';
 import { PILGRIMAGE_ROUTES, calculatePilgrimageKm, computePilgrimageProgress } from '../src/utils/pilgrimage';
+import {
+  SCRIPTURE_COMPLETION_THRESHOLD,
+  advancePassTracker,
+  applyScripturePassResult,
+  buildScriptureListeningSummary,
+  createPassTracker,
+  finalizePassTracker,
+} from '../src/utils/scriptureListeningStats';
+import { buildLocalHealthAdvice } from '../src/utils/localHealthAdvisor';
 import { SACRED_SITES } from '../src/data/sacredSites';
 import {
   ALL_IAP_PRODUCT_IDS,
@@ -2959,10 +2968,21 @@ async function main() {
       'none',
       'all_mix',
       'amitabha_chant',
+      'guanyin_chant',
       'heart_sutra',
+      'dabei_zhou',
       'qingjing_jing',
       'amitabha_sutra',
       'pumenpin',
+      'ear_organ_sutra',
+      'puxian_xingyuan',
+      'xinxin_ming',
+      'zhengdao_ge',
+      'xinyin_miaojing',
+      'yinfu_jing',
+      'taishang_ganying',
+      'cantongqi_classic',
+      'zhuangzi_xiaoyaoyou',
       'daode_jing',
       'diamond_sutra',
     ];
@@ -2970,14 +2990,20 @@ async function main() {
       MEDITATION_SCRIPTURES.map((s) => s.id),
       expectedIds
     );
+    assert.equal(ALL_SCRIPTURE_TRACK_IDS.length, 18, 'Expected 18 playable Buddhist & Daoist scripture tracks');
+    const buddhistTracks = ALL_SCRIPTURE_TRACK_IDS.filter((id) => getScriptureMeta(id).tradition === 'buddhist');
+    const daoistTracks = ALL_SCRIPTURE_TRACK_IDS.filter((id) => getScriptureMeta(id).tradition === 'daoist');
+    assert.equal(buddhistTracks.length, 11, 'Expected 11 Buddhist classic tracks');
+    assert.equal(daoistTracks.length, 7, 'Expected 7 Daoist classic tracks');
     assert.equal(MEDITATION_SCRIPTURES[0].assetFile, null);
     assert.equal(MEDITATION_SCRIPTURES[1].assetFile, null);
     assert.equal(getScriptureMeta('none').id, 'none');
     assert.equal(getScriptureMeta('all_mix').id, 'all_mix');
     assert.equal(isValidScriptureId('all_mix'), true);
     assert.equal(isValidScriptureId('amitabha_chant'), true);
-    assert.equal(isValidScriptureId('amitabha_sutra'), true);
-    assert.equal(isValidScriptureId('pumenpin'), true);
+    assert.equal(isValidScriptureId('guanyin_chant'), true);
+    assert.equal(isValidScriptureId('cantongqi_classic'), true);
+    assert.equal(isValidScriptureId('zhuangzi_xiaoyaoyou'), true);
     assert.equal(isValidScriptureId('invalid_sutra'), false);
 
     // Open across all 15 UI languages; non-Chinese languages must display explicit Chinese-only notice
@@ -4049,14 +4075,46 @@ async function main() {
     const heartJoined = SCRIPTURE_ANNOTATED_TEXTS.heart_sutra.paragraphs.join('\n');
     assert.ok(heartJoined.includes('般[bō]若[rě]'), 'Heart Sutra missing 般[bō]若[rě]');
 
+    assert.ok(
+      SCRIPTURE_ANNOTATED_TEXTS.guanyin_chant.paragraphs.join('\n').includes('南[ná]无[mó]'),
+      'Guanyin chant missing 南[ná]无[mó]'
+    );
+    assert.ok(
+      SCRIPTURE_ANNOTATED_TEXTS.dabei_zhou.paragraphs.join('\n').includes('南[ná]无[mó]'),
+      'Dabei Zhou missing 南[ná]无[mó]'
+    );
+    assert.ok(
+      SCRIPTURE_ANNOTATED_TEXTS.cantongqi_classic.paragraphs.join('\n').includes('橐[tuó]籥[yuè]'),
+      'Cantongqi missing 橐[tuó]籥[yuè]'
+    );
+    const zhuangziJoined = SCRIPTURE_ANNOTATED_TEXTS.zhuangzi_xiaoyaoyou.paragraphs.join('\n');
+    assert.ok(
+      zhuangziJoined.includes('鲲[kūn]') &&
+        zhuangziJoined.includes('抟[tuán]') &&
+        zhuangziJoined.includes('藐[miǎo]姑射[yè]'),
+      'Zhuangzi Xiaoyaoyou missing 鲲[kūn]/抟[tuán]/藐[miǎo]姑射[yè]'
+    );
+    assert.ok(
+      SCRIPTURE_ANNOTATED_TEXTS.xinyin_miaojing.paragraphs.join('\n').includes('上药三品'),
+      'Xinyin Miaojing missing 上药三品'
+    );
+    assert.ok(
+      SCRIPTURE_ANNOTATED_TEXTS.yinfu_jing.paragraphs.join('\n').includes('观天之道'),
+      'Yinfu Jing missing 观天之道'
+    );
+
     const parsed = parseAnnotatedSegments('祇[qí]树给[jǐ]孤独园');
     assert.ok(parsed.some((seg) => seg.text === '给' && seg.pinyin === 'jǐ'));
     assert.equal(stripRubyMarkers('祇[qí]树给[jǐ]孤独园'), '祇树给孤独园');
+    assert.equal(stripRubyMarkers('北冥有鱼，其名为鲲[kūn]'), '北冥有鱼，其名为鲲');
 
     const rootDir = path.resolve(__dirname, '..');
     const readerSrc = fs.readFileSync(path.join(rootDir, 'src/components/ScriptureReaderModal.tsx'), 'utf8');
+    const sheetsSrc = fs.readFileSync(path.join(rootDir, 'src/components/MeditationConfigSheets.tsx'), 'utf8');
     const medSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MeditationScreen.tsx'), 'utf8');
     assert.ok(readerSrc.includes('parseAnnotatedSegments') && readerSrc.includes('stripRubyMarkers'));
+    assert.ok(readerSrc.includes('traditionFilter'), 'ScriptureReaderModal missing traditionFilter');
+    assert.ok(sheetsSrc.includes('traditionFilter'), 'MeditationConfigSheets missing traditionFilter');
     assert.ok(medSrc.includes('ScriptureReaderModal'));
   });
 
@@ -4104,6 +4162,172 @@ async function main() {
         assert.ok(src.includes('isCompactHeight'), `${relPath} missing isCompactHeight single-screen guard`);
       }
     }
+  });
+
+  await runSection('54. >=80% Scripture Listening Coverage, Ranked Leaderboard (#1) & Share Poster', () => {
+    assert.equal(SCRIPTURE_COMPLETION_THRESHOLD, 0.8);
+
+    // 79% continuous playback -> MUST NOT count as 1 pass
+    let tracker79 = createPassTracker('diamond_sutra', 100_000);
+    for (let s = 1; s <= 79; s++) {
+      const step = advancePassTracker(tracker79, {
+        positionMs: s * 1000,
+        durationMs: 100_000,
+        isPlaying: true,
+      });
+      tracker79 = step.tracker;
+    }
+    const failEvent = finalizePassTracker(tracker79);
+    assert.ok(failEvent, 'Expected non-null finalized pass event at 79s');
+    assert.equal(failEvent!.completed, false, '79% listening must NOT count as 1 pass');
+    assert.equal(failEvent!.coveragePct, 79);
+
+    let statsMap = applyScripturePassResult({}, failEvent!, 1700000000000);
+    let summaryAfterFail = buildScriptureListeningSummary(statsMap, 'zh');
+    assert.equal(statsMap.diamond_sutra?.completedCount, 0);
+    assert.equal(summaryAfterFail.coveredClassics, 0);
+    assert.equal(summaryAfterFail.totalCompletions, 0);
+
+    // Single huge seek jump (0 -> 95s) must NOT inflate listenedMs past 2500ms cap
+    const trackerSeek = createPassTracker('heart_sutra', 100_000);
+    const seekStep = advancePassTracker(trackerSeek, {
+      positionMs: 95_000,
+      durationMs: 100_000,
+      isPlaying: true,
+    });
+    assert.equal(seekStep.tracker.listenedMs, 0, 'Seek jump >2500ms must not add listenedMs');
+    assert.equal(seekStep.coveragePct, 0);
+
+    // 80% exact pass -> MUST count as +1
+    let tracker80 = createPassTracker('diamond_sutra', 100_000);
+    for (let s = 1; s <= 80; s++) {
+      tracker80 = advancePassTracker(tracker80, {
+        positionMs: s * 1000,
+        durationMs: 100_000,
+        isPlaying: true,
+      }).tracker;
+    }
+    const pass80 = finalizePassTracker(tracker80);
+    assert.ok(pass80 && pass80.completed === true && pass80.coveragePct === 80);
+    statsMap = applyScripturePassResult(statsMap, pass80!, 1700000001000);
+    assert.equal(statsMap.diamond_sutra?.completedCount, 1);
+
+    // Multi-loop wrap on heart_sutra: play 100% -> wrap back near 0 -> emit passEvent (+1) & reset tracker
+    let trackerLoop = createPassTracker('heart_sutra', 100_000);
+    for (let s = 1; s <= 98; s++) {
+      trackerLoop = advancePassTracker(trackerLoop, {
+        positionMs: s * 1000,
+        durationMs: 100_000,
+        isPlaying: true,
+      }).tracker;
+    }
+    const wrapStep = advancePassTracker(trackerLoop, {
+      positionMs: 500,
+      durationMs: 100_000,
+      isPlaying: true,
+    });
+    assert.ok(wrapStep.passEvent && wrapStep.passEvent.completed === true, 'Loop wrap after 98% should emit pass event');
+    statsMap = applyScripturePassResult(statsMap, wrapStep.passEvent!, 1700000002000);
+    // Do a 2nd pass on heart_sutra so heart_sutra leads with 2 passes vs diamond_sutra 1 pass
+    let trackerLoop2 = wrapStep.tracker;
+    for (let s = 2; s <= 90; s++) {
+      trackerLoop2 = advancePassTracker(trackerLoop2, {
+        positionMs: s * 1000,
+        durationMs: 100_000,
+        isPlaying: true,
+      }).tracker;
+    }
+    const pass2 = finalizePassTracker(trackerLoop2);
+    assert.ok(pass2 && pass2.completed);
+    statsMap = applyScripturePassResult(statsMap, pass2!, 1700000003000);
+
+    // Also add 1 Daoist completion (`daode_jing`) and build 18-classic leaderboard
+    let daoTracker = createPassTracker('daode_jing', 100_000);
+    for (let s = 1; s <= 85; s++) {
+      daoTracker = advancePassTracker(daoTracker, {
+        positionMs: s * 1000,
+        durationMs: 100_000,
+        isPlaying: true,
+      }).tracker;
+    }
+    statsMap = applyScripturePassResult(statsMap, finalizePassTracker(daoTracker)!, 1700000004000);
+
+    const summary = buildScriptureListeningSummary(statsMap, 'zh');
+    assert.equal(summary.totalClassics, 18);
+    assert.equal(summary.buddhistTotal, 11);
+    assert.equal(summary.daoistTotal, 7);
+    assert.equal(summary.coveredClassics, 3);
+    assert.equal(summary.buddhistCovered, 2);
+    assert.equal(summary.daoistCovered, 1);
+    assert.equal(summary.coveragePercent, Math.round((3 / 18) * 100));
+    assert.equal(summary.totalCompletions, 4);
+    assert.equal(summary.topTrack?.trackId, 'heart_sutra', 'Most-listened classic must rank #1');
+    assert.equal(summary.leaderboard[0].rank, 1);
+    assert.equal(summary.leaderboard[0].trackId, 'heart_sutra');
+    assert.equal(summary.leaderboard[0].completedCount, 2);
+
+    const rootDir = path.resolve(__dirname, '..');
+    const modalSrc = fs.readFileSync(path.join(rootDir, 'src/components/ScriptureStatsModal.tsx'), 'utf8');
+    const audioSrc = fs.readFileSync(path.join(rootDir, 'src/services/meditationScriptureAudio.ts'), 'utf8');
+    const medSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    const statsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/StatsScreen.tsx'), 'utf8');
+    const storageSrc = fs.readFileSync(path.join(rootDir, 'src/services/storage.ts'), 'utf8');
+    const backupSrc = fs.readFileSync(path.join(rootDir, 'src/utils/backup.ts'), 'utf8');
+
+    assert.ok(modalSrc.includes('captureRef') && modalSrc.includes('useResponsiveLayout'));
+    assert.ok(audioSrc.includes('flushCurrentPassTracker') && audioSrc.includes('advancePassTracker'));
+    assert.ok(medSrc.includes('ScriptureStatsModal') && medSrc.includes('liveScriptureProgress'));
+    assert.ok(statsSrc.includes('ScriptureStatsModal'));
+    assert.ok(storageSrc.includes('scriptureListeningStats') && backupSrc.includes('scriptureListeningStats'));
+  });
+
+  await runSection('55. 100% On-Device Privacy-First Health Personalization & Zero-Cloud Enforcement', () => {
+    const recovery = buildLocalHealthAdvice(
+      { lastNightSleepHours: 5.0, hrvMs: 25, restingHeartRateBpm: 72, todaySteps: 3200 },
+      'zh'
+    );
+    assert.equal(recovery.readinessTier, 'gentle_recovery');
+    assert.ok(recovery.privacyBadge.includes('仅存本机') && recovery.privacyBadge.includes('绝不上传云端'));
+    assert.equal(recovery.recommendedScriptureId, 'qingjing_jing');
+
+    const activeDay = buildLocalHealthAdvice(
+      { lastNightSleepHours: 7.4, hrvMs: 58, restingHeartRateBpm: 60, todaySteps: 14000, activeCaloriesKcal: 680 },
+      'zh'
+    );
+    assert.ok(activeDay.fastingTip.includes('电解质') || activeDay.fastingTip.includes('蛋白'));
+    assert.equal(activeDay.recommendedScriptureId, 'ear_organ_sutra');
+
+    const optimal = buildLocalHealthAdvice(
+      { lastNightSleepHours: 8.0, hrvMs: 72, restingHeartRateBpm: 56, todaySteps: 6500 },
+      'zh'
+    );
+    assert.equal(optimal.readinessTier, 'optimal');
+
+    // Non-CJK leakage check for EN / ES
+    const enRecovery = buildLocalHealthAdvice({ lastNightSleepHours: 5.0, hrvMs: 25 }, 'en');
+    const esActive = buildLocalHealthAdvice({ todaySteps: 12000 }, 'es');
+    assert.equal(/[\u4e00-\u9fff]/.test(enRecovery.headline + enRecovery.fastingTip + enRecovery.meditationTip + enRecovery.privacyBadge), false);
+    assert.equal(/[\u4e00-\u9fff]/.test(esActive.headline + esActive.fastingTip + esActive.meditationTip + esActive.privacyBadge), false);
+
+    const rootDir = path.resolve(__dirname, '..');
+    const swiftSrc = fs.readFileSync(path.join(rootDir, 'ios/app/GuowuHealthKit.swift'), 'utf8');
+    const plistSrc = fs.readFileSync(path.join(rootDir, 'ios/app/Info.plist'), 'utf8');
+    const coachSrc = fs.readFileSync(path.join(rootDir, 'src/utils/rhythmCoach.ts'), 'utf8');
+    const coachCardSrc = fs.readFileSync(path.join(rootDir, 'src/components/RhythmCoachCard.tsx'), 'utf8');
+    const settingsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/SettingsScreen.tsx'), 'utf8');
+    const cloudSyncSrc = fs.readFileSync(path.join(rootDir, 'src/services/cloudSync.ts'), 'utf8');
+
+    assert.ok(swiftSrc.includes('restingHeartRate') && swiftSrc.includes('heartRateVariabilitySDNN'));
+    assert.ok(swiftSrc.includes('activeEnergyBurned') && swiftSrc.includes('bodyFatPercentage') && swiftSrc.includes('mindfulSession'));
+    assert.ok(plistSrc.includes('NSHealthShareUsageDescription'));
+    assert.ok(coachSrc.includes('buildLocalHealthAdvice') && coachSrc.includes('healthMetrics'));
+    assert.ok(coachCardSrc.includes('healthMetrics'));
+    assert.ok(settingsSrc.includes('updateLocalHealthMetrics') && settingsSrc.includes('showLocalHealthModal'));
+    assert.equal(
+      cloudSyncSrc.includes('healthMetrics') || cloudSyncSrc.includes('heartRate') || cloudSyncSrc.includes('hrvMs'),
+      false,
+      'Cloud sync must NEVER transmit on-device health metrics'
+    );
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

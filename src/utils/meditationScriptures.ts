@@ -2,12 +2,25 @@ import type { Language } from '../i18n/translations';
 
 export type ScriptureTrackId =
   | 'amitabha_chant'
+  | 'guanyin_chant'
   | 'heart_sutra'
-  | 'qingjing_jing'
+  | 'dabei_zhou'
   | 'amitabha_sutra'
   | 'pumenpin'
-  | 'daode_jing'
-  | 'diamond_sutra';
+  | 'ear_organ_sutra'
+  | 'puxian_xingyuan'
+  | 'xinxin_ming'
+  | 'zhengdao_ge'
+  | 'diamond_sutra'
+  | 'qingjing_jing'
+  | 'xinyin_miaojing'
+  | 'yinfu_jing'
+  | 'taishang_ganying'
+  | 'cantongqi_classic'
+  | 'zhuangzi_xiaoyaoyou'
+  | 'daode_jing';
+
+export type ScriptureTradition = 'buddhist' | 'daoist';
 
 export type ScriptureId = 'none' | 'all_mix' | ScriptureTrackId;
 
@@ -15,12 +28,23 @@ export type MokugyoTempoId = 'off' | 'slow' | 'medium' | 'normal' | 'brisk' | 'f
 
 export const ALL_SCRIPTURE_TRACK_IDS: readonly ScriptureTrackId[] = [
   'amitabha_chant',
+  'guanyin_chant',
   'heart_sutra',
-  'qingjing_jing',
+  'dabei_zhou',
   'amitabha_sutra',
   'pumenpin',
-  'daode_jing',
+  'ear_organ_sutra',
+  'puxian_xingyuan',
+  'xinxin_ming',
+  'zhengdao_ge',
   'diamond_sutra',
+  'qingjing_jing',
+  'xinyin_miaojing',
+  'yinfu_jing',
+  'taishang_ganying',
+  'cantongqi_classic',
+  'zhuangzi_xiaoyaoyou',
+  'daode_jing',
 ] as const;
 
 export const DEFAULT_SCRIPTURE_ID: ScriptureId = 'none';
@@ -98,6 +122,7 @@ export const MOKUGYO_TEMPO_OPTIONS: readonly MokugyoTempoOption[] = [
 
 export interface MeditationScriptureOption {
   id: ScriptureId;
+  tradition?: ScriptureTradition;
   titleZh: string;
   titleZhHant: string;
   shortZh: string;
@@ -128,20 +153,21 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
   },
   {
     id: 'all_mix',
-    titleZh: '全部经文随机联播（无限循环）',
-    titleZhHant: '全部經文隨機聯播（無限循環）',
+    titleZh: '全部十八部佛道经典联播（无限循环）',
+    titleZhHant: '全部十八部佛道經典聯播（無限循環）',
     shortZh: '全部联播 ∞',
     shortZhHant: '全部聯播 ∞',
     shortEn: 'Mix All ∞',
     shortEs: 'Mezclar ∞',
-    subtitleZh: '七部经典与佛号随机顺序不间断联播 · 可调木鱼节拍无限循环',
-    subtitleZhHant: '七部經典與佛號隨機順序不間斷聯播 · 可調木魚節拍無限循環',
-    subtitleEn: 'All 7 Chinese scriptures & chants shuffled in endless loop · adjustable mokugyo (Chinese audio)',
-    subtitleEs: 'Los 7 textos y cantos en bucle infinito aleatorio · ritmo mokugyo ajustable (audio chino)',
+    subtitleZh: '十八部佛道经典与圣号随机不间断联播 · 可调木鱼无限循环',
+    subtitleZhHant: '十八部佛道經典與聖號隨機不間斷聯播 · 可調木魚無限循環',
+    subtitleEn: 'All 18 Buddhist & Daoist classics shuffled in endless loop · adjustable mokugyo (Chinese audio)',
+    subtitleEs: 'Los 18 textos budistas y taoístas en bucle infinito · mokugyo ajustable (audio chino)',
     assetFile: null,
   },
   {
     id: 'amitabha_chant',
+    tradition: 'buddhist',
     titleZh: '《南无阿弥陀佛》六字洪名（一念代万念）',
     titleZhHant: '《南無阿彌陀佛》六字洪名（一念代萬念）',
     shortZh: '南无阿弥陀佛',
@@ -155,7 +181,23 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
     assetFile: 'amitabha_chant.mp3',
   },
   {
+    id: 'guanyin_chant',
+    tradition: 'buddhist',
+    titleZh: '《南无观世音菩萨》圣号循环',
+    titleZhHant: '《南無觀世音菩薩》聖號循環',
+    shortZh: '南无观世音菩萨',
+    shortZhHant: '南無觀世音菩薩',
+    shortEn: 'Namo Guanyin',
+    shortEs: 'Namo Guanyin',
+    subtitleZh: '大慈大悲 · 正规佛音 ná mó guān shì yīn pú sà · 可调木鱼无限循环',
+    subtitleZhHant: '大慈大悲 · 正規佛音 ná mó guān shì yīn pú sà · 可調木魚無限循環',
+    subtitleEn: 'Guanyin Bodhisattva chant (ná mó guān shì yīn pú sà · endless loop)',
+    subtitleEs: 'Canto Guanyin Bodhisattva (ná mó guān shì yīn pú sà · bucle ∞)',
+    assetFile: 'guanyin_chant.mp3',
+  },
+  {
     id: 'heart_sutra',
+    tradition: 'buddhist',
     titleZh: '《般若波罗蜜多心经》',
     titleZhHant: '《般若波羅蜜多心經》',
     shortZh: '心经',
@@ -169,7 +211,23 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
     assetFile: 'heart_sutra.mp3',
   },
   {
+    id: 'dabei_zhou',
+    tradition: 'buddhist',
+    titleZh: '《大悲咒》八十四句全文',
+    titleZhHant: '《大悲咒》八十四句全文',
+    shortZh: '大悲咒',
+    shortZhHant: '大悲咒',
+    shortEn: 'Great Compassion',
+    shortEs: 'Gran Compasión',
+    subtitleZh: '唐·伽梵达摩译 84 句完整陀罗尼 · 可调木鱼无限循环',
+    subtitleZhHant: '唐·伽梵達摩譯 84 句完整陀羅尼 · 可調木魚無限循環',
+    subtitleEn: 'Great Compassion Mantra (84-line Dharani · adjustable mokugyo ∞)',
+    subtitleEs: 'Mantra de la Gran Compasión (84 líneas · mokugyo ∞)',
+    assetFile: 'dabei_zhou.mp3',
+  },
+  {
     id: 'qingjing_jing',
+    tradition: 'daoist',
     titleZh: '《太上老君说常清静经》',
     titleZhHant: '《太上老君說常清靜經》',
     shortZh: '清静经',
@@ -184,6 +242,7 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
   },
   {
     id: 'amitabha_sutra',
+    tradition: 'buddhist',
     titleZh: '《佛说阿弥陀经》',
     titleZhHant: '《佛說阿彌陀經》',
     shortZh: '阿弥陀经',
@@ -198,6 +257,7 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
   },
   {
     id: 'pumenpin',
+    tradition: 'buddhist',
     titleZh: '《观世音菩萨普门品》',
     titleZhHant: '《觀世音菩薩普門品》',
     shortZh: '普门品',
@@ -211,7 +271,143 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
     assetFile: 'pumenpin.mp3',
   },
   {
+    id: 'ear_organ_sutra',
+    tradition: 'buddhist',
+    titleZh: '《楞严经·观世音菩萨耳根圆通章》',
+    titleZhHant: '《楞嚴經·觀世音菩薩耳根圓通章》',
+    shortZh: '耳根圆通章',
+    shortZhHant: '耳根圓通章',
+    shortEn: 'Ear-Organ',
+    shortEs: 'Órgano Auditivo',
+    subtitleZh: '唐·般剌蜜帝译 · 反闻闻自性 · 耳机禅修首推',
+    subtitleZhHant: '唐·般剌蜜帝譯 · 反聞聞自性 · 耳機禪修首推',
+    subtitleEn: 'Shurangama Ear-Organ Chapter · Ideal for headphone meditation ∞',
+    subtitleEs: 'Capítulo de Iluminación Auditiva (Shurangama · bucle ∞)',
+    assetFile: 'ear_organ_sutra.mp3',
+  },
+  {
+    id: 'puxian_xingyuan',
+    tradition: 'buddhist',
+    titleZh: '《普贤行愿品》十大愿王偈颂',
+    titleZhHant: '《普賢行願品》十大願王偈頌',
+    shortZh: '普贤行愿品',
+    shortZhHant: '普賢行願品',
+    shortEn: 'Samantabhadra',
+    shortEs: 'Samantabhadra',
+    subtitleZh: '唐·般若译 · 华严经十大愿王完整重颂 · 木鱼无限循环',
+    subtitleZhHant: '唐·般若譯 · 華嚴經十大願王完整重頌 · 木魚無限循環',
+    subtitleEn: 'Ten Great Vows of Samantabhadra (Avatamsaka Verse · loop ∞)',
+    subtitleEs: 'Diez Grandes Votos de Samantabhadra (verso · bucle ∞)',
+    assetFile: 'puxian_xingyuan.mp3',
+  },
+  {
+    id: 'xinxin_ming',
+    tradition: 'buddhist',
+    titleZh: '《信心铭》禅宗三祖',
+    titleZhHant: '《信心銘》禪宗三祖',
+    shortZh: '信心铭',
+    shortZhHant: '信心銘',
+    shortEn: 'Xin Xin Ming',
+    shortEs: 'Xin Xin Ming',
+    subtitleZh: '三祖僧璨大师 584 字全文 · 至道无难唯嫌拣择',
+    subtitleZhHant: '三祖僧璨大師 584 字全文 · 至道無難唯嫌揀擇',
+    subtitleEn: 'Faith in Mind (3rd Zen Patriarch Sengcan · adjustable mokugyo ∞)',
+    subtitleEs: 'Fe en la Mente (Sengcan · canto Zen en chino · bucle ∞)',
+    assetFile: 'xinxin_ming.mp3',
+  },
+  {
+    id: 'zhengdao_ge',
+    tradition: 'buddhist',
+    titleZh: '《永嘉证道歌》全文',
+    titleZhHant: '《永嘉證道歌》全文',
+    shortZh: '证道歌',
+    shortZhHant: '證道歌',
+    shortEn: 'Zhengdao Ge',
+    shortEs: 'Zhengdao Ge',
+    subtitleZh: '唐·永嘉玄觉禅师 · 绝学无为闲道人 · 顿悟直指',
+    subtitleZhHant: '唐·永嘉玄覺禪師 · 絕學無為閑道人 · 頓悟直指',
+    subtitleEn: 'Song of Enlightenment (Master Yongjia Xuanjue · Zen loop ∞)',
+    subtitleEs: 'Canto del Despertar (Maestro Yongjia · bucle ∞)',
+    assetFile: 'zhengdao_ge.mp3',
+  },
+  {
+    id: 'xinyin_miaojing',
+    tradition: 'daoist',
+    titleZh: '《高上玉皇心印妙经》',
+    titleZhHant: '《高上玉皇心印妙經》',
+    shortZh: '心印妙经',
+    shortZhHant: '心印妙經',
+    shortEn: 'Mind-Seal',
+    shortEs: 'Sello Mental',
+    subtitleZh: '正统道藏 · 上药三品神与气精 · 丹道筑基要诀',
+    subtitleZhHant: '正統道藏 · 上藥三品神與氣精 · 丹道築基要訣',
+    subtitleEn: 'Jade Emperor Mind-Seal Sutra (Taoist Canon · Sanbao Essence-Qi-Spirit ∞)',
+    subtitleEs: 'Sutra del Sello Mental del Emperador de Jade (Canon Taoísta ∞)',
+    assetFile: 'xinyin_miaojing.mp3',
+  },
+  {
+    id: 'yinfu_jing',
+    tradition: 'daoist',
+    titleZh: '《黄帝阴符经》三章全文',
+    titleZhHant: '《黃帝陰符經》三章全文',
+    shortZh: '阴符经',
+    shortZhHant: '陰符經',
+    shortEn: 'Yinfu Jing',
+    shortEs: 'Yinfu Jing',
+    subtitleZh: '正统道藏 · 观天之道执天之行 · 顺天修真宝典',
+    subtitleZhHant: '正統道藏 · 觀天之道執天之行 · 順天修真寶典',
+    subtitleEn: 'Yellow Emperor Yinfu Jing (Harmony with Heaven & Nature ∞)',
+    subtitleEs: 'Clásico del Talismán Oculto (Yinfu Jing taoísta ∞)',
+    assetFile: 'yinfu_jing.mp3',
+  },
+  {
+    id: 'taishang_ganying',
+    tradition: 'daoist',
+    titleZh: '《太上感应篇》全文',
+    titleZhHant: '《太上感應篇》全文',
+    shortZh: '太上感应篇',
+    shortZhHant: '太上感應篇',
+    shortEn: 'Ganying Pian',
+    shortEs: 'Ganying Pian',
+    subtitleZh: '道藏第一劝善修心宝典 · 积德累功静气养神',
+    subtitleZhHant: '道藏第一勸善修心寶典 · 積德累功靜氣養神',
+    subtitleEn: 'Treatise on Response & Retribution (Taoist Virtue Classic ∞)',
+    subtitleEs: 'Tratado sobre Respuesta y Retribución (Taoísmo · bucle ∞)',
+    assetFile: 'taishang_ganying.mp3',
+  },
+  {
+    id: 'cantongqi_classic',
+    tradition: 'daoist',
+    titleZh: '《周易参同契》丹道原文',
+    titleZhHant: '《周易參同契》丹道原文',
+    shortZh: '参同契原文',
+    shortZhHant: '參同契原文',
+    shortEn: 'Cantongqi',
+    shortEs: 'Cantongqi',
+    subtitleZh: '万古丹经王 · 魏伯阳二十四章核心古文诵读 ∞',
+    subtitleZhHant: '萬古丹經王 · 魏伯陽二十四章核心古文誦讀 ∞',
+    subtitleEn: 'Cantongqi (Seal of the Unity of the Three · Classic Chinese Chant ∞)',
+    subtitleEs: 'Cantongqi (Clásico Alquímico Taoísta · bucle chino ∞)',
+    assetFile: 'cantongqi_classic.mp3',
+  },
+  {
+    id: 'zhuangzi_xiaoyaoyou',
+    tradition: 'daoist',
+    titleZh: '《庄子·逍遥游》全文',
+    titleZhHant: '《莊子·逍遙遊》全文',
+    shortZh: '逍遥游',
+    shortZhHant: '逍遙遊',
+    shortEn: 'Xiaoyao You',
+    shortEs: 'Vuelo Libre',
+    subtitleZh: '先秦内篇第一全文 · 北冥有鱼至无何有之乡 · 豁达释怀',
+    subtitleZhHant: '先秦內篇第一全文 · 北冥有魚至無何有之鄉 · 豁達釋懷',
+    subtitleEn: 'Zhuangzi: Carefree Wandering (Inner Ch.1 Classical Chant ∞)',
+    subtitleEs: 'Zhuangzi: Vagabundeo Libre (Cap. 1 taoísta · bucle ∞)',
+    assetFile: 'zhuangzi_xiaoyaoyou.mp3',
+  },
+  {
     id: 'daode_jing',
+    tradition: 'daoist',
     titleZh: '《道德经》八十一章全文',
     titleZhHant: '《道德經》八十一章全文',
     shortZh: '道德经',
@@ -226,6 +422,7 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
   },
   {
     id: 'diamond_sutra',
+    tradition: 'buddhist',
     titleZh: '《金刚般若波罗蜜经》全文',
     titleZhHant: '《金剛般若波羅蜜經》全文',
     shortZh: '金刚经',

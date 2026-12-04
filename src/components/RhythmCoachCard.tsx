@@ -10,7 +10,7 @@ interface RhythmCoachCardProps {
 }
 
 export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = ({ onAction }) => {
-  const { colors, language, stats, wellnessRecords, cravingEvents, settings, vitalityStats } = useApp();
+  const { colors, language, stats, wellnessRecords, cravingEvents, settings, vitalityStats, healthMetrics } = useApp();
 
   const insight = useMemo(
     () =>
@@ -19,10 +19,11 @@ export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = ({ onAction }) =>
         wellnessRecords,
         cravingEvents,
         settings,
+        healthMetrics,
         vitalityTodayCount: vitalityStats.todayCount,
         language,
       }),
-    [stats, wellnessRecords, cravingEvents, settings, vitalityStats.todayCount, language]
+    [stats, wellnessRecords, cravingEvents, settings, healthMetrics, vitalityStats.todayCount, language]
   );
 
   return (

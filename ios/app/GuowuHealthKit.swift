@@ -23,8 +23,13 @@ final class GuowuHealthKit: NSObject {
   private func readTypes() -> Set<HKObjectType> {
     var set = Set<HKObjectType>()
     if let weight = HKObjectType.quantityType(forIdentifier: .bodyMass) { set.insert(weight) }
+    if let bodyFat = HKObjectType.quantityType(forIdentifier: .bodyFatPercentage) { set.insert(bodyFat) }
     if let steps = HKObjectType.quantityType(forIdentifier: .stepCount) { set.insert(steps) }
+    if let activeEnergy = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) { set.insert(activeEnergy) }
+    if let rhr = HKObjectType.quantityType(forIdentifier: .restingHeartRate) { set.insert(rhr) }
+    if let hrv = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN) { set.insert(hrv) }
     if let sleep = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { set.insert(sleep) }
+    if let mindful = HKObjectType.categoryType(forIdentifier: .mindfulSession) { set.insert(mindful) }
     return set
   }
 
@@ -81,7 +86,12 @@ final class GuowuHealthKit: NSObject {
 
     let group = DispatchGroup()
     var latestWeightKg: Double?
+    var bodyFatPct: Double?
     var todaySteps: Double?
+    var activeCaloriesKcal: Double?
+    var restingHeartRateBpm: Double?
+    var hrvMs: Double?
+    var mindfulMinutes7d: Double?
     var lastNightSleepHours: Double?
     var sleepByDate: [String: Double] = [:]
 
@@ -98,6 +108,19 @@ final class GuowuHealthKit: NSObject {
       store.execute(query)
     }
 
+    // 1b. Latest body fat percentage (%)
+    if let fatType = HKObjectType.quantityType(forIdentifier: .bodyFatPercentage) {
+      group.enter()
+      let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
+      let query = HKSampleQuery(sampleType: fatType, predicate: nil, limit: 1, sortDescriptors: [sort]) { _, samples, _ in
+        if let sample = samples?.first as? HKQuantitySample {
+          bodyFatPct = (sample.quantity.doubleValue(for: .percent()) * 1000).rounded() / 10
+        }
+        group.leave()
+      }
+      store.execute(query)
+    }
+
     // 2. Today steps
     if let stepType = HKObjectType.quantityType(forIdentifier: .stepCount) {
       group.enter()
@@ -108,6 +131,71 @@ final class GuowuHealthKit: NSObject {
         if let sum = stats?.sumQuantity() {
           todaySteps = sum.doubleValue(for: .count()).rounded()
         }
+        group.leave()
+      }
+      store.execute(query)
+    }
+
+    // 2b. Today active energy burned (kcal)
+    if let energyType = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) {
+      group.enter()
+      let now = Date()
+      let startOfDay = Calendar.current.startOfDay(for: now)
+      let predicate = HKQuery.predicateForSamples(withStart: startOfDay, end: now, options: .strictStartDate)
+      let query = HKStatisticsQuery(quantityType: energyType, quantitySamplePredicate: predicate, options: .cumulativeSum) { _, stats, _ in
+        if let sum = stats?.sumQuantity() {
+          activeCaloriesKcal = sum.doubleValue(for: .kilocalorie()).rounded()
+        }
+        group.leave()
+      }
+      store.execute(query)
+    }
+
+    // 2c. Latest resting heart rate (bpm, last 7d)
+    if let rhrType = HKObjectType.quantityType(forIdentifier: .restingHeartRate) {
+      group.enter()
+      let now = Date()
+      let start7d = Calendar.current.date(byAdding: .day, value: -7, to: now) ?? now.addingTimeInterval(-7 * 86400)
+      let predicate = HKQuery.predicateForSamples(withStart: start7d, end: now, options: .strictStartDate)
+      let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
+      let query = HKSampleQuery(sampleType: rhrType, predicate: predicate, limit: 1, sortDescriptors: [sort]) { _, samples, _ in
+        if let sample = samples?.first as? HKQuantitySample {
+          let unit = HKUnit.count().unitDivided(by: .minute())
+          restingHeartRateBpm = sample.quantity.doubleValue(for: unit).rounded()
+        }
+        group.leave()
+      }
+      store.execute(query)
+    }
+
+    // 2d. Latest heart rate variability SDNN (ms, last 7d)
+    if let hrvType = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN) {
+      group.enter()
+      let now = Date()
+      let start7d = Calendar.current.date(byAdding: .day, value: -7, to: now) ?? now.addingTimeInterval(-7 * 86400)
+      let predicate = HKQuery.predicateForSamples(withStart: start7d, end: now, options: .strictStartDate)
+      let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
+      let query = HKSampleQuery(sampleType: hrvType, predicate: predicate, limit: 1, sortDescriptors: [sort]) { _, samples, _ in
+        if let sample = samples?.first as? HKQuantitySample {
+          hrvMs = sample.quantity.doubleValue(for: .secondUnit(with: .milli)).rounded()
+        }
+        group.leave()
+      }
+      store.execute(query)
+    }
+
+    // 2e. Mindful minutes over last 7 days
+    if let mindfulType = HKObjectType.categoryType(forIdentifier: .mindfulSession) {
+      group.enter()
+      let now = Date()
+      let start7d = Calendar.current.date(byAdding: .day, value: -7, to: now) ?? now.addingTimeInterval(-7 * 86400)
+      let predicate = HKQuery.predicateForSamples(withStart: start7d, end: now, options: .strictStartDate)
+      let query = HKSampleQuery(sampleType: mindfulType, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+        var totalSecs: Double = 0
+        for case let sample as HKCategorySample in samples ?? [] {
+          totalSecs += max(0, sample.endDate.timeIntervalSince(sample.startDate))
+        }
+        mindfulMinutes7d = (totalSecs / 60.0).rounded()
         group.leave()
       }
       store.execute(query)
@@ -159,7 +247,12 @@ final class GuowuHealthKit: NSObject {
     group.notify(queue: .main) {
       var result: [String: Any] = ["sleepByDate": sleepByDate]
       if let latestWeightKg { result["latestWeightKg"] = latestWeightKg }
+      if let bodyFatPct { result["bodyFatPct"] = bodyFatPct }
       if let todaySteps { result["todaySteps"] = todaySteps }
+      if let activeCaloriesKcal { result["activeCaloriesKcal"] = activeCaloriesKcal }
+      if let restingHeartRateBpm { result["restingHeartRateBpm"] = restingHeartRateBpm }
+      if let hrvMs { result["hrvMs"] = hrvMs }
+      if let mindfulMinutes7d { result["mindfulMinutes7d"] = mindfulMinutes7d }
       if let lastNightSleepHours { result["lastNightSleepHours"] = lastNightSleepHours }
       resolve(result)
     }

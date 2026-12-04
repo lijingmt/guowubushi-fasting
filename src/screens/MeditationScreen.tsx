@@ -87,11 +87,15 @@ import {
 import {
   setScriptureDuckedForVoice,
   setScriptureMokugyoTempo,
+  setScripturePassCompleteListener,
   setScripturePausedForVoice,
+  setScriptureProgressListener,
   setScriptureVolume,
   startScripturePlayback,
   stopScripturePlayback,
 } from '../services/meditationScriptureAudio';
+import { ScriptureStatsModal } from '../components/ScriptureStatsModal';
+import { buildScriptureListeningSummary } from '../utils/scriptureListeningStats';
 import { getSacredSiteById } from '../data/sacredSites';
 import {
   formatTempleAffiliationBadge,
@@ -169,6 +173,8 @@ export const MeditationScreen = () => {
     openProStore,
     vitalityStats,
     stillMindProgress,
+    scriptureListeningStats,
+    recordScriptureListeningPass,
   } = useApp();
   const rl = useResponsiveLayout();
   const social = useSocial();
@@ -212,6 +218,14 @@ export const MeditationScreen = () => {
   const [showReaderModal, setShowReaderModal] = useState(false);
   const [readerTrackId, setReaderTrackId] = useState<ScriptureTrackId>('diamond_sutra');
   const [scriptureDownloadPct, setScriptureDownloadPct] = useState<number | null>(null);
+  const [showScriptureStatsModal, setShowScriptureStatsModal] = useState(false);
+  const [liveScriptureProgress, setLiveScriptureProgress] = useState<{
+    trackId: ScriptureTrackId;
+    coveragePct: number;
+    completedInPass: boolean;
+  } | null>(null);
+  const recordPassRef = useRef(recordScriptureListeningPass);
+  recordPassRef.current = recordScriptureListeningPass;
   const [showSocial, setShowSocial] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
@@ -774,6 +788,14 @@ export const MeditationScreen = () => {
     loadSettings();
     void loadMeditationPresets().then(setPresets);
 
+    setScriptureProgressListener((evt) => {
+      setLiveScriptureProgress(evt);
+    });
+    setScripturePassCompleteListener((evt) => {
+      void recordPassRef.current(evt);
+      setLiveScriptureProgress(null);
+    });
+
     const unsubNowPlaying = subscribeNowPlayingCommands((cmd) => {
       if (!isTimerRunningRef.current || scriptureIdRef.current === 'none') return;
       if (cmd === 'pause') {
@@ -814,6 +836,8 @@ export const MeditationScreen = () => {
     const subscription = AppState.addEventListener('change', handleAppStateChange);
 
     return () => {
+      setScriptureProgressListener(null);
+      setScripturePassCompleteListener(null);
       cleanup();
       unsubNowPlaying();
       subscription.remove();
@@ -1724,6 +1748,51 @@ export const MeditationScreen = () => {
                   </Text>
                 </TouchableOpacity>
               </View>
+
+              {(() => {
+                const covSummary = buildScriptureListeningSummary(scriptureListeningStats, language);
+                return (
+                  <TouchableOpacity
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setShowScriptureStatsModal(true);
+                    }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: rs(8),
+                      paddingHorizontal: rs(10),
+                      paddingVertical: vs(7),
+                      borderRadius: rs(11),
+                      borderWidth: 1,
+                      borderColor: colors.primary + '36',
+                      backgroundColor: colors.primary + '0C',
+                    }}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), flex: 1, flexShrink: 1 }}>
+                      <ZenIcon name="chart" size={14} color={colors.primary} />
+                      <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text, flex: 1 }}>
+                        {isZh
+                          ? `经典听经覆盖 ${covSummary.coveredClassics}/${covSummary.totalClassics} 部`
+                          : isEs
+                          ? `Sutras ${covSummary.coveredClassics}/${covSummary.totalClassics}`
+                          : `Classics ${covSummary.coveredClassics}/${covSummary.totalClassics}`}
+                        {covSummary.topTrack && covSummary.topTrack.completedCount > 0
+                          ? isZh
+                            ? ` · 榜首 ${covSummary.topTrack.label} ${covSummary.topTrack.completedCount}遍`
+                            : ` · #1 ${covSummary.topTrack.label} (${covSummary.topTrack.completedCount}x)`
+                          : isZh
+                          ? ' · ≥80%计1遍 · 排行榜/打卡'
+                          : ' · Leaderboard'}
+                      </Text>
+                    </View>
+                    <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary, flexShrink: 0 }}>
+                      {isZh ? '榜单 ›' : 'Rank ›'}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })()}
             </View>
           </View>
         </View>
@@ -2664,6 +2733,38 @@ export const MeditationScreen = () => {
                               isScripturePausedInSession ? scriptureUi.mutedLabel : scriptureUi.playingLabel
                             }`
                       } ${showActiveScripturePanel ? '▴' : '▾'}`}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+
+                {scriptureAvailable && scriptureId !== 'none' && !isScripturePausedInSession && liveScriptureProgress && (
+                  <TouchableOpacity
+                    onPress={() => setShowScriptureStatsModal(true)}
+                    style={{
+                      paddingHorizontal: rs(9),
+                      paddingVertical: vs(4),
+                      borderRadius: rs(999),
+                      borderWidth: 1,
+                      borderColor: liveScriptureProgress.completedInPass ? colors.success + '55' : colors.border,
+                      backgroundColor: liveScriptureProgress.completedInPass
+                        ? colors.success + '18'
+                        : colors.backgroundSecondary,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: fs(10.5),
+                        fontWeight: '700',
+                        color: liveScriptureProgress.completedInPass ? colors.success : colors.textSecondary,
+                      }}
+                    >
+                      {liveScriptureProgress.completedInPass
+                        ? isZh
+                          ? `✓ 本遍已达${liveScriptureProgress.coveragePct}%`
+                          : `✓ ${liveScriptureProgress.coveragePct}% Pass`
+                        : isZh
+                        ? `听经 ${liveScriptureProgress.coveragePct}%/80%`
+                        : `${liveScriptureProgress.coveragePct}%/80%`}
                     </Text>
                   </TouchableOpacity>
                 )}
@@ -3696,6 +3797,19 @@ export const MeditationScreen = () => {
         onSelectTrack={(tid) => setReaderTrackId(tid)}
         colors={colors}
         language={language}
+      />
+
+      <ScriptureStatsModal
+        visible={showScriptureStatsModal}
+        onClose={() => setShowScriptureStatsModal(false)}
+        statsMap={scriptureListeningStats}
+        colors={colors}
+        language={language}
+        onSelectScripture={(tid) => {
+          scriptureIdRef.current = tid;
+          setScriptureId(tid);
+          void persistMixer({ scriptureId: tid });
+        }}
       />
     </ScrollView>
   );

@@ -46,6 +46,7 @@ const KEYS = {
   HUNGER_RESCUE_COUNT: '@guowu_hunger_rescue_count', // 抗饿急救成功次数
   VITALITY_RESETS: '@guowu_vitality_resets', // 晨起炼精化气 / 元气转化记录
   STILL_MIND_STATE: '@guowu_still_mind_state', // 连续7天一念不生免费核心功课
+  SCRIPTURE_LISTENING_STATS: '@guowu_scripture_listening_stats_v1', // 经典听经覆盖(>=80%计1遍)与排行榜
 };
 
 // 设置相关
@@ -879,6 +880,25 @@ export const saveStillMindState = async (state: StillMindState): Promise<StillMi
   return state;
 };
 
+export const getScriptureListeningStats = async (): Promise<Record<string, any>> => {
+  try {
+    const raw = await AsyncStorage.getItem(KEYS.SCRIPTURE_LISTENING_STATS);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+export const saveScriptureListeningStats = async (stats: Record<string, any>): Promise<void> => {
+  try {
+    await AsyncStorage.setItem(KEYS.SCRIPTURE_LISTENING_STATS, JSON.stringify(stats));
+  } catch (error) {
+    console.error('Error saving scripture listening stats:', error);
+  }
+};
+
 // ============ 一键导出/恢复全量本地备份 ============
 
 export const exportAllLocalData = async (appVersion: string): Promise<string> => {
@@ -895,6 +915,7 @@ export const exportAllLocalData = async (appVersion: string): Promise<string> =>
     wellnessRecords,
     cravingEvents,
     hungerRescueCount,
+    scriptureListeningStats,
   ] = await Promise.all([
     getSettings(),
     getCheckInRecords(),
@@ -908,6 +929,7 @@ export const exportAllLocalData = async (appVersion: string): Promise<string> =>
     getWellnessRecords(),
     getCravingEvents(),
     getHungerRescueCount(),
+    getScriptureListeningStats(),
   ]);
 
   return serializeBackupPayload(
@@ -924,6 +946,7 @@ export const exportAllLocalData = async (appVersion: string): Promise<string> =>
       wellnessRecords,
       cravingEvents,
       hungerRescueCount,
+      scriptureListeningStats,
     },
     appVersion
   );
@@ -967,6 +990,11 @@ export const restoreAllLocalData = async (payload: BackupPayload): Promise<void>
   }
   if (typeof d.hungerRescueCount === 'number') {
     writes.push(AsyncStorage.setItem(KEYS.HUNGER_RESCUE_COUNT, String(Math.max(0, Math.floor(d.hungerRescueCount)))));
+  }
+  if (d.scriptureListeningStats && typeof d.scriptureListeningStats === 'object') {
+    writes.push(
+      AsyncStorage.setItem(KEYS.SCRIPTURE_LISTENING_STATS, JSON.stringify(d.scriptureListeningStats))
+    );
   }
   await Promise.all(writes);
 };

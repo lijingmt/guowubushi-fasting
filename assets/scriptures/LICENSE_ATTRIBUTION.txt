@@ -4,18 +4,31 @@ Classic Scripture Chanting Audio Pack — Attribution & Commercial License
 
 Generated on / 生成日期: 2026-12-04
 
-All 7 offline bundled pure-voice scripture & sacred-name chanting tracks and 5 adjustable
+All 18 offline/CDN-cached pure-voice scripture & sacred-name chanting tracks and 5 adjustable
 wooden-fish (`木鱼`) rhythm tiles under `assets/scriptures/` combine:
 
 1. Public-domain classical texts & sacred liturgy (expired copyright > 1,000 years,
-   with orthodox Buddhist/Taoist polyphone pronunciation verified via acoustic audit):
+   with orthodox Buddhist/Daoist polyphone pronunciation verified via acoustic audit):
+   Buddhist (11 classics):
    - amitabha_chant.mp3  — 《南无阿弥陀佛》六字洪名（一念代万念正规佛音 ná mó ā mí tuó fó 无限循环）
+   - guanyin_chant.mp3   — 《南无观世音菩萨》圣号（正规佛音 ná mó guān shì yīn pú sà 无限循环）
    - heart_sutra.mp3     — 《般若波罗蜜多心经》（唐·玄奘译，268 字全文）
-   - qingjing_jing.mp3   — 《太上老君说常清静经》（《正统道藏》595 字全文）
+   - dabei_zhou.mp3      — 《千手千眼无碍大悲心陀罗尼》（大悲咒 84 句全文）
    - amitabha_sutra.mp3  — 《佛说阿弥陀经》（姚秦·鸠摩罗什译，完整全文）
    - pumenpin.mp3        — 《妙法莲华经·观世音菩萨普门品第二十五》（姚秦·鸠摩罗什译，完整全文）
-   - daode_jing.mp3      — 《道德经》（先秦·老子 王弼本八十一章 5,668 字全文）
+   - ear_organ_sutra.mp3 — 《大佛顶首楞严经·观世音菩萨耳根圆通章》（唐·般剌蜜帝译全文）
+   - puxian_xingyuan.mp3 — 《华严经·普贤行愿品》十大愿王重颂全文（唐·般若译）
+   - xinxin_ming.mp3     — 《信心铭》（禅宗三祖僧璨大师全文）
+   - zhengdao_ge.mp3     — 《永嘉证道歌》（唐·永嘉玄觉禅师全文）
    - diamond_sutra.mp3   — 《金刚般若波罗蜜经》（姚秦·鸠摩罗什译 三十二分 5,288 字全文）
+   Daoist (7 classics):
+   - qingjing_jing.mp3   — 《太上老君说常清静经》（《正统道藏》595 字全文）
+   - xinyin_miaojing.mp3 — 《高上玉皇心印妙经》（《正统道藏》全文）
+   - yinfu_jing.mp3      — 《黄帝阴符经》（《正统道藏》三章全文）
+   - taishang_ganying.mp3— 《太上感应篇》（道藏劝善修心经典全文）
+   - cantongqi_classic.mp3—《周易参同契》丹道核心原文（东汉·魏伯阳）
+   - zhuangzi_xiaoyaoyou.mp3—《庄子·逍遥游》（先秦·庄周内篇第一全文）
+   - daode_jing.mp3      — 《道德经》（先秦·老子 王弼本八十一章 5,668 字全文）
 
 2. Authorized commercial pure-voice AI vocal narration (decoupled from rhythm):
    - Model: OpenAI `gpt-4o-mini-tts`, built-in voice preset `sage`, calm serene

@@ -525,6 +525,7 @@ export interface BackupPayload {
     wellnessRecords?: WellnessRecord[];
     cravingEvents?: CravingEvent[];
     hungerRescueCount?: number;
+    scriptureListeningStats?: Record<string, any>;
   };
 }
 

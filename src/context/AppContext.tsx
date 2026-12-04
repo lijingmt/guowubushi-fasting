@@ -103,10 +103,19 @@ import {
   saveVitalityResetRecord,
   getStillMindState,
   saveStillMindState,
+  getScriptureListeningStats,
+  saveScriptureListeningStats,
   exportAllLocalData,
   restoreAllLocalData,
 } from '../services/storage';
 import {
+  applyScripturePassResult,
+  type ScriptureListeningStatsMap,
+  type ScripturePassEvent,
+} from '../utils/scriptureListeningStats';
+import {
+  loadLocalHealthMetrics,
+  saveManualLocalHealthMetrics,
   saveMindfulMinutesToAppleHealth,
   syncAppleHealthMetrics,
   type NativeHealthMetrics,
@@ -291,6 +300,16 @@ interface AppContextType {
   updateStillMindAnchor: (anchor: StillMindAnchor) => Promise<void>;
   healthMetrics: NativeHealthMetrics | null;
   syncAppleHealth: () => Promise<NativeHealthMetrics>;
+  updateLocalHealthMetrics: (
+    patch: Partial<
+      Pick<
+        NativeHealthMetrics,
+        'lastNightSleepHours' | 'todaySteps' | 'restingHeartRateBpm' | 'hrvMs' | 'activeCaloriesKcal' | 'bodyFatPct'
+      >
+    >
+  ) => Promise<NativeHealthMetrics>;
+  scriptureListeningStats: ScriptureListeningStatsMap;
+  recordScriptureListeningPass: (event: ScripturePassEvent) => Promise<void>;
   cloudSyncStatus: CloudSyncStatus;
   syncToICloud: () => Promise<{ success: boolean; message: string }>;
   restoreFromICloud: () => Promise<{ success: boolean; message: string }>;
@@ -457,6 +476,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [vitalityRecords, setVitalityRecords] = useState<VitalityResetRecord[]>([]);
   const [stillMindState, setStillMindState] = useState<StillMindState>(DEFAULT_STILL_MIND_STATE);
   const [healthMetrics, setHealthMetrics] = useState<NativeHealthMetrics | null>(null);
+  const [scriptureListeningStats, setScriptureListeningStats] =
+    useState<ScriptureListeningStatsMap>({});
+  const scriptureListeningStatsRef = useRef<ScriptureListeningStatsMap>({});
   const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>({
     available: false,
     hasBackup: false,
@@ -617,6 +639,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         savedRescueCount,
         savedVitalityResets,
         savedStillMindState,
+        savedScriptureStats,
+        savedLocalHealth,
         initialCloudStatus,
         savedProState,
         billingSupport,
@@ -635,6 +659,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         getHungerRescueCount(),
         getVitalityResetRecords(),
         getStillMindState(),
+        getScriptureListeningStats(),
+        loadLocalHealthMetrics(),
         getICloudStatus(),
         loadProState(),
         detectNativeBillingSupport(),
@@ -697,6 +723,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setHungerRescueCount(savedRescueCount);
       setVitalityRecords(savedVitalityResets);
       setStillMindState(savedStillMindState);
+      scriptureListeningStatsRef.current = savedScriptureStats as ScriptureListeningStatsMap;
+      setScriptureListeningStats(savedScriptureStats as ScriptureListeningStatsMap);
+      if (savedLocalHealth) {
+        setHealthMetrics(savedLocalHealth);
+      }
       setCloudSyncStatus(initialCloudStatus);
 
       if (savedSettings.enableNotifications) {
@@ -1711,6 +1742,26 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return metrics;
   };
 
+  const updateLocalHealthMetrics = async (
+    patch: Partial<
+      Pick<
+        NativeHealthMetrics,
+        'lastNightSleepHours' | 'todaySteps' | 'restingHeartRateBpm' | 'hrvMs' | 'activeCaloriesKcal' | 'bodyFatPct'
+      >
+    >
+  ): Promise<NativeHealthMetrics> => {
+    const next = await saveManualLocalHealthMetrics(patch, healthMetrics);
+    setHealthMetrics(next);
+    return next;
+  };
+
+  const recordScriptureListeningPass = async (event: ScripturePassEvent): Promise<void> => {
+    const next = applyScripturePassResult(scriptureListeningStatsRef.current, event);
+    scriptureListeningStatsRef.current = next;
+    setScriptureListeningStats(next);
+    await saveScriptureListeningStats(next);
+  };
+
   const exportBackupJson = async (): Promise<string> => {
     const version = Constants.expoConfig?.version || '1.0.44';
     return exportAllLocalData(version);
@@ -2484,6 +2535,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         updateStillMindAnchor,
         healthMetrics,
         syncAppleHealth,
+        updateLocalHealthMetrics,
+        scriptureListeningStats,
+        recordScriptureListeningPass,
         cloudSyncStatus,
         syncToICloud,
         restoreFromICloud,

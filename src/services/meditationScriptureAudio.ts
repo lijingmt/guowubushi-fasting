@@ -10,6 +10,13 @@ import {
   getBundledScriptureAsset,
 } from '../utils/meditationScriptureAssets';
 import { getCachedOrDownloadScriptureUri } from './audioAssetCache';
+import {
+  advancePassTracker,
+  createPassTracker,
+  finalizePassTracker,
+  type ScripturePassEvent,
+  type ScripturePassTracker,
+} from '../utils/scriptureListeningStats';
 
 export const VOICE_GUIDE_SCRIPTURE_MIN_VOLUME = 0.05;
 export const VOICE_GUIDE_MOKUGYO_DUCK_RATIO = 0.35;
@@ -37,7 +44,59 @@ let fadeInInterval: ReturnType<typeof setInterval> | null = null;
 let mixQueue: ScriptureTrackId[] = [];
 let lastPlayedTrack: ScriptureTrackId | null = null;
 let activeTrackListener: ((trackId: ScriptureTrackId | null) => void) | null = null;
+let activeProgressListener:
+  | ((evt: { trackId: ScriptureTrackId; coveragePct: number; completedInPass: boolean }) => void)
+  | null = null;
+let activePassCompleteListener: ((evt: ScripturePassEvent) => void) | null = null;
+let activePassTracker: ScripturePassTracker | null = null;
 let advancingMixTrack = false;
+
+export function setScriptureProgressListener(
+  listener:
+    | ((evt: { trackId: ScriptureTrackId; coveragePct: number; completedInPass: boolean }) => void)
+    | null
+): void {
+  activeProgressListener = listener;
+}
+
+export function setScripturePassCompleteListener(
+  listener: ((evt: ScripturePassEvent) => void) | null
+): void {
+  activePassCompleteListener = listener;
+}
+
+function flushCurrentPassTracker(): void {
+  const evt = finalizePassTracker(activePassTracker);
+  activePassTracker = null;
+  if (evt) {
+    activePassCompleteListener?.(evt);
+  }
+}
+
+function attachCoverageMonitor(sound: Audio.Sound, trackId: ScriptureTrackId, seq: number): void {
+  activePassTracker = createPassTracker(trackId, 0);
+  void sound.setProgressUpdateIntervalAsync(1000).catch(() => {});
+  sound.setOnPlaybackStatusUpdate((status) => {
+    if (!status.isLoaded || seq !== scripturePlaybackSeq || !activePassTracker) {
+      return;
+    }
+    const { tracker, passEvent, coveragePct } = advancePassTracker(activePassTracker, {
+      positionMs: status.positionMillis ?? 0,
+      durationMs: status.durationMillis ?? 0,
+      isPlaying: Boolean(status.isPlaying),
+      didJustFinish: Boolean(status.didJustFinish),
+    });
+    activePassTracker = tracker;
+    activeProgressListener?.({
+      trackId: tracker.trackId,
+      coveragePct,
+      completedInPass: tracker.creditedInCurrentPass,
+    });
+    if (passEvent) {
+      activePassCompleteListener?.(passEvent);
+    }
+  });
+}
 
 function clearVoiceTimers(): void {
   if (voiceResumeTimeout) {
@@ -238,15 +297,37 @@ async function playNextMixTrack(
       runGentleFadeIn(seq);
     }
 
+    activePassTracker = createPassTracker(nextTrack, 0);
+    void sound.setProgressUpdateIntervalAsync(1000).catch(() => {});
     let finishedHandled = false;
     sound.setOnPlaybackStatusUpdate((status) => {
+      if (!status.isLoaded || seq !== scripturePlaybackSeq) {
+        return;
+      }
+      if (activePassTracker && activePassTracker.trackId === nextTrack) {
+        const { tracker, passEvent, coveragePct } = advancePassTracker(activePassTracker, {
+          positionMs: status.positionMillis ?? 0,
+          durationMs: status.durationMillis ?? 0,
+          isPlaying: Boolean(status.isPlaying),
+          didJustFinish: Boolean(status.didJustFinish),
+        });
+        activePassTracker = tracker;
+        activeProgressListener?.({
+          trackId: tracker.trackId,
+          coveragePct,
+          completedInPass: tracker.creditedInCurrentPass,
+        });
+        if (passEvent) {
+          activePassTracker = null;
+          activePassCompleteListener?.(passEvent);
+        }
+      }
       if (
         !finishedHandled &&
-        status.isLoaded &&
-        status.didJustFinish &&
-        seq === scripturePlaybackSeq
+        status.didJustFinish
       ) {
         finishedHandled = true;
+        flushCurrentPassTracker();
         void playNextMixTrack(seq, onDownloadProgress);
       }
     });
@@ -290,6 +371,7 @@ export async function startScripturePlayback(
   mixQueue = [];
   activeTrackListener = onTrackChange ?? null;
 
+  flushCurrentPassTracker();
   const prevVoice = activeScriptureSound;
   const prevMokugyo = activeMokugyoSound;
   activeScriptureSound = null;
@@ -323,6 +405,7 @@ export async function startScripturePlayback(
         lastPlayedTrack = id;
         activeScriptureSound = sound;
         activeTrackListener?.(id);
+        attachCoverageMonitor(sound, id, seq);
         voiceStarted = true;
         if (!pausedForVoice) {
           runGentleFadeIn(seq);
@@ -464,6 +547,7 @@ export async function stopScripturePlayback(): Promise<void> {
   const listener = activeTrackListener;
   activeTrackListener = null;
   listener?.(null);
+  flushCurrentPassTracker();
   const prevVoice = activeScriptureSound;
   const prevMokugyo = activeMokugyoSound;
   activeScriptureSound = null;

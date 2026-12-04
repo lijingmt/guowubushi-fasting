@@ -17,6 +17,7 @@ import {
   type MeditationModeId,
 } from '../utils/meditationModes';
 import {
+  ALL_SCRIPTURE_TRACK_IDS,
   MEDITATION_SCRIPTURES,
   MOKUGYO_TEMPO_OPTIONS,
   SCRIPTURE_VOLUME_STEPS,
@@ -27,6 +28,7 @@ import {
   type MokugyoTempoId,
   type ScriptureId,
   type ScriptureTrackId,
+  type ScriptureTradition,
 } from '../utils/meditationScriptures';
 import {
   SCRIPTURE_FILE_SIZES_MB,
@@ -130,6 +132,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
   const [downloadingAll, setDownloadingAll] = useState(false);
   const [downloadAllProgress, setDownloadAllProgress] = useState<string | null>(null);
   const [presetName, setPresetName] = useState('');
+  const [traditionFilter, setTraditionFilter] = useState<'all' | ScriptureTradition>('all');
 
   useEffect(() => {
     if (activeSheet === 'scriptureSheet') {
@@ -159,8 +162,8 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
       setCachedTracks(stats.cachedScriptureIds);
       setDownloadAllProgress(
         isZh
-          ? `✓ 全部 7 部经文已离线就绪（新缓存 ${count} 部）`
-          : `✓ All 7 scriptures cached offline`
+          ? `✓ 全部 ${ALL_SCRIPTURE_TRACK_IDS.length} 部经文已离线就绪（新缓存 ${count} 部）`
+          : `✓ All ${ALL_SCRIPTURE_TRACK_IDS.length} scriptures cached offline`
       );
     } finally {
       setDownloadingAll(false);
@@ -354,6 +357,37 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                   </Text>
                 )}
 
+                <View style={{ flexDirection: 'row', gap: rs(6), flexWrap: 'wrap' }}>
+                  {([
+                    { id: 'all' as const, zh: `全部 (${ALL_SCRIPTURE_TRACK_IDS.length})`, en: `All (${ALL_SCRIPTURE_TRACK_IDS.length})`, es: `Todos (${ALL_SCRIPTURE_TRACK_IDS.length})` },
+                    { id: 'buddhist' as const, zh: '☸ 佛法经典 (11)', en: 'Buddhist (11)', es: 'Budismo (11)' },
+                    { id: 'daoist' as const, zh: '☯ 道家经典 (7)', en: 'Daoist (7)', es: 'Taoísmo (7)' },
+                  ]).map((tab) => {
+                    const active = traditionFilter === tab.id;
+                    return (
+                      <TouchableOpacity
+                        key={tab.id}
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          setTraditionFilter(tab.id);
+                        }}
+                        style={{
+                          paddingHorizontal: rs(10),
+                          paddingVertical: vs(5),
+                          borderRadius: rs(999),
+                          borderWidth: 1,
+                          backgroundColor: active ? colors.primary : colors.backgroundSecondary,
+                          borderColor: active ? colors.primary : colors.border,
+                        }}
+                      >
+                        <Text style={{ fontSize: fs(11), fontWeight: '700', color: active ? '#FFF' : colors.textSecondary }}>
+                          {isZh ? tab.zh : isEs ? tab.es : tab.en}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
                 <View
                   style={
                     rl.isDualColumn
@@ -365,7 +399,11 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                       : { gap: vs(8) }
                   }
                 >
-                  {MEDITATION_SCRIPTURES.map((item) => {
+                  {MEDITATION_SCRIPTURES.filter((item) => {
+                    if (traditionFilter === 'all') return true;
+                    if (item.id === 'none' || item.id === 'all_mix') return true;
+                    return item.tradition === traditionFilter;
+                  }).map((item) => {
                     const active = scriptureId === item.id;
                     const isTrack = item.id !== 'none' && item.id !== 'all_mix';
                     const bundled = isScriptureBundled(item.id);

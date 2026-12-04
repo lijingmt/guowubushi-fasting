@@ -6,6 +6,7 @@ import { getLocalDateString, isChineseLanguage } from './date';
 import { FASTING_TIERS, getEffectiveDaySchedule, getRecommendedTier } from './fastingRhythm';
 import { getSolarTermInfo } from './solarTerm';
 import { isVitalityResetAllowed } from './vitalityReset';
+import { buildLocalHealthAdvice, type LocalHealthSignalSnapshot } from './localHealthAdvisor';
 
 export type CoachActionType =
   | 'hunger_rescue'
@@ -41,6 +42,7 @@ export function buildDailyCoachInsight({
   wellnessRecords,
   cravingEvents,
   settings,
+  healthMetrics = null,
   vitalityTodayCount = 0,
   now = new Date(),
   language = 'zh',
@@ -60,6 +62,7 @@ export function buildDailyCoachInsight({
     | 'athleteDayPhase'
     | 'vitalityProfile'
   >;
+  healthMetrics?: LocalHealthSignalSnapshot | null;
   vitalityTodayCount?: number;
   now?: Date;
   language?: Language;
@@ -136,6 +139,7 @@ export function buildDailyCoachInsight({
   const daySchedule = getEffectiveDaySchedule(now, settings);
   const solarTerm = getSolarTermInfo(now);
   const cravingTide = analyzeCravingTide(cravingEvents);
+  const localHealthAdvice = buildLocalHealthAdvice(healthMetrics, language);
   const recentWellness = wellnessRecords.slice(-3);
   const avgEnergy =
     recentWellness.length > 0
@@ -145,6 +149,19 @@ export function buildDailyCoachInsight({
     recentWellness.length > 0
       ? recentWellness.reduce((sum, r) => sum + r.sleep, 0) / recentWellness.length
       : null;
+
+  // 0.8 On-device biometric recovery guard (HRV / RHR / Apple Health sleep stored strictly locally)
+  if (localHealthAdvice.hasPersonalSignals && localHealthAdvice.readinessTier === 'gentle_recovery') {
+    return {
+      id: 'fatigue_flex',
+      icon: '🫀',
+      badge: isZh ? '本机健康洞察 · 柔和护航' : isEs ? 'Salud Local · Recuperación' : 'On-Device Health · Gentle Day',
+      title: localHealthAdvice.headline,
+      body: `${localHealthAdvice.fastingTip} ${localHealthAdvice.meditationTip}`,
+      actionLabel: isZh ? '10分钟静心调养' : isEs ? 'Meditar 10 min' : '10m Recovery Sit',
+      actionType: 'meditation',
+    };
+  }
 
   // 1. Fatigue / Sleep dip guard (mirrors BodyFast adaptive Coach + rest-day prevention of burnout)
   if (

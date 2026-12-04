@@ -26,6 +26,7 @@ import { Card } from '../components/Card';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { addLocalDays, getLocalDateString, isChineseLanguage } from '../utils/date';
+import { buildLocalHealthAdvice } from '../utils/localHealthAdvisor';
 import { vs, useResponsiveLayout } from '../theme/responsive';
 import { THEME_SKINS } from '../theme/colors';
 import { FASTING_GOALS, FASTING_TIERS, PAUSE_REASONS } from '../utils/fastingRhythm';
@@ -80,6 +81,7 @@ export const SettingsScreen: React.FC = () => {
     retentionState,
     healthMetrics,
     syncAppleHealth,
+    updateLocalHealthMetrics,
     cloudSyncStatus,
     syncToICloud,
     restoreFromICloud,
@@ -108,6 +110,11 @@ export const SettingsScreen: React.FC = () => {
   const [showAffiliationModal, setShowAffiliationModal] = useState(false);
   const [affCustomInput, setAffCustomInput] = useState('');
   const [affDharmaInput, setAffDharmaInput] = useState('');
+  const [showLocalHealthModal, setShowLocalHealthModal] = useState(false);
+  const [lhSleepInput, setLhSleepInput] = useState('');
+  const [lhRhrInput, setLhRhrInput] = useState('');
+  const [lhHrvInput, setLhHrvInput] = useState('');
+  const [lhStepsInput, setLhStepsInput] = useState('');
 
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
@@ -868,14 +875,14 @@ export const SettingsScreen: React.FC = () => {
                 Haptics.selectionAsync();
                 const res = await syncAppleHealth();
                 Alert.alert(
-                  isZh ? 'Apple Health' : 'Apple Health',
+                  isZh ? 'Apple Health（仅本机分析）' : 'Apple Health (On-Device Only)',
                   res.authorized
                     ? isZh
-                      ? `已同步：昨夜睡眠 ${res.lastNightSleepHours?.toFixed(1) ?? '--'}h · 今日步数 ${res.todaySteps ?? '--'}`
-                      : `Synced sleep: ${res.lastNightSleepHours?.toFixed(1) ?? '--'}h · steps: ${res.todaySteps ?? '--'}`
+                      ? `已安全同步至本机：\n• 昨夜睡眠：${res.lastNightSleepHours?.toFixed(1) ?? '--'}h\n• 静息心率：${res.restingHeartRateBpm ?? '--'} bpm\n• HRV：${res.hrvMs ?? '--'} ms\n• 步数/活动消耗：${res.todaySteps ?? '--'} 步 / ${res.activeCaloriesKcal ?? '--'} kcal\n\n🔒 所有健康指标仅在设备本地计算建议，绝不上传任何云端。`
+                      : `Synced locally:\nSleep: ${res.lastNightSleepHours?.toFixed(1) ?? '--'}h · RHR: ${res.restingHeartRateBpm ?? '--'} bpm · HRV: ${res.hrvMs ?? '--'} ms · Steps: ${res.todaySteps ?? '--'}\n\n100% processed locally on your device — never uploaded.`
                     : isZh
-                    ? '未能获取健康权限，可在 iPhone「健康」中开启授权。'
-                    : 'Health access not granted. Enable in iPhone Health app.'
+                    ? '未能获取健康权限，可在 iPhone「健康」中开启授权，或直接用下方本机隐私记录入口。'
+                    : 'Health access not granted. Enable in Apple Health or use the local quick log below.'
                 );
               }}
             />
@@ -951,6 +958,81 @@ export const SettingsScreen: React.FC = () => {
           </Card>
         </>
       )}
+
+      {/* 100% 本机隐私健康个性化（绝不上云） */}
+      {(() => {
+        const localAdvice = buildLocalHealthAdvice(healthMetrics, language);
+        return (
+          <>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+              {isZh ? '隐私优先 · 本机健康辅助决策' : isEs ? 'Salud Local (Cero Nube)' : 'Privacy-First Local Health Coaching'}
+            </Text>
+            <Card>
+              <View style={{ padding: 14, gap: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary, flex: 1 }}>
+                    {localAdvice.privacyBadge}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setLhSleepInput(
+                        healthMetrics?.lastNightSleepHours != null ? String(healthMetrics.lastNightSleepHours) : ''
+                      );
+                      setLhRhrInput(
+                        healthMetrics?.restingHeartRateBpm != null ? String(healthMetrics.restingHeartRateBpm) : ''
+                      );
+                      setLhHrvInput(healthMetrics?.hrvMs != null ? String(healthMetrics.hrvMs) : '');
+                      setLhStepsInput(
+                        healthMetrics?.todaySteps != null ? String(healthMetrics.todaySteps) : ''
+                      );
+                      setShowLocalHealthModal(true);
+                    }}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 5,
+                      borderRadius: 10,
+                      backgroundColor: colors.primary + '16',
+                    }}
+                  >
+                    <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.primary }}>
+                      {isZh ? '本机录入 / 更新' : 'Local Input'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                <Text style={{ fontSize: 13.5, fontWeight: '800', color: colors.text }}>
+                  {localAdvice.headline}
+                </Text>
+                {localAdvice.signalPills.length > 0 && (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    {localAdvice.signalPills.map((sp) => (
+                      <View
+                        key={sp.id}
+                        style={{
+                          paddingHorizontal: 8,
+                          paddingVertical: 4,
+                          borderRadius: 8,
+                          backgroundColor: colors.backgroundSecondary,
+                          borderWidth: 1,
+                          borderColor: colors.border,
+                        }}
+                      >
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary }}>
+                          {`${sp.label} ${sp.value}`}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+                <Text style={{ fontSize: 12, color: colors.textSecondary, lineHeight: 18 }}>
+                  {`${localAdvice.fastingTip}\n${localAdvice.meditationTip}`}
+                </Text>
+              </View>
+            </Card>
+          </>
+        );
+      })()}
 
       {/* 已上线亮点 & 永久免费承诺 */}
       <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
@@ -1757,6 +1839,117 @@ export const SettingsScreen: React.FC = () => {
             <TouchableOpacity
               style={[styles.cancelButton, { backgroundColor: colors.divider }]}
               onPress={() => setShowImportModal(false)}
+            >
+              <Text style={[styles.cancelButtonText, { color: colors.text }]}>{t.cancel}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={showLocalHealthModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowLocalHealthModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>
+              {isZh ? '🔒 本机健康指标录入（绝不上传云端）' : '🔒 On-Device Health Log (Zero Cloud)'}
+            </Text>
+            <Text style={{ fontSize: 12, color: colors.textSecondary, marginBottom: 10 }}>
+              {isZh
+                ? '仅保存在手机本地，用来在「今日禅意节律教练」为您动态调节断食窗与推荐经文。'
+                : 'Stored strictly locally on-device to tailor your daily fasting & meditation tips.'}
+            </Text>
+            <TextInput
+              value={lhSleepInput}
+              onChangeText={setLhSleepInput}
+              keyboardType="decimal-pad"
+              placeholder={isZh ? '昨夜睡眠时长（小时，如 7.5）' : 'Sleep hours (e.g. 7.5)'}
+              placeholderTextColor={colors.textLight}
+              style={{
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 10,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                color: colors.text,
+                marginBottom: 8,
+              }}
+            />
+            <TextInput
+              value={lhRhrInput}
+              onChangeText={setLhRhrInput}
+              keyboardType="number-pad"
+              placeholder={isZh ? '静息心率 RHR（bpm，如 62）' : 'Resting HR (bpm, e.g. 62)'}
+              placeholderTextColor={colors.textLight}
+              style={{
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 10,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                color: colors.text,
+                marginBottom: 8,
+              }}
+            />
+            <TextInput
+              value={lhHrvInput}
+              onChangeText={setLhHrvInput}
+              keyboardType="number-pad"
+              placeholder={isZh ? '心率变异性 HRV（ms，如 55）' : 'HRV SDNN (ms, e.g. 55)'}
+              placeholderTextColor={colors.textLight}
+              style={{
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 10,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                color: colors.text,
+                marginBottom: 8,
+              }}
+            />
+            <TextInput
+              value={lhStepsInput}
+              onChangeText={setLhStepsInput}
+              keyboardType="number-pad"
+              placeholder={isZh ? '今日步数（如 8500）' : 'Today steps (e.g. 8500)'}
+              placeholderTextColor={colors.textLight}
+              style={{
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 10,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                color: colors.text,
+                marginBottom: 12,
+              }}
+            />
+            <TouchableOpacity
+              style={[styles.optionButton, { backgroundColor: colors.primary, justifyContent: 'center' }]}
+              onPress={async () => {
+                Haptics.selectionAsync();
+                const parseOpt = (v: string) => {
+                  const n = parseFloat(v.trim());
+                  return Number.isFinite(n) && n > 0 ? n : null;
+                };
+                await updateLocalHealthMetrics({
+                  lastNightSleepHours: parseOpt(lhSleepInput),
+                  restingHeartRateBpm: parseOpt(lhRhrInput),
+                  hrvMs: parseOpt(lhHrvInput),
+                  todaySteps: parseOpt(lhStepsInput),
+                });
+                setShowLocalHealthModal(false);
+              }}
+            >
+              <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 15 }}>
+                {isZh ? '保存至本机并刷新教练洞察' : 'Save Locally'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.cancelButton, { backgroundColor: colors.divider }]}
+              onPress={() => setShowLocalHealthModal(false)}
             >
               <Text style={[styles.cancelButtonText, { color: colors.text }]}>{t.cancel}</Text>
             </TouchableOpacity>

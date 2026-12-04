@@ -16,7 +16,12 @@ import {
   stripRubyMarkers,
 } from '../data/scriptureAnnotatedTexts';
 import type { Language } from '../i18n/translations';
-import type { ScriptureTrackId } from '../utils/meditationScriptures';
+import {
+  ALL_SCRIPTURE_TRACK_IDS,
+  getScriptureMeta,
+  type ScriptureTrackId,
+  type ScriptureTradition,
+} from '../utils/meditationScriptures';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { ZenIcon } from './ZenIcon';
 
@@ -29,15 +34,7 @@ interface ScriptureReaderModalProps {
   language: Language;
 }
 
-const READER_TRACKS: readonly ScriptureTrackId[] = [
-  'amitabha_chant',
-  'heart_sutra',
-  'diamond_sutra',
-  'amitabha_sutra',
-  'pumenpin',
-  'qingjing_jing',
-  'daode_jing',
-];
+const READER_TRACKS: readonly ScriptureTrackId[] = ALL_SCRIPTURE_TRACK_IDS;
 
 export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
   visible,
@@ -51,11 +48,50 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
   const rl = useResponsiveLayout();
   const [showPinyin, setShowPinyin] = useState(true);
   const [fontScale, setFontScale] = useState<'sm' | 'md' | 'lg'>('md');
+  const [traditionFilter, setTraditionFilter] = useState<'all' | ScriptureTradition>('all');
 
   const doc = SCRIPTURE_ANNOTATED_TEXTS[trackId] || SCRIPTURE_ANNOTATED_TEXTS.amitabha_chant;
   const isZh = language === 'zh' || language === 'zh-Hant';
+  const isEs = language === 'es';
+  const filteredReaderTracks = READER_TRACKS.filter((tid) => {
+    if (traditionFilter === 'all') return true;
+    return getScriptureMeta(tid).tradition === traditionFilter;
+  });
   const bodySize = fontScale === 'lg' ? fs(19) : fontScale === 'sm' ? fs(14) : fs(16.5);
   const lineHeight = fontScale === 'lg' ? fs(34) : fontScale === 'sm' ? fs(25) : fs(30);
+
+  const renderTraditionPills = () => (
+    <View style={{ flexDirection: 'row', gap: rs(6), marginBottom: rl.isDualColumn ? vs(4) : 0 }}>
+      {([
+        { id: 'all' as const, zh: `全部 (${READER_TRACKS.length})`, en: `All (${READER_TRACKS.length})`, es: `Todos (${READER_TRACKS.length})` },
+        { id: 'buddhist' as const, zh: '佛法 (11)', en: 'Buddhist (11)', es: 'Budismo (11)' },
+        { id: 'daoist' as const, zh: '道家 (7)', en: 'Daoist (7)', es: 'Taoísmo (7)' },
+      ]).map((tab) => {
+        const active = traditionFilter === tab.id;
+        return (
+          <TouchableOpacity
+            key={tab.id}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setTraditionFilter(tab.id);
+            }}
+            style={{
+              paddingHorizontal: rs(10),
+              paddingVertical: vs(4),
+              borderRadius: rs(999),
+              borderWidth: 1,
+              backgroundColor: active ? colors.primary : colors.card,
+              borderColor: active ? colors.primary : colors.border,
+            }}
+          >
+            <Text style={{ fontSize: fs(11), fontWeight: '700', color: active ? '#FFF' : colors.textSecondary }}>
+              {isZh ? tab.zh : isEs ? tab.es : tab.en}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
 
   const renderControlsBlock = () => (
     <View
@@ -221,8 +257,9 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
               contentContainerStyle={{ paddingBottom: vs(24), gap: vs(8) }}
             >
               {renderControlsBlock()}
+              {onSelectTrack && renderTraditionPills()}
               {onSelectTrack &&
-                READER_TRACKS.map((tid) => {
+                filteredReaderTracks.map((tid) => {
                   const item = SCRIPTURE_ANNOTATED_TEXTS[tid];
                   const active = tid === trackId;
                   return (
@@ -263,13 +300,18 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
         ) : (
           <>
             {onSelectTrack && (
+              <View style={{ paddingHorizontal: rs(16), paddingTop: vs(8) }}>
+                {renderTraditionPills()}
+              </View>
+            )}
+            {onSelectTrack && (
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 style={styles.trackStrip}
                 contentContainerStyle={{ gap: rs(6), paddingHorizontal: rs(16) }}
               >
-                {READER_TRACKS.map((tid) => {
+                {filteredReaderTracks.map((tid) => {
                   const item = SCRIPTURE_ANNOTATED_TEXTS[tid];
                   const active = tid === trackId;
                   return (

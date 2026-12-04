@@ -94,6 +94,10 @@ export function parseAndValidateBackupPayload(rawJson: string): BackupParseResul
       wellnessRecords: d.wellnessRecords || [],
       cravingEvents: (d.cravingEvents || []) as CravingEvent[],
       hungerRescueCount: typeof d.hungerRescueCount === 'number' ? Math.max(0, Math.floor(d.hungerRescueCount)) : 0,
+      scriptureListeningStats:
+        d.scriptureListeningStats && typeof d.scriptureListeningStats === 'object'
+          ? d.scriptureListeningStats
+          : undefined,
     },
   };
 
