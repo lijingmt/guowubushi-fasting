@@ -20,6 +20,7 @@ import { calculatePeriodStats } from '../utils/leaderboardStats';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MeditationShareCard } from '../components/MeditationShareCard';
+import { MeditationAnalyticsCard } from '../components/MeditationAnalyticsCard';
 import { MeditationAnimation } from '../components/MeditationAnimation';
 import { OnlineMeditatorsList } from '../components/OnlineMeditatorsList';
 import { NicknameEditField } from '../components/NicknameEditField';
@@ -95,10 +96,7 @@ import {
   formatTempleAffiliationBadge,
   isValidTempleAffiliation,
 } from '../utils/templeAffiliation';
-import {
-  formatMeditationDurationParts,
-  getMeditationShareCopy,
-} from '../utils/meditationShareFormat';
+import { getMeditationShareCopy } from '../utils/meditationShareFormat';
 import type { Language } from '../i18n/translations';
 
 const MEDITATION_DURATION_KEY = '@guowu_meditation_duration';
@@ -1111,7 +1109,10 @@ export const MeditationScreen = () => {
     await stopScripturePlayback();
     await stopBackgroundSound();
 
-    await addPractice('meditation', selectedDurationRef.current);
+    await addPractice('meditation', selectedDurationRef.current, undefined, {
+      mode: finishedMode,
+      scriptureId: scriptureIdRef.current !== 'none' ? scriptureIdRef.current : undefined,
+    });
     if (settings.appleHealthEnabled && sessionStartMsRef.current > 0) {
       void saveMindfulMinutesToAppleHealth(sessionStartMsRef.current, Date.now());
     }
@@ -1161,7 +1162,10 @@ export const MeditationScreen = () => {
     const elapsedSecs = Math.max(0, totalSecs - remaining);
     const elapsedMinutes = Math.round(elapsedSecs / 60);
     if (elapsedMinutes > 0) {
-      await addPractice('meditation', elapsedMinutes);
+      await addPractice('meditation', elapsedMinutes, undefined, {
+        mode: finishedMode,
+        scriptureId: scriptureIdRef.current !== 'none' ? scriptureIdRef.current : undefined,
+      });
       if (settings.appleHealthEnabled && sessionStartMsRef.current > 0) {
         void saveMindfulMinutesToAppleHealth(sessionStartMsRef.current, Date.now());
       }
@@ -2793,80 +2797,21 @@ export const MeditationScreen = () => {
         )}
       </View>
 
-      {/* 静坐修持统计（禅意三栏分析卡 + 一键禅卡分享） */}
-      <View
-        style={[
-          styles.todayStats,
-          { backgroundColor: colors.card, borderColor: colors.border },
-        ]}
-      >
-        <View style={styles.todayStatsHeader}>
-          <Text style={[styles.todayStatsTitle, { color: colors.text }]}>
-            🪷 {meditationShareCopy.inlineCardTitle}
-          </Text>
-          <TouchableOpacity
-            onPress={() => {
-              Haptics.selectionAsync();
-              setShowShareModal(true);
-            }}
-            style={[
-              styles.todayStatsSharePill,
-              {
-                borderColor: colors.primary + '55',
-                backgroundColor: colors.primary + '14',
-              },
-            ]}
-          >
-            <Text style={[styles.todayStatsSharePillText, { color: colors.primary }]}>
-              📤 {meditationShareCopy.inlineSharePill}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        <View
-          style={[
-            styles.todayStatsStrip,
-            { backgroundColor: colors.backgroundSecondary },
-          ]}
-        >
-          <View style={styles.todayStatCol}>
-            <Text style={[styles.todayStatValue, { color: colors.primary }]}>
-              {formatMeditationDurationParts(todayMeditationMinutes, language).compact}
-            </Text>
-            <Text style={[styles.todayStatLabel, { color: colors.textSecondary }]}>
-              {meditationShareCopy.inlineToday}
-            </Text>
-          </View>
-
-          <View style={[styles.todayStatDivider, { backgroundColor: colors.divider }]} />
-
-          <View style={styles.todayStatCol}>
-            <Text style={[styles.todayStatValue, { color: colors.text }]}>
-              {formatMeditationDurationParts(stats.totalMeditationMinutes || 0, language).compact}
-            </Text>
-            <Text style={[styles.todayStatLabel, { color: colors.textSecondary }]}>
-              {meditationShareCopy.inlineTotal}
-            </Text>
-          </View>
-
-          <View style={[styles.todayStatDivider, { backgroundColor: colors.divider }]} />
-
-          <View style={styles.todayStatCol}>
-            <Text style={[styles.todayStatValue, { color: colors.text }]}>
-              {stats.meditationSessionCount || 0}
-            </Text>
-            <Text style={[styles.todayStatLabel, { color: colors.textSecondary }]}>
-              {meditationShareCopy.inlineSessions}
-            </Text>
-            {(stats.longestMeditationSession || 0) > 0 && (
-              <Text style={[styles.todayStatSub, { color: colors.textLight }]}>
-                {meditationShareCopy.inlineLongest}{' '}
-                {formatMeditationDurationParts(stats.longestMeditationSession || 0, language).compact}
-              </Text>
-            )}
-          </View>
-        </View>
-      </View>
+      {/* 打坐分析与具体行程卡（累计时间 / 频率曲线 / 打坐类型 / 近期行程） */}
+      <MeditationAnalyticsCard
+        practiceRecords={practiceRecords}
+        totalMinutes={stats.totalMeditationMinutes || 0}
+        sessionCount={stats.meditationSessionCount || 0}
+        longestSession={stats.longestMeditationSession || 0}
+        language={language}
+        colors={colors}
+        practitionerBadge={practitionerBadge}
+        onOpenShare={() => setShowShareModal(true)}
+        containerStyle={{
+          marginHorizontal: layout.contentPadding,
+          marginTop: vs(18),
+        }}
+      />
 
       {/* 无言同频共修心灯池（零自由文本，100%合规） */}
       <View style={{ marginHorizontal: layout.contentPadding }}>
@@ -3131,6 +3076,7 @@ export const MeditationScreen = () => {
       {/* 分享弹窗 */}
       {showShareModal && (
         <MeditationShareCard
+          practiceRecords={practiceRecords}
           totalMinutes={stats.totalMeditationMinutes || 0}
           todayMinutes={todayMeditationMinutes}
           sessionCount={stats.meditationSessionCount || 0}
@@ -3307,62 +3253,6 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: fs(18),
     fontWeight: '600',
-  },
-  todayStats: {
-    marginHorizontal: layout.contentPadding,
-    marginTop: vs(18),
-    borderRadius: rs(16),
-    borderWidth: 1,
-    padding: rs(15),
-  },
-  todayStatsHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: vs(12),
-  },
-  todayStatsTitle: {
-    fontSize: fs(15.5),
-    fontWeight: '700',
-  },
-  todayStatsSharePill: {
-    borderWidth: 1,
-    borderRadius: rs(12),
-    paddingHorizontal: rs(10),
-    paddingVertical: vs(4),
-  },
-  todayStatsSharePillText: {
-    fontSize: fs(11.5),
-    fontWeight: '700',
-  },
-  todayStatsStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: rs(12),
-    paddingVertical: vs(10),
-    paddingHorizontal: rs(6),
-  },
-  todayStatCol: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  todayStatDivider: {
-    width: 1,
-    height: vs(28),
-  },
-  todayStatValue: {
-    fontSize: fs(16),
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-  },
-  todayStatLabel: {
-    fontSize: fs(11),
-    marginTop: vs(2),
-    fontWeight: '600',
-  },
-  todayStatSub: {
-    fontSize: fs(9.5),
-    marginTop: vs(1),
   },
   shareButton: {
     marginHorizontal: layout.contentPadding,

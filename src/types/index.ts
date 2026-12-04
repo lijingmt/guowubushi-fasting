@@ -99,6 +99,13 @@ export interface UserSettings {
 // 打坐类型
 export type MeditationType = 'cross_leg' | 'single_leg' | null;
 
+// 打坐功法模式
+export type PracticeMeditationMode =
+  | 'standard'
+  | 'vitality_transmutation'
+  | 'ear_organ_perfect'
+  | 'cantongqi_alchemy';
+
 // 每日打卡记录类型
 export interface DailyCheckIn {
   id: string;
@@ -124,6 +131,8 @@ export interface PracticeRecord {
   type: 'meditation' | 'standing_meditation' | 'scripture_chanting' | 'scripture_listening';
   duration?: number; // 时长（分钟），仅打坐和站桩需要
   subtype?: MeditationType; // 打坐子类型
+  mode?: PracticeMeditationMode; // 打坐模式（常规/炼精化气/耳根圆通/参同契）
+  scriptureId?: string; // 诵持经文曲目ID
   merit?: number; // 功德值
   timestamp: number; // 记录时间戳
 }

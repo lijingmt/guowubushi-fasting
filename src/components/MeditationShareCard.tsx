@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -11,13 +11,25 @@ import {
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import QRCode from 'react-native-qrcode-svg';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, {
+  Circle,
+  Defs,
+  Line as SvgLine,
+  LinearGradient as SvgLinearGradient,
+  Path,
+  Stop,
+} from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
 import { shareAsync } from 'expo-sharing';
-import type { PosterStyleId } from '../types';
+import type { PosterStyleId, PracticeRecord } from '../types';
 import { getSolarTermInfo } from '../utils/solarTerm';
 import { getStampById } from '../utils/pilgrimage';
 import { POSTER_STYLES } from '../utils/posterStyles';
+import {
+  buildMeditationAnalytics,
+  buildSmoothCurvePaths,
+  getMeditationAnalyticsCopy,
+} from '../utils/meditationAnalytics';
 import {
   computeAverageMeditationMinutes,
   formatMeditationDurationParts,
@@ -28,6 +40,8 @@ import {
 import { fs, rs, vs } from '../theme/responsive';
 
 const ANDROID_APK_URL = 'https://guowubushi.net/download/app-release.apk';
+const MINI_CHART_W = 264;
+const MINI_CHART_H = 62;
 
 interface MeditationShareCardProps {
   totalMinutes: number;
@@ -36,6 +50,7 @@ interface MeditationShareCardProps {
   language: string;
   colors: any;
   onClose: () => void;
+  practiceRecords?: PracticeRecord[];
   todayMinutes?: number;
   selectedStampId?: string;
   initialPosterStyle?: PosterStyleId;
@@ -43,7 +58,7 @@ interface MeditationShareCardProps {
 }
 
 /**
- * 东方美学「静坐禅录」分享雅笺（4 套水墨宣纸主题 + 节气印章 + 修行身份徽章）
+ * 东方美学「静坐禅录」分享雅笺（4 套水墨宣纸主题 + 14日频率曲线 + 打坐类型 + 近期行程 + 节气印章）
  */
 export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
   totalMinutes,
@@ -52,6 +67,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
   language,
   colors,
   onClose,
+  practiceRecords = [],
   todayMinutes = 0,
   selectedStampId,
   initialPosterStyle = 'xuan_paper',
@@ -63,13 +79,47 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
 
   const palette = POSTER_STYLES.find((p) => p.id === posterStyle) || POSTER_STYLES[0];
   const copy = getMeditationShareCopy(language);
-  const heroParts = formatMeditationDurationParts(totalMinutes, language);
-  const longestParts = formatMeditationDurationParts(longestSession, language);
-  const avgMinutes = computeAverageMeditationMinutes(totalMinutes, sessionCount);
+  const analyticsCopy = getMeditationAnalyticsCopy(language);
+
+  const analytics = useMemo(
+    () =>
+      buildMeditationAnalytics(practiceRecords, {
+        windowDays: 14,
+        fallbackTotalMinutes: totalMinutes,
+        fallbackSessionCount: sessionCount,
+        fallbackLongestSession: longestSession,
+        language,
+        maxItinerary: 3,
+      }),
+    [practiceRecords, totalMinutes, sessionCount, longestSession, language]
+  );
+
+  const miniCurve = useMemo(
+    () =>
+      buildSmoothCurvePaths(
+        analytics.frequencySeries,
+        MINI_CHART_W,
+        MINI_CHART_H,
+        8,
+        8,
+        10
+      ),
+    [analytics.frequencySeries]
+  );
+
+  const effectiveTotal = analytics.summary.totalMinutes;
+  const effectiveSessions = analytics.summary.sessionCount;
+  const effectiveLongest = analytics.summary.longestSession;
+  const effectiveToday = Math.max(todayMinutes, analytics.summary.todayMinutes);
+
+  const heroParts = formatMeditationDurationParts(effectiveTotal, language);
+  const longestParts = formatMeditationDurationParts(effectiveLongest, language);
+  const avgMinutes = computeAverageMeditationMinutes(effectiveTotal, effectiveSessions);
   const avgParts = formatMeditationDurationParts(avgMinutes, language);
-  const todayParts = formatMeditationDurationParts(todayMinutes, language);
-  const rankBadge = getMeditationRankBadge(totalMinutes, language);
-  const quoteObj = getMeditationShareQuote(totalMinutes, language);
+  const todayParts = formatMeditationDurationParts(effectiveToday, language);
+  const peakParts = formatMeditationDurationParts(analytics.summary.peakDayMinutes, language);
+  const rankBadge = getMeditationRankBadge(effectiveTotal, language);
+  const quoteObj = getMeditationShareQuote(effectiveTotal, language);
 
   const now = new Date();
   const solarTerm = getSolarTermInfo(now);
@@ -109,10 +159,10 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
     } catch (error) {
       console.error('Error sharing meditation card:', error);
       const fallbackText = isZh
-        ? `我在「过午不食」累计静坐 ${heroParts.compact}（${sessionCount}次，最长 ${longestParts.compact}）。少食知足 · 静坐观心：https://guowubushi.net`
+        ? `我在「过午不食」累计静坐 ${heroParts.compact}（${effectiveSessions}次，最长 ${longestParts.compact}）。少食知足 · 静坐观心：https://guowubushi.net`
         : isEs
-        ? `Llevo ${heroParts.compact} de meditación en NoonFast (${sessionCount} sesiones). https://guowubushi.net`
-        : `I've completed ${heroParts.compact} of meditation in NoonFast (${sessionCount} sessions). https://guowubushi.net`;
+        ? `Llevo ${heroParts.compact} de meditación en NoonFast (${effectiveSessions} sesiones). https://guowubushi.net`
+        : `I've completed ${heroParts.compact} of meditation in NoonFast (${effectiveSessions} sessions). https://guowubushi.net`;
       try {
         await Share.share({ message: fallbackText });
       } catch {
@@ -133,36 +183,33 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
       >
         {/* Subtle SVG Ink-Wash Layer: Zen Enso + Distant Mountains + Corner Framing */}
         <Svg
-          viewBox="0 0 300 420"
+          viewBox="0 0 300 480"
           style={StyleSheet.absoluteFillObject}
           pointerEvents="none"
         >
-          {/* Open brushed Enso behind upper hero */}
           <Circle
-            cx={222}
-            cy={126}
-            r={64}
+            cx={224}
+            cy={122}
+            r={62}
             stroke={palette.titleColor}
-            strokeOpacity={0.09}
+            strokeOpacity={0.085}
             strokeWidth={11}
-            strokeDasharray="340 62"
+            strokeDasharray="330 62"
             strokeLinecap="round"
             fill="none"
           />
-          {/* Subtle distant ink mountain silhouettes above footer */}
           <Path
-            d="M 0 338 Q 58 294 128 318 T 250 296 L 300 315 L 300 365 L 0 365 Z"
+            d="M 0 398 Q 58 354 128 378 T 250 356 L 300 375 L 300 425 L 0 425 Z"
             fill={palette.titleColor}
             fillOpacity={0.045}
           />
           <Path
-            d="M 0 348 Q 85 316 172 336 T 300 322 L 300 365 L 0 365 Z"
+            d="M 0 408 Q 85 376 172 396 T 300 382 L 300 425 L 0 425 Z"
             fill={palette.titleColor}
             fillOpacity={0.03}
           />
-          {/* Four corner L-bracket accents */}
           <Path
-            d="M 10 22 L 10 10 L 22 10 M 278 10 L 290 10 L 290 22 M 10 398 L 10 410 L 22 410 M 278 410 L 290 410 L 290 398"
+            d="M 10 22 L 10 10 L 22 10 M 278 10 L 290 10 L 290 22 M 10 458 L 10 470 L 22 470 M 278 470 L 290 470 L 290 458"
             stroke={palette.border}
             strokeOpacity={0.65}
             strokeWidth={1.5}
@@ -178,7 +225,12 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
             </Text>
             <View style={styles.metaLine}>
               <Text style={[styles.dateText, { color: palette.mutedColor }]}>{dateStr}</Text>
-              <View style={[styles.termPill, { borderColor: palette.border, backgroundColor: palette.tileBg }]}>
+              <View
+                style={[
+                  styles.termPill,
+                  { borderColor: palette.border, backgroundColor: palette.tileBg },
+                ]}
+              >
                 <Text style={[styles.termText, { color: palette.titleColor }]}>
                   {isZh ? solarTerm.nameZh : solarTerm.nameEn}
                 </Text>
@@ -223,7 +275,10 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
             <View
               style={[
                 styles.rankChip,
-                { borderColor: palette.titleColor + '55', backgroundColor: palette.titleColor + '14' },
+                {
+                  borderColor: palette.titleColor + '55',
+                  backgroundColor: palette.titleColor + '14',
+                },
               ]}
             >
               <Text style={[styles.rankChipText, { color: palette.titleColor }]}>
@@ -270,7 +325,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
             )}
           </View>
 
-          {todayMinutes > 0 ? (
+          {effectiveToday > 0 ? (
             <View style={[styles.todayPill, { backgroundColor: palette.tileBg }]}>
               <Text style={[styles.todayPillText, { color: palette.bodyColor }]}>
                 {copy.todayPrefix} · {todayParts.compact}
@@ -283,7 +338,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
         <View style={styles.metricsRow}>
           <View style={[styles.metricTile, { backgroundColor: palette.tileBg }]}>
             <Text style={[styles.metricVal, { color: palette.numberColor }]}>
-              {sessionCount}
+              {effectiveSessions}
             </Text>
             <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>
               {copy.sessionsLabel}
@@ -308,6 +363,145 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
             </Text>
           </View>
         </View>
+
+        {/* Mini 14-Day Frequency Curve */}
+        <View
+          style={[
+            styles.miniModuleBox,
+            { backgroundColor: palette.tileBg, borderColor: palette.border },
+          ]}
+        >
+          <View style={styles.miniModuleHeader}>
+            <Text style={[styles.miniModuleTitle, { color: palette.titleColor }]}>
+              {analyticsCopy.curveTitle} ({analyticsCopy.window14})
+            </Text>
+            <Text style={[styles.miniModuleMeta, { color: palette.mutedColor }]}>
+              {analyticsCopy.activeDaysFmt(
+                analytics.summary.activeDaysInWindow,
+                analytics.summary.windowDays
+              )}
+              {analytics.summary.peakDayMinutes > 0
+                ? ` · ${analyticsCopy.peakPrefix} ${peakParts.compact}`
+                : ''}
+            </Text>
+          </View>
+
+          <Svg
+            width="100%"
+            height={vs(56)}
+            viewBox={`0 0 ${MINI_CHART_W} ${MINI_CHART_H}`}
+          >
+            <Defs>
+              <SvgLinearGradient id="medShareCurveGrad" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0%" stopColor={palette.titleColor} stopOpacity={0.28} />
+                <Stop offset="100%" stopColor={palette.titleColor} stopOpacity={0.02} />
+              </SvgLinearGradient>
+            </Defs>
+            <SvgLine
+              x1={8}
+              y1={miniCurve.baselineY}
+              x2={MINI_CHART_W - 8}
+              y2={miniCurve.baselineY}
+              stroke={palette.border}
+              strokeWidth={1}
+            />
+            <Path d={miniCurve.areaPath} fill="url(#medShareCurveGrad)" />
+            <Path
+              d={miniCurve.linePath}
+              stroke={palette.titleColor}
+              strokeWidth={2}
+              strokeLinecap="round"
+              fill="none"
+            />
+            {miniCurve.coords.map((pt, idx) =>
+              pt.minutes > 0 || pt.isToday ? (
+                <Circle
+                  key={`share-pt-${idx}`}
+                  cx={pt.x}
+                  cy={pt.y}
+                  r={pt.isToday ? 3.4 : pt.minutes > 0 ? 2.5 : 1.8}
+                  fill={pt.minutes > 0 ? palette.titleColor : palette.border}
+                  stroke={palette.tileBg}
+                  strokeWidth={1.1}
+                />
+              ) : null
+            )}
+          </Svg>
+        </View>
+
+        {/* Meditation Type Capsule Breakdown */}
+        {analytics.typeBreakdown.length > 0 ? (
+          <View style={styles.miniSection}>
+            <Text style={[styles.miniLabelRow, { color: palette.bodyColor }]}>
+              {analyticsCopy.typesTitle}
+            </Text>
+            <View style={[styles.stackedTrack, { backgroundColor: palette.tileBg }]}>
+              {analytics.typeBreakdown.map((b) => (
+                <View
+                  key={b.key}
+                  style={{
+                    flex: Math.max(1, b.minutes > 0 ? b.minutes : b.count),
+                    backgroundColor: b.color,
+                    height: '100%',
+                  }}
+                />
+              ))}
+            </View>
+            <View style={styles.typeChipsWrap}>
+              {analytics.typeBreakdown.slice(0, 3).map((b) => (
+                <Text
+                  key={b.key}
+                  style={[styles.typeInlineTag, { color: palette.bodyColor }]}
+                >
+                  {b.icon} {b.label} {b.percentage}%
+                </Text>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        {/* Recent Concrete Itinerary Timeline (up to 3 sessions) */}
+        {analytics.recentItinerary.length > 0 ? (
+          <View
+            style={[
+              styles.itineraryCard,
+              { backgroundColor: palette.tileBg, borderColor: palette.border },
+            ]}
+          >
+            <Text style={[styles.miniLabelRow, { color: palette.titleColor, marginBottom: vs(4) }]}>
+              {analyticsCopy.itineraryTitle}
+            </Text>
+            {analytics.recentItinerary.slice(0, 3).map((item, idx) => (
+              <View
+                key={item.id}
+                style={[
+                  styles.itineraryRow,
+                  idx < Math.min(3, analytics.recentItinerary.length) - 1 && {
+                    borderBottomWidth: StyleSheet.hairlineWidth,
+                    borderBottomColor: palette.border,
+                  },
+                ]}
+              >
+                <View style={styles.itineraryLeft}>
+                  <View
+                    style={[styles.itineraryDot, { backgroundColor: item.typeColor }]}
+                  />
+                  <Text
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                    style={[styles.itineraryText, { color: palette.bodyColor }]}
+                  >
+                    {item.dateLabel} {item.timeLabel} · {item.typeIcon} {item.typeLabel}
+                    {item.scriptureLabel ? ` · ${item.scriptureLabel}` : ''}
+                  </Text>
+                </View>
+                <Text style={[styles.itineraryDuration, { color: palette.numberColor }]}>
+                  {item.durationCompact}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
 
         {/* Classical Zen Quote Block */}
         <View style={[styles.quoteBlock, { borderColor: palette.border }]}>
@@ -337,7 +531,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
           >
             <QRCode
               value={ANDROID_APK_URL}
-              size={44}
+              size={42}
               color={palette.qrColor}
               backgroundColor={palette.qrBg}
             />
@@ -477,7 +671,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: rs(16),
-    paddingVertical: vs(20),
+    paddingVertical: vs(18),
   },
   modalSheet: {
     width: '94%',
@@ -498,7 +692,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: vs(10),
+    marginBottom: vs(8),
     paddingHorizontal: rs(4),
   },
   modalTitle: {
@@ -527,7 +721,7 @@ const styles = StyleSheet.create({
   },
   swatchScroll: {
     maxHeight: vs(40),
-    marginBottom: vs(10),
+    marginBottom: vs(8),
   },
   swatchRow: {
     flexDirection: 'row',
@@ -596,7 +790,7 @@ const styles = StyleSheet.create({
   paper: {
     width: rs(316),
     borderRadius: rs(18),
-    padding: rs(11),
+    padding: rs(10),
     shadowColor: '#000',
     shadowOffset: { width: 0, height: vs(6) },
     shadowOpacity: 0.16,
@@ -606,21 +800,21 @@ const styles = StyleSheet.create({
   innerFrame: {
     borderWidth: 1,
     borderRadius: rs(12),
-    padding: rs(16),
+    padding: rs(14),
     overflow: 'hidden',
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: vs(10),
+    marginBottom: vs(8),
   },
   headerLeft: {
     flex: 1,
     paddingRight: rs(8),
   },
   brandTitle: {
-    fontSize: fs(13.5),
+    fontSize: fs(13),
     fontWeight: '800',
     letterSpacing: 0.3,
   },
@@ -628,25 +822,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rs(6),
-    marginTop: vs(4),
+    marginTop: vs(3),
   },
   dateText: {
-    fontSize: fs(11),
+    fontSize: fs(10.5),
     fontVariant: ['tabular-nums'],
   },
   termPill: {
     borderWidth: 1,
     borderRadius: rs(8),
     paddingHorizontal: rs(6),
-    paddingVertical: vs(1.5),
+    paddingVertical: vs(1),
   },
   termText: {
-    fontSize: fs(10),
+    fontSize: fs(9.5),
     fontWeight: '700',
   },
   sealBox: {
-    width: rs(48),
-    height: rs(48),
+    width: rs(44),
+    height: rs(44),
     borderRadius: rs(7),
     borderWidth: 1.8,
     alignItems: 'center',
@@ -654,26 +848,26 @@ const styles = StyleSheet.create({
     padding: rs(3),
   },
   sealText: {
-    fontSize: fs(10.5),
-    lineHeight: fs(13),
+    fontSize: fs(10),
+    lineHeight: fs(12.5),
     fontWeight: '900',
     textAlign: 'center',
   },
   affiliationPill: {
     alignSelf: 'flex-start',
     borderWidth: 1,
-    borderRadius: rs(10),
-    paddingHorizontal: rs(9),
-    paddingVertical: vs(4),
-    marginBottom: vs(10),
+    borderRadius: rs(9),
+    paddingHorizontal: rs(8),
+    paddingVertical: vs(3),
+    marginBottom: vs(8),
     maxWidth: '100%',
   },
   affiliationText: {
-    fontSize: fs(10.5),
+    fontSize: fs(10),
     fontWeight: '600',
   },
   heroBlock: {
-    marginBottom: vs(12),
+    marginBottom: vs(9),
   },
   heroEyebrowRow: {
     flexDirection: 'row',
@@ -682,35 +876,35 @@ const styles = StyleSheet.create({
     marginBottom: vs(2),
   },
   heroLabel: {
-    fontSize: fs(11.5),
+    fontSize: fs(11),
     fontWeight: '700',
   },
   rankChip: {
     borderWidth: 1,
     borderRadius: rs(8),
     paddingHorizontal: rs(7),
-    paddingVertical: vs(2),
+    paddingVertical: vs(1.5),
   },
   rankChipText: {
-    fontSize: fs(10),
+    fontSize: fs(9.5),
     fontWeight: '800',
   },
   heroReadoutLine: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    marginTop: vs(2),
+    marginTop: vs(1),
   },
   heroNumber: {
-    fontSize: fs(38),
+    fontSize: fs(34),
     fontWeight: '900',
     fontVariant: ['tabular-nums'],
-    lineHeight: fs(44),
+    lineHeight: fs(40),
   },
   heroNumberGap: {
     marginLeft: rs(6),
   },
   heroUnit: {
-    fontSize: fs(13.5),
+    fontSize: fs(13),
     fontWeight: '700',
     marginLeft: rs(3),
   },
@@ -718,51 +912,134 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     borderRadius: rs(8),
     paddingHorizontal: rs(8),
-    paddingVertical: vs(3),
-    marginTop: vs(4),
+    paddingVertical: vs(2.5),
+    marginTop: vs(3),
   },
   todayPillText: {
-    fontSize: fs(10.5),
+    fontSize: fs(10),
     fontWeight: '600',
   },
   metricsRow: {
     flexDirection: 'row',
-    gap: rs(7),
-    marginBottom: vs(12),
+    gap: rs(6),
+    marginBottom: vs(9),
   },
   metricTile: {
     flex: 1,
-    borderRadius: rs(10),
-    paddingVertical: vs(8),
+    borderRadius: rs(9),
+    paddingVertical: vs(6.5),
     paddingHorizontal: rs(4),
     alignItems: 'center',
   },
   metricVal: {
-    fontSize: fs(14),
+    fontSize: fs(13),
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
   metricLbl: {
-    fontSize: fs(10),
+    fontSize: fs(9.5),
     marginTop: vs(2),
     textAlign: 'center',
+  },
+  miniModuleBox: {
+    borderWidth: 1,
+    borderRadius: rs(10),
+    paddingHorizontal: rs(9),
+    paddingTop: vs(7),
+    paddingBottom: vs(5),
+    marginBottom: vs(8),
+  },
+  miniModuleHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: rs(6),
+    marginBottom: vs(2),
+  },
+  miniModuleTitle: {
+    fontSize: fs(10.5),
+    fontWeight: '800',
+  },
+  miniModuleMeta: {
+    fontSize: fs(9.5),
+    fontVariant: ['tabular-nums'],
+  },
+  miniSection: {
+    marginBottom: vs(8),
+  },
+  miniLabelRow: {
+    fontSize: fs(10.5),
+    fontWeight: '800',
+    marginBottom: vs(4),
+  },
+  stackedTrack: {
+    flexDirection: 'row',
+    height: vs(6),
+    borderRadius: rs(3),
+    overflow: 'hidden',
+    gap: 1.5,
+    marginBottom: vs(5),
+  },
+  typeChipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: rs(8),
+  },
+  typeInlineTag: {
+    fontSize: fs(9.5),
+    fontWeight: '600',
+  },
+  itineraryCard: {
+    borderWidth: 1,
+    borderRadius: rs(10),
+    paddingHorizontal: rs(9),
+    paddingVertical: vs(7),
+    marginBottom: vs(9),
+  },
+  itineraryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: vs(3.5),
+    gap: rs(6),
+  },
+  itineraryLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rs(5),
+  },
+  itineraryDot: {
+    width: rs(5.5),
+    height: rs(5.5),
+    borderRadius: rs(2.75),
+  },
+  itineraryText: {
+    flex: 1,
+    fontSize: fs(9.5),
+    fontWeight: '600',
+  },
+  itineraryDuration: {
+    fontSize: fs(10),
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   quoteBlock: {
     borderTopWidth: 1,
     borderBottomWidth: 1,
-    paddingVertical: vs(9),
-    marginBottom: vs(11),
+    paddingVertical: vs(7),
+    marginBottom: vs(9),
   },
   quoteText: {
-    fontSize: fs(12.5),
+    fontSize: fs(11.5),
     fontWeight: '700',
     textAlign: 'center',
-    lineHeight: fs(18),
+    lineHeight: fs(16),
   },
   quoteSource: {
-    fontSize: fs(10),
+    fontSize: fs(9.5),
     textAlign: 'center',
-    marginTop: vs(3),
+    marginTop: vs(2),
   },
   footerRow: {
     flexDirection: 'row',
@@ -774,11 +1051,11 @@ const styles = StyleSheet.create({
     paddingRight: rs(8),
   },
   footerHeading: {
-    fontSize: fs(12),
+    fontSize: fs(11.5),
     fontWeight: '800',
   },
   footerSub: {
-    fontSize: fs(10),
+    fontSize: fs(9.5),
     marginTop: vs(2),
   },
   qrFrame: {

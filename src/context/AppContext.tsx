@@ -13,6 +13,7 @@ import {
   HealthSyncStatus,
   PracticeRecord,
   MeditationType,
+  PracticeMeditationMode,
   FastingSession,
   ActiveFastingState,
   DailyTask,
@@ -241,7 +242,11 @@ interface AppContextType {
   addPractice: (
     type: 'meditation' | 'standing_meditation' | 'scripture_chanting' | 'scripture_listening',
     duration?: number,
-    subtype?: MeditationType
+    subtype?: MeditationType,
+    meta?: {
+      mode?: PracticeMeditationMode;
+      scriptureId?: string;
+    }
   ) => Promise<void>;
   deleteTodayPracticeAndWater: () => Promise<void>;
 
@@ -1126,7 +1131,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const addPractice = async (
     type: 'meditation' | 'standing_meditation' | 'scripture_chanting' | 'scripture_listening',
     duration?: number,
-    subtype?: MeditationType
+    subtype?: MeditationType,
+    meta?: {
+      mode?: PracticeMeditationMode;
+      scriptureId?: string;
+    }
   ) => {
     const today = getLocalDateString();
 
@@ -1141,6 +1150,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       type,
       duration,
       subtype,
+      ...(meta?.mode ? { mode: meta.mode } : {}),
+      ...(meta?.scriptureId ? { scriptureId: meta.scriptureId } : {}),
       merit,
       timestamp: Date.now(),
     };

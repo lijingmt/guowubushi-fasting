@@ -18,6 +18,13 @@ import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
 import { AchievementShareCard } from '../components/AchievementShareCard';
+import { MeditationAnalyticsCard } from '../components/MeditationAnalyticsCard';
+import { MeditationShareCard } from '../components/MeditationShareCard';
+import { getSacredSiteById } from '../data/sacredSites';
+import {
+  formatTempleAffiliationBadge,
+  isValidTempleAffiliation,
+} from '../utils/templeAffiliation';
 import { ACHIEVEMENTS } from '../constants/achievements';
 import { getLocalDateString, isChineseLanguage, parseLocalDate } from '../utils/date';
 import { computeWellnessSummary } from '../utils/backup';
@@ -64,6 +71,7 @@ export const StatsScreen: React.FC = () => {
     healthMetrics,
     syncAppleHealth,
     colors,
+    isDarkMode,
     language,
     isProUnlocked,
     openProStore,
@@ -86,7 +94,22 @@ export const StatsScreen: React.FC = () => {
   const [viewMode, setViewMode] = useState<'overview' | 'weight' | 'wellness' | 'achievements'>('overview');
   const [wellnessWindow, setWellnessWindow] = useState<7 | 30 | 90>(7);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showMeditationShare, setShowMeditationShare] = useState(false);
   const [showTargetModal, setShowTargetModal] = useState(false);
+
+  const practitionerBadge = useMemo(() => {
+    const aff = isValidTempleAffiliation(settings.templeAffiliation)
+      ? settings.templeAffiliation
+      : null;
+    if (!aff) return null;
+    const affSite = aff.siteId ? getSacredSiteById(aff.siteId) || null : null;
+    const affSiteName = affSite
+      ? isZh
+        ? affSite.name
+        : affSite.localName || affSite.name
+      : null;
+    return formatTempleAffiliationBadge(aff, affSiteName, language);
+  }, [settings.templeAffiliation, isZh, language]);
   const [showReportModal, setShowReportModal] = useState(false);
   const reportCardRef = useRef<View>(null);
   const [targetWeightInput, setTargetWeightInput] = useState('');
@@ -221,8 +244,6 @@ export const StatsScreen: React.FC = () => {
   const unlockedAchievements = ACHIEVEMENTS.filter((a) =>
     a.condition(stats)
   );
-
-  const isDarkMode = colors.background === '#121212';
 
   const chartConfig = {
     backgroundColor: colors.background,
@@ -524,6 +545,18 @@ export const StatsScreen: React.FC = () => {
               </Text>
             </TouchableOpacity>
           </Card>
+
+          <MeditationAnalyticsCard
+            practiceRecords={practiceRecords}
+            totalMinutes={stats.totalMeditationMinutes || 0}
+            sessionCount={stats.meditationSessionCount || 0}
+            longestSession={stats.longestMeditationSession || 0}
+            language={language}
+            colors={colors}
+            practitionerBadge={practitionerBadge}
+            onOpenShare={() => setShowMeditationShare(true)}
+            containerStyle={{ marginBottom: 16 }}
+          />
         </>
       )}
 
@@ -1211,6 +1244,22 @@ export const StatsScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+      {showMeditationShare && (
+        <MeditationShareCard
+          practiceRecords={practiceRecords}
+          totalMinutes={stats.totalMeditationMinutes || 0}
+          sessionCount={stats.meditationSessionCount || 0}
+          longestSession={stats.longestMeditationSession || 0}
+          language={language}
+          colors={colors}
+          selectedStampId={settings.selectedStampId}
+          initialPosterStyle={
+            settings.posterStyle || (isDarkMode ? 'midnight_ink' : 'xuan_paper')
+          }
+          practitionerBadge={practitionerBadge}
+          onClose={() => setShowMeditationShare(false)}
+        />
+      )}
     </ScrollView>
   );
 };

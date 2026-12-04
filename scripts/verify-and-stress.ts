@@ -126,6 +126,14 @@ import {
   getMeditationShareQuote,
 } from '../src/utils/meditationShareFormat';
 import {
+  buildMeditationAnalytics,
+  buildSmoothCurvePaths,
+  classifyMeditationRecord,
+  getMeditationAnalyticsCopy,
+  getMeditationTypeMeta,
+  type MeditationTypeKey,
+} from '../src/utils/meditationAnalytics';
+import {
   ALL_PRACTITIONER_ROLES,
   CUSTOM_STATUS_PRESETS,
   TEMPLE_AFFILIATION_ROLES,
@@ -3378,6 +3386,153 @@ async function main() {
     ]) {
       assert.ok(medSrc.includes(wiredProp), `MeditationScreen missing wired prop ${wiredProp}`);
     }
+  });
+
+  await runSection('43. Meditation Analytics Dashboard (Itinerary, Types, Cumulative & Bezier Curve)', () => {
+    const cjkRegex = /[\u4e00-\u9fff]/;
+
+    // 1. Multi-mode records across consecutive days -> verify itinerary, types, streak, and curve
+    const sampleRecords: any[] = [
+      {
+        id: 'p1',
+        date: '2026-12-04',
+        type: 'meditation',
+        duration: 45,
+        mode: 'cantongqi_alchemy',
+        scriptureId: 'heart_sutra',
+        timestamp: new Date(2026, 11, 4, 8, 15).getTime(),
+      },
+      {
+        id: 'p2',
+        date: '2026-12-03',
+        type: 'meditation',
+        duration: 30,
+        mode: 'ear_organ_perfect',
+        scriptureId: 'diamond_sutra',
+        timestamp: new Date(2026, 11, 3, 21, 5).getTime(),
+      },
+      {
+        id: 'p3',
+        date: '2026-12-02',
+        type: 'meditation',
+        duration: 15,
+        mode: 'vitality_transmutation',
+        timestamp: new Date(2026, 11, 2, 6, 30).getTime(),
+      },
+      {
+        id: 'p4',
+        date: '2026-12-02',
+        type: 'meditation',
+        duration: 20,
+        subtype: 'cross_leg',
+        timestamp: new Date(2026, 11, 2, 19, 45).getTime(),
+      },
+      {
+        id: 'p5',
+        date: '2026-11-30',
+        type: 'meditation',
+        duration: 10,
+        subtype: 'single_leg',
+        timestamp: new Date(2026, 11, 1, 7, 0).getTime(),
+      },
+      {
+        id: 'p_non_med',
+        date: '2026-12-04',
+        type: 'standing_meditation',
+        duration: 25,
+        timestamp: new Date(2026, 11, 4, 9, 0).getTime(),
+      },
+    ];
+
+    const snapZh = buildMeditationAnalytics(sampleRecords, {
+      today: '2026-12-04',
+      windowDays: 14,
+      language: 'zh',
+      maxItinerary: 5,
+    });
+
+    assert.equal(snapZh.summary.totalMinutes, 120);
+    assert.equal(snapZh.summary.todayMinutes, 45);
+    assert.equal(snapZh.summary.sessionCount, 5);
+    assert.equal(snapZh.summary.longestSession, 45);
+    assert.equal(snapZh.summary.averageMinutes, 24);
+    assert.equal(snapZh.summary.currentStreakDays, 3); // Dec 4, Dec 3, Dec 2
+    assert.equal(snapZh.summary.activeDaysInWindow, 4);
+    assert.equal(snapZh.summary.peakDayMinutes, 45);
+    assert.equal(snapZh.frequencySeries.length, 14);
+    assert.equal(snapZh.frequencySeries[13].isToday, true);
+    assert.equal(snapZh.frequencySeries[13].minutes, 45);
+
+    // Type breakdown sorted descending and percentages sum strictly to 100
+    assert.equal(snapZh.typeBreakdown.length, 5);
+    assert.equal(snapZh.typeBreakdown[0].key, 'cantongqi_alchemy');
+    assert.equal(snapZh.typeBreakdown.reduce((s, b) => s + b.percentage, 0), 100);
+
+    // Recent itinerary newest-first, dateLabel, Shichen timeLabel, scripture resolution
+    assert.equal(snapZh.recentItinerary.length, 5);
+    assert.equal(snapZh.recentItinerary[0].id, 'p1');
+    assert.equal(snapZh.recentItinerary[0].dateLabel, '今日');
+    assert.ok(snapZh.recentItinerary[0].timeLabel.includes('08:15 · 辰时'));
+    assert.ok(snapZh.recentItinerary[0].scriptureLabel && snapZh.recentItinerary[0].scriptureLabel.length > 0);
+    assert.equal(snapZh.recentItinerary[1].dateLabel, '昨日');
+
+    // 2. SVG Bezier frequency curve path safety (non-empty, clamped inside bounds, safe when all zero)
+    const curve = buildSmoothCurvePaths(snapZh.frequencySeries, 300, 104, 12, 14, 22);
+    assert.ok(curve.linePath.startsWith('M ') && curve.linePath.includes(' C '));
+    assert.ok(curve.areaPath.endsWith(' Z'));
+    assert.equal(curve.linePath.includes('NaN'), false);
+    for (const c of curve.coords) {
+      assert.ok(Number.isFinite(c.x) && Number.isFinite(c.y));
+      assert.ok(c.y >= 14 && c.y <= curve.baselineY, `Curve coord y=${c.y} out of bounds`);
+    }
+
+    const emptySnap = buildMeditationAnalytics([], { today: '2026-12-04', windowDays: 7, language: 'en' });
+    const zeroCurve = buildSmoothCurvePaths(emptySnap.frequencySeries, 300, 104);
+    assert.equal(zeroCurve.linePath.includes('NaN'), false);
+    assert.equal(zeroCurve.coords.length, 7);
+
+    // 3. EN / ES zero-CJK localization checks
+    const typeKeys: MeditationTypeKey[] = [
+      'cantongqi_alchemy',
+      'ear_organ_perfect',
+      'vitality_transmutation',
+      'cross_leg',
+      'single_leg',
+      'standard',
+    ];
+    for (const loc of ['en', 'es'] as const) {
+      for (const tk of typeKeys) {
+        const meta = getMeditationTypeMeta(tk, loc);
+        assert.ok(meta.label.length > 0 && meta.color.startsWith('#'));
+        assert.equal(cjkRegex.test(meta.label), false, `CJK leaked in type meta (${loc}.${tk}): ${meta.label}`);
+      }
+      const copy = getMeditationAnalyticsCopy(loc);
+      assert.equal(cjkRegex.test(copy.cardTitle + copy.curveTitle + copy.typesTitle + copy.itineraryTitle), false);
+      assert.equal(cjkRegex.test(copy.activeDaysFmt(3, 14) + copy.weeklyFreqFmt(2.5)), false);
+      const snapLoc = buildMeditationAnalytics(sampleRecords, { today: '2026-12-04', language: loc });
+      for (const item of snapLoc.recentItinerary) {
+        assert.equal(cjkRegex.test(item.dateLabel + item.timeLabel + item.typeLabel + item.durationCompact), false);
+      }
+    }
+
+    // Classification check
+    assert.equal(classifyMeditationRecord({ id: 'x', date: '2026-12-04', type: 'meditation', timestamp: 1 } as any), 'standard');
+
+    // 4. Component & Screen wiring verification
+    const rootDir = path.resolve(__dirname, '..');
+    const typesSrc = fs.readFileSync(path.join(rootDir, 'src/types/index.ts'), 'utf8');
+    const appCtxSrc = fs.readFileSync(path.join(rootDir, 'src/context/AppContext.tsx'), 'utf8');
+    const inlineCardSrc = fs.readFileSync(path.join(rootDir, 'src/components/MeditationAnalyticsCard.tsx'), 'utf8');
+    const shareCardSrc = fs.readFileSync(path.join(rootDir, 'src/components/MeditationShareCard.tsx'), 'utf8');
+    const medScreenSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    const statsScreenSrc = fs.readFileSync(path.join(rootDir, 'src/screens/StatsScreen.tsx'), 'utf8');
+
+    assert.ok(typesSrc.includes('PracticeMeditationMode') && typesSrc.includes('scriptureId?: string'));
+    assert.ok(appCtxSrc.includes('PracticeMeditationMode') && appCtxSrc.includes('meta?.scriptureId'));
+    assert.ok(inlineCardSrc.includes('medInlineCurveGrad') && inlineCardSrc.includes('buildSmoothCurvePaths'));
+    assert.ok(shareCardSrc.includes('medShareCurveGrad') && shareCardSrc.includes('analytics.recentItinerary'));
+    assert.ok(medScreenSrc.includes('<MeditationAnalyticsCard') && medScreenSrc.includes('practiceRecords={practiceRecords}'));
+    assert.ok(statsScreenSrc.includes('<MeditationAnalyticsCard') && statsScreenSrc.includes('<MeditationShareCard'));
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
