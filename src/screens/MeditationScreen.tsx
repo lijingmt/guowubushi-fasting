@@ -202,7 +202,7 @@ export const MeditationScreen = () => {
   const voiceDialectRef = useRef<ChineseVoiceDialect>(getDefaultChineseVoiceDialect(language));
   const hasExplicitDialectRef = useRef<boolean>(false);
   const voiceIntroTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const activeVoiceYieldRef = useRef<'none' | 'stage1_pause' | 'stage_duck'>('none');
+  const activeVoiceYieldRef = useRef<'none' | 'stage_pause' | 'stage_duck'>('none');
   const lastStageIndexRef = useRef<number | null>(null);
   const scriptureIdRef = useRef<ScriptureId>(DEFAULT_SCRIPTURE_ID);
   const scriptureVolumeRef = useRef<number>(DEFAULT_SCRIPTURE_VOLUME);
@@ -447,7 +447,7 @@ export const MeditationScreen = () => {
       language,
       dialectOverride ?? voiceDialectRef.current
     );
-    activeVoiceYieldRef.current = 'stage1_pause';
+    activeVoiceYieldRef.current = 'stage_pause';
     await setScripturePausedForVoice(true);
     try {
       await speakMeditationOutline({
@@ -471,11 +471,13 @@ export const MeditationScreen = () => {
     }
   };
 
-  // 进入第 2 / 3 / 4 阶段：背景持续播放并将经文音量压至最低，播毕平滑回升
+  // 第 2 / 3 阶段（中间2阶段）：背景持续播放并将经文音量压至最低，播毕平滑回升
+  // 第 4 阶段（收工阶段）：与第 1 阶段相同，严格暂停读经确保零重叠
   const triggerStageVoiceCue = async (
     mode: MeditationModeId,
     stageIndex: number
   ) => {
+    const isMiddleStage = stageIndex === 1 || stageIndex === 2;
     const cue = buildStageTransitionVoiceCue({
       mode,
       stageIndex,
@@ -484,12 +486,32 @@ export const MeditationScreen = () => {
     });
     if (!cue) {
       activeVoiceYieldRef.current = 'none';
-      void setScriptureDuckedForVoice(false);
+      if (isMiddleStage) {
+        void setScriptureDuckedForVoice(false);
+      } else {
+        void setScripturePausedForVoice(false);
+      }
       return;
     }
     const assetLangKey = resolveVoiceAssetLanguageKey(language, voiceDialectRef.current);
-    activeVoiceYieldRef.current = 'stage_duck';
-    await setScriptureDuckedForVoice(true);
+    const releaseYield = () => {
+      activeVoiceYieldRef.current = 'none';
+      setIsSpeakingIntro(false);
+      if (isMiddleStage) {
+        void setScriptureDuckedForVoice(false);
+      } else {
+        void setScripturePausedForVoice(false);
+      }
+    };
+
+    if (isMiddleStage) {
+      activeVoiceYieldRef.current = 'stage_duck';
+      await setScriptureDuckedForVoice(true);
+    } else {
+      activeVoiceYieldRef.current = 'stage_pause';
+      await setScripturePausedForVoice(true);
+    }
+
     try {
       await speakMeditationOutline({
         text: cue.text,
@@ -499,16 +521,10 @@ export const MeditationScreen = () => {
         clipUrl: cue.clipUrl,
         volume: 0.44,
         onStart: () => setIsSpeakingIntro(true),
-        onDone: () => {
-          activeVoiceYieldRef.current = 'none';
-          setIsSpeakingIntro(false);
-          void setScriptureDuckedForVoice(false);
-        },
+        onDone: releaseYield,
       });
     } catch {
-      activeVoiceYieldRef.current = 'none';
-      setIsSpeakingIntro(false);
-      void setScriptureDuckedForVoice(false);
+      releaseYield();
     }
   };
 
@@ -950,7 +966,7 @@ export const MeditationScreen = () => {
     // 钟声余韵 1.6s 后按当前语言播报第 1 阶段详情，并预缓存第 2/3/4 阶段音频
     void clearVoiceIntro({ keepScriptureYield: voiceGuideEnabledRef.current });
     if (voiceGuideEnabledRef.current) {
-      activeVoiceYieldRef.current = 'stage1_pause';
+      activeVoiceYieldRef.current = 'stage_pause';
       if (mode !== 'standard') {
         const stageClips: Array<{ clipKey: string; language: string; clipUrl: string }> = [];
         const assetLangKey = resolveVoiceAssetLanguageKey(language, voiceDialectRef.current);
@@ -1038,10 +1054,17 @@ export const MeditationScreen = () => {
                 cantongqiHour: cantongqiHourRef.current,
               })
             : null;
+          const isMiddleStage = currentStageIdx === 1 || currentStageIdx === 2;
           if (pendingStageCue) {
-            // 第 2/3/4 阶段切换要点即将播报：背景持续播放，并将经文音量压至最低
-            activeVoiceYieldRef.current = 'stage_duck';
-            void setScriptureDuckedForVoice(true);
+            if (isMiddleStage) {
+              // 中间2个阶段（第2/3阶段）：背景持续播放，并将经文音量压至最低
+              activeVoiceYieldRef.current = 'stage_duck';
+              void setScriptureDuckedForVoice(true);
+            } else {
+              // 收工阶段（第4阶段）：严格暂停读经确保零重叠
+              activeVoiceYieldRef.current = 'stage_pause';
+              void setScripturePausedForVoice(true);
+            }
           }
           if (fishEnabled) {
             void playWoodenFishStrikes(strikes);
@@ -1057,7 +1080,11 @@ export const MeditationScreen = () => {
                 void triggerStageVoiceCue(mode, currentStageIdx);
               } else if (pendingStageCue) {
                 activeVoiceYieldRef.current = 'none';
-                void setScriptureDuckedForVoice(false);
+                if (isMiddleStage) {
+                  void setScriptureDuckedForVoice(false);
+                } else {
+                  void setScripturePausedForVoice(false);
+                }
               }
             }, voiceDelayMs);
           }
@@ -1085,7 +1112,7 @@ export const MeditationScreen = () => {
       scriptureVolumeRef.current,
       (trackId) => setActiveMixTrackId(trackId),
       {
-        startPausedForVoice: activeVoiceYieldRef.current === 'stage1_pause',
+        startPausedForVoice: activeVoiceYieldRef.current === 'stage_pause',
         startDuckedForVoice:
           isSpeakingIntro && activeVoiceYieldRef.current === 'stage_duck',
         mokugyoTempo: mokugyoTempoRef.current,
