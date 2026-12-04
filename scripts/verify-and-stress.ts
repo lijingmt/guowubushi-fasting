@@ -2954,8 +2954,14 @@ async function main() {
       'buildShuffledScriptureQueue',
       'setOnPlaybackStatusUpdate(null)',
       'playNextMixTrack',
+      'setScripturePausedForVoice',
+      'startPausedForVoice',
+      'pauseAsync',
+      'playAsync',
+      'VOICE_RESUME_BREATH_MS',
+      'shouldPlay: !pausedForVoice',
     ]) {
-      assert.ok(audioService.includes(token), `Scripture audio service missing infinite-loop token: ${token}`);
+      assert.ok(audioService.includes(token), `Scripture audio service missing token: ${token}`);
     }
 
     for (const item of MEDITATION_SCRIPTURES) {
@@ -2987,13 +2993,19 @@ async function main() {
       'isScriptureChantingAvailableForLanguage',
       'startScripturePlayback',
       'stopScripturePlayback',
-      'setScriptureDucked',
+      'setScripturePausedForVoice',
+      'await setScripturePausedForVoice(true)',
+      'startPausedForVoice: voiceGuideEnabledRef.current',
       'scriptureAvailable &&',
       'parsed.scriptureId',
       'scriptureId: next.scriptureId',
     ]) {
       assert.ok(meditationScreen.includes(token), `MeditationScreen missing scripture wiring token: ${token}`);
     }
+    assert.ok(
+      !meditationScreen.includes('setScriptureDucked'),
+      'MeditationScreen must pause/resume scripture instead of volume-ducking over guided voice'
+    );
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

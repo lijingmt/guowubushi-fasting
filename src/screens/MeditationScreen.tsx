@@ -78,7 +78,7 @@ import {
   type ScriptureTrackId,
 } from '../utils/meditationScriptures';
 import {
-  setScriptureDucked,
+  setScripturePausedForVoice,
   setScriptureVolume,
   startScripturePlayback,
   stopScripturePlayback,
@@ -382,15 +382,15 @@ export const MeditationScreen = () => {
     }
   };
 
-  // 停止开场 AI 语音纲要播报
+  // 停止开场 AI 语音纲要播报并解除读经避让暂停
   const clearVoiceIntro = async () => {
     if (voiceIntroTimeoutRef.current) {
       clearTimeout(voiceIntroTimeoutRef.current);
       voiceIntroTimeoutRef.current = null;
     }
     setIsSpeakingIntro(false);
-    void setScriptureDucked(false);
     await stopMeditationVoice();
+    void setScripturePausedForVoice(false);
   };
 
   // 使用 OpenAI 商用轻声 AI 语音在开场仅介绍第 1 阶段详情（支持 15 语种及 5 大中文方言）
@@ -410,22 +410,25 @@ export const MeditationScreen = () => {
       language,
       dialectOverride ?? voiceDialectRef.current
     );
-    await speakMeditationOutline({
-      text: script.text,
-      bcp47Locale: script.bcp47Locale,
-      clipKey: script.clipKey,
-      language: assetLangKey,
-      clipUrl: script.clipUrl,
-      volume: 0.46,
-      onStart: () => {
-        setIsSpeakingIntro(true);
-        void setScriptureDucked(true);
-      },
-      onDone: () => {
-        setIsSpeakingIntro(false);
-        void setScriptureDucked(false);
-      },
-    });
+    await setScripturePausedForVoice(true);
+    try {
+      await speakMeditationOutline({
+        text: script.text,
+        bcp47Locale: script.bcp47Locale,
+        clipKey: script.clipKey,
+        language: assetLangKey,
+        clipUrl: script.clipUrl,
+        volume: 0.46,
+        onStart: () => setIsSpeakingIntro(true),
+        onDone: () => {
+          setIsSpeakingIntro(false);
+          void setScripturePausedForVoice(false);
+        },
+      });
+    } catch {
+      setIsSpeakingIntro(false);
+      void setScripturePausedForVoice(false);
+    }
   };
 
   // 进入第 2 / 3 / 4 阶段后轻声语音提示当前阶段要点（支持 15 语种及 5 大中文方言）
@@ -441,22 +444,25 @@ export const MeditationScreen = () => {
     });
     if (!cue) return;
     const assetLangKey = resolveVoiceAssetLanguageKey(language, voiceDialectRef.current);
-    await speakMeditationOutline({
-      text: cue.text,
-      bcp47Locale: cue.bcp47Locale,
-      clipKey: cue.clipKey,
-      language: assetLangKey,
-      clipUrl: cue.clipUrl,
-      volume: 0.44,
-      onStart: () => {
-        setIsSpeakingIntro(true);
-        void setScriptureDucked(true);
-      },
-      onDone: () => {
-        setIsSpeakingIntro(false);
-        void setScriptureDucked(false);
-      },
-    });
+    await setScripturePausedForVoice(true);
+    try {
+      await speakMeditationOutline({
+        text: cue.text,
+        bcp47Locale: cue.bcp47Locale,
+        clipKey: cue.clipKey,
+        language: assetLangKey,
+        clipUrl: cue.clipUrl,
+        volume: 0.44,
+        onStart: () => setIsSpeakingIntro(true),
+        onDone: () => {
+          setIsSpeakingIntro(false);
+          void setScripturePausedForVoice(false);
+        },
+      });
+    } catch {
+      setIsSpeakingIntro(false);
+      void setScripturePausedForVoice(false);
+    }
   };
 
   // 停止背景音乐（安全卸载双轨实例与淡化定时器）
@@ -921,13 +927,16 @@ export const MeditationScreen = () => {
     // 开始播放双轨混音背景音乐
     playBackgroundSound(effectiveSoundA, secondarySound, primaryVolume, secondaryVolume);
 
-    // 若用户主动选择了经典诵经音频，开启单部或全部联播无限循环（默认关闭；全语种可用并标注中文音频）
+    // 若用户主动选择了经典诵经音频，开启单部或全部联播无限循环（开启引导语音时先静音预加载，待引导词播完再自然续播，零重叠）
     setIsPreviewingScripture(false);
     setIsScripturePausedInSession(false);
     setActiveMixTrackId(null);
     if (scriptureAvailableRef.current && scriptureIdRef.current !== 'none') {
-      void startScripturePlayback(scriptureIdRef.current, scriptureVolumeRef.current, (trackId) =>
-        setActiveMixTrackId(trackId)
+      void startScripturePlayback(
+        scriptureIdRef.current,
+        scriptureVolumeRef.current,
+        (trackId) => setActiveMixTrackId(trackId),
+        { startPausedForVoice: voiceGuideEnabledRef.current }
       );
     } else {
       void stopScripturePlayback();
@@ -1769,13 +1778,16 @@ export const MeditationScreen = () => {
                           </Text>
                         </TouchableOpacity>
                         <TouchableOpacity
-                          onPress={() => {
+                          onPress={async () => {
                             Haptics.selectionAsync();
                             if (isPreviewingScripture) {
                               setIsPreviewingScripture(false);
                               setActiveMixTrackId(null);
                               void stopScripturePlayback();
                             } else {
+                              if (isSpeakingIntro) {
+                                await clearVoiceIntro();
+                              }
                               setIsPreviewingScripture(true);
                               void startScripturePlayback(
                                 scriptureIdRef.current,
@@ -1847,6 +1859,9 @@ export const MeditationScreen = () => {
                             setActiveMixTrackId(null);
                             void stopScripturePlayback();
                           } else if (isPreviewingScripture) {
+                            if (isSpeakingIntro) {
+                              void clearVoiceIntro();
+                            }
                             void startScripturePlayback(
                               item.id,
                               scriptureVolumeRef.current,
@@ -2026,7 +2041,7 @@ export const MeditationScreen = () => {
 
                 {scriptureAvailable && scriptureId !== 'none' && (
                   <TouchableOpacity
-                    onPress={() => {
+                    onPress={async () => {
                       Haptics.selectionAsync();
                       const nextPaused = !isScripturePausedInSession;
                       setIsScripturePausedInSession(nextPaused);
@@ -2034,6 +2049,9 @@ export const MeditationScreen = () => {
                         setActiveMixTrackId(null);
                         void stopScripturePlayback();
                       } else {
+                        if (isSpeakingIntro) {
+                          await clearVoiceIntro();
+                        }
                         void startScripturePlayback(
                           scriptureIdRef.current,
                           scriptureVolumeRef.current,

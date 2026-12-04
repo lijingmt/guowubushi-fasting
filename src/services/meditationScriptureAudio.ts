@@ -7,15 +7,25 @@ import {
 import { getBundledScriptureAsset } from '../utils/meditationScriptureAssets';
 
 const DUCK_MULTIPLIER = 0.28;
+const VOICE_RESUME_BREATH_MS = 450;
 
 let activeScriptureSound: Audio.Sound | null = null;
 let scripturePlaybackSeq = 0;
 let baseVolume = DEFAULT_SCRIPTURE_VOLUME;
 let isDucked = false;
+let pausedForVoice = false;
+let voiceResumeTimeout: ReturnType<typeof setTimeout> | null = null;
 let mixQueue: ScriptureTrackId[] = [];
 let lastPlayedTrack: ScriptureTrackId | null = null;
 let activeTrackListener: ((trackId: ScriptureTrackId | null) => void) | null = null;
 let advancingMixTrack = false;
+
+function clearVoiceResumeTimeout(): void {
+  if (voiceResumeTimeout) {
+    clearTimeout(voiceResumeTimeout);
+    voiceResumeTimeout = null;
+  }
+}
 
 function clampVolume(volume: number): number {
   if (!Number.isFinite(volume)) return DEFAULT_SCRIPTURE_VOLUME;
@@ -68,13 +78,17 @@ async function playNextMixTrack(seq: number): Promise<boolean> {
 
     lastPlayedTrack = nextTrack;
     const { sound } = await Audio.Sound.createAsync(asset, {
-      shouldPlay: true,
+      shouldPlay: !pausedForVoice,
       isLooping: false,
       volume: getEffectiveVolume(),
     });
     if (seq !== scripturePlaybackSeq) {
       await unloadSoundSafely(sound);
       return false;
+    }
+
+    if (pausedForVoice) {
+      await sound.pauseAsync().catch(() => {});
     }
 
     activeScriptureSound = sound;
@@ -103,15 +117,21 @@ async function playNextMixTrack(seq: number): Promise<boolean> {
 /**
  * Starts infinite playback of either a single scripture MP3 (isLooping: true) or
  * a seamlessly shuffled infinite loop across all 6 bundled scriptures ('all_mix').
+ * When startPausedForVoice is true, preloads silently so guided meditation voice
+ * can finish without any audio overlap before resuming.
  */
 export async function startScripturePlayback(
   id: ScriptureId,
   volume?: number,
-  onTrackChange?: (trackId: ScriptureTrackId | null) => void
+  onTrackChange?: (trackId: ScriptureTrackId | null) => void,
+  options?: { startPausedForVoice?: boolean }
 ): Promise<boolean> {
   if (typeof volume === 'number') {
     baseVolume = clampVolume(volume);
   }
+  clearVoiceResumeTimeout();
+  pausedForVoice = Boolean(options?.startPausedForVoice);
+
   const seq = ++scripturePlaybackSeq;
   advancingMixTrack = false;
   mixQueue = [];
@@ -138,13 +158,16 @@ export async function startScripturePlayback(
 
   try {
     const { sound } = await Audio.Sound.createAsync(asset, {
-      shouldPlay: true,
+      shouldPlay: !pausedForVoice,
       isLooping: true,
       volume: getEffectiveVolume(),
     });
     if (seq !== scripturePlaybackSeq) {
       await unloadSoundSafely(sound);
       return false;
+    }
+    if (pausedForVoice) {
+      await sound.pauseAsync().catch(() => {});
     }
     lastPlayedTrack = id;
     activeScriptureSound = sound;
@@ -168,7 +191,36 @@ export async function setScriptureVolume(volume: number): Promise<void> {
 }
 
 /**
- * Temporarily lowers scripture volume while short voice outlines or cues speak.
+ * Mutual-exclusion voice yield: pauses scripture immediately before guided voice
+ * speaks, and resumes after a calm breath gap once guided voice finishes.
+ */
+export async function setScripturePausedForVoice(paused: boolean): Promise<void> {
+  clearVoiceResumeTimeout();
+  pausedForVoice = paused;
+
+  if (paused) {
+    if (activeScriptureSound) {
+      try {
+        await activeScriptureSound.pauseAsync();
+      } catch {
+        // Ignore pause errors when unloaded
+      }
+    }
+    return;
+  }
+
+  const resumeSeq = scripturePlaybackSeq;
+  voiceResumeTimeout = setTimeout(() => {
+    voiceResumeTimeout = null;
+    if (pausedForVoice || resumeSeq !== scripturePlaybackSeq || !activeScriptureSound) {
+      return;
+    }
+    void activeScriptureSound.playAsync().catch(() => {});
+  }, VOICE_RESUME_BREATH_MS);
+}
+
+/**
+ * Retained helper for optional volume attenuation when sharing focus.
  */
 export async function setScriptureDucked(ducked: boolean): Promise<void> {
   if (isDucked === ducked) return;
@@ -183,6 +235,8 @@ export async function setScriptureDucked(ducked: boolean): Promise<void> {
 }
 
 export async function stopScripturePlayback(): Promise<void> {
+  clearVoiceResumeTimeout();
+  pausedForVoice = false;
   scripturePlaybackSeq += 1;
   advancingMixTrack = false;
   isDucked = false;
