@@ -334,113 +334,113 @@ const OTHER_LANG_INTROS: Record<
 > = {
   ja: {
     standard: () =>
-      '静かな瞑想を始めます。背筋を自然に伸ばして肩の力を抜き、目を軽く閉じて、今この瞬間のゆったりとした呼吸に意識を戻しましょう。',
+      '結跏趺坐で足を組んで坐禅を始めます。背筋を自然に伸ばして肩の力を抜き、目を軽く閉じて、今この瞬間のゆったりとした呼吸に意識を戻しましょう。',
     vitality_transmutation: () =>
-      '第1段階、姿勢を整え心を鎮めます。背筋を伸ばして楽に座り、両肩を落として目を軽く閉じ、背景の静かな響きに耳を傾けながら、朝の落ち着かない感覚を抑えつけずただ静かに見守りましょう。',
+      '第1段階、結跏趺坐で足を組み姿勢を整え心を鎮めます。背筋を伸ばして両肩を落とし目を軽く閉じ、背景の静かな響きに耳を傾けながら、朝の落ち着かない感覚を抑えつけずただ静かに見守りましょう。',
     ear_organ_perfect: () =>
-      '第1段階、音の入り口から静けさへ入ります。目を閉じて端座し、「聞いている」という働きそのものに意識を安住させ、周囲の波や雨音、微かな物音を良し悪しで分けずそのまま聴き続けましょう。',
+      '第1段階、結跏趺坐で足を組み音の入り口から静けさへ入ります。目を閉じて端座し、「聞いている」という働きそのものに意識を安住させ、周囲の波や雨音、微かな物音を良し悪しで分けずそのまま聴き続けましょう。',
     cantongqi_alchemy: () =>
-      '第1段階、身と呼吸の調和を整えます。背をまっすぐ伸ばして腹式呼吸をゆるめ、今の時辰のリズムに合わせて無理なく静かに座りましょう。',
+      '第1段階、結跏趺坐で足を組み身と呼吸の調和を整えます。背をまっすぐ伸ばして腹式呼吸をゆるめ、今の時辰のリズムに合わせて無理なく静かに坐禅しましょう。',
   },
   ko: {
     standard: () =>
-      '고요한 명상을 시작합니다. 허리를 편안히 세우고 어깨의 힘을 뺀 뒤, 눈을 지그시 감고 지금 이 순간의 자연스러운 호흡에 마음을 머물게 하세요.',
+      '결가부좌로 다리를 꼬고 앉아 좌선을 시작합니다. 허리를 편안히 세우고 어깨의 힘을 뺀 뒤, 눈을 지그시 감고 지금 이 순간의 자연스러운 호흡에 마음을 머물게 하세요.',
     vitality_transmutation: () =>
-      '1단계, 자세를 바로잡고 마음을 가라앉힙니다. 편안하게 허리를 세우고 어깨 긴장을 푼 채 눈을 가볍게 감고, 주변의 잔잔한 소리를 들으며 떠오르는 조급함이나 잡념을 억누르지 말고 그대로 바라보세요.',
+      '1단계, 결가부좌로 다리를 꼬아 자세를 바로잡고 마음을 가라앉힙니다. 허리를 세우고 어깨 긴장을 푼 채 눈을 가볍게 감고, 주변의 잔잔한 소리를 들으며 떠오르는 조급함이나 잡념을 억누르지 말고 그대로 바라보세요.',
     ear_organ_perfect: () =>
-      '1단계, 소리의 흐름 속으로 들어가 대상을 놓습니다. 고요히 앉아 눈을 감고, 듣는 성품 자체에 주의를 두어 파도나 빗소리, 주변의 작은 소리들을 분별하거나 따라가지 말고 있는 그대로 들으세요.',
+      '1단계, 결가부좌로 다리를 꼬고 소리의 흐름 속으로 들어가 대상을 놓습니다. 고요히 앉아 눈을 감고 듣는 성품 자체에 주의를 두어 파도나 빗소리, 주변의 작은 소리들을 분별하거나 따라가지 말고 있는 그대로 들으세요.',
     cantongqi_alchemy: () =>
-      '1단계, 몸과 호흡을 고릅니다. 허리를 편안히 펴고 고른 숨을 내쉬며 현재 시진의 리듬에 맞춰 잔잔하게 입정하세요.',
+      '1단계, 결가부좌로 다리를 꼬아 몸과 호흡을 고릅니다. 허리를 편안히 펴고 고른 숨을 내쉬며 현재 시진의 리듬에 맞춰 잔잔하게 입정하세요.',
   },
   fr: {
     standard: () =>
-      'Commençons une méditation silencieuse. Tenez le dos droit sans tension, fermez doucement les yeux et laissez votre attention reposer sur le rythme naturel de la respiration.',
+      'Commençons la méditation assis jambes croisées en posture du lotus complet. Tenez le dos droit sans tension, fermez doucement les yeux et laissez votre attention reposer sur le rythme naturel de la respiration.',
     vitality_transmutation: () =>
-      'Première étape : installer la posture et apaiser l’esprit. Asseyez-vous le dos droit, épaules relâchées, yeux doucement clos. Écoutez l’ambiance sonore et observez toute agitation intérieure sans lutter ni la suivre.',
+      'Première étape : installer la posture jambes croisées en lotus complet et apaiser l’esprit. Gardez le dos droit, épaules relâchées, yeux doucement clos, écoutez l’ambiance sonore et observez toute agitation intérieure sans lutter ni la suivre.',
     ear_organ_perfect: () =>
-      'Première étape : entrer dans le flux sonore. Asseyez-vous calmement et reposez dans la pure écoute, en percevant les sons environnants sans les juger ni chercher leur origine.',
+      'Première étape : asseyez-vous jambes croisées en lotus complet et entrez dans le flux sonore. Reposez dans la pure écoute, en percevant les sons environnants sans les juger ni chercher leur origine.',
     cantongqi_alchemy: () =>
-      'Première étape : aligner le corps et le souffle au rythme présent. Détendez les épaules, fermez les yeux et entrez doucement dans le calme intérieur.',
+      'Première étape : prenez l’assise jambes croisées en lotus complet et alignez le souffle au rythme présent. Détendez les épaules, fermez les yeux et entrez doucement dans le calme intérieur.',
   },
   de: {
     standard: () =>
-      'Wir beginnen eine ruhige Meditation. Richte die Wirbelsäule locker auf, schließe sanft die Augen und kehre mit weicher Aufmerksamkeit zum natürlichen Atem zurück.',
+      'Wir beginnen die Meditation mit gekreuzten Beinen im vollen Lotussitz. Richte die Wirbelsäule locker auf, schließe sanft die Augen und kehre mit weicher Aufmerksamkeit zum natürlichen Atem zurück.',
     vitality_transmutation: () =>
-      'Erste Phase: Haltung finden und Gedanken beruhigen. Sitze aufrecht mit entspannten Schultern, lausche den sanften Umgebungsgeräuschen und nimm morgendliche Unruhe wahr, ohne gegen sie anzukämpfen.',
+      'Erste Phase: Mit gekreuzten Beinen im Lotussitz die Haltung finden und Gedanken beruhigen. Sitze aufrecht mit entspannten Schultern, lausche den Umgebungsgeräuschen und nimm morgendliche Unruhe wahr, ohne gegen sie anzukämpfen.',
     ear_organ_perfect: () =>
-      'Erste Phase: In den Klangstrom eintreten. Ruhe still im reinen Hören und nimm Regen, Wellen oder Raumklänge wahr, ohne sie zu bewerten oder ihnen nachzujagen.',
+      'Erste Phase: Nimm den gekreuzten Lotussitz ein und tritt in den Klangstrom ein. Ruhe still im reinen Hören und nimm Regen, Wellen oder Raumklänge wahr, ohne sie zu bewerten oder ihnen nachzujagen.',
     cantongqi_alchemy: () =>
-      'Erste Phase: Körper sammeln und Atem dem gegenwärtigen Rhythmus anpassen. Schließe sanft die Augen und komme ruhig bei dir an.',
+      'Erste Phase: Im gekreuzten Lotussitz den Körper sammeln und den Atem dem gegenwärtigen Rhythmus anpassen. Schließe sanft die Augen und komme ruhig bei dir an.',
   },
   pt: {
     standard: () =>
-      'Vamos iniciar uma meditação silenciosa. Mantenha a coluna ereta e solta, feche suavemente os olhos e deixe a atenção repousar em cada respiração natural.',
+      'Vamos iniciar a meditação sentados de pernas cruzadas em postura de lótus completo. Mantenha a coluna ereta e solta, feche suavemente os olhos e deixe a atenção repousar em cada respiração natural.',
     vitality_transmutation: () =>
-      'Primeira etapa: assentar a postura e suavizar a mente. Sente-se com os ombros relaxados e olhos fechados, ouvindo o som ambiente e observando qualquer inquietação sem resistir nem alimentá-la.',
+      'Primeira etapa: assentar a postura de pernas cruzadas em lótus completo e suavizar a mente. Sente-se com os ombros relaxados e olhos fechados, ouvindo o som ambiente e observando qualquer inquietação sem resistir.',
     ear_organ_perfect: () =>
-      'Primeira etapa: entrar no fluxo sonoro. Descanse na escuta pura, percebendo o som das ondas, da chuva ou do ambiente sem rotular nem perseguir sua origem.',
+      'Primeira etapa: sente-se em lótus completo com pernas cruzadas e entre no fluxo sonoro. Descanse na escuta pura, percebendo ondas, chuva ou ambiente sem rotular nem perseguir sua origem.',
     cantongqi_alchemy: () =>
-      'Primeira etapa: alinhar postura e respiração ao ritmo do momento atual. Solte os ombros, feche os olhos e recolha a mente com serenidade.',
+      'Primeira etapa: alinhe postura em lótus completo de pernas cruzadas e respiração ao ritmo atual. Solte os ombros, feche os olhos e recolha a mente com serenidade.',
   },
   ru: {
     standard: () =>
-      'Начинаем спокойную тихую медитацию. Выпрямите спину без напряжения, мягко закройте глаза и верните внимание к естественному, ровному дыханию.',
+      'Начинаем практику сидя со скрещёнными ногами в позе полного лотоса. Выпрямите спину без напряжения, мягко закройте глаза и верните внимание к естественному, ровному дыханию.',
     vitality_transmutation: () =>
-      'Первый этап: выровнять осанку и успокоить ум. Сядьте ровно с расслабленными плечами, мягко закройте глаза и слушайте фоновые звуки, спокойно наблюдая внутреннее беспокойство без борьбы.',
+      'Первый этап: сесть со скрещёнными ногами в позе лотоса, выровнять осанку и успокоить ум. Сядьте ровно с расслабленными плечами, слушайте фоновые звуки и спокойно наблюдайте внутреннее беспокойство без борьбы.',
     ear_organ_perfect: () =>
-      'Первый этап: войти в поток слушания. Погрузитесь в чистое восприятие звука, слыша шум дождя, волн или комнаты без оценки и погони за их источником.',
+      'Первый этап: примите позу лотоса со скрещёнными ногами и войдите в поток слушания. Погрузитесь в чистое восприятие звука, слыша дождь или волны без оценки и погони за их источником.',
     cantongqi_alchemy: () =>
-      'Первый этап: настроить позу и дыхание в ладу с текущим часом. Расслабьте плечи, закройте глаза и спокойно входите в тишину.',
+      'Первый этап: сядьте в позу лотоса со скрещёнными ногами и настройте дыхание в ладу с текущим часом. Расслабьте плечи, закройте глаза и спокойно входите в тишину.',
   },
   ar: {
     standard: () =>
-      'نبدأ الآن جلسة تأمل هادئة. اجلس باعتدال مع إرخاء الكتفين، وأغلق عينيك بلطف، وراقب أنفاسك الطبيعية بسكينة.',
+      'نبدأ الآن جلسة التأمل بتربيع الساقين في وضعية اللوتس الكاملة. اجلس معتدلاً مع إرخاء الكتفين، وأغلق عينيك بلطف، وراقب أنفاسك الطبيعية بسكينة.',
     vitality_transmutation: () =>
-      'المرحلة الأولى: تهيئة الجلسة وتهدئة الخواطر. اجلس معتدلاً وأرخِ كتفيك، واستمع إلى الأصوات الهادئة مع ملاحظة أي قلق عابر دون مقاومة.',
+      'المرحلة الأولى: الجلوس متربعاً في وضعية اللوتس الكاملة وتهدئة الخواطر. اجلس معتدلاً وأرخِ كتفيك، واستمع إلى الأصوات الهادئة مع ملاحظة أي قلق عابر دون مقاومة.',
     ear_organ_perfect: () =>
-      'المرحلة الأولى: الدخول في تيار السمع الصافي. استقر في الاستماع الخالص لأصوات الطبيعة من حولك دون حكم أو ملاحقة.',
+      'المرحلة الأولى: اجلس متربعاً في وضعية اللوتس الكاملة وادخل في تيار السمع الصافي. استقر في الاستماع الخالص لأصوات الطبيعة من حولك دون حكم أو ملاحقة.',
     cantongqi_alchemy: () =>
-      'المرحلة الأولى: ضبط الجسد والتنفس بما يناسب إيقاع الوقت الحاضر. أغمض عينيك برفق وابدأ بالاسترخاء.',
+      'المرحلة الأولى: اجلس متربعاً في وضعية اللوتس واضبط الجسد والتنفس بما يناسب إيقاع الوقت الحاضر. أغمض عينيك برفق وابدأ بالاسترخاء.',
   },
   it: {
     standard: () =>
-      'Iniziamo una meditazione silenziosa. Tieni la schiena dritta ma rilassata, chiudi dolcemente gli occhi e porta l’attenzione al respiro naturale.',
+      'Iniziamo la meditazione seduti a gambe incrociate nella postura del loto completo. Tieni la schiena dritta ma rilassata, chiudi dolcemente gli occhi e porta l’attenzione al respiro naturale.',
     vitality_transmutation: () =>
-      'Prima fase: stabilizzare la postura e acquietare la mente. Siediti con le spalle morbide e gli occhi chiusi, ascoltando i suoni naturali e osservando ogni irrequietezza senza contrastarla.',
+      'Prima fase: stabilizzare la postura a gambe incrociate nel loto completo e acquietare la mente. Siediti con spalle morbide e occhi chiusi, ascoltando i suoni naturali senza contrastare l’irrequietezza.',
     ear_organ_perfect: () =>
-      'Prima fase: entrare nel flusso del suono. Riposa nel puro ascolto percependo onde, pioggia o suoni sottili senza giudicare né inseguire la sorgente.',
+      'Prima fase: siediti a gambe incrociate nel loto completo ed entra nel flusso del suono. Riposa nel puro ascolto percependo onde, pioggia o suoni sottili senza giudicare né inseguire la sorgente.',
     cantongqi_alchemy: () =>
-      'Prima fase: armonizzare postura e respiro al ritmo dell’ora attuale. Rilassa il corpo, chiudi gli occhi e entra dolcemente nella quiete.',
+      'Prima fase: siediti nel loto completo a gambe incrociate e armonizza respiro e ora attuale. Rilassa il corpo, chiudi gli occhi ed entra dolcemente nella quiete.',
   },
   hi: {
     standard: () =>
-      'शांत ध्यान शुरू करते हैं। रीढ़ को सहज रूप से सीधा रखें, कंधे ढीले छोड़ें, आँखें धीरे से बंद करें और अपनी स्वाभाविक सांस पर ध्यान टिकाएं।',
+      'पद्मासन में दोनों पैर मोड़कर ध्यान शुरू करते हैं। रीढ़ को सहज सीधा रखें, कंधे ढीले छोड़ें, आँखें धीरे से बंद करें और अपनी स्वाभाविक सांस पर ध्यान टिकाएं।',
     vitality_transmutation: () =>
-      'पहला चरण: आसन स्थिर करना और मन शांत करना। कंधों को ढीला छोड़कर सीधे बैठें, परिवेश की शांत ध्वनि सुनें और मन की किसी भी चंचलता को बिना लड़े सहजता से देखें।',
+      'पहला चरण: पद्मासन में पैर मोड़कर आसन स्थिर करना और मन शांत करना। कंधों को ढीला छोड़कर सीधे बैठें, परिवेश की शांत ध्वनि सुनें और मन की चंचलता को बिना लड़े सहज देखें।',
     ear_organ_perfect: () =>
-      'पहला चरण: ध्वनि प्रवाह में प्रवेश। आँखें बंद कर केवल सुनने के भाव में स्थिर रहें, और बिना किसी निर्णय के वर्षा या लहरों की ध्वनि को सहज सुनते रहें।',
+      'पहला चरण: पद्मासन में बैठकर ध्वनि प्रवाह में प्रवेश। आँखें बंद कर केवल सुनने के भाव में स्थिर रहें और बिना किसी निर्णय के वर्षा या लहरों की ध्वनि सुनते रहें।',
     cantongqi_alchemy: () =>
-      'पहला चरण: शरीर और सांस को वर्तमान समय-चक्र के साथ संतुलित करना। धीरे से आँखें बंद करें और भीतर की शांति में उतरें।',
+      'पहला चरण: पद्मासन में बैठकर शरीर और सांस को वर्तमान समय-चक्र के साथ संतुलित करना। धीरे से आँखें बंद करें और भीतर की शांति में उतरें।',
   },
   vi: {
     standard: () =>
-      'Bắt đầu giờ thiền tĩnh tâm. Giữ lưng thẳng tự nhiên, thả lỏng hai vai, nhắm nhẹ mắt và quay về an trú trong từng hơi thở êm dịu.',
+      'Bắt đầu ngồi kiết già xếp bằng hai chân để hành thiền. Giữ lưng thẳng tự nhiên, thả lỏng hai vai, nhắm nhẹ mắt và quay về an trú trong từng hơi thở êm dịu.',
     vitality_transmutation: () =>
-      'Giai đoạn một: điều thân an tọa và làm dịu tạp niệm. Ngồi ngay ngắn, thả lỏng vai và nhắm mắt lắng nghe âm thanh nền, quan sát mọi bồn chồn mà không đè nén hay chạy theo.',
+      'Giai đoạn một: ngồi kiết già xếp bằng điều thân an tọa và làm dịu tạp niệm. Giữ lưng thẳng, thả lỏng vai, lắng nghe âm thanh nền và quan sát mọi bồn chồn mà không đè nén hay chạy theo.',
     ear_organ_perfect: () =>
-      'Giai đoạn một: nhập vào dòng âm thanh và buông đối tượng bên ngoài. An trú nơi tánh nghe thanh tịnh, nghe tiếng sóng, tiếng mưa mà không phân biệt hay tìm cầu.',
+      'Giai đoạn một: ngồi kiết già xếp bằng nhập vào dòng âm thanh và buông đối tượng bên ngoài. An trú nơi tánh nghe thanh tịnh, nghe tiếng sóng, tiếng mưa mà không phân biệt hay tìm cầu.',
     cantongqi_alchemy: () =>
-      'Giai đoạn một: điều hòa thân thế và hơi thở thuận theo thời thần hiện tại. Nhắm mắt nhẹ nhàng và thả lỏng toàn thân vào tĩnh lặng.',
+      'Giai đoạn một: ngồi kiết già xếp bằng điều hòa thân thế và hơi thở thuận theo thời thần hiện tại. Nhắm mắt nhẹ nhàng và thả lỏng toàn thân vào tĩnh lặng.',
   },
   th: {
     standard: () =>
-      'เริ่มต้นการนั่งสมาธิอย่างสงบ ตั้งกายให้ตรงผ่อนคลาย วางไหล่ให้สบาย หลับตาลงเบาๆ แล้วรับรู้ลมหายใจเข้าออกอย่างเป็นธรรมชาติ',
+      'เริ่มต้นนั่งขัดสมาธิเพชรไขว้ขาอย่างสงบ ตั้งกายให้ตรงผ่อนคลาย วางไหล่ให้สบาย หลับตาลงเบาๆ แล้วรับรู้ลมหายใจเข้าออกอย่างเป็นธรรมชาติ',
     vitality_transmutation: () =>
-      'ระยะที่หนึ่ง ปรับท่านั่งและผ่อนคลายความคิด นั่งหลังตรงอย่างสบาย ปล่อยไหล่ให้ผ่อนคลาย ฟังเสียงธรรมชาติรอบข้าง และเฝ้าดูความฟุ้งซ่านโดยไม่กดข่มหรือไหลตาม',
+      'ระยะที่หนึ่ง นั่งขัดสมาธิเพชรปรับท่านั่งและผ่อนคลายความคิด นั่งหลังตรงปล่อยไหล่สบาย ฟังเสียงธรรมชาติรอบข้าง และเฝ้าดูความฟุ้งซ่านโดยไม่กดข่มหรือไหลตาม',
     ear_organ_perfect: () =>
-      'ระยะที่หนึ่ง ก้าวเข้าสู่กระแสแห่งเสียง นั่งสงบหลับตา วางสติไว้ที่การรับฟังอันบริสุทธิ์ รับรู้เสียงคลื่นหรือสายฝนตามความเป็นจริงโดยไม่ปรุงแต่ง',
+      'ระยะที่หนึ่ง นั่งขัดสมาธิเพชรก้าวเข้าสู่กระแสแห่งเสียง นั่งสงบหลับตา วางสติไว้ที่การรับฟังอันบริสุทธิ์ รับรู้เสียงคลื่นหรือสายฝนโดยไม่ปรุงแต่ง',
     cantongqi_alchemy: () =>
-      'ระยะที่หนึ่ง ปรับกายและลมหายใจให้กลมกลืนกับจังหวะเวลาปัจจุบัน หลับตาเบาๆ แล้วค่อยๆ เข้าสู่ความสงบ',
+      'ระยะที่หนึ่ง นั่งขัดสมาธิเพชรปรับกายและลมหายใจให้กลมกลืนกับจังหวะเวลาปัจจุบัน หลับตาเบาๆ แล้วค่อยๆ เข้าสู่ความสงบ',
   },
 };
 
@@ -484,14 +484,14 @@ export function buildMeditationVoiceIntro(params: {
     const entry = getCantongqiHourEntry(hour);
     const o = entry.outline;
     if (params.language === 'zh' || params.language === 'zh-Hant') {
-      const text = `第一阶段，${o.stepsZh[0]}。坐姿要点：${o.postureZh}。呼吸要点：${o.breathDetailZh}。请轻闭双眼，安心入静。`;
+      const text = `第一阶段，${o.stepsZh[0]}。双盘打坐要点：${o.postureZh}。呼吸要点：${o.breathDetailZh}。请盘腿双盘打坐，轻闭双眼，安心入定。`;
       return { text, bcp47Locale, clipKey, clipUrl };
     }
     if (params.language === 'es') {
-      const text = `Etapa uno: ${o.stepsEs[0]}. Postura: ${o.postureEs}. Respiración: ${o.breathDetailEs}. Cierra los ojos suavemente y descansa en calma.`;
+      const text = `Etapa uno: ${o.stepsEs[0]}. Postura de loto completo: ${o.postureEs}. Respiración: ${o.breathDetailEs}. Siéntate con piernas cruzadas en loto completo, cierra los ojos suavemente y descansa en calma.`;
       return { text, bcp47Locale, clipKey, clipUrl };
     }
-    const text = `Stage one: ${o.stepsEn[0]}. Posture: ${o.postureEn}. Breath: ${o.breathDetailEn}. Gently close your eyes and settle into stillness.`;
+    const text = `Stage one: ${o.stepsEn[0]}. Full-lotus seated posture: ${o.postureEn}. Breath: ${o.breathDetailEn}. Sit cross-legged in full lotus, gently close your eyes, and settle into stillness.`;
     return { text, bcp47Locale, clipKey, clipUrl };
   }
 
@@ -509,10 +509,10 @@ export function buildMeditationVoiceIntro(params: {
     return { text, bcp47Locale, clipKey, clipUrl };
   }
 
-  // Standard silent meditation
+  // Standard cross-legged lotus meditation
   if (params.language === 'zh' || params.language === 'zh-Hant') {
     return {
-      text: '现在开始静心打坐。请端身正坐，双肩自然下沉，轻闭双眼，放下杂念，把注意力温柔地带回此刻一呼一吸之间。',
+      text: '现在开始盘腿打坐。请双盘打坐、端身正坐，双肩自然下沉，轻闭双眼，放下杂念，把注意力温柔地带回此刻一呼一吸之间。',
       bcp47Locale,
       clipKey,
       clipUrl,
@@ -520,14 +520,14 @@ export function buildMeditationVoiceIntro(params: {
   }
   if (params.language === 'es') {
     return {
-      text: 'Comenzamos la meditación silenciosa. Mantén la espalda relajada, cierra los ojos suavemente y descansa tu atención en cada respiración.',
+      text: 'Comenzamos la meditación con piernas cruzadas en postura de loto completo. Mantén la espalda erguida y relajada, cierra los ojos suavemente y descansa tu atención en cada respiración.',
       bcp47Locale,
       clipKey,
       clipUrl,
     };
   }
   return {
-    text: 'Beginning classic silent meditation. Sit upright with relaxed shoulders, close your eyes gently, and let your awareness rest softly on each natural breath.',
+    text: 'Beginning cross-legged meditation. Sit upright in full lotus posture with relaxed shoulders, close your eyes gently, and let your awareness rest softly on each natural breath.',
     bcp47Locale,
     clipKey,
     clipUrl,

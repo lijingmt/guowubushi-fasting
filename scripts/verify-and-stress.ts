@@ -3021,13 +3021,28 @@ async function main() {
       'syncMokugyoTrack',
       'activeMokugyoSound',
       'startPausedForVoice',
-      'pauseAsync',
-      'playAsync',
+      'VOICE_GUIDE_SCRIPTURE_MIN_VOLUME',
+      'VOICE_GUIDE_MOKUGYO_DUCK_RATIO',
+      'duckedForVoice',
       'VOICE_RESUME_BREATH_MS',
-      'shouldPlay: !pausedForVoice',
+      'VOICE_RAMP_STEPS',
+      'shouldPlay: true',
     ]) {
       assert.ok(audioService.includes(token), `Scripture audio service missing token: ${token}`);
     }
+    const pauseFnIdx = audioService.indexOf('export async function setScripturePausedForVoice');
+    assert.ok(pauseFnIdx > 0, 'Missing setScripturePausedForVoice implementation');
+    const pauseFnBody = audioService.slice(pauseFnIdx, pauseFnIdx + 950);
+    assert.equal(
+      pauseFnBody.includes('pauseAsync'),
+      false,
+      'setScripturePausedForVoice must duck scripture to min floor without pausing continuous background playback'
+    );
+    assert.equal(
+      audioService.includes('VOICE_GUIDE_SCRIPTURE_MIN_VOLUME = 0.05'),
+      true,
+      'Scripture min duck volume must be 0.05'
+    );
 
     // Verify adjustable mokugyo tempo catalog (default 100 BPM = 2x faster than initial 50 BPM)
     assert.equal(DEFAULT_MOKUGYO_TEMPO, 'normal');
@@ -3111,9 +3126,54 @@ async function main() {
       assert.ok(meditationScreen.includes(token), `MeditationScreen missing scripture wiring token: ${token}`);
     }
     assert.ok(
-      !meditationScreen.includes('setScriptureDucked'),
-      'MeditationScreen must pause/resume scripture instead of volume-ducking over guided voice'
+      meditationScreen.includes('await setScripturePausedForVoice(true)') &&
+        meditationScreen.includes('setScripturePausedForVoice(false)'),
+      'MeditationScreen must duck scripture to minimum volume during 4-stage voice guidance'
     );
+
+    // Verify full-lotus cross-legged posture guidance across all modes & 24 Cantongqi hours
+    for (const mode of ['standard', 'vitality_transmutation', 'ear_organ_perfect'] as const) {
+      const zhIntro = buildMeditationVoiceIntro({ mode, durationMin: 15, language: 'zh' });
+      assert.ok(
+        zhIntro.text.includes('双盘') && zhIntro.text.includes('盘腿'),
+        `ZH intro for ${mode} must specify cross-legged full lotus: ${zhIntro.text}`
+      );
+      assert.equal(
+        zhIntro.text.includes('静坐'),
+        false,
+        `ZH intro for ${mode} should replace 静坐 with 打坐/双盘: ${zhIntro.text}`
+      );
+      const enIntro = buildMeditationVoiceIntro({ mode, durationMin: 15, language: 'en' });
+      assert.ok(/lotus/i.test(enIntro.text), `EN intro for ${mode} must mention lotus: ${enIntro.text}`);
+      const esIntro = buildMeditationVoiceIntro({ mode, durationMin: 15, language: 'es' });
+      assert.ok(/loto/i.test(esIntro.text), `ES intro for ${mode} must mention loto: ${esIntro.text}`);
+    }
+    for (let h = 0; h < 24; h++) {
+      const cIntroZh = buildMeditationVoiceIntro({
+        mode: 'cantongqi_alchemy',
+        durationMin: 15,
+        language: 'zh',
+        cantongqiHour: h,
+      });
+      assert.ok(
+        cIntroZh.text.includes('双盘打坐') && cIntroZh.text.includes('盘腿'),
+        `Cantongqi h=${h} intro must instruct full-lotus cross-legged sitting: ${cIntroZh.text}`
+      );
+    }
+
+    // Verify regenerated offline MP3 clips exist and have valid sizes (> 4000 bytes)
+    for (const rel of [
+      'assets/voice/zh/standard_s1.mp3',
+      'assets/voice/zh/vitality_transmutation_s1.mp3',
+      'assets/voice/zh/ear_organ_perfect_s1.mp3',
+      'assets/voice/zh/cantongqi_alchemy_h08_s1.mp3',
+      'assets/voice/en/standard_s1.mp3',
+      'assets/voice/es/standard_s1.mp3',
+    ]) {
+      const full = path.join(rootDir, rel);
+      assert.ok(fs.existsSync(full), `Missing regenerated voice MP3 ${rel}`);
+      assert.ok(fs.statSync(full).size > 4000, `Voice MP3 unexpectedly small: ${rel}`);
+    }
 
     // Verify ScriptureQuickPicker & launch-param propagation across Cantongqi, Vitality & Home
     const cantongqiScreenSrc = fs.readFileSync(

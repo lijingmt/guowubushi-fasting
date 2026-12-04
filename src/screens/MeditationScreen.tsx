@@ -966,7 +966,7 @@ export const MeditationScreen = () => {
     // 开始播放双轨混音背景音乐
     playBackgroundSound(effectiveSoundA, secondarySound, primaryVolume, secondaryVolume);
 
-    // 若用户主动选择了经典诵经音频，开启单部或全部联播无限循环（开启引导语音时先静音预加载，待引导词播完再自然续播，零重叠）
+    // 若用户主动选择了经典诵经音频，开启单部或全部联播无限循环（开启引导语音时以最低音量持续铺底伴随，待阶段语音播完平滑回升）
     setIsPreviewingScripture(false);
     setIsScripturePausedInSession(false);
     setShowActiveScripturePanel(false);
@@ -1020,7 +1020,7 @@ export const MeditationScreen = () => {
               })
             : null;
           if (pendingStageCue) {
-            // 阶段切换要点即将播报：立即暂停读经与木鱼伴奏，确保与敲钟及阶段引导词完全不重叠
+            // 阶段切换要点即将播报：将读经经文音量降至最低持续铺底伴随，待本阶段语音结束后自动回升
             void setScripturePausedForVoice(true);
           }
           if (fishEnabled) {

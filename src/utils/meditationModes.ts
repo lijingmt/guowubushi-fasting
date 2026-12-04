@@ -55,18 +55,18 @@ export const VITALITY_MEDITATION_STAGES: MeditationGuideStage[] = [
     startRatio: 0,
     endRatio: 0.25,
     icon: '🪑',
-    shortZh: '调身入坐',
+    shortZh: '双盘入坐',
     shortEn: 'Posture',
     shortEs: 'Postura',
-    titleZh: '调身入坐 · 松静止念',
+    titleZh: '双盘打坐 · 松静止念',
     titleEn: 'Settle Posture & Soften',
     titleEs: 'Postura y Calma',
     guidanceZh:
-      '端身正坐（盘坐或平坐皆可），双肩自然下沉、轻闭双眼，耳听背景静水或雨声。如实觉察晨起欲念或躁动，既不压抑也不随逐。',
+      '盘腿双盘打坐、端身正坐，双肩自然下沉、轻闭双眼，耳听背景静水或雨声。如实觉察晨起欲念或躁动，既不压抑也不随逐。',
     guidanceEn:
-      'Sit upright with relaxed shoulders and gently closed eyes. Listen to the ambient rain and notice morning restlessness without fighting or feeding it.',
+      'Sit cross-legged in full lotus posture with an upright spine, relaxed shoulders, and gently closed eyes. Listen to the ambient rain and notice morning restlessness without fighting or feeding it.',
     guidanceEs:
-      'Siéntate erguido con los hombros sueltos y los ojos cerrados. Escucha el sonido ambiental y observa el impulso matinal sin luchar ni seguirlo.',
+      'Siéntate con las piernas cruzadas en postura de loto completo, espalda erguida, hombros sueltos y ojos cerrados. Escucha el sonido ambiental y observa el impulso matinal sin luchar ni seguirlo.',
   },
   {
     id: 'calm_exhale',
@@ -98,7 +98,7 @@ export const VITALITY_MEDITATION_STAGES: MeditationGuideStage[] = [
     titleEn: 'Lower-Core Clarity',
     titleEs: 'Claridad Interior',
     guidanceZh:
-      '不强行憋气。吸气时轻柔意守脐下三寸丹田与眉心清明，觉知饱满元气转化为沉稳定力与清澈脑力，静坐安住当下。',
+      '不强行憋气。吸气时轻柔意守脐下三寸丹田与眉心清明，觉知饱满元气转化为沉稳定力与清澈脑力，双盘打坐安住当下。',
     guidanceEn:
       'Do not strain breath-holds. Rest soft awareness at your lower core and brow center, letting restless vitality settle into clear mental poise.',
     guidanceEs:
@@ -141,11 +141,11 @@ export const EAR_ORGAN_STAGES: MeditationGuideStage[] = [
     titleEn: 'Enter the Sound Stream',
     titleEs: 'Entrar en el Sonido',
     guidanceZh:
-      '端坐闭目，将注意力安住于「能听闻」本身。听海潮、雨声或四周细微声响，不去分辨好坏与远近，只是如实听见，不向外驰求所缘。',
+      '盘腿双盘打坐、端身闭目，将注意力安住于「能听闻」本身。听海潮、雨声或四周细微声响，不去分辨好坏与远近，只是如实听见，不向外驰求所缘。',
     guidanceEn:
-      'Sit still with eyes closed and rest in pure listening. Hear ambient waves, rain, or room tones without labeling or chasing their source.',
+      'Sit cross-legged in full lotus posture with eyes closed and rest in pure listening. Hear ambient waves, rain, or room tones without labeling or chasing their source.',
     guidanceEs:
-      'Siéntate con los ojos cerrados y descansa en el escuchar puro. Percibe las olas, lluvia o sonidos presentes sin juzgar ni buscar su origen.',
+      'Siéntate con las piernas cruzadas en postura de loto completo, ojos cerrados, y descansa en el escuchar puro. Percibe las olas, lluvia o sonidos presentes sin juzgar ni buscar su origen.',
   },
   {
     id: 'motion_stillness',
@@ -235,7 +235,7 @@ export const MEDITATION_MODES: MeditationModeMeta[] = [
     titleZh: '炼精化气 · 引导打坐',
     titleEn: 'Vitality Reset Meditation',
     titleEs: 'Meditación Vital Matinal',
-    subtitleZh: '以打坐为主，复用背景音乐、钵声与 4 阶段还精补脑静坐引导',
+    subtitleZh: '以双盘打坐为主，复用背景音乐、钵声与 4 阶段还精补脑双盘打坐引导',
     subtitleEn: 'Seated meditation reusing ambient music, bell, and 4-stage calm focus guidance',
     subtitleEs: 'Meditación guiada en 4 etapas con música ambiental y campana',
     stages: VITALITY_MEDITATION_STAGES,
