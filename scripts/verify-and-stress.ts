@@ -3017,26 +3017,41 @@ async function main() {
       'setOnPlaybackStatusUpdate(null)',
       'playNextMixTrack',
       'setScripturePausedForVoice',
+      'setScriptureDuckedForVoice',
       'setScriptureMokugyoTempo',
       'syncMokugyoTrack',
       'activeMokugyoSound',
       'startPausedForVoice',
+      'startDuckedForVoice',
       'VOICE_GUIDE_SCRIPTURE_MIN_VOLUME',
       'VOICE_GUIDE_MOKUGYO_DUCK_RATIO',
       'duckedForVoice',
       'VOICE_RESUME_BREATH_MS',
       'VOICE_RAMP_STEPS',
-      'shouldPlay: true',
+      'shouldPlay: !pausedForVoice',
+      'pauseAsync',
+      'playAsync',
     ]) {
       assert.ok(audioService.includes(token), `Scripture audio service missing token: ${token}`);
     }
     const pauseFnIdx = audioService.indexOf('export async function setScripturePausedForVoice');
     assert.ok(pauseFnIdx > 0, 'Missing setScripturePausedForVoice implementation');
-    const pauseFnBody = audioService.slice(pauseFnIdx, pauseFnIdx + 950);
+    const pauseFnBody = audioService.slice(pauseFnIdx, pauseFnIdx + 800);
+    assert.ok(
+      pauseFnBody.includes('pauseAsync') && pauseFnBody.includes('playAsync'),
+      'Stage 1 setScripturePausedForVoice must strictly pause/resume for zero overlap'
+    );
+    const duckFnIdx = audioService.indexOf('export async function setScriptureDuckedForVoice');
+    assert.ok(duckFnIdx > 0, 'Missing setScriptureDuckedForVoice implementation');
+    const duckFnBody = audioService.slice(duckFnIdx, duckFnIdx + 1200);
     assert.equal(
-      pauseFnBody.includes('pauseAsync'),
+      duckFnBody.includes('pauseAsync'),
       false,
-      'setScripturePausedForVoice must duck scripture to min floor without pausing continuous background playback'
+      'Stages 2-4 setScriptureDuckedForVoice must duck smoothly without pausing continuous playback'
+    );
+    assert.ok(
+      duckFnBody.includes('VOICE_GUIDE_SCRIPTURE_MIN_VOLUME') && duckFnBody.includes('VOICE_RAMP_STEPS'),
+      'Stages 2-4 setScriptureDuckedForVoice must lower to min floor and ramp back up'
     );
     assert.equal(
       audioService.includes('VOICE_GUIDE_SCRIPTURE_MIN_VOLUME = 0.05'),
@@ -3115,9 +3130,12 @@ async function main() {
       'startScripturePlayback',
       'stopScripturePlayback',
       'setScripturePausedForVoice',
+      'setScriptureDuckedForVoice',
       'await setScripturePausedForVoice(true)',
+      'await setScriptureDuckedForVoice(true)',
       'startPausedForVoice: voiceGuideEnabledRef.current',
-      'startPausedForVoice: isSpeakingIntro',
+      "activeVoiceYieldRef.current === 'stage1_pause'",
+      "activeVoiceYieldRef.current === 'stage_duck'",
       'pendingStageCue',
       'scriptureAvailable &&',
       'parsed.scriptureId',
@@ -3127,8 +3145,10 @@ async function main() {
     }
     assert.ok(
       meditationScreen.includes('await setScripturePausedForVoice(true)') &&
-        meditationScreen.includes('setScripturePausedForVoice(false)'),
-      'MeditationScreen must duck scripture to minimum volume during 4-stage voice guidance'
+        meditationScreen.includes('setScripturePausedForVoice(false)') &&
+        meditationScreen.includes('await setScriptureDuckedForVoice(true)') &&
+        meditationScreen.includes('setScriptureDuckedForVoice(false)'),
+      'MeditationScreen must strictly pause scripture during Stage 1 and duck to min floor during Stages 2-4'
     );
 
     // Verify full-lotus cross-legged posture guidance across all modes & 24 Cantongqi hours

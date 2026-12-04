@@ -85,6 +85,7 @@ import {
   type ScriptureTrackId,
 } from '../utils/meditationScriptures';
 import {
+  setScriptureDuckedForVoice,
   setScriptureMokugyoTempo,
   setScripturePausedForVoice,
   setScriptureVolume,
@@ -201,6 +202,7 @@ export const MeditationScreen = () => {
   const voiceDialectRef = useRef<ChineseVoiceDialect>(getDefaultChineseVoiceDialect(language));
   const hasExplicitDialectRef = useRef<boolean>(false);
   const voiceIntroTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activeVoiceYieldRef = useRef<'none' | 'stage1_pause' | 'stage_duck'>('none');
   const lastStageIndexRef = useRef<number | null>(null);
   const scriptureIdRef = useRef<ScriptureId>(DEFAULT_SCRIPTURE_ID);
   const scriptureVolumeRef = useRef<number>(DEFAULT_SCRIPTURE_VOLUME);
@@ -417,12 +419,14 @@ export const MeditationScreen = () => {
       clearTimeout(voiceIntroTimeoutRef.current);
       voiceIntroTimeoutRef.current = null;
     }
+    activeVoiceYieldRef.current = 'none';
     setIsSpeakingIntro(false);
     await stopMeditationVoice();
     void setScripturePausedForVoice(false);
+    void setScriptureDuckedForVoice(false);
   };
 
-  // 使用 OpenAI 商用轻声 AI 语音在开场仅介绍第 1 阶段详情（支持 15 语种及 5 大中文方言）
+  // 第 1 阶段开场语音：读经严格暂停，确保第 1 阶段引导词与经文语音零重叠
   const triggerVoiceOutline = async (
     mode: MeditationModeId,
     durationMin: number,
@@ -439,6 +443,7 @@ export const MeditationScreen = () => {
       language,
       dialectOverride ?? voiceDialectRef.current
     );
+    activeVoiceYieldRef.current = 'stage1_pause';
     await setScripturePausedForVoice(true);
     try {
       await speakMeditationOutline({
@@ -450,17 +455,19 @@ export const MeditationScreen = () => {
         volume: 0.46,
         onStart: () => setIsSpeakingIntro(true),
         onDone: () => {
+          activeVoiceYieldRef.current = 'none';
           setIsSpeakingIntro(false);
           void setScripturePausedForVoice(false);
         },
       });
     } catch {
+      activeVoiceYieldRef.current = 'none';
       setIsSpeakingIntro(false);
       void setScripturePausedForVoice(false);
     }
   };
 
-  // 进入第 2 / 3 / 4 阶段后轻声语音提示当前阶段要点（支持 15 语种及 5 大中文方言）
+  // 进入第 2 / 3 / 4 阶段：背景持续播放并将经文音量压至最低，播毕平滑回升
   const triggerStageVoiceCue = async (
     mode: MeditationModeId,
     stageIndex: number
@@ -472,11 +479,13 @@ export const MeditationScreen = () => {
       cantongqiHour: cantongqiHourRef.current,
     });
     if (!cue) {
-      void setScripturePausedForVoice(false);
+      activeVoiceYieldRef.current = 'none';
+      void setScriptureDuckedForVoice(false);
       return;
     }
     const assetLangKey = resolveVoiceAssetLanguageKey(language, voiceDialectRef.current);
-    await setScripturePausedForVoice(true);
+    activeVoiceYieldRef.current = 'stage_duck';
+    await setScriptureDuckedForVoice(true);
     try {
       await speakMeditationOutline({
         text: cue.text,
@@ -487,13 +496,15 @@ export const MeditationScreen = () => {
         volume: 0.44,
         onStart: () => setIsSpeakingIntro(true),
         onDone: () => {
+          activeVoiceYieldRef.current = 'none';
           setIsSpeakingIntro(false);
-          void setScripturePausedForVoice(false);
+          void setScriptureDuckedForVoice(false);
         },
       });
     } catch {
+      activeVoiceYieldRef.current = 'none';
       setIsSpeakingIntro(false);
-      void setScripturePausedForVoice(false);
+      void setScriptureDuckedForVoice(false);
     }
   };
 
@@ -966,7 +977,7 @@ export const MeditationScreen = () => {
     // 开始播放双轨混音背景音乐
     playBackgroundSound(effectiveSoundA, secondarySound, primaryVolume, secondaryVolume);
 
-    // 若用户主动选择了经典诵经音频，开启单部或全部联播无限循环（开启引导语音时以最低音量持续铺底伴随，待阶段语音播完平滑回升）
+    // 第 1 阶段开场语音期间先暂停经文，待第 1 阶段语音结束后自然开诵（零重叠）
     setIsPreviewingScripture(false);
     setIsScripturePausedInSession(false);
     setShowActiveScripturePanel(false);
@@ -1020,8 +1031,9 @@ export const MeditationScreen = () => {
               })
             : null;
           if (pendingStageCue) {
-            // 阶段切换要点即将播报：将读经经文音量降至最低持续铺底伴随，待本阶段语音结束后自动回升
-            void setScripturePausedForVoice(true);
+            // 第 2/3/4 阶段切换要点即将播报：背景持续播放，并将经文音量压至最低
+            activeVoiceYieldRef.current = 'stage_duck';
+            void setScriptureDuckedForVoice(true);
           }
           if (fishEnabled) {
             void playWoodenFishStrikes(strikes);
@@ -1036,7 +1048,8 @@ export const MeditationScreen = () => {
               if (isTimerRunningRef.current && voiceGuideEnabledRef.current) {
                 void triggerStageVoiceCue(mode, currentStageIdx);
               } else if (pendingStageCue) {
-                void setScripturePausedForVoice(false);
+                activeVoiceYieldRef.current = 'none';
+                void setScriptureDuckedForVoice(false);
               }
             }, voiceDelayMs);
           }
@@ -1064,7 +1077,10 @@ export const MeditationScreen = () => {
       scriptureVolumeRef.current,
       (trackId) => setActiveMixTrackId(trackId),
       {
-        startPausedForVoice: isSpeakingIntro,
+        startPausedForVoice:
+          isSpeakingIntro && activeVoiceYieldRef.current === 'stage1_pause',
+        startDuckedForVoice:
+          isSpeakingIntro && activeVoiceYieldRef.current === 'stage_duck',
         mokugyoTempo: mokugyoTempoRef.current,
       }
     );

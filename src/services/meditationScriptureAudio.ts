@@ -25,6 +25,7 @@ let scripturePlaybackSeq = 0;
 let mokugyoSeq = 0;
 let baseVolume = DEFAULT_SCRIPTURE_VOLUME;
 let isDucked = false;
+let pausedForVoice = false;
 let duckedForVoice = false;
 let currentMokugyoTempo: MokugyoTempoId = DEFAULT_MOKUGYO_TEMPO;
 let voiceResumeTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -34,7 +35,7 @@ let lastPlayedTrack: ScriptureTrackId | null = null;
 let activeTrackListener: ((trackId: ScriptureTrackId | null) => void) | null = null;
 let advancingMixTrack = false;
 
-function clearVoiceResumeTimeout(): void {
+function clearVoiceTimers(): void {
   if (voiceResumeTimeout) {
     clearTimeout(voiceResumeTimeout);
     voiceResumeTimeout = null;
@@ -113,13 +114,16 @@ async function syncMokugyoTrack(parentSeq: number): Promise<void> {
 
   try {
     const { sound } = await Audio.Sound.createAsync(asset, {
-      shouldPlay: true,
+      shouldPlay: !pausedForVoice,
       isLooping: true,
       volume: getEffectiveMokugyoVolume(),
     });
     if (parentSeq !== scripturePlaybackSeq || myMokugyoSeq !== mokugyoSeq) {
       await unloadSoundSafely(sound);
       return;
+    }
+    if (pausedForVoice) {
+      await sound.pauseAsync().catch(() => {});
     }
     activeMokugyoSound = sound;
   } catch {
@@ -150,13 +154,17 @@ async function playNextMixTrack(seq: number): Promise<boolean> {
 
     lastPlayedTrack = nextTrack;
     const { sound } = await Audio.Sound.createAsync(asset, {
-      shouldPlay: true,
+      shouldPlay: !pausedForVoice,
       isLooping: false,
       volume: getEffectiveVolume(),
     });
     if (seq !== scripturePlaybackSeq) {
       await unloadSoundSafely(sound);
       return false;
+    }
+
+    if (pausedForVoice) {
+      await sound.pauseAsync().catch(() => {});
     }
 
     activeScriptureSound = sound;
@@ -183,11 +191,10 @@ async function playNextMixTrack(seq: number): Promise<boolean> {
 }
 
 /**
- * Starts synchronized infinite playback of the pure-voice scripture track
- * (single track or shuffled 'all_mix') alongside the decoupled adjustable
- * wooden-fish rhythm loop. When `startPausedForVoice` / `startDuckedForVoice`
- * is set, audio plays continuously from beat zero at minimum floor volume
- * while the stage voice speaks, then rises smoothly when voice finishes.
+ * Starts synchronized infinite playback of pure-voice scripture (single track or
+ * shuffled 'all_mix') alongside the decoupled adjustable wooden-fish rhythm loop.
+ * - Stage 1 opening voice uses `startPausedForVoice: true` -> strict zero-overlap pause.
+ * - Stages 2-4 live switches use `startDuckedForVoice: true` -> continuous playback at min floor.
  */
 export async function startScripturePlayback(
   id: ScriptureId,
@@ -205,8 +212,9 @@ export async function startScripturePlayback(
   if (options?.mokugyoTempo) {
     currentMokugyoTempo = options.mokugyoTempo;
   }
-  clearVoiceResumeTimeout();
-  duckedForVoice = Boolean(options?.startPausedForVoice || options?.startDuckedForVoice);
+  clearVoiceTimers();
+  pausedForVoice = Boolean(options?.startPausedForVoice);
+  duckedForVoice = Boolean(options?.startDuckedForVoice);
 
   const seq = ++scripturePlaybackSeq;
   mokugyoSeq += 1;
@@ -233,13 +241,16 @@ export async function startScripturePlayback(
     if (asset) {
       try {
         const { sound } = await Audio.Sound.createAsync(asset, {
-          shouldPlay: true,
+          shouldPlay: !pausedForVoice,
           isLooping: true,
           volume: getEffectiveVolume(),
         });
         if (seq !== scripturePlaybackSeq) {
           await unloadSoundSafely(sound);
           return false;
+        }
+        if (pausedForVoice) {
+          await sound.pauseAsync().catch(() => {});
         }
         lastPlayedTrack = id;
         activeScriptureSound = sound;
@@ -275,15 +286,47 @@ export async function setScriptureVolume(volume: number): Promise<void> {
 }
 
 /**
- * Continuous background voice-yield: lowers scripture chanting to minimum
- * audible floor (0.05) and softens mokugyo whenever any 4-stage guided voice cue
- * is speaking—keeping background audio playing seamlessly—then ramps back up.
+ * Stage 1 strict zero-overlap yield: pauses scripture chanting and mokugyo while
+ * Stage 1 opening guidance speaks, then resumes cleanly after a brief breath pause.
  */
-export async function setScripturePausedForVoice(active: boolean): Promise<void> {
-  clearVoiceResumeTimeout();
-  duckedForVoice = active;
+export async function setScripturePausedForVoice(paused: boolean): Promise<void> {
+  clearVoiceTimers();
+  pausedForVoice = paused;
 
-  if (active) {
+  if (paused) {
+    await Promise.all([
+      activeScriptureSound ? activeScriptureSound.pauseAsync().catch(() => {}) : Promise.resolve(),
+      activeMokugyoSound ? activeMokugyoSound.pauseAsync().catch(() => {}) : Promise.resolve(),
+    ]);
+    return;
+  }
+
+  const resumeSeq = scripturePlaybackSeq;
+  voiceResumeTimeout = setTimeout(() => {
+    voiceResumeTimeout = null;
+    if (pausedForVoice || resumeSeq !== scripturePlaybackSeq) {
+      return;
+    }
+    void applyCurrentVolumes();
+    if (activeScriptureSound) {
+      void activeScriptureSound.playAsync().catch(() => {});
+    }
+    if (activeMokugyoSound && currentMokugyoTempo !== 'off') {
+      void activeMokugyoSound.playAsync().catch(() => {});
+    }
+  }, VOICE_RESUME_BREATH_MS);
+}
+
+/**
+ * Stages 2-4 continuous background yield: lowers scripture to minimum audible
+ * floor (0.05) and softens mokugyo while keeping background audio continuously
+ * playing, then smoothly ramps volume back up when the stage cue ends.
+ */
+export async function setScriptureDuckedForVoice(ducked: boolean): Promise<void> {
+  clearVoiceTimers();
+  duckedForVoice = ducked;
+
+  if (ducked) {
     await applyCurrentVolumes();
     return;
   }
@@ -296,7 +339,7 @@ export async function setScripturePausedForVoice(active: boolean): Promise<void>
 
   voiceResumeTimeout = setTimeout(() => {
     voiceResumeTimeout = null;
-    if (duckedForVoice || resumeSeq !== scripturePlaybackSeq) {
+    if (pausedForVoice || duckedForVoice || resumeSeq !== scripturePlaybackSeq) {
       return;
     }
 
@@ -305,8 +348,8 @@ export async function setScripturePausedForVoice(active: boolean): Promise<void>
     let step = 0;
 
     voiceRampInterval = setInterval(() => {
-      if (duckedForVoice || resumeSeq !== scripturePlaybackSeq) {
-        clearVoiceResumeTimeout();
+      if (pausedForVoice || duckedForVoice || resumeSeq !== scripturePlaybackSeq) {
+        clearVoiceTimers();
         return;
       }
       step += 1;
@@ -329,8 +372,6 @@ export async function setScripturePausedForVoice(active: boolean): Promise<void>
   }, VOICE_RESUME_BREATH_MS);
 }
 
-export const setScriptureDuckedForVoice = setScripturePausedForVoice;
-
 /**
  * Retained helper for optional volume attenuation when sharing focus.
  */
@@ -341,7 +382,8 @@ export async function setScriptureDucked(ducked: boolean): Promise<void> {
 }
 
 export async function stopScripturePlayback(): Promise<void> {
-  clearVoiceResumeTimeout();
+  clearVoiceTimers();
+  pausedForVoice = false;
   duckedForVoice = false;
   scripturePlaybackSeq += 1;
   mokugyoSeq += 1;
