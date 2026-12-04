@@ -172,6 +172,7 @@ export const MeditationScreen = () => {
   const [isScripturePausedInSession, setIsScripturePausedInSession] = useState<boolean>(false);
   const [activeMixTrackId, setActiveMixTrackId] = useState<ScriptureTrackId | null>(null);
   const [mokugyoTempo, setMokugyoTempo] = useState<MokugyoTempoId>(DEFAULT_MOKUGYO_TEMPO);
+  const [showActiveScripturePanel, setShowActiveScripturePanel] = useState<boolean>(false);
   const [showSoundPicker, setShowSoundPicker] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showVitalityModal, setShowVitalityModal] = useState(false);
@@ -746,6 +747,7 @@ export const MeditationScreen = () => {
     lastStageIndexRef.current = null;
     setIsPreviewingScripture(false);
     setIsScripturePausedInSession(false);
+    setShowActiveScripturePanel(false);
     setActiveMixTrackId(null);
     void clearVoiceIntro();
     void clearWoodenFishCues();
@@ -949,6 +951,7 @@ export const MeditationScreen = () => {
     // 若用户主动选择了经典诵经音频，开启单部或全部联播无限循环（开启引导语音时先静音预加载，待引导词播完再自然续播，零重叠）
     setIsPreviewingScripture(false);
     setIsScripturePausedInSession(false);
+    setShowActiveScripturePanel(false);
     setActiveMixTrackId(null);
     if (scriptureAvailableRef.current && scriptureIdRef.current !== 'none') {
       void startScripturePlayback(
@@ -1026,6 +1029,29 @@ export const MeditationScreen = () => {
     }, 1000);
   };
 
+  const handleSelectScriptureInSession = (nextId: ScriptureId) => {
+    Haptics.selectionAsync();
+    scriptureIdRef.current = nextId;
+    setScriptureId(nextId);
+    void persistMixer({ scriptureId: nextId });
+    if (nextId === 'none') {
+      setIsScripturePausedInSession(false);
+      setActiveMixTrackId(null);
+      void stopScripturePlayback();
+      return;
+    }
+    setIsScripturePausedInSession(false);
+    void startScripturePlayback(
+      nextId,
+      scriptureVolumeRef.current,
+      (trackId) => setActiveMixTrackId(trackId),
+      {
+        startPausedForVoice: isSpeakingIntro,
+        mokugyoTempo: mokugyoTempoRef.current,
+      }
+    );
+  };
+
   const syncLiveAudioIfRunning = (
     nextA: BackgroundSound,
     nextB: BackgroundSound,
@@ -1058,6 +1084,7 @@ export const MeditationScreen = () => {
     lastStageIndexRef.current = null;
     setIsPreviewingScripture(false);
     setIsScripturePausedInSession(false);
+    setShowActiveScripturePanel(false);
     setActiveMixTrackId(null);
     await clearVoiceIntro();
     await clearWoodenFishCues();
@@ -1104,6 +1131,7 @@ export const MeditationScreen = () => {
     lastStageIndexRef.current = null;
     setIsPreviewingScripture(false);
     setIsScripturePausedInSession(false);
+    setShowActiveScripturePanel(false);
     setActiveMixTrackId(null);
     await clearVoiceIntro();
     await clearWoodenFishCues();
@@ -2063,7 +2091,7 @@ export const MeditationScreen = () => {
                   alignItems: 'center',
                   maxWidth: '100%',
                   gap: rs(8),
-                  marginBottom: vs(guideSnap.stage ? 10 : 16),
+                  marginBottom: vs(showActiveScripturePanel ? 8 : guideSnap.stage ? 10 : 16),
                 }}
               >
                 <TouchableOpacity
@@ -2120,26 +2148,11 @@ export const MeditationScreen = () => {
                   </TouchableOpacity>
                 )}
 
-                {scriptureAvailable && scriptureId !== 'none' && (
+                {scriptureAvailable && (
                   <TouchableOpacity
-                    onPress={async () => {
+                    onPress={() => {
                       Haptics.selectionAsync();
-                      const nextPaused = !isScripturePausedInSession;
-                      setIsScripturePausedInSession(nextPaused);
-                      if (nextPaused) {
-                        setActiveMixTrackId(null);
-                        void stopScripturePlayback();
-                      } else {
-                        if (isSpeakingIntro) {
-                          await clearVoiceIntro();
-                        }
-                        void startScripturePlayback(
-                          scriptureIdRef.current,
-                          scriptureVolumeRef.current,
-                          (trackId) => setActiveMixTrackId(trackId),
-                          { mokugyoTempo: mokugyoTempoRef.current }
-                        );
-                      }
+                      setShowActiveScripturePanel((prev) => !prev);
                     }}
                     style={{
                       maxWidth: '100%',
@@ -2148,32 +2161,45 @@ export const MeditationScreen = () => {
                       paddingVertical: vs(4),
                       borderRadius: rs(999),
                       borderWidth: 1,
-                      borderColor: isScripturePausedInSession ? colors.border : colors.primary + '44',
-                      backgroundColor: isScripturePausedInSession
-                        ? colors.backgroundSecondary
-                        : colors.primary + '14',
+                      borderColor:
+                        scriptureId === 'none' || isScripturePausedInSession
+                          ? showActiveScripturePanel
+                            ? colors.primary + '55'
+                            : colors.border
+                          : colors.primary + '44',
+                      backgroundColor:
+                        scriptureId === 'none' || isScripturePausedInSession
+                          ? colors.backgroundSecondary
+                          : colors.primary + '14',
                     }}
                   >
                     <Text
                       style={{
                         fontSize: fs(11),
                         fontWeight: '700',
-                        color: isScripturePausedInSession ? colors.textLight : colors.primary,
+                        color:
+                          scriptureId === 'none' || isScripturePausedInSession
+                            ? colors.textSecondary
+                            : colors.primary,
                       }}
                       numberOfLines={1}
                     >
-                      {scriptureId === 'all_mix'
-                        ? !isScripturePausedInSession && activeMixTrackId
-                          ? `📜 ${scriptureUi.mixPrefix}·${getScriptureShortLabel(
-                              getScriptureMeta(activeMixTrackId),
-                              language
-                            )} · ${scriptureUi.playingLabel}`
-                          : `📜 ${scriptureUi.mixPrefix} · ${
+                      {`${
+                        scriptureId === 'none'
+                          ? `📜 ${scriptureUi.offPillLabel}`
+                          : scriptureId === 'all_mix'
+                          ? !isScripturePausedInSession && activeMixTrackId
+                            ? `📜 ${scriptureUi.mixPrefix}·${getScriptureShortLabel(
+                                getScriptureMeta(activeMixTrackId),
+                                language
+                              )} · ${scriptureUi.playingLabel}`
+                            : `📜 ${scriptureUi.mixPrefix} · ${
+                                isScripturePausedInSession ? scriptureUi.mutedLabel : scriptureUi.playingLabel
+                              }`
+                          : `📜 ${getScriptureShortLabel(activeScriptureMeta, language)} · ${
                               isScripturePausedInSession ? scriptureUi.mutedLabel : scriptureUi.playingLabel
                             }`
-                        : `📜 ${getScriptureShortLabel(activeScriptureMeta, language)} · ${
-                            isScripturePausedInSession ? scriptureUi.mutedLabel : scriptureUi.playingLabel
-                          }`}
+                      } ${showActiveScripturePanel ? '▴' : '▾'}`}
                     </Text>
                   </TouchableOpacity>
                 )}
@@ -2218,6 +2244,249 @@ export const MeditationScreen = () => {
                   </TouchableOpacity>
                 )}
               </View>
+
+              {scriptureAvailable && showActiveScripturePanel && (
+                <View
+                  style={{
+                    width: '100%',
+                    backgroundColor: colors.backgroundSecondary,
+                    borderRadius: rs(14),
+                    padding: rs(12),
+                    borderWidth: 1,
+                    borderColor: colors.primary + '36',
+                    marginBottom: vs(guideSnap.stage ? 12 : 16),
+                  }}
+                >
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: rs(6),
+                      marginBottom: vs(8),
+                    }}
+                  >
+                    <Text
+                      style={{ fontSize: fs(12), fontWeight: '700', color: colors.text, flexShrink: 1 }}
+                    >
+                      {scriptureUi.liveSwitchTitle}
+                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: rs(6) }}>
+                      {scriptureId !== 'none' && (
+                        <>
+                          <TouchableOpacity
+                            onPress={() => {
+                              Haptics.selectionAsync();
+                              const curIdx = SCRIPTURE_VOLUME_STEPS.findIndex(
+                                (v) => Math.abs(v - scriptureVolume) < 0.05
+                              );
+                              const nextVol =
+                                SCRIPTURE_VOLUME_STEPS[(curIdx + 1) % SCRIPTURE_VOLUME_STEPS.length];
+                              scriptureVolumeRef.current = nextVol;
+                              setScriptureVolumeState(nextVol);
+                              void setScriptureVolume(nextVol);
+                              void persistMixer({ scriptureVolume: nextVol });
+                            }}
+                            style={{
+                              paddingHorizontal: rs(8),
+                              paddingVertical: vs(4),
+                              borderRadius: rs(8),
+                              backgroundColor: colors.card,
+                              borderWidth: 1,
+                              borderColor: colors.border,
+                            }}
+                          >
+                            <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
+                              {`${scriptureUi.volumeLabel} ${Math.round(scriptureVolume * 100)}%`}
+                            </Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            onPress={async () => {
+                              Haptics.selectionAsync();
+                              const nextPaused = !isScripturePausedInSession;
+                              setIsScripturePausedInSession(nextPaused);
+                              if (nextPaused) {
+                                setActiveMixTrackId(null);
+                                void stopScripturePlayback();
+                              } else {
+                                if (isSpeakingIntro) {
+                                  await clearVoiceIntro();
+                                }
+                                void startScripturePlayback(
+                                  scriptureIdRef.current,
+                                  scriptureVolumeRef.current,
+                                  (trackId) => setActiveMixTrackId(trackId),
+                                  { mokugyoTempo: mokugyoTempoRef.current }
+                                );
+                              }
+                            }}
+                            style={{
+                              paddingHorizontal: rs(8),
+                              paddingVertical: vs(4),
+                              borderRadius: rs(8),
+                              borderWidth: 1,
+                              borderColor: isScripturePausedInSession ? colors.primary : colors.warning,
+                              backgroundColor: isScripturePausedInSession
+                                ? colors.primary + '14'
+                                : colors.warning + '18',
+                            }}
+                          >
+                            <Text
+                              style={{
+                                fontSize: fs(11),
+                                fontWeight: '700',
+                                color: isScripturePausedInSession ? colors.primary : colors.warning,
+                              }}
+                            >
+                              {isScripturePausedInSession ? scriptureUi.resumeBtnLabel : scriptureUi.muteBtnLabel}
+                            </Text>
+                          </TouchableOpacity>
+                        </>
+                      )}
+                      <TouchableOpacity
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          setShowActiveScripturePanel(false);
+                        }}
+                        style={{
+                          paddingHorizontal: rs(8),
+                          paddingVertical: vs(4),
+                          borderRadius: rs(8),
+                          backgroundColor: colors.card,
+                          borderWidth: 1,
+                          borderColor: colors.border,
+                        }}
+                      >
+                        <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
+                          {scriptureUi.collapseBtnLabel}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+
+                  {scriptureUi.chineseOnlyNotice && (
+                    <View
+                      style={{
+                        backgroundColor: colors.warning + '14',
+                        borderColor: colors.warning + '40',
+                        borderWidth: 1,
+                        borderRadius: rs(8),
+                        paddingHorizontal: rs(9),
+                        paddingVertical: vs(5),
+                        marginBottom: vs(8),
+                      }}
+                    >
+                      <Text style={{ fontSize: fs(10.5), fontWeight: '600', color: colors.warning }}>
+                        {`🀄 ${scriptureUi.chineseOnlyNotice}`}
+                      </Text>
+                    </View>
+                  )}
+
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
+                    {MEDITATION_SCRIPTURES.map((item) => {
+                      const active = scriptureId === item.id;
+                      return (
+                        <TouchableOpacity
+                          key={item.id}
+                          onPress={() => handleSelectScriptureInSession(item.id)}
+                          style={{
+                            paddingHorizontal: rs(10),
+                            paddingVertical: vs(5),
+                            borderRadius: rs(999),
+                            borderWidth: 1,
+                            borderColor: active ? colors.primary : colors.border,
+                            backgroundColor: active ? colors.primary + '1C' : colors.card,
+                          }}
+                        >
+                          <Text
+                            numberOfLines={1}
+                            style={{
+                              fontSize: fs(11.5),
+                              fontWeight: active ? '800' : '600',
+                              color: active ? colors.primary : colors.textSecondary,
+                            }}
+                          >
+                            {getScriptureShortLabel(item, language)}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+
+                  {scriptureId !== 'none' && (
+                    <View
+                      style={{
+                        marginTop: vs(8),
+                        paddingTop: vs(8),
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: fs(11),
+                          fontWeight: '700',
+                          color: colors.textSecondary,
+                          marginBottom: vs(6),
+                        }}
+                      >
+                        {scriptureUi.mokugyoTempoLabel}
+                      </Text>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
+                        {MOKUGYO_TEMPO_OPTIONS.map((t) => {
+                          const active = mokugyoTempo === t.id;
+                          return (
+                            <TouchableOpacity
+                              key={t.id}
+                              onPress={() => {
+                                Haptics.selectionAsync();
+                                mokugyoTempoRef.current = t.id;
+                                setMokugyoTempo(t.id);
+                                void setScriptureMokugyoTempo(t.id);
+                                void persistMixer({ scriptureMokugyoTempo: t.id });
+                              }}
+                              style={{
+                                paddingHorizontal: rs(9),
+                                paddingVertical: vs(4),
+                                borderRadius: rs(999),
+                                borderWidth: 1,
+                                borderColor: active ? colors.primary : colors.border,
+                                backgroundColor: active ? colors.primary + '1C' : colors.card,
+                              }}
+                            >
+                              <Text
+                                numberOfLines={1}
+                                style={{
+                                  fontSize: fs(11),
+                                  fontWeight: active ? '800' : '600',
+                                  color: active ? colors.primary : colors.textSecondary,
+                                }}
+                              >
+                                {getMokugyoTempoLabel(t, language)}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  )}
+
+                  <Text
+                    style={{
+                      fontSize: fs(10.5),
+                      color: colors.textSecondary,
+                      marginTop: vs(7),
+                    }}
+                  >
+                    {scriptureId === 'all_mix' && !isScripturePausedInSession && activeMixTrackId
+                      ? `${getScriptureSubtitle(activeScriptureMeta, language)} · ${
+                          scriptureUi.nowPlayingPrefix
+                        }${getScriptureShortLabel(getScriptureMeta(activeMixTrackId), language)}`
+                      : getScriptureSubtitle(activeScriptureMeta, language)}
+                  </Text>
+                </View>
+              )}
 
               {guideSnap.stage && (
                 <View

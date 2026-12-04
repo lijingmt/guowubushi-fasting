@@ -2919,6 +2919,14 @@ async function main() {
       }
       assert.ok(ui.sectionTitle.trim().length > 0 && ui.previewLabel.trim().length > 0 && ui.stopLabel.trim().length > 0);
       assert.ok(ui.playingLabel.trim().length > 0 && ui.mutedLabel.trim().length > 0 && ui.mixPrefix.trim().length > 0);
+      assert.ok(
+        ui.offPillLabel.trim().length > 0 &&
+          ui.liveSwitchTitle.trim().length > 0 &&
+          ui.muteBtnLabel.trim().length > 0 &&
+          ui.resumeBtnLabel.trim().length > 0 &&
+          ui.collapseBtnLabel.trim().length > 0,
+        `Missing live in-session scripture UI strings for ${lang}`
+      );
       assert.ok(getScriptureShortLabel(getScriptureMeta('all_mix'), lang).trim().length > 0);
       assert.ok(getScriptureSubtitle(getScriptureMeta('all_mix'), lang).trim().length > 0);
     }
@@ -3035,12 +3043,17 @@ async function main() {
       'getScriptureUiStrings',
       'chineseOnlyNotice',
       'activeMixTrackId',
+      'showActiveScripturePanel',
+      'handleSelectScriptureInSession',
+      'scriptureUi.offPillLabel',
+      'scriptureUi.liveSwitchTitle',
       'isScriptureChantingAvailableForLanguage',
       'startScripturePlayback',
       'stopScripturePlayback',
       'setScripturePausedForVoice',
       'await setScripturePausedForVoice(true)',
       'startPausedForVoice: voiceGuideEnabledRef.current',
+      'startPausedForVoice: isSpeakingIntro',
       'pendingStageCue',
       'scriptureAvailable &&',
       'parsed.scriptureId',

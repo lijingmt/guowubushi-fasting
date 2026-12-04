@@ -237,6 +237,11 @@ export interface ScriptureUiStrings {
   nowPlayingPrefix: string;
   mokugyoTempoLabel: string;
   mokugyoPillUnit: string;
+  offPillLabel: string;
+  liveSwitchTitle: string;
+  muteBtnLabel: string;
+  resumeBtnLabel: string;
+  collapseBtnLabel: string;
 }
 
 const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
@@ -253,6 +258,11 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     nowPlayingPrefix: '当前：',
     mokugyoTempoLabel: '🪵 木鱼节奏（默认100拍）',
     mokugyoPillUnit: '拍',
+    offPillLabel: '读经：关',
+    liveSwitchTitle: '📜 打坐中自由切换经文与木鱼',
+    muteBtnLabel: '静音',
+    resumeBtnLabel: '继续',
+    collapseBtnLabel: '收起',
   },
   'zh-Hant': {
     sectionTitle: '📜 經典誦經背景（輕木魚無限循環）',
@@ -267,6 +277,11 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     nowPlayingPrefix: '當前：',
     mokugyoTempoLabel: '🪵 木魚節奏（預設100拍）',
     mokugyoPillUnit: '拍',
+    offPillLabel: '讀經：關',
+    liveSwitchTitle: '📜 打坐中自由切換經文與木魚',
+    muteBtnLabel: '靜音',
+    resumeBtnLabel: '繼續',
+    collapseBtnLabel: '收起',
   },
   en: {
     sectionTitle: '📜 Scripture Chanting Loop (Chinese Audio)',
@@ -281,6 +296,11 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     nowPlayingPrefix: 'Now: ',
     mokugyoTempoLabel: '🪵 Mokugyo Tempo (100 BPM default)',
     mokugyoPillUnit: ' BPM',
+    offPillLabel: 'Scripture: Off',
+    liveSwitchTitle: '📜 Switch Scripture & Tempo',
+    muteBtnLabel: 'Mute',
+    resumeBtnLabel: 'Resume',
+    collapseBtnLabel: 'Done',
   },
   es: {
     sectionTitle: '📜 Cantos Clásicos (Audio en Chino ∞)',
@@ -295,6 +315,11 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     nowPlayingPrefix: 'Sonando: ',
     mokugyoTempoLabel: '🪵 Ritmo Mokugyo (100 BPM)',
     mokugyoPillUnit: ' BPM',
+    offPillLabel: 'Sutras: No',
+    liveSwitchTitle: '📜 Cambiar Sutra y Ritmo',
+    muteBtnLabel: 'Silenciar',
+    resumeBtnLabel: 'Reanudar',
+    collapseBtnLabel: 'Listo',
   },
   ja: {
     sectionTitle: '📜 経典読誦ループ（中国語音声のみ）',
@@ -309,6 +334,11 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     nowPlayingPrefix: '再生中：',
     mokugyoTempoLabel: '🪵 木魚テンポ（標準100拍）',
     mokugyoPillUnit: ' BPM',
+    offPillLabel: '読誦：オフ',
+    liveSwitchTitle: '📜 読誦・木魚テンポ切替',
+    muteBtnLabel: '消音',
+    resumeBtnLabel: '再開',
+    collapseBtnLabel: '閉じる',
   },
   ko: {
     sectionTitle: '📜 경전 독송 반복 (중국어 음성 전용)',
@@ -323,6 +353,11 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     nowPlayingPrefix: '현재: ',
     mokugyoTempoLabel: '🪵 목탁 속도 (기본 100 BPM)',
     mokugyoPillUnit: ' BPM',
+    offPillLabel: '경전: 끔',
+    liveSwitchTitle: '📜 경전·목탁 속도 전환',
+    muteBtnLabel: '음소거',
+    resumeBtnLabel: '계속',
+    collapseBtnLabel: '닫기',
   },
   fr: {
     sectionTitle: '📜 Récitation de Sutras (Audio chinois ∞)',
@@ -337,6 +372,11 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     nowPlayingPrefix: 'En cours : ',
     mokugyoTempoLabel: '🪵 Tempo Mokugyo (100 BPM)',
     mokugyoPillUnit: ' BPM',
+    offPillLabel: 'Sutras : Off',
+    liveSwitchTitle: '📜 Changer Sutra et Tempo',
+    muteBtnLabel: 'Muet',
+    resumeBtnLabel: 'Reprendre',
+    collapseBtnLabel: 'Fermer',
   },
   de: {
     sectionTitle: '📜 Sutren-Rezitation (Nur Chinesisch ∞)',
@@ -351,6 +391,11 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     nowPlayingPrefix: 'Läuft: ',
     mokugyoTempoLabel: '🪵 Mokugyo-Tempo (100 BPM)',
     mokugyoPillUnit: ' BPM',
+    offPillLabel: 'Sutren: Aus',
+    liveSwitchTitle: '📜 Sutra & Tempo wechseln',
+    muteBtnLabel: 'Stumm',
+    resumeBtnLabel: 'Weiter',
+    collapseBtnLabel: 'Fertig',
   },
   pt: {
     sectionTitle: '📜 Recitação de Sutras (Áudio em Chinês ∞)',
@@ -365,6 +410,11 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     nowPlayingPrefix: 'Agora: ',
     mokugyoTempoLabel: '🪵 Ritmo Mokugyo (100 BPM)',
     mokugyoPillUnit: ' BPM',
+    offPillLabel: 'Sutras: Off',
+    liveSwitchTitle: '📜 Trocar Sutra e Ritmo',
+    muteBtnLabel: 'Silenciar',
+    resumeBtnLabel: 'Retomar',
+    collapseBtnLabel: 'Fechar',
   },
   ru: {
     sectionTitle: '📜 Чтение сутр (только китайский аудио ∞)',
@@ -379,6 +429,11 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     nowPlayingPrefix: 'Сейчас: ',
     mokugyoTempoLabel: '🪵 Ритм мокугё (100 BPM)',
     mokugyoPillUnit: ' BPM',
+    offPillLabel: 'Сутры: Выкл',
+    liveSwitchTitle: '📜 Сменить сутру и ритм',
+    muteBtnLabel: 'Без звука',
+    resumeBtnLabel: 'Продолжить',
+    collapseBtnLabel: 'Готово',
   },
   ar: {
     sectionTitle: '📜 تلاوة النصوص الكلاسيكية (بالصينية فقط ∞)',
@@ -393,6 +448,11 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     nowPlayingPrefix: 'الآن: ',
     mokugyoTempoLabel: '🪵 إيقاع الخشب (100 BPM)',
     mokugyoPillUnit: ' BPM',
+    offPillLabel: 'التلاوة: إيقاف',
+    liveSwitchTitle: '📜 تبديل السوترا والإيقاع',
+    muteBtnLabel: 'كتم',
+    resumeBtnLabel: 'استئناف',
+    collapseBtnLabel: 'إغلاق',
   },
   it: {
     sectionTitle: '📜 Recitazione Sutra (Solo audio cinese ∞)',
@@ -407,6 +467,11 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     nowPlayingPrefix: 'In onda: ',
     mokugyoTempoLabel: '🪵 Tempo Mokugyo (100 BPM)',
     mokugyoPillUnit: ' BPM',
+    offPillLabel: 'Sutra: Off',
+    liveSwitchTitle: '📜 Cambia Sutra e Tempo',
+    muteBtnLabel: 'Muto',
+    resumeBtnLabel: 'Riprendi',
+    collapseBtnLabel: 'Chiudi',
   },
   hi: {
     sectionTitle: '📜 शास्त्रीय सूत्र पाठ (केवल चीनी ऑडियो ∞)',
@@ -421,6 +486,11 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     nowPlayingPrefix: 'अभी: ',
     mokugyoTempoLabel: '🪵 मोग्युओ गति (100 BPM)',
     mokugyoPillUnit: ' BPM',
+    offPillLabel: 'सूत्र: बंद',
+    liveSwitchTitle: '📜 सूत्र और गति बदलें',
+    muteBtnLabel: 'म्यूट',
+    resumeBtnLabel: 'जारी रखें',
+    collapseBtnLabel: 'बंद करें',
   },
   vi: {
     sectionTitle: '📜 Tụng Kinh Cổ Điển (Chỉ âm thanh tiếng Trung ∞)',
@@ -435,6 +505,11 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     nowPlayingPrefix: 'Đang phát: ',
     mokugyoTempoLabel: '🪵 Nhịp Mõ (Mặc định 100 BPM)',
     mokugyoPillUnit: ' BPM',
+    offPillLabel: 'Kinh: Tắt',
+    liveSwitchTitle: '📜 Đổi kinh & nhịp mõ',
+    muteBtnLabel: 'Tắt tiếng',
+    resumeBtnLabel: 'Tiếp tục',
+    collapseBtnLabel: 'Xong',
   },
   th: {
     sectionTitle: '📜 เสียงสวดพระสูตร (เฉพาะภาษาจีน ∞)',
@@ -449,6 +524,11 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     nowPlayingPrefix: 'กำลังเล่น: ',
     mokugyoTempoLabel: '🪵 จังหวะเคาะไม้ (100 BPM)',
     mokugyoPillUnit: ' BPM',
+    offPillLabel: 'สวดมนต์: ปิด',
+    liveSwitchTitle: '📜 เปลี่ยนพระสูตรและจังหวะ',
+    muteBtnLabel: 'ปิดเสียง',
+    resumeBtnLabel: 'เล่นต่อ',
+    collapseBtnLabel: 'ปิด',
   },
 };
 
