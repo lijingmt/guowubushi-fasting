@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T23:03:00Z",
+  "updatedAt": "2026-12-05T23:19:00Z",
   "maintainer": "lijingmt",
   "copyrightPolicy": "Owner-curated public domain Eastern classics & OpenAI-synthesized stereo audio owned by GuowuBushiFasting. Pull-based serverless distribution via GitHub Releases and trusted public archive mirrors.",
   "volumes": [
@@ -33,6 +33,14 @@
       "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol4-history-masters/texts-vol4-history-masters.json",
       "trackCount": 900,
       "updatedAt": "2026-12-05T23:03:00Z"
+    },
+    {
+      "tag": "classics-audio-vol5-canon-deep",
+      "titleZh": "第五卷：900 集佛门大部逐品深解与正统道藏内丹全卷",
+      "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol5-canon-deep/manifest-vol5-canon-deep.json",
+      "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol5-canon-deep/texts-vol5-canon-deep.json",
+      "trackCount": 900,
+      "updatedAt": "2026-12-05T23:19:00Z"
     }
   ]
 }
