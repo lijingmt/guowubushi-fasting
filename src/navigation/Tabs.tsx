@@ -34,11 +34,9 @@ const TabNavigator = () => {
   const isZh = language === 'zh' || language === 'zh-Hant';
   const baseHeight = rl.isCompactHeight ? 54 : 60;
   const bottomPad = Math.max(insets.bottom, Platform.OS === 'ios' ? (rl.isCompactHeight ? 8 : 18) : 10);
-  const showListeningThirdTab = isZh && settings.thirdTabMode === 'listening';
   const showMealsThirdTab =
-    !showListeningThirdTab &&
-    (settings.thirdTabMode === 'meals' ||
-      ((settings.thirdTabMode ?? 'auto') === 'auto' && settings.onboardingPersona === 'secular_modern'));
+    settings.thirdTabMode === 'meals' ||
+    ((settings.thirdTabMode ?? 'auto') === 'auto' && settings.onboardingPersona === 'secular_modern');
 
   return (
     <Tab.Navigator
@@ -84,17 +82,23 @@ const TabNavigator = () => {
           ),
         }}
       />
+      {isZh && (
+        <Tab.Screen
+          name="Listening"
+          component={BedtimeListeningScreen}
+          options={{
+            tabBarLabel: '听经',
+            tabBarIcon: ({ color, focused }) => (
+              <ZenIcon name="scroll" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
+            ),
+          }}
+        />
+      )}
       <Tab.Screen
         name="Cantongqi"
-        component={showListeningThirdTab ? BedtimeListeningScreen : showMealsThirdTab ? MealsScreen : CantongqiScreen}
+        component={showMealsThirdTab ? MealsScreen : CantongqiScreen}
         options={{
-          tabBarLabel: showListeningThirdTab
-            ? isZh
-              ? '听经睡前'
-              : language === 'es'
-              ? 'Audio'
-              : 'Listen'
-            : showMealsThirdTab
+          tabBarLabel: showMealsThirdTab
             ? isZh
               ? '复食'
               : language === 'es'
@@ -107,7 +111,7 @@ const TabNavigator = () => {
             : 'Alchemy',
           tabBarIcon: ({ color, focused }) => (
             <ZenIcon
-              name={showListeningThirdTab ? 'scroll' : showMealsThirdTab ? 'spark' : 'flame'}
+              name={showMealsThirdTab ? 'spark' : 'flame'}
               color={color}
               strokeWidth={focused ? 2.1 : 1.75}
               size={22}

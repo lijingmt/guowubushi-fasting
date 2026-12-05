@@ -4805,8 +4805,7 @@ async function main() {
     }
     assert.ok(bedtimeSrc.includes('shareOfflineClassicAudio'), 'BedtimeListeningScreen must wire Tier-4 shareOfflineClassicAudio');
     assert.ok(bedtimeSrc.includes('startBackgroundClassicsSync') && bedtimeSrc.includes('downloadSingleClassic'));
-    assert.ok(tabsSrc.includes("thirdTabMode === 'listening'") && tabsSrc.includes('name="BedtimeListening"'));
-    assert.ok(settingsSrc.includes("id: 'listening'"));
+    assert.ok(tabsSrc.includes('name="Listening"') && tabsSrc.includes('component={BedtimeListeningScreen}') && tabsSrc.includes('name="BedtimeListening"'));
     assert.ok(homeSrc.includes("navigation.navigate('BedtimeListening')"));
     assert.ok(medSrc.includes("navigation.navigate('BedtimeListening')"));
   });
@@ -4902,11 +4901,9 @@ async function main() {
     assert.ok(bedtimeSrc.includes('if (!isZh) return;'));
 
     const tabsSrc = fs.readFileSync(path.join(rootDir, 'src/navigation/Tabs.tsx'), 'utf8');
-    const settingsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/SettingsScreen.tsx'), 'utf8');
     const homeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/HomeScreen.tsx'), 'utf8');
     const medSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MeditationScreen.tsx'), 'utf8');
-    assert.ok(tabsSrc.includes("isZh && settings.thirdTabMode === 'listening'"));
-    assert.ok(settingsSrc.includes("isZh ? ([{ id: 'listening'"));
+    assert.ok(tabsSrc.includes('{isZh && (') && tabsSrc.includes('name="Listening"'));
     assert.ok(homeSrc.includes("{isZh && (") && medSrc.includes("{isZh && ("));
 
     const cacheSrc = fs.readFileSync(path.join(rootDir, 'src/services/audioAssetCache.ts'), 'utf8');
