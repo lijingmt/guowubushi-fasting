@@ -231,6 +231,12 @@ import {
   getAudioGuidesByCategory,
 } from '../src/data/scriptureAudioGuides';
 import {
+  CLASSIC_AUDIO_MIRROR_MANIFEST,
+  GITHUB_RELEASE_BASE,
+  INTERNET_ARCHIVE_BASE,
+  buildResilientAudioUrls,
+} from '../src/data/audioMirrorManifest';
+import {
   ALL_IAP_PRODUCT_IDS,
   GOOGLE_PLAY_MANAGE_SUBS_URL,
   LITE_MONTHLY_ID,
@@ -4746,6 +4752,69 @@ async function main() {
     const rootDir = path.resolve(__dirname, '..');
     const ent = fs.readFileSync(path.join(rootDir, 'ios/app/app.entitlements'), 'utf8');
     assert.ok(!ent.includes('carplay'), 'CarPlay entitlement must NOT be touched right now');
+  });
+
+  await runSection('73. Tier-2 Decentralized Public Mirrors Manifest & Ordered Fallback (No IPFS/Arweave)', () => {
+    const entries = Object.entries(CLASSIC_AUDIO_MIRROR_MANIFEST);
+    assert.equal(entries.length, 40, 'Mirror manifest must cover all 40 MP3s (18 scriptures + 18 guides + 4 bedtime talks)');
+    const scripturesCount = entries.filter(([, e]) => e.kind === 'scripture').length;
+    const guidesCount = entries.filter(([, e]) => e.kind === 'guide').length;
+    assert.equal(scripturesCount, 18);
+    assert.equal(guidesCount, 22);
+    for (const [file, meta] of entries) {
+      assert.match(meta.sha256, /^[0-9a-f]{64}$/, `Invalid sha256 for ${file}`);
+      assert.ok(meta.bytes > 0, `Invalid byte size for ${file}`);
+    }
+
+    const sUrls = buildResilientAudioUrls('scripture', 'heart_sutra.mp3');
+    const gUrls = buildResilientAudioUrls('guide', 'guide_heart_sutra.mp3');
+    assert.equal(sUrls.length, 3);
+    assert.ok(sUrls[0].startsWith('https://guowubushi.net/audio/scriptures/'));
+    assert.ok(sUrls[1].startsWith(`${GITHUB_RELEASE_BASE}/`));
+    assert.ok(sUrls[2].startsWith(`${INTERNET_ARCHIVE_BASE}/`));
+    assert.ok(gUrls[0].startsWith('https://guowubushi.net/audio/guides/'));
+    assert.ok(gUrls[1].startsWith(`${GITHUB_RELEASE_BASE}/`));
+    assert.ok(gUrls[2].startsWith(`${INTERNET_ARCHIVE_BASE}/`));
+
+    const manifestSrc = fs.readFileSync(path.resolve(__dirname, '../src/data/audioMirrorManifest.ts'), 'utf8');
+    const cacheSrc = fs.readFileSync(path.resolve(__dirname, '../src/services/audioAssetCache.ts'), 'utf8');
+    for (const url of [...sUrls, ...gUrls]) {
+      assert.ok(!url.toLowerCase().includes('ipfs') && !url.toLowerCase().includes('arweave'));
+    }
+    assert.ok(!manifestSrc.toLowerCase().includes('ipfs') && !manifestSrc.toLowerCase().includes('arweave'));
+    assert.ok(!cacheSrc.toLowerCase().includes('ipfs') && !cacheSrc.toLowerCase().includes('arweave'));
+  });
+
+  await runSection('74. BedtimeListeningScreen 100% Free Forever + Sharing + 3rd Tab Wiring', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const bedtimeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    const tabsSrc = fs.readFileSync(path.join(rootDir, 'src/navigation/Tabs.tsx'), 'utf8');
+    const settingsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/SettingsScreen.tsx'), 'utf8');
+    const homeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/HomeScreen.tsx'), 'utf8');
+    const medSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MeditationScreen.tsx'), 'utf8');
+
+    for (const forbidden of ['openProStore', 'isProUnlocked', 'isLiteUnlocked', 'Pro 🔒', 'VIP']) {
+      assert.ok(!bedtimeSrc.includes(forbidden), `BedtimeListeningScreen leaked forbidden paywall token: ${forbidden}`);
+    }
+    assert.ok(bedtimeSrc.includes('shareOfflineClassicAudio'), 'BedtimeListeningScreen must wire Tier-4 shareOfflineClassicAudio');
+    assert.ok(bedtimeSrc.includes('downloadAllGuidesForOffline') && bedtimeSrc.includes('downloadAllScripturesForOffline'));
+    assert.ok(tabsSrc.includes("thirdTabMode === 'listening'") && tabsSrc.includes('name="BedtimeListening"'));
+    assert.ok(settingsSrc.includes("id: 'listening'"));
+    assert.ok(homeSrc.includes("navigation.navigate('BedtimeListening')"));
+    assert.ok(medSrc.includes("navigation.navigate('BedtimeListening')"));
+  });
+
+  await runSection('75. audioAssetCache Multi-Source Resilient Fallback Iteration', () => {
+    const cacheSrc = fs.readFileSync(path.resolve(__dirname, '../src/services/audioAssetCache.ts'), 'utf8');
+    const scriptureFnIdx = cacheSrc.indexOf('export async function getCachedOrDownloadScriptureUri');
+    const guideFnIdx = cacheSrc.indexOf('export async function getCachedOrDownloadGuideUri');
+    assert.ok(scriptureFnIdx > 0 && guideFnIdx > scriptureFnIdx);
+    const scriptureBody = cacheSrc.slice(scriptureFnIdx, guideFnIdx);
+    const guideBody = cacheSrc.slice(guideFnIdx);
+    assert.ok(scriptureBody.includes("buildResilientAudioUrls('scripture'"), 'Scripture downloader must iterate resilient mirrors');
+    assert.ok(guideBody.includes("buildResilientAudioUrls('guide'"), 'Guide downloader must iterate resilient mirrors');
+    assert.ok(cacheSrc.includes('export async function shareOfflineClassicAudio'));
+    assert.ok(cacheSrc.includes('export async function downloadAllGuidesForOffline'));
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

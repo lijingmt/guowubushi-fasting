@@ -12,7 +12,7 @@ import {
   Keyboard,
 } from 'react-native';
 import { Audio } from 'expo-av';
-import { useRoute } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { useApp } from '../context/AppContext';
 import { useSocial } from '../context/SocialContext';
 import { fs, rs, vs, layout, useResponsiveLayout } from '../theme/responsive';
@@ -205,6 +205,7 @@ export const MeditationScreen = () => {
   } = useApp();
   const rl = useResponsiveLayout();
   const social = useSocial();
+  const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isEs = language === 'es';
@@ -2036,6 +2037,32 @@ export const MeditationScreen = () => {
                 </Text>
                 <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary, flexShrink: 0 }}>
                   {isZh ? '收听 ›' : 'Listen ›'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  navigation.navigate('BedtimeListening');
+                }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: rs(8),
+                  paddingHorizontal: rs(10),
+                  paddingVertical: vs(7),
+                  borderRadius: rs(11),
+                  borderWidth: 1,
+                  borderColor: colors.primary + '36',
+                  backgroundColor: colors.primary + '12',
+                }}
+              >
+                <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text, flex: 1 }}>
+                  {isZh ? '🌙 睡前听经馆 · 40集全免费（支持离线打包 & 传经）' : '🌙 Bedtime Listening Hall · 40 Free Tracks & Offline'}
+                </Text>
+                <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary, flexShrink: 0 }}>
+                  {isZh ? '进入 ›' : 'Open ›'}
                 </Text>
               </TouchableOpacity>
 

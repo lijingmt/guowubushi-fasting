@@ -867,6 +867,34 @@ export const HomeScreen: React.FC = () => {
       </View>
 
       <TouchableOpacity
+        onPress={() => {
+          Haptics.selectionAsync();
+          navigation.navigate('BedtimeListening');
+        }}
+        activeOpacity={0.85}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: rs(8),
+          paddingVertical: vs(9),
+          paddingHorizontal: rs(12),
+          marginBottom: vs(12),
+          borderRadius: rs(12),
+          borderWidth: 1,
+          borderColor: colors.primary + '38',
+          backgroundColor: colors.primary + '0D',
+        }}
+      >
+        <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: '800', color: colors.text, flex: 1 }}>
+          {isZh ? '🌙 睡前听经馆 · 40集经典/白话/夜话全免费（多源开源镜像 + 离线传经）' : '🌙 Bedtime Listening Hall · 40 Free Classics & Offline Archive'}
+        </Text>
+        <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary, flexShrink: 0 }}>
+          {isZh ? '聆听 ›' : 'Listen ›'}
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
         style={[styles.retentionCard, { backgroundColor: colors.card }]}
         onPress={() => navigation.navigate('Retention')}
         activeOpacity={0.86}

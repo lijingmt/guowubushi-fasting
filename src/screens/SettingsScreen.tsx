@@ -1172,8 +1172,8 @@ export const SettingsScreen: React.FC = () => {
           </Text>
           <Text style={[styles.settingDesc, { color: colors.textSecondary }]}>
             {isZh
-              ? '自动按个性化定位展示「饮食营养」或「参同契丹道」，也可手动锁定'
-              : 'Follows your persona automatically, or lock your preferred tab'}
+              ? '自动按个性化定位展示「饮食营养」「参同契丹道」或锁定「睡前听经馆」（40集全免费）'
+              : 'Follows your persona automatically, or lock Nutrition, Alchemy, or Sleep Audio (40 tracks free)'}
           </Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 }}>
             {(
@@ -1181,6 +1181,7 @@ export const SettingsScreen: React.FC = () => {
                 { id: 'auto', zh: '智能跟随', en: 'Auto Persona' },
                 { id: 'cantongqi', zh: '丹道参同契', en: 'Alchemy' },
                 { id: 'meals', zh: '饮食营养', en: 'Nutrition' },
+                { id: 'listening', zh: '🎧 睡前听经馆', en: '🎧 Sleep Audio' },
               ] as const
             ).map((opt) => {
               const currentMode = settings.thirdTabMode || 'auto';
@@ -1252,7 +1253,7 @@ export const SettingsScreen: React.FC = () => {
           onPress={handleShareApp}
           rightElement={<Text style={{ fontSize: 20 }}>📤</Text>}
         />
-        <SettingItem label={t.version} value={Constants.expoConfig?.version || '1.0.65'} />
+        <SettingItem label={t.version} value={Constants.expoConfig?.version || '1.0.66'} />
         <SettingItem
           label={(language === 'zh' || language === 'zh-Hant') ? '隐私政策' : 'Privacy Policy'}
           onPress={() => {

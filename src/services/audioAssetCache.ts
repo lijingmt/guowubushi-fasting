@@ -1,4 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 import {
   ALL_SCRIPTURE_TRACK_IDS,
@@ -9,6 +10,11 @@ import {
   getBundledScriptureAsset,
   isScriptureBundled,
 } from '../utils/meditationScriptureAssets';
+import {
+  buildResilientAudioUrls,
+  type ClassicMirrorAudioKind,
+} from '../data/audioMirrorManifest';
+import { SCRIPTURE_AUDIO_GUIDES } from '../data/scriptureAudioGuides';
 
 export const AUDIO_CDN_BASE = 'https://guowubushi.net/audio';
 
@@ -155,35 +161,41 @@ export async function getCachedOrDownloadScriptureUri(
     try {
       await ensureDir(SCRIPTURE_CACHE_DIR);
       const tmpPath = `${localPath}.tmp`;
-      await FileSystem.deleteAsync(tmpPath, { idempotent: true });
-      const url = getScriptureCdnUrl(meta.assetFile!);
-      const resumable = FileSystem.createDownloadResumable(
-        url,
-        tmpPath,
-        {},
-        (progress) => {
-          if (progress.totalBytesExpectedToWrite > 0) {
-            const pct = Math.min(
-              99,
-              Math.max(
-                1,
-                Math.round(
-                  (progress.totalBytesWritten / progress.totalBytesExpectedToWrite) * 100
-                )
-              )
-            );
-            onProgress?.(pct);
+      const mirrorUrls = buildResilientAudioUrls('scripture', meta.assetFile!);
+      for (const url of mirrorUrls) {
+        try {
+          await FileSystem.deleteAsync(tmpPath, { idempotent: true });
+          const resumable = FileSystem.createDownloadResumable(
+            url,
+            tmpPath,
+            {},
+            (progress) => {
+              if (progress.totalBytesExpectedToWrite > 0) {
+                const pct = Math.min(
+                  99,
+                  Math.max(
+                    1,
+                    Math.round(
+                      (progress.totalBytesWritten / progress.totalBytesExpectedToWrite) * 100
+                    )
+                  )
+                );
+                onProgress?.(pct);
+              }
+            }
+          );
+          const res = await resumable.downloadAsync();
+          if (res && res.status >= 200 && res.status < 300) {
+            const tmpInfo = await FileSystem.getInfoAsync(tmpPath);
+            if (tmpInfo.exists && typeof tmpInfo.size === 'number' && tmpInfo.size > 50000) {
+              await FileSystem.deleteAsync(localPath, { idempotent: true });
+              await FileSystem.moveAsync({ from: tmpPath, to: localPath });
+              onProgress?.(100);
+              return localPath;
+            }
           }
-        }
-      );
-      const res = await resumable.downloadAsync();
-      if (res && res.status >= 200 && res.status < 300) {
-        const tmpInfo = await FileSystem.getInfoAsync(tmpPath);
-        if (tmpInfo.exists && typeof tmpInfo.size === 'number' && tmpInfo.size > 50000) {
-          await FileSystem.deleteAsync(localPath, { idempotent: true });
-          await FileSystem.moveAsync({ from: tmpPath, to: localPath });
-          onProgress?.(100);
-          return localPath;
+        } catch {
+          // Try next public mirror (GitHub Releases / Internet Archive)
         }
       }
       await FileSystem.deleteAsync(tmpPath, { idempotent: true });
@@ -225,34 +237,41 @@ export async function getCachedOrDownloadGuideUri(
     try {
       await ensureDir(GUIDE_CACHE_DIR);
       const tmpPath = `${localPath}.tmp`;
-      await FileSystem.deleteAsync(tmpPath, { idempotent: true });
-      const resumable = FileSystem.createDownloadResumable(
-        getGuideCdnUrl(cdnFile),
-        tmpPath,
-        {},
-        (progress) => {
-          if (progress.totalBytesExpectedToWrite > 0) {
-            const pct = Math.min(
-              99,
-              Math.max(
-                1,
-                Math.round(
-                  (progress.totalBytesWritten / progress.totalBytesExpectedToWrite) * 100
-                )
-              )
-            );
-            onProgress?.(pct);
+      const mirrorUrls = buildResilientAudioUrls('guide', cdnFile);
+      for (const url of mirrorUrls) {
+        try {
+          await FileSystem.deleteAsync(tmpPath, { idempotent: true });
+          const resumable = FileSystem.createDownloadResumable(
+            url,
+            tmpPath,
+            {},
+            (progress) => {
+              if (progress.totalBytesExpectedToWrite > 0) {
+                const pct = Math.min(
+                  99,
+                  Math.max(
+                    1,
+                    Math.round(
+                      (progress.totalBytesWritten / progress.totalBytesExpectedToWrite) * 100
+                    )
+                  )
+                );
+                onProgress?.(pct);
+              }
+            }
+          );
+          const res = await resumable.downloadAsync();
+          if (res && res.status >= 200 && res.status < 300) {
+            const tmpInfo = await FileSystem.getInfoAsync(tmpPath);
+            if (tmpInfo.exists && typeof tmpInfo.size === 'number' && tmpInfo.size > 20000) {
+              await FileSystem.deleteAsync(localPath, { idempotent: true });
+              await FileSystem.moveAsync({ from: tmpPath, to: localPath });
+              onProgress?.(100);
+              return localPath;
+            }
           }
-        }
-      );
-      const res = await resumable.downloadAsync();
-      if (res && res.status >= 200 && res.status < 300) {
-        const tmpInfo = await FileSystem.getInfoAsync(tmpPath);
-        if (tmpInfo.exists && typeof tmpInfo.size === 'number' && tmpInfo.size > 20000) {
-          await FileSystem.deleteAsync(localPath, { idempotent: true });
-          await FileSystem.moveAsync({ from: tmpPath, to: localPath });
-          onProgress?.(100);
-          return localPath;
+        } catch {
+          // Try next public mirror (GitHub Releases / Internet Archive)
         }
       }
       await FileSystem.deleteAsync(tmpPath, { idempotent: true });
@@ -319,6 +338,99 @@ export async function getAudioCacheStats(): Promise<{
   }
   const totalBytes = await computeDirBytes(CACHE_ROOT);
   return { cachedScriptureIds, totalBytes };
+}
+
+export async function downloadAllGuidesForOffline(
+  onProgress?: (done: number, total: number, cdnFile: string) => void
+): Promise<number> {
+  let downloaded = 0;
+  for (let i = 0; i < SCRIPTURE_AUDIO_GUIDES.length; i += 1) {
+    const item = SCRIPTURE_AUDIO_GUIDES[i];
+    onProgress?.(i, SCRIPTURE_AUDIO_GUIDES.length, item.cdnFile);
+    const uri = await getCachedOrDownloadGuideUri(item.cdnFile);
+    if (uri) downloaded += 1;
+    onProgress?.(i + 1, SCRIPTURE_AUDIO_GUIDES.length, item.cdnFile);
+  }
+  return downloaded;
+}
+
+export async function isGuideCachedLocally(cdnFile: string): Promise<boolean> {
+  if (!cdnFile || Platform.OS === 'web' || !GUIDE_CACHE_DIR) return false;
+  try {
+    const info = await FileSystem.getInfoAsync(`${GUIDE_CACHE_DIR}${cdnFile}`);
+    return Boolean(info.exists && typeof info.size === 'number' && info.size > 20000);
+  } catch {
+    return false;
+  }
+}
+
+export async function getOfflineAudioFileUri(
+  kind: ClassicMirrorAudioKind,
+  filename: string
+): Promise<string | null> {
+  if (Platform.OS === 'web') return null;
+  const dir = kind === 'scripture' ? SCRIPTURE_CACHE_DIR : GUIDE_CACHE_DIR;
+  if (!dir || !filename) return null;
+  const localPath = `${dir}${filename}`;
+  try {
+    const info = await FileSystem.getInfoAsync(localPath);
+    if (info.exists && typeof info.size === 'number' && info.size > 20000) {
+      return localPath;
+    }
+  } catch {
+    // Fallback to null
+  }
+  return null;
+}
+
+/**
+ * Tier 4 compliant "Human P2P" offline sharing: caches if needed, then invokes
+ * system AirDrop / WeChat / Files share sheet with the verified MP3 file.
+ */
+export async function shareOfflineClassicAudio(
+  kind: ClassicMirrorAudioKind,
+  filename: string
+): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  try {
+    const canShare = await Sharing.isAvailableAsync();
+    if (!canShare) return false;
+    let uri = await getOfflineAudioFileUri(kind, filename);
+    if (!uri) {
+      const targetDir = kind === 'scripture' ? SCRIPTURE_CACHE_DIR : GUIDE_CACHE_DIR;
+      if (targetDir) {
+        await ensureDir(targetDir);
+        const localPath = `${targetDir}${filename}`;
+        const tmpPath = `${localPath}.tmp`;
+        for (const url of buildResilientAudioUrls(kind, filename)) {
+          try {
+            await FileSystem.deleteAsync(tmpPath, { idempotent: true });
+            const res = await FileSystem.downloadAsync(url, tmpPath);
+            if (res.status >= 200 && res.status < 300) {
+              const info = await FileSystem.getInfoAsync(tmpPath);
+              if (info.exists && typeof info.size === 'number' && info.size > 20000) {
+                await FileSystem.deleteAsync(localPath, { idempotent: true });
+                await FileSystem.moveAsync({ from: tmpPath, to: localPath });
+                uri = localPath;
+                break;
+              }
+            }
+          } catch {
+            // Try next public mirror
+          }
+        }
+      }
+    }
+    if (!uri) return false;
+    await Sharing.shareAsync(uri, {
+      mimeType: 'audio/mpeg',
+      dialogTitle: filename,
+      UTI: 'public.mp3',
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function clearAudioCache(): Promise<void> {

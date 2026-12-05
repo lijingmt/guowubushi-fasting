@@ -20,6 +20,7 @@ import { TempleMapScreen } from '../screens/TempleMapScreen';
 import { JourneyScreen } from '../screens/JourneyScreen';
 import { QiZhengScreen } from '../screens/QiZhengScreen';
 import { CantongqiScreen } from '../screens/CantongqiScreen';
+import { BedtimeListeningScreen } from '../screens/BedtimeListeningScreen';
 import { ZenIcon } from '../components/ZenIcon';
 import { responsiveSize, fs, vs, rs, layout, responsive, useResponsiveLayout } from '../theme/responsive';
 
@@ -33,9 +34,11 @@ const TabNavigator = () => {
   const isZh = language === 'zh' || language === 'zh-Hant';
   const baseHeight = rl.isCompactHeight ? 54 : 60;
   const bottomPad = Math.max(insets.bottom, Platform.OS === 'ios' ? (rl.isCompactHeight ? 8 : 18) : 10);
+  const showListeningThirdTab = settings.thirdTabMode === 'listening';
   const showMealsThirdTab =
-    settings.thirdTabMode === 'meals' ||
-    ((settings.thirdTabMode ?? 'auto') === 'auto' && settings.onboardingPersona === 'secular_modern');
+    !showListeningThirdTab &&
+    (settings.thirdTabMode === 'meals' ||
+      ((settings.thirdTabMode ?? 'auto') === 'auto' && settings.onboardingPersona === 'secular_modern'));
 
   return (
     <Tab.Navigator
@@ -83,9 +86,15 @@ const TabNavigator = () => {
       />
       <Tab.Screen
         name="Cantongqi"
-        component={showMealsThirdTab ? MealsScreen : CantongqiScreen}
+        component={showListeningThirdTab ? BedtimeListeningScreen : showMealsThirdTab ? MealsScreen : CantongqiScreen}
         options={{
-          tabBarLabel: showMealsThirdTab
+          tabBarLabel: showListeningThirdTab
+            ? isZh
+              ? '听经睡前'
+              : language === 'es'
+              ? 'Audio'
+              : 'Listen'
+            : showMealsThirdTab
             ? isZh
               ? '复食'
               : language === 'es'
@@ -97,7 +106,12 @@ const TabNavigator = () => {
             ? 'Alquimia'
             : 'Alchemy',
           tabBarIcon: ({ color, focused }) => (
-            <ZenIcon name={showMealsThirdTab ? 'spark' : 'flame'} color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
+            <ZenIcon
+              name={showListeningThirdTab ? 'scroll' : showMealsThirdTab ? 'spark' : 'flame'}
+              color={color}
+              strokeWidth={focused ? 2.1 : 1.75}
+              size={22}
+            />
           ),
         }}
       />
@@ -278,6 +292,11 @@ export const AppNavigator = () => {
           name="CantongqiDetail"
           component={CantongqiScreen}
           options={{ title: isZh ? '周易参同契' : 'Cantongqi Alchemy' }}
+        />
+        <Stack.Screen
+          name="BedtimeListening"
+          component={BedtimeListeningScreen}
+          options={{ headerShown: false }}
         />
       </Stack.Navigator>
     </NavigationContainer>
