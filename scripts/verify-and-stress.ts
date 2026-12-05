@@ -333,6 +333,16 @@ import {
 } from '../src/utils/meditationVoiceScript';
 import type { Language } from '../src/i18n/translations';
 import { formatHeatCount } from '../src/services/classicsHeatService';
+import {
+  buildListeningPosterCopy,
+  getLatestResumableEntry,
+  getResumePercent,
+  pushRecentClassicId,
+  shouldPersistResumePosition,
+  toggleFavoriteClassicId,
+  upsertResumeMap,
+  ZEN_AMBIENT_MODES,
+} from '../src/utils/listeningState';
 import FastingServer from '../partykit/server';
 import type {
   DailyCheckIn,
@@ -5019,6 +5029,65 @@ async function main() {
         bedtimeSrc.includes("'hot'") &&
         bedtimeSrc.includes('热度榜')
     );
+  });
+
+  await runSection('81. Listening Resume, Favorites/Recent, 6-Mode Zen Ambients & Share Poster', () => {
+    assert.equal(shouldPersistResumePosition(3000, 120000), false);
+    assert.equal(shouldPersistResumePosition(65000, 120000), true);
+    assert.equal(shouldPersistResumePosition(117000, 120000), false);
+
+    let map = upsertResumeMap({}, { id: 'heart_sutra', positionMs: 42000, durationMs: 97000, updatedAt: 100 });
+    map = upsertResumeMap(map, { id: 'diamond_sutra', positionMs: 620000, durationMs: 1921000, updatedAt: 200 });
+    const latest = getLatestResumableEntry(map);
+    assert.ok(latest && latest.id === 'diamond_sutra');
+    assert.equal(getResumePercent(latest), 32);
+
+    // Completing track removes resume entry cleanly
+    map = upsertResumeMap(map, { id: 'diamond_sutra', positionMs: 1915000, durationMs: 1921000, updatedAt: 300 });
+    assert.equal(map.diamond_sutra, undefined);
+    assert.equal(getLatestResumableEntry(map)?.id, 'heart_sutra');
+
+    let favs = toggleFavoriteClassicId([], 'diamond_sutra');
+    favs = toggleFavoriteClassicId(favs, 'heart_sutra');
+    assert.deepEqual(favs, ['heart_sutra', 'diamond_sutra']);
+    favs = toggleFavoriteClassicId(favs, 'diamond_sutra');
+    assert.deepEqual(favs, ['heart_sutra']);
+
+    let recent = pushRecentClassicId(['heart_sutra', 'daode_jing'], 'diamond_sutra');
+    recent = pushRecentClassicId(recent, 'daode_jing');
+    assert.deepEqual(recent, ['daode_jing', 'diamond_sutra', 'heart_sutra']);
+
+    assert.equal(ZEN_AMBIENT_MODES.length, 7);
+    const posterCopy = buildListeningPosterCopy({
+      titleZh: '《金刚般若波罗蜜经》',
+      authorZh: '后秦·鸠摩罗什译',
+      verseText: '一切有为法，如梦幻泡影，如露亦如电，应作如是观。',
+      plays: 128,
+      positionMs: 125000,
+    });
+    assert.ok(posterCopy.footerLine.includes('1,200') && posterCopy.footerLine.includes('guowubushi.net'));
+    assert.ok(posterCopy.metaLine.includes('128') && posterCopy.metaLine.includes('2:05'));
+
+    const rootDir = path.resolve(__dirname, '..');
+    for (const file of ['rain.mp3', 'ocean.mp3', 'birds.mp3', 'insects.mp3', 'wooden_fish.mp3', 'temple_bell.mp3']) {
+      assert.ok(fs.existsSync(path.join(rootDir, 'assets/sounds', file)), `Missing ambient audio file: ${file}`);
+    }
+
+    const filesToAudit = [
+      'src/utils/listeningState.ts',
+      'src/components/ListeningPosterModal.tsx',
+      'src/screens/BedtimeListeningScreen.tsx',
+    ];
+    for (const rel of filesToAudit) {
+      const src = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+      for (const forbidden of ['openProStore', 'isProUnlocked', 'isLiteUnlocked', 'Pro 🔒', 'VIP']) {
+        assert.ok(!src.includes(forbidden), `${rel} leaked forbidden paywall token: ${forbidden}`);
+      }
+    }
+
+    const bedtimeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    assert.ok(bedtimeSrc.includes('ListeningPosterModal') && bedtimeSrc.includes('ZEN_AMBIENT_MODES'));
+    assert.ok(bedtimeSrc.includes("'favorites'") && bedtimeSrc.includes("'recent'") && bedtimeSrc.includes('RESUME_MAP_KEY'));
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

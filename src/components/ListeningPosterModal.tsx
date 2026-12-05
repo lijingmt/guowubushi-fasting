@@ -1,0 +1,294 @@
+import React, { useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Modal,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { captureRef } from 'react-native-view-shot';
+import * as Sharing from 'expo-sharing';
+import * as Haptics from 'expo-haptics';
+import { buildListeningPosterCopy } from '../utils/listeningState';
+import { fs, rs, vs } from '../theme/responsive';
+
+interface ListeningPosterModalProps {
+  visible: boolean;
+  onClose: () => void;
+  titleZh: string;
+  authorZh: string;
+  verseText: string;
+  plays: number;
+  positionMs: number;
+  colors: any;
+}
+
+/**
+ * 听经日签分享海报弹窗（100% 永久免费，无任何付费墙）
+ */
+export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
+  visible,
+  onClose,
+  titleZh,
+  authorZh,
+  verseText,
+  plays,
+  positionMs,
+  colors,
+}) => {
+  const cardRef = useRef<View | null>(null);
+  const [sharing, setSharing] = useState(false);
+
+  const copy = buildListeningPosterCopy({
+    titleZh,
+    authorZh,
+    verseText,
+    plays,
+    positionMs,
+  });
+
+  const todayStr = (() => {
+    const d = new Date();
+    return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+  })();
+
+  const handleShare = async () => {
+    if (!cardRef.current) return;
+    setSharing(true);
+    try {
+      const uri = await captureRef(cardRef.current, { format: 'png', quality: 0.96 });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      const canShare = await Sharing.isAvailableAsync();
+      if (canShare) {
+        await Sharing.shareAsync(uri, {
+          mimeType: 'image/png',
+          dialogTitle: '分享听经法语海报',
+        });
+      }
+    } catch {
+      Alert.alert('导出失败', '请稍后重试截图分享');
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.backdrop}>
+        <View style={[styles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View
+            ref={cardRef}
+            collapsable={false}
+            style={[
+              styles.poster,
+              {
+                backgroundColor: '#FBF7EF',
+                borderColor: '#D6C7AE',
+              },
+            ]}
+          >
+            <View style={styles.topMetaRow}>
+              <Text style={styles.headerBadge}>{'「听经共修 · 东方藏经阁」'}</Text>
+              <Text style={styles.dateText}>{todayStr}</Text>
+            </View>
+
+            <Text numberOfLines={2} style={styles.classicTitle}>
+              {copy.headline}
+            </Text>
+            <Text style={styles.metaText}>{copy.metaLine}</Text>
+
+            <View style={styles.quoteBox}>
+              <View style={[styles.quoteAccent, { backgroundColor: '#9E382E' }]} />
+              <Text style={styles.quoteText}>{`“${copy.verse}”`}</Text>
+            </View>
+
+            <View style={styles.pillRow}>
+              <View style={styles.pillTag}>
+                <Text style={styles.pillTagText}>{'📦 426 集离线内置 · 1,200 集正音校读'}</Text>
+              </View>
+            </View>
+
+            <View style={styles.footerRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.footerHeadline}>{'过午不食 App'}</Text>
+                <Text style={styles.footerSub}>{copy.footerLine}</Text>
+              </View>
+              <View style={styles.sealStamp}>
+                <Text style={styles.sealText}>{'闻\n思'}</Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.btnRow}>
+            <TouchableOpacity
+              onPress={() => void handleShare()}
+              disabled={sharing}
+              style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
+            >
+              {sharing ? (
+                <ActivityIndicator size="small" color="#FFF" />
+              ) : (
+                <Text style={styles.primaryBtnText}>{'📤 保存 / 分享经句海报'}</Text>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={onClose}
+              style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
+            >
+              <Text style={[styles.closeBtnText, { color: colors.textSecondary }]}>{'关闭'}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.62)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: rs(18),
+  },
+  sheet: {
+    width: '100%',
+    maxWidth: 400,
+    borderRadius: rs(22),
+    padding: rs(14),
+    borderWidth: 1,
+    gap: vs(12),
+  },
+  poster: {
+    borderRadius: rs(18),
+    borderWidth: 1.5,
+    padding: rs(18),
+    gap: vs(10),
+  },
+  topMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  headerBadge: {
+    fontSize: fs(11.5),
+    fontWeight: '800',
+    color: '#9E382E',
+  },
+  dateText: {
+    fontSize: fs(11),
+    fontWeight: '700',
+    color: '#7C6D59',
+  },
+  classicTitle: {
+    fontSize: fs(19),
+    fontWeight: '800',
+    color: '#2A2218',
+    lineHeight: fs(26),
+  },
+  metaText: {
+    fontSize: fs(11.5),
+    fontWeight: '600',
+    color: '#6B5D4A',
+  },
+  quoteBox: {
+    flexDirection: 'row',
+    gap: rs(10),
+    backgroundColor: '#F3EBDD',
+    borderRadius: rs(12),
+    padding: rs(13),
+    marginVertical: vs(4),
+  },
+  quoteAccent: {
+    width: 3.5,
+    borderRadius: 99,
+  },
+  quoteText: {
+    flex: 1,
+    fontSize: fs(15),
+    fontWeight: '700',
+    lineHeight: fs(23),
+    color: '#2B2318',
+  },
+  pillRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  pillTag: {
+    paddingHorizontal: rs(9),
+    paddingVertical: vs(4),
+    borderRadius: rs(999),
+    backgroundColor: '#EAE0CE',
+  },
+  pillTagText: {
+    fontSize: fs(10.5),
+    fontWeight: '700',
+    color: '#5B4C38',
+  },
+  footerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderTopWidth: 1,
+    borderTopColor: '#E2D6C1',
+    paddingTop: vs(10),
+    gap: rs(10),
+  },
+  footerHeadline: {
+    fontSize: fs(12.5),
+    fontWeight: '800',
+    color: '#2B2318',
+  },
+  footerSub: {
+    fontSize: fs(10),
+    fontWeight: '600',
+    color: '#756651',
+    marginTop: 2,
+  },
+  sealStamp: {
+    width: rs(38),
+    height: rs(38),
+    borderRadius: rs(8),
+    borderWidth: 1.8,
+    borderColor: '#9E382E',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sealText: {
+    fontSize: fs(10.5),
+    fontWeight: '800',
+    color: '#9E382E',
+    lineHeight: fs(12),
+    textAlign: 'center',
+  },
+  btnRow: {
+    flexDirection: 'row',
+    gap: rs(8),
+  },
+  primaryBtn: {
+    flex: 1,
+    paddingVertical: vs(11),
+    borderRadius: rs(12),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryBtnText: {
+    fontSize: fs(13.5),
+    fontWeight: '800',
+    color: '#FFF',
+  },
+  closeBtn: {
+    paddingHorizontal: rs(16),
+    paddingVertical: vs(11),
+    borderRadius: rs(12),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeBtnText: {
+    fontSize: fs(13),
+    fontWeight: '700',
+  },
+});

@@ -47,12 +47,36 @@ import {
 } from '../utils/syncedClassicReader';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { ZenIcon } from '../components/ZenIcon';
+import { ListeningPosterModal } from '../components/ListeningPosterModal';
+import {
+  getLatestResumableEntry,
+  getResumePercent,
+  pushRecentClassicId,
+  toggleFavoriteClassicId,
+  upsertResumeMap,
+  ZEN_AMBIENT_MODES,
+  type ClassicResumeEntry,
+  type ZenAmbientMode,
+} from '../utils/listeningState';
 
 // Static JSON with complete cleaned full texts for all 1,200 classics (100% offline in binary)
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const CLASSICS_1200_TEXTS = require('../data/classics1200Texts.json') as Record<string, string>;
 
 const ALLOW_CELLULAR_KEY = 'guowu_classics_sync_allow_cellular_v1';
+const RESUME_MAP_KEY = 'guowu_classics_resume_map_v1';
+const FAVORITES_KEY = 'guowu_classics_favorites_v1';
+const RECENT_KEY = 'guowu_classics_recent_v1';
+const AMBIENT_MODE_KEY = 'guowu_classics_ambient_mode_v1';
+
+const ZEN_AMBIENT_ASSETS: Record<Exclude<ZenAmbientMode, 'none'>, any> = {
+  rain: require('../../assets/sounds/rain.mp3'),
+  ocean: require('../../assets/sounds/ocean.mp3'),
+  birds: require('../../assets/sounds/birds.mp3'),
+  insects: require('../../assets/sounds/insects.mp3'),
+  wooden_fish: require('../../assets/sounds/wooden_fish.mp3'),
+  temple_bell: require('../../assets/sounds/temple_bell.mp3'),
+};
 
 const CORE_BUDDHIST_IDS = [
   'diamond_sutra',
@@ -172,6 +196,8 @@ const CATALOG_BY_ID = new Map<string, ClassicCatalogEntry>(
 type FilterTab =
   | 'featured'
   | 'hot'
+  | 'favorites'
+  | 'recent'
   | 'all'
   | 'buddhist'
   | 'daoist'
@@ -204,14 +230,18 @@ export const BedtimeListeningScreen: React.FC = () => {
   const [rate, setRate] = useState<0.8 | 1.0 | 1.25>(1.0);
   const [sleepMin, setSleepMin] = useState<number>(30);
   const [sleepRemSec, setSleepRemSec] = useState<number | null>(null);
-  const [ambientRainOn, setAmbientRainOn] = useState(false);
+  const [ambientMode, setAmbientMode] = useState<ZenAmbientMode>('none');
   const [positionMs, setPositionMs] = useState(0);
   const [durationMs, setDurationMs] = useState(0);
   const [showSyncPanel, setShowSyncPanel] = useState(false);
   const [readerModalVisible, setReaderModalVisible] = useState(false);
+  const [posterModalVisible, setPosterModalVisible] = useState(false);
   const [heatCounts, setHeatCounts] = useState<Record<string, number>>({});
   const [heatTodayCounts, setHeatTodayCounts] = useState<Record<string, number>>({});
   const [totalGlobalPlays, setTotalGlobalPlays] = useState<number>(0);
+  const [resumeMap, setResumeMap] = useState<Record<string, ClassicResumeEntry>>({});
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [recentIds, setRecentIds] = useState<string[]>([]);
 
   const [allowCellular, setAllowCellular] = useState(false);
   const [syncPaused, setSyncPaused] = useState(false);
@@ -228,12 +258,18 @@ export const BedtimeListeningScreen: React.FC = () => {
 
   const mainSoundRef = useRef<Audio.Sound | null>(null);
   const ambientSoundRef = useRef<Audio.Sound | null>(null);
+  const ambientIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const ambientModeRef = useRef<ZenAmbientMode>('none');
+  const ambientVolumeScaleRef = useRef<number>(1);
   const sleepIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const syncAbortRef = useRef(false);
   const readerScrollRef = useRef<ScrollView | null>(null);
   const lineYMapRef = useRef<Record<number, number>>({});
   const lastScrolledLineRef = useRef<number>(-1);
   const filteredItemsRef = useRef<ClassicCatalogEntry[]>([]);
+  const resumeMapRef = useRef<Record<string, ClassicResumeEntry>>({});
+  const lastResumeSaveAtRef = useRef<number>(0);
+  const activePlayMetaRef = useRef<{ id: string; posMs: number; durMs: number } | null>(null);
 
   const timedLines = useMemo<TimedClassicLine[]>(() => {
     const raw = CLASSICS_1200_TEXTS[selectedItem.id] || selectedItem.subtitleZh || '';
@@ -294,6 +330,33 @@ export const BedtimeListeningScreen: React.FC = () => {
     [isZh, refreshSyncedFlags]
   );
 
+  const persistResumePosition = useCallback(
+    (id: string, posMs: number, durMs: number, immediate = false) => {
+      const now = Date.now();
+      if (!immediate && now - lastResumeSaveAtRef.current < 5000) return;
+      lastResumeSaveAtRef.current = now;
+      const next = upsertResumeMap(resumeMapRef.current, {
+        id,
+        positionMs: posMs,
+        durationMs: durMs,
+        updatedAt: now,
+      });
+      resumeMapRef.current = next;
+      setResumeMap(next);
+      void AsyncStorage.setItem(RESUME_MAP_KEY, JSON.stringify(next)).catch(() => {});
+    },
+    []
+  );
+
+  const toggleFavorite = useCallback((id: string) => {
+    Haptics.selectionAsync();
+    setFavoriteIds((prev) => {
+      const next = toggleFavoriteClassicId(prev, id);
+      void AsyncStorage.setItem(FAVORITES_KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  }, []);
+
   useEffect(() => {
     void refreshSyncedFlags();
     let mounted = true;
@@ -305,11 +368,52 @@ export const BedtimeListeningScreen: React.FC = () => {
         setTotalGlobalPlays(snap.totalPlays);
       });
     }
-    AsyncStorage.getItem(ALLOW_CELLULAR_KEY)
-      .then((val) => {
+    AsyncStorage.multiGet([ALLOW_CELLULAR_KEY, RESUME_MAP_KEY, FAVORITES_KEY, RECENT_KEY, AMBIENT_MODE_KEY])
+      .then((entries) => {
         if (!mounted) return;
-        const allowed = val === '1';
+        const map = new Map(entries);
+        const allowed = map.get(ALLOW_CELLULAR_KEY) === '1';
         setAllowCellular(allowed);
+
+        const rawResume = map.get(RESUME_MAP_KEY);
+        if (rawResume) {
+          try {
+            const parsed = JSON.parse(rawResume) as Record<string, ClassicResumeEntry>;
+            if (parsed && typeof parsed === 'object') {
+              resumeMapRef.current = parsed;
+              setResumeMap(parsed);
+            }
+          } catch {
+            // Ignore corrupt cache
+          }
+        }
+
+        const rawFav = map.get(FAVORITES_KEY);
+        if (rawFav) {
+          try {
+            const parsed = JSON.parse(rawFav) as string[];
+            if (Array.isArray(parsed)) setFavoriteIds(parsed);
+          } catch {
+            // Ignore corrupt cache
+          }
+        }
+
+        const rawRecent = map.get(RECENT_KEY);
+        if (rawRecent) {
+          try {
+            const parsed = JSON.parse(rawRecent) as string[];
+            if (Array.isArray(parsed)) setRecentIds(parsed);
+          } catch {
+            // Ignore corrupt cache
+          }
+        }
+
+        const savedAmb = map.get(AMBIENT_MODE_KEY) as ZenAmbientMode | null;
+        if (savedAmb && ZEN_AMBIENT_MODES.some((m) => m.id === savedAmb)) {
+          setAmbientMode(savedAmb);
+          ambientModeRef.current = savedAmb;
+        }
+
         if (isZh) {
           void triggerSyncCycle(allowed);
         }
@@ -323,11 +427,19 @@ export const BedtimeListeningScreen: React.FC = () => {
     return () => {
       mounted = false;
       syncAbortRef.current = true;
+      const meta = activePlayMetaRef.current;
+      if (meta) {
+        persistResumePosition(meta.id, meta.posMs, meta.durMs, true);
+      }
       void stopAll();
     };
   }, [isZh]);
 
   const stopAmbient = async () => {
+    if (ambientIntervalRef.current) {
+      clearInterval(ambientIntervalRef.current);
+      ambientIntervalRef.current = null;
+    }
     const amb = ambientSoundRef.current;
     ambientSoundRef.current = null;
     if (!amb) return;
@@ -340,6 +452,11 @@ export const BedtimeListeningScreen: React.FC = () => {
   };
 
   const stopMain = async () => {
+    const meta = activePlayMetaRef.current;
+    if (meta) {
+      persistResumePosition(meta.id, meta.posMs, meta.durMs, true);
+      activePlayMetaRef.current = null;
+    }
     if (sleepIntervalRef.current) {
       clearInterval(sleepIntervalRef.current);
       sleepIntervalRef.current = null;
@@ -366,28 +483,60 @@ export const BedtimeListeningScreen: React.FC = () => {
     await Promise.all([stopMain(), stopAmbient()]);
   };
 
-  const toggleRainBackdrop = async () => {
-    Haptics.selectionAsync();
-    if (ambientRainOn) {
-      setAmbientRainOn(false);
-      await stopAmbient();
-      return;
-    }
+  const startAmbientEffect = async (mode: ZenAmbientMode) => {
+    await stopAmbient();
+    if (mode === 'none') return;
+
+    const cfg = ZEN_AMBIENT_MODES.find((m) => m.id === mode);
+    if (!cfg || cfg.kind === 'none') return;
+
     try {
       await Audio.setAudioModeAsync({
         playsInSilentModeIOS: true,
         staysActiveInBackground: true,
         shouldDuckAndroid: true,
       });
-      const { sound } = await Audio.Sound.createAsync(
-        require('../../assets/sounds/rain.mp3'),
-        { isLooping: true, volume: 0.25, shouldPlay: true }
-      );
-      ambientSoundRef.current = sound;
-      setAmbientRainOn(true);
+      const asset = ZEN_AMBIENT_ASSETS[mode];
+      const targetVol = cfg.volume * ambientVolumeScaleRef.current;
+      if (cfg.kind === 'loop') {
+        const { sound } = await Audio.Sound.createAsync(asset, {
+          isLooping: true,
+          volume: targetVol,
+          shouldPlay: true,
+        });
+        ambientSoundRef.current = sound;
+      } else {
+        const { sound } = await Audio.Sound.createAsync(asset, {
+          isLooping: false,
+          volume: targetVol,
+          shouldPlay: true,
+        });
+        ambientSoundRef.current = sound;
+        const intervalMs = cfg.intervalMs || 2200;
+        ambientIntervalRef.current = setInterval(() => {
+          const s = ambientSoundRef.current;
+          if (!s) return;
+          void s
+            .setVolumeAsync(cfg.volume * ambientVolumeScaleRef.current)
+            .then(() => s.replayAsync())
+            .catch(() => {});
+        }, intervalMs);
+      }
     } catch {
-      setAmbientRainOn(false);
+      setAmbientMode('none');
+      ambientModeRef.current = 'none';
     }
+  };
+
+  const selectAmbientMode = async (mode: ZenAmbientMode) => {
+    Haptics.selectionAsync();
+    const prevMode = ambientModeRef.current;
+    const nextMode = prevMode === mode && mode !== 'none' ? 'none' : mode;
+    setAmbientMode(nextMode);
+    ambientModeRef.current = nextMode;
+    ambientVolumeScaleRef.current = 1;
+    void AsyncStorage.setItem(AMBIENT_MODE_KEY, nextMode).catch(() => {});
+    await startAmbientEffect(nextMode);
   };
 
   const startSleepTimer = (minutes: number) => {
@@ -396,6 +545,7 @@ export const BedtimeListeningScreen: React.FC = () => {
       sleepIntervalRef.current = null;
     }
     setSleepMin(minutes);
+    ambientVolumeScaleRef.current = 1;
     if (minutes <= 0) {
       setSleepRemSec(null);
       return;
@@ -407,11 +557,14 @@ export const BedtimeListeningScreen: React.FC = () => {
       setSleepRemSec(Math.max(0, rem));
       if (rem > 0 && rem <= 10) {
         const ratio = Math.max(0.04, rem / 10);
+        ambientVolumeScaleRef.current = ratio;
         if (mainSoundRef.current) {
           void mainSoundRef.current.setVolumeAsync(ratio).catch(() => {});
         }
         if (ambientSoundRef.current) {
-          void ambientSoundRef.current.setVolumeAsync(0.25 * ratio).catch(() => {});
+          const cfg = ZEN_AMBIENT_MODES.find((m) => m.id === ambientModeRef.current);
+          const baseVol = cfg?.volume || 0.22;
+          void ambientSoundRef.current.setVolumeAsync(baseVol * ratio).catch(() => {});
         }
       }
       if (rem <= 0) {
@@ -468,10 +621,14 @@ export const BedtimeListeningScreen: React.FC = () => {
   const filteredItems = useMemo(() => {
     const q = normalizeSearchQuery(searchQuery);
     const isGlobalSearch = q.length > 0 && (filter === 'featured' || filter === 'all');
+    const favoriteOrder = new Map<string, number>(favoriteIds.map((id, idx) => [id, idx]));
+    const recentOrder = new Map<string, number>(recentIds.map((id, idx) => [id, idx]));
 
     const matchesCategory = (item: ClassicCatalogEntry) => {
       if (isGlobalSearch || filter === 'all' || filter === 'hot') return true;
       if (filter === 'featured') return FEATURED_SET.has(item.id);
+      if (filter === 'favorites') return favoriteOrder.has(item.id);
+      if (filter === 'recent') return recentOrder.has(item.id);
       if (filter === 'offline_ready') return item.bundled || syncedFilenames.has(item.filename);
       if (filter === 'bedtime') return item.subType === 'bedtime';
       if (filter === 'guides') return item.subType === 'guide';
@@ -482,6 +639,12 @@ export const BedtimeListeningScreen: React.FC = () => {
 
     const scoreMatch = (item: ClassicCatalogEntry): number => {
       if (!q) {
+        if (filter === 'favorites') {
+          return 10000 - (favoriteOrder.get(item.id) ?? 999);
+        }
+        if (filter === 'recent') {
+          return 10000 - (recentOrder.get(item.id) ?? 999);
+        }
         if (filter === 'hot') {
           const plays = heatCounts[item.id] || 0;
           const featIdx = FEATURED_ORDER.get(item.id);
@@ -545,6 +708,8 @@ export const BedtimeListeningScreen: React.FC = () => {
       q ||
       filter === 'featured' ||
       filter === 'hot' ||
+      filter === 'favorites' ||
+      filter === 'recent' ||
       filter === 'all' ||
       filter === 'buddhist' ||
       filter === 'daoist'
@@ -555,12 +720,17 @@ export const BedtimeListeningScreen: React.FC = () => {
     const list = scored.map((s) => s.item);
     filteredItemsRef.current = list;
     return list;
-  }, [filter, heatCounts, searchQuery, syncedFilenames]);
+  }, [favoriteIds, filter, heatCounts, recentIds, searchQuery, syncedFilenames]);
 
-  const playItem = async (item: ClassicCatalogEntry, seekRatio?: number) => {
+  const playItem = async (item: ClassicCatalogEntry, seekRatio?: number, fromStart = false) => {
     setSelectedItem(item);
     lineYMapRef.current = {};
     lastScrolledLineRef.current = -1;
+    setRecentIds((prev) => {
+      const next = pushRecentClassicId(prev, item.id);
+      void AsyncStorage.setItem(RECENT_KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
     if (isZh) {
       setHeatCounts((prev) => ({ ...prev, [item.id]: (prev[item.id] || 0) + 1 }));
       setHeatTodayCounts((prev) => ({ ...prev, [item.id]: (prev[item.id] || 0) + 1 }));
@@ -617,9 +787,12 @@ export const BedtimeListeningScreen: React.FC = () => {
         return;
       }
 
+      const savedResume = !fromStart ? resumeMapRef.current[item.id] : undefined;
       const initialPosMs =
         typeof seekRatio === 'number' && seekRatio > 0 && item.durationSec > 0
           ? Math.floor(seekRatio * item.durationSec * 1000)
+          : savedResume && savedResume.positionMs >= 5000
+          ? savedResume.positionMs
           : 0;
 
       const { sound } = await Audio.Sound.createAsync(source, {
@@ -633,6 +806,16 @@ export const BedtimeListeningScreen: React.FC = () => {
       mainSoundRef.current = sound;
       setLoadingPct(null);
       setIsPlaying(true);
+      setPositionMs(initialPosMs);
+      activePlayMetaRef.current = {
+        id: item.id,
+        posMs: initialPosMs,
+        durMs: item.durationSec * 1000,
+      };
+
+      if (ambientModeRef.current !== 'none' && !ambientSoundRef.current) {
+        void startAmbientEffect(ambientModeRef.current);
+      }
 
       sound.setOnPlaybackStatusUpdate((status) => {
         if (!status.isLoaded) return;
@@ -641,6 +824,10 @@ export const BedtimeListeningScreen: React.FC = () => {
         setPositionMs(pos);
         setDurationMs(dur);
         setIsPlaying(status.isPlaying);
+        activePlayMetaRef.current = { id: item.id, posMs: pos, durMs: dur };
+        if (status.isPlaying) {
+          persistResumePosition(item.id, pos, dur, false);
+        }
         void updateNowPlayingInfo({
           title: isZh ? item.titleZh : item.titleEn,
           artist: isZh ? '过午不食 · 1200集立体声藏经阁' : 'NoonFast Classics',
@@ -648,14 +835,17 @@ export const BedtimeListeningScreen: React.FC = () => {
           elapsedSec: pos / 1000,
           isPlaying: status.isPlaying,
         });
-        if (status.didJustFinish && item.subType !== 'scripture') {
-          const curList = filteredItemsRef.current;
-          const curIdx = curList.findIndex((i) => i.id === item.id);
-          const next = curList[(curIdx + 1) % curList.length];
-          if (next && next.id !== item.id) {
-            void playItem(next);
-          } else {
-            setIsPlaying(false);
+        if (status.didJustFinish) {
+          persistResumePosition(item.id, 0, dur, true);
+          if (item.subType !== 'scripture') {
+            const curList = filteredItemsRef.current;
+            const curIdx = curList.findIndex((i) => i.id === item.id);
+            const next = curList[(curIdx + 1) % curList.length];
+            if (next && next.id !== item.id) {
+              void playItem(next, undefined, true);
+            } else {
+              setIsPlaying(false);
+            }
           }
         }
       });
@@ -714,6 +904,8 @@ export const BedtimeListeningScreen: React.FC = () => {
       }
       if (status.isPlaying) {
         await mainSoundRef.current.pauseAsync();
+        const dur = status.durationMillis || durationMs || selectedItem.durationSec * 1000;
+        persistResumePosition(selectedItem.id, status.positionMillis || positionMs, dur, true);
       } else {
         await mainSoundRef.current.playAsync();
       }
@@ -776,6 +968,8 @@ export const BedtimeListeningScreen: React.FC = () => {
   const FILTER_PILLS: Array<{ id: FilterTab; label: string }> = [
     { id: 'featured', label: `⭐ 常用必听 (${countsByFilter.featured})` },
     { id: 'hot', label: '🔥 热度榜' },
+    { id: 'favorites', label: `❤️ 收藏 (${favoriteIds.length})` },
+    { id: 'recent', label: `🕒 最近 (${recentIds.length})` },
     { id: 'all', label: `全部 (${countsByFilter.all})` },
     { id: 'buddhist', label: `🪷 佛经 (${countsByFilter.buddhist})` },
     { id: 'daoist', label: `☯️ 道经 (${countsByFilter.daoist})` },
@@ -794,9 +988,63 @@ export const BedtimeListeningScreen: React.FC = () => {
   const playbackProgressPct =
     effectiveDurMs > 0 ? Math.min(100, Math.round((positionMs / effectiveDurMs) * 100)) : 0;
   const liveLineText = timedLines[activeLineIndex]?.text || selectedItem.subtitleZh;
+  const latestResume = useMemo(() => getLatestResumableEntry(resumeMap), [resumeMap]);
+  const latestResumeEntry = latestResume ? CATALOG_BY_ID.get(latestResume.id) || null : null;
+  const activeAmbientConfig = useMemo(
+    () => ZEN_AMBIENT_MODES.find((m) => m.id === ambientMode) || ZEN_AMBIENT_MODES[0],
+    [ambientMode]
+  );
 
   const listHeaderElement = (
     <View style={{ paddingTop: vs(8), paddingBottom: vs(6), gap: vs(8) }}>
+      {latestResume && latestResumeEntry && !searchQuery.trim() && (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: rs(8),
+            paddingHorizontal: rs(11),
+            paddingVertical: vs(8),
+            borderRadius: rs(12),
+            backgroundColor: colors.primary + '14',
+            borderWidth: 1,
+            borderColor: colors.primary + '38',
+          }}
+        >
+          <TouchableOpacity
+            onPress={() => {
+              Haptics.selectionAsync();
+              void playItem(latestResumeEntry);
+            }}
+            style={{ flex: 1 }}
+          >
+            <Text numberOfLines={1} style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.primary }}>
+              {`▶ 继续上次听到：${latestResumeEntry.titleZh}`}
+            </Text>
+            <Text numberOfLines={1} style={{ fontSize: fs(10.5), color: colors.textSecondary, marginTop: 1 }}>
+              {`已听 ${formatMmSs(latestResume.positionMs)}（${getResumePercent(latestResume)}%）· 点击断点续播`}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => {
+              Haptics.selectionAsync();
+              void playItem(latestResumeEntry, undefined, true);
+            }}
+            style={{
+              paddingHorizontal: rs(9),
+              paddingVertical: vs(5),
+              borderRadius: rs(8),
+              backgroundColor: colors.card,
+              borderWidth: 1,
+              borderColor: colors.border,
+            }}
+          >
+            <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary }}>
+              {'从头听'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
       {!searchQuery.trim() && (filter === 'featured' || filter === 'all') ? (
         <View style={{ gap: vs(7) }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -1239,6 +1487,8 @@ export const BedtimeListeningScreen: React.FC = () => {
           const plays = heatCounts[item.id] || 0;
           const todayPlays = heatTodayCounts[item.id] || 0;
           const heatLabel = formatHeatCount(plays);
+          const resumeEntry = resumeMap[item.id];
+          const isFav = favoriteIds.includes(item.id);
           const showRankBadge = filter === 'hot' && !searchQuery.trim() && index < 50;
           const isTop3 = showRankBadge && index < 3;
 
@@ -1299,10 +1549,27 @@ export const BedtimeListeningScreen: React.FC = () => {
                   </Text>
                   <Text numberOfLines={1} style={{ fontSize: fs(11), color: colors.textSecondary, marginTop: 2 }}>
                     {`${statusBadge} · ${durLabel} · ${item.authorZh}${
+                      resumeEntry ? ` · 续播 ${formatMmSs(resumeEntry.positionMs)}` : ''
+                    }${
                       heatLabel ? ` · 🔥 ${heatLabel}${todayPlays > 0 ? `(今日+${todayPlays})` : ''}` : ''
                     }`}
                   </Text>
                 </View>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => toggleFavorite(item.id)}
+                style={{
+                  paddingHorizontal: rs(7),
+                  paddingVertical: vs(6),
+                  borderRadius: rs(9),
+                  borderWidth: 1,
+                  borderColor: isFav ? '#D97706' : colors.border,
+                  backgroundColor: isFav ? '#D9770618' : colors.backgroundSecondary,
+                }}
+              >
+                <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: isFav ? '#D97706' : colors.textSecondary }}>
+                  {isFav ? '★' : '☆'}
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => {
@@ -1380,6 +1647,20 @@ export const BedtimeListeningScreen: React.FC = () => {
                   {`${rate}x`}
                 </Text>
               </View>
+              {ambientMode !== 'none' && (
+                <View
+                  style={{
+                    paddingHorizontal: rs(5),
+                    paddingVertical: 1,
+                    borderRadius: rs(6),
+                    backgroundColor: colors.backgroundSecondary,
+                  }}
+                >
+                  <Text style={{ fontSize: fs(9.5), fontWeight: '700', color: colors.textSecondary }}>
+                    {activeAmbientConfig.shortIcon}
+                  </Text>
+                </View>
+              )}
             </View>
             <Text numberOfLines={1} style={{ fontSize: fs(11), color: colors.primary, fontWeight: '600' }}>
               {`♪ ${liveLineText}`}
@@ -1500,30 +1781,71 @@ export const BedtimeListeningScreen: React.FC = () => {
                 })()}
               </Text>
             </View>
-            <TouchableOpacity
-              onPress={() => {
-                Haptics.selectionAsync();
-                const bundledAsset = getBundledClassicAsset(selectedItem.filename) ?? undefined;
-                void shareOfflineClassicAudio(
-                  selectedItem.subType === 'scripture' ? 'scripture' : 'guide',
-                  selectedItem.filename,
-                  bundledAsset,
-                  `${selectedItem.titleZh}.m4a`
-                );
-              }}
-              style={{
-                paddingHorizontal: rs(10),
-                paddingVertical: vs(6),
-                borderRadius: rs(10),
-                borderWidth: 1,
-                borderColor: colors.primary + '40',
-                backgroundColor: colors.card,
-              }}
-            >
-              <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
-                {'📤 传经'}
-              </Text>
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
+              <TouchableOpacity
+                onPress={() => toggleFavorite(selectedItem.id)}
+                style={{
+                  paddingHorizontal: rs(8),
+                  paddingVertical: vs(6),
+                  borderRadius: rs(10),
+                  borderWidth: 1,
+                  borderColor: favoriteIds.includes(selectedItem.id) ? '#D97706' : colors.border,
+                  backgroundColor: favoriteIds.includes(selectedItem.id) ? '#D9770618' : colors.card,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: fs(12),
+                    fontWeight: '800',
+                    color: favoriteIds.includes(selectedItem.id) ? '#D97706' : colors.textSecondary,
+                  }}
+                >
+                  {favoriteIds.includes(selectedItem.id) ? '★' : '☆'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setPosterModalVisible(true);
+                }}
+                style={{
+                  paddingHorizontal: rs(9),
+                  paddingVertical: vs(6),
+                  borderRadius: rs(10),
+                  borderWidth: 1,
+                  borderColor: colors.primary + '40',
+                  backgroundColor: colors.card,
+                }}
+              >
+                <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
+                  {'🖼️ 海报'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  const bundledAsset = getBundledClassicAsset(selectedItem.filename) ?? undefined;
+                  void shareOfflineClassicAudio(
+                    selectedItem.subType === 'scripture' ? 'scripture' : 'guide',
+                    selectedItem.filename,
+                    bundledAsset,
+                    `${selectedItem.titleZh}.m4a`
+                  );
+                }}
+                style={{
+                  paddingHorizontal: rs(9),
+                  paddingVertical: vs(6),
+                  borderRadius: rs(10),
+                  borderWidth: 1,
+                  borderColor: colors.primary + '40',
+                  backgroundColor: colors.card,
+                }}
+              >
+                <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
+                  {'📤 传经'}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
           {/* Immersive Scrollable Highlighted Full Text */}
@@ -1618,27 +1940,46 @@ export const BedtimeListeningScreen: React.FC = () => {
                     </Text>
                   </TouchableOpacity>
                 ))}
-                <TouchableOpacity
-                  onPress={() => void toggleRainBackdrop()}
-                  style={{
-                    paddingHorizontal: rs(8),
-                    paddingVertical: vs(3),
-                    borderRadius: rs(8),
-                    backgroundColor: ambientRainOn ? colors.primary + '24' : colors.backgroundSecondary,
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontSize: fs(10.5),
-                      fontWeight: '700',
-                      color: ambientRainOn ? colors.primary : colors.textSecondary,
-                    }}
-                  >
-                    {ambientRainOn ? '🌧️ 微雨开' : '🌧️ 微雨'}
-                  </Text>
-                </TouchableOpacity>
               </View>
             </View>
+
+            {/* 6-Mode Zen Ambient Soundscape Selector */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: rs(6), alignItems: 'center' }}
+            >
+              <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary }}>
+                {'🎧 禅意伴音：'}
+              </Text>
+              {ZEN_AMBIENT_MODES.map((m) => {
+                const selectedAmb = ambientMode === m.id;
+                return (
+                  <TouchableOpacity
+                    key={m.id}
+                    onPress={() => void selectAmbientMode(m.id)}
+                    style={{
+                      paddingHorizontal: rs(8),
+                      paddingVertical: vs(3.5),
+                      borderRadius: rs(8),
+                      backgroundColor: selectedAmb ? colors.primary + '24' : colors.backgroundSecondary,
+                      borderWidth: selectedAmb ? 1 : 0,
+                      borderColor: colors.primary + '55',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: fs(10.5),
+                        fontWeight: '700',
+                        color: selectedAmb ? colors.primary : colors.textSecondary,
+                      }}
+                    >
+                      {m.labelZh}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
 
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <TouchableOpacity
@@ -1717,6 +2058,17 @@ export const BedtimeListeningScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+
+      <ListeningPosterModal
+        visible={posterModalVisible}
+        onClose={() => setPosterModalVisible(false)}
+        titleZh={selectedItem.titleZh}
+        authorZh={selectedItem.authorZh}
+        verseText={liveLineText}
+        plays={heatCounts[selectedItem.id] || 0}
+        positionMs={positionMs}
+        colors={colors}
+      />
     </View>
   );
 };
