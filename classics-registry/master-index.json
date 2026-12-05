@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T10:35:00Z",
+  "updatedAt": "2026-12-05T23:03:00Z",
   "maintainer": "lijingmt",
   "copyrightPolicy": "Owner-curated public domain Eastern classics & OpenAI-synthesized stereo audio owned by GuowuBushiFasting. Pull-based serverless distribution via GitHub Releases and trusted public archive mirrors.",
   "volumes": [
@@ -25,6 +25,14 @@
       "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol3-buddhist-daoist/texts-vol3-buddhist-daoist.json",
       "trackCount": 800,
       "updatedAt": "2026-12-05T10:35:00Z"
+    },
+    {
+      "tag": "classics-audio-vol4-history-masters",
+      "titleZh": "第四卷：900 集史部全鉴、诸子兵法与十三经心学",
+      "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol4-history-masters/manifest-vol4-history-masters.json",
+      "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol4-history-masters/texts-vol4-history-masters.json",
+      "trackCount": 900,
+      "updatedAt": "2026-12-05T23:03:00Z"
     }
   ]
 }
