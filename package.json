@@ -1,6 +1,6 @@
 {
   "name": "guowubushifasting",
-  "version": "1.0.68",
+  "version": "1.0.70",
   "main": "index.ts",
   "scripts": {
     "start": "expo start",

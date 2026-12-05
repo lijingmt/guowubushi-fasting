@@ -113,6 +113,9 @@ interface ServerState {
   recentSilentGestures: SilentGestureEvent[];
   buddyChallenges: Record<string, BuddyChallenge>;
   pendingRepairCardGifts: Record<string, RepairCardGift[]>;
+  classicHeatCounts: Record<string, number>;
+  classicHeatTodayDate: string;
+  classicHeatTodayCounts: Record<string, number>;
 }
 
 type LeaderboardCategory = "fasting" | "meditation";
@@ -126,6 +129,12 @@ const SILENT_ROOM_COUNTS_KEY = "silentRoom:counts";
 const SILENT_ROOM_TODAY_KEY = "silentRoom:today";
 const BUDDY_CHALLENGE_KEY_PREFIX = "buddyChallenge:";
 const REPAIR_GIFT_KEY_PREFIX = "repairGift:";
+const CLASSIC_HEAT_COUNTS_KEY = "classicHeat:counts";
+const CLASSIC_HEAT_TODAY_KEY = "classicHeat:today";
+const CLASSIC_ID_REGEX = /^[a-z][a-z0-9_]{2,48}$/;
+const MAX_CLASSIC_HEAT_KEYS = 1500;
+const CLASSIC_PLAY_COOLDOWN_MS = 30_000;
+const MAX_CLASSIC_THROTTLE_KEYS = 5000;
 const MAX_FRIEND_ENCOURAGEMENTS_PER_USER = 100;
 const MAX_SILENT_EVENTS = 20;
 const MAX_REPAIR_GIFTS_PER_USER = 20;
@@ -151,12 +160,16 @@ export default class FastingServer implements Party.Server {
     recentSilentGestures: [],
     buddyChallenges: {},
     pendingRepairCardGifts: {},
+    classicHeatCounts: {},
+    classicHeatTodayDate: new Date().toISOString().slice(0, 10),
+    classicHeatTodayCounts: {},
   };
 
   private leaderboardBroadcastTimer: ReturnType<typeof setTimeout> | null = null;
   private onlineBroadcastTimer: ReturnType<typeof setTimeout> | null = null;
   private silentRoomBroadcastTimer: ReturnType<typeof setTimeout> | null = null;
   private connectionLastGestureAt: Record<string, number> = {};
+  private classicPlayThrottle: Record<string, number> = {};
 
   constructor(readonly room: Party.Room) {}
 
@@ -249,6 +262,34 @@ export default class FastingServer implements Party.Server {
         if (Array.isArray(gifts)) {
           const toUserId = key.substring(REPAIR_GIFT_KEY_PREFIX.length);
           this.state.pendingRepairCardGifts[toUserId] = gifts.slice(-MAX_REPAIR_GIFTS_PER_USER);
+        }
+        continue;
+      }
+
+      if (key === CLASSIC_HEAT_COUNTS_KEY) {
+        const counts = value as Record<string, unknown> | undefined;
+        if (counts && typeof counts === "object") {
+          for (const [cid, val] of Object.entries(counts)) {
+            if (CLASSIC_ID_REGEX.test(cid)) {
+              const n = this.toNumber(val, 0);
+              if (n > 0) this.state.classicHeatCounts[cid] = n;
+            }
+          }
+        }
+        continue;
+      }
+
+      if (key === CLASSIC_HEAT_TODAY_KEY) {
+        const todayData = value as { date?: string; counts?: Record<string, unknown> } | undefined;
+        const todayKey = new Date().toISOString().slice(0, 10);
+        if (todayData && todayData.date === todayKey && todayData.counts && typeof todayData.counts === "object") {
+          this.state.classicHeatTodayDate = todayKey;
+          for (const [cid, val] of Object.entries(todayData.counts)) {
+            if (CLASSIC_ID_REGEX.test(cid)) {
+              const n = this.toNumber(val, 0);
+              if (n > 0) this.state.classicHeatTodayCounts[cid] = n;
+            }
+          }
         }
       }
     }
@@ -674,9 +715,33 @@ export default class FastingServer implements Party.Server {
   }
 
   async onRequest(req: Party.Request) {
+    const corsHeaders = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Content-Type": "application/json",
+    };
+
+    if (req.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: corsHeaders });
+    }
+
     if (req.method === "GET") {
       this.cleanupStaleOnlineUsers();
       this.ensureSilentRoomToday();
+      this.ensureClassicHeatToday();
+      const url = new URL(req.url);
+      if (url.searchParams.get("view") === "classics_heat") {
+        return new Response(
+          JSON.stringify({
+            status: "ok",
+            ...this.getClassicHeatSnapshot(),
+          }),
+          { status: 200, headers: corsHeaders }
+        );
+      }
+
+      const classicTotalPlays = Object.values(this.state.classicHeatCounts).reduce((acc, n) => acc + n, 0);
       return new Response(
         JSON.stringify({
           status: "ok",
@@ -684,12 +749,137 @@ export default class FastingServer implements Party.Server {
           leaderboardSize: Object.keys(this.state.leaderboard).length,
           silentRoomCounts: this.state.silentRoomCounts,
           silentRoomTodayCounts: this.state.silentRoomTodayCounts,
+          classicTotalPlays,
           roomId: this.room.id,
         }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
+        { status: 200, headers: corsHeaders }
       );
     }
-    return new Response("Method not allowed", { status: 405 });
+
+    if (req.method === "POST") {
+      try {
+        const body = (await req.json()) as {
+          action?: string;
+          classicId?: string;
+          visitorId?: string;
+        };
+        if (body?.action === "recordClassicPlay") {
+          const classicId = typeof body.classicId === "string" ? body.classicId.trim() : "";
+          const visitorId = typeof body.visitorId === "string" ? body.visitorId.trim() : "anon";
+          const res = await this.recordClassicPlay(classicId, visitorId);
+          if (!res) {
+            return new Response(
+              JSON.stringify({ ok: false, error: "Invalid classicId" }),
+              { status: 400, headers: corsHeaders }
+            );
+          }
+          return new Response(JSON.stringify(res), { status: 200, headers: corsHeaders });
+        }
+        return new Response(
+          JSON.stringify({ ok: false, error: "Unsupported action" }),
+          { status: 400, headers: corsHeaders }
+        );
+      } catch {
+        return new Response(
+          JSON.stringify({ ok: false, error: "Invalid JSON" }),
+          { status: 400, headers: corsHeaders }
+        );
+      }
+    }
+
+    return new Response("Method not allowed", { status: 405, headers: corsHeaders });
+  }
+
+  ensureClassicHeatToday() {
+    const today = new Date().toISOString().slice(0, 10);
+    if (this.state.classicHeatTodayDate !== today) {
+      this.state.classicHeatTodayDate = today;
+      this.state.classicHeatTodayCounts = {};
+    }
+  }
+
+  getClassicHeatSnapshot() {
+    this.ensureClassicHeatToday();
+    let totalPlays = 0;
+    let todayTotalPlays = 0;
+    const rows: Array<{ id: string; plays: number; todayPlays: number }> = [];
+    for (const [id, plays] of Object.entries(this.state.classicHeatCounts)) {
+      totalPlays += plays;
+      const todayPlays = this.state.classicHeatTodayCounts[id] || 0;
+      todayTotalPlays += todayPlays;
+      rows.push({ id, plays, todayPlays });
+    }
+    rows.sort((a, b) => b.plays - a.plays || b.todayPlays - a.todayPlays);
+    return {
+      date: this.state.classicHeatTodayDate,
+      totalPlays,
+      todayTotalPlays,
+      counts: this.state.classicHeatCounts,
+      todayCounts: this.state.classicHeatTodayCounts,
+      top: rows.slice(0, 50),
+    };
+  }
+
+  async recordClassicPlay(classicId: string, visitorId?: string) {
+    if (!CLASSIC_ID_REGEX.test(classicId)) return null;
+    if (
+      !(classicId in this.state.classicHeatCounts) &&
+      Object.keys(this.state.classicHeatCounts).length >= MAX_CLASSIC_HEAT_KEYS
+    ) {
+      return null;
+    }
+
+    this.ensureClassicHeatToday();
+    const now = Date.now();
+    const safeVisitor = (visitorId || "anon").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) || "anon";
+    const throttleKey = `${safeVisitor}:${classicId}`;
+    const lastAt = this.classicPlayThrottle[throttleKey] || 0;
+
+    if (now - lastAt < CLASSIC_PLAY_COOLDOWN_MS) {
+      const totalPlays = Object.values(this.state.classicHeatCounts).reduce((acc, n) => acc + n, 0);
+      return {
+        ok: true,
+        classicId,
+        plays: this.state.classicHeatCounts[classicId] || 0,
+        todayPlays: this.state.classicHeatTodayCounts[classicId] || 0,
+        totalPlays,
+        deduped: true,
+      };
+    }
+
+    const throttleKeys = Object.keys(this.classicPlayThrottle);
+    if (throttleKeys.length >= MAX_CLASSIC_THROTTLE_KEYS) {
+      for (const k of throttleKeys) {
+        if (now - this.classicPlayThrottle[k] > CLASSIC_PLAY_COOLDOWN_MS) {
+          delete this.classicPlayThrottle[k];
+        }
+      }
+      if (Object.keys(this.classicPlayThrottle).length >= MAX_CLASSIC_THROTTLE_KEYS) {
+        this.classicPlayThrottle = {};
+      }
+    }
+
+    this.classicPlayThrottle[throttleKey] = now;
+    this.state.classicHeatCounts[classicId] = (this.state.classicHeatCounts[classicId] || 0) + 1;
+    this.state.classicHeatTodayCounts[classicId] = (this.state.classicHeatTodayCounts[classicId] || 0) + 1;
+
+    await Promise.all([
+      this.room.storage.put(CLASSIC_HEAT_COUNTS_KEY, this.state.classicHeatCounts),
+      this.room.storage.put(CLASSIC_HEAT_TODAY_KEY, {
+        date: this.state.classicHeatTodayDate,
+        counts: this.state.classicHeatTodayCounts,
+      }),
+    ]);
+
+    const totalPlays = Object.values(this.state.classicHeatCounts).reduce((acc, n) => acc + n, 0);
+    return {
+      ok: true,
+      classicId,
+      plays: this.state.classicHeatCounts[classicId],
+      todayPlays: this.state.classicHeatTodayCounts[classicId],
+      totalPlays,
+      deduped: false,
+    };
   }
 
   bindOrVerifySender(connection: Party.Connection, userId: string): boolean {

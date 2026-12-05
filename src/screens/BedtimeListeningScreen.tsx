@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Modal,
   ScrollView,
   Text,
   TextInput,
@@ -33,6 +34,11 @@ import {
   type ClassicsSyncSnapshot,
 } from '../services/classicsSyncManager';
 import { shareOfflineClassicAudio } from '../services/audioAssetCache';
+import {
+  fetchClassicsHeatSnapshot,
+  formatHeatCount,
+  recordClassicPlayHeat,
+} from '../services/classicsHeatService';
 import { clearNowPlayingInfo, updateNowPlayingInfo } from '../services/nowPlaying';
 import {
   getActiveTimedLineIndex,
@@ -48,10 +54,125 @@ const CLASSICS_1200_TEXTS = require('../data/classics1200Texts.json') as Record<
 
 const ALLOW_CELLULAR_KEY = 'guowu_classics_sync_allow_cellular_v1';
 
+const CORE_BUDDHIST_IDS = [
+  'diamond_sutra',
+  'heart_sutra',
+  'dabei_zhou',
+  'amitabha_sutra',
+  'pumenpin',
+  'ear_organ_sutra',
+  'puxian_xingyuan',
+  'xinxin_ming',
+  'zhengdao_ge',
+  'amitabha_chant',
+  'guanyin_chant',
+] as const;
+
+const CORE_DAOIST_IDS = [
+  'daode_jing',
+  'qingjing_jing',
+  'zhuangzi_xiaoyaoyou',
+  'cantongqi_classic',
+  'taishang_ganying',
+  'yinfu_jing',
+  'xinyin_miaojing',
+] as const;
+
+const FEATURED_CLASSIC_IDS = [
+  'diamond_sutra',
+  'heart_sutra',
+  'daode_jing',
+  'qingjing_jing',
+  'dabei_zhou',
+  'amitabha_sutra',
+  'pumenpin',
+  'bud_tanjing_02',
+  'bud_tanjing_01',
+  'zhuangzi_xiaoyaoyou',
+  'cantongqi_classic',
+  'ear_organ_sutra',
+  'puxian_xingyuan',
+  'taishang_ganying',
+  'yinfu_jing',
+  'xinxin_ming',
+  'zhengdao_ge',
+  'med_suwen_01',
+  'conf_fourbooks_01',
+  'conf_lunyu_01',
+  'amitabha_chant',
+  'guanyin_chant',
+] as const;
+
+const SPOTLIGHT_CARDS: ReadonlyArray<{ id: string; shortTitle: string; tag: string }> = [
+  { id: 'diamond_sutra', shortTitle: '金刚经', tag: '佛门必听' },
+  { id: 'heart_sutra', shortTitle: '心经', tag: '每日定心' },
+  { id: 'daode_jing', shortTitle: '道德经', tag: '道家总纲' },
+  { id: 'qingjing_jing', shortTitle: '常清静经', tag: '清心止念' },
+  { id: 'dabei_zhou', shortTitle: '大悲咒', tag: '慈悲护持' },
+  { id: 'bud_tanjing_02', shortTitle: '六祖坛经', tag: '禅宗心法' },
+];
+
+const HOT_SEARCH_CHIPS = [
+  '金刚经',
+  '心经',
+  '道德经',
+  '清静经',
+  '大悲咒',
+  '坛经',
+  '庄子',
+  '黄帝内经',
+] as const;
+
+const SEARCH_ALIASES: Record<string, string> = {
+  diamond_sutra: '金刚经 佛说金刚经 般若',
+  heart_sutra: '心经 般若心经 观自在',
+  daode_jing: '道德经 老子 道德家 五千言',
+  qingjing_jing: '清静经 清净经 老君清静经',
+  dabei_zhou: '大悲咒 观音咒 观世音',
+  amitabha_sutra: '阿弥陀经 弥陀经 净土',
+  pumenpin: '普门品 法华经 观音经',
+  ear_organ_sutra: '楞严经 耳根圆通',
+  puxian_xingyuan: '华严经 普贤行愿',
+  zhuangzi_xiaoyaoyou: '庄子 逍遥游 南华经',
+  cantongqi_classic: '参同契 周易参同契 丹经',
+  bud_tanjing_01: '六祖坛经 坛经 惠能 禅宗',
+  bud_tanjing_02: '六祖坛经 坛经 般若 惠能',
+  med_suwen_01: '黄帝内经 素问 养生',
+  conf_fourbooks_01: '大学 四书 儒家',
+  conf_lunyu_01: '论语 孔子 四书',
+};
+
+function normalizeSearchQuery(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/清净/g, '清静')
+    .replace(/道德家/g, '道德经')
+    .replace(/金刚經/g, '金刚经')
+    .replace(/心經/g, '心经')
+    .replace(/道德經/g, '道德经');
+}
+
+const CORE_BUDDHIST_SET = new Set<string>(CORE_BUDDHIST_IDS);
+const CORE_BUDDHIST_ORDER = new Map<string, number>(
+  CORE_BUDDHIST_IDS.map((id, idx) => [id, idx])
+);
+const CORE_DAOIST_SET = new Set<string>(CORE_DAOIST_IDS);
+const CORE_DAOIST_ORDER = new Map<string, number>(
+  CORE_DAOIST_IDS.map((id, idx) => [id, idx])
+);
+const FEATURED_SET = new Set<string>(FEATURED_CLASSIC_IDS);
+const FEATURED_ORDER = new Map<string, number>(
+  FEATURED_CLASSIC_IDS.map((id, idx) => [id, idx])
+);
+const CATALOG_BY_ID = new Map<string, ClassicCatalogEntry>(
+  CLASSICS_950_CATALOG.map((item) => [item.id, item])
+);
+
 type FilterTab =
+  | 'featured'
+  | 'hot'
   | 'all'
-  | 'offline_ready'
-  | 'bedtime'
   | 'buddhist'
   | 'daoist'
   | 'yijing'
@@ -60,7 +181,9 @@ type FilterTab =
   | 'shijing_weijin'
   | 'tang_poetry'
   | 'song_guwen'
-  | 'guides';
+  | 'guides'
+  | 'bedtime'
+  | 'offline_ready';
 
 const RATES = [0.8, 1.0, 1.25] as const;
 const SLEEP_MINUTES = [0, 15, 30, 60] as const;
@@ -71,23 +194,24 @@ export const BedtimeListeningScreen: React.FC = () => {
   const { colors, language } = useApp();
   const isZh = language === 'zh' || language === 'zh-Hant';
 
-  const [filter, setFilter] = useState<FilterTab>('all');
+  const [filter, setFilter] = useState<FilterTab>('featured');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedItem, setSelectedItem] = useState<ClassicCatalogEntry>(
-    () =>
-      CLASSICS_950_CATALOG.find((c) => c.id === 'guide_bedtime_release_day') ||
-      CLASSICS_950_CATALOG[0]
+    () => CATALOG_BY_ID.get('heart_sutra') || CLASSICS_950_CATALOG[0]
   );
   const [isPlaying, setIsPlaying] = useState(false);
   const [loadingPct, setLoadingPct] = useState<number | null>(null);
-  const [rate, setRate] = useState<0.8 | 1.0 | 1.25>(0.8);
+  const [rate, setRate] = useState<0.8 | 1.0 | 1.25>(1.0);
   const [sleepMin, setSleepMin] = useState<number>(30);
   const [sleepRemSec, setSleepRemSec] = useState<number | null>(null);
   const [ambientRainOn, setAmbientRainOn] = useState(false);
   const [positionMs, setPositionMs] = useState(0);
   const [durationMs, setDurationMs] = useState(0);
-  const [showSyncedReader, setShowSyncedReader] = useState(true);
-  const [readerExpanded, setReaderExpanded] = useState(false);
+  const [showSyncPanel, setShowSyncPanel] = useState(false);
+  const [readerModalVisible, setReaderModalVisible] = useState(false);
+  const [heatCounts, setHeatCounts] = useState<Record<string, number>>({});
+  const [heatTodayCounts, setHeatTodayCounts] = useState<Record<string, number>>({});
+  const [totalGlobalPlays, setTotalGlobalPlays] = useState<number>(0);
 
   const [allowCellular, setAllowCellular] = useState(false);
   const [syncPaused, setSyncPaused] = useState(false);
@@ -121,19 +245,19 @@ export const BedtimeListeningScreen: React.FC = () => {
     [timedLines, positionMs, durationMs]
   );
 
-  // Smooth auto-scroll synced reader to keep spoken sentence centered
+  // Smooth auto-scroll synced reader to keep spoken sentence centered inside the modal
   useEffect(() => {
-    if (!showSyncedReader || !isPlaying) return;
-    if (activeLineIndex === lastScrolledLineRef.current) return;
+    if (!readerModalVisible) return;
+    if (!isPlaying && lastScrolledLineRef.current === activeLineIndex) return;
     lastScrolledLineRef.current = activeLineIndex;
     const y = lineYMapRef.current[activeLineIndex];
     if (typeof y === 'number' && readerScrollRef.current) {
       readerScrollRef.current.scrollTo({
-        y: Math.max(0, y - (readerExpanded ? 110 : 64)),
+        y: Math.max(0, y - 120),
         animated: true,
       });
     }
-  }, [activeLineIndex, isPlaying, showSyncedReader, readerExpanded]);
+  }, [activeLineIndex, isPlaying, readerModalVisible]);
 
   const refreshSyncedFlags = useCallback(async () => {
     const next = new Set<string>();
@@ -173,6 +297,14 @@ export const BedtimeListeningScreen: React.FC = () => {
   useEffect(() => {
     void refreshSyncedFlags();
     let mounted = true;
+    if (isZh) {
+      void fetchClassicsHeatSnapshot().then((snap) => {
+        if (!mounted) return;
+        setHeatCounts(snap.counts);
+        setHeatTodayCounts(snap.todayCounts);
+        setTotalGlobalPlays(snap.totalPlays);
+      });
+    }
     AsyncStorage.getItem(ALLOW_CELLULAR_KEY)
       .then((val) => {
         if (!mounted) return;
@@ -289,6 +421,7 @@ export const BedtimeListeningScreen: React.FC = () => {
   };
 
   const countsByFilter = useMemo(() => {
+    let featured = 0;
     let bedtime = 0;
     let buddhist = 0;
     let daoist = 0;
@@ -302,12 +435,13 @@ export const BedtimeListeningScreen: React.FC = () => {
     let offlineReady = 0;
 
     for (const item of CLASSICS_950_CATALOG) {
+      if (FEATURED_SET.has(item.id)) featured += 1;
       if (item.bundled || syncedFilenames.has(item.filename)) offlineReady += 1;
       if (item.subType === 'bedtime') bedtime += 1;
       if (item.subType === 'guide') guides += 1;
-      if (item.pillar === 'buddhist') buddhist += 1;
-      else if (item.pillar === 'daoist') daoist += 1;
-      else if (item.pillar === 'yijing') yijing += 1;
+      if (item.pillar === 'buddhist' || CORE_BUDDHIST_SET.has(item.id)) buddhist += 1;
+      if (item.pillar === 'daoist' || CORE_DAOIST_SET.has(item.id)) daoist += 1;
+      if (item.pillar === 'yijing') yijing += 1;
       else if (item.pillar === 'confucian') confucian += 1;
       else if (item.pillar === 'medical') medical += 1;
       else if (item.pillar === 'shijing_weijin') shijing_weijin += 1;
@@ -315,9 +449,8 @@ export const BedtimeListeningScreen: React.FC = () => {
       else if (item.pillar === 'song_guwen') song_guwen += 1;
     }
     return {
+      featured,
       all: CLASSICS_950_CATALOG.length,
-      offline_ready: offlineReady,
-      bedtime,
       buddhist,
       daoist,
       yijing,
@@ -327,37 +460,122 @@ export const BedtimeListeningScreen: React.FC = () => {
       tang_poetry,
       song_guwen,
       guides,
+      bedtime,
+      offline_ready: offlineReady,
     };
   }, [syncedFilenames]);
 
   const filteredItems = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const list = CLASSICS_950_CATALOG.filter((item) => {
-      if (filter === 'offline_ready') {
-        if (!item.bundled && !syncedFilenames.has(item.filename)) return false;
-      } else if (filter === 'bedtime') {
-        if (item.subType !== 'bedtime') return false;
-      } else if (filter === 'guides') {
-        if (item.subType !== 'guide') return false;
-      } else if (filter !== 'all') {
-        if (item.pillar !== filter) return false;
+    const q = normalizeSearchQuery(searchQuery);
+    const isGlobalSearch = q.length > 0 && (filter === 'featured' || filter === 'all');
+
+    const matchesCategory = (item: ClassicCatalogEntry) => {
+      if (isGlobalSearch || filter === 'all' || filter === 'hot') return true;
+      if (filter === 'featured') return FEATURED_SET.has(item.id);
+      if (filter === 'offline_ready') return item.bundled || syncedFilenames.has(item.filename);
+      if (filter === 'bedtime') return item.subType === 'bedtime';
+      if (filter === 'guides') return item.subType === 'guide';
+      if (filter === 'buddhist') return item.pillar === 'buddhist' || CORE_BUDDHIST_SET.has(item.id);
+      if (filter === 'daoist') return item.pillar === 'daoist' || CORE_DAOIST_SET.has(item.id);
+      return item.pillar === filter;
+    };
+
+    const scoreMatch = (item: ClassicCatalogEntry): number => {
+      if (!q) {
+        if (filter === 'hot') {
+          const plays = heatCounts[item.id] || 0;
+          const featIdx = FEATURED_ORDER.get(item.id);
+          return plays * 100000 + (featIdx !== undefined ? 10000 - featIdx : item.bundled ? 50 : 0);
+        }
+        if (filter === 'featured') {
+          return 10000 - (FEATURED_ORDER.get(item.id) ?? 999);
+        }
+        if (filter === 'buddhist') {
+          const coreIdx = CORE_BUDDHIST_ORDER.get(item.id);
+          return coreIdx !== undefined ? 10000 - coreIdx : 0;
+        }
+        if (filter === 'daoist') {
+          const coreIdx = CORE_DAOIST_ORDER.get(item.id);
+          return coreIdx !== undefined ? 10000 - coreIdx : 0;
+        }
+        if (filter === 'all') {
+          const featIdx = FEATURED_ORDER.get(item.id);
+          return featIdx !== undefined ? 10000 - featIdx : 0;
+        }
+        return item.bundled ? 10 : 0;
       }
-      if (!q) return true;
-      return (
-        item.titleZh.toLowerCase().includes(q) ||
-        item.authorZh.toLowerCase().includes(q) ||
-        item.subtitleZh.toLowerCase().includes(q) ||
-        item.titleEn.toLowerCase().includes(q)
-      );
-    });
+
+      const alias = (SEARCH_ALIASES[item.id] || '').toLowerCase();
+      const title = item.titleZh.toLowerCase();
+      const author = item.authorZh.toLowerCase();
+      const sub = item.subtitleZh.toLowerCase();
+      const en = item.titleEn.toLowerCase();
+
+      const aliasExact = alias.split(/\s+/).some((tok) => tok === q);
+      const aliasHit = alias.includes(q);
+      const titleHit = title.includes(q);
+      const authorHit = author.includes(q);
+      const subHit = sub.includes(q);
+      const enHit = en.includes(q);
+
+      if (!aliasHit && !titleHit && !authorHit && !subHit && !enHit) return -1;
+
+      let score = 1;
+      const featIdx = FEATURED_ORDER.get(item.id);
+      if (aliasExact) score += 2000;
+      else if (aliasHit) score += 1200;
+      if (titleHit) score += 600;
+      if (item.subType === 'scripture' || item.subType === 'classic') score += 150;
+      if (featIdx !== undefined) score += 800 - featIdx * 10;
+      if (authorHit) score += 80;
+      if (subHit || enHit) score += 30;
+      if (item.bundled) score += 20;
+      return score;
+    };
+
+    const scored: Array<{ item: ClassicCatalogEntry; score: number }> = [];
+    for (const item of CLASSICS_950_CATALOG) {
+      if (!matchesCategory(item)) continue;
+      const score = scoreMatch(item);
+      if (score < 0) continue;
+      scored.push({ item, score });
+    }
+
+    if (
+      q ||
+      filter === 'featured' ||
+      filter === 'hot' ||
+      filter === 'all' ||
+      filter === 'buddhist' ||
+      filter === 'daoist'
+    ) {
+      scored.sort((a, b) => b.score - a.score);
+    }
+
+    const list = scored.map((s) => s.item);
     filteredItemsRef.current = list;
     return list;
-  }, [filter, searchQuery, syncedFilenames]);
+  }, [filter, heatCounts, searchQuery, syncedFilenames]);
 
   const playItem = async (item: ClassicCatalogEntry, seekRatio?: number) => {
     setSelectedItem(item);
     lineYMapRef.current = {};
     lastScrolledLineRef.current = -1;
+    if (isZh) {
+      setHeatCounts((prev) => ({ ...prev, [item.id]: (prev[item.id] || 0) + 1 }));
+      setHeatTodayCounts((prev) => ({ ...prev, [item.id]: (prev[item.id] || 0) + 1 }));
+      setTotalGlobalPlays((prev) => prev + 1);
+      void recordClassicPlayHeat(item.id).then((res) => {
+        setHeatCounts((prev) => ({
+          ...prev,
+          [item.id]: Math.max(prev[item.id] || 0, res.plays),
+        }));
+        setHeatTodayCounts((prev) => ({
+          ...prev,
+          [item.id]: Math.max(prev[item.id] || 0, res.todayPlays),
+        }));
+      });
+    }
     await stopMain();
     setLoadingPct(5);
     try {
@@ -509,6 +727,15 @@ export const BedtimeListeningScreen: React.FC = () => {
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   };
 
+  const formatDurationLabel = (sec: number) => {
+    if (sec >= 60) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return s > 0 ? `${m}分${s}秒` : `${m}分钟`;
+    }
+    return `${sec}秒`;
+  };
+
   const syncProgressPct =
     syncSnap.cloudTotal > 0
       ? Math.min(100, Math.round((syncSnap.cloudDownloaded / syncSnap.cloudTotal) * 100))
@@ -518,14 +745,14 @@ export const BedtimeListeningScreen: React.FC = () => {
     switch (syncSnap.phase) {
       case 'syncing':
         return isZh
-          ? `Wi-Fi 后台自动同步中 (${syncSnap.cloudDownloaded}/${syncSnap.cloudTotal})…`
+          ? `Wi-Fi 后台同步中 (${syncSnap.cloudDownloaded}/${syncSnap.cloudTotal})…`
           : `Syncing (${syncSnap.cloudDownloaded}/${syncSnap.cloudTotal})…`;
       case 'waiting_wifi':
         return isZh
-          ? `当前为移动网络，已保护流量暂停后台同步 (${syncSnap.cloudDownloaded}/${syncSnap.cloudTotal})`
+          ? `移动网络保护流量，已暂停云端同步 (${syncSnap.cloudDownloaded}/${syncSnap.cloudTotal})`
           : 'Waiting for Wi-Fi';
       case 'offline':
-        return isZh ? '当前离线：426 首内置经典仍可零网畅听' : 'Offline';
+        return isZh ? '当前离线：426 首内置经典可零网畅听' : 'Offline';
       case 'completed':
         return isZh
           ? `🎉 全集 ${TOTAL_CLASSICS_COUNT} 部已 100% 离线落盘！`
@@ -541,402 +768,479 @@ export const BedtimeListeningScreen: React.FC = () => {
     }
   })();
 
+  const syncPillText =
+    syncSnap.phase === 'completed'
+      ? `🎉 ${TOTAL_CLASSICS_COUNT}全离线`
+      : `📦 ${BUNDLED_CLASSICS_COUNT}离线 · ☁️ ${syncSnap.cloudDownloaded}/${CLOUD_CLASSICS_COUNT}`;
+
   const FILTER_PILLS: Array<{ id: FilterTab; label: string }> = [
+    { id: 'featured', label: `⭐ 常用必听 (${countsByFilter.featured})` },
+    { id: 'hot', label: '🔥 热度榜' },
     { id: 'all', label: `全部 (${countsByFilter.all})` },
-    { id: 'offline_ready', label: `📦 已离线 (${countsByFilter.offline_ready})` },
-    { id: 'buddhist', label: `🪷 佛门大藏 (${countsByFilter.buddhist})` },
-    { id: 'daoist', label: `☯️ 道藏丹经 (${countsByFilter.daoist})` },
-    { id: 'yijing', label: `☰ 周易64卦 (${countsByFilter.yijing})` },
-    { id: 'confucian', label: `📜 儒门心学 (${countsByFilter.confucian})` },
-    { id: 'medical', label: `🌿 医道养生 (${countsByFilter.medical})` },
+    { id: 'buddhist', label: `🪷 佛经 (${countsByFilter.buddhist})` },
+    { id: 'daoist', label: `☯️ 道经 (${countsByFilter.daoist})` },
+    { id: 'yijing', label: `☰ 周易 (${countsByFilter.yijing})` },
+    { id: 'confucian', label: `📜 儒学 (${countsByFilter.confucian})` },
+    { id: 'medical', label: `🌿 医道 (${countsByFilter.medical})` },
     { id: 'shijing_weijin', label: `🎋 诗经魏晋 (${countsByFilter.shijing_weijin})` },
-    { id: 'tang_poetry', label: `🏮 盛唐清诗 (${countsByFilter.tang_poetry})` },
+    { id: 'tang_poetry', label: `🏮 唐诗 (${countsByFilter.tang_poetry})` },
     { id: 'song_guwen', label: `✒️ 宋词古文 (${countsByFilter.song_guwen})` },
-    { id: 'bedtime', label: `🌌 枕边夜话 (${countsByFilter.bedtime})` },
     { id: 'guides', label: `📖 白话导读 (${countsByFilter.guides})` },
+    { id: 'bedtime', label: `🌌 枕边夜话 (${countsByFilter.bedtime})` },
+    { id: 'offline_ready', label: `📦 仅离线 (${countsByFilter.offline_ready})` },
   ];
 
-  const headerElement = (
-    <View style={{ paddingTop: Math.max(insets.top + 8, vs(18)), gap: vs(10) }}>
-      {/* Title Banner */}
-      <View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8) }}>
-          <ZenIcon name="scroll" size={22} color={colors.primary} />
-          <Text style={{ fontSize: fs(22), fontWeight: '800', color: colors.text }}>
-            {'🎧 睡前听经 · 1200集藏经阁'}
-          </Text>
-        </View>
-        <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.success || '#2E7D32', marginTop: 3 }}>
-          {'🪷 佛道儒医诗词全套 1,200 集 100% 永久免费 · 立体声校音 · 全文高亮同步'}
-        </Text>
-      </View>
+  const effectiveDurMs = durationMs > 0 ? durationMs : selectedItem.durationSec * 1000;
+  const playbackProgressPct =
+    effectiveDurMs > 0 ? Math.min(100, Math.round((positionMs / effectiveDurMs) * 100)) : 0;
+  const liveLineText = timedLines[activeLineIndex]?.text || selectedItem.subtitleZh;
 
-      {/* Stereo Player Card */}
-      <View
-        style={{
-          backgroundColor: colors.card,
-          borderRadius: rs(18),
-          padding: rs(14),
-          borderWidth: 1,
-          borderColor: colors.primary + '44',
-          gap: vs(8),
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(6) }}>
-          <Text numberOfLines={1} style={{ fontSize: fs(15.5), fontWeight: '800', color: colors.text, flex: 1 }}>
-            {selectedItem.titleZh}
-          </Text>
-          <View
-            style={{
-              paddingHorizontal: rs(7),
-              paddingVertical: 2,
-              borderRadius: rs(999),
-              backgroundColor: colors.primary + '1A',
-            }}
-          >
-            <Text style={{ fontSize: fs(10), fontWeight: '800', color: colors.primary }}>
-              {'立体声·校音'}
+  const listHeaderElement = (
+    <View style={{ paddingTop: vs(8), paddingBottom: vs(6), gap: vs(8) }}>
+      {!searchQuery.trim() && (filter === 'featured' || filter === 'all') ? (
+        <View style={{ gap: vs(7) }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.text }}>
+              {'⭐ 最常用 · 传世经典（一键即播）'}
+            </Text>
+            <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.success || '#2E7D32' }}>
+              {'100% 永久免费'}
             </Text>
           </View>
-        </View>
-        <Text numberOfLines={2} style={{ fontSize: fs(11.5), color: colors.textSecondary }}>
-          {`${selectedItem.authorZh} · ${selectedItem.subtitleZh}`}
-        </Text>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: vs(2) }}>
-          <TouchableOpacity
-            onPress={() => stepTrack(-1)}
-            style={{ paddingHorizontal: rs(12), paddingVertical: vs(8), borderRadius: rs(10), backgroundColor: colors.backgroundSecondary }}
-          >
-            <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>⏮ 上一首</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => void togglePlayPause()}
-            style={{ paddingHorizontal: rs(22), paddingVertical: vs(10), borderRadius: rs(999), backgroundColor: colors.primary }}
-          >
-            {loadingPct !== null ? (
-              <ActivityIndicator size="small" color="#FFF" />
-            ) : (
-              <Text style={{ fontSize: fs(14), fontWeight: '800', color: '#FFF' }}>
-                {isPlaying ? '⏸ 暂停' : '▶ 开始聆听'}
-              </Text>
-            )}
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => stepTrack(1)}
-            style={{ paddingHorizontal: rs(12), paddingVertical: vs(8), borderRadius: rs(10), backgroundColor: colors.backgroundSecondary }}
-          >
-            <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>下一首 ⏭</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: rs(6) }}>
-          <Text style={{ fontSize: fs(11), color: colors.textSecondary, fontWeight: '700' }}>
-            {`${formatMmSs(positionMs)} / ${
-              durationMs > 0 ? formatMmSs(durationMs) : formatMmSs(selectedItem.durationSec * 1000)
-            }${loadingPct !== null ? ` · 下载 ${loadingPct}%` : ''}`}
-          </Text>
-          <View style={{ flexDirection: 'row', gap: rs(4) }}>
-            {RATES.map((r) => (
-              <TouchableOpacity
-                key={r}
-                onPress={async () => {
-                  setRate(r);
-                  if (mainSoundRef.current) {
-                    await mainSoundRef.current.setRateAsync(r, true).catch(() => {});
-                  }
-                }}
-                style={{
-                  paddingHorizontal: rs(7),
-                  paddingVertical: vs(3),
-                  borderRadius: rs(8),
-                  backgroundColor: rate === r ? colors.primary : colors.backgroundSecondary,
-                }}
-              >
-                <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: rate === r ? '#FFF' : colors.textSecondary }}>
-                  {r}x
-                </Text>
-              </TouchableOpacity>
-            ))}
-            <TouchableOpacity
-              onPress={() => void toggleRainBackdrop()}
-              style={{
-                paddingHorizontal: rs(8),
-                paddingVertical: vs(3),
-                borderRadius: rs(8),
-                backgroundColor: ambientRainOn ? colors.primary + '24' : colors.backgroundSecondary,
-              }}
-            >
-              <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: ambientRainOn ? colors.primary : colors.textSecondary }}>
-                {ambientRainOn ? '🌧️ 微雨开' : '🌧️ 微雨'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), flexWrap: 'wrap' }}>
-          <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
-            {'🌙 睡前渐弱停音：'}
-          </Text>
-          {SLEEP_MINUTES.map((m) => (
-            <TouchableOpacity
-              key={m}
-              onPress={() => startSleepTimer(m)}
-              style={{
-                paddingHorizontal: rs(8),
-                paddingVertical: vs(3),
-                borderRadius: rs(8),
-                backgroundColor: sleepMin === m ? colors.primary + '24' : colors.backgroundSecondary,
-              }}
-            >
-              <Text style={{ fontSize: fs(11), fontWeight: '700', color: sleepMin === m ? colors.primary : colors.textSecondary }}>
-                {m === 0 ? '不定时' : `${m}m`}
-              </Text>
-            </TouchableOpacity>
-          ))}
-          {sleepRemSec !== null && (
-            <Text style={{ fontSize: fs(11), color: colors.primary, fontWeight: '700' }}>
-              {`(${Math.ceil(sleepRemSec / 60)}m)`}
-            </Text>
-          )}
-        </View>
-      </View>
-
-      {/* Live Highlighted Synced Full-Text Reader */}
-      <View
-        style={{
-          backgroundColor: colors.card,
-          borderRadius: rs(16),
-          padding: rs(12),
-          borderWidth: 1,
-          borderColor: colors.primary + '36',
-          gap: vs(6),
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.primary }}>
-            {'📖 同步文稿 · 高亮随音跳动（轻点任一句跳听）'}
-          </Text>
-          <View style={{ flexDirection: 'row', gap: rs(6) }}>
-            {showSyncedReader && (
-              <TouchableOpacity
-                onPress={() => setReaderExpanded((v) => !v)}
-                style={{ paddingHorizontal: rs(8), paddingVertical: 3, borderRadius: rs(8), backgroundColor: colors.backgroundSecondary }}
-              >
-                <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary }}>
-                  {readerExpanded ? '收小' : '展开'}
-                </Text>
-              </TouchableOpacity>
-            )}
-            <TouchableOpacity
-              onPress={() => setShowSyncedReader((v) => !v)}
-              style={{ paddingHorizontal: rs(8), paddingVertical: 3, borderRadius: rs(8), backgroundColor: colors.backgroundSecondary }}
-            >
-              <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary }}>
-                {showSyncedReader ? '隐藏' : '显示'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {showSyncedReader && (
           <ScrollView
-            ref={readerScrollRef}
-            nestedScrollEnabled
-            style={{ maxHeight: readerExpanded ? vs(340) : vs(190) }}
-            contentContainerStyle={{ gap: vs(4), paddingRight: rs(4) }}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: rs(8), paddingVertical: vs(2) }}
           >
-            {timedLines.map((line) => {
-              const isActive = line.index === activeLineIndex;
+            {SPOTLIGHT_CARDS.map((card) => {
+              const entry = CATALOG_BY_ID.get(card.id);
+              if (!entry) return null;
+              const isCurrent = selectedItem.id === entry.id;
               return (
                 <TouchableOpacity
-                  key={`${selectedItem.id}_l_${line.index}`}
-                  onLayout={(ev) => {
-                    lineYMapRef.current[line.index] = ev.nativeEvent.layout.y;
+                  key={card.id}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    void playItem(entry);
                   }}
-                  onPress={() => void handleTapSentenceLine(line)}
-                  activeOpacity={0.78}
+                  activeOpacity={0.82}
                   style={{
-                    paddingVertical: vs(6),
-                    paddingHorizontal: rs(9),
-                    borderRadius: rs(9),
-                    borderLeftWidth: isActive ? 3 : 2,
-                    borderLeftColor: isActive ? colors.primary : 'transparent',
-                    backgroundColor: isActive ? colors.primary + '22' : 'transparent',
+                    width: rs(116),
+                    padding: rs(10),
+                    borderRadius: rs(14),
+                    borderWidth: 1.5,
+                    borderColor: isCurrent ? colors.primary : colors.border,
+                    backgroundColor: isCurrent ? colors.primary + '16' : colors.card,
+                    gap: vs(4),
                   }}
                 >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <View
+                      style={{
+                        paddingHorizontal: rs(6),
+                        paddingVertical: 2,
+                        borderRadius: rs(6),
+                        backgroundColor: isCurrent ? colors.primary : colors.primary + '18',
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: fs(9.5),
+                          fontWeight: '800',
+                          color: isCurrent ? '#FFF' : colors.primary,
+                        }}
+                      >
+                        {card.tag}
+                      </Text>
+                    </View>
+                    <Text style={{ fontSize: fs(11), color: colors.primary, fontWeight: '800' }}>
+                      {isCurrent && isPlaying ? '♪' : '▶'}
+                    </Text>
+                  </View>
                   <Text
+                    numberOfLines={1}
                     style={{
-                      fontSize: isActive ? fs(14) : fs(12.5),
-                      lineHeight: isActive ? fs(21) : fs(19),
-                      fontWeight: isActive ? '800' : '500',
-                      color: isActive ? colors.text : colors.textSecondary,
+                      fontSize: fs(14),
+                      fontWeight: '800',
+                      color: isCurrent ? colors.primary : colors.text,
+                      marginTop: 2,
                     }}
                   >
-                    {isActive ? `♪ ${line.text}` : line.text}
+                    {card.shortTitle}
+                  </Text>
+                  <Text numberOfLines={1} style={{ fontSize: fs(10), color: colors.textSecondary }}>
+                    {(() => {
+                      const heatLabel = formatHeatCount(heatCounts[entry.id] || 0);
+                      return heatLabel
+                        ? `${formatDurationLabel(entry.durationSec)} · 🔥 ${heatLabel}`
+                        : `📦 离线 · ${formatDurationLabel(entry.durationSec)}`;
+                    })()}
                   </Text>
                 </TouchableOpacity>
               );
             })}
           </ScrollView>
-        )}
-      </View>
-
-      {/* Wi-Fi Background Auto-Sync & 132MB Offline Bundle Dashboard */}
-      <View
-        style={{
-          backgroundColor: colors.card,
-          borderRadius: rs(16),
-          padding: rs(12),
-          borderWidth: 1,
-          borderColor: colors.border,
-          gap: vs(6),
-        }}
-      >
-        <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.primary }}>
-          {`🏛️ 离线内置 ${BUNDLED_CLASSICS_COUNT} 集 (${BUNDLED_CLASSICS_MB.toFixed(1)} MB) · 人肉 P2P 永生传经`}
-        </Text>
-        <Text style={{ fontSize: fs(11), color: colors.textSecondary, lineHeight: 16 }}>
-          {`${syncPhaseLabel} · 云端源 GitHub 开源归档 (${CLOUD_RELEASE_BASE.includes('github.com') ? '双卷直连' : '镜像'}) · 已占缓存 ${(syncSnap.cloudBytes / 1048576).toFixed(1)} MB`}
-        </Text>
-
-        {/* Progress Bar */}
-        <View style={{ height: 6, borderRadius: 999, backgroundColor: colors.backgroundSecondary, overflow: 'hidden' }}>
-          <View
-            style={{
-              width: `${syncProgressPct}%`,
-              height: '100%',
-              backgroundColor: colors.primary,
-            }}
-          />
         </View>
+      ) : null}
 
-        <View style={{ flexDirection: 'row', gap: rs(8), flexWrap: 'wrap', marginTop: 2 }}>
-          <TouchableOpacity
-            onPress={() => {
-              Haptics.selectionAsync();
-              if (syncSnap.phase === 'syncing' && !syncPaused) {
-                syncAbortRef.current = true;
-                setSyncPaused(true);
-              } else {
-                void triggerSyncCycle(allowCellular);
-              }
-            }}
-            style={{
-              paddingHorizontal: rs(11),
-              paddingVertical: vs(6),
-              borderRadius: rs(9),
-              backgroundColor: colors.primary,
-            }}
-          >
-            <Text style={{ fontSize: fs(11), fontWeight: '800', color: '#FFF' }}>
-              {syncSnap.phase === 'syncing' && !syncPaused ? '⏸ 暂停后台同步' : '▶ Wi-Fi 自动补全'}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => {
-              Haptics.selectionAsync();
-              const next = !allowCellular;
-              setAllowCellular(next);
-              void AsyncStorage.setItem(ALLOW_CELLULAR_KEY, next ? '1' : '0');
-              if (next) {
-                void triggerSyncCycle(true);
-              }
-            }}
-            style={{
-              paddingHorizontal: rs(10),
-              paddingVertical: vs(6),
-              borderRadius: rs(9),
-              borderWidth: 1,
-              borderColor: allowCellular ? colors.primary : colors.border,
-              backgroundColor: allowCellular ? colors.primary + '16' : colors.backgroundSecondary,
-            }}
-          >
-            <Text style={{ fontSize: fs(11), fontWeight: '700', color: allowCellular ? colors.primary : colors.textSecondary }}>
-              {allowCellular ? '📶 允许 4G/5G：开' : '📶 仅 Wi-Fi 同步'}
-            </Text>
-          </TouchableOpacity>
+      {filter === 'hot' && !searchQuery.trim() ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingHorizontal: rs(11),
+            paddingVertical: vs(7),
+            borderRadius: rs(10),
+            backgroundColor: colors.primary + '12',
+            borderWidth: 1,
+            borderColor: colors.primary + '36',
+          }}
+        >
+          <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary, flex: 1 }}>
+            {totalGlobalPlays > 0
+              ? `🔥 全站累计共听 ${totalGlobalPlays} 次 · 实时统计大家最爱听的经典`
+              : '🔥 实时热度榜 · 每次点击聆听即自动累计全站人气'}
+          </Text>
         </View>
-      </View>
+      ) : null}
 
-      {/* Instant Search Box */}
-      <TextInput
-        value={searchQuery}
-        onChangeText={setSearchQuery}
-        placeholder="搜索 1,200 部经典篇名、作者或关键词（如：心经 / 道德经 / 六祖 / 庄子 / 太上）"
-        placeholderTextColor={colors.textSecondary}
-        style={{
-          backgroundColor: colors.card,
-          borderRadius: rs(12),
-          borderWidth: 1,
-          borderColor: colors.border,
-          paddingHorizontal: rs(12),
-          paddingVertical: vs(9),
-          fontSize: fs(12.5),
-          color: colors.text,
-        }}
-      />
-
-      {/* Horizontal Filter Pills */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6), paddingBottom: vs(4) }}>
-        {FILTER_PILLS.map((tab) => {
-          const active = filter === tab.id;
-          return (
+      {searchQuery.trim().length > 0 ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingHorizontal: rs(10),
+            paddingVertical: vs(6),
+            borderRadius: rs(10),
+            backgroundColor: colors.card,
+            borderWidth: 1,
+            borderColor: colors.border,
+          }}
+        >
+          <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.textSecondary }}>
+            {`找到 ${filteredItems.length} 部相关经典`}
+          </Text>
+          <View style={{ flexDirection: 'row', gap: rs(8), alignItems: 'center' }}>
+            {filter !== 'all' && filter !== 'featured' && (
+              <TouchableOpacity
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setFilter('all');
+                }}
+              >
+                <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
+                  {'在全部 1,200 部中搜索'}
+                </Text>
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
-              key={tab.id}
               onPress={() => {
                 Haptics.selectionAsync();
-                setFilter(tab.id);
-              }}
-              style={{
-                paddingHorizontal: rs(11),
-                paddingVertical: vs(6),
-                borderRadius: rs(999),
-                borderWidth: 1,
-                borderColor: active ? colors.primary : colors.border,
-                backgroundColor: active ? colors.primary : colors.card,
+                setSearchQuery('');
               }}
             >
-              <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: active ? '#FFF' : colors.textSecondary }}>
-                {tab.label}
+              <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.textSecondary }}>
+                {'重置'}
               </Text>
             </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      {/* ZONE 1: STICKY TOP HEADER (Search + Category Pills Always Visible) */}
+      <View
+        style={{
+          paddingTop: Math.max(insets.top + 6, vs(14)),
+          paddingHorizontal: rl.horizontalPadding,
+          paddingBottom: vs(8),
+          backgroundColor: colors.background,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.border,
+          gap: vs(8),
+        }}
+      >
+        <View
+          style={{
+            maxWidth: rl.singleColumnMaxWidth,
+            width: '100%',
+            alignSelf: 'center',
+            gap: vs(8),
+          }}
+        >
+          {/* Title Row + Compact Wi-Fi Sync Pill */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8) }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), flex: 1 }}>
+              <ZenIcon name="scroll" size={20} color={colors.primary} />
+              <Text numberOfLines={1} style={{ fontSize: fs(19), fontWeight: '800', color: colors.text }}>
+                {'🎧 听经藏经阁'}
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => {
+                Haptics.selectionAsync();
+                setShowSyncPanel((v) => !v);
+              }}
+              style={{
+                paddingHorizontal: rs(9),
+                paddingVertical: vs(5),
+                borderRadius: rs(999),
+                borderWidth: 1,
+                borderColor: showSyncPanel ? colors.primary : colors.border,
+                backgroundColor: showSyncPanel ? colors.primary + '16' : colors.card,
+              }}
+            >
+              <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.primary }}>
+                {syncPillText}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Collapsible Wi-Fi Auto-Sync Controls Drawer */}
+          {showSyncPanel && (
+            <View
+              style={{
+                backgroundColor: colors.card,
+                borderRadius: rs(12),
+                padding: rs(10),
+                borderWidth: 1,
+                borderColor: colors.border,
+                gap: vs(6),
+              }}
+            >
+              <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.text }}>
+                {`${syncPhaseLabel} · 云端源 GitHub 开源归档 (${CLOUD_RELEASE_BASE.includes('github.com') ? '双卷直连' : '镜像'}) · 缓存 ${(syncSnap.cloudBytes / 1048576).toFixed(1)} MB`}
+              </Text>
+              <View style={{ height: 5, borderRadius: 999, backgroundColor: colors.backgroundSecondary, overflow: 'hidden' }}>
+                <View style={{ width: `${syncProgressPct}%`, height: '100%', backgroundColor: colors.primary }} />
+              </View>
+              <View style={{ flexDirection: 'row', gap: rs(8), flexWrap: 'wrap' }}>
+                <TouchableOpacity
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    if (syncSnap.phase === 'syncing' && !syncPaused) {
+                      syncAbortRef.current = true;
+                      setSyncPaused(true);
+                    } else {
+                      void triggerSyncCycle(allowCellular);
+                    }
+                  }}
+                  style={{
+                    paddingHorizontal: rs(10),
+                    paddingVertical: vs(5),
+                    borderRadius: rs(8),
+                    backgroundColor: colors.primary,
+                  }}
+                >
+                  <Text style={{ fontSize: fs(11), fontWeight: '800', color: '#FFF' }}>
+                    {syncSnap.phase === 'syncing' && !syncPaused ? '⏸ 暂停后台同步' : '▶ Wi-Fi 自动补全'}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    const next = !allowCellular;
+                    setAllowCellular(next);
+                    void AsyncStorage.setItem(ALLOW_CELLULAR_KEY, next ? '1' : '0');
+                    if (next) {
+                      void triggerSyncCycle(true);
+                    }
+                  }}
+                  style={{
+                    paddingHorizontal: rs(10),
+                    paddingVertical: vs(5),
+                    borderRadius: rs(8),
+                    borderWidth: 1,
+                    borderColor: allowCellular ? colors.primary : colors.border,
+                    backgroundColor: allowCellular ? colors.primary + '16' : colors.backgroundSecondary,
+                  }}
+                >
+                  <Text style={{ fontSize: fs(11), fontWeight: '700', color: allowCellular ? colors.primary : colors.textSecondary }}>
+                    {allowCellular ? '📶 允许 4G/5G：开' : '📶 仅 Wi-Fi 同步'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
+          {/* Always-Visible Keyword Search Bar */}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: colors.card,
+              borderRadius: rs(12),
+              borderWidth: 1,
+              borderColor: searchQuery ? colors.primary : colors.border,
+              paddingHorizontal: rs(10),
+              gap: rs(6),
+            }}
+          >
+            <Text style={{ fontSize: fs(13), color: colors.textSecondary }}>{'🔍'}</Text>
+            <TextInput
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder="搜经名/作者：金刚经、心经、道德经、庄子…"
+              placeholderTextColor={colors.textSecondary}
+              returnKeyType="search"
+              style={{
+                flex: 1,
+                paddingVertical: vs(8),
+                fontSize: fs(13),
+                color: colors.text,
+              }}
+            />
+            {searchQuery.length > 0 && (
+              <TouchableOpacity
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setSearchQuery('');
+                }}
+                style={{ paddingHorizontal: rs(6), paddingVertical: vs(4) }}
+              >
+                <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.textSecondary }}>
+                  {'✕'}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {/* Quick-Tap Hot Search Chips when Query is Empty */}
+          {!searchQuery.trim() && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: rs(6) }}
+            >
+              {HOT_SEARCH_CHIPS.map((kw) => (
+                <TouchableOpacity
+                  key={kw}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setSearchQuery(kw);
+                  }}
+                  style={{
+                    paddingHorizontal: rs(9),
+                    paddingVertical: vs(3.5),
+                    borderRadius: rs(999),
+                    backgroundColor: colors.backgroundSecondary,
+                  }}
+                >
+                  <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary }}>
+                    {kw}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          )}
+
+          {/* Always-Visible Category Filter Pills */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: rs(6) }}
+          >
+            {FILTER_PILLS.map((tab) => {
+              const active = filter === tab.id;
+              return (
+                <TouchableOpacity
+                  key={tab.id}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setFilter(tab.id);
+                  }}
+                  style={{
+                    paddingHorizontal: rs(11),
+                    paddingVertical: vs(5.5),
+                    borderRadius: rs(999),
+                    borderWidth: 1,
+                    borderColor: active ? colors.primary : colors.border,
+                    backgroundColor: active ? colors.primary : colors.card,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: fs(11.5),
+                      fontWeight: '700',
+                      color: active ? '#FFF' : colors.textSecondary,
+                    }}
+                  >
+                    {tab.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+      </View>
+
+      {/* ZONE 2: MAIN SCROLLABLE CLASSICS LIST */}
       <FlatList
         data={filteredItems}
         keyExtractor={(item) => item.id}
-        ListHeaderComponent={headerElement}
+        ListHeaderComponent={listHeaderElement}
+        keyboardShouldPersistTaps="handled"
         initialNumToRender={16}
         maxToRenderPerBatch={20}
         windowSize={11}
         removeClippedSubviews
         contentContainerStyle={{
           paddingHorizontal: rl.horizontalPadding,
-          paddingBottom: vs(44),
+          paddingBottom: vs(18),
           maxWidth: rl.singleColumnMaxWidth,
           width: '100%',
           alignSelf: 'center',
           gap: vs(7),
         }}
-        renderItem={({ item }) => {
+        ListEmptyComponent={
+          <View
+            style={{
+              paddingVertical: vs(32),
+              alignItems: 'center',
+              gap: vs(10),
+            }}
+          >
+            <Text style={{ fontSize: fs(13.5), fontWeight: '700', color: colors.textSecondary }}>
+              {`当前分类下未找到匹配 “${searchQuery}” 的经典`}
+            </Text>
+            <TouchableOpacity
+              onPress={() => {
+                Haptics.selectionAsync();
+                setSearchQuery('');
+                setFilter('all');
+              }}
+              style={{
+                paddingHorizontal: rs(14),
+                paddingVertical: vs(8),
+                borderRadius: rs(999),
+                backgroundColor: colors.primary,
+              }}
+            >
+              <Text style={{ fontSize: fs(12), fontWeight: '800', color: '#FFF' }}>
+                {'清空搜索，查看全部 1,200 部'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        }
+        renderItem={({ item, index }) => {
           const active = item.id === selectedItem.id;
           const isSynced = syncedFilenames.has(item.filename);
           const statusBadge = item.bundled
-            ? '📦 离线内置'
+            ? '📦 离线'
             : isSynced
             ? '✅ 已同步'
             : '☁️ Wi-Fi同步中';
-          const kbLabel =
-            item.bytes >= 1048576
-              ? `${(item.bytes / 1048576).toFixed(1)} MB`
-              : `${Math.round(item.bytes / 1024)} KB`;
+          const durLabel = formatDurationLabel(item.durationSec);
+          const plays = heatCounts[item.id] || 0;
+          const todayPlays = heatTodayCounts[item.id] || 0;
+          const heatLabel = formatHeatCount(plays);
+          const showRankBadge = filter === 'hot' && !searchQuery.trim() && index < 50;
+          const isTop3 = showRankBadge && index < 3;
 
           return (
             <View
@@ -956,21 +1260,49 @@ export const BedtimeListeningScreen: React.FC = () => {
                   Haptics.selectionAsync();
                   void playItem(item);
                 }}
-                style={{ flex: 1 }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: rs(9), flex: 1 }}
               >
-                <Text
-                  numberOfLines={1}
+                <View
                   style={{
-                    fontSize: fs(13.5),
-                    fontWeight: '800',
-                    color: active ? colors.primary : colors.text,
+                    width: rs(30),
+                    height: rs(30),
+                    borderRadius: rs(999),
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: active
+                      ? colors.primary
+                      : isTop3
+                      ? '#D97706'
+                      : colors.primary + '16',
                   }}
                 >
-                  {active && isPlaying ? `♪ ${item.titleZh}` : item.titleZh}
-                </Text>
-                <Text numberOfLines={1} style={{ fontSize: fs(11), color: colors.textSecondary, marginTop: 2 }}>
-                  {`${statusBadge} · ${item.authorZh} · ${kbLabel}`}
-                </Text>
+                  <Text
+                    style={{
+                      fontSize: fs(showRankBadge && !(active && isPlaying) ? 10.5 : 12),
+                      fontWeight: '800',
+                      color: active || isTop3 ? '#FFF' : colors.primary,
+                    }}
+                  >
+                    {active && isPlaying ? '♪' : showRankBadge ? `#${index + 1}` : '▶'}
+                  </Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      fontSize: fs(13.5),
+                      fontWeight: '800',
+                      color: active ? colors.primary : colors.text,
+                    }}
+                  >
+                    {item.titleZh}
+                  </Text>
+                  <Text numberOfLines={1} style={{ fontSize: fs(11), color: colors.textSecondary, marginTop: 2 }}>
+                    {`${statusBadge} · ${durLabel} · ${item.authorZh}${
+                      heatLabel ? ` · 🔥 ${heatLabel}${todayPlays > 0 ? `(今日+${todayPlays})` : ''}` : ''
+                    }`}
+                  </Text>
+                </View>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => {
@@ -1000,6 +1332,391 @@ export const BedtimeListeningScreen: React.FC = () => {
           );
         }}
       />
+
+      {/* ZONE 3: DOCKED BOTTOM MINI-PLAYER BAR */}
+      <View
+        style={{
+          backgroundColor: colors.card,
+          borderTopWidth: 1,
+          borderTopColor: colors.primary + '40',
+        }}
+      >
+        <View style={{ height: 2.5, backgroundColor: colors.backgroundSecondary }}>
+          <View style={{ width: `${playbackProgressPct}%`, height: '100%', backgroundColor: colors.primary }} />
+        </View>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: rs(8),
+            paddingHorizontal: rl.horizontalPadding,
+            paddingVertical: vs(8),
+            maxWidth: rl.singleColumnMaxWidth,
+            width: '100%',
+            alignSelf: 'center',
+          }}
+        >
+          <TouchableOpacity
+            onPress={() => {
+              Haptics.selectionAsync();
+              setReaderModalVisible(true);
+            }}
+            activeOpacity={0.8}
+            style={{ flex: 1, gap: 2 }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(5) }}>
+              <Text numberOfLines={1} style={{ fontSize: fs(13), fontWeight: '800', color: colors.text, flexShrink: 1 }}>
+                {selectedItem.titleZh}
+              </Text>
+              <View
+                style={{
+                  paddingHorizontal: rs(5),
+                  paddingVertical: 1,
+                  borderRadius: rs(6),
+                  backgroundColor: colors.primary + '1A',
+                }}
+              >
+                <Text style={{ fontSize: fs(9.5), fontWeight: '800', color: colors.primary }}>
+                  {`${rate}x`}
+                </Text>
+              </View>
+            </View>
+            <Text numberOfLines={1} style={{ fontSize: fs(11), color: colors.primary, fontWeight: '600' }}>
+              {`♪ ${liveLineText}`}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => void togglePlayPause()}
+            style={{
+              width: rs(36),
+              height: rs(36),
+              borderRadius: rs(999),
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: colors.primary,
+            }}
+          >
+            {loadingPct !== null ? (
+              <ActivityIndicator size="small" color="#FFF" />
+            ) : (
+              <Text style={{ fontSize: fs(14), fontWeight: '800', color: '#FFF' }}>
+                {isPlaying ? '⏸' : '▶'}
+              </Text>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => {
+              Haptics.selectionAsync();
+              stepTrack(1);
+            }}
+            style={{
+              width: rs(32),
+              height: rs(32),
+              borderRadius: rs(999),
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: colors.backgroundSecondary,
+            }}
+          >
+            <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.text }}>
+              {'⏭'}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => {
+              Haptics.selectionAsync();
+              setReaderModalVisible(true);
+            }}
+            style={{
+              paddingHorizontal: rs(9),
+              paddingVertical: vs(7),
+              borderRadius: rs(10),
+              borderWidth: 1,
+              borderColor: colors.primary + '44',
+              backgroundColor: colors.primary + '12',
+            }}
+          >
+            <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
+              {'📖 文稿'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* FULL-SCREEN IMMERSIVE SYNCED HIGHLIGHTING READER MODAL */}
+      <Modal
+        visible={readerModalVisible}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setReaderModalVisible(false)}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: colors.background,
+            paddingTop: Math.max(insets.top + 8, vs(18)),
+            paddingBottom: Math.max(insets.bottom + 8, vs(14)),
+          }}
+        >
+          {/* Modal Top Header */}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: rl.horizontalPadding,
+              paddingBottom: vs(10),
+              borderBottomWidth: 1,
+              borderBottomColor: colors.border,
+              gap: rs(8),
+            }}
+          >
+            <TouchableOpacity
+              onPress={() => setReaderModalVisible(false)}
+              style={{
+                paddingHorizontal: rs(10),
+                paddingVertical: vs(6),
+                borderRadius: rs(10),
+                backgroundColor: colors.backgroundSecondary,
+              }}
+            >
+              <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
+                {'✕ 收起'}
+              </Text>
+            </TouchableOpacity>
+            <View style={{ flex: 1, alignItems: 'center' }}>
+              <Text numberOfLines={1} style={{ fontSize: fs(15), fontWeight: '800', color: colors.text }}>
+                {selectedItem.titleZh}
+              </Text>
+              <Text numberOfLines={1} style={{ fontSize: fs(10.5), color: colors.textSecondary, marginTop: 1 }}>
+                {(() => {
+                  const hl = formatHeatCount(heatCounts[selectedItem.id] || 0);
+                  return hl
+                    ? `${selectedItem.authorZh} · 🔥 ${hl} · 轻点任一句跳听`
+                    : `${selectedItem.authorZh} · 立体声·校音 · 轻点任一句跳听`;
+                })()}
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => {
+                Haptics.selectionAsync();
+                const bundledAsset = getBundledClassicAsset(selectedItem.filename) ?? undefined;
+                void shareOfflineClassicAudio(
+                  selectedItem.subType === 'scripture' ? 'scripture' : 'guide',
+                  selectedItem.filename,
+                  bundledAsset,
+                  `${selectedItem.titleZh}.m4a`
+                );
+              }}
+              style={{
+                paddingHorizontal: rs(10),
+                paddingVertical: vs(6),
+                borderRadius: rs(10),
+                borderWidth: 1,
+                borderColor: colors.primary + '40',
+                backgroundColor: colors.card,
+              }}
+            >
+              <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
+                {'📤 传经'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Immersive Scrollable Highlighted Full Text */}
+          <ScrollView
+            ref={readerScrollRef}
+            style={{ flex: 1 }}
+            contentContainerStyle={{
+              paddingHorizontal: rl.horizontalPadding,
+              paddingVertical: vs(14),
+              gap: vs(6),
+            }}
+          >
+            {timedLines.map((line) => {
+              const isActive = line.index === activeLineIndex;
+              return (
+                <TouchableOpacity
+                  key={`${selectedItem.id}_m_${line.index}`}
+                  onLayout={(ev) => {
+                    lineYMapRef.current[line.index] = ev.nativeEvent.layout.y;
+                  }}
+                  onPress={() => void handleTapSentenceLine(line)}
+                  activeOpacity={0.78}
+                  style={{
+                    paddingVertical: vs(8),
+                    paddingHorizontal: rs(11),
+                    borderRadius: rs(10),
+                    borderLeftWidth: isActive ? 3.5 : 2,
+                    borderLeftColor: isActive ? colors.primary : 'transparent',
+                    backgroundColor: isActive ? colors.primary + '20' : 'transparent',
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: isActive ? fs(16) : fs(14),
+                      lineHeight: isActive ? fs(24) : fs(22),
+                      fontWeight: isActive ? '800' : '500',
+                      color: isActive ? colors.text : colors.textSecondary,
+                    }}
+                  >
+                    {isActive ? `♪ ${line.text}` : line.text}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+
+          {/* Bottom Full Playback Control Deck */}
+          <View
+            style={{
+              paddingHorizontal: rl.horizontalPadding,
+              paddingTop: vs(10),
+              borderTopWidth: 1,
+              borderTopColor: colors.border,
+              backgroundColor: colors.card,
+              gap: vs(8),
+            }}
+          >
+            <View style={{ height: 4, borderRadius: 999, backgroundColor: colors.backgroundSecondary, overflow: 'hidden' }}>
+              <View style={{ width: `${playbackProgressPct}%`, height: '100%', backgroundColor: colors.primary }} />
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
+                {`${formatMmSs(positionMs)} / ${formatMmSs(effectiveDurMs)}${
+                  loadingPct !== null ? ` · 下载 ${loadingPct}%` : ''
+                }`}
+              </Text>
+              <View style={{ flexDirection: 'row', gap: rs(5), alignItems: 'center' }}>
+                {RATES.map((r) => (
+                  <TouchableOpacity
+                    key={r}
+                    onPress={async () => {
+                      setRate(r);
+                      if (mainSoundRef.current) {
+                        await mainSoundRef.current.setRateAsync(r, true).catch(() => {});
+                      }
+                    }}
+                    style={{
+                      paddingHorizontal: rs(7),
+                      paddingVertical: vs(3),
+                      borderRadius: rs(8),
+                      backgroundColor: rate === r ? colors.primary : colors.backgroundSecondary,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: fs(10.5),
+                        fontWeight: '700',
+                        color: rate === r ? '#FFF' : colors.textSecondary,
+                      }}
+                    >
+                      {r}x
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+                <TouchableOpacity
+                  onPress={() => void toggleRainBackdrop()}
+                  style={{
+                    paddingHorizontal: rs(8),
+                    paddingVertical: vs(3),
+                    borderRadius: rs(8),
+                    backgroundColor: ambientRainOn ? colors.primary + '24' : colors.backgroundSecondary,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: fs(10.5),
+                      fontWeight: '700',
+                      color: ambientRainOn ? colors.primary : colors.textSecondary,
+                    }}
+                  >
+                    {ambientRainOn ? '🌧️ 微雨开' : '🌧️ 微雨'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <TouchableOpacity
+                onPress={() => stepTrack(-1)}
+                style={{
+                  paddingHorizontal: rs(12),
+                  paddingVertical: vs(8),
+                  borderRadius: rs(10),
+                  backgroundColor: colors.backgroundSecondary,
+                }}
+              >
+                <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>{'⏮ 上一首'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => void togglePlayPause()}
+                style={{
+                  paddingHorizontal: rs(24),
+                  paddingVertical: vs(10),
+                  borderRadius: rs(999),
+                  backgroundColor: colors.primary,
+                }}
+              >
+                {loadingPct !== null ? (
+                  <ActivityIndicator size="small" color="#FFF" />
+                ) : (
+                  <Text style={{ fontSize: fs(14), fontWeight: '800', color: '#FFF' }}>
+                    {isPlaying ? '⏸ 暂停' : '▶ 开始聆听'}
+                  </Text>
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => stepTrack(1)}
+                style={{
+                  paddingHorizontal: rs(12),
+                  paddingVertical: vs(8),
+                  borderRadius: rs(10),
+                  backgroundColor: colors.backgroundSecondary,
+                }}
+              >
+                <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>{'下一首 ⏭'}</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), flexWrap: 'wrap' }}>
+              <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
+                {'🌙 睡前渐弱停音：'}
+              </Text>
+              {SLEEP_MINUTES.map((m) => (
+                <TouchableOpacity
+                  key={m}
+                  onPress={() => startSleepTimer(m)}
+                  style={{
+                    paddingHorizontal: rs(8),
+                    paddingVertical: vs(3),
+                    borderRadius: rs(8),
+                    backgroundColor: sleepMin === m ? colors.primary + '24' : colors.backgroundSecondary,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: fs(11),
+                      fontWeight: '700',
+                      color: sleepMin === m ? colors.primary : colors.textSecondary,
+                    }}
+                  >
+                    {m === 0 ? '不定时' : `${m}m`}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+              {sleepRemSec !== null && (
+                <Text style={{ fontSize: fs(11), color: colors.primary, fontWeight: '700' }}>
+                  {`(${Math.ceil(sleepRemSec / 60)}m)`}
+                </Text>
+              )}
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };

@@ -332,6 +332,7 @@ import {
   resolveVoiceAssetLanguageKey,
 } from '../src/utils/meditationVoiceScript';
 import type { Language } from '../src/i18n/translations';
+import { formatHeatCount } from '../src/services/classicsHeatService';
 import FastingServer from '../partykit/server';
 import type {
   DailyCheckIn,
@@ -4752,7 +4753,10 @@ async function main() {
     assert.ok(objcBridge.includes('scanFoodBarcodeAndLabel'));
     assert.ok(androidVision.includes('scanFoodBarcodeAndLabel') && androidVision.includes('BarcodeScanning') && androidVision.includes('ChineseTextRecognizerOptions'));
     assert.ok(androidGradle.includes('barcode-scanning') && androidGradle.includes('text-recognition-chinese'));
-    assert.ok(androidManifest.includes('android.permission.health.READ_SLEEP') && androidManifest.includes('HEALTH_PERMISSIONS'));
+    assert.ok(
+      !androidManifest.includes('android.permission.health.') && !androidManifest.includes('HEALTH_PERMISSIONS'),
+      'Android Health Connect manifest declarations intentionally removed per user instruction'
+    );
   });
 
   await runSection('72. No CarPlay Entitlement Leakage (Per Explicit User Instruction)', () => {
@@ -4899,6 +4903,15 @@ async function main() {
     assert.ok(bedtimeSrc.includes('splitClassicIntoTimedLines') && bedtimeSrc.includes('getActiveTimedLineIndex'));
     assert.ok(bedtimeSrc.includes('setPositionAsync') && bedtimeSrc.includes('classics1200Texts.json'));
     assert.ok(bedtimeSrc.includes('if (!isZh) return;'));
+    assert.ok(bedtimeSrc.includes('useState<0.8 | 1.0 | 1.25>(1.0)'));
+    assert.ok(
+      bedtimeSrc.includes('FEATURED_CLASSIC_IDS') &&
+        bedtimeSrc.includes('diamond_sutra') &&
+        bedtimeSrc.includes('heart_sutra') &&
+        bedtimeSrc.includes('daode_jing')
+    );
+    assert.ok(bedtimeSrc.includes('CORE_BUDDHIST_IDS') && bedtimeSrc.includes('CORE_DAOIST_IDS'));
+    assert.ok(bedtimeSrc.includes('SEARCH_ALIASES') && bedtimeSrc.includes('readerModalVisible'));
 
     const tabsSrc = fs.readFileSync(path.join(rootDir, 'src/navigation/Tabs.tsx'), 'utf8');
     const homeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/HomeScreen.tsx'), 'utf8');
@@ -4923,6 +4936,89 @@ async function main() {
     assert.ok(ktSrc.includes('fun getNetworkType(') && ktSrc.includes('ConnectivityManager'));
     assert.ok(manifestSrc.includes('android.permission.ACCESS_NETWORK_STATE'));
     assert.ok(gitignoreSrc.includes('/assets/classics_bundled_m4a/'));
+  });
+
+  await runSection('80. Global Listening Heat Tracking (PartyKit Server + Client Service + UI Wiring)', async () => {
+    const room = new MockRoom();
+    const server = new FastingServer(room as any);
+    await server.onStart();
+
+    const makeReq = (url: string, init?: { method?: string; body?: string }) =>
+      ({
+        url,
+        method: init?.method || 'GET',
+        json: async () => JSON.parse(init?.body || '{}'),
+      } as any);
+
+    const post1 = await server.onRequest(
+      makeReq('https://partykit.guowubushi.net/party/classics-heat-room', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'recordClassicPlay', classicId: 'diamond_sutra', visitorId: 'u1' }),
+      })
+    );
+    assert.equal(post1.status, 200);
+    const j1 = await post1.json();
+    assert.equal(j1.plays, 1);
+    assert.equal(j1.todayPlays, 1);
+    assert.equal(j1.deduped, false);
+
+    // Immediate duplicate from same visitor must be deduped without double-counting
+    const postDup = await server.onRequest(
+      makeReq('https://partykit.guowubushi.net/party/classics-heat-room', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'recordClassicPlay', classicId: 'diamond_sutra', visitorId: 'u1' }),
+      })
+    );
+    const jDup = await postDup.json();
+    assert.equal(jDup.plays, 1);
+    assert.equal(jDup.deduped, true);
+
+    // Distinct second visitor increments heat count
+    const post2 = await server.onRequest(
+      makeReq('https://partykit.guowubushi.net/party/classics-heat-room', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'recordClassicPlay', classicId: 'diamond_sutra', visitorId: 'u2' }),
+      })
+    );
+    const j2 = await post2.json();
+    assert.equal(j2.plays, 2);
+    assert.equal(j2.deduped, false);
+
+    // Invalid classicId rejected with 400
+    const postInvalid = await server.onRequest(
+      makeReq('https://partykit.guowubushi.net/party/classics-heat-room', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'recordClassicPlay', classicId: 'BAD!ID', visitorId: 'u2' }),
+      })
+    );
+    assert.equal(postInvalid.status, 400);
+
+    // GET view=classics_heat returns counts & ranked top list
+    const getSnap = await server.onRequest(
+      makeReq('https://partykit.guowubushi.net/party/classics-heat-room?view=classics_heat')
+    );
+    assert.equal(getSnap.status, 200);
+    const snapJson = await getSnap.json();
+    assert.equal(snapJson.status, 'ok');
+    assert.equal(snapJson.counts.diamond_sutra, 2);
+    assert.ok(Array.isArray(snapJson.top) && snapJson.top[0].id === 'diamond_sutra' && snapJson.top[0].plays === 2);
+
+    assert.equal(formatHeatCount(0), '');
+    assert.equal(formatHeatCount(128), '128次听');
+    assert.equal(formatHeatCount(12500), '1.3万次听');
+
+    const rootDir = path.resolve(__dirname, '..');
+    const heatServiceSrc = fs.readFileSync(path.join(rootDir, 'src/services/classicsHeatService.ts'), 'utf8');
+    const bedtimeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    for (const forbidden of ['openProStore', 'isProUnlocked', 'isLiteUnlocked', 'Pro 🔒', 'VIP']) {
+      assert.ok(!heatServiceSrc.includes(forbidden), `classicsHeatService leaked forbidden token: ${forbidden}`);
+    }
+    assert.ok(
+      bedtimeSrc.includes('recordClassicPlayHeat') &&
+        bedtimeSrc.includes('fetchClassicsHeatSnapshot') &&
+        bedtimeSrc.includes("'hot'") &&
+        bedtimeSrc.includes('热度榜')
+    );
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
