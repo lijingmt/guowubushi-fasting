@@ -890,7 +890,7 @@ export const HomeScreen: React.FC = () => {
           }}
         >
           <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: '800', color: colors.text, flex: 1 }}>
-            {'🌙 1200集佛道儒医立体声藏经阁 · 离线内置 + 同步高亮（全免费）'}
+            {'🌙 2000集佛道儒医立体声藏经阁 · 离线内置 + 同步高亮（全免费）'}
           </Text>
           <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary, flexShrink: 0 }}>
             {'聆听 ›'}

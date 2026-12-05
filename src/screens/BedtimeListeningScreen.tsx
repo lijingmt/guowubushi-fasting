@@ -39,6 +39,14 @@ import {
   formatHeatCount,
   recordClassicPlayHeat,
 } from '../services/classicsHeatService';
+import {
+  loadCachedRemoteClassics,
+  syncRemoteClassicsRegistry,
+} from '../services/remoteClassicsRegistry';
+import {
+  mergeDynamicClassics,
+  type DynamicClassicEntry,
+} from '../utils/remoteClassicsValidator';
 import { clearNowPlayingInfo, updateNowPlayingInfo } from '../services/nowPlaying';
 import {
   getActiveTimedLineIndex,
@@ -164,6 +172,23 @@ const SEARCH_ALIASES: Record<string, string> = {
   med_suwen_01: '黄帝内经 素问 养生',
   conf_fourbooks_01: '大学 四书 儒家',
   conf_lunyu_01: '论语 孔子 四书',
+  bud3_chanhui_01: '梁皇宝忏 慈悲道场忏法',
+  bud3_chanhui_11: '水忏 慈悲三昧水忏',
+  bud3_gongke_02: '十小咒 早课 如意宝轮王',
+  bud3_gongke_23: '了凡四训 改命 袁了凡',
+  bud3_chan_01: '景德传灯录 五灯会元 禅宗',
+  bud3_zong_01: '摩诃止观 天台 智者大师',
+  bud3_pali_01: '清净道论 南传 巴利',
+  bud3_mi_01: '大日经 金刚顶经 密教',
+  bud3_chanhui_31: '入菩萨行论 寂天',
+  dao3_shangqing_01: '黄庭经 黄庭内景玉经',
+  dao3_quanzhen_21: '坐忘论 司马承祯',
+  dao3_quanzhen_33: '无根树 张三丰',
+  dao3_neidan_53: '太乙金华宗旨 金华宗旨',
+  dao3_keyi_11: '五斗经 北斗经 南斗经',
+  dao3_keyi_16: '玉枢经 玉枢宝经 雷祖',
+  dao3_keyi_30: '宝诰 三清宝诰 诸真宝诰',
+  dao3_yangsheng_26: '八段锦 六字诀 导引',
 };
 
 function normalizeSearchQuery(raw: string): string {
@@ -242,6 +267,9 @@ export const BedtimeListeningScreen: React.FC = () => {
   const [resumeMap, setResumeMap] = useState<Record<string, ClassicResumeEntry>>({});
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [recentIds, setRecentIds] = useState<string[]>([]);
+  const [remoteTracks, setRemoteTracks] = useState<DynamicClassicEntry[]>([]);
+  const [remoteTexts, setRemoteTexts] = useState<Record<string, string>>({});
+  const [checkingRegistry, setCheckingRegistry] = useState(false);
 
   const [allowCellular, setAllowCellular] = useState(false);
   const [syncPaused, setSyncPaused] = useState(false);
@@ -271,10 +299,25 @@ export const BedtimeListeningScreen: React.FC = () => {
   const lastResumeSaveAtRef = useRef<number>(0);
   const activePlayMetaRef = useRef<{ id: string; posMs: number; durMs: number } | null>(null);
 
+  const allClassics = useMemo(
+    () => mergeDynamicClassics(CLASSICS_950_CATALOG, remoteTracks),
+    [remoteTracks]
+  );
+  const catalogById = useMemo(
+    () => new Map(allClassics.map((c) => [c.id, c])),
+    [allClassics]
+  );
+  const allClassicsRef = useRef<DynamicClassicEntry[]>(allClassics);
+  allClassicsRef.current = allClassics;
+
   const timedLines = useMemo<TimedClassicLine[]>(() => {
-    const raw = CLASSICS_1200_TEXTS[selectedItem.id] || selectedItem.subtitleZh || '';
+    const raw =
+      remoteTexts[selectedItem.id] ||
+      CLASSICS_1200_TEXTS[selectedItem.id] ||
+      selectedItem.subtitleZh ||
+      '';
     return splitClassicIntoTimedLines(raw);
-  }, [selectedItem.id, selectedItem.subtitleZh]);
+  }, [remoteTexts, selectedItem.id, selectedItem.subtitleZh]);
 
   const activeLineIndex = useMemo(
     () => getActiveTimedLineIndex(timedLines, positionMs, durationMs),
@@ -296,8 +339,9 @@ export const BedtimeListeningScreen: React.FC = () => {
   }, [activeLineIndex, isPlaying, readerModalVisible]);
 
   const refreshSyncedFlags = useCallback(async () => {
+    const catalog = allClassicsRef.current;
     const next = new Set<string>();
-    const cloudItems = CLASSICS_950_CATALOG.filter((c) => !c.bundled);
+    const cloudItems = catalog.filter((c) => !c.bundled);
     await Promise.all(
       cloudItems.map(async (c) => {
         if (await isCloudClassicDownloaded(c.filename)) {
@@ -306,7 +350,7 @@ export const BedtimeListeningScreen: React.FC = () => {
       })
     );
     setSyncedFilenames(next);
-    const summary = await getClassicsSyncSummary();
+    const summary = await getClassicsSyncSummary(catalog);
     setSyncSnap((prev) => ({ ...prev, ...summary }));
   }, []);
 
@@ -318,6 +362,7 @@ export const BedtimeListeningScreen: React.FC = () => {
       await startBackgroundClassicsSync({
         allowCellular: cellularAllowed,
         shouldAbort: () => syncAbortRef.current,
+        catalog: allClassicsRef.current,
         onUpdate: (snap) => {
           setSyncSnap(snap);
           if (snap.cloudDownloaded % 5 === 0 || snap.phase === 'completed') {
@@ -357,6 +402,28 @@ export const BedtimeListeningScreen: React.FC = () => {
     });
   }, []);
 
+  const checkRemoteRegistryUpdates = useCallback(
+    async (cellularOverride?: boolean) => {
+      if (!isZh) return;
+      setCheckingRegistry(true);
+      try {
+        const res = await syncRemoteClassicsRegistry();
+        setRemoteTracks(res.tracks);
+        if (Object.keys(res.texts).length > 0) {
+          setRemoteTexts((prev) => ({ ...prev, ...res.texts }));
+        }
+        allClassicsRef.current = mergeDynamicClassics(CLASSICS_950_CATALOG, res.tracks);
+        await refreshSyncedFlags();
+        if (res.updated || res.tracks.length > 0) {
+          void triggerSyncCycle(cellularOverride ?? allowCellular);
+        }
+      } finally {
+        setCheckingRegistry(false);
+      }
+    },
+    [allowCellular, isZh, refreshSyncedFlags, triggerSyncCycle]
+  );
+
   useEffect(() => {
     void refreshSyncedFlags();
     let mounted = true;
@@ -366,6 +433,13 @@ export const BedtimeListeningScreen: React.FC = () => {
         setHeatCounts(snap.counts);
         setHeatTodayCounts(snap.todayCounts);
         setTotalGlobalPlays(snap.totalPlays);
+      });
+      void loadCachedRemoteClassics().then((cached) => {
+        if (!mounted || cached.tracks.length === 0) return;
+        setRemoteTracks(cached.tracks);
+        setRemoteTexts((prev) => ({ ...prev, ...cached.texts }));
+        allClassicsRef.current = mergeDynamicClassics(CLASSICS_950_CATALOG, cached.tracks);
+        void refreshSyncedFlags();
       });
     }
     AsyncStorage.multiGet([ALLOW_CELLULAR_KEY, RESUME_MAP_KEY, FAVORITES_KEY, RECENT_KEY, AMBIENT_MODE_KEY])
@@ -416,6 +490,7 @@ export const BedtimeListeningScreen: React.FC = () => {
 
         if (isZh) {
           void triggerSyncCycle(allowed);
+          void checkRemoteRegistryUpdates(allowed);
         }
       })
       .catch(() => {
@@ -587,7 +662,7 @@ export const BedtimeListeningScreen: React.FC = () => {
     let guides = 0;
     let offlineReady = 0;
 
-    for (const item of CLASSICS_950_CATALOG) {
+    for (const item of allClassics) {
       if (FEATURED_SET.has(item.id)) featured += 1;
       if (item.bundled || syncedFilenames.has(item.filename)) offlineReady += 1;
       if (item.subType === 'bedtime') bedtime += 1;
@@ -603,7 +678,7 @@ export const BedtimeListeningScreen: React.FC = () => {
     }
     return {
       featured,
-      all: CLASSICS_950_CATALOG.length,
+      all: allClassics.length,
       buddhist,
       daoist,
       yijing,
@@ -616,7 +691,7 @@ export const BedtimeListeningScreen: React.FC = () => {
       bedtime,
       offline_ready: offlineReady,
     };
-  }, [syncedFilenames]);
+  }, [allClassics, syncedFilenames]);
 
   const filteredItems = useMemo(() => {
     const q = normalizeSearchQuery(searchQuery);
@@ -697,7 +772,7 @@ export const BedtimeListeningScreen: React.FC = () => {
     };
 
     const scored: Array<{ item: ClassicCatalogEntry; score: number }> = [];
-    for (const item of CLASSICS_950_CATALOG) {
+    for (const item of allClassics) {
       if (!matchesCategory(item)) continue;
       const score = scoreMatch(item);
       if (score < 0) continue;
@@ -720,7 +795,7 @@ export const BedtimeListeningScreen: React.FC = () => {
     const list = scored.map((s) => s.item);
     filteredItemsRef.current = list;
     return list;
-  }, [favoriteIds, filter, heatCounts, recentIds, searchQuery, syncedFilenames]);
+  }, [allClassics, favoriteIds, filter, heatCounts, recentIds, searchQuery, syncedFilenames]);
 
   const playItem = async (item: ClassicCatalogEntry, seekRatio?: number, fromStart = false) => {
     setSelectedItem(item);
@@ -830,7 +905,7 @@ export const BedtimeListeningScreen: React.FC = () => {
         }
         void updateNowPlayingInfo({
           title: isZh ? item.titleZh : item.titleEn,
-          artist: isZh ? '过午不食 · 1200集立体声藏经阁' : 'NoonFast Classics',
+          artist: isZh ? `过午不食 · ${allClassicsRef.current.length}集立体声藏经阁` : 'NoonFast Classics',
           durationSec: dur / 1000,
           elapsedSec: pos / 1000,
           isPlaying: status.isPlaying,
@@ -884,7 +959,7 @@ export const BedtimeListeningScreen: React.FC = () => {
   };
 
   const stepTrack = (dir: 1 | -1) => {
-    const list = filteredItems.length > 0 ? filteredItems : CLASSICS_950_CATALOG;
+    const list = filteredItems.length > 0 ? filteredItems : allClassics;
     const idx = list.findIndex((i) => i.id === selectedItem.id);
     const nextIdx = idx < 0 ? 0 : (idx + dir + list.length) % list.length;
     const next = list[nextIdx];
@@ -928,42 +1003,45 @@ export const BedtimeListeningScreen: React.FC = () => {
     return `${sec}秒`;
   };
 
+  const totalCatalogCount = allClassics.length;
+  const activeCloudTotal = syncSnap.cloudTotal || CLOUD_CLASSICS_COUNT;
+
   const syncProgressPct =
-    syncSnap.cloudTotal > 0
-      ? Math.min(100, Math.round((syncSnap.cloudDownloaded / syncSnap.cloudTotal) * 100))
+    activeCloudTotal > 0
+      ? Math.min(100, Math.round((syncSnap.cloudDownloaded / activeCloudTotal) * 100))
       : 100;
 
   const syncPhaseLabel = (() => {
     switch (syncSnap.phase) {
       case 'syncing':
         return isZh
-          ? `Wi-Fi 后台同步中 (${syncSnap.cloudDownloaded}/${syncSnap.cloudTotal})…`
-          : `Syncing (${syncSnap.cloudDownloaded}/${syncSnap.cloudTotal})…`;
+          ? `Wi-Fi 后台同步中 (${syncSnap.cloudDownloaded}/${activeCloudTotal})…`
+          : `Syncing (${syncSnap.cloudDownloaded}/${activeCloudTotal})…`;
       case 'waiting_wifi':
         return isZh
-          ? `移动网络保护流量，已暂停云端同步 (${syncSnap.cloudDownloaded}/${syncSnap.cloudTotal})`
+          ? `移动网络保护流量，已暂停云端同步 (${syncSnap.cloudDownloaded}/${activeCloudTotal})`
           : 'Waiting for Wi-Fi';
       case 'offline':
-        return isZh ? '当前离线：426 首内置经典可零网畅听' : 'Offline';
+        return isZh ? `当前离线：${BUNDLED_CLASSICS_COUNT} 首内置经典可零网畅听` : 'Offline';
       case 'completed':
         return isZh
-          ? `🎉 全集 ${TOTAL_CLASSICS_COUNT} 部已 100% 离线落盘！`
-          : `All ${TOTAL_CLASSICS_COUNT} synced!`;
+          ? `🎉 全集 ${totalCatalogCount} 部已 100% 离线落盘！`
+          : `All ${totalCatalogCount} synced!`;
       case 'paused':
         return isZh
-          ? `同步已暂停 (${syncSnap.cloudDownloaded}/${syncSnap.cloudTotal})`
+          ? `同步已暂停 (${syncSnap.cloudDownloaded}/${activeCloudTotal})`
           : 'Sync paused';
       default:
         return isZh
-          ? `准备自动同步剩余 ${CLOUD_CLASSICS_COUNT} 首云端经典`
+          ? `准备自动同步剩余 ${activeCloudTotal} 首云端经典`
           : 'Ready to sync cloud vault';
     }
   })();
 
   const syncPillText =
     syncSnap.phase === 'completed'
-      ? `🎉 ${TOTAL_CLASSICS_COUNT}全离线`
-      : `📦 ${BUNDLED_CLASSICS_COUNT}离线 · ☁️ ${syncSnap.cloudDownloaded}/${CLOUD_CLASSICS_COUNT}`;
+      ? `🎉 ${totalCatalogCount}全离线`
+      : `📦 ${BUNDLED_CLASSICS_COUNT}离线 · ☁️ ${syncSnap.cloudDownloaded}/${activeCloudTotal}`;
 
   const FILTER_PILLS: Array<{ id: FilterTab; label: string }> = [
     { id: 'featured', label: `⭐ 常用必听 (${countsByFilter.featured})` },
@@ -989,7 +1067,7 @@ export const BedtimeListeningScreen: React.FC = () => {
     effectiveDurMs > 0 ? Math.min(100, Math.round((positionMs / effectiveDurMs) * 100)) : 0;
   const liveLineText = timedLines[activeLineIndex]?.text || selectedItem.subtitleZh;
   const latestResume = useMemo(() => getLatestResumableEntry(resumeMap), [resumeMap]);
-  const latestResumeEntry = latestResume ? CATALOG_BY_ID.get(latestResume.id) || null : null;
+  const latestResumeEntry = latestResume ? catalogById.get(latestResume.id) || null : null;
   const activeAmbientConfig = useMemo(
     () => ZEN_AMBIENT_MODES.find((m) => m.id === ambientMode) || ZEN_AMBIENT_MODES[0],
     [ambientMode]
@@ -1061,7 +1139,7 @@ export const BedtimeListeningScreen: React.FC = () => {
             contentContainerStyle={{ gap: rs(8), paddingVertical: vs(2) }}
           >
             {SPOTLIGHT_CARDS.map((card) => {
-              const entry = CATALOG_BY_ID.get(card.id);
+              const entry = catalogById.get(card.id);
               if (!entry) return null;
               const isCurrent = selectedItem.id === entry.id;
               return (
@@ -1179,7 +1257,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                 }}
               >
                 <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
-                  {'在全部 1,200 部中搜索'}
+                  {`在全部 ${totalCatalogCount} 部中搜索`}
                 </Text>
               </TouchableOpacity>
             )}
@@ -1262,7 +1340,7 @@ export const BedtimeListeningScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.text }}>
-                {`${syncPhaseLabel} · 云端源 GitHub 开源归档 (${CLOUD_RELEASE_BASE.includes('github.com') ? '双卷直连' : '镜像'}) · 缓存 ${(syncSnap.cloudBytes / 1048576).toFixed(1)} MB`}
+                {`${syncPhaseLabel} · 云端源 GitHub 开源归档 (${CLOUD_RELEASE_BASE.includes('github.com') ? '免发版云端同步' : '镜像'}) · 缓存 ${(syncSnap.cloudBytes / 1048576).toFixed(1)} MB`}
               </Text>
               <View style={{ height: 5, borderRadius: 999, backgroundColor: colors.backgroundSecondary, overflow: 'hidden' }}>
                 <View style={{ width: `${syncProgressPct}%`, height: '100%', backgroundColor: colors.primary }} />
@@ -1287,6 +1365,24 @@ export const BedtimeListeningScreen: React.FC = () => {
                 >
                   <Text style={{ fontSize: fs(11), fontWeight: '800', color: '#FFF' }}>
                     {syncSnap.phase === 'syncing' && !syncPaused ? '⏸ 暂停后台同步' : '▶ Wi-Fi 自动补全'}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    void checkRemoteRegistryUpdates();
+                  }}
+                  style={{
+                    paddingHorizontal: rs(10),
+                    paddingVertical: vs(5),
+                    borderRadius: rs(8),
+                    borderWidth: 1,
+                    borderColor: colors.primary + '44',
+                    backgroundColor: colors.backgroundSecondary,
+                  }}
+                >
+                  <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary }}>
+                    {checkingRegistry ? '🔄 刷新中…' : '🔄 检查新经藏'}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -1470,7 +1566,7 @@ export const BedtimeListeningScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: fs(12), fontWeight: '800', color: '#FFF' }}>
-                {'清空搜索，查看全部 1,200 部'}
+                {`清空搜索，查看全部 ${totalCatalogCount} 部`}
               </Text>
             </TouchableOpacity>
           </View>

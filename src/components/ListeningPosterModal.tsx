@@ -106,7 +106,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
 
             <View style={styles.pillRow}>
               <View style={styles.pillTag}>
-                <Text style={styles.pillTagText}>{'📦 426 集离线内置 · 1,200 集正音校读'}</Text>
+                <Text style={styles.pillTagText}>{'📦 426 集离线内置 · 2,000 集正音校读'}</Text>
               </View>
             </View>
 

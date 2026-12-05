@@ -139,6 +139,6 @@ export function buildListeningPosterCopy(params: {
     headline: params.titleZh,
     verse: cleanVerse.length > 120 ? `${cleanVerse.slice(0, 118)}…` : cleanVerse,
     metaLine: `${params.authorZh}${posPart}${playsPart}`,
-    footerLine: '过午不食 · 1,200 集佛道儒医经典永久免费离线听 · guowubushi.net',
+    footerLine: '过午不食 · 2,000 集佛道儒医经典永久免费离线听 · guowubushi.net',
   };
 }

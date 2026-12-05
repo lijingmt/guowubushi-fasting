@@ -2061,7 +2061,7 @@ export const MeditationScreen = () => {
                     }}
                   >
                     <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text, flex: 1 }}>
-                      {'🌙 睡前听经馆 · 1200集佛道儒医立体声藏经阁（高亮跟读 + 传经）'}
+                      {'🌙 睡前听经馆 · 2000集佛道儒医立体声藏经阁（高亮跟读 + 传经）'}
                     </Text>
                     <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary, flexShrink: 0 }}>
                       {'进入 ›'}

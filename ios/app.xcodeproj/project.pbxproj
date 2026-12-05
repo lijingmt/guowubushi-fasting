@@ -780,7 +780,7 @@
 				CODE_SIGN_ENTITLEMENTS = GuowuWatch/GuowuWatch.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 59;
 				DEVELOPMENT_TEAM = JDNC3D9869;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GuowuWatch/Info.plist;
@@ -788,7 +788,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.71;
+				MARKETING_VERSION = 1.0.72;
 				PRODUCT_BUNDLE_IDENTIFIER = com.guowu.fasting.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "guowu_watch_dev";
@@ -811,7 +811,7 @@
 				CODE_SIGN_ENTITLEMENTS = GuowuWatch/GuowuWatch.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 59;
 				DEVELOPMENT_TEAM = JDNC3D9869;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GuowuWatch/Info.plist;
@@ -819,7 +819,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.71;
+				MARKETING_VERSION = 1.0.72;
 				PRODUCT_BUNDLE_IDENTIFIER = com.guowu.fasting.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "guowu_watch_appstore";
@@ -838,7 +838,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 59;
 				DEVELOPMENT_TEAM = JDNC3D9869;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GuowuWatchWidgets/Info.plist;
@@ -847,7 +847,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.71;
+				MARKETING_VERSION = 1.0.72;
 				PRODUCT_BUNDLE_IDENTIFIER = com.guowu.fasting.watchkitapp.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "guowu_watch_widgets_dev";
@@ -867,7 +867,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 59;
 				DEVELOPMENT_TEAM = JDNC3D9869;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GuowuWatchWidgets/Info.plist;
@@ -876,7 +876,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.71;
+				MARKETING_VERSION = 1.0.72;
 				PRODUCT_BUNDLE_IDENTIFIER = com.guowu.fasting.watchkitapp.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "guowu_watch_widgets_appstore";
@@ -897,7 +897,7 @@
 				CODE_SIGN_ENTITLEMENTS = app/app.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 59;
 				DEVELOPMENT_TEAM = JDNC3D9869;
 				ENABLE_BITCODE = NO;
 				GCC_PREPROCESSOR_DEFINITIONS = (
@@ -910,7 +910,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.71;
+				MARKETING_VERSION = 1.0.72;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -937,7 +937,7 @@
 				CODE_SIGN_ENTITLEMENTS = app/app.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 59;
 				DEVELOPMENT_TEAM = JDNC3D9869;
 				INFOPLIST_FILE = app/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
@@ -945,7 +945,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.71;
+				MARKETING_VERSION = 1.0.72;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -1087,7 +1087,7 @@
 				CODE_SIGN_ENTITLEMENTS = GuowuWidget/GuowuWidget.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 59;
 				DEVELOPMENT_TEAM = JDNC3D9869;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GuowuWidget/Info.plist;
@@ -1097,7 +1097,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.71;
+				MARKETING_VERSION = 1.0.72;
 				PRODUCT_BUNDLE_IDENTIFIER = com.guowu.fasting.GuowuWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "guowu_widget_dev_appgroup";
@@ -1118,7 +1118,7 @@
 				CODE_SIGN_ENTITLEMENTS = GuowuWidget/GuowuWidget.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 59;
 				DEVELOPMENT_TEAM = JDNC3D9869;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GuowuWidget/Info.plist;
@@ -1128,7 +1128,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.71;
+				MARKETING_VERSION = 1.0.72;
 				PRODUCT_BUNDLE_IDENTIFIER = com.guowu.fasting.GuowuWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "guowu_widget_appstore_v28";

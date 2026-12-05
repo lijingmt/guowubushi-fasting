@@ -1,0 +1,228 @@
+import * as FileSystem from 'expo-file-system/legacy';
+import { Platform } from 'react-native';
+import { CLASSICS_950_CATALOG } from '../data/classics950Catalog';
+import {
+  isTrustedArchiveUrl,
+  MASTER_REGISTRY_URLS,
+  sanitizeRemoteTrack,
+  type DynamicClassicEntry,
+  type RemoteMasterRegistry,
+  type RemoteRegistryVolume,
+} from '../utils/remoteClassicsValidator';
+
+const REGISTRY_DIR =
+  Platform.OS === 'web' || !FileSystem.documentDirectory
+    ? ''
+    : `${FileSystem.documentDirectory}guowu_classics_registry/`;
+
+const INDEX_CACHE_FILE = 'master-index.json';
+
+export interface LoadedRemoteClassics {
+  tracks: DynamicClassicEntry[];
+  texts: Record<string, string>;
+  volumeCount: number;
+}
+
+const BUILTIN_ID_SET = new Set<string>(CLASSICS_950_CATALOG.map((c) => c.id));
+
+async function ensureRegistryDir(): Promise<void> {
+  if (!REGISTRY_DIR || Platform.OS === 'web') return;
+  try {
+    const info = await FileSystem.getInfoAsync(REGISTRY_DIR);
+    if (!info.exists) {
+      await FileSystem.makeDirectoryAsync(REGISTRY_DIR, { intermediates: true });
+    }
+  } catch {
+    // Ignore directory races
+  }
+}
+
+async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 8000): Promise<T | null> {
+  if (!isTrustedArchiveUrl(url)) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { method: 'GET', signal: controller.signal });
+    if (!res.ok) return null;
+    const json = (await res.json()) as T;
+    return json;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchFromCandidates<T>(urls: string[]): Promise<T | null> {
+  for (const url of urls) {
+    if (!isTrustedArchiveUrl(url)) continue;
+    const data = await fetchJsonWithTimeout<T>(url);
+    if (data !== null) return data;
+  }
+  return null;
+}
+
+function safeTagFilename(tag: string): string {
+  return tag.replace(/[^a-zA-Z0-9_-]/g, '_');
+}
+
+async function readJsonFile<T>(filename: string): Promise<T | null> {
+  if (!REGISTRY_DIR || Platform.OS === 'web') return null;
+  try {
+    const fullPath = `${REGISTRY_DIR}${filename}`;
+    const info = await FileSystem.getInfoAsync(fullPath);
+    if (!info.exists) return null;
+    const raw = await FileSystem.readAsStringAsync(fullPath);
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+async function writeJsonFile(filename: string, data: unknown): Promise<void> {
+  if (!REGISTRY_DIR || Platform.OS === 'web') return;
+  try {
+    await ensureRegistryDir();
+    await FileSystem.writeAsStringAsync(`${REGISTRY_DIR}${filename}`, JSON.stringify(data));
+  } catch {
+    // Best-effort cache write
+  }
+}
+
+function collectVolumeManifestTracks(
+  manifestJson: { tracks?: unknown[]; version?: string } | null,
+  vol: RemoteRegistryVolume
+): DynamicClassicEntry[] {
+  if (!manifestJson || !Array.isArray(manifestJson.tracks)) return [];
+  const out: DynamicClassicEntry[] = [];
+  for (const raw of manifestJson.tracks) {
+    const sanitized = sanitizeRemoteTrack(raw, vol.tag);
+    if (!sanitized) continue;
+    if (BUILTIN_ID_SET.has(sanitized.id)) continue;
+    out.push(sanitized);
+  }
+  return out;
+}
+
+export async function loadCachedRemoteClassics(): Promise<LoadedRemoteClassics> {
+  const cachedIndex = await readJsonFile<RemoteMasterRegistry>(INDEX_CACHE_FILE);
+  if (!cachedIndex || !Array.isArray(cachedIndex.volumes)) {
+    return { tracks: [], texts: {}, volumeCount: 0 };
+  }
+
+  const tracks: DynamicClassicEntry[] = [];
+  const texts: Record<string, string> = {};
+  const seen = new Set<string>();
+  let volumeCount = 0;
+
+  for (const vol of cachedIndex.volumes) {
+    if (!vol?.tag) continue;
+    const tagKey = safeTagFilename(vol.tag);
+    const manifestJson = await readJsonFile<{ tracks?: unknown[]; version?: string }>(
+      `manifest-${tagKey}.json`
+    );
+    const volTracks = collectVolumeManifestTracks(manifestJson, vol);
+    if (volTracks.length > 0) {
+      volumeCount += 1;
+      for (const t of volTracks) {
+        if (!seen.has(t.id)) {
+          seen.add(t.id);
+          tracks.push(t);
+        }
+      }
+      const volTexts = await readJsonFile<Record<string, unknown>>(`texts-${tagKey}.json`);
+      if (volTexts && typeof volTexts === 'object') {
+        for (const [id, val] of Object.entries(volTexts)) {
+          if (typeof val === 'string' && val.trim().length >= 20) {
+            texts[id] = val.trim();
+          }
+        }
+      }
+    }
+  }
+
+  return { tracks, texts, volumeCount };
+}
+
+export async function syncRemoteClassicsRegistry(): Promise<
+  LoadedRemoteClassics & { updated: boolean }
+> {
+  const prevIndex = await readJsonFile<RemoteMasterRegistry>(INDEX_CACHE_FILE);
+  const prevUpdatedMap = new Map<string, string>();
+  if (prevIndex && Array.isArray(prevIndex.volumes)) {
+    for (const v of prevIndex.volumes) {
+      if (v?.tag) prevUpdatedMap.set(v.tag, v.updatedAt || '');
+    }
+  }
+
+  const remoteIndex = await fetchFromCandidates<RemoteMasterRegistry>([...MASTER_REGISTRY_URLS]);
+  if (!remoteIndex || !Array.isArray(remoteIndex.volumes)) {
+    const cached = await loadCachedRemoteClassics();
+    return { ...cached, updated: false };
+  }
+
+  let anyUpdated = false;
+  const nextTracks: DynamicClassicEntry[] = [];
+  const nextTexts: Record<string, string> = {};
+  const seenIds = new Set<string>();
+  let volumeCount = 0;
+
+  for (const vol of remoteIndex.volumes) {
+    if (!vol || !vol.tag || !isTrustedArchiveUrl(vol.manifestUrl)) continue;
+    const tagKey = safeTagFilename(vol.tag);
+    const manifestFile = `manifest-${tagKey}.json`;
+    const textsFile = `texts-${tagKey}.json`;
+
+    const cachedManifest = await readJsonFile<{ tracks?: unknown[]; version?: string }>(manifestFile);
+    const isStale = !cachedManifest || prevUpdatedMap.get(vol.tag) !== (vol.updatedAt || '');
+
+    let manifestJson = cachedManifest;
+    if (isStale) {
+      const candidates = [vol.manifestUrl, ...(vol.mirrorManifestUrls || [])];
+      const fetched = await fetchFromCandidates<{ tracks?: unknown[]; version?: string }>(candidates);
+      if (fetched && Array.isArray(fetched.tracks)) {
+        manifestJson = fetched;
+        await writeJsonFile(manifestFile, fetched);
+        anyUpdated = true;
+      }
+    }
+
+    const volTracks = collectVolumeManifestTracks(manifestJson, vol);
+    if (volTracks.length > 0) {
+      volumeCount += 1;
+      for (const t of volTracks) {
+        if (!seenIds.has(t.id)) {
+          seenIds.add(t.id);
+          nextTracks.push(t);
+        }
+      }
+
+      if (vol.textsUrl && isTrustedArchiveUrl(vol.textsUrl)) {
+        let volTexts = await readJsonFile<Record<string, unknown>>(textsFile);
+        if (isStale || !volTexts) {
+          const textCandidates = [vol.textsUrl, ...(vol.mirrorTextsUrls || [])];
+          const fetchedTexts = await fetchFromCandidates<Record<string, unknown>>(textCandidates);
+          if (fetchedTexts && typeof fetchedTexts === 'object') {
+            volTexts = fetchedTexts;
+            await writeJsonFile(textsFile, fetchedTexts);
+          }
+        }
+        if (volTexts && typeof volTexts === 'object') {
+          for (const [id, val] of Object.entries(volTexts)) {
+            if (typeof val === 'string' && val.trim().length >= 20) {
+              nextTexts[id] = val.trim();
+            }
+          }
+        }
+      }
+    }
+  }
+
+  await writeJsonFile(INDEX_CACHE_FILE, remoteIndex);
+  return {
+    tracks: nextTracks,
+    texts: nextTexts,
+    volumeCount,
+    updated: anyUpdated,
+  };
+}

@@ -343,6 +343,12 @@ import {
   upsertResumeMap,
   ZEN_AMBIENT_MODES,
 } from '../src/utils/listeningState';
+import {
+  isTrustedArchiveUrl,
+  mergeDynamicClassics,
+  sanitizeRemoteTrack,
+  type RemoteMasterRegistry,
+} from '../src/utils/remoteClassicsValidator';
 import FastingServer from '../partykit/server';
 import type {
   DailyCheckIn,
@@ -4845,13 +4851,13 @@ async function main() {
     assert.equal(calibrateClassicalTextForTts('鹿柴返景入深林'), '鹿寨返影入深林');
   });
 
-  await runSection('77. 1,200 Stereo HE-AAC v2 Classics Catalog, Buddhist/Daoist Completeness & 132MB Bundle', () => {
-    assert.equal(TOTAL_CLASSICS_COUNT, 1200);
-    assert.equal(CLASSICS_950_CATALOG.length, 1200);
+  await runSection('77. 2,000 Stereo HE-AAC v2 Classics Catalog, Buddhist/Daoist Completeness & 132MB Bundle', () => {
+    assert.equal(TOTAL_CLASSICS_COUNT, 2000);
+    assert.equal(CLASSICS_950_CATALOG.length, 2000);
     const budCount = CLASSICS_950_CATALOG.filter((c) => c.pillar === 'buddhist').length;
     const daoCount = CLASSICS_950_CATALOG.filter((c) => c.pillar === 'daoist').length;
-    assert.ok(budCount >= 265, `Expected >= 265 buddhist tracks, got ${budCount}`);
-    assert.ok(daoCount >= 265, `Expected >= 265 daoist tracks, got ${daoCount}`);
+    assert.ok(budCount >= 665, `Expected >= 665 buddhist tracks, got ${budCount}`);
+    assert.ok(daoCount >= 665, `Expected >= 665 daoist tracks, got ${daoCount}`);
 
     const seenIds = new Set<string>();
     const rootDir = path.resolve(__dirname, '..');
@@ -4884,7 +4890,7 @@ async function main() {
   await runSection('78. Full-Text Highlighted Reader + Free Forever + Wi-Fi Sync + Chinese-Only Natural Hiding', () => {
     const rootDir = path.resolve(__dirname, '..');
     const textsJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/data/classics1200Texts.json'), 'utf8')) as Record<string, string>;
-    assert.equal(Object.keys(textsJson).length, 1200);
+    assert.equal(Object.keys(textsJson).length, 2000);
     for (const item of CLASSICS_950_CATALOG) {
       assert.ok(textsJson[item.id] && textsJson[item.id].length >= 120, `Missing/short text for ${item.id}`);
     }
@@ -5065,7 +5071,7 @@ async function main() {
       plays: 128,
       positionMs: 125000,
     });
-    assert.ok(posterCopy.footerLine.includes('1,200') && posterCopy.footerLine.includes('guowubushi.net'));
+    assert.ok(posterCopy.footerLine.includes('2,000') && posterCopy.footerLine.includes('guowubushi.net'));
     assert.ok(posterCopy.metaLine.includes('128') && posterCopy.metaLine.includes('2:05'));
 
     const rootDir = path.resolve(__dirname, '..');
@@ -5088,6 +5094,71 @@ async function main() {
     const bedtimeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
     assert.ok(bedtimeSrc.includes('ListeningPosterModal') && bedtimeSrc.includes('ZEN_AMBIENT_MODES'));
     assert.ok(bedtimeSrc.includes("'favorites'") && bedtimeSrc.includes("'recent'") && bedtimeSrc.includes('RESUME_MAP_KEY'));
+  });
+
+  await runSection('82. Owner-Curated Serverless Dynamic Public Classics Registry & Mirror Safety', () => {
+    assert.equal(isTrustedArchiveUrl('https://github.com/lijingmt/guowubushi-fasting/releases/download/v1/a.m4a'), true);
+    assert.equal(isTrustedArchiveUrl('https://raw.githubusercontent.com/lijingmt/guowubushi-fasting/main/classics-registry/master-index.json'), true);
+    assert.equal(isTrustedArchiveUrl('https://cdn.jsdelivr.net/gh/lijingmt/guowubushi-fasting@main/classics-registry/master-index.json'), true);
+    assert.equal(isTrustedArchiveUrl('https://archive.org/download/guowubushi-classics/a.m4a'), true);
+    assert.equal(isTrustedArchiveUrl('https://huggingface.co/datasets/guowu/classics/resolve/main/a.m4a'), true);
+    assert.equal(isTrustedArchiveUrl('https://zenodo.org/records/123/files/a.m4a'), true);
+    assert.equal(isTrustedArchiveUrl('http://github.com/lijingmt/x.m4a'), false);
+    assert.equal(isTrustedArchiveUrl('https://evil.example.com/payload.m4a'), false);
+
+    const sanitized = sanitizeRemoteTrack(
+      {
+        id: 'bud4_future_01',
+        pillar: 'buddhist',
+        subType: 'classic',
+        titleZh: '《未来扩展佛经示例》',
+        filename: 'bud4_future_01.m4a',
+        bytes: 256000,
+        durationSec: 80,
+        sha256: 'a'.repeat(64),
+        bundled: true,
+        isFreeForever: false,
+        mirrorUrls: ['https://archive.org/download/test/a.m4a', 'https://evil.example.com/bad.m4a'],
+      },
+      'classics-audio-vol4'
+    );
+    assert.ok(sanitized);
+    assert.equal(sanitized.bundled, false);
+    assert.equal(sanitized.isFreeForever, true);
+    assert.deepEqual(sanitized.mirrorUrls, ['https://archive.org/download/test/a.m4a']);
+
+    assert.equal(sanitizeRemoteTrack({ id: 'BAD-ID', pillar: 'buddhist', titleZh: 'x', filename: 'x.m4a', bytes: 20000, durationSec: 10 }, 'tag'), null);
+    assert.equal(sanitizeRemoteTrack({ id: 'bud4_bad_ext', pillar: 'buddhist', titleZh: 'x', filename: 'x.mp3', bytes: 20000, durationSec: 10 }, 'tag'), null);
+
+    const merged = mergeDynamicClassics(CLASSICS_950_CATALOG, [
+      { ...CLASSICS_950_CATALOG[0], id: 'heart_sutra', bundled: false, isFreeForever: true },
+      sanitized,
+    ]);
+    assert.equal(merged.length, CLASSICS_950_CATALOG.length + 1);
+    assert.equal(merged.find((c) => c.id === 'heart_sutra')?.bundled, true);
+
+    const rootDir = path.resolve(__dirname, '..');
+    const regJson = JSON.parse(
+      fs.readFileSync(path.join(rootDir, 'classics-registry/master-index.json'), 'utf8')
+    ) as RemoteMasterRegistry;
+    assert.equal(regJson.maintainer, 'lijingmt');
+    assert.ok(Array.isArray(regJson.volumes) && regJson.volumes.length >= 3);
+    for (const v of regJson.volumes) {
+      assert.ok(isTrustedArchiveUrl(v.manifestUrl), `Untrusted manifestUrl: ${v.manifestUrl}`);
+      if (v.textsUrl) assert.ok(isTrustedArchiveUrl(v.textsUrl), `Untrusted textsUrl: ${v.textsUrl}`);
+    }
+
+    const filesToAudit = [
+      'src/utils/remoteClassicsValidator.ts',
+      'src/services/remoteClassicsRegistry.ts',
+      'src/services/classicsSyncManager.ts',
+    ];
+    for (const rel of filesToAudit) {
+      const src = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+      for (const forbidden of ['openProStore', 'isProUnlocked', 'isLiteUnlocked', 'Pro 🔒', 'VIP']) {
+        assert.ok(!src.includes(forbidden), `${rel} leaked forbidden paywall token: ${forbidden}`);
+      }
+    }
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

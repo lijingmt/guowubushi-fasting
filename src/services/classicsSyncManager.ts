@@ -5,6 +5,10 @@ import {
   getClassicCloudUrl,
   type ClassicCatalogEntry,
 } from '../data/classics950Catalog';
+import {
+  isTrustedArchiveUrl,
+  type DynamicClassicEntry,
+} from '../utils/remoteClassicsValidator';
 import { getDeviceNetworkType, type DeviceNetworkType } from './networkStatus';
 
 const CLASSICS_SYNC_DIR =
@@ -74,7 +78,9 @@ export async function getCloudClassicLocalUri(filename: string): Promise<string 
   return null;
 }
 
-export async function getClassicsSyncSummary(): Promise<{
+export async function getClassicsSyncSummary(
+  catalog: readonly DynamicClassicEntry[] = CLASSICS_950_CATALOG
+): Promise<{
   bundledCount: number;
   bundledBytes: number;
   cloudTotal: number;
@@ -85,7 +91,7 @@ export async function getClassicsSyncSummary(): Promise<{
   let bundledBytes = 0;
   let cloudTotal = 0;
 
-  for (const item of CLASSICS_950_CATALOG) {
+  for (const item of catalog) {
     if (item.bundled) {
       bundledCount += 1;
       bundledBytes += item.bytes;
@@ -101,7 +107,7 @@ export async function getClassicsSyncSummary(): Promise<{
   try {
     await ensureSyncDir();
     const files = await FileSystem.readDirectoryAsync(CLASSICS_SYNC_DIR);
-    const cloudSet = new Set(CLASSICS_950_CATALOG.filter((c) => !c.bundled).map((c) => c.filename));
+    const cloudSet = new Set(catalog.filter((c) => !c.bundled).map((c) => c.filename));
     let cloudDownloaded = 0;
     let cloudBytes = 0;
     for (const f of files) {
@@ -127,7 +133,7 @@ export async function getClassicsSyncSummary(): Promise<{
 }
 
 export async function downloadSingleClassic(
-  item: ClassicCatalogEntry,
+  item: DynamicClassicEntry,
   onProgressPct?: (pct: number) => void
 ): Promise<string | null> {
   if (Platform.OS === 'web' || !CLASSICS_SYNC_DIR) {
@@ -142,20 +148,30 @@ export async function downloadSingleClassic(
   await ensureSyncDir();
   const dest = getCloudClassicPath(item.filename);
   const tmp = `${dest}.tmp`;
+  const candidateUrls = [
+    getClassicCloudUrl(item),
+    ...(item.mirrorUrls || []),
+  ].filter((u, idx, arr) => isTrustedArchiveUrl(u) && arr.indexOf(u) === idx);
+
   try {
-    await FileSystem.deleteAsync(tmp, { idempotent: true });
     onProgressPct?.(15);
-    const url = getClassicCloudUrl(item);
-    const res = await FileSystem.downloadAsync(url, tmp);
-    if (res.status >= 200 && res.status < 300) {
-      const info = await FileSystem.getInfoAsync(tmp);
-      if (info.exists && typeof info.size === 'number' && info.size >= 30720) {
-        await FileSystem.deleteAsync(dest, { idempotent: true });
-        await FileSystem.moveAsync({ from: tmp, to: dest });
-        downloadedCacheSet.add(item.filename);
-        downloadedBytesMap.set(item.filename, info.size);
-        onProgressPct?.(100);
-        return dest;
+    for (const url of candidateUrls) {
+      try {
+        await FileSystem.deleteAsync(tmp, { idempotent: true });
+        const res = await FileSystem.downloadAsync(url, tmp);
+        if (res.status >= 200 && res.status < 300) {
+          const info = await FileSystem.getInfoAsync(tmp);
+          if (info.exists && typeof info.size === 'number' && info.size >= 30720) {
+            await FileSystem.deleteAsync(dest, { idempotent: true });
+            await FileSystem.moveAsync({ from: tmp, to: dest });
+            downloadedCacheSet.add(item.filename);
+            downloadedBytesMap.set(item.filename, info.size);
+            onProgressPct?.(100);
+            return dest;
+          }
+        }
+      } catch {
+        // Try next permanent public mirror
       }
     }
   } catch {
@@ -170,6 +186,7 @@ export interface BackgroundSyncOptions {
   allowCellular: boolean;
   shouldAbort: () => boolean;
   onUpdate: (snapshot: ClassicsSyncSnapshot) => void;
+  catalog?: readonly DynamicClassicEntry[];
 }
 
 /**
@@ -181,10 +198,11 @@ export async function startBackgroundClassicsSync({
   allowCellular,
   shouldAbort,
   onUpdate,
+  catalog = CLASSICS_950_CATALOG,
 }: BackgroundSyncOptions): Promise<void> {
   if (Platform.OS === 'web' || !CLASSICS_SYNC_DIR) return;
 
-  const summary = await getClassicsSyncSummary();
+  const summary = await getClassicsSyncSummary(catalog);
   let networkType = await getDeviceNetworkType();
 
   if (summary.cloudDownloaded >= summary.cloudTotal) {
@@ -204,7 +222,7 @@ export async function startBackgroundClassicsSync({
 
   onUpdate({ phase: 'syncing', networkType, ...summary });
 
-  const cloudItems = CLASSICS_950_CATALOG.filter((c) => !c.bundled);
+  const cloudItems = catalog.filter((c) => !c.bundled);
   const pending: ClassicCatalogEntry[] = [];
   for (const item of cloudItems) {
     if (!(await isCloudClassicDownloaded(item.filename))) {
@@ -213,7 +231,7 @@ export async function startBackgroundClassicsSync({
   }
 
   if (pending.length === 0) {
-    const doneSummary = await getClassicsSyncSummary();
+    const doneSummary = await getClassicsSyncSummary(catalog);
     onUpdate({ phase: 'completed', networkType, ...doneSummary });
     return;
   }
@@ -263,7 +281,7 @@ export async function startBackgroundClassicsSync({
 
   await Promise.all([worker(), worker()]);
 
-  const finalSummary = await getClassicsSyncSummary();
+  const finalSummary = await getClassicsSyncSummary(catalog);
   if (stopReason) {
     onUpdate({ phase: stopReason, networkType, ...finalSummary });
   } else if (finalSummary.cloudDownloaded >= finalSummary.cloudTotal) {
