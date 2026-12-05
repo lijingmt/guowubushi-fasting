@@ -44,6 +44,18 @@ export const REFEED_FOOD_LIBRARY: readonly RefeedFoodItem[] = [
   { id: 'edamame_black_bean', nameZh: '盐水毛豆仁拌黑木耳', nameEn: 'Edamame & Wood-Ear Salad', category: 'vegetarian', calories: 160, proteinGrams: 13, glycemicRisk: 'low', qualityTags: ['protein', 'fiber', 'whole_food'], refeedTipZh: '植物蛋白+高纤维，非常适合加餐小盘。', refeedTipEn: 'Crunchy plant protein & gut-friendly fiber.' },
   { id: 'soy_milk_unsweet', nameZh: '现磨无糖热豆浆（300ml）', nameEn: 'Warm Unsweetened Soy Milk', category: 'broth_drink', calories: 115, proteinGrams: 10, glycemicRisk: 'low', qualityTags: ['protein', 'whole_food'], refeedTipZh: '无糖温饮，早上温柔打开蛋白补给。', refeedTipEn: 'Light morning plant protein with zero added sugar.' },
   { id: 'steamed_beef_celery', nameZh: '芹菜炒瘦牛肉丝', nameEn: 'Lean Beef & Celery Stir-Fry', category: 'chinese_home', calories: 280, proteinGrams: 28, glycemicRisk: 'low', qualityTags: ['protein', 'fiber', 'whole_food'], refeedTipZh: '补铁与高蛋白兼顾，女性生理期恢复期极佳。', refeedTipEn: 'Iron and protein boost ideal on recovery days.' },
+  { id: 'lan_zhou_beef', nameZh: '清汤牛肉面（多加牛肉少面）', nameEn: 'Clear Beef Noodle Soup (Light Noodles)', category: 'chinese_home', calories: 420, proteinGrams: 26, glycemicRisk: 'medium', qualityTags: ['protein', 'whole_food'], refeedTipZh: '点单嘱咐多萝卜牛肉、面减半，既有仪式感又不至于犯困。', refeedTipEn: 'Request half noodles and extra beef + radish for steady post-lunch energy.' },
+  { id: 'cantonese_chicken', nameZh: '广式白切鸡腿（去皮）', nameEn: 'Cantonese Poached Chicken (Skinless)', category: 'protein_clean', calories: 245, proteinGrams: 34, glycemicRisk: 'low', qualityTags: ['protein', 'whole_food'], refeedTipZh: '少油姜葱蓉点蘸，外出快餐最稳的优质蛋白王牌。', refeedTipEn: 'Clean takeout protein winner when dipped lightly in ginger-scallion sauce.' },
+  { id: 'multigrain_jianbing', nameZh: '杂粮煎饼果子（少脆饼加双蛋）', nameEn: 'Multigrain Crepe (2 Eggs, No Fried Crisp)', category: 'chinese_home', calories: 360, proteinGrams: 18, glycemicRisk: 'medium', qualityTags: ['protein', 'fiber'], refeedTipZh: '街头便捷午餐必点改法：去薄脆+加双蛋生菜，血糖稳得多。', refeedTipEn: 'Ask for no fried cracker and double egg + greens for crisp satiety.' },
+  { id: 'veg_dumplings', nameZh: '素三鲜/白菜猪肉水饺（10只）', nameEn: 'Boiled Vegetable/Pork Dumplings (10 pcs)', category: 'chinese_home', calories: 390, proteinGrams: 16, glycemicRisk: 'medium', qualityTags: ['whole_food', 'protein'], refeedTipZh: '先吃一份凉拌青菜或喝碗饺子原汤再慢嚼，绝不暴冲。', refeedTipEn: 'Start with steamed greens before boiled dumplings for smooth digestion.' },
+  { id: 'sesame_spinach', nameZh: '麻酱拌菠菜仁/果仁拌菠菜', nameEn: 'Spinach & Walnut Sesame Salad', category: 'vegetarian', calories: 165, proteinGrams: 7, glycemicRisk: 'low', qualityTags: ['fiber', 'whole_food'], refeedTipZh: '深绿叶富含镁与叶酸，芝麻核桃润肠不腻。', refeedTipEn: 'Rich in magnesium and walnuts for afternoon clarity.' },
+  { id: 'wintermelon_rib_soup', nameZh: '冬瓜海带排骨清汤', nameEn: 'Winter Melon & Kelp Rib Broth', category: 'broth_drink', calories: 195, proteinGrams: 14, glycemicRisk: 'low', qualityTags: ['whole_food', 'protein'], refeedTipZh: '天然钾镁电解质丰富，午后断食极难虚乏心慌。', refeedTipEn: 'Natural potassium & iodine electrolyte broth keeps afternoon steady.' },
+  { id: 'braised_beef_slices', nameZh: '五香卤牛腱切片（120g）', nameEn: 'Spiced Braised Beef Shank (120g)', category: 'protein_clean', calories: 210, proteinGrams: 31, glycemicRisk: 'low', qualityTags: ['protein', 'whole_food'], refeedTipZh: '耐咀嚼高蛋白零淀粉，配一小碗热汤就是满分过午午餐。', refeedTipEn: 'Dense chewing satiety and iron with near-zero sugar.' },
+  { id: 'shrimp_wonton_soup', nameZh: '鲜虾紫菜云吞清汤（6只）', nameEn: 'Shrimp & Seaweed Wonton Broth (6 pcs)', category: 'broth_drink', calories: 270, proteinGrams: 19, glycemicRisk: 'low', qualityTags: ['protein', 'whole_food'], refeedTipZh: '清汤暖胃、纯虾滑易消化，办公室外食优选。', refeedTipEn: 'Light, easy-to-digest shrimp broth ideal for office takeout.' },
+  { id: 'unsweet_yogurt_nuts', nameZh: '无糖浓稠酸奶配原味坚果', nameEn: 'Unsweetened Greek Yogurt & Raw Nuts', category: 'protein_clean', calories: 215, proteinGrams: 15, glycemicRisk: 'low', qualityTags: ['protein', 'whole_food'], refeedTipZh: '加一点核桃或奇亚籽，收窗前最后一口高蛋白加餐。', refeedTipEn: 'Probiotic protein + healthy fat right before closing your midday window.' },
+  { id: 'steamed_sweet_potato', nameZh: '蒸红薯/贝贝南瓜（半个）', nameEn: 'Steamed Kabocha Pumpkin / Sweet Potato', category: 'vegetarian', calories: 135, proteinGrams: 3, glycemicRisk: 'low', qualityTags: ['fiber', 'whole_food'], refeedTipZh: '天然低升糖抗性淀粉替代白米饭，抗饥饿长达 5 小时。', refeedTipEn: 'Slow-release beta-carotene fiber swaps cleanly for white rice.' },
+  { id: 'broccoli_shrimp', nameZh: '清炒西兰花虾仁', nameEn: 'Sauteed Broccoli & Shrimp', category: 'protein_clean', calories: 235, proteinGrams: 27, glycemicRisk: 'low', qualityTags: ['protein', 'fiber', 'whole_food'], refeedTipZh: '高蛋白低热量标杆中菜，过午前吃饱且体轻。', refeedTipEn: 'Crisp fiber and lean marine protein in one quick wok dish.' },
+  { id: 'century_egg_congee', nameZh: '瘦肉青菜热粥配白灼菜心', nameEn: 'Lean Pork & Greens Congee + Choy Sum', category: 'chinese_home', calories: 295, proteinGrams: 17, glycemicRisk: 'medium', qualityTags: ['whole_food', 'protein', 'fiber'], refeedTipZh: '务必先吃菜心后喝肉粥，肠胃温和又兼顾稳糖。', refeedTipEn: 'Eat greens first, then warm lean-pork congee gently.' },
 ];
 
 export const SEASONAL_REFEED_RECIPES: readonly SeasonalRefeedRecipe[] = [
@@ -114,4 +126,21 @@ export function getSuggestedMealTypeForRefeed(): MealRecord['type'] {
   if (h < 10) return 'breakfast';
   if (h < 15) return 'lunch';
   return 'snack';
+}
+
+export function scaleRefeedFood(
+  item: RefeedFoodItem,
+  multiplier: 0.5 | 1 | 1.5
+): {
+  calories: number;
+  proteinGrams: number;
+  labelSuffixZh: string;
+  labelSuffixEn: string;
+} {
+  return {
+    calories: Math.round(item.calories * multiplier),
+    proteinGrams: Math.round(item.proteinGrams * multiplier),
+    labelSuffixZh: multiplier === 1 ? '' : ` ×${multiplier}`,
+    labelSuffixEn: multiplier === 1 ? '' : ` ×${multiplier}`,
+  };
 }

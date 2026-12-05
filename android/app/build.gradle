@@ -102,8 +102,8 @@ android {
         applicationId 'com.guowu.fasting'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 51
-        versionName "1.0.64"
+        versionCode 52
+        versionName "1.0.65"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
         buildConfigField "String", "GUOWU_BILLING_MODE", "\"${findProperty('guowuBillingMode') ?: 'auto'}\""
@@ -177,6 +177,8 @@ dependencies {
     implementation("com.facebook.react:react-android")
     implementation("com.android.billingclient:billing-ktx:8.3.0")
     implementation("com.google.android.gms:play-services-wearable:18.2.0")
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
+    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
 
     def isGifEnabled = (findProperty('expo.gif.enabled') ?: "") == "true";
     def isWebpEnabled = (findProperty('expo.webp.enabled') ?: "") == "true";

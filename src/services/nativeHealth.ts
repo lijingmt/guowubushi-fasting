@@ -15,7 +15,7 @@ export interface NativeHealthMetrics {
   bodyFatPct?: number | null;
   mindfulMinutes7d?: number | null;
   recentMenstrualFlowDetected?: boolean;
-  source?: 'apple_health' | 'local_manual';
+  source?: 'apple_health' | 'health_connect' | 'local_manual';
   sleepByDate: Record<string, number>;
   syncedAt: number;
 }
@@ -44,6 +44,16 @@ interface GuowuHealthConnectNative {
   isAvailable(): Promise<boolean>;
   getStatus(): Promise<{ available: boolean; sdkInt: number; mode: string }>;
   openHealthConnect(): Promise<boolean>;
+  syncLatestMetrics?(): Promise<{
+    available?: boolean;
+    authorized?: boolean;
+    latestWeightKg?: number | null;
+    lastNightSleepHours?: number | null;
+    todaySteps?: number | null;
+    restingHeartRateBpm?: number | null;
+    hrvMs?: number | null;
+    sleepByDate?: Record<string, number>;
+  }>;
 }
 
 const androidHealthConnectModule = NativeModules.GuowuHealthConnect as
@@ -226,5 +236,48 @@ export async function openAndroidHealthConnect(): Promise<boolean> {
     return await androidHealthConnectModule.openHealthConnect();
   } catch {
     return false;
+  }
+}
+
+export async function syncAndroidHealthConnectMetrics(): Promise<NativeHealthMetrics> {
+  if (Platform.OS !== 'android' || !androidHealthConnectModule?.syncLatestMetrics) {
+    return {
+      available: false,
+      authorized: false,
+      latestWeightKg: null,
+      lastNightSleepHours: null,
+      todaySteps: null,
+      sleepByDate: {},
+      syncedAt: Date.now(),
+    };
+  }
+  try {
+    const raw = await androidHealthConnectModule.syncLatestMetrics();
+    const metrics: NativeHealthMetrics = {
+      available: Boolean(raw?.available),
+      authorized: Boolean(raw?.authorized),
+      latestWeightKg: typeof raw?.latestWeightKg === 'number' ? raw.latestWeightKg : null,
+      lastNightSleepHours: typeof raw?.lastNightSleepHours === 'number' ? raw.lastNightSleepHours : null,
+      todaySteps: typeof raw?.todaySteps === 'number' ? Math.round(raw.todaySteps) : null,
+      restingHeartRateBpm: typeof raw?.restingHeartRateBpm === 'number' ? Math.round(raw.restingHeartRateBpm) : null,
+      hrvMs: typeof raw?.hrvMs === 'number' ? Math.round(raw.hrvMs) : null,
+      source: 'health_connect',
+      sleepByDate: raw?.sleepByDate && typeof raw.sleepByDate === 'object' ? raw.sleepByDate : {},
+      syncedAt: Date.now(),
+    };
+    if (metrics.authorized) {
+      await AsyncStorage.setItem(LOCAL_HEALTH_METRICS_KEY, JSON.stringify(metrics)).catch(() => {});
+    }
+    return metrics;
+  } catch {
+    return {
+      available: true,
+      authorized: false,
+      latestWeightKg: null,
+      lastNightSleepHours: null,
+      todaySteps: null,
+      sleepByDate: {},
+      syncedAt: Date.now(),
+    };
   }
 }

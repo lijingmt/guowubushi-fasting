@@ -383,6 +383,69 @@ final class GuowuMealVision: NSObject {
     }
   }
 
+  @objc(scanFoodBarcodeAndLabel:resolver:rejecter:)
+  func scanFoodBarcodeAndLabel(
+    _ uriString: String,
+    resolver resolve: @escaping RCTPromiseResolveBlock,
+    rejecter reject: @escaping RCTPromiseRejectBlock
+  ) {
+    DispatchQueue.global(qos: .userInitiated).async {
+      let resolvedUrl: URL? = {
+        if let parsed = URL(string: uriString), parsed.isFileURL {
+          return parsed
+        }
+        return URL(fileURLWithPath: uriString)
+      }()
+
+      guard let fileUrl = resolvedUrl,
+            let image = UIImage(contentsOfFile: fileUrl.path),
+            let cgImage = image.cgImage else {
+        reject("E_IMAGE_LOAD", "Unable to decode food label photo", nil)
+        return
+      }
+
+      var barcodes: [String] = []
+      var qrPayloads: [String] = []
+      var recognizedLines: [String] = []
+
+      if #available(iOS 13.0, *) {
+        let barcodeRequest = VNDetectBarcodesRequest()
+        let textRequest = VNRecognizeTextRequest()
+        textRequest.recognitionLevel = .accurate
+        textRequest.usesLanguageCorrection = true
+        textRequest.recognitionLanguages = ["zh-Hans", "zh-Hant", "en-US"]
+
+        let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+        do {
+          try handler.perform([barcodeRequest, textRequest])
+          for obs in barcodeRequest.results ?? [] {
+            guard let payload = obs.payloadStringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !payload.isEmpty else { continue }
+            if obs.symbology == .qr {
+              qrPayloads.append(payload)
+            } else {
+              barcodes.append(payload)
+            }
+          }
+          for obs in textRequest.results ?? [] {
+            if let top = obs.topCandidates(1).first?.string {
+              recognizedLines.append(top)
+            }
+          }
+        } catch {
+          // Graceful partial output if Vision request encounters an issue
+        }
+      }
+
+      resolve([
+        "engine": "apple_vision",
+        "barcodes": barcodes,
+        "qrPayloads": qrPayloads,
+        "recognizedText": recognizedLines.joined(separator: "\n"),
+      ])
+    }
+  }
+
   private static func computeColorProfile(cgImage: CGImage) -> [String: Double] {
     let size = 48
     let totalPixels = size * size

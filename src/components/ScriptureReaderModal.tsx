@@ -42,6 +42,7 @@ interface ScriptureReaderModalProps {
   isPlayingThisTrack?: boolean;
   onSeekParagraphRatio?: (ratio: number) => void;
   onOpenVerseSeal?: (trackId: ScriptureTrackId) => void;
+  onOpenAudioGuide?: (trackId: ScriptureTrackId) => void;
   colors: any;
   language: Language;
 }
@@ -57,6 +58,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
   isPlayingThisTrack,
   onSeekParagraphRatio,
   onOpenVerseSeal,
+  onOpenAudioGuide,
   colors,
   language,
 }) => {
@@ -431,6 +433,19 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                 {isZh ? `朱批(${verseNotes.length})` : `Notes(${verseNotes.length})`}
               </Text>
             </TouchableOpacity>
+            {onOpenAudioGuide && (
+              <TouchableOpacity
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  onOpenAudioGuide(trackId);
+                }}
+                style={[styles.closeBtn, { backgroundColor: colors.primary + '14', borderColor: colors.primary }]}
+              >
+                <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
+                  {isZh ? '🎧 导读' : '🎧 Guide'}
+                </Text>
+              </TouchableOpacity>
+            )}
             {onOpenVerseSeal && (
               <TouchableOpacity
                 onPress={() => {

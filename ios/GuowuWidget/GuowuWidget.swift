@@ -199,10 +199,14 @@ struct GuowuFastingWidgetView: View {
       ZStack {
         AccessoryWidgetBackground()
         Gauge(value: progressRatio) {
-          Text(isFasting ? "F" : "E")
+          Text(isFasting ? (isZh ? "断" : "F") : (isZh ? "食" : "E"))
         } currentValueLabel: {
-          Text("\((entry.snapshot.fastingElapsedMinutes ?? 0) / 60)h")
-            .font(.system(size: 12, weight: .bold))
+          Text(
+            isFasting
+              ? "\((entry.snapshot.fastingElapsedMinutes ?? 0) / 60)h"
+              : "\((entry.snapshot.countdownMinutes ?? 0) / 60)h"
+          )
+          .font(.system(size: 12, weight: .bold))
         }
         .gaugeStyle(.accessoryCircular)
       }
@@ -210,14 +214,33 @@ struct GuowuFastingWidgetView: View {
 
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 2) {
-        Text(isZh ? (isFasting ? "过午修整中" : "早午进食窗") : (isFasting ? "NoonFast Active" : "Nourish Window"))
-          .font(.headline)
+        HStack {
+          Text(isZh ? (isFasting ? "过午修整中" : "早午进食窗") : (isFasting ? "NoonFast Active" : "Nourish Window"))
+            .font(.headline)
+            .lineLimit(1)
+          Spacer()
+          Text("🔥\(entry.snapshot.currentStreak ?? 0)")
+            .font(.caption2.bold())
+        }
         Text(isZh ? (entry.snapshot.stageTitleZh ?? "轻断食节律") : (entry.snapshot.stageTitleEn ?? "Circadian Rhythm"))
           .font(.caption)
-        Text(isFasting ? elapsedFormatted : countdownFormatted)
-          .font(.caption2.monospacedDigit())
+          .lineLimit(1)
+        if let start = fastStartDate, isFasting {
+          Text(start, style: .timer)
+            .font(.caption2.monospacedDigit())
+        } else {
+          Text(isFasting ? elapsedFormatted : countdownFormatted)
+            .font(.caption2.monospacedDigit())
+        }
       }
       .widgetContainerBackground()
+
+    case .accessoryInline:
+      Text(
+        isZh
+          ? "\(isFasting ? "过午修整" : "进食窗") \(isFasting ? elapsedFormatted : countdownFormatted) · 🔥\(entry.snapshot.currentStreak ?? 0)"
+          : "\(isFasting ? "Fast" : "Eat") \(isFasting ? elapsedFormatted : countdownFormatted) · 🔥\(entry.snapshot.currentStreak ?? 0)"
+      )
 
     case .systemMedium:
       HStack(spacing: 14) {
@@ -352,6 +375,6 @@ struct GuowuFastingWidget: Widget {
     }
     .configurationDisplayName("过午不食 · 日晷节律")
     .description("查看当前断食时长、代谢阶段、时辰节气与连胜。")
-    .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
+    .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
   }
 }

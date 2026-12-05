@@ -19,9 +19,11 @@ const CACHE_ROOT =
 
 const VOICE_CACHE_DIR = CACHE_ROOT ? `${CACHE_ROOT}voice/` : '';
 const SCRIPTURE_CACHE_DIR = CACHE_ROOT ? `${CACHE_ROOT}scriptures/` : '';
+const GUIDE_CACHE_DIR = CACHE_ROOT ? `${CACHE_ROOT}guides/` : '';
 
 const inFlightVoiceDownloads = new Map<string, Promise<string | null>>();
 const inFlightScriptureDownloads = new Map<string, Promise<string | null>>();
+const inFlightGuideDownloads = new Map<string, Promise<string | null>>();
 
 export function getVoiceCdnUrl(language: string, clipKey: string): string {
   return `${AUDIO_CDN_BASE}/voice/${encodeURIComponent(language)}/${encodeURIComponent(clipKey)}.mp3`;
@@ -29,6 +31,10 @@ export function getVoiceCdnUrl(language: string, clipKey: string): string {
 
 export function getScriptureCdnUrl(assetFile: string): string {
   return `${AUDIO_CDN_BASE}/scriptures/${encodeURIComponent(assetFile)}`;
+}
+
+export function getGuideCdnUrl(cdnFile: string): string {
+  return `${AUDIO_CDN_BASE}/guides/${encodeURIComponent(cdnFile)}`;
 }
 
 async function ensureDir(dirUri: string): Promise<void> {
@@ -190,6 +196,75 @@ export async function getCachedOrDownloadScriptureUri(
   })();
 
   inFlightScriptureDownloads.set(id, job);
+  return job;
+}
+
+export async function getCachedOrDownloadGuideUri(
+  cdnFile: string,
+  onProgress?: (pct: number) => void
+): Promise<string | null> {
+  if (!cdnFile) return null;
+  if (Platform.OS === 'web' || !GUIDE_CACHE_DIR) {
+    return getGuideCdnUrl(cdnFile);
+  }
+  const localPath = `${GUIDE_CACHE_DIR}${cdnFile}`;
+  try {
+    const info = await FileSystem.getInfoAsync(localPath);
+    if (info.exists && typeof info.size === 'number' && info.size > 20000) {
+      onProgress?.(100);
+      return localPath;
+    }
+  } catch {
+    // Proceed to download
+  }
+
+  const existing = inFlightGuideDownloads.get(cdnFile);
+  if (existing) return existing;
+
+  const job = (async (): Promise<string | null> => {
+    try {
+      await ensureDir(GUIDE_CACHE_DIR);
+      const tmpPath = `${localPath}.tmp`;
+      await FileSystem.deleteAsync(tmpPath, { idempotent: true });
+      const resumable = FileSystem.createDownloadResumable(
+        getGuideCdnUrl(cdnFile),
+        tmpPath,
+        {},
+        (progress) => {
+          if (progress.totalBytesExpectedToWrite > 0) {
+            const pct = Math.min(
+              99,
+              Math.max(
+                1,
+                Math.round(
+                  (progress.totalBytesWritten / progress.totalBytesExpectedToWrite) * 100
+                )
+              )
+            );
+            onProgress?.(pct);
+          }
+        }
+      );
+      const res = await resumable.downloadAsync();
+      if (res && res.status >= 200 && res.status < 300) {
+        const tmpInfo = await FileSystem.getInfoAsync(tmpPath);
+        if (tmpInfo.exists && typeof tmpInfo.size === 'number' && tmpInfo.size > 20000) {
+          await FileSystem.deleteAsync(localPath, { idempotent: true });
+          await FileSystem.moveAsync({ from: tmpPath, to: localPath });
+          onProgress?.(100);
+          return localPath;
+        }
+      }
+      await FileSystem.deleteAsync(tmpPath, { idempotent: true });
+      return null;
+    } catch {
+      return null;
+    } finally {
+      inFlightGuideDownloads.delete(cdnFile);
+    }
+  })();
+
+  inFlightGuideDownloads.set(cdnFile, job);
   return job;
 }
 

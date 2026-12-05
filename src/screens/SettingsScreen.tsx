@@ -1043,6 +1043,16 @@ export const SettingsScreen: React.FC = () => {
                         );
                         return;
                       }
+                      const res = await syncAppleHealth();
+                      if (res.authorized) {
+                        Alert.alert(
+                          isZh ? 'Health Connect 已在本机读取' : 'Health Connect Synced Locally',
+                          isZh
+                            ? `已安全读取至本机：\n• 睡眠：${res.lastNightSleepHours?.toFixed(1) ?? '--'}h\n• 步数：${res.todaySteps ?? '--'}\n• 静息心率：${res.restingHeartRateBpm ?? '--'} bpm · HRV：${res.hrvMs ?? '--'} ms\n\n🔒 全部健康数据仅在本机离线分析，绝不上云。`
+                            : `Synced locally on-device:\nSleep: ${res.lastNightSleepHours?.toFixed(1) ?? '--'}h · Steps: ${res.todaySteps ?? '--'} · RHR: ${res.restingHeartRateBpm ?? '--'} bpm`
+                        );
+                        return;
+                      }
                       await openAndroidHealthConnect();
                     }}
                     style={{
@@ -1242,7 +1252,7 @@ export const SettingsScreen: React.FC = () => {
           onPress={handleShareApp}
           rightElement={<Text style={{ fontSize: 20 }}>📤</Text>}
         />
-        <SettingItem label={t.version} value={Constants.expoConfig?.version || '1.0.64'} />
+        <SettingItem label={t.version} value={Constants.expoConfig?.version || '1.0.65'} />
         <SettingItem
           label={(language === 'zh' || language === 'zh-Hant') ? '隐私政策' : 'Privacy Policy'}
           onPress={() => {

@@ -1,0 +1,592 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Animated,
+  Easing,
+  Modal,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Audio } from 'expo-av';
+import * as Haptics from 'expo-haptics';
+import type { Language } from '../i18n/translations';
+import {
+  BREATHWORK_PROTOCOLS,
+  POWER_NAP_DURATIONS_MIN,
+  buildNapWakeSchedule,
+  computeBreathVisualStep,
+  type BreathworkProtocolId,
+} from '../utils/breathworkStudio';
+import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
+
+export type BreathworkNapTab = 'breathwork' | 'nap';
+
+interface BreathworkNapModalProps {
+  visible: boolean;
+  initialTab?: BreathworkNapTab;
+  onClose: () => void;
+  onCompleteSession?: (minutes: number) => void;
+  colors: any;
+  language: Language;
+}
+
+type NapAmbient = 'none' | 'rain' | 'ocean' | 'insects';
+
+const AMBIENT_OPTIONS: ReadonlyArray<{ id: NapAmbient; zh: string; en: string }> = [
+  { id: 'rain', zh: '🌧️ 微雨', en: '🌧️ Rain' },
+  { id: 'ocean', zh: '🌊 海浪', en: '🌊 Ocean' },
+  { id: 'insects', zh: '🦗 夏虫', en: '🦗 Night' },
+  { id: 'none', zh: '🤫 静音', en: '🤫 Silent' },
+];
+
+export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
+  visible,
+  initialTab = 'breathwork',
+  onClose,
+  onCompleteSession,
+  colors,
+  language,
+}) => {
+  const rl = useResponsiveLayout();
+  const isZh = language === 'zh' || language === 'zh-Hant';
+  const isEs = language === 'es';
+
+  const [tab, setTab] = useState<BreathworkNapTab>(initialTab);
+  const [protocolId, setProtocolId] = useState<BreathworkProtocolId>('box_4444');
+  const [breathMinutes, setBreathMinutes] = useState<number>(2);
+  const [breathRunning, setBreathRunning] = useState(false);
+  const [breathElapsedSec, setBreathElapsedSec] = useState(0);
+  const [hapticOn, setHapticOn] = useState(true);
+
+  const [napMinutes, setNapMinutes] = useState<number>(20);
+  const [napAmbient, setNapAmbient] = useState<NapAmbient>('rain');
+  const [napRunning, setNapRunning] = useState(false);
+  const [napRemainingSec, setNapRemainingSec] = useState(20 * 60);
+  const [napCompletedBanner, setNapCompletedBanner] = useState(false);
+
+  const orbScale = useRef(new Animated.Value(0.75)).current;
+  const ambientSoundRef = useRef<Audio.Sound | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const chimeTimeoutsRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+
+  useEffect(() => {
+    if (visible) {
+      setTab(initialTab);
+    } else {
+      stopAllAudioAndTimers();
+    }
+  }, [visible, initialTab]);
+
+  useEffect(() => () => stopAllAudioAndTimers(), []);
+
+  const stopAmbientSound = async () => {
+    const s = ambientSoundRef.current;
+    ambientSoundRef.current = null;
+    if (!s) return;
+    try {
+      await s.stopAsync();
+      await s.unloadAsync();
+    } catch {
+      // Ignore cleanup errors
+    }
+  };
+
+  const clearChimeTimeouts = () => {
+    for (const id of chimeTimeoutsRef.current) {
+      clearTimeout(id);
+    }
+    chimeTimeoutsRef.current = [];
+  };
+
+  const stopAllAudioAndTimers = () => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    clearChimeTimeouts();
+    setBreathRunning(false);
+    setNapRunning(false);
+    void stopAmbientSound();
+  };
+
+  const playGentleNapWakeChime = async (volumes: readonly number[]) => {
+    clearChimeTimeouts();
+    for (let idx = 0; idx < volumes.length; idx += 1) {
+      const vol = volumes[idx];
+      const timeoutId = setTimeout(() => {
+        void (async () => {
+          try {
+            const { sound } = await Audio.Sound.createAsync(
+              require('../../assets/sounds/temple_bell.mp3'),
+              { volume: vol, shouldPlay: true }
+            );
+            setTimeout(() => {
+              void sound.unloadAsync().catch(() => {});
+            }, 6500);
+          } catch {
+            // Non-fatal chime error
+          }
+        })();
+      }, idx * 2400);
+      chimeTimeoutsRef.current.push(timeoutId);
+    }
+  };
+
+  const currentProtocol = useMemo(
+    () => BREATHWORK_PROTOCOLS.find((p) => p.id === protocolId) || BREATHWORK_PROTOCOLS[0],
+    [protocolId]
+  );
+
+  const visualStep = useMemo(
+    () => computeBreathVisualStep(breathElapsedSec, protocolId, language),
+    [breathElapsedSec, protocolId, language]
+  );
+
+  useEffect(() => {
+    if (!breathRunning) {
+      Animated.timing(orbScale, {
+        toValue: 0.78,
+        duration: 450,
+        useNativeDriver: true,
+      }).start();
+      return;
+    }
+    Animated.timing(orbScale, {
+      toValue: visualStep.orbScale,
+      duration: 920,
+      easing: Easing.inOut(Easing.sin),
+      useNativeDriver: true,
+    }).start();
+
+    if (hapticOn && visualStep.haptic) {
+      if (visualStep.haptic === 'light') {
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      } else if (visualStep.haptic === 'medium') {
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      } else {
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
+      }
+    }
+  }, [breathRunning, visualStep.orbScale, visualStep.haptic, hapticOn]);
+
+  const startBreathwork = () => {
+    stopAllAudioAndTimers();
+    const totalSec = breathMinutes * 60;
+    setBreathElapsedSec(0);
+    setBreathRunning(true);
+    let tick = 0;
+    timerRef.current = setInterval(() => {
+      tick += 1;
+      setBreathElapsedSec(tick);
+      if (tick >= totalSec) {
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
+        setBreathRunning(false);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        onCompleteSession?.(breathMinutes);
+      }
+    }, 1000);
+  };
+
+  const getNapAsset = (amb: NapAmbient) => {
+    if (amb === 'rain') return require('../../assets/sounds/rain.mp3');
+    if (amb === 'ocean') return require('../../assets/sounds/ocean.mp3');
+    if (amb === 'insects') return require('../../assets/sounds/insects.mp3');
+    return null;
+  };
+
+  const startPowerNap = async () => {
+    stopAllAudioAndTimers();
+    setNapCompletedBanner(false);
+    const schedule = buildNapWakeSchedule(napMinutes);
+    let remaining = schedule.totalSeconds;
+    setNapRemainingSec(remaining);
+    setNapRunning(true);
+
+    const asset = getNapAsset(napAmbient);
+    if (asset) {
+      try {
+        await Audio.setAudioModeAsync({
+          playsInSilentModeIOS: true,
+          staysActiveInBackground: true,
+          shouldDuckAndroid: true,
+        });
+        const { sound } = await Audio.Sound.createAsync(asset, {
+          isLooping: true,
+          volume: 0.42,
+          shouldPlay: true,
+        });
+        ambientSoundRef.current = sound;
+      } catch {
+        // Silent fallback if audio unavailable
+      }
+    }
+
+    timerRef.current = setInterval(() => {
+      remaining -= 1;
+      setNapRemainingSec(Math.max(0, remaining));
+      if (
+        remaining > 0 &&
+        remaining <= schedule.fadeOutStartSecRemaining &&
+        ambientSoundRef.current
+      ) {
+        const vol = 0.42 * (remaining / schedule.fadeOutStartSecRemaining);
+        void ambientSoundRef.current.setVolumeAsync(Math.max(0.02, vol)).catch(() => {});
+      }
+      if (remaining <= 0) {
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
+        setNapRunning(false);
+        setNapCompletedBanner(true);
+        void stopAmbientSound();
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        void playGentleNapWakeChime(schedule.gentleChimeVolumes);
+        onCompleteSession?.(napMinutes);
+      }
+    }, 1000);
+  };
+
+  const formatMmSs = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: 'rgba(17,23,21,0.58)',
+          justifyContent: 'flex-end',
+          alignItems: 'center',
+        }}
+      >
+        <View
+          style={{
+            width: '100%',
+            maxWidth: rl.singleColumnMaxWidth,
+            maxHeight: '88%',
+            backgroundColor: colors.card,
+            borderTopLeftRadius: rs(24),
+            borderTopRightRadius: rs(24),
+            padding: rs(18),
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: vs(10) }}>
+            <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text }}>
+              {tab === 'breathwork'
+                ? isZh ? '🌬️ 呼吸引导光球馆' : isEs ? '🌬️ Respiración Visual' : '🌬️ Breathwork Studio'
+                : isZh ? '🌙 午休小憩与渐强柔钟' : isEs ? '🌙 Siesta Suave' : '🌙 Power Nap & Chime'}
+            </Text>
+            <TouchableOpacity
+              onPress={onClose}
+              style={{
+                paddingHorizontal: rs(10),
+                paddingVertical: vs(5),
+                borderRadius: rs(10),
+                backgroundColor: colors.backgroundSecondary,
+              }}
+            >
+              <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary }}>
+                {isZh ? '关闭' : 'Close'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(12) }}>
+            {(
+              [
+                { id: 'breathwork' as const, zh: '🌬️ 呼吸光球', en: '🌬️ Breathwork' },
+                { id: 'nap' as const, zh: '🌙 午休小憩', en: '🌙 Power Nap' },
+              ]
+            ).map((opt) => {
+              const active = tab === opt.id;
+              return (
+                <TouchableOpacity
+                  key={opt.id}
+                  onPress={() => {
+                    stopAllAudioAndTimers();
+                    setTab(opt.id);
+                  }}
+                  style={{
+                    flex: 1,
+                    paddingVertical: vs(8),
+                    borderRadius: rs(12),
+                    borderWidth: 1,
+                    borderColor: active ? colors.primary : colors.border,
+                    backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
+                    alignItems: 'center',
+                  }}
+                >
+                  <Text style={{ fontSize: fs(13), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
+                    {isZh ? opt.zh : opt.en}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <ScrollView showsVerticalScrollIndicator={false}>
+            {tab === 'breathwork' ? (
+              <View style={{ gap: vs(10), paddingBottom: vs(12) }}>
+                <View style={{ alignItems: 'center', justifyContent: 'center', height: rs(175) }}>
+                  <Animated.View
+                    style={{
+                      width: rs(122),
+                      height: rs(122),
+                      borderRadius: rs(61),
+                      backgroundColor: colors.primary + '22',
+                      borderWidth: 2,
+                      borderColor: colors.primary + '70',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transform: [{ scale: orbScale }],
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: rs(86),
+                        height: rs(86),
+                        borderRadius: rs(43),
+                        backgroundColor: colors.primary + '36',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        paddingHorizontal: rs(6),
+                      }}
+                    >
+                      <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.primary, textAlign: 'center' }}>
+                        {breathRunning
+                          ? visualStep.label
+                          : isZh
+                          ? '点击开始'
+                          : 'Tap Start'}
+                      </Text>
+                    </View>
+                  </Animated.View>
+                </View>
+
+                {breathRunning && (
+                  <Text style={{ textAlign: 'center', fontSize: fs(13), fontWeight: '700', color: colors.textSecondary }}>
+                    {isZh
+                      ? `剩余 ${formatMmSs(Math.max(0, breathMinutes * 60 - breathElapsedSec))}`
+                      : `Remaining ${formatMmSs(Math.max(0, breathMinutes * 60 - breathElapsedSec))}`}
+                  </Text>
+                )}
+
+                <View style={{ gap: vs(6) }}>
+                  {BREATHWORK_PROTOCOLS.map((proto) => {
+                    const active = proto.id === protocolId;
+                    return (
+                      <TouchableOpacity
+                        key={proto.id}
+                        disabled={breathRunning}
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          setProtocolId(proto.id);
+                        }}
+                        style={{
+                          padding: rs(10),
+                          borderRadius: rs(12),
+                          borderWidth: 1,
+                          borderColor: active ? colors.primary : colors.border,
+                          backgroundColor: active ? colors.primary + '12' : colors.backgroundSecondary,
+                        }}
+                      >
+                        <Text style={{ fontSize: fs(13), fontWeight: '800', color: active ? colors.primary : colors.text }}>
+                          {isZh ? proto.titleZh : isEs ? proto.titleEs : proto.titleEn}
+                        </Text>
+                        <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: 2 }}>
+                          {isZh ? proto.subtitleZh : isEs ? proto.subtitleEs : proto.subtitleEn}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: rs(8) }}>
+                  <View style={{ flexDirection: 'row', gap: rs(6) }}>
+                    {[1, 2, 3, 5].map((m) => (
+                      <TouchableOpacity
+                        key={m}
+                        disabled={breathRunning}
+                        onPress={() => setBreathMinutes(m)}
+                        style={{
+                          paddingHorizontal: rs(10),
+                          paddingVertical: vs(6),
+                          borderRadius: rs(10),
+                          borderWidth: 1,
+                          borderColor: breathMinutes === m ? colors.primary : colors.border,
+                          backgroundColor: breathMinutes === m ? colors.primary + '16' : colors.backgroundSecondary,
+                        }}
+                      >
+                        <Text style={{ fontSize: fs(12), fontWeight: '700', color: breathMinutes === m ? colors.primary : colors.textSecondary }}>
+                          {m}m
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                  <TouchableOpacity
+                    onPress={() => setHapticOn((prev) => !prev)}
+                    style={{
+                      paddingHorizontal: rs(10),
+                      paddingVertical: vs(6),
+                      borderRadius: rs(10),
+                      backgroundColor: hapticOn ? colors.primary + '18' : colors.backgroundSecondary,
+                    }}
+                  >
+                    <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: hapticOn ? colors.primary : colors.textSecondary }}>
+                      {hapticOn ? (isZh ? '📳 触觉震动 开' : '📳 Haptics ON') : (isZh ? '触觉 关' : 'Haptics OFF')}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                <TouchableOpacity
+                  onPress={() => {
+                    if (breathRunning) {
+                      stopAllAudioAndTimers();
+                    } else {
+                      startBreathwork();
+                    }
+                  }}
+                  style={{
+                    paddingVertical: vs(12),
+                    borderRadius: rs(14),
+                    backgroundColor: breathRunning ? colors.error || '#C44' : colors.primary,
+                    alignItems: 'center',
+                    marginTop: vs(4),
+                  }}
+                >
+                  <Text style={{ fontSize: fs(14.5), fontWeight: '800', color: '#FFF' }}>
+                    {breathRunning
+                      ? isZh ? '⏹ 结束呼吸训练' : '⏹ Stop Session'
+                      : isZh
+                      ? `▶ 开始 ${currentProtocol.titleZh.split('·')[0].trim()} (${breathMinutes}分钟)`
+                      : `▶ Start ${breathMinutes}m Breathwork`}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View style={{ gap: vs(12), paddingBottom: vs(12) }}>
+                <View
+                  style={{
+                    borderRadius: rs(16),
+                    padding: rs(16),
+                    backgroundColor: colors.backgroundSecondary,
+                    alignItems: 'center',
+                    gap: vs(6),
+                  }}
+                >
+                  <Text style={{ fontSize: fs(36), fontWeight: '800', color: colors.primary }}>
+                    {formatMmSs(napRunning ? napRemainingSec : napMinutes * 60)}
+                  </Text>
+                  <Text style={{ fontSize: fs(12), color: colors.textSecondary, textAlign: 'center' }}>
+                    {napCompletedBanner
+                      ? isZh
+                        ? '🔔 小憩圆满 · 三声渐强柔钟唤醒完成，祝午后清朗'
+                        : '🔔 Power nap complete—gentle wake chime played'
+                      : isZh
+                      ? '科学 20 分钟短憩不进入深睡惰性，结束时自动淡出环境音并以 3 声渐强禅钟温柔唤醒'
+                      : 'Optimal 20-min power nap fades ambient audio and wakes with 3 gentle rising chimes'}
+                  </Text>
+                </View>
+
+                <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary }}>
+                  {isZh ? '小憩时长' : 'Nap Duration'}
+                </Text>
+                <View style={{ flexDirection: 'row', gap: rs(8) }}>
+                  {POWER_NAP_DURATIONS_MIN.map((m) => {
+                    const active = napMinutes === m;
+                    return (
+                      <TouchableOpacity
+                        key={m}
+                        disabled={napRunning}
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          setNapMinutes(m);
+                          setNapRemainingSec(m * 60);
+                        }}
+                        style={{
+                          flex: 1,
+                          paddingVertical: vs(9),
+                          borderRadius: rs(12),
+                          borderWidth: 1,
+                          borderColor: active ? colors.primary : colors.border,
+                          backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
+                          alignItems: 'center',
+                        }}
+                      >
+                        <Text style={{ fontSize: fs(13), fontWeight: '800', color: active ? colors.primary : colors.text }}>
+                          {isZh ? `${m} 分钟` : `${m} min`}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary }}>
+                  {isZh ? '伴眠白噪音' : 'Ambient Backdrop'}
+                </Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8) }}>
+                  {AMBIENT_OPTIONS.map((opt) => {
+                    const active = napAmbient === opt.id;
+                    return (
+                      <TouchableOpacity
+                        key={opt.id}
+                        disabled={napRunning}
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          setNapAmbient(opt.id);
+                        }}
+                        style={{
+                          paddingHorizontal: rs(12),
+                          paddingVertical: vs(7),
+                          borderRadius: rs(10),
+                          borderWidth: 1,
+                          borderColor: active ? colors.primary : colors.border,
+                          backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
+                        }}
+                      >
+                        <Text style={{ fontSize: fs(12), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
+                          {isZh ? opt.zh : opt.en}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <TouchableOpacity
+                  onPress={() => {
+                    if (napRunning) {
+                      stopAllAudioAndTimers();
+                    } else {
+                      void startPowerNap();
+                    }
+                  }}
+                  style={{
+                    paddingVertical: vs(12),
+                    borderRadius: rs(14),
+                    backgroundColor: napRunning ? colors.error || '#C44' : colors.primary,
+                    alignItems: 'center',
+                    marginTop: vs(4),
+                  }}
+                >
+                  <Text style={{ fontSize: fs(14.5), fontWeight: '800', color: '#FFF' }}>
+                    {napRunning
+                      ? isZh ? '⏹ 结束小憩' : '⏹ End Nap'
+                      : isZh ? `🌙 开始 ${napMinutes} 分钟午休小憩` : `🌙 Start ${napMinutes}m Power Nap`}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+};

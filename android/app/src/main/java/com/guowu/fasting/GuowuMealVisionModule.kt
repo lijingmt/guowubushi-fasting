@@ -9,6 +9,11 @@ import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
+import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
@@ -131,6 +136,64 @@ class GuowuMealVisionModule(reactContext: ReactApplicationContext) :
         }
         return openStream(uriString)?.use { stream ->
             BitmapFactory.decodeStream(stream, null, decodeOpts)
+        }
+    }
+
+    @ReactMethod
+    fun scanFoodBarcodeAndLabel(uriString: String, promise: Promise) {
+        executor.execute {
+            try {
+                val bitmap = decodeSampledBitmap(uriString, 1280, 1280)
+                if (bitmap == null) {
+                    promise.reject("E_IMAGE_LOAD", "Unable to decode food label photo")
+                    return@execute
+                }
+                val image = InputImage.fromBitmap(bitmap, 0)
+                val barcodeScanner = BarcodeScanning.getClient()
+                val textRecognizer = TextRecognition.getClient(
+                    ChineseTextRecognizerOptions.Builder().build()
+                )
+
+                val barcodesArr = Arguments.createArray()
+                val qrArr = Arguments.createArray()
+                var recognizedText = ""
+
+                try {
+                    val detectedBarcodes = Tasks.await(barcodeScanner.process(image))
+                    for (code in detectedBarcodes) {
+                        val value = code.rawValue?.trim() ?: continue
+                        if (value.isEmpty()) continue
+                        if (code.format == com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE) {
+                            qrArr.pushString(value)
+                        } else {
+                            barcodesArr.pushString(value)
+                        }
+                    }
+                } catch (_: Exception) {
+                    // Non-fatal barcode scan error
+                }
+
+                try {
+                    val visionText = Tasks.await(textRecognizer.process(image))
+                    recognizedText = visionText.text ?: ""
+                } catch (_: Exception) {
+                    // Non-fatal OCR error
+                }
+
+                bitmap.recycle()
+                barcodeScanner.close()
+                textRecognizer.close()
+
+                val result = Arguments.createMap().apply {
+                    putString("engine", "android_mlkit")
+                    putArray("barcodes", barcodesArr)
+                    putArray("qrPayloads", qrArr)
+                    putString("recognizedText", recognizedText)
+                }
+                promise.resolve(result)
+            } catch (e: Exception) {
+                promise.reject("E_SCAN_FAILED", e.message ?: "Failed to scan food photo", e)
+            }
         }
     }
 }

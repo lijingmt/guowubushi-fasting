@@ -119,10 +119,12 @@ import {
   saveMindfulMinutesToAppleHealth,
   saveWaterToAppleHealth,
   saveWeightToAppleHealth,
+  syncAndroidHealthConnectMetrics,
   syncAppleHealthMetrics,
   type NativeHealthMetrics,
 } from '../services/nativeHealth';
 import { drainPendingWidgetActions } from '../services/widgetBridge';
+import { formatFastTimestamp, validateEditedFastingWindow } from '../utils/fastingEdit';
 import {
   buildWatchSyncSnapshot,
   drainPendingWatchActions,
@@ -279,7 +281,8 @@ interface AppContextType {
   activeFasting: ActiveFastingState | null;
   fastingSessions: FastingSession[];
   startFastingSession: (durationHours: number) => Promise<void>;
-  adjustActiveFastingStartTime: (newStartTime: number) => Promise<void>;
+  adjustActiveFastingStartTime: (newStartTime: number, newDurationHours?: number) => Promise<void>;
+  updateFastingSessionTimes: (sessionId: string, newStartTime: number, newEndTime: number) => Promise<void>;
   logManualFastingSession: (startTime: number, endTime: number) => Promise<void>;
   cancelFastingSession: () => Promise<void>;
   completeFastingSession: () => Promise<void>;
@@ -1506,16 +1509,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setFastingSessions(updatedSessions);
   };
 
-  // 补改当前活跃断食的开始时间（防忘记点击"开始断食"）
-  const adjustActiveFastingStartTime = async (newStartTime: number) => {
+  // 补改当前活跃断食的开始时间与目标时长（支持前移或后调）
+  const adjustActiveFastingStartTime = async (newStartTime: number, newDurationHours?: number) => {
     if (!activeFasting) return;
     const now = Date.now();
-    const clampedStart = Math.min(now - 60000, newStartTime);
-    const newEnd = clampedStart + activeFasting.durationHours * 60 * 60 * 1000;
+    const clampedStart = Math.max(now - 72 * 3600 * 1000, Math.min(now - 60000, newStartTime));
+    const targetHours =
+      typeof newDurationHours === 'number' && newDurationHours >= 1 && newDurationHours <= 168
+        ? newDurationHours
+        : activeFasting.durationHours;
+    const newEnd = clampedStart + targetHours * 60 * 60 * 1000;
     const updatedActive: ActiveFastingState = {
       ...activeFasting,
       startTime: clampedStart,
       endTime: newEnd,
+      durationHours: targetHours,
     };
 
     const sessions = await getFastingSessions();
@@ -1525,6 +1533,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         ...existing,
         startTime: clampedStart,
         endTime: newEnd,
+        durationHours: targetHours,
         date: getLocalDateString(new Date(clampedStart)),
       });
     }
@@ -1537,8 +1546,32 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     } else {
       await saveActiveFastingState(updatedActive);
       setActiveFasting(updatedActive);
-      await scheduleFastingMilestoneNotifications(clampedStart, activeFasting.durationHours);
+      await scheduleFastingMilestoneNotifications(clampedStart, targetHours);
     }
+    setFastingSessions(await getFastingSessions());
+  };
+
+  // 修改历史单次断食记录的起止时间
+  const updateFastingSessionTimes = async (
+    sessionId: string,
+    newStartTime: number,
+    newEndTime: number
+  ) => {
+    const validated = validateEditedFastingWindow(newStartTime, newEndTime, Date.now());
+    if (!validated.valid) return;
+    const sessions = await getFastingSessions();
+    const target = sessions.find((s) => s.id === sessionId);
+    if (!target) return;
+    await saveFastingSession({
+      ...target,
+      startTime: validated.startTime,
+      endTime: validated.endTime,
+      durationHours: validated.durationHours,
+      actualDurationMinutes: validated.durationMinutes,
+      completedAt: validated.endTime,
+      status: 'completed',
+      date: getLocalDateString(new Date(validated.endTime)),
+    });
     setFastingSessions(await getFastingSessions());
   };
 
@@ -1742,7 +1775,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const syncAppleHealth = async (): Promise<NativeHealthMetrics> => {
-    const metrics = await syncAppleHealthMetrics();
+    const metrics =
+      Platform.OS === 'android'
+        ? await syncAndroidHealthConnectMetrics()
+        : await syncAppleHealthMetrics();
     setHealthMetrics(metrics);
     if (metrics.authorized) {
       await updateHealthSync({ healthKitEnabled: true });
@@ -2545,6 +2581,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         fastingSessions,
         startFastingSession,
         adjustActiveFastingStartTime,
+        updateFastingSessionTimes,
         logManualFastingSession,
         cancelFastingSession,
         completeFastingSession,

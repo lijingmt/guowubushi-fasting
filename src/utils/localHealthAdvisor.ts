@@ -13,7 +13,7 @@ export interface LocalHealthSignalSnapshot {
   bodyFatPct?: number | null;
   mindfulMinutes7d?: number | null;
   recentMenstrualFlowDetected?: boolean;
-  source?: 'apple_health' | 'local_manual';
+  source?: 'apple_health' | 'health_connect' | 'local_manual';
   syncedAt?: number;
 }
 

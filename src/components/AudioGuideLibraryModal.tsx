@@ -1,0 +1,468 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Modal,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Audio } from 'expo-av';
+import * as Haptics from 'expo-haptics';
+import type { Language } from '../i18n/translations';
+import type { ScriptureTrackId } from '../utils/meditationScriptures';
+import {
+  SCRIPTURE_AUDIO_GUIDES,
+  getAudioGuidesByCategory,
+  type AudioGuideCategory,
+  type ScriptureAudioGuide,
+} from '../data/scriptureAudioGuides';
+import { getCachedOrDownloadGuideUri } from '../services/audioAssetCache';
+import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
+
+interface AudioGuideLibraryModalProps {
+  visible: boolean;
+  initialCategory?: AudioGuideCategory;
+  initialTrackId?: ScriptureTrackId;
+  onClose: () => void;
+  onOpenOriginalScripture?: (trackId: ScriptureTrackId) => void;
+  colors: any;
+  language: Language;
+}
+
+const RATES = [0.8, 1.0, 1.25] as const;
+const SLEEP_MINUTES = [0, 15, 30] as const;
+
+export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
+  visible,
+  initialCategory = 'classic_guide',
+  initialTrackId,
+  onClose,
+  onOpenOriginalScripture,
+  colors,
+  language,
+}) => {
+  const rl = useResponsiveLayout();
+  const isZh = language === 'zh' || language === 'zh-Hant';
+  const [category, setCategory] = useState<AudioGuideCategory>(initialCategory);
+  const [selectedGuide, setSelectedGuide] = useState<ScriptureAudioGuide>(
+    SCRIPTURE_AUDIO_GUIDES[0]
+  );
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [downloadPct, setDownloadPct] = useState<number | null>(null);
+  const [positionMs, setPositionMs] = useState(0);
+  const [durationMs, setDurationMs] = useState(0);
+  const [rate, setRate] = useState<0.8 | 1.0 | 1.25>(1.0);
+  const [sleepMin, setSleepMin] = useState<number>(0);
+  const [sleepRemSec, setSleepRemSec] = useState<number | null>(null);
+  const [showTranscript, setShowTranscript] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const soundRef = useRef<Audio.Sound | null>(null);
+  const sleepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const unloadPlayer = async () => {
+    if (sleepTimerRef.current) {
+      clearInterval(sleepTimerRef.current);
+      sleepTimerRef.current = null;
+    }
+    setSleepRemSec(null);
+    const s = soundRef.current;
+    soundRef.current = null;
+    setIsPlaying(false);
+    setPositionMs(0);
+    setDurationMs(0);
+    if (!s) return;
+    try {
+      s.setOnPlaybackStatusUpdate(null);
+      await s.stopAsync();
+      await s.unloadAsync();
+    } catch {
+      // Ignore cleanup errors
+    }
+  };
+
+  useEffect(() => {
+    if (!visible) {
+      void unloadPlayer();
+      return;
+    }
+    if (initialTrackId) {
+      const match = SCRIPTURE_AUDIO_GUIDES.find((g) => g.trackId === initialTrackId);
+      if (match) {
+        setCategory('classic_guide');
+        setSelectedGuide(match);
+        return;
+      }
+    }
+    setCategory(initialCategory);
+    const list = getAudioGuidesByCategory(initialCategory);
+    if (list.length > 0) setSelectedGuide(list[0]);
+  }, [visible, initialCategory, initialTrackId]);
+
+  useEffect(() => () => {
+    void unloadPlayer();
+  }, []);
+
+  const items = useMemo(() => getAudioGuidesByCategory(category), [category]);
+
+  const startSleepCountdown = (minutes: number) => {
+    if (sleepTimerRef.current) {
+      clearInterval(sleepTimerRef.current);
+      sleepTimerRef.current = null;
+    }
+    setSleepMin(minutes);
+    if (minutes <= 0) {
+      setSleepRemSec(null);
+      return;
+    }
+    let rem = minutes * 60;
+    setSleepRemSec(rem);
+    sleepTimerRef.current = setInterval(() => {
+      rem -= 1;
+      setSleepRemSec(Math.max(0, rem));
+      if (rem > 0 && rem <= 8 && soundRef.current) {
+        void soundRef.current.setVolumeAsync(Math.max(0.05, rem / 8)).catch(() => {});
+      }
+      if (rem <= 0) {
+        void unloadPlayer();
+      }
+    }, 1000);
+  };
+
+  const playGuide = async (guide: ScriptureAudioGuide) => {
+    setSelectedGuide(guide);
+    setLoadError(null);
+    await unloadPlayer();
+    setDownloadPct(5);
+    try {
+      await Audio.setAudioModeAsync({
+        playsInSilentModeIOS: true,
+        staysActiveInBackground: true,
+        shouldDuckAndroid: true,
+      });
+      const uri = await getCachedOrDownloadGuideUri(guide.cdnFile, (pct) => setDownloadPct(pct));
+      if (!uri) {
+        setDownloadPct(null);
+        setLoadError(
+          isZh
+            ? '音频暂未加载成功，下方可先阅读完整白话导读文字。'
+            : 'Audio stream unavailable right now; full guide text is available below.'
+        );
+        return;
+      }
+      const { sound } = await Audio.Sound.createAsync(
+        { uri },
+        { shouldPlay: true, rate, shouldCorrectPitch: true, volume: 1.0 }
+      );
+      soundRef.current = sound;
+      setDownloadPct(null);
+      setIsPlaying(true);
+      sound.setOnPlaybackStatusUpdate((status) => {
+        if (!status.isLoaded) return;
+        setPositionMs(status.positionMillis || 0);
+        setDurationMs(status.durationMillis || 0);
+        setIsPlaying(status.isPlaying);
+        if (status.didJustFinish) {
+          setIsPlaying(false);
+        }
+      });
+      if (sleepMin > 0) {
+        startSleepCountdown(sleepMin);
+      }
+    } catch {
+      setDownloadPct(null);
+      setLoadError(isZh ? '加载失败，请检查网络连接。' : 'Failed to load audio guide.');
+    }
+  };
+
+  const togglePlayPause = async () => {
+    if (!soundRef.current) {
+      await playGuide(selectedGuide);
+      return;
+    }
+    try {
+      const status = await soundRef.current.getStatusAsync();
+      if (!status.isLoaded) {
+        await playGuide(selectedGuide);
+        return;
+      }
+      if (status.isPlaying) {
+        await soundRef.current.pauseAsync();
+      } else {
+        await soundRef.current.playAsync();
+      }
+    } catch {
+      await playGuide(selectedGuide);
+    }
+  };
+
+  const formatMs = (ms: number) => {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'flex-end', alignItems: 'center' }}>
+        <View
+          style={{
+            width: '100%',
+            maxWidth: rl.singleColumnMaxWidth,
+            maxHeight: '90%',
+            backgroundColor: colors.card,
+            borderTopLeftRadius: rs(24),
+            borderTopRightRadius: rs(24),
+            padding: rs(18),
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: vs(6) }}>
+            <View style={{ flex: 1, paddingRight: rs(8) }}>
+              <Text style={{ fontSize: fs(16.5), fontWeight: '800', color: colors.text }}>
+                {isZh ? '🎧 18经典白话有声导读 · 枕边夜话' : '🎧 Classic Audio Guides & Night Talks'}
+              </Text>
+              <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.success || '#2E7D32', marginTop: 2 }}>
+                {isZh ? '🪷 全套经典导读与东方夜话 100% 永久免费开放' : '🪷 All Classic Guides Permanently Free'}
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={onClose}
+              style={{
+                paddingHorizontal: rs(10),
+                paddingVertical: vs(5),
+                borderRadius: rs(10),
+                backgroundColor: colors.backgroundSecondary,
+              }}
+            >
+              <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary }}>
+                {isZh ? '关闭' : 'Close'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(10) }}>
+            {(
+              [
+                { id: 'classic_guide' as const, zh: '📖 18部经典白话导读', en: '📖 18 Classic Guides' },
+                { id: 'bedtime_zen' as const, zh: '🌌 东方枕边夜话 (4集)', en: '🌌 Bedtime Zen (4)' },
+              ]
+            ).map((opt) => {
+              const active = category === opt.id;
+              return (
+                <TouchableOpacity
+                  key={opt.id}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setCategory(opt.id);
+                    const nextList = getAudioGuidesByCategory(opt.id);
+                    if (nextList.length > 0 && selectedGuide.category !== opt.id) {
+                      setSelectedGuide(nextList[0]);
+                    }
+                  }}
+                  style={{
+                    flex: 1,
+                    paddingVertical: vs(7),
+                    borderRadius: rs(12),
+                    borderWidth: 1,
+                    borderColor: active ? colors.primary : colors.border,
+                    backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
+                    alignItems: 'center',
+                  }}
+                >
+                  <Text style={{ fontSize: fs(12), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
+                    {isZh ? opt.zh : opt.en}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <View
+            style={{
+              borderRadius: rs(16),
+              padding: rs(12),
+              borderWidth: 1,
+              borderColor: colors.primary + '44',
+              backgroundColor: colors.primary + '0C',
+              marginBottom: vs(10),
+              gap: vs(6),
+            }}
+          >
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: rs(8) }}>
+              <View style={{ flex: 1 }}>
+                <Text numberOfLines={1} style={{ fontSize: fs(14), fontWeight: '800', color: colors.text }}>
+                  {isZh ? selectedGuide.titleZh : selectedGuide.titleEn}
+                </Text>
+                <Text numberOfLines={2} style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: 2 }}>
+                  {isZh ? selectedGuide.subtitleZh : selectedGuide.subtitleEn}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => void togglePlayPause()}
+                style={{
+                  paddingHorizontal: rs(14),
+                  paddingVertical: vs(8),
+                  borderRadius: rs(999),
+                  backgroundColor: colors.primary,
+                }}
+              >
+                {downloadPct !== null ? (
+                  <ActivityIndicator size="small" color="#FFF" />
+                ) : (
+                  <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: '#FFF' }}>
+                    {isPlaying ? (isZh ? '⏸ 暂停' : '⏸ Pause') : isZh ? '▶ 收听' : '▶ Play'}
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: rs(6) }}>
+              <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
+                {`${formatMs(positionMs)} / ${durationMs > 0 ? formatMs(durationMs) : selectedGuide.durationLabel}${downloadPct !== null ? ` · 缓存 ${downloadPct}%` : ''}`}
+              </Text>
+              <View style={{ flexDirection: 'row', gap: rs(4) }}>
+                {RATES.map((r) => (
+                  <TouchableOpacity
+                    key={r}
+                    onPress={async () => {
+                      setRate(r);
+                      if (soundRef.current) {
+                        await soundRef.current.setRateAsync(r, true).catch(() => {});
+                      }
+                    }}
+                    style={{
+                      paddingHorizontal: rs(7),
+                      paddingVertical: vs(3),
+                      borderRadius: rs(8),
+                      backgroundColor: rate === r ? colors.primary : colors.card,
+                    }}
+                  >
+                    <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: rate === r ? '#FFF' : colors.textSecondary }}>
+                      {r}x
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+                {SLEEP_MINUTES.map((m) => (
+                  <TouchableOpacity
+                    key={`s_${m}`}
+                    onPress={() => startSleepCountdown(m)}
+                    style={{
+                      paddingHorizontal: rs(7),
+                      paddingVertical: vs(3),
+                      borderRadius: rs(8),
+                      backgroundColor: sleepMin === m ? colors.primary + '24' : colors.card,
+                    }}
+                  >
+                    <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: sleepMin === m ? colors.primary : colors.textSecondary }}>
+                      {m === 0 ? '定关' : `${m}m`}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+            {sleepRemSec !== null && (
+              <Text style={{ fontSize: fs(11), color: colors.primary, fontWeight: '600' }}>
+                {`🌙 睡前渐弱定时剩余 ${Math.ceil(sleepRemSec / 60)} 分钟`}
+              </Text>
+            )}
+            {loadError && (
+              <Text style={{ fontSize: fs(11), color: colors.warning || '#B65', fontWeight: '600' }}>
+                {loadError}
+              </Text>
+            )}
+          </View>
+
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: vs(8), paddingBottom: vs(12) }}>
+            <View
+              style={{
+                borderRadius: rs(12),
+                padding: rs(11),
+                backgroundColor: colors.backgroundSecondary,
+                gap: vs(4),
+              }}
+            >
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
+                  {isZh ? '💡 本集心法 · 点睛一句' : '💡 Core Takeaway'}
+                </Text>
+                <View style={{ flexDirection: 'row', gap: rs(8) }}>
+                  {selectedGuide.trackId && onOpenOriginalScripture && (
+                    <TouchableOpacity onPress={() => onOpenOriginalScripture(selectedGuide.trackId!)}>
+                      <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
+                        {isZh ? '看原经注音 ›' : 'Read Original ›'}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                  <TouchableOpacity onPress={() => setShowTranscript((p) => !p)}>
+                    <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.textSecondary }}>
+                      {showTranscript ? (isZh ? '收起讲稿 ▴' : 'Hide ▴') : isZh ? '展开讲稿 ▾' : 'Script ▾'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+              <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.text, lineHeight: 18 }}>
+                {isZh ? selectedGuide.takeawayZh : selectedGuide.takeawayEn}
+              </Text>
+              {showTranscript && (
+                <Text style={{ fontSize: fs(12.5), color: colors.textSecondary, lineHeight: 20, marginTop: vs(4) }}>
+                  {selectedGuide.scriptZh}
+                </Text>
+              )}
+            </View>
+
+            <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.textSecondary, marginTop: vs(2) }}>
+              {isZh
+                ? category === 'classic_guide'
+                  ? '全部 18 部经典导读（免费点播）'
+                  : '全部 4 集东方枕边夜话（免费点播）'
+                : 'Episodes (Free)'}
+            </Text>
+
+            {items.map((g, idx) => {
+              const active = g.id === selectedGuide.id;
+              return (
+                <TouchableOpacity
+                  key={g.id}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    void playGuide(g);
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: rs(10),
+                    padding: rs(11),
+                    borderRadius: rs(12),
+                    borderWidth: 1,
+                    borderColor: active ? colors.primary : colors.border,
+                    backgroundColor: active ? colors.primary + '12' : colors.backgroundSecondary,
+                  }}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text numberOfLines={1} style={{ fontSize: fs(13), fontWeight: '800', color: active ? colors.primary : colors.text }}>
+                      {`${idx + 1}. ${isZh ? g.titleZh : g.titleEn}`}
+                    </Text>
+                    <Text numberOfLines={1} style={{ fontSize: fs(11), color: colors.textSecondary, marginTop: 2 }}>
+                      {isZh ? g.subtitleZh : g.subtitleEn}
+                    </Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>
+                    <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
+                      {active && isPlaying ? '♪ 播放中' : `▶ ${g.durationLabel}`}
+                    </Text>
+                    <Text style={{ fontSize: fs(10), color: colors.success || '#2E7D32', fontWeight: '700' }}>
+                      {isZh ? '免费' : 'Free'}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+};

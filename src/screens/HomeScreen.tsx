@@ -12,6 +12,8 @@ import { WellnessCard } from '../components/WellnessCard';
 import { RhythmCoachCard } from '../components/RhythmCoachCard';
 import { VitalityTransmutationModal } from '../components/VitalityTransmutationModal';
 import { StillMind7DayModal } from '../components/StillMind7DayModal';
+import { BreathworkNapModal, type BreathworkNapTab } from '../components/BreathworkNapModal';
+import { AudioGuideLibraryModal } from '../components/AudioGuideLibraryModal';
 import { getCourseLessonForProgress } from '../utils/fourteenDayCourse';
 import {
   ATHLETE_PHASE_CATALOG,
@@ -39,6 +41,7 @@ export const HomeScreen: React.FC = () => {
     todayWater,
     todayCalories,
     activeFasting,
+    addPractice,
     settings,
     updateSettings,
     addWater,
@@ -71,6 +74,9 @@ export const HomeScreen: React.FC = () => {
   const [showHungerRescueModal, setShowHungerRescueModal] = useState(false);
   const [showVitalityModal, setShowVitalityModal] = useState(false);
   const [showStillMindModal, setShowStillMindModal] = useState(false);
+  const [showBreathworkModal, setShowBreathworkModal] = useState(false);
+  const [breathworkInitialTab, setBreathworkInitialTab] = useState<BreathworkNapTab>('breathwork');
+  const [showAudioGuideModal, setShowAudioGuideModal] = useState(false);
   const [courseExpanded, setCourseExpanded] = useState(false);
   const courseLesson = useMemo(
     () =>
@@ -795,6 +801,71 @@ export const HomeScreen: React.FC = () => {
         )}
       </TouchableOpacity>
 
+      <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(12) }}>
+        <TouchableOpacity
+          onPress={() => {
+            Haptics.selectionAsync();
+            setBreathworkInitialTab('breathwork');
+            setShowBreathworkModal(true);
+          }}
+          style={{
+            flex: 1,
+            paddingVertical: vs(9),
+            paddingHorizontal: rs(8),
+            borderRadius: rs(12),
+            borderWidth: 1,
+            borderColor: colors.primary + '36',
+            backgroundColor: colors.card,
+            alignItems: 'center',
+          }}
+        >
+          <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
+            {isZh ? '🌬️ 呼吸光球' : '🌬️ Breath'}
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => {
+            Haptics.selectionAsync();
+            setBreathworkInitialTab('nap');
+            setShowBreathworkModal(true);
+          }}
+          style={{
+            flex: 1,
+            paddingVertical: vs(9),
+            paddingHorizontal: rs(8),
+            borderRadius: rs(12),
+            borderWidth: 1,
+            borderColor: colors.primary + '36',
+            backgroundColor: colors.card,
+            alignItems: 'center',
+          }}
+        >
+          <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
+            {isZh ? '🌙 20分小憩' : '🌙 Power Nap'}
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => {
+            Haptics.selectionAsync();
+            setShowAudioGuideModal(true);
+          }}
+          style={{
+            flex: 1,
+            paddingVertical: vs(9),
+            paddingHorizontal: rs(8),
+            borderRadius: rs(12),
+            borderWidth: 1,
+            borderColor: colors.primary + '36',
+            backgroundColor: colors.card,
+            alignItems: 'center',
+          }}
+        >
+          <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
+            {isZh ? '🎧 经典导读' : '🎧 Guides'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       <TouchableOpacity
         style={[styles.retentionCard, { backgroundColor: colors.card }]}
         onPress={() => navigation.navigate('Retention')}
@@ -1413,6 +1484,24 @@ export const HomeScreen: React.FC = () => {
     <StillMind7DayModal
       visible={showStillMindModal}
       onClose={() => setShowStillMindModal(false)}
+    />
+
+    <BreathworkNapModal
+      visible={showBreathworkModal}
+      initialTab={breathworkInitialTab}
+      onClose={() => setShowBreathworkModal(false)}
+      onCompleteSession={(minutes) => {
+        void addPractice('meditation', minutes, 'cross_leg');
+      }}
+      colors={colors}
+      language={language}
+    />
+
+    <AudioGuideLibraryModal
+      visible={showAudioGuideModal}
+      onClose={() => setShowAudioGuideModal(false)}
+      colors={colors}
+      language={language}
     />
     </View>
   );

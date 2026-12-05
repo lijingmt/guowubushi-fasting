@@ -39,6 +39,7 @@ RCT_EXTERN_METHOD(getWatchStatus:(RCTPromiseResolveBlock)resolve rejecter:(RCTPr
 
 @interface RCT_EXTERN_MODULE(GuowuMealVision, NSObject)
 RCT_EXTERN_METHOD(analyzePhoto:(NSString *)uriString resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
+RCT_EXTERN_METHOD(scanFoodBarcodeAndLabel:(NSString *)uriString resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
 @end
 
 @interface RCT_EXTERN_MODULE(GuowuSoftSpeech, NSObject)

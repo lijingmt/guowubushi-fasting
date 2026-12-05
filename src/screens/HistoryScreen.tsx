@@ -1,8 +1,11 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
 import { isChineseLanguage, parseLocalDate } from '../utils/date';
+import { formatFastTimestamp, validateEditedFastingWindow } from '../utils/fastingEdit';
+import type { FastingSession } from '../types';
 
 const ZH_WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
 const EN_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -10,9 +13,21 @@ const ES_WEEKDAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export const HistoryScreen: React.FC = () => {
-  const { checkInRecords, colors, t, language } = useApp();
+  const { checkInRecords, fastingSessions, updateFastingSessionTimes, colors, t, language } = useApp();
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
+  const [editingFast, setEditingFast] = useState<FastingSession | null>(null);
+  const [editStartMs, setEditStartMs] = useState(0);
+  const [editEndMs, setEditEndMs] = useState(0);
+
+  const sortedFastSessions = useMemo(
+    () =>
+      [...fastingSessions]
+        .filter((s) => s.status === 'completed')
+        .sort((a, b) => (b.completedAt || b.endTime) - (a.completedAt || a.endTime))
+        .slice(0, 30),
+    [fastingSessions]
+  );
 
   const sortedRecords = [...checkInRecords].sort(
     (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
@@ -38,6 +53,57 @@ export const HistoryScreen: React.FC = () => {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={styles.content}>
+      {sortedFastSessions.length > 0 && (
+        <View style={{ marginBottom: 20 }}>
+          <Text style={[styles.title, { color: colors.text, fontSize: 20, marginBottom: 10 }]}>
+            {isZh ? '⏱️ 单次断食历史（可改起止时间）' : isEs ? '⏱️ Historial de Ayunos (Editable)' : '⏱️ Fasting Sessions (Editable)'}
+          </Text>
+          {sortedFastSessions.map((session) => {
+            const actualEnd = session.completedAt || session.endTime;
+            const totalMin =
+              typeof session.actualDurationMinutes === 'number'
+                ? session.actualDurationMinutes
+                : Math.max(1, Math.round((actualEnd - session.startTime) / 60000));
+            const hrs = Math.floor(totalMin / 60);
+            const mins = totalMin % 60;
+            return (
+              <Card key={session.id} style={styles.recordCard}>
+                <View style={styles.recordHeader}>
+                  <View style={{ flex: 1, paddingRight: 8 }}>
+                    <Text style={[styles.recordDate, { color: colors.text }]}>
+                      {`${hrs}h ${mins}m`}
+                    </Text>
+                    <Text style={{ fontSize: 12, color: colors.textSecondary, marginTop: 2 }}>
+                      {`${formatFastTimestamp(session.startTime, isZh)} → ${formatFastTimestamp(actualEnd, isZh)}`}
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setEditingFast(session);
+                      setEditStartMs(session.startTime);
+                      setEditEndMs(actualEnd);
+                    }}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 5,
+                      borderRadius: 10,
+                      borderWidth: 1,
+                      borderColor: colors.primary + '44',
+                      backgroundColor: colors.primary + '12',
+                    }}
+                  >
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
+                      {isZh ? '✏️ 改时间' : '✏️ Edit'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </Card>
+            );
+          })}
+        </View>
+      )}
+
       <Text style={[styles.title, { color: colors.text }]}>{t.checkInHistory}</Text>
 
       {sortedRecords.length === 0 ? (
@@ -71,6 +137,109 @@ export const HistoryScreen: React.FC = () => {
           </Card>
         ))
       )}
+
+      <Modal
+        visible={Boolean(editingFast)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setEditingFast(null)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+          <View style={{ width: '100%', maxWidth: 350, borderRadius: 20, padding: 18, backgroundColor: colors.card }}>
+            <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: 8 }}>
+              {isZh ? '✏️ 修改历史断食起止时间' : '✏️ Edit Fast Window'}
+            </Text>
+            {(() => {
+              const preview = validateEditedFastingWindow(editStartMs, editEndMs, Date.now());
+              const hrs = Math.floor(preview.durationMinutes / 60);
+              const mins = preview.durationMinutes % 60;
+              return (
+                <Text style={{ fontSize: 13, fontWeight: '700', color: colors.primary, textAlign: 'center', marginBottom: 12 }}>
+                  {`${hrs}h ${mins}m (${formatFastTimestamp(preview.startTime, isZh)} → ${formatFastTimestamp(preview.endTime, isZh)})`}
+                </Text>
+              );
+            })()}
+            <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textSecondary, marginBottom: 6 }}>
+              {isZh ? '调整开始时间' : 'Shift Start'}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+              {[
+                { label: '-1h', delta: -3600000 },
+                { label: '-15m', delta: -900000 },
+                { label: '+15m', delta: 900000 },
+                { label: '+1h', delta: 3600000 },
+              ].map((b) => (
+                <TouchableOpacity
+                  key={`s_${b.label}`}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setEditStartMs((prev) => Math.min(editEndMs - 60000, prev + b.delta));
+                  }}
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 6,
+                    borderRadius: 10,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    backgroundColor: colors.backgroundSecondary,
+                  }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>{b.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textSecondary, marginBottom: 6 }}>
+              {isZh ? '调整结束时间' : 'Shift End'}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
+              {[
+                { label: '-1h', delta: -3600000 },
+                { label: '-15m', delta: -900000 },
+                { label: '+15m', delta: 900000 },
+                { label: '+1h', delta: 3600000 },
+              ].map((b) => (
+                <TouchableOpacity
+                  key={`e_${b.label}`}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    const now = Date.now();
+                    setEditEndMs((prev) => Math.max(editStartMs + 60000, Math.min(now, prev + b.delta)));
+                  }}
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 6,
+                    borderRadius: 10,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    backgroundColor: colors.backgroundSecondary,
+                  }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>{b.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <TouchableOpacity
+                onPress={() => setEditingFast(null)}
+                style={{ flex: 1, paddingVertical: 11, borderRadius: 12, backgroundColor: colors.backgroundSecondary, alignItems: 'center' }}
+              >
+                <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>{isZh ? '取消' : 'Cancel'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={async () => {
+                  if (!editingFast) return;
+                  await updateFastingSessionTimes(editingFast.id, editStartMs, editEndMs);
+                  setEditingFast(null);
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                }}
+                style={{ flex: 1, paddingVertical: 11, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center' }}
+              >
+                <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFF' }}>{isZh ? '保存' : 'Save'}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 };

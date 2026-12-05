@@ -1,0 +1,140 @@
+import { NativeModules, Platform } from 'react-native';
+import {
+  extractBarcodeCandidates,
+  loadLocalBarcodeEntry,
+  parseChineseNutritionLabelText,
+  parseOpenFoodFactsProduct,
+  saveLocalBarcodeEntry,
+  type ParsedNutritionResult,
+} from '../utils/foodBarcodeAndOcr';
+
+interface NativeBarcodeScanPayload {
+  barcodes?: string[];
+  qrPayloads?: string[];
+  recognizedText?: string;
+  engine?: string;
+}
+
+const nativeVision = NativeModules.GuowuMealVision as
+  | {
+      scanFoodBarcodeAndLabel?: (uri: string) => Promise<NativeBarcodeScanPayload>;
+    }
+  | undefined;
+
+export interface FoodPhotoScanOutcome {
+  matched: ParsedNutritionResult | null;
+  barcodes: string[];
+  qrTexts: string[];
+  recognizedText: string;
+  needsManualLabelFallback: boolean;
+}
+
+const OFF_USER_AGENT = 'NoonFast-GuowuBushi/1.0.65 (https://guowubushi.net)';
+
+export async function lookupFoodByBarcode(
+  barcode: string
+): Promise<ParsedNutritionResult | null> {
+  const clean = String(barcode || '').replace(/\D+/g, '');
+  if (!clean) return null;
+
+  const cached = await loadLocalBarcodeEntry(clean);
+  if (cached) return cached;
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8000);
+  try {
+    const resp = await fetch(
+      `https://world.openfoodfacts.org/api/v0/product/${encodeURIComponent(clean)}.json`,
+      {
+        headers: {
+          Accept: 'application/json',
+          'User-Agent': OFF_USER_AGENT,
+        },
+        signal: controller.signal,
+      }
+    );
+    if (!resp.ok) return null;
+    const json = await resp.json();
+    const parsed = parseOpenFoodFactsProduct(json, clean);
+    if (parsed) {
+      await saveLocalBarcodeEntry(clean, parsed);
+    }
+    return parsed;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+export async function scanFoodPhotoForBarcodeOrLabel(
+  uri: string
+): Promise<FoodPhotoScanOutcome> {
+  if (Platform.OS === 'web' || !nativeVision?.scanFoodBarcodeAndLabel) {
+    return {
+      matched: null,
+      barcodes: [],
+      qrTexts: [],
+      recognizedText: '',
+      needsManualLabelFallback: true,
+    };
+  }
+
+  try {
+    const raw = await nativeVision.scanFoodBarcodeAndLabel(uri);
+    const { barcodes, qrTexts } = extractBarcodeCandidates([
+      ...(raw?.barcodes || []),
+      ...(raw?.qrPayloads || []),
+    ]);
+    const recognizedText = String(raw?.recognizedText || '').trim();
+
+    if (barcodes.length > 0) {
+      const hit = await lookupFoodByBarcode(barcodes[0]);
+      if (hit) {
+        return {
+          matched: hit,
+          barcodes,
+          qrTexts,
+          recognizedText,
+          needsManualLabelFallback: false,
+        };
+      }
+    }
+
+    const ocrResult = parseChineseNutritionLabelText(
+      recognizedText,
+      barcodes.length > 0 ? `包装食品 (${barcodes[0]})` : '营养成分表识别餐食'
+    );
+    if (ocrResult) {
+      const bound: ParsedNutritionResult = barcodes[0]
+        ? { ...ocrResult, barcode: barcodes[0] }
+        : ocrResult;
+      if (barcodes[0]) {
+        await saveLocalBarcodeEntry(barcodes[0], bound);
+      }
+      return {
+        matched: bound,
+        barcodes,
+        qrTexts,
+        recognizedText,
+        needsManualLabelFallback: false,
+      };
+    }
+
+    return {
+      matched: null,
+      barcodes,
+      qrTexts,
+      recognizedText,
+      needsManualLabelFallback: true,
+    };
+  } catch {
+    return {
+      matched: null,
+      barcodes: [],
+      qrTexts: [],
+      recognizedText: '',
+      needsManualLabelFallback: true,
+    };
+  }
+}

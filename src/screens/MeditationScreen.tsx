@@ -113,6 +113,9 @@ import {
 import { ScriptureStatsModal } from '../components/ScriptureStatsModal';
 import { ScriptureVerseSealModal } from '../components/ScriptureVerseSealModal';
 import { IncenseBurnTimer } from '../components/IncenseBurnTimer';
+import { BreathworkNapModal, type BreathworkNapTab } from '../components/BreathworkNapModal';
+import { AudioGuideLibraryModal } from '../components/AudioGuideLibraryModal';
+import type { AudioGuideCategory } from '../data/scriptureAudioGuides';
 import {
   BREATH_HAPTIC_PRESETS,
   getBreathHapticCue,
@@ -257,6 +260,13 @@ export const MeditationScreen = () => {
   breathHapticPresetRef.current = breathHapticPreset;
   const [showVerseSealModal, setShowVerseSealModal] = useState(false);
   const [verseSealTrackId, setVerseSealTrackId] = useState<ScriptureTrackId | null>(null);
+  const [showBreathworkModal, setShowBreathworkModal] = useState(false);
+  const [breathworkInitialTab, setBreathworkInitialTab] = useState<BreathworkNapTab>('breathwork');
+  const [showAudioGuidesModal, setShowAudioGuidesModal] = useState(false);
+  const [audioGuideInitialCategory, setAudioGuideInitialCategory] =
+    useState<AudioGuideCategory>('classic_guide');
+  const [audioGuideInitialTrackId, setAudioGuideInitialTrackId] =
+    useState<ScriptureTrackId | undefined>(undefined);
   const [liveScriptureProgress, setLiveScriptureProgress] = useState<{
     trackId: ScriptureTrackId;
     coveragePct: number;
@@ -1698,9 +1708,75 @@ export const MeditationScreen = () => {
         </View>
       </View>
 
-      {/* 极简禅境 Focus Stage：常用法门预设 + 3 胶囊精简配置条 */}
+      {/* 极简禅境 Focus Stage：呼吸光球 / 小憩 / 免费经典导读 + 常用法门预设 */}
       {!hasActiveSession && (
         <View style={{ paddingHorizontal: rl.isDualColumn ? 0 : layout.contentPadding, marginBottom: rl.isCompactHeight ? vs(6) : vs(10) }}>
+          <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(8) }}>
+            <TouchableOpacity
+              onPress={() => {
+                Haptics.selectionAsync();
+                setBreathworkInitialTab('breathwork');
+                setShowBreathworkModal(true);
+              }}
+              style={{
+                flex: 1,
+                paddingVertical: vs(8),
+                paddingHorizontal: rs(6),
+                borderRadius: rs(12),
+                borderWidth: 1,
+                borderColor: colors.primary + '36',
+                backgroundColor: colors.card,
+                alignItems: 'center',
+              }}
+            >
+              <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
+                {isZh ? '🌬️ 呼吸光球' : '🌬️ Breathwork'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => {
+                Haptics.selectionAsync();
+                setBreathworkInitialTab('nap');
+                setShowBreathworkModal(true);
+              }}
+              style={{
+                flex: 1,
+                paddingVertical: vs(8),
+                paddingHorizontal: rs(6),
+                borderRadius: rs(12),
+                borderWidth: 1,
+                borderColor: colors.primary + '36',
+                backgroundColor: colors.card,
+                alignItems: 'center',
+              }}
+            >
+              <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
+                {isZh ? '🌙 20分小憩' : '🌙 Power Nap'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => {
+                Haptics.selectionAsync();
+                setAudioGuideInitialTrackId(undefined);
+                setAudioGuideInitialCategory('classic_guide');
+                setShowAudioGuidesModal(true);
+              }}
+              style={{
+                flex: 1,
+                paddingVertical: vs(8),
+                paddingHorizontal: rs(6),
+                borderRadius: rs(12),
+                borderWidth: 1,
+                borderColor: colors.primary + '36',
+                backgroundColor: colors.card,
+                alignItems: 'center',
+              }}
+            >
+              <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
+                {isZh ? '🎧 免费导读' : '🎧 Free Guides'}
+              </Text>
+            </TouchableOpacity>
+          </View>
           <View
             style={{
               backgroundColor: colors.card,
@@ -1932,6 +2008,36 @@ export const MeditationScreen = () => {
                   </TouchableOpacity>
                 );
               })()}
+
+              <TouchableOpacity
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setAudioGuideInitialTrackId(
+                    scriptureId !== 'none' && scriptureId !== 'all_mix' ? scriptureId : undefined
+                  );
+                  setAudioGuideInitialCategory('classic_guide');
+                  setShowAudioGuidesModal(true);
+                }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: rs(8),
+                  paddingHorizontal: rs(10),
+                  paddingVertical: vs(7),
+                  borderRadius: rs(11),
+                  borderWidth: 1,
+                  borderColor: colors.primary + '36',
+                  backgroundColor: colors.primary + '0C',
+                }}
+              >
+                <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text, flex: 1 }}>
+                  {isZh ? '🎧 18经典白话有声导读 & 枕边夜话（永久免费）' : '🎧 18 Classic Plain Audio Guides & Bedtime Zen (Free)'}
+                </Text>
+                <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary, flexShrink: 0 }}>
+                  {isZh ? '收听 ›' : 'Listen ›'}
+                </Text>
+              </TouchableOpacity>
 
               {sleepTimerState.active && (
                 <TouchableOpacity
@@ -4176,6 +4282,12 @@ export const MeditationScreen = () => {
           setVerseSealTrackId(tid);
           setShowVerseSealModal(true);
         }}
+        onOpenAudioGuide={(tid) => {
+          setShowReaderModal(false);
+          setAudioGuideInitialCategory('classic_guide');
+          setAudioGuideInitialTrackId(tid);
+          setShowAudioGuidesModal(true);
+        }}
         colors={colors}
         language={language}
       />
@@ -4224,6 +4336,31 @@ export const MeditationScreen = () => {
             : 1
         }
         onClose={() => setShowVerseSealModal(false)}
+        colors={colors}
+        language={language}
+      />
+
+      <BreathworkNapModal
+        visible={showBreathworkModal}
+        initialTab={breathworkInitialTab}
+        onClose={() => setShowBreathworkModal(false)}
+        onCompleteSession={(minutes) => {
+          void addPractice('meditation', minutes, 'cross_leg');
+        }}
+        colors={colors}
+        language={language}
+      />
+
+      <AudioGuideLibraryModal
+        visible={showAudioGuidesModal}
+        initialCategory={audioGuideInitialCategory}
+        initialTrackId={audioGuideInitialTrackId}
+        onClose={() => setShowAudioGuidesModal(false)}
+        onOpenOriginalScripture={(tid) => {
+          setShowAudioGuidesModal(false);
+          setReaderTrackId(tid);
+          setShowReaderModal(true);
+        }}
         colors={colors}
         language={language}
       />

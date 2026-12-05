@@ -12,6 +12,7 @@ import {
 import { EXTENDED_FASTING_PROTOCOLS, getPhysiologicalStage } from '../utils/fastingRhythm';
 import { PhysiologicalTimelineCard } from './PhysiologicalTimelineCard';
 import { RefeedRitualModal } from './RefeedRitualModal';
+import { formatFastTimestamp } from '../utils/fastingEdit';
 import type { Language } from '../i18n/translations';
 
 interface FastingTimerCardProps {
@@ -37,6 +38,9 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
   const [showSetupModal, setShowSetupModal] = useState(false);
   const [showDisclaimerModal, setShowDisclaimerModal] = useState(false);
   const [showBackfillModal, setShowBackfillModal] = useState(false);
+  const [showEditActiveModal, setShowEditActiveModal] = useState(false);
+  const [draftStartTime, setDraftStartTime] = useState(Date.now());
+  const [draftDurationHours, setDraftDurationHours] = useState(16);
   const [showRefeedModal, setShowRefeedModal] = useState(false);
   const [refeedHours, setRefeedHours] = useState(16);
   const [backfillHours, setBackfillHours] = useState(16);
@@ -320,7 +324,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                     elapsedHours={elapsedHrs}
                     targetDurationHours={activeFasting.durationHours}
                   />
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), marginBottom: vs(10) }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: rs(6), marginBottom: vs(10) }}>
                     <Text style={{ fontSize: fs(11), color: colors.textSecondary, fontWeight: '600' }}>
                       {isZh ? '补改开始：' : 'Backdate:'}
                     </Text>
@@ -345,6 +349,26 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                         </Text>
                       </TouchableOpacity>
                     ))}
+                    <TouchableOpacity
+                      style={{
+                        paddingHorizontal: rs(9),
+                        paddingVertical: vs(5),
+                        borderRadius: rs(8),
+                        backgroundColor: colors.primary + '16',
+                        borderWidth: 1,
+                        borderColor: colors.primary + '44',
+                      }}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        setDraftStartTime(activeFasting.startTime);
+                        setDraftDurationHours(activeFasting.durationHours);
+                        setShowEditActiveModal(true);
+                      }}
+                    >
+                      <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
+                        {isZh ? '✏️ 调整起止/时长' : '✏️ Edit Time'}
+                      </Text>
+                    </TouchableOpacity>
                   </View>
                 </>
               );
@@ -446,6 +470,109 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
               >
                 <Text style={{ fontSize: fs(14), fontWeight: '700', color: '#FFF' }}>
                   {(language === 'zh' || language === 'zh-Hant') ? '确认补录' : 'Save'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={showEditActiveModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowEditActiveModal(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: rs(20) }}>
+          <View style={{ width: '100%', maxWidth: rs(350), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card }}>
+            <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(10) }}>
+              {(language === 'zh' || language === 'zh-Hant') ? '✏️ 调整当前断食起止' : '✏️ Edit Active Fast'}
+            </Text>
+            <Text style={{ fontSize: fs(12.5), color: colors.textSecondary, textAlign: 'center', marginBottom: vs(10) }}>
+              {`${(language === 'zh' || language === 'zh-Hant') ? '开始' : 'Start'}: ${formatFastTimestamp(draftStartTime, language === 'zh' || language === 'zh-Hant')}  →  ${(language === 'zh' || language === 'zh-Hant') ? '预计结束' : 'Target End'}: ${formatFastTimestamp(draftStartTime + draftDurationHours * 3600000, language === 'zh' || language === 'zh-Hant')}`}
+            </Text>
+            <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
+              {(language === 'zh' || language === 'zh-Hant') ? '微调开始时间（早开 / 晚开均可）' : 'Shift Start Time'}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), marginBottom: vs(12) }}>
+              {[
+                { label: '-1h', deltaMs: -3600000 },
+                { label: '-30m', deltaMs: -1800000 },
+                { label: '-15m', deltaMs: -900000 },
+                { label: '+15m', deltaMs: 900000 },
+                { label: '+30m', deltaMs: 1800000 },
+                { label: '+1h', deltaMs: 3600000 },
+              ].map((step) => (
+                <TouchableOpacity
+                  key={step.label}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    const now = Date.now();
+                    setDraftStartTime((prev) =>
+                      Math.max(now - 72 * 3600000, Math.min(now - 60000, prev + step.deltaMs))
+                    );
+                  }}
+                  style={{
+                    paddingHorizontal: rs(10),
+                    paddingVertical: vs(7),
+                    borderRadius: rs(10),
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    backgroundColor: colors.backgroundSecondary,
+                  }}
+                >
+                  <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.primary }}>{step.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
+              {(language === 'zh' || language === 'zh-Hant') ? '目标断食时长' : 'Target Duration'}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), marginBottom: vs(16) }}>
+              {[14, 16, 18, 20, 24].map((h) => {
+                const active = draftDurationHours === h;
+                return (
+                  <TouchableOpacity
+                    key={h}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setDraftDurationHours(h);
+                    }}
+                    style={{
+                      paddingHorizontal: rs(11),
+                      paddingVertical: vs(7),
+                      borderRadius: rs(10),
+                      borderWidth: 1,
+                      borderColor: active ? colors.primary : colors.border,
+                      backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
+                    }}
+                  >
+                    <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: active ? colors.primary : colors.textSecondary }}>
+                      {h}h
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <View style={{ flexDirection: 'row', gap: rs(10) }}>
+              <TouchableOpacity
+                style={{ flex: 1, paddingVertical: vs(11), borderRadius: rs(12), backgroundColor: colors.backgroundSecondary, alignItems: 'center' }}
+                onPress={() => setShowEditActiveModal(false)}
+              >
+                <Text style={{ fontSize: fs(14), fontWeight: '700', color: colors.text }}>
+                  {(language === 'zh' || language === 'zh-Hant') ? '取消' : 'Cancel'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={{ flex: 1, paddingVertical: vs(11), borderRadius: rs(12), backgroundColor: colors.primary, alignItems: 'center' }}
+                onPress={async () => {
+                  await adjustActiveFastingStartTime(draftStartTime, draftDurationHours);
+                  setShowEditActiveModal(false);
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                }}
+              >
+                <Text style={{ fontSize: fs(14), fontWeight: '700', color: '#FFF' }}>
+                  {(language === 'zh' || language === 'zh-Hant') ? '保存调整' : 'Save'}
                 </Text>
               </TouchableOpacity>
             </View>

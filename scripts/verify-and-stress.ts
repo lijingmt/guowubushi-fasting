@@ -206,8 +206,30 @@ import {
 import {
   REFEED_FOOD_LIBRARY,
   SEASONAL_REFEED_RECIPES,
+  scaleRefeedFood,
   searchRefeedFoods,
 } from '../src/utils/refeedFoodLibrary';
+import {
+  formatFastTimestamp,
+  validateEditedFastingWindow,
+} from '../src/utils/fastingEdit';
+import {
+  buildYesterdayMealsToCopy,
+  extractBarcodeCandidates,
+  parseChineseNutritionLabelText,
+  parseOpenFoodFactsProduct,
+} from '../src/utils/foodBarcodeAndOcr';
+import {
+  BREATHWORK_PROTOCOLS,
+  POWER_NAP_DURATIONS_MIN,
+  buildNapWakeSchedule,
+  computeBreathVisualStep,
+} from '../src/utils/breathworkStudio';
+import {
+  SCRIPTURE_AUDIO_GUIDES,
+  getAudioGuideForTrack,
+  getAudioGuidesByCategory,
+} from '../src/data/scriptureAudioGuides';
 import {
   ALL_IAP_PRODUCT_IDS,
   GOOGLE_PLAY_MANAGE_SUBS_URL,
@@ -4576,7 +4598,7 @@ async function main() {
   });
 
   await runSection('64. Searchable Refeed Food & Seasonal Recipe Library', () => {
-    assert.equal(REFEED_FOOD_LIBRARY.length, 16);
+    assert.ok(REFEED_FOOD_LIBRARY.length >= 28, `Expected >= 28 Chinese/monastic foods, got ${REFEED_FOOD_LIBRARY.length}`);
     assert.equal(SEASONAL_REFEED_RECIPES.length, 4);
     const tofuMatches = searchRefeedFoods('豆腐', 'all');
     assert.ok(tofuMatches.length >= 2);
@@ -4584,6 +4606,8 @@ async function main() {
     assert.ok(vegMatches.every((f) => f.category === 'vegetarian'));
     const enMatches = searchRefeedFoods('salmon', 'protein_clean');
     assert.equal(enMatches.length, 1);
+    const scaled = scaleRefeedFood(REFEED_FOOD_LIBRARY[0], 0.5);
+    assert.equal(scaled.calories, Math.round(REFEED_FOOD_LIBRARY[0].calories * 0.5));
   });
 
   await runSection('65. Cross-Platform Native Integrations Structural Integrity (Days 4-14)', () => {
@@ -4594,10 +4618,10 @@ async function main() {
       ['src/components/HungerRescueModal.tsx', ["'zen2m'", "'wave15m'", 'qingjing_jing']],
       ['src/navigation/Tabs.tsx', ['thirdTabMode', 'MealsScreen', 'CantongqiScreen']],
       ['ios/app/GuowuHealthKit.swift', ['menstrualFlow', 'saveWeightKg', 'saveWaterMl']],
-      ['ios/GuowuWidget/GuowuWidget.swift', ['GuowuQuickWaterIntent', 'GuowuToggleFastIntent', 'GuowuAppShortcuts']],
+      ['ios/GuowuWidget/GuowuWidget.swift', ['GuowuQuickWaterIntent', 'GuowuToggleFastIntent', 'GuowuAppShortcuts', 'accessoryInline']],
       ['ios/GuowuWatch/MeditationWorkoutManager.swift', ['startHeartRate', 'endHeartRate']],
       ['ios/GuowuWatch/WatchAudioManager.swift', ['amitabhaChant']],
-      ['android/app/src/main/java/com/guowu/fasting/GuowuHealthConnectModule.kt', ['GuowuHealthConnect', 'openHealthConnect']],
+      ['android/app/src/main/java/com/guowu/fasting/GuowuHealthConnectModule.kt', ['GuowuHealthConnect', 'openHealthConnect', 'syncLatestMetrics']],
       ['android/app/src/main/java/com/guowu/fasting/GuowuFastingWidgetProvider.kt', ['todayWaterMl', 'dailyWaterGoalMl', 'stageTitleZh']],
     ];
     for (const [relPath, tokens] of checks) {
@@ -4606,6 +4630,122 @@ async function main() {
         assert.ok(content.includes(token), `Missing token "${token}" in ${relPath}`);
       }
     }
+  });
+
+  await runSection('66. Active & Historical Fasting Window Editor Validation (#1)', () => {
+    const now = 1_765_000_000_000;
+    const valid = validateEditedFastingWindow(now - 18 * 3600_000, now - 60_000, now);
+    assert.equal(valid.valid, true);
+    assert.equal(valid.durationHours, 18);
+    assert.ok(formatFastTimestamp(valid.startTime, true).includes(':'));
+
+    const futureEnd = validateEditedFastingWindow(now - 12 * 3600_000, now + 5 * 3600_000, now);
+    assert.equal(futureEnd.valid, true);
+    assert.equal(futureEnd.endTime, now);
+
+    const inverted = validateEditedFastingWindow(now, now - 10_000, now);
+    assert.equal(inverted.valid, false);
+    assert.equal(inverted.reason, 'duration_too_short');
+  });
+
+  await runSection('67. Food Barcode/QR Extraction, OpenFoodFacts & Chinese Nutrition Table OCR (#2)', () => {
+    const extracted = extractBarcodeCandidates([
+      '6901234567892',
+      'https://wx.qq.com/qr/food?code=6921168593910',
+      '6901234567892',
+    ]);
+    assert.deepEqual(extracted.barcodes, ['6901234567892', '6921168593910']);
+    assert.equal(extracted.qrTexts.length, 1);
+
+    const cnLabel = parseChineseNutritionLabelText(
+      '营养成分表 每100克 能量 1674千焦 蛋白质 12.0克 脂肪 4.2克 碳水化合物 68.5克 钠 210毫克'
+    );
+    assert.ok(cnLabel);
+    assert.equal(cnLabel.calories, Math.round(1674 / 4.184));
+    assert.equal(cnLabel.proteinGrams, 12);
+    assert.equal(cnLabel.sodiumMg, 210);
+    assert.equal(cnLabel.source, 'nutrition_ocr');
+
+    const off = parseOpenFoodFactsProduct(
+      {
+        status: 1,
+        product: {
+          product_name_zh: '无糖黑豆浆',
+          nutriments: { energy_100g: 418.4, proteins_100g: 9.2, carbohydrates_100g: 3.1 },
+        },
+      },
+      '6909998887771'
+    );
+    assert.ok(off);
+    assert.equal(off.name, '无糖黑豆浆');
+    assert.equal(off.calories, 100);
+    assert.equal(off.attribution, 'Open Food Facts (ODbL)');
+  });
+
+  await runSection('68. Yesterday Meal Re-Log & Favorites Helper (#2)', () => {
+    const copied = buildYesterdayMealsToCopy(
+      [
+        { id: 'm1', date: '2026-12-04', time: '12:15', name: '清蒸鲈鱼', calories: 220, type: 'lunch' },
+        { id: 'm2', date: '2026-12-05', time: '09:00', name: '无糖豆浆', calories: 115, type: 'breakfast' },
+      ],
+      '2026-12-05'
+    );
+    assert.equal(copied.length, 1);
+    assert.equal(copied[0].name, '清蒸鲈鱼');
+  });
+
+  await runSection('69. Standalone Visual Breathwork Studio & 20-Min Power Nap (#4)', () => {
+    assert.equal(BREATHWORK_PROTOCOLS.length, 4);
+    assert.deepEqual([...POWER_NAP_DURATIONS_MIN], [15, 20, 25]);
+    const step0 = computeBreathVisualStep(0, 'box_4444', 'zh');
+    assert.equal(step0.phase, 'inhale');
+    assert.equal(step0.haptic, 'light');
+    const stepHold = computeBreathVisualStep(4, 'calm_478', 'zh');
+    assert.equal(stepHold.phase, 'hold_in');
+    const nap = buildNapWakeSchedule(20);
+    assert.equal(nap.totalSeconds, 1200);
+    assert.equal(nap.gentleChimeVolumes.length, 3);
+  });
+
+  await runSection('70. STRICT INVARIANT: All 18 Classic Guides & 4 Bedtime Zen Talks 100% Permanent Free (#5)', () => {
+    assert.equal(SCRIPTURE_AUDIO_GUIDES.length, 22);
+    const classics = getAudioGuidesByCategory('classic_guide');
+    const bedtime = getAudioGuidesByCategory('bedtime_zen');
+    assert.equal(classics.length, 18);
+    assert.equal(bedtime.length, 4);
+    for (const tid of ALL_SCRIPTURE_TRACK_IDS) {
+      const guide = getAudioGuideForTrack(tid);
+      assert.ok(guide, `Missing plain audio guide for ${tid}`);
+      assert.equal(guide.isFreeForever, true, `Classic guide ${tid} MUST have isFreeForever: true`);
+      assert.ok(guide.scriptZh.length >= 200, `Script too short for ${tid}`);
+    }
+    const rootDir = path.resolve(__dirname, '..');
+    const guideModalSrc = fs.readFileSync(path.join(rootDir, 'src/components/AudioGuideLibraryModal.tsx'), 'utf8');
+    const guideDataSrc = fs.readFileSync(path.join(rootDir, 'src/data/scriptureAudioGuides.ts'), 'utf8');
+    for (const forbidden of ['openProStore', 'isProUnlocked', 'isLiteUnlocked', 'Pro 🔒', 'VIP']) {
+      assert.ok(!guideModalSrc.includes(forbidden), `AudioGuideLibraryModal leaked forbidden paywall token: ${forbidden}`);
+      assert.ok(!guideDataSrc.includes(forbidden), `scriptureAudioGuides leaked forbidden paywall token: ${forbidden}`);
+    }
+  });
+
+  await runSection('71. Native Barcode/OCR & Health Connect Android/iOS Bridge Parity (#2 & #3)', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const iosHealth = fs.readFileSync(path.join(rootDir, 'ios/app/GuowuHealthKit.swift'), 'utf8');
+    const objcBridge = fs.readFileSync(path.join(rootDir, 'ios/app/GuowuNativeBridge.m'), 'utf8');
+    const androidVision = fs.readFileSync(path.join(rootDir, 'android/app/src/main/java/com/guowu/fasting/GuowuMealVisionModule.kt'), 'utf8');
+    const androidManifest = fs.readFileSync(path.join(rootDir, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
+    const androidGradle = fs.readFileSync(path.join(rootDir, 'android/app/build.gradle'), 'utf8');
+    assert.ok(iosHealth.includes('scanFoodBarcodeAndLabel') && iosHealth.includes('VNDetectBarcodesRequest') && iosHealth.includes('VNRecognizeTextRequest'));
+    assert.ok(objcBridge.includes('scanFoodBarcodeAndLabel'));
+    assert.ok(androidVision.includes('scanFoodBarcodeAndLabel') && androidVision.includes('BarcodeScanning') && androidVision.includes('ChineseTextRecognizerOptions'));
+    assert.ok(androidGradle.includes('barcode-scanning') && androidGradle.includes('text-recognition-chinese'));
+    assert.ok(androidManifest.includes('android.permission.health.READ_SLEEP') && androidManifest.includes('HEALTH_PERMISSIONS'));
+  });
+
+  await runSection('72. No CarPlay Entitlement Leakage (Per Explicit User Instruction)', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const ent = fs.readFileSync(path.join(rootDir, 'ios/app/app.entitlements'), 'utf8');
+    assert.ok(!ent.includes('carplay'), 'CarPlay entitlement must NOT be touched right now');
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
