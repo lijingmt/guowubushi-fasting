@@ -1,6 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import { Platform } from 'react-native';
+import { Image, Platform } from 'react-native';
 import {
   ALL_SCRIPTURE_TRACK_IDS,
   getScriptureMeta,
@@ -14,6 +14,11 @@ import {
   buildResilientAudioUrls,
   type ClassicMirrorAudioKind,
 } from '../data/audioMirrorManifest';
+import {
+  getBundledClassicForShare,
+  getBundledGuideAsset,
+} from '../data/bundledClassicsRequires';
+import { getCloudClassicLocalUri } from './classicsSyncManager';
 import { SCRIPTURE_AUDIO_GUIDES } from '../data/scriptureAudioGuides';
 
 export const AUDIO_CDN_BASE = 'https://guowubushi.net/audio';
@@ -355,10 +360,77 @@ export async function downloadAllGuidesForOffline(
 }
 
 export async function isGuideCachedLocally(cdnFile: string): Promise<boolean> {
+  if (cdnFile && getBundledGuideAsset(cdnFile) !== null) return true;
   if (!cdnFile || Platform.OS === 'web' || !GUIDE_CACHE_DIR) return false;
   try {
     const info = await FileSystem.getInfoAsync(`${GUIDE_CACHE_DIR}${cdnFile}`);
     return Boolean(info.exists && typeof info.size === 'number' && info.size > 20000);
+  } catch {
+    return false;
+  }
+}
+
+function sanitizeShareFilename(rawName: string): string {
+  const cleaned = rawName.replace(/[\\/:*?"<>|]+/g, '_').trim() || 'classic.m4a';
+  if (cleaned.endsWith('.m4a') || cleaned.endsWith('.mp3')) return cleaned;
+  return `${cleaned}.m4a`;
+}
+
+/**
+ * 100% Zero-Network "Human P2P" Sharing for bundled HE-AAC v2 stereo .m4a assets:
+ * extracts the bundled resource offline and passes it to AirDrop / WeChat / Files.
+ */
+export async function shareBundledOfflineClassic(
+  assetModule: number,
+  shareFileName: string,
+  dialogTitle?: string
+): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  try {
+    const canShare = await Sharing.isAvailableAsync();
+    if (!canShare) return false;
+
+    let sourceUri: string | null = null;
+    try {
+      const resolved = Image.resolveAssetSource(assetModule);
+      if (resolved?.uri && (resolved.uri.startsWith('file://') || resolved.uri.startsWith('/'))) {
+        sourceUri = resolved.uri.startsWith('/') ? `file://${resolved.uri}` : resolved.uri;
+      }
+    } catch {
+      // Fallback to expo-asset
+    }
+
+    if (!sourceUri) {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        const expoAssetMod = require('expo-asset');
+        const asset = expoAssetMod?.Asset?.fromModule?.(assetModule);
+        if (asset) {
+          await asset.downloadAsync();
+          sourceUri = asset.localUri || asset.uri || null;
+        }
+      } catch {
+        // Ignore expo-asset fallback errors
+      }
+    }
+
+    if (!sourceUri) return false;
+    const baseDir = FileSystem.cacheDirectory || FileSystem.documentDirectory;
+    if (!baseDir) return false;
+    const shareDir = `${baseDir}guowu_p2p_share/`;
+    await ensureDir(shareDir);
+    const safeName = sanitizeShareFilename(shareFileName);
+    const destUri = `${shareDir}${safeName}`;
+    await FileSystem.deleteAsync(destUri, { idempotent: true });
+    await FileSystem.copyAsync({ from: sourceUri, to: destUri });
+
+    const isMp3 = safeName.endsWith('.mp3');
+    await Sharing.shareAsync(destUri, {
+      mimeType: isMp3 ? 'audio/mpeg' : 'audio/mp4',
+      dialogTitle: dialogTitle || safeName,
+      UTI: isMp3 ? 'public.mp3' : 'public.mpeg-4-audio',
+    });
+    return true;
   } catch {
     return false;
   }
@@ -384,18 +456,43 @@ export async function getOfflineAudioFileUri(
 }
 
 /**
- * Tier 4 compliant "Human P2P" offline sharing: caches if needed, then invokes
- * system AirDrop / WeChat / Files share sheet with the verified MP3 file.
+ * Tier 4 "Human P2P" offline sharing:
+ * 1) Zero-network directly from bundled HE-AAC v2 .m4a inside the binary;
+ * 2) Zero-network from synced local 950/1200 classics storage;
+ * 3) Fallback to downloading from public GitHub mirrors then sharing.
  */
 export async function shareOfflineClassicAudio(
   kind: ClassicMirrorAudioKind,
-  filename: string
+  filename: string,
+  bundledAsset?: number,
+  shareFileName?: string
 ): Promise<boolean> {
   if (Platform.OS === 'web') return false;
   try {
+    if (bundledAsset !== undefined) {
+      const ok = await shareBundledOfflineClassic(
+        bundledAsset,
+        shareFileName || filename.replace(/\.mp3$/, '.m4a'),
+        shareFileName || filename
+      );
+      if (ok) return true;
+    }
+
+    const bundledMatch = getBundledClassicForShare(filename);
+    if (bundledMatch) {
+      const ok = await shareBundledOfflineClassic(
+        bundledMatch.asset,
+        shareFileName || bundledMatch.shareFileName,
+        shareFileName || bundledMatch.shareFileName
+      );
+      if (ok) return true;
+    }
+
     const canShare = await Sharing.isAvailableAsync();
     if (!canShare) return false;
-    let uri = await getOfflineAudioFileUri(kind, filename);
+
+    const syncedUri = await getCloudClassicLocalUri(filename.replace(/\.mp3$/, '.m4a'));
+    let uri = syncedUri || (await getOfflineAudioFileUri(kind, filename));
     if (!uri) {
       const targetDir = kind === 'scripture' ? SCRIPTURE_CACHE_DIR : GUIDE_CACHE_DIR;
       if (targetDir) {
@@ -422,10 +519,12 @@ export async function shareOfflineClassicAudio(
       }
     }
     if (!uri) return false;
+    const isM4a = uri.endsWith('.m4a');
+    const finalName = shareFileName || filename;
     await Sharing.shareAsync(uri, {
-      mimeType: 'audio/mpeg',
-      dialogTitle: filename,
-      UTI: 'public.mp3',
+      mimeType: isM4a ? 'audio/mp4' : 'audio/mpeg',
+      dialogTitle: finalName,
+      UTI: isM4a ? 'public.mpeg-4-audio' : 'public.mp3',
     });
     return true;
   } catch {

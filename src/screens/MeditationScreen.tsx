@@ -2010,61 +2010,65 @@ export const MeditationScreen = () => {
                 );
               })()}
 
-              <TouchableOpacity
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  setAudioGuideInitialTrackId(
-                    scriptureId !== 'none' && scriptureId !== 'all_mix' ? scriptureId : undefined
-                  );
-                  setAudioGuideInitialCategory('classic_guide');
-                  setShowAudioGuidesModal(true);
-                }}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: rs(8),
-                  paddingHorizontal: rs(10),
-                  paddingVertical: vs(7),
-                  borderRadius: rs(11),
-                  borderWidth: 1,
-                  borderColor: colors.primary + '36',
-                  backgroundColor: colors.primary + '0C',
-                }}
-              >
-                <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text, flex: 1 }}>
-                  {isZh ? '🎧 18经典白话有声导读 & 枕边夜话（永久免费）' : '🎧 18 Classic Plain Audio Guides & Bedtime Zen (Free)'}
-                </Text>
-                <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary, flexShrink: 0 }}>
-                  {isZh ? '收听 ›' : 'Listen ›'}
-                </Text>
-              </TouchableOpacity>
+              {isZh && (
+                <>
+                  <TouchableOpacity
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setAudioGuideInitialTrackId(
+                        scriptureId !== 'none' && scriptureId !== 'all_mix' ? scriptureId : undefined
+                      );
+                      setAudioGuideInitialCategory('classic_guide');
+                      setShowAudioGuidesModal(true);
+                    }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: rs(8),
+                      paddingHorizontal: rs(10),
+                      paddingVertical: vs(7),
+                      borderRadius: rs(11),
+                      borderWidth: 1,
+                      borderColor: colors.primary + '36',
+                      backgroundColor: colors.primary + '0C',
+                    }}
+                  >
+                    <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text, flex: 1 }}>
+                      {'🎧 18经典白话有声导读 & 枕边夜话（永久免费）'}
+                    </Text>
+                    <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary, flexShrink: 0 }}>
+                      {'收听 ›'}
+                    </Text>
+                  </TouchableOpacity>
 
-              <TouchableOpacity
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  navigation.navigate('BedtimeListening');
-                }}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: rs(8),
-                  paddingHorizontal: rs(10),
-                  paddingVertical: vs(7),
-                  borderRadius: rs(11),
-                  borderWidth: 1,
-                  borderColor: colors.primary + '36',
-                  backgroundColor: colors.primary + '12',
-                }}
-              >
-                <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text, flex: 1 }}>
-                  {isZh ? '🌙 睡前听经馆 · 40集全免费（支持离线打包 & 传经）' : '🌙 Bedtime Listening Hall · 40 Free Tracks & Offline'}
-                </Text>
-                <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary, flexShrink: 0 }}>
-                  {isZh ? '进入 ›' : 'Open ›'}
-                </Text>
-              </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      navigation.navigate('BedtimeListening');
+                    }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: rs(8),
+                      paddingHorizontal: rs(10),
+                      paddingVertical: vs(7),
+                      borderRadius: rs(11),
+                      borderWidth: 1,
+                      borderColor: colors.primary + '36',
+                      backgroundColor: colors.primary + '12',
+                    }}
+                  >
+                    <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text, flex: 1 }}>
+                      {'🌙 睡前听经馆 · 1200集佛道儒医立体声藏经阁（高亮跟读 + 传经）'}
+                    </Text>
+                    <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary, flexShrink: 0 }}>
+                      {'进入 ›'}
+                    </Text>
+                  </TouchableOpacity>
+                </>
+              )}
 
               {sleepTimerState.active && (
                 <TouchableOpacity

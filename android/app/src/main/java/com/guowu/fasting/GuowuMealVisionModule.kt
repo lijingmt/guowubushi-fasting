@@ -1,8 +1,11 @@
 package com.guowu.fasting
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
@@ -194,6 +197,36 @@ class GuowuMealVisionModule(reactContext: ReactApplicationContext) :
             } catch (e: Exception) {
                 promise.reject("E_SCAN_FAILED", e.message ?: "Failed to scan food photo", e)
             }
+        }
+    }
+
+    @ReactMethod
+    fun getNetworkType(promise: Promise) {
+        try {
+            val cm = reactApplicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            if (cm == null) {
+                promise.resolve("wifi")
+                return
+            }
+            val active = cm.activeNetwork
+            if (active == null) {
+                promise.resolve("none")
+                return
+            }
+            val caps = cm.getNetworkCapabilities(active)
+            if (caps == null) {
+                promise.resolve("none")
+                return
+            }
+            val kind = when {
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "wifi"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
+                else -> "wifi"
+            }
+            promise.resolve(kind)
+        } catch (_: Exception) {
+            promise.resolve("wifi")
         }
     }
 }

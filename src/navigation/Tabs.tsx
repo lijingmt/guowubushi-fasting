@@ -34,7 +34,7 @@ const TabNavigator = () => {
   const isZh = language === 'zh' || language === 'zh-Hant';
   const baseHeight = rl.isCompactHeight ? 54 : 60;
   const bottomPad = Math.max(insets.bottom, Platform.OS === 'ios' ? (rl.isCompactHeight ? 8 : 18) : 10);
-  const showListeningThirdTab = settings.thirdTabMode === 'listening';
+  const showListeningThirdTab = isZh && settings.thirdTabMode === 'listening';
   const showMealsThirdTab =
     !showListeningThirdTab &&
     (settings.thirdTabMode === 'meals' ||

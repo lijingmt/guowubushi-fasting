@@ -237,6 +237,21 @@ import {
   buildResilientAudioUrls,
 } from '../src/data/audioMirrorManifest';
 import {
+  CLASSICAL_POLYPHONE_RULE_COUNT,
+  calibrateClassicalTextForTts,
+} from '../src/utils/classicalPolyphoneTts';
+import {
+  BUNDLED_CLASSICS_COUNT,
+  BUNDLED_CLASSICS_MB,
+  CLASSICS_950_CATALOG,
+  TOTAL_CLASSICS_COUNT,
+  getClassicCloudUrl,
+} from '../src/data/classics950Catalog';
+import {
+  getActiveTimedLineIndex,
+  splitClassicIntoTimedLines,
+} from '../src/utils/syncedClassicReader';
+import {
   ALL_IAP_PRODUCT_IDS,
   GOOGLE_PLAY_MANAGE_SUBS_URL,
   LITE_MONTHLY_ID,
@@ -3213,21 +3228,13 @@ async function main() {
       assert.equal(wavBuf.subarray(8, 12).toString('ascii'), 'WAVE', `Invalid WAV WAVE header: ${tempoOpt.assetFile}`);
     }
 
-    const bundledCoreFiles = new Set(['amitabha_chant.mp3', 'heart_sutra.mp3', 'qingjing_jing.mp3']);
     for (const item of MEDITATION_SCRIPTURES) {
       if (!item.assetFile) continue;
-      if (bundledCoreFiles.has(item.assetFile)) {
-        assert.ok(
-          assetsModule.includes(`../../assets/scriptures/${item.assetFile}`),
-          `Missing core static require for ${item.assetFile}`
-        );
-      } else {
-        assert.equal(
-          assetsModule.includes(`../../assets/scriptures/${item.assetFile}`),
-          false,
-          `Large track ${item.assetFile} must be CDN-cached rather than statically bundled`
-        );
-      }
+      const m4aFile = item.assetFile.replace(/\.mp3$/, '.m4a');
+      assert.ok(
+        assetsModule.includes(`../../assets/classics_bundled_m4a/${m4aFile}`),
+        `Missing unified stereo offline asset require for ${m4aFile}`
+      );
       assert.ok(
         attributionText.includes(item.assetFile),
         `Missing attribution entry for ${item.assetFile}`
@@ -4797,7 +4804,7 @@ async function main() {
       assert.ok(!bedtimeSrc.includes(forbidden), `BedtimeListeningScreen leaked forbidden paywall token: ${forbidden}`);
     }
     assert.ok(bedtimeSrc.includes('shareOfflineClassicAudio'), 'BedtimeListeningScreen must wire Tier-4 shareOfflineClassicAudio');
-    assert.ok(bedtimeSrc.includes('downloadAllGuidesForOffline') && bedtimeSrc.includes('downloadAllScripturesForOffline'));
+    assert.ok(bedtimeSrc.includes('startBackgroundClassicsSync') && bedtimeSrc.includes('downloadSingleClassic'));
     assert.ok(tabsSrc.includes("thirdTabMode === 'listening'") && tabsSrc.includes('name="BedtimeListening"'));
     assert.ok(settingsSrc.includes("id: 'listening'"));
     assert.ok(homeSrc.includes("navigation.navigate('BedtimeListening')"));
@@ -4815,6 +4822,110 @@ async function main() {
     assert.ok(guideBody.includes("buildResilientAudioUrls('guide'"), 'Guide downloader must iterate resilient mirrors');
     assert.ok(cacheSrc.includes('export async function shareOfflineClassicAudio'));
     assert.ok(cacheSrc.includes('export async function downloadAllGuidesForOffline'));
+  });
+
+  await runSection('76. Classical Polyphone TTS Calibrator (>= 100 Rules & Accurate Readings)', () => {
+    assert.ok(CLASSICAL_POLYPHONE_RULE_COUNT >= 100, `Expected >= 100 polyphone rules, got ${CLASSICAL_POLYPHONE_RULE_COUNT}`);
+    assert.equal(calibrateClassicalTextForTts('观自在菩萨行深般若波罗蜜多，度一切苦厄'), '观自在菩萨行深波惹波罗蜜多，度一切苦额');
+    assert.equal(calibrateClassicalTextForTts('南[ná]无[mó]阿[ā]弥陀佛'), '拿摩啊弥陀佛');
+    assert.equal(calibrateClassicalTextForTts('周易参同契·不亦说乎·乐山乐水'), '周易参同气·不亦悦乎·要山要水');
+    assert.equal(calibrateClassicalTextForTts('鹿柴返景入深林'), '鹿寨返影入深林');
+  });
+
+  await runSection('77. 1,200 Stereo HE-AAC v2 Classics Catalog, Buddhist/Daoist Completeness & 132MB Bundle', () => {
+    assert.equal(TOTAL_CLASSICS_COUNT, 1200);
+    assert.equal(CLASSICS_950_CATALOG.length, 1200);
+    const budCount = CLASSICS_950_CATALOG.filter((c) => c.pillar === 'buddhist').length;
+    const daoCount = CLASSICS_950_CATALOG.filter((c) => c.pillar === 'daoist').length;
+    assert.ok(budCount >= 265, `Expected >= 265 buddhist tracks, got ${budCount}`);
+    assert.ok(daoCount >= 265, `Expected >= 265 daoist tracks, got ${daoCount}`);
+
+    const seenIds = new Set<string>();
+    const rootDir = path.resolve(__dirname, '..');
+    let bundledDiskBytes = 0;
+    let bundledActualCount = 0;
+
+    for (const item of CLASSICS_950_CATALOG) {
+      assert.match(item.id, /^[a-z][a-z0-9_]{2,48}$/, `Invalid id: ${item.id}`);
+      assert.ok(!seenIds.has(item.id), `Duplicate id: ${item.id}`);
+      seenIds.add(item.id);
+      assert.equal(item.isFreeForever, true);
+      assert.ok(item.bytes > 30720 && item.durationSec > 5 && /^[0-9a-f]{64}$/.test(item.sha256));
+      assert.ok(getClassicCloudUrl(item).startsWith('https://github.com/lijingmt/guowubushi-fasting/releases/download/'));
+
+      if (item.bundled) {
+        bundledActualCount += 1;
+        const p = path.join(rootDir, 'assets/classics_bundled_m4a', item.filename);
+        assert.ok(fs.existsSync(p), `Missing bundled .m4a file: ${p}`);
+        const buf = fs.readFileSync(p);
+        assert.ok(buf.subarray(0, 16).includes(Buffer.from('ftyp')), `Invalid ISO ftyp header: ${item.filename}`);
+        bundledDiskBytes += buf.length;
+      }
+    }
+
+    assert.equal(bundledActualCount, BUNDLED_CLASSICS_COUNT);
+    assert.ok(BUNDLED_CLASSICS_MB >= 115 && BUNDLED_CLASSICS_MB <= 140, `Bundled MB out of 115-140 range: ${BUNDLED_CLASSICS_MB}`);
+    assert.ok(bundledDiskBytes >= 115 * 1048576 && bundledDiskBytes <= 140 * 1048576);
+  });
+
+  await runSection('78. Full-Text Highlighted Reader + Free Forever + Wi-Fi Sync + Chinese-Only Natural Hiding', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const textsJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/data/classics1200Texts.json'), 'utf8')) as Record<string, string>;
+    assert.equal(Object.keys(textsJson).length, 1200);
+    for (const item of CLASSICS_950_CATALOG) {
+      assert.ok(textsJson[item.id] && textsJson[item.id].length >= 120, `Missing/short text for ${item.id}`);
+    }
+
+    const lines = splitClassicIntoTimedLines(textsJson.heart_sutra);
+    assert.ok(lines.length >= 4);
+    assert.equal(lines[0].startRatio, 0);
+    assert.equal(lines[lines.length - 1].endRatio, 1);
+    assert.equal(getActiveTimedLineIndex(lines, 0, 97000), 0);
+    assert.ok(getActiveTimedLineIndex(lines, 95000, 97000) >= lines.length - 2);
+
+    const filesToAudit = [
+      'src/screens/BedtimeListeningScreen.tsx',
+      'src/data/classics950Catalog.ts',
+      'src/services/classicsSyncManager.ts',
+      'src/components/AudioGuideLibraryModal.tsx',
+    ];
+    for (const rel of filesToAudit) {
+      const src = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+      for (const forbidden of ['openProStore', 'isProUnlocked', 'isLiteUnlocked', 'Pro 🔒', 'VIP']) {
+        assert.ok(!src.includes(forbidden), `${rel} leaked forbidden paywall token: ${forbidden}`);
+      }
+    }
+
+    const bedtimeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    assert.ok(bedtimeSrc.includes('splitClassicIntoTimedLines') && bedtimeSrc.includes('getActiveTimedLineIndex'));
+    assert.ok(bedtimeSrc.includes('setPositionAsync') && bedtimeSrc.includes('classics1200Texts.json'));
+    assert.ok(bedtimeSrc.includes('if (!isZh) return;'));
+
+    const tabsSrc = fs.readFileSync(path.join(rootDir, 'src/navigation/Tabs.tsx'), 'utf8');
+    const settingsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/SettingsScreen.tsx'), 'utf8');
+    const homeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/HomeScreen.tsx'), 'utf8');
+    const medSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    assert.ok(tabsSrc.includes("isZh && settings.thirdTabMode === 'listening'"));
+    assert.ok(settingsSrc.includes("isZh ? ([{ id: 'listening'"));
+    assert.ok(homeSrc.includes("{isZh && (") && medSrc.includes("{isZh && ("));
+
+    const cacheSrc = fs.readFileSync(path.join(rootDir, 'src/services/audioAssetCache.ts'), 'utf8');
+    assert.ok(cacheSrc.includes('export async function shareBundledOfflineClassic') && cacheSrc.includes('audio/mp4'));
+  });
+
+  await runSection('79. Native Wi-Fi Detection Parity & Gitignore Hygiene for 132MB M4A Bundle', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const swiftSrc = fs.readFileSync(path.join(rootDir, 'ios/app/GuowuHealthKit.swift'), 'utf8');
+    const objcSrc = fs.readFileSync(path.join(rootDir, 'ios/app/GuowuNativeBridge.m'), 'utf8');
+    const ktSrc = fs.readFileSync(path.join(rootDir, 'android/app/src/main/java/com/guowu/fasting/GuowuMealVisionModule.kt'), 'utf8');
+    const manifestSrc = fs.readFileSync(path.join(rootDir, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
+    const gitignoreSrc = fs.readFileSync(path.join(rootDir, '.gitignore'), 'utf8');
+
+    assert.ok(swiftSrc.includes('NWPathMonitor') && swiftSrc.includes('func getNetworkType'));
+    assert.ok(objcSrc.includes('RCT_EXTERN_METHOD(getNetworkType:'));
+    assert.ok(ktSrc.includes('fun getNetworkType(') && ktSrc.includes('ConnectivityManager'));
+    assert.ok(manifestSrc.includes('android.permission.ACCESS_NETWORK_STATE'));
+    assert.ok(gitignoreSrc.includes('/assets/classics_bundled_m4a/'));
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

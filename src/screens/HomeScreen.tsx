@@ -844,55 +844,59 @@ export const HomeScreen: React.FC = () => {
             {isZh ? '🌙 20分小憩' : '🌙 Power Nap'}
           </Text>
         </TouchableOpacity>
+        {isZh && (
+          <TouchableOpacity
+            onPress={() => {
+              Haptics.selectionAsync();
+              setShowAudioGuideModal(true);
+            }}
+            style={{
+              flex: 1,
+              paddingVertical: vs(9),
+              paddingHorizontal: rs(8),
+              borderRadius: rs(12),
+              borderWidth: 1,
+              borderColor: colors.primary + '36',
+              backgroundColor: colors.card,
+              alignItems: 'center',
+            }}
+          >
+            <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
+              {'🎧 经典导读'}
+            </Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {isZh && (
         <TouchableOpacity
           onPress={() => {
             Haptics.selectionAsync();
-            setShowAudioGuideModal(true);
+            navigation.navigate('BedtimeListening');
           }}
+          activeOpacity={0.85}
           style={{
-            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: rs(8),
             paddingVertical: vs(9),
-            paddingHorizontal: rs(8),
+            paddingHorizontal: rs(12),
+            marginBottom: vs(12),
             borderRadius: rs(12),
             borderWidth: 1,
-            borderColor: colors.primary + '36',
-            backgroundColor: colors.card,
-            alignItems: 'center',
+            borderColor: colors.primary + '38',
+            backgroundColor: colors.primary + '0D',
           }}
         >
-          <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
-            {isZh ? '🎧 经典导读' : '🎧 Guides'}
+          <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: '800', color: colors.text, flex: 1 }}>
+            {'🌙 1200集佛道儒医立体声藏经阁 · 离线内置 + 同步高亮（全免费）'}
+          </Text>
+          <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary, flexShrink: 0 }}>
+            {'聆听 ›'}
           </Text>
         </TouchableOpacity>
-      </View>
-
-      <TouchableOpacity
-        onPress={() => {
-          Haptics.selectionAsync();
-          navigation.navigate('BedtimeListening');
-        }}
-        activeOpacity={0.85}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: rs(8),
-          paddingVertical: vs(9),
-          paddingHorizontal: rs(12),
-          marginBottom: vs(12),
-          borderRadius: rs(12),
-          borderWidth: 1,
-          borderColor: colors.primary + '38',
-          backgroundColor: colors.primary + '0D',
-        }}
-      >
-        <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: '800', color: colors.text, flex: 1 }}>
-          {isZh ? '🌙 睡前听经馆 · 40集经典/白话/夜话全免费（多源开源镜像 + 离线传经）' : '🌙 Bedtime Listening Hall · 40 Free Classics & Offline Archive'}
-        </Text>
-        <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary, flexShrink: 0 }}>
-          {isZh ? '聆听 ›' : 'Listen ›'}
-        </Text>
-      </TouchableOpacity>
+      )}
 
       <TouchableOpacity
         style={[styles.retentionCard, { backgroundColor: colors.card }]}

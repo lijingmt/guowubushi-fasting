@@ -45,3 +45,5 @@ yarn-error.*
 !/ios/app/Images.xcassets/AppIcon.appiconset/
 assets/sounds/*.mp3
 assets/sounds/insects.mp3
+/assets/classics_bundled_m4a/
+/assets/classics_m4a/

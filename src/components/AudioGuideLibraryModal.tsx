@@ -17,7 +17,8 @@ import {
   type AudioGuideCategory,
   type ScriptureAudioGuide,
 } from '../data/scriptureAudioGuides';
-import { getCachedOrDownloadGuideUri } from '../services/audioAssetCache';
+import { getCachedOrDownloadGuideUri, shareOfflineClassicAudio } from '../services/audioAssetCache';
+import { getBundledGuideAsset } from '../data/bundledClassicsRequires';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 
 interface AudioGuideLibraryModalProps {
@@ -141,18 +142,23 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
         staysActiveInBackground: true,
         shouldDuckAndroid: true,
       });
-      const uri = await getCachedOrDownloadGuideUri(guide.cdnFile, (pct) => setDownloadPct(pct));
-      if (!uri) {
-        setDownloadPct(null);
-        setLoadError(
-          isZh
-            ? '音频暂未加载成功，下方可先阅读完整白话导读文字。'
-            : 'Audio stream unavailable right now; full guide text is available below.'
-        );
-        return;
+      const bundled = getBundledGuideAsset(guide.cdnFile);
+      let source: any = bundled !== null ? bundled : null;
+      if (source === null) {
+        const uri = await getCachedOrDownloadGuideUri(guide.cdnFile, (pct) => setDownloadPct(pct));
+        if (!uri) {
+          setDownloadPct(null);
+          setLoadError(
+            isZh
+              ? '音频暂未加载成功，下方可先阅读完整白话导读文字。'
+              : 'Audio stream unavailable right now; full guide text is available below.'
+          );
+          return;
+        }
+        source = { uri };
       }
       const { sound } = await Audio.Sound.createAsync(
-        { uri },
+        source,
         { shouldPlay: true, rate, shouldCorrectPitch: true, volume: 1.0 }
       );
       soundRef.current = sound;
@@ -299,23 +305,49 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                   {isZh ? selectedGuide.subtitleZh : selectedGuide.subtitleEn}
                 </Text>
               </View>
-              <TouchableOpacity
-                onPress={() => void togglePlayPause()}
-                style={{
-                  paddingHorizontal: rs(14),
-                  paddingVertical: vs(8),
-                  borderRadius: rs(999),
-                  backgroundColor: colors.primary,
-                }}
-              >
-                {downloadPct !== null ? (
-                  <ActivityIndicator size="small" color="#FFF" />
-                ) : (
-                  <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: '#FFF' }}>
-                    {isPlaying ? (isZh ? '⏸ 暂停' : '⏸ Pause') : isZh ? '▶ 收听' : '▶ Play'}
+              <View style={{ flexDirection: 'row', gap: rs(6), alignItems: 'center' }}>
+                <TouchableOpacity
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    const bundled = getBundledGuideAsset(selectedGuide.cdnFile) ?? undefined;
+                    void shareOfflineClassicAudio(
+                      'guide',
+                      selectedGuide.cdnFile,
+                      bundled,
+                      `${selectedGuide.titleZh}.m4a`
+                    );
+                  }}
+                  style={{
+                    paddingHorizontal: rs(10),
+                    paddingVertical: vs(7),
+                    borderRadius: rs(999),
+                    borderWidth: 1,
+                    borderColor: colors.primary + '44',
+                    backgroundColor: colors.card,
+                  }}
+                >
+                  <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
+                    {isZh ? '📤 传经' : '📤 Share'}
                   </Text>
-                )}
-              </TouchableOpacity>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => void togglePlayPause()}
+                  style={{
+                    paddingHorizontal: rs(14),
+                    paddingVertical: vs(8),
+                    borderRadius: rs(999),
+                    backgroundColor: colors.primary,
+                  }}
+                >
+                  {downloadPct !== null ? (
+                    <ActivityIndicator size="small" color="#FFF" />
+                  ) : (
+                    <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: '#FFF' }}>
+                      {isPlaying ? (isZh ? '⏸ 暂停' : '⏸ Pause') : isZh ? '▶ 收听' : '▶ Play'}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </View>
             </View>
 
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: rs(6) }}>

@@ -1,6 +1,7 @@
 import Foundation
 import AVFoundation
 import HealthKit
+import Network
 import UIKit
 import Vision
 
@@ -443,6 +444,42 @@ final class GuowuMealVision: NSObject {
         "qrPayloads": qrPayloads,
         "recognizedText": recognizedLines.joined(separator: "\n"),
       ])
+    }
+  }
+
+  @objc(getNetworkType:rejecter:)
+  func getNetworkType(
+    _ resolve: @escaping RCTPromiseResolveBlock,
+    rejecter reject: @escaping RCTPromiseRejectBlock
+  ) {
+    let monitor = NWPathMonitor()
+    let queue = DispatchQueue(label: "com.guowu.fasting.netcheck")
+    let lock = NSLock()
+    var resolved = false
+
+    let finish: (String) -> Void = { value in
+      lock.lock()
+      defer { lock.unlock() }
+      guard !resolved else { return }
+      resolved = true
+      monitor.cancel()
+      resolve(value)
+    }
+
+    monitor.pathUpdateHandler = { path in
+      if path.status != .satisfied {
+        finish("none")
+      } else if path.usesInterfaceType(.wifi) || path.usesInterfaceType(.wiredEthernet) {
+        finish("wifi")
+      } else if path.usesInterfaceType(.cellular) {
+        finish("cellular")
+      } else {
+        finish("wifi")
+      }
+    }
+    monitor.start(queue: queue)
+    queue.asyncAfter(deadline: .now() + 1.5) {
+      finish("wifi")
     }
   }
 
