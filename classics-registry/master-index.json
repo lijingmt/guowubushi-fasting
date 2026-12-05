@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T23:19:00Z",
+  "updatedAt": "2026-12-05T23:57:30Z",
   "maintainer": "lijingmt",
   "copyrightPolicy": "Owner-curated public domain Eastern classics & OpenAI-synthesized stereo audio owned by GuowuBushiFasting. Pull-based serverless distribution via GitHub Releases and trusted public archive mirrors.",
   "volumes": [
@@ -41,6 +41,14 @@
       "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol5-canon-deep/texts-vol5-canon-deep.json",
       "trackCount": 900,
       "updatedAt": "2026-12-05T23:19:00Z"
+    },
+    {
+      "tag": "classics-audio-vol6-medicine-arts",
+      "titleZh": "第六卷：900 集中医全典、诗经唐宋词曲与东方生活美学",
+      "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol6-medicine-arts/manifest-vol6-medicine-arts.json",
+      "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol6-medicine-arts/texts-vol6-medicine-arts.json",
+      "trackCount": 900,
+      "updatedAt": "2026-12-05T23:57:30Z"
     }
   ]
 }
