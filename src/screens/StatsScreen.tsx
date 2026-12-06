@@ -40,6 +40,7 @@ import { MindBodyResonanceCard } from '../components/MindBodyResonanceCard';
 import { buildScriptureListeningSummary } from '../utils/scriptureListeningStats';
 import { ZenIcon } from '../components/ZenIcon';
 import { useResponsiveLayout } from '../theme/responsive';
+import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 
 function colorWithOpacity(color: string, opacity: number): string {
   const safeOpacity = Number.isFinite(opacity) ? Math.max(0, Math.min(1, opacity)) : 1;
@@ -123,6 +124,9 @@ export const StatsScreen: React.FC = () => {
   const [showReportModal, setShowReportModal] = useState(false);
   const reportCardRef = useRef<View>(null);
   const [targetWeightInput, setTargetWeightInput] = useState('');
+  const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => clearModalSwapTimer(modalSwapTimerRef), []);
 
   useEffect(() => {
     if (!isProUnlocked && isProWellnessWindow(wellnessWindow)) {
@@ -1402,14 +1406,12 @@ export const StatsScreen: React.FC = () => {
                   Haptics.selectionAsync();
                   if (!isProUnlocked) {
                     setShowReportModal(false);
-                    openProStore(
-                      isZh
-                        ? '高清导出分享 30 天蜕变战报属于全享 Pro 权益（支持 7 天免费试用）'
-                        : isEs
-                        ? 'Exportar el reporte de 30 días requiere NoonFast Pro.'
-                        : 'Sharing the 30-Day Transformation Report is included in NoonFast Pro.',
-                      'pro'
-                    );
+                    const proMsg = isZh
+                      ? '高清导出分享 30 天蜕变战报属于全享 Pro 权益（支持 7 天免费试用）'
+                      : isEs
+                      ? 'Exportar el reporte de 30 días requiere NoonFast Pro.'
+                      : 'Sharing the 30-Day Transformation Report is included in NoonFast Pro.';
+                    scheduleModalSwap(modalSwapTimerRef, () => openProStore(proMsg, 'pro'));
                     return;
                   }
                   try {

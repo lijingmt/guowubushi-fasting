@@ -12,6 +12,7 @@ import {
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { fs, rs, vs } from '../theme/responsive';
+import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 import { addLocalDays, getLocalDateString, isChineseLanguage } from '../utils/date';
 import {
   VITALITY_MEDITATION_STAGES,
@@ -173,18 +174,20 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
       ? isZh ? `停息凝神 · ${snapshot.breathSecondsLeft}s` : isEs ? `Mantén · ${snapshot.breathSecondsLeft}s` : `Hold & Center · ${snapshot.breathSecondsLeft}s`
       : isZh ? `长呼降燥 · ${snapshot.breathSecondsLeft}s` : isEs ? `Exhala Lento · ${snapshot.breathSecondsLeft}s` : `Slow Release · ${snapshot.breathSecondsLeft}s`;
 
+  const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => clearModalSwapTimer(modalSwapTimerRef), []);
+
   const handleSelectDuration = (secs: 180 | 300) => {
     Haptics.selectionAsync();
     if (secs === 300 && isBillingEnabled && !isProUnlocked) {
       onClose();
-      openProStore(
-        isZh
-          ? '5 分钟深度炼精化气引导与长期转化连续天数归属全享 Pro'
-          : isEs
-          ? 'La sesión profunda de 5 min requiere NoonFast Pro.'
-          : '5-minute Deep Vitality Reset mode is included in NoonFast Pro.',
-        'pro'
-      );
+      const proMsg = isZh
+        ? '5 分钟深度炼精化气引导与长期转化连续天数归属全享 Pro'
+        : isEs
+        ? 'La sesión profunda de 5 min requiere NoonFast Pro.'
+        : '5-minute Deep Vitality Reset mode is included in NoonFast Pro.';
+      scheduleModalSwap(modalSwapTimerRef, () => openProStore(proMsg, 'pro'));
       return;
     }
     setIsRunning(false);

@@ -1,4 +1,5 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Share, Alert, Modal, TextInput, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
@@ -81,6 +82,9 @@ export const HomeScreen: React.FC = () => {
   const [breathworkInitialProtocol, setBreathworkInitialProtocol] = useState<BreathworkProtocolId>('dao_408');
   const [showAudioGuideModal, setShowAudioGuideModal] = useState(false);
   const [courseExpanded, setCourseExpanded] = useState(false);
+  const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => clearModalSwapTimer(modalSwapTimerRef), []);
   const courseLesson = useMemo(
     () =>
       getCourseLessonForProgress(
@@ -1395,14 +1399,12 @@ export const HomeScreen: React.FC = () => {
                       Haptics.selectionAsync();
                       if (locked) {
                         setShowShareCardModal(false);
-                        openProStore(
-                          isZh
-                            ? `切换「${st.nameZh}」等 3 套限定节气日签需雅致版 Lite / 全享 Pro`
-                            : isEs
-                            ? `El estilo "${st.nameEs}" requiere NoonFast Lite o Pro.`
-                            : `Unlock "${st.nameEn}" and all Solar-Term poster styles with Lite or Pro.`,
-                          'lite'
-                        );
+                        const promptMsg = isZh
+                          ? `切换「${st.nameZh}」等 3 套限定节气日签需雅致版 Lite / 全享 Pro`
+                          : isEs
+                          ? `El estilo "${st.nameEs}" requiere NoonFast Lite o Pro.`
+                          : `Unlock "${st.nameEn}" and all Solar-Term poster styles with Lite or Pro.`;
+                        scheduleModalSwap(modalSwapTimerRef, () => openProStore(promptMsg, 'lite'));
                         return;
                       }
                       void updateSettings({ posterStyle: st.id });
@@ -1516,7 +1518,7 @@ export const HomeScreen: React.FC = () => {
       onClose={() => setShowVitalityModal(false)}
       onOpenStillMind={() => {
         setShowVitalityModal(false);
-        setShowStillMindModal(true);
+        scheduleModalSwap(modalSwapTimerRef, () => setShowStillMindModal(true));
       }}
       onStartMeditation={(durationMin, scriptureOverride) => {
         setShowVitalityModal(false);

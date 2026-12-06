@@ -5364,6 +5364,34 @@ async function main() {
     }
   });
 
+  await runSection('85. App-Wide Zero Synchronous iOS Modal-Swap Deadlock Audit', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    for (const rel of [
+      'src/screens/HomeScreen.tsx',
+      'src/screens/MeditationScreen.tsx',
+      'src/screens/StatsScreen.tsx',
+    ]) {
+      const src = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+      assert.ok(src.includes('scheduleModalSwap') && src.includes('clearModalSwapTimer'), `${rel} missing safe modal swap scheduler & cleanup`);
+    }
+
+    const screenFiles = fs.readdirSync(path.join(rootDir, 'src/screens')).filter((f) => f.endsWith('.tsx'));
+    for (const file of screenFiles) {
+      const src = fs.readFileSync(path.join(rootDir, 'src/screens', file), 'utf8');
+      const lines = src.split('\n');
+      for (let idx = 0; idx < lines.length; idx += 1) {
+        const line = lines[idx];
+        if (/setShow[A-Za-z]+Modal\s*\(\s*false\s*\)/.test(line) || /setActiveConfigSheet\s*\(\s*null\s*\)/.test(line)) {
+          const nextBlock = lines.slice(idx + 1, idx + 4).join('\n');
+          const rawImmediateOpen =
+            /^\s*setShow[A-Za-z]+Modal\s*\(\s*true\s*\)/m.test(nextBlock) ||
+            /^\s*openProStore\s*\(/m.test(nextBlock);
+          assert.ok(!rawImmediateOpen, `Unsafe synchronous modal swap in ${file}:${idx + 1}`);
+        }
+      }
+    }
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

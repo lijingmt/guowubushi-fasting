@@ -115,6 +115,7 @@ import { ScriptureVerseSealModal } from '../components/ScriptureVerseSealModal';
 import { IncenseBurnTimer } from '../components/IncenseBurnTimer';
 import { BreathworkNapModal, type BreathworkNapTab } from '../components/BreathworkNapModal';
 import type { BreathworkProtocolId } from '../utils/breathworkStudio';
+import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 import { AudioGuideLibraryModal } from '../components/AudioGuideLibraryModal';
 import type { AudioGuideCategory } from '../data/scriptureAudioGuides';
 import {
@@ -265,6 +266,9 @@ export const MeditationScreen = () => {
   const [showBreathworkModal, setShowBreathworkModal] = useState(false);
   const [breathworkInitialTab, setBreathworkInitialTab] = useState<BreathworkNapTab>('breathwork');
   const [breathworkInitialProtocol, setBreathworkInitialProtocol] = useState<BreathworkProtocolId>('dao_408');
+  const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => clearModalSwapTimer(modalSwapTimerRef), []);
   const [showAudioGuidesModal, setShowAudioGuidesModal] = useState(false);
   const [audioGuideInitialCategory, setAudioGuideInitialCategory] =
     useState<AudioGuideCategory>('classic_guide');
@@ -4163,7 +4167,7 @@ export const MeditationScreen = () => {
         completedDurationSec={vitalityCompletedSec}
         onOpenStillMind={() => {
           setShowVitalityModal(false);
-          setShowStillMindModal(true);
+          scheduleModalSwap(modalSwapTimerRef, () => setShowStillMindModal(true));
         }}
         onStartMeditation={(mins, scriptureOverride) => {
           setShowVitalityModal(false);
@@ -4292,8 +4296,9 @@ export const MeditationScreen = () => {
         }}
         scriptureDownloadPct={scriptureDownloadPct}
         onOpenReader={(tid) => {
+          setActiveConfigSheet(null);
           setReaderTrackId(tid);
-          setShowReaderModal(true);
+          scheduleModalSwap(modalSwapTimerRef, () => setShowReaderModal(true));
         }}
         backgroundSound={backgroundSound}
         onSelectBackgroundSound={(s) => {
@@ -4341,13 +4346,13 @@ export const MeditationScreen = () => {
         onOpenVerseSeal={(tid) => {
           setShowReaderModal(false);
           setVerseSealTrackId(tid);
-          setShowVerseSealModal(true);
+          scheduleModalSwap(modalSwapTimerRef, () => setShowVerseSealModal(true));
         }}
         onOpenAudioGuide={(tid) => {
           setShowReaderModal(false);
           setAudioGuideInitialCategory('classic_guide');
           setAudioGuideInitialTrackId(tid);
-          setShowAudioGuidesModal(true);
+          scheduleModalSwap(modalSwapTimerRef, () => setShowAudioGuidesModal(true));
         }}
         colors={colors}
         language={language}
@@ -4384,7 +4389,7 @@ export const MeditationScreen = () => {
         onOpenVerseSeal={(tid) => {
           setShowScriptureStatsModal(false);
           setVerseSealTrackId(tid);
-          setShowVerseSealModal(true);
+          scheduleModalSwap(modalSwapTimerRef, () => setShowVerseSealModal(true));
         }}
       />
 
@@ -4421,7 +4426,7 @@ export const MeditationScreen = () => {
         onOpenOriginalScripture={(tid) => {
           setShowAudioGuidesModal(false);
           setReaderTrackId(tid);
-          setShowReaderModal(true);
+          scheduleModalSwap(modalSwapTimerRef, () => setShowReaderModal(true));
         }}
         colors={colors}
         language={language}

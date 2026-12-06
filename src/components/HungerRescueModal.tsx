@@ -20,6 +20,7 @@ import {
   stopScripturePlayback,
 } from '../services/meditationScriptureAudio';
 import { fs, rs, vs } from '../theme/responsive';
+import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 
 interface HungerRescueModalProps {
   visible: boolean;
@@ -53,6 +54,9 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
   const [waterAdded, setWaterAdded] = useState(false);
   const [selectedTrigger, setSelectedTrigger] = useState<CravingTrigger>('habit');
   const [hapticBreath, setHapticBreath] = useState(true);
+  const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => clearModalSwapTimer(modalSwapTimerRef), []);
 
   const rainSoundRef = useRef<Audio.Sound | null>(null);
   const bellSoundRef = useRef<Audio.Sound | null>(null);
@@ -385,7 +389,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
                 Haptics.selectionAsync();
                 void stopAllAudio();
                 onClose();
-                openProStore();
+                scheduleModalSwap(modalSwapTimerRef, () => openProStore());
               }}
             >
               <Text style={{ fontSize: fs(11.5), color: '#D4B475', textAlign: 'center', fontWeight: '600' }}>
