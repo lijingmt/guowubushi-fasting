@@ -30,6 +30,7 @@ import {
   getClassicsSyncSummary,
   getCloudClassicLocalUri,
   isCloudClassicDownloaded,
+  purgeRevokedOfflineClassics,
   startBackgroundClassicsSync,
   type ClassicsSyncSnapshot,
 } from '../services/classicsSyncManager';
@@ -44,6 +45,7 @@ import {
   syncRemoteClassicsRegistry,
 } from '../services/remoteClassicsRegistry';
 import {
+  DEFAULT_REVOKED_CLASSIC_IDS,
   mergeDynamicClassics,
   type DynamicClassicEntry,
 } from '../utils/remoteClassicsValidator';
@@ -269,6 +271,7 @@ export const BedtimeListeningScreen: React.FC = () => {
   const [recentIds, setRecentIds] = useState<string[]>([]);
   const [remoteTracks, setRemoteTracks] = useState<DynamicClassicEntry[]>([]);
   const [remoteTexts, setRemoteTexts] = useState<Record<string, string>>({});
+  const [revokedIds, setRevokedIds] = useState<string[]>(() => [...DEFAULT_REVOKED_CLASSIC_IDS]);
   const [checkingRegistry, setCheckingRegistry] = useState(false);
 
   const [allowCellular, setAllowCellular] = useState(false);
@@ -298,10 +301,11 @@ export const BedtimeListeningScreen: React.FC = () => {
   const resumeMapRef = useRef<Record<string, ClassicResumeEntry>>({});
   const lastResumeSaveAtRef = useRef<number>(0);
   const activePlayMetaRef = useRef<{ id: string; posMs: number; durMs: number } | null>(null);
+  const revokedIdsRef = useRef<Set<string>>(new Set(DEFAULT_REVOKED_CLASSIC_IDS));
 
   const allClassics = useMemo(
-    () => mergeDynamicClassics(CLASSICS_950_CATALOG, remoteTracks),
-    [remoteTracks]
+    () => mergeDynamicClassics(CLASSICS_950_CATALOG, remoteTracks, revokedIds),
+    [remoteTracks, revokedIds]
   );
   const catalogById = useMemo(
     () => new Map(allClassics.map((c) => [c.id, c])),
@@ -402,17 +406,53 @@ export const BedtimeListeningScreen: React.FC = () => {
     });
   }, []);
 
+  const applyRevokedCleanup = useCallback((ids: readonly string[]) => {
+    const revokedSet = new Set(ids);
+    if (revokedSet.size === 0) return;
+    revokedIdsRef.current = revokedSet;
+    setRevokedIds([...revokedSet]);
+    void purgeRevokedOfflineClassics(ids);
+
+    setFavoriteIds((prev) => {
+      const next = prev.filter((id) => !revokedSet.has(id));
+      if (next.length !== prev.length) {
+        void AsyncStorage.setItem(FAVORITES_KEY, JSON.stringify(next)).catch(() => {});
+      }
+      return next;
+    });
+
+    setRecentIds((prev) => {
+      const next = prev.filter((id) => !revokedSet.has(id));
+      if (next.length !== prev.length) {
+        void AsyncStorage.setItem(RECENT_KEY, JSON.stringify(next)).catch(() => {});
+      }
+      return next;
+    });
+
+    const curResume = resumeMapRef.current;
+    if (Object.keys(curResume).some((k) => revokedSet.has(k))) {
+      const cleaned: Record<string, ClassicResumeEntry> = {};
+      for (const [k, v] of Object.entries(curResume)) {
+        if (!revokedSet.has(k)) cleaned[k] = v;
+      }
+      resumeMapRef.current = cleaned;
+      setResumeMap(cleaned);
+      void AsyncStorage.setItem(RESUME_MAP_KEY, JSON.stringify(cleaned)).catch(() => {});
+    }
+  }, []);
+
   const checkRemoteRegistryUpdates = useCallback(
     async (cellularOverride?: boolean) => {
       if (!isZh) return;
       setCheckingRegistry(true);
       try {
         const res = await syncRemoteClassicsRegistry();
+        applyRevokedCleanup(res.revokedIds);
         setRemoteTracks(res.tracks);
         if (Object.keys(res.texts).length > 0) {
           setRemoteTexts((prev) => ({ ...prev, ...res.texts }));
         }
-        allClassicsRef.current = mergeDynamicClassics(CLASSICS_950_CATALOG, res.tracks);
+        allClassicsRef.current = mergeDynamicClassics(CLASSICS_950_CATALOG, res.tracks, res.revokedIds);
         await refreshSyncedFlags();
         if (res.updated || res.tracks.length > 0) {
           void triggerSyncCycle(cellularOverride ?? allowCellular);
@@ -421,13 +461,14 @@ export const BedtimeListeningScreen: React.FC = () => {
         setCheckingRegistry(false);
       }
     },
-    [allowCellular, isZh, refreshSyncedFlags, triggerSyncCycle]
+    [allowCellular, applyRevokedCleanup, isZh, refreshSyncedFlags, triggerSyncCycle]
   );
 
   useEffect(() => {
     void refreshSyncedFlags();
     let mounted = true;
     if (isZh) {
+      applyRevokedCleanup(DEFAULT_REVOKED_CLASSIC_IDS);
       void fetchClassicsHeatSnapshot().then((snap) => {
         if (!mounted) return;
         setHeatCounts(snap.counts);
@@ -435,10 +476,12 @@ export const BedtimeListeningScreen: React.FC = () => {
         setTotalGlobalPlays(snap.totalPlays);
       });
       void loadCachedRemoteClassics().then((cached) => {
-        if (!mounted || cached.tracks.length === 0) return;
+        if (!mounted) return;
+        applyRevokedCleanup(cached.revokedIds);
+        if (cached.tracks.length === 0) return;
         setRemoteTracks(cached.tracks);
         setRemoteTexts((prev) => ({ ...prev, ...cached.texts }));
-        allClassicsRef.current = mergeDynamicClassics(CLASSICS_950_CATALOG, cached.tracks);
+        allClassicsRef.current = mergeDynamicClassics(CLASSICS_950_CATALOG, cached.tracks, cached.revokedIds);
         void refreshSyncedFlags();
       });
     }
@@ -454,8 +497,12 @@ export const BedtimeListeningScreen: React.FC = () => {
           try {
             const parsed = JSON.parse(rawResume) as Record<string, ClassicResumeEntry>;
             if (parsed && typeof parsed === 'object') {
-              resumeMapRef.current = parsed;
-              setResumeMap(parsed);
+              const filtered: Record<string, ClassicResumeEntry> = {};
+              for (const [k, v] of Object.entries(parsed)) {
+                if (!revokedIdsRef.current.has(k)) filtered[k] = v;
+              }
+              resumeMapRef.current = filtered;
+              setResumeMap(filtered);
             }
           } catch {
             // Ignore corrupt cache
@@ -466,7 +513,9 @@ export const BedtimeListeningScreen: React.FC = () => {
         if (rawFav) {
           try {
             const parsed = JSON.parse(rawFav) as string[];
-            if (Array.isArray(parsed)) setFavoriteIds(parsed);
+            if (Array.isArray(parsed)) {
+              setFavoriteIds(parsed.filter((id) => !revokedIdsRef.current.has(id)));
+            }
           } catch {
             // Ignore corrupt cache
           }
@@ -476,7 +525,9 @@ export const BedtimeListeningScreen: React.FC = () => {
         if (rawRecent) {
           try {
             const parsed = JSON.parse(rawRecent) as string[];
-            if (Array.isArray(parsed)) setRecentIds(parsed);
+            if (Array.isArray(parsed)) {
+              setRecentIds(parsed.filter((id) => !revokedIdsRef.current.has(id)));
+            }
           } catch {
             // Ignore corrupt cache
           }

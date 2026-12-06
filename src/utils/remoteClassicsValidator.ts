@@ -35,8 +35,38 @@ export interface RemoteMasterRegistry {
   updatedAt: string;
   maintainer: string;
   copyrightPolicy: string;
+  copyrightNoticeZh?: string;
+  revokedIds?: string[];
   volumes: RemoteRegistryVolume[];
 }
+
+export const DEFAULT_REVOKED_CLASSIC_IDS: readonly string[] = [
+  'bud_xuyun_kaishi',
+  'bud3_chan_54',
+  'bud3_jingtu_08',
+  'bud3_pali_01',
+  'bud3_pali_02',
+  'bud3_pali_03',
+  'bud3_pali_04',
+  'bud3_pali_05',
+  'bud3_pali_06',
+  'bud3_pali_07',
+  'bud3_pali_08',
+  'bud3_pali_09',
+  'bud3_pali_10',
+  'bud3_pali_11',
+  'bud3_pali_12',
+  'bud3_chanhui_31',
+  'bud3_chanhui_32',
+  'bud3_chanhui_33',
+  'bud3_chanhui_34',
+  'bud3_chanhui_35',
+  'bud3_chanhui_36',
+  'bud3_chanhui_37',
+  'bud3_chanhui_38',
+  'bud3_chanhui_39',
+  'bud3_chanhui_40',
+];
 
 export type DynamicClassicEntry = ClassicCatalogEntry & {
   mirrorUrls?: string[];
@@ -147,19 +177,35 @@ export function sanitizeRemoteTrack(
   };
 }
 
+export function sanitizeRevokedIds(raw?: unknown): string[] {
+  const seen = new Set<string>(DEFAULT_REVOKED_CLASSIC_IDS);
+  if (Array.isArray(raw)) {
+    for (const entry of raw) {
+      if (typeof entry !== 'string') continue;
+      const trimmed = entry.trim();
+      if (CLASSIC_ID_REGEX.test(trimmed)) {
+        seen.add(trimmed);
+      }
+    }
+  }
+  return Array.from(seen);
+}
+
 export function mergeDynamicClassics(
   builtIn: readonly ClassicCatalogEntry[],
-  remote: readonly DynamicClassicEntry[]
+  remote: readonly DynamicClassicEntry[],
+  revokedIds?: readonly string[]
 ): DynamicClassicEntry[] {
+  const revokedSet = new Set(sanitizeRevokedIds(revokedIds));
   const seen = new Set<string>();
   const out: DynamicClassicEntry[] = [];
   for (const item of builtIn) {
-    if (seen.has(item.id)) continue;
+    if (revokedSet.has(item.id) || seen.has(item.id)) continue;
     seen.add(item.id);
     out.push(item);
   }
   for (const item of remote) {
-    if (seen.has(item.id)) continue;
+    if (revokedSet.has(item.id) || seen.has(item.id)) continue;
     seen.add(item.id);
     out.push({
       ...item,

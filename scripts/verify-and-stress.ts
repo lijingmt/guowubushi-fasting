@@ -344,9 +344,11 @@ import {
   ZEN_AMBIENT_MODES,
 } from '../src/utils/listeningState';
 import {
+  DEFAULT_REVOKED_CLASSIC_IDS,
   isTrustedArchiveUrl,
   mergeDynamicClassics,
   sanitizeRemoteTrack,
+  sanitizeRevokedIds,
   type RemoteMasterRegistry,
 } from '../src/utils/remoteClassicsValidator';
 import FastingServer from '../partykit/server';
@@ -5170,6 +5172,24 @@ async function main() {
         assert.ok(!body.includes(term), `Text for ${c.id} contains non-public-domain term: ${term}`);
       }
     }
+
+    assert.equal(DEFAULT_REVOKED_CLASSIC_IDS.length, 25);
+    const cleanedRevoked = sanitizeRevokedIds(['bud4_revoked_demo', '../evil', 'BAD-ID']);
+    assert.ok(cleanedRevoked.includes('bud4_revoked_demo') && cleanedRevoked.includes('bud3_pali_01'));
+    assert.ok(!cleanedRevoked.includes('../evil') && !cleanedRevoked.includes('BAD-ID'));
+
+    const postRevoke = mergeDynamicClassics(CLASSICS_950_CATALOG, [sanitized], ['bud4_future_01']);
+    assert.ok(!postRevoke.some((c) => c.id === 'bud4_future_01'));
+
+    assert.ok(
+      Array.isArray(regJson.revokedIds) &&
+        DEFAULT_REVOKED_CLASSIC_IDS.every((id) => regJson.revokedIds!.includes(id)),
+      'master-index.json revokedIds must cover all 25 defaults'
+    );
+    const syncSrc = fs.readFileSync(path.join(rootDir, 'src/services/classicsSyncManager.ts'), 'utf8');
+    const listeningSrc = fs.readFileSync(path.join(rootDir, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    assert.ok(syncSrc.includes('export async function purgeRevokedOfflineClassics'));
+    assert.ok(listeningSrc.includes('purgeRevokedOfflineClassics') && listeningSrc.includes('applyRevokedCleanup'));
 
     assert.ok(String((regJson as any).copyrightNoticeZh || '').includes('《过午不食》原创'), 'master-index.json must declare GuowuBushi originality');
     for (const rel of [

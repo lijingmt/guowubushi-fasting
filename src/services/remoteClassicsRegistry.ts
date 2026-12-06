@@ -5,10 +5,12 @@ import {
   isTrustedArchiveUrl,
   MASTER_REGISTRY_URLS,
   sanitizeRemoteTrack,
+  sanitizeRevokedIds,
   type DynamicClassicEntry,
   type RemoteMasterRegistry,
   type RemoteRegistryVolume,
 } from '../utils/remoteClassicsValidator';
+import { purgeRevokedOfflineClassics } from './classicsSyncManager';
 
 const REGISTRY_DIR =
   Platform.OS === 'web' || !FileSystem.documentDirectory
@@ -21,6 +23,7 @@ export interface LoadedRemoteClassics {
   tracks: DynamicClassicEntry[];
   texts: Record<string, string>;
   volumeCount: number;
+  revokedIds: string[];
 }
 
 const BUILTIN_ID_SET = new Set<string>(CLASSICS_950_CATALOG.map((c) => c.id));
@@ -106,8 +109,12 @@ function collectVolumeManifestTracks(
 
 export async function loadCachedRemoteClassics(): Promise<LoadedRemoteClassics> {
   const cachedIndex = await readJsonFile<RemoteMasterRegistry>(INDEX_CACHE_FILE);
+  const revokedIds = sanitizeRevokedIds(cachedIndex?.revokedIds);
+  const revokedSet = new Set(revokedIds);
+  await purgeRevokedOfflineClassics(revokedIds);
+
   if (!cachedIndex || !Array.isArray(cachedIndex.volumes)) {
-    return { tracks: [], texts: {}, volumeCount: 0 };
+    return { tracks: [], texts: {}, volumeCount: 0, revokedIds };
   }
 
   const tracks: DynamicClassicEntry[] = [];
@@ -121,7 +128,9 @@ export async function loadCachedRemoteClassics(): Promise<LoadedRemoteClassics> 
     const manifestJson = await readJsonFile<{ tracks?: unknown[]; version?: string }>(
       `manifest-${tagKey}.json`
     );
-    const volTracks = collectVolumeManifestTracks(manifestJson, vol);
+    const volTracks = collectVolumeManifestTracks(manifestJson, vol).filter(
+      (t) => !revokedSet.has(t.id)
+    );
     if (volTracks.length > 0) {
       volumeCount += 1;
       for (const t of volTracks) {
@@ -133,7 +142,7 @@ export async function loadCachedRemoteClassics(): Promise<LoadedRemoteClassics> 
       const volTexts = await readJsonFile<Record<string, unknown>>(`texts-${tagKey}.json`);
       if (volTexts && typeof volTexts === 'object') {
         for (const [id, val] of Object.entries(volTexts)) {
-          if (typeof val === 'string' && val.trim().length >= 20) {
+          if (!revokedSet.has(id) && typeof val === 'string' && val.trim().length >= 20) {
             texts[id] = val.trim();
           }
         }
@@ -141,7 +150,7 @@ export async function loadCachedRemoteClassics(): Promise<LoadedRemoteClassics> 
     }
   }
 
-  return { tracks, texts, volumeCount };
+  return { tracks, texts, volumeCount, revokedIds };
 }
 
 export async function syncRemoteClassicsRegistry(): Promise<
@@ -161,7 +170,11 @@ export async function syncRemoteClassicsRegistry(): Promise<
     return { ...cached, updated: false };
   }
 
-  let anyUpdated = false;
+  const revokedIds = sanitizeRevokedIds(remoteIndex.revokedIds);
+  const revokedSet = new Set(revokedIds);
+  const deletedFiles = await purgeRevokedOfflineClassics(revokedIds);
+
+  let anyUpdated = deletedFiles > 0;
   const nextTracks: DynamicClassicEntry[] = [];
   const nextTexts: Record<string, string> = {};
   const seenIds = new Set<string>();
@@ -187,7 +200,9 @@ export async function syncRemoteClassicsRegistry(): Promise<
       }
     }
 
-    const volTracks = collectVolumeManifestTracks(manifestJson, vol);
+    const volTracks = collectVolumeManifestTracks(manifestJson, vol).filter(
+      (t) => !revokedSet.has(t.id)
+    );
     if (volTracks.length > 0) {
       volumeCount += 1;
       for (const t of volTracks) {
@@ -209,7 +224,7 @@ export async function syncRemoteClassicsRegistry(): Promise<
         }
         if (volTexts && typeof volTexts === 'object') {
           for (const [id, val] of Object.entries(volTexts)) {
-            if (typeof val === 'string' && val.trim().length >= 20) {
+            if (!revokedSet.has(id) && typeof val === 'string' && val.trim().length >= 20) {
               nextTexts[id] = val.trim();
             }
           }
@@ -223,6 +238,7 @@ export async function syncRemoteClassicsRegistry(): Promise<
     tracks: nextTracks,
     texts: nextTexts,
     volumeCount,
+    revokedIds,
     updated: anyUpdated,
   };
 }

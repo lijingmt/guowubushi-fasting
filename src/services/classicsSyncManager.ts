@@ -7,6 +7,7 @@ import {
 } from '../data/classics950Catalog';
 import {
   isTrustedArchiveUrl,
+  sanitizeRevokedIds,
   type DynamicClassicEntry,
 } from '../utils/remoteClassicsValidator';
 import { getDeviceNetworkType, type DeviceNetworkType } from './networkStatus';
@@ -76,6 +77,35 @@ export async function getCloudClassicLocalUri(filename: string): Promise<string 
     return getCloudClassicPath(filename);
   }
   return null;
+}
+
+/**
+ * Deletes cached offline `.m4a` files (and partial `.tmp` files) for any revoked classic IDs
+ * so previously downloaded entries that are removed upstream are purged from the device automatically.
+ */
+export async function purgeRevokedOfflineClassics(
+  revokedIds?: readonly string[]
+): Promise<number> {
+  if (Platform.OS === 'web' || !CLASSICS_SYNC_DIR) return 0;
+  const ids = sanitizeRevokedIds(revokedIds);
+  let deleted = 0;
+  for (const id of ids) {
+    const filename = `${id}.m4a`;
+    const filePath = `${CLASSICS_SYNC_DIR}${filename}`;
+    downloadedCacheSet.delete(filename);
+    downloadedBytesMap.delete(filename);
+    try {
+      const info = await FileSystem.getInfoAsync(filePath);
+      if (info.exists) {
+        await FileSystem.deleteAsync(filePath, { idempotent: true });
+        deleted += 1;
+      }
+      await FileSystem.deleteAsync(`${filePath}.tmp`, { idempotent: true });
+    } catch {
+      // Best-effort offline file cleanup
+    }
+  }
+  return deleted;
 }
 
 export async function getClassicsSyncSummary(
