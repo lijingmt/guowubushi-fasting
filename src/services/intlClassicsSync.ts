@@ -1,0 +1,252 @@
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
+import { Platform } from 'react-native';
+import {
+  INTL_CORE_CLASSICS_FALLBACK,
+  INTL_RELEASE_BASE,
+  getIntlClassicCloudUrl,
+  type IntlClassicLanguage,
+  type IntlClassicTrack,
+} from '../data/intlClassicsCatalog';
+
+const INTL_DIR =
+  Platform.OS === 'web' || !FileSystem.documentDirectory
+    ? ''
+    : `${FileSystem.documentDirectory}guowu_classics_intl/`;
+
+const FETCH_TIMEOUT_MS = 18_000;
+const DOWNLOAD_TIMEOUT_MS = 25_000;
+
+export interface LoadedIntlClassics {
+  lang: IntlClassicLanguage;
+  tracks: IntlClassicTrack[];
+  texts: Record<string, string>;
+}
+
+const inFlightManifestLoads = new Map<IntlClassicLanguage, Promise<LoadedIntlClassics>>();
+const cachedDownloadedIntlFiles = new Set<string>();
+
+async function ensureIntlDir(): Promise<void> {
+  if (!INTL_DIR || Platform.OS === 'web') return;
+  try {
+    const info = await FileSystem.getInfoAsync(INTL_DIR);
+    if (!info.exists) {
+      await FileSystem.makeDirectoryAsync(INTL_DIR, { intermediates: true });
+    }
+  } catch {
+    // Ignore directory creation race
+  }
+}
+
+async function fetchJsonWithTimeout<T>(url: string): Promise<T | null> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = setTimeout(() => controller?.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, controller ? { signal: controller.signal } : undefined);
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function buildFallbackIntlClassics(lang: IntlClassicLanguage): LoadedIntlClassics {
+  const texts: Record<string, string> = {};
+  const tracks: IntlClassicTrack[] = INTL_CORE_CLASSICS_FALLBACK.map((c) => {
+    const filename = `${lang}_${c.id}.m4a`;
+    texts[c.id] = c.textEn;
+    return {
+      id: c.id,
+      lang,
+      pillar: c.pillar,
+      subType: c.subType,
+      title: c.titleEn,
+      author: c.authorEn,
+      subtitle: c.subtitleEn,
+      filename,
+      bytes: 720_000,
+      durationSec: c.durationSec,
+      cloudUrl: getIntlClassicCloudUrl(lang, filename),
+      isFreeForever: true,
+    };
+  });
+  return { lang, tracks, texts };
+}
+
+export async function loadIntlClassicsForLanguage(
+  lang: IntlClassicLanguage
+): Promise<LoadedIntlClassics> {
+  const existing = inFlightManifestLoads.get(lang);
+  if (existing) return existing;
+
+  const job = (async (): Promise<LoadedIntlClassics> => {
+    await ensureIntlDir();
+    const manifestCacheFile = INTL_DIR ? `${INTL_DIR}manifest-${lang}.json` : '';
+    const textsCacheFile = INTL_DIR ? `${INTL_DIR}texts-${lang}.json` : '';
+
+    // 1. Try remote language-specific manifest first, fallback to en manifest, then local cache
+    const remoteManifest = await fetchJsonWithTimeout<{ tracks?: IntlClassicTrack[] }>(
+      `${INTL_RELEASE_BASE}/intl-manifest-${lang}.json`
+    );
+    const remoteTexts = await fetchJsonWithTimeout<Record<string, string>>(
+      `${INTL_RELEASE_BASE}/intl-texts-${lang}.json`
+    );
+
+    if (remoteManifest?.tracks?.length) {
+      const cleanedTracks = remoteManifest.tracks.filter(
+        (t) =>
+          t &&
+          typeof t.id === 'string' &&
+          typeof t.filename === 'string' &&
+          typeof t.cloudUrl === 'string' &&
+          t.cloudUrl.startsWith('https://github.com/lijingmt/guowubushi-fasting/releases/download/')
+      );
+      if (cleanedTracks.length > 0) {
+        const mergedTexts: Record<string, string> = { ...(remoteTexts || {}) };
+        if (INTL_DIR) {
+          await FileSystem.writeAsStringAsync(manifestCacheFile, JSON.stringify({ tracks: cleanedTracks })).catch(() => {});
+          await FileSystem.writeAsStringAsync(textsCacheFile, JSON.stringify(mergedTexts)).catch(() => {});
+        }
+        return { lang, tracks: cleanedTracks, texts: mergedTexts };
+      }
+    }
+
+    // 2. Check local disk cache if offline
+    if (INTL_DIR) {
+      try {
+        const mRaw = await FileSystem.readAsStringAsync(manifestCacheFile);
+        const mJson = JSON.parse(mRaw) as { tracks?: IntlClassicTrack[] };
+        if (mJson?.tracks?.length) {
+          let tJson: Record<string, string> = {};
+          try {
+            tJson = JSON.parse(await FileSystem.readAsStringAsync(textsCacheFile));
+          } catch {
+            tJson = {};
+          }
+          return { lang, tracks: mJson.tracks, texts: tJson };
+        }
+      } catch {
+        // Ignore missing cache
+      }
+    }
+
+    // 3. Fallback to English release manifest if language manifest isn't published yet
+    if (lang !== 'en') {
+      const enManifest = await fetchJsonWithTimeout<{ tracks?: IntlClassicTrack[] }>(
+        `${INTL_RELEASE_BASE}/intl-manifest-en.json`
+      );
+      const enTexts = await fetchJsonWithTimeout<Record<string, string>>(
+        `${INTL_RELEASE_BASE}/intl-texts-en.json`
+      );
+      if (enManifest?.tracks?.length) {
+        return {
+          lang: 'en',
+          tracks: enManifest.tracks,
+          texts: enTexts || {},
+        };
+      }
+    }
+
+    return buildFallbackIntlClassics(lang);
+  })().finally(() => {
+    inFlightManifestLoads.delete(lang);
+  });
+
+  inFlightManifestLoads.set(lang, job);
+  return job;
+}
+
+export async function getIntlDownloadedFilenameSet(): Promise<Set<string>> {
+  const result = new Set<string>();
+  if (Platform.OS === 'web' || !INTL_DIR) return result;
+  try {
+    await ensureIntlDir();
+    const files = await FileSystem.readDirectoryAsync(INTL_DIR);
+    for (const f of files) {
+      if (f.endsWith('.m4a') && !f.endsWith('.tmp.m4a')) {
+        result.add(f);
+        cachedDownloadedIntlFiles.add(f);
+      }
+    }
+  } catch {
+    // Best effort
+  }
+  return result;
+}
+
+export async function getOrDownloadIntlClassicUri(
+  track: IntlClassicTrack,
+  onProgressPct?: (pct: number) => void
+): Promise<string | null> {
+  if (Platform.OS === 'web' || !INTL_DIR) {
+    return track.cloudUrl;
+  }
+  await ensureIntlDir();
+  const dest = `${INTL_DIR}${track.filename}`;
+  if (cachedDownloadedIntlFiles.has(track.filename)) {
+    const info = await FileSystem.getInfoAsync(dest).catch(() => null);
+    if (info?.exists && typeof info.size === 'number' && info.size >= 16384) {
+      onProgressPct?.(100);
+      return dest;
+    }
+  }
+
+  const tmp = `${dest}.tmp`;
+  const candidates = [
+    track.cloudUrl,
+    `${INTL_RELEASE_BASE}/en_${track.id}.m4a`,
+  ].filter((u, idx, arr) => arr.indexOf(u) === idx);
+
+  try {
+    onProgressPct?.(15);
+    for (const url of candidates) {
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      try {
+        await FileSystem.deleteAsync(tmp, { idempotent: true });
+        const timeoutPromise = new Promise<null>((resolve) => {
+          timer = setTimeout(() => resolve(null), DOWNLOAD_TIMEOUT_MS);
+        });
+        const res = await Promise.race([FileSystem.downloadAsync(url, tmp), timeoutPromise]);
+        if (res && res.status >= 200 && res.status < 300) {
+          const info = await FileSystem.getInfoAsync(tmp);
+          if (info.exists && typeof info.size === 'number' && info.size >= 16384) {
+            await FileSystem.deleteAsync(dest, { idempotent: true });
+            await FileSystem.moveAsync({ from: tmp, to: dest });
+            cachedDownloadedIntlFiles.add(track.filename);
+            onProgressPct?.(100);
+            return dest;
+          }
+        }
+      } catch {
+        // Try fallback URL
+      } finally {
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+      }
+    }
+  } finally {
+    await FileSystem.deleteAsync(tmp, { idempotent: true }).catch(() => {});
+  }
+  return null;
+}
+
+export async function shareIntlClassicAudio(track: IntlClassicTrack): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  try {
+    const canShare = await Sharing.isAvailableAsync();
+    if (!canShare) return false;
+    const localUri = await getOrDownloadIntlClassicUri(track);
+    if (!localUri) return false;
+    await Sharing.shareAsync(localUri, {
+      mimeType: 'audio/mp4',
+      dialogTitle: track.title,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}

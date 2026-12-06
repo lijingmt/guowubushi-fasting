@@ -21,6 +21,7 @@ import { JourneyScreen } from '../screens/JourneyScreen';
 import { QiZhengScreen } from '../screens/QiZhengScreen';
 import { CantongqiScreen } from '../screens/CantongqiScreen';
 import { BedtimeListeningScreen } from '../screens/BedtimeListeningScreen';
+import { getIntlListeningTabLabel } from '../data/intlClassicsCatalog';
 import { ZenIcon } from '../components/ZenIcon';
 import { responsiveSize, fs, vs, rs, layout, responsive, useResponsiveLayout } from '../theme/responsive';
 
@@ -82,18 +83,16 @@ const TabNavigator = () => {
           ),
         }}
       />
-      {isZh && (
-        <Tab.Screen
-          name="Listening"
-          component={BedtimeListeningScreen}
-          options={{
-            tabBarLabel: '听经',
-            tabBarIcon: ({ color, focused }) => (
-              <ZenIcon name="scroll" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
-            ),
-          }}
-        />
-      )}
+      <Tab.Screen
+        name="Listening"
+        component={BedtimeListeningScreen}
+        options={{
+          tabBarLabel: getIntlListeningTabLabel(language),
+          tabBarIcon: ({ color, focused }) => (
+            <ZenIcon name="scroll" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
+          ),
+        }}
+      />
       <Tab.Screen
         name="Cantongqi"
         component={showMealsThirdTab ? MealsScreen : CantongqiScreen}

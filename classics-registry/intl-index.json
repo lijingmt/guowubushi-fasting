@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "phase": "phase-1-core",
+  "releaseTag": "classics-audio-intl-v1",
+  "updatedAt": "2026-12-06T10:15:54Z",
+  "copyrightNotice": "Original 10-pass audited translations via gpt-6.2-astra & calm audio synthesis via Google Gemini 3.8 TTS, owned by NoonFast / GuowuBushiFasting. 100% Free Forever.",
+  "languages": {
+    "en": {
+      "count": 6,
+      "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-manifest-en.json",
+      "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-texts-en.json"
+    },
+    "es": {
+      "count": 6,
+      "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-manifest-es.json",
+      "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-texts-es.json"
+    },
+    "ja": {
+      "count": 6,
+      "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-manifest-ja.json",
+      "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-texts-ja.json"
+    },
+    "ko": {
+      "count": 6,
+      "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-manifest-ko.json",
+      "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-texts-ko.json"
+    },
+    "fr": {
+      "count": 6,
+      "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-manifest-fr.json",
+      "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-texts-fr.json"
+    },
+    "de": {
+      "count": 6,
+      "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-manifest-de.json",
+      "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-texts-de.json"
+    },
+    "pt": {
+      "count": 6,
+      "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-manifest-pt.json",
+      "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-texts-pt.json"
+    },
+    "ru": {
+      "count": 6,
+      "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-manifest-ru.json",
+      "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-texts-ru.json"
+    },
+    "ar": {
+      "count": 6,
+      "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-manifest-ar.json",
+      "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-texts-ar.json"
+    },
+    "it": {
+      "count": 6,
+      "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-manifest-it.json",
+      "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-texts-it.json"
+    },
+    "hi": {
+      "count": 6,
+      "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-manifest-hi.json",
+      "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-texts-hi.json"
+    },
+    "vi": {
+      "count": 6,
+      "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-manifest-vi.json",
+      "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-texts-vi.json"
+    },
+    "th": {
+      "count": 6,
+      "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-manifest-th.json",
+      "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-texts-th.json"
+    }
+  }
+}

@@ -23,6 +23,7 @@ interface ListeningPosterModalProps {
   plays: number;
   positionMs: number;
   colors: any;
+  isZh?: boolean;
 }
 
 /**
@@ -37,6 +38,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
   plays,
   positionMs,
   colors,
+  isZh = true,
 }) => {
   const cardRef = useRef<View | null>(null);
   const [sharing, setSharing] = useState(false);
@@ -92,14 +94,16 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
             ]}
           >
             <View style={styles.topMetaRow}>
-              <Text style={styles.headerBadge}>{'「听经共修 · 东方藏经阁」'}</Text>
+              <Text style={styles.headerBadge}>
+                {isZh ? '「听经共修 · 东方藏经阁」' : '「NoonFast · Eastern Wisdom」'}
+              </Text>
               <Text style={styles.dateText}>{todayStr}</Text>
             </View>
 
             <Text numberOfLines={2} style={styles.classicTitle}>
-              {copy.headline}
+              {isZh ? copy.headline : titleZh}
             </Text>
-            <Text style={styles.metaText}>{copy.metaLine}</Text>
+            <Text style={styles.metaText}>{isZh ? copy.metaLine : authorZh}</Text>
 
             <View style={styles.quoteBox}>
               <View style={[styles.quoteAccent, { backgroundColor: '#9E382E' }]} />
@@ -108,17 +112,23 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
 
             <View style={styles.pillRow}>
               <View style={styles.pillTag}>
-                <Text style={styles.pillTagText}>{'📜 《过午不食》原创正音 · 公版古籍永久免费'}</Text>
+                <Text style={styles.pillTagText}>
+                  {isZh
+                    ? '📜 《过午不食》原创正音 · 公版古籍永久免费'
+                    : '📜 NoonFast Original Translation & Gemini 3.8 Audio · Free Forever'}
+                </Text>
               </View>
             </View>
 
             <View style={styles.footerRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.footerHeadline}>{'过午不食 App'}</Text>
-                <Text style={styles.footerSub}>{copy.footerLine}</Text>
+                <Text style={styles.footerHeadline}>{isZh ? '过午不食 App' : 'NoonFast App'}</Text>
+                <Text style={styles.footerSub}>
+                  {isZh ? copy.footerLine : 'Calm circadian fasting & mindful eastern classics'}
+                </Text>
               </View>
               <View style={styles.sealStamp}>
-                <Text style={styles.sealText}>{'闻\n思'}</Text>
+                <Text style={styles.sealText}>{isZh ? '闻\n思' : 'ZEN'}</Text>
               </View>
             </View>
           </View>
@@ -132,14 +142,18 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
               {sharing ? (
                 <ActivityIndicator size="small" color="#FFF" />
               ) : (
-                <Text style={styles.primaryBtnText}>{'📤 保存 / 分享经句海报'}</Text>
+                <Text style={styles.primaryBtnText}>
+                  {isZh ? '📤 保存 / 分享经句海报' : '📤 Save / Share Quote Poster'}
+                </Text>
               )}
             </TouchableOpacity>
             <TouchableOpacity
               onPress={onClose}
               style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
             >
-              <Text style={[styles.closeBtnText, { color: colors.textSecondary }]}>{'关闭'}</Text>
+              <Text style={[styles.closeBtnText, { color: colors.textSecondary }]}>
+                {isZh ? '关闭' : 'Close'}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>

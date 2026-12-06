@@ -357,6 +357,15 @@ import {
   sanitizeRevokedIds,
   type RemoteMasterRegistry,
 } from '../src/utils/remoteClassicsValidator';
+import {
+  INTL_CORE_CLASSICS_FALLBACK,
+  INTL_LISTENING_LANGS,
+  INTL_RELEASE_BASE,
+  getIntlClassicCloudUrl,
+  getIntlListeningTabLabel,
+  getIntlListeningUiCopy,
+  normalizeIntlAudioLang,
+} from '../src/data/intlClassicsCatalog';
 import FastingServer from '../partykit/server';
 import type {
   DailyCheckIn,
@@ -4940,7 +4949,7 @@ async function main() {
     const tabsSrc = fs.readFileSync(path.join(rootDir, 'src/navigation/Tabs.tsx'), 'utf8');
     const homeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/HomeScreen.tsx'), 'utf8');
     const medSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MeditationScreen.tsx'), 'utf8');
-    assert.ok(tabsSrc.includes('{isZh && (') && tabsSrc.includes('name="Listening"'));
+    assert.ok(tabsSrc.includes('getIntlListeningTabLabel') && tabsSrc.includes('name="Listening"'));
     assert.ok(homeSrc.includes("{isZh && (") && medSrc.includes("{isZh && ("));
 
     const cacheSrc = fs.readFileSync(path.join(rootDir, 'src/services/audioAssetCache.ts'), 'utf8');
@@ -5388,6 +5397,55 @@ async function main() {
             /^\s*openProStore\s*\(/m.test(nextBlock);
           assert.ok(!rawImmediateOpen, `Unsafe synchronous modal swap in ${file}:${idx + 1}`);
         }
+      }
+    }
+  });
+
+  await runSection('86. 15-Language Listening Support (13 Non-Chinese Originals, Gemini 3.8 TTS & Zero Paywall)', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    assert.equal(INTL_LISTENING_LANGS.length, 13);
+    assert.equal(INTL_CORE_CLASSICS_FALLBACK.length, 6);
+    assert.ok(INTL_RELEASE_BASE.startsWith('https://github.com/lijingmt/guowubushi-fasting/releases/download/'));
+
+    for (const lang of ['zh', 'zh-Hant', ...INTL_LISTENING_LANGS] as const) {
+      const tabLabel = getIntlListeningTabLabel(lang);
+      assert.ok(tabLabel.length >= 2 && tabLabel.length <= 10, `Bad tab label for ${lang}: ${tabLabel}`);
+    }
+    for (const lang of INTL_LISTENING_LANGS) {
+      assert.equal(normalizeIntlAudioLang(lang), lang);
+      const copy = getIntlListeningUiCopy(lang);
+      assert.ok(copy.headerTitle.length > 0 && copy.freeBadge.length > 0);
+      assert.ok(getIntlClassicCloudUrl(lang, `${lang}_heart_sutra.m4a`).startsWith('https://github.com/'));
+    }
+
+    const intlCatalogSrc = fs.readFileSync(path.join(rootDir, 'src/data/intlClassicsCatalog.ts'), 'utf8');
+    const intlSyncSrc = fs.readFileSync(path.join(rootDir, 'src/services/intlClassicsSync.ts'), 'utf8');
+    const listeningSrc = fs.readFileSync(path.join(rootDir, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    const tabsSrc = fs.readFileSync(path.join(rootDir, 'src/navigation/Tabs.tsx'), 'utf8');
+
+    assert.ok(tabsSrc.includes('getIntlListeningTabLabel(language)'));
+    assert.ok(listeningSrc.includes('loadIntlClassicsForLanguage') && listeningSrc.includes('getOrDownloadIntlClassicUri'));
+    assert.ok(listeningSrc.includes('isZh={isZh}') && listeningSrc.includes('useState<0.8 | 1.0 | 1.25>(1.0)'));
+    assert.ok(intlSyncSrc.includes('DOWNLOAD_TIMEOUT_MS = 25_000') && intlSyncSrc.includes('readDirectoryAsync'));
+
+    const intlIndexPath = path.join(rootDir, 'classics-registry/intl-index.json');
+    assert.ok(fs.existsSync(intlIndexPath), 'Missing classics-registry/intl-index.json');
+    const intlIndex = JSON.parse(fs.readFileSync(intlIndexPath, 'utf8'));
+    let intlTrackTotal = 0;
+    for (const lang of INTL_LISTENING_LANGS) {
+      const langMeta = intlIndex.languages?.[lang];
+      assert.ok(langMeta && langMeta.count === 6, `Expected 6 Phase-1 classics in intl-index.json for ${lang}`);
+      assert.ok(typeof langMeta.manifestUrl === 'string' && langMeta.manifestUrl.includes(`intl-manifest-${lang}.json`));
+      intlTrackTotal += langMeta.count;
+    }
+    assert.equal(intlTrackTotal, 78, 'Expected 78 total Phase-1 multilingual audio tracks across 13 languages');
+
+    for (const [name, src] of [
+      ['intlClassicsCatalog.ts', intlCatalogSrc],
+      ['intlClassicsSync.ts', intlSyncSrc],
+    ]) {
+      for (const forbidden of ['openProStore', 'isProUnlocked', 'isLiteUnlocked', 'Pro 🔒', 'VIP']) {
+        assert.ok(!src.includes(forbidden), `${name} leaked paywall token: ${forbidden}`);
       }
     }
   });

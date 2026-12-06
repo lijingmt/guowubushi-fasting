@@ -51,6 +51,18 @@ import {
   mergeDynamicClassics,
   type DynamicClassicEntry,
 } from '../utils/remoteClassicsValidator';
+import {
+  INTL_RELEASE_TAG,
+  getIntlListeningUiCopy,
+  normalizeIntlAudioLang,
+  type IntlClassicTrack,
+} from '../data/intlClassicsCatalog';
+import {
+  getIntlDownloadedFilenameSet,
+  getOrDownloadIntlClassicUri,
+  loadIntlClassicsForLanguage,
+  shareIntlClassicAudio,
+} from '../services/intlClassicsSync';
 import { clearNowPlayingInfo, updateNowPlayingInfo } from '../services/nowPlaying';
 import {
   getActiveTimedLineIndex,
@@ -250,9 +262,13 @@ export const BedtimeListeningScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const { colors, language } = useApp();
   const isZh = language === 'zh' || language === 'zh-Hant';
+  const intlLang = useMemo(() => normalizeIntlAudioLang(language), [language]);
+  const intlUi = useMemo(() => getIntlListeningUiCopy(language), [language]);
 
-  const [filter, setFilter] = useState<FilterTab>('featured');
+  const [filter, setFilter] = useState<FilterTab>(isZh ? 'featured' : 'all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [intlTracks, setIntlTracks] = useState<IntlClassicTrack[]>([]);
+  const [intlTexts, setIntlTexts] = useState<Record<string, string>>({});
   const [selectedItem, setSelectedItem] = useState<ClassicCatalogEntry>(
     () => CATALOG_BY_ID.get('heart_sutra') || CLASSICS_950_CATALOG[0]
   );
@@ -315,9 +331,41 @@ export const BedtimeListeningScreen: React.FC = () => {
   const reopenReaderAfterPosterRef = useRef(false);
   const sharingAudioRef = useRef(false);
 
+  const intlTrackById = useMemo(
+    () => new Map(intlTracks.map((t) => [t.id, t])),
+    [intlTracks]
+  );
+
+  const toIntlCatalogEntry = useCallback(
+    (t: IntlClassicTrack): DynamicClassicEntry => ({
+      id: t.id,
+      pillar: (t.pillar === 'tcm' ? 'medical' : t.pillar) as any,
+      subType: (t.subType === 'scripture' ? 'scripture' : 'classic') as any,
+      titleZh: t.title,
+      titleEn: t.title,
+      subtitleZh: t.subtitle,
+      subtitleEn: t.subtitle,
+      authorZh: t.author,
+      filename: t.filename,
+      bytes: t.bytes,
+      durationSec: t.durationSec,
+      sha256: t.sha256 || '0'.repeat(64),
+      bundled: false,
+      releaseTag: INTL_RELEASE_TAG,
+      mirrorUrls: [t.cloudUrl],
+      isFreeForever: true,
+    }),
+    []
+  );
+
+  const intlCatalogEntries = useMemo<DynamicClassicEntry[]>(
+    () => intlTracks.map(toIntlCatalogEntry),
+    [intlTracks, toIntlCatalogEntry]
+  );
+
   const allClassics = useMemo(
-    () => mergeDynamicClassics(CLASSICS_950_CATALOG, remoteTracks, revokedIds),
-    [remoteTracks, revokedIds]
+    () => (isZh ? mergeDynamicClassics(CLASSICS_950_CATALOG, remoteTracks, revokedIds) : intlCatalogEntries),
+    [intlCatalogEntries, isZh, remoteTracks, revokedIds]
   );
   const catalogById = useMemo(
     () => new Map(allClassics.map((c) => [c.id, c])),
@@ -328,12 +376,13 @@ export const BedtimeListeningScreen: React.FC = () => {
 
   const timedLines = useMemo<TimedClassicLine[]>(() => {
     const raw =
+      (!isZh && intlTexts[selectedItem.id]) ||
       remoteTexts[selectedItem.id] ||
       CLASSICS_1200_TEXTS[selectedItem.id] ||
       selectedItem.subtitleZh ||
       '';
     return splitClassicIntoTimedLines(raw);
-  }, [remoteTexts, selectedItem.id, selectedItem.subtitleZh]);
+  }, [intlTexts, isZh, remoteTexts, selectedItem.id, selectedItem.subtitleZh]);
 
   const activeLineIndex = useMemo(
     () => getActiveTimedLineIndex(timedLines, positionMs, durationMs),
@@ -387,24 +436,39 @@ export const BedtimeListeningScreen: React.FC = () => {
     }
   }, []);
 
-  const handleShareClassicAudio = useCallback(async (item: ClassicCatalogEntry) => {
-    if (sharingAudioRef.current) return;
-    sharingAudioRef.current = true;
-    Haptics.selectionAsync();
-    try {
-      const bundledAsset = getBundledClassicAsset(item.filename) ?? undefined;
-      await shareOfflineClassicAudio(
-        item.subType === 'scripture' ? 'scripture' : 'guide',
-        item.filename,
-        bundledAsset,
-        `${item.titleZh}.m4a`
-      );
-    } finally {
-      sharingAudioRef.current = false;
-    }
-  }, []);
+  const handleShareClassicAudio = useCallback(
+    async (item: ClassicCatalogEntry) => {
+      if (sharingAudioRef.current) return;
+      sharingAudioRef.current = true;
+      Haptics.selectionAsync();
+      try {
+        if (!isZh) {
+          const intlMatch = intlTrackById.get(item.id);
+          if (intlMatch) {
+            await shareIntlClassicAudio(intlMatch);
+            return;
+          }
+        }
+        const bundledAsset = getBundledClassicAsset(item.filename) ?? undefined;
+        await shareOfflineClassicAudio(
+          item.subType === 'scripture' ? 'scripture' : 'guide',
+          item.filename,
+          bundledAsset,
+          `${item.titleZh}.m4a`
+        );
+      } finally {
+        sharingAudioRef.current = false;
+      }
+    },
+    [intlTrackById, isZh]
+  );
 
   const refreshSyncedFlags = useCallback(async (force = false) => {
+    if (!isZh) {
+      const intlSet = await getIntlDownloadedFilenameSet();
+      setSyncedFilenames(intlSet);
+      return;
+    }
     if (refreshingSyncRef.current) return;
     const now = Date.now();
     if (!force && now - lastSyncFlagsRefreshRef.current < 3000) return;
@@ -528,8 +592,28 @@ export const BedtimeListeningScreen: React.FC = () => {
   );
 
   useEffect(() => {
-    void refreshSyncedFlags(true);
     let mounted = true;
+    if (!isZh) {
+      setFilter('all');
+      void loadIntlClassicsForLanguage(intlLang).then(async (loaded) => {
+        if (!mounted) return;
+        setIntlTracks(loaded.tracks);
+        setIntlTexts(loaded.texts);
+        const dlSet = await getIntlDownloadedFilenameSet();
+        if (!mounted) return;
+        setSyncedFilenames(dlSet);
+        const firstId = loaded.tracks[0]?.id;
+        if (firstId) {
+          const firstEntry = loaded.tracks.find((t) => t.id === selectedItem.id) || loaded.tracks[0];
+          if (firstEntry) {
+            setSelectedItem(toIntlCatalogEntry(firstEntry));
+          }
+        }
+      });
+    } else {
+      setFilter('featured');
+    }
+    void refreshSyncedFlags(true);
     if (isZh) {
       applyRevokedCleanup(DEFAULT_REVOKED_CLASSIC_IDS);
       void fetchClassicsHeatSnapshot().then((snap) => {
@@ -626,7 +710,7 @@ export const BedtimeListeningScreen: React.FC = () => {
       }
       void stopAll();
     };
-  }, [isZh]);
+  }, [intlLang, isZh]);
 
   const stopAmbient = async () => {
     if (ambientIntervalRef.current) {
@@ -961,8 +1045,24 @@ export const BedtimeListeningScreen: React.FC = () => {
 
       let source: any = null;
       const bundled = getBundledClassicAsset(item.filename);
-      if (bundled !== null) {
+      if (bundled !== null && isZh) {
         source = bundled;
+      } else if (!isZh && intlTrackById.has(item.id)) {
+        const downloadedIntl = await getOrDownloadIntlClassicUri(intlTrackById.get(item.id)!, (pct) => {
+          if (reqId === playRequestIdRef.current) setLoadingPct(pct);
+        });
+        if (reqId !== playRequestIdRef.current) {
+          setLoadingPct(null);
+          return;
+        }
+        if (downloadedIntl) {
+          source = { uri: downloadedIntl };
+          setSyncedFilenames((prev) => {
+            const next = new Set(prev);
+            next.add(item.filename);
+            return next;
+          });
+        }
       } else {
         const syncedUri = await getCloudClassicLocalUri(item.filename);
         if (reqId !== playRequestIdRef.current) {
@@ -1165,9 +1265,10 @@ export const BedtimeListeningScreen: React.FC = () => {
     if (sec >= 60) {
       const m = Math.floor(sec / 60);
       const s = sec % 60;
+      if (!isZh) return s > 0 ? `${m}m ${s}s` : `${m}m`;
       return s > 0 ? `${m}分${s}秒` : `${m}分钟`;
     }
-    return `${sec}秒`;
+    return isZh ? `${sec}秒` : `${sec}s`;
   };
 
   const totalCatalogCount = allClassics.length;
@@ -1210,24 +1311,34 @@ export const BedtimeListeningScreen: React.FC = () => {
       ? `🎉 ${totalCatalogCount}全离线`
       : `📦 ${BUNDLED_CLASSICS_COUNT}离线 · ☁️ ${syncSnap.cloudDownloaded}/${activeCloudTotal}`;
 
-  const FILTER_PILLS: Array<{ id: FilterTab; label: string }> = [
-    { id: 'featured', label: `⭐ 常用必听 (${countsByFilter.featured})` },
-    { id: 'hot', label: '🔥 热度榜' },
-    { id: 'favorites', label: `❤️ 收藏 (${favoriteIds.length})` },
-    { id: 'recent', label: `🕒 最近 (${recentIds.length})` },
-    { id: 'all', label: `全部 (${countsByFilter.all})` },
-    { id: 'buddhist', label: `🪷 佛经 (${countsByFilter.buddhist})` },
-    { id: 'daoist', label: `☯️ 道经 (${countsByFilter.daoist})` },
-    { id: 'yijing', label: `☰ 周易 (${countsByFilter.yijing})` },
-    { id: 'confucian', label: `📜 儒学 (${countsByFilter.confucian})` },
-    { id: 'medical', label: `🌿 医道 (${countsByFilter.medical})` },
-    { id: 'shijing_weijin', label: `🎋 诗经魏晋 (${countsByFilter.shijing_weijin})` },
-    { id: 'tang_poetry', label: `🏮 唐诗 (${countsByFilter.tang_poetry})` },
-    { id: 'song_guwen', label: `✒️ 宋词古文 (${countsByFilter.song_guwen})` },
-    { id: 'guides', label: `📖 白话导读 (${countsByFilter.guides})` },
-    { id: 'bedtime', label: `🌌 枕边夜话 (${countsByFilter.bedtime})` },
-    { id: 'offline_ready', label: `📦 仅离线 (${countsByFilter.offline_ready})` },
-  ];
+  const FILTER_PILLS: Array<{ id: FilterTab; label: string }> = isZh
+    ? [
+        { id: 'featured', label: `⭐ 常用必听 (${countsByFilter.featured})` },
+        { id: 'hot', label: '🔥 热度榜' },
+        { id: 'favorites', label: `❤️ 收藏 (${favoriteIds.length})` },
+        { id: 'recent', label: `🕒 最近 (${recentIds.length})` },
+        { id: 'all', label: `全部 (${countsByFilter.all})` },
+        { id: 'buddhist', label: `🪷 佛经 (${countsByFilter.buddhist})` },
+        { id: 'daoist', label: `☯️ 道经 (${countsByFilter.daoist})` },
+        { id: 'yijing', label: `☰ 周易 (${countsByFilter.yijing})` },
+        { id: 'confucian', label: `📜 儒学 (${countsByFilter.confucian})` },
+        { id: 'medical', label: `🌿 医道 (${countsByFilter.medical})` },
+        { id: 'shijing_weijin', label: `🎋 诗经魏晋 (${countsByFilter.shijing_weijin})` },
+        { id: 'tang_poetry', label: `🏮 唐诗 (${countsByFilter.tang_poetry})` },
+        { id: 'song_guwen', label: `✒️ 宋词古文 (${countsByFilter.song_guwen})` },
+        { id: 'guides', label: `📖 白话导读 (${countsByFilter.guides})` },
+        { id: 'bedtime', label: `🌌 枕边夜话 (${countsByFilter.bedtime})` },
+        { id: 'offline_ready', label: `📦 仅离线 (${countsByFilter.offline_ready})` },
+      ]
+    : [
+        { id: 'all', label: `🌍 ${intlUi.filterAll} (${countsByFilter.all})` },
+        { id: 'buddhist', label: `🪷 ${intlUi.filterBuddhist} (${countsByFilter.buddhist})` },
+        { id: 'daoist', label: `☯️ ${intlUi.filterDaoist} (${countsByFilter.daoist})` },
+        { id: 'confucian', label: `📜 ${intlUi.filterConfucian} (${countsByFilter.confucian})` },
+        { id: 'medical', label: `🌿 ${intlUi.filterMedical} (${countsByFilter.medical})` },
+        { id: 'favorites', label: `★ (${favoriteIds.length})` },
+        { id: 'offline_ready', label: `📦 ${intlUi.filterOffline} (${countsByFilter.offline_ready})` },
+      ];
 
   const effectiveDurMs = durationMs > 0 ? durationMs : selectedItem.durationSec * 1000;
   const playbackProgressPct =
@@ -1290,7 +1401,7 @@ export const BedtimeListeningScreen: React.FC = () => {
           </TouchableOpacity>
         </View>
       )}
-      {!searchQuery.trim() && (filter === 'featured' || filter === 'all') ? (
+      {isZh && !searchQuery.trim() && (filter === 'featured' || filter === 'all') ? (
         <View style={{ gap: vs(7) }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.text }}>
@@ -1471,7 +1582,7 @@ export const BedtimeListeningScreen: React.FC = () => {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), flex: 1 }}>
               <ZenIcon name="scroll" size={20} color={colors.primary} />
               <Text numberOfLines={1} style={{ fontSize: fs(19), fontWeight: '800', color: colors.text }}>
-                {'🎧 听经藏经阁'}
+                {isZh ? '🎧 听经藏经阁' : `🎧 ${intlUi.headerTitle}`}
               </Text>
             </View>
             <TouchableOpacity
@@ -1489,13 +1600,32 @@ export const BedtimeListeningScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.primary }}>
-                {syncPillText}
+                {isZh ? syncPillText : `🆓 ${intlUi.freeBadge}`}
               </Text>
             </TouchableOpacity>
           </View>
 
           {/* Collapsible Wi-Fi Auto-Sync Controls Drawer */}
-          {showSyncPanel && (
+          {showSyncPanel && !isZh && (
+            <View
+              style={{
+                backgroundColor: colors.card,
+                borderRadius: rs(12),
+                padding: rs(10),
+                borderWidth: 1,
+                borderColor: colors.border,
+                gap: vs(5),
+              }}
+            >
+              <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text }}>
+                {`🆓 ${intlUi.freeBadge} · 📦 ${syncedFilenames.size}/${allClassics.length}`}
+              </Text>
+              <Text style={{ fontSize: fs(10.5), lineHeight: fs(15), color: colors.textSecondary }}>
+                {`📜 ${intlUi.originalCredit}`}
+              </Text>
+            </View>
+          )}
+          {showSyncPanel && isZh && (
             <View
               style={{
                 backgroundColor: colors.card,
@@ -1599,7 +1729,7 @@ export const BedtimeListeningScreen: React.FC = () => {
             <TextInput
               value={searchQuery}
               onChangeText={setSearchQuery}
-              placeholder="搜经名/作者：金刚经、心经、道德经、庄子…"
+              placeholder={isZh ? '搜经名/作者：金刚经、心经、道德经、庄子…' : intlUi.searchPlaceholder}
               placeholderTextColor={colors.textSecondary}
               returnKeyType="search"
               style={{
@@ -1624,8 +1754,8 @@ export const BedtimeListeningScreen: React.FC = () => {
             )}
           </View>
 
-          {/* Quick-Tap Hot Search Chips when Query is Empty */}
-          {!searchQuery.trim() && (
+          {/* Quick-Tap Hot Search Chips when Query is Empty (Chinese edition) */}
+          {isZh && !searchQuery.trim() && (
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -1720,7 +1850,7 @@ export const BedtimeListeningScreen: React.FC = () => {
             }}
           >
             <Text style={{ fontSize: fs(13.5), fontWeight: '700', color: colors.textSecondary }}>
-              {`当前分类下未找到匹配 “${searchQuery}” 的经典`}
+              {isZh ? `当前分类下未找到匹配 “${searchQuery}” 的经典` : `No tracks matching "${searchQuery}"`}
             </Text>
             <TouchableOpacity
               onPress={() => {
@@ -1736,7 +1866,7 @@ export const BedtimeListeningScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: fs(12), fontWeight: '800', color: '#FFF' }}>
-                {`清空搜索，查看全部 ${totalCatalogCount} 部`}
+                {isZh ? `清空搜索，查看全部 ${totalCatalogCount} 部` : `${intlUi.filterAll} (${totalCatalogCount})`}
               </Text>
             </TouchableOpacity>
           </View>
@@ -1744,11 +1874,15 @@ export const BedtimeListeningScreen: React.FC = () => {
         renderItem={({ item, index }) => {
           const active = item.id === selectedItem.id;
           const isSynced = syncedFilenames.has(item.filename);
-          const statusBadge = item.bundled
-            ? '📦 离线'
+          const statusBadge = isZh
+            ? item.bundled
+              ? '📦 离线'
+              : isSynced
+              ? '✅ 已同步'
+              : '☁️ Wi-Fi同步中'
             : isSynced
-            ? '✅ 已同步'
-            : '☁️ Wi-Fi同步中';
+            ? `✅ ${intlUi.offlineReadyTag}`
+            : `☁️ ${intlUi.streamTag}`;
           const durLabel = formatDurationLabel(item.durationSec);
           const plays = heatCounts[item.id] || 0;
           const todayPlays = heatTodayCounts[item.id] || 0;
@@ -1851,7 +1985,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                 }}
               >
                 <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary }}>
-                  {'📤 传经'}
+                  {isZh ? '📤 传经' : `📤 ${intlUi.shareBtn}`}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -1980,7 +2114,7 @@ export const BedtimeListeningScreen: React.FC = () => {
             }}
           >
             <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
-              {'📖 文稿'}
+              {isZh ? '📖 文稿' : `📖 ${intlUi.readerBtn}`}
             </Text>
           </TouchableOpacity>
         </View>
@@ -2024,7 +2158,7 @@ export const BedtimeListeningScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
-                {'✕ 收起'}
+                {isZh ? '✕ 收起' : `✕ ${intlUi.closeBtn}`}
               </Text>
             </TouchableOpacity>
             <View style={{ flex: 1, alignItems: 'center' }}>
@@ -2033,6 +2167,7 @@ export const BedtimeListeningScreen: React.FC = () => {
               </Text>
               <Text numberOfLines={1} style={{ fontSize: fs(10.5), color: colors.textSecondary, marginTop: 1 }}>
                 {(() => {
+                  if (!isZh) return `${selectedItem.authorZh} · ${intlUi.tapLineHint}`;
                   const hl = formatHeatCount(heatCounts[selectedItem.id] || 0);
                   return hl
                     ? `${selectedItem.authorZh} · 🔥 ${hl} · 轻点任一句跳听`
@@ -2077,7 +2212,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                 }}
               >
                 <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
-                  {'🖼️ 海报'}
+                  {isZh ? '🖼️ 海报' : `🖼️ ${intlUi.posterBtn}`}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -2094,7 +2229,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                 }}
               >
                 <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
-                  {'📤 传经'}
+                  {isZh ? '📤 传经' : `📤 ${intlUi.shareBtn}`}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -2156,10 +2291,12 @@ export const BedtimeListeningScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.textSecondary }}>
-                {'— 《过午不食》原创出品 —'}
+                {isZh ? '— 《过午不食》原创出品 —' : '— NoonFast Original · Free Forever —'}
               </Text>
               <Text style={{ fontSize: fs(10.5), color: colors.textSecondary, textAlign: 'center', lineHeight: fs(15) }}>
-                {'依据全球公有领域古籍原典编撰、正音校准与立体声录制 · 永久免费'}
+                {isZh
+                  ? '依据全球公有领域古籍原典编撰、正音校准与立体声录制 · 永久免费'
+                  : intlUi.originalCredit}
               </Text>
             </View>
           </ScrollView>
@@ -2222,7 +2359,7 @@ export const BedtimeListeningScreen: React.FC = () => {
               contentContainerStyle={{ gap: rs(6), alignItems: 'center' }}
             >
               <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary }}>
-                {'🎧 禅意伴音：'}
+                {isZh ? '🎧 禅意伴音：' : '🎧 Ambient:'}
               </Text>
               {ZEN_AMBIENT_MODES.map((m) => {
                 const selectedAmb = ambientMode === m.id;
@@ -2246,7 +2383,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                         color: selectedAmb ? colors.primary : colors.textSecondary,
                       }}
                     >
-                      {m.labelZh}
+                      {isZh ? m.labelZh : m.id === 'none' ? intlUi.ambientNone : m.shortIcon}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -2263,7 +2400,9 @@ export const BedtimeListeningScreen: React.FC = () => {
                   backgroundColor: colors.backgroundSecondary,
                 }}
               >
-                <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>{'⏮ 上一首'}</Text>
+                <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
+                  {isZh ? '⏮ 上一首' : '⏮ Prev'}
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => void togglePlayPause()}
@@ -2278,7 +2417,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                   <ActivityIndicator size="small" color="#FFF" />
                 ) : (
                   <Text style={{ fontSize: fs(14), fontWeight: '800', color: '#FFF' }}>
-                    {isPlaying ? '⏸ 暂停' : '▶ 开始聆听'}
+                    {isPlaying ? (isZh ? '⏸ 暂停' : '⏸ Pause') : isZh ? '▶ 开始聆听' : '▶ Listen'}
                   </Text>
                 )}
               </TouchableOpacity>
@@ -2291,13 +2430,15 @@ export const BedtimeListeningScreen: React.FC = () => {
                   backgroundColor: colors.backgroundSecondary,
                 }}
               >
-                <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>{'下一首 ⏭'}</Text>
+                <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
+                  {isZh ? '下一首 ⏭' : 'Next ⏭'}
+                </Text>
               </TouchableOpacity>
             </View>
 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), flexWrap: 'wrap' }}>
               <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
-                {'🌙 睡前渐弱停音：'}
+                {isZh ? '🌙 睡前渐弱停音：' : '🌙 Sleep:'}
               </Text>
               {SLEEP_MINUTES.map((m) => (
                 <TouchableOpacity
@@ -2317,7 +2458,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                       color: sleepMin === m ? colors.primary : colors.textSecondary,
                     }}
                   >
-                    {m === 0 ? '不定时' : `${m}m`}
+                    {m === 0 ? (isZh ? '不定时' : intlUi.sleepOff) : `${m}m`}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -2340,6 +2481,7 @@ export const BedtimeListeningScreen: React.FC = () => {
         plays={heatCounts[selectedItem.id] || 0}
         positionMs={positionMs}
         colors={colors}
+        isZh={isZh}
       />
     </View>
   );
