@@ -10,9 +10,11 @@ import { DailyZenPoster, POSTER_STYLES } from '../components/DailyZenPoster';
 import { HungerRescueModal } from '../components/HungerRescueModal';
 import { WellnessCard } from '../components/WellnessCard';
 import { RhythmCoachCard } from '../components/RhythmCoachCard';
+import { ShichenNavigatorCard } from '../components/ShichenNavigatorCard';
 import { VitalityTransmutationModal } from '../components/VitalityTransmutationModal';
 import { StillMind7DayModal } from '../components/StillMind7DayModal';
 import { BreathworkNapModal, type BreathworkNapTab } from '../components/BreathworkNapModal';
+import type { BreathworkProtocolId } from '../utils/breathworkStudio';
 import { AudioGuideLibraryModal } from '../components/AudioGuideLibraryModal';
 import { getCourseLessonForProgress } from '../utils/fourteenDayCourse';
 import {
@@ -76,6 +78,7 @@ export const HomeScreen: React.FC = () => {
   const [showStillMindModal, setShowStillMindModal] = useState(false);
   const [showBreathworkModal, setShowBreathworkModal] = useState(false);
   const [breathworkInitialTab, setBreathworkInitialTab] = useState<BreathworkNapTab>('breathwork');
+  const [breathworkInitialProtocol, setBreathworkInitialProtocol] = useState<BreathworkProtocolId>('dao_408');
   const [showAudioGuideModal, setShowAudioGuideModal] = useState(false);
   const [courseExpanded, setCourseExpanded] = useState(false);
   const courseLesson = useMemo(
@@ -392,14 +395,16 @@ export const HomeScreen: React.FC = () => {
           activeOpacity={0.8}
           onPress={() => {
             Haptics.selectionAsync();
-            setShowHungerRescueModal(true);
+            setBreathworkInitialProtocol(settings.lifestyleMode === 'leisure' ? 'dao_408' : 'office_423');
+            setBreathworkInitialTab('breathwork');
+            setShowBreathworkModal(true);
           }}
         >
           <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.success }} numberOfLines={1}>
-            🧘 {isZh ? '抗饿呼吸' : isEs ? 'Calma' : 'Breathe'}
+            🌬️ {isZh ? '4-0-8呼吸' : isEs ? 'Calma 4-0-8' : '4-0-8 Breath'}
           </Text>
           <Text style={{ fontSize: fs(10), color: colors.textSecondary, marginTop: vs(1) }} numberOfLines={1}>
-            {isZh ? '3分钟稳心' : isEs ? '3m Alivio' : '3m Relief'}
+            {isZh ? (settings.lifestyleMode === 'leisure' ? '道家吐纳' : '工位养神') : isEs ? 'Guiada' : 'Animated'}
           </Text>
         </TouchableOpacity>
 
@@ -427,6 +432,29 @@ export const HomeScreen: React.FC = () => {
           </Text>
         </TouchableOpacity>
       </View>
+
+      <ShichenNavigatorCard
+        onLaunchAction={(actionType) => {
+          if (actionType === 'water') {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            void addWater(250);
+          } else if (actionType === 'breath_423') {
+            setBreathworkInitialProtocol('office_423');
+            setBreathworkInitialTab('breathwork');
+            setShowBreathworkModal(true);
+          } else if (actionType === 'breath_408') {
+            setBreathworkInitialProtocol('dao_408');
+            setBreathworkInitialTab('breathwork');
+            setShowBreathworkModal(true);
+          } else if (actionType === 'meditation') {
+            navigation.navigate('Meditation');
+          } else if (actionType === 'listening') {
+            navigation.navigate('BedtimeListening');
+          } else {
+            navigation.navigate('Fasting');
+          }
+        }}
+      />
 
       {/* Live Physiological Milestone Pill */}
       {(() => {
@@ -472,24 +500,6 @@ export const HomeScreen: React.FC = () => {
         }
         return null;
       })()}
-
-      <RhythmCoachCard
-        onAction={(actionType) => {
-          if (actionType === 'vitality_reset') {
-            setShowVitalityModal(true);
-          } else if (actionType === 'still_mind') {
-            setShowStillMindModal(true);
-          } else if (actionType === 'hunger_rescue') {
-            setShowHungerRescueModal(true);
-          } else if (actionType === 'meditation') {
-            navigation.navigate('Meditation');
-          } else if (actionType === 'fasting_timer' || actionType === 'tier_upgrade' as any) {
-            navigation.navigate('Fasting');
-          } else {
-            navigation.navigate('Fasting');
-          }
-        }}
-      />
 
       {settings.athleteMode && (() => {
         const todayStr = getLocalDateString();
@@ -707,6 +717,32 @@ export const HomeScreen: React.FC = () => {
         );
       })()}
 
+      <CheckInCard />
+    </>
+  );
+
+  const secondaryColumnContent = (
+    <>
+      <RhythmCoachCard
+        onAction={(actionType) => {
+          if (actionType === 'vitality_reset') {
+            setShowVitalityModal(true);
+          } else if (actionType === 'still_mind') {
+            setShowStillMindModal(true);
+          } else if (actionType === 'hunger_rescue') {
+            setShowHungerRescueModal(true);
+          } else if (actionType === 'meditation') {
+            navigation.navigate('Meditation');
+          } else if (actionType === 'fasting_timer' || actionType === 'tier_upgrade' as any) {
+            navigation.navigate('Fasting');
+          } else {
+            navigation.navigate('Fasting');
+          }
+        }}
+      />
+
+      <WellnessCard />
+
       <TouchableOpacity
         style={{
           backgroundColor: colors.card,
@@ -747,15 +783,6 @@ export const HomeScreen: React.FC = () => {
           {stillMindProgress.todayDone ? '✓' : '›'}
         </Text>
       </TouchableOpacity>
-
-      <CheckInCard />
-
-      <WellnessCard />
-    </>
-  );
-
-  const secondaryColumnContent = (
-    <>
       <TouchableOpacity
         onPress={() => {
           Haptics.selectionAsync();
@@ -1521,6 +1548,7 @@ export const HomeScreen: React.FC = () => {
     <BreathworkNapModal
       visible={showBreathworkModal}
       initialTab={breathworkInitialTab}
+      initialProtocolId={breathworkInitialProtocol}
       onClose={() => setShowBreathworkModal(false)}
       onCompleteSession={(minutes) => {
         void addPractice('meditation', minutes, 'cross_leg');

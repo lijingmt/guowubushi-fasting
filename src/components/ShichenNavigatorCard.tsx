@@ -1,0 +1,335 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Text, TouchableOpacity, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Haptics from 'expo-haptics';
+import { useApp } from '../context/AppContext';
+import type { LifestyleMode } from '../types';
+import { getLocalDateString, isChineseLanguage } from '../utils/date';
+import { fs, rs, vs } from '../theme/responsive';
+import {
+  buildShichenNotificationPayloads,
+  buildShichenNavigationPlan,
+  type ShichenActionType,
+  type ShichenSlotId,
+  type ShichenTodoStatus,
+} from '../utils/shichenNavigator';
+import { syncShichenTodoNotifications } from '../services/smartNotifications';
+
+interface ShichenNavigatorCardProps {
+  onLaunchAction: (actionType: ShichenActionType) => void;
+}
+
+export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLaunchAction }) => {
+  const { colors, language, settings, updateSettings } = useApp();
+  const isZh = isChineseLanguage(language);
+  const isEs = language === 'es';
+  const todayStr = getLocalDateString();
+  const storageKey = `guowu_shichen_nav_v1_${todayStr}`;
+
+  const mode: LifestyleMode = settings.lifestyleMode || 'office';
+  const notifEnabled = Boolean(settings.shichenTodoNotifications);
+
+  const [statuses, setStatuses] = useState<Partial<Record<ShichenSlotId, ShichenTodoStatus>>>({});
+  const [showAllSlots, setShowAllSlots] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    AsyncStorage.getItem(storageKey)
+      .then((raw) => {
+        if (!mounted || !raw) return;
+        const parsed = JSON.parse(raw) as Partial<Record<ShichenSlotId, ShichenTodoStatus>>;
+        if (parsed && typeof parsed === 'object') {
+          setStatuses(parsed);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [storageKey]);
+
+  const persistStatuses = (next: Partial<Record<ShichenSlotId, ShichenTodoStatus>>) => {
+    setStatuses(next);
+    void AsyncStorage.setItem(storageKey, JSON.stringify(next)).catch(() => {});
+  };
+
+  const toggleSlotStatus = (slotId: ShichenSlotId, target: 'done' | 'missed') => {
+    Haptics.selectionAsync();
+    const cur = statuses[slotId] || 'pending';
+    const nextVal: ShichenTodoStatus = cur === target ? 'pending' : target;
+    persistStatuses({ ...statuses, [slotId]: nextVal });
+  };
+
+  const nowHour = new Date().getHours();
+  const plan = useMemo(
+    () =>
+      buildShichenNavigationPlan({
+        mode,
+        statuses,
+        nowHour,
+        language,
+      }),
+    [mode, statuses, nowHour, language]
+  );
+
+  const visibleItems = useMemo(() => {
+    if (showAllSlots) return plan.items;
+    const curIdx = plan.items.findIndex((i) => i.isCurrent);
+    if (curIdx < 0) return plan.items.slice(0, 3);
+    const start = Math.min(Math.max(0, curIdx), Math.max(0, plan.items.length - 3));
+    return plan.items.slice(start, start + 3);
+  }, [plan.items, showAllSlots]);
+
+  const handleToggleMode = (nextMode: LifestyleMode) => {
+    if (nextMode === mode) return;
+    Haptics.selectionAsync();
+    void updateSettings({ lifestyleMode: nextMode });
+    if (notifEnabled) {
+      const payloads = buildShichenNotificationPayloads(nextMode, language);
+      void syncShichenTodoNotifications(payloads, true, false);
+    }
+  };
+
+  const handleToggleReminder = async () => {
+    Haptics.selectionAsync();
+    const next = !notifEnabled;
+    if (!next) {
+      await syncShichenTodoNotifications([], false, false);
+      void updateSettings({ shichenTodoNotifications: false });
+      return;
+    }
+    const payloads = buildShichenNotificationPayloads(mode, language);
+    const ok = await syncShichenTodoNotifications(payloads, true, true);
+    void updateSettings({ shichenTodoNotifications: ok });
+  };
+
+  return (
+    <View
+      style={{
+        backgroundColor: colors.card,
+        borderRadius: rs(18),
+        borderWidth: 1,
+        borderColor: colors.primary + '36',
+        padding: rs(14),
+        marginBottom: vs(12),
+        gap: vs(8),
+      }}
+    >
+      {/* Top Row: Title + Office/Leisure 1-Tap Switch + Bell */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(6) }}>
+        <Text numberOfLines={1} style={{ flex: 1, flexShrink: 1, fontSize: fs(14), fontWeight: '800', color: colors.text }}>
+          {isZh ? '🧭 时辰动态待办导航' : isEs ? '🧭 Ruta Circadiana' : '🧭 Shichen To-Do Nav'}
+        </Text>
+
+        <View
+          style={{
+            flexDirection: 'row',
+            backgroundColor: colors.backgroundSecondary,
+            borderRadius: rs(999),
+            padding: 2,
+            borderWidth: 1,
+            borderColor: colors.border,
+          }}
+        >
+          {(
+            [
+              { id: 'office' as const, zh: '💼 上班族', en: '💼 Desk', es: '💼 Oficina' },
+              { id: 'leisure' as const, zh: '🌿 休养', en: '🌿 Calm', es: '🌿 Calma' },
+            ] as const
+          ).map((opt) => {
+            const active = mode === opt.id;
+            return (
+              <TouchableOpacity
+                key={opt.id}
+                onPress={() => handleToggleMode(opt.id)}
+                style={{
+                  paddingHorizontal: rs(8),
+                  paddingVertical: vs(4),
+                  borderRadius: rs(999),
+                  backgroundColor: active ? colors.primary : 'transparent',
+                }}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    fontSize: fs(10.5),
+                    fontWeight: '800',
+                    color: active ? '#FFF' : colors.textSecondary,
+                  }}
+                >
+                  {isZh ? opt.zh : isEs ? opt.es : opt.en}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <TouchableOpacity
+          onPress={() => {
+            void handleToggleReminder();
+          }}
+          style={{
+            paddingHorizontal: rs(8),
+            paddingVertical: vs(4),
+            borderRadius: rs(999),
+            borderWidth: 1,
+            borderColor: notifEnabled ? colors.primary : colors.border,
+            backgroundColor: notifEnabled ? colors.primary + '18' : colors.backgroundSecondary,
+          }}
+        >
+          <Text style={{ fontSize: fs(11), fontWeight: '800', color: notifEnabled ? colors.primary : colors.textSecondary }}>
+            {notifEnabled ? '🔔' : '🔕'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Instant Day-1 Benefit Strip */}
+      <View
+        style={{
+          backgroundColor: colors.primary + '12',
+          borderRadius: rs(10),
+          paddingHorizontal: rs(10),
+          paddingVertical: vs(6),
+        }}
+      >
+        <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
+          {plan.benefitSummary.headline}
+        </Text>
+      </View>
+
+      {/* GPS Reroute Callout */}
+      {plan.rerouteHeadline && (
+        <View
+          style={{
+            backgroundColor: '#D9770618',
+            borderRadius: rs(10),
+            borderWidth: 1,
+            borderColor: '#D9770644',
+            paddingHorizontal: rs(10),
+            paddingVertical: vs(6),
+          }}
+        >
+          <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: '#B45309', lineHeight: fs(16) }}>
+            {isZh ? `🧭 已为你重新规划路线：${plan.rerouteHeadline}` : `🧭 Rerouted: ${plan.rerouteHeadline}`}
+          </Text>
+        </View>
+      )}
+
+      {/* Actionable Task Rows (clean 1-line title + Done/Missed/Action buttons) */}
+      <View style={{ gap: vs(7) }}>
+        {visibleItems.map((item) => {
+          const isDone = item.status === 'done';
+          const isMissed = item.status === 'missed';
+          return (
+            <View
+              key={item.id}
+              style={{
+                borderRadius: rs(12),
+                borderWidth: 1,
+                borderColor: item.isCurrent
+                  ? colors.primary
+                  : item.isRerouted
+                  ? '#D9770660'
+                  : colors.border,
+                backgroundColor: isDone
+                  ? colors.success + '10'
+                  : isMissed
+                  ? colors.backgroundSecondary
+                  : item.isCurrent
+                  ? colors.primary + '0C'
+                  : colors.backgroundSecondary,
+                paddingHorizontal: rs(10),
+                paddingVertical: vs(8),
+                gap: vs(5),
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(6) }}>
+                <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: item.isCurrent ? colors.primary : colors.textSecondary }}>
+                  {item.timeLabel}
+                  {item.isCurrent ? (isZh ? ' · 当前' : ' · Now') : ''}
+                  {item.isRerouted ? (isZh ? ' · 新路线' : ' · Rerouted') : ''}
+                </Text>
+                <TouchableOpacity
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    onLaunchAction(item.actionType);
+                  }}
+                  style={{
+                    paddingHorizontal: rs(8),
+                    paddingVertical: vs(3),
+                    borderRadius: rs(8),
+                    backgroundColor: colors.primary + '1A',
+                  }}
+                >
+                  <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: colors.primary }}>
+                    {item.actionLabel} ›
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <Text
+                numberOfLines={1}
+                style={{
+                  fontSize: fs(13),
+                  fontWeight: '800',
+                  color: isMissed ? colors.textSecondary : colors.text,
+                  textDecorationLine: isDone ? 'line-through' : 'none',
+                }}
+              >
+                {item.title}
+              </Text>
+
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
+                <TouchableOpacity
+                  onPress={() => toggleSlotStatus(item.id, 'done')}
+                  style={{
+                    paddingHorizontal: rs(9),
+                    paddingVertical: vs(4),
+                    borderRadius: rs(8),
+                    borderWidth: 1,
+                    borderColor: isDone ? colors.success : colors.border,
+                    backgroundColor: isDone ? colors.success + '20' : colors.card,
+                  }}
+                >
+                  <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: isDone ? colors.success : colors.textSecondary }}>
+                    {isDone ? (isZh ? '✅ 已做到' : '✅ Done') : isZh ? '✅ 按要求做了' : '✅ Did It'}
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => toggleSlotStatus(item.id, 'missed')}
+                  style={{
+                    paddingHorizontal: rs(9),
+                    paddingVertical: vs(4),
+                    borderRadius: rs(8),
+                    borderWidth: 1,
+                    borderColor: isMissed ? '#D97706' : colors.border,
+                    backgroundColor: isMissed ? '#D9770620' : colors.card,
+                  }}
+                >
+                  <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: isMissed ? '#B45309' : colors.textSecondary }}>
+                    {isMissed ? (isZh ? '⏭ 已偏航重算' : '⏭ Rerouted') : isZh ? '⏭ 没做到' : '⏭ Missed'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          );
+        })}
+      </View>
+
+      <TouchableOpacity
+        onPress={() => {
+          Haptics.selectionAsync();
+          setShowAllSlots((prev) => !prev);
+        }}
+        style={{ alignItems: 'center', paddingTop: vs(2) }}
+      >
+        <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary }}>
+          {showAllSlots
+            ? isZh ? '收起，仅看当前重点 ▴' : 'Show Current Focus Only ▴'
+            : isZh ? `展开全天 ${plan.items.length} 个时辰计划 ▾` : `View All ${plan.items.length} Shichen Steps ▾`}
+        </Text>
+      </TouchableOpacity>
+    </View>
+  );
+};

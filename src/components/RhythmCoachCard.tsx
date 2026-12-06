@@ -44,8 +44,12 @@ export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = ({ onAction }) =>
         </View>
       </View>
 
-      <Text style={[styles.title, { color: colors.text }]}>{insight.title}</Text>
-      <Text style={[styles.body, { color: colors.textSecondary }]}>{insight.body}</Text>
+      <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+        {insight.title}
+      </Text>
+      <Text style={[styles.body, { color: colors.textSecondary }]} numberOfLines={2}>
+        {insight.body}
+      </Text>
 
       <TouchableOpacity
         style={[styles.actionBtn, { borderColor: colors.primary + '55', backgroundColor: colors.primary + '10' }]}

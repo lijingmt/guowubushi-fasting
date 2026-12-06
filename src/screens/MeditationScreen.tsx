@@ -114,6 +114,7 @@ import { ScriptureStatsModal } from '../components/ScriptureStatsModal';
 import { ScriptureVerseSealModal } from '../components/ScriptureVerseSealModal';
 import { IncenseBurnTimer } from '../components/IncenseBurnTimer';
 import { BreathworkNapModal, type BreathworkNapTab } from '../components/BreathworkNapModal';
+import type { BreathworkProtocolId } from '../utils/breathworkStudio';
 import { AudioGuideLibraryModal } from '../components/AudioGuideLibraryModal';
 import type { AudioGuideCategory } from '../data/scriptureAudioGuides';
 import {
@@ -263,6 +264,7 @@ export const MeditationScreen = () => {
   const [verseSealTrackId, setVerseSealTrackId] = useState<ScriptureTrackId | null>(null);
   const [showBreathworkModal, setShowBreathworkModal] = useState(false);
   const [breathworkInitialTab, setBreathworkInitialTab] = useState<BreathworkNapTab>('breathwork');
+  const [breathworkInitialProtocol, setBreathworkInitialProtocol] = useState<BreathworkProtocolId>('dao_408');
   const [showAudioGuidesModal, setShowAudioGuidesModal] = useState(false);
   const [audioGuideInitialCategory, setAudioGuideInitialCategory] =
     useState<AudioGuideCategory>('classic_guide');
@@ -1034,7 +1036,12 @@ export const MeditationScreen = () => {
         if (parsed.timerVisualMode === 'digital' || parsed.timerVisualMode === 'incense') {
           setTimerVisualMode(parsed.timerVisualMode);
         }
-        if (parsed.breathHapticPreset === 'office_446' || parsed.breathHapticPreset === 'deep_478') {
+        if (
+          parsed.breathHapticPreset === 'dao_408' ||
+          parsed.breathHapticPreset === 'office_423' ||
+          parsed.breathHapticPreset === 'office_446' ||
+          parsed.breathHapticPreset === 'deep_478'
+        ) {
           setBreathHapticPreset(parsed.breathHapticPreset);
           breathHapticPresetRef.current = parsed.breathHapticPreset;
         }
@@ -1712,15 +1719,16 @@ export const MeditationScreen = () => {
       {/* 极简禅境 Focus Stage：呼吸光球 / 小憩 / 免费经典导读 + 常用法门预设 */}
       {!hasActiveSession && (
         <View style={{ paddingHorizontal: rl.isDualColumn ? 0 : layout.contentPadding, marginBottom: rl.isCompactHeight ? vs(6) : vs(10) }}>
-          <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(8) }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), marginBottom: vs(8) }}>
             <TouchableOpacity
               onPress={() => {
                 Haptics.selectionAsync();
+                setBreathworkInitialProtocol(settings.lifestyleMode === 'office' ? 'office_423' : 'dao_408');
                 setBreathworkInitialTab('breathwork');
                 setShowBreathworkModal(true);
               }}
               style={{
-                flex: 1,
+                width: '48%',
                 paddingVertical: vs(8),
                 paddingHorizontal: rs(6),
                 borderRadius: rs(12),
@@ -1731,7 +1739,29 @@ export const MeditationScreen = () => {
               }}
             >
               <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
-                {isZh ? '🌬️ 呼吸光球' : '🌬️ Breathwork'}
+                {isZh ? '🌬️ 4-0-8 呼吸动画' : '🌬️ 4-0-8 Breath'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => {
+                Haptics.selectionAsync();
+                setBreathworkInitialProtocol('office_423');
+                setBreathworkInitialTab('posture');
+                setShowBreathworkModal(true);
+              }}
+              style={{
+                width: '48%',
+                paddingVertical: vs(8),
+                paddingHorizontal: rs(6),
+                borderRadius: rs(12),
+                borderWidth: 1,
+                borderColor: colors.primary + '36',
+                backgroundColor: colors.card,
+                alignItems: 'center',
+              }}
+            >
+              <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
+                {isZh ? '🪑 免盘腿坐姿' : '🪑 Chair Sit'}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -1741,7 +1771,7 @@ export const MeditationScreen = () => {
                 setShowBreathworkModal(true);
               }}
               style={{
-                flex: 1,
+                width: '48%',
                 paddingVertical: vs(8),
                 paddingHorizontal: rs(6),
                 borderRadius: rs(12),
@@ -1763,7 +1793,7 @@ export const MeditationScreen = () => {
                 setShowAudioGuidesModal(true);
               }}
               style={{
-                flex: 1,
+                width: '48%',
                 paddingVertical: vs(8),
                 paddingHorizontal: rs(6),
                 borderRadius: rs(12),
@@ -2475,15 +2505,15 @@ export const MeditationScreen = () => {
               }}
             >
               <Text style={[styles.soundSelectorLabel, { color: colors.textSecondary, flex: 1, flexShrink: 1 }]} numberOfLines={1}>
-                {isZh ? '🪷 闭眼触觉观息 (4-4-6)' : isEs ? '🪷 Guía Táctil 4-4-6' : '🪷 Eyes-Closed Haptic Breath'}
+                {isZh ? '🪷 闭眼触觉吐纳 (4-0-8 / 4-2-3)' : isEs ? '🪷 Guía Táctil Respiración' : '🪷 Eyes-Closed Haptic Breath'}
               </Text>
               <Text style={{ fontSize: fs(13), fontWeight: '800', color: hapticBreathEnabled ? colors.primary : colors.textLight, flexShrink: 0 }}>
                 {hapticBreathEnabled ? (isZh ? '已开启' : 'ON') : (isZh ? '关闭' : 'OFF')}
               </Text>
             </TouchableOpacity>
             {hapticBreathEnabled && (
-              <View style={{ flexDirection: 'row', gap: rs(8), paddingHorizontal: rs(4) }}>
-                {(['office_446', 'deep_478'] as const).map((pid) => {
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), paddingHorizontal: rs(4) }}>
+                {(['dao_408', 'office_423', 'office_446', 'deep_478'] as const).map((pid) => {
                   const preset = BREATH_HAPTIC_PRESETS[pid];
                   const active = breathHapticPreset === pid;
                   return (
@@ -2496,9 +2526,9 @@ export const MeditationScreen = () => {
                         void persistMixer({ breathHapticPreset: pid });
                       }}
                       style={{
-                        flex: 1,
+                        width: '48%',
                         paddingVertical: vs(6),
-                        paddingHorizontal: rs(10),
+                        paddingHorizontal: rs(8),
                         borderRadius: rs(10),
                         borderWidth: 1,
                         borderColor: active ? colors.primary : colors.border,
@@ -4374,6 +4404,7 @@ export const MeditationScreen = () => {
       <BreathworkNapModal
         visible={showBreathworkModal}
         initialTab={breathworkInitialTab}
+        initialProtocolId={breathworkInitialProtocol}
         onClose={() => setShowBreathworkModal(false)}
         onCompleteSession={(minutes) => {
           void addPractice('meditation', minutes, 'cross_leg');

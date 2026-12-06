@@ -220,11 +220,17 @@ import {
   parseOpenFoodFactsProduct,
 } from '../src/utils/foodBarcodeAndOcr';
 import {
+  BEGINNER_POSTURE_GUIDES,
   BREATHWORK_PROTOCOLS,
   POWER_NAP_DURATIONS_MIN,
   buildNapWakeSchedule,
   computeBreathVisualStep,
 } from '../src/utils/breathworkStudio';
+import {
+  SHICHEN_TODO_SLOTS,
+  buildShichenNavigationPlan,
+  buildShichenNotificationPayloads,
+} from '../src/utils/shichenNavigator';
 import {
   SCRIPTURE_AUDIO_GUIDES,
   getAudioGuideForTrack,
@@ -4727,7 +4733,7 @@ async function main() {
   });
 
   await runSection('69. Standalone Visual Breathwork Studio & 20-Min Power Nap (#4)', () => {
-    assert.equal(BREATHWORK_PROTOCOLS.length, 4);
+    assert.equal(BREATHWORK_PROTOCOLS.length, 6);
     assert.deepEqual([...POWER_NAP_DURATIONS_MIN], [15, 20, 25]);
     const step0 = computeBreathVisualStep(0, 'box_4444', 'zh');
     assert.equal(step0.phase, 'inhale');
@@ -5266,6 +5272,96 @@ async function main() {
     assert.equal(cloudTotal, 5149);
     assert.equal(cloudDownloaded, 2000);
     assert.ok(dt < 50, `Single-pass 5,575-track summary scan took too long: ${dt}ms`);
+  });
+
+  await runSection('84. 12-Shichen GPS Rerouting To-Do, Office/Leisure Modes, 4-0-8/4-2-3 Breathwork & Beginner Posture Guides', () => {
+    const rootDir = path.resolve(__dirname, '..');
+
+    // 1. 12-Shichen To-Do slots & GPS rerouting
+    assert.equal(SHICHEN_TODO_SLOTS.length, 6);
+    const cleanOffice = buildShichenNavigationPlan({
+      mode: 'office',
+      statuses: { mao_chen: 'done', wu_noon: 'done' },
+      nowHour: 15,
+      language: 'zh',
+    });
+    assert.equal(cleanOffice.currentSlotId, 'shen_water');
+    assert.equal(cleanOffice.benefitSummary.completedCount, 2);
+    assert.ok(cleanOffice.benefitSummary.calmMinutesEarned >= 5);
+    assert.equal(cleanOffice.rerouteHeadline, null);
+
+    // Missed wu_noon triggers downstream GPS rerouting for shen_water / xu_winddown / hai_sleep
+    const reroutedOffice = buildShichenNavigationPlan({
+      mode: 'office',
+      statuses: { mao_chen: 'done', wu_noon: 'missed' },
+      nowHour: 15,
+      language: 'zh',
+    });
+    assert.ok(reroutedOffice.rerouteHeadline && reroutedOffice.rerouteHeadline.includes('4-0-8'));
+    const shen = reroutedOffice.items.find((i) => i.id === 'shen_water')!;
+    assert.equal(shen.isRerouted, true);
+    assert.equal(shen.actionType, 'breath_408');
+
+    const leisurePlan = buildShichenNavigationPlan({
+      mode: 'leisure',
+      statuses: { you_calm: 'missed' },
+      nowHour: 21,
+      language: 'en',
+    });
+    const hai = leisurePlan.items.find((i) => i.id === 'hai_sleep')!;
+    assert.equal(hai.isCurrent, true);
+    assert.equal(hai.isRerouted, true);
+
+    const notifsOffice = buildShichenNotificationPayloads('office', 'zh');
+    const notifsLeisure = buildShichenNotificationPayloads('leisure', 'en');
+    assert.equal(notifsOffice.length, 6);
+    assert.equal(notifsLeisure.length, 6);
+
+    // 2. 4-0-8 Daoist & 4-2-3 Office breathwork + zero-hold check + beginner postures
+    const dao408 = BREATHWORK_PROTOCOLS.find((p) => p.id === 'dao_408')!;
+    const office423 = BREATHWORK_PROTOCOLS.find((p) => p.id === 'office_423')!;
+    assert.ok(dao408 && dao408.inhaleSec === 4 && dao408.holdInSec === 0 && dao408.exhaleSec === 8);
+    assert.ok(office423 && office423.inhaleSec === 4 && office423.holdInSec === 2 && office423.exhaleSec === 3);
+    const phases408 = new Set<string>();
+    for (let s = 0; s < 12; s += 1) {
+      phases408.add(computeBreathVisualStep(s, 'dao_408', 'zh').phase);
+    }
+    assert.equal(phases408.has('hold_in'), false, 'dao_408 must NEVER enter hold_in phase');
+    assert.ok(phases408.has('inhale') && phases408.has('exhale'));
+
+    assert.equal(BEGINNER_POSTURE_GUIDES.length, 2);
+    assert.ok(BEGINNER_POSTURE_GUIDES.some((g) => g.id === 'office_chair' && g.recommendedProtocol === 'office_423'));
+    assert.ok(BEGINNER_POSTURE_GUIDES.some((g) => g.id === 'home_seated' && g.recommendedProtocol === 'dao_408'));
+
+    // 3. Haptic breath presets (dao_408 = 12s, office_423 = 9s)
+    assert.equal(BREATH_HAPTIC_PRESETS.dao_408.holdSec, 0);
+    assert.equal(getBreathHapticCue(0, 'dao_408').phase, 'inhale');
+    assert.equal(getBreathHapticCue(4, 'dao_408').phase, 'exhale');
+    assert.equal(getBreathHapticCue(4, 'office_423').phase, 'hold');
+    assert.equal(getBreathHapticCue(6, 'office_423').phase, 'exhale');
+
+    // 4. UI wiring & paywall freedom audit
+    const homeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/HomeScreen.tsx'), 'utf8');
+    const navCardSrc = fs.readFileSync(path.join(rootDir, 'src/components/ShichenNavigatorCard.tsx'), 'utf8');
+    const modalSrc = fs.readFileSync(path.join(rootDir, 'src/components/BreathworkNapModal.tsx'), 'utf8');
+    const medSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    const notifSrc = fs.readFileSync(path.join(rootDir, 'src/services/smartNotifications.ts'), 'utf8');
+
+    assert.ok(homeSrc.includes('ShichenNavigatorCard') && homeSrc.includes('breathworkInitialProtocol'));
+    assert.ok(navCardSrc.includes('syncShichenTodoNotifications') && navCardSrc.includes('lifestyleMode'));
+    assert.ok(modalSrc.includes('BEGINNER_POSTURE_GUIDES') && modalSrc.includes('initialProtocolId'));
+    assert.ok(medSrc.includes('dao_408') && medSrc.includes('office_423'));
+    assert.ok(notifSrc.includes('export async function syncShichenTodoNotifications'));
+
+    for (const [label, src] of [
+      ['shichenNavigator.ts', fs.readFileSync(path.join(rootDir, 'src/utils/shichenNavigator.ts'), 'utf8')],
+      ['ShichenNavigatorCard.tsx', navCardSrc],
+      ['BreathworkNapModal.tsx', modalSrc],
+    ]) {
+      for (const forbidden of ['openProStore', 'isProUnlocked', 'isLiteUnlocked', 'Pro 🔒', 'VIP']) {
+        assert.ok(!src.includes(forbidden), `${label} must stay 100% free without ${forbidden}`);
+      }
+    }
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

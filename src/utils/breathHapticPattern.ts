@@ -1,4 +1,4 @@
-export type BreathHapticPresetId = 'office_446' | 'deep_478';
+export type BreathHapticPresetId = 'dao_408' | 'office_423' | 'office_446' | 'deep_478';
 
 export interface BreathHapticPreset {
   id: BreathHapticPresetId;
@@ -12,6 +12,26 @@ export interface BreathHapticPreset {
 }
 
 export const BREATH_HAPTIC_PRESETS: Record<BreathHapticPresetId, BreathHapticPreset> = {
+  dao_408: {
+    id: 'dao_408',
+    inhaleSec: 4,
+    holdSec: 0,
+    exhaleSec: 8,
+    titleZh: '4-0-8 道家吐纳',
+    titleEn: '4-0-8 Daoist Smooth',
+    descZh: '吸4秒·不停顿·呼8秒，顺气消食零憋气，最适合初阶打坐',
+    descEn: '4s inhale, 0s hold, 8s smooth exhale for beginners & digestion',
+  },
+  office_423: {
+    id: 'office_423',
+    inhaleSec: 4,
+    holdSec: 2,
+    exhaleSec: 3,
+    titleZh: '4-2-3 工位养神',
+    titleEn: '4-2-3 Desk Reset',
+    descZh: '吸4秒·轻停2秒·呼3秒，上班闭目静坐快速清脑回神',
+    descEn: '4s in, 2s pause, 3s out for rapid office chair mental reset',
+  },
   office_446: {
     id: 'office_446',
     inhaleSec: 4,
@@ -48,7 +68,7 @@ export function getBreathHapticCue(
   presetId: BreathHapticPresetId = 'office_446'
 ): BreathHapticCue {
   const preset = BREATH_HAPTIC_PRESETS[presetId] || BREATH_HAPTIC_PRESETS.office_446;
-  const cycleLength = preset.inhaleSec + preset.holdSec + preset.exhaleSec;
+  const cycleLength = Math.max(1, preset.inhaleSec + preset.holdSec + preset.exhaleSec);
   const safeSec = Math.max(0, Math.floor(elapsedSec));
   const secInCycle = safeSec % cycleLength;
 
@@ -69,7 +89,7 @@ export function getBreathHapticCue(
     };
   }
 
-  if (secInCycle < preset.inhaleSec + preset.holdSec) {
+  if (preset.holdSec > 0 && secInCycle < preset.inhaleSec + preset.holdSec) {
     const holdElapsed = secInCycle - preset.inhaleSec;
     return {
       phase: 'hold',

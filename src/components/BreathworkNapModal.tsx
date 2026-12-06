@@ -12,6 +12,7 @@ import { Audio } from 'expo-av';
 import * as Haptics from 'expo-haptics';
 import type { Language } from '../i18n/translations';
 import {
+  BEGINNER_POSTURE_GUIDES,
   BREATHWORK_PROTOCOLS,
   POWER_NAP_DURATIONS_MIN,
   buildNapWakeSchedule,
@@ -20,11 +21,12 @@ import {
 } from '../utils/breathworkStudio';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 
-export type BreathworkNapTab = 'breathwork' | 'nap';
+export type BreathworkNapTab = 'breathwork' | 'posture' | 'nap';
 
 interface BreathworkNapModalProps {
   visible: boolean;
   initialTab?: BreathworkNapTab;
+  initialProtocolId?: BreathworkProtocolId;
   onClose: () => void;
   onCompleteSession?: (minutes: number) => void;
   colors: any;
@@ -43,6 +45,7 @@ const AMBIENT_OPTIONS: ReadonlyArray<{ id: NapAmbient; zh: string; en: string }>
 export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
   visible,
   initialTab = 'breathwork',
+  initialProtocolId = 'dao_408',
   onClose,
   onCompleteSession,
   colors,
@@ -53,7 +56,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
   const isEs = language === 'es';
 
   const [tab, setTab] = useState<BreathworkNapTab>(initialTab);
-  const [protocolId, setProtocolId] = useState<BreathworkProtocolId>('box_4444');
+  const [protocolId, setProtocolId] = useState<BreathworkProtocolId>(initialProtocolId);
   const [breathMinutes, setBreathMinutes] = useState<number>(2);
   const [breathRunning, setBreathRunning] = useState(false);
   const [breathElapsedSec, setBreathElapsedSec] = useState(0);
@@ -73,10 +76,11 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
   useEffect(() => {
     if (visible) {
       setTab(initialTab);
+      setProtocolId(initialProtocolId);
     } else {
       stopAllAudioAndTimers();
     }
-  }, [visible, initialTab]);
+  }, [visible, initialTab, initialProtocolId]);
 
   useEffect(() => () => stopAllAudioAndTimers(), []);
 
@@ -257,6 +261,8 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
+  if (!visible) return null;
+
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View
@@ -282,6 +288,8 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
             <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text }}>
               {tab === 'breathwork'
                 ? isZh ? '🌬️ 呼吸引导光球馆' : isEs ? '🌬️ Respiración Visual' : '🌬️ Breathwork Studio'
+                : tab === 'posture'
+                ? isZh ? '🪑 初阶免盘腿坐姿指引' : isEs ? '🪑 Postura Inicial Sin Estrés' : '🪑 Beginner Seated Posture'
                 : isZh ? '🌙 午休小憩与渐强柔钟' : isEs ? '🌙 Siesta Suave' : '🌙 Power Nap & Chime'}
             </Text>
             <TouchableOpacity
@@ -299,11 +307,12 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
             </TouchableOpacity>
           </View>
 
-          <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(12) }}>
+          <View style={{ flexDirection: 'row', gap: rs(6), marginBottom: vs(12) }}>
             {(
               [
-                { id: 'breathwork' as const, zh: '🌬️ 呼吸光球', en: '🌬️ Breathwork' },
-                { id: 'nap' as const, zh: '🌙 午休小憩', en: '🌙 Power Nap' },
+                { id: 'breathwork' as const, zh: '🌬️ 呼吸动画', en: '🌬️ Breathe' },
+                { id: 'posture' as const, zh: '🪑 免盘腿坐姿', en: '🪑 Posture' },
+                { id: 'nap' as const, zh: '🌙 午休小憩', en: '🌙 Nap' },
               ]
             ).map((opt) => {
               const active = tab === opt.id;
@@ -317,6 +326,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                   style={{
                     flex: 1,
                     paddingVertical: vs(8),
+                    paddingHorizontal: rs(4),
                     borderRadius: rs(12),
                     borderWidth: 1,
                     borderColor: active ? colors.primary : colors.border,
@@ -324,7 +334,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                     alignItems: 'center',
                   }}
                 >
-                  <Text style={{ fontSize: fs(13), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
+                  <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
                     {isZh ? opt.zh : opt.en}
                   </Text>
                 </TouchableOpacity>
@@ -333,7 +343,61 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false}>
-            {tab === 'breathwork' ? (
+            {tab === 'posture' ? (
+              <View style={{ gap: vs(12), paddingBottom: vs(12) }}>
+                {BEGINNER_POSTURE_GUIDES.map((guide) => {
+                  const steps = isZh ? guide.stepsZh : isEs ? guide.stepsEs : guide.stepsEn;
+                  return (
+                    <View
+                      key={guide.id}
+                      style={{
+                        padding: rs(14),
+                        borderRadius: rs(16),
+                        borderWidth: 1,
+                        borderColor: colors.border,
+                        backgroundColor: colors.backgroundSecondary,
+                        gap: vs(8),
+                      }}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8) }}>
+                        <Text style={{ flex: 1, fontSize: fs(14), fontWeight: '800', color: colors.text }}>
+                          {guide.icon} {isZh ? guide.titleZh : isEs ? guide.titleEs : guide.titleEn}
+                        </Text>
+                        <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.primary }}>
+                          {isZh ? guide.badgeZh : isEs ? guide.badgeEs : guide.badgeEn}
+                        </Text>
+                      </View>
+                      {steps.map((step, sIdx) => (
+                        <Text key={sIdx} style={{ fontSize: fs(12.5), lineHeight: fs(18), color: colors.textSecondary }}>
+                          {step}
+                        </Text>
+                      ))}
+                      <TouchableOpacity
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          setProtocolId(guide.recommendedProtocol);
+                          setTab('breathwork');
+                        }}
+                        style={{
+                          alignSelf: 'flex-start',
+                          marginTop: vs(2),
+                          paddingHorizontal: rs(12),
+                          paddingVertical: vs(7),
+                          borderRadius: rs(10),
+                          backgroundColor: colors.primary,
+                        }}
+                      >
+                        <Text style={{ fontSize: fs(12), fontWeight: '800', color: '#FFF' }}>
+                          {guide.recommendedProtocol === 'office_423'
+                            ? isZh ? '立即体验工位 4-2-3 养神 ›' : 'Try 4-2-3 Desk Breath ›'
+                            : isZh ? '立即体验道家 4-0-8 吐纳 ›' : 'Try Daoist 4-0-8 Breath ›'}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })}
+              </View>
+            ) : tab === 'breathwork' ? (
               <View style={{ gap: vs(10), paddingBottom: vs(12) }}>
                 <View style={{ alignItems: 'center', justifyContent: 'center', height: rs(175) }}>
                   <Animated.View

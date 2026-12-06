@@ -1,6 +1,8 @@
 import type { Language } from '../i18n/translations';
 
 export type BreathworkProtocolId =
+  | 'dao_408'
+  | 'office_423'
   | 'box_4444'
   | 'calm_478'
   | 'resonance_55'
@@ -21,6 +23,32 @@ export interface BreathworkProtocol {
 }
 
 export const BREATHWORK_PROTOCOLS: readonly BreathworkProtocol[] = [
+  {
+    id: 'dao_408',
+    inhaleSec: 4,
+    holdInSec: 0,
+    exhaleSec: 8,
+    holdOutSec: 0,
+    titleZh: '道家 4-0-8 · 舒缓吐纳',
+    titleEn: 'Daoist 4-0-8 · Smooth Exhale',
+    titleEs: 'Daoísta 4-0-8 · Exhalación Larga',
+    subtitleZh: '吸4秒 · 不屏息 · 呼8秒，顺气消食、新手最易坚持的道家吐纳法',
+    subtitleEn: 'Inhale 4s, zero breath-hold, smooth 8s exhale — gentle Daoist calm',
+    subtitleEs: 'Inhala 4s sin retención y exhala 8s suave para calmar al instante',
+  },
+  {
+    id: 'office_423',
+    inhaleSec: 4,
+    holdInSec: 2,
+    exhaleSec: 3,
+    holdOutSec: 0,
+    titleZh: '工位 4-2-3 · 闭目养神',
+    titleEn: 'Desk 4-2-3 · Quick Eyes-Closed Reset',
+    titleEs: 'Oficina 4-2-3 · Descanso Visual',
+    subtitleZh: '吸4秒 · 停2秒 · 呼3秒，上班族盯屏累了直接靠椅闭眼 2 分钟回神',
+    subtitleEn: '4s in, 2s pause, 3s out — fast chair-based energy & eye recovery at work',
+    subtitleEs: '4s in, 2s pausa, 3s out — recarga rápida en tu silla sin cruzar piernas',
+  },
   {
     id: 'box_4444',
     inhaleSec: 4,
@@ -175,3 +203,73 @@ export function buildNapWakeSchedule(durationMin: number): {
     gentleChimeVolumes: [0.22, 0.45, 0.72],
   };
 }
+
+export interface BeginnerPostureGuide {
+  id: 'office_chair' | 'home_seated';
+  icon: string;
+  recommendedProtocol: BreathworkProtocolId;
+  titleZh: string;
+  titleEn: string;
+  titleEs: string;
+  badgeZh: string;
+  badgeEn: string;
+  badgeEs: string;
+  stepsZh: readonly string[];
+  stepsEn: readonly string[];
+  stepsEs: readonly string[];
+}
+
+export const BEGINNER_POSTURE_GUIDES: readonly BeginnerPostureGuide[] = [
+  {
+    id: 'office_chair',
+    icon: '💼',
+    recommendedProtocol: 'office_423',
+    titleZh: '工位靠椅静坐（免盘腿）',
+    titleEn: 'Office Chair Reset (No Cross-Legs)',
+    titleEs: 'Postura en Silla de Oficina',
+    badgeZh: '适合上班族 · 对屏也能练',
+    badgeEn: 'Desk-Friendly · 2-3m',
+    badgeEs: 'Apto para Oficina · 2-3m',
+    stepsZh: [
+      '1. 双脚平踩地面、腰背轻贴椅背，臀部坐满椅面 2/3，完全不需要盘腿；',
+      '2. 双手掌心向下轻放膝盖或大腿上，双肩自然下沉、下巴微收，轻闭双眼；',
+      '3. 专注「4-2-3 呼吸」，呼气时默想眼皮与肩颈跟着松下来，2 分钟即可回神。',
+    ],
+    stepsEn: [
+      '1. Keep both feet flat on the floor with lower back gently supported — never force cross-legs;',
+      '2. Rest palms lightly on your thighs, drop both shoulders down, and soften your jaw;',
+      '3. Gently close your eyes (or soften gaze) and follow 4-2-3 breathing for 2-3 minutes.',
+    ],
+    stepsEs: [
+      '1. Mantén ambos pies firmes en el suelo y la espalda apoyada sin cruzar las piernas;',
+      '2. Apoya las manos sobre los muslos y relaja los hombros hacia abajo;',
+      '3. Cierra los ojos con suavidad y sigue el ritmo 4-2-3 durante 2-3 minutos.',
+    ],
+  },
+  {
+    id: 'home_seated',
+    icon: '🌿',
+    recommendedProtocol: 'dao_408',
+    titleZh: '居家初阶散盘 / 床边正坐',
+    titleEn: 'Beginner Loose Sit or Bedside Seated',
+    titleEs: 'Postura Inicial en Casa',
+    badgeZh: '适合新手 · 舒适不麻腿',
+    badgeEn: 'Beginner · Zero Knee Strain',
+    badgeEs: 'Principiantes · Sin Tensión',
+    stepsZh: [
+      '1. 臀下垫 4–6 厘米折叠毛巾或软枕，双小腿前后自然交叠（散盘）或坐床沿垂足；',
+      '2. 脊柱像一串温和吊起的玉珠自然舒展即可，切忌僵硬挺胸憋气；',
+      '3. 配合「道家 4-0-8 吐纳」只练一呼一吸：鼻吸 4 秒、口/鼻缓呼 8 秒不憋气。',
+    ],
+    stepsEn: [
+      '1. Sit on a 5cm folded towel or cushion with ankles loosely crossed (or seated at bedside);',
+      '2. Let the spine lengthen naturally without forcing your chest stiff;',
+      '3. Follow Daoist 4-0-8 cadence: effortless 4s inhale and long 8s exhale with zero breath hold.',
+    ],
+    stepsEs: [
+      '1. Siéntate sobre un cojín bajo con los tobillos sueltos o al borde de la cama;',
+      '2. Alarga la espalda con naturalidad sin tensar el pecho;',
+      '3. Sigue el ritmo 4-0-8: inhala 4s suave y exhala 8s continuo sin retener.',
+    ],
+  },
+] as const;

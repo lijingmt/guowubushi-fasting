@@ -45,6 +45,7 @@ export interface WellnessRecord {
 }
 
 export type TempleAffiliationRole = 'resident' | 'guest_monk' | 'home_lay' | 'custom';
+export type LifestyleMode = 'office' | 'leisure';
 
 export interface TempleAffiliation {
   siteId?: string;
@@ -87,6 +88,8 @@ export interface UserSettings {
   athleteEventDate?: string;
   athleteCampCheckIns?: Record<string, boolean>;
   homeFocusMode?: boolean;
+  lifestyleMode?: LifestyleMode;
+  shichenTodoNotifications?: boolean;
   onboardingPersona?: 'eastern_zen' | 'secular_modern';
   thirdTabMode?: 'auto' | 'cantongqi' | 'meals' | 'listening';
   autoCloudSync?: boolean;
