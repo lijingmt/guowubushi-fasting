@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T23:57:30Z",
+  "updatedAt": "2026-12-06T00:10:00Z",
   "maintainer": "lijingmt",
   "copyrightPolicy": "Owner-curated public domain Eastern classics & OpenAI-synthesized stereo audio owned by GuowuBushiFasting. Pull-based serverless distribution via GitHub Releases and trusted public archive mirrors.",
   "volumes": [
@@ -49,6 +49,14 @@
       "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol6-medicine-arts/texts-vol6-medicine-arts.json",
       "trackCount": 900,
       "updatedAt": "2026-12-05T23:57:30Z"
+    },
+    {
+      "tag": "classics-audio-vol7-grand-finale",
+      "titleZh": "第七卷：900 集山海经、周易十翼、智囊红楼与高僧开示大成",
+      "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol7-grand-finale/manifest-vol7-grand-finale.json",
+      "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol7-grand-finale/texts-vol7-grand-finale.json",
+      "trackCount": 900,
+      "updatedAt": "2026-12-06T00:10:00Z"
     }
   ]
 }
