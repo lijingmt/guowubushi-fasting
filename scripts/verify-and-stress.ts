@@ -5188,8 +5188,14 @@ async function main() {
     );
     const syncSrc = fs.readFileSync(path.join(rootDir, 'src/services/classicsSyncManager.ts'), 'utf8');
     const listeningSrc = fs.readFileSync(path.join(rootDir, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    const appSrc = fs.readFileSync(path.join(rootDir, 'App.tsx'), 'utf8');
     assert.ok(syncSrc.includes('export async function purgeRevokedOfflineClassics'));
     assert.ok(listeningSrc.includes('purgeRevokedOfflineClassics') && listeningSrc.includes('applyRevokedCleanup'));
+    assert.ok(
+      appSrc.includes('purgeRevokedOfflineClassics') &&
+        appSrc.includes('syncRemoteClassicsRegistry') &&
+        appSrc.includes('isChineseLanguage(language)')
+    );
 
     assert.ok(String((regJson as any).copyrightNoticeZh || '').includes('《过午不食》原创'), 'master-index.json must declare GuowuBushi originality');
     for (const rel of [

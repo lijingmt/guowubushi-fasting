@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -9,6 +9,9 @@ import { AppNavigator } from './src/navigation/Tabs';
 import { WelcomeScreen, checkTermsAgreed } from './src/components/WelcomeScreen';
 import { SplashScreen } from './src/components/SplashScreen';
 import { ProStoreModal } from './src/components/ProStoreModal';
+import { purgeRevokedOfflineClassics } from './src/services/classicsSyncManager';
+import { syncRemoteClassicsRegistry } from './src/services/remoteClassicsRegistry';
+import { isChineseLanguage } from './src/utils/date';
 
 // 开发模式：加载模拟数据脚本
 if (__DEV__) {
@@ -20,10 +23,20 @@ const AppContent: React.FC = () => {
   const { colors, language, isLoading, updateSettings, isBillingEnabled, isProUnlocked, openProStore, onboardingRerunNonce } = useApp();
   const [showSplash, setShowSplash] = useState(true);
   const [showWelcome, setShowWelcome] = useState<boolean | null>(null);
+  const syncedRevocationOnLaunchRef = useRef(false);
 
   useEffect(() => {
     checkWelcomeStatus();
+    // Immediately purge any locally cached revoked audio files on app launch
+    void purgeRevokedOfflineClassics().catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (syncedRevocationOnLaunchRef.current) return;
+    if (!isChineseLanguage(language)) return;
+    syncedRevocationOnLaunchRef.current = true;
+    void syncRemoteClassicsRegistry().catch(() => {});
+  }, [language]);
 
   useEffect(() => {
     if (onboardingRerunNonce > 0) {
