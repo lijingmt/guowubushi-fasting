@@ -1409,6 +1409,9 @@ export const BedtimeListeningScreen: React.FC = () => {
                   </Text>
                 </TouchableOpacity>
               </View>
+              <Text style={{ fontSize: fs(10.5), lineHeight: fs(15), color: colors.textSecondary, marginTop: vs(2) }}>
+                {'📜 原创声明：全部经典原典均取材自全球公有领域古籍；白话导读文稿、多音字正音与立体声音频均由《过午不食》原创出品，100% 永久免费。'}
+              </Text>
             </View>
           )}
 
@@ -1986,6 +1989,26 @@ export const BedtimeListeningScreen: React.FC = () => {
                 </TouchableOpacity>
               );
             })}
+            <View
+              style={{
+                marginTop: vs(12),
+                paddingVertical: vs(10),
+                paddingHorizontal: rs(12),
+                borderRadius: rs(12),
+                borderWidth: 1,
+                borderColor: colors.border,
+                backgroundColor: colors.backgroundSecondary,
+                alignItems: 'center',
+                gap: vs(3),
+              }}
+            >
+              <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.textSecondary }}>
+                {'— 《过午不食》原创出品 —'}
+              </Text>
+              <Text style={{ fontSize: fs(10.5), color: colors.textSecondary, textAlign: 'center', lineHeight: fs(15) }}>
+                {'依据全球公有领域古籍原典编撰、正音校准与立体声录制 · 永久免费'}
+              </Text>
+            </View>
           </ScrollView>
 
           {/* Bottom Full Playback Control Deck */}

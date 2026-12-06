@@ -1259,6 +1259,18 @@ export const SettingsScreen: React.FC = () => {
             Linking.openURL('https://github.com/lijingmt/guowubushi-fasting/blob/main/PRIVACY_POLICY.md');
           }}
         />
+        {isZh && (
+          <SettingItem
+            label={'📜 原创与版权声明'}
+            value={'《过午不食》原创 · 公版古籍'}
+            onPress={() => {
+              Alert.alert(
+                '《过午不食》原创与版权声明',
+                '本应用「听经藏经阁」所涉经典原典均取材自全球公有领域古代典籍；全部导读文稿、古汉语多音字校音及立体声音频均由《过午不食》原创制作并享有完整版权，永久免费开放。'
+              );
+            }}
+          />
+        )}
         <Divider />
         <SettingItem
           label={(language === 'zh' || language === 'zh-Hant') ? '👋 重置欢迎页' : '👋 Reset Welcome'}

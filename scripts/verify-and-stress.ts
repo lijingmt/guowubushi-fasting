@@ -5170,6 +5170,16 @@ async function main() {
         assert.ok(!body.includes(term), `Text for ${c.id} contains non-public-domain term: ${term}`);
       }
     }
+
+    assert.ok(String((regJson as any).copyrightNoticeZh || '').includes('《过午不食》原创'), 'master-index.json must declare GuowuBushi originality');
+    for (const rel of [
+      'src/screens/BedtimeListeningScreen.tsx',
+      'src/components/ListeningPosterModal.tsx',
+      'src/screens/SettingsScreen.tsx',
+    ]) {
+      const src = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+      assert.ok(src.includes('《过午不食》原创'), `${rel} missing 《过午不食》原创 attribution`);
+    }
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
