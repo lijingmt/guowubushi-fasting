@@ -11,9 +11,20 @@
     <key>CFBundleLocalizations</key>
     <array>
       <string>en</string>
-      <string>es</string>
       <string>zh-Hans</string>
       <string>zh-Hant</string>
+      <string>es</string>
+      <string>ja</string>
+      <string>ko</string>
+      <string>fr</string>
+      <string>de</string>
+      <string>pt-BR</string>
+      <string>ru</string>
+      <string>ar</string>
+      <string>it</string>
+      <string>hi</string>
+      <string>vi</string>
+      <string>th</string>
     </array>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>

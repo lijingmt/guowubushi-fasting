@@ -185,12 +185,21 @@ export async function getOrDownloadIntlClassicUri(
   }
   await ensureIntlDir();
   const dest = `${INTL_DIR}${track.filename}`;
-  if (cachedDownloadedIntlFiles.has(track.filename)) {
-    const info = await FileSystem.getInfoAsync(dest).catch(() => null);
-    if (info?.exists && typeof info.size === 'number' && info.size >= 16384) {
-      onProgressPct?.(100);
-      return dest;
-    }
+  const existingInfo = await FileSystem.getInfoAsync(dest).catch(() => null);
+  const existingSize =
+    existingInfo && existingInfo.exists && typeof existingInfo.size === 'number'
+      ? existingInfo.size
+      : null;
+  const existingValid = existingSize !== null && existingSize >= 16384;
+  // Remastered tracks report exact manifest byte size (fallback entries use sentinel 720_000).
+  const hasStaleCachedSize =
+    existingValid &&
+    existingSize !== null &&
+    Boolean(track.bytes && track.bytes !== 720_000 && Math.abs(existingSize - track.bytes) > 64);
+  if (existingValid && !hasStaleCachedSize) {
+    cachedDownloadedIntlFiles.add(track.filename);
+    onProgressPct?.(100);
+    return dest;
   }
 
   const tmp = `${dest}.tmp`;
@@ -230,6 +239,11 @@ export async function getOrDownloadIntlClassicUri(
     }
   } finally {
     await FileSystem.deleteAsync(tmp, { idempotent: true }).catch(() => {});
+  }
+  if (existingValid) {
+    cachedDownloadedIntlFiles.add(track.filename);
+    onProgressPct?.(100);
+    return dest;
   }
   return null;
 }

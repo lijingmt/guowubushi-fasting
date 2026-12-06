@@ -5427,6 +5427,7 @@ async function main() {
     assert.ok(listeningSrc.includes('loadIntlClassicsForLanguage') && listeningSrc.includes('getOrDownloadIntlClassicUri'));
     assert.ok(listeningSrc.includes('isZh={isZh}') && listeningSrc.includes('useState<0.8 | 1.0 | 1.25>(1.0)'));
     assert.ok(intlSyncSrc.includes('DOWNLOAD_TIMEOUT_MS = 25_000') && intlSyncSrc.includes('readDirectoryAsync'));
+    assert.ok(intlSyncSrc.includes('hasStaleCachedSize'), 'Missing remastered audio byte-size cache invalidation');
 
     const intlIndexPath = path.join(rootDir, 'classics-registry/intl-index.json');
     assert.ok(fs.existsSync(intlIndexPath), 'Missing classics-registry/intl-index.json');
@@ -5434,11 +5435,12 @@ async function main() {
     let intlTrackTotal = 0;
     for (const lang of INTL_LISTENING_LANGS) {
       const langMeta = intlIndex.languages?.[lang];
-      assert.ok(langMeta && langMeta.count === 6, `Expected 6 Phase-1 classics in intl-index.json for ${lang}`);
+      assert.ok(langMeta && langMeta.count >= 6, `Expected >= 6 classics in intl-index.json for ${lang}`);
       assert.ok(typeof langMeta.manifestUrl === 'string' && langMeta.manifestUrl.includes(`intl-manifest-${lang}.json`));
       intlTrackTotal += langMeta.count;
     }
-    assert.equal(intlTrackTotal, 78, 'Expected 78 total Phase-1 multilingual audio tracks across 13 languages');
+    assert.ok(intlIndex.languages?.en?.count >= 300, 'Expected English expanded collection >= 300 classics in intl-index.json');
+    assert.ok(intlTrackTotal >= 500, `Expected >= 500 total multilingual audio tracks, got ${intlTrackTotal}`);
 
     for (const [name, src] of [
       ['intlClassicsCatalog.ts', intlCatalogSrc],

@@ -1,17 +1,26 @@
 {
-  "schemaVersion": 1,
-  "phase": "phase-1-core",
+  "schemaVersion": 3,
+  "phase": "phase-3-320-buddhist-daoist-classics",
   "releaseTag": "classics-audio-intl-v1",
-  "updatedAt": "2026-12-06T10:15:54Z",
-  "copyrightNotice": "Original 10-pass audited translations via gpt-6.2-astra & calm audio synthesis via Google Gemini 3.8 TTS, owned by NoonFast / GuowuBushiFasting. 100% Free Forever.",
+  "shardTags": [
+    "classics-audio-intl-v1",
+    "classics-audio-intl-v2",
+    "classics-audio-intl-v3",
+    "classics-audio-intl-v4",
+    "classics-audio-intl-v5",
+    "classics-audio-intl-v6",
+    "classics-audio-intl-v7"
+  ],
+  "updatedAt": "2026-12-06T13:19:05Z",
+  "copyrightNotice": "Original multilingual classic translations & Google Gemini TTS pure-text audio synthesis owned by NoonFast / GuowuBushiFasting. 100% Free Forever.",
   "languages": {
     "en": {
-      "count": 6,
+      "count": 320,
       "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-manifest-en.json",
       "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-texts-en.json"
     },
     "es": {
-      "count": 6,
+      "count": 207,
       "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-manifest-es.json",
       "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-intl-v1/intl-texts-es.json"
     },
