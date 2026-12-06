@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, View, Platform, TouchableOpacity, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackHeaderProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
@@ -25,14 +25,64 @@ import { getIntlListeningTabLabel } from '../data/intlClassicsCatalog';
 import { ZenIcon } from '../components/ZenIcon';
 import { responsiveSize, fs, vs, rs, layout, responsive, useResponsiveLayout } from '../theme/responsive';
 
+import type { Language } from '../i18n/translations';
+import { tx } from '../i18n/uiPhrasebook';
+
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
+interface TabLabels {
+  home: string;
+  meditation: string;
+  meals: string;
+  alchemy: string;
+  explore: string;
+  settings: string;
+  back: string;
+}
+
+const COMPACT_TAB_LABELS: Record<Language, TabLabels> = {
+  zh: { home: '今日', meditation: '静心', meals: '复食', alchemy: '丹道', explore: '行脚', settings: '我的', back: '‹ 返回' },
+  'zh-Hant': { home: '今日', meditation: '靜心', meals: '復食', alchemy: '丹道', explore: '行腳', settings: '我的', back: '‹ 返回' },
+  en: { home: 'Today', meditation: 'Zen', meals: 'Meals', alchemy: 'Alchemy', explore: 'Journey', settings: 'Me', back: '‹ Back' },
+  es: { home: 'Hoy', meditation: 'Calma', meals: 'Dieta', alchemy: 'Alquimia', explore: 'Camino', settings: 'Perfil', back: '‹ Atrás' },
+  ja: { home: '今日', meditation: '瞑想', meals: '食事', alchemy: '丹道', explore: '旅路', settings: '設定', back: '‹ 戻る' },
+  ko: { home: '오늘', meditation: '명상', meals: '식단', alchemy: '단도', explore: '여정', settings: '내정보', back: '‹ 뒤로' },
+  fr: { home: 'Jour', meditation: 'Zen', meals: 'Repas', alchemy: 'Dao', explore: 'Quête', settings: 'Moi', back: '‹ Retour' },
+  de: { home: 'Heute', meditation: 'Zen', meals: 'Essen', alchemy: 'Dao', explore: 'Weg', settings: 'Ich', back: '‹ Zurück' },
+  pt: { home: 'Hoje', meditation: 'Zen', meals: 'Dieta', alchemy: 'Dao', explore: 'Rota', settings: 'Eu', back: '‹ Voltar' },
+  ru: { home: 'День', meditation: 'Дзэн', meals: 'Еда', alchemy: 'Дао', explore: 'Путь', settings: 'Я', back: '‹ Назад' },
+  ar: { home: 'اليوم', meditation: 'تأمل', meals: 'وجبات', alchemy: 'طاو', explore: 'رحلة', settings: 'أنا', back: '‹ رجوع' },
+  it: { home: 'Oggi', meditation: 'Zen', meals: 'Pasti', alchemy: 'Dao', explore: 'Via', settings: 'Io', back: '‹ Indietro' },
+  hi: { home: 'आज', meditation: 'ध्यान', meals: 'आहार', alchemy: 'ताओ', explore: 'यात्रा', settings: 'मैं', back: '‹ वापस' },
+  vi: { home: 'Nay', meditation: 'Thiền', meals: 'Ăn', alchemy: 'Đạo', explore: 'Hành', settings: 'Tôi', back: '‹ Quay' },
+  th: { home: 'วันนี้', meditation: 'สมาธิ', meals: 'อาหาร', alchemy: 'เต๋า', explore: 'เดินทาง', settings: 'ฉัน', back: '‹ กลับ' },
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const TAB_LINKING: LinkingOptions<any> = {
+  prefixes: ['com.guowu.fasting://', 'exp+guowubushifasting://'],
+  config: {
+    screens: {
+      Main: {
+        screens: {
+          Home: 'home',
+          Meditation: 'meditation',
+          Listening: 'listening',
+          Cantongqi: 'cantongqi',
+          Explore: 'explore',
+          Settings: 'settings',
+        },
+      },
+    },
+  },
+};
+
 const TabNavigator = () => {
-  const { t, colors, language, settings } = useApp();
+  const { colors, language, settings } = useApp();
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
-  const isZh = language === 'zh' || language === 'zh-Hant';
+  const tabLabels = COMPACT_TAB_LABELS[language] || COMPACT_TAB_LABELS.en;
   const baseHeight = rl.isCompactHeight ? 54 : 60;
   const bottomPad = Math.max(insets.bottom, Platform.OS === 'ios' ? (rl.isCompactHeight ? 8 : 18) : 10);
   const showMealsThirdTab =
@@ -43,6 +93,7 @@ const TabNavigator = () => {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
+        tabBarAllowFontScaling: false,
         tabBarStyle: {
           backgroundColor: colors.tabBar,
           borderTopWidth: 1,
@@ -55,7 +106,7 @@ const TabNavigator = () => {
         tabBarActiveTintColor: colors.tabBarActive,
         tabBarInactiveTintColor: colors.tabBarInactive,
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: 10,
           fontWeight: '600',
         },
         tabBarIconStyle: {
@@ -67,7 +118,7 @@ const TabNavigator = () => {
         name="Home"
         component={HomeScreen}
         options={{
-          tabBarLabel: isZh ? '今日' : language === 'es' ? 'Hoy' : 'Today',
+          tabBarLabel: tabLabels.home,
           tabBarIcon: ({ color, focused }) => (
             <ZenIcon name="sundial" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
           ),
@@ -77,7 +128,7 @@ const TabNavigator = () => {
         name="Meditation"
         component={MeditationScreen}
         options={{
-          tabBarLabel: isZh ? '静心' : language === 'es' ? 'Calma' : 'Zen',
+          tabBarLabel: tabLabels.meditation,
           tabBarIcon: ({ color, focused }) => (
             <ZenIcon name="lotus" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
           ),
@@ -97,17 +148,7 @@ const TabNavigator = () => {
         name="Cantongqi"
         component={showMealsThirdTab ? MealsScreen : CantongqiScreen}
         options={{
-          tabBarLabel: showMealsThirdTab
-            ? isZh
-              ? '复食'
-              : language === 'es'
-              ? 'Dieta'
-              : 'Meals'
-            : isZh
-            ? '丹道'
-            : language === 'es'
-            ? 'Alquimia'
-            : 'Alchemy',
+          tabBarLabel: showMealsThirdTab ? tabLabels.meals : tabLabels.alchemy,
           tabBarIcon: ({ color, focused }) => (
             <ZenIcon
               name={showMealsThirdTab ? 'spark' : 'flame'}
@@ -122,7 +163,7 @@ const TabNavigator = () => {
         name="Explore"
         component={JourneyScreen}
         options={{
-          tabBarLabel: isZh ? '行脚' : language === 'es' ? 'Camino' : 'Journey',
+          tabBarLabel: tabLabels.explore,
           tabBarIcon: ({ color, focused }) => (
             <ZenIcon name="chart" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
           ),
@@ -132,7 +173,7 @@ const TabNavigator = () => {
         name="Settings"
         component={SettingsScreen}
         options={{
-          tabBarLabel: isZh ? '我的' : language === 'es' ? 'Perfil' : 'Me',
+          tabBarLabel: tabLabels.settings,
           tabBarIcon: ({ color, focused }) => (
             <ZenIcon name="settings" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
           ),
@@ -151,8 +192,7 @@ const CustomStackHeader: React.FC<NativeStackHeaderProps> = ({
   const { colors, language } = useApp();
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
-  const isZh = language === 'zh' || language === 'zh-Hant';
-  const backLabel = isZh ? '‹ 返回' : language === 'es' ? '‹ Atrás' : '‹ Back';
+  const backLabel = (COMPACT_TAB_LABELS[language] || COMPACT_TAB_LABELS.en).back;
   const titleText =
     typeof options.headerTitle === 'string'
       ? options.headerTitle
@@ -227,7 +267,7 @@ export const AppNavigator = () => {
   const isZh = language === 'zh' || language === 'zh-Hant';
 
   return (
-    <NavigationContainer>
+    <NavigationContainer linking={TAB_LINKING}>
       <Stack.Navigator
         screenOptions={{
           headerShown: true,
@@ -269,32 +309,32 @@ export const AppNavigator = () => {
         <Stack.Screen
           name="Leaderboard"
           component={LeaderboardScreen}
-          options={{ title: isZh ? '修行排行榜' : language === 'es' ? 'Clasificación' : 'Leaderboard' }}
+          options={{ title: isZh ? '修行排行榜' : language === 'es' ? 'Clasificación' : tx(language, "Leaderboard") }}
         />
         <Stack.Screen
           name="Retention"
           component={RetentionScreen as any}
-          options={{ title: language === 'zh' ? '今日修行' : 'Daily Practice' }}
+          options={{ title: language === 'zh' ? '今日修行' : tx(language, "Daily Practice") }}
         />
         <Stack.Screen
           name="TempleMapDetail"
           component={TempleMapScreen as any}
-          options={{ title: isZh ? '圣地行脚' : 'Pilgrimage Map' }}
+          options={{ title: isZh ? '圣地行脚' : tx(language, "Pilgrimage Map") }}
         />
         <Stack.Screen
           name="Fasting"
           component={FastingScreen}
-          options={{ title: isZh ? '单次轻断食' : language === 'es' ? 'Ayuno' : 'Fasting Timer' }}
+          options={{ title: isZh ? '单次轻断食' : language === 'es' ? 'Ayuno' : tx(language, "Fasting Timer") }}
         />
         <Stack.Screen
           name="QiZheng"
           component={QiZhengScreen}
-          options={{ title: isZh ? '七政流注 · 24h' : language === 'es' ? 'Reloj Corporal 24h' : 'TCM Body Clock · 24h' }}
+          options={{ title: isZh ? '七政流注 · 24h' : language === 'es' ? 'Reloj Corporal 24h' : tx(language, "TCM Body Clock · 24h") }}
         />
         <Stack.Screen
           name="CantongqiDetail"
           component={CantongqiScreen}
-          options={{ title: isZh ? '周易参同契' : 'Cantongqi Alchemy' }}
+          options={{ title: isZh ? '周易参同契' : tx(language, "Cantongqi Alchemy") }}
         />
         <Stack.Screen
           name="BedtimeListening"

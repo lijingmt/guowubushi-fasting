@@ -20,6 +20,7 @@ import {
 import { getCachedOrDownloadGuideUri, shareOfflineClassicAudio } from '../services/audioAssetCache';
 import { getBundledGuideAsset } from '../data/bundledClassicsRequires';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
+import { tx } from '../i18n/uiPhrasebook';
 
 interface AudioGuideLibraryModalProps {
   visible: boolean;
@@ -151,7 +152,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
           setLoadError(
             isZh
               ? '音频暂未加载成功，下方可先阅读完整白话导读文字。'
-              : 'Audio stream unavailable right now; full guide text is available below.'
+              : tx(language, "Audio stream unavailable right now; full guide text is available below.")
           );
           return;
         }
@@ -178,7 +179,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
       }
     } catch {
       setDownloadPct(null);
-      setLoadError(isZh ? '加载失败，请检查网络连接。' : 'Failed to load audio guide.');
+      setLoadError(isZh ? '加载失败，请检查网络连接。' : tx(language, "Failed to load audio guide."));
     }
   };
 
@@ -227,10 +228,10 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: vs(6) }}>
             <View style={{ flex: 1, paddingRight: rs(8) }}>
               <Text style={{ fontSize: fs(16.5), fontWeight: '800', color: colors.text }}>
-                {isZh ? '🎧 18经典白话有声导读 · 枕边夜话' : '🎧 Classic Audio Guides & Night Talks'}
+                {isZh ? '🎧 18经典白话有声导读 · 枕边夜话' : tx(language, "🎧 Classic Audio Guides & Night Talks")}
               </Text>
               <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.success || '#2E7D32', marginTop: 2 }}>
-                {isZh ? '🪷 全套经典导读与东方夜话 100% 永久免费开放' : '🪷 All Classic Guides Permanently Free'}
+                {isZh ? '🪷 全套经典导读与东方夜话 100% 永久免费开放' : tx(language, "🪷 All Classic Guides Permanently Free")}
               </Text>
             </View>
             <TouchableOpacity
@@ -243,7 +244,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
               }}
             >
               <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary }}>
-                {isZh ? '关闭' : 'Close'}
+                {isZh ? '关闭' : tx(language, "Close")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -278,7 +279,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                   }}
                 >
                   <Text style={{ fontSize: fs(12), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
-                    {isZh ? opt.zh : opt.en}
+                    {isZh ? opt.zh : tx(language, opt.en)}
                   </Text>
                 </TouchableOpacity>
               );
@@ -299,10 +300,10 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: rs(8) }}>
               <View style={{ flex: 1 }}>
                 <Text numberOfLines={1} style={{ fontSize: fs(14), fontWeight: '800', color: colors.text }}>
-                  {isZh ? selectedGuide.titleZh : selectedGuide.titleEn}
+                  {isZh ? selectedGuide.titleZh : tx(language, selectedGuide.titleEn)}
                 </Text>
                 <Text numberOfLines={2} style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: 2 }}>
-                  {isZh ? selectedGuide.subtitleZh : selectedGuide.subtitleEn}
+                  {isZh ? selectedGuide.subtitleZh : tx(language, selectedGuide.subtitleEn)}
                 </Text>
               </View>
               <View style={{ flexDirection: 'row', gap: rs(6), alignItems: 'center' }}>
@@ -327,7 +328,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                   }}
                 >
                   <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
-                    {isZh ? '📤 传经' : '📤 Share'}
+                    {isZh ? '📤 传经' : tx(language, "📤 Share")}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -343,7 +344,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                     <ActivityIndicator size="small" color="#FFF" />
                   ) : (
                     <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: '#FFF' }}>
-                      {isPlaying ? (isZh ? '⏸ 暂停' : '⏸ Pause') : isZh ? '▶ 收听' : '▶ Play'}
+                      {isPlaying ? (isZh ? '⏸ 暂停' : tx(language, "⏸ Pause")) : isZh ? '▶ 收听' : tx(language, "▶ Play")}
                     </Text>
                   )}
                 </TouchableOpacity>
@@ -417,25 +418,25 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
             >
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
-                  {isZh ? '💡 本集心法 · 点睛一句' : '💡 Core Takeaway'}
+                  {isZh ? '💡 本集心法 · 点睛一句' : tx(language, "💡 Core Takeaway")}
                 </Text>
                 <View style={{ flexDirection: 'row', gap: rs(8) }}>
                   {selectedGuide.trackId && onOpenOriginalScripture && (
                     <TouchableOpacity onPress={() => onOpenOriginalScripture(selectedGuide.trackId!)}>
                       <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
-                        {isZh ? '看原经注音 ›' : 'Read Original ›'}
+                        {isZh ? '看原经注音 ›' : tx(language, "Read Original ›")}
                       </Text>
                     </TouchableOpacity>
                   )}
                   <TouchableOpacity onPress={() => setShowTranscript((p) => !p)}>
                     <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.textSecondary }}>
-                      {showTranscript ? (isZh ? '收起讲稿 ▴' : 'Hide ▴') : isZh ? '展开讲稿 ▾' : 'Script ▾'}
+                      {showTranscript ? (isZh ? '收起讲稿 ▴' : tx(language, "Hide ▴")) : isZh ? '展开讲稿 ▾' : tx(language, "Script ▾")}
                     </Text>
                   </TouchableOpacity>
                 </View>
               </View>
               <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.text, lineHeight: 18 }}>
-                {isZh ? selectedGuide.takeawayZh : selectedGuide.takeawayEn}
+                {isZh ? selectedGuide.takeawayZh : tx(language, selectedGuide.takeawayEn)}
               </Text>
               {showTranscript && (
                 <Text style={{ fontSize: fs(12.5), color: colors.textSecondary, lineHeight: 20, marginTop: vs(4) }}>
@@ -449,7 +450,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                 ? category === 'classic_guide'
                   ? '全部 18 部经典导读（免费点播）'
                   : '全部 4 集东方枕边夜话（免费点播）'
-                : 'Episodes (Free)'}
+                : tx(language, "Episodes (Free)")}
             </Text>
 
             {items.map((g, idx) => {
@@ -475,10 +476,10 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                 >
                   <View style={{ flex: 1 }}>
                     <Text numberOfLines={1} style={{ fontSize: fs(13), fontWeight: '800', color: active ? colors.primary : colors.text }}>
-                      {`${idx + 1}. ${isZh ? g.titleZh : g.titleEn}`}
+                      {`${idx + 1}. ${isZh ? g.titleZh : tx(language, g.titleEn)}`}
                     </Text>
                     <Text numberOfLines={1} style={{ fontSize: fs(11), color: colors.textSecondary, marginTop: 2 }}>
-                      {isZh ? g.subtitleZh : g.subtitleEn}
+                      {isZh ? g.subtitleZh : tx(language, g.subtitleEn)}
                     </Text>
                   </View>
                   <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>
@@ -486,7 +487,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                       {active && isPlaying ? '♪ 播放中' : `▶ ${g.durationLabel}`}
                     </Text>
                     <Text style={{ fontSize: fs(10), color: colors.success || '#2E7D32', fontWeight: '700' }}>
-                      {isZh ? '免费' : 'Free'}
+                      {isZh ? '免费' : tx(language, "Free")}
                     </Text>
                   </View>
                 </TouchableOpacity>

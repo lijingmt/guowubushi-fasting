@@ -15,6 +15,7 @@ import type { FastingGoal, FastingTier, OnboardingChallenge } from '../types';
 import { FASTING_GOALS, FASTING_TIERS } from '../utils/fastingRhythm';
 import { ONBOARDING_CHALLENGES, buildOnboardingBlueprint } from '../utils/onboardingBlueprint';
 import { ZenIcon } from './ZenIcon';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 const TERMS_AGREED_KEY = '@guowu_terms_agreed';
 
@@ -249,14 +250,14 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         {step === 1 && (
           <>
             <Text style={[styles.stepTitle, { color: colors.text }]}>
-              {isZh ? '第一步 · 选择你的核心目标' : isEs ? 'Paso 1 · Tu Objetivo' : 'Step 1 · Your Main Goal'}
+              {isZh ? '第一步 · 选择你的核心目标' : isEs ? 'Paso 1 · Tu Objetivo' : tx(language, "Step 1 · Your Main Goal")}
             </Text>
             <Text style={[styles.stepSubtitle, { color: colors.textSecondary }]}>
               {isZh
                 ? '30 秒为你定制顺应昼夜的东方轻断食节奏'
                 : isEs
                 ? 'Ayuno circadiano con raíces orientales de 2,500 años — listo en 30 s'
-                : 'Modern circadian fasting rooted in 2,500-year-old Eastern rhythm — personalized in 30s'}
+                : tx(language, "Modern circadian fasting rooted in 2,500-year-old Eastern rhythm — personalized in 30s")}
             </Text>
 
             <View
@@ -288,10 +289,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     <Text style={styles.optionIcon}>{goal.icon}</Text>
                     <View style={styles.optionBody}>
                       <Text style={[styles.optionTitle, { color: colors.text }]}>
-                        {isZh ? goal.titleZh : isEs ? goal.titleEs : goal.titleEn}
+                        {isZh ? goal.titleZh : isEs ? goal.titleEs : tx(language, goal.titleEn)}
                       </Text>
                       <Text style={[styles.optionSub, { color: colors.textSecondary }]}>
-                        {isZh ? goal.subtitleZh : isEs ? goal.subtitleEs : goal.subtitleEn}
+                        {isZh ? goal.subtitleZh : isEs ? goal.subtitleEs : tx(language, goal.subtitleEn)}
                       </Text>
                     </View>
                   </TouchableOpacity>
@@ -300,7 +301,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             </View>
 
             <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary, alignSelf: 'flex-start', marginBottom: vs(8) }}>
-              {isZh ? '偏好界面与修行风格' : isEs ? 'Estilo de Interfaz' : 'Preferred Style'}
+              {isZh ? '偏好界面与修行风格' : isEs ? 'Estilo de Interfaz' : tx(language, "Preferred Style")}
             </Text>
             <View style={{ flexDirection: 'row', gap: rl.isDualColumn ? rl.hingeGutter : rs(8), width: '100%', marginBottom: vs(14) }}>
               {([
@@ -345,11 +346,11 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), marginBottom: vs(4) }}>
                       <ZenIcon name={p.icon} size={16} color={active ? colors.primary : colors.textSecondary} />
                       <Text style={{ fontSize: fs(13), fontWeight: '800', color: active ? colors.primary : colors.text }}>
-                        {isZh ? p.zh : isEs ? p.es : p.en}
+                        {isZh ? p.zh : isEs ? p.es : tx(language, p.en)}
                       </Text>
                     </View>
                     <Text style={{ fontSize: fs(11), color: colors.textSecondary, lineHeight: fs(15) }}>
-                      {isZh ? p.subZh : isEs ? p.subEs : p.subEn}
+                      {isZh ? p.subZh : isEs ? p.subEs : tx(language, p.subEn)}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -364,7 +365,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               }}
             >
               <Text style={styles.primaryBtnText}>
-                {isZh ? '下一步：选择断食阶梯' : isEs ? 'Siguiente: Elegir Ritmo' : 'Next: Pick Rhythm'}
+                {isZh ? '下一步：选择断食阶梯' : isEs ? 'Siguiente: Elegir Ritmo' : tx(language, "Next: Pick Rhythm")}
               </Text>
             </TouchableOpacity>
           </>
@@ -373,14 +374,14 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         {step === 2 && (
           <>
             <Text style={[styles.stepTitle, { color: colors.text }]}>
-              {isZh ? '第二步 · 选择过午阶梯' : isEs ? 'Paso 2 · Elige Tu Nivel' : 'Step 2 · Choose Starting Tier'}
+              {isZh ? '第二步 · 选择过午阶梯' : isEs ? 'Paso 2 · Elige Tu Nivel' : tx(language, "Step 2 · Choose Starting Tier")}
             </Text>
             <Text style={[styles.stepSubtitle, { color: colors.textSecondary }]}>
               {isZh
                 ? '不必一刀切过午，顺应作息循序渐进更易坚持'
                 : isEs
                 ? 'Empieza suave y avanza cuando te sientas listo'
-                : 'Start gently and advance whenever you feel ready'}
+                : tx(language, "Start gently and advance whenever you feel ready")}
             </Text>
 
             <View style={styles.optionsList}>
@@ -405,14 +406,14 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   >
                     <View style={styles.tierHeader}>
                       <Text style={[styles.optionTitle, { color: colors.text }]}>
-                        {isZh ? `${tier.nameZh} · ${tier.windowZh}` : isEs ? `${tier.nameEs} · ${tier.windowEs}` : `${tier.nameEn} · ${tier.windowEn}`}
+                        {isZh ? `${tier.nameZh} · ${tier.windowZh}` : isEs ? `${tier.nameEs} · ${tier.windowEs}` : `${tx(language, tier.nameEn)} · ${tx(language, tier.windowEn)}`}
                       </Text>
                       <View style={[styles.ratioBadge, { backgroundColor: colors.primary + '20' }]}>
                         <Text style={[styles.ratioText, { color: colors.primary }]}>{tier.ratio}</Text>
                       </View>
                     </View>
                     <Text style={[styles.optionSub, { color: colors.textSecondary }]}>
-                      {isZh ? tier.descZh : isEs ? tier.descEs : tier.descEn}
+                      {isZh ? tier.descZh : isEs ? tier.descEs : tx(language, tier.descEn)}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -420,7 +421,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             </View>
 
             <Text style={[styles.stepSubtitle, { color: colors.text, fontWeight: '700', marginBottom: vs(8), marginTop: vs(4) }]}>
-              {isZh ? '目前最容易打乱节奏的困扰是？' : isEs ? '¿Cuál es tu mayor obstáculo hoy?' : 'What is your biggest hurdle today?'}
+              {isZh ? '目前最容易打乱节奏的困扰是？' : isEs ? '¿Cuál es tu mayor obstáculo hoy?' : tx(language, "What is your biggest hurdle today?")}
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), width: '100%', marginBottom: vs(14) }}>
               {ONBOARDING_CHALLENGES.map((item) => {
@@ -443,7 +444,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     activeOpacity={0.85}
                   >
                     <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: active ? colors.primary : colors.text }} numberOfLines={1}>
-                      {item.icon} {isZh ? item.titleZh : isEs ? item.titleEs : item.titleEn}
+                      {item.icon} {isZh ? item.titleZh : isEs ? item.titleEs : tx(language, item.titleEn)}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -456,7 +457,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 onPress={() => setStep(1)}
               >
                 <Text style={[styles.backBtnText, { color: colors.text }]}>
-                  {isZh ? '上一步' : isEs ? 'Atrás' : 'Back'}
+                  {isZh ? '上一步' : isEs ? 'Atrás' : tx(language, "Back")}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -467,7 +468,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 }}
               >
                 <Text style={styles.primaryBtnText}>
-                  {isZh ? '下一步：安全确认' : isEs ? 'Siguiente: Seguridad' : 'Next: Terms'}
+                  {isZh ? '下一步：安全确认' : isEs ? 'Siguiente: Seguridad' : tx(language, "Next: Terms")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -477,14 +478,14 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         {step === 3 && (
           <>
             <Text style={[styles.stepTitle, { color: colors.text }]}>
-              {isZh ? '第三步 · 科学安心开始' : isEs ? 'Paso 3 · Seguridad Consciente' : 'Step 3 · Mindful Safety'}
+              {isZh ? '第三步 · 科学安心开始' : isEs ? 'Paso 3 · Seguridad Consciente' : tx(language, "Step 3 · Mindful Safety")}
             </Text>
             <Text style={[styles.stepSubtitle, { color: colors.textSecondary }]}>
               {isZh
                 ? `已为你配置：${FASTING_TIERS[selectedTier].nameZh} (${FASTING_TIERS[selectedTier].windowZh})`
                 : isEs
                 ? `Elegido: ${FASTING_TIERS[selectedTier].nameEs} · ${FASTING_TIERS[selectedTier].windowEs} (${FASTING_TIERS[selectedTier].ratio})`
-                : `Selected: ${FASTING_TIERS[selectedTier].nameEn} · ${FASTING_TIERS[selectedTier].windowEn} (${FASTING_TIERS[selectedTier].ratio})`}
+                : txf(language, "Selected: {0} · {1} ({2})", FASTING_TIERS[selectedTier].nameEn, FASTING_TIERS[selectedTier].windowEn, FASTING_TIERS[selectedTier].ratio)}
             </Text>
 
             <View style={[styles.summaryBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -493,7 +494,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   ? '· 本应用仅供节律参考，不构成医疗建议，使用风险由您自行承担\n· 未满18岁、孕期/哺乳期、糖尿病/低血糖、心脏病、饮食失调或服药人群请先遵医嘱\n· 若出现头晕、胸痛、心慌、昏厥等不适，请立即停止禁食并进食，必要时就医\n· 断食期间请足量饮水，可在设置中随时切换方案或开启护航暂停券'
                   : isEs
                   ? '· Solo fines informativos y de estilo de vida, no consejo médico; úsala bajo tu responsabilidad\n· Menores de 18, embarazo/lactancia, diabetes, hipoglucemia o trastornos alimentarios: consulta a tu médico\n· Detente y aliméntate de inmediato si sientes mareo, dolor en el pecho o palpitaciones\n· Mantente hidratado y ajusta el nivel o la Pausa Protectora cuando quieras en Ajustes'
-                  : '· Informational lifestyle tool only, not medical advice; use at your own risk\n· Under 18, pregnant/nursing, diabetes/hypoglycemia, heart disease, eating disorders, or on Rx meds: consult a doctor first\n· Stop & eat immediately if dizzy, faint, chest pain, or palpitations occur\n· Hydrate well and adjust tier or Pause Pass anytime in Settings'}
+                  : tx(language, "· Informational lifestyle tool only, not medical advice; use at your own risk\n· Under 18, pregnant/nursing, diabetes/hypoglycemia, heart disease, eating disorders, or on Rx meds: consult a doctor first\n· Stop & eat immediately if dizzy, faint, chest pain, or palpitations occur\n· Hydrate well and adjust tier or Pause Pass anytime in Settings")}
               </Text>
             </View>
 
@@ -530,7 +531,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 onPress={() => setStep(2)}
               >
                 <Text style={[styles.backBtnText, { color: colors.text }]}>
-                  {isZh ? '上一步' : isEs ? 'Atrás' : 'Back'}
+                  {isZh ? '上一步' : isEs ? 'Atrás' : tx(language, "Back")}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -539,7 +540,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 disabled={!agreed}
               >
                 <Text style={styles.primaryBtnText}>
-                  {isZh ? '生成专属 28 天蓝图' : isEs ? 'Ver Plan de 28 Días' : 'Build 28-Day Blueprint'}
+                  {isZh ? '生成专属 28 天蓝图' : isEs ? 'Ver Plan de 28 Días' : tx(language, "Build 28-Day Blueprint")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -568,16 +569,16 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           return (
             <>
               <Text style={[styles.stepTitle, { color: colors.text }]}>
-                {isZh ? '你的专属 28 天节律蓝图' : isEs ? 'Tu Plan de 28 Días Listo' : 'Your 28-Day Rhythm Blueprint'}
+                {isZh ? '你的专属 28 天节律蓝图' : isEs ? 'Tu Plan de 28 Días Listo' : tx(language, "Your 28-Day Rhythm Blueprint")}
               </Text>
               <Text style={[styles.stepSubtitle, { color: colors.primary, fontWeight: '700' }]}>
-                {isZh ? blueprint.tierSummaryZh : isEs ? blueprint.tierSummaryEs : blueprint.tierSummaryEn}
+                {isZh ? blueprint.tierSummaryZh : isEs ? blueprint.tierSummaryEs : tx(language, blueprint.tierSummaryEn)}
               </Text>
 
               {/* 4-Week Adaptation Curve */}
               <View style={[styles.summaryBox, { backgroundColor: colors.card, borderColor: colors.border, alignItems: 'center' }]}>
                 <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.text, alignSelf: 'flex-start', marginBottom: vs(6) }}>
-                  {isZh ? '📈 28 天身体适应度与轻松度曲线' : isEs ? '📈 Curva de Adaptación (4 Semanas)' : '📈 4-Week Adaptation Curve'}
+                  {isZh ? '📈 28 天身体适应度与轻松度曲线' : isEs ? '📈 Curva de Adaptación (4 Semanas)' : tx(language, "📈 4-Week Adaptation Curve")}
                 </Text>
                 <Svg width={svgW} height={svgH}>
                   <SvgLine x1={padX} y1={svgH - 22} x2={svgW - padX} y2={svgH - 22} stroke={colors.border} strokeWidth={1} />
@@ -589,7 +590,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                         {pt.readinessPct}%
                       </SvgText>
                       <SvgText x={x} y={svgH - 6} fontSize={9.5} fill={colors.textSecondary} textAnchor="middle">
-                        {isZh ? pt.labelZh : isEs ? pt.labelEs : pt.labelEn}
+                        {isZh ? pt.labelZh : isEs ? pt.labelEs : tx(language, pt.labelEn)}
                       </SvgText>
                     </React.Fragment>
                   ))}
@@ -599,7 +600,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               {/* Tailored Daily Schedule & Hurdle Strategy */}
               <View style={[styles.summaryBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.text, marginBottom: vs(6) }}>
-                  {isZh ? '⏰ 每日定制时间轴' : isEs ? '⏰ Horario Diario Personalizado' : '⏰ Daily Rhythm Schedule'}
+                  {isZh ? '⏰ 每日定制时间轴' : isEs ? '⏰ Horario Diario Personalizado' : tx(language, "⏰ Daily Rhythm Schedule")}
                 </Text>
                 {blueprint.dailySchedule.map((slot) => (
                   <View key={slot.time} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: vs(6), gap: rs(8) }}>
@@ -607,20 +608,20 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     <Text style={{ fontSize: fs(13) }}>{slot.icon}</Text>
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
-                        {isZh ? slot.titleZh : isEs ? slot.titleEs : slot.titleEn}
+                        {isZh ? slot.titleZh : isEs ? slot.titleEs : tx(language, slot.titleEn)}
                       </Text>
                       <Text style={{ fontSize: fs(10.5), color: colors.textSecondary }}>
-                        {isZh ? slot.detailZh : isEs ? slot.detailEs : slot.detailEn}
+                        {isZh ? slot.detailZh : isEs ? slot.detailEs : tx(language, slot.detailEn)}
                       </Text>
                     </View>
                   </View>
                 ))}
                 <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: vs(8), marginTop: vs(4) }}>
                   <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
-                    💡 {isZh ? blueprint.strategyZh : isEs ? blueprint.strategyEs : blueprint.strategyEn}
+                    💡 {isZh ? blueprint.strategyZh : isEs ? blueprint.strategyEs : tx(language, blueprint.strategyEn)}
                   </Text>
                   <Text style={{ fontSize: fs(11), color: colors.textSecondary, marginTop: vs(3) }}>
-                    ✨ {isZh ? blueprint.expectedOutcomeZh : isEs ? blueprint.expectedOutcomeEs : blueprint.expectedOutcomeEn}
+                    ✨ {isZh ? blueprint.expectedOutcomeZh : isEs ? blueprint.expectedOutcomeEs : tx(language, blueprint.expectedOutcomeEn)}
                   </Text>
                 </View>
               </View>
@@ -630,7 +631,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 onPress={() => persistOnboardingAndFinish(false)}
               >
                 <Text style={styles.primaryBtnText}>
-                  {isZh ? '开启我的 28 天节律之旅（免费）' : isEs ? 'Iniciar Plan Gratis (28 Días)' : 'Start My Free 28-Day Plan'}
+                  {isZh ? '开启我的 28 天节律之旅（免费）' : isEs ? 'Iniciar Plan Gratis (28 Días)' : tx(language, "Start My Free 28-Day Plan")}
                 </Text>
               </TouchableOpacity>
 
@@ -640,7 +641,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   onPress={() => persistOnboardingAndFinish(true)}
                 >
                   <Text style={[styles.skipTrialText, { color: colors.primary }]}>
-                    {isZh ? '🎁 免费领 7 天 Pro 体验（全皮肤·深度洞察·无广告）›' : isEs ? '🎁 Prueba Pro 7 días gratis ›' : '🎁 Claim Optional 7-Day Free Pro Trial ›'}
+                    {isZh ? '🎁 免费领 7 天 Pro 体验（全皮肤·深度洞察·无广告）›' : isEs ? '🎁 Prueba Pro 7 días gratis ›' : tx(language, "🎁 Claim Optional 7-Day Free Pro Trial ›")}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -665,7 +666,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               style={[styles.modalCloseButton, { backgroundColor: colors.primary }]}
               onPress={() => setShowTerms(false)}
             >
-              <Text style={styles.modalCloseButtonText}>{isZh ? '关闭' : isEs ? 'Cerrar' : 'Close'}</Text>
+              <Text style={styles.modalCloseButtonText}>{isZh ? '关闭' : isEs ? 'Cerrar' : tx(language, "Close")}</Text>
             </TouchableOpacity>
           </View>
         </View>

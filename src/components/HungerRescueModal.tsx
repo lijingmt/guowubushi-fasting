@@ -21,6 +21,7 @@ import {
 } from '../services/meditationScriptureAudio';
 import { fs, rs, vs } from '../theme/responsive';
 import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface HungerRescueModalProps {
   visible: boolean;
@@ -187,12 +188,12 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
     await stopAllAudio();
     onClose();
     Alert.alert(
-      isZh ? '🪷 化饿为禅 · 成功渡过饥饿波' : isEs ? '🪷 ¡Antojo Superado!' : 'Craving Alchemized!',
+      isZh ? '🪷 化饿为禅 · 成功渡过饥饿波' : isEs ? '🪷 ¡Antojo Superado!' : tx(language, "Craving Alchemized!"),
       isZh
         ? `你又稳稳渡过了一轮饥饿波峰！已累计渡化 ${nextCount} 次，并同步记录静心与十二时辰欲念潮汐。`
         : isEs
         ? `¡Pasaste otra ola de hambre! Total superadas: ${nextCount}.`
-        : `Another hunger wave passed! Total rescues: ${nextCount}. Logged to your 12-Shichen Craving Tide.`
+        : txf(language, "Another hunger wave passed! Total rescues: {0}. Logged to your 12-Shichen Craving Tide.", nextCount)
     );
   };
 
@@ -216,7 +217,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
                 ? `化饿为禅 · 已渡化 ${hungerRescueCount} 次`
                 : isEs
                 ? `Rescate de Antojo · ${hungerRescueCount} logrados`
-                : `Craving Rescue · ${hungerRescueCount} won`}
+                : txf(language, "Craving Rescue · {0} won", hungerRescueCount)}
             </Text>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
               <Text style={styles.closeText}>✕</Text>
@@ -248,7 +249,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
                   }}
                 >
                   <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '800', color: active ? '#F6E3BC' : '#9CB2A7' }}>
-                    {isZh ? m.zh : m.en}
+                    {isZh ? m.zh : tx(language, m.en)}
                   </Text>
                 </TouchableOpacity>
               );
@@ -259,23 +260,23 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
             {rescueMode === 'zen2m'
               ? isZh
                 ? '化饿为禅 2 分钟 · 让饥饿变成定力'
-                : '2-Min Craving Alchemist · Turn Urges Into Calm'
+                : tx(language, "2-Min Craving Alchemist · Turn Urges Into Calm")
               : isZh
               ? '先停 15 分钟，欲望会自动退潮'
               : isEs
               ? 'Pausa 15 Min · El Antojo Pasa Solo'
-              : 'Pause 15 Min · Urges Naturally Fade'}
+              : tx(language, "Pause 15 Min · Urges Naturally Fade")}
           </Text>
           <Text style={styles.subtitle}>
             {rescueMode === 'zen2m'
               ? isZh
                 ? '自动微声伴诵《常清静经》心要，跟着 4-4-6 吐纳喝一口淡盐温水，2 分钟后饥饿焦躁即刻化开。'
-                : 'Soft Qingjing Jing audio + 4-4-6 slow exhale + warm electrolyte sip melts evening urges in 2 minutes.'
+                : tx(language, "Soft Qingjing Jing audio + 4-4-6 slow exhale + warm electrolyte sip melts evening urges in 2 minutes.")
               : isZh
               ? '饥饿素（Ghrelin）峰值通常只持续 10–15 分钟，喝一杯温水、跟呼吸 4-4-6 走几轮，渴望就会消散。'
               : isEs
               ? 'Las olas de grelina suelen bajar en 10–15 minutos. Bebe agua tibia y sigue la respiración 4-4-6.'
-              : 'Hunger hormone waves peak and fade within 10–15 minutes. Sip warm water and follow the 4-4-6 breath.'}
+              : tx(language, "Hunger hormone waves peak and fade within 10–15 minutes. Sip warm water and follow the 4-4-6 breath.")}
           </Text>
 
           <View style={styles.ringWrapper}>
@@ -312,7 +313,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
 
           <View style={styles.triggerSection}>
             <Text style={styles.triggerHeading}>
-              {isZh ? '觉察念头（一键标记原因）' : isEs ? '¿Qué detonó el antojo?' : 'Spot the trigger'}
+              {isZh ? '觉察念头（一键标记原因）' : isEs ? '¿Qué detonó el antojo?' : tx(language, "Spot the trigger")}
             </Text>
             <View style={styles.triggerRow}>
               {CRAVING_TRIGGERS.map((tr) => {
@@ -327,7 +328,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
                     }}
                   >
                     <Text style={[styles.triggerText, active && styles.triggerTextActive]}>
-                      {tr.icon} {isZh ? tr.zh : isEs ? tr.es : tr.en}
+                      {tr.icon} {isZh ? tr.zh : isEs ? tr.es : tx(language, tr.en)}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -342,8 +343,8 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
             >
               <Text style={styles.toolBtnText}>
                 {rainPlaying
-                  ? isZh ? '🌧️ 停止雨声' : isEs ? '🌧️ Lluvia Off' : '🌧️ Rain Off'
-                  : isZh ? '🌧️ 听雨声' : isEs ? '🌧️ Lluvia' : '🌧️ Rain'}
+                  ? isZh ? '🌧️ 停止雨声' : isEs ? '🌧️ Lluvia Off' : tx(language, "🌧️ Rain Off")
+                  : isZh ? '🌧️ 听雨声' : isEs ? '🌧️ Lluvia' : tx(language, "🌧️ Rain")}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -354,12 +355,12 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
               }}
             >
               <Text style={styles.toolBtnText}>
-                {isZh ? (hapticBreath ? '🪷 闭眼触振开' : '🪷 闭眼触振关') : isEs ? '🪷 Vibración' : '🪷 Haptic Guide'}
+                {isZh ? (hapticBreath ? '🪷 闭眼触振开' : '🪷 闭眼触振关') : isEs ? '🪷 Vibración' : tx(language, "🪷 Haptic Guide")}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.toolBtn} onPress={playBell}>
               <Text style={styles.toolBtnText}>
-                {isZh ? '🔔 一磬' : '🔔 Bell'}
+                {isZh ? '🔔 一磬' : tx(language, "🔔 Bell")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -371,14 +372,14 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
           >
             <Text style={styles.waterBtnText}>
               {waterAdded
-                ? isZh ? '✓ 已记录 +250ml 温水' : isEs ? '✓ +250 ml Registrados' : '✓ Logged +250ml Water'
-                : isZh ? '💧 先喝一杯温水 (+250ml)' : isEs ? '💧 Beber Agua Tibia (+250 ml)' : '💧 Drink Warm Water (+250ml)'}
+                ? isZh ? '✓ 已记录 +250ml 温水' : isEs ? '✓ +250 ml Registrados' : tx(language, "✓ Logged +250ml Water")
+                : isZh ? '💧 先喝一杯温水 (+250ml)' : isEs ? '💧 Beber Agua Tibia (+250 ml)' : tx(language, "💧 Drink Warm Water (+250ml)")}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.winBtn} onPress={handleOvercameCraving}>
             <Text style={styles.winBtnText}>
-              {isZh ? '🪷 我稳住了！（完成本轮急救）' : isEs ? '🪷 ¡Antojo Superado! (Registrar)' : '🪷 Craving Passed! (Log Win)'}
+              {isZh ? '🪷 我稳住了！（完成本轮急救）' : isEs ? '🪷 ¡Antojo Superado! (Registrar)' : tx(language, "🪷 Craving Passed! (Log Win)")}
             </Text>
           </TouchableOpacity>
 
@@ -397,7 +398,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
                   ? '如觉有帮助，欢迎随喜请作者喝杯清茶 →'
                   : isEs
                   ? '¿Te ayudó? Invita un té al autor →'
-                  : 'Helpful? Buy the indie developer a cup of tea →'}
+                  : tx(language, "Helpful? Buy the indie developer a cup of tea →")}
               </Text>
             </TouchableOpacity>
           )}

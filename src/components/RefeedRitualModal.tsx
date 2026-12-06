@@ -13,6 +13,7 @@ import { useApp } from '../context/AppContext';
 import { buildRefeedRitual } from '../utils/refeedRitual';
 import { isChineseLanguage } from '../utils/date';
 import { fs, rs, vs } from '../theme/responsive';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface RefeedRitualModalProps {
   visible: boolean;
@@ -50,7 +51,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
       ? plan.suggestedMealZh
       : isEs
       ? plan.suggestedMealEs
-      : plan.suggestedMealEn;
+      : tx(language, plan.suggestedMealEn);
     await addMeal({
       time: `${hh}:${mm}`,
       name: mealName,
@@ -60,12 +61,12 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
     });
     setLoggedMeal(true);
     Alert.alert(
-      isZh ? '🍵 已记录温润开食' : isEs ? '🍵 Reapertura Registrada' : '🍵 First Bite Logged',
+      isZh ? '🍵 已记录温润开食' : isEs ? '🍵 Reapertura Registrada' : tx(language, "🍵 First Bite Logged"),
       isZh
         ? `已将「${mealName}」（约 ${plan.suggestedCalories} kcal）记入今日饮食。`
         : isEs
         ? `Registrado: ${mealName} (~${plan.suggestedCalories} kcal).`
-        : `Logged ${mealName} (~${plan.suggestedCalories} kcal) in Today's Meals.`
+        : txf(language, "Logged {0} (~{1} kcal) in Today's Meals.", mealName, plan.suggestedCalories)
     );
   };
 
@@ -76,7 +77,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
           <View style={styles.topRow}>
             <View style={[styles.termBadge, { backgroundColor: plan.solarTermColor + '1A' }]}>
               <Text style={[styles.termBadgeText, { color: plan.solarTermColor }]}>
-                {isZh ? `${plan.solarTermZh}开食仪式` : `${plan.solarTermEn} Refeed`}
+                {isZh ? `${plan.solarTermZh}开食仪式` : txf(language, "{0} Refeed", plan.solarTermEn)}
               </Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
@@ -85,14 +86,14 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
           </View>
 
           <Text style={[styles.title, { color: colors.text }]}>
-            {isZh ? plan.headlineZh : isEs ? plan.headlineEs : plan.headlineEn}
+            {isZh ? plan.headlineZh : isEs ? plan.headlineEs : tx(language, plan.headlineEn)}
           </Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
             {isZh
               ? '顺应脾胃慢醒节奏，三步温和复食，护住轻盈代谢与血糖平稳。'
               : isEs
               ? 'Tres pasos suaves para proteger tu digestión y evitar picos de glucosa.'
-              : 'Three calm steps to wake digestion gently and keep post-fast glucose steady.'}
+              : tx(language, "Three calm steps to wake digestion gently and keep post-fast glucose steady.")}
           </Text>
 
           <ScrollView style={styles.stepsList} showsVerticalScrollIndicator={false}>
@@ -115,10 +116,10 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
                     <Text style={styles.stepIcon}>{step.icon}</Text>
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.stepTitle, { color: colors.text }]}>
-                        {step.order}. {isZh ? step.titleZh : isEs ? step.titleEs : step.titleEn}
+                        {step.order}. {isZh ? step.titleZh : isEs ? step.titleEs : tx(language, step.titleEn)}
                       </Text>
                       <Text style={[styles.stepTiming, { color: colors.primary }]}>
-                        ~{step.waitMinutes} {isZh ? '分钟节奏' : 'min pace'}
+                        ~{step.waitMinutes} {isZh ? '分钟节奏' : tx(language, "min pace")}
                       </Text>
                     </View>
                     <View
@@ -134,7 +135,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
                     </View>
                   </View>
                   <Text style={[styles.stepDesc, { color: colors.textSecondary }]}>
-                    {isZh ? step.descZh : isEs ? step.descEs : step.descEn}
+                    {isZh ? step.descZh : isEs ? step.descEs : tx(language, step.descEn)}
                   </Text>
                 </TouchableOpacity>
               );
@@ -151,18 +152,18 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
           >
             <Text style={styles.logBtnText}>
               {loggedMeal
-                ? isZh ? '✓ 已记录开食第一口' : isEs ? '✓ Registrado' : '✓ First Bite Logged'
+                ? isZh ? '✓ 已记录开食第一口' : isEs ? '✓ Registrado' : tx(language, "✓ First Bite Logged")
                 : isZh
                 ? `🥢 一键记录第一餐（~${plan.suggestedCalories} kcal）`
                 : isEs
                 ? `🥢 Registrar Primera Comida (~${plan.suggestedCalories} kcal)`
-                : `🥢 Log First Bite (~${plan.suggestedCalories} kcal)`}
+                : txf(language, "🥢 Log First Bite (~{0} kcal)", plan.suggestedCalories)}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.laterBtn} onPress={onClose}>
             <Text style={[styles.laterText, { color: colors.textSecondary }]}>
-              {isZh ? '稍后自己吃 · 完成仪式' : isEs ? 'Listo · Cerrar' : 'Done · Close'}
+              {isZh ? '稍后自己吃 · 完成仪式' : isEs ? 'Listo · Cerrar' : tx(language, "Done · Close")}
             </Text>
           </TouchableOpacity>
         </View>

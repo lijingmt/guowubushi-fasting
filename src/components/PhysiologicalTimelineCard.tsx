@@ -7,6 +7,7 @@ import {
   type PhysiologicalNodeId,
 } from '../utils/physiologicalTimeline';
 import { fs, rs, vs } from '../theme/responsive';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface PhysiologicalTimelineCardProps {
   elapsedHours: number;
@@ -36,9 +37,9 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
     progress.nodes.find((n) => n.id === selectedId) || progress.activeNode;
 
   const getTitle = (n: typeof inspectedNode) =>
-    isZh ? n.titleZh : isEs ? n.titleEs : n.titleEn;
+    isZh ? n.titleZh : isEs ? n.titleEs : tx(language, n.titleEn);
   const getSubtitle = (n: typeof inspectedNode) =>
-    isZh ? n.subtitleZh : isEs ? n.subtitleEs : n.subtitleEn;
+    isZh ? n.subtitleZh : isEs ? n.subtitleEs : tx(language, n.subtitleEn);
 
   const nextText = progress.nextNode
     ? isZh
@@ -49,14 +50,12 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
       ? `Siguiente hito (${progress.nextNode.titleEs}) en ${
           progress.hoursToNext > 0 ? `${progress.hoursToNext}h ` : ''
         }${progress.minutesToNext}m`
-      : `Next milestone (${progress.nextNode.titleEn}) in ${
-          progress.hoursToNext > 0 ? `${progress.hoursToNext}h ` : ''
-        }${progress.minutesToNext}m`
+      : txf(language, "Next milestone ({0}) in {1}{2}m", progress.nextNode.titleEn, progress.hoursToNext > 0 ? `${progress.hoursToNext}h ` : '', progress.minutesToNext)
     : isZh
     ? `已达 16h 自噬深化窗口 · 今日目标 ${targetDurationHours}h`
     : isEs
     ? `Ventana de autofagia 16h alcanzada · Meta ${targetDurationHours}h`
-    : `Deep 16h autophagy window reached · Goal ${targetDurationHours}h`;
+    : txf(language, "Deep 16h autophagy window reached · Goal {0}h", targetDurationHours);
 
   return (
     <View
@@ -74,7 +73,7 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
             ? `🧬 身体代谢节律 (${elapsedHours.toFixed(1)}h)`
             : isEs
             ? `🧬 Ritmo Metabólico (${elapsedHours.toFixed(1)}h)`
-            : `🧬 Body Stage Timeline (${elapsedHours.toFixed(1)}h)`}
+            : txf(language, "🧬 Body Stage Timeline ({0}h)", elapsedHours.toFixed(1))}
         </Text>
         <View style={[styles.pctBadge, { backgroundColor: colors.primary + '1C' }]}>
           <Text style={[styles.pctBadgeText, { color: colors.primary }]} numberOfLines={1}>
@@ -172,23 +171,23 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
           </Text>
           {elapsedHours >= inspectedNode.hourThreshold ? (
             <Text style={[styles.statusTag, { color: colors.success }]} numberOfLines={1}>
-              {isZh ? '已开启' : isEs ? 'Activo' : 'Active'}
+              {isZh ? '已开启' : isEs ? 'Activo' : tx(language, "Active")}
             </Text>
           ) : (
             <Text style={[styles.statusTag, { color: colors.textSecondary }]}>
-              {isZh ? '即将进入' : isEs ? 'Próximo' : 'Upcoming'}
+              {isZh ? '即将进入' : isEs ? 'Próximo' : tx(language, "Upcoming")}
             </Text>
           )}
         </View>
 
         <Text style={[styles.detailBody, { color: colors.textSecondary }]}>
-          {isZh ? inspectedNode.scienceZh : isEs ? inspectedNode.scienceEs : inspectedNode.scienceEn}
+          {isZh ? inspectedNode.scienceZh : isEs ? inspectedNode.scienceEs : tx(language, inspectedNode.scienceEn)}
         </Text>
         <Text style={[styles.easternLine, { color: colors.primary }]}>
-          🎋 {isZh ? inspectedNode.easternZh : isEs ? inspectedNode.easternEs : inspectedNode.easternEn}
+          🎋 {isZh ? inspectedNode.easternZh : isEs ? inspectedNode.easternEs : tx(language, inspectedNode.easternEn)}
         </Text>
         <Text style={[styles.tipLine, { color: colors.text }]}>
-          💡 {isZh ? inspectedNode.tipZh : isEs ? inspectedNode.tipEs : inspectedNode.tipEn}
+          💡 {isZh ? inspectedNode.tipZh : isEs ? inspectedNode.tipEs : tx(language, inspectedNode.tipEn)}
         </Text>
       </View>
     </View>

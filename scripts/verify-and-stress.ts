@@ -13,6 +13,8 @@ import {
 import { computeUserStats, isAbstinenceCompleted, build30DayHeatmap, computeTargetWeightProgress } from '../src/utils/stats';
 import { CALORIE_REFERENCES_EN, CALORIE_REFERENCES_ES } from '../src/constants/achievements';
 import { translations } from '../src/i18n/translations';
+import { tx, txf } from '../src/i18n/uiPhrasebook';
+import uiPhrasebookJson from '../src/i18n/uiPhrasebook.json';
 import { resolveDeviceLocale } from '../src/utils/locale';
 import {
   DEFAULT_RETENTION_STATE,
@@ -5558,6 +5560,62 @@ async function main() {
     }
     assert.ok(bedtimeSrc.includes('intlUi.aiTranslationDisclaimer'));
     assert.ok(posterSrc.includes('Original Chinese Classic as Reference'));
+  });
+
+  await runSection('90. Full 15-Language UI Phrasebook & Listening Accompaniment Coupling', () => {
+    const phrasebook = uiPhrasebookJson as Record<string, Record<string, string>>;
+    const targetLangs = ['ja', 'ko', 'fr', 'de', 'pt', 'ru', 'ar', 'it', 'hi', 'vi', 'th', 'es'] as const;
+    for (const lang of targetLangs) {
+      const dict = phrasebook[lang];
+      assert.ok(dict && typeof dict === 'object', `Missing phrasebook dict for ${lang}`);
+      const validKeys = Object.keys(dict).filter((k) => typeof dict[k] === 'string' && dict[k].trim().length > 0);
+      assert.ok(validKeys.length >= 2050, `Expected >=2050 translated UI keys for ${lang}, got ${validKeys.length}`);
+    }
+
+    // Core Home / Meditation / Settings / Sundial strings must resolve to native target language (not raw English)
+    const samplePhrases = ['Fasting Timer', 'Daily Check-In', 'Start', 'Save', 'Cancel', 'Done', 'Close'];
+    for (const lang of targetLangs) {
+      for (const phrase of samplePhrases) {
+        const translated = tx(lang, phrase);
+        assert.ok(
+          typeof translated === 'string' && translated.trim().length > 0 && translated !== phrase,
+          `Expected non-English translation for "${phrase}" in ${lang}, got "${translated}"`
+        );
+      }
+      assert.notEqual(translations[lang].tabSettings, 'Settings', `translations.${lang}.tabSettings leaked EN`);
+      if (['ja', 'ko', 'ru', 'ar', 'hi', 'th'].includes(lang)) {
+        assert.notEqual(translations[lang].meditation, 'Meditation', `translations.${lang}.meditation leaked EN`);
+      }
+    }
+    assert.equal(tx('en', 'Fasting Timer'), 'Fasting Timer');
+    assert.equal(tx('zh', '午斋'), '午斋');
+    assert.notEqual(tx('ja', 'until 1:00 PM'), 'until 1:00 PM');
+    assert.notEqual(tx('de', '4h 29m'), '4h 29m');
+    assert.ok(txf('ja', 'Pause Pass Active until {0} · Streak Protected', '2026-12-06').includes('2026-12-06'));
+
+    // Verify UI screens & components were wired to tx/txf
+    const rootDir = path.resolve(__dirname, '..');
+    for (const rel of [
+      'src/screens/HomeScreen.tsx',
+      'src/screens/SettingsScreen.tsx',
+      'src/screens/MeditationScreen.tsx',
+      'src/screens/BedtimeListeningScreen.tsx',
+      'src/components/SundialCompassCard.tsx',
+      'src/components/ShichenNavigatorCard.tsx',
+    ]) {
+      const src = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+      assert.ok(src.includes('tx(') || src.includes('txf('), `Expected tx/txf wiring in ${rel}`);
+    }
+
+    // Verify Listening accompaniment strictly follows playback (no solo rain/ambient or wooden fish when paused/stopped)
+    const bedtimeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    assert.ok(bedtimeSrc.includes('const isPlayingRef = useRef(false);'));
+    assert.ok(bedtimeSrc.includes('const syncAccompanimentWithPlayback = async (playing: boolean)'));
+    assert.ok(bedtimeSrc.includes('await Promise.all([stopAmbient(), stopWoodenFish()]);'));
+    assert.ok(bedtimeSrc.includes('if (!isPlayingRef.current || !woodenFishOnRef.current) return;'));
+    assert.ok(bedtimeSrc.includes("if (mode === 'none' || !isPlayingRef.current) return;"));
+    assert.ok(bedtimeSrc.includes('void syncAccompanimentWithPlayback(false);'));
+    assert.ok(bedtimeSrc.includes('await Promise.all([mainSoundRef.current.pauseAsync(), syncAccompanimentWithPlayback(false)]);'));
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

@@ -17,6 +17,7 @@ import {
   type DistractionTag,
   type StillMindAnchor,
 } from '../utils/stillMindChallenge';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface StillMind7DayModalProps {
   visible: boolean;
@@ -82,7 +83,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const meta = DISTRACTION_TAGS.find((m) => m.id === tag);
     if (meta) {
-      setLastReleaseCue(isZh ? meta.releaseZh : isEs ? meta.releaseEs : meta.releaseEn);
+      setLastReleaseCue(isZh ? meta.releaseZh : isEs ? meta.releaseEs : tx(language, meta.releaseEn));
     }
     await logStillMindCatch(tag);
   };
@@ -104,17 +105,17 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                   ? `🪷 核心心法 · 一念代万念 · 永久免费 · 连贯 ${stillMindProgress.consecutiveDays}/7 天`
                   : isEs
                   ? `🪷 ANCLA ÚNICA · 100% GRATIS · RACHA ${stillMindProgress.consecutiveDays}/7 DÍAS`
-                  : `🪷 ONE ANCHOR · 100% FREE · ${stillMindProgress.consecutiveDays}/7D`}
+                  : txf(language, "🪷 ONE ANCHOR · 100% FREE · {0}/7D", stillMindProgress.consecutiveDays)}
               </Text>
               <Text style={[styles.title, { color: colors.text }]}>
-                {isZh ? '7 日「一念代万念 · 一念不生」' : isEs ? 'Reto 7D · Un Pensamiento Puro' : '7-Day Still-Mind · One Anchor'}
+                {isZh ? '7 日「一念代万念 · 一念不生」' : isEs ? 'Reto 7D · Un Pensamiento Puro' : tx(language, "7-Day Still-Mind · One Anchor")}
               </Text>
               <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: vs(2), lineHeight: fs(16) }}>
                 {isZh
                   ? '心法：不压制、不对抗，贪嗔痴慢疑来时，以一句「阿弥陀佛」取代万千妄念。'
                   : isEs
                   ? 'Principio: no luches contra el impulso; sustituye mil distracciones con un ancla serena.'
-                  : 'One Anchor replaces 10,000 thoughts — never fight urges, swap them calmly.'}
+                  : tx(language, "One Anchor replaces 10,000 thoughts — never fight urges, swap them calmly.")}
               </Text>
             </View>
             <TouchableOpacity
@@ -165,21 +166,21 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
 
             <View style={[styles.lessonCard, { backgroundColor: colors.backgroundSecondary }]}>
               <Text style={[styles.lessonTitle, { color: colors.text }]}>
-                {isZh ? curriculumDay.titleZh : isEs ? curriculumDay.titleEs : curriculumDay.titleEn}
+                {isZh ? curriculumDay.titleZh : isEs ? curriculumDay.titleEs : tx(language, curriculumDay.titleEn)}
               </Text>
               <Text style={[styles.lessonLine, { color: colors.primary }]}>
-                🏮 {isZh ? curriculumDay.pureLandZh : isEs ? curriculumDay.pureLandEs : curriculumDay.pureLandEn}
+                🏮 {isZh ? curriculumDay.pureLandZh : isEs ? curriculumDay.pureLandEs : tx(language, curriculumDay.pureLandEn)}
               </Text>
               <Text style={[styles.lessonLine, { color: colors.textSecondary }]}>
-                🧠 {isZh ? curriculumDay.westernZh : isEs ? curriculumDay.westernEs : curriculumDay.westernEn}
+                🧠 {isZh ? curriculumDay.westernZh : isEs ? curriculumDay.westernEs : tx(language, curriculumDay.westernEn)}
               </Text>
               <Text style={[styles.lessonDrill, { color: colors.text }]}>
-                {isZh ? curriculumDay.drillZh : isEs ? curriculumDay.drillEs : curriculumDay.drillEn}
+                {isZh ? curriculumDay.drillZh : isEs ? curriculumDay.drillEs : tx(language, curriculumDay.drillEn)}
               </Text>
             </View>
 
             <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
-              {isZh ? '定心之锚（念起即念阿弥陀佛 · 以一念代万念）' : isEs ? 'Ancla Mental (Namo Amitabha)' : 'Focus Anchor (Free)'}
+              {isZh ? '定心之锚（念起即念阿弥陀佛 · 以一念代万念）' : isEs ? 'Ancla Mental (Namo Amitabha)' : tx(language, "Focus Anchor (Free)")}
             </Text>
             <View style={styles.anchorRow}>
               {([
@@ -211,7 +212,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                         color: active ? colors.primary : colors.textSecondary,
                       }}
                     >
-                      {isZh ? a.zh : isEs ? a.es : a.en}
+                      {isZh ? a.zh : isEs ? a.es : tx(language, a.en)}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -234,20 +235,20 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                       ? '「阿弥陀佛」—— 一句清净佛号，妄念当下化空。'
                       : isEs
                       ? '"Namo Amitabha" — un solo pensamiento sereno reemplaza la distracción.'
-                      : '"Namo Amitabha" — one clear anchor dissolves stray noise.'
+                      : tx(language, "\"Namo Amitabha\" — one clear anchor dissolves stray noise.")
                   );
                   void logStillMindChant();
                 }}
               >
                 <Text style={[styles.chantBtnTitle, { color: colors.primary }]}>
-                  {isZh ? '🙏 默念一声「阿弥陀佛」转念' : isEs ? '🙏 Recitar "Namo Amitabha"' : '🙏 Recite "Namo Amitabha"'}
+                  {isZh ? '🙏 默念一声「阿弥陀佛」转念' : isEs ? '🙏 Recitar "Namo Amitabha"' : tx(language, "🙏 Recite \"Namo Amitabha\"")}
                 </Text>
                 <Text style={[styles.chantBtnSub, { color: colors.textSecondary }]}>
                   {isZh
                     ? `今日已念 ${stillMindProgress.todayChants} 声 · 以此一念代万念（贪嗔痴慢疑起时即点）`
                     : isEs
                     ? `Hoy: ${stillMindProgress.todayChants} veces · Sustituye cualquier impulso`
-                    : `Today: ${stillMindProgress.todayChants}x · Replace craving, anger, ego & anxiety`}
+                    : txf(language, "Today: {0}x · Replace craving, anger, ego & anxiety", stillMindProgress.todayChants)}
                 </Text>
               </TouchableOpacity>
             )}
@@ -257,7 +258,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                 ? `⚡ 贪嗔痴慢疑来袭 → 念阿弥陀佛化念（今日 ${stillMindProgress.todayCaught} 次）`
                 : isEs
                 ? `⚡ Toca al notar impulso → "Namo Amitabha" (Hoy: ${stillMindProgress.todayCaught})`
-                : `⚡ Catch Urges → Drop with Focus Anchor (Today: ${stillMindProgress.todayCaught})`}
+                : txf(language, "⚡ Catch Urges → Drop with Focus Anchor (Today: {0})", stillMindProgress.todayCaught)}
             </Text>
             <View style={styles.tagGrid}>
               {DISTRACTION_TAGS.map((tag) => (
@@ -273,7 +274,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                   onPress={() => handleCatchDistraction(tag.id)}
                 >
                   <Text numberOfLines={1} style={[styles.tagBtnText, { color: colors.text }]}>
-                    {tag.icon} {isZh ? tag.zh : isEs ? tag.es : tag.en}
+                    {tag.icon} {isZh ? tag.zh : isEs ? tag.es : tx(language, tag.en)}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -325,8 +326,8 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                 >
                   <Text style={styles.primaryBtnText}>
                     {isSitting
-                      ? isZh ? '⏸ 暂停静守' : isEs ? '⏸ Pausar' : '⏸ Pause'
-                      : isZh ? '▶ 开始净念静定' : isEs ? '▶ Iniciar Quietud' : '▶ Start Still Sit'}
+                      ? isZh ? '⏸ 暂停静守' : isEs ? '⏸ Pausar' : tx(language, "⏸ Pause")
+                      : isZh ? '▶ 开始净念静定' : isEs ? '▶ Iniciar Quietud' : tx(language, "▶ Start Still Sit")}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -345,8 +346,8 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                 >
                   <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: stillMindProgress.todayDone ? colors.success : colors.primary }}>
                     {stillMindProgress.todayDone
-                      ? isZh ? '今日 ✓' : 'Done ✓'
-                      : isZh ? '完成今日' : 'Finish'}
+                      ? isZh ? '今日 ✓' : tx(language, "Done ✓")
+                      : isZh ? '完成今日' : tx(language, "Finish")}
                   </Text>
                 </TouchableOpacity>
               </View>

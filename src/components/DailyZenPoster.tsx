@@ -6,6 +6,7 @@ import { getSolarTermInfo } from '../utils/solarTerm';
 import { getStampById } from '../utils/pilgrimage';
 import { POSTER_STYLES, type PosterStyleMeta } from '../utils/posterStyles';
 import { fs, rs, vs } from '../theme/responsive';
+import { tx } from '../i18n/uiPhrasebook';
 
 export { POSTER_STYLES, type PosterStyleMeta };
 
@@ -36,12 +37,12 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = ({
   const sealText = stamp
     ? isZh
       ? stamp.stampTextZh
-      : stamp.stampTextEn
+      : tx(language, stamp.stampTextEn)
     : isZh
     ? solarTerm.sealText
     : isEs
     ? 'SERENO'
-    : 'MINDFUL';
+    : tx(language, "MINDFUL");
 
   const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
 
@@ -51,13 +52,13 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = ({
         <View style={styles.headerRow}>
           <View>
             <Text style={[styles.brandTitle, { color: palette.titleColor }]}>
-              {isZh ? '过午不食 · 日签' : isEs ? 'NoonFast · Nota Zen' : 'NoonFast · Daily Zen Note'}
+              {isZh ? '过午不食 · 日签' : isEs ? 'NoonFast · Nota Zen' : tx(language, "NoonFast · Daily Zen Note")}
             </Text>
             <Text style={[styles.dateText, { color: palette.mutedColor }]}>{dateStr}</Text>
           </View>
           <View style={[styles.termPill, { borderColor: solarTerm.seasonColor }]}>
             <Text style={[styles.termText, { color: solarTerm.seasonColor }]}>
-              {isZh ? solarTerm.nameZh : solarTerm.nameEn}
+              {isZh ? solarTerm.nameZh : tx(language, solarTerm.nameEn)}
             </Text>
           </View>
         </View>
@@ -65,7 +66,7 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = ({
         <View style={styles.heroRow}>
           <View style={styles.heroLeft}>
             <Text style={[styles.heroLabel, { color: palette.bodyColor }]}>
-              {isZh ? '连续节律打卡' : isEs ? 'Racha Actual' : 'Current Streak'}
+              {isZh ? '连续节律打卡' : isEs ? 'Racha Actual' : tx(language, "Current Streak")}
             </Text>
             <View style={styles.streakLine}>
               <Text style={[styles.streakNum, { color: palette.numberColor }]}>{stats.currentStreak}</Text>
@@ -80,27 +81,27 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = ({
         <View style={styles.metricsRow}>
           <View style={[styles.metricTile, { backgroundColor: palette.tileBg }]}>
             <Text style={[styles.metricVal, { color: palette.numberColor }]}>{stats.completedDays}</Text>
-            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>{isZh ? '累计完成' : isEs ? 'Días' : 'Days'}</Text>
+            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>{isZh ? '累计完成' : isEs ? 'Días' : tx(language, "Days")}</Text>
           </View>
           <View style={[styles.metricTile, { backgroundColor: palette.tileBg }]}>
             <Text style={[styles.metricVal, { color: palette.numberColor }]}>{stats.totalMeditationMinutes}</Text>
-            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>{isZh ? '静坐分钟' : isEs ? 'Min Zen' : 'Zen Min'}</Text>
+            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>{isZh ? '静坐分钟' : isEs ? 'Min Zen' : tx(language, "Zen Min")}</Text>
           </View>
           <View style={[styles.metricTile, { backgroundColor: palette.tileBg }]}>
             <Text style={[styles.metricVal, { color: palette.numberColor }]}>{stats.totalCaloriesSaved}</Text>
-            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>{isZh ? '节省大卡' : isEs ? 'kcal Ahorr.' : 'kcal Saved'}</Text>
+            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>{isZh ? '节省大卡' : isEs ? 'kcal Ahorr.' : tx(language, "kcal Saved")}</Text>
           </View>
         </View>
 
         <View style={[styles.quoteBlock, { borderColor: palette.border }]}>
-          <Text style={[styles.quoteText, { color: palette.titleColor }]}>“{isZh ? solarTerm.quoteZh : solarTerm.quoteEn}”</Text>
-          <Text style={[styles.tipText, { color: palette.bodyColor }]}>{isZh ? solarTerm.tipZh : solarTerm.tipEn}</Text>
+          <Text style={[styles.quoteText, { color: palette.titleColor }]}>“{isZh ? solarTerm.quoteZh : tx(language, solarTerm.quoteEn)}”</Text>
+          <Text style={[styles.tipText, { color: palette.bodyColor }]}>{isZh ? solarTerm.tipZh : tx(language, solarTerm.tipEn)}</Text>
         </View>
 
         <View style={styles.footerRow}>
           <View style={styles.footerLeft}>
             <Text style={[styles.footerHeading, { color: palette.numberColor }]}>
-              {isZh ? '少食知足 · 静坐观心' : isEs ? 'Come Ligero · Quieta Mente' : 'Eat Light · Sit Still'}
+              {isZh ? '少食知足 · 静坐观心' : isEs ? 'Come Ligero · Quieta Mente' : tx(language, "Eat Light · Sit Still")}
             </Text>
             <Text style={[styles.footerSub, { color: palette.mutedColor }]}>guowubushi.net</Text>
           </View>

@@ -66,6 +66,7 @@ import {
 } from '../utils/templeAffiliation';
 import { fs, layout, responsiveSize, rs, vs } from '../theme/responsive';
 import { SacredRegion, SacredRite, SacredSite, SacredSiteCheckIn, SacredTradition } from '../types';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 type FilterTradition = 'all' | SacredTradition;
 type MapRegionFilter = 'all' | SacredRegion;
@@ -356,26 +357,26 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
       : SACRED_SITES.filter((site) => site.region === region).length;
 
   const copy = {
-    title: isZh ? '地图' : isEs ? 'Mapa' : 'Map',
-    subtitle: isZh ? '世界寺观道场朝礼地图' : isEs ? 'Mapa mundial de lugares sagrados' : 'World temple pilgrimage map',
-    search: isZh ? '搜索寺名、城市、国家' : isEs ? 'Buscar templo, ciudad, país' : 'Search temple, city, country',
-    all: isZh ? '全部' : isEs ? 'Todos' : 'All',
-    world: isZh ? '全球' : isEs ? 'Mundo' : 'World',
-    china: isZh ? '中国' : 'China',
-    global: isZh ? '海外' : isEs ? 'Exterior' : 'Overseas',
-    checked: isZh ? '已打卡' : isEs ? 'Visitados' : 'Checked in',
-    mapPoints: isZh ? '道场点位' : isEs ? 'Sitios sagrados' : 'Sacred sites',
-    todayDone: isZh ? '今日已朝礼' : isEs ? 'Visitado hoy' : 'Done today',
-    checkIn: isZh ? '打卡祭拜' : isEs ? 'Registrar visita' : 'Check in',
-    share: isZh ? '分享记录' : isEs ? 'Compartir' : 'Share',
-    details: isZh ? '详情' : isEs ? 'Detalles' : 'Details',
-    source: isZh ? '资料来源' : isEs ? 'Fuente' : 'Source',
-    contact: isZh ? '联系' : isEs ? 'Contacto' : 'Contact',
-    steward: isZh ? '主持/管理' : isEs ? 'Abad / encargado' : 'Abbot / steward',
-    focus: isZh ? '朝礼重点' : isEs ? 'Enfoque' : 'Pilgrimage focus',
-    etiquette: isZh ? '礼仪' : isEs ? 'Etiqueta' : 'Etiquette',
-    records: isZh ? '最近打卡' : isEs ? 'Visitas recientes' : 'Recent check-ins',
-    noRecords: isZh ? '还没有寺观打卡' : isEs ? 'Aún no hay visitas registradas' : 'No temple check-ins yet',
+    title: isZh ? '地图' : isEs ? 'Mapa' : tx(language, "Map"),
+    subtitle: isZh ? '世界寺观道场朝礼地图' : isEs ? 'Mapa mundial de lugares sagrados' : tx(language, "World temple pilgrimage map"),
+    search: isZh ? '搜索寺名、城市、国家' : isEs ? 'Buscar templo, ciudad, país' : tx(language, "Search temple, city, country"),
+    all: isZh ? '全部' : isEs ? 'Todos' : tx(language, "All"),
+    world: isZh ? '全球' : isEs ? 'Mundo' : tx(language, "World"),
+    china: isZh ? '中国' : tx(language, "China"),
+    global: isZh ? '海外' : isEs ? 'Exterior' : tx(language, "Overseas"),
+    checked: isZh ? '已打卡' : isEs ? 'Visitados' : tx(language, "Checked in"),
+    mapPoints: isZh ? '道场点位' : isEs ? 'Sitios sagrados' : tx(language, "Sacred sites"),
+    todayDone: isZh ? '今日已朝礼' : isEs ? 'Visitado hoy' : tx(language, "Done today"),
+    checkIn: isZh ? '打卡祭拜' : isEs ? 'Registrar visita' : tx(language, "Check in"),
+    share: isZh ? '分享记录' : isEs ? 'Compartir' : tx(language, "Share"),
+    details: isZh ? '详情' : isEs ? 'Detalles' : tx(language, "Details"),
+    source: isZh ? '资料来源' : isEs ? 'Fuente' : tx(language, "Source"),
+    contact: isZh ? '联系' : isEs ? 'Contacto' : tx(language, "Contact"),
+    steward: isZh ? '主持/管理' : isEs ? 'Abad / encargado' : tx(language, "Abbot / steward"),
+    focus: isZh ? '朝礼重点' : isEs ? 'Enfoque' : tx(language, "Pilgrimage focus"),
+    etiquette: isZh ? '礼仪' : isEs ? 'Etiqueta' : tx(language, "Etiquette"),
+    records: isZh ? '最近打卡' : isEs ? 'Visitas recientes' : tx(language, "Recent check-ins"),
+    noRecords: isZh ? '还没有寺观打卡' : isEs ? 'Aún no hay visitas registradas' : tx(language, "No temple check-ins yet"),
   };
 
   const handleSelectSite = (site: SacredSite) => {
@@ -397,10 +398,10 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
     const nextRecords = await saveSacredSiteCheckIn(record);
     setCheckIns(nextRecords);
     Alert.alert(
-      isZh ? '已完成朝礼打卡' : 'Check-in saved',
+      isZh ? '已完成朝礼打卡' : tx(language, "Check-in saved"),
       isZh
         ? `今天在「${selectedSite.name}」记录了「${label}」。`
-        : `Saved ${label} at ${selectedSite.localName || selectedSite.name}.`
+        : txf(language, "Saved {0} at {1}.", label, selectedSite.localName || selectedSite.name)
     );
   };
 
@@ -412,7 +413,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
     const traditionLabel = TRADITION_LABELS[selectedSite.tradition][isZh ? 'zh' : 'en'];
     const message = isZh
       ? `我在「过午不食」地图打卡了${traditionLabel}道场「${selectedSite.name}」：${label}。\n${selectedSite.city} · ${selectedSite.address}\n愿今日清净、节制、向善。`
-      : `I checked in at ${selectedSite.localName || selectedSite.name} on NoonFast: ${label}.\n${selectedSite.city} · ${selectedSite.address}\nA quiet moment for discipline and kindness.`;
+      : txf(language, "I checked in at {0} on NoonFast: {1}.\n{2} · {3}\nA quiet moment for discipline and kindness.", selectedSite.localName || selectedSite.name, label, selectedSite.city, selectedSite.address);
     await Share.share({ message });
     await recordShareAction('daily');
   };
@@ -422,7 +423,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
     try {
       await Linking.openURL(url);
     } catch (error) {
-      Alert.alert(isZh ? '无法打开链接' : 'Cannot open link', url);
+      Alert.alert(isZh ? '无法打开链接' : tx(language, "Cannot open link"), url);
     }
   };
 
@@ -573,7 +574,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
           <View>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>{copy.subtitle}</Text>
             <Text style={[styles.sectionHint, { color: colors.textSecondary }]}>
-              {copy.mapPoints} · {regionCount} {isZh ? '处地点' : isEs ? 'lugares' : 'sites'}
+              {copy.mapPoints} · {regionCount} {isZh ? '处地点' : isEs ? 'lugares' : tx(language, 'sites')}
             </Text>
           </View>
           <View style={[styles.pill, { backgroundColor: colors.primary + '18' }]}>
@@ -847,14 +848,14 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
             <TouchableOpacity
               style={styles.zoomStepButton}
               onPress={() => applyZoom(mapZoom <= 2 ? 1 : mapZoom / 1.8)}
-              accessibilityLabel={isZh ? '缩小地图' : 'Zoom out'}
+              accessibilityLabel={isZh ? '缩小地图' : tx(language, "Zoom out")}
             >
               <Text style={[styles.zoomStepText, { color: isDarkTheme ? '#E8F0F5' : '#24303A' }]}>−</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.zoomResetButton}
               onPress={() => applyZoom(1)}
-              accessibilityLabel={isZh ? '重置为1x全局视图' : 'Reset to 1x world view'}
+              accessibilityLabel={isZh ? '重置为1x全局视图' : tx(language, "Reset to 1x world view")}
             >
               <Text style={[styles.zoomBadgeText, { color: isDarkTheme ? '#E8F0F5' : '#24303A' }]}>
                 {mapZoom.toFixed(1)}x
@@ -863,7 +864,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
             <TouchableOpacity
               style={styles.zoomStepButton}
               onPress={() => applyZoom(mapZoom < 1.5 ? 2.5 : mapZoom * 1.8)}
-              accessibilityLabel={isZh ? '放大地图' : 'Zoom in'}
+              accessibilityLabel={isZh ? '放大地图' : tx(language, "Zoom in")}
             >
               <Text style={[styles.zoomStepText, { color: isDarkTheme ? '#E8F0F5' : '#24303A' }]}>+</Text>
             </TouchableOpacity>
@@ -916,7 +917,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
         ))}
         {(['all', 'buddhist', 'taoist', 'mixed'] as FilterTradition[]).map((item) => {
           const active = item === tradition;
-          const label = item === 'all' ? copy.all : TRADITION_LABELS[item][isZh ? 'zh' : 'en'];
+          const label = item === 'all' ? copy.all : isZh ? TRADITION_LABELS[item].zh : tx(language, TRADITION_LABELS[item].en);
           return (
             <TouchableOpacity
               key={item}
@@ -954,7 +955,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               )}
             </View>
             <Text style={[styles.selectedMeta, { color: colors.textSecondary }]} numberOfLines={1}>
-              {traditionMeta[isZh ? 'zh' : 'en']} · {getSacredSiteRegionTitle(selectedSite.region, language)} · {localized.cityLabel}
+              {isZh ? traditionMeta.zh : tx(language, traditionMeta.en)} · {getSacredSiteRegionTitle(selectedSite.region, language)} · {localized.cityLabel}
             </Text>
           </View>
         </View>
@@ -962,9 +963,9 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
         <Text style={[styles.description, { color: colors.text }]}>{localized.description}</Text>
 
         <View style={styles.infoGrid}>
-          <InfoTile label={isZh ? '地址' : isEs ? 'Dirección' : 'Address'} value={localized.address} colors={colors} />
+          <InfoTile label={isZh ? '地址' : isEs ? 'Dirección' : tx(language, "Address")} value={localized.address} colors={colors} />
           <InfoTile label={copy.steward} value={localized.steward} colors={colors} />
-          <InfoTile label={isZh ? '始建' : isEs ? 'Fundación' : 'Founded'} value={localized.founded} colors={colors} />
+          <InfoTile label={isZh ? '始建' : isEs ? 'Fundación' : tx(language, "Founded")} value={localized.founded} colors={colors} />
           <InfoTile label={copy.focus} value={localized.pilgrimageFocus} colors={colors} />
         </View>
 
@@ -1024,14 +1025,14 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                   ? roleMeta.activeZh
                   : language === 'es'
                   ? roleMeta.activeEs
-                  : roleMeta.activeEn
+                  : tx(language, roleMeta.activeEn)
                 : language === 'zh-Hant'
                 ? roleMeta.actionZhHant
                 : language === 'zh'
                 ? roleMeta.actionZh
                 : language === 'es'
                 ? roleMeta.actionEs
-                : roleMeta.actionEn;
+                : tx(language, roleMeta.actionEn);
               return (
                 <TouchableOpacity
                   key={roleMeta.id}
@@ -1101,7 +1102,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
           )}
           {selectedSite.contact?.website && (
             <TouchableOpacity style={styles.inlineLink} onPress={() => openUrl(selectedSite.contact?.website)}>
-              <Text style={[styles.inlineLinkText, { color: colors.primary }]}>{isZh ? '官网' : 'Website'}</Text>
+              <Text style={[styles.inlineLinkText, { color: colors.primary }]}>{isZh ? '官网' : tx(language, "Website")}</Text>
             </TouchableOpacity>
           )}
           <TouchableOpacity style={styles.inlineLink} onPress={() => openUrl(selectedSite.sourceUrl)}>
@@ -1148,13 +1149,13 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                       ? siteRoleMeta.shortZh
                       : language === 'es'
                       ? siteRoleMeta.shortEs
-                      : siteRoleMeta.shortEn
+                      : tx(language, siteRoleMeta.shortEn)
                   }`}
                 </Text>
               </View>
             )}
             <Text style={[styles.siteCardType, { color: traditionMeta.color }]}>
-              {traditionMeta[isZh ? 'zh' : 'en']}
+              {isZh ? traditionMeta.zh : tx(language, traditionMeta.en)}
             </Text>
           </View>
           <Text style={[styles.siteCardSubtitle, { color: colors.textSecondary }]} numberOfLines={1}>
@@ -1201,19 +1202,19 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
       <View style={styles.pilgrimageTopRow}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            {isZh ? '云行脚 · 圣地集印' : language === 'es' ? 'Peregrinaje · Rutas Sagradas' : 'Cloud Pilgrimage · Sacred Trails'}
+            {isZh ? '云行脚 · 圣地集印' : language === 'es' ? 'Peregrinaje · Rutas Sagradas' : tx(language, "Cloud Pilgrimage · Sacred Trails")}
           </Text>
           <Text style={[styles.sectionHint, { color: colors.textSecondary }]}>
             {isZh
               ? `已行脚 ${pilgrimage.totalKm} km · 当前：${pilgrimage.currentStop.site.name}`
               : isEs
                 ? `${pilgrimage.totalKm} km recorridos · En ${getSiteDisplayName(pilgrimage.currentStop.site)}`
-                : `${pilgrimage.totalKm} km walked · At ${getSiteDisplayName(pilgrimage.currentStop.site)}`}
+                : txf(language, "{0} km walked · At {1}", pilgrimage.totalKm, getSiteDisplayName(pilgrimage.currentStop.site))}
           </Text>
         </View>
         <View style={[styles.pill, { backgroundColor: colors.warning + '22' }]}>
           <Text style={[styles.pillText, { color: colors.warning }]}>
-            {pilgrimage.unlockedStamps.length} {isZh ? '印章' : isEs ? 'sellos' : 'stamps'}
+            {pilgrimage.unlockedStamps.length} {isZh ? '印章' : isEs ? 'sellos' : tx(language, 'stamps')}
           </Text>
         </View>
       </View>
@@ -1244,7 +1245,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               }}
             >
               <Text style={[styles.filterChipText, { color: active ? '#FFFFFF' : colors.text }]}>
-                {isZh ? route.nameZh : route.nameEn}
+                {isZh ? route.nameZh : tx(language, route.nameEn)}
               </Text>
             </TouchableOpacity>
           );
@@ -1264,10 +1265,10 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
         {pilgrimage.nextStop
           ? isZh
             ? `距下一站「${pilgrimage.nextStop.site.name}」还差 ${pilgrimage.kmToNextStop} km（再坚持约 ${pilgrimage.daysToNextStop} 天过午即可抵达盖印）`
-            : `${pilgrimage.kmToNextStop} km (~${pilgrimage.daysToNextStop} days) to unlock ${getSiteDisplayName(pilgrimage.nextStop.site)}`
+            : txf(language, "{0} km (~{1} days) to unlock {2}", pilgrimage.kmToNextStop, pilgrimage.daysToNextStop, getSiteDisplayName(pilgrimage.nextStop.site))
           : isZh
           ? `本线圆满！已集齐 ${pilgrimage.route.nameZh} 全部圣地印章`
-          : `Trail complete! All seals collected on ${pilgrimage.route.nameEn}`}
+          : txf(language, "Trail complete! All seals collected on {0}", pilgrimage.route.nameEn)}
       </Text>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
@@ -1299,7 +1300,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               }}
             >
               <Text style={[styles.stampPillText, { color: stop.unlocked ? (isPinned ? '#B93A32' : colors.text) : colors.textLight }]}>
-                {stop.unlocked ? '🏮' : '🔒'} {isZh ? stop.stampTextZh : stop.stampTextEn} ({stop.distanceKm}km)
+                {stop.unlocked ? '🏮' : '🔒'} {isZh ? stop.stampTextZh : tx(language, stop.stampTextEn)} ({stop.distanceKm}km)
               </Text>
             </TouchableOpacity>
           );
@@ -1324,7 +1325,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               ? '把清净的地点，变成每天可回看的修行足迹。'
               : isEs
                 ? 'Convierte cada lugar sagrado en una huella tranquila de tu práctica.'
-                : 'Turn sacred visits into a calm practice record.'}
+                : tx(language, "Turn sacred visits into a calm practice record.")}
           </Text>
         </View>
 
@@ -1450,7 +1451,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                       ? preset.zh
                       : language === 'es'
                       ? preset.es
-                      : preset.en;
+                      : tx(language, preset.en);
                   const active = affiliation?.role === 'custom' && affiliation.customStatus === presetText;
                   return (
                     <TouchableOpacity
@@ -1533,10 +1534,10 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
 
         <View style={styles.listHeader}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            {filteredSites.length} {isZh ? '处地点' : isEs ? 'lugares' : 'sites'}
+            {filteredSites.length} {isZh ? '处地点' : isEs ? 'lugares' : tx(language, 'sites')}
           </Text>
           <Text style={[styles.sectionHint, { color: colors.textSecondary }]}>
-            {isZh ? '点选后可查看详情' : isEs ? 'Toca para ver detalles' : 'Tap for details'}
+            {isZh ? '点选后可查看详情' : isEs ? 'Toca para ver detalles' : tx(language, "Tap for details")}
           </Text>
         </View>
 

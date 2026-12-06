@@ -14,6 +14,7 @@ import {
   type ShichenTodoStatus,
 } from '../utils/shichenNavigator';
 import { syncShichenTodoNotifications } from '../services/smartNotifications';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface ShichenNavigatorCardProps {
   onLaunchAction: (actionType: ShichenActionType) => void;
@@ -117,8 +118,13 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
     >
       {/* Top Row: Title + Office/Leisure 1-Tap Switch + Bell */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(6) }}>
-        <Text numberOfLines={1} style={{ flex: 1, flexShrink: 1, fontSize: fs(14), fontWeight: '800', color: colors.text }}>
-          {isZh ? '🧭 时辰动态待办导航' : isEs ? '🧭 Ruta Circadiana' : '🧭 Shichen To-Do Nav'}
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.78}
+          style={{ flex: 1, flexShrink: 1, fontSize: fs(14), fontWeight: '800', color: colors.text }}
+        >
+          {isZh ? '🧭 时辰动态待办导航' : isEs ? '🧭 Ruta Circadiana' : tx(language, "🧭 Shichen To-Do Nav")}
         </Text>
 
         <View
@@ -157,7 +163,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
                     color: active ? '#FFF' : colors.textSecondary,
                   }}
                 >
-                  {isZh ? opt.zh : isEs ? opt.es : opt.en}
+                  {isZh ? opt.zh : isEs ? opt.es : tx(language, opt.en)}
                 </Text>
               </TouchableOpacity>
             );
@@ -210,7 +216,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
           }}
         >
           <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: '#B45309', lineHeight: fs(16) }}>
-            {isZh ? `🧭 已为你重新规划路线：${plan.rerouteHeadline}` : `🧭 Rerouted: ${plan.rerouteHeadline}`}
+            {isZh ? `🧭 已为你重新规划路线：${plan.rerouteHeadline}` : txf(language, "🧭 Rerouted: {0}", plan.rerouteHeadline)}
           </Text>
         </View>
       )}
@@ -246,8 +252,8 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(6) }}>
                 <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: item.isCurrent ? colors.primary : colors.textSecondary }}>
                   {item.timeLabel}
-                  {item.isCurrent ? (isZh ? ' · 当前' : ' · Now') : ''}
-                  {item.isRerouted ? (isZh ? ' · 新路线' : ' · Rerouted') : ''}
+                  {item.isCurrent ? (isZh ? ' · 当前' : tx(language, " · Now")) : ''}
+                  {item.isRerouted ? (isZh ? ' · 新路线' : tx(language, " · Rerouted")) : ''}
                 </Text>
                 <TouchableOpacity
                   onPress={() => {
@@ -292,7 +298,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
                   }}
                 >
                   <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: isDone ? colors.success : colors.textSecondary }}>
-                    {isDone ? (isZh ? '✅ 已做到' : '✅ Done') : isZh ? '✅ 按要求做了' : '✅ Did It'}
+                    {isDone ? (isZh ? '✅ 已做到' : tx(language, "✅ Done")) : isZh ? '✅ 按要求做了' : tx(language, "✅ Did It")}
                   </Text>
                 </TouchableOpacity>
 
@@ -308,7 +314,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
                   }}
                 >
                   <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: isMissed ? '#B45309' : colors.textSecondary }}>
-                    {isMissed ? (isZh ? '⏭ 已偏航重算' : '⏭ Rerouted') : isZh ? '⏭ 没做到' : '⏭ Missed'}
+                    {isMissed ? (isZh ? '⏭ 已偏航重算' : tx(language, "⏭ Rerouted")) : isZh ? '⏭ 没做到' : tx(language, "⏭ Missed")}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -326,8 +332,8 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
       >
         <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary }}>
           {showAllSlots
-            ? isZh ? '收起，仅看当前重点 ▴' : 'Show Current Focus Only ▴'
-            : isZh ? `展开全天 ${plan.items.length} 个时辰计划 ▾` : `View All ${plan.items.length} Shichen Steps ▾`}
+            ? isZh ? '收起，仅看当前重点 ▴' : tx(language, "Show Current Focus Only ▴")
+            : isZh ? `展开全天 ${plan.items.length} 个时辰计划 ▾` : txf(language, "View All {0} Shichen Steps ▾", plan.items.length)}
         </Text>
       </TouchableOpacity>
     </View>

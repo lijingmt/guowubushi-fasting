@@ -38,6 +38,7 @@ import {
   getMeditationShareQuote,
 } from '../utils/meditationShareFormat';
 import { fs, rs, vs } from '../theme/responsive';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 const ANDROID_APK_URL = 'https://guowubushi.net/download/app-release.apk';
 const MINI_CHART_W = 264;
@@ -130,13 +131,13 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
   const sealText = stamp
     ? isZh
       ? stamp.stampTextZh
-      : stamp.stampTextEn
+      : tx(language, stamp.stampTextEn)
     : copy.defaultSeal;
 
   const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
 
   const getStyleDisplayName = (st: (typeof POSTER_STYLES)[number]) =>
-    isZh ? st.nameZh : isEs ? st.nameEs : st.nameEn;
+    isZh ? st.nameZh : isEs ? st.nameEs : tx(language, st.nameEn);
 
   const shareMeditation = async () => {
     if (isSharing) return;
@@ -162,7 +163,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
         ? `我在「过午不食」累计静坐 ${heroParts.compact}（${effectiveSessions}次，最长 ${longestParts.compact}）。少食知足 · 静坐观心：https://guowubushi.net`
         : isEs
         ? `Llevo ${heroParts.compact} de meditación en NoonFast (${effectiveSessions} sesiones). https://guowubushi.net`
-        : `I've completed ${heroParts.compact} of meditation in NoonFast (${effectiveSessions} sessions). https://guowubushi.net`;
+        : txf(language, "I've completed {0} of meditation in NoonFast ({1} sessions). https://guowubushi.net", heroParts.compact, effectiveSessions);
       try {
         await Share.share({ message: fallbackText });
       } catch {
@@ -232,7 +233,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
                 ]}
               >
                 <Text style={[styles.termText, { color: palette.titleColor }]}>
-                  {isZh ? solarTerm.nameZh : solarTerm.nameEn}
+                  {isZh ? solarTerm.nameZh : tx(language, solarTerm.nameEn)}
                 </Text>
               </View>
             </View>

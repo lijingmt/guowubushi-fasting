@@ -11,8 +11,10 @@ import {
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import * as Haptics from 'expo-haptics';
+import { useApp } from '../context/AppContext';
 import { buildListeningPosterCopy } from '../utils/listeningState';
 import { fs, rs, vs } from '../theme/responsive';
+import { tx } from '../i18n/uiPhrasebook';
 
 interface ListeningPosterModalProps {
   visible: boolean;
@@ -40,6 +42,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
   colors,
   isZh = true,
 }) => {
+  const { language } = useApp();
   const cardRef = useRef<View | null>(null);
   const [sharing, setSharing] = useState(false);
 
@@ -66,13 +69,13 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
       if (canShare) {
         await Sharing.shareAsync(uri, {
           mimeType: 'image/png',
-          dialogTitle: isZh ? '分享听经法语海报' : 'Share Wisdom Quote Poster',
+          dialogTitle: isZh ? '分享听经法语海报' : tx(language, "Share Wisdom Quote Poster"),
         });
       }
     } catch {
       Alert.alert(
-        isZh ? '导出失败' : 'Export Failed',
-        isZh ? '请稍后重试截图分享' : 'Please try sharing again shortly.'
+        isZh ? '导出失败' : tx(language, "Export Failed"),
+        isZh ? '请稍后重试截图分享' : tx(language, "Please try sharing again shortly.")
       );
     } finally {
       setSharing(false);
@@ -98,7 +101,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
           >
             <View style={styles.topMetaRow}>
               <Text style={styles.headerBadge}>
-                {isZh ? '「听经共修 · 东方藏经阁」' : '「NoonFast · Eastern Wisdom」'}
+                {isZh ? '「听经共修 · 东方藏经阁」' : tx(language, "「NoonFast · Eastern Wisdom」")}
               </Text>
               <Text style={styles.dateText}>{todayStr}</Text>
             </View>
@@ -118,20 +121,20 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
                 <Text style={styles.pillTagText}>
                   {isZh
                     ? '📜 《过午不食》原创正音 · 公版古籍永久免费'
-                    : '📜 AI Translation · Original Chinese Classic as Reference · Free Forever'}
+                    : tx(language, "📜 AI Translation · Original Chinese Classic as Reference · Free Forever")}
                 </Text>
               </View>
             </View>
 
             <View style={styles.footerRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.footerHeadline}>{isZh ? '过午不食 App' : 'NoonFast App'}</Text>
+                <Text style={styles.footerHeadline}>{isZh ? '过午不食 App' : tx(language, "NoonFast App")}</Text>
                 <Text style={styles.footerSub}>
-                  {isZh ? copy.footerLine : 'Calm circadian fasting & mindful eastern classics'}
+                  {isZh ? copy.footerLine : tx(language, "Calm circadian fasting & mindful eastern classics")}
                 </Text>
               </View>
               <View style={styles.sealStamp}>
-                <Text style={styles.sealText}>{isZh ? '闻\n思' : 'ZEN'}</Text>
+                <Text style={styles.sealText}>{isZh ? '闻\n思' : tx(language, "ZEN")}</Text>
               </View>
             </View>
           </View>
@@ -146,7 +149,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
                 <ActivityIndicator size="small" color="#FFF" />
               ) : (
                 <Text style={styles.primaryBtnText}>
-                  {isZh ? '📤 保存 / 分享经句海报' : '📤 Save / Share Quote Poster'}
+                  {isZh ? '📤 保存 / 分享经句海报' : tx(language, "📤 Save / Share Quote Poster")}
                 </Text>
               )}
             </TouchableOpacity>
@@ -155,7 +158,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
               style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
             >
               <Text style={[styles.closeBtnText, { color: colors.textSecondary }]}>
-                {isZh ? '关闭' : 'Close'}
+                {isZh ? '关闭' : tx(language, "Close")}
               </Text>
             </TouchableOpacity>
           </View>

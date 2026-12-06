@@ -39,6 +39,7 @@ import {
   type MokugyoTempoId,
   type ScriptureId,
 } from '../utils/meditationScriptures';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface VitalityTransmutationModalProps {
   visible: boolean;
@@ -169,10 +170,10 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
 
   const breathCueLabel =
     snapshot.breathPhase === 'inhale'
-      ? isZh ? `吸气升清 · ${snapshot.breathSecondsLeft}s` : isEs ? `Inhala · ${snapshot.breathSecondsLeft}s` : `Inhale Calmly · ${snapshot.breathSecondsLeft}s`
+      ? isZh ? `吸气升清 · ${snapshot.breathSecondsLeft}s` : isEs ? `Inhala · ${snapshot.breathSecondsLeft}s` : txf(language, "Inhale Calmly · {0}s", snapshot.breathSecondsLeft)
       : snapshot.breathPhase === 'hold'
-      ? isZh ? `停息凝神 · ${snapshot.breathSecondsLeft}s` : isEs ? `Mantén · ${snapshot.breathSecondsLeft}s` : `Hold & Center · ${snapshot.breathSecondsLeft}s`
-      : isZh ? `长呼降燥 · ${snapshot.breathSecondsLeft}s` : isEs ? `Exhala Lento · ${snapshot.breathSecondsLeft}s` : `Slow Release · ${snapshot.breathSecondsLeft}s`;
+      ? isZh ? `停息凝神 · ${snapshot.breathSecondsLeft}s` : isEs ? `Mantén · ${snapshot.breathSecondsLeft}s` : txf(language, "Hold & Center · {0}s", snapshot.breathSecondsLeft)
+      : isZh ? `长呼降燥 · ${snapshot.breathSecondsLeft}s` : isEs ? `Exhala Lento · ${snapshot.breathSecondsLeft}s` : txf(language, "Slow Release · {0}s", snapshot.breathSecondsLeft);
 
   const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -186,7 +187,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
         ? '5 分钟深度炼精化气引导与长期转化连续天数归属全享 Pro'
         : isEs
         ? 'La sesión profunda de 5 min requiere NoonFast Pro.'
-        : '5-minute Deep Vitality Reset mode is included in NoonFast Pro.';
+        : tx(language, "5-minute Deep Vitality Reset mode is included in NoonFast Pro.");
       scheduleModalSwap(modalSwapTimerRef, () => openProStore(proMsg, 'pro'));
       return;
     }
@@ -232,8 +233,8 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     ? '🌸 MODO FEMENINO SEGURO'
                     : `🌅 RITUAL VITAL · RACHA ${vitalityStats.currentStreak}D`
                   : !maleResetAllowed
-                  ? '🌸 FEMALE CYCLE-SAFE · BREATH-HOLD DISABLED'
-                  : `🌅 MALE URGE SURFING · ${vitalityStats.currentStreak}D STREAK`}
+                  ? tx(language, "🌸 FEMALE CYCLE-SAFE · BREATH-HOLD DISABLED")
+                  : txf(language, "🌅 MALE URGE SURFING · {0}D STREAK", vitalityStats.currentStreak)}
               </Text>
               <Text style={[styles.title, { color: colors.text }]}>
                 {isZh
@@ -245,8 +246,8 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     ? 'Protección Femenina Gratuita'
                     : 'Ritual Vital Matinal'
                   : !maleResetAllowed
-                  ? 'Cycle-Safe Sanctuary'
-                  : 'Morning Vitality Reset'}
+                  ? tx(language, "Cycle-Safe Sanctuary")
+                  : tx(language, "Morning Vitality Reset")}
               </Text>
             </View>
             <TouchableOpacity
@@ -282,7 +283,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     }}
                   >
                     <Text style={[styles.modeChipText, { color: active ? colors.primary : colors.textSecondary }]}>
-                      {isZh ? item.zh : isEs ? item.es : item.en}
+                      {isZh ? item.zh : isEs ? item.es : tx(language, item.en)}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -298,13 +299,13 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                         ? '⛔ 安全提示 · 女性禁止练习「炼精化气」'
                         : isEs
                         ? '⛔ AVISO DE SEGURIDAD · DESACTIVADO'
-                        : '⛔ SAFETY NOTICE · DISABLED FOR FEMALE USERS'}
+                        : tx(language, "⛔ SAFETY NOTICE · DISABLED FOR FEMALE USERS")}
                     </Text>
                   </View>
                   <Text style={styles.safetyHeadline}>
                     {isCyclePaused
-                      ? isZh ? '生理期温养护航中（7日免费）' : isEs ? 'Descanso Menstrual Activo' : 'Period Rest Sanctuary Active'
-                      : isZh ? '已全面锁定女性「炼精化气」入口' : isEs ? 'Práctica bloqueada por seguridad' : 'Upward Jing-to-Qi Reset Blocked'}
+                      ? isZh ? '生理期温养护航中（7日免费）' : isEs ? 'Descanso Menstrual Activo' : tx(language, "Period Rest Sanctuary Active")
+                      : isZh ? '已全面锁定女性「炼精化气」入口' : isEs ? 'Práctica bloqueada por seguridad' : tx(language, "Upward Jing-to-Qi Reset Blocked")}
                   </Text>
                   <Text style={styles.safetyBody}>
                     {isCyclePaused
@@ -312,12 +313,12 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                         ? `经期宜静卧保暖、严禁导气或强行屏息；连胜自动免费保留至 ${settings.cyclePauseUntilDate || today}，建议改用下方免费静心与温和打坐。`
                         : isEs
                         ? `Tu racha está protegida gratis hasta ${settings.cyclePauseUntilDate || today}. Usa las prácticas suaves abajo.`
-                        : `Intense breath-retention & strict fasts stay paused with free streak protection until ${settings.cyclePauseUntilDate || today}.`
+                        : txf(language, "Intense breath-retention & strict fasts stay paused with free streak protection until {0}.", settings.cyclePauseUntilDate || today)
                       : isZh
                       ? '「炼精化气」针对男性晨间雄激素节律设计；女性练习导气与提息易引发盆底肌过度紧张、腹压升高及经期/HPO轴内分泌紊乱，本版本已为您强制禁止。请改用安全的「耳根圆通」打坐或免费「7日一念代万念」。'
                       : isEs
                       ? 'Para proteger el suelo pélvico, presión abdominal y equilibrio hormonal HPO, esta práctica masculina está estrictamente desactivada. Usa Mente Serena gratis o Meditación Auditiva.'
-                      : 'Upward breath-retention targets male morning androgen rhythms. To protect pelvic-floor tone, abdominal pressure & HPO hormonal balance, this practice is strictly disabled for female users. Use Free Still-Mind or Ear-Organ Meditation below.'}
+                      : tx(language, "Upward breath-retention targets male morning androgen rhythms. To protect pelvic-floor tone, abdominal pressure & HPO hormonal balance, this practice is strictly disabled for female users. Use Free Still-Mind or Ear-Organ Meditation below.")}
                   </Text>
                 </View>
 
@@ -346,8 +347,8 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                 >
                   <Text style={[styles.primaryBtnText, isCyclePaused && { color: colors.text }]}>
                     {isCyclePaused
-                      ? isZh ? '✓ 经期结束，解除休养暂停' : isEs ? '✓ Finalizar Pausa' : '✓ End Period Rest Pause'
-                      : isZh ? '🩸 今天生理期：开启 7 天免费暂停（不扣连胜）' : isEs ? '🩸 Activar Pausa Menstrual Gratis (7d)' : '🩸 Period Started: Free 7d Streak Pause'}
+                      ? isZh ? '✓ 经期结束，解除休养暂停' : isEs ? '✓ Finalizar Pausa' : tx(language, "✓ End Period Rest Pause")
+                      : isZh ? '🩸 今天生理期：开启 7 天免费暂停（不扣连胜）' : isEs ? '🩸 Activar Pausa Menstrual Gratis (7d)' : tx(language, "🩸 Period Started: Free 7d Streak Pause")}
                   </Text>
                 </TouchableOpacity>
                 {onOpenStillMind && (
@@ -356,7 +357,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     onPress={onOpenStillMind}
                   >
                     <Text style={styles.primaryBtnText}>
-                      {isZh ? '🪷 打开 100% 免费「7日一念代万念」静心' : isEs ? '🪷 Abrir Mente Serena Gratis' : '🪷 Open Free 7-Day Still-Mind'}
+                      {isZh ? '🪷 打开 100% 免费「7日一念代万念」静心' : isEs ? '🪷 Abrir Mente Serena Gratis' : tx(language, "🪷 Open Free 7-Day Still-Mind")}
                     </Text>
                   </TouchableOpacity>
                 )}
@@ -366,7 +367,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     onPress={onStartEarOrgan}
                   >
                     <Text style={[styles.secondaryBtnText, { color: colors.primary }]}>
-                      {isZh ? '👂 进入进阶「耳根圆通」打坐（安全适合所有用户）' : isEs ? '👂 Meditación Auditiva Avanzada' : '👂 Try Advanced Ear-Organ Meditation'}
+                      {isZh ? '👂 进入进阶「耳根圆通」打坐（安全适合所有用户）' : isEs ? '👂 Meditación Auditiva Avanzada' : tx(language, "👂 Try Advanced Ear-Organ Meditation")}
                     </Text>
                   </TouchableOpacity>
                 )}
@@ -380,7 +381,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                         ? '⚠️ 仅限男性练习 · 女性生理安全已禁止（若为女性请切至上方「女性护航」）'
                         : isEs
                         ? '⚠️ Solo práctica masculina · Desactivado en modo femenino por seguridad.'
-                        : '⚠️ Male-only practice · Disabled for female physiological safety.'}
+                        : tx(language, "⚠️ Male-only practice · Disabled for female physiological safety.")}
                     </Text>
                   </View>
 
@@ -390,12 +391,12 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                         ? '🪷 复用打坐界面：自带雨声/双轨氛围混音、始末钵声与全程 4 阶段打坐引导'
                         : isEs
                         ? '🪷 Reutiliza la interfaz de meditación: música ambiental, campana y guía en 4 etapas'
-                        : '🪷 Reuses Meditation UI: ambient music, dual mixer, temple bells & 4-stage guidance'}
+                        : tx(language, "🪷 Reuses Meditation UI: ambient music, dual mixer, temple bells & 4-stage guidance")}
                     </Text>
                   </View>
 
                   <Text style={[styles.durationHeading, { color: colors.textSecondary }]}>
-                    {isZh ? '选择炼精化气打坐时长（最长支持 3 小时）' : isEs ? 'Elige duración (hasta 3h)' : 'Choose Seated Duration (up to 3h)'}
+                    {isZh ? '选择炼精化气打坐时长（最长支持 3 小时）' : isEs ? 'Elige duración (hasta 3h)' : tx(language, "Choose Seated Duration (up to 3h)")}
                   </Text>
                   <View style={[styles.modeRow, { flexWrap: 'wrap', gap: rs(6) }]}>
                     {VITALITY_SEATED_DURATIONS_MIN.map((mins) => {
@@ -437,10 +438,10 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                         <Text style={styles.guideIcon}>{st.icon}</Text>
                         <View style={{ flex: 1 }}>
                           <Text style={[styles.guideTitle, { color: colors.text }]}>
-                            {isZh ? st.titleZh : isEs ? st.titleEs : st.titleEn}
+                            {isZh ? st.titleZh : isEs ? st.titleEs : tx(language, st.titleEn)}
                           </Text>
                           <Text style={[styles.guideDesc, { color: colors.textSecondary }]}>
-                            {isZh ? st.guidanceZh : isEs ? st.guidanceEs : st.guidanceEn}
+                            {isZh ? st.guidanceZh : isEs ? st.guidanceEs : tx(language, st.guidanceEn)}
                           </Text>
                         </View>
                       </View>
@@ -478,7 +479,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                           ? `🧘 开始炼精化气打坐（${durLabel} · 含音乐引导）`
                           : isEs
                           ? `🧘 Iniciar Meditación Vital (${durLabel})`
-                          : `🧘 Start Vitality Meditation (${durLabel} · Music)`;
+                          : txf(language, "🧘 Start Vitality Meditation ({0} · Music)", durLabel);
                       })()}
                     </Text>
                   </TouchableOpacity>
@@ -491,7 +492,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                         ? '⚠️ 仅限男性练习 · 女性生理安全已禁止'
                         : isEs
                         ? '⚠️ Solo práctica masculina · Desactivado en modo femenino.'
-                        : '⚠️ Male-only practice · Disabled for female safety.'}
+                        : tx(language, "⚠️ Male-only practice · Disabled for female safety.")}
                     </Text>
                   </View>
                   <View style={styles.modeRow}>
@@ -517,12 +518,12 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                             ]}
                           >
                             {secs === 180
-                              ? isZh ? '3 分钟 · 快速平复' : isEs ? '3 min · Rápido' : '3 min · Quick Reset'
+                              ? isZh ? '3 分钟 · 快速平复' : isEs ? '3 min · Rápido' : tx(language, "3 min · Quick Reset")
                               : isZh
                               ? `5 分钟 · 深度化气${locked ? ' 🔒' : ''}`
                               : isEs
                               ? `5 min · Profundo${locked ? ' 🔒' : ''}`
-                              : `5 min · Deep Mode${locked ? ' 🔒' : ''}`}
+                              : txf(language, "5 min · Deep Mode{0}", locked ? ' 🔒' : '')}
                           </Text>
                         </TouchableOpacity>
                       );
@@ -556,7 +557,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                               { color: current ? colors.primary : colors.textSecondary },
                             ]}
                           >
-                            {isZh ? st.titleZh.split(' · ')[0] : isEs ? st.titleEs : st.titleEn}
+                            {isZh ? st.titleZh.split(' · ')[0] : isEs ? st.titleEs : tx(language, st.titleEn)}
                           </Text>
                         </View>
                       );
@@ -584,7 +585,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                         ? snapshot.stage.subtitleZh
                         : isEs
                         ? snapshot.stage.subtitleEs
-                        : snapshot.stage.subtitleEn}
+                        : tx(language, snapshot.stage.subtitleEn)}
                     </Text>
                   </View>
 
@@ -598,10 +599,10 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     >
                       <Text style={styles.primaryBtnText}>
                         {isRunning
-                          ? isZh ? '⏸ 暂停静观' : isEs ? '⏸ Pausar' : '⏸ Pause'
+                          ? isZh ? '⏸ 暂停静观' : isEs ? '⏸ Pausar' : tx(language, "⏸ Pause")
                           : elapsedSec > 0
-                          ? isZh ? '▶ 继续化气' : isEs ? '▶ Continuar' : '▶ Resume'
-                          : isZh ? '▶ 开始 4-4-8 化气呼吸' : isEs ? '▶ Iniciar 4-4-8' : '▶ Start 4-4-8 Breathwork'}
+                          ? isZh ? '▶ 继续化气' : isEs ? '▶ Continuar' : tx(language, "▶ Resume")
+                          : isZh ? '▶ 开始 4-4-8 化气呼吸' : isEs ? '▶ Iniciar 4-4-8' : tx(language, "▶ Start 4-4-8 Breathwork")}
                       </Text>
                     </TouchableOpacity>
                     {elapsedSec >= 30 && (
@@ -610,7 +611,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                         onPress={handleFinishEarly}
                       >
                         <Text style={[styles.secondaryBtnText, { color: colors.text }]}>
-                          {isZh ? '完成并立志 →' : isEs ? 'Fijar Meta →' : 'Anchor Focus →'}
+                          {isZh ? '完成并立志 →' : isEs ? 'Fijar Meta →' : tx(language, "Anchor Focus →")}
                         </Text>
                       </TouchableOpacity>
                     )}
@@ -624,7 +625,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     ? '躁气已归清净。选择你今天要将这股清明元气投入的正事：'
                     : isEs
                     ? 'Energía centrada. Elige en qué enfoque dirigirás tu claridad hoy:'
-                    : 'Energy calmed & centered. Channel today’s focus into:'}
+                    : tx(language, "Energy calmed & centered. Channel today’s focus into:")}
                 </Text>
                 <View style={styles.intentionGrid}>
                   {VITALITY_INTENTIONS.map((item) => {
@@ -651,7 +652,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                             { color: active ? colors.primary : colors.text },
                           ]}
                         >
-                          {isZh ? item.titleZh : isEs ? item.titleEs : item.titleEn}
+                          {isZh ? item.titleZh : isEs ? item.titleEs : tx(language, item.titleEn)}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -662,7 +663,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                   onPress={handleSealIntention}
                 >
                   <Text style={styles.primaryBtnText}>
-                    {isZh ? '✓ 归元定志 · 记录今日转化' : isEs ? '✓ Guardar Ritual' : '✓ Seal Focus & Log Session'}
+                    {isZh ? '✓ 归元定志 · 记录今日转化' : isEs ? '✓ Guardar Ritual' : tx(language, "✓ Seal Focus & Log Session")}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -670,21 +671,21 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
               <View style={styles.doneBox}>
                 <Text style={{ fontSize: fs(42), marginBottom: vs(8) }}>🪷</Text>
                 <Text style={[styles.doneTitle, { color: colors.text }]}>
-                  {isZh ? '神清气爽，今日可成' : isEs ? 'Mente Clara y Fuerte' : 'Clear Mind, Steady Drive'}
+                  {isZh ? '神清气爽，今日可成' : isEs ? 'Mente Clara y Fuerte' : tx(language, "Clear Mind, Steady Drive")}
                 </Text>
                 <Text style={[styles.doneBody, { color: colors.textSecondary }]}>
                   {isZh
                     ? `已完成 ${vitalityStats.totalCount} 次元气转化（连续 ${vitalityStats.currentStreak} 天）。现在直接投入你选定的正事吧！`
                     : isEs
                     ? `Llevas ${vitalityStats.totalCount} sesiones completadas (${vitalityStats.currentStreak} días). ¡Hora de actuar!`
-                    : `${vitalityStats.totalCount} resets logged (${vitalityStats.currentStreak}-day streak). Carry this clarity into your work.`}
+                    : txf(language, "{0} resets logged ({1}-day streak). Carry this clarity into your work.", vitalityStats.totalCount, vitalityStats.currentStreak)}
                 </Text>
                 <TouchableOpacity
                   style={[styles.primaryBtn, { backgroundColor: colors.primary, width: '100%' }]}
                   onPress={onClose}
                 >
                   <Text style={styles.primaryBtnText}>
-                    {isZh ? '开启今日专注' : isEs ? 'Comenzar Día' : 'Start My Day'}
+                    {isZh ? '开启今日专注' : isEs ? 'Comenzar Día' : tx(language, "Start My Day")}
                   </Text>
                 </TouchableOpacity>
               </View>

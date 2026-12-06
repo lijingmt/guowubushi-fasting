@@ -30,6 +30,7 @@ import {
   type PaidTier,
 } from '../utils/proCatalog';
 import { fs, rs, vs } from '../theme/responsive';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 export const ProStoreModal: React.FC = () => {
   const {
@@ -79,7 +80,7 @@ export const ProStoreModal: React.FC = () => {
       ALL_SUBSCRIPTION_FALLBACKS[id] ||
       TEA_TIP_FALLBACKS.find((t) => t.id === id);
     if (!fb) return '--';
-    return isZh ? fb.fallbackPriceZh : fb.fallbackPriceEn;
+    return isZh ? fb.fallbackPriceZh : tx(language, fb.fallbackPriceEn);
   };
 
   const currentPlanIds =
@@ -110,7 +111,7 @@ export const ProStoreModal: React.FC = () => {
     const priceStr = getPriceText(planId);
     const symMatch = priceStr.match(/^[^\d.,\s]+/);
     const sym = symMatch ? symMatch[0] : isZh ? '¥' : '$';
-    return isZh ? `约 ${sym}${monthly}/月` : `≈ ${sym}${monthly}/mo`;
+    return isZh ? `约 ${sym}${monthly}/月` : txf(language, "≈ {0}{1}/mo", sym, monthly);
   };
 
   const supporterBadge = getTeaSupporterBadge(proState.teaTipsCount);
@@ -128,9 +129,9 @@ export const ProStoreModal: React.FC = () => {
         '🌧️ Mezclador dual ambiental con preajustes para meditación',
       ]
     : [
-        '🎨 3 Eastern themes (Celadon, Dunhuang Gold, Ink)',
-        '🏮 4 Solar-Term Zen Poster templates + pilgrimage seals',
-        '🌧️ Dual-track ambient sound mixer + quick presets',
+        tx(language, "🎨 3 Eastern themes (Celadon, Dunhuang Gold, Ink)"),
+        tx(language, "🏮 4 Solar-Term Zen Poster templates + pilgrimage seals"),
+        tx(language, "🌧️ Dual-track ambient sound mixer + quick presets"),
       ];
 
   const proFeatures = isZh
@@ -152,11 +153,11 @@ export const ProStoreModal: React.FC = () => {
         ...(Platform.OS === 'ios' ? ['☁️ Copia automática y restauración en iCloud'] : []),
       ]
     : [
-        '🎯 Custom Daily Window + 20:4 / OMAD / 24h / 36h Protocols',
-        '🌅 5-Min Deep Morning Vitality Reset (Urge Surfing Pro)',
-        '📊 30/90-Day Analytics & Shareable 30-Day Report Card',
-        '🛡️ Unlimited Pause Passes + all NoonFast Lite perks',
-        ...(Platform.OS === 'ios' ? ['☁️ Private iCloud Auto-Backup & cross-device restore'] : []),
+        tx(language, "🎯 Custom Daily Window + 20:4 / OMAD / 24h / 36h Protocols"),
+        tx(language, "🌅 5-Min Deep Morning Vitality Reset (Urge Surfing Pro)"),
+        tx(language, "📊 30/90-Day Analytics & Shareable 30-Day Report Card"),
+        tx(language, "🛡️ Unlimited Pause Passes + all NoonFast Lite perks"),
+        ...(Platform.OS === 'ios' ? [tx(language, "☁️ Private iCloud Auto-Backup & cross-device restore")] : []),
       ];
 
   const features = activeTierTab === 'lite' ? liteFeatures : proFeatures;
@@ -204,7 +205,7 @@ export const ProStoreModal: React.FC = () => {
                   ? '清修会员 · 分层定制与奉茶'
                   : isEs
                   ? 'Planes NoonFast · Lite y Pro'
-                  : 'NoonFast Lite & Pro'}
+                  : tx(language, "NoonFast Lite & Pro")}
               </Text>
               <TouchableOpacity
                 style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
@@ -230,7 +231,7 @@ export const ProStoreModal: React.FC = () => {
                     ? '🪷 核心断食打卡、打坐、Apple Health、小组件与本地导出永久免费，零广告'
                     : isEs
                     ? '🪷 Núcleo, temporizador, Health, widgets y respaldo JSON son 100% gratis'
-                    : '🪷 Core fasting tracker, timer, Health, widgets & local export stay free forever'}
+                    : tx(language, "🪷 Core fasting tracker, timer, Health, widgets & local export stay free forever")}
                 </Text>
               </View>
 
@@ -256,14 +257,14 @@ export const ProStoreModal: React.FC = () => {
                     >
                       <Text style={[styles.activeTitle, { color: colors.success }]}>
                         {isProUnlocked
-                          ? isZh ? '✓ 禅境全享 Pro 生效中' : isEs ? '✓ NoonFast Pro Activo' : '✓ NoonFast Pro Active'
-                          : isZh ? '✓ 雅致清修 Lite 生效中' : isEs ? '✓ NoonFast Lite Activo' : '✓ NoonFast Lite Active'}
+                          ? isZh ? '✓ 禅境全享 Pro 生效中' : isEs ? '✓ NoonFast Pro Activo' : tx(language, "✓ NoonFast Pro Active")
+                          : isZh ? '✓ 雅致清修 Lite 生效中' : isEs ? '✓ NoonFast Lite Activo' : tx(language, "✓ NoonFast Lite Active")}
                       </Text>
                       {proState.expiresAtMs ? (
                         <Text style={[styles.activeMeta, { color: colors.textSecondary }]}>
                           {isZh
                             ? `当前周期至 ${new Date(proState.expiresAtMs).toLocaleDateString()}`
-                            : `Renews / ends ${new Date(proState.expiresAtMs).toLocaleDateString()}`}
+                            : txf(language, "Renews / ends {0}", new Date(proState.expiresAtMs).toLocaleDateString())}
                         </Text>
                       ) : null}
                       {!isProUnlocked && (
@@ -272,7 +273,7 @@ export const ProStoreModal: React.FC = () => {
                             ? Platform.OS === 'ios'
                               ? '可随时升级「全享版 Pro」解锁 30/90日深析与 iCloud 云备份'
                               : '可随时升级「全享版 Pro」解锁 30/90日深析与无限暂停券'
-                            : 'Upgrade below anytime for 30/90d trends & unlimited Pause Passes'}
+                            : tx(language, "Upgrade below anytime for 30/90d trends & unlimited Pause Passes")}
                         </Text>
                       )}
                       <TouchableOpacity
@@ -287,8 +288,8 @@ export const ProStoreModal: React.FC = () => {
                       >
                         <Text style={[styles.manageBtnText, { color: colors.success }]}>
                           {Platform.OS === 'android'
-                            ? isZh ? '前往 Google Play 管理订阅' : isEs ? 'Gestionar en Google Play' : 'Manage on Google Play'
-                            : isZh ? '前往 Apple ID 管理订阅' : isEs ? 'Gestionar en Apple ID' : 'Manage Subscription'}
+                            ? isZh ? '前往 Google Play 管理订阅' : isEs ? 'Gestionar en Google Play' : tx(language, "Manage on Google Play")
+                            : isZh ? '前往 Apple ID 管理订阅' : isEs ? 'Gestionar en Apple ID' : tx(language, "Manage Subscription")}
                         </Text>
                       </TouchableOpacity>
                     </View>
@@ -322,8 +323,8 @@ export const ProStoreModal: React.FC = () => {
                                 ]}
                               >
                                 {tierKey === 'lite'
-                                  ? isZh ? '🎋 雅致版 Lite' : '🎋 Lite'
-                                  : isZh ? '🪷 全享版 Pro · 推荐' : '🪷 Pro · Full'}
+                                  ? isZh ? '🎋 雅致版 Lite' : tx(language, "🎋 Lite")
+                                  : isZh ? '🪷 全享版 Pro · 推荐' : tx(language, "🪷 Pro · Full")}
                               </Text>
                               <Text
                                 style={[
@@ -332,8 +333,8 @@ export const ProStoreModal: React.FC = () => {
                                 ]}
                               >
                                 {tierKey === 'lite'
-                                  ? isZh ? `皮肤/日签/混音 · ${getPriceText(LITE_MONTHLY_ID)}/月` : `${getPriceText(LITE_YEARLY_ID)}/yr`
-                                  : isZh ? '含全套+深析+iCloud · 7天试用' : `${getPriceText(PRO_YEARLY_ID)}/yr`}
+                                  ? isZh ? `皮肤/日签/混音 · ${getPriceText(LITE_MONTHLY_ID)}/月` : txf(language, "{0}/yr", getPriceText(LITE_YEARLY_ID))
+                                  : isZh ? '含全套+深析+iCloud · 7天试用' : txf(language, "{0}/yr", getPriceText(PRO_YEARLY_ID))}
                               </Text>
                             </TouchableOpacity>
                           );
@@ -345,7 +346,7 @@ export const ProStoreModal: React.FC = () => {
                           {currentPlanIds.map((planId) => {
                             const fb = currentFallbacks[planId];
                             const selected = selectedPlanId === planId;
-                            const badge = isZh ? fb.badgeZh : isEs ? fb.badgeEs : fb.badgeEn;
+                            const badge = isZh ? fb.badgeZh : isEs ? fb.badgeEs : (fb.badgeEn ? tx(language, fb.badgeEn) : undefined);
                             return (
                               <TouchableOpacity
                                 key={planId}
@@ -372,13 +373,13 @@ export const ProStoreModal: React.FC = () => {
                                   <View style={{ height: vs(18) }} />
                                 )}
                                 <Text style={[styles.planTitle, { color: colors.text }]}>
-                                  {isZh ? fb.titleZh : isEs ? fb.titleEs : fb.titleEn}
+                                  {isZh ? fb.titleZh : isEs ? fb.titleEs : tx(language, fb.titleEn)}
                                 </Text>
                                 <Text style={[styles.planPrice, { color: colors.primary }]}>
                                   {getPriceText(planId)}
                                 </Text>
                                 <Text style={[styles.planSub, { color: colors.textSecondary }]}>
-                                  {isZh ? fb.periodLabelZh : isEs ? fb.periodLabelEs : fb.periodLabelEn}
+                                  {isZh ? fb.periodLabelZh : isEs ? fb.periodLabelEs : (fb.periodLabelEn ? tx(language, fb.periodLabelEn) : '')}
                                 </Text>
                                 {getMonthlyEquivalentText(planId) ? (
                                   <Text style={[styles.planMonthlyHint, { color: colors.primary }]}>
@@ -401,8 +402,8 @@ export const ProStoreModal: React.FC = () => {
                   >
                     <Text style={[styles.featuresHeading, { color: colors.text }]}>
                       {activeTierTab === 'lite'
-                        ? isZh ? '🎋 雅致版 Lite 包含以下 3 项美学静心体验' : isEs ? 'Incluye 3 funciones Lite' : 'NoonFast Lite Aesthetics'
-                        : isZh ? '🪷 全享版 Pro 包含以下全套进阶权益' : isEs ? 'Incluye todo NoonFast Pro' : 'NoonFast Pro Complete Suite'}
+                        ? isZh ? '🎋 雅致版 Lite 包含以下 3 项美学静心体验' : isEs ? 'Incluye 3 funciones Lite' : tx(language, "NoonFast Lite Aesthetics")
+                        : isZh ? '🪷 全享版 Pro 包含以下全套进阶权益' : isEs ? 'Incluye todo NoonFast Pro' : tx(language, "NoonFast Pro Complete Suite")}
                     </Text>
                     {features.map((line, i) => (
                       <Text key={i} style={[styles.featureItem, { color: colors.textSecondary }]}>
@@ -423,33 +424,33 @@ export const ProStoreModal: React.FC = () => {
                           ? '✨ 7 天零风险免费试用流程（随时可在设置取消）'
                           : isEs
                           ? '✨ Cómo funciona tu prueba gratis de 7 días'
-                          : '✨ How Your 7-Day Free Trial Works'}
+                          : tx(language, "✨ How Your 7-Day Free Trial Works")}
                       </Text>
                       <View style={styles.timelineStepsRow}>
                         <View style={styles.timelineStep}>
                           <Text style={[styles.timelineDay, { color: colors.primary }]}>
-                            {isZh ? '今日 ¥0' : isEs ? 'Hoy $0' : 'Today $0'}
+                            {isZh ? '今日 ¥0' : isEs ? 'Hoy $0' : tx(language, "Today $0")}
                           </Text>
                           <Text style={[styles.timelineDesc, { color: colors.textSecondary }]}>
-                            {isZh ? '解锁全套皮肤/深析/iCloud' : isEs ? 'Acceso Pro inmediato' : 'Instant full Pro unlock'}
+                            {isZh ? '解锁全套皮肤/深析/iCloud' : isEs ? 'Acceso Pro inmediato' : tx(language, "Instant full Pro unlock")}
                           </Text>
                         </View>
                         <View style={[styles.timelineSep, { backgroundColor: colors.divider }]} />
                         <View style={styles.timelineStep}>
                           <Text style={[styles.timelineDay, { color: colors.text }]}>
-                            {isZh ? '第 5 天' : isEs ? 'Día 5' : 'Day 5'}
+                            {isZh ? '第 5 天' : isEs ? 'Día 5' : tx(language, "Day 5")}
                           </Text>
                           <Text style={[styles.timelineDesc, { color: colors.textSecondary }]}>
-                            {isZh ? '系统到期前通知提醒' : isEs ? 'Aviso antes de cobrar' : 'Pre-renewal reminder'}
+                            {isZh ? '系统到期前通知提醒' : isEs ? 'Aviso antes de cobrar' : tx(language, "Pre-renewal reminder")}
                           </Text>
                         </View>
                         <View style={[styles.timelineSep, { backgroundColor: colors.divider }]} />
                         <View style={styles.timelineStep}>
                           <Text style={[styles.timelineDay, { color: colors.text }]}>
-                            {isZh ? '第 7 天' : isEs ? 'Día 7' : 'Day 7'}
+                            {isZh ? '第 7 天' : isEs ? 'Día 7' : tx(language, "Day 7")}
                           </Text>
                           <Text style={[styles.timelineDesc, { color: colors.textSecondary }]}>
-                            {isZh ? `未取消则按 ${getPriceText(PRO_YEARLY_ID)}/年` : isEs ? `${getPriceText(PRO_YEARLY_ID)}/año` : `Billed ${getPriceText(PRO_YEARLY_ID)}/yr`}
+                            {isZh ? `未取消则按 ${getPriceText(PRO_YEARLY_ID)}/年` : isEs ? `${getPriceText(PRO_YEARLY_ID)}/año` : txf(language, "Billed {0}/yr", getPriceText(PRO_YEARLY_ID))}
                           </Text>
                         </View>
                       </View>
@@ -472,10 +473,10 @@ export const ProStoreModal: React.FC = () => {
                               ? `开启 7 天免费试用（后 ${getPriceText(selectedPlanId)}/年）`
                               : isEs
                               ? `Probar 7 días gratis (luego ${getPriceText(selectedPlanId)}/año)`
-                              : `Start 7-Day Free Trial (then ${getPriceText(selectedPlanId)}/yr)`
+                              : txf(language, "Start 7-Day Free Trial (then {0}/yr)", getPriceText(selectedPlanId))
                             : isZh
                             ? `订阅${selectedFallback.titleZh} (${getPriceText(selectedPlanId)})`
-                            : `Subscribe ${isEs ? selectedFallback.titleEs : selectedFallback.titleEn} (${getPriceText(selectedPlanId)})`}
+                            : txf(language, "Subscribe {0} ({1})", isEs ? selectedFallback.titleEs : selectedFallback.titleEn, getPriceText(selectedPlanId))}
                         </Text>
                       )}
                     </TouchableOpacity>
@@ -487,7 +488,7 @@ export const ProStoreModal: React.FC = () => {
                     disabled={proBusy}
                   >
                     <Text style={[styles.restoreText, { color: colors.primary }]}>
-                      {isZh ? '恢复购买 (Restore Purchases)' : isEs ? 'Restaurar Compras' : 'Restore Purchases'}
+                      {isZh ? '恢复购买 (Restore Purchases)' : isEs ? 'Restaurar Compras' : tx(language, "Restore Purchases")}
                     </Text>
                   </TouchableOpacity>
                 </>
@@ -501,7 +502,7 @@ export const ProStoreModal: React.FC = () => {
                     ? '🍵 随喜奉茶 · 纯属自愿赞赏'
                     : isEs
                     ? '🍵 Invitar un Té · Apoyo Voluntario'
-                    : '🍵 Voluntary Tea Tip'}
+                    : tx(language, "🍵 Voluntary Tea Tip")}
                 </Text>
                 <View style={[styles.teaDividerLine, { backgroundColor: colors.divider }]} />
               </View>
@@ -511,9 +512,9 @@ export const ProStoreModal: React.FC = () => {
                   ? '纯属自愿支持独立开发，不解锁亦不锁定任何软件功能。'
                   : isEs
                   ? 'Propinas 100% voluntarias sin bloquear funciones.'
-                  : '100% voluntary indie support — unlocks no hidden gates.'}
+                  : tx(language, "100% voluntary indie support — unlocks no hidden gates.")}
                 {supporterBadge
-                  ? ` (${isZh ? supporterBadge.titleZh : isEs ? supporterBadge.titleEs : supporterBadge.titleEn} ×${proState.teaTipsCount})`
+                  ? ` (${isZh ? supporterBadge.titleZh : isEs ? supporterBadge.titleEs : tx(language, supporterBadge.titleEn)} ×${proState.teaTipsCount})`
                   : ''}
               </Text>
 
@@ -531,7 +532,7 @@ export const ProStoreModal: React.FC = () => {
                   >
                     <Text style={styles.teaIcon}>{tip.icon}</Text>
                     <Text style={[styles.teaTitle, { color: colors.text }]}>
-                      {isZh ? tip.titleZh : isEs ? tip.titleEs : tip.titleEn}
+                      {isZh ? tip.titleZh : isEs ? tip.titleEs : tx(language, tip.titleEn)}
                     </Text>
                     <Text style={[styles.teaPrice, { color: colors.warning }]}>
                       {getPriceText(tip.id)}
@@ -548,23 +549,23 @@ export const ProStoreModal: React.FC = () => {
                         ? '自动续期说明：确认购买（或免费试用期满后）将通过您的 Google Play 账户扣款。订阅结束前 24 小时内将自动续费；您可随时在「Google Play → 付款和订阅 → 订阅」中管理或取消。本订阅仅提供当前周期本地进阶功能使用权，不包含终身或永久云端承诺。'
                         : isEs
                         ? 'El pago se carga a tu cuenta de Google Play al confirmar. Se renueva automáticamente salvo cancelación previa en Google Play → Suscripciones. Sin compromiso vitalicio.'
-                        : 'Payment is charged to your Google Play account. Subscriptions auto-renew unless cancelled before period end in Google Play → Payments & subscriptions. Unlocks selected local features for the current period only (no lifetime obligation).'
+                        : tx(language, "Payment is charged to your Google Play account. Subscriptions auto-renew unless cancelled before period end in Google Play → Payments & subscriptions. Unlocks selected local features for the current period only (no lifetime obligation).")
                       : isZh
                       ? '自动续期说明：确认购买（或试用期满后）将通过 Apple ID 账户扣款。订阅结束前 24 小时内将自动续费；您可随时前往 iPhone「设置 → Apple ID → 订阅」管理或取消。本订阅仅提供当前周期内本地进阶功能使用权，不包含终身或永久云端承诺。'
                       : isEs
                       ? 'El pago se carga a tu Apple ID al confirmar. Se renueva automáticamente salvo cancelación 24h antes en Ajustes → Apple ID → Suscripciones. Sin compromiso vitalicio.'
-                      : 'Payment is charged to your Apple ID account. Subscriptions auto-renew unless cancelled at least 24 hours before period end in iPhone Settings → Apple ID → Subscriptions. Billing unlocks selected features for the current period only (no lifetime obligation).'}
+                      : tx(language, "Payment is charged to your Apple ID account. Subscriptions auto-renew unless cancelled at least 24 hours before period end in iPhone Settings → Apple ID → Subscriptions. Billing unlocks selected features for the current period only (no lifetime obligation).")}
                   </Text>
                   <View style={styles.legalLinksRow}>
                     <TouchableOpacity onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}>
                       <Text style={[styles.legalLink, { color: colors.primary }]}>
-                        {isZh ? '《隐私政策》' : isEs ? 'Privacidad' : 'Privacy Policy'}
+                        {isZh ? '《隐私政策》' : isEs ? 'Privacidad' : tx(language, "Privacy Policy")}
                       </Text>
                     </TouchableOpacity>
                     <Text style={{ color: colors.textLight }}> · </Text>
                     <TouchableOpacity onPress={() => Linking.openURL(APPLE_EULA_URL)}>
                       <Text style={[styles.legalLink, { color: colors.primary }]}>
-                        {isZh ? '《使用条款 (EULA)》' : isEs ? 'Términos (EULA)' : 'Terms (EULA)'}
+                        {isZh ? '《使用条款 (EULA)》' : isEs ? 'Términos (EULA)' : tx(language, "Terms (EULA)")}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -591,21 +592,21 @@ export const ProStoreModal: React.FC = () => {
           >
             <Text style={styles.thankIcon}>🍵</Text>
             <Text style={[styles.thankTitle, { color: colors.text }]}>
-              {isZh ? '感恩奉茶 · 清心同修' : isEs ? '¡Gracias por el Té!' : 'Thank You for the Tea'}
+              {isZh ? '感恩奉茶 · 清心同修' : isEs ? '¡Gracias por el Té!' : tx(language, "Thank You for the Tea")}
             </Text>
             <Text style={[styles.thankBody, { color: colors.textSecondary }]}>
               {isZh
                 ? `已收到您的诚挚茶礼，感谢支持《过午不食》坚持零广告独立更新！「${supporterBadge?.titleZh || '🍵 清茶知音'}」荣誉小印已在您的个人档案点亮。`
                 : isEs
                 ? 'Tu apoyo mantiene NoonFast libre de anuncios. Tu sello de honor ya brilla en tu perfil.'
-                : 'Your kindness helps keep NoonFast ad-free and open. Your Supporter Seal is now lit in Settings.'}
+                : tx(language, "Your kindness helps keep NoonFast ad-free and open. Your Supporter Seal is now lit in Settings.")}
             </Text>
             <TouchableOpacity
               style={[styles.subscribeBtn, { backgroundColor: colors.primary, width: '100%' }]}
               onPress={dismissTeaThankYou}
             >
               <Text style={styles.subscribeBtnText}>
-                {isZh ? '收下谢意' : isEs ? 'Con gusto' : 'With Gratitude'}
+                {isZh ? '收下谢意' : isEs ? 'Con gusto' : tx(language, "With Gratitude")}
               </Text>
             </TouchableOpacity>
           </View>

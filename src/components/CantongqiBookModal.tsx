@@ -18,6 +18,7 @@ import {
   type CantongqiVolume,
 } from '../data/cantongqiBook';
 import { CANTONGQI_DISCLAIMER } from '../utils/cantongqi';
+import { tx } from '../i18n/uiPhrasebook';
 
 type ReaderMode = 'zh' | 'zh_en' | 'en' | 'es';
 type VolumeFilter = 'all' | CantongqiVolume;
@@ -163,16 +164,16 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), marginBottom: vs(2) }}>
               <Text style={[styles.headerEyebrow, { color: colors.primary }]}>
-                {isZh ? '东汉 · 魏伯阳原著' : isEs ? 'Wei Boyang · Dinastía Han' : 'Wei Boyang · Eastern Han'}
+                {isZh ? '东汉 · 魏伯阳原著' : isEs ? 'Wei Boyang · Dinastía Han' : tx(language, "Wei Boyang · Eastern Han")}
               </Text>
               <View style={styles.freePill}>
                 <Text style={styles.freePillText}>
-                  {isZh ? '🆓 100% 永久免费' : isEs ? '🆓 100% GRATIS' : '🆓 100% FREE'}
+                  {isZh ? '🆓 100% 永久免费' : isEs ? '🆓 100% GRATIS' : tx(language, "🆓 100% FREE")}
                 </Text>
               </View>
             </View>
             <Text style={[styles.headerTitle, { color: colors.text }]}>
-              {isZh ? '《周易参同契》原典译注' : isEs ? 'Zhouyi Cantongqi Bilingüe' : 'Cantongqi · Classical Text'}
+              {isZh ? '《周易参同契》原典译注' : isEs ? 'Zhouyi Cantongqi Bilingüe' : tx(language, "Cantongqi · Classical Text")}
             </Text>
           </View>
           <TouchableOpacity
@@ -242,7 +243,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
                   }}
                 >
                   <Text style={[styles.filterText, { color: active ? colors.primary : colors.textSecondary }]}>
-                    {isZh ? v.zh : isEs ? v.es : v.en}
+                    {isZh ? v.zh : isEs ? v.es : tx(language, v.en)}
                   </Text>
                 </TouchableOpacity>
               );
@@ -265,7 +266,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
                 ? CANTONGQI_DISCLAIMER.shortZh
                 : isEs
                 ? CANTONGQI_DISCLAIMER.shortEs
-                : CANTONGQI_DISCLAIMER.shortEn}
+                : tx(language, CANTONGQI_DISCLAIMER.shortEn)}
             </Text>
           </View>
 
@@ -288,21 +289,21 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
               >
                 <View style={styles.chapterMetaRow}>
                   <Text style={[styles.chapterTag, { color: colors.primary }]}>
-                    {isZh ? ch.chapterLabelZh : isEs ? ch.chapterLabelEs : ch.chapterLabelEn}
+                    {isZh ? ch.chapterLabelZh : isEs ? ch.chapterLabelEs : tx(language, ch.chapterLabelEn)}
                   </Text>
                   {isHighlighted && (
                     <View style={[styles.jumpBadge, { backgroundColor: colors.primary }]}>
                       <Text style={styles.jumpBadgeText}>
                         📍{' '}
                         {highlightContextLabel ||
-                          (isZh ? '当前直达段落' : isEs ? 'Pasaje Seleccionado' : 'Linked Passage')}
+                          (isZh ? '当前直达段落' : isEs ? 'Pasaje Seleccionado' : tx(language, "Linked Passage"))}
                       </Text>
                     </View>
                   )}
                 </View>
 
                 <Text style={[styles.chapterTitle, { color: colors.text }]}>
-                  {isZh ? ch.titleZh : isEs ? ch.titleEs : ch.titleEn}
+                  {isZh ? ch.titleZh : isEs ? ch.titleEs : tx(language, ch.titleEn)}
                 </Text>
 
                 {renderChapterBody(ch)}
@@ -320,7 +321,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
                         ? '🧘 依本卦当下直入打坐 →'
                         : isEs
                         ? '🧘 Meditar con este pasaje →'
-                        : '🧘 Meditate with This Passage →'}
+                        : tx(language, "🧘 Meditate with This Passage →")}
                     </Text>
                   </TouchableOpacity>
                 )}

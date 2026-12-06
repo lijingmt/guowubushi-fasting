@@ -15,6 +15,7 @@ import type { Language } from '../i18n/translations';
 import type { WeeklyInsightReport } from '../utils/weeklyInsightReport';
 import { ZenIcon } from './ZenIcon';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
+import { tx } from '../i18n/uiPhrasebook';
 
 interface WeeklyInsightReportModalProps {
   visible: boolean;
@@ -50,7 +51,7 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
       if (await isAvailableAsync()) {
         await shareAsync(uri, {
           mimeType: 'image/png',
-          dialogTitle: isZh ? '分享本周断食×禅修报告' : 'Share Weekly Insight Report',
+          dialogTitle: isZh ? '分享本周断食×禅修报告' : tx(language, "Share Weekly Insight Report"),
         });
       }
     } catch {
@@ -84,7 +85,7 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
                   <ZenIcon name="lotus" size={18} color="#265947" />
                   <Text style={styles.brandText}>
-                    {isZh ? '过午不食 · 周度身心洞察' : isEs ? 'NoonFast · Resumen Semanal' : 'NoonFast · Mind-Body Insight'}
+                    {isZh ? '过午不食 · 周度身心洞察' : isEs ? 'NoonFast · Resumen Semanal' : tx(language, "NoonFast · Mind-Body Insight")}
                   </Text>
                 </View>
                 <Text style={styles.dateRange}>{`${report.weekStart} ~ ${report.weekEnd}`}</Text>
@@ -101,19 +102,19 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
                       <View style={styles.kpiBox}>
                         <Text style={styles.kpiValue}>{`${report.meditationDayFastRatePct}%`}</Text>
                         <Text style={styles.kpiLabel}>
-                          {isZh ? '打坐日断食率' : isEs ? 'Éxito zen' : 'Zen Day Rate'}
+                          {isZh ? '打坐日断食率' : isEs ? 'Éxito zen' : tx(language, "Zen Day Rate")}
                         </Text>
                       </View>
                       <View style={styles.kpiBox}>
                         <Text style={styles.kpiValue}>{`${report.totalMeditationMinutes}m`}</Text>
                         <Text style={styles.kpiLabel}>
-                          {isZh ? '本周累计打坐' : isEs ? 'Minutos Zen' : 'Mindful Min'}
+                          {isZh ? '本周累计打坐' : isEs ? 'Minutos Zen' : tx(language, "Mindful Min")}
                         </Text>
                       </View>
                       <View style={styles.kpiBox}>
                         <Text style={styles.kpiValue}>{`${report.fastingDaysCompleted}d`}</Text>
                         <Text style={styles.kpiLabel}>
-                          {isZh ? '本周过午打卡' : isEs ? 'Días Ayuno' : 'Fasting Days'}
+                          {isZh ? '本周过午打卡' : isEs ? 'Días Ayuno' : tx(language, "Fasting Days")}
                         </Text>
                       </View>
                     </View>
@@ -123,17 +124,17 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
                     <View style={styles.metaGrid}>
                       <View style={styles.metaRow}>
                         <ZenIcon name="sundial" size={14} color="#265947" />
-                        <Text style={styles.metaLabel}>{isZh ? '常修功法：' : isEs ? 'Método: ' : 'Top Path: '}</Text>
+                        <Text style={styles.metaLabel}>{isZh ? '常修功法：' : isEs ? 'Método: ' : tx(language, "Top Path: ")}</Text>
                         <Text numberOfLines={1} style={styles.metaVal}>{report.topMeditationModeLabel}</Text>
                       </View>
                       <View style={styles.metaRow}>
                         <ZenIcon name="scroll" size={14} color="#265947" />
-                        <Text style={styles.metaLabel}>{isZh ? '常诵经典：' : isEs ? 'Sutra: ' : 'Top Sutra: '}</Text>
+                        <Text style={styles.metaLabel}>{isZh ? '常诵经典：' : isEs ? 'Sutra: ' : tx(language, "Top Sutra: ")}</Text>
                         <Text numberOfLines={1} style={styles.metaVal}>{report.topScriptureLabel}</Text>
                       </View>
                       <View style={styles.metaRow}>
                         <ZenIcon name="flame" size={14} color="#C68B33" />
-                        <Text style={styles.metaLabel}>{isZh ? '化念抗饿：' : isEs ? 'Impulsos: ' : 'Cravings Surfed: '}</Text>
+                        <Text style={styles.metaLabel}>{isZh ? '化念抗饿：' : isEs ? 'Impulsos: ' : tx(language, "Cravings Surfed: ")}</Text>
                         <Text numberOfLines={1} style={styles.metaVal}>
                           {`${report.totalStillMindChants + report.totalStillMindCatches + report.cravingRescueCount}`}
                         </Text>
@@ -153,19 +154,19 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
                     <View style={styles.kpiBox}>
                       <Text style={styles.kpiValue}>{`${report.meditationDayFastRatePct}%`}</Text>
                       <Text style={styles.kpiLabel}>
-                        {isZh ? '打坐日断食完成率' : isEs ? 'Éxito en meditación' : 'Meditation Day Rate'}
+                        {isZh ? '打坐日断食完成率' : isEs ? 'Éxito en meditación' : tx(language, "Meditation Day Rate")}
                       </Text>
                     </View>
                     <View style={styles.kpiBox}>
                       <Text style={styles.kpiValue}>{`${report.totalMeditationMinutes}m`}</Text>
                       <Text style={styles.kpiLabel}>
-                        {isZh ? '本周累计打坐' : isEs ? 'Minutos Zen' : 'Mindful Minutes'}
+                        {isZh ? '本周累计打坐' : isEs ? 'Minutos Zen' : tx(language, "Mindful Minutes")}
                       </Text>
                     </View>
                     <View style={styles.kpiBox}>
                       <Text style={styles.kpiValue}>{`${report.fastingDaysCompleted}d`}</Text>
                       <Text style={styles.kpiLabel}>
-                        {isZh ? '本周过午打卡' : isEs ? 'Días Ayuno' : 'Fasting Days'}
+                        {isZh ? '本周过午打卡' : isEs ? 'Días Ayuno' : tx(language, "Fasting Days")}
                       </Text>
                     </View>
                   </View>
@@ -173,17 +174,17 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
                   <View style={styles.metaGrid}>
                     <View style={styles.metaRow}>
                       <ZenIcon name="sundial" size={14} color="#265947" />
-                      <Text style={styles.metaLabel}>{isZh ? '常修功法：' : isEs ? 'Método: ' : 'Top Path: '}</Text>
+                      <Text style={styles.metaLabel}>{isZh ? '常修功法：' : isEs ? 'Método: ' : tx(language, "Top Path: ")}</Text>
                       <Text numberOfLines={1} style={styles.metaVal}>{report.topMeditationModeLabel}</Text>
                     </View>
                     <View style={styles.metaRow}>
                       <ZenIcon name="scroll" size={14} color="#265947" />
-                      <Text style={styles.metaLabel}>{isZh ? '常诵经典：' : isEs ? 'Sutra: ' : 'Top Sutra: '}</Text>
+                      <Text style={styles.metaLabel}>{isZh ? '常诵经典：' : isEs ? 'Sutra: ' : tx(language, "Top Sutra: ")}</Text>
                       <Text numberOfLines={1} style={styles.metaVal}>{report.topScriptureLabel}</Text>
                     </View>
                     <View style={styles.metaRow}>
                       <ZenIcon name="flame" size={14} color="#C68B33" />
-                      <Text style={styles.metaLabel}>{isZh ? '化念抗饿：' : isEs ? 'Impulsos: ' : 'Cravings Surfed: '}</Text>
+                      <Text style={styles.metaLabel}>{isZh ? '化念抗饿：' : isEs ? 'Impulsos: ' : tx(language, "Cravings Surfed: ")}</Text>
                       <Text numberOfLines={1} style={styles.metaVal}>
                         {`${report.totalStillMindChants + report.totalStillMindCatches + report.cravingRescueCount}`}
                       </Text>
@@ -202,7 +203,7 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
               style={[styles.footerBtn, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
             >
               <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.text }}>
-                {isZh ? '关闭' : isEs ? 'Cerrar' : 'Close'}
+                {isZh ? '关闭' : isEs ? 'Cerrar' : tx(language, "Close")}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -216,7 +217,7 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
                 <ZenIcon name="share" size={15} color="#FFF" />
               )}
               <Text style={{ fontSize: fs(13), fontWeight: '800', color: '#FFF' }}>
-                {isZh ? '保存 / 分享周报长图' : isEs ? 'Compartir Imagen' : 'Share Poster'}
+                {isZh ? '保存 / 分享周报长图' : isEs ? 'Compartir Imagen' : tx(language, "Share Poster")}
               </Text>
             </TouchableOpacity>
           </View>

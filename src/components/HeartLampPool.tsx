@@ -8,6 +8,7 @@ import { useSocial } from '../context/SocialContext';
 import type { SilentGestureType } from '../types';
 import { isChineseLanguage } from '../utils/date';
 import { fs, rs, vs } from '../theme/responsive';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 const SESSIONS = [
   { hour: 6, minute: 0, zh: '晨修', en: 'Dawn Sit' },
@@ -132,7 +133,7 @@ export const HeartLampPool: React.FC = () => {
       void playBellSound();
     }
     sendSilentGesture(gesture);
-    setLastGestureHint(isZh ? `已${labelZh} · 与同修共鸣` : `${labelEn} sent`);
+    setLastGestureHint(isZh ? `已${labelZh} · 与同修共鸣` : txf(language, "{0} sent", labelEn));
   };
 
   const latestEvent = recentSilentGestures[0];
@@ -141,11 +142,11 @@ export const HeartLampPool: React.FC = () => {
     <View style={[styles.container, { backgroundColor: '#162420', borderColor: '#2B3E37' }]}>
       <View style={styles.headerRow}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>{isZh ? '无言同频共修' : 'Silent Practice Pool'}</Text>
+          <Text style={styles.title}>{isZh ? '无言同频共修' : tx(language, "Silent Practice Pool")}</Text>
           <Text style={styles.subTitle}>
             {isZh
               ? `${Math.max(1, onlineCount)} 位在线 · 今日共鸣 ${todayTotal} 次 · 下场${nextSession.zh} ${remainH}h${String(remainM).padStart(2, '0')}m`
-              : `${Math.max(1, onlineCount)} online · ${todayTotal} today · Next ${nextSession.en} in ${remainH}h ${remainM}m`}
+              : txf(language, "{0} online · {1} today · Next {2} in {3}h {4}m", Math.max(1, onlineCount), todayTotal, nextSession.en, remainH, remainM)}
           </Text>
         </View>
       </View>
@@ -190,19 +191,19 @@ export const HeartLampPool: React.FC = () => {
           style={styles.gestureBtn}
           onPress={() => triggerGesture('bow', '合十致意', 'Bow')}
         >
-          <Text style={styles.gestureText}>🙏 {isZh ? '合十' : 'Bow'} · {silentRoomTodayCounts?.bow ?? silentRoomCounts.bow}</Text>
+          <Text style={styles.gestureText}>🙏 {isZh ? '合十' : tx(language, "Bow")} · {silentRoomTodayCounts?.bow ?? silentRoomCounts.bow}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.gestureBtn}
           onPress={() => triggerGesture('lamp', '点一盏灯', 'Lamp')}
         >
-          <Text style={styles.gestureText}>🏮 {isZh ? '点灯' : 'Lamp'} · {silentRoomTodayCounts?.lamp ?? silentRoomCounts.lamp}</Text>
+          <Text style={styles.gestureText}>🏮 {isZh ? '点灯' : tx(language, "Lamp")} · {silentRoomTodayCounts?.lamp ?? silentRoomCounts.lamp}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.gestureBtn}
           onPress={() => triggerGesture('bell', '轻敲一磬', 'Bell')}
         >
-          <Text style={styles.gestureText}>🔔 {isZh ? '敲磬' : 'Bell'} · {silentRoomTodayCounts?.bell ?? silentRoomCounts.bell}</Text>
+          <Text style={styles.gestureText}>🔔 {isZh ? '敲磬' : tx(language, "Bell")} · {silentRoomTodayCounts?.bell ?? silentRoomCounts.bell}</Text>
         </TouchableOpacity>
       </View>
 
@@ -212,7 +213,7 @@ export const HeartLampPool: React.FC = () => {
             (latestEvent
               ? isZh
                 ? `${latestEvent.nickname || '同修'} 刚刚点亮一份善意`
-                : `${latestEvent.nickname || 'Practitioner'} shared a quiet gesture`
+                : txf(language, "{0} shared a quiet gesture", latestEvent.nickname || 'Practitioner')
               : '')}
         </Text>
       )}

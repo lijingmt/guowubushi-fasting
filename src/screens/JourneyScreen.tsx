@@ -7,6 +7,7 @@ import { TempleMapScreen } from './TempleMapScreen';
 import { LeaderboardScreen } from './LeaderboardScreen';
 import { FriendsScreen } from './FriendsScreen';
 import { fs, rs, vs, useResponsiveLayout } from '../theme/responsive';
+import { tx } from '../i18n/uiPhrasebook';
 
 type JourneyTab = 'pilgrimage' | 'leaderboard' | 'buddies';
 
@@ -20,15 +21,15 @@ export const JourneyScreen: React.FC = () => {
   const tabs: { id: JourneyTab; label: string }[] = [
     {
       id: 'pilgrimage',
-      label: isZh ? '云行脚' : language === 'es' ? 'Ruta' : 'Pilgrimage',
+      label: isZh ? '云行脚' : language === 'es' ? 'Ruta' : tx(language, "Pilgrimage"),
     },
     {
       id: 'leaderboard',
-      label: isZh ? '排行榜' : language === 'es' ? 'Ranking' : 'Ranking',
+      label: isZh ? '排行榜' : language === 'es' ? 'Ranking' : tx(language, "Ranking"),
     },
     {
       id: 'buddies',
-      label: isZh ? '结伴搭子' : language === 'es' ? 'Compañeros' : 'Buddies',
+      label: isZh ? '结伴搭子' : language === 'es' ? 'Compañeros' : tx(language, "Buddies"),
     },
   ];
 

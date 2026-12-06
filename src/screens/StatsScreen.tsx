@@ -41,6 +41,7 @@ import { buildScriptureListeningSummary } from '../utils/scriptureListeningStats
 import { ZenIcon } from '../components/ZenIcon';
 import { useResponsiveLayout } from '../theme/responsive';
 import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 function colorWithOpacity(color: string, opacity: number): string {
   const safeOpacity = Number.isFinite(opacity) ? Math.max(0, Math.min(1, opacity)) : 1;
@@ -355,7 +356,7 @@ export const StatsScreen: React.FC = () => {
               viewMode === 'wellness' && styles.tabTextActive,
             ]}
           >
-            {isZh ? '身心状态' : isEs ? 'Bienestar' : 'Wellness'}
+            {isZh ? '身心状态' : isEs ? 'Bienestar' : tx(language, "Wellness")}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -424,7 +425,7 @@ export const StatsScreen: React.FC = () => {
                       ? '本周「断食 × 禅修」身心洞察报告'
                       : isEs
                       ? 'Resumen Semanal Ayuno × Meditación'
-                      : 'Weekly Fasting × Meditation Insight'}
+                      : tx(language, "Weekly Fasting × Meditation Insight")}
                   </Text>
                   <Text
                     style={{ fontSize: 11.5, color: colors.textSecondary, marginTop: 2 }}
@@ -443,7 +444,7 @@ export const StatsScreen: React.FC = () => {
                   }}
                 >
                   <Text style={{ fontSize: 11, fontWeight: '800', color: '#FFFFFF' }} numberOfLines={1}>
-                    {isZh ? '查看周报 ›' : isEs ? 'Ver ›' : 'View ›'}
+                    {isZh ? '查看周报 ›' : isEs ? 'Ver ›' : tx(language, "View ›")}
                   </Text>
                 </View>
               </View>
@@ -487,16 +488,16 @@ export const StatsScreen: React.FC = () => {
                       ? `经典听经覆盖 · ${scriptureSummary.coveredClassics}/${scriptureSummary.totalClassics} 部 (${scriptureSummary.coveragePercent}%)`
                       : isEs
                       ? `Sutras Cubiertos · ${scriptureSummary.coveredClassics}/${scriptureSummary.totalClassics}`
-                      : `Classics Coverage · ${scriptureSummary.coveredClassics}/${scriptureSummary.totalClassics}`}
+                      : txf(language, "Classics Coverage · {0}/{1}", scriptureSummary.coveredClassics, scriptureSummary.totalClassics)}
                   </Text>
                   <Text style={{ fontSize: 11.5, color: colors.textSecondary, marginTop: 2 }} numberOfLines={1}>
                     {scriptureSummary.topTrack && scriptureSummary.topTrack.completedCount > 0
                       ? isZh
                         ? `🏆 榜首：${scriptureSummary.topTrack.label} (${scriptureSummary.topTrack.completedCount}遍) · 累计 ${scriptureSummary.totalCompletions} 遍`
-                        : `#1: ${scriptureSummary.topTrack.label} (${scriptureSummary.topTrack.completedCount}x) · Total ${scriptureSummary.totalCompletions}`
+                        : txf(language, "#1: {0} ({1}x) · Total {2}", scriptureSummary.topTrack.label, scriptureSummary.topTrack.completedCount, scriptureSummary.totalCompletions)
                       : isZh
                       ? '单遍收听 ≥80% 自动记 1 遍 · 排行榜 & 打卡海报'
-                      : '≥80% per loop counts as 1 full pass · Leaderboard & Poster'}
+                      : tx(language, "≥80% per loop counts as 1 full pass · Leaderboard & Poster")}
                   </Text>
                 </View>
                 <View
@@ -509,7 +510,7 @@ export const StatsScreen: React.FC = () => {
                   }}
                 >
                   <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }} numberOfLines={1}>
-                    {isZh ? '排行榜 ›' : isEs ? 'Ver ›' : 'Rank ›'}
+                    {isZh ? '排行榜 ›' : isEs ? 'Ver ›' : tx(language, "Rank ›")}
                   </Text>
                 </View>
               </View>
@@ -530,12 +531,12 @@ export const StatsScreen: React.FC = () => {
           <Card style={[styles.chartCard, rl.isDualColumn && { flex: 1 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
               <Text style={[styles.chartTitle, { flex: 1, flexShrink: 1, color: colors.text, marginBottom: 0 }]} numberOfLines={1}>
-                {isZh ? '✨ 个人节律深度归因洞察' : isEs ? '✨ Análisis Personalizado' : '✨ Personal Rhythm Insights'}
+                {isZh ? '✨ 个人节律深度归因洞察' : isEs ? '✨ Análisis Personalizado' : tx(language, "✨ Personal Rhythm Insights")}
               </Text>
               {personalInsightsReport.plateauDetected && (
                 <View style={{ flexShrink: 0, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: colors.warning + '22' }}>
                   <Text style={{ fontSize: 10.5, fontWeight: '800', color: colors.warning }} numberOfLines={1}>
-                    {isZh ? '平台期提示' : 'Plateau Tip'}
+                    {isZh ? '平台期提示' : tx(language, "Plateau Tip")}
                   </Text>
                 </View>
               )}
@@ -556,7 +557,7 @@ export const StatsScreen: React.FC = () => {
                 >
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                     <Text style={{ flex: 1, flexShrink: 1, fontSize: 12, fontWeight: '800', color: colors.primary }} numberOfLines={1}>
-                      {insight.icon} {isZh ? insight.badgeZh : isEs ? insight.badgeEs : insight.badgeEn}
+                      {insight.icon} {isZh ? insight.badgeZh : isEs ? insight.badgeEs : tx(language, insight.badgeEn)}
                     </Text>
                     <View style={{ flexShrink: 0, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: colors.card }}>
                       <Text style={{ fontSize: 11, fontWeight: '800', color: colors.text }} numberOfLines={1}>
@@ -571,16 +572,16 @@ export const StatsScreen: React.FC = () => {
                           ? '解锁 Pro 查看你的「欲念高峰·体重平台破局·连胜抗波动」专属一句归因建议 ›'
                           : isEs
                           ? 'Desbloquea Pro para ver tu análisis de antojos, mesetas y racha ›'
-                          : 'Unlock Pro to view craving peak, weight plateau & streak insights ›'}
+                          : tx(language, "Unlock Pro to view craving peak, weight plateau & streak insights ›")}
                       </Text>
                     </TouchableOpacity>
                   ) : (
                     <>
                       <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.text, lineHeight: 18 }}>
-                        {isZh ? insight.headlineZh : isEs ? insight.headlineEs : insight.headlineEn}
+                        {isZh ? insight.headlineZh : isEs ? insight.headlineEs : tx(language, insight.headlineEn)}
                       </Text>
                       <Text style={{ fontSize: 11.5, color: colors.textSecondary, marginTop: 3, lineHeight: 16 }}>
-                        💡 {isZh ? insight.actionZh : isEs ? insight.actionEs : insight.actionEn}
+                        💡 {isZh ? insight.actionZh : isEs ? insight.actionEs : tx(language, insight.actionEn)}
                       </Text>
                     </>
                   )}
@@ -655,7 +656,7 @@ export const StatsScreen: React.FC = () => {
           <Card style={styles.heatmapCard}>
             <View style={styles.heatmapHeader}>
               <Text style={[styles.chartTitle, { color: colors.text, marginBottom: 0 }]}>
-                {isZh ? '近 30 日修行热力图' : isEs ? 'Mapa de 30 Días' : '30-Day Consistency Heatmap'}
+                {isZh ? '近 30 日修行热力图' : isEs ? 'Mapa de 30 Días' : tx(language, "30-Day Consistency Heatmap")}
               </Text>
               <Text style={[styles.heatmapRateBadge, { color: colors.primary, backgroundColor: colors.primary + '16' }]}>
                 {heatmap30.completedCount}/30 · {heatmap30.ratePercent}%
@@ -698,19 +699,19 @@ export const StatsScreen: React.FC = () => {
               <View style={styles.heatmapLegendItem}>
                 <View style={[styles.heatmapDot, { backgroundColor: colors.primary }]} />
                 <Text style={[styles.heatmapLegendText, { color: colors.textSecondary }]}>
-                  {isZh ? '已完成' : isEs ? 'Logrado' : 'Done'}
+                  {isZh ? '已完成' : isEs ? 'Logrado' : tx(language, "Done")}
                 </Text>
               </View>
               <View style={styles.heatmapLegendItem}>
                 <View style={[styles.heatmapDot, { backgroundColor: colors.info + '55' }]} />
                 <Text style={[styles.heatmapLegendText, { color: colors.textSecondary }]}>
-                  {isZh ? '休养/护航' : isEs ? 'Pausa' : 'Protected'}
+                  {isZh ? '休养/护航' : isEs ? 'Pausa' : tx(language, "Protected")}
                 </Text>
               </View>
               <View style={styles.heatmapLegendItem}>
                 <View style={[styles.heatmapDot, { backgroundColor: colors.backgroundSecondary, borderWidth: 1, borderColor: colors.warning }]} />
                 <Text style={[styles.heatmapLegendText, { color: colors.textSecondary }]}>
-                  {isZh ? '今日' : isEs ? 'Hoy' : 'Today'}
+                  {isZh ? '今日' : isEs ? 'Hoy' : tx(language, "Today")}
                 </Text>
               </View>
             </View>
@@ -731,7 +732,7 @@ export const StatsScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: 13, fontWeight: '700', color: colors.primary }}>
-                {isZh ? '📜 生成近 30 日蜕变战报' : isEs ? '📜 Reporte de 30 Días' : '📜 30-Day Transformation Report'}
+                {isZh ? '📜 生成近 30 日蜕变战报' : isEs ? '📜 Reporte de 30 Días' : tx(language, "📜 30-Day Transformation Report")}
               </Text>
             </TouchableOpacity>
           </Card>
@@ -755,13 +756,13 @@ export const StatsScreen: React.FC = () => {
           <Card style={styles.targetCard}>
             <View style={styles.heatmapHeader}>
               <Text style={[styles.chartTitle, { color: colors.text, marginBottom: 0 }]}>
-                {isZh ? '🎯 目标体重进度' : isEs ? '🎯 Peso Objetivo' : '🎯 Target Weight Progress'}
+                {isZh ? '🎯 目标体重进度' : isEs ? '🎯 Peso Objetivo' : tx(language, "🎯 Target Weight Progress")}
               </Text>
               <TouchableOpacity onPress={openTargetWeightEditor}>
                 <Text style={{ fontSize: 13, fontWeight: '700', color: colors.primary }}>
                   {settings.targetWeightKg
-                    ? isZh ? '修改目标' : isEs ? 'Editar' : 'Edit Goal'
-                    : isZh ? '+ 设定目标' : isEs ? '+ Definir' : '+ Set Goal'}
+                    ? isZh ? '修改目标' : isEs ? 'Editar' : tx(language, "Edit Goal")
+                    : isZh ? '+ 设定目标' : isEs ? '+ Definir' : tx(language, "+ Set Goal")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -769,16 +770,16 @@ export const StatsScreen: React.FC = () => {
               <>
                 <View style={styles.targetStatsRow}>
                   <Text style={{ fontSize: 13, color: colors.textSecondary }}>
-                    {isZh ? '当前 ' : isEs ? 'Actual ' : 'Current '}
+                    {isZh ? '当前 ' : isEs ? 'Actual ' : tx(language, "Current ")}
                     <Text style={{ fontWeight: '800', color: colors.text }}>{formatWeight(targetWeightProgress.currentKg)}</Text>
                     {'  →  '}
-                    {isZh ? '目标 ' : isEs ? 'Meta ' : 'Goal '}
+                    {isZh ? '目标 ' : isEs ? 'Meta ' : tx(language, "Goal ")}
                     <Text style={{ fontWeight: '800', color: colors.primary }}>{formatWeight(targetWeightProgress.targetKg)}</Text>
                   </Text>
                   <Text style={{ fontSize: 13, fontWeight: '800', color: targetWeightProgress.reached ? colors.success : colors.primary }}>
                     {targetWeightProgress.reached
-                      ? isZh ? '🎉 已达成' : isEs ? '🎉 ¡Logrado!' : '🎉 Reached'
-                      : isZh ? `还差 ${formatWeight(targetWeightProgress.remainingKg)}` : `${formatWeight(targetWeightProgress.remainingKg)} left`}
+                      ? isZh ? '🎉 已达成' : isEs ? '🎉 ¡Logrado!' : tx(language, "🎉 Reached")
+                      : isZh ? `还差 ${formatWeight(targetWeightProgress.remainingKg)}` : txf(language, "{0} left", formatWeight(targetWeightProgress.remainingKg))}
                   </Text>
                 </View>
                 <View style={[styles.targetProgressTrack, { backgroundColor: colors.backgroundSecondary }]}>
@@ -799,7 +800,7 @@ export const StatsScreen: React.FC = () => {
                   ? '设定一个温和可达的目标体重，配合日晷趋势清晰追踪阶段变化。'
                   : isEs
                   ? 'Define tu peso objetivo para seguir tu progreso gradual aquí.'
-                  : 'Set a gentle target weight to track milestone progress automatically.'}
+                  : tx(language, "Set a gentle target weight to track milestone progress automatically.")}
               </Text>
             )}
           </Card>
@@ -848,7 +849,7 @@ export const StatsScreen: React.FC = () => {
           ))}
 
           <Text style={[styles.sectionTitle, { color: colors.text, marginTop: 16 }]}>
-            {isZh ? '📏 腰围变化 (首页「身心体感」录入)' : isEs ? '📏 Registro de Cintura' : '📏 Waist Tracker'}
+            {isZh ? '📏 腰围变化 (首页「身心体感」录入)' : isEs ? '📏 Registro de Cintura' : tx(language, "📏 Waist Tracker")}
           </Text>
           {wellnessSummary.latestWaistCm !== null ? (
             <>
@@ -859,7 +860,7 @@ export const StatsScreen: React.FC = () => {
                       {formatWaist(wellnessSummary.latestWaistCm)}
                     </Text>
                     <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                      {isZh ? '最近腰围' : isEs ? 'Última Cintura' : 'Latest Waist'}
+                      {isZh ? '最近腰围' : isEs ? 'Última Cintura' : tx(language, "Latest Waist")}
                     </Text>
                   </View>
                   <View style={{ alignItems: 'center' }}>
@@ -869,7 +870,7 @@ export const StatsScreen: React.FC = () => {
                         : formatWaistDelta(wellnessSummary.waistDeltaCm)}
                     </Text>
                     <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                      {isZh ? '累计变化' : isEs ? 'Cambio Total' : 'Total Change'}
+                      {isZh ? '累计变化' : isEs ? 'Cambio Total' : tx(language, "Total Change")}
                     </Text>
                   </View>
                 </View>
@@ -892,7 +893,7 @@ export const StatsScreen: React.FC = () => {
                   ? '暂无腰围记录，可在首页「今日身心体感」卡片一并记录腰围。'
                   : isEs
                   ? 'Sin registros de cintura. Anótala en la tarjeta de Bienestar en Inicio.'
-                  : 'No waist entries yet. Log waist in the Home wellness card.'}
+                  : tx(language, "No waist entries yet. Log waist in the Home wellness card.")}
               </Text>
             </Card>
           )}
@@ -917,7 +918,7 @@ export const StatsScreen: React.FC = () => {
                           ? `近 ${days} 日深度身心与腰围趋势对比为全享 Pro 功能`
                           : isEs
                           ? `Tendencias de ${days} días requieren NoonFast Pro.`
-                          : `${days}-day wellness & waist trend analytics require NoonFast Pro.`,
+                          : txf(language, "{0}-day wellness & waist trend analytics require NoonFast Pro.", days),
                         'pro'
                       );
                       return;
@@ -941,7 +942,7 @@ export const StatsScreen: React.FC = () => {
                 {wellnessSummary.totalRecords > 0 ? wellnessSummary.avgEnergy : '--'}
               </Text>
               <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                {isZh ? `近${wellnessWindow}日精力 (/5)` : `${wellnessWindow}d Energy (/5)`}
+                {isZh ? `近${wellnessWindow}日精力 (/5)` : txf(language, "{0}d Energy (/5)", wellnessWindow)}
               </Text>
             </Card>
             <Card style={styles.statItem}>
@@ -950,7 +951,7 @@ export const StatsScreen: React.FC = () => {
                 {wellnessSummary.totalRecords > 0 ? wellnessSummary.avgSleep : '--'}
               </Text>
               <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                {isZh ? `近${wellnessWindow}日睡眠 (/5)` : `${wellnessWindow}d Sleep (/5)`}
+                {isZh ? `近${wellnessWindow}日睡眠 (/5)` : txf(language, "{0}d Sleep (/5)", wellnessWindow)}
               </Text>
             </Card>
             <Card style={styles.statItem}>
@@ -959,7 +960,7 @@ export const StatsScreen: React.FC = () => {
                 {wellnessSummary.totalRecords > 0 ? wellnessSummary.avgMood : '--'}
               </Text>
               <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                {isZh ? `近${wellnessWindow}日心境 (/5)` : `${wellnessWindow}d Mood (/5)`}
+                {isZh ? `近${wellnessWindow}日心境 (/5)` : txf(language, "{0}d Mood (/5)", wellnessWindow)}
               </Text>
             </Card>
             <Card style={styles.statItem}>
@@ -968,7 +969,7 @@ export const StatsScreen: React.FC = () => {
                 {wellnessSummary.totalRecords > 0 ? wellnessSummary.avgHunger : '--'}
               </Text>
               <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                {isZh ? `近${wellnessWindow}日轻饥 (/5)` : `${wellnessWindow}d Hunger (/5)`}
+                {isZh ? `近${wellnessWindow}日轻饥 (/5)` : txf(language, "{0}d Hunger (/5)", wellnessWindow)}
               </Text>
             </Card>
           </View>
@@ -977,7 +978,7 @@ export const StatsScreen: React.FC = () => {
             <Card style={styles.chartCard}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: 10 }}>
                 <Text style={[styles.chartTitle, { color: colors.text, marginBottom: 0 }]}>
-                  {isZh ? '❤️ Apple Health 体征联动' : isEs ? '❤️ Apple Health' : '❤️ Apple Health'}
+                  {isZh ? '❤️ Apple Health 体征联动' : isEs ? '❤️ Apple Health' : tx(language, "❤️ Apple Health")}
                 </Text>
                 <TouchableOpacity
                   style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: colors.primary + '1A' }}
@@ -987,14 +988,14 @@ export const StatsScreen: React.FC = () => {
                   }}
                 >
                   <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
-                    {isZh ? '同步健康数据' : isEs ? 'Sincronizar' : 'Sync Now'}
+                    {isZh ? '同步健康数据' : isEs ? 'Sincronizar' : tx(language, "Sync Now")}
                   </Text>
                 </TouchableOpacity>
               </View>
               <View style={{ width: '100%', gap: 8 }}>
                 <View style={styles.weightRecordRow}>
                   <Text style={{ fontSize: 13, color: colors.textSecondary }}>
-                    {isZh ? '昨夜睡眠 / 今日步数' : 'Last Night Sleep / Steps'}
+                    {isZh ? '昨夜睡眠 / 今日步数' : tx(language, "Last Night Sleep / Steps")}
                   </Text>
                   <Text style={{ fontSize: 13.5, fontWeight: '700', color: colors.text }}>
                     {healthMetrics?.lastNightSleepHours != null ? `${healthMetrics.lastNightSleepHours.toFixed(1)}h` : '--'} ·{' '}
@@ -1004,7 +1005,7 @@ export const StatsScreen: React.FC = () => {
                 {appleHealthSleepComparison && (
                   <View style={styles.weightRecordRow}>
                     <Text style={{ fontSize: 13, color: colors.textSecondary }}>
-                      {isZh ? '断食日 vs 普通日睡眠' : 'Fasting vs Regular Sleep'}
+                      {isZh ? '断食日 vs 普通日睡眠' : tx(language, "Fasting vs Regular Sleep")}
                     </Text>
                     <Text style={{ fontSize: 13.5, fontWeight: '700', color: colors.primary }}>
                       {appleHealthSleepComparison.fastingAvg ?? '--'}h / {appleHealthSleepComparison.ordinaryAvg ?? '--'}h
@@ -1018,7 +1019,7 @@ export const StatsScreen: React.FC = () => {
           {wellnessSummary.waistSeries.length >= 2 && (
             <Card style={styles.chartCard}>
               <Text style={[styles.chartTitle, { color: colors.text }]}>
-                {isZh ? `近 ${wellnessWindow} 日腰围变化趋势` : `${wellnessWindow}-Day Waist Trend`}
+                {isZh ? `近 ${wellnessWindow} 日腰围变化趋势` : txf(language, "{0}-Day Waist Trend", wellnessWindow)}
               </Text>
               <LineChart
                 data={{
@@ -1044,7 +1045,7 @@ export const StatsScreen: React.FC = () => {
           <Card style={styles.chartCard}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: 8 }}>
               <Text style={[styles.chartTitle, { color: colors.text, marginBottom: 0 }]}>
-                {isZh ? '🌊 十二时辰欲念潮汐图' : isEs ? '🌊 Marea de Antojos (12 Horas)' : '🌊 12-Shichen Craving Tide'}
+                {isZh ? '🌊 十二时辰欲念潮汐图' : isEs ? '🌊 Marea de Antojos (12 Horas)' : tx(language, "🌊 12-Shichen Craving Tide")}
               </Text>
               <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
                 {cravingTide.totalEvents > 0
@@ -1059,7 +1060,7 @@ export const StatsScreen: React.FC = () => {
               const pts = cravingTide.buckets.map((b, i) => {
                 const x = 14 + (i / 11) * (svgW - 28);
                 const y = 66 - (b.count / maxCount) * 48;
-                return { x, y, count: b.count, short: isZh ? b.nameZh[0] : b.shortEn.slice(0, 2) };
+                return { x, y, count: b.count, short: isZh ? b.nameZh[0] : tx(language, b.shortEn).slice(0, 2) };
               });
               const pathD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
               return (
@@ -1083,7 +1084,7 @@ export const StatsScreen: React.FC = () => {
               );
             })()}
             <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textSecondary, marginTop: 6, width: '100%' }}>
-              {isZh ? cravingTide.insightZh : isEs ? cravingTide.insightEs : cravingTide.insightEn}
+              {isZh ? cravingTide.insightZh : isEs ? cravingTide.insightEs : tx(language, cravingTide.insightEn)}
             </Text>
           </Card>
 
@@ -1091,11 +1092,11 @@ export const StatsScreen: React.FC = () => {
             <>
               <Card style={styles.chartCard}>
                 <Text style={[styles.chartTitle, { color: colors.text }]}>
-                  {isZh ? `近${wellnessWindow}日四维体感均值` : `${wellnessWindow}-Day Wellness Averages`}
+                  {isZh ? `近${wellnessWindow}日四维体感均值` : txf(language, "{0}-Day Wellness Averages", wellnessWindow)}
                 </Text>
                 <BarChart
                   data={{
-                    labels: isZh ? ['精力', '睡眠', '心境', '饥饿'] : ['Energy', 'Sleep', 'Mood', 'Hunger'],
+                    labels: isZh ? ['精力', '睡眠', '心境', '饥饿'] : [tx(language, "Energy"), tx(language, "Sleep"), tx(language, "Mood"), tx(language, "Hunger")],
                     datasets: [
                       {
                         data: [
@@ -1118,12 +1119,12 @@ export const StatsScreen: React.FC = () => {
 
               <Card style={styles.chartCard}>
                 <Text style={[styles.chartTitle, { color: colors.text }]}>
-                  {isZh ? '断食日 vs 普通日体感对比' : 'Fasting Days vs Ordinary Days'}
+                  {isZh ? '断食日 vs 普通日体感对比' : tx(language, "Fasting Days vs Ordinary Days")}
                 </Text>
                 <View style={{ width: '100%', gap: 10 }}>
                   <View style={styles.weightRecordRow}>
                     <Text style={{ fontSize: 13, color: colors.textSecondary }}>
-                      {isZh ? '断食打卡日 睡眠 / 精力' : 'Fasting Days Sleep / Energy'}
+                      {isZh ? '断食打卡日 睡眠 / 精力' : tx(language, "Fasting Days Sleep / Energy")}
                     </Text>
                     <Text style={{ fontSize: 14, fontWeight: '700', color: colors.primary }}>
                       {wellnessSummary.fastingDaySleepAvg ?? '--'} / {wellnessSummary.fastingDayEnergyAvg ?? '--'}
@@ -1131,7 +1132,7 @@ export const StatsScreen: React.FC = () => {
                   </View>
                   <View style={styles.weightRecordRow}>
                     <Text style={{ fontSize: 13, color: colors.textSecondary }}>
-                      {isZh ? '非断食日 睡眠 / 精力' : 'Ordinary Days Sleep / Energy'}
+                      {isZh ? '非断食日 睡眠 / 精力' : tx(language, "Ordinary Days Sleep / Energy")}
                     </Text>
                     <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>
                       {wellnessSummary.nonFastingDaySleepAvg ?? '--'} / {wellnessSummary.nonFastingDayEnergyAvg ?? '--'}
@@ -1139,7 +1140,7 @@ export const StatsScreen: React.FC = () => {
                   </View>
                   <View style={styles.weightRecordRow}>
                     <Text style={{ fontSize: 13, color: colors.textSecondary }}>
-                      {isZh ? '🌊 成功渡过抗饿冲浪' : '🌊 Hunger Waves Surfed'}
+                      {isZh ? '🌊 成功渡过抗饿冲浪' : tx(language, "🌊 Hunger Waves Surfed")}
                     </Text>
                     <Text style={{ fontSize: 14, fontWeight: '700', color: colors.primary }}>
                       {hungerRescueCount} {isZh ? '次' : 'times'}
@@ -1149,7 +1150,7 @@ export const StatsScreen: React.FC = () => {
               </Card>
 
               <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                {isZh ? '近期体感记录' : 'Recent Wellness Logs'}
+                {isZh ? '近期体感记录' : tx(language, "Recent Wellness Logs")}
               </Text>
               {wellnessRecords.slice(-7).reverse().map((rec) => (
                 <Card key={rec.id} style={styles.weightRecordCard}>
@@ -1171,7 +1172,7 @@ export const StatsScreen: React.FC = () => {
               <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
                 {isZh
                   ? `暂无体感记录。可在首页「今日身心体感」打分（已渡过抗饿冲浪 ${hungerRescueCount} 次）。`
-                  : `No wellness logs yet. Score daily energy & sleep on Home (${hungerRescueCount} cravings surfed).`}
+                  : txf(language, "No wellness logs yet. Score daily energy & sleep on Home ({0} cravings surfed).", hungerRescueCount)}
               </Text>
             </Card>
           )}
@@ -1193,7 +1194,7 @@ export const StatsScreen: React.FC = () => {
             onPress={() => setShowShareModal(true)}
           >
             <Text style={styles.shareAchievementButtonText}>
-              {(language === 'zh' || language === 'zh-Hant') ? '📤 分享我的成就' : language === 'es' ? '📤 Compartir logros' : '📤 Share My Achievements'}
+              {(language === 'zh' || language === 'zh-Hant') ? '📤 分享我的成就' : language === 'es' ? '📤 Compartir logros' : tx(language, "📤 Share My Achievements")}
             </Text>
           </TouchableOpacity>
 
@@ -1251,7 +1252,7 @@ export const StatsScreen: React.FC = () => {
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 22 }}>
           <Card style={{ width: '100%', maxWidth: 360, padding: 18 }}>
             <Text style={[styles.chartTitle, { color: colors.text }]}>
-              {isZh ? `设定目标体重 (${useLb ? 'lb' : 'kg'})` : isEs ? `Peso Objetivo (${useLb ? 'lb' : 'kg'})` : `Set Target Weight (${useLb ? 'lb' : 'kg'})`}
+              {isZh ? `设定目标体重 (${useLb ? 'lb' : 'kg'})` : isEs ? `Peso Objetivo (${useLb ? 'lb' : 'kg'})` : txf(language, "Set Target Weight ({0})", useLb ? 'lb' : 'kg')}
             </Text>
             <TextInput
               value={targetWeightInput}
@@ -1276,13 +1277,13 @@ export const StatsScreen: React.FC = () => {
                 style={{ flex: 1, paddingVertical: 11, borderRadius: 10, backgroundColor: colors.divider, alignItems: 'center' }}
                 onPress={() => setShowTargetModal(false)}
               >
-                <Text style={{ fontWeight: '700', color: colors.text }}>{isZh ? '取消' : 'Cancel'}</Text>
+                <Text style={{ fontWeight: '700', color: colors.text }}>{isZh ? '取消' : tx(language, "Cancel")}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={{ flex: 1, paddingVertical: 11, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center' }}
                 onPress={handleSaveTargetWeight}
               >
-                <Text style={{ fontWeight: '700', color: '#FFFFFF' }}>{isZh ? '保存' : 'Save'}</Text>
+                <Text style={{ fontWeight: '700', color: '#FFFFFF' }}>{isZh ? '保存' : tx(language, "Save")}</Text>
               </TouchableOpacity>
             </View>
           </Card>
@@ -1300,7 +1301,7 @@ export const StatsScreen: React.FC = () => {
               <Text style={[styles.shareModalCloseText, { color: colors.text }]}>✕</Text>
             </TouchableOpacity>
             <Text style={[styles.shareModalTitle, { color: colors.text }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '分享成就' : language === 'es' ? 'Compartir' : 'Share Achievement'}
+              {(language === 'zh' || language === 'zh-Hant') ? '分享成就' : language === 'es' ? 'Compartir' : tx(language, "Share Achievement")}
             </Text>
             <View style={{ width: 20 }} />
           </View>
@@ -1344,24 +1345,24 @@ export const StatsScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary, letterSpacing: 0.5 }}>
-                {isZh ? '🪷 过午不食 · 30 天蜕变战报' : isEs ? '🪷 NOONFAST · REPORTE 30 DÍAS' : '🪷 NOONFAST · 30-DAY REPORT'}
+                {isZh ? '🪷 过午不食 · 30 天蜕变战报' : isEs ? '🪷 NOONFAST · REPORTE 30 DÍAS' : tx(language, "🪷 NOONFAST · 30-DAY REPORT")}
               </Text>
               <Text style={{ fontSize: 20, fontWeight: '800', color: colors.text, marginTop: 4, marginBottom: 14 }}>
-                {isZh ? '近 30 日节律成果总览' : isEs ? 'Tu Progreso de 30 Días' : 'Your 30-Day Transformation'}
+                {isZh ? '近 30 日节律成果总览' : isEs ? 'Tu Progreso de 30 Días' : tx(language, "Your 30-Day Transformation")}
               </Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
                 {[
                   {
                     val: `${heatmap30.completedCount}/30`,
-                    lbl: isZh ? '达成天数' : isEs ? 'Días Logrados' : 'Days Hit',
+                    lbl: isZh ? '达成天数' : isEs ? 'Días Logrados' : tx(language, "Days Hit"),
                   },
                   {
                     val: `${stats.currentStreak}d`,
-                    lbl: isZh ? '当前连胜' : isEs ? 'Racha' : 'Streak',
+                    lbl: isZh ? '当前连胜' : isEs ? 'Racha' : tx(language, "Streak"),
                   },
                   {
                     val: `${stats.totalHoursSaved}h`,
-                    lbl: isZh ? '累计断食' : isEs ? 'Horas Ayuno' : 'Fasted Hours',
+                    lbl: isZh ? '累计断食' : isEs ? 'Horas Ayuno' : tx(language, "Fasted Hours"),
                   },
                   {
                     val:
@@ -1370,8 +1371,8 @@ export const StatsScreen: React.FC = () => {
                         : `${heatmap30.ratePercent}%`,
                     lbl:
                       stats.totalWeightLost > 0
-                        ? isZh ? '体重变化' : isEs ? 'Peso Perdido' : 'Weight Lost'
-                        : isZh ? '30日达成率' : isEs ? 'Tasa 30d' : '30d Rate',
+                        ? isZh ? '体重变化' : isEs ? 'Peso Perdido' : tx(language, "Weight Lost")
+                        : isZh ? '30日达成率' : isEs ? 'Tasa 30d' : tx(language, "30d Rate"),
                   },
                 ].map((m, idx) => (
                   <View
@@ -1389,7 +1390,7 @@ export const StatsScreen: React.FC = () => {
                 ))}
               </View>
               <Text style={{ fontSize: 11, color: colors.textLight, textAlign: 'center' }}>
-                {isZh ? '「过午不食」东方节律轻断食' : 'NoonFast · Circadian Zen Fasting'}
+                {isZh ? '「过午不食」东方节律轻断食' : tx(language, "NoonFast · Circadian Zen Fasting")}
               </Text>
             </View>
 
@@ -1398,7 +1399,7 @@ export const StatsScreen: React.FC = () => {
                 style={{ flex: 1, paddingVertical: 12, borderRadius: 12, backgroundColor: colors.card, alignItems: 'center' }}
                 onPress={() => setShowReportModal(false)}
               >
-                <Text style={{ fontWeight: '700', color: colors.text }}>{isZh ? '关闭' : isEs ? 'Cerrar' : 'Close'}</Text>
+                <Text style={{ fontWeight: '700', color: colors.text }}>{isZh ? '关闭' : isEs ? 'Cerrar' : tx(language, "Close")}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={{ flex: 1.4, paddingVertical: 12, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center' }}
@@ -1410,7 +1411,7 @@ export const StatsScreen: React.FC = () => {
                       ? '高清导出分享 30 天蜕变战报属于全享 Pro 权益（支持 7 天免费试用）'
                       : isEs
                       ? 'Exportar el reporte de 30 días requiere NoonFast Pro.'
-                      : 'Sharing the 30-Day Transformation Report is included in NoonFast Pro.';
+                      : tx(language, "Sharing the 30-Day Transformation Report is included in NoonFast Pro.");
                     scheduleModalSwap(modalSwapTimerRef, () => openProStore(proMsg, 'pro'));
                     return;
                   }
@@ -1418,14 +1419,14 @@ export const StatsScreen: React.FC = () => {
                     const uri = await captureRef(reportCardRef, { format: 'png', quality: 1 });
                     await shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png' });
                   } catch {
-                    Alert.alert('Share', isZh ? '当前无法导出图片，请直接截图分享' : 'Please take a screenshot to share.');
+                    Alert.alert('Share', isZh ? '当前无法导出图片，请直接截图分享' : tx(language, "Please take a screenshot to share."));
                   }
                 }}
               >
                 <Text style={{ fontWeight: '800', color: '#FFFFFF' }}>
                   {isProUnlocked
-                    ? isZh ? '📤 分享战报' : isEs ? '📤 Compartir' : '📤 Share Card'
-                    : isZh ? '📤 分享 (Pro 🔒)' : '📤 Share (Pro 🔒)'}
+                    ? isZh ? '📤 分享战报' : isEs ? '📤 Compartir' : tx(language, "📤 Share Card")
+                    : isZh ? '📤 分享 (Pro 🔒)' : tx(language, "📤 Share (Pro 🔒)")}
                 </Text>
               </TouchableOpacity>
             </View>

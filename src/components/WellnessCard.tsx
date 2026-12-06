@@ -4,6 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { isChineseLanguage } from '../utils/date';
 import { fs, rs, vs } from '../theme/responsive';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 const SCORE_LEVELS = [1, 2, 3, 4, 5];
 
@@ -54,12 +55,12 @@ export const WellnessCard: React.FC = () => {
     });
     setExpanded(false);
     Alert.alert(
-      isZh ? '已记录今日体感' : isEs ? 'Registro Guardado' : 'Saved',
+      isZh ? '已记录今日体感' : isEs ? 'Registro Guardado' : tx(language, "Saved"),
       isZh
         ? '可在“我的 → 统计 → 身心”查看断食前后状态对比。'
         : isEs
         ? 'Consulta tus tendencias en Perfil → Estadísticas → Bienestar.'
-        : 'View your trends under Me → Stats → Wellness.'
+        : tx(language, "View your trends under Me → Stats → Wellness.")
     );
   };
 
@@ -73,35 +74,35 @@ export const WellnessCard: React.FC = () => {
   }[] = [
     {
       key: 'energy',
-      label: isZh ? '⚡ 精力清醒' : isEs ? '⚡ Energía' : '⚡ Energy',
+      label: isZh ? '⚡ 精力清醒' : isEs ? '⚡ Energía' : tx(language, "⚡ Energy"),
       val: energy,
       set: setEnergy,
-      lowHint: isZh ? '疲倦' : isEs ? 'Baja' : 'Low',
-      highHint: isZh ? '清明' : isEs ? 'Alta' : 'High',
+      lowHint: isZh ? '疲倦' : isEs ? 'Baja' : tx(language, "Low"),
+      highHint: isZh ? '清明' : isEs ? 'Alta' : tx(language, "High"),
     },
     {
       key: 'sleep',
-      label: isZh ? '🌙 昨夜睡眠' : isEs ? '🌙 Sueño' : '🌙 Sleep',
+      label: isZh ? '🌙 昨夜睡眠' : isEs ? '🌙 Sueño' : tx(language, "🌙 Sleep"),
       val: sleep,
       set: setSleep,
-      lowHint: isZh ? '浅眠' : isEs ? 'Ligero' : 'Poor',
-      highHint: isZh ? '深沉' : isEs ? 'Profundo' : 'Deep',
+      lowHint: isZh ? '浅眠' : isEs ? 'Ligero' : tx(language, "Poor"),
+      highHint: isZh ? '深沉' : isEs ? 'Profundo' : tx(language, "Deep"),
     },
     {
       key: 'mood',
-      label: isZh ? '🫧 心境平和' : isEs ? '🫧 Ánimo' : '🫧 Mood',
+      label: isZh ? '🫧 心境平和' : isEs ? '🫧 Ánimo' : tx(language, "🫧 Mood"),
       val: mood,
       set: setMood,
-      lowHint: isZh ? '浮躁' : isEs ? 'Tenso' : 'Tense',
-      highHint: isZh ? '安稳' : isEs ? 'Sereno' : 'Calm',
+      lowHint: isZh ? '浮躁' : isEs ? 'Tenso' : tx(language, "Tense"),
+      highHint: isZh ? '安稳' : isEs ? 'Sereno' : tx(language, "Calm"),
     },
     {
       key: 'hunger',
-      label: isZh ? '🍃 饥饿强度' : isEs ? '🍃 Hambre' : '🍃 Hunger',
+      label: isZh ? '🍃 饥饿强度' : isEs ? '🍃 Hambre' : tx(language, "🍃 Hunger"),
       val: hunger,
       set: setHunger,
-      lowHint: isZh ? '无感' : isEs ? 'Nula' : 'None',
-      highHint: isZh ? '较强' : isEs ? 'Fuerte' : 'Strong',
+      lowHint: isZh ? '无感' : isEs ? 'Nula' : tx(language, "None"),
+      highHint: isZh ? '较强' : isEs ? 'Fuerte' : tx(language, "Strong"),
     },
   ];
 
@@ -117,7 +118,7 @@ export const WellnessCard: React.FC = () => {
       >
         <View style={{ flex: 1 }}>
           <Text style={[styles.eyebrow, { color: colors.primary }]}>
-            {isZh ? '身心体感与腰围' : isEs ? 'Cuerpo-Mente y Cintura' : 'Mind-Body & Waist'}
+            {isZh ? '身心体感与腰围' : isEs ? 'Cuerpo-Mente y Cintura' : tx(language, "Mind-Body & Waist")}
           </Text>
           <Text style={[styles.title, { color: colors.text }]}>
             {todayWellness
@@ -125,20 +126,20 @@ export const WellnessCard: React.FC = () => {
                 ? `精力 ${todayWellness.energy}/5 · 睡眠 ${todayWellness.sleep}/5${todayWellness.waistCm ? ` · 腰围 ${todayWellness.waistCm}cm` : ''}`
                 : isEs
                 ? `Energía ${todayWellness.energy}/5 · Sueño ${todayWellness.sleep}/5${todayWellness.waistCm ? ` · ${formatWaistDisplay(todayWellness.waistCm)}` : ''}`
-                : `Energy ${todayWellness.energy}/5 · Sleep ${todayWellness.sleep}/5${todayWellness.waistCm ? ` · ${formatWaistDisplay(todayWellness.waistCm)}` : ''}`
+                : txf(language, "Energy {0}/5 · Sleep {1}/5{2}", todayWellness.energy, todayWellness.sleep, todayWellness.waistCm ? ` · ${formatWaistDisplay(todayWellness.waistCm)}` : '')
               : isZh
               ? '点此记录今日精力、睡眠、饥饿与腰围'
               : isEs
               ? 'Toca para registrar energía, sueño, hambre y cintura'
-              : 'Tap to log energy, sleep, hunger & waist'}
+              : tx(language, "Tap to log energy, sleep, hunger & waist")}
           </Text>
         </View>
         <Text style={[styles.chevron, { color: colors.primary }]}>
           {expanded
-            ? isZh ? '收起 ▴' : isEs ? 'Ocultar ▴' : 'Hide ▴'
+            ? isZh ? '收起 ▴' : isEs ? 'Ocultar ▴' : tx(language, "Hide ▴")
             : todayWellness
-            ? isZh ? '修改 ▾' : isEs ? 'Editar ▾' : 'Edit ▾'
-            : isZh ? '打卡 ▾' : isEs ? 'Registrar ▾' : 'Log ▾'}
+            ? isZh ? '修改 ▾' : isEs ? 'Editar ▾' : tx(language, "Edit ▾")
+            : isZh ? '打卡 ▾' : isEs ? 'Registrar ▾' : tx(language, "Log ▾")}
         </Text>
       </TouchableOpacity>
 
@@ -182,7 +183,7 @@ export const WellnessCard: React.FC = () => {
 
           <View style={styles.waistRow}>
             <Text style={[styles.metricLabel, { color: colors.text }]}>
-              {isZh ? '📏 今日腰围 (cm，选填)' : useInches ? (isEs ? '📏 Cintura in (opcional)' : '📏 Waist in (optional)') : (isEs ? '📏 Cintura cm (opcional)' : '📏 Waist cm (optional)')}
+              {isZh ? '📏 今日腰围 (cm，选填)' : useInches ? (isEs ? '📏 Cintura in (opcional)' : tx(language, "📏 Waist in (optional)")) : (isEs ? '📏 Cintura cm (opcional)' : tx(language, "📏 Waist cm (optional)"))}
             </Text>
             <TextInput
               style={[
@@ -206,7 +207,7 @@ export const WellnessCard: React.FC = () => {
             onPress={handleSave}
           >
             <Text style={styles.saveBtnText}>
-              {isZh ? '保存今日体感' : isEs ? 'Guardar Registro' : 'Save Daily Log'}
+              {isZh ? '保存今日体感' : isEs ? 'Guardar Registro' : tx(language, "Save Daily Log")}
             </Text>
           </TouchableOpacity>
         </View>

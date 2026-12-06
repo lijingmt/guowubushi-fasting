@@ -35,6 +35,7 @@ import {
 } from '../utils/scriptureLiturgy';
 import { ZenIcon } from './ZenIcon';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface ScriptureStatsModalProps {
   visible: boolean;
@@ -102,7 +103,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
       if (await isAvailableAsync()) {
         await shareAsync(uri, {
           mimeType: 'image/png',
-          dialogTitle: isZh ? '分享经典听经覆盖打卡海报' : 'Share Scripture Coverage Check-In',
+          dialogTitle: isZh ? '分享经典听经覆盖打卡海报' : tx(language, "Share Scripture Coverage Check-In"),
         });
       }
     } catch {
@@ -135,14 +136,14 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                     ? '经典听经覆盖 · 排行榜'
                     : isEs
                     ? 'Cobertura y Ranking de Sutras'
-                    : 'Classics Coverage & Leaderboard'}
+                    : tx(language, "Classics Coverage & Leaderboard")}
                 </Text>
                 <Text numberOfLines={1} style={{ fontSize: fs(11), color: colors.textSecondary }}>
                   {isZh
                     ? `单遍收听达 ${thresholdPct}% 计完整 1 遍 · 听次最多居榜首`
                     : isEs
                     ? `≥${thresholdPct}% por vuelta cuenta 1 lectura completa`
-                    : `≥${thresholdPct}% completion per loop counts as 1 full listen`}
+                    : txf(language, "≥{0}% completion per loop counts as 1 full listen", thresholdPct)}
                 </Text>
               </View>
             </View>
@@ -151,7 +152,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
               style={[styles.closePill, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
             >
               <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.text }}>
-                {isZh ? '关闭' : isEs ? 'Cerrar' : 'Close'}
+                {isZh ? '关闭' : isEs ? 'Cerrar' : tx(language, "Close")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -180,7 +181,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                   }}
                 >
                   <Text style={{ fontSize: fs(12), fontWeight: '800', color: active ? '#FFF' : colors.textSecondary }}>
-                    {isZh ? pt.zh : pt.en}
+                    {isZh ? pt.zh : tx(language, pt.en)}
                   </Text>
                 </TouchableOpacity>
               );
@@ -191,7 +192,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
             {panelTab === 'liturgy' ? (
               <View style={{ gap: vs(12) }}>
                 <Text style={{ fontSize: fs(13.5), fontWeight: '800', color: colors.text }}>
-                  {isZh ? '🕯 预设早晚课功课播单（按遍自动流转）' : '🕯 Daily Liturgy Playlists'}
+                  {isZh ? '🕯 预设早晚课功课播单（按遍自动流转）' : tx(language, "🕯 Daily Liturgy Playlists")}
                 </Text>
                 {PRESET_LITURGIES.map((lit) => (
                   <View
@@ -207,7 +208,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                   >
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: rs(8) }}>
                       <Text style={{ fontSize: fs(13.5), fontWeight: '800', color: colors.text, flex: 1 }}>
-                        {isZh ? lit.nameZh : lit.nameEn}
+                        {isZh ? lit.nameZh : tx(language, lit.nameEn)}
                       </Text>
                       {onStartLiturgy && (
                         <TouchableOpacity
@@ -224,13 +225,13 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                           }}
                         >
                           <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: '#FFF' }}>
-                            {isZh ? '一键开课' : 'Start'}
+                            {isZh ? '一键开课' : tx(language, "Start")}
                           </Text>
                         </TouchableOpacity>
                       )}
                     </View>
                     <Text style={{ fontSize: fs(11.5), color: colors.textSecondary }}>
-                      {isZh ? lit.subtitleZh : lit.subtitleEn}
+                      {isZh ? lit.subtitleZh : tx(language, lit.subtitleEn)}
                     </Text>
                   </View>
                 ))}
@@ -238,7 +239,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                 <View style={{ height: 1, backgroundColor: colors.divider, marginVertical: vs(2) }} />
 
                 <Text style={{ fontSize: fs(13.5), fontWeight: '800', color: colors.text }}>
-                  {isZh ? '📿 7日 / 21日 / 108遍发愿圆满环' : '📿 Scripture Completion Vow Ring'}
+                  {isZh ? '📿 7日 / 21日 / 108遍发愿圆满环' : tx(language, "📿 Scripture Completion Vow Ring")}
                 </Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6) }}>
                   {ALL_SCRIPTURE_TRACK_IDS.map((tid) => {
@@ -282,7 +283,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                         }}
                       >
                         <Text style={{ fontSize: fs(12), fontWeight: '800', color: active ? colors.primary : colors.text }}>
-                          {isZh ? `${cnt} 遍小愿` : `${cnt}x Vow`}
+                          {isZh ? `${cnt} 遍小愿` : txf(language, "{0}x Vow", cnt)}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -306,7 +307,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                     }}
                   >
                     <Text style={{ fontSize: fs(12), fontWeight: '800', color: '#FFF' }}>
-                      {isZh ? '+ 立愿启修' : '+ Add Vow'}
+                      {isZh ? '+ 立愿启修' : tx(language, "+ Add Vow")}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -329,7 +330,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                         <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.text }}>
                           {`${getScriptureShortLabel(meta, language)} · ${prog.completed}/${prog.target} ${isZh ? '遍' : 'x'}`}
-                          {prog.fulfilled ? (isZh ? ' · ✨ 圆满' : ' · Fulfilled') : ''}
+                          {prog.fulfilled ? (isZh ? ' · ✨ 圆满' : tx(language, " · Fulfilled")) : ''}
                         </Text>
                         <TouchableOpacity
                           onPress={() => {
@@ -340,7 +341,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                             });
                           }}
                         >
-                          <Text style={{ fontSize: fs(11), color: colors.textLight }}>{isZh ? '撤愿' : 'Del'}</Text>
+                          <Text style={{ fontSize: fs(11), color: colors.textLight }}>{isZh ? '撤愿' : tx(language, "Del")}</Text>
                         </TouchableOpacity>
                       </View>
                       <View style={[styles.barTrack, { backgroundColor: colors.divider }]}>
@@ -370,7 +371,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
                       <ZenIcon name="lotus" size={17} color="#265947" />
                       <Text style={{ fontSize: fs(13), fontWeight: '800', color: '#265947' }}>
-                        {isZh ? '过午不食 · 佛道经典听修打卡' : isEs ? 'NoonFast · Sutras' : 'NoonFast · Classics'}
+                        {isZh ? '过午不食 · 佛道经典听修打卡' : isEs ? 'NoonFast · Sutras' : tx(language, "NoonFast · Classics")}
                       </Text>
                     </View>
                     <View style={styles.thresholdBadge}>
@@ -383,15 +384,15 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                   <View style={styles.kpiRow}>
                     <View style={styles.kpiCell}>
                       <Text style={styles.kpiVal}>{`${summary.coveredClassics}/${summary.totalClassics}`}</Text>
-                      <Text style={styles.kpiLbl}>{isZh ? '经典覆盖部数' : 'Classics Covered'}</Text>
+                      <Text style={styles.kpiLbl}>{isZh ? '经典覆盖部数' : tx(language, "Classics Covered")}</Text>
                     </View>
                     <View style={styles.kpiCell}>
                       <Text style={styles.kpiVal}>{`${summary.coveragePercent}%`}</Text>
-                      <Text style={styles.kpiLbl}>{isZh ? '全藏覆盖率' : 'Coverage %'}</Text>
+                      <Text style={styles.kpiLbl}>{isZh ? '全藏覆盖率' : tx(language, "Coverage %")}</Text>
                     </View>
                     <View style={styles.kpiCell}>
                       <Text style={styles.kpiVal}>{`${summary.totalCompletions}`}</Text>
-                      <Text style={styles.kpiLbl}>{isZh ? '累计完整遍数' : 'Full Passes'}</Text>
+                      <Text style={styles.kpiLbl}>{isZh ? '累计完整遍数' : tx(language, "Full Passes")}</Text>
                     </View>
                   </View>
 
@@ -399,12 +400,12 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                     <Text style={{ fontSize: fs(11), fontWeight: '700', color: '#395A4C' }}>
                       {isZh
                         ? `☸ 佛法 ${summary.buddhistCovered}/${summary.buddhistTotal} 部`
-                        : `Buddhist ${summary.buddhistCovered}/${summary.buddhistTotal}`}
+                        : txf(language, "Buddhist {0}/{1}", summary.buddhistCovered, summary.buddhistTotal)}
                     </Text>
                     <Text style={{ fontSize: fs(11), fontWeight: '700', color: '#7D5C25' }}>
                       {isZh
                         ? `☯ 道家 ${summary.daoistCovered}/${summary.daoistTotal} 部`
-                        : `Daoist ${summary.daoistCovered}/${summary.daoistTotal}`}
+                        : txf(language, "Daoist {0}/{1}", summary.daoistCovered, summary.daoistTotal)}
                     </Text>
                   </View>
 
@@ -413,10 +414,10 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                       {summary.topTrack && summary.topTrack.completedCount > 0
                         ? isZh
                           ? `🏆 当前榜首：${summary.topTrack.label} · 圆满 ${summary.topTrack.completedCount} 遍`
-                          : `🏆 #1 Classic: ${summary.topTrack.label} (${summary.topTrack.completedCount}x)`
+                          : txf(language, "🏆 #1 Classic: {0} ({1}x)", summary.topTrack.label, summary.topTrack.completedCount)
                         : isZh
                         ? '听完任意一部经文的 80% 即解锁榜首勋章'
-                        : 'Listen ≥80% of any classic to claim #1 Rank'}
+                        : tx(language, "Listen ≥80% of any classic to claim #1 Rank")}
                     </Text>
                   </View>
 
@@ -459,7 +460,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                     <ZenIcon name="share" size={16} color="#FFF" />
                   )}
                   <Text style={{ fontSize: fs(13.5), fontWeight: '800', color: '#FFFFFF' }}>
-                    {isZh ? '生成 / 分享听经覆盖打卡海报' : isEs ? 'Compartir Logro' : 'Share Check-In Poster'}
+                    {isZh ? '生成 / 分享听经覆盖打卡海报' : isEs ? 'Compartir Logro' : tx(language, "Share Check-In Poster")}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -467,7 +468,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
               <View style={rl.isDualColumn ? { flex: 1 } : { marginTop: vs(12) }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: vs(8), gap: rs(6) }}>
                   <Text style={{ fontSize: fs(13.5), fontWeight: '800', color: colors.text }}>
-                    {isZh ? '全藏经文听经排行榜' : isEs ? 'Ranking de Sutras' : 'Scripture Leaderboard'}
+                    {isZh ? '全藏经文听经排行榜' : isEs ? 'Ranking de Sutras' : tx(language, "Scripture Leaderboard")}
                   </Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
                     {onOpenVerseSeal && (
@@ -486,7 +487,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                         }}
                       >
                         <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: '#A93226' }}>
-                          {isZh ? '一偈印' : 'Seal'}
+                          {isZh ? '一偈印' : tx(language, "Seal")}
                         </Text>
                       </TouchableOpacity>
                     )}
@@ -514,7 +515,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                             }}
                           >
                             <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: active ? '#FFF' : colors.textSecondary }}>
-                              {isZh ? tab.zh : isEs ? tab.es : tab.en}
+                              {isZh ? tab.zh : isEs ? tab.es : tx(language, tab.en)}
                             </Text>
                           </TouchableOpacity>
                         );

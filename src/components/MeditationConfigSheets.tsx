@@ -53,6 +53,7 @@ import {
 import type { PresetBackgroundSound } from '../utils/meditationPresets';
 import { ZenIcon } from './ZenIcon';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 export type ActiveConfigSheet =
   | 'modeSheet'
@@ -168,11 +169,11 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
     if (downloadingAll) return;
     Haptics.selectionAsync();
     setDownloadingAll(true);
-    setDownloadAllProgress(isZh ? '准备下载...' : 'Downloading...');
+    setDownloadAllProgress(isZh ? '准备下载...' : tx(language, "Downloading..."));
     try {
       const count = await downloadAllScripturesForOffline((done, total) => {
         setDownloadAllProgress(
-          isZh ? `正在缓存 ${done}/${total} 部长经文...` : `Caching ${done}/${total}...`
+          isZh ? `正在缓存 ${done}/${total} 部长经文...` : txf(language, "Caching {0}/{1}...", done, total)
         );
       });
       const stats = await getAudioCacheStats();
@@ -180,7 +181,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
       setDownloadAllProgress(
         isZh
           ? `✓ 全部 ${ALL_SCRIPTURE_TRACK_IDS.length} 部经文已离线就绪（新缓存 ${count} 部）`
-          : `✓ All ${ALL_SCRIPTURE_TRACK_IDS.length} scriptures cached offline`
+          : txf(language, "✓ All {0} scriptures cached offline", ALL_SCRIPTURE_TRACK_IDS.length)
       );
     } finally {
       setDownloadingAll(false);
@@ -193,24 +194,24 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
         ? '选择修行功法'
         : isEs
         ? 'Elegir Método'
-        : 'Meditation Path'
+        : tx(language, "Meditation Path")
       : activeSheet === 'scriptureSheet'
       ? isZh
         ? '诵经背景 · 木鱼节拍 · 经文离线包'
         : isEs
         ? 'Sutras y Ritmo Mokugyo'
-        : 'Scripture, Mokugyo & Offline Pack'
+        : tx(language, "Scripture, Mokugyo & Offline Pack")
       : activeSheet === 'soundSheet'
       ? isZh
         ? '自然声景与 AI 正音引导'
         : isEs
         ? 'Ambiente y Guía Vocal'
-        : 'Ambient Sound & Voice Guide'
+        : tx(language, "Ambient Sound & Voice Guide")
       : isZh
       ? '保存当前配置为常用法门'
       : isEs
       ? 'Guardar Preajuste'
-      : 'Save Practice Preset';
+      : tx(language, "Save Practice Preset");
 
   const sheetIcon =
     activeSheet === 'modeSheet'
@@ -264,7 +265,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
               style={[styles.doneBtn, { backgroundColor: colors.primary + '16' }]}
             >
               <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.primary }}>
-                {isZh ? '完成' : isEs ? 'Listo' : 'Done'}
+                {isZh ? '完成' : isEs ? 'Listo' : tx(language, "Done")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -284,8 +285,8 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
               >
                 {MEDITATION_MODES.map((m) => {
                   const active = activeMode === m.id;
-                  const title = isZh ? m.titleZh : isEs ? m.titleEs : m.titleEn;
-                  const sub = isZh ? m.subtitleZh : isEs ? m.subtitleEs : m.subtitleEn;
+                  const title = isZh ? m.titleZh : isEs ? m.titleEs : tx(language, m.titleEn);
+                  const sub = isZh ? m.subtitleZh : isEs ? m.subtitleEs : tx(language, m.subtitleEn);
                   return (
                     <TouchableOpacity
                       key={m.id}
@@ -338,7 +339,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                       <ZenIcon name="download" size={15} color={colors.primary} />
                     )}
                     <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
-                      {isZh ? '一键离线缓存全部经文' : 'Cache All Offline'}
+                      {isZh ? '一键离线缓存全部经文' : tx(language, "Cache All Offline")}
                     </Text>
                   </TouchableOpacity>
 
@@ -357,7 +358,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                   >
                     <ZenIcon name="subtitle" size={15} color={colors.text} />
                     <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text }}>
-                      {isZh ? '多音字注音原文' : 'Annotated Text'}
+                      {isZh ? '多音字注音原文' : tx(language, "Annotated Text")}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -370,7 +371,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
 
                 {scriptureDownloadPct !== null && scriptureDownloadPct < 100 && (
                   <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
-                    {isZh ? `云端缓冲下载中 ${scriptureDownloadPct}%...` : `Downloading ${scriptureDownloadPct}%...`}
+                    {isZh ? `云端缓冲下载中 ${scriptureDownloadPct}%...` : txf(language, "Downloading {0}%...", scriptureDownloadPct)}
                   </Text>
                 )}
 
@@ -398,7 +399,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                         }}
                       >
                         <Text style={{ fontSize: fs(11), fontWeight: '700', color: active ? '#FFF' : colors.textSecondary }}>
-                          {isZh ? tab.zh : isEs ? tab.es : tab.en}
+                          {isZh ? tab.zh : isEs ? tab.es : tx(language, tab.en)}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -431,7 +432,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                       : bundled || cached
                       ? isZh
                         ? '已离线'
-                        : 'Offline'
+                        : tx(language, "Offline")
                       : isZh
                       ? `云端 · ${sizeMb}M`
                       : `${sizeMb}M`;
@@ -557,7 +558,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
 
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: vs(6) }}>
                       <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
-                        {isZh ? '诵经语速倍速' : isEs ? 'Velocidad' : 'Playback Speed'}
+                        {isZh ? '诵经语速倍速' : isEs ? 'Velocidad' : tx(language, "Playback Speed")}
                       </Text>
                       <View style={{ flexDirection: 'row', gap: rs(6) }}>
                         {SCRIPTURE_PLAYBACK_RATES.map((rate) => {
@@ -588,14 +589,14 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
 
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: vs(4), marginBottom: vs(6) }}>
                       <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
-                        {isZh ? '🌙 睡前定时渐弱停止' : isEs ? '🌙 Temporizador nocturno' : '🌙 Sleep Fade-Out Timer'}
+                        {isZh ? '🌙 睡前定时渐弱停止' : isEs ? '🌙 Temporizador nocturno' : tx(language, "🌙 Sleep Fade-Out Timer")}
                       </Text>
                       {sleepTimerMode !== 'off' && (
                         <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
                           {sleepTimerMode === 'end_of_pass'
                             ? isZh
                               ? '本遍结束后渐弱停'
-                              : 'After pass'
+                              : tx(language, "After pass")
                             : sleepTimerRemainingMs !== null
                             ? formatSleepCountdown(sleepTimerRemainingMs)
                             : ''}
@@ -635,7 +636,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
             {activeSheet === 'soundSheet' && (
               <View style={{ gap: vs(12) }}>
                 <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary }}>
-                  {isZh ? '自然环境白噪音' : isEs ? 'Sonido Ambiental' : 'Ambient Nature Sound'}
+                  {isZh ? '自然环境白噪音' : isEs ? 'Sonido Ambiental' : tx(language, "Ambient Nature Sound")}
                 </Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8) }}>
                   {SOUND_CHOICES.map((sc) => {
@@ -656,7 +657,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                         ]}
                       >
                         <Text style={{ fontSize: fs(12.5), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.text }}>
-                          {isZh ? sc.zh : isEs ? sc.es : sc.en}
+                          {isZh ? sc.zh : isEs ? sc.es : tx(language, sc.en)}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -704,7 +705,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                 <View style={[styles.subPanel, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
                   <View style={styles.switchRow}>
                     <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.text, flex: 1 }}>
-                      {isZh ? '呼吸触觉震动节拍（闭眼可用）' : isEs ? 'Respiración háptica' : 'Haptic Breath Pace'}
+                      {isZh ? '呼吸触觉震动节拍（闭眼可用）' : isEs ? 'Respiración háptica' : tx(language, "Haptic Breath Pace")}
                     </Text>
                     <Switch
                       value={hapticBreathEnabled}
@@ -722,7 +723,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                 <Text style={{ fontSize: fs(13), color: colors.textSecondary, lineHeight: fs(19) }}>
                   {isZh
                     ? '将当前的「功法 + 时长 + 经文 + 木鱼节奏 + 背景音」保存为一键常用法门，下次打开页面一点即入定。'
-                    : 'Save your current meditation path, duration, scripture & tempo as a 1-tap preset.'}
+                    : tx(language, "Save your current meditation path, duration, scripture & tempo as a 1-tap preset.")}
                 </Text>
                 <TextInput
                   style={[
@@ -733,7 +734,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                       borderColor: colors.border,
                     },
                   ]}
-                  placeholder={isZh ? '例如：午后 · 参同契配普门品 20分' : 'e.g. Afternoon Zen · 20m'}
+                  placeholder={isZh ? '例如：午后 · 参同契配普门品 20分' : tx(language, "e.g. Afternoon Zen · 20m")}
                   placeholderTextColor={colors.textLight}
                   value={presetName}
                   onChangeText={setPresetName}
@@ -748,7 +749,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                 >
                   <ZenIcon name="preset" size={16} color="#FFF" />
                   <Text style={{ fontSize: fs(14), fontWeight: '800', color: '#FFF' }}>
-                    {isZh ? '保存并置顶显示' : 'Save Preset'}
+                    {isZh ? '保存并置顶显示' : tx(language, "Save Preset")}
                   </Text>
                 </TouchableOpacity>
               </View>

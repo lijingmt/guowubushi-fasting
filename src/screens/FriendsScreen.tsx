@@ -18,6 +18,7 @@ import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
 import { rs, vs, fs } from '../theme/responsive';
 import { getLocalDateString, isChineseLanguage } from '../utils/date';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const { colors, t, language, retentionState } = useApp();
@@ -47,11 +48,11 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     const code = addCode.trim();
     if (!code) return;
     if (code === userId) {
-      Alert.alert(t.error, (language === 'zh' || language === 'zh-Hant') ? '不能加自己为好友' : 'Cannot add yourself');
+      Alert.alert(t.error, (language === 'zh' || language === 'zh-Hant') ? '不能加自己为好友' : tx(language, "Cannot add yourself"));
       return;
     }
     if (friends.find((f) => f.userId === code)) {
-      Alert.alert(t.error, (language === 'zh' || language === 'zh-Hant') ? '已经是好友了' : 'Already friends');
+      Alert.alert(t.error, (language === 'zh' || language === 'zh-Hant') ? '已经是好友了' : tx(language, "Already friends"));
       return;
     }
     sendFriendRequest(code);
@@ -72,9 +73,9 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
       t.removeFriend,
       t.removeFriendConfirm,
       [
-        { text: (language === 'zh' || language === 'zh-Hant') ? '取消' : 'Cancel', style: 'cancel' },
+        { text: (language === 'zh' || language === 'zh-Hant') ? '取消' : tx(language, "Cancel"), style: 'cancel' },
         {
-          text: (language === 'zh' || language === 'zh-Hant') ? '确定' : 'OK',
+          text: (language === 'zh' || language === 'zh-Hant') ? '确定' : tx(language, "OK"),
           style: 'destructive',
           onPress: () => removeFriend(friendUserId),
         },
@@ -86,15 +87,15 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     await sendFriendEncouragement(friendUserId, friendNickname, 'cheer');
     Alert.alert(
       t.success,
-      (language === 'zh' || language === 'zh-Hant') ? `已鼓励 ${friendNickname || '好友'}，今日社交任务已记录。` : 'Encouragement sent.'
+      (language === 'zh' || language === 'zh-Hant') ? `已鼓励 ${friendNickname || '好友'}，今日社交任务已记录。` : tx(language, "Encouragement sent.")
     );
   };
 
   const handleGiftRepairCard = async (friendUserId: string, friendNickname: string) => {
     if (retentionState.repairCards <= 0) {
       Alert.alert(
-        isZh ? '护航补签卡不足' : 'No Repair Cards',
-        isZh ? '完成今日满星或里程碑即可获得护航补签卡。' : 'Earn repair cards from daily milestones first.'
+        isZh ? '护航补签卡不足' : tx(language, "No Repair Cards"),
+        isZh ? '完成今日满星或里程碑即可获得护航补签卡。' : tx(language, "Earn repair cards from daily milestones first.")
       );
       return;
     }
@@ -102,7 +103,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     if (ok) {
       Alert.alert(
         t.success,
-        isZh ? `已向 ${friendNickname || '同修'} 赠送 1 张护航补签卡！` : `Gifted 1 repair card to ${friendNickname || 'Buddy'}!`
+        isZh ? `已向 ${friendNickname || '同修'} 赠送 1 张护航补签卡！` : txf(language, "Gifted 1 repair card to {0}!", friendNickname || 'Buddy')
       );
     }
   };
@@ -185,17 +186,17 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
       <Card variant="compact" style={styles.sectionGap}>
         <View style={styles.buddyHeader}>
           <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: 0 }]}>
-            🏮 {isZh ? '双人结伴过午挑战' : '7-Day / 21-Day Buddy Pact'}
+            🏮 {isZh ? '双人结伴过午挑战' : tx(language, "7-Day / 21-Day Buddy Pact")}
           </Text>
           <Text style={[styles.buddyCardBadge, { color: colors.primary }]}>
-            {isZh ? `护航卡 ${retentionState.repairCards} 张` : `${retentionState.repairCards} Cards`}
+            {isZh ? `护航卡 ${retentionState.repairCards} 张` : txf(language, "{0} Cards", retentionState.repairCards)}
           </Text>
         </View>
         {buddyChallenges.length === 0 ? (
           <Text style={[styles.emptyText, { color: colors.textSecondary, paddingVertical: vs(10) }]}>
             {isZh
               ? '在下方好友列表中点击“7天结伴”，互相点亮今日过午心灯！'
-              : 'Tap "7d Pact" on any friend below to co-light your daily fasting lamp!'}
+              : tx(language, "Tap \"7d Pact\" on any friend below to co-light your daily fasting lamp!")}
           </Text>
         ) : (
           buddyChallenges.map((challenge) => {
@@ -212,12 +213,12 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
               <View key={challenge.id} style={[styles.buddyRow, { borderColor: colors.border, backgroundColor: colors.backgroundSecondary }]}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.friendName, { color: colors.text }]}>
-                    {isZh ? `${challenge.durationDays}天过午搭子 · ${partnerName}` : `${challenge.durationDays}d Pact · ${partnerName}`}
+                    {isZh ? `${challenge.durationDays}天过午搭子 · ${partnerName}` : txf(language, "{0}d Pact · {1}", challenge.durationDays, partnerName)}
                   </Text>
                   <Text style={[styles.friendStatus, { color: colors.textSecondary }]}>
                     {isZh
                       ? `你 ${myDates.length}/${challenge.durationDays} 天 ${myLitToday ? '🏮' : '·'} | 对方 ${partnerDates.length}/${challenge.durationDays} 天 ${partnerLitToday ? '🏮' : '·'}`
-                      : `You ${myDates.length}/${challenge.durationDays}d ${myLitToday ? '🏮' : ''} | Partner ${partnerDates.length}/${challenge.durationDays}d ${partnerLitToday ? '🏮' : ''}`}
+                      : txf(language, "You {0}/{1}d {2} | Partner {3}/{4}d {5}", myDates.length, challenge.durationDays, myLitToday ? '🏮' : '', partnerDates.length, challenge.durationDays, partnerLitToday ? '🏮' : '')}
                   </Text>
                 </View>
                 <TouchableOpacity
@@ -226,7 +227,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                   onPress={() => lightBuddyLamp(partnerId, today)}
                 >
                   <Text style={[styles.encourageBtnText, { color: myLitToday ? colors.textSecondary : '#fff' }]}>
-                    {myLitToday ? (isZh ? '已点灯' : 'Lit') : (isZh ? '点今日灯' : 'Light')}
+                    {myLitToday ? (isZh ? '已点灯' : tx(language, "Lit")) : (isZh ? '点今日灯' : tx(language, "Light"))}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -272,7 +273,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     onPress={() => handleRemoveFriend(friend.userId, friend.nickname)}
                   >
                     <Text style={[styles.removeMiniText, { color: colors.textSecondary }]}>
-                      {isZh ? '移除' : 'Remove'}
+                      {isZh ? '移除' : tx(language, "Remove")}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -284,7 +285,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     disabled={encouraged}
                   >
                     <Text style={[styles.encourageBtnText, { color: encouraged ? colors.textSecondary : '#fff' }]}>
-                      {encouraged ? (isZh ? '已鼓励' : 'Sent') : (isZh ? '鼓励' : 'Cheer')}
+                      {encouraged ? (isZh ? '已鼓励' : tx(language, "Sent")) : (isZh ? '鼓励' : tx(language, "Cheer"))}
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -293,12 +294,12 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                       startBuddyChallenge(friend.userId, friend.nickname, 7);
                       Alert.alert(
                         t.success,
-                        isZh ? `已和 ${friend.nickname || '好友'} 开启 7 天结伴过午挑战！` : 'Started 7-day buddy pact!'
+                        isZh ? `已和 ${friend.nickname || '好友'} 开启 7 天结伴过午挑战！` : tx(language, "Started 7-day buddy pact!")
                       );
                     }}
                   >
                     <Text style={[styles.removeMiniText, { color: colors.primary }]}>
-                      {isZh ? '7天结伴' : '7d Pact'}
+                      {isZh ? '7天结伴' : tx(language, "7d Pact")}
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -307,12 +308,12 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                       startBuddyChallenge(friend.userId, friend.nickname, 21);
                       Alert.alert(
                         t.success,
-                        isZh ? `已和 ${friend.nickname || '好友'} 开启 21 天结伴修行挑战！` : 'Started 21-day buddy pact!'
+                        isZh ? `已和 ${friend.nickname || '好友'} 开启 21 天结伴修行挑战！` : tx(language, "Started 21-day buddy pact!")
                       );
                     }}
                   >
                     <Text style={[styles.removeMiniText, { color: colors.info }]}>
-                      {isZh ? '21天结伴' : '21d Pact'}
+                      {isZh ? '21天结伴' : tx(language, "21d Pact")}
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -320,7 +321,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     onPress={() => handleGiftRepairCard(friend.userId, friend.nickname)}
                   >
                     <Text style={[styles.removeMiniText, { color: colors.warning }]}>
-                      {isZh ? '赠护航卡' : 'Gift Card'}
+                      {isZh ? '赠护航卡' : tx(language, "Gift Card")}
                     </Text>
                   </TouchableOpacity>
                 </View>

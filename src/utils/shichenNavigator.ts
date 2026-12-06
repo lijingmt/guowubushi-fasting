@@ -1,4 +1,5 @@
 import type { Language } from '../i18n/translations';
+import { tx } from '../i18n/uiPhrasebook';
 import type { LifestyleMode } from '../types';
 
 export type ShichenSlotId =
@@ -335,7 +336,7 @@ export const SHICHEN_TODO_SLOTS: readonly ShichenSlotBlueprint[] = [
 function pickLang(language: Language, zh: string, en: string, es: string): string {
   if (language === 'zh' || language === 'zh-Hant') return zh;
   if (language === 'es') return es;
-  return en;
+  return tx(language, en);
 }
 
 export function resolveCurrentShichenSlotId(hour: number): ShichenSlotId {

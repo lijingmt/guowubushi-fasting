@@ -47,6 +47,7 @@ import {
 } from '../utils/refeedFoodLibrary';
 import type { MealQualityTag, MealRecord } from '../types';
 import { useResponsiveLayout } from '../theme/responsive';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 export const MealsScreen: React.FC = () => {
   const rl = useResponsiveLayout();
@@ -106,8 +107,8 @@ export const MealsScreen: React.FC = () => {
           : await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!perm.granted) {
         Alert.alert(
-          isZh ? '需要相机/相册权限' : 'Permission Required',
-          isZh ? '请在系统设置中开启权限以识别食品条码与营养成分表。' : 'Enable permission to scan food packages.'
+          isZh ? '需要相机/相册权限' : tx(language, "Permission Required"),
+          isZh ? '请在系统设置中开启权限以识别食品条码与营养成分表。' : tx(language, "Enable permission to scan food packages.")
         );
         return;
       }
@@ -118,7 +119,7 @@ export const MealsScreen: React.FC = () => {
       if (res.canceled || !res.assets?.[0]?.uri) return;
 
       setScanningBarcode(true);
-      setScanStatusText(isZh ? '正在识别条形码 / 二维码与包装营养成分表…' : 'Scanning barcode & nutrition label…');
+      setScanStatusText(isZh ? '正在识别条形码 / 二维码与包装营养成分表…' : tx(language, "Scanning barcode & nutrition label…"));
       setScanAttribution(null);
       const outcome = await scanFoodPhotoForBarcodeOrLabel(res.assets[0].uri);
       if (outcome.barcodes[0]) {
@@ -135,28 +136,28 @@ export const MealsScreen: React.FC = () => {
           outcome.matched.source === 'open_food_facts'
             ? isZh
               ? '✅ 已命中 Open Food Facts 公开库'
-              : '✅ Matched Open Food Facts'
+              : tx(language, "✅ Matched Open Food Facts")
             : outcome.matched.source === 'local_cache'
             ? isZh
               ? '✅ 已命中本机条码记忆库'
-              : '✅ Matched local barcode cache'
+              : tx(language, "✅ Matched local barcode cache")
             : isZh
             ? '✅ 已在本机离线解析背面营养成分表（千焦已自动转千卡）'
-            : '✅ Parsed nutrition table on-device'
+            : tx(language, "✅ Parsed nutrition table on-device")
         );
       } else {
         setScanStatusText(
           outcome.barcodes.length > 0
             ? isZh
               ? `已扫出条码 ${outcome.barcodes[0]}（国内小众商品暂未收录）。请拍背面“营养成分表”或下方直接填写，保存后本机永久记住该条码！`
-              : `Detected ${outcome.barcodes[0]} (not in public DB). Snap the nutrition label or enter values to cache locally.`
+              : txf(language, "Detected {0} (not in public DB). Snap the nutrition label or enter values to cache locally.", outcome.barcodes[0])
             : outcome.recognizedText
             ? isZh
               ? '已提取图片文字，请在下方补充热量与蛋白（保存可记入餐食）。'
-              : 'Text extracted—adjust calories & protein below.'
+              : tx(language, "Text extracted—adjust calories & protein below.")
             : isZh
             ? '未看清条码或营养表文字，可对准食品背面营养成分表重拍，或手动输入 69 开头条码。'
-            : 'Could not read barcode/label clearly. Retake closeup or enter barcode.'
+            : tx(language, "Could not read barcode/label clearly. Retake closeup or enter barcode.")
         );
         const ocrFallback = parseChineseNutritionLabelText(outcome.recognizedText);
         if (ocrFallback) {
@@ -174,12 +175,12 @@ export const MealsScreen: React.FC = () => {
   const handleManualBarcodeLookup = async () => {
     const clean = barcodeInput.replace(/\D+/g, '');
     if (clean.length < 8) {
-      Alert.alert(isZh ? '提示' : 'Notice', isZh ? '请输入至少 8 位食品条形码数字（如 690...）' : 'Enter at least 8 digits.');
+      Alert.alert(isZh ? '提示' : tx(language, "Notice"), isZh ? '请输入至少 8 位食品条形码数字（如 690...）' : tx(language, "Enter at least 8 digits."));
       return;
     }
     setScanningBarcode(true);
     setScanDraftBarcode(clean);
-    setScanStatusText(isZh ? '正在本机缓存与 Open Food Facts 查询…' : 'Looking up barcode…');
+    setScanStatusText(isZh ? '正在本机缓存与 Open Food Facts 查询…' : tx(language, "Looking up barcode…"));
     try {
       const hit = await lookupFoodByBarcode(clean);
       if (hit) {
@@ -190,15 +191,15 @@ export const MealsScreen: React.FC = () => {
         setScanAttribution(hit.attribution || null);
         setScanStatusText(
           hit.source === 'local_cache'
-            ? isZh ? '✅ 已命中本机条码缓存' : '✅ Local cache hit'
-            : isZh ? '✅ 已命中 Open Food Facts' : '✅ Open Food Facts hit'
+            ? isZh ? '✅ 已命中本机条码缓存' : tx(language, "✅ Local cache hit")
+            : isZh ? '✅ 已命中 Open Food Facts' : tx(language, "✅ Open Food Facts hit")
         );
       } else {
         setScanAttribution(null);
         setScanStatusText(
           isZh
             ? `未查到 ${clean}。可点上方「拍照识营养表」直接拍背面，保存后本机下次扫码秒出！`
-            : `No match for ${clean}. Snap the nutrition facts label to cache locally!`
+            : txf(language, "No match for {0}. Snap the nutrition facts label to cache locally!", clean)
         );
       }
     } finally {
@@ -219,7 +220,7 @@ export const MealsScreen: React.FC = () => {
 
   const applyPhotoAnalysisResult = (analysis: MealPhotoAnalysisResult) => {
     const dish = analysis.primaryDish;
-    setMealName(isZh ? dish.nameZh : isEs ? dish.nameEs : dish.nameEn);
+    setMealName(isZh ? dish.nameZh : isEs ? dish.nameEs : tx(language, dish.nameEn));
     setMealCalories(String(dish.calories));
     setMealProtein(String(dish.proteinGrams));
     setMealType(dish.mealType);
@@ -264,12 +265,12 @@ export const MealsScreen: React.FC = () => {
         const perm = await ImagePicker.requestCameraPermissionsAsync();
         if (!perm.granted) {
           Alert.alert(
-            isZh ? '需要相机权限' : isEs ? 'Permiso de Cámara' : 'Camera Permission Needed',
+            isZh ? '需要相机权限' : isEs ? 'Permiso de Cámara' : tx(language, "Camera Permission Needed"),
             isZh
               ? '请在系统设置中开启相机权限以便拍照记录餐食。'
               : isEs
               ? 'Habilita la cámara en Ajustes para fotografiar tus comidas.'
-              : 'Enable camera access in Settings to snap a quick meal photo.'
+              : tx(language, "Enable camera access in Settings to snap a quick meal photo.")
           );
           return;
         }
@@ -287,12 +288,12 @@ export const MealsScreen: React.FC = () => {
         const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!perm.granted) {
           Alert.alert(
-            isZh ? '需要相册权限' : isEs ? 'Permiso de Galería' : 'Photo Library Permission Needed',
+            isZh ? '需要相册权限' : isEs ? 'Permiso de Galería' : tx(language, "Photo Library Permission Needed"),
             isZh
               ? '请在系统设置中允许访问相册以选择餐食照片。'
               : isEs
               ? 'Permite el acceso a fotos para elegir imágenes de tu comida.'
-              : 'Allow photo library access in Settings to attach a meal photo.'
+              : tx(language, "Allow photo library access in Settings to attach a meal photo.")
           );
           return;
         }
@@ -316,7 +317,7 @@ export const MealsScreen: React.FC = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const now = new Date();
     const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    const name = isZh ? preset.nameZh : isEs ? preset.nameEs : preset.nameEn;
+    const name = isZh ? preset.nameZh : isEs ? preset.nameEs : tx(language, preset.nameEn);
     const score = computeMealSatietyScore({
       proteinGrams: preset.proteinGrams,
       calories: preset.calories,
@@ -329,7 +330,7 @@ export const MealsScreen: React.FC = () => {
       proteinGrams: preset.proteinGrams,
       satietyScore: score,
       type: preset.mealType,
-      notes: isZh ? preset.tipZh : isEs ? preset.tipEs : preset.tipEn,
+      notes: isZh ? preset.tipZh : isEs ? preset.tipEs : tx(language, preset.tipEn),
       qualityTags: preset.qualityTags,
     });
   };
@@ -415,7 +416,7 @@ export const MealsScreen: React.FC = () => {
             }}
           >
             <Text style={{ fontSize: 11, fontWeight: '800', color: quality.color }}>
-              {isZh ? quality.labelZh : isEs ? quality.labelEs : quality.labelEn}
+              {isZh ? quality.labelZh : isEs ? quality.labelEs : tx(language, quality.labelEn)}
             </Text>
           </View>
           {typeof meal.satietyScore === 'number' && (
@@ -428,7 +429,7 @@ export const MealsScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }}>
-                {isZh ? `饱腹 ${meal.satietyScore}分` : `Satiety ${meal.satietyScore}`}
+                {isZh ? `饱腹 ${meal.satietyScore}分` : txf(language, "Satiety {0}", meal.satietyScore)}
               </Text>
             </View>
           )}
@@ -457,8 +458,8 @@ export const MealsScreen: React.FC = () => {
           >
             <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.primary }}>
               {favoriteMeals.some((f) => f.name.trim().toLowerCase() === meal.name.trim().toLowerCase())
-                ? isZh ? '★ 已收藏常吃' : '★ Favorited'
-                : isZh ? '☆ 设为常吃' : '☆ Favorite'}
+                ? isZh ? '★ 已收藏常吃' : tx(language, "★ Favorited")
+                : isZh ? '☆ 设为常吃' : tx(language, "☆ Favorite")}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -504,13 +505,13 @@ export const MealsScreen: React.FC = () => {
       <Card style={{ marginBottom: 16 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
           <Text style={{ fontSize: 14, fontWeight: '800', color: colors.text }}>
-            {isZh ? `🍲 当季破断食复食推荐 · ${seasonalRefeedRecipe.titleZh}` : `🍲 ${seasonalRefeedRecipe.titleEn}`}
+            {isZh ? `🍲 当季破断食复食推荐 · ${seasonalRefeedRecipe.titleZh}` : `🍲 ${tx(language, seasonalRefeedRecipe.titleEn)}`}
           </Text>
           <TouchableOpacity
             onPress={() => {
               Haptics.selectionAsync();
               void addMeal({
-                name: isZh ? seasonalRefeedRecipe.titleZh : seasonalRefeedRecipe.titleEn,
+                name: isZh ? seasonalRefeedRecipe.titleZh : tx(language, seasonalRefeedRecipe.titleEn),
                 calories: seasonalRefeedRecipe.calories,
                 proteinGrams: seasonalRefeedRecipe.proteinGrams,
                 type: getSuggestedMealTypeForRefeed(),
@@ -526,21 +527,21 @@ export const MealsScreen: React.FC = () => {
             }}
           >
             <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }}>
-              {isZh ? '+ 一键记此餐' : '+ Quick Log'}
+              {isZh ? '+ 一键记此餐' : tx(language, "+ Quick Log")}
             </Text>
           </TouchableOpacity>
         </View>
         <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.textSecondary, marginBottom: 4 }}>
-          {isZh ? seasonalRefeedRecipe.ingredientsZh : seasonalRefeedRecipe.ingredientsEn}
+          {isZh ? seasonalRefeedRecipe.ingredientsZh : tx(language, seasonalRefeedRecipe.ingredientsEn)}
         </Text>
         <Text style={{ fontSize: 11.5, color: colors.primary }}>
-          {isZh ? seasonalRefeedRecipe.tipZh : seasonalRefeedRecipe.tipEn}
+          {isZh ? seasonalRefeedRecipe.tipZh : tx(language, seasonalRefeedRecipe.tipEn)}
         </Text>
 
         <View style={{ marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.divider, gap: 8 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <Text style={{ fontSize: 13, fontWeight: '800', color: colors.text, flex: 1 }}>
-              {isZh ? `🔍 中餐 / 素斋 / 轻食快搜库 (${REFEED_FOOD_LIBRARY.length} 项)` : '🔍 Clean Refeed Food Search'}
+              {isZh ? `🔍 中餐 / 素斋 / 轻食快搜库 (${REFEED_FOOD_LIBRARY.length} 项)` : tx(language, "🔍 Clean Refeed Food Search")}
             </Text>
             <View style={{ flexDirection: 'row', gap: 4 }}>
               {([0.5, 1, 1.5] as const).map((mult) => {
@@ -572,7 +573,7 @@ export const MealsScreen: React.FC = () => {
           <TextInput
             value={refeedQuery}
             onChangeText={setRefeedQuery}
-            placeholder={isZh ? '搜豆腐、鲈鱼、罗汉斋、小米粥、牛肉...' : 'Search tofu, bass, broth, eggs...'}
+            placeholder={isZh ? '搜豆腐、鲈鱼、罗汉斋、小米粥、牛肉...' : tx(language, "Search tofu, bass, broth, eggs...")}
             placeholderTextColor={colors.textLight}
             style={{
               borderWidth: 1,
@@ -608,7 +609,7 @@ export const MealsScreen: React.FC = () => {
                   }}
                 >
                   <Text style={{ fontSize: 11, fontWeight: '700', color: active ? '#FFF' : colors.textSecondary }}>
-                    {isZh ? cat.zh : cat.en}
+                    {isZh ? cat.zh : tx(language, cat.en)}
                   </Text>
                 </TouchableOpacity>
               );
@@ -622,7 +623,7 @@ export const MealsScreen: React.FC = () => {
                   key={food.id}
                   onPress={() => {
                     Haptics.selectionAsync();
-                    setMealName((isZh ? food.nameZh : food.nameEn) + (isZh ? scaled.labelSuffixZh : scaled.labelSuffixEn));
+                    setMealName((isZh ? food.nameZh : tx(language, food.nameEn)) + (isZh ? scaled.labelSuffixZh : tx(language, scaled.labelSuffixEn)));
                     setMealCalories(String(scaled.calories));
                     setMealProtein(String(scaled.proteinGrams));
                     setMealType(getSuggestedMealTypeForRefeed());
@@ -640,13 +641,13 @@ export const MealsScreen: React.FC = () => {
                   }}
                 >
                   <Text numberOfLines={1} style={{ fontSize: 12.5, fontWeight: '800', color: colors.text }}>
-                    {(isZh ? food.nameZh : food.nameEn) + (isZh ? scaled.labelSuffixZh : scaled.labelSuffixEn)}
+                    {(isZh ? food.nameZh : tx(language, food.nameEn)) + (isZh ? scaled.labelSuffixZh : tx(language, scaled.labelSuffixEn))}
                   </Text>
                   <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primary }}>
                     {`${scaled.calories} kcal · 蛋白 ${scaled.proteinGrams}g`}
                   </Text>
                   <Text numberOfLines={2} style={{ fontSize: 10.5, color: colors.textSecondary }}>
-                    {isZh ? food.refeedTipZh : food.refeedTipEn}
+                    {isZh ? food.refeedTipZh : tx(language, food.refeedTipEn)}
                   </Text>
                 </TouchableOpacity>
               );
@@ -659,7 +660,7 @@ export const MealsScreen: React.FC = () => {
         <Card style={{ marginBottom: 16 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 8 }}>
             <Text style={{ fontSize: 14, fontWeight: '800', color: colors.text, flex: 1 }}>
-              {isZh ? '⭐ 我的常吃餐 & 昨日复记' : '⭐ Favorites & Yesterday'}
+              {isZh ? '⭐ 我的常吃餐 & 昨日复记' : tx(language, "⭐ Favorites & Yesterday")}
             </Text>
             {yesterdayMeals.length > 0 && (
               <TouchableOpacity
@@ -685,7 +686,7 @@ export const MealsScreen: React.FC = () => {
                 }}
               >
                 <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }}>
-                  {isZh ? `🔁 一键复记昨日(${yesterdayMeals.length}项)` : `🔁 Re-log Yesterday (${yesterdayMeals.length})`}
+                  {isZh ? `🔁 一键复记昨日(${yesterdayMeals.length}项)` : txf(language, "🔁 Re-log Yesterday ({0})", yesterdayMeals.length)}
                 </Text>
               </TouchableOpacity>
             )}
@@ -724,7 +725,7 @@ export const MealsScreen: React.FC = () => {
             </ScrollView>
           ) : (
             <Text style={{ fontSize: 12, color: colors.textSecondary }}>
-              {isZh ? '在下方已记餐食卡片点「☆ 设为常吃」，下次打开一秒复记。' : 'Tap Favorite on any logged meal below for 1-tap logging.'}
+              {isZh ? '在下方已记餐食卡片点「☆ 设为常吃」，下次打开一秒复记。' : tx(language, "Tap Favorite on any logged meal below for 1-tap logging.")}
             </Text>
           )}
         </Card>
@@ -753,11 +754,11 @@ export const MealsScreen: React.FC = () => {
                 ? `💪 蛋白进食 ${satietySummary.totalProteinGrams}g / ${satietySummary.proteinGoalGrams}g`
                 : isEs
                 ? `💪 Proteína ${satietySummary.totalProteinGrams}g / ${satietySummary.proteinGoalGrams}g`
-                : `💪 Protein ${satietySummary.totalProteinGrams}g / ${satietySummary.proteinGoalGrams}g`}
+                : txf(language, "💪 Protein {0}g / {1}g", satietySummary.totalProteinGrams, satietySummary.proteinGoalGrams)}
             </Text>
             <View style={{ flexShrink: 0, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: colors.primary + '1C' }}>
               <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }} numberOfLines={1}>
-                {isZh ? `饱腹评级 ${satietySummary.grade}` : `Satiety ${satietySummary.grade}`}
+                {isZh ? `饱腹评级 ${satietySummary.grade}` : txf(language, "Satiety {0}", satietySummary.grade)}
               </Text>
             </View>
           </View>
@@ -772,7 +773,7 @@ export const MealsScreen: React.FC = () => {
             />
           </View>
           <Text style={{ fontSize: 11.5, color: colors.textSecondary, marginTop: 6 }}>
-            {isZh ? satietySummary.messageZh : isEs ? satietySummary.messageEs : satietySummary.messageEn}
+            {isZh ? satietySummary.messageZh : isEs ? satietySummary.messageEs : tx(language, satietySummary.messageEn)}
           </Text>
         </View>
       </Card>
@@ -781,7 +782,7 @@ export const MealsScreen: React.FC = () => {
       <Card style={{ marginBottom: 16 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
           <Text style={{ flex: 1, flexShrink: 1, fontSize: 14, fontWeight: '800', color: colors.text }} numberOfLines={1}>
-            {isZh ? '⚡ 3秒快记 · 东方饱腹餐单' : isEs ? '⚡ Registro en 3s · Platos Saciedad' : '⚡ 3-Sec Satiety Presets'}
+            {isZh ? '⚡ 3秒快记 · 东方饱腹餐单' : isEs ? '⚡ Registro en 3s · Platos Saciedad' : tx(language, "⚡ 3-Sec Satiety Presets")}
           </Text>
           <View style={{ flexDirection: 'row', gap: 6, flexShrink: 0 }}>
             <TouchableOpacity
@@ -799,7 +800,7 @@ export const MealsScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }} numberOfLines={1}>
-                📷 {isZh ? '扫码/营养表' : 'Barcode/OCR'}
+                📷 {isZh ? '扫码/营养表' : tx(language, "Barcode/OCR")}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -815,7 +816,7 @@ export const MealsScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }} numberOfLines={1}>
-                📸 {isZh ? '拍餐盘' : isEs ? 'Foto' : 'Snap'}
+                📸 {isZh ? '拍餐盘' : isEs ? 'Foto' : tx(language, "Snap")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -846,7 +847,7 @@ export const MealsScreen: React.FC = () => {
                 }}
               >
                 <Text style={{ fontSize: 11.5, fontWeight: '700', color: active ? colors.primary : colors.textSecondary }}>
-                  {isZh ? cat.zh : isEs ? cat.es : cat.en}
+                  {isZh ? cat.zh : isEs ? cat.es : tx(language, cat.en)}
                 </Text>
               </TouchableOpacity>
             );
@@ -869,13 +870,13 @@ export const MealsScreen: React.FC = () => {
                 }}
               >
                 <Text style={{ fontSize: 13, fontWeight: '800', color: colors.text }} numberOfLines={1}>
-                  {preset.icon} {isZh ? preset.nameZh : isEs ? preset.nameEs : preset.nameEn}
+                  {preset.icon} {isZh ? preset.nameZh : isEs ? preset.nameEs : tx(language, preset.nameEn)}
                 </Text>
                 <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primary, marginTop: 4 }}>
                   {preset.calories} kcal · {preset.proteinGrams}g {isZh ? '蛋白' : 'pro'}
                 </Text>
                 <Text style={{ fontSize: 10, color: colors.textSecondary, marginTop: 3 }} numberOfLines={2}>
-                  {isZh ? preset.tipZh : isEs ? preset.tipEs : preset.tipEn}
+                  {isZh ? preset.tipZh : isEs ? preset.tipEs : tx(language, preset.tipEn)}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -886,7 +887,7 @@ export const MealsScreen: React.FC = () => {
       {recentPhotos.length > 0 && (
         <Card style={{ marginBottom: 16 }}>
           <Text style={{ fontSize: 13, fontWeight: '800', color: colors.text, marginBottom: 8 }}>
-            📷 {isZh ? '最近餐盘相册' : isEs ? 'Galería Reciente' : 'Recent Plate Album'}
+            📷 {isZh ? '最近餐盘相册' : isEs ? 'Galería Reciente' : tx(language, "Recent Plate Album")}
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -951,7 +952,7 @@ export const MealsScreen: React.FC = () => {
 
               <TextInput
                 style={[styles.input, { color: colors.text, backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
-                placeholder={isZh ? '蛋白质 (g，选填，提升饱腹评分)' : isEs ? 'Proteína (g, opcional)' : 'Protein (g, optional)'}
+                placeholder={isZh ? '蛋白质 (g，选填，提升饱腹评分)' : isEs ? 'Proteína (g, opcional)' : tx(language, "Protein (g, optional)")}
                 placeholderTextColor={colors.textLight}
                 value={mealProtein}
                 onChangeText={setMealProtein}
@@ -972,7 +973,7 @@ export const MealsScreen: React.FC = () => {
                   }}
                 >
                   <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.text }}>
-                    📷 {isZh ? '拍照记录' : isEs ? 'Cámara' : 'Camera'}
+                    📷 {isZh ? '拍照记录' : isEs ? 'Cámara' : tx(language, "Camera")}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -988,7 +989,7 @@ export const MealsScreen: React.FC = () => {
                   }}
                 >
                   <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.text }}>
-                    🖼️ {isZh ? '从相册选择' : isEs ? 'Galería' : 'Library'}
+                    🖼️ {isZh ? '从相册选择' : isEs ? 'Galería' : tx(language, "Library")}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -1018,7 +1019,7 @@ export const MealsScreen: React.FC = () => {
                           ? '正在本机离线识别菜品与营养结构…'
                           : isEs
                           ? 'Analizando foto localmente en el dispositivo…'
-                          : 'Analyzing meal privately on-device…'}
+                          : tx(language, "Analyzing meal privately on-device…")}
                       </Text>
                     </View>
                   )}
@@ -1040,25 +1041,25 @@ export const MealsScreen: React.FC = () => {
                             ? 'Apple Vision 离线识图（零上传）'
                             : isEs
                             ? 'Apple Vision Local (Sin Nube)'
-                            : 'Apple Vision On-Device (Private)'
+                            : tx(language, "Apple Vision On-Device (Private)")
                           : photoAnalysis.engine === 'android_hsv'
                           ? isZh
                             ? '本机色彩与营养结构估算（离线）'
                             : isEs
                             ? 'Estimación Visual Local (Sin Nube)'
-                            : 'On-Device Visual Color Analysis'
+                            : tx(language, "On-Device Visual Color Analysis")
                           : isZh
                           ? '本机时段智能匹配'
                           : isEs
                           ? 'Coincidencia Inteligente Local'
-                          : 'Smart On-Device Match'}
+                          : tx(language, "Smart On-Device Match")}
                       </Text>
                       <Text style={{ fontSize: 11, color: colors.textSecondary, marginTop: 3 }}>
                         {(isZh
                           ? photoAnalysis.detectedTagsZh
                           : isEs
                           ? photoAnalysis.detectedTagsEs
-                          : photoAnalysis.detectedTagsEn
+                          : photoAnalysis.detectedTagsEn.map((s) => tx(language, s))
                         ).join(' · ')}
                       </Text>
                       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 7 }}>
@@ -1067,7 +1068,7 @@ export const MealsScreen: React.FC = () => {
                             key={cand.id}
                             onPress={() => {
                               Haptics.selectionAsync();
-                              setMealName(isZh ? cand.nameZh : isEs ? cand.nameEs : cand.nameEn);
+                              setMealName(isZh ? cand.nameZh : isEs ? cand.nameEs : tx(language, cand.nameEn));
                               setMealCalories(String(cand.calories));
                               setMealProtein(String(cand.proteinGrams));
                               setMealType(cand.mealType);
@@ -1083,7 +1084,7 @@ export const MealsScreen: React.FC = () => {
                             }}
                           >
                             <Text style={{ fontSize: 11, fontWeight: '700', color: colors.text }}>
-                              {cand.icon} {isZh ? cand.nameZh : isEs ? cand.nameEs : cand.nameEn}
+                              {cand.icon} {isZh ? cand.nameZh : isEs ? cand.nameEs : tx(language, cand.nameEn)}
                             </Text>
                           </TouchableOpacity>
                         ))}
@@ -1098,7 +1099,7 @@ export const MealsScreen: React.FC = () => {
                     style={{ alignSelf: 'flex-end', marginTop: 4 }}
                   >
                     <Text style={{ fontSize: 11.5, color: colors.error, fontWeight: '700' }}>
-                      {isZh ? '移除照片' : isEs ? 'Quitar foto' : 'Remove photo'}
+                      {isZh ? '移除照片' : isEs ? 'Quitar foto' : tx(language, "Remove photo")}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -1114,7 +1115,7 @@ export const MealsScreen: React.FC = () => {
               />
 
               <Text style={[styles.quickAddTitle, { color: colors.textSecondary }]}>
-                {isZh ? '餐食护断食标签（自动评 A / B / C）' : isEs ? 'Calidad de Comida (A/B/C)' : 'Meal Quality Tags (Auto A/B/C)'}
+                {isZh ? '餐食护断食标签（自动评 A / B / C）' : isEs ? 'Calidad de Comida (A/B/C)' : tx(language, "Meal Quality Tags (Auto A/B/C)")}
               </Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
                 {MEAL_QUALITY_TAG_META.map((tag) => {
@@ -1137,7 +1138,7 @@ export const MealsScreen: React.FC = () => {
                       }}
                     >
                       <Text style={{ fontSize: 12, fontWeight: '700', color: active ? colors.primary : colors.text }}>
-                        {tag.icon} {isZh ? tag.zh : isEs ? tag.es : tag.en}
+                        {tag.icon} {isZh ? tag.zh : isEs ? tag.es : tx(language, tag.en)}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -1195,12 +1196,12 @@ export const MealsScreen: React.FC = () => {
           <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
             <ScrollView showsVerticalScrollIndicator={false}>
               <Text style={[styles.modalTitle, { color: colors.text, fontSize: 20 }]}>
-                {isZh ? '📷 扫食品条码 / 拍营养成分表' : '📷 Barcode & Nutrition Label OCR'}
+                {isZh ? '📷 扫食品条码 / 拍营养成分表' : tx(language, "📷 Barcode & Nutrition Label OCR")}
               </Text>
               <Text style={{ fontSize: 12, color: colors.textSecondary, marginBottom: 12, lineHeight: 17 }}>
                 {isZh
                   ? '支持 EAN-13/69 开头条码与包装二维码（查询 Open Food Facts 开源库），也支持本机离线识别包装背面「营养成分表」中文表格并本地永久记住条码！'
-                  : 'Scans barcodes (Open Food Facts) and falls back to 100% on-device nutrition table OCR.'}
+                  : tx(language, "Scans barcodes (Open Food Facts) and falls back to 100% on-device nutrition table OCR.")}
               </Text>
               <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
                 <TouchableOpacity
@@ -1209,7 +1210,7 @@ export const MealsScreen: React.FC = () => {
                   style={{ flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center' }}
                 >
                   <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#FFF' }}>
-                    {isZh ? '📸 拍照扫码/识表' : '📸 Camera Scan'}
+                    {isZh ? '📸 拍照扫码/识表' : tx(language, "📸 Camera Scan")}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -1218,7 +1219,7 @@ export const MealsScreen: React.FC = () => {
                   style={{ flex: 1, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.backgroundSecondary, alignItems: 'center' }}
                 >
                   <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.text }}>
-                    {isZh ? '🖼️ 从相册识别' : '🖼️ From Album'}
+                    {isZh ? '🖼️ 从相册识别' : tx(language, "🖼️ From Album")}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -1228,7 +1229,7 @@ export const MealsScreen: React.FC = () => {
                   value={barcodeInput}
                   onChangeText={setBarcodeInput}
                   keyboardType="number-pad"
-                  placeholder={isZh ? '或输入条形码数字（如 690...）' : 'Enter barcode digits...'}
+                  placeholder={isZh ? '或输入条形码数字（如 690...）' : tx(language, "Enter barcode digits...")}
                   placeholderTextColor={colors.textLight}
                   style={[styles.input, { flex: 1, marginBottom: 0, padding: 10, fontSize: 14, color: colors.text, borderColor: colors.border }]}
                 />
@@ -1237,7 +1238,7 @@ export const MealsScreen: React.FC = () => {
                   disabled={scanningBarcode}
                   style={{ paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.primary + '1A', justifyContent: 'center' }}
                 >
-                  <Text style={{ fontSize: 13, fontWeight: '800', color: colors.primary }}>{isZh ? '查询' : 'Lookup'}</Text>
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: colors.primary }}>{isZh ? '查询' : tx(language, "Lookup")}</Text>
                 </TouchableOpacity>
               </View>
 
@@ -1251,7 +1252,7 @@ export const MealsScreen: React.FC = () => {
               <TextInput
                 value={scanDraftName}
                 onChangeText={setScanDraftName}
-                placeholder={isZh ? '食品名称' : 'Food name'}
+                placeholder={isZh ? '食品名称' : tx(language, "Food name")}
                 placeholderTextColor={colors.textLight}
                 style={[styles.input, { color: colors.text, borderColor: colors.border, padding: 10, fontSize: 14 }]}
               />
@@ -1260,7 +1261,7 @@ export const MealsScreen: React.FC = () => {
                   value={scanDraftKcal}
                   onChangeText={setScanDraftKcal}
                   keyboardType="numeric"
-                  placeholder={isZh ? '热量 (kcal)' : 'Calories (kcal)'}
+                  placeholder={isZh ? '热量 (kcal)' : tx(language, "Calories (kcal)")}
                   placeholderTextColor={colors.textLight}
                   style={[styles.input, { flex: 1, color: colors.text, borderColor: colors.border, padding: 10, fontSize: 14 }]}
                 />
@@ -1268,7 +1269,7 @@ export const MealsScreen: React.FC = () => {
                   value={scanDraftProtein}
                   onChangeText={setScanDraftProtein}
                   keyboardType="numeric"
-                  placeholder={isZh ? '蛋白质 (g)' : 'Protein (g)'}
+                  placeholder={isZh ? '蛋白质 (g)' : tx(language, "Protein (g)")}
                   placeholderTextColor={colors.textLight}
                   style={[styles.input, { flex: 1, color: colors.text, borderColor: colors.border, padding: 10, fontSize: 14 }]}
                 />
@@ -1294,7 +1295,7 @@ export const MealsScreen: React.FC = () => {
                     const kcal = parseInt(scanDraftKcal, 10) || 0;
                     const protein = parseInt(scanDraftProtein, 10) || 0;
                     if (!name) {
-                      Alert.alert(isZh ? '提示' : 'Notice', isZh ? '请填写食品名称' : 'Enter food name');
+                      Alert.alert(isZh ? '提示' : tx(language, "Notice"), isZh ? '请填写食品名称' : tx(language, "Enter food name"));
                       return;
                     }
                     if (scanDraftBarcode) {
@@ -1319,7 +1320,7 @@ export const MealsScreen: React.FC = () => {
                     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                   }}
                 >
-                  <Text style={[styles.modalButtonText, { color: '#FFF' }]}>{isZh ? '保存并记餐' : 'Log & Cache'}</Text>
+                  <Text style={[styles.modalButtonText, { color: '#FFF' }]}>{isZh ? '保存并记餐' : tx(language, "Log & Cache")}</Text>
                 </TouchableOpacity>
               </View>
             </ScrollView>

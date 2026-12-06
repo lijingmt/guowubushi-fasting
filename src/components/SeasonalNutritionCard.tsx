@@ -6,6 +6,7 @@ import { isChineseLanguage } from '../utils/date';
 import { getSeasonalNutritionGuide } from '../utils/solarTerm';
 import { RefeedRitualModal } from './RefeedRitualModal';
 import { fs, rs, vs } from '../theme/responsive';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface SeasonalNutritionCardProps {
   compact?: boolean;
@@ -21,18 +22,18 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
   const isEs = language === 'es';
   const guide = useMemo(() => getSeasonalNutritionGuide(new Date()), []);
 
-  const combos = isZh ? guide.mealCombosZh : guide.mealCombosEn;
-  const drinks = isZh ? guide.afternoonDrinksZh : guide.afternoonDrinksEn;
+  const combos = isZh ? guide.mealCombosZh : guide.mealCombosEn.map((s) => tx(language, s));
+  const drinks = isZh ? guide.afternoonDrinksZh : guide.afternoonDrinksEn.map((s) => tx(language, s));
 
   return (
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <View style={styles.headerRow}>
         <Text style={[styles.title, { color: colors.text }]}>
-          {isZh ? `🥣 ${guide.solarTerm.nameZh}食养 · 抗饿与复食` : isEs ? `🥣 Nutrición Estacional` : `🥣 ${guide.solarTerm.nameEn} Nutrition`}
+          {isZh ? `🥣 ${guide.solarTerm.nameZh}食养 · 抗饿与复食` : isEs ? `🥣 Nutrición Estacional` : txf(language, "🥣 {0} Nutrition", guide.solarTerm.nameEn)}
         </Text>
         <View style={[styles.seasonPill, { backgroundColor: guide.solarTerm.seasonColor + '1C' }]}>
           <Text style={[styles.seasonText, { color: guide.solarTerm.seasonColor }]}>
-            {isZh ? guide.seasonZh : guide.seasonEn}
+            {isZh ? guide.seasonZh : tx(language, guide.seasonEn)}
           </Text>
         </View>
       </View>
@@ -40,7 +41,7 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
       {!compact && (
         <View style={[styles.sectionBox, { backgroundColor: colors.backgroundSecondary }]}>
           <Text style={[styles.sectionHeading, { color: colors.primary }]}>
-            {isZh ? '早午抗饿搭配（减缓下午馋意）' : isEs ? 'Ideas Saciantes de Día' : 'Satiating Meal Ideas'}
+            {isZh ? '早午抗饿搭配（减缓下午馋意）' : isEs ? 'Ideas Saciantes de Día' : tx(language, "Satiating Meal Ideas")}
           </Text>
           {combos.map((line, i) => (
             <Text key={i} style={[styles.bodyText, { color: colors.text }]}>
@@ -52,10 +53,10 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
 
       <View style={[styles.sectionBox, { backgroundColor: colors.backgroundSecondary }]}>
         <Text style={[styles.sectionHeading, { color: colors.warning }]}>
-          {isZh ? '破食 / 复食第一口' : isEs ? 'Primer Bocado al Romper el Ayuno' : 'Gentle Refeed First Bite'}
+          {isZh ? '破食 / 复食第一口' : isEs ? 'Primer Bocado al Romper el Ayuno' : tx(language, "Gentle Refeed First Bite")}
         </Text>
         <Text style={[styles.bodyText, { color: colors.text }]}>
-          {isZh ? guide.refeedFirstBiteZh : guide.refeedFirstBiteEn}
+          {isZh ? guide.refeedFirstBiteZh : tx(language, guide.refeedFirstBiteEn)}
         </Text>
         <TouchableOpacity
           style={[styles.ritualBtn, { backgroundColor: colors.primary + '16', borderColor: colors.primary + '44' }]}
@@ -65,7 +66,7 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
           }}
         >
           <Text style={[styles.ritualBtnText, { color: colors.primary }]}>
-            {isZh ? '🍵 开启 3 步温润开食仪式 →' : isEs ? '🍵 Ritual de Reapertura (3 Pasos) →' : '🍵 Start 3-Step Mindful Refeed Ritual →'}
+            {isZh ? '🍵 开启 3 步温润开食仪式 →' : isEs ? '🍵 Ritual de Reapertura (3 Pasos) →' : tx(language, "🍵 Start 3-Step Mindful Refeed Ritual →")}
           </Text>
         </TouchableOpacity>
       </View>
@@ -78,7 +79,7 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
 
       <View style={styles.drinksRow}>
         <Text style={[styles.drinksLabel, { color: colors.textSecondary }]}>
-          {isZh ? '午后零卡推荐：' : isEs ? 'Té / Agua por la Tarde:' : 'Afternoon Tea/Water:'}
+          {isZh ? '午后零卡推荐：' : isEs ? 'Té / Agua por la Tarde:' : tx(language, "Afternoon Tea/Water:")}
         </Text>
         <View style={styles.chipsWrap}>
           {drinks.map((drink) => (

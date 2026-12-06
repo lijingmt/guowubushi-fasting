@@ -151,6 +151,7 @@ import {
 import { syncMeditationLiveActivity } from '../services/widgetBridge';
 import { getActiveTimedLineIndex, splitClassicIntoTimedLines } from '../utils/syncedClassicReader';
 import type { Language } from '../i18n/translations';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 const MEDITATION_CLASSICS_TEXTS = require('../data/classics1200Texts.json') as Record<string, string>;
 
@@ -1630,27 +1631,24 @@ export const MeditationScreen = () => {
   };
 
   const getScreenTitle = () => {
-    if (language === 'en') return 'Meditation';
-    if (language === 'es') return 'Meditación';
-    return '打坐冥想';
+    if (isZh) return '打坐冥想';
+    return t.meditationTitle || tx(language, 'Meditation');
   };
 
   const getTimerLabel = () => {
-    if (language === 'en') return 'Duration';
-    if (language === 'es') return 'Duración';
-    return '打坐时长';
+    if (isZh) return '打坐时长';
+    return t.meditationMinutes || tx(language, 'Duration');
   };
 
   const getBackgroundSoundLabel = () => {
-    if (language === 'en') return 'Background Sound';
+    if (isZh) return '背景音乐';
     if (language === 'es') return 'Sonido de Fondo';
-    return '背景音乐';
+    return tx(language, 'Background Sound');
   };
 
   const getMinutesLabel = () => {
-    if (language === 'en') return 'min';
-    if (language === 'es') return 'min';
-    return '分钟';
+    if (isZh) return '分钟';
+    return t.minutes || tx(language, 'min');
   };
 
   const getTotalTime = () => {
@@ -1658,27 +1656,27 @@ export const MeditationScreen = () => {
   };
 
   const getStatsLabel = () => {
-    if (language === 'en') return 'Total Meditation';
+    if (isZh) return '累计打坐';
     if (language === 'es') return 'Meditación Total';
-    return '累计打坐';
+    return tx(language, 'Total Meditation');
   };
 
   const getMeditatingLabel = () => {
-    if ((language === 'zh' || language === 'zh-Hant')) return '打坐中...';
+    if (isZh) return '打坐中...';
     if (language === 'es') return 'Meditando...';
-    return 'Meditating...';
+    return tx(language, 'Meditating...');
   };
 
   const getStopLabel = () => {
-    if ((language === 'zh' || language === 'zh-Hant')) return '停止';
+    if (isZh) return '停止';
     if (language === 'es') return 'Detener';
-    return 'Stop';
+    return tx(language, 'Stop');
   };
 
   const getStartLabel = () => {
-    if ((language === 'zh' || language === 'zh-Hant')) return '开始打坐';
+    if (isZh) return '开始打坐';
     if (language === 'es') return 'Comenzar';
-    return 'Start Meditation';
+    return tx(language, 'Start Meditation');
   };
 
   const getTodayMinutes = () => {
@@ -1753,7 +1751,7 @@ export const MeditationScreen = () => {
               }}
             >
               <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
-                {isZh ? '🌬️ 4-0-8 呼吸动画' : '🌬️ 4-0-8 Breath'}
+                {isZh ? '🌬️ 4-0-8 呼吸动画' : tx(language, "🌬️ 4-0-8 Breath")}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -1775,7 +1773,7 @@ export const MeditationScreen = () => {
               }}
             >
               <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
-                {isZh ? '🪑 免盘腿坐姿' : '🪑 Chair Sit'}
+                {isZh ? '🪑 免盘腿坐姿' : tx(language, "🪑 Chair Sit")}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -1796,7 +1794,7 @@ export const MeditationScreen = () => {
               }}
             >
               <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
-                {isZh ? '🌙 20分小憩' : '🌙 Power Nap'}
+                {isZh ? '🌙 20分小憩' : tx(language, "🌙 Power Nap")}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -1818,7 +1816,7 @@ export const MeditationScreen = () => {
               }}
             >
               <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
-                {isZh ? '🎧 免费导读' : '🎧 Free Guides'}
+                {isZh ? '🎧 免费导读' : tx(language, "🎧 Free Guides")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -1840,7 +1838,7 @@ export const MeditationScreen = () => {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), flex: 1 }}>
                   <ZenIcon name="preset" size={16} color={colors.primary} />
                   <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.text }}>
-                    {isZh ? '常用法门预设' : isEs ? 'Preajustes Zen' : 'Quick Ritual Presets'}
+                    {isZh ? '常用法门预设' : isEs ? 'Preajustes Zen' : tx(language, "Quick Ritual Presets")}
                   </Text>
                 </View>
                 <TouchableOpacity
@@ -1853,7 +1851,7 @@ export const MeditationScreen = () => {
                   }}
                 >
                   <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary }}>
-                    {isZh ? '+ 保存当前' : '+ Save'}
+                    {isZh ? '+ 保存当前' : tx(language, "+ Save")}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -1918,7 +1916,7 @@ export const MeditationScreen = () => {
                   <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text, flex: 1 }}>
                     {isZh
                       ? getMeditationModeMeta(activeMode).titleZh.split('·')[0].trim()
-                      : getMeditationModeMeta(activeMode).titleEn}
+                      : tx(language, getMeditationModeMeta(activeMode).titleEn)}
                   </Text>
                 </TouchableOpacity>
 
@@ -1943,7 +1941,7 @@ export const MeditationScreen = () => {
                     {scriptureId === 'none'
                       ? isZh
                         ? '经文：关'
-                        : 'Sutra: Off'
+                        : tx(language, "Sutra: Off")
                       : `${getScriptureShortLabel(activeScriptureMeta, language)}${scriptureRate !== 1 ? ` · ${formatScriptureRateLabel(scriptureRate)}` : ''}`}
                   </Text>
                 </TouchableOpacity>
@@ -1966,7 +1964,7 @@ export const MeditationScreen = () => {
                 >
                   <ZenIcon name="sound" size={15} color={colors.primary} />
                   <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text, flex: 1 }}>
-                    {backgroundSound === 'none' ? (isZh ? '声景与语音' : 'Sound/Voice') : getSoundLabel(backgroundSound)}
+                    {backgroundSound === 'none' ? (isZh ? '声景与语音' : tx(language, "Sound/Voice")) : getSoundLabel(backgroundSound)}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -1983,10 +1981,10 @@ export const MeditationScreen = () => {
                     {focusStageMode
                       ? isZh
                         ? '展开全部功法与详细混音参数 ▾'
-                        : 'Show full controls ▾'
+                        : tx(language, "Show full controls ▾")
                       : isZh
                       ? '收起至极简禅境视图 ▴'
-                      : 'Collapse to Focus Stage ▴'}
+                      : tx(language, "Collapse to Focus Stage ▴")}
                   </Text>
                 </TouchableOpacity>
 
@@ -2004,7 +2002,7 @@ export const MeditationScreen = () => {
                 >
                   <ZenIcon name="subtitle" size={14} color={colors.textSecondary} />
                   <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.textSecondary }}>
-                    {isZh ? '经文多音字注音' : 'Annotated Reader'}
+                    {isZh ? '经文多音字注音' : tx(language, "Annotated Reader")}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -2037,18 +2035,18 @@ export const MeditationScreen = () => {
                           ? `经典听经覆盖 ${covSummary.coveredClassics}/${covSummary.totalClassics} 部`
                           : isEs
                           ? `Sutras ${covSummary.coveredClassics}/${covSummary.totalClassics}`
-                          : `Classics ${covSummary.coveredClassics}/${covSummary.totalClassics}`}
+                          : txf(language, "Classics {0}/{1}", covSummary.coveredClassics, covSummary.totalClassics)}
                         {covSummary.topTrack && covSummary.topTrack.completedCount > 0
                           ? isZh
                             ? ` · 榜首 ${covSummary.topTrack.label} ${covSummary.topTrack.completedCount}遍`
                             : ` · #1 ${covSummary.topTrack.label} (${covSummary.topTrack.completedCount}x)`
                           : isZh
                           ? ' · ≥80%计1遍 · 排行榜/打卡'
-                          : ' · Leaderboard'}
+                          : tx(language, " · Leaderboard")}
                       </Text>
                     </View>
                     <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary, flexShrink: 0 }}>
-                      {isZh ? '榜单 ›' : 'Rank ›'}
+                      {isZh ? '榜单 ›' : tx(language, "Rank ›")}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -2142,16 +2140,14 @@ export const MeditationScreen = () => {
                             ? `${formatSleepCountdown(sleepTimerState.remainingMs)} 后渐弱停`
                             : ''
                         }`
-                      : `🌙 Sleep Timer · ${
-                          sleepTimerState.mode === 'end_of_pass'
+                      : txf(language, "🌙 Sleep Timer · {0}", sleepTimerState.mode === 'end_of_pass'
                             ? 'After current pass'
                             : sleepTimerState.remainingMs !== null
                             ? formatSleepCountdown(sleepTimerState.remainingMs)
-                            : ''
-                        }`}
+                            : '')}
                   </Text>
                   <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
-                    {isZh ? '调整 ›' : 'Edit ›'}
+                    {isZh ? '调整 ›' : tx(language, "Edit ›")}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -2199,20 +2195,20 @@ export const MeditationScreen = () => {
                       ? '⛔ 安全提示 · 女性已禁止「炼精化气」'
                       : isEs
                       ? '⛔ AVISO SEGURO · RETENCIÓN DESACTIVADA'
-                      : '⛔ SAFETY NOTICE · BREATH-HOLD DISABLED'}
+                      : tx(language, "⛔ SAFETY NOTICE · BREATH-HOLD DISABLED")}
                   </Text>
                 </View>
                 <Text style={{ fontSize: fs(15), fontWeight: '800', color: '#8E1F40' }}>
                   {settings.cyclePauseActive
-                    ? isZh ? '生理期温养暂停中（7日免费护航）' : isEs ? 'Descanso Menstrual Activo' : 'Period Rest Mode Active (7d Free)'
-                    : isZh ? '女性模式禁用炼精化气（生理安全保护）' : isEs ? 'Práctica Desactivada por Seguridad' : 'Female Cycle-Safe Sanctuary'}
+                    ? isZh ? '生理期温养暂停中（7日免费护航）' : isEs ? 'Descanso Menstrual Activo' : tx(language, "Period Rest Mode Active (7d Free)")
+                    : isZh ? '女性模式禁用炼精化气（生理安全保护）' : isEs ? 'Práctica Desactivada por Seguridad' : tx(language, "Female Cycle-Safe Sanctuary")}
                 </Text>
                 <Text style={{ fontSize: fs(12), color: '#6E233A', marginTop: vs(3), lineHeight: fs(17) }}>
                   {isZh
                     ? '为保护盆底肌张力与 HPO 轴节律，女性已默认禁止炼精化气；可免费使用 7 日经期暂停、一念代万念或进阶「耳根圆通」。'
                     : isEs
                     ? 'Protege suelo pélvico y hormonas. Usa la Pausa Menstrual gratis o 耳根圆通 abajo.'
-                    : 'Protects pelvic-floor & HPO rhythm. Use Free Period Rest, Still-Mind, or Ear-Organ meditation below.'}
+                    : tx(language, "Protects pelvic-floor & HPO rhythm. Use Free Period Rest, Still-Mind, or Ear-Organ meditation below.")}
                 </Text>
               </View>
               <View
@@ -2224,7 +2220,7 @@ export const MeditationScreen = () => {
                 }}
               >
                 <Text style={{ color: '#FFFFFF', fontSize: fs(12), fontWeight: '800' }}>
-                  {settings.cyclePauseActive ? (isZh ? '护航中 ✓' : 'On ✓') : (isZh ? '已禁用' : 'Blocked')}
+                  {settings.cyclePauseActive ? (isZh ? '护航中 ✓' : tx(language, "On ✓")) : (isZh ? '已禁用' : tx(language, "Blocked"))}
                 </Text>
               </View>
             </TouchableOpacity>
@@ -2254,17 +2250,17 @@ export const MeditationScreen = () => {
                     ? `🌅 男性晨起炼精化气 · 连续 ${vitalityStats.currentStreak} 天 · 女性禁用`
                     : isEs
                     ? `🌅 RITUAL VITAL MASCULINO · ${vitalityStats.currentStreak}D`
-                    : `🌅 MALE URGE SURFING · ${vitalityStats.currentStreak}D STREAK`}
+                    : txf(language, "🌅 MALE URGE SURFING · {0}D STREAK", vitalityStats.currentStreak)}
                 </Text>
                 <Text style={{ fontSize: fs(15), fontWeight: '800', color: colors.text }}>
-                  {isZh ? '炼精化气 · 引导打坐（含音乐）' : isEs ? 'Meditación Vital Matinal' : 'Morning Vitality Meditation'}
+                  {isZh ? '炼精化气 · 引导打坐（含音乐）' : isEs ? 'Meditación Vital Matinal' : tx(language, "Morning Vitality Meditation")}
                 </Text>
                 <Text style={{ fontSize: fs(12), color: colors.textSecondary, marginTop: vs(2), lineHeight: fs(17) }}>
                   {isZh
                     ? '以打坐为主，直接复用下方背景音乐、双轨混音、钵声与 4 阶段静坐引导'
                     : isEs
                     ? 'Meditación sentada con música ambiental, campana y guía de calma 4-4-8'
-                    : 'Seated meditation reusing ambient music, temple bell & 4-stage focus guidance'}
+                    : tx(language, "Seated meditation reusing ambient music, temple bell & 4-stage focus guidance")}
                 </Text>
               </View>
               <View
@@ -2276,7 +2272,7 @@ export const MeditationScreen = () => {
                 }}
               >
                 <Text style={{ color: '#FFFFFF', fontSize: fs(12), fontWeight: '800' }}>
-                  {isZh ? '打坐化气' : isEs ? 'Meditar' : 'Meditate'}
+                  {isZh ? '打坐化气' : isEs ? 'Meditar' : tx(language, "Meditate")}
                 </Text>
               </View>
             </TouchableOpacity>
@@ -2307,17 +2303,17 @@ export const MeditationScreen = () => {
                   ? `🪷 核心免费 · 第 ${stillMindProgress.currentDay}/7 天 · 连贯 ${stillMindProgress.consecutiveDays} 天`
                   : isEs
                   ? `🪷 100% GRATIS · DÍA ${stillMindProgress.currentDay}/7`
-                  : `🪷 100% FREE CORE · DAY ${stillMindProgress.currentDay}/7`}
+                  : txf(language, "🪷 100% FREE CORE · DAY {0}/7", stillMindProgress.currentDay)}
               </Text>
               <Text style={{ fontSize: fs(15), fontWeight: '800', color: colors.text }}>
-                {isZh ? '7 日「一念代万念 · 一念不生」' : isEs ? 'Reto 7D · Mente Serena' : '7-Day Still-Mind · One Anchor'}
+                {isZh ? '7 日「一念代万念 · 一念不生」' : isEs ? 'Reto 7D · Mente Serena' : tx(language, "7-Day Still-Mind · One Anchor")}
               </Text>
               <Text style={{ fontSize: fs(12), color: colors.textSecondary, marginTop: vs(2) }}>
                 {isZh
                   ? '贪嗔痴慢疑起时念「阿弥陀佛」，以一念代万念'
                   : isEs
                   ? 'Sustituye ansiedad y apego con un ancla serena (Gratis)'
-                  : 'One anchor swaps craving, anger, ego & anxiety (Free)'}
+                  : tx(language, "One anchor swaps craving, anger, ego & anxiety (Free)")}
               </Text>
             </View>
             <View
@@ -2330,8 +2326,8 @@ export const MeditationScreen = () => {
             >
               <Text style={{ color: '#FFFFFF', fontSize: fs(12), fontWeight: '800' }}>
                 {stillMindProgress.todayDone
-                  ? isZh ? '今日 ✓' : 'Done ✓'
-                  : isZh ? '修行' : isEs ? 'Abrir' : 'Train'}
+                  ? isZh ? '今日 ✓' : tx(language, "Done ✓")
+                  : isZh ? '修行' : isEs ? 'Abrir' : tx(language, "Train")}
               </Text>
             </View>
           </TouchableOpacity>
@@ -2349,7 +2345,7 @@ export const MeditationScreen = () => {
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: vs(6) }}>
               <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
-                {isZh ? '🪷 进阶打坐模式 · 本版新增' : isEs ? '🪷 MODO AVANZADO · NUEVO' : '🪷 ADVANCED MEDITATION · NEW'}
+                {isZh ? '🪷 进阶打坐模式 · 本版新增' : isEs ? '🪷 MODO AVANZADO · NUEVO' : tx(language, "🪷 ADVANCED MEDITATION · NEW")}
               </Text>
               <View
                 style={{
@@ -2360,7 +2356,7 @@ export const MeditationScreen = () => {
                 }}
               >
                 <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.primary }}>
-                  {isZh ? '全用户适用 · 推荐海潮/雨声' : isEs ? 'Recomendado: Océano' : 'Pairs with Ocean/Rain'}
+                  {isZh ? '全用户适用 · 推荐海潮/雨声' : isEs ? 'Recomendado: Océano' : tx(language, "Pairs with Ocean/Rain")}
                 </Text>
               </View>
             </View>
@@ -2379,14 +2375,14 @@ export const MeditationScreen = () => {
               }}
             >
               <Text style={{ fontSize: fs(15.5), fontWeight: '800', color: colors.text }}>
-                {isZh ? '👂 耳根圆通 · 楞严观音打坐' : isEs ? '👂 Conciencia Auditiva · Śūraṅgama' : '👂 Ear-Organ Awareness (Śūraṅgama)'}
+                {isZh ? '👂 耳根圆通 · 楞严观音打坐' : isEs ? '👂 Conciencia Auditiva · Śūraṅgama' : tx(language, "👂 Ear-Organ Awareness (Śūraṅgama)")}
               </Text>
               <Text style={{ fontSize: fs(12), color: colors.textSecondary, marginTop: vs(3), lineHeight: fs(17) }}>
                 {isZh
                   ? '初于闻中、入流亡所；借自然声波体证动静双泯、反闻闻自性，寂灭现前。'
                   : isEs
                   ? 'Escucha los sonidos sin apego para volver la atención del oído hacia la quietud interior.'
-                  : 'Listen without chasing sound: realize motion and stillness as equal, then turn hearing inward.'}
+                  : tx(language, "Listen without chasing sound: realize motion and stillness as equal, then turn hearing inward.")}
               </Text>
 
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6), marginTop: vs(8) }}>
@@ -2401,7 +2397,7 @@ export const MeditationScreen = () => {
                     }}
                   >
                     <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary }}>
-                      {idx + 1}. {isZh ? st.shortZh : isEs ? st.shortEs : st.shortEn}
+                      {idx + 1}. {isZh ? st.shortZh : isEs ? st.shortEs : tx(language, st.shortEn)}
                     </Text>
                   </View>
                 ))}
@@ -2410,7 +2406,7 @@ export const MeditationScreen = () => {
 
             <View style={{ marginTop: vs(10) }}>
               <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
-                {isZh ? '打坐时长（最长 3 小时）：' : isEs ? 'Duración (hasta 3h):' : 'Duration (up to 3h):'}
+                {isZh ? '打坐时长（最长 3 小时）：' : isEs ? 'Duración (hasta 3h):' : tx(language, "Duration (up to 3h):")}
               </Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
                 {EAR_ORGAN_DURATIONS_MIN.map((mins) => {
@@ -2454,7 +2450,7 @@ export const MeditationScreen = () => {
                   ? '其他进阶法门将于下一版本陆续推出'
                   : isEs
                   ? 'Más caminos avanzados en la próxima versión'
-                  : 'Additional advanced paths arrive in the next update'}
+                  : tx(language, "Additional advanced paths arrive in the next update")}
               </Text>
               <TouchableOpacity
                 style={{
@@ -2477,7 +2473,7 @@ export const MeditationScreen = () => {
                       ? `开始耳根圆通 (${durLabel})`
                       : isEs
                       ? `Iniciar (${durLabel})`
-                      : `Start (${durLabel})`;
+                      : txf(language, "Start ({0})", durLabel);
                   })()}
                 </Text>
               </TouchableOpacity>
@@ -2498,7 +2494,7 @@ export const MeditationScreen = () => {
               onPress={() => setShowSoundPicker(true)}
             >
               <Text style={[styles.soundSelectorLabel, { color: colors.textSecondary, flex: 1, flexShrink: 1 }]} numberOfLines={1}>
-                {isZh ? '双轨氛围混音' : isEs ? 'Mezclador Dual' : 'Dual Sound Mixer'}
+                {isZh ? '双轨氛围混音' : isEs ? 'Mezclador Dual' : tx(language, "Dual Sound Mixer")}
               </Text>
               <View style={[styles.soundSelectorValue, { flexShrink: 0, maxWidth: '58%' }]}>
                 <Text style={[styles.soundSelectorText, { color: colors.text, flexShrink: 1 }]} numberOfLines={1}>
@@ -2519,10 +2515,10 @@ export const MeditationScreen = () => {
               }}
             >
               <Text style={[styles.soundSelectorLabel, { color: colors.textSecondary, flex: 1, flexShrink: 1 }]} numberOfLines={1}>
-                {isZh ? '🪷 闭眼触觉吐纳 (4-0-8 / 4-2-3)' : isEs ? '🪷 Guía Táctil Respiración' : '🪷 Eyes-Closed Haptic Breath'}
+                {isZh ? '🪷 闭眼触觉吐纳 (4-0-8 / 4-2-3)' : isEs ? '🪷 Guía Táctil Respiración' : tx(language, "🪷 Eyes-Closed Haptic Breath")}
               </Text>
               <Text style={{ fontSize: fs(13), fontWeight: '800', color: hapticBreathEnabled ? colors.primary : colors.textLight, flexShrink: 0 }}>
-                {hapticBreathEnabled ? (isZh ? '已开启' : 'ON') : (isZh ? '关闭' : 'OFF')}
+                {hapticBreathEnabled ? (isZh ? '已开启' : tx(language, "ON")) : (isZh ? '关闭' : tx(language, "OFF"))}
               </Text>
             </TouchableOpacity>
             {hapticBreathEnabled && (
@@ -2558,7 +2554,7 @@ export const MeditationScreen = () => {
                         }}
                         numberOfLines={1}
                       >
-                        {isZh ? preset.titleZh : preset.titleEn}
+                        {isZh ? preset.titleZh : tx(language, preset.titleEn)}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -2571,7 +2567,7 @@ export const MeditationScreen = () => {
                   ? '🪵 4阶段木鱼提示音 (1/2/3声)'
                   : isEs
                   ? '🪵 Pez de Madera (1/2/3)'
-                  : '🪵 Stage Wooden Fish (1/2/3)'}
+                  : tx(language, "🪵 Stage Wooden Fish (1/2/3)")}
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(10), flexShrink: 0 }}>
                 <TouchableOpacity
@@ -2587,7 +2583,7 @@ export const MeditationScreen = () => {
                   }}
                 >
                   <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
-                    {isZh ? '试听' : isEs ? 'Probar' : 'Test'}
+                    {isZh ? '试听' : isEs ? 'Probar' : tx(language, "Test")}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -2609,7 +2605,7 @@ export const MeditationScreen = () => {
                       color: stageWoodenFishEnabled ? colors.primary : colors.textLight,
                     }}
                   >
-                    {stageWoodenFishEnabled ? (isZh ? '已开启' : 'ON') : (isZh ? '关闭' : 'OFF')}
+                    {stageWoodenFishEnabled ? (isZh ? '已开启' : tx(language, "ON")) : (isZh ? '关闭' : tx(language, "OFF"))}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -2983,12 +2979,12 @@ export const MeditationScreen = () => {
               : null;
           const breathCueText = breathSnap
             ? breathSnap.breathPhase === 'inhale'
-              ? isZh ? `🌬️ 吸气升清 · ${breathSnap.breathSecondsLeft}s` : isEs ? `🌬️ Inhala · ${breathSnap.breathSecondsLeft}s` : `🌬️ Inhale · ${breathSnap.breathSecondsLeft}s`
+              ? isZh ? `🌬️ 吸气升清 · ${breathSnap.breathSecondsLeft}s` : isEs ? `🌬️ Inhala · ${breathSnap.breathSecondsLeft}s` : txf(language, "🌬️ Inhale · {0}s", breathSnap.breathSecondsLeft)
               : breathSnap.breathPhase === 'hold'
-              ? isZh ? `🔆 停息凝神 · ${breathSnap.breathSecondsLeft}s` : isEs ? `🔆 Mantén · ${breathSnap.breathSecondsLeft}s` : `🔆 Hold · ${breathSnap.breathSecondsLeft}s`
-              : isZh ? `🍃 长呼降躁 · ${breathSnap.breathSecondsLeft}s` : isEs ? `🍃 Exhala · ${breathSnap.breathSecondsLeft}s` : `🍃 Slow Exhale · ${breathSnap.breathSecondsLeft}s`
+              ? isZh ? `🔆 停息凝神 · ${breathSnap.breathSecondsLeft}s` : isEs ? `🔆 Mantén · ${breathSnap.breathSecondsLeft}s` : txf(language, "🔆 Hold · {0}s", breathSnap.breathSecondsLeft)
+              : isZh ? `🍃 长呼降躁 · ${breathSnap.breathSecondsLeft}s` : isEs ? `🍃 Exhala · ${breathSnap.breathSecondsLeft}s` : txf(language, "🍃 Slow Exhale · {0}s", breathSnap.breathSecondsLeft)
             : cantongqiHourEntry
-            ? `${cantongqiFire?.icon || '☯️'} ${isZh ? cantongqiHourEntry.outline.breathDetailZh : isEs ? cantongqiHourEntry.outline.breathDetailEs : cantongqiHourEntry.outline.breathDetailEn}`
+            ? `${cantongqiFire?.icon || '☯️'} ${isZh ? cantongqiHourEntry.outline.breathDetailZh : isEs ? cantongqiHourEntry.outline.breathDetailEs : tx(language, cantongqiHourEntry.outline.breathDetailEn)}`
             : null;
 
           return (
@@ -3010,8 +3006,8 @@ export const MeditationScreen = () => {
                       ? `☯️ ${cantongqiHourEntry.timeRange} · ${cantongqiHourEntry.keLabelZh.split('（')[0]} · ${cantongqiSlot.hexagramSymbol}${cantongqiSlot.hexagramZh}`
                       : isEs
                       ? `☯️ ${cantongqiHourEntry.timeRange} · ${cantongqiSlot.branchEs} · ${cantongqiSlot.hexagramSymbol}`
-                      : `☯️ ${cantongqiHourEntry.timeRange} · ${cantongqiHourEntry.keLabelEn} · ${cantongqiSlot.hexagramSymbol}`
-                    : `${modeMeta.icon} ${isZh ? modeMeta.titleZh : isEs ? modeMeta.titleEs : modeMeta.titleEn}`}
+                      : `☯️ ${cantongqiHourEntry.timeRange} · ${tx(language, cantongqiHourEntry.keLabelEn)} · ${cantongqiSlot.hexagramSymbol}`
+                    : `${modeMeta.icon} ${isZh ? modeMeta.titleZh : isEs ? modeMeta.titleEs : tx(language, modeMeta.titleEn)}`}
                 </Text>
               </View>
 
@@ -3045,7 +3041,7 @@ export const MeditationScreen = () => {
                       }}
                     >
                       <Text style={{ fontSize: fs(11), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
-                        {isZh ? modeOpt.zh : modeOpt.en}
+                        {isZh ? modeOpt.zh : tx(language, modeOpt.en)}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -3211,7 +3207,7 @@ export const MeditationScreen = () => {
                       {liveScriptureProgress.completedInPass
                         ? isZh
                           ? `✓ 本遍已达${liveScriptureProgress.coveragePct}%`
-                          : `✓ ${liveScriptureProgress.coveragePct}% Pass`
+                          : txf(language, "✓ {0}% Pass", liveScriptureProgress.coveragePct)
                         : isZh
                         ? `听经 ${liveScriptureProgress.coveragePct}%/80%`
                         : `${liveScriptureProgress.coveragePct}%/80%`}
@@ -3284,7 +3280,7 @@ export const MeditationScreen = () => {
                 >
                   <ZenIcon name="subtitle" size={13} color={colors.primary} />
                   <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary }}>
-                    {isZh ? '经文注音' : 'Reader'}
+                    {isZh ? '经文注音' : tx(language, "Reader")}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -3618,7 +3614,7 @@ export const MeditationScreen = () => {
                         ? '阶梯切入自动敲木鱼（2/3/4阶段为1/2/3声）'
                         : isEs
                         ? 'Aviso con pez de madera (1/2/3 toques)'
-                        : 'Wooden fish chime at stages 2–4 (1/2/3)'}
+                        : tx(language, "Wooden fish chime at stages 2–4 (1/2/3)")}
                     </Text>
                     <TouchableOpacity
                       onPress={() => {
@@ -3648,8 +3644,8 @@ export const MeditationScreen = () => {
                         }}
                       >
                         {stageWoodenFishEnabled
-                          ? isZh ? '🪵 木鱼 开' : isEs ? '🪵 ON' : '🪵 Chime ON'
-                          : isZh ? '🔇 木鱼 关' : isEs ? '🔇 OFF' : '🔇 OFF'}
+                          ? isZh ? '🪵 木鱼 开' : isEs ? '🪵 ON' : tx(language, "🪵 Chime ON")
+                          : isZh ? '🔇 木鱼 关' : isEs ? '🔇 OFF' : tx(language, "🔇 OFF")}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -3686,7 +3682,7 @@ export const MeditationScreen = () => {
                               color: current ? stageColor : colors.textSecondary,
                             }}
                           >
-                            {isZh ? st.shortZh : isEs ? st.shortEs : st.shortEn}
+                            {isZh ? st.shortZh : isEs ? st.shortEs : tx(language, st.shortEn)}
                           </Text>
                         </View>
                       );
@@ -3700,25 +3696,25 @@ export const MeditationScreen = () => {
                           ? `📋 本小时第 ${cantongqiHourStepSnap.stepIndex + 1}/4 步纲要`
                           : isEs
                           ? `📋 Paso Horario ${cantongqiHourStepSnap.stepIndex + 1}/4`
-                          : `📋 Hourly Step ${cantongqiHourStepSnap.stepIndex + 1}/4`}
+                          : txf(language, "📋 Hourly Step {0}/4", cantongqiHourStepSnap.stepIndex + 1)}
                       </Text>
                       <Text style={{ fontSize: fs(13), fontWeight: '700', lineHeight: fs(19), color: colors.text, textAlign: 'center', marginBottom: vs(6) }}>
-                        {isZh ? cantongqiHourStepSnap.stepZh : isEs ? cantongqiHourStepSnap.stepEs : cantongqiHourStepSnap.stepEn}
+                        {isZh ? cantongqiHourStepSnap.stepZh : isEs ? cantongqiHourStepSnap.stepEs : tx(language, cantongqiHourStepSnap.stepEn)}
                       </Text>
                       <Text style={{ fontSize: fs(11.5), lineHeight: fs(17), color: colors.textSecondary, textAlign: 'center' }}>
-                        🪑 {isZh ? cantongqiHourEntry.outline.postureZh : isEs ? cantongqiHourEntry.outline.postureEs : cantongqiHourEntry.outline.postureEn}
+                        🪑 {isZh ? cantongqiHourEntry.outline.postureZh : isEs ? cantongqiHourEntry.outline.postureEs : tx(language, cantongqiHourEntry.outline.postureEn)}
                       </Text>
                       <Text style={{ fontSize: fs(11), lineHeight: fs(16), color: '#B03A62', textAlign: 'center', marginTop: vs(4), fontWeight: '700' }}>
-                        🚫 {isZh ? cantongqiHourEntry.outline.tabooZh : isEs ? cantongqiHourEntry.outline.tabooEs : cantongqiHourEntry.outline.tabooEn}
+                        🚫 {isZh ? cantongqiHourEntry.outline.tabooZh : isEs ? cantongqiHourEntry.outline.tabooEs : tx(language, cantongqiHourEntry.outline.tabooEn)}
                       </Text>
                     </>
                   ) : (
                     <>
                       <Text style={{ fontSize: fs(14), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(4) }}>
-                        {guideSnap.stage.icon} {isZh ? guideSnap.stage.titleZh : isEs ? guideSnap.stage.titleEs : guideSnap.stage.titleEn}
+                        {guideSnap.stage.icon} {isZh ? guideSnap.stage.titleZh : isEs ? guideSnap.stage.titleEs : tx(language, guideSnap.stage.titleEn)}
                       </Text>
                       <Text style={{ fontSize: fs(12.5), lineHeight: fs(18.5), color: colors.textSecondary, textAlign: 'center' }}>
-                        {isZh ? guideSnap.stage.guidanceZh : isEs ? guideSnap.stage.guidanceEs : guideSnap.stage.guidanceEn}
+                        {isZh ? guideSnap.stage.guidanceZh : isEs ? guideSnap.stage.guidanceEs : tx(language, guideSnap.stage.guidanceEn)}
                       </Text>
                     </>
                   )}
@@ -3751,7 +3747,7 @@ export const MeditationScreen = () => {
                         fontWeight: '600',
                       }}
                     >
-                      🌸 {isZh ? cantongqiSlot.femaleGentleNoteZh : isEs ? cantongqiSlot.femaleGentleNoteEs : cantongqiSlot.femaleGentleNoteEn}
+                      🌸 {isZh ? cantongqiSlot.femaleGentleNoteZh : isEs ? cantongqiSlot.femaleGentleNoteEs : tx(language, cantongqiSlot.femaleGentleNoteEn)}
                     </Text>
                   )}
                 </View>
@@ -3768,7 +3764,7 @@ export const MeditationScreen = () => {
                 onPress={() => setShowSoundPicker(true)}
               >
                 <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary }}>
-                  🎧 {isZh ? '背景音' : isEs ? 'Fondo' : 'Sound'}: {getSoundLabel(backgroundSound)} · {isZh ? '切换混音' : isEs ? 'Cambiar' : 'Mixer'} ›
+                  🎧 {isZh ? '背景音' : isEs ? 'Fondo' : tx(language, "Sound")}: {getSoundLabel(backgroundSound)} · {isZh ? '切换混音' : isEs ? 'Cambiar' : tx(language, "Mixer")} ›
                 </Text>
               </TouchableOpacity>
 
@@ -3800,7 +3796,7 @@ export const MeditationScreen = () => {
                   }}
                 >
                   <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.primary, flex: 1 }}>
-                    {modeMeta.icon} {isZh ? `当前模式：${modeMeta.titleZh}` : isEs ? `Modo: ${modeMeta.titleEs}` : `Mode: ${modeMeta.titleEn}`}
+                    {modeMeta.icon} {isZh ? `当前模式：${modeMeta.titleZh}` : isEs ? `Modo: ${modeMeta.titleEs}` : txf(language, "Mode: {0}", modeMeta.titleEn)}
                   </Text>
                   <TouchableOpacity
                     onPress={() => {
@@ -3810,7 +3806,7 @@ export const MeditationScreen = () => {
                     }}
                   >
                     <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary }}>
-                      {isZh ? '切回常规 ✕' : isEs ? 'Clásico ✕' : 'Reset ✕'}
+                      {isZh ? '切回常规 ✕' : isEs ? 'Clásico ✕' : tx(language, "Reset ✕")}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -3860,11 +3856,11 @@ export const MeditationScreen = () => {
             >
               <Text style={styles.startButtonText}>
                 {activeMode === 'ear_organ_perfect'
-                  ? (isZh ? '👂 开始耳根圆通打坐' : isEs ? '👂 Iniciar Escucha' : '👂 Start Ear-Organ Sit')
+                  ? (isZh ? '👂 开始耳根圆通打坐' : isEs ? '👂 Iniciar Escucha' : tx(language, "👂 Start Ear-Organ Sit"))
                   : activeMode === 'vitality_transmutation'
-                  ? (isZh ? '🌅 开始炼精化气打坐' : isEs ? '🌅 Iniciar Meditación Vital' : '🌅 Start Vitality Sit')
+                  ? (isZh ? '🌅 开始炼精化气打坐' : isEs ? '🌅 Iniciar Meditación Vital' : tx(language, "🌅 Start Vitality Sit"))
                   : activeMode === 'cantongqi_alchemy'
-                  ? (isZh ? '☯️ 开始参同契顺时打坐' : isEs ? '☯️ Iniciar Cantongqi' : '☯️ Start Cantongqi Sit')
+                  ? (isZh ? '☯️ 开始参同契顺时打坐' : isEs ? '☯️ Iniciar Cantongqi' : tx(language, "☯️ Start Cantongqi Sit"))
                   : getStartLabel()}
               </Text>
             </TouchableOpacity>
@@ -3930,7 +3926,7 @@ export const MeditationScreen = () => {
 
       {/* 音效来源说明 */}
       <Text style={[styles.attributionText, { color: colors.textLight }]}>
-        {(language === 'zh' || language === 'zh-Hant') ? '部分音效来源' : language === 'es' ? 'Algunas fuentes de sonido' : 'Some Sound Effects'}: Pixabay (royalty-free)
+        {(language === 'zh' || language === 'zh-Hant') ? '部分音效来源' : language === 'es' ? 'Algunas fuentes de sonido' : tx(language, "Some Sound Effects")}: Pixabay (royalty-free)
       </Text>
 
       {isBillingEnabled && (
@@ -3946,7 +3942,7 @@ export const MeditationScreen = () => {
               ? '🪷 静坐圆满，如觉有帮助，欢迎随喜奉茶 →'
               : isEs
               ? '🪷 ¿Paz interior? Invita un té al autor →'
-              : '🪷 Mindful calm — buy the creator a cup of tea →'}
+              : tx(language, "🪷 Mindful calm — buy the creator a cup of tea →")}
           </Text>
         </TouchableOpacity>
       )}
@@ -3961,12 +3957,12 @@ export const MeditationScreen = () => {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: rs(360), maxHeight: '86%' }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
-              {isZh ? '🎧 双轨氛围混音台' : isEs ? '🎧 Mezclador Ambiental' : '🎧 Dual Ambient Mixer'}
+              {isZh ? '🎧 双轨氛围混音台' : isEs ? '🎧 Mezclador Ambiental' : tx(language, "🎧 Dual Ambient Mixer")}
             </Text>
 
             <ScrollView showsVerticalScrollIndicator={false}>
               <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
-                {isZh ? '一键禅意预设' : isEs ? 'Preajustes Rápidos' : 'Quick Presets'}
+                {isZh ? '一键禅意预设' : isEs ? 'Preajustes Rápidos' : tx(language, "Quick Presets")}
                 {!isLiteUnlocked ? ' (Lite 🔒)' : ''}
               </Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6), marginBottom: vs(12) }}>
@@ -3990,7 +3986,7 @@ export const MeditationScreen = () => {
                             ? '白噪音双轨混音台与禅意预设属于雅致版 Lite / 全享 Pro 体验'
                             : isEs
                             ? 'Los preajustes duales requieren NoonFast Lite o Pro.'
-                            : 'Dual-track mixer presets require NoonFast Lite or Pro.',
+                            : tx(language, "Dual-track mixer presets require NoonFast Lite or Pro."),
                           'lite'
                         );
                         return;
@@ -4004,14 +4000,14 @@ export const MeditationScreen = () => {
                     }}
                   >
                     <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
-                      {isZh ? preset.zh : isEs ? preset.es : preset.en}
+                      {isZh ? preset.zh : isEs ? preset.es : tx(language, preset.en)}
                     </Text>
                   </TouchableOpacity>
                 ))}
               </ScrollView>
 
               <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.text, marginBottom: vs(6) }}>
-                {isZh ? `主音轨 · 音量 ${Math.round(primaryVolume * 100)}%` : `Track A · Vol ${Math.round(primaryVolume * 100)}%`}
+                {isZh ? `主音轨 · 音量 ${Math.round(primaryVolume * 100)}%` : txf(language, "Track A · Vol {0}%", Math.round(primaryVolume * 100))}
               </Text>
               <View style={{ flexDirection: 'row', gap: rs(6), marginBottom: vs(8) }}>
                 {VOLUME_STEPS.map((vol) => (
@@ -4062,7 +4058,7 @@ export const MeditationScreen = () => {
               ))}
 
               <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.text, marginTop: vs(10), marginBottom: vs(6) }}>
-                {isZh ? `叠加副音轨 · 音量 ${Math.round(secondaryVolume * 100)}%` : `Layer B · Vol ${Math.round(secondaryVolume * 100)}%`}
+                {isZh ? `叠加副音轨 · 音量 ${Math.round(secondaryVolume * 100)}%` : txf(language, "Layer B · Vol {0}%", Math.round(secondaryVolume * 100))}
                 {!isLiteUnlocked ? ' (Lite 🔒)' : ''}
               </Text>
               <View style={{ flexDirection: 'row', gap: rs(6), marginBottom: vs(8) }}>
@@ -4083,7 +4079,7 @@ export const MeditationScreen = () => {
                         openProStore(
                           isZh
                             ? '白噪音双轨叠加与独立音量调节属于雅致版 Lite / 全享 Pro'
-                            : 'Dual-track ambient sound mixer requires NoonFast Lite or Pro.',
+                            : tx(language, "Dual-track ambient sound mixer requires NoonFast Lite or Pro."),
                           'lite'
                         );
                         return;
@@ -4116,7 +4112,7 @@ export const MeditationScreen = () => {
                           ? '白噪音双轨混音台（如雨声 + 虫鸣）属于雅致版 Lite / 全享 Pro'
                           : isEs
                           ? 'La segunda pista ambiental requiere NoonFast Lite o Pro.'
-                          : 'Dual-track ambient sound mixer requires NoonFast Lite or Pro.',
+                          : tx(language, "Dual-track ambient sound mixer requires NoonFast Lite or Pro."),
                         'lite'
                       );
                       return;
@@ -4141,7 +4137,7 @@ export const MeditationScreen = () => {
               onPress={() => setShowSoundPicker(false)}
             >
               <Text style={[styles.modalCloseButtonText, { color: '#FFFFFF' }]}>
-                {isZh ? '完成混音' : isEs ? 'Listo' : 'Done'}
+                {isZh ? '完成混音' : isEs ? 'Listo' : tx(language, "Done")}
               </Text>
             </TouchableOpacity>
           </View>

@@ -5,6 +5,7 @@ import type { DailyCheckIn, FastingSession, PracticeRecord, WellnessRecord } fro
 import type { LocalHealthSignalSnapshot } from '../utils/localHealthAdvisor';
 import { buildMindBodyResonance } from '../utils/mindBodyResonance';
 import { fs, rs, vs } from '../theme/responsive';
+import { tx } from '../i18n/uiPhrasebook';
 
 interface MindBodyResonanceCardProps {
   fastingSessions: readonly FastingSession[];
@@ -40,9 +41,9 @@ export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
   );
 
   const pillars = [
-    { label: isZh ? '天 · 断食' : 'Fast', val: report.heavenFastingScore, color: '#265947' },
-    { label: isZh ? '地 · 身基' : 'Body', val: report.earthBodyScore, color: '#4B7B8A' },
-    { label: isZh ? '人 · 心定' : 'Mind', val: report.humanMindScore, color: '#B07B28' },
+    { label: isZh ? '天 · 断食' : tx(language, "Fast"), val: report.heavenFastingScore, color: '#265947' },
+    { label: isZh ? '地 · 身基' : tx(language, "Body"), val: report.earthBodyScore, color: '#4B7B8A' },
+    { label: isZh ? '人 · 心定' : tx(language, "Mind"), val: report.humanMindScore, color: '#B07B28' },
   ];
 
   return (
@@ -59,7 +60,7 @@ export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8) }}>
         <Text style={{ fontSize: fs(14.5), fontWeight: '800', color: colors.text, flex: 1 }}>
-          {isZh ? '🪞 身心三才共振镜' : '🪞 Mind-Body Resonance Mirror'}
+          {isZh ? '🪞 身心三才共振镜' : tx(language, "🪞 Mind-Body Resonance Mirror")}
         </Text>
         <View
           style={{

@@ -20,6 +20,7 @@ import {
   type BreathworkProtocolId,
 } from '../utils/breathworkStudio';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 export type BreathworkNapTab = 'breathwork' | 'posture' | 'nap';
 
@@ -287,10 +288,10 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: vs(10) }}>
             <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text }}>
               {tab === 'breathwork'
-                ? isZh ? '🌬️ 呼吸引导光球馆' : isEs ? '🌬️ Respiración Visual' : '🌬️ Breathwork Studio'
+                ? isZh ? '🌬️ 呼吸引导光球馆' : isEs ? '🌬️ Respiración Visual' : tx(language, "🌬️ Breathwork Studio")
                 : tab === 'posture'
-                ? isZh ? '🪑 初阶免盘腿坐姿指引' : isEs ? '🪑 Postura Inicial Sin Estrés' : '🪑 Beginner Seated Posture'
-                : isZh ? '🌙 午休小憩与渐强柔钟' : isEs ? '🌙 Siesta Suave' : '🌙 Power Nap & Chime'}
+                ? isZh ? '🪑 初阶免盘腿坐姿指引' : isEs ? '🪑 Postura Inicial Sin Estrés' : tx(language, "🪑 Beginner Seated Posture")
+                : isZh ? '🌙 午休小憩与渐强柔钟' : isEs ? '🌙 Siesta Suave' : tx(language, "🌙 Power Nap & Chime")}
             </Text>
             <TouchableOpacity
               onPress={onClose}
@@ -302,7 +303,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
               }}
             >
               <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary }}>
-                {isZh ? '关闭' : 'Close'}
+                {isZh ? '关闭' : tx(language, "Close")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -335,7 +336,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                   }}
                 >
                   <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
-                    {isZh ? opt.zh : opt.en}
+                    {isZh ? opt.zh : tx(language, opt.en)}
                   </Text>
                 </TouchableOpacity>
               );
@@ -346,7 +347,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
             {tab === 'posture' ? (
               <View style={{ gap: vs(12), paddingBottom: vs(12) }}>
                 {BEGINNER_POSTURE_GUIDES.map((guide) => {
-                  const steps = isZh ? guide.stepsZh : isEs ? guide.stepsEs : guide.stepsEn;
+                  const steps = isZh ? guide.stepsZh : isEs ? guide.stepsEs : guide.stepsEn.map((s) => tx(language, s));
                   return (
                     <View
                       key={guide.id}
@@ -361,10 +362,10 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8) }}>
                         <Text style={{ flex: 1, fontSize: fs(14), fontWeight: '800', color: colors.text }}>
-                          {guide.icon} {isZh ? guide.titleZh : isEs ? guide.titleEs : guide.titleEn}
+                          {guide.icon} {isZh ? guide.titleZh : isEs ? guide.titleEs : tx(language, guide.titleEn)}
                         </Text>
                         <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.primary }}>
-                          {isZh ? guide.badgeZh : isEs ? guide.badgeEs : guide.badgeEn}
+                          {isZh ? guide.badgeZh : isEs ? guide.badgeEs : tx(language, guide.badgeEn)}
                         </Text>
                       </View>
                       {steps.map((step, sIdx) => (
@@ -389,8 +390,8 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                       >
                         <Text style={{ fontSize: fs(12), fontWeight: '800', color: '#FFF' }}>
                           {guide.recommendedProtocol === 'office_423'
-                            ? isZh ? '立即体验工位 4-2-3 养神 ›' : 'Try 4-2-3 Desk Breath ›'
-                            : isZh ? '立即体验道家 4-0-8 吐纳 ›' : 'Try Daoist 4-0-8 Breath ›'}
+                            ? isZh ? '立即体验工位 4-2-3 养神 ›' : tx(language, "Try 4-2-3 Desk Breath ›")
+                            : isZh ? '立即体验道家 4-0-8 吐纳 ›' : tx(language, "Try Daoist 4-0-8 Breath ›")}
                         </Text>
                       </TouchableOpacity>
                     </View>
@@ -429,7 +430,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                           ? visualStep.label
                           : isZh
                           ? '点击开始'
-                          : 'Tap Start'}
+                          : tx(language, "Tap Start")}
                       </Text>
                     </View>
                   </Animated.View>
@@ -439,7 +440,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                   <Text style={{ textAlign: 'center', fontSize: fs(13), fontWeight: '700', color: colors.textSecondary }}>
                     {isZh
                       ? `剩余 ${formatMmSs(Math.max(0, breathMinutes * 60 - breathElapsedSec))}`
-                      : `Remaining ${formatMmSs(Math.max(0, breathMinutes * 60 - breathElapsedSec))}`}
+                      : txf(language, "Remaining {0}", formatMmSs(Math.max(0, breathMinutes * 60 - breathElapsedSec)))}
                   </Text>
                 )}
 
@@ -463,10 +464,10 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                         }}
                       >
                         <Text style={{ fontSize: fs(13), fontWeight: '800', color: active ? colors.primary : colors.text }}>
-                          {isZh ? proto.titleZh : isEs ? proto.titleEs : proto.titleEn}
+                          {isZh ? proto.titleZh : isEs ? proto.titleEs : tx(language, proto.titleEn)}
                         </Text>
                         <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: 2 }}>
-                          {isZh ? proto.subtitleZh : isEs ? proto.subtitleEs : proto.subtitleEn}
+                          {isZh ? proto.subtitleZh : isEs ? proto.subtitleEs : tx(language, proto.subtitleEn)}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -505,7 +506,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                     }}
                   >
                     <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: hapticOn ? colors.primary : colors.textSecondary }}>
-                      {hapticOn ? (isZh ? '📳 触觉震动 开' : '📳 Haptics ON') : (isZh ? '触觉 关' : 'Haptics OFF')}
+                      {hapticOn ? (isZh ? '📳 触觉震动 开' : tx(language, "📳 Haptics ON")) : (isZh ? '触觉 关' : tx(language, "Haptics OFF"))}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -528,10 +529,10 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                 >
                   <Text style={{ fontSize: fs(14.5), fontWeight: '800', color: '#FFF' }}>
                     {breathRunning
-                      ? isZh ? '⏹ 结束呼吸训练' : '⏹ Stop Session'
+                      ? isZh ? '⏹ 结束呼吸训练' : tx(language, "⏹ Stop Session")
                       : isZh
                       ? `▶ 开始 ${currentProtocol.titleZh.split('·')[0].trim()} (${breathMinutes}分钟)`
-                      : `▶ Start ${breathMinutes}m Breathwork`}
+                      : txf(language, "▶ Start {0}m Breathwork", breathMinutes)}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -553,15 +554,15 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                     {napCompletedBanner
                       ? isZh
                         ? '🔔 小憩圆满 · 三声渐强柔钟唤醒完成，祝午后清朗'
-                        : '🔔 Power nap complete—gentle wake chime played'
+                        : tx(language, "🔔 Power nap complete—gentle wake chime played")
                       : isZh
                       ? '科学 20 分钟短憩不进入深睡惰性，结束时自动淡出环境音并以 3 声渐强禅钟温柔唤醒'
-                      : 'Optimal 20-min power nap fades ambient audio and wakes with 3 gentle rising chimes'}
+                      : tx(language, "Optimal 20-min power nap fades ambient audio and wakes with 3 gentle rising chimes")}
                   </Text>
                 </View>
 
                 <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary }}>
-                  {isZh ? '小憩时长' : 'Nap Duration'}
+                  {isZh ? '小憩时长' : tx(language, "Nap Duration")}
                 </Text>
                 <View style={{ flexDirection: 'row', gap: rs(8) }}>
                   {POWER_NAP_DURATIONS_MIN.map((m) => {
@@ -586,7 +587,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                         }}
                       >
                         <Text style={{ fontSize: fs(13), fontWeight: '800', color: active ? colors.primary : colors.text }}>
-                          {isZh ? `${m} 分钟` : `${m} min`}
+                          {isZh ? `${m} 分钟` : txf(language, "{0} min", m)}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -594,7 +595,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                 </View>
 
                 <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary }}>
-                  {isZh ? '伴眠白噪音' : 'Ambient Backdrop'}
+                  {isZh ? '伴眠白噪音' : tx(language, "Ambient Backdrop")}
                 </Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8) }}>
                   {AMBIENT_OPTIONS.map((opt) => {
@@ -617,7 +618,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                         }}
                       >
                         <Text style={{ fontSize: fs(12), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
-                          {isZh ? opt.zh : opt.en}
+                          {isZh ? opt.zh : tx(language, opt.en)}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -642,8 +643,8 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                 >
                   <Text style={{ fontSize: fs(14.5), fontWeight: '800', color: '#FFF' }}>
                     {napRunning
-                      ? isZh ? '⏹ 结束小憩' : '⏹ End Nap'
-                      : isZh ? `🌙 开始 ${napMinutes} 分钟午休小憩` : `🌙 Start ${napMinutes}m Power Nap`}
+                      ? isZh ? '⏹ 结束小憩' : tx(language, "⏹ End Nap")
+                      : isZh ? `🌙 开始 ${napMinutes} 分钟午休小憩` : txf(language, "🌙 Start {0}m Power Nap", napMinutes)}
                   </Text>
                 </TouchableOpacity>
               </View>

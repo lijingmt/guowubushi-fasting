@@ -35,6 +35,7 @@ import { captureRef } from 'react-native-view-shot';
 import { shareAsync } from 'expo-sharing';
 import { useNavigation } from '@react-navigation/native';
 import { useResponsiveLayout } from '../theme/responsive';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 export const HomeScreen: React.FC = () => {
   const rl = useResponsiveLayout();
@@ -109,8 +110,8 @@ export const HomeScreen: React.FC = () => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } else {
       Alert.alert(
-        (language === 'zh' || language === 'zh-Hant') ? '无效的数值' : 'Invalid Value',
-        (language === 'zh' || language === 'zh-Hant') ? '请输入500-10000之间的数值' : 'Please enter a value between 500 and 10000'
+        (language === 'zh' || language === 'zh-Hant') ? '无效的数值' : tx(language, "Invalid Value"),
+        (language === 'zh' || language === 'zh-Hant') ? '请输入500-10000之间的数值' : tx(language, "Please enter a value between 500 and 10000")
       );
     }
   };
@@ -129,8 +130,8 @@ export const HomeScreen: React.FC = () => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } else {
       Alert.alert(
-        (language === 'zh' || language === 'zh-Hant') ? '无效的数值' : 'Invalid Value',
-        (language === 'zh' || language === 'zh-Hant') ? '请输入500-3000之间的数值' : 'Please enter a value between 500 and 3000'
+        (language === 'zh' || language === 'zh-Hant') ? '无效的数值' : tx(language, "Invalid Value"),
+        (language === 'zh' || language === 'zh-Hant') ? '请输入500-3000之间的数值' : tx(language, "Please enter a value between 500 and 3000")
       );
     }
   };
@@ -186,7 +187,7 @@ export const HomeScreen: React.FC = () => {
 
       await shareAsync(uri, {
         mimeType: 'image/png',
-        dialogTitle: (language === 'zh' || language === 'zh-Hant') ? '分享成就' : language === 'es' ? 'Compartir logro' : 'Share Achievement',
+        dialogTitle: (language === 'zh' || language === 'zh-Hant') ? '分享成就' : language === 'es' ? 'Compartir logro' : tx(language, "Share Achievement"),
       });
       await recordShareAction('daily');
 
@@ -214,7 +215,7 @@ export const HomeScreen: React.FC = () => {
             ? `\n\n⏰ 单次禁食：${stats.totalSingleFastingSessions}次，${stats.totalSingleFastingMinutes}分钟`
             : language === 'es'
             ? `\n\n⏰ Ayuno único: ${stats.totalSingleFastingSessions} sesiones, ${stats.totalSingleFastingMinutes} minutos`
-            : `\n\n⏰ Single Fasting: ${stats.totalSingleFastingSessions} sessions, ${stats.totalSingleFastingMinutes} minutes`;
+            : txf(language, "\n\n⏰ Single Fasting: {0} sessions, {1} minutes", stats.totalSingleFastingSessions, stats.totalSingleFastingMinutes);
           message += fastingText;
         }
         return message;
@@ -242,13 +243,13 @@ export const HomeScreen: React.FC = () => {
           if (blob) {
             // Try Web Share API first (mobile devices)
             if (navigator.share && navigator.canShare) {
-              const fileName = isZh ? '过午不食-成就.png' : 'guowu-fasting-card.png';
+              const fileName = isZh ? '过午不食-成就.png' : tx(language, "guowu-fasting-card.png");
               const file = new File([blob], fileName, { type: 'image/png' });
               const shareData = {
-                title: (language === 'zh' || language === 'zh-Hant') ? '过午不食' : 'Fasting',
+                title: (language === 'zh' || language === 'zh-Hant') ? '过午不食' : tx(language, "Fasting"),
                 text: (language === 'zh' || language === 'zh-Hant')
                   ? `我已经坚持过午不食${stats.currentStreak}天，节省做饭和用餐时间各${stats.completedDays}小时！`
-                  : `I've been fasting for ${stats.currentStreak} days, saved ${stats.completedDays}h cooking and eating time!`,
+                  : txf(language, "I've been fasting for {0} days, saved {1}h cooking and eating time!", stats.currentStreak, stats.completedDays),
                 files: [file],
               };
 
@@ -272,7 +273,7 @@ export const HomeScreen: React.FC = () => {
             // Fallback: download the image
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
-            link.download = isZh ? '过午不食-成就.png' : 'guowu-fasting-card.png';
+            link.download = isZh ? '过午不食-成就.png' : tx(language, "guowu-fasting-card.png");
             link.href = url;
             link.click();
             URL.revokeObjectURL(url);
@@ -282,7 +283,7 @@ export const HomeScreen: React.FC = () => {
         }, 'image/png');
       } catch (err) {
         console.error('Failed to generate image:', err);
-        alert((language === 'zh' || language === 'zh-Hant') ? '请截图保存' : 'Please take a screenshot to save');
+        alert((language === 'zh' || language === 'zh-Hant') ? '请截图保存' : tx(language, "Please take a screenshot to save"));
       }
     }
   };
@@ -354,11 +355,21 @@ export const HomeScreen: React.FC = () => {
             void addWater(250);
           }}
         >
-          <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.info }} numberOfLines={1}>
+          <Text
+            style={{ fontSize: fs(13), fontWeight: '800', color: colors.info }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+          >
             💧 +250
           </Text>
-          <Text style={{ fontSize: fs(10), color: colors.textSecondary, marginTop: vs(1) }} numberOfLines={1}>
-            {todayWater > 0 ? `${todayWater}ml` : isZh ? '饮水' : isEs ? 'Agua' : 'Water'}
+          <Text
+            style={{ fontSize: fs(10), color: colors.textSecondary, marginTop: vs(1) }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+          >
+            {todayWater > 0 ? `${todayWater}ml` : isZh ? '饮水' : isEs ? 'Agua' : tx(language, "Water")}
           </Text>
         </TouchableOpacity>
 
@@ -370,6 +381,7 @@ export const HomeScreen: React.FC = () => {
             borderWidth: 1,
             borderColor: colors.border,
             paddingVertical: vs(9),
+            paddingHorizontal: rs(4),
             alignItems: 'center',
           }}
           activeOpacity={0.8}
@@ -378,11 +390,21 @@ export const HomeScreen: React.FC = () => {
             navigation.navigate('Meals');
           }}
         >
-          <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.primary }} numberOfLines={1}>
-            🍽️ {isZh ? '记一餐' : isEs ? 'Comida' : 'Meal'}
+          <Text
+            style={{ fontSize: fs(13), fontWeight: '800', color: colors.primary }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+          >
+            🍽️ {isZh ? '记一餐' : isEs ? 'Comida' : tx(language, "Meal")}
           </Text>
-          <Text style={{ fontSize: fs(10), color: colors.textSecondary, marginTop: vs(1) }} numberOfLines={1}>
-            {todayCalories > 0 ? `${todayCalories}kcal` : isZh ? '3秒快记' : isEs ? 'Rápido' : 'Quick Log'}
+          <Text
+            style={{ fontSize: fs(10), color: colors.textSecondary, marginTop: vs(1) }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+          >
+            {todayCalories > 0 ? `${todayCalories}kcal` : isZh ? '3秒快记' : isEs ? 'Rápido' : tx(language, "Quick Log")}
           </Text>
         </TouchableOpacity>
 
@@ -394,6 +416,7 @@ export const HomeScreen: React.FC = () => {
             borderWidth: 1,
             borderColor: colors.border,
             paddingVertical: vs(9),
+            paddingHorizontal: rs(4),
             alignItems: 'center',
           }}
           activeOpacity={0.8}
@@ -404,11 +427,21 @@ export const HomeScreen: React.FC = () => {
             setShowBreathworkModal(true);
           }}
         >
-          <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.success }} numberOfLines={1}>
-            🌬️ {isZh ? '4-0-8呼吸' : isEs ? 'Calma 4-0-8' : '4-0-8 Breath'}
+          <Text
+            style={{ fontSize: fs(13), fontWeight: '800', color: colors.success }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
+          >
+            🌬️ {isZh ? '4-0-8呼吸' : isEs ? 'Calma 4-0-8' : tx(language, "4-0-8 Breath")}
           </Text>
-          <Text style={{ fontSize: fs(10), color: colors.textSecondary, marginTop: vs(1) }} numberOfLines={1}>
-            {isZh ? (settings.lifestyleMode === 'leisure' ? '道家吐纳' : '工位养神') : isEs ? 'Guiada' : 'Animated'}
+          <Text
+            style={{ fontSize: fs(10), color: colors.textSecondary, marginTop: vs(1) }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+          >
+            {isZh ? (settings.lifestyleMode === 'leisure' ? '道家吐纳' : '工位养神') : isEs ? 'Guiada' : tx(language, "Animated")}
           </Text>
         </TouchableOpacity>
 
@@ -420,6 +453,7 @@ export const HomeScreen: React.FC = () => {
             borderWidth: 1,
             borderColor: colors.border,
             paddingVertical: vs(9),
+            paddingHorizontal: rs(4),
             alignItems: 'center',
           }}
           activeOpacity={0.8}
@@ -428,11 +462,21 @@ export const HomeScreen: React.FC = () => {
             navigation.navigate('Stats');
           }}
         >
-          <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.text }} numberOfLines={1}>
-            📊 {isZh ? '洞察' : isEs ? 'Datos' : 'Insights'}
+          <Text
+            style={{ fontSize: fs(13), fontWeight: '800', color: colors.text }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+          >
+            📊 {isZh ? '洞察' : isEs ? 'Datos' : tx(language, "Insights")}
           </Text>
-          <Text style={{ fontSize: fs(10), color: colors.textSecondary, marginTop: vs(1) }} numberOfLines={1}>
-            {isZh ? `${stats.currentStreak}天连胜` : `${stats.currentStreak}d Streak`}
+          <Text
+            style={{ fontSize: fs(10), color: colors.textSecondary, marginTop: vs(1) }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+          >
+            {isZh ? `${stats.currentStreak}天连胜` : txf(language, "{0}d Streak", stats.currentStreak)}
           </Text>
         </TouchableOpacity>
       </View>
@@ -488,13 +532,13 @@ export const HomeScreen: React.FC = () => {
                   ? `${progress.activeNode.titleZh} (${elapsedHrs.toFixed(1)}h)`
                   : isEs
                   ? `${progress.activeNode.titleEs} (${elapsedHrs.toFixed(1)}h)`
-                  : `${progress.activeNode.titleEn} (${elapsedHrs.toFixed(1)}h)`}
+                  : `${tx(language, progress.activeNode.titleEn)} (${elapsedHrs.toFixed(1)}h)`}
               </Text>
               <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
                 {progress.nextNode
                   ? isZh
                     ? `距 ${progress.nextNode.id} ${progress.hoursToNext}h${progress.minutesToNext}m ›`
-                    : `${progress.nextNode.id} in ${progress.hoursToNext}h${progress.minutesToNext}m ›`
+                    : txf(language, "{0} in {1}h{2}m ›", progress.nextNode.id, progress.hoursToNext, progress.minutesToNext)
                   : isZh
                   ? '16h 自噬中 ›'
                   : '16h+ ›'}
@@ -526,10 +570,10 @@ export const HomeScreen: React.FC = () => {
           >
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: vs(8), gap: rs(6) }}>
               <Text style={{ flex: 1, flexShrink: 1, fontSize: fs(12), fontWeight: '800', color: colors.primary }} numberOfLines={1}>
-                {isZh ? '🏆 职业运动员 · 封训专业模式' : isEs ? '🏆 Modo Atleta Pro' : '🏆 Pro Athlete · Fight Camp'}
+                {isZh ? '🏆 职业运动员 · 封训专业模式' : isEs ? '🏆 Modo Atleta Pro' : tx(language, "🏆 Pro Athlete · Fight Camp")}
               </Text>
               <Text style={{ flexShrink: 0, fontSize: fs(11), fontWeight: '700', color: colors.warning }} numberOfLines={1}>
-                {isZh ? campCountdown.badgeZh : isEs ? campCountdown.badgeEs : campCountdown.badgeEn}
+                {isZh ? campCountdown.badgeZh : isEs ? campCountdown.badgeEs : tx(language, campCountdown.badgeEn)}
               </Text>
             </View>
 
@@ -554,7 +598,7 @@ export const HomeScreen: React.FC = () => {
                     }}
                   >
                     <Text style={{ fontSize: fs(11), fontWeight: '700', color: active ? p.badgeColor : colors.text }} numberOfLines={1}>
-                      {p.icon} {isZh ? p.shortZh : isEs ? p.shortEs : p.shortEn}
+                      {p.icon} {isZh ? p.shortZh : isEs ? p.shortEs : tx(language, p.shortEn)}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -571,7 +615,7 @@ export const HomeScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
-                {isZh ? '赛期倒计时：' : isEs ? 'Meta evento:' : 'Event Countdown:'}
+                {isZh ? '赛期倒计时：' : isEs ? 'Meta evento:' : tx(language, "Event Countdown:")}
               </Text>
               <View style={{ flexDirection: 'row', gap: rs(5) }}>
                 {[7, 14, 30].map((d) => {
@@ -631,10 +675,10 @@ export const HomeScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text, lineHeight: fs(16) }}>
-                🛡️ {isZh ? campCountdown.restraintRuleZh : isEs ? campCountdown.restraintRuleEs : campCountdown.restraintRuleEn}
+                🛡️ {isZh ? campCountdown.restraintRuleZh : isEs ? campCountdown.restraintRuleEs : tx(language, campCountdown.restraintRuleEn)}
               </Text>
               <Text style={{ fontSize: fs(11), color: colors.textSecondary, lineHeight: fs(15) }}>
-                {isZh ? activeMeta.fuelingZh : isEs ? activeMeta.fuelingEs : activeMeta.fuelingEn}
+                {isZh ? activeMeta.fuelingZh : isEs ? activeMeta.fuelingEs : tx(language, activeMeta.fuelingEn)}
               </Text>
             </View>
 
@@ -669,8 +713,8 @@ export const HomeScreen: React.FC = () => {
                   }}
                 >
                   {campCheckedToday
-                    ? isZh ? `✓ 今日赛前禁欲蓄能已打卡 · 连守 ${campStreak} 天` : isEs ? `✓ Campamento OK · ${campStreak}d` : `✓ Conserved Today · ${campStreak}d`
-                    : isZh ? `🛡️ 赛前禁欲蓄能打卡 (${campStreak}d)` : isEs ? `🛡️ Registrar Disciplina (${campStreak}d)` : `🛡️ Log Camp Discipline (${campStreak}d)`}
+                    ? isZh ? `✓ 今日赛前禁欲蓄能已打卡 · 连守 ${campStreak} 天` : isEs ? `✓ Campamento OK · ${campStreak}d` : txf(language, "✓ Conserved Today · {0}d", campStreak)
+                    : isZh ? `🛡️ 赛前禁欲蓄能打卡 (${campStreak}d)` : isEs ? `🛡️ Registrar Disciplina (${campStreak}d)` : txf(language, "🛡️ Log Camp Discipline ({0}d)", campStreak)}
                 </Text>
               </TouchableOpacity>
               {maleAllowed ? (
@@ -691,7 +735,7 @@ export const HomeScreen: React.FC = () => {
                   }}
                 >
                   <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
-                    {isZh ? '🌅 炼精化气' : isEs ? '🌅 Vitalidad' : '🌅 Vitality Reset'}
+                    {isZh ? '🌅 炼精化气' : isEs ? '🌅 Vitalidad' : tx(language, "🌅 Vitality Reset")}
                   </Text>
                 </TouchableOpacity>
               ) : (
@@ -712,7 +756,7 @@ export const HomeScreen: React.FC = () => {
                   }}
                 >
                   <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: '#B02A50' }}>
-                    {isZh ? '⛔ 女性禁用化气' : isEs ? '⛔ Desactivado' : '⛔ Disabled · Safe'}
+                    {isZh ? '⛔ 女性禁用化气' : isEs ? '⛔ Desactivado' : tx(language, "⛔ Disabled · Safe")}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -773,14 +817,14 @@ export const HomeScreen: React.FC = () => {
               ? `🪷 一念代万念 · 7 日「一念不生」免费 (Day ${stillMindProgress.currentDay}/7)`
               : isEs
               ? `🪷 MENTE SERENA 7D · GRATIS (Día ${stillMindProgress.currentDay}/7)`
-              : `🪷 ONE-ANCHOR STILL MIND · FREE (Day ${stillMindProgress.currentDay}/7)`}
+              : txf(language, "🪷 ONE-ANCHOR STILL MIND · FREE (Day {0}/7)", stillMindProgress.currentDay)}
           </Text>
           <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.text, marginTop: vs(2) }} numberOfLines={1}>
             {isZh
               ? `贪嗔痴慢疑起 → 念「阿弥陀佛」 · 今日觉察 ${stillMindProgress.todayCaught} 次`
               : isEs
               ? 'Sustituye impulsos al instante · Toca aquí'
-              : `Catch & swap urges fast · ${stillMindProgress.todayCaught} caught today`}
+              : txf(language, "Catch & swap urges fast · {0} caught today", stillMindProgress.todayCaught)}
           </Text>
         </View>
         <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.success }}>
@@ -807,7 +851,7 @@ export const HomeScreen: React.FC = () => {
             {courseLesson.badgeText}
           </Text>
           <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary }}>
-            {courseExpanded ? (isZh ? '收起 ▴' : 'Hide ▴') : isZh ? '原理 ▾' : 'Why ▾'}
+            {courseExpanded ? (isZh ? '收起 ▴' : tx(language, "Hide ▴")) : isZh ? '原理 ▾' : tx(language, "Why ▾")}
           </Text>
         </View>
         <Text style={{ fontSize: 14.5, fontWeight: '800', color: colors.text, marginBottom: 4 }}>
@@ -851,7 +895,7 @@ export const HomeScreen: React.FC = () => {
           }}
         >
           <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
-            {isZh ? '🌬️ 呼吸光球' : '🌬️ Breath'}
+            {isZh ? '🌬️ 呼吸光球' : tx(language, "🌬️ Breath")}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -872,7 +916,7 @@ export const HomeScreen: React.FC = () => {
           }}
         >
           <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
-            {isZh ? '🌙 20分小憩' : '🌙 Power Nap'}
+            {isZh ? '🌙 20分小憩' : tx(language, "🌙 Power Nap")}
           </Text>
         </TouchableOpacity>
         {isZh && (
@@ -937,14 +981,14 @@ export const HomeScreen: React.FC = () => {
         <View style={styles.retentionTopRow}>
           <View style={styles.retentionTitleBlock}>
             <Text style={[styles.retentionEyebrow, { color: colors.primary }]}>
-              {isZh ? '今日修行' : isEs ? 'Práctica Diaria' : 'Daily Practice'}
+              {isZh ? '今日修行' : isEs ? 'Práctica Diaria' : tx(language, "Daily Practice")}
             </Text>
             <Text style={[styles.retentionTitle, { color: colors.text }]}>
               {isZh
                 ? `Lv.${growthProfile.level} ${growthProfile.title}`
                 : isEs
                 ? `Nv.${growthProfile.level} Práctica`
-                : `Lv.${growthProfile.level} Practice`}
+                : txf(language, "Lv.{0} Practice", growthProfile.level)}
             </Text>
           </View>
           <View style={styles.retentionStars}>
@@ -976,15 +1020,15 @@ export const HomeScreen: React.FC = () => {
                 ? `下一步：${nextDailyTask.title}`
                 : isEs
                 ? `Siguiente: ${nextDailyTask.title}`
-                : `Next: ${nextDailyTask.title}`
+                : txf(language, "Next: {0}", nextDailyTask.title)
               : isZh
               ? '今日目标已全部完成'
               : isEs
               ? 'Tareas de hoy completadas'
-              : 'All daily tasks complete'}
+              : tx(language, "All daily tasks complete")}
           </Text>
           <Text style={[styles.retentionAction, { color: colors.primary }]}>
-            {isZh ? '查看' : isEs ? 'Abrir' : 'Open'}
+            {isZh ? '查看' : isEs ? 'Abrir' : tx(language, "Open")}
           </Text>
         </View>
       </TouchableOpacity>
@@ -1112,7 +1156,7 @@ export const HomeScreen: React.FC = () => {
                   color: item.type === 'water' ? '#FFFFFF' : colors.text,
                 }}
               >
-                {item.icon} {isZh ? item.zh : isEs ? item.es : item.en}
+                {item.icon} {isZh ? item.zh : isEs ? item.es : tx(language, item.en)}
               </Text>
             </TouchableOpacity>
           ))}
@@ -1168,8 +1212,8 @@ export const HomeScreen: React.FC = () => {
               ? 'Tradición NoonFast · Cuerpo y Mente'
               : 'Ayuno Circadiano · Ritmo Oriental'
             : settings.traditionalMode
-            ? 'NoonFast Classic Rhythm · Body & Mind'
-            : 'Circadian Fasting · Eastern Rhythm'}
+            ? tx(language, "NoonFast Classic Rhythm · Body & Mind")
+            : tx(language, "Circadian Fasting · Eastern Rhythm")}
         </Text>
       </View>
 
@@ -1208,17 +1252,17 @@ export const HomeScreen: React.FC = () => {
                     ? '▲ 收起详细统计、喝水与饮食进度卡片'
                     : isEs
                     ? '▲ Ocultar tarjetas secundarias'
-                    : '▲ Collapse Detailed Metrics & Water Card'
+                    : tx(language, "▲ Collapse Detailed Metrics & Water Card")
                   : isZh
                   ? `▼ 展开更多健康卡片（饮水 ${todayWater}ml · 连胜 ${stats.currentStreak}天）`
                   : isEs
                   ? `▼ Ver más métricas (${todayWater}ml · Racha ${stats.currentStreak}d)`
-                  : `▼ More Health Metrics & Cards (${todayWater}ml · ${stats.currentStreak}d)`}
+                  : txf(language, "▼ More Health Metrics & Cards ({0}ml · {1}d)", todayWater, stats.currentStreak)}
               </Text>
               <Text style={{ flexShrink: 0, fontSize: fs(12), fontWeight: '800', color: colors.primary }} numberOfLines={1}>
                 {showAllHomeCards
-                  ? isZh ? '专注' : 'Focus'
-                  : isZh ? '展开' : 'More'}
+                  ? isZh ? '专注' : tx(language, "Focus")
+                  : isZh ? '展开' : tx(language, "More")}
               </Text>
             </TouchableOpacity>
           )}
@@ -1236,10 +1280,10 @@ export const HomeScreen: React.FC = () => {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '设置每日卡路里目标' : 'Set Daily Calorie Goal'}
+              {(language === 'zh' || language === 'zh-Hant') ? '设置每日卡路里目标' : tx(language, "Set Daily Calorie Goal")}
             </Text>
             <Text style={[styles.modalHint, { color: colors.textSecondary }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '请输入500-10000之间的数值' : 'Enter a value between 500 and 10000'}
+              {(language === 'zh' || language === 'zh-Hant') ? '请输入500-10000之间的数值' : tx(language, "Enter a value between 500 and 10000")}
             </Text>
             <TextInput
               style={[styles.calorieInput, { color: colors.text, backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
@@ -1264,7 +1308,7 @@ export const HomeScreen: React.FC = () => {
                 onPress={handleSaveCalorieGoal}
               >
                 <Text style={styles.saveButtonText}>
-                  {(language === 'zh' || language === 'zh-Hant') ? '保存' : 'Save'}
+                  {(language === 'zh' || language === 'zh-Hant') ? '保存' : tx(language, "Save")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -1282,10 +1326,10 @@ export const HomeScreen: React.FC = () => {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '设置每日饮水目标' : 'Set Daily Water Goal'}
+              {(language === 'zh' || language === 'zh-Hant') ? '设置每日饮水目标' : tx(language, "Set Daily Water Goal")}
             </Text>
             <Text style={[styles.modalHint, { color: colors.textSecondary }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '请输入500-3000之间的数值' : 'Enter a value between 500 and 3000'}
+              {(language === 'zh' || language === 'zh-Hant') ? '请输入500-3000之间的数值' : tx(language, "Enter a value between 500 and 3000")}
             </Text>
             <TextInput
               style={[styles.calorieInput, { color: colors.text, backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
@@ -1310,7 +1354,7 @@ export const HomeScreen: React.FC = () => {
                 onPress={handleSaveWaterGoal}
               >
                 <Text style={styles.saveButtonText}>
-                  {(language === 'zh' || language === 'zh-Hant') ? '保存' : 'Save'}
+                  {(language === 'zh' || language === 'zh-Hant') ? '保存' : tx(language, "Save")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -1328,7 +1372,7 @@ export const HomeScreen: React.FC = () => {
         <View style={styles.sharePreviewOverlay}>
           <View style={styles.sharePreviewContent}>
             <Text style={[styles.sharePreviewTitle, { color: colors.text }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '分享成就' : 'Share Achievement'}
+              {(language === 'zh' || language === 'zh-Hant') ? '分享成就' : tx(language, "Share Achievement")}
             </Text>
 
             {/* Share Card Preview */}
@@ -1343,7 +1387,7 @@ export const HomeScreen: React.FC = () => {
                 onPress={() => setShowSharePreview(false)}
               >
                 <Text style={[styles.sharePreviewButtonText, { color: colors.text }]}>
-                  {(language === 'zh' || language === 'zh-Hant') ? '关闭' : 'Close'}
+                  {(language === 'zh' || language === 'zh-Hant') ? '关闭' : tx(language, "Close")}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -1351,13 +1395,13 @@ export const HomeScreen: React.FC = () => {
                 onPress={handleDownloadImage}
               >
                 <Text style={styles.sharePreviewButtonTextDownload}>
-                  📤 {(language === 'zh' || language === 'zh-Hant') ? '分享' : 'Share'}
+                  📤 {(language === 'zh' || language === 'zh-Hant') ? '分享' : tx(language, "Share")}
                 </Text>
               </TouchableOpacity>
             </View>
 
             <Text style={[styles.sharePreviewHint, { color: colors.textSecondary }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '提示：也可以直接截图分享' : 'Tip: You can also take a screenshot'}
+              {(language === 'zh' || language === 'zh-Hant') ? '提示：也可以直接截图分享' : tx(language, "Tip: You can also take a screenshot")}
             </Text>
           </View>
         </View>
@@ -1373,7 +1417,7 @@ export const HomeScreen: React.FC = () => {
         <View style={styles.shareCardModalOverlay}>
           <View style={styles.shareCardModalContent}>
             <Text style={styles.shareCardModalTitle}>
-              {isZh ? '每日节气日签' : 'Daily Zen Card'}
+              {isZh ? '每日节气日签' : tx(language, "Daily Zen Card")}
             </Text>
 
             {/* Share Card - visible preview only (not used for capture) */}
@@ -1403,7 +1447,7 @@ export const HomeScreen: React.FC = () => {
                           ? `切换「${st.nameZh}」等 3 套限定节气日签需雅致版 Lite / 全享 Pro`
                           : isEs
                           ? `El estilo "${st.nameEs}" requiere NoonFast Lite o Pro.`
-                          : `Unlock "${st.nameEn}" and all Solar-Term poster styles with Lite or Pro.`;
+                          : txf(language, "Unlock \"{0}\" and all Solar-Term poster styles with Lite or Pro.", st.nameEn);
                         scheduleModalSwap(modalSwapTimerRef, () => openProStore(promptMsg, 'lite'));
                         return;
                       }
@@ -1432,7 +1476,7 @@ export const HomeScreen: React.FC = () => {
                       }}
                     />
                     <Text style={{ fontSize: fs(11), fontWeight: '700', color: active ? colors.primary : colors.text }}>
-                      {isZh ? st.nameZh : isEs ? st.nameEs : st.nameEn}
+                      {isZh ? st.nameZh : isEs ? st.nameEs : tx(language, st.nameEn)}
                       {locked ? ' 🔒' : ''}
                     </Text>
                   </TouchableOpacity>
@@ -1466,7 +1510,7 @@ export const HomeScreen: React.FC = () => {
                       }}
                     >
                       <Text style={{ fontSize: fs(11), fontWeight: '700', color: selected ? '#B93A32' : colors.text }}>
-                        🏮 {isZh ? stamp.stampTextZh : stamp.stampTextEn}
+                        🏮 {isZh ? stamp.stampTextZh : tx(language, stamp.stampTextEn)}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -1481,7 +1525,7 @@ export const HomeScreen: React.FC = () => {
                 onPress={() => setShowShareCardModal(false)}
               >
                 <Text style={[styles.shareCardModalButtonText, { color: colors.text }]}>
-                  {(language === 'zh' || language === 'zh-Hant') ? '取消' : 'Cancel'}
+                  {(language === 'zh' || language === 'zh-Hant') ? '取消' : tx(language, "Cancel")}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -1489,7 +1533,7 @@ export const HomeScreen: React.FC = () => {
                 onPress={handleNativeShare}
               >
                 <Text style={styles.shareCardModalButtonTextShare}>
-                  📤 {(language === 'zh' || language === 'zh-Hant') ? '分享' : 'Share'}
+                  📤 {(language === 'zh' || language === 'zh-Hant') ? '分享' : tx(language, "Share")}
                 </Text>
               </TouchableOpacity>
             </View>

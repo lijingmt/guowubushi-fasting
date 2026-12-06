@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
+import { useApp } from '../context/AppContext';
 import { fs, rs, vs } from '../theme/responsive';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface IncenseBurnTimerProps {
   totalSeconds: number;
@@ -23,6 +25,7 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
   colors,
   isZh,
 }) => {
+  const { language } = useApp();
   const [peekTime, setPeekTime] = useState(false);
   const smokeAnim = useRef(new Animated.Value(0)).current;
   const glowAnim = useRef(new Animated.Value(0.6)).current;
@@ -167,10 +170,10 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
         {peekTime
           ? isZh
             ? `尚余香火 ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} · ${Math.round(remainingRatio * 100)}%`
-            : `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} remaining`
+            : txf(language, "{0}:{1} remaining", String(mins).padStart(2, '0'), String(secs).padStart(2, '0'))
           : isZh
           ? '一炷沉香 · 轻触炉身窥余时'
-          : 'Incense Mode · Tap censer to peek'}
+          : tx(language, "Incense Mode · Tap censer to peek")}
       </Text>
     </TouchableOpacity>
   );

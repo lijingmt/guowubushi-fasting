@@ -1,4 +1,5 @@
 import type { Language } from '../i18n/translations';
+import { tx } from '../i18n/uiPhrasebook';
 import type { TempleAffiliation, TempleAffiliationRole } from '../types';
 export type { TempleAffiliationRole } from '../types';
 
@@ -294,21 +295,21 @@ export function getTempleAffiliationCopy(language: Language): TempleAffiliationC
     };
   }
   return {
-    sectionTitle: '🧘 Monastery Practitioner Affiliation',
-    sectionHint: 'Mark this sacred monastery as your home residence or visiting guest-monk stay (tap again to clear).',
-    dharmaPlaceholder: 'Optional Dharma name / title (max 24 chars)',
-    locateBtn: 'Locate',
-    clearBtn: 'Clear',
-    myStatusTitle: 'My Practice Status',
-    unsetLabel: 'Unset (Home Practice, Custom, or Monastery below)',
-    saveTitleBtn: 'Save Title',
-    settingsLabel: 'Practice Status / Monastery',
-    homeLayBtn: '🏠 Home Practice',
-    homeLayActiveBtn: '🏠 Practicing at Home ✓',
-    customBtn: '✍️ Custom Status',
-    customPlaceholder: 'Enter custom practice status (e.g. Solo Retreat...)',
-    saveCustomBtn: 'Save Status',
-    mapHint: 'Or tap Resident / Guest Monk on any monastery below',
-    modalTitle: 'Practice Status & Monastery',
+    sectionTitle: tx(language, '🧘 Monastery Practitioner Affiliation'),
+    sectionHint: tx(language, 'Mark this sacred monastery as your home residence or visiting guest-monk stay (tap again to clear).'),
+    dharmaPlaceholder: tx(language, 'Optional Dharma name / title (max 24 chars)'),
+    locateBtn: tx(language, 'Locate'),
+    clearBtn: tx(language, 'Clear'),
+    myStatusTitle: tx(language, 'My Practice Status'),
+    unsetLabel: tx(language, 'Unset (Home Practice, Custom, or Monastery below)'),
+    saveTitleBtn: tx(language, 'Save Title'),
+    settingsLabel: tx(language, 'Practice Status / Monastery'),
+    homeLayBtn: tx(language, '🏠 Home Practice'),
+    homeLayActiveBtn: tx(language, '🏠 Practicing at Home ✓'),
+    customBtn: tx(language, '✍️ Custom Status'),
+    customPlaceholder: tx(language, 'Enter custom practice status (e.g. Solo Retreat...)'),
+    saveCustomBtn: tx(language, 'Save Status'),
+    mapHint: tx(language, 'Or tap Resident / Guest Monk on any monastery below'),
+    modalTitle: tx(language, 'Practice Status & Monastery'),
   };
 }

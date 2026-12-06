@@ -32,6 +32,7 @@ import {
 } from '../utils/meditationScriptures';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { ZenIcon } from './ZenIcon';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface ScriptureReaderModalProps {
   visible: boolean;
@@ -143,7 +144,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
             }}
           >
             <Text style={{ fontSize: fs(11), fontWeight: '700', color: active ? '#FFF' : colors.textSecondary }}>
-              {isZh ? tab.zh : isEs ? tab.es : tab.en}
+              {isZh ? tab.zh : isEs ? tab.es : tx(language, tab.en)}
             </Text>
           </TouchableOpacity>
         );
@@ -162,7 +163,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1, flexShrink: 1 }}>
         <ZenIcon name="subtitle" size={16} color={colors.primary} />
         <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.text, flexShrink: 1 }}>
-          {isZh ? '多音字注音（如 给jǐ / 南ná无mó）' : 'Show Pinyin Polyphone Notes'}
+          {isZh ? '多音字注音（如 给jǐ / 南ná无mó）' : tx(language, "Show Pinyin Polyphone Notes")}
         </Text>
       </View>
       <Switch
@@ -213,10 +214,10 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
           {verseNotes.length === 0 ? (
             <View style={{ paddingVertical: vs(32), alignItems: 'center', gap: vs(8) }}>
               <Text style={{ fontSize: fs(14), fontWeight: '700', color: colors.textSecondary }}>
-                {isZh ? '尚无经句朱批札记' : 'No saved verse notes yet'}
+                {isZh ? '尚无经句朱批札记' : tx(language, "No saved verse notes yet")}
               </Text>
               <Text style={{ fontSize: fs(12), color: colors.textLight, textAlign: 'center' }}>
-                {isZh ? '阅读时点击任一段落右上角「朱批」即可私密珍藏在本机。' : 'Tap Bookmark on any verse paragraph while reading to save it locally.'}
+                {isZh ? '阅读时点击任一段落右上角「朱批」即可私密珍藏在本机。' : tx(language, "Tap Bookmark on any verse paragraph while reading to save it locally.")}
               </Text>
             </View>
           ) : (
@@ -252,7 +253,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                       }}
                     >
                       <Text style={{ fontSize: fs(11), color: colors.textSecondary, fontWeight: '700' }}>
-                        {isZh ? '移除' : 'Remove'}
+                        {isZh ? '移除' : tx(language, "Remove")}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -316,11 +317,11 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                     {isCurrent
                       ? isZh
                         ? '▶ 正在诵读'
-                        : '▶ Now Chanting'
+                        : tx(language, "▶ Now Chanting")
                       : isPlayingThisTrack && onSeekParagraphRatio
                       ? isZh
                         ? `第 ${pIdx + 1} 段 · 点此随音跳读`
-                        : `Para ${pIdx + 1} · Tap to seek`
+                        : txf(language, "Para {0} · Tap to seek", pIdx + 1)
                       : `· ${pIdx + 1} ·`}
                   </Text>
                 </TouchableOpacity>
@@ -336,7 +337,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                   }}
                 >
                   <Text style={{ fontSize: fs(10), fontWeight: '700', color: isBookmarked ? '#FFF' : colors.textSecondary }}>
-                    {isBookmarked ? (isZh ? '已朱批' : 'Saved') : isZh ? '朱批' : 'Pin'}
+                    {isBookmarked ? (isZh ? '已朱批' : tx(language, "Saved")) : isZh ? '朱批' : tx(language, "Pin")}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -408,7 +409,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
             <ZenIcon name="scroll" size={20} color={colors.primary} />
             <View style={{ flex: 1, flexShrink: 1 }}>
               <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
-                {isZh ? doc.titleZh : `${doc.titleZh} · ${doc.titleEn}`}
+                {isZh ? doc.titleZh : `${doc.titleZh} · ${tx(language, doc.titleEn)}`}
               </Text>
               <Text numberOfLines={1} style={[styles.subtitle, { color: colors.textSecondary }]}>
                 {doc.subtitleZh}
@@ -430,7 +431,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
               ]}
             >
               <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: readerTab === 'notes' ? '#FFF' : colors.text }}>
-                {isZh ? `朱批(${verseNotes.length})` : `Notes(${verseNotes.length})`}
+                {isZh ? `朱批(${verseNotes.length})` : txf(language, "Notes({0})", verseNotes.length)}
               </Text>
             </TouchableOpacity>
             {onOpenAudioGuide && (
@@ -442,7 +443,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                 style={[styles.closeBtn, { backgroundColor: colors.primary + '14', borderColor: colors.primary }]}
               >
                 <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
-                  {isZh ? '🎧 导读' : '🎧 Guide'}
+                  {isZh ? '🎧 导读' : tx(language, "🎧 Guide")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -455,7 +456,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                 style={[styles.closeBtn, { backgroundColor: colors.primary + '16', borderColor: colors.primary }]}
               >
                 <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
-                  {isZh ? '一偈' : 'Insight'}
+                  {isZh ? '一偈' : tx(language, "Insight")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -464,7 +465,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
               style={[styles.closeBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
             >
               <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.text }}>
-                {isZh ? '关闭' : 'Close'}
+                {isZh ? '关闭' : tx(language, "Close")}
               </Text>
             </TouchableOpacity>
           </View>

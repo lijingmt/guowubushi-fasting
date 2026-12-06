@@ -17,6 +17,7 @@ import {
   type QiZhengCycleOrigin,
 } from '../utils/qizheng';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 export const QiZhengScreen: React.FC = () => {
   const { colors, language } = useApp();
@@ -58,7 +59,7 @@ export const QiZhengScreen: React.FC = () => {
           <Text style={[styles.bridgeBannerText, { color: colors.textSecondary }]}>
             {isEs
               ? 'Une el Reloj Corporal de la MTC (2,000 años) y los Cinco Elementos con el Ayuno Circadiano 24h.'
-              : 'Combines the 2,000-year-old TCM Organ Clock (Zi-Wu Liu-Zhu) & Five-Element cycles with modern 24h Circadian Fasting.'}
+              : tx(language, "Combines the 2,000-year-old TCM Organ Clock (Zi-Wu Liu-Zhu) & Five-Element cycles with modern 24h Circadian Fasting.")}
           </Text>
         </View>
       )}
@@ -72,7 +73,7 @@ export const QiZhengScreen: React.FC = () => {
           }}
         >
           <Text style={[styles.originBtnText, { color: origin === 'sunrise_6' ? '#FFF' : colors.textSecondary }]}>
-            {isZh ? '卯正日出 06:00 起算' : isEs ? 'Amanecer · 06:00' : 'Sunrise · 6:00 AM'}
+            {isZh ? '卯正日出 06:00 起算' : isEs ? 'Amanecer · 06:00' : tx(language, "Sunrise · 6:00 AM")}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -83,7 +84,7 @@ export const QiZhengScreen: React.FC = () => {
           }}
         >
           <Text style={[styles.originBtnText, { color: origin === 'midnight_0' ? '#FFF' : colors.textSecondary }]}>
-            {isZh ? '子正零点 00:00 起算' : isEs ? 'Medianoche · 00:00' : 'Midnight · 12:00 AM'}
+            {isZh ? '子正零点 00:00 起算' : isEs ? 'Medianoche · 00:00' : tx(language, "Midnight · 12:00 AM")}
           </Text>
         </TouchableOpacity>
       </View>
@@ -96,7 +97,7 @@ export const QiZhengScreen: React.FC = () => {
               ? `${selected.seasonLabelZh} · 今日主曜：${selected.dayRuler.shortZh}`
               : isEs
               ? `${selected.seasonLabelEn} · Regente: ${selected.dayRuler.shortEn}`
-              : `${selected.seasonLabelEn} · Day Ruler: ${selected.dayRuler.shortEn}`}
+              : txf(language, "{0} · Day Ruler: {1}", selected.seasonLabelEn, selected.dayRuler.shortEn)}
           </Text>
         </View>
         {selectedHour !== currentHour && (
@@ -108,7 +109,7 @@ export const QiZhengScreen: React.FC = () => {
             }}
           >
             <Text style={[styles.nowBtnText, { color: colors.primary }]}>
-              {isZh ? '回此刻' : isEs ? 'Ahora' : 'Now'}
+              {isZh ? '回此刻' : isEs ? 'Ahora' : tx(language, "Now")}
             </Text>
           </TouchableOpacity>
         )}
@@ -193,13 +194,13 @@ export const QiZhengScreen: React.FC = () => {
             strokeWidth={1.8}
           />
           <SvgText x={cx} y={cy - 10} fontSize={isZh ? 10 : 9.5} fontWeight="700" fill={colors.textSecondary} textAnchor="middle">
-            {isZh ? selected.hourLabel : selected.hourLabelEn}
+            {isZh ? selected.hourLabel : tx(language, selected.hourLabelEn)}
           </SvgText>
           <SvgText x={cx} y={cy + 6} fontSize={isZh ? 14 : 11} fontWeight="800" fill={selected.luminary.color} textAnchor="middle">
-            {isZh ? `${selected.luminary.glyph}·${selected.wangXiang.labelZh}` : `${selected.luminary.shortEn}·${selected.wangXiang.shortEn}`}
+            {isZh ? `${selected.luminary.glyph}·${selected.wangXiang.labelZh}` : `${tx(language, selected.luminary.shortEn)}·${tx(language, selected.wangXiang.shortEn)}`}
           </SvgText>
           <SvgText x={cx} y={cy + 21} fontSize={isZh ? 9.5 : 8.5} fontWeight="600" fill={colors.textLight} textAnchor="middle">
-            {isZh ? selected.meridian.organShortZh : selected.meridian.organShortEn}
+            {isZh ? selected.meridian.organShortZh : tx(language, selected.meridian.organShortEn)}
           </SvgText>
         </Svg>
 
@@ -233,7 +234,7 @@ export const QiZhengScreen: React.FC = () => {
           ? '点击外环任一星曜（日/月/木/火/土/金/水）查看该小时值班与内脏真气'
           : isEs
           ? 'Toca cualquier sello exterior para ver el flujo de Qi y meridianos de cada hora'
-          : 'Tap any outer elemental seal to explore hourly Qi & organ clock flow'}
+          : tx(language, "Tap any outer elemental seal to explore hourly Qi & organ clock flow")}
       </Text>
       {!isZh && (
         <Text style={[styles.glyphLegend, { color: colors.textSecondary }]}>
@@ -255,57 +256,57 @@ export const QiZhengScreen: React.FC = () => {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.detailTitle, { color: colors.text }]}>
-                {isZh ? `${selected.hourLabel} · ${selected.luminary.nameZh}` : `${selected.hourLabelEn} · ${selected.luminary.nameEn}`}
+                {isZh ? `${selected.hourLabel} · ${selected.luminary.nameZh}` : `${tx(language, selected.hourLabelEn)} · ${tx(language, selected.luminary.nameEn)}`}
               </Text>
               <Text style={[styles.detailSub, { color: colors.textSecondary }]}>
-                {isZh ? `${selected.meridian.shichenZh}（${selected.meridian.hourRangeZh}）· ${selected.meridian.organZh}` : `${selected.meridian.hourRangeEn} · ${selected.meridian.organEn}`}
+                {isZh ? `${selected.meridian.shichenZh}（${selected.meridian.hourRangeZh}）· ${selected.meridian.organZh}` : `${tx(language, selected.meridian.hourRangeEn)} · ${tx(language, selected.meridian.organEn)}`}
               </Text>
             </View>
           </View>
           <View style={[styles.wangBadge, { backgroundColor: selected.wangXiang.color + '1D', borderColor: selected.wangXiang.color }]}>
             <Text style={[styles.wangBadgeText, { color: selected.wangXiang.color }]}>
-              {isZh ? `${selected.wangXiang.labelZh}相` : selected.wangXiang.labelEn}
+              {isZh ? `${selected.wangXiang.labelZh}相` : tx(language, selected.wangXiang.labelEn)}
             </Text>
           </View>
         </View>
 
         <View style={[styles.box, { backgroundColor: colors.backgroundSecondary }]}>
           <Text style={[styles.boxTitle, { color: selected.wangXiang.color }]}>
-            {isZh ? `🔥 四季旺相（${selected.seasonLabelZh}）` : isEs ? '🔥 Estado Estacional' : '🔥 Seasonal State'}
+            {isZh ? `🔥 四季旺相（${selected.seasonLabelZh}）` : isEs ? '🔥 Estado Estacional' : tx(language, "🔥 Seasonal State")}
           </Text>
           <Text style={[styles.boxBody, { color: colors.textSecondary }]}>
-            {isZh ? selected.wangXiang.guidanceZh : selected.wangXiang.guidanceEn}
+            {isZh ? selected.wangXiang.guidanceZh : tx(language, selected.wangXiang.guidanceEn)}
           </Text>
         </View>
 
         <View style={[styles.box, { backgroundColor: colors.backgroundSecondary }]}>
           <Text style={[styles.boxTitle, { color: colors.primary }]}>
-            {isZh ? `🫀 通内脏真气：${selected.luminary.organZh} × ${selected.meridian.organShortZh}` : isEs ? '🫀 Resonancia Qi y Órganos' : '🫀 Qi & Organ Resonance'}
+            {isZh ? `🫀 通内脏真气：${selected.luminary.organZh} × ${selected.meridian.organShortZh}` : isEs ? '🫀 Resonancia Qi y Órganos' : tx(language, "🫀 Qi & Organ Resonance")}
           </Text>
           <Text style={[styles.boxBody, { color: colors.text }]}>
-            {isZh ? selected.resonanceZh : selected.resonanceEn}
+            {isZh ? selected.resonanceZh : tx(language, selected.resonanceEn)}
           </Text>
           <Text style={[styles.boxBody, { color: colors.textSecondary, marginTop: vs(4) }]}>
-            {isZh ? `经络当令：${selected.meridian.qiFlowZh}` : selected.meridian.qiFlowEn}
+            {isZh ? `经络当令：${selected.meridian.qiFlowZh}` : tx(language, selected.meridian.qiFlowEn)}
           </Text>
         </View>
 
         <View style={[styles.box, { backgroundColor: colors.primary + '12', borderColor: colors.primary + '30', borderWidth: 1 }]}>
           <Text style={[styles.boxTitle, { color: colors.primary }]}>
-            {isZh ? '🪷 此时顺时吐纳与过午调养' : isEs ? '🪷 Respiración y Ritmo de Ayuno' : '🪷 Breath & Fasting Guidance'}
+            {isZh ? '🪷 此时顺时吐纳与过午调养' : isEs ? '🪷 Respiración y Ritmo de Ayuno' : tx(language, "🪷 Breath & Fasting Guidance")}
           </Text>
           <Text style={[styles.boxBody, { color: colors.text }]}>
-            • {isZh ? selected.luminary.breathCueZh : selected.luminary.breathCueEn}
+            • {isZh ? selected.luminary.breathCueZh : tx(language, selected.luminary.breathCueEn)}
           </Text>
           <Text style={[styles.boxBody, { color: colors.textSecondary, marginTop: vs(4) }]}>
-            • {isZh ? selected.meridian.fastingActionZh : selected.meridian.fastingActionEn}
+            • {isZh ? selected.meridian.fastingActionZh : tx(language, selected.meridian.fastingActionEn)}
           </Text>
         </View>
       </Card>
 
       <Card style={styles.timelineCard}>
         <Text style={[styles.timelineTitle, { color: colors.text }]}>
-          {isZh ? '⏳ 今日 24 小时值班与脏腑循环表' : isEs ? '⏳ Ciclo 24h · Siete Luminarias y Meridianos' : '⏳ 24-Hour Seven Luminaries & Meridians'}
+          {isZh ? '⏳ 今日 24 小时值班与脏腑循环表' : isEs ? '⏳ Ciclo 24h · Siete Luminarias y Meridianos' : tx(language, "⏳ 24-Hour Seven Luminaries & Meridians")}
         </Text>
         {schedule.map((slot) => {
           const isSel = slot.hour === selectedHour;
@@ -327,11 +328,11 @@ export const QiZhengScreen: React.FC = () => {
             >
               <View style={styles.timelineLeft}>
                 <Text style={[styles.timelineHour, { color: isCur ? colors.primary : colors.text }]}>
-                  {isZh ? slot.hourLabel : slot.hourLabelEn}
+                  {isZh ? slot.hourLabel : tx(language, slot.hourLabelEn)}
                 </Text>
                 {isCur && (
                   <Text style={[styles.nowDot, { color: colors.primary }]}>
-                    {isZh ? '此刻' : isEs ? 'AHORA' : 'NOW'}
+                    {isZh ? '此刻' : isEs ? 'AHORA' : tx(language, "NOW")}
                   </Text>
                 )}
               </View>
@@ -340,10 +341,10 @@ export const QiZhengScreen: React.FC = () => {
               </View>
               <View style={styles.timelineCenter}>
                 <Text style={[styles.timelineLuminary, { color: colors.text }]}>
-                  {isZh ? `${slot.luminary.shortZh}（${slot.wangXiang.labelZh}）· ${slot.meridian.shichenZh}${slot.meridian.organShortZh}` : `${slot.luminary.shortEn} · ${slot.wangXiang.shortEn} · ${slot.meridian.organEn}`}
+                  {isZh ? `${slot.luminary.shortZh}（${slot.wangXiang.labelZh}）· ${slot.meridian.shichenZh}${slot.meridian.organShortZh}` : `${tx(language, slot.luminary.shortEn)} · ${tx(language, slot.wangXiang.shortEn)} · ${tx(language, slot.meridian.organEn)}`}
                 </Text>
                 <Text style={[styles.timelineTip, { color: colors.textLight }]} numberOfLines={1}>
-                  {isZh ? slot.meridian.fastingActionZh : slot.meridian.fastingActionEn}
+                  {isZh ? slot.meridian.fastingActionZh : tx(language, slot.meridian.fastingActionEn)}
                 </Text>
               </View>
             </TouchableOpacity>
@@ -356,7 +357,7 @@ export const QiZhengScreen: React.FC = () => {
           ? '说明：本页面融合传统七政值时天文周期与中医子午流注经络节律，仅作起居、饮水与呼吸引导参考，非占卜或医疗诊疗建议。'
           : isEs
           ? 'Nota: Guía cultural de bienestar que combina el Reloj Corporal de la MTC y los Cinco Elementos para hidratación, respiración y ritmo circadiano. No es consejo médico.'
-          : 'Cultural wellness guide combining traditional TCM Organ Clock & Five-Element cycles for hydration, breathwork, and circadian rhythm only. Not medical advice.'}
+          : tx(language, "Cultural wellness guide combining traditional TCM Organ Clock & Five-Element cycles for hydration, breathwork, and circadian rhythm only. Not medical advice.")}
       </Text>
     </>
   );

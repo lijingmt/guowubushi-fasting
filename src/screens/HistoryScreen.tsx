@@ -6,6 +6,7 @@ import { Card } from '../components/Card';
 import { isChineseLanguage, parseLocalDate } from '../utils/date';
 import { formatFastTimestamp, validateEditedFastingWindow } from '../utils/fastingEdit';
 import type { FastingSession } from '../types';
+import { tx } from '../i18n/uiPhrasebook';
 
 const ZH_WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
 const EN_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -56,7 +57,7 @@ export const HistoryScreen: React.FC = () => {
       {sortedFastSessions.length > 0 && (
         <View style={{ marginBottom: 20 }}>
           <Text style={[styles.title, { color: colors.text, fontSize: 20, marginBottom: 10 }]}>
-            {isZh ? '⏱️ 单次断食历史（可改起止时间）' : isEs ? '⏱️ Historial de Ayunos (Editable)' : '⏱️ Fasting Sessions (Editable)'}
+            {isZh ? '⏱️ 单次断食历史（可改起止时间）' : isEs ? '⏱️ Historial de Ayunos (Editable)' : tx(language, "⏱️ Fasting Sessions (Editable)")}
           </Text>
           {sortedFastSessions.map((session) => {
             const actualEnd = session.completedAt || session.endTime;
@@ -94,7 +95,7 @@ export const HistoryScreen: React.FC = () => {
                     }}
                   >
                     <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
-                      {isZh ? '✏️ 改时间' : '✏️ Edit'}
+                      {isZh ? '✏️ 改时间' : tx(language, "✏️ Edit")}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -147,7 +148,7 @@ export const HistoryScreen: React.FC = () => {
         <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
           <View style={{ width: '100%', maxWidth: 350, borderRadius: 20, padding: 18, backgroundColor: colors.card }}>
             <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: 8 }}>
-              {isZh ? '✏️ 修改历史断食起止时间' : '✏️ Edit Fast Window'}
+              {isZh ? '✏️ 修改历史断食起止时间' : tx(language, "✏️ Edit Fast Window")}
             </Text>
             {(() => {
               const preview = validateEditedFastingWindow(editStartMs, editEndMs, Date.now());
@@ -160,7 +161,7 @@ export const HistoryScreen: React.FC = () => {
               );
             })()}
             <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textSecondary, marginBottom: 6 }}>
-              {isZh ? '调整开始时间' : 'Shift Start'}
+              {isZh ? '调整开始时间' : tx(language, "Shift Start")}
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
               {[
@@ -189,7 +190,7 @@ export const HistoryScreen: React.FC = () => {
               ))}
             </View>
             <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textSecondary, marginBottom: 6 }}>
-              {isZh ? '调整结束时间' : 'Shift End'}
+              {isZh ? '调整结束时间' : tx(language, "Shift End")}
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
               {[
@@ -223,7 +224,7 @@ export const HistoryScreen: React.FC = () => {
                 onPress={() => setEditingFast(null)}
                 style={{ flex: 1, paddingVertical: 11, borderRadius: 12, backgroundColor: colors.backgroundSecondary, alignItems: 'center' }}
               >
-                <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>{isZh ? '取消' : 'Cancel'}</Text>
+                <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>{isZh ? '取消' : tx(language, "Cancel")}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={async () => {
@@ -234,7 +235,7 @@ export const HistoryScreen: React.FC = () => {
                 }}
                 style={{ flex: 1, paddingVertical: 11, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center' }}
               >
-                <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFF' }}>{isZh ? '保存' : 'Save'}</Text>
+                <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFF' }}>{isZh ? '保存' : tx(language, "Save")}</Text>
               </TouchableOpacity>
             </View>
           </View>

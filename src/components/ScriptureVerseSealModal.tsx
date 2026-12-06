@@ -19,6 +19,7 @@ import {
 } from '../utils/meditationScriptures';
 import { SCRIPTURE_DAILY_VERSES } from '../utils/scriptureInsights';
 import { fs, rs, vs } from '../theme/responsive';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface ScriptureVerseSealModalProps {
   visible: boolean;
@@ -63,7 +64,7 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
         await Sharing.shareAsync(uri, { mimeType: 'image/png' });
       }
     } catch {
-      Alert.alert(isZh ? '分享失败' : 'Share Failed', isZh ? '请稍后再试。' : 'Please try again.');
+      Alert.alert(isZh ? '分享失败' : tx(language, "Share Failed"), isZh ? '请稍后再试。' : tx(language, "Please try again."));
     } finally {
       setSharing(false);
     }
@@ -79,10 +80,10 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
                 {meta.tradition === 'daoist'
                   ? isZh
                     ? '☯ 道家经典 · 受持一偈'
-                    : '☯ Daoist Daily Insight'
+                    : tx(language, "☯ Daoist Daily Insight")
                   : isZh
                   ? '☸ 佛法经典 · 受持一偈'
-                  : '☸ Buddhist Daily Insight'}
+                  : tx(language, "☸ Buddhist Daily Insight")}
               </Text>
               <View style={styles.sealBadge}>
                 <Text style={styles.sealBadgeText}>{gatha.sealZh}</Text>
@@ -91,18 +92,18 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
 
             <Text style={styles.classicTitle}>{title}</Text>
             <Text style={styles.verseQuote}>
-              「{isZh ? gatha.verseZh : gatha.verseEn}」
+              「{isZh ? gatha.verseZh : tx(language, gatha.verseEn)}」
             </Text>
 
             <View style={styles.divider} />
 
             <Text style={styles.commentaryText}>
-              {isZh ? gatha.commentaryZh : gatha.commentaryEn}
+              {isZh ? gatha.commentaryZh : tx(language, gatha.commentaryEn)}
             </Text>
 
             <View style={styles.posterFooter}>
               <Text style={styles.footerMeta}>
-                {isZh ? `过午不食 · 本经已圆满 ${completedCount} 遍` : `NoonFast · ${completedCount} pass(es)`}
+                {isZh ? `过午不食 · 本经已圆满 ${completedCount} 遍` : txf(language, "NoonFast · {0} pass(es)", completedCount)}
               </Text>
               <Text style={styles.footerDate}>{new Date().toISOString().slice(0, 10)}</Text>
             </View>
@@ -121,7 +122,7 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
                 <ActivityIndicator size="small" color="#FFF" />
               ) : (
                 <Text style={styles.primaryBtnText}>
-                  {isZh ? '保存 / 分享一偈朱印海报' : 'Share Insight Seal Card'}
+                  {isZh ? '保存 / 分享一偈朱印海报' : tx(language, "Share Insight Seal Card")}
                 </Text>
               )}
             </TouchableOpacity>
@@ -130,7 +131,7 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
               style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
             >
               <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.text }}>
-                {isZh ? '合十收持' : 'Close'}
+                {isZh ? '合十收持' : tx(language, "Close")}
               </Text>
             </TouchableOpacity>
           </View>

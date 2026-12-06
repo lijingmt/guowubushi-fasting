@@ -14,6 +14,7 @@ import { PhysiologicalTimelineCard } from './PhysiologicalTimelineCard';
 import { RefeedRitualModal } from './RefeedRitualModal';
 import { formatFastTimestamp } from '../utils/fastingEdit';
 import type { Language } from '../i18n/translations';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface FastingTimerCardProps {
   colors: any;
@@ -234,7 +235,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
               style={[styles.testButton, { backgroundColor: colors.success }]}
               onPress={handleTest5Sec}
             >
-              <Text style={styles.testButtonText}>⚡ {(language === 'zh' || language === 'zh-Hant') ? `快速开始 ${lastFastingDuration}小时` : language === 'es' ? `Inicio Rápido ${lastFastingDuration}h` : `Quick Start ${lastFastingDuration}h`}</Text>
+              <Text style={styles.testButtonText}>⚡ {(language === 'zh' || language === 'zh-Hant') ? `快速开始 ${lastFastingDuration}小时` : language === 'es' ? `Inicio Rápido ${lastFastingDuration}h` : txf(language, "Quick Start {0}h", lastFastingDuration)}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={{
@@ -251,7 +252,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
               }}
             >
               <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary }}>
-                {(language === 'zh' || language === 'zh-Hant') ? '📝 忘了打开计时？补录已完成断食' : '📝 Forgot timer? Log past fast'}
+                {(language === 'zh' || language === 'zh-Hant') ? '📝 忘了打开计时？补录已完成断食' : tx(language, "📝 Forgot timer? Log past fast")}
               </Text>
             </TouchableOpacity>
             {showPostFastMood && (
@@ -270,7 +271,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                     ? '🪷 断食刚结束！一键记录此刻体感：'
                     : language === 'es'
                     ? '🪷 Ayuno completado. ¿Cómo te sientes?'
-                    : '🪷 Fast complete! Tap your post-fast energy:'}
+                    : tx(language, "🪷 Fast complete! Tap your post-fast energy:")}
                 </Text>
                 <View style={{ flexDirection: 'row', gap: rs(6) }}>
                   {[
@@ -303,7 +304,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                       }}
                     >
                       <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text }}>
-                        {opt.emoji} {language === 'zh' || language === 'zh-Hant' ? opt.zh : language === 'es' ? opt.es : opt.en}
+                        {opt.emoji} {language === 'zh' || language === 'zh-Hant' ? opt.zh : language === 'es' ? opt.es : tx(language, opt.en)}
                       </Text>
                     </TouchableOpacity>
                   ))}
@@ -326,7 +327,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                   />
                   <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: rs(6), marginBottom: vs(10) }}>
                     <Text style={{ fontSize: fs(11), color: colors.textSecondary, fontWeight: '600' }}>
-                      {isZh ? '补改开始：' : 'Backdate:'}
+                      {isZh ? '补改开始：' : tx(language, "Backdate:")}
                     </Text>
                     {[30, 60, 120, 240].map((mins) => (
                       <TouchableOpacity
@@ -366,7 +367,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                       }}
                     >
                       <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
-                        {isZh ? '✏️ 调整起止/时长' : '✏️ Edit Time'}
+                        {isZh ? '✏️ 调整起止/时长' : tx(language, "✏️ Edit Time")}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -393,10 +394,10 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
         <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: rs(20) }}>
           <View style={{ width: '100%', maxWidth: rs(350), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card }}>
             <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(10) }}>
-              {(language === 'zh' || language === 'zh-Hant') ? '补录已完成单次断食' : 'Log Completed Fast'}
+              {(language === 'zh' || language === 'zh-Hant') ? '补录已完成单次断食' : tx(language, "Log Completed Fast")}
             </Text>
             <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
-              {(language === 'zh' || language === 'zh-Hant') ? '断食时长' : 'Fasting Duration'}
+              {(language === 'zh' || language === 'zh-Hant') ? '断食时长' : tx(language, "Fasting Duration")}
             </Text>
             <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(12) }}>
               {[14, 16, 18, 20].map((h) => (
@@ -418,13 +419,13 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
               ))}
             </View>
             <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
-              {(language === 'zh' || language === 'zh-Hant') ? '何时结束进食/断食？' : 'Ended when?'}
+              {(language === 'zh' || language === 'zh-Hant') ? '何时结束进食/断食？' : tx(language, "Ended when?")}
             </Text>
             <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(16) }}>
               {[
-                { label: (language === 'zh' || language === 'zh-Hant') ? '刚刚' : 'Now', ago: 0 },
-                { label: (language === 'zh' || language === 'zh-Hant') ? '1小时前' : '1h ago', ago: 1 },
-                { label: (language === 'zh' || language === 'zh-Hant') ? '2小时前' : '2h ago', ago: 2 },
+                { label: (language === 'zh' || language === 'zh-Hant') ? '刚刚' : tx(language, "Now"), ago: 0 },
+                { label: (language === 'zh' || language === 'zh-Hant') ? '1小时前' : tx(language, "1h ago"), ago: 1 },
+                { label: (language === 'zh' || language === 'zh-Hant') ? '2小时前' : tx(language, "2h ago"), ago: 2 },
               ].map((opt) => (
                 <TouchableOpacity
                   key={opt.ago}
@@ -449,7 +450,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                 onPress={() => setShowBackfillModal(false)}
               >
                 <Text style={{ fontSize: fs(14), fontWeight: '700', color: colors.text }}>
-                  {(language === 'zh' || language === 'zh-Hant') ? '取消' : 'Cancel'}
+                  {(language === 'zh' || language === 'zh-Hant') ? '取消' : tx(language, "Cancel")}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -461,15 +462,15 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                   setShowBackfillModal(false);
                   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                   Alert.alert(
-                    (language === 'zh' || language === 'zh-Hant') ? '已补录' : 'Logged',
+                    (language === 'zh' || language === 'zh-Hant') ? '已补录' : tx(language, "Logged"),
                     (language === 'zh' || language === 'zh-Hant')
                       ? `已记录 1 次 ${backfillHours} 小时轻断食。`
-                      : `Logged a ${backfillHours}h fasting session.`
+                      : txf(language, "Logged a {0}h fasting session.", backfillHours)
                   );
                 }}
               >
                 <Text style={{ fontSize: fs(14), fontWeight: '700', color: '#FFF' }}>
-                  {(language === 'zh' || language === 'zh-Hant') ? '确认补录' : 'Save'}
+                  {(language === 'zh' || language === 'zh-Hant') ? '确认补录' : tx(language, "Save")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -486,13 +487,13 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
         <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: rs(20) }}>
           <View style={{ width: '100%', maxWidth: rs(350), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card }}>
             <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(10) }}>
-              {(language === 'zh' || language === 'zh-Hant') ? '✏️ 调整当前断食起止' : '✏️ Edit Active Fast'}
+              {(language === 'zh' || language === 'zh-Hant') ? '✏️ 调整当前断食起止' : tx(language, "✏️ Edit Active Fast")}
             </Text>
             <Text style={{ fontSize: fs(12.5), color: colors.textSecondary, textAlign: 'center', marginBottom: vs(10) }}>
-              {`${(language === 'zh' || language === 'zh-Hant') ? '开始' : 'Start'}: ${formatFastTimestamp(draftStartTime, language === 'zh' || language === 'zh-Hant')}  →  ${(language === 'zh' || language === 'zh-Hant') ? '预计结束' : 'Target End'}: ${formatFastTimestamp(draftStartTime + draftDurationHours * 3600000, language === 'zh' || language === 'zh-Hant')}`}
+              {`${(language === 'zh' || language === 'zh-Hant') ? '开始' : tx(language, "Start")}: ${formatFastTimestamp(draftStartTime, language === 'zh' || language === 'zh-Hant')}  →  ${(language === 'zh' || language === 'zh-Hant') ? '预计结束' : tx(language, "Target End")}: ${formatFastTimestamp(draftStartTime + draftDurationHours * 3600000, language === 'zh' || language === 'zh-Hant')}`}
             </Text>
             <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
-              {(language === 'zh' || language === 'zh-Hant') ? '微调开始时间（早开 / 晚开均可）' : 'Shift Start Time'}
+              {(language === 'zh' || language === 'zh-Hant') ? '微调开始时间（早开 / 晚开均可）' : tx(language, "Shift Start Time")}
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), marginBottom: vs(12) }}>
               {[
@@ -526,7 +527,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
               ))}
             </View>
             <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
-              {(language === 'zh' || language === 'zh-Hant') ? '目标断食时长' : 'Target Duration'}
+              {(language === 'zh' || language === 'zh-Hant') ? '目标断食时长' : tx(language, "Target Duration")}
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), marginBottom: vs(16) }}>
               {[14, 16, 18, 20, 24].map((h) => {
@@ -560,7 +561,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                 onPress={() => setShowEditActiveModal(false)}
               >
                 <Text style={{ fontSize: fs(14), fontWeight: '700', color: colors.text }}>
-                  {(language === 'zh' || language === 'zh-Hant') ? '取消' : 'Cancel'}
+                  {(language === 'zh' || language === 'zh-Hant') ? '取消' : tx(language, "Cancel")}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -572,7 +573,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                 }}
               >
                 <Text style={{ fontSize: fs(14), fontWeight: '700', color: '#FFF' }}>
-                  {(language === 'zh' || language === 'zh-Hant') ? '保存调整' : 'Save'}
+                  {(language === 'zh' || language === 'zh-Hant') ? '保存调整' : tx(language, "Save")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -967,7 +968,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
   };
 
   const t = {
-    cancel: (language === 'zh' || language === 'zh-Hant') ? '取消' : language === 'es' ? 'Cancelar' : 'Cancel',
+    cancel: (language === 'zh' || language === 'zh-Hant') ? '取消' : language === 'es' ? 'Cancelar' : tx(language, "Cancel"),
   };
 
   const handleStart = () => {
@@ -1029,7 +1030,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
                           ? `${proto.labelZh} 高阶协议属于全享 Pro 权益（14h / 16h / 18h 永久免费）`
                           : isEs
                           ? `El protocolo ${proto.labelEs} requiere NoonFast Pro (14h/16h/18h son gratis).`
-                          : `${proto.labelEn} is unlocked with NoonFast Pro (14h, 16h & 18h stay free forever).`
+                          : txf(language, "{0} is unlocked with NoonFast Pro (14h, 16h & 18h stay free forever).", proto.labelEn)
                       );
                       return;
                     }
@@ -1053,7 +1054,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
             if (!activeProto) return null;
             return (
               <Text style={{ fontSize: fs(12), color: colors.textSecondary, textAlign: 'center', marginBottom: vs(10) }}>
-                {isZh ? `${activeProto.labelZh} · ${activeProto.descZh}` : isEs ? `${activeProto.labelEs} · ${activeProto.descEs}` : `${activeProto.labelEn} · ${activeProto.descEn}`}
+                {isZh ? `${activeProto.labelZh} · ${activeProto.descZh}` : isEs ? `${activeProto.labelEs} · ${activeProto.descEs}` : `${tx(language, activeProto.labelEn)} · ${tx(language, activeProto.descEn)}`}
               </Text>
             );
           })()}

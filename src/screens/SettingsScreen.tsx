@@ -45,6 +45,7 @@ import {
 } from '../utils/templeAffiliation';
 import * as Haptics from 'expo-haptics';
 import type { FastingGoal, FastingTier } from '../types';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 // 开发者模式
 const IS_DEV = __DEV__;
@@ -151,34 +152,34 @@ export const SettingsScreen: React.FC = () => {
       ? `我正在使用"过午不食"app来追踪禁食习惯，推荐你也试试！\n${appUrl}`
       : language === 'es'
       ? `Estoy usando la app "NoonFast · Ayuno Circadiano" para seguir mis hábitos de ayuno. ¡Te la recomiendo!\n${appUrl}`
-      : `I'm practicing Circadian Zen Fasting with NoonFast — mindful fasting meets Eastern rhythm!\n${appUrl}`;
+      : txf(language, "I'm practicing Circadian Zen Fasting with NoonFast — mindful fasting meets Eastern rhythm!\n{0}", appUrl);
 
     const copyAndAlert = async () => {
       await Clipboard.setStringAsync(appUrl);
-      const copyMsg = (language === 'zh' || language === 'zh-Hant') ? '链接已复制到剪贴板' : language === 'es' ? 'Enlace copiado' : 'Link copied to clipboard';
+      const copyMsg = (language === 'zh' || language === 'zh-Hant') ? '链接已复制到剪贴板' : language === 'es' ? 'Enlace copiado' : tx(language, "Link copied to clipboard");
       const openWeChatMsg = (language === 'zh' || language === 'zh-Hant')
         ? '\n\n请打开微信，粘贴链接发送给朋友'
         : language === 'es'
         ? '\n\nPega el enlace en WhatsApp, Mensajes o cualquier app para compartir.'
-        : '\n\nPaste the link in Messages, WhatsApp, or any app to share.';
+        : tx(language, "\n\nPaste the link in Messages, WhatsApp, or any app to share.");
       Alert.alert(copyMsg, openWeChatMsg);
     };
 
     // Show options
     Alert.alert(
-      (language === 'zh' || language === 'zh-Hant') ? '分享应用' : language === 'es' ? 'Compartir App' : 'Share App',
+      (language === 'zh' || language === 'zh-Hant') ? '分享应用' : language === 'es' ? 'Compartir App' : tx(language, "Share App"),
       (language === 'zh' || language === 'zh-Hant')
         ? '选择分享方式'
         : language === 'es'
         ? 'Elige cómo compartir'
-        : 'Choose how to share',
+        : tx(language, "Choose how to share"),
       [
         {
-          text: (language === 'zh' || language === 'zh-Hant') ? '复制链接' : language === 'es' ? 'Copiar enlace' : 'Copy Link',
+          text: (language === 'zh' || language === 'zh-Hant') ? '复制链接' : language === 'es' ? 'Copiar enlace' : tx(language, "Copy Link"),
           onPress: copyAndAlert,
         },
         {
-          text: (language === 'zh' || language === 'zh-Hant') ? '系统分享' : language === 'es' ? 'Compartir' : 'Share',
+          text: (language === 'zh' || language === 'zh-Hant') ? '系统分享' : language === 'es' ? 'Compartir' : tx(language, "Share"),
           onPress: async () => {
             try {
               await Share.share({
@@ -191,7 +192,7 @@ export const SettingsScreen: React.FC = () => {
           },
         },
         {
-          text: (language === 'zh' || language === 'zh-Hant') ? '取消' : language === 'es' ? 'Cancelar' : 'Cancel',
+          text: (language === 'zh' || language === 'zh-Hant') ? '取消' : language === 'es' ? 'Cancelar' : tx(language, "Cancel"),
           style: 'cancel',
         },
       ]
@@ -282,8 +283,17 @@ export const SettingsScreen: React.FC = () => {
       onPress={onPress}
       disabled={!onPress}
     >
-      <Text style={[styles.settingLabel, { color: colors.text }]}>{label}</Text>
-      {value && <Text style={[styles.settingValue, { color: colors.textLight }]}>{value}</Text>}
+      <Text style={[styles.settingLabel, { color: colors.text, flexShrink: 1 }]} numberOfLines={2}>
+        {label}
+      </Text>
+      {value && (
+        <Text
+          numberOfLines={2}
+          style={[styles.settingValue, { color: colors.textLight, flex: 1, textAlign: 'right' }]}
+        >
+          {value}
+        </Text>
+      )}
       {rightElement}
       {onPress && !rightElement && (
         <Text style={[styles.settingValue, { color: colors.textLight }]}>›</Text>
@@ -318,7 +328,7 @@ export const SettingsScreen: React.FC = () => {
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
               <Text style={[styles.profileName, { color: colors.text }]}>
-                {social.nickname || (isZh ? '清修同修' : 'Mindful Practitioner')}
+                {social.nickname || (isZh ? '清修同修' : tx(language, "Mindful Practitioner"))}
               </Text>
               {teaBadge && (
                 <View
@@ -332,7 +342,7 @@ export const SettingsScreen: React.FC = () => {
                   }}
                 >
                   <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#B93A32' }}>
-                    {isZh ? teaBadge.titleZh : isEs ? teaBadge.titleEs : teaBadge.titleEn}
+                    {isZh ? teaBadge.titleZh : isEs ? teaBadge.titleEs : tx(language, teaBadge.titleEn)}
                   </Text>
                 </View>
               )}
@@ -340,30 +350,30 @@ export const SettingsScreen: React.FC = () => {
             <Text style={[styles.profileMeta, { color: colors.textSecondary }]}>
               {isZh
                 ? `${growthProfile.title} · 连胜 ${stats.currentStreak} 天 · 行脚 ${pilgrimage.totalKm} km`
-                : `Lv.${growthProfile.level} · ${stats.currentStreak}d streak · ${pilgrimage.totalKm} km`}
+                : txf(language, "Lv.{0} · {1}d streak · {2} km", growthProfile.level, stats.currentStreak, pilgrimage.totalKm)}
             </Text>
           </View>
         </View>
         <View style={styles.profileStatsRow}>
           <View style={[styles.profileMiniTile, { backgroundColor: colors.backgroundSecondary }]}>
             <Text style={[styles.profileMiniVal, { color: colors.primary }]}>{retentionState.repairCards}</Text>
-            <Text style={[styles.profileMiniLbl, { color: colors.textSecondary }]}>{isZh ? '护航补签卡' : 'Repair Cards'}</Text>
+            <Text style={[styles.profileMiniLbl, { color: colors.textSecondary }]}>{isZh ? '护航补签卡' : tx(language, "Repair Cards")}</Text>
           </View>
           <View style={[styles.profileMiniTile, { backgroundColor: colors.backgroundSecondary }]}>
             <Text style={[styles.profileMiniVal, { color: colors.error }]}>{pilgrimage.unlockedStamps.length}</Text>
-            <Text style={[styles.profileMiniLbl, { color: colors.textSecondary }]}>{isZh ? '已获印章' : 'Stamps'}</Text>
+            <Text style={[styles.profileMiniLbl, { color: colors.textSecondary }]}>{isZh ? '已获印章' : tx(language, "Stamps")}</Text>
           </View>
           <View style={[styles.profileMiniTile, { backgroundColor: colors.backgroundSecondary }]}>
             <Text style={[styles.profileMiniVal, { color: colors.warning }]}>{stats.totalMeditationMinutes}m</Text>
-            <Text style={[styles.profileMiniLbl, { color: colors.textSecondary }]}>{isZh ? '累计静坐' : 'Zen Min'}</Text>
+            <Text style={[styles.profileMiniLbl, { color: colors.textSecondary }]}>{isZh ? '累计静坐' : tx(language, "Zen Min")}</Text>
           </View>
         </View>
         <View style={styles.quickNavGrid}>
           {[
-            { label: isZh ? '📊 统计' : '📊 Stats', route: 'Stats' },
-            { label: isZh ? '📅 历史' : '📅 History', route: 'History' },
-            { label: isZh ? '🍽️ 饮食' : '🍽️ Meals', route: 'Meals' },
-            { label: isZh ? '✨ 今日修行' : '✨ Practice', route: 'Retention' },
+            { label: isZh ? '📊 统计' : tx(language, "📊 Stats"), route: 'Stats' },
+            { label: isZh ? '📅 历史' : tx(language, "📅 History"), route: 'History' },
+            { label: isZh ? '🍽️ 饮食' : tx(language, "🍽️ Meals"), route: 'Meals' },
+            { label: isZh ? '✨ 今日修行' : tx(language, "✨ Practice"), route: 'Retention' },
           ].map((item) => (
             <TouchableOpacity
               key={item.route}
@@ -379,35 +389,35 @@ export const SettingsScreen: React.FC = () => {
       {isBillingEnabled && (
         <>
           <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-            {isZh ? '清修会员与随喜奉茶' : isEs ? 'Membresía NoonFast y Té' : 'NoonFast Membership & Tea'}
+            {isZh ? '清修会员与随喜奉茶' : isEs ? 'Membresía NoonFast y Té' : tx(language, "NoonFast Membership & Tea")}
           </Text>
           <Card>
             <SettingItem
               label={
                 isProUnlocked
-                  ? isZh ? '🪷 禅境全享 Pro 生效中' : isEs ? '🪷 NoonFast Pro Activo' : '🪷 NoonFast Pro Active'
+                  ? isZh ? '🪷 禅境全享 Pro 生效中' : isEs ? '🪷 NoonFast Pro Activo' : tx(language, "🪷 NoonFast Pro Active")
                   : isLiteUnlocked
-                  ? isZh ? '🎋 雅致清修 Lite 生效中' : isEs ? '🎋 NoonFast Lite Activo' : '🎋 NoonFast Lite Active'
-                  : isZh ? '🪷 清修会员 · 雅致 / 全享 Pro' : isEs ? '🪷 Membresía Lite y Pro' : '🪷 NoonFast Lite & Pro Plans'
+                  ? isZh ? '🎋 雅致清修 Lite 生效中' : isEs ? '🎋 NoonFast Lite Activo' : tx(language, "🎋 NoonFast Lite Active")
+                  : isZh ? '🪷 清修会员 · 雅致 / 全享 Pro' : isEs ? '🪷 Membresía Lite y Pro' : tx(language, "🪷 NoonFast Lite & Pro Plans")
               }
               value={
                 subscriptionTier === 'pro'
-                  ? isZh ? '管理与茶礼' : 'Manage'
+                  ? isZh ? '管理与茶礼' : tx(language, "Manage")
                   : subscriptionTier === 'lite'
-                  ? isZh ? '升级全享 Pro' : 'Upgrade Pro'
-                  : isZh ? '雅致 / 全享 · 7天试用' : 'Lite · Pro'
+                  ? isZh ? '升级全享 Pro' : tx(language, "Upgrade Pro")
+                  : isZh ? '雅致 / 全享 · 7天试用' : tx(language, "Lite · Pro")
               }
               onPress={() => openProStore(undefined, isLiteUnlocked ? 'pro' : 'pro')}
             />
             <Divider />
             <SettingItem
-              label={isZh ? '🍵 随喜奉茶 · 支持独立开发' : isEs ? '🍵 Invitar un Té al Autor' : '🍵 Voluntary Tea Tip'}
-              value={proState.teaTipsCount > 0 ? `×${proState.teaTipsCount}` : isZh ? '不锁功能' : 'Optional'}
+              label={isZh ? '🍵 随喜奉茶 · 支持独立开发' : isEs ? '🍵 Invitar un Té al Autor' : tx(language, "🍵 Voluntary Tea Tip")}
+              value={proState.teaTipsCount > 0 ? `×${proState.teaTipsCount}` : isZh ? '不锁功能' : tx(language, "Optional")}
               onPress={() => openProStore()}
             />
             <Divider />
             <SettingItem
-              label={isZh ? '🔄 恢复购买' : isEs ? '🔄 Restaurar Compras' : '🔄 Restore Purchases'}
+              label={isZh ? '🔄 恢复购买' : isEs ? '🔄 Restaurar Compras' : tx(language, "🔄 Restore Purchases")}
               onPress={() => {
                 Haptics.selectionAsync();
                 void restoreProPurchases();
@@ -419,32 +429,32 @@ export const SettingsScreen: React.FC = () => {
 
       {/* 节律与模式 */}
       <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-        {isZh ? '节律与模式' : isEs ? 'Ritmo y Modo' : 'Rhythm & Mode'}
+        {isZh ? '节律与模式' : isEs ? 'Ritmo y Modo' : tx(language, "Rhythm & Mode")}
       </Text>
       <Card>
         <SettingItem
-          label={isZh ? '当前目标' : isEs ? 'Objetivo Principal' : 'Main Goal'}
-          value={isZh ? currentGoal.titleZh : isEs ? currentGoal.titleEs : currentGoal.titleEn}
+          label={isZh ? '当前目标' : isEs ? 'Objetivo Principal' : tx(language, "Main Goal")}
+          value={isZh ? currentGoal.titleZh : isEs ? currentGoal.titleEs : tx(language, currentGoal.titleEn)}
           onPress={() => setShowGoalPicker(true)}
         />
         <Divider />
         <SettingItem
-          label={isZh ? '过午阶梯' : isEs ? 'Nivel de Ayuno' : 'Fasting Tier'}
-          value={isZh ? `${currentTier.nameZh} (${currentTier.windowZh})` : isEs ? `${currentTier.nameEs} (${currentTier.ratio})` : `${currentTier.nameEn} (${currentTier.ratio})`}
+          label={isZh ? '过午阶梯' : isEs ? 'Nivel de Ayuno' : tx(language, "Fasting Tier")}
+          value={isZh ? `${currentTier.nameZh} (${currentTier.windowZh})` : isEs ? `${currentTier.nameEs} (${currentTier.ratio})` : `${tx(language, currentTier.nameEn)} (${currentTier.ratio})`}
           onPress={() => setShowTierPicker(true)}
         />
         <Divider />
         <View style={styles.settingItem}>
           <View style={{ flex: 1, paddingRight: 12 }}>
             <Text style={[styles.settingLabel, { color: colors.text }]}>
-              {isZh ? '🏠 首页极简专注视图' : isEs ? '🏠 Vista Enfocada de Inicio' : '🏠 Home Focus Mode'}
+              {isZh ? '🏠 首页极简专注视图' : isEs ? '🏠 Vista Enfocada de Inicio' : tx(language, "🏠 Home Focus Mode")}
             </Text>
             <Text style={[styles.settingDesc, { color: colors.textLight }]}>
               {isZh
                 ? '首屏仅突出时钟罗盘、4键快记与打卡，折叠次要统计卡片'
                 : isEs
                 ? 'Muestra reloj, acciones rápidas y registro al frente; colapsa tarjetas extra'
-                : 'Keeps first screen focused on compass, quick actions & check-in'}
+                : tx(language, "Keeps first screen focused on compass, quick actions & check-in")}
             </Text>
           </View>
           <Switch
@@ -461,14 +471,14 @@ export const SettingsScreen: React.FC = () => {
         <View style={styles.settingItem}>
           <View style={{ flex: 1, paddingRight: 12 }}>
             <Text style={[styles.settingLabel, { color: colors.text }]}>
-              {isZh ? '传统过午修行风格' : isEs ? 'Estilo Tradicional NoonFast' : 'Traditional Practice Style'}
+              {isZh ? '传统过午修行风格' : isEs ? 'Estilo Tradicional NoonFast' : tx(language, "Traditional Practice Style")}
             </Text>
             <Text style={[styles.settingDesc, { color: colors.textLight }]}>
               {isZh
                 ? '开启后突出传统典籍与清修称谓，关闭则偏向现代轻断食'
                 : isEs
                 ? 'Destaca términos orientales clásicos o usa un tono moderno de bienestar'
-                : 'Emphasize classical terms or keep modern wellness phrasing'}
+                : tx(language, "Emphasize classical terms or keep modern wellness phrasing")}
             </Text>
           </View>
           <Switch
@@ -482,14 +492,14 @@ export const SettingsScreen: React.FC = () => {
         <View style={styles.settingItem}>
           <View style={{ flex: 1, paddingRight: 12 }}>
             <Text style={[styles.settingLabel, { color: colors.text }]}>
-              {isZh ? '🏆 职业运动员专业模式' : isEs ? '🏆 Modo Atleta Pro' : '🏆 Pro Athlete Rhythm Mode'}
+              {isZh ? '🏆 职业运动员专业模式' : isEs ? '🏆 Modo Atleta Pro' : tx(language, "🏆 Pro Athlete Rhythm Mode")}
             </Text>
             <Text style={[styles.settingDesc, { color: colors.textLight }]}>
               {isZh
                 ? '适配训练日 / 赛前蓄能 / 比赛日 / 赛后 HRV 修复节律（免费开启）'
                 : isEs
                 ? 'Fases de Entreno, Pre-Juego, Partido y Recuperación HRV (Gratis)'
-                : 'Adapts fueling, box breathing & HRV recovery for Training/Taper/Match (Free)'}
+                : tx(language, "Adapts fueling, box breathing & HRV recovery for Training/Taper/Match (Free)")}
             </Text>
           </View>
           <Switch
@@ -509,7 +519,7 @@ export const SettingsScreen: React.FC = () => {
         <View style={styles.settingItem}>
           <View style={{ flex: 1, paddingRight: 12 }}>
             <Text style={[styles.settingLabel, { color: colors.text }]}>
-              {isZh ? '⚖️ 生理节律安全模式' : isEs ? '⚖️ Perfil Fisiológico' : '⚖️ Physiology Mode'}
+              {isZh ? '⚖️ 生理节律安全模式' : isEs ? '⚖️ Perfil Fisiológico' : tx(language, "⚖️ Physiology Mode")}
             </Text>
             <Text style={[styles.settingDesc, { color: colors.textLight }]}>
               {isZh
@@ -521,8 +531,8 @@ export const SettingsScreen: React.FC = () => {
                     ? 'Modo femenino: ⛔ Retención desactivada por seguridad y pausa menstrual gratis'
                     : 'Modo masculino: habilita meditación vital matinal y foco atlético')
                 : (settings.vitalityProfile === 'female_cycle'
-                    ? 'Female Cycle-Safe: ⛔ Jing-to-Qi disabled for safety; Free 7d Period Pause ready'
-                    : 'Male Rhythm: enables Morning Vitality Meditation & Camp Conservation assist')}
+                    ? tx(language, "Female Cycle-Safe: ⛔ Jing-to-Qi disabled for safety; Free 7d Period Pause ready")
+                    : tx(language, "Male Rhythm: enables Morning Vitality Meditation & Camp Conservation assist"))}
             </Text>
           </View>
           <Switch
@@ -539,12 +549,12 @@ export const SettingsScreen: React.FC = () => {
                     ? '已开启女性生理安全护航'
                     : isEs
                     ? 'Modo Femenino Seguro Activado'
-                    : 'Female Safety Mode Enabled',
+                    : tx(language, "Female Safety Mode Enabled"),
                   isZh
                     ? '为保护盆底肌与经期节律，已自动禁止「炼精化气」功能；您仍可免费使用 7 日生理期暂停、7 日一念代万念与进阶「耳根圆通」打坐。'
                     : isEs
                     ? 'Por seguridad del suelo pélvico y equilibrio hormonal, la práctica masculina se ha desactivado automáticamente. Puedes usar gratis la Pausa Menstrual, Mente Serena y Meditación Auditiva.'
-                    : 'For pelvic-floor & hormonal cycle safety, Jing-to-Qi breath-retention is now disabled. Free 7d Period Rest, 7-Day Still-Mind, and Ear-Organ meditation remain available.'
+                    : tx(language, "For pelvic-floor & hormonal cycle safety, Jing-to-Qi breath-retention is now disabled. Free 7d Period Rest, 7-Day Still-Mind, and Ear-Organ meditation remain available.")
                 );
               }
             }}
@@ -556,14 +566,14 @@ export const SettingsScreen: React.FC = () => {
         <View style={styles.settingItem}>
           <View style={{ flex: 1, paddingRight: 12 }}>
             <Text style={[styles.settingLabel, { color: colors.text }]}>
-              {isZh ? '🩸 女性生理期温养暂停（免费）' : isEs ? '🩸 Pausa Menstrual (Gratis)' : '🩸 Period Rest Mode (Free)'}
+              {isZh ? '🩸 女性生理期温养暂停（免费）' : isEs ? '🩸 Pausa Menstrual (Gratis)' : tx(language, "🩸 Period Rest Mode (Free)")}
             </Text>
             <Text style={[styles.settingDesc, { color: colors.textLight }]}>
               {isZh
                 ? '经期一键暂停炼精化气与严格断食，自动保留连胜 7 天（不扣暂停券）'
                 : isEs
                 ? 'Pausa gratuita de 7 días con protección de racha y sin respiración intensa'
-                : 'Pauses strict fasts & upward breathwork with free 7-day streak protection'}
+                : tx(language, "Pauses strict fasts & upward breathwork with free 7-day streak protection")}
             </Text>
           </View>
           <Switch
@@ -585,18 +595,18 @@ export const SettingsScreen: React.FC = () => {
           <>
             <Divider />
             <SettingItem
-              label={isZh ? '🛡️ 护航暂停券生效中' : '🛡️ Active Pause Pass'}
+              label={isZh ? '🛡️ 护航暂停券生效中' : tx(language, "🛡️ Active Pause Pass")}
               value={`${
                 PAUSE_REASONS.find((r) => r.id === settings.pausePass?.reason)?.[isZh ? 'labelZh' : 'labelEn'] || settings.pausePass.reason
-              } (${settings.pausePass.startDate} ~ ${settings.pausePass.endDate}) · ${isZh ? '点此解除' : 'Tap to clear'}`}
+              } (${settings.pausePass.startDate} ~ ${settings.pausePass.endDate}) · ${isZh ? '点此解除' : tx(language, "Tap to clear")}`}
               onPress={() => {
                 Alert.alert(
-                  isZh ? '提前结束护航暂停？' : 'End Pause Pass Early?',
-                  isZh ? '解除后将恢复正常节律判定，已保护天数继续保留连胜。' : 'Resume regular schedule while keeping protected streak days.',
+                  isZh ? '提前结束护航暂停？' : tx(language, "End Pause Pass Early?"),
+                  isZh ? '解除后将恢复正常节律判定，已保护天数继续保留连胜。' : tx(language, "Resume regular schedule while keeping protected streak days."),
                   [
                     { text: t.cancel, style: 'cancel' },
                     {
-                      text: isZh ? '确认解除' : 'Clear',
+                      text: isZh ? '确认解除' : tx(language, "Clear"),
                       onPress: () => updateSettings({ pausePass: null }),
                     },
                   ]
@@ -634,14 +644,14 @@ export const SettingsScreen: React.FC = () => {
             <View style={styles.settingItem}>
               <View style={{ flex: 1, paddingRight: 12 }}>
                 <Text style={[styles.settingLabel, { color: colors.text }]}>
-                  {isZh ? '🌊 欲念高峰前 15 分钟防护' : isEs ? '🌊 Guardia 15m Pre-Antojo' : '🌊 15m Pre-Craving Guard'}
+                  {isZh ? '🌊 欲念高峰前 15 分钟防护' : isEs ? '🌊 Guardia 15m Pre-Antojo' : tx(language, "🌊 15m Pre-Craving Guard")}
                 </Text>
                 <Text style={[styles.settingDesc, { color: colors.textLight }]}>
                   {isZh
                     ? '按历史嘴馋高发时辰（默认 20:45）发送温和喝水呼吸提示'
                     : isEs
                     ? 'Aviso suave 15 min antes de tu franja crítica de antojo'
-                    : 'Gentle hydration & breath cue 15m before your peak craving window'}
+                    : tx(language, "Gentle hydration & breath cue 15m before your peak craving window")}
                 </Text>
               </View>
               <Switch
@@ -663,14 +673,14 @@ export const SettingsScreen: React.FC = () => {
             <View style={styles.settingItem}>
               <View style={{ flex: 1, paddingRight: 12 }}>
                 <Text style={[styles.settingLabel, { color: colors.text }]}>
-                  {isZh ? '🛡️ 晚间连胜守护提醒' : isEs ? '🛡️ Rescate Nocturno de Racha' : '🛡️ Evening Streak Rescue'}
+                  {isZh ? '🛡️ 晚间连胜守护提醒' : isEs ? '🛡️ Rescate Nocturno de Racha' : tx(language, "🛡️ Evening Streak Rescue")}
                 </Text>
                 <Text style={[styles.settingDesc, { color: colors.textLight }]}>
                   {isZh
                     ? '21:30 尚未打卡时温馨提示完成记录或使用连胜豁免券'
                     : isEs
                     ? 'Aviso a las 21:30 si falta tu registro para no perder tu racha'
-                    : '21:30 nudge when you have a streak to log or apply a Pause Pass'}
+                    : tx(language, "21:30 nudge when you have a streak to log or apply a Pause Pass")}
                 </Text>
               </View>
               <Switch
@@ -694,49 +704,49 @@ export const SettingsScreen: React.FC = () => {
 
       {/* 数据记录 */}
       <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-        {(language === 'zh' || language === 'zh-Hant') ? '数据记录' : language === 'es' ? 'Registros' : 'Records'}
+        {(language === 'zh' || language === 'zh-Hant') ? '数据记录' : language === 'es' ? 'Registros' : tx(language, "Records")}
       </Text>
       <Card>
         <SettingItem
-          label={(language === 'zh' || language === 'zh-Hant') ? '📊 统计数据' : language === 'es' ? '📊 Estadísticas' : '📊 Statistics'}
+          label={(language === 'zh' || language === 'zh-Hant') ? '📊 统计数据' : language === 'es' ? '📊 Estadísticas' : tx(language, "📊 Statistics")}
           onPress={() => navigation.navigate('Stats')}
         />
         <Divider />
         <SettingItem
-          label={(language === 'zh' || language === 'zh-Hant') ? '📅 打卡历史' : language === 'es' ? '📅 Historial' : '📅 History'}
+          label={(language === 'zh' || language === 'zh-Hant') ? '📅 打卡历史' : language === 'es' ? '📅 Historial' : tx(language, "📅 History")}
           onPress={() => navigation.navigate('History')}
         />
         <Divider />
         <SettingItem
-          label={(language === 'zh' || language === 'zh-Hant') ? '🍽️ 饮食记录' : language === 'es' ? '🍽️ Comidas' : '🍽️ Meals'}
+          label={(language === 'zh' || language === 'zh-Hant') ? '🍽️ 饮食记录' : language === 'es' ? '🍽️ Comidas' : tx(language, "🍽️ Meals")}
           onPress={() => navigation.navigate('Meals')}
         />
         <Divider />
         <SettingItem
-          label={isZh ? '🪐 七政流注 · 24h 经络盘' : isEs ? '🧭 Reloj Corporal MTC · 24h' : '🧭 TCM Body Clock · 24h'}
-          value={isZh ? '七政值时 · 旺相 · 脏腑' : isEs ? 'Circadiano · Elementos · Meridianos' : 'Circadian · Five Elements · Meridians'}
+          label={isZh ? '🪐 七政流注 · 24h 经络盘' : isEs ? '🧭 Reloj Corporal MTC · 24h' : tx(language, "🧭 TCM Body Clock · 24h")}
+          value={isZh ? '七政值时 · 旺相 · 脏腑' : isEs ? 'Circadiano · Elementos · Meridianos' : tx(language, "Circadian · Five Elements · Meridians")}
           onPress={() => navigation.navigate('QiZheng')}
         />
       </Card>
 
       {/* Social / Community */}
       <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-        {(language === 'zh' || language === 'zh-Hant') ? '同修社区' : language === 'es' ? 'Comunidad' : 'Community'}
+        {(language === 'zh' || language === 'zh-Hant') ? '同修社区' : language === 'es' ? 'Comunidad' : tx(language, "Community")}
       </Text>
       <Card>
         <View style={styles.settingItem}>
           <View>
             <Text style={[styles.settingLabel, { color: colors.text }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '法号/昵称' : 'Nickname'}
+              {(language === 'zh' || language === 'zh-Hant') ? '法号/昵称' : tx(language, "Nickname")}
             </Text>
             <Text style={[styles.settingDesc, { color: colors.textLight }]}>
-              {social.nickname || ((language === 'zh' || language === 'zh-Hant') ? '未设置' : 'Not set')}
+              {social.nickname || ((language === 'zh' || language === 'zh-Hant') ? '未设置' : tx(language, "Not set"))}
             </Text>
           </View>
         </View>
         <Divider />
         <SettingItem
-          label={(language === 'zh' || language === 'zh-Hant') ? '👥 同修好友' : '👥 Friends'}
+          label={(language === 'zh' || language === 'zh-Hant') ? '👥 同修好友' : tx(language, "👥 Friends")}
           value={social.friends.length > 0 ? `${social.friends.length}` : undefined}
           onPress={() => navigation.navigate('Friends')}
         />
@@ -744,7 +754,7 @@ export const SettingsScreen: React.FC = () => {
         <View style={styles.settingItem}>
           <View>
             <Text style={[styles.settingLabel, { color: colors.text }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '我的同修码' : 'Friend Code'}
+              {(language === 'zh' || language === 'zh-Hant') ? '我的同修码' : tx(language, "Friend Code")}
             </Text>
             <Text style={[styles.settingDesc, { color: colors.textLight, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' }]}>
               {social.userId}
@@ -753,11 +763,11 @@ export const SettingsScreen: React.FC = () => {
           <TouchableOpacity
             onPress={async () => {
               await Clipboard.setStringAsync(social.userId);
-              Alert.alert((language === 'zh' || language === 'zh-Hant') ? '已复制' : 'Copied!');
+              Alert.alert((language === 'zh' || language === 'zh-Hant') ? '已复制' : tx(language, "Copied!"));
             }}
           >
             <Text style={[styles.settingValue, { color: colors.primary }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '复制' : 'Copy'}
+              {(language === 'zh' || language === 'zh-Hant') ? '复制' : tx(language, "Copy")}
             </Text>
           </TouchableOpacity>
         </View>
@@ -798,7 +808,7 @@ export const SettingsScreen: React.FC = () => {
         <Divider />
         <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
           <Text style={[styles.settingLabel, { color: colors.text, marginBottom: 8 }]}>
-            {isZh ? '🎨 东方美学皮肤' : isEs ? '🎨 Tema Oriental' : '🎨 Eastern Aesthetic Skin'}
+            {isZh ? '🎨 东方美学皮肤' : isEs ? '🎨 Tema Oriental' : tx(language, "🎨 Eastern Aesthetic Skin")}
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {THEME_SKINS.map((skin) => {
@@ -815,7 +825,7 @@ export const SettingsScreen: React.FC = () => {
                           ? `「${skin.nameZh}」属于雅致版 Lite / 全享 Pro 东方美学皮肤`
                           : isEs
                           ? `El tema "${skin.nameEs}" requiere NoonFast Lite o Pro.`
-                          : `"${skin.nameEn}" is included in NoonFast Lite & Pro.`,
+                          : txf(language, "\"{0}\" is included in NoonFast Lite & Pro.", skin.nameEn),
                         'lite'
                       );
                       return;
@@ -845,7 +855,7 @@ export const SettingsScreen: React.FC = () => {
                     }}
                   />
                   <Text style={{ fontSize: 12, fontWeight: '700', color: active ? colors.primary : colors.text }}>
-                    {isZh ? skin.nameZh : isEs ? skin.nameEs : skin.nameEn}
+                    {isZh ? skin.nameZh : isEs ? skin.nameEs : tx(language, skin.nameEn)}
                     {locked ? ' 🔒' : ''}
                   </Text>
                 </TouchableOpacity>
@@ -858,32 +868,32 @@ export const SettingsScreen: React.FC = () => {
       {Platform.OS === 'ios' && (
         <>
           <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-            {isZh ? 'Apple 生态联动' : isEs ? 'Ecosistema Apple' : 'Apple Ecosystem Sync'}
+            {isZh ? 'Apple 生态联动' : isEs ? 'Ecosistema Apple' : tx(language, "Apple Ecosystem Sync")}
           </Text>
           <Card>
             <SettingItem
-              label={isZh ? '❤️ Apple Health 健康同步' : isEs ? '❤️ Apple Health' : '❤️ Apple Health Sync'}
+              label={isZh ? '❤️ Apple Health 健康同步' : isEs ? '❤️ Apple Health' : tx(language, "❤️ Apple Health Sync")}
               value={
                 healthMetrics?.authorized
                   ? isZh
                     ? `已连接 · 睡眠 ${healthMetrics.lastNightSleepHours?.toFixed(1) ?? '--'}h`
-                    : `Connected · ${healthMetrics.lastNightSleepHours?.toFixed(1) ?? '--'}h`
+                    : txf(language, "Connected · {0}h", healthMetrics.lastNightSleepHours?.toFixed(1) ?? '--')
                   : isZh
                   ? '点击授权读取'
-                  : 'Tap to connect'
+                  : tx(language, "Tap to connect")
               }
               onPress={async () => {
                 Haptics.selectionAsync();
                 const res = await syncAppleHealth();
                 Alert.alert(
-                  isZh ? 'Apple Health（仅本机分析）' : 'Apple Health (On-Device Only)',
+                  isZh ? 'Apple Health（仅本机分析）' : tx(language, "Apple Health (On-Device Only)"),
                   res.authorized
                     ? isZh
                       ? `已安全同步至本机：\n• 昨夜睡眠：${res.lastNightSleepHours?.toFixed(1) ?? '--'}h\n• 静息心率：${res.restingHeartRateBpm ?? '--'} bpm\n• HRV：${res.hrvMs ?? '--'} ms\n• 步数/活动消耗：${res.todaySteps ?? '--'} 步 / ${res.activeCaloriesKcal ?? '--'} kcal\n\n🔒 所有健康指标仅在设备本地计算建议，绝不上传任何云端。`
-                      : `Synced locally:\nSleep: ${res.lastNightSleepHours?.toFixed(1) ?? '--'}h · RHR: ${res.restingHeartRateBpm ?? '--'} bpm · HRV: ${res.hrvMs ?? '--'} ms · Steps: ${res.todaySteps ?? '--'}\n\n100% processed locally on your device — never uploaded.`
+                      : txf(language, "Synced locally:\nSleep: {0}h · RHR: {1} bpm · HRV: {2} ms · Steps: {3}\n\n100% processed locally on your device — never uploaded.", res.lastNightSleepHours?.toFixed(1) ?? '--', res.restingHeartRateBpm ?? '--', res.hrvMs ?? '--', res.todaySteps ?? '--')
                     : isZh
                     ? '未能获取健康权限，可在 iPhone「健康」中开启授权，或直接用下方本机隐私记录入口。'
-                    : 'Health access not granted. Enable in Apple Health or use the local quick log below.'
+                    : tx(language, "Health access not granted. Enable in Apple Health or use the local quick log below.")
                 );
               }}
             />
@@ -891,14 +901,14 @@ export const SettingsScreen: React.FC = () => {
             <View style={{ paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flex: 1, paddingRight: 10 }}>
                 <Text style={[styles.settingLabel, { color: colors.text }]}>
-                  {isZh ? '☁️ iCloud 私有自动备份' : isEs ? '☁️ Copia en iCloud' : '☁️ iCloud Auto Backup'}
+                  {isZh ? '☁️ iCloud 私有自动备份' : isEs ? '☁️ Copia en iCloud' : tx(language, "☁️ iCloud Auto Backup")}
                 </Text>
                 <Text style={[styles.settingDesc, { color: colors.textSecondary, marginTop: 2 }]}>
                   {cloudSyncStatus.lastSyncedAt
-                    ? `${isZh ? '上次同步：' : 'Last synced: '}${new Date(cloudSyncStatus.lastSyncedAt).toLocaleString()}`
+                    ? `${isZh ? '上次同步：' : tx(language, "Last synced: ")}${new Date(cloudSyncStatus.lastSyncedAt).toLocaleString()}`
                     : isZh
                     ? '静默同步打卡与打坐记录，换机一键恢复'
-                    : 'Private iCloud sync across your iPhones'}
+                    : tx(language, "Private iCloud sync across your iPhones")}
                 </Text>
               </View>
               <Switch
@@ -917,7 +927,7 @@ export const SettingsScreen: React.FC = () => {
             <Divider />
             <SettingItem
               label={
-                (isZh ? '⬆️ 立即同步至 iCloud' : isEs ? '⬆️ Sincronizar a iCloud' : '⬆️ Sync to iCloud Now') +
+                (isZh ? '⬆️ 立即同步至 iCloud' : isEs ? '⬆️ Sincronizar a iCloud' : tx(language, "⬆️ Sync to iCloud Now")) +
                 (!isProUnlocked ? ' (Pro 🔒)' : '')
               }
               onPress={async () => {
@@ -926,7 +936,7 @@ export const SettingsScreen: React.FC = () => {
                   openProStore(
                     isZh
                       ? 'iCloud 私有同步属于全享 Pro 权益（本地 JSON 备份永久免费）'
-                      : 'iCloud sync requires NoonFast Pro (local JSON backup stays free).',
+                      : tx(language, "iCloud sync requires NoonFast Pro (local JSON backup stays free)."),
                     'pro'
                   );
                   return;
@@ -938,7 +948,7 @@ export const SettingsScreen: React.FC = () => {
             <Divider />
             <SettingItem
               label={
-                (isZh ? '⬇️ 从 iCloud 恢复备份' : isEs ? '⬇️ Restaurar de iCloud' : '⬇️ Restore from iCloud') +
+                (isZh ? '⬇️ 从 iCloud 恢复备份' : isEs ? '⬇️ Restaurar de iCloud' : tx(language, "⬇️ Restore from iCloud")) +
                 (!isProUnlocked ? ' (Pro 🔒)' : '')
               }
               onPress={async () => {
@@ -947,7 +957,7 @@ export const SettingsScreen: React.FC = () => {
                   openProStore(
                     isZh
                       ? '从 iCloud 恢复备份属于全享 Pro 权益'
-                      : 'iCloud restore requires NoonFast Pro.',
+                      : tx(language, "iCloud restore requires NoonFast Pro."),
                     'pro'
                   );
                   return;
@@ -966,7 +976,7 @@ export const SettingsScreen: React.FC = () => {
         return (
           <>
             <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-              {isZh ? '隐私优先 · 本机健康辅助决策' : isEs ? 'Salud Local (Cero Nube)' : 'Privacy-First Local Health Coaching'}
+              {isZh ? '隐私优先 · 本机健康辅助决策' : isEs ? 'Salud Local (Cero Nube)' : tx(language, "Privacy-First Local Health Coaching")}
             </Text>
             <Card>
               <View style={{ padding: 14, gap: 8 }}>
@@ -997,7 +1007,7 @@ export const SettingsScreen: React.FC = () => {
                     }}
                   >
                     <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.primary }}>
-                      {isZh ? '本机录入 / 更新' : 'Local Input'}
+                      {isZh ? '本机录入 / 更新' : tx(language, "Local Input")}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -1036,20 +1046,20 @@ export const SettingsScreen: React.FC = () => {
                       const status = await getHealthConnectStatus();
                       if (!status.available) {
                         Alert.alert(
-                          isZh ? 'Android Health Connect（仅本机）' : 'Android Health Connect (Local)',
+                          isZh ? 'Android Health Connect（仅本机）' : tx(language, "Android Health Connect (Local)"),
                           isZh
                             ? '当前设备尚未启用 Health Connect 服务，您可继续使用上方「本机录入 / 更新」记录睡眠与心率，所有数据均严格保存在本机，绝不上云。'
-                            : 'Health Connect is not installed on this device yet. Use Local Input above—all health metrics remain 100% on-device.'
+                            : tx(language, "Health Connect is not installed on this device yet. Use Local Input above—all health metrics remain 100% on-device.")
                         );
                         return;
                       }
                       const res = await syncAppleHealth();
                       if (res.authorized) {
                         Alert.alert(
-                          isZh ? 'Health Connect 已在本机读取' : 'Health Connect Synced Locally',
+                          isZh ? 'Health Connect 已在本机读取' : tx(language, "Health Connect Synced Locally"),
                           isZh
                             ? `已安全读取至本机：\n• 睡眠：${res.lastNightSleepHours?.toFixed(1) ?? '--'}h\n• 步数：${res.todaySteps ?? '--'}\n• 静息心率：${res.restingHeartRateBpm ?? '--'} bpm · HRV：${res.hrvMs ?? '--'} ms\n\n🔒 全部健康数据仅在本机离线分析，绝不上云。`
-                            : `Synced locally on-device:\nSleep: ${res.lastNightSleepHours?.toFixed(1) ?? '--'}h · Steps: ${res.todaySteps ?? '--'} · RHR: ${res.restingHeartRateBpm ?? '--'} bpm`
+                            : txf(language, "Synced locally on-device:\nSleep: {0}h · Steps: {1} · RHR: {2} bpm", res.lastNightSleepHours?.toFixed(1) ?? '--', res.todaySteps ?? '--', res.restingHeartRateBpm ?? '--')
                         );
                         return;
                       }
@@ -1071,7 +1081,7 @@ export const SettingsScreen: React.FC = () => {
                         ? '❤️ Android Health Connect 本机健康联动'
                         : isEs
                         ? '❤️ Android Health Connect (Local)'
-                        : '❤️ Android Health Connect Local Sync'}
+                        : tx(language, "❤️ Android Health Connect Local Sync")}
                     </Text>
                   </TouchableOpacity>
                 )}
@@ -1083,29 +1093,29 @@ export const SettingsScreen: React.FC = () => {
 
       {/* 已上线亮点 & 永久免费承诺 */}
       <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-        {isZh ? '清净修行体验' : isEs ? 'Experiencia Consciente' : 'Mindful Experience'}
+        {isZh ? '清净修行体验' : isEs ? 'Experiencia Consciente' : tx(language, "Mindful Experience")}
       </Text>
       <Card>
         <Text style={[styles.settingLabel, { color: colors.primary, fontWeight: '700', marginBottom: 6 }]}>
-          {isZh ? '零广告 · 本地隐私优先 · 核心永久免费' : isEs ? 'Cero Anuncios · Privacidad Local · Núcleo Gratis' : 'Zero Ads · Local Privacy First · Core Always Free'}
+          {isZh ? '零广告 · 本地隐私优先 · 核心永久免费' : isEs ? 'Cero Anuncios · Privacidad Local · Núcleo Gratis' : tx(language, "Zero Ads · Local Privacy First · Core Always Free")}
         </Text>
         <Text style={[styles.settingDesc, { color: colors.textSecondary, lineHeight: 19 }]}>
           {isZh
             ? '支持东方美学 4 套皮肤、双轨白噪音混音、闭眼触觉观息、节气日签、十二时辰欲念潮汐分析，以及 iOS 桌面小组件/灵动岛与 Apple Health / iCloud 同步。'
             : isEs
             ? 'Incluye 4 temas orientales, mezclador dual, respiración táctil, marea de antojos y sincronización con Apple Health, iCloud y Widgets.'
-            : 'Includes 4 Eastern skins, dual ambient mixer, eyes-closed haptic breathwork, 12-Shichen Craving Tide, plus Apple Health, iCloud & Widgets.'}
+            : tx(language, "Includes 4 Eastern skins, dual ambient mixer, eyes-closed haptic breathwork, 12-Shichen Craving Tide, plus Apple Health, iCloud & Widgets.")}
         </Text>
       </Card>
 
       {/* 本地备份与迁移 */}
       <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-        {isZh ? '数据备份与恢复' : isEs ? 'Copia de Seguridad y Restauración' : 'Backup & Restore'}
+        {isZh ? '数据备份与恢复' : isEs ? 'Copia de Seguridad y Restauración' : tx(language, "Backup & Restore")}
       </Text>
       <Card>
         <SettingItem
-          label={isZh ? '📤 导出并分享 JSON 备份' : '📤 Export & Share JSON Backup'}
-          value={isBackupBusy ? (isZh ? '处理中…' : 'Working…') : (isZh ? '文件+剪贴板' : 'File + Clipboard')}
+          label={isZh ? '📤 导出并分享 JSON 备份' : tx(language, "📤 Export & Share JSON Backup")}
+          value={isBackupBusy ? (isZh ? '处理中…' : tx(language, "Working…")) : (isZh ? '文件+剪贴板' : tx(language, "File + Clipboard"))}
           onPress={async () => {
             if (isBackupBusy) return;
             setIsBackupBusy(true);
@@ -1119,13 +1129,13 @@ export const SettingsScreen: React.FC = () => {
               if (await isSharingAvailableAsync()) {
                 await shareAsync(backupFile.uri, {
                   mimeType: 'application/json',
-                  dialogTitle: isZh ? '保存或分享过午不食备份' : 'Save or Share Fasting Backup',
+                  dialogTitle: isZh ? '保存或分享过午不食备份' : tx(language, "Save or Share Fasting Backup"),
                 });
               } else {
                 await Share.share({ message: json, title: fileName });
               }
             } catch (e) {
-              Alert.alert(isZh ? '导出失败' : 'Export Failed', e instanceof Error ? e.message : String(e));
+              Alert.alert(isZh ? '导出失败' : tx(language, "Export Failed"), e instanceof Error ? e.message : String(e));
             } finally {
               setIsBackupBusy(false);
             }
@@ -1133,24 +1143,24 @@ export const SettingsScreen: React.FC = () => {
         />
         <Divider />
         <SettingItem
-          label={isZh ? '📋 仅复制备份 JSON 到剪贴板' : '📋 Copy Backup JSON'}
+          label={isZh ? '📋 仅复制备份 JSON 到剪贴板' : tx(language, "📋 Copy Backup JSON")}
           onPress={async () => {
             try {
               const json = await exportBackupJson();
               await Clipboard.setStringAsync(json);
               Alert.alert(
-                isZh ? '已复制备份' : 'Backup Copied',
-                isZh ? `共 ${json.length} 字符，可粘贴到备忘录或换机恢复。` : `Copied ${json.length} chars to clipboard.`
+                isZh ? '已复制备份' : tx(language, "Backup Copied"),
+                isZh ? `共 ${json.length} 字符，可粘贴到备忘录或换机恢复。` : txf(language, "Copied {0} chars to clipboard.", json.length)
               );
             } catch (e) {
-              Alert.alert(isZh ? '复制失败' : 'Copy Failed', e instanceof Error ? e.message : String(e));
+              Alert.alert(isZh ? '复制失败' : tx(language, "Copy Failed"), e instanceof Error ? e.message : String(e));
             }
           }}
         />
         <Divider />
         <SettingItem
-          label={isZh ? '📥 从 JSON 恢复数据' : '📥 Restore from JSON'}
-          value={isZh ? '严格校验覆盖本地记录' : 'Validate & restore'}
+          label={isZh ? '📥 从 JSON 恢复数据' : tx(language, "📥 Restore from JSON")}
+          value={isZh ? '严格校验覆盖本地记录' : tx(language, "Validate & restore")}
           onPress={() => {
             setImportJsonText('');
             setShowImportModal(true);
@@ -1158,8 +1168,8 @@ export const SettingsScreen: React.FC = () => {
         />
         <Divider />
         <SettingItem
-          label={isZh ? '🪷 重新运行个性化引导' : isEs ? '🪷 Reconfigurar Guía Inicial' : '🪷 Re-run Personalization Onboarding'}
-          value={settings.onboardingPersona === 'eastern_zen' ? (isZh ? '东方禅修风' : 'Eastern Zen') : (isZh ? '现代极简风' : 'Clean Circadian')}
+          label={isZh ? '🪷 重新运行个性化引导' : isEs ? '🪷 Reconfigurar Guía Inicial' : tx(language, "🪷 Re-run Personalization Onboarding")}
+          value={settings.onboardingPersona === 'eastern_zen' ? (isZh ? '东方禅修风' : tx(language, "Eastern Zen")) : (isZh ? '现代极简风' : tx(language, "Clean Circadian"))}
           onPress={() => {
             Haptics.selectionAsync();
             requestOnboardingRerun();
@@ -1168,12 +1178,12 @@ export const SettingsScreen: React.FC = () => {
         <Divider />
         <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}>
           <Text style={[styles.settingLabel, { color: colors.text }]}>
-            {isZh ? '🧭 底部第 3 页签切换模式' : isEs ? '🧭 Pestaña 3 Dinámica' : '🧭 Dynamic 3rd Tab Mode'}
+            {isZh ? '🧭 底部第 3 页签切换模式' : isEs ? '🧭 Pestaña 3 Dinámica' : tx(language, "🧭 Dynamic 3rd Tab Mode")}
           </Text>
           <Text style={[styles.settingDesc, { color: colors.textSecondary }]}>
             {isZh
               ? '自动按个性化定位展示「饮食营养」或「参同契丹道」，也可手动锁定（中文版底部已常驻独立「听经」页签）'
-              : 'Follows your persona automatically, or lock Nutrition or Alchemy'}
+              : tx(language, "Follows your persona automatically, or lock Nutrition or Alchemy")}
           </Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 }}>
             {(
@@ -1208,7 +1218,7 @@ export const SettingsScreen: React.FC = () => {
                       color: active ? colors.primary : colors.textSecondary,
                     }}
                   >
-                    {isZh ? opt.zh : opt.en}
+                    {isZh ? opt.zh : tx(language, opt.en)}
                   </Text>
                 </TouchableOpacity>
               );
@@ -1248,13 +1258,13 @@ export const SettingsScreen: React.FC = () => {
           );
         })()}
         <SettingItem
-          label={(language === 'zh' || language === 'zh-Hant') ? '分享应用' : language === 'es' ? 'Compartir App' : 'Share App'}
+          label={(language === 'zh' || language === 'zh-Hant') ? '分享应用' : language === 'es' ? 'Compartir App' : tx(language, "Share App")}
           onPress={handleShareApp}
           rightElement={<Text style={{ fontSize: 20 }}>📤</Text>}
         />
         <SettingItem label={t.version} value={Constants.expoConfig?.version || '1.0.74'} />
         <SettingItem
-          label={(language === 'zh' || language === 'zh-Hant') ? '隐私政策' : 'Privacy Policy'}
+          label={(language === 'zh' || language === 'zh-Hant') ? '隐私政策' : tx(language, "Privacy Policy")}
           onPress={() => {
             Linking.openURL('https://github.com/lijingmt/guowubushi-fasting/blob/main/PRIVACY_POLICY.md');
           }}
@@ -1273,13 +1283,13 @@ export const SettingsScreen: React.FC = () => {
         )}
         <Divider />
         <SettingItem
-          label={(language === 'zh' || language === 'zh-Hant') ? '👋 重置欢迎页' : '👋 Reset Welcome'}
-          value={(language === 'zh' || language === 'zh-Hant') ? '重新显示用户协议' : 'Show welcome screen again'}
+          label={(language === 'zh' || language === 'zh-Hant') ? '👋 重置欢迎页' : tx(language, "👋 Reset Welcome")}
+          value={(language === 'zh' || language === 'zh-Hant') ? '重新显示用户协议' : tx(language, "Show welcome screen again")}
           onPress={async () => {
             await AsyncStorage.removeItem('@guowu_terms_agreed');
             Alert.alert(
-              (language === 'zh' || language === 'zh-Hant') ? '已重置' : 'Reset Complete',
-              (language === 'zh' || language === 'zh-Hant') ? '下次启动将显示欢迎页面' : 'Welcome screen will show on next launch'
+              (language === 'zh' || language === 'zh-Hant') ? '已重置' : tx(language, "Reset Complete"),
+              (language === 'zh' || language === 'zh-Hant') ? '下次启动将显示欢迎页面' : tx(language, "Welcome screen will show on next launch")
             );
           }}
         />
@@ -1317,13 +1327,13 @@ export const SettingsScreen: React.FC = () => {
             />
             <Divider />
             <SettingItem
-              label={(language === 'zh' || language === 'zh-Hant') ? '👋 重置欢迎页' : '👋 Reset Welcome'}
-              value={(language === 'zh' || language === 'zh-Hant') ? '重新显示用户协议' : 'Show welcome screen again'}
+              label={(language === 'zh' || language === 'zh-Hant') ? '👋 重置欢迎页' : tx(language, "👋 Reset Welcome")}
+              value={(language === 'zh' || language === 'zh-Hant') ? '重新显示用户协议' : tx(language, "Show welcome screen again")}
               onPress={async () => {
                 await AsyncStorage.removeItem('@guowu_terms_agreed');
                 Alert.alert(
-                  (language === 'zh' || language === 'zh-Hant') ? '已重置' : 'Reset Complete',
-                  (language === 'zh' || language === 'zh-Hant') ? '下次启动将显示欢迎页面' : 'Welcome screen will show on next launch'
+                  (language === 'zh' || language === 'zh-Hant') ? '已重置' : tx(language, "Reset Complete"),
+                  (language === 'zh' || language === 'zh-Hant') ? '下次启动将显示欢迎页面' : tx(language, "Welcome screen will show on next launch")
                 );
               }}
             />
@@ -1338,7 +1348,7 @@ export const SettingsScreen: React.FC = () => {
             ? 'App图标由AI原创设计 (2026年4月16日)'
             : language === 'es'
             ? 'Icono de la App diseñado originalmente por IA (16 de abril de 2026)'
-            : 'App icon originally designed by AI (April 16, 2026)'}
+            : tx(language, "App icon originally designed by AI (April 16, 2026)")}
         </Text>
       </View>
 
@@ -1619,7 +1629,7 @@ export const SettingsScreen: React.FC = () => {
                           ? preset.zh
                           : language === 'es'
                           ? preset.es
-                          : preset.en;
+                          : tx(language, preset.en);
                       const active = aff?.role === 'custom' && aff.customStatus === presetText;
                       return (
                         <TouchableOpacity
@@ -1768,7 +1778,7 @@ export const SettingsScreen: React.FC = () => {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContentLarge, { backgroundColor: colors.card }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
-              {isZh ? '选择过午阶梯' : 'Choose Fasting Tier'}
+              {isZh ? '选择过午阶梯' : tx(language, "Choose Fasting Tier")}
             </Text>
             {(['beginner', 'intermediate', 'classic'] as FastingTier[]).map((tierId) => {
               const tier = FASTING_TIERS[tierId];
@@ -1783,10 +1793,10 @@ export const SettingsScreen: React.FC = () => {
                 >
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.optionText, { color: colors.text }]}>
-                      {isZh ? `${tier.nameZh} · ${tier.windowZh}` : `${tier.nameEn} · ${tier.ratio}`}
+                      {isZh ? `${tier.nameZh} · ${tier.windowZh}` : `${tx(language, tier.nameEn)} · ${tier.ratio}`}
                     </Text>
                     <Text style={[styles.settingDesc, { color: colors.textLight }]}>
-                      {isZh ? tier.descZh : tier.descEn}
+                      {isZh ? tier.descZh : tx(language, tier.descEn)}
                     </Text>
                   </View>
                   {(settings.fastingTier || 'classic') === tierId && (
@@ -1815,7 +1825,7 @@ export const SettingsScreen: React.FC = () => {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContentLarge, { backgroundColor: colors.card }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
-              {isZh ? '选择当前目标' : 'Select Goal'}
+              {isZh ? '选择当前目标' : tx(language, "Select Goal")}
             </Text>
             {FASTING_GOALS.map((goal) => (
               <TouchableOpacity
@@ -1830,7 +1840,7 @@ export const SettingsScreen: React.FC = () => {
                 }}
               >
                 <Text style={[styles.optionText, { color: colors.text }]}>
-                  {goal.icon} {isZh ? goal.titleZh : goal.titleEn}
+                  {goal.icon} {isZh ? goal.titleZh : tx(language, goal.titleEn)}
                 </Text>
                 {(settings.fastingGoal || 'mindful_discipline') === goal.id && (
                   <Text style={[styles.checkIcon, { color: colors.primary }]}>✓</Text>
@@ -1857,7 +1867,7 @@ export const SettingsScreen: React.FC = () => {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContentLarge, { backgroundColor: colors.card }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
-              {isZh ? '📥 从 JSON 恢复备份' : '📥 Restore from Backup JSON'}
+              {isZh ? '📥 从 JSON 恢复备份' : tx(language, "📥 Restore from Backup JSON")}
             </Text>
             <TouchableOpacity
               style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
@@ -1867,7 +1877,7 @@ export const SettingsScreen: React.FC = () => {
               }}
             >
               <Text style={[styles.optionText, { color: colors.primary, fontWeight: '600' }]}>
-                {isZh ? '📋 从剪贴板粘贴 JSON' : '📋 Paste from Clipboard'}
+                {isZh ? '📋 从剪贴板粘贴 JSON' : tx(language, "📋 Paste from Clipboard")}
               </Text>
             </TouchableOpacity>
             <TextInput
@@ -1885,7 +1895,7 @@ export const SettingsScreen: React.FC = () => {
                 marginBottom: 10,
               }}
               multiline
-              placeholder={isZh ? '在此粘贴导出的 JSON 备份文本...' : 'Paste exported backup JSON here...'}
+              placeholder={isZh ? '在此粘贴导出的 JSON 备份文本...' : tx(language, "Paste exported backup JSON here...")}
               placeholderTextColor={colors.textLight}
               value={importJsonText}
               onChangeText={setImportJsonText}
@@ -1904,7 +1914,7 @@ export const SettingsScreen: React.FC = () => {
                   {check.ok
                     ? isZh
                       ? `✓ 校验通过：打卡 ${check.summary.checkIns} 天 · 断食 ${check.summary.fastingSessions} 次 · 饮食 ${check.summary.meals} · 体感 ${check.summary.wellnessRecords}`
-                      : `✓ Valid: ${check.summary.checkIns} check-ins, ${check.summary.fastingSessions} fasts, ${check.summary.wellnessRecords} wellness`
+                      : txf(language, "✓ Valid: {0} check-ins, {1} fasts, {2} wellness", check.summary.checkIns, check.summary.fastingSessions, check.summary.wellnessRecords)
                     : `✕ ${check.error}`}
                 </Text>
               );
@@ -1922,14 +1932,14 @@ export const SettingsScreen: React.FC = () => {
               onPress={async () => {
                 const check = parseAndValidateBackupPayload(importJsonText);
                 if (!check.ok) {
-                  Alert.alert(isZh ? '备份格式无效' : 'Invalid Backup', check.error);
+                  Alert.alert(isZh ? '备份格式无效' : tx(language, "Invalid Backup"), check.error);
                   return;
                 }
                 setIsBackupBusy(true);
                 try {
                   const res = await importBackupJson(importJsonText);
                   Alert.alert(
-                    res.success ? (isZh ? '恢复成功' : 'Restored') : (isZh ? '恢复失败' : 'Failed'),
+                    res.success ? (isZh ? '恢复成功' : tx(language, "Restored")) : (isZh ? '恢复失败' : tx(language, "Failed")),
                     res.message
                   );
                   if (res.success) {
@@ -1942,7 +1952,7 @@ export const SettingsScreen: React.FC = () => {
               }}
             >
               <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>
-                {isZh ? '确认校验并覆盖恢复' : 'Validate & Restore Now'}
+                {isZh ? '确认校验并覆盖恢复' : tx(language, "Validate & Restore Now")}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -1964,18 +1974,18 @@ export const SettingsScreen: React.FC = () => {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
-              {isZh ? '🔒 本机健康指标录入（绝不上传云端）' : '🔒 On-Device Health Log (Zero Cloud)'}
+              {isZh ? '🔒 本机健康指标录入（绝不上传云端）' : tx(language, "🔒 On-Device Health Log (Zero Cloud)")}
             </Text>
             <Text style={{ fontSize: 12, color: colors.textSecondary, marginBottom: 10 }}>
               {isZh
                 ? '仅保存在手机本地，用来在「今日禅意节律教练」为您动态调节断食窗与推荐经文。'
-                : 'Stored strictly locally on-device to tailor your daily fasting & meditation tips.'}
+                : tx(language, "Stored strictly locally on-device to tailor your daily fasting & meditation tips.")}
             </Text>
             <TextInput
               value={lhSleepInput}
               onChangeText={setLhSleepInput}
               keyboardType="decimal-pad"
-              placeholder={isZh ? '昨夜睡眠时长（小时，如 7.5）' : 'Sleep hours (e.g. 7.5)'}
+              placeholder={isZh ? '昨夜睡眠时长（小时，如 7.5）' : tx(language, "Sleep hours (e.g. 7.5)")}
               placeholderTextColor={colors.textLight}
               style={{
                 borderWidth: 1,
@@ -1991,7 +2001,7 @@ export const SettingsScreen: React.FC = () => {
               value={lhRhrInput}
               onChangeText={setLhRhrInput}
               keyboardType="number-pad"
-              placeholder={isZh ? '静息心率 RHR（bpm，如 62）' : 'Resting HR (bpm, e.g. 62)'}
+              placeholder={isZh ? '静息心率 RHR（bpm，如 62）' : tx(language, "Resting HR (bpm, e.g. 62)")}
               placeholderTextColor={colors.textLight}
               style={{
                 borderWidth: 1,
@@ -2007,7 +2017,7 @@ export const SettingsScreen: React.FC = () => {
               value={lhHrvInput}
               onChangeText={setLhHrvInput}
               keyboardType="number-pad"
-              placeholder={isZh ? '心率变异性 HRV（ms，如 55）' : 'HRV SDNN (ms, e.g. 55)'}
+              placeholder={isZh ? '心率变异性 HRV（ms，如 55）' : tx(language, "HRV SDNN (ms, e.g. 55)")}
               placeholderTextColor={colors.textLight}
               style={{
                 borderWidth: 1,
@@ -2023,7 +2033,7 @@ export const SettingsScreen: React.FC = () => {
               value={lhStepsInput}
               onChangeText={setLhStepsInput}
               keyboardType="number-pad"
-              placeholder={isZh ? '今日步数（如 8500）' : 'Today steps (e.g. 8500)'}
+              placeholder={isZh ? '今日步数（如 8500）' : tx(language, "Today steps (e.g. 8500)")}
               placeholderTextColor={colors.textLight}
               style={{
                 borderWidth: 1,
@@ -2053,7 +2063,7 @@ export const SettingsScreen: React.FC = () => {
               }}
             >
               <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 15 }}>
-                {isZh ? '保存至本机并刷新教练洞察' : 'Save Locally'}
+                {isZh ? '保存至本机并刷新教练洞察' : tx(language, "Save Locally")}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -2098,6 +2108,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 12,
     paddingVertical: 14,
     paddingHorizontal: 4,
   },

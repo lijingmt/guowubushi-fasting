@@ -14,6 +14,7 @@ import {
   deriveAutoCheckInState,
   type DailyCheckInPracticePatch,
 } from '../utils/checkInAutoSync';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 // Time options for meditation and standing meditation
 const TIME_OPTIONS = [
@@ -492,7 +493,7 @@ export const CheckInCard: React.FC = () => {
             activeOpacity={0.7}
           >
             <Text style={[styles.editCheckInButtonText, { color: colors.textSecondary }]}>
-              ✏️ {(language === 'zh' || language === 'zh-Hant') ? '修改打卡' : language === 'es' ? 'Editar registro' : 'Edit Check-in'}
+              ✏️ {(language === 'zh' || language === 'zh-Hant') ? '修改打卡' : language === 'es' ? 'Editar registro' : tx(language, "Edit Check-in")}
             </Text>
           </TouchableOpacity>
         </>
@@ -502,14 +503,14 @@ export const CheckInCard: React.FC = () => {
     const autoPreviewParts: string[] = [];
     if (autoState.meditation) {
       autoPreviewParts.push(
-        isZh ? `打坐 ${autoState.meditationMinutes || 5}分钟` : `Meditation ${autoState.meditationMinutes || 5}m`
+        isZh ? `打坐 ${autoState.meditationMinutes || 5}分钟` : txf(language, "Meditation {0}m", autoState.meditationMinutes || 5)
       );
     }
     if (autoState.scriptureChanting) {
-      autoPreviewParts.push(isZh ? '诵经' : language === 'es' ? 'Canto' : 'Chanting');
+      autoPreviewParts.push(isZh ? '诵经' : language === 'es' ? 'Canto' : tx(language, "Chanting"));
     }
     if (autoState.scriptureListening) {
-      autoPreviewParts.push(isZh ? '听经' : language === 'es' ? 'Sutra' : 'Scripture');
+      autoPreviewParts.push(isZh ? '听经' : language === 'es' ? 'Sutra' : tx(language, "Scripture"));
     }
 
     return (
@@ -537,7 +538,7 @@ export const CheckInCard: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: '#FFFFFF' }}>
-                {`✓ ${isZh ? '已自动记录：' : language === 'es' ? 'Auto-marcado: ' : 'Auto-logged: '}${autoPreviewParts.join(' · ')}`}
+                {`✓ ${isZh ? '已自动记录：' : language === 'es' ? 'Auto-marcado: ' : tx(language, "Auto-logged: ")}${autoPreviewParts.join(' · ')}`}
               </Text>
             </View>
           )}
@@ -668,7 +669,7 @@ export const CheckInCard: React.FC = () => {
                           .join(' / ') || '修行记录'}）自动勾选`
                       : language === 'es'
                       ? '✨ Prácticas del día auto-marcadas automáticamente'
-                      : '✨ Auto-checked from your meditation / Still-Mind / scripture practice today'}
+                      : tx(language, "✨ Auto-checked from your meditation / Still-Mind / scripture practice today")}
                   </Text>
                 </View>
               )}
@@ -840,8 +841,8 @@ export const CheckInCard: React.FC = () => {
                 >
                   <Text style={{ fontSize: fs(12), fontWeight: '600', color: colors.primary }}>
                     {showTraditionalOptions
-                      ? isZh ? '收起传统修行项 ▴' : 'Hide Traditional Items ▴'
-                      : isZh ? '展开传统修行项（禁欲 / 诵经 / 听经）▾' : 'More Traditional Practice Items ▾'}
+                      ? isZh ? '收起传统修行项 ▴' : tx(language, "Hide Traditional Items ▴")
+                      : isZh ? '展开传统修行项（禁欲 / 诵经 / 听经）▾' : tx(language, "More Traditional Practice Items ▾")}
                   </Text>
                 </TouchableOpacity>
               )}

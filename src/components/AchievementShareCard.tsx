@@ -5,6 +5,7 @@ import { captureRef } from 'react-native-view-shot';
 import { Paths, File } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
 import { responsiveSize, fs, rs, vs } from '../theme/responsive';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface AchievementShareCardProps {
   stats: {
@@ -95,7 +96,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
 
       await shareAsync(destFile.uri, {
         mimeType: 'image/png',
-        dialogTitle: (language === 'zh' || language === 'zh-Hant') ? '分享成就' : language === 'es' ? 'Compartir logro' : 'Share Achievement',
+        dialogTitle: (language === 'zh' || language === 'zh-Hant') ? '分享成就' : language === 'es' ? 'Compartir logro' : tx(language, "Share Achievement"),
       });
     } catch (error) {
       console.error('Error sharing achievement:', error);
@@ -159,7 +160,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
           <View style={styles.secondaryStatItem}>
             <Text style={styles.secondaryStatIcon}>🏆</Text>
             <Text style={styles.secondaryStatText}>
-              {stats.longestAbstinenceStreak} {(language === 'zh' || language === 'zh-Hant') ? '天最长' : language === 'es' ? 'días máximo' : 'days best'}
+              {stats.longestAbstinenceStreak} {(language === 'zh' || language === 'zh-Hant') ? '天最长' : language === 'es' ? 'días máximo' : tx(language, "days best")}
             </Text>
           </View>
         </View>
@@ -170,7 +171,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
             <Text style={styles.achievementsTitle}>
               {(language === 'zh' || language === 'zh-Hant') ? `已解锁 ${unlockedAchievements.length} 个成就` :
                language === 'es' ? `${unlockedAchievements.length} logros` :
-               `${unlockedAchievements.length} Achievements Unlocked`}
+               txf(language, "{0} Achievements Unlocked", unlockedAchievements.length)}
             </Text>
             <View style={styles.achievementsGrid}>
               {unlockedAchievements.slice(0, 6).map((key) => (
@@ -188,7 +189,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
           <Text style={styles.footerText}>{getDownloadText()}</Text>
           <Text style={styles.footerLink}>apps.apple.com/app/id6762360504</Text>
           <Text style={styles.footerBrand}>
-            {language === 'zh' || language === 'zh-Hant' ? '「过午不食」东方节律轻断食' : 'NoonFast · Circadian Zen Fasting'}
+            {language === 'zh' || language === 'zh-Hant' ? '「过午不食」东方节律轻断食' : tx(language, "NoonFast · Circadian Zen Fasting")}
           </Text>
         </View>
       </View>
@@ -210,7 +211,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
       {/* Share button */}
       <View style={styles.shareButtonContainer}>
         <Text style={styles.shareButton} onPress={shareAchievement}>
-          {(language === 'zh' || language === 'zh-Hant') ? '📤 分享成就' : language === 'es' ? '📤 Compartir' : '📤 Share Achievement'}
+          {(language === 'zh' || language === 'zh-Hant') ? '📤 分享成就' : language === 'es' ? '📤 Compartir' : tx(language, "📤 Share Achievement")}
         </Text>
       </View>
     </>
