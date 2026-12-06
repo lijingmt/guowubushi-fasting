@@ -21,6 +21,7 @@ import {
 } from '../utils/breathworkStudio';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { tx, txf } from '../i18n/uiPhrasebook';
+import { registerAudioChannel, claimAudioChannel, releaseAudioChannel } from '../services/audioCoordinator';
 
 export type BreathworkNapTab = 'breathwork' | 'posture' | 'nap';
 
@@ -73,6 +74,9 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
   const ambientSoundRef = useRef<Audio.Sound | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const chimeTimeoutsRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const stopAllRef = useRef<() => void>(() => {});
+
+  useEffect(() => registerAudioChannel('breathwork', () => stopAllRef.current()), []);
 
   useEffect(() => {
     if (visible) {
@@ -112,8 +116,10 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
     clearChimeTimeouts();
     setBreathRunning(false);
     setNapRunning(false);
+    releaseAudioChannel('breathwork');
     void stopAmbientSound();
   };
+  stopAllRef.current = stopAllAudioAndTimers;
 
   const playGentleNapWakeChime = async (volumes: readonly number[]) => {
     clearChimeTimeouts();
@@ -205,6 +211,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
 
   const startPowerNap = async () => {
     stopAllAudioAndTimers();
+    await claimAudioChannel('breathwork');
     setNapCompletedBanner(false);
     const schedule = buildNapWakeSchedule(napMinutes);
     let remaining = schedule.totalSeconds;

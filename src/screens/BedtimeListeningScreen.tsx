@@ -68,6 +68,12 @@ import {
   subscribeNowPlayingCommands,
   updateNowPlayingInfo,
 } from '../services/nowPlaying';
+import {
+  claimAudioChannel,
+  getActiveAudioChannel,
+  registerAudioChannel,
+  releaseAudioChannel,
+} from '../services/audioCoordinator';
 import { syncListeningLiveActivity } from '../services/widgetBridge';
 import {
   getActiveTimedLineIndex,
@@ -348,6 +354,7 @@ export const BedtimeListeningScreen: React.FC = () => {
   languageRef.current = language;
   const togglePlayPauseRef = useRef<() => Promise<void>>(async () => {});
   const stepTrackRef = useRef<(dir: 1 | -1) => void>(() => {});
+  const interruptListeningRef = useRef<() => Promise<void>>(async () => {});
   const refreshingSyncRef = useRef(false);
   const lastSyncFlagsRefreshRef = useRef(0);
   const posterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -763,7 +770,7 @@ export const BedtimeListeningScreen: React.FC = () => {
     }
   };
 
-  const stopMain = async () => {
+  const stopMain = async (opts?: { skipClearNowPlaying?: boolean }) => {
     const meta = activePlayMetaRef.current;
     if (meta) {
       persistResumePosition(meta.id, meta.posMs, meta.durMs, true);
@@ -782,7 +789,10 @@ export const BedtimeListeningScreen: React.FC = () => {
     setDurationMs(0);
     lastScrolledLineRef.current = -1;
     lastNowPlayingRef.current = { key: '', at: 0 };
-    void clearNowPlayingInfo();
+    if (!opts?.skipClearNowPlaying) {
+      void clearNowPlayingInfo();
+      releaseAudioChannel('listening');
+    }
     void syncListeningLiveActivity({
       active: false,
       trackTitle: '',
@@ -880,10 +890,10 @@ export const BedtimeListeningScreen: React.FC = () => {
     }
   };
 
-  const stopAll = async () => {
+  const stopAll = async (opts?: { skipClearNowPlaying?: boolean }) => {
     playRequestIdRef.current += 1;
     isPlayingRef.current = false;
-    await Promise.all([stopMain(), stopAmbient(), stopWoodenFish()]);
+    await Promise.all([stopMain(opts), stopAmbient(), stopWoodenFish()]);
   };
 
   const startAmbientEffect = async (mode: ZenAmbientMode) => {
@@ -1150,6 +1160,8 @@ export const BedtimeListeningScreen: React.FC = () => {
 
   const playItem = async (item: ClassicCatalogEntry, seekRatio?: number, fromStart = false) => {
     const reqId = ++playRequestIdRef.current;
+    await claimAudioChannel('listening');
+    if (reqId !== playRequestIdRef.current) return;
     setSelectedItem(item);
     lineYMapRef.current = {};
     lastScrolledLineRef.current = -1;
@@ -1372,6 +1384,7 @@ export const BedtimeListeningScreen: React.FC = () => {
             } else {
               isPlayingRef.current = false;
               setIsPlaying(false);
+              releaseAudioChannel('listening');
               void syncAccompanimentWithPlayback(false);
             }
           }
@@ -1440,10 +1453,12 @@ export const BedtimeListeningScreen: React.FC = () => {
       if (status.isPlaying) {
         isPlayingRef.current = false;
         setIsPlaying(false);
+        releaseAudioChannel('listening');
         const dur = status.durationMillis || durationMs || selectedItem.durationSec * 1000;
         persistResumePosition(selectedItem.id, status.positionMillis || positionMs, dur, true);
         await Promise.all([mainSoundRef.current.pauseAsync(), syncAccompanimentWithPlayback(false)]);
       } else {
+        await claimAudioChannel('listening');
         isPlayingRef.current = true;
         setIsPlaying(true);
         await mainSoundRef.current.playAsync();
@@ -1455,9 +1470,20 @@ export const BedtimeListeningScreen: React.FC = () => {
   };
   togglePlayPauseRef.current = togglePlayPause;
   stepTrackRef.current = stepTrack;
+  interruptListeningRef.current = async () => {
+    playRequestIdRef.current += 1;
+    setLoadingPct(null);
+    await stopAll({ skipClearNowPlaying: true });
+  };
+
+  useEffect(() => {
+    return registerAudioChannel('listening', () => interruptListeningRef.current());
+  }, []);
 
   useEffect(() => {
     const unsub = subscribeNowPlayingCommands((cmd) => {
+      const active = getActiveAudioChannel();
+      if (active && active !== 'listening') return;
       const s = mainSoundRef.current;
       if (!s) return;
       if (cmd === 'next') {

@@ -19,6 +19,11 @@ import {
 } from '../data/scriptureAudioGuides';
 import { getCachedOrDownloadGuideUri, shareOfflineClassicAudio } from '../services/audioAssetCache';
 import { getBundledGuideAsset } from '../data/bundledClassicsRequires';
+import {
+  claimAudioChannel,
+  registerAudioChannel,
+  releaseAudioChannel,
+} from '../services/audioCoordinator';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { tx } from '../i18n/uiPhrasebook';
 
@@ -62,6 +67,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
 
   const soundRef = useRef<Audio.Sound | null>(null);
   const sleepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const unloadRef = useRef<() => Promise<void>>(async () => {});
 
   const unloadPlayer = async () => {
     if (sleepTimerRef.current) {
@@ -74,6 +80,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
     setIsPlaying(false);
     setPositionMs(0);
     setDurationMs(0);
+    releaseAudioChannel('audio_guide');
     if (!s) return;
     try {
       s.setOnPlaybackStatusUpdate(null);
@@ -83,6 +90,9 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
       // Ignore cleanup errors
     }
   };
+  unloadRef.current = unloadPlayer;
+
+  useEffect(() => registerAudioChannel('audio_guide', () => unloadRef.current()), []);
 
   useEffect(() => {
     if (!visible) {
@@ -133,6 +143,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
   };
 
   const playGuide = async (guide: ScriptureAudioGuide) => {
+    await claimAudioChannel('audio_guide');
     setSelectedGuide(guide);
     setLoadError(null);
     await unloadPlayer();
@@ -196,7 +207,9 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
       }
       if (status.isPlaying) {
         await soundRef.current.pauseAsync();
+        releaseAudioChannel('audio_guide');
       } else {
+        await claimAudioChannel('audio_guide');
         await soundRef.current.playAsync();
       }
     } catch {

@@ -148,6 +148,12 @@ import {
   subscribeNowPlayingCommands,
   updateNowPlayingInfo,
 } from '../services/nowPlaying';
+import {
+  claimAudioChannel,
+  getActiveAudioChannel,
+  registerAudioChannel,
+  releaseAudioChannel,
+} from '../services/audioCoordinator';
 import { syncMeditationLiveActivity } from '../services/widgetBridge';
 import { getActiveTimedLineIndex, splitClassicIntoTimedLines } from '../utils/syncedClassicReader';
 import type { Language } from '../i18n/translations';
@@ -334,6 +340,7 @@ export const MeditationScreen = () => {
   const fadeIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const crossfadingRef = useRef(false);
   const audioSessionIdRef = useRef(0);
+  const interruptMeditationRef = useRef<() => Promise<void>>(async () => {});
   const isTimerRunningRef = useRef(false);
   const endTimeRef = useRef<number>(0);
   const selectedDurationRef = useRef(15);
@@ -908,7 +915,11 @@ export const MeditationScreen = () => {
       });
     });
 
+    const unsubAudioChannel = registerAudioChannel('meditation', () => interruptMeditationRef.current());
+
     const unsubNowPlaying = subscribeNowPlayingCommands((cmd) => {
+      const active = getActiveAudioChannel();
+      if (active && active !== 'meditation') return;
       if (cmd === 'next' || cmd === 'previous') {
         if (!isTimerRunningRef.current && !isPreviewingScriptureRef.current) return;
         void skipScriptureTrack(cmd, (pct) => setScriptureDownloadPct(pct)).then((switchedTrack) => {
@@ -985,6 +996,7 @@ export const MeditationScreen = () => {
       setScriptureSleepTimerAutoStopListener(null);
       setScriptureTrackInfoListener(null);
       cleanup();
+      unsubAudioChannel();
       unsubNowPlaying();
       subscription.remove();
       // Don't disconnect - keep WebSocket alive for other tabs (leaderboard, chat)
@@ -1175,6 +1187,7 @@ export const MeditationScreen = () => {
       return;
     }
 
+    void claimAudioChannel('meditation');
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
 
     if (timerRef.current) {
@@ -1479,6 +1492,7 @@ export const MeditationScreen = () => {
       language,
     });
     void clearNowPlayingInfo();
+    releaseAudioChannel('meditation');
     await clearVoiceIntro();
     await clearWoodenFishCues();
     await stopScripturePlayback();
@@ -1506,7 +1520,14 @@ export const MeditationScreen = () => {
     }
   };
 
-  const stopTimer = async () => {
+  const stopTimer = async (opts?: { playEndBell?: boolean; skipClearNowPlaying?: boolean }) => {
+    const explicitOpts =
+      opts && typeof opts === 'object' && ('playEndBell' in opts || 'skipClearNowPlaying' in opts)
+        ? opts
+        : undefined;
+    const skipClearNowPlaying = Boolean(explicitOpts?.skipClearNowPlaying);
+    const playEndBell = explicitOpts?.playEndBell !== false;
+
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     if (timerRef.current) {
@@ -1540,7 +1561,10 @@ export const MeditationScreen = () => {
       subtitleEn: '',
       language,
     });
-    void clearNowPlayingInfo();
+    if (!skipClearNowPlaying) {
+      void clearNowPlayingInfo();
+      releaseAudioChannel('meditation');
+    }
     await clearVoiceIntro();
     await clearWoodenFishCues();
     await stopScripturePlayback();
@@ -1558,8 +1582,10 @@ export const MeditationScreen = () => {
       }
     }
 
-    // 播放钟声提示暂停
-    await playBellSound();
+    // 播放钟声提示暂停（被打断切换至其他音频频道时不额外敲钟重叠）
+    if (playEndBell) {
+      await playBellSound();
+    }
 
     setIsTimerRunning(false);
     setHasActiveSession(false);
@@ -1576,6 +1602,23 @@ export const MeditationScreen = () => {
     } else if (finishedMode === 'cantongqi_alchemy' && elapsedSecs >= 60) {
       void persistCantongqiCompletion(cantongqiShichenRef.current);
     }
+  };
+
+  interruptMeditationRef.current = async () => {
+    if (isTimerRunningRef.current) {
+      await stopTimer({ playEndBell: false, skipClearNowPlaying: true });
+      return;
+    }
+    if (isPreviewingScriptureRef.current) {
+      setIsPreviewingScripture(false);
+      setActiveMixTrackId(null);
+    }
+    await Promise.all([
+      clearVoiceIntro(),
+      clearWoodenFishCues(),
+      stopScripturePlayback(),
+      stopBackgroundSound(),
+    ]);
   };
 
   const applyPreset = (preset: MeditationPreset) => {
@@ -2776,8 +2819,10 @@ export const MeditationScreen = () => {
                             if (isPreviewingScripture) {
                               setIsPreviewingScripture(false);
                               setActiveMixTrackId(null);
+                              if (!isTimerRunningRef.current) releaseAudioChannel('meditation');
                               void stopScripturePlayback();
                             } else {
+                              void claimAudioChannel('meditation');
                               if (isSpeakingIntro) {
                                 await clearVoiceIntro();
                               }
@@ -2855,8 +2900,10 @@ export const MeditationScreen = () => {
                           if (item.id === 'none') {
                             setIsPreviewingScripture(false);
                             setActiveMixTrackId(null);
+                            if (!isTimerRunningRef.current) releaseAudioChannel('meditation');
                             void stopScripturePlayback();
                           } else if (isPreviewingScripture) {
+                            void claimAudioChannel('meditation');
                             if (isSpeakingIntro) {
                               void clearVoiceIntro();
                             }
@@ -3411,6 +3458,7 @@ export const MeditationScreen = () => {
                                 setActiveMixTrackId(null);
                                 void stopScripturePlayback();
                               } else {
+                                void claimAudioChannel('meditation');
                                 if (isSpeakingIntro) {
                                   await clearVoiceIntro();
                                 }
@@ -3770,7 +3818,7 @@ export const MeditationScreen = () => {
 
               <TouchableOpacity
                 style={[styles.stopButton, { backgroundColor: colors.error }]}
-                onPress={stopTimer}
+                onPress={() => void stopTimer()}
               >
                 <Text style={styles.stopButtonText}>{getStopLabel()}</Text>
               </TouchableOpacity>
@@ -4218,8 +4266,10 @@ export const MeditationScreen = () => {
           if (nextId === 'none') {
             setIsPreviewingScripture(false);
             setActiveMixTrackId(null);
+            if (!isTimerRunningRef.current) releaseAudioChannel('meditation');
             void stopScripturePlayback();
           } else if (isPreviewingScripture) {
+            void claimAudioChannel('meditation');
             void startScripturePlayback(
               nextId,
               scriptureVolumeRef.current,
@@ -4248,8 +4298,10 @@ export const MeditationScreen = () => {
           if (isPreviewingScripture) {
             setIsPreviewingScripture(false);
             setActiveMixTrackId(null);
+            if (!isTimerRunningRef.current) releaseAudioChannel('meditation');
             void stopScripturePlayback();
           } else {
+            void claimAudioChannel('meditation');
             setIsPreviewingScripture(true);
             void startScripturePlayback(
               scriptureIdRef.current,
@@ -4282,6 +4334,7 @@ export const MeditationScreen = () => {
         sleepTimerRemainingMs={sleepTimerState.remainingMs}
         onSelectSleepTimer={async (nextMode: ScriptureSleepTimerId) => {
           if (nextMode !== 'off' && !isTimerRunningRef.current && !isPreviewingScripture && scriptureIdRef.current !== 'none') {
+            void claimAudioChannel('meditation');
             if (isSpeakingIntro) {
               await clearVoiceIntro();
             }

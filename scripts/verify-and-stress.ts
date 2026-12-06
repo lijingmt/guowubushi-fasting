@@ -15,6 +15,13 @@ import { CALORIE_REFERENCES_EN, CALORIE_REFERENCES_ES } from '../src/constants/a
 import { translations } from '../src/i18n/translations';
 import { tx, txf } from '../src/i18n/uiPhrasebook';
 import uiPhrasebookJson from '../src/i18n/uiPhrasebook.json';
+import {
+  claimAudioChannel,
+  getActiveAudioChannel,
+  registerAudioChannel,
+  releaseAudioChannel,
+  resetAudioCoordinatorForTest,
+} from '../src/services/audioCoordinator';
 import { resolveDeviceLocale } from '../src/utils/locale';
 import {
   DEFAULT_RETENTION_STATE,
@@ -5616,6 +5623,79 @@ async function main() {
     assert.ok(bedtimeSrc.includes("if (mode === 'none' || !isPlayingRef.current) return;"));
     assert.ok(bedtimeSrc.includes('void syncAccompanimentWithPlayback(false);'));
     assert.ok(bedtimeSrc.includes('await Promise.all([mainSoundRef.current.pauseAsync(), syncAccompanimentWithPlayback(false)]);'));
+  });
+
+  await runSection('91. Mutual Audio Interruption Between Meditation & Listening (Zero Overlap)', async () => {
+    resetAudioCoordinatorForTest();
+    let meditationStops = 0;
+    let listeningStops = 0;
+    let guideStops = 0;
+    let breathworkStops = 0;
+
+    const unregMed = registerAudioChannel('meditation', () => {
+      meditationStops += 1;
+    });
+    const unregList = registerAudioChannel('listening', async () => {
+      listeningStops += 1;
+    });
+    const unregGuide = registerAudioChannel('audio_guide', () => {
+      throw new Error('simulated failure');
+    });
+    const unregBreath = registerAudioChannel('breathwork', () => {
+      breathworkStops += 1;
+    });
+
+    // Claiming Meditation interrupts Listening & Breathwork without being blocked by failing handler
+    await claimAudioChannel('meditation');
+    assert.equal(getActiveAudioChannel(), 'meditation');
+    assert.equal(listeningStops, 1);
+    assert.equal(breathworkStops, 1);
+    assert.equal(meditationStops, 0);
+
+    // Claiming Listening immediately interrupts Meditation & Breathwork
+    await claimAudioChannel('listening');
+    assert.equal(getActiveAudioChannel(), 'listening');
+    assert.equal(meditationStops, 1);
+    assert.equal(listeningStops, 1);
+    assert.equal(breathworkStops, 2);
+
+    // Releasing active channel vs non-active channel
+    releaseAudioChannel('meditation');
+    assert.equal(getActiveAudioChannel(), 'listening');
+    releaseAudioChannel('listening');
+    assert.equal(getActiveAudioChannel(), null);
+
+    unregMed();
+    unregList();
+    unregGuide();
+    unregBreath();
+    await claimAudioChannel('meditation');
+    assert.equal(meditationStops, 1);
+    assert.equal(guideStops, 0);
+    resetAudioCoordinatorForTest();
+
+    // Structural wiring checks across all 4 audio screens/modals
+    const rootDir = path.resolve(__dirname, '..');
+    const medSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    const listSrc = fs.readFileSync(path.join(rootDir, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    const guideSrc = fs.readFileSync(path.join(rootDir, 'src/components/AudioGuideLibraryModal.tsx'), 'utf8');
+    const breathSrc = fs.readFileSync(path.join(rootDir, 'src/components/BreathworkNapModal.tsx'), 'utf8');
+
+    assert.ok(medSrc.includes("registerAudioChannel('meditation'"));
+    assert.ok(medSrc.includes("claimAudioChannel('meditation')"));
+    assert.ok(medSrc.includes('playEndBell: false'));
+    assert.ok(medSrc.includes('skipClearNowPlaying: true'));
+    assert.ok(medSrc.includes("active !== 'meditation'"));
+
+    assert.ok(listSrc.includes("registerAudioChannel('listening'"));
+    assert.ok(listSrc.includes("claimAudioChannel('listening')"));
+    assert.ok(listSrc.includes('skipClearNowPlaying: true'));
+    assert.ok(listSrc.includes("active !== 'listening'"));
+
+    assert.ok(guideSrc.includes("registerAudioChannel('audio_guide'"));
+    assert.ok(guideSrc.includes("claimAudioChannel('audio_guide')"));
+    assert.ok(breathSrc.includes("registerAudioChannel('breathwork'"));
+    assert.ok(breathSrc.includes("claimAudioChannel('breathwork')"));
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
