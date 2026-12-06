@@ -108,6 +108,7 @@ export interface IntlListeningUiCopy {
   posterShareTitle: string;
   exportFailedTitle: string;
   exportFailedMsg: string;
+  aiTranslationDisclaimer: string;
 }
 
 const DEFAULT_EN_COPY: IntlListeningUiCopy = {
@@ -129,7 +130,7 @@ const DEFAULT_EN_COPY: IntlListeningUiCopy = {
   tapLineHint: 'Tap any line to jump playback',
   syncingLabel: 'Caching offline audio...',
   syncDoneLabel: 'All classics cached offline',
-  originalCredit: 'NoonFast Original Translation & Gemini 3.8 Calm Narration · Public Domain',
+  originalCredit: 'AI Translation (Original Chinese Classic as Standard) & Gemini Calm Narration · Public Domain',
   ambientNone: 'Mute',
   sleepOff: 'Off',
   resumePrefix: 'Resume',
@@ -147,6 +148,8 @@ const DEFAULT_EN_COPY: IntlListeningUiCopy = {
   posterShareTitle: 'Share Wisdom Quote Poster',
   exportFailedTitle: 'Export Failed',
   exportFailedMsg: 'Please try sharing again shortly.',
+  aiTranslationDisclaimer:
+    'AI Translation Notice: Translated by AI for reference only. If anything seems inaccurate, please refer to the original Chinese classic text as the authoritative standard.',
 };
 
 const INTL_UI_OVERRIDES: Partial<Record<IntlClassicLanguage, Partial<IntlListeningUiCopy>>> = {
@@ -186,6 +189,8 @@ const INTL_UI_OVERRIDES: Partial<Record<IntlClassicLanguage, Partial<IntlListeni
     posterShareTitle: 'Compartir póster de sabiduría',
     exportFailedTitle: 'Error al exportar',
     exportFailedMsg: 'Intenta compartir de nuevo en unos momentos.',
+    aiTranslationDisclaimer:
+      'Aviso de traducción por IA: Traducido por IA solo como referencia. Ante cualquier duda, toma como base el texto clásico original en chino.',
   },
   ja: {
     headerTitle: '東洋古典・瞑想朗読',
@@ -202,7 +207,7 @@ const INTL_UI_OVERRIDES: Partial<Record<IntlClassicLanguage, Partial<IntlListeni
     shareBtn: '共有',
     closeBtn: '閉じる',
     tapLineHint: '行をタップして再生位置を移動',
-    originalCredit: '過午不食（NoonFast）オリジナル翻訳・Gemini 3.8 朗読',
+    originalCredit: '過午不食（NoonFast）AI翻訳（中国語原典基準）・Gemini 朗読',
     resumePrefix: '前回の続き',
     listenedLabel: '再生済み',
     tapToResumeHint: 'タップで再開',
@@ -215,6 +220,8 @@ const INTL_UI_OVERRIDES: Partial<Record<IntlClassicLanguage, Partial<IntlListeni
     loadingPctLabel: '読込中',
     woodenFishOnLabel: '🪵 木魚 ON',
     woodenFishOffLabel: '🪵 木魚',
+    aiTranslationDisclaimer:
+      'AI翻訳に関する注記：本翻訳はAIによる参考訳です。意味に不明点がある場合は、中国語古典の原文を基準としてご参照ください。',
   },
   ko: {
     headerTitle: '동양 고전 명상 오디오',
@@ -231,12 +238,14 @@ const INTL_UI_OVERRIDES: Partial<Record<IntlClassicLanguage, Partial<IntlListeni
     shareBtn: '공유',
     closeBtn: '닫기',
     tapLineHint: '문장을 탭하면 해당 위치로 이동합니다',
-    originalCredit: 'NoonFast 오리지널 번역 및 Gemini 3.8 명상 음성',
+    originalCredit: 'NoonFast AI 번역(중국어 원전 기준) 및 Gemini 명상 음성',
     resumePrefix: '이어 듣기',
     restartBtn: '처음부터',
     resetBtn: '초기화',
     woodenFishOnLabel: '🪵 목탁 ON',
     woodenFishOffLabel: '🪵 목탁',
+    aiTranslationDisclaimer:
+      'AI 번역 안내: 본 번역은 AI가 생성한 참고용입니다. 정확하지 않은 부분이 있다면 원문 한문 고전을 기준으로 삼아 주십시오.',
   },
   fr: {
     headerTitle: 'Classiques de Sagesse Orientale',
@@ -252,6 +261,8 @@ const INTL_UI_OVERRIDES: Partial<Record<IntlClassicLanguage, Partial<IntlListeni
     posterBtn: 'Affiche',
     shareBtn: 'Partager',
     closeBtn: 'Fermer',
+    aiTranslationDisclaimer:
+      'Note : Traduction générée par IA à titre indicatif uniquement. En cas d’imprécision, veuillez vous référer au texte classique chinois original.',
   },
   de: {
     headerTitle: 'Östliche Weisheit · Hörbuch',
@@ -267,6 +278,8 @@ const INTL_UI_OVERRIDES: Partial<Record<IntlClassicLanguage, Partial<IntlListeni
     posterBtn: 'Poster',
     shareBtn: 'Teilen',
     closeBtn: 'Schließen',
+    aiTranslationDisclaimer:
+      'KI-Übersetzungshinweis: Nur zur Orientierung durch KI übersetzt. Maßgeblich ist stets der chinesische Originaltext des Klassikers.',
   },
   pt: {
     headerTitle: 'Clássicos da Sabedoria Oriental',
@@ -278,6 +291,8 @@ const INTL_UI_OVERRIDES: Partial<Record<IntlClassicLanguage, Partial<IntlListeni
     posterBtn: 'Pôster',
     shareBtn: 'Compartilhar',
     closeBtn: 'Fechar',
+    aiTranslationDisclaimer:
+      'Aviso de tradução por IA: Tradução gerada por IA apenas para referência. Em caso de dúvida, considere o texto clássico original em chinês.',
   },
   ru: {
     headerTitle: 'Восточная классика · Аудио',
@@ -289,6 +304,8 @@ const INTL_UI_OVERRIDES: Partial<Record<IntlClassicLanguage, Partial<IntlListeni
     posterBtn: 'Постер',
     shareBtn: 'Поделиться',
     closeBtn: 'Закрыть',
+    aiTranslationDisclaimer:
+      'Примечание: перевод выполнен ИИ для ознакомления. При неточностях ориентируйтесь на китайский классический оригинал.',
   },
   ar: {
     headerTitle: 'روائع الحكمة الشرقية الصوتية',
@@ -300,6 +317,8 @@ const INTL_UI_OVERRIDES: Partial<Record<IntlClassicLanguage, Partial<IntlListeni
     posterBtn: 'بطاقة',
     shareBtn: 'مشاركة',
     closeBtn: 'إغلاق',
+    aiTranslationDisclaimer:
+      'ملاحظة: هذه الترجمة بالذكاء الاصطناعي للاسترشاد فقط. عند وجود أي عدم دقة، يُرجى الرجوع إلى النص الكلاسيكي الصيني الأصلي.',
   },
   it: {
     headerTitle: 'Classici di Saggezza Orientale',
@@ -311,6 +330,8 @@ const INTL_UI_OVERRIDES: Partial<Record<IntlClassicLanguage, Partial<IntlListeni
     posterBtn: 'Poster',
     shareBtn: 'Condividi',
     closeBtn: 'Chiudi',
+    aiTranslationDisclaimer:
+      'Nota: traduzione generata da IA solo a scopo indicativo. In caso di dubbi, fare riferimento al testo classico cinese originale.',
   },
   hi: {
     headerTitle: 'पूर्वी ज्ञान एवं ध्यान श्रवण',
@@ -322,6 +343,8 @@ const INTL_UI_OVERRIDES: Partial<Record<IntlClassicLanguage, Partial<IntlListeni
     posterBtn: 'पोस्टर',
     shareBtn: 'साझा करें',
     closeBtn: 'बंद करें',
+    aiTranslationDisclaimer:
+      'AI अनुवाद सूचना: यह केवल संदर्भ हेतु AI अनुवाद है। किसी भी संदेह में मूल चीनी शास्त्रीय ग्रंथ को ही प्रामाणिक मानें।',
   },
   vi: {
     headerTitle: 'Kinh Điển Đông Phương · Thiền Âm',
@@ -333,6 +356,8 @@ const INTL_UI_OVERRIDES: Partial<Record<IntlClassicLanguage, Partial<IntlListeni
     posterBtn: 'Áp phích',
     shareBtn: 'Chia sẻ',
     closeBtn: 'Đóng',
+    aiTranslationDisclaimer:
+      'Lưu ý dịch AI: Bản dịch do AI thực hiện chỉ mang tính tham khảo. Nếu có sai lệch, vui lòng đối chiếu nguyên bản kinh điển tiếng Trung.',
   },
   th: {
     headerTitle: 'คัมภีร์ปัญญาตะวันออก · เสียงสมาธิ',
@@ -344,6 +369,8 @@ const INTL_UI_OVERRIDES: Partial<Record<IntlClassicLanguage, Partial<IntlListeni
     posterBtn: 'โปสเตอร์',
     shareBtn: 'แชร์',
     closeBtn: 'ปิด',
+    aiTranslationDisclaimer:
+      'หมายเหตุการแปลโดย AI: แปลโดย AI เพื่อใช้อ้างอิงเท่านั้น หากมีข้อคลาดเคลื่อนโปรดยึดคัมภีร์ภาษาจีนต้นฉบับเป็นหลัก',
   },
 };
 

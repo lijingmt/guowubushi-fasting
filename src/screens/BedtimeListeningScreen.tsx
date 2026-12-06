@@ -1784,6 +1784,24 @@ export const BedtimeListeningScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
 
+          {/* Always-visible AI Translation Disclaimer for Non-Chinese Locales */}
+          {!isZh && (
+            <View
+              style={{
+                backgroundColor: colors.card,
+                borderRadius: rs(10),
+                paddingHorizontal: rs(10),
+                paddingVertical: vs(6),
+                borderWidth: 1,
+                borderColor: colors.border,
+              }}
+            >
+              <Text style={{ fontSize: fs(10.5), lineHeight: fs(14.5), color: colors.textSecondary }}>
+                {`ℹ️ ${intlUi.aiTranslationDisclaimer}`}
+              </Text>
+            </View>
+          )}
+
           {/* Collapsible Wi-Fi Auto-Sync Controls Drawer */}
           {showSyncPanel && !isZh && (
             <View
@@ -2440,6 +2458,23 @@ export const BedtimeListeningScreen: React.FC = () => {
               gap: vs(6),
             }}
           >
+            {!isZh && (
+              <View
+                style={{
+                  marginBottom: vs(6),
+                  paddingVertical: vs(7),
+                  paddingHorizontal: rs(10),
+                  borderRadius: rs(10),
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  backgroundColor: colors.backgroundSecondary,
+                }}
+              >
+                <Text style={{ fontSize: fs(11), lineHeight: fs(16), color: colors.textSecondary }}>
+                  {`ℹ️ ${intlUi.aiTranslationDisclaimer}`}
+                </Text>
+              </View>
+            )}
             {timedLines.map((line) => {
               const isActive = line.index === activeLineIndex;
               return (

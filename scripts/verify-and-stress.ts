@@ -5522,6 +5522,42 @@ async function main() {
     }
   });
 
+  await runSection('89. Multilingual Syllable-Weighted Sync & AI Translation Disclaimer', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const bedtimeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    const posterSrc = fs.readFileSync(path.join(rootDir, 'src/components/ListeningPosterModal.tsx'), 'utf8');
+
+    // 1. Multi-paragraph English text keeps opening heading separate and maintains [0, 1] monotonic bounds
+    const sampleEn = [
+      'The Heart Sutra of the Perfection of Wisdom.',
+      'As the bodhisattva Avalokiteshvara practiced deeply, he saw clearly that all five aggregates were empty. With this insight he passed beyond suffering.',
+      'Form is no different from emptiness, and emptiness is no different from form.',
+    ].join('\n\n');
+    const lines = splitClassicIntoTimedLines(sampleEn);
+    assert.equal(lines.length, 4, `Expected 4 distinct lines preserving opening heading, got ${lines.length}`);
+    assert.equal(lines[0].text, 'The Heart Sutra of the Perfection of Wisdom.');
+    assert.equal(lines[0].startRatio, 0);
+    assert.equal(lines[lines.length - 1].endRatio, 1);
+    for (let i = 0; i < lines.length; i++) {
+      assert.ok(lines[i].startRatio < lines[i].endRatio, `Invalid ratio span on line ${i}`);
+      if (i > 0) assert.equal(lines[i].startRatio, lines[i - 1].endRatio);
+    }
+
+    // 2. Every non-Chinese language carries a localized AI Translation Disclaimer citing original Chinese standard
+    for (const lang of INTL_LISTENING_LANGS) {
+      const copy = getIntlListeningUiCopy(lang);
+      assert.ok(
+        typeof copy.aiTranslationDisclaimer === 'string' && copy.aiTranslationDisclaimer.trim().length >= 25,
+        `Missing aiTranslationDisclaimer for ${lang}`
+      );
+      if (lang !== 'ja') {
+        assert.ok(!/[\u4e00-\u9fff]/.test(copy.aiTranslationDisclaimer), `Hanzi leaked in ${lang} disclaimer`);
+      }
+    }
+    assert.ok(bedtimeSrc.includes('intlUi.aiTranslationDisclaimer'));
+    assert.ok(posterSrc.includes('Original Chinese Classic as Reference'));
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

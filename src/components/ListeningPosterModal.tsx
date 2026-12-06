@@ -118,7 +118,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
                 <Text style={styles.pillTagText}>
                   {isZh
                     ? '📜 《过午不食》原创正音 · 公版古籍永久免费'
-                    : '📜 NoonFast Original Translation & Gemini 3.8 Audio · Free Forever'}
+                    : '📜 AI Translation · Original Chinese Classic as Reference · Free Forever'}
                 </Text>
               </View>
             </View>
