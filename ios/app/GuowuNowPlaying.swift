@@ -74,14 +74,18 @@ final class GuowuNowPlaying: RCTEventEmitter {
   }
 
   private func artworkForTrack(title: String, artist: String) -> MPMediaItemArtwork {
-    let cacheKey = "\(title)|\(artist)"
+    let isDaoist = artist.contains("道") || artist.localizedCaseInsensitiveContains("Dao") || title.contains("道") || title.localizedCaseInsensitiveContains("Tao") || title.localizedCaseInsensitiveContains("Dao")
+    let isBuddhist = artist.contains("佛") || artist.localizedCaseInsensitiveContains("Buddhist") || title.contains("经") || title.localizedCaseInsensitiveContains("Sutra")
+    let traditionTag = isDaoist ? "d" : (isBuddhist ? "b" : "z")
+    let cacheKey = "\(title)|\(traditionTag)"
     if cacheKey == cachedArtworkKey, let cached = cachedArtwork {
       return cached
     }
 
     let size = CGSize(width: 512, height: 512)
-    let isDaoist = artist.contains("道") || artist.localizedCaseInsensitiveContains("Dao")
-    let sealText = isDaoist ? "道" : (artist.contains("佛") || artist.localizedCaseInsensitiveContains("Buddhist") ? "佛" : "禅")
+    let sealText = isDaoist ? "道" : (isBuddhist ? "佛" : "禅")
+    let hasHan = title.range(of: "\\p{Han}", options: .regularExpression) != nil
+    let artworkSub = hasHan ? "过午不食 · 听经藏经阁" : "NoonFast · Eastern Wisdom"
 
     let image = UIGraphicsImageRenderer(size: size).image { ctx in
       let cgCtx = ctx.cgContext
@@ -144,7 +148,7 @@ final class GuowuNowPlaying: RCTEventEmitter {
         .foregroundColor: UIColor(red: 0.85, green: 0.78, blue: 0.62, alpha: 0.92),
         .paragraphStyle: titlePara,
       ]
-      NSString(string: artist).draw(in: CGRect(x: 48, y: 368, width: size.width - 96, height: 48), withAttributes: subAttrs)
+      NSString(string: artworkSub).draw(in: CGRect(x: 48, y: 368, width: size.width - 96, height: 48), withAttributes: subAttrs)
     }
 
     let artwork = MPMediaItemArtwork(boundsSize: size) { _ in image }
@@ -169,9 +173,12 @@ final class GuowuNowPlaying: RCTEventEmitter {
         return
       }
       self.ensureRemoteCommandsConfigured()
+      let hasHan = title.range(of: "\\p{Han}", options: .regularExpression) != nil
+      let albumTitle = hasHan ? "过午不食 · 听经藏经阁" : "NoonFast · Eastern Wisdom"
       var info: [String: Any] = [
         MPMediaItemPropertyTitle: title,
         MPMediaItemPropertyArtist: artist,
+        MPMediaItemPropertyAlbumTitle: albumTitle,
         MPNowPlayingInfoPropertyElapsedPlaybackTime: max(0, elapsedSec),
         MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
         MPMediaItemPropertyArtwork: self.artworkForTrack(title: title, artist: artist),

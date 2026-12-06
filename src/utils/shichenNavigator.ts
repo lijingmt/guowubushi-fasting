@@ -62,6 +62,8 @@ export interface ShichenSlotBlueprint {
   notifyHour: number;
   notifyMinute: number;
   timeLabel: string;
+  timeLabelEn: string;
+  timeLabelEs: string;
   organZh: string;
   organEn: string;
   organEs: string;
@@ -101,6 +103,8 @@ export const SHICHEN_TODO_SLOTS: readonly ShichenSlotBlueprint[] = [
     notifyHour: 8,
     notifyMinute: 0,
     timeLabel: '07:30 · 辰时胃经',
+    timeLabelEn: '07:30 · Stomach (Chen)',
+    timeLabelEs: '07:30 · Estómago (Chen)',
     organZh: '胃经旺相',
     organEn: 'Stomach Peak',
     organEs: 'Estómago',
@@ -138,6 +142,8 @@ export const SHICHEN_TODO_SLOTS: readonly ShichenSlotBlueprint[] = [
     notifyHour: 12,
     notifyMinute: 15,
     timeLabel: '12:00 · 午时心经',
+    timeLabelEn: '12:00 · Heart (Wu)',
+    timeLabelEs: '12:00 · Corazón (Wu)',
     organZh: '心经合阴',
     organEn: 'Heart Noon Shift',
     organEs: 'Corazón',
@@ -175,6 +181,8 @@ export const SHICHEN_TODO_SLOTS: readonly ShichenSlotBlueprint[] = [
     notifyHour: 15,
     notifyMinute: 30,
     timeLabel: '15:30 · 申时膀胱经',
+    timeLabelEn: '15:30 · Bladder (Shen)',
+    timeLabelEs: '15:30 · Vejiga (Shen)',
     organZh: '膀胱经通调',
     organEn: 'Bladder Channel',
     organEs: 'Vejiga',
@@ -212,6 +220,8 @@ export const SHICHEN_TODO_SLOTS: readonly ShichenSlotBlueprint[] = [
     notifyHour: 17,
     notifyMinute: 45,
     timeLabel: '17:45 · 酉时肾经',
+    timeLabelEn: '17:45 · Kidney (You)',
+    timeLabelEs: '17:45 · Riñón (You)',
     organZh: '肾经藏精',
     organEn: 'Kidney Channel',
     organEs: 'Riñón',
@@ -249,6 +259,8 @@ export const SHICHEN_TODO_SLOTS: readonly ShichenSlotBlueprint[] = [
     notifyHour: 20,
     notifyMinute: 0,
     timeLabel: '20:00 · 戌时心包经',
+    timeLabelEn: '20:00 · Pericardium (Xu)',
+    timeLabelEs: '20:00 · Pericardio (Xu)',
     organZh: '心包护心',
     organEn: 'Pericardium Calm',
     organEs: 'Pericardio',
@@ -286,6 +298,8 @@ export const SHICHEN_TODO_SLOTS: readonly ShichenSlotBlueprint[] = [
     notifyHour: 21,
     notifyMinute: 30,
     timeLabel: '21:30 · 亥时三焦经',
+    timeLabelEn: '21:30 · Triple Burner (Hai)',
+    timeLabelEs: '21:30 · Triple Cal. (Hai)',
     organZh: '三焦百脉安',
     organEn: 'Triple Burner Rest',
     organEs: 'Triple Calentador',
@@ -476,7 +490,7 @@ export function buildShichenNavigationPlan({
       endHour: slot.endHour,
       notifyHour: slot.notifyHour,
       notifyMinute: slot.notifyMinute,
-      timeLabel: slot.timeLabel,
+      timeLabel: pickLang(language, slot.timeLabel, slot.timeLabelEn, slot.timeLabelEs),
       organZh: slot.organZh,
       organEn: slot.organEn,
       organEs: slot.organEs,

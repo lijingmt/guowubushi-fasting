@@ -15,6 +15,16 @@ interface GuowuWidgetBridgeNative {
     shichenEn: string,
     language: string
   ): Promise<boolean>;
+  syncListeningLiveActivity?(
+    active: boolean,
+    trackTitle: string,
+    currentLine: string,
+    nextLine: string,
+    startTimeMs: number,
+    endTimeMs: number,
+    isPlaying: boolean,
+    language: string
+  ): Promise<boolean>;
   drainPendingWidgetActions?(): Promise<string[]>;
 }
 
@@ -83,6 +93,33 @@ export async function syncMeditationLiveActivity(params: {
       params.stageTitleEn,
       params.subtitleZh,
       params.subtitleEn,
+      params.language
+    );
+  } catch {
+    // Ignore when Live Activities unavailable
+  }
+}
+
+export async function syncListeningLiveActivity(params: {
+  active: boolean;
+  trackTitle: string;
+  currentLine: string;
+  nextLine: string;
+  startTimeMs: number;
+  endTimeMs: number;
+  isPlaying: boolean;
+  language: string;
+}): Promise<void> {
+  if (Platform.OS !== 'ios' || !nativeModule?.syncListeningLiveActivity) return;
+  try {
+    await nativeModule.syncListeningLiveActivity(
+      params.active,
+      params.trackTitle,
+      params.currentLine,
+      params.nextLine,
+      params.startTimeMs,
+      params.endTimeMs,
+      params.isPlaying,
       params.language
     );
   } catch {

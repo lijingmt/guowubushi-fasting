@@ -66,8 +66,9 @@ final class GuowuWidgetBridge: NSObject {
     if #available(iOS 16.2, *) {
       Task {
         let currentActivities = Activity<GuowuFastingAttributes>.activities
+        let nonListening = currentActivities.filter { $0.content.state.mode != "listening" }
         if !active {
-          for activity in currentActivities {
+          for activity in nonListening {
             await activity.end(nil, dismissalPolicy: .immediate)
           }
           resolve(true)
@@ -87,7 +88,7 @@ final class GuowuWidgetBridge: NSObject {
         )
         let content = ActivityContent(state: state, staleDate: Date().addingTimeInterval(3600))
 
-        if let existing = currentActivities.first {
+        if let existing = nonListening.first {
           await existing.update(content)
           resolve(true)
           return
@@ -102,6 +103,77 @@ final class GuowuWidgetBridge: NSObject {
           let label = mode == "meditation"
             ? (language.hasPrefix("zh") ? "禅修打坐" : "Zen Meditation")
             : (language.hasPrefix("zh") ? "过午轻断食" : "Guowu Fasting")
+          _ = try Activity.request(
+            attributes: GuowuFastingAttributes(sessionLabel: label),
+            content: content,
+            pushType: nil
+          )
+          resolve(true)
+        } catch {
+          resolve(false)
+        }
+      }
+      return
+    }
+    #endif
+    resolve(false)
+  }
+
+  @objc(syncListeningLiveActivity:trackTitle:currentLine:nextLine:startTimeMs:endTimeMs:isPlaying:language:resolver:rejecter:)
+  func syncListeningLiveActivity(
+    _ active: Bool,
+    trackTitle: String,
+    currentLine: String,
+    nextLine: String,
+    startTimeMs: Double,
+    endTimeMs: Double,
+    isPlaying: Bool,
+    language: String,
+    resolver resolve: @escaping RCTPromiseResolveBlock,
+    rejecter reject: @escaping RCTPromiseRejectBlock
+  ) {
+    #if canImport(ActivityKit)
+    if #available(iOS 16.2, *) {
+      Task {
+        let listeningActivities = Activity<GuowuFastingAttributes>.activities.filter {
+          $0.content.state.mode == "listening"
+        }
+        if !active {
+          for activity in listeningActivities {
+            await activity.end(nil, dismissalPolicy: .immediate)
+          }
+          resolve(true)
+          return
+        }
+
+        let state = GuowuFastingAttributes.ContentState(
+          mode: "listening",
+          startTimeMs: startTimeMs,
+          endTimeMs: endTimeMs,
+          targetHours: 0,
+          stageTitleZh: currentLine,
+          stageTitleEn: currentLine,
+          shichenZh: trackTitle,
+          shichenEn: trackTitle,
+          language: language,
+          nextLine: nextLine.isEmpty ? nil : nextLine,
+          isPlaying: isPlaying
+        )
+        let content = ActivityContent(state: state, staleDate: Date().addingTimeInterval(1800))
+
+        if let existing = listeningActivities.first {
+          await existing.update(content)
+          resolve(true)
+          return
+        }
+
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+          resolve(false)
+          return
+        }
+
+        do {
+          let label = language.hasPrefix("zh") ? "听经藏经阁" : "NoonFast Audio"
           _ = try Activity.request(
             attributes: GuowuFastingAttributes(sessionLabel: label),
             content: content,

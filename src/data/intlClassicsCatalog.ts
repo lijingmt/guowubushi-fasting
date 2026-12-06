@@ -93,6 +93,21 @@ export interface IntlListeningUiCopy {
   originalCredit: string;
   ambientNone: string;
   sleepOff: string;
+  resumePrefix: string;
+  listenedLabel: string;
+  tapToResumeHint: string;
+  restartBtn: string;
+  foundResultsLabel: string;
+  searchAllLabel: string;
+  resetBtn: string;
+  resumeShortTag: string;
+  todayPlaysLabel: string;
+  loadingPctLabel: string;
+  woodenFishOnLabel: string;
+  woodenFishOffLabel: string;
+  posterShareTitle: string;
+  exportFailedTitle: string;
+  exportFailedMsg: string;
 }
 
 const DEFAULT_EN_COPY: IntlListeningUiCopy = {
@@ -117,6 +132,21 @@ const DEFAULT_EN_COPY: IntlListeningUiCopy = {
   originalCredit: 'NoonFast Original Translation & Gemini 3.8 Calm Narration · Public Domain',
   ambientNone: 'Mute',
   sleepOff: 'Off',
+  resumePrefix: 'Resume',
+  listenedLabel: 'Listened',
+  tapToResumeHint: 'Tap to continue',
+  restartBtn: 'Restart',
+  foundResultsLabel: 'tracks matched',
+  searchAllLabel: 'Search all',
+  resetBtn: 'Reset',
+  resumeShortTag: 'Resume',
+  todayPlaysLabel: 'Today',
+  loadingPctLabel: 'Loading',
+  woodenFishOnLabel: '🪵 Mokugyo ON',
+  woodenFishOffLabel: '🪵 Mokugyo',
+  posterShareTitle: 'Share Wisdom Quote Poster',
+  exportFailedTitle: 'Export Failed',
+  exportFailedMsg: 'Please try sharing again shortly.',
 };
 
 const INTL_UI_OVERRIDES: Partial<Record<IntlClassicLanguage, Partial<IntlListeningUiCopy>>> = {
@@ -141,6 +171,21 @@ const INTL_UI_OVERRIDES: Partial<Record<IntlClassicLanguage, Partial<IntlListeni
     originalCredit: 'Traducción original NoonFast & Voz Gemini 3.8 · Dominio público',
     ambientNone: 'Silencio',
     sleepOff: 'No',
+    resumePrefix: 'Continuar',
+    listenedLabel: 'Escuchado',
+    tapToResumeHint: 'Toca para seguir',
+    restartBtn: 'Reiniciar',
+    foundResultsLabel: 'clásicos hallados',
+    searchAllLabel: 'Buscar en todos',
+    resetBtn: 'Restablecer',
+    resumeShortTag: 'Seguir',
+    todayPlaysLabel: 'Hoy',
+    loadingPctLabel: 'Cargando',
+    woodenFishOnLabel: '🪵 Pez madera ON',
+    woodenFishOffLabel: '🪵 Pez madera',
+    posterShareTitle: 'Compartir póster de sabiduría',
+    exportFailedTitle: 'Error al exportar',
+    exportFailedMsg: 'Intenta compartir de nuevo en unos momentos.',
   },
   ja: {
     headerTitle: '東洋古典・瞑想朗読',
@@ -158,6 +203,18 @@ const INTL_UI_OVERRIDES: Partial<Record<IntlClassicLanguage, Partial<IntlListeni
     closeBtn: '閉じる',
     tapLineHint: '行をタップして再生位置を移動',
     originalCredit: '過午不食（NoonFast）オリジナル翻訳・Gemini 3.8 朗読',
+    resumePrefix: '前回の続き',
+    listenedLabel: '再生済み',
+    tapToResumeHint: 'タップで再開',
+    restartBtn: '最初から',
+    foundResultsLabel: '件の一致',
+    searchAllLabel: '全件検索',
+    resetBtn: 'リセット',
+    resumeShortTag: '続き',
+    todayPlaysLabel: '今日',
+    loadingPctLabel: '読込中',
+    woodenFishOnLabel: '🪵 木魚 ON',
+    woodenFishOffLabel: '🪵 木魚',
   },
   ko: {
     headerTitle: '동양 고전 명상 오디오',
@@ -175,6 +232,11 @@ const INTL_UI_OVERRIDES: Partial<Record<IntlClassicLanguage, Partial<IntlListeni
     closeBtn: '닫기',
     tapLineHint: '문장을 탭하면 해당 위치로 이동합니다',
     originalCredit: 'NoonFast 오리지널 번역 및 Gemini 3.8 명상 음성',
+    resumePrefix: '이어 듣기',
+    restartBtn: '처음부터',
+    resetBtn: '초기화',
+    woodenFishOnLabel: '🪵 목탁 ON',
+    woodenFishOffLabel: '🪵 목탁',
   },
   fr: {
     headerTitle: 'Classiques de Sagesse Orientale',

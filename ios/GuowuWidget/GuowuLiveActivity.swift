@@ -10,86 +10,175 @@ struct GuowuFastingLiveActivity: Widget {
       let endDate = Date(timeIntervalSince1970: context.state.endTimeMs / 1000.0)
       let isZh = context.state.language.hasPrefix("zh")
       let isMeditation = context.state.mode == "meditation"
-      let accentColor = isMeditation
-        ? Color(red: 0.52, green: 0.38, blue: 0.16)
-        : Color(red: 0.78, green: 0.55, blue: 0.20)
-      let primaryJade = Color(red: 0.15, green: 0.35, blue: 0.28)
+      let isListening = context.state.mode == "listening"
+      let playingNow = context.state.isPlaying != false
+
+      let surfaceTint = Color(red: 0.08, green: 0.13, blue: 0.12).opacity(0.96)
+      let inkPrimary = Color(red: 0.98, green: 0.96, blue: 0.92)
+      let inkSecondary = Color(red: 0.78, green: 0.85, blue: 0.81)
+      let goldBright = Color(red: 0.96, green: 0.81, blue: 0.46)
+      let jadeBright = Color(red: 0.45, green: 0.86, blue: 0.69)
+      let badgeFill = isListening
+        ? Color(red: 0.18, green: 0.42, blue: 0.34)
+        : (isMeditation ? Color(red: 0.46, green: 0.33, blue: 0.14) : Color(red: 0.15, green: 0.35, blue: 0.28))
 
       VStack(spacing: 8) {
-        HStack(spacing: 12) {
-          VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-              Text(isMeditation ? "禅" : "日")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundColor(.white)
-                .frame(width: 18, height: 18)
-                .background(primaryJade)
-                .clipShape(Circle())
-              Text(context.attributes.sessionLabel)
+        if isListening {
+          HStack(spacing: 8) {
+            Text(isZh ? "经" : "♪")
+              .font(.system(size: 11, weight: .bold))
+              .foregroundColor(inkPrimary)
+              .frame(width: 20, height: 20)
+              .background(badgeFill)
+              .clipShape(Circle())
+            Text(isZh ? context.state.shichenZh : context.state.shichenEn)
+              .font(.caption.bold())
+              .foregroundColor(goldBright)
+              .lineLimit(1)
+            Spacer()
+            if playingNow, endDate > startDate {
+              Text(timerInterval: startDate...endDate, countsDown: true)
+                .font(.caption.bold().monospacedDigit())
+                .foregroundColor(jadeBright)
+            } else {
+              Text(isZh ? "已暂停" : "Paused")
                 .font(.caption.bold())
-                .foregroundColor(accentColor)
-              Text("· \(isZh ? context.state.shichenZh : context.state.shichenEn)")
-                .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundColor(inkSecondary)
+            }
+          }
+
+          HStack(alignment: .top, spacing: 8) {
+            Capsule()
+              .fill(goldBright)
+              .frame(width: 3)
+            VStack(alignment: .leading, spacing: 3) {
+              Text(isZh ? context.state.stageTitleZh : context.state.stageTitleEn)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(inkPrimary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+              if let next = context.state.nextLine, !next.isEmpty {
+                Text(next)
+                  .font(.system(size: 12, weight: .regular))
+                  .foregroundColor(inkSecondary)
+                  .lineLimit(1)
+              }
+            }
+          }
+          .padding(.horizontal, 10)
+          .padding(.vertical, 8)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .background(Color.white.opacity(0.08))
+          .clipShape(RoundedRectangle(cornerRadius: 10))
+
+          if playingNow, endDate > startDate {
+            ProgressView(timerInterval: startDate...endDate, countsDown: false) {
+              EmptyView()
+            }
+            .tint(jadeBright)
+          }
+        } else {
+          HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+              HStack(spacing: 6) {
+                Text(isMeditation ? "禅" : "日")
+                  .font(.system(size: 11, weight: .bold))
+                  .foregroundColor(inkPrimary)
+                  .frame(width: 18, height: 18)
+                  .background(badgeFill)
+                  .clipShape(Circle())
+                Text(context.attributes.sessionLabel)
+                  .font(.caption.bold())
+                  .foregroundColor(goldBright)
+                Text("· \(isZh ? context.state.shichenZh : context.state.shichenEn)")
+                  .font(.caption)
+                  .foregroundColor(inkSecondary)
+                  .lineLimit(1)
+              }
+              Text(isZh ? context.state.stageTitleZh : context.state.stageTitleEn)
+                .font(.headline.bold())
+                .foregroundColor(inkPrimary)
                 .lineLimit(1)
             }
-            Text(isZh ? context.state.stageTitleZh : context.state.stageTitleEn)
-              .font(.headline.bold())
-              .foregroundColor(.primary)
-              .lineLimit(1)
-          }
-          Spacer()
-          VStack(alignment: .trailing, spacing: 2) {
-            if isMeditation, endDate > startDate {
-              Text(timerInterval: startDate...endDate, countsDown: true)
-                .font(.system(size: 22, weight: .heavy, design: .rounded))
-                .monospacedDigit()
-                .foregroundColor(primaryJade)
-              Text(isZh ? "打坐倒计时" : "Zen Timer")
-                .font(.caption2)
-                .foregroundColor(.secondary)
-            } else {
-              Text(startDate, style: .timer)
-                .font(.system(size: 22, weight: .heavy, design: .rounded))
-                .monospacedDigit()
-                .foregroundColor(primaryJade)
-              Text(isZh ? "目标 \(Int(context.state.targetHours))h" : "Goal \(Int(context.state.targetHours))h")
-                .font(.caption2)
-                .foregroundColor(.secondary)
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+              if isMeditation, endDate > startDate {
+                Text(timerInterval: startDate...endDate, countsDown: true)
+                  .font(.system(size: 22, weight: .heavy, design: .rounded))
+                  .monospacedDigit()
+                  .foregroundColor(goldBright)
+                Text(isZh ? "打坐倒计时" : "Zen Timer")
+                  .font(.caption2)
+                  .foregroundColor(inkSecondary)
+              } else {
+                Text(startDate, style: .timer)
+                  .font(.system(size: 22, weight: .heavy, design: .rounded))
+                  .monospacedDigit()
+                  .foregroundColor(jadeBright)
+                Text(isZh ? "目标 \(Int(context.state.targetHours))h" : "Goal \(Int(context.state.targetHours))h")
+                  .font(.caption2)
+                  .foregroundColor(inkSecondary)
+              }
             }
           }
-        }
-        if endDate > startDate {
-          ProgressView(timerInterval: startDate...endDate, countsDown: isMeditation) {
-            EmptyView()
+          if endDate > startDate {
+            ProgressView(timerInterval: startDate...endDate, countsDown: isMeditation) {
+              EmptyView()
+            }
+            .tint(isMeditation ? goldBright : jadeBright)
           }
-          .tint(isMeditation ? accentColor : primaryJade)
         }
       }
       .padding(14)
-      .activityBackgroundTint(Color(red: 0.97, green: 0.95, blue: 0.91))
-      .activitySystemActionForegroundColor(primaryJade)
+      .activityBackgroundTint(surfaceTint)
+      .activitySystemActionForegroundColor(inkPrimary)
     } dynamicIsland: { context in
       let startDate = Date(timeIntervalSince1970: context.state.startTimeMs / 1000.0)
       let endDate = Date(timeIntervalSince1970: context.state.endTimeMs / 1000.0)
       let isZh = context.state.language.hasPrefix("zh")
       let isMeditation = context.state.mode == "meditation"
-      let jadeTint = Color(red: 0.45, green: 0.74, blue: 0.62)
-      let goldTint = Color(red: 0.85, green: 0.68, blue: 0.35)
+      let isListening = context.state.mode == "listening"
+      let playingNow = context.state.isPlaying != false
+      let jadeTint = Color(red: 0.45, green: 0.86, blue: 0.69)
+      let goldTint = Color(red: 0.96, green: 0.81, blue: 0.46)
+      let inkPrimary = Color(red: 0.98, green: 0.96, blue: 0.92)
+      let inkSecondary = Color(red: 0.78, green: 0.85, blue: 0.81)
 
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-          HStack(spacing: 4) {
-            Text(isMeditation ? "禅修" : "午")
-              .font(.caption.bold())
-              .foregroundColor(isMeditation ? goldTint : jadeTint)
-            Text(isZh ? context.state.shichenZh : context.state.shichenEn)
-              .font(.caption.bold())
-              .lineLimit(1)
+          if isListening {
+            HStack(spacing: 4) {
+              Text("♪")
+                .font(.caption.bold())
+                .foregroundColor(goldTint)
+              Text(isZh ? context.state.shichenZh : context.state.shichenEn)
+                .font(.caption.bold())
+                .foregroundColor(goldTint)
+                .lineLimit(1)
+            }
+          } else {
+            HStack(spacing: 4) {
+              Text(isMeditation ? "禅修" : "午")
+                .font(.caption.bold())
+                .foregroundColor(isMeditation ? goldTint : jadeTint)
+              Text(isZh ? context.state.shichenZh : context.state.shichenEn)
+                .font(.caption.bold())
+                .lineLimit(1)
+            }
           }
         }
         DynamicIslandExpandedRegion(.trailing) {
-          if isMeditation, endDate > startDate {
+          if isListening {
+            if playingNow, endDate > startDate {
+              Text(timerInterval: startDate...endDate, countsDown: true)
+                .font(.headline.monospacedDigit())
+                .foregroundColor(jadeTint)
+            } else {
+              Text("⏸")
+                .font(.headline)
+                .foregroundColor(inkSecondary)
+            }
+          } else if isMeditation, endDate > startDate {
             Text(timerInterval: startDate...endDate, countsDown: true)
               .font(.headline.monospacedDigit())
               .foregroundColor(goldTint)
@@ -100,34 +189,72 @@ struct GuowuFastingLiveActivity: Widget {
           }
         }
         DynamicIslandExpandedRegion(.bottom) {
-          VStack(spacing: 6) {
-            HStack {
+          if isListening {
+            VStack(alignment: .leading, spacing: 5) {
               Text(isZh ? context.state.stageTitleZh : context.state.stageTitleEn)
                 .font(.subheadline.bold())
-                .lineLimit(1)
-              Spacer()
-              Text(
-                isMeditation
-                  ? (isZh ? "观息入定" : "Zen Sit")
-                  : (isZh ? "过午修心 · \(Int(context.state.targetHours))h" : "NoonFast · \(Int(context.state.targetHours))h")
-              )
-              .font(.caption)
-              .foregroundColor(.secondary)
-            }
-            if endDate > startDate {
-              ProgressView(timerInterval: startDate...endDate, countsDown: isMeditation) {
-                EmptyView()
+                .foregroundColor(inkPrimary)
+                .lineLimit(2)
+              if let next = context.state.nextLine, !next.isEmpty {
+                Text(next)
+                  .font(.caption)
+                  .foregroundColor(inkSecondary)
+                  .lineLimit(1)
               }
-              .tint(isMeditation ? goldTint : jadeTint)
+              if playingNow, endDate > startDate {
+                ProgressView(timerInterval: startDate...endDate, countsDown: false) {
+                  EmptyView()
+                }
+                .tint(jadeTint)
+              }
+            }
+          } else {
+            VStack(spacing: 6) {
+              HStack {
+                Text(isZh ? context.state.stageTitleZh : context.state.stageTitleEn)
+                  .font(.subheadline.bold())
+                  .lineLimit(1)
+                Spacer()
+                Text(
+                  isMeditation
+                    ? (isZh ? "观息入定" : "Zen Sit")
+                    : (isZh ? "过午修心 · \(Int(context.state.targetHours))h" : "NoonFast · \(Int(context.state.targetHours))h")
+                )
+                .font(.caption)
+                .foregroundColor(.secondary)
+              }
+              if endDate > startDate {
+                ProgressView(timerInterval: startDate...endDate, countsDown: isMeditation) {
+                  EmptyView()
+                }
+                .tint(isMeditation ? goldTint : jadeTint)
+              }
             }
           }
         }
       } compactLeading: {
-        Text(isMeditation ? "禅" : "午")
-          .font(.caption2.bold())
-          .foregroundColor(isMeditation ? goldTint : jadeTint)
+        if isListening {
+          Text("♪")
+            .font(.caption2.bold())
+            .foregroundColor(goldTint)
+        } else {
+          Text(isMeditation ? "禅" : "午")
+            .font(.caption2.bold())
+            .foregroundColor(isMeditation ? goldTint : jadeTint)
+        }
       } compactTrailing: {
-        if isMeditation, endDate > startDate {
+        if isListening {
+          if playingNow, endDate > startDate {
+            Text(timerInterval: startDate...endDate, countsDown: true)
+              .font(.caption2.monospacedDigit())
+              .foregroundColor(jadeTint)
+              .frame(maxWidth: 46)
+          } else {
+            Text("⏸")
+              .font(.caption2)
+              .foregroundColor(inkSecondary)
+          }
+        } else if isMeditation, endDate > startDate {
           Text(timerInterval: startDate...endDate, countsDown: true)
             .font(.caption2.monospacedDigit())
             .frame(maxWidth: 46)
@@ -137,8 +264,14 @@ struct GuowuFastingLiveActivity: Widget {
             .frame(maxWidth: 46)
         }
       } minimal: {
-        Text(isMeditation ? "禅" : "午")
-          .font(.caption2.bold())
+        if isListening {
+          Text("♪")
+            .font(.caption2.bold())
+            .foregroundColor(goldTint)
+        } else {
+          Text(isMeditation ? "禅" : "午")
+            .font(.caption2.bold())
+        }
       }
     }
   }

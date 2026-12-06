@@ -66,11 +66,14 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
       if (canShare) {
         await Sharing.shareAsync(uri, {
           mimeType: 'image/png',
-          dialogTitle: '分享听经法语海报',
+          dialogTitle: isZh ? '分享听经法语海报' : 'Share Wisdom Quote Poster',
         });
       }
     } catch {
-      Alert.alert('导出失败', '请稍后重试截图分享');
+      Alert.alert(
+        isZh ? '导出失败' : 'Export Failed',
+        isZh ? '请稍后重试截图分享' : 'Please try sharing again shortly.'
+      );
     } finally {
       setSharing(false);
     }

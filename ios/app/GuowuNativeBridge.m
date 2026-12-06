@@ -20,6 +20,7 @@ RCT_EXTERN_METHOD(loadBackup:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromis
 RCT_EXTERN_METHOD(updateSnapshot:(NSString *)jsonString resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
 RCT_EXTERN_METHOD(drainPendingWidgetActions:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
 RCT_EXTERN_METHOD(syncLiveActivity:(BOOL)active mode:(NSString *)mode startTimeMs:(double)startTimeMs endTimeMs:(double)endTimeMs targetHours:(double)targetHours stageTitleZh:(NSString *)stageTitleZh stageTitleEn:(NSString *)stageTitleEn shichenZh:(NSString *)shichenZh shichenEn:(NSString *)shichenEn language:(NSString *)language resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
+RCT_EXTERN_METHOD(syncListeningLiveActivity:(BOOL)active trackTitle:(NSString *)trackTitle currentLine:(NSString *)currentLine nextLine:(NSString *)nextLine startTimeMs:(double)startTimeMs endTimeMs:(double)endTimeMs isPlaying:(BOOL)isPlaying language:(NSString *)language resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
 @end
 
 @interface RCT_EXTERN_MODULE(GuowuStoreKit, NSObject)

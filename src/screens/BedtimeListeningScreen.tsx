@@ -63,7 +63,12 @@ import {
   loadIntlClassicsForLanguage,
   shareIntlClassicAudio,
 } from '../services/intlClassicsSync';
-import { clearNowPlayingInfo, updateNowPlayingInfo } from '../services/nowPlaying';
+import {
+  clearNowPlayingInfo,
+  subscribeNowPlayingCommands,
+  updateNowPlayingInfo,
+} from '../services/nowPlaying';
+import { syncListeningLiveActivity } from '../services/widgetBridge';
 import {
   getActiveTimedLineIndex,
   splitClassicIntoTimedLines,
@@ -94,6 +99,7 @@ const RESUME_MAP_KEY = 'guowu_classics_resume_map_v1';
 const FAVORITES_KEY = 'guowu_classics_favorites_v1';
 const RECENT_KEY = 'guowu_classics_recent_v1';
 const AMBIENT_MODE_KEY = 'guowu_classics_ambient_mode_v1';
+const WOODEN_FISH_KEY = '@guowu_listening_wooden_fish_v1';
 
 const ZEN_AMBIENT_ASSETS: Record<Exclude<ZenAmbientMode, 'none'>, any> = {
   rain: require('../../assets/sounds/rain.mp3'),
@@ -278,6 +284,7 @@ export const BedtimeListeningScreen: React.FC = () => {
   const [sleepMin, setSleepMin] = useState<number>(30);
   const [sleepRemSec, setSleepRemSec] = useState<number | null>(null);
   const [ambientMode, setAmbientMode] = useState<ZenAmbientMode>('none');
+  const [woodenFishOn, setWoodenFishOn] = useState(false);
   const [positionMs, setPositionMs] = useState(0);
   const [durationMs, setDurationMs] = useState(0);
   const [showSyncPanel, setShowSyncPanel] = useState(false);
@@ -311,6 +318,10 @@ export const BedtimeListeningScreen: React.FC = () => {
   const ambientSoundRef = useRef<Audio.Sound | null>(null);
   const ambientIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const ambientModeRef = useRef<ZenAmbientMode>('none');
+  const woodenFishOnRef = useRef(false);
+  woodenFishOnRef.current = woodenFishOn;
+  const woodenFishSoundRef = useRef<Audio.Sound | null>(null);
+  const woodenFishIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const ambientVolumeScaleRef = useRef<number>(1);
   const sleepIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const syncAbortRef = useRef(false);
@@ -325,6 +336,16 @@ export const BedtimeListeningScreen: React.FC = () => {
   const playRequestIdRef = useRef(0);
   const lastUiPosUpdateRef = useRef(0);
   const lastNowPlayingRef = useRef<{ key: string; at: number }>({ key: '', at: 0 });
+  const intlTextsRef = useRef<Record<string, string>>({});
+  intlTextsRef.current = intlTexts;
+  const remoteTextsRef = useRef<Record<string, string>>({});
+  remoteTextsRef.current = remoteTexts;
+  const isZhRef = useRef<boolean>(isZh);
+  isZhRef.current = isZh;
+  const languageRef = useRef<string>(language);
+  languageRef.current = language;
+  const togglePlayPauseRef = useRef<() => Promise<void>>(async () => {});
+  const stepTrackRef = useRef<(dir: 1 | -1) => void>(() => {});
   const refreshingSyncRef = useRef(false);
   const lastSyncFlagsRefreshRef = useRef(0);
   const posterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -632,7 +653,7 @@ export const BedtimeListeningScreen: React.FC = () => {
         void refreshSyncedFlags(true);
       });
     }
-    AsyncStorage.multiGet([ALLOW_CELLULAR_KEY, RESUME_MAP_KEY, FAVORITES_KEY, RECENT_KEY, AMBIENT_MODE_KEY])
+    AsyncStorage.multiGet([ALLOW_CELLULAR_KEY, RESUME_MAP_KEY, FAVORITES_KEY, RECENT_KEY, AMBIENT_MODE_KEY, WOODEN_FISH_KEY])
       .then((entries) => {
         if (!mounted) return;
         const map = new Map(entries);
@@ -681,9 +702,21 @@ export const BedtimeListeningScreen: React.FC = () => {
         }
 
         const savedAmb = map.get(AMBIENT_MODE_KEY) as ZenAmbientMode | null;
-        if (savedAmb && ZEN_AMBIENT_MODES.some((m) => m.id === savedAmb)) {
-          setAmbientMode(savedAmb);
-          ambientModeRef.current = savedAmb;
+        const savedWf = map.get(WOODEN_FISH_KEY) === '1';
+        if (savedAmb === 'wooden_fish') {
+          setAmbientMode('none');
+          ambientModeRef.current = 'none';
+          setWoodenFishOn(true);
+          woodenFishOnRef.current = true;
+        } else {
+          if (savedAmb && ZEN_AMBIENT_MODES.some((m) => m.id === savedAmb)) {
+            setAmbientMode(savedAmb);
+            ambientModeRef.current = savedAmb;
+          }
+          if (savedWf) {
+            setWoodenFishOn(true);
+            woodenFishOnRef.current = true;
+          }
         }
 
         if (isZh) {
@@ -745,7 +778,18 @@ export const BedtimeListeningScreen: React.FC = () => {
     setPositionMs(0);
     setDurationMs(0);
     lastScrolledLineRef.current = -1;
+    lastNowPlayingRef.current = { key: '', at: 0 };
     void clearNowPlayingInfo();
+    void syncListeningLiveActivity({
+      active: false,
+      trackTitle: '',
+      currentLine: '',
+      nextLine: '',
+      startTimeMs: 0,
+      endTimeMs: 0,
+      isPlaying: false,
+      language: languageRef.current,
+    });
     if (!s) return;
     try {
       s.setOnPlaybackStatusUpdate(null);
@@ -756,9 +800,67 @@ export const BedtimeListeningScreen: React.FC = () => {
     }
   };
 
+  const stopWoodenFish = async () => {
+    if (woodenFishIntervalRef.current) {
+      clearInterval(woodenFishIntervalRef.current);
+      woodenFishIntervalRef.current = null;
+    }
+    const wf = woodenFishSoundRef.current;
+    woodenFishSoundRef.current = null;
+    if (!wf) return;
+    try {
+      await wf.stopAsync();
+      await wf.unloadAsync();
+    } catch {
+      // Ignore cleanup errors
+    }
+  };
+
+  const startWoodenFish = async () => {
+    await stopWoodenFish();
+    try {
+      await Audio.setAudioModeAsync({
+        playsInSilentModeIOS: true,
+        staysActiveInBackground: true,
+        shouldDuckAndroid: true,
+      });
+      const { sound } = await Audio.Sound.createAsync(ZEN_AMBIENT_ASSETS.wooden_fish, {
+        isLooping: false,
+        volume: 0.18 * ambientVolumeScaleRef.current,
+        shouldPlay: true,
+      });
+      woodenFishSoundRef.current = sound;
+      woodenFishIntervalRef.current = setInterval(() => {
+        const s = woodenFishSoundRef.current;
+        if (!s) return;
+        void s
+          .setVolumeAsync(0.18 * ambientVolumeScaleRef.current)
+          .then(() => s.replayAsync())
+          .catch(() => {});
+      }, 2200);
+    } catch {
+      setWoodenFishOn(false);
+      woodenFishOnRef.current = false;
+    }
+  };
+
+  const toggleWoodenFish = async () => {
+    Haptics.selectionAsync();
+    const next = !woodenFishOnRef.current;
+    woodenFishOnRef.current = next;
+    setWoodenFishOn(next);
+    void AsyncStorage.setItem(WOODEN_FISH_KEY, next ? '1' : '0').catch(() => {});
+    if (next) {
+      ambientVolumeScaleRef.current = 1;
+      await startWoodenFish();
+    } else {
+      await stopWoodenFish();
+    }
+  };
+
   const stopAll = async () => {
     playRequestIdRef.current += 1;
-    await Promise.all([stopMain(), stopAmbient()]);
+    await Promise.all([stopMain(), stopAmbient(), stopWoodenFish()]);
   };
 
   const startAmbientEffect = async (mode: ZenAmbientMode) => {
@@ -807,6 +909,10 @@ export const BedtimeListeningScreen: React.FC = () => {
   };
 
   const selectAmbientMode = async (mode: ZenAmbientMode) => {
+    if (mode === 'wooden_fish') {
+      await toggleWoodenFish();
+      return;
+    }
     Haptics.selectionAsync();
     const prevMode = ambientModeRef.current;
     const nextMode = prevMode === mode && mode !== 'none' ? 'none' : mode;
@@ -843,6 +949,9 @@ export const BedtimeListeningScreen: React.FC = () => {
           const cfg = ZEN_AMBIENT_MODES.find((m) => m.id === ambientModeRef.current);
           const baseVol = cfg?.volume || 0.22;
           void ambientSoundRef.current.setVolumeAsync(baseVol * ratio).catch(() => {});
+        }
+        if (woodenFishSoundRef.current) {
+          void woodenFishSoundRef.current.setVolumeAsync(0.18 * ratio).catch(() => {});
         }
       }
       if (rem <= 0) {
@@ -1140,6 +1249,17 @@ export const BedtimeListeningScreen: React.FC = () => {
       if (ambientModeRef.current !== 'none' && !ambientSoundRef.current) {
         void startAmbientEffect(ambientModeRef.current);
       }
+      if (woodenFishOnRef.current && !woodenFishSoundRef.current) {
+        void startWoodenFish();
+      }
+
+      const rawClassicText =
+        (!isZhRef.current && intlTextsRef.current[item.id]) ||
+        remoteTextsRef.current[item.id] ||
+        CLASSICS_1200_TEXTS[item.id] ||
+        item.subtitleZh ||
+        '';
+      const itemLines = splitClassicIntoTimedLines(rawClassicText);
 
       sound.setOnPlaybackStatusUpdate((status) => {
         if (reqId !== playRequestIdRef.current || !status.isLoaded) return;
@@ -1160,19 +1280,41 @@ export const BedtimeListeningScreen: React.FC = () => {
         if (status.isPlaying) {
           persistResumePosition(item.id, pos, dur, false);
         }
-        const npKey = `${item.id}|${status.isPlaying ? 1 : 0}`;
+        const curLineIdx = getActiveTimedLineIndex(itemLines, pos, dur);
+        const currentLine = (
+          itemLines[curLineIdx]?.text ||
+          (isZhRef.current ? item.subtitleZh : item.subtitleEn) ||
+          ''
+        ).trim();
+        const nextLine = (itemLines[curLineIdx + 1]?.text || '').trim();
+        const trackTitle = isZhRef.current ? item.titleZh : item.titleEn;
+        const npKey = `${item.id}|${status.isPlaying ? 1 : 0}|${curLineIdx}`;
         if (
           npKey !== lastNowPlayingRef.current.key ||
-          now - lastNowPlayingRef.current.at >= 5000 ||
+          now - lastNowPlayingRef.current.at >= 10000 ||
           status.didJustFinish
         ) {
           lastNowPlayingRef.current = { key: npKey, at: now };
           void updateNowPlayingInfo({
-            title: isZh ? item.titleZh : item.titleEn,
-            artist: isZh ? `过午不食 · ${allClassicsRef.current.length}集立体声藏经阁` : 'NoonFast Classics',
+            title: trackTitle,
+            artist: currentLine
+              ? `♪ ${currentLine}`
+              : isZhRef.current
+              ? `过午不食 · ${allClassicsRef.current.length}集立体声藏经阁`
+              : 'NoonFast Classics',
             durationSec: dur / 1000,
             elapsedSec: pos / 1000,
             isPlaying: status.isPlaying,
+          });
+          void syncListeningLiveActivity({
+            active: true,
+            trackTitle,
+            currentLine: currentLine || trackTitle,
+            nextLine,
+            startTimeMs: now - pos,
+            endTimeMs: now + Math.max(1000, dur - pos),
+            isPlaying: status.isPlaying,
+            language: languageRef.current,
           });
         }
         if (status.didJustFinish) {
@@ -1255,6 +1397,35 @@ export const BedtimeListeningScreen: React.FC = () => {
       await playItem(selectedItem);
     }
   };
+  togglePlayPauseRef.current = togglePlayPause;
+  stepTrackRef.current = stepTrack;
+
+  useEffect(() => {
+    const unsub = subscribeNowPlayingCommands((cmd) => {
+      const s = mainSoundRef.current;
+      if (!s) return;
+      if (cmd === 'next') {
+        stepTrackRef.current(1);
+      } else if (cmd === 'previous') {
+        stepTrackRef.current(-1);
+      } else if (cmd === 'pause') {
+        void s.getStatusAsync().then((st) => {
+          if (st.isLoaded && st.isPlaying) {
+            void togglePlayPauseRef.current();
+          }
+        });
+      } else if (cmd === 'play') {
+        void s.getStatusAsync().then((st) => {
+          if (st.isLoaded && !st.isPlaying) {
+            void togglePlayPauseRef.current();
+          }
+        });
+      } else if (cmd === 'toggle') {
+        void togglePlayPauseRef.current();
+      }
+    });
+    return unsub;
+  }, []);
 
   const formatMmSs = (ms: number) => {
     const s = Math.max(0, Math.floor(ms / 1000));
@@ -1375,10 +1546,14 @@ export const BedtimeListeningScreen: React.FC = () => {
             style={{ flex: 1 }}
           >
             <Text numberOfLines={1} style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.primary }}>
-              {`▶ 继续上次听到：${latestResumeEntry.titleZh}`}
+              {isZh
+                ? `▶ 继续上次听到：${latestResumeEntry.titleZh}`
+                : `▶ ${intlUi.resumePrefix}: ${latestResumeEntry.titleEn}`}
             </Text>
             <Text numberOfLines={1} style={{ fontSize: fs(10.5), color: colors.textSecondary, marginTop: 1 }}>
-              {`已听 ${formatMmSs(latestResume.positionMs)}（${getResumePercent(latestResume)}%）· 点击断点续播`}
+              {isZh
+                ? `已听 ${formatMmSs(latestResume.positionMs)}（${getResumePercent(latestResume)}%）· 点击断点续播`
+                : `${intlUi.listenedLabel} ${formatMmSs(latestResume.positionMs)} (${getResumePercent(latestResume)}%) · ${intlUi.tapToResumeHint}`}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -1396,7 +1571,7 @@ export const BedtimeListeningScreen: React.FC = () => {
             }}
           >
             <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary }}>
-              {'从头听'}
+              {isZh ? '从头听' : intlUi.restartBtn}
             </Text>
           </TouchableOpacity>
         </View>
@@ -1502,9 +1677,11 @@ export const BedtimeListeningScreen: React.FC = () => {
           }}
         >
           <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary, flex: 1 }}>
-            {totalGlobalPlays > 0
-              ? `🔥 全站累计共听 ${totalGlobalPlays} 次 · 实时统计大家最爱听的经典`
-              : '🔥 实时热度榜 · 每次点击聆听即自动累计全站人气'}
+            {isZh
+              ? totalGlobalPlays > 0
+                ? `🔥 全站累计共听 ${totalGlobalPlays} 次 · 实时统计大家最爱听的经典`
+                : '🔥 实时热度榜 · 每次点击聆听即自动累计全站人气'
+              : `🔥 Global Heat · ${totalGlobalPlays} plays`}
           </Text>
         </View>
       ) : null}
@@ -1524,7 +1701,9 @@ export const BedtimeListeningScreen: React.FC = () => {
           }}
         >
           <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.textSecondary }}>
-            {`找到 ${filteredItems.length} 部相关经典`}
+            {isZh
+              ? `找到 ${filteredItems.length} 部相关经典`
+              : `${filteredItems.length} ${intlUi.foundResultsLabel}`}
           </Text>
           <View style={{ flexDirection: 'row', gap: rs(8), alignItems: 'center' }}>
             {filter !== 'all' && filter !== 'featured' && (
@@ -1535,7 +1714,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                 }}
               >
                 <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
-                  {`在全部 ${totalCatalogCount} 部中搜索`}
+                  {isZh ? `在全部 ${totalCatalogCount} 部中搜索` : `${intlUi.searchAllLabel} (${totalCatalogCount})`}
                 </Text>
               </TouchableOpacity>
             )}
@@ -1546,7 +1725,7 @@ export const BedtimeListeningScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.textSecondary }}>
-                {'重置'}
+                {isZh ? '重置' : intlUi.resetBtn}
               </Text>
             </TouchableOpacity>
           </View>
@@ -1945,13 +2124,13 @@ export const BedtimeListeningScreen: React.FC = () => {
                       color: active ? colors.primary : colors.text,
                     }}
                   >
-                    {item.titleZh}
+                    {isZh ? item.titleZh : item.titleEn}
                   </Text>
                   <Text numberOfLines={1} style={{ fontSize: fs(11), color: colors.textSecondary, marginTop: 2 }}>
                     {`${statusBadge} · ${durLabel} · ${item.authorZh}${
-                      resumeEntry ? ` · 续播 ${formatMmSs(resumeEntry.positionMs)}` : ''
+                      resumeEntry ? ` · ${isZh ? '续播' : intlUi.resumeShortTag} ${formatMmSs(resumeEntry.positionMs)}` : ''
                     }${
-                      heatLabel ? ` · 🔥 ${heatLabel}${todayPlays > 0 ? `(今日+${todayPlays})` : ''}` : ''
+                      heatLabel ? ` · 🔥 ${heatLabel}${todayPlays > 0 ? `(${isZh ? '今日' : intlUi.todayPlaysLabel}+${todayPlays})` : ''}` : ''
                     }`}
                   </Text>
                 </View>
@@ -2026,7 +2205,7 @@ export const BedtimeListeningScreen: React.FC = () => {
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(5) }}>
               <Text numberOfLines={1} style={{ fontSize: fs(13), fontWeight: '800', color: colors.text, flexShrink: 1 }}>
-                {selectedItem.titleZh}
+                {isZh ? selectedItem.titleZh : selectedItem.titleEn}
               </Text>
               <View
                 style={{
@@ -2100,6 +2279,22 @@ export const BedtimeListeningScreen: React.FC = () => {
           </TouchableOpacity>
 
           <TouchableOpacity
+            onPress={() => void toggleWoodenFish()}
+            style={{
+              paddingHorizontal: rs(8),
+              paddingVertical: vs(7),
+              borderRadius: rs(10),
+              borderWidth: 1,
+              borderColor: woodenFishOn ? '#D97706' : colors.border,
+              backgroundColor: woodenFishOn ? '#D9770620' : colors.backgroundSecondary,
+            }}
+          >
+            <Text style={{ fontSize: fs(11), fontWeight: '800', color: woodenFishOn ? '#B45309' : colors.textSecondary }}>
+              {isZh ? (woodenFishOn ? '🪵 木鱼 开' : '🪵 木鱼') : woodenFishOn ? intlUi.woodenFishOnLabel : intlUi.woodenFishOffLabel}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
             onPress={() => {
               Haptics.selectionAsync();
               setReaderModalVisible(true);
@@ -2163,7 +2358,7 @@ export const BedtimeListeningScreen: React.FC = () => {
             </TouchableOpacity>
             <View style={{ flex: 1, alignItems: 'center' }}>
               <Text numberOfLines={1} style={{ fontSize: fs(15), fontWeight: '800', color: colors.text }}>
-                {selectedItem.titleZh}
+                {isZh ? selectedItem.titleZh : selectedItem.titleEn}
               </Text>
               <Text numberOfLines={1} style={{ fontSize: fs(10.5), color: colors.textSecondary, marginTop: 1 }}>
                 {(() => {
@@ -2318,7 +2513,11 @@ export const BedtimeListeningScreen: React.FC = () => {
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
                 {`${formatMmSs(positionMs)} / ${formatMmSs(effectiveDurMs)}${
-                  loadingPct !== null ? ` · 下载 ${loadingPct}%` : ''
+                  loadingPct !== null
+                    ? isZh
+                      ? ` · 下载 ${loadingPct}%`
+                      : ` · ${intlUi.loadingPctLabel} ${loadingPct}%`
+                    : ''
                 }`}
               </Text>
               <View style={{ flexDirection: 'row', gap: rs(5), alignItems: 'center' }}>
@@ -2352,16 +2551,43 @@ export const BedtimeListeningScreen: React.FC = () => {
               </View>
             </View>
 
-            {/* 6-Mode Zen Ambient Soundscape Selector */}
+            {/* Standalone Wooden Fish Toggle + Zen Ambient Soundscape Selector */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{ gap: rs(6), alignItems: 'center' }}
             >
+              <TouchableOpacity
+                onPress={() => void toggleWoodenFish()}
+                style={{
+                  paddingHorizontal: rs(9),
+                  paddingVertical: vs(3.5),
+                  borderRadius: rs(8),
+                  backgroundColor: woodenFishOn ? '#D9770622' : colors.backgroundSecondary,
+                  borderWidth: 1,
+                  borderColor: woodenFishOn ? '#D97706' : colors.border,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: fs(10.5),
+                    fontWeight: '800',
+                    color: woodenFishOn ? '#B45309' : colors.textSecondary,
+                  }}
+                >
+                  {isZh
+                    ? woodenFishOn
+                      ? '🪵 木鱼伴奏：开'
+                      : '🪵 木鱼伴奏：关'
+                    : woodenFishOn
+                    ? intlUi.woodenFishOnLabel
+                    : intlUi.woodenFishOffLabel}
+                </Text>
+              </TouchableOpacity>
               <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary }}>
-                {isZh ? '🎧 禅意伴音：' : '🎧 Ambient:'}
+                {isZh ? '🎧 伴音：' : '🎧 Ambient:'}
               </Text>
-              {ZEN_AMBIENT_MODES.map((m) => {
+              {ZEN_AMBIENT_MODES.filter((m) => m.id !== 'wooden_fish').map((m) => {
                 const selectedAmb = ambientMode === m.id;
                 return (
                   <TouchableOpacity

@@ -23,7 +23,7 @@ export function splitClassicIntoTimedLines(rawText: string): TimedClassicLine[] 
   if (!cleaned) return [];
 
   const rawSentences = cleaned
-    .split(/(?<=[。！？；\n])/)
+    .split(/(?<=[。！？；\n])|(?<=[.!?;؟।])(?=\s|$)/)
     .map((s) => s.trim())
     .filter((s) => s.length > 0);
 
@@ -48,8 +48,11 @@ export function splitClassicIntoTimedLines(rawText: string): TimedClassicLine[] 
   const weights = merged.map((line) => {
     let w = Math.max(4, line.length);
     for (const ch of line) {
-      if (ch === '。' || ch === '！' || ch === '？' || ch === '\n') w += 3.2;
-      else if (ch === '，' || ch === '；' || ch === '：' || ch === '、') w += 1.4;
+      if (ch === '。' || ch === '！' || ch === '？' || ch === '\n' || ch === '.' || ch === '!' || ch === '?' || ch === '؟' || ch === '।') {
+        w += 3.2;
+      } else if (ch === '，' || ch === '；' || ch === '：' || ch === '、' || ch === ',' || ch === ';' || ch === ':') {
+        w += 1.4;
+      }
     }
     return w;
   });

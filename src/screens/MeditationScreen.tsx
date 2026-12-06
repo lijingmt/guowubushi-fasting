@@ -149,7 +149,10 @@ import {
   updateNowPlayingInfo,
 } from '../services/nowPlaying';
 import { syncMeditationLiveActivity } from '../services/widgetBridge';
+import { getActiveTimedLineIndex, splitClassicIntoTimedLines } from '../utils/syncedClassicReader';
 import type { Language } from '../i18n/translations';
+
+const MEDITATION_CLASSICS_TEXTS = require('../data/classics1200Texts.json') as Record<string, string>;
 
 const MEDITATION_DURATION_KEY = '@guowu_meditation_duration';
 const MEDITATION_SOUND_KEY = '@guowu_meditation_sound';
@@ -885,9 +888,16 @@ export const MeditationScreen = () => {
           : zhLoc
           ? meta.titleZh
           : getScriptureShortLabel(meta, lang);
-      const artist = zhLoc
+      const traditionLabel = zhLoc
         ? `${meta.tradition === 'daoist' ? '道家经典' : '佛法经典'} · 过午不食`
         : `${meta.tradition === 'daoist' ? 'Daoist Classic' : 'Buddhist Classic'} · NoonFast`;
+      const rawText = zhLoc ? MEDITATION_CLASSICS_TEXTS[info.trackId] : '';
+      const timed = rawText ? splitClassicIntoTimedLines(rawText) : [];
+      const activeIdx = timed.length > 0
+        ? getActiveTimedLineIndex(timed, info.elapsedSec * 1000, info.durationSec * 1000)
+        : -1;
+      const activeLine = activeIdx >= 0 ? timed[activeIdx]?.text?.trim() : '';
+      const artist = activeLine ? `♪ ${activeLine}` : traditionLabel;
       void updateNowPlayingInfo({
         title,
         artist,

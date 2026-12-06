@@ -5450,6 +5450,78 @@ async function main() {
     }
   });
 
+  await runSection('87. High-Contrast Lock Screen Live Activity & Live Scrolling Classic Lyrics', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const liveActivitySrc = fs.readFileSync(path.join(rootDir, 'ios/GuowuWidget/GuowuLiveActivity.swift'), 'utf8');
+    const attrsSrc = fs.readFileSync(path.join(rootDir, 'ios/app/GuowuFastingAttributes.swift'), 'utf8');
+    const bridgeSrc = fs.readFileSync(path.join(rootDir, 'ios/app/GuowuWidgetBridge.swift'), 'utf8');
+    const objcSrc = fs.readFileSync(path.join(rootDir, 'ios/app/GuowuNativeBridge.m'), 'utf8');
+    const nowPlayingSrc = fs.readFileSync(path.join(rootDir, 'ios/app/GuowuNowPlaying.swift'), 'utf8');
+    const bedtimeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+
+    // 1. Lock Screen pale-yellow background tint must never come back; explicit dark surface & high-contrast ink required
+    assert.ok(!liveActivitySrc.includes('0.97, green: 0.95, blue: 0.91'), 'Removed pale yellow Live Activity background returned');
+    assert.ok(liveActivitySrc.includes('surfaceTint = Color(red: 0.08, green: 0.13, blue: 0.12)'));
+    const lockScreenSection = liveActivitySrc.split('} dynamicIsland: {')[0];
+    assert.ok(!lockScreenSection.includes('.foregroundColor(.primary)') && !lockScreenSection.includes('.foregroundColor(.secondary)'), 'Lock Screen banner must use explicit inkPrimary/inkSecondary');
+    assert.ok(liveActivitySrc.includes('let isListening = context.state.mode == "listening"'));
+    assert.ok(liveActivitySrc.includes('context.state.nextLine'));
+
+    // 2. Attributes & bridge parity
+    assert.ok(attrsSrc.includes('public var nextLine: String?') && attrsSrc.includes('decodeIfPresent'));
+    assert.ok(bridgeSrc.includes('func syncListeningLiveActivity') && bridgeSrc.includes('$0.content.state.mode == "listening"'));
+    assert.ok(objcSrc.includes('syncListeningLiveActivity:'));
+    assert.ok(nowPlayingSrc.includes('MPMediaItemPropertyAlbumTitle') && !nowPlayingSrc.includes('let cacheKey = "\\(title)|\\(artist)"'));
+
+    // 3. Multilingual synced lyric splitting + live Now Playing & Live Activity wiring
+    const enLines = splitClassicIntoTimedLines(
+      'As the bodhisattva practiced deeply, form is no different from emptiness. Emptiness itself is form. Therefore there is no fear.'
+    );
+    assert.ok(enLines.length >= 2, `Expected English classic text to split into >= 2 timed lines, got ${enLines.length}`);
+    assert.ok(
+      bedtimeSrc.includes('syncListeningLiveActivity') &&
+        bedtimeSrc.includes('subscribeNowPlayingCommands') &&
+        bedtimeSrc.includes('getActiveTimedLineIndex(itemLines')
+    );
+  });
+
+  await runSection('88. Standalone Wooden Fish Toggle (Default OFF) & Zero Non-Chinese UI Leaks', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const bedtimeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    const posterSrc = fs.readFileSync(path.join(rootDir, 'src/components/ListeningPosterModal.tsx'), 'utf8');
+
+    // 1. Standalone wooden fish defaults OFF, persists separately, and cleans up in stopAll()
+    assert.ok(bedtimeSrc.includes('const [woodenFishOn, setWoodenFishOn] = useState(false);'));
+    assert.ok(bedtimeSrc.includes('WOODEN_FISH_KEY') && bedtimeSrc.includes('woodenFishSoundRef') && bedtimeSrc.includes('stopWoodenFish'));
+    assert.ok(bedtimeSrc.includes('toggleWoodenFish') && bedtimeSrc.includes("ZEN_AMBIENT_MODES.filter((m) => m.id !== 'wooden_fish')"));
+
+    // 2. Non-Chinese resume banner, search bar, metadata, and share strings must never leak raw Chinese
+    assert.ok(!bedtimeSrc.includes('{`▶ 继续上次听到：${latestResumeEntry.titleZh}`}'));
+    assert.ok(!bedtimeSrc.includes("{`找到 ${filteredItems.length} 部相关经典`}"));
+    assert.ok(!posterSrc.includes("dialogTitle: '分享听经法语海报'"));
+    assert.ok(!posterSrc.includes("Alert.alert('导出失败'"));
+
+    // 3. Shichen navigator EN & ES items must contain zero Hanzi characters
+    for (const checkLang of ['en', 'es'] as const) {
+      const plan = buildShichenNavigationPlan({ mode: 'office', statuses: {}, nowHour: 12, language: checkLang });
+      for (const item of plan.items) {
+        assert.ok(!/[\u4e00-\u9fff]/.test(item.timeLabel), `Chinese leaked in timeLabel (${checkLang}): ${item.timeLabel}`);
+        assert.ok(!/[\u4e00-\u9fff]/.test(item.title), `Chinese leaked in title (${checkLang}): ${item.title}`);
+        assert.ok(!/[\u4e00-\u9fff]/.test(item.subtitle), `Chinese leaked in subtitle (${checkLang}): ${item.subtitle}`);
+      }
+      assert.ok(!/[\u4e00-\u9fff]/.test(plan.benefitSummary.headline), `Chinese leaked in headline (${checkLang})`);
+    }
+
+    // 4. All non-ja intl UI copy keys must have zero Hanzi characters
+    for (const lang of INTL_LISTENING_LANGS) {
+      if (lang === 'ja') continue;
+      const copy = getIntlListeningUiCopy(lang);
+      for (const [k, v] of Object.entries(copy)) {
+        assert.ok(!/[\u4e00-\u9fff]/.test(String(v)), `Chinese leaked in IntlListeningUiCopy[${lang}].${k}: ${v}`);
+      }
+    }
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
