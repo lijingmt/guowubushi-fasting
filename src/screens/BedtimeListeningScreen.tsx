@@ -4,6 +4,7 @@ import {
   Alert,
   FlatList,
   Modal,
+  Platform,
   ScrollView,
   Text,
   TextInput,
@@ -26,10 +27,11 @@ import {
 } from '../data/classics950Catalog';
 import { getBundledClassicAsset } from '../data/bundledClassicsRequires';
 import {
+  cancelActiveBackgroundClassicsSync,
+  computeClassicsSyncSummaryFromSet,
   downloadSingleClassic,
-  getClassicsSyncSummary,
   getCloudClassicLocalUri,
-  isCloudClassicDownloaded,
+  getDownloadedClassicFilenameSet,
   purgeRevokedOfflineClassics,
   startBackgroundClassicsSync,
   type ClassicsSyncSnapshot,
@@ -68,6 +70,8 @@ import {
   type ClassicResumeEntry,
   type ZenAmbientMode,
 } from '../utils/listeningState';
+
+const EMPTY_SYNCED_SET: ReadonlySet<string> = new Set();
 
 // Static JSON with complete cleaned full texts for all 1,200 classics (100% offline in binary)
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -302,6 +306,14 @@ export const BedtimeListeningScreen: React.FC = () => {
   const lastResumeSaveAtRef = useRef<number>(0);
   const activePlayMetaRef = useRef<{ id: string; posMs: number; durMs: number } | null>(null);
   const revokedIdsRef = useRef<Set<string>>(new Set(DEFAULT_REVOKED_CLASSIC_IDS));
+  const playRequestIdRef = useRef(0);
+  const lastUiPosUpdateRef = useRef(0);
+  const lastNowPlayingRef = useRef<{ key: string; at: number }>({ key: '', at: 0 });
+  const refreshingSyncRef = useRef(false);
+  const lastSyncFlagsRefreshRef = useRef(0);
+  const posterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reopenReaderAfterPosterRef = useRef(false);
+  const sharingAudioRef = useRef(false);
 
   const allClassics = useMemo(
     () => mergeDynamicClassics(CLASSICS_950_CATALOG, remoteTracks, revokedIds),
@@ -342,20 +354,71 @@ export const BedtimeListeningScreen: React.FC = () => {
     }
   }, [activeLineIndex, isPlaying, readerModalVisible]);
 
-  const refreshSyncedFlags = useCallback(async () => {
-    const catalog = allClassicsRef.current;
-    const next = new Set<string>();
-    const cloudItems = catalog.filter((c) => !c.bundled);
-    await Promise.all(
-      cloudItems.map(async (c) => {
-        if (await isCloudClassicDownloaded(c.filename)) {
-          next.add(c.filename);
-        }
-      })
-    );
-    setSyncedFilenames(next);
-    const summary = await getClassicsSyncSummary(catalog);
-    setSyncSnap((prev) => ({ ...prev, ...summary }));
+  const openPosterSafely = useCallback(() => {
+    if (posterTimerRef.current) {
+      clearTimeout(posterTimerRef.current);
+      posterTimerRef.current = null;
+    }
+    if (readerModalVisible) {
+      // Never stack a second RN <Modal> over an open Reader <Modal> on iOS UIKit
+      reopenReaderAfterPosterRef.current = true;
+      setReaderModalVisible(false);
+      posterTimerRef.current = setTimeout(() => {
+        posterTimerRef.current = null;
+        setPosterModalVisible(true);
+      }, 320);
+      return;
+    }
+    setPosterModalVisible(true);
+  }, [readerModalVisible]);
+
+  const closePosterSafely = useCallback(() => {
+    if (posterTimerRef.current) {
+      clearTimeout(posterTimerRef.current);
+      posterTimerRef.current = null;
+    }
+    setPosterModalVisible(false);
+    if (reopenReaderAfterPosterRef.current) {
+      reopenReaderAfterPosterRef.current = false;
+      posterTimerRef.current = setTimeout(() => {
+        posterTimerRef.current = null;
+        setReaderModalVisible(true);
+      }, 320);
+    }
+  }, []);
+
+  const handleShareClassicAudio = useCallback(async (item: ClassicCatalogEntry) => {
+    if (sharingAudioRef.current) return;
+    sharingAudioRef.current = true;
+    Haptics.selectionAsync();
+    try {
+      const bundledAsset = getBundledClassicAsset(item.filename) ?? undefined;
+      await shareOfflineClassicAudio(
+        item.subType === 'scripture' ? 'scripture' : 'guide',
+        item.filename,
+        bundledAsset,
+        `${item.titleZh}.m4a`
+      );
+    } finally {
+      sharingAudioRef.current = false;
+    }
+  }, []);
+
+  const refreshSyncedFlags = useCallback(async (force = false) => {
+    if (refreshingSyncRef.current) return;
+    const now = Date.now();
+    if (!force && now - lastSyncFlagsRefreshRef.current < 3000) return;
+    refreshingSyncRef.current = true;
+    lastSyncFlagsRefreshRef.current = now;
+    try {
+      const catalog = allClassicsRef.current;
+      const next = await getDownloadedClassicFilenameSet(catalog);
+      setSyncedFilenames((prev) => (prev.size === next.size && !force ? prev : next));
+      const summary = computeClassicsSyncSummaryFromSet(catalog, next);
+      setSyncSnap((prev) => ({ ...prev, ...summary }));
+    } finally {
+      refreshingSyncRef.current = false;
+    }
   }, []);
 
   const triggerSyncCycle = useCallback(
@@ -369,12 +432,12 @@ export const BedtimeListeningScreen: React.FC = () => {
         catalog: allClassicsRef.current,
         onUpdate: (snap) => {
           setSyncSnap(snap);
-          if (snap.cloudDownloaded % 5 === 0 || snap.phase === 'completed') {
-            void refreshSyncedFlags();
+          if (snap.cloudDownloaded % 20 === 0 || snap.phase === 'completed') {
+            void refreshSyncedFlags(false);
           }
         },
       });
-      await refreshSyncedFlags();
+      await refreshSyncedFlags(true);
     },
     [isZh, refreshSyncedFlags]
   );
@@ -453,19 +516,19 @@ export const BedtimeListeningScreen: React.FC = () => {
           setRemoteTexts((prev) => ({ ...prev, ...res.texts }));
         }
         allClassicsRef.current = mergeDynamicClassics(CLASSICS_950_CATALOG, res.tracks, res.revokedIds);
-        await refreshSyncedFlags();
-        if (res.updated || res.tracks.length > 0) {
-          void triggerSyncCycle(cellularOverride ?? allowCellular);
-        }
+        await refreshSyncedFlags(true);
+      } catch {
+        // Offline or network hiccup: fall through to local sync/cache status check
       } finally {
         setCheckingRegistry(false);
+        void triggerSyncCycle(cellularOverride ?? allowCellular);
       }
     },
     [allowCellular, applyRevokedCleanup, isZh, refreshSyncedFlags, triggerSyncCycle]
   );
 
   useEffect(() => {
-    void refreshSyncedFlags();
+    void refreshSyncedFlags(true);
     let mounted = true;
     if (isZh) {
       applyRevokedCleanup(DEFAULT_REVOKED_CLASSIC_IDS);
@@ -482,7 +545,7 @@ export const BedtimeListeningScreen: React.FC = () => {
         setRemoteTracks(cached.tracks);
         setRemoteTexts((prev) => ({ ...prev, ...cached.texts }));
         allClassicsRef.current = mergeDynamicClassics(CLASSICS_950_CATALOG, cached.tracks, cached.revokedIds);
-        void refreshSyncedFlags();
+        void refreshSyncedFlags(true);
       });
     }
     AsyncStorage.multiGet([ALLOW_CELLULAR_KEY, RESUME_MAP_KEY, FAVORITES_KEY, RECENT_KEY, AMBIENT_MODE_KEY])
@@ -540,7 +603,6 @@ export const BedtimeListeningScreen: React.FC = () => {
         }
 
         if (isZh) {
-          void triggerSyncCycle(allowed);
           void checkRemoteRegistryUpdates(allowed);
         }
       })
@@ -553,6 +615,11 @@ export const BedtimeListeningScreen: React.FC = () => {
     return () => {
       mounted = false;
       syncAbortRef.current = true;
+      cancelActiveBackgroundClassicsSync();
+      if (posterTimerRef.current) {
+        clearTimeout(posterTimerRef.current);
+        posterTimerRef.current = null;
+      }
       const meta = activePlayMetaRef.current;
       if (meta) {
         persistResumePosition(meta.id, meta.posMs, meta.durMs, true);
@@ -606,6 +673,7 @@ export const BedtimeListeningScreen: React.FC = () => {
   };
 
   const stopAll = async () => {
+    playRequestIdRef.current += 1;
     await Promise.all([stopMain(), stopAmbient()]);
   };
 
@@ -744,6 +812,8 @@ export const BedtimeListeningScreen: React.FC = () => {
     };
   }, [allClassics, syncedFilenames]);
 
+  const effectiveSyncedForFilter = filter === 'offline_ready' ? syncedFilenames : EMPTY_SYNCED_SET;
+
   const filteredItems = useMemo(() => {
     const q = normalizeSearchQuery(searchQuery);
     const isGlobalSearch = q.length > 0 && (filter === 'featured' || filter === 'all');
@@ -755,7 +825,7 @@ export const BedtimeListeningScreen: React.FC = () => {
       if (filter === 'featured') return FEATURED_SET.has(item.id);
       if (filter === 'favorites') return favoriteOrder.has(item.id);
       if (filter === 'recent') return recentOrder.has(item.id);
-      if (filter === 'offline_ready') return item.bundled || syncedFilenames.has(item.filename);
+      if (filter === 'offline_ready') return item.bundled || effectiveSyncedForFilter.has(item.filename);
       if (filter === 'bedtime') return item.subType === 'bedtime';
       if (filter === 'guides') return item.subType === 'guide';
       if (filter === 'buddhist') return item.pillar === 'buddhist' || CORE_BUDDHIST_SET.has(item.id);
@@ -846,12 +916,15 @@ export const BedtimeListeningScreen: React.FC = () => {
     const list = scored.map((s) => s.item);
     filteredItemsRef.current = list;
     return list;
-  }, [allClassics, favoriteIds, filter, heatCounts, recentIds, searchQuery, syncedFilenames]);
+  }, [allClassics, effectiveSyncedForFilter, favoriteIds, filter, heatCounts, recentIds, searchQuery]);
 
   const playItem = async (item: ClassicCatalogEntry, seekRatio?: number, fromStart = false) => {
+    const reqId = ++playRequestIdRef.current;
     setSelectedItem(item);
     lineYMapRef.current = {};
     lastScrolledLineRef.current = -1;
+    lastUiPosUpdateRef.current = -1000;
+    lastNowPlayingRef.current = { key: '', at: 0 };
     setRecentIds((prev) => {
       const next = pushRecentClassicId(prev, item.id);
       void AsyncStorage.setItem(RECENT_KEY, JSON.stringify(next)).catch(() => {});
@@ -873,6 +946,7 @@ export const BedtimeListeningScreen: React.FC = () => {
       });
     }
     await stopMain();
+    if (reqId !== playRequestIdRef.current) return;
     setLoadingPct(5);
     try {
       await Audio.setAudioModeAsync({
@@ -880,6 +954,10 @@ export const BedtimeListeningScreen: React.FC = () => {
         staysActiveInBackground: true,
         shouldDuckAndroid: true,
       });
+      if (reqId !== playRequestIdRef.current) {
+        setLoadingPct(null);
+        return;
+      }
 
       let source: any = null;
       const bundled = getBundledClassicAsset(item.filename);
@@ -887,10 +965,20 @@ export const BedtimeListeningScreen: React.FC = () => {
         source = bundled;
       } else {
         const syncedUri = await getCloudClassicLocalUri(item.filename);
+        if (reqId !== playRequestIdRef.current) {
+          setLoadingPct(null);
+          return;
+        }
         if (syncedUri) {
           source = { uri: syncedUri };
         } else {
-          const downloadedUri = await downloadSingleClassic(item, setLoadingPct);
+          const downloadedUri = await downloadSingleClassic(item, (pct) => {
+            if (reqId === playRequestIdRef.current) setLoadingPct(pct);
+          });
+          if (reqId !== playRequestIdRef.current) {
+            setLoadingPct(null);
+            return;
+          }
           if (downloadedUri) {
             source = { uri: downloadedUri };
             setSyncedFilenames((prev) => {
@@ -900,6 +988,11 @@ export const BedtimeListeningScreen: React.FC = () => {
             });
           }
         }
+      }
+
+      if (reqId !== playRequestIdRef.current) {
+        setLoadingPct(null);
+        return;
       }
 
       if (!source) {
@@ -929,10 +1022,15 @@ export const BedtimeListeningScreen: React.FC = () => {
         volume: 1.0,
         isLooping: item.subType === 'scripture',
       });
+      if (reqId !== playRequestIdRef.current) {
+        await sound.unloadAsync().catch(() => {});
+        return;
+      }
       mainSoundRef.current = sound;
       setLoadingPct(null);
       setIsPlaying(true);
       setPositionMs(initialPosMs);
+      lastUiPosUpdateRef.current = initialPosMs;
       activePlayMetaRef.current = {
         id: item.id,
         posMs: initialPosMs,
@@ -944,23 +1042,39 @@ export const BedtimeListeningScreen: React.FC = () => {
       }
 
       sound.setOnPlaybackStatusUpdate((status) => {
-        if (!status.isLoaded) return;
+        if (reqId !== playRequestIdRef.current || !status.isLoaded) return;
         const pos = status.positionMillis || 0;
         const dur = status.durationMillis || item.durationSec * 1000;
-        setPositionMs(pos);
-        setDurationMs(dur);
+        const now = Date.now();
+        if (
+          Math.abs(pos - lastUiPosUpdateRef.current) >= 400 ||
+          status.didJustFinish ||
+          !status.isPlaying
+        ) {
+          lastUiPosUpdateRef.current = pos;
+          setPositionMs(pos);
+          setDurationMs(dur);
+        }
         setIsPlaying(status.isPlaying);
         activePlayMetaRef.current = { id: item.id, posMs: pos, durMs: dur };
         if (status.isPlaying) {
           persistResumePosition(item.id, pos, dur, false);
         }
-        void updateNowPlayingInfo({
-          title: isZh ? item.titleZh : item.titleEn,
-          artist: isZh ? `过午不食 · ${allClassicsRef.current.length}集立体声藏经阁` : 'NoonFast Classics',
-          durationSec: dur / 1000,
-          elapsedSec: pos / 1000,
-          isPlaying: status.isPlaying,
-        });
+        const npKey = `${item.id}|${status.isPlaying ? 1 : 0}`;
+        if (
+          npKey !== lastNowPlayingRef.current.key ||
+          now - lastNowPlayingRef.current.at >= 5000 ||
+          status.didJustFinish
+        ) {
+          lastNowPlayingRef.current = { key: npKey, at: now };
+          void updateNowPlayingInfo({
+            title: isZh ? item.titleZh : item.titleEn,
+            artist: isZh ? `过午不食 · ${allClassicsRef.current.length}集立体声藏经阁` : 'NoonFast Classics',
+            durationSec: dur / 1000,
+            elapsedSec: pos / 1000,
+            isPlaying: status.isPlaying,
+          });
+        }
         if (status.didJustFinish) {
           persistResumePosition(item.id, 0, dur, true);
           if (item.subType !== 'scripture') {
@@ -980,8 +1094,10 @@ export const BedtimeListeningScreen: React.FC = () => {
         startSleepTimer(sleepMin);
       }
     } catch {
-      setLoadingPct(null);
-      setIsPlaying(false);
+      if (reqId === playRequestIdRef.current) {
+        setLoadingPct(null);
+        setIsPlaying(false);
+      }
     }
   };
 
@@ -1583,10 +1699,10 @@ export const BedtimeListeningScreen: React.FC = () => {
         keyExtractor={(item) => item.id}
         ListHeaderComponent={listHeaderElement}
         keyboardShouldPersistTaps="handled"
-        initialNumToRender={16}
-        maxToRenderPerBatch={20}
-        windowSize={11}
-        removeClippedSubviews
+        initialNumToRender={14}
+        maxToRenderPerBatch={12}
+        windowSize={7}
+        removeClippedSubviews={Platform.OS === 'android'}
         contentContainerStyle={{
           paddingHorizontal: rl.horizontalPadding,
           paddingBottom: vs(18),
@@ -1723,14 +1839,7 @@ export const BedtimeListeningScreen: React.FC = () => {
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => {
-                  Haptics.selectionAsync();
-                  const bundledAsset = getBundledClassicAsset(item.filename) ?? undefined;
-                  void shareOfflineClassicAudio(
-                    item.subType === 'scripture' ? 'scripture' : 'guide',
-                    item.filename,
-                    bundledAsset,
-                    `${item.titleZh}.m4a`
-                  );
+                  void handleShareClassicAudio(item);
                 }}
                 style={{
                   paddingHorizontal: rs(9),
@@ -1956,7 +2065,7 @@ export const BedtimeListeningScreen: React.FC = () => {
               <TouchableOpacity
                 onPress={() => {
                   Haptics.selectionAsync();
-                  setPosterModalVisible(true);
+                  openPosterSafely();
                 }}
                 style={{
                   paddingHorizontal: rs(9),
@@ -1973,14 +2082,7 @@ export const BedtimeListeningScreen: React.FC = () => {
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => {
-                  Haptics.selectionAsync();
-                  const bundledAsset = getBundledClassicAsset(selectedItem.filename) ?? undefined;
-                  void shareOfflineClassicAudio(
-                    selectedItem.subType === 'scripture' ? 'scripture' : 'guide',
-                    selectedItem.filename,
-                    bundledAsset,
-                    `${selectedItem.titleZh}.m4a`
-                  );
+                  void handleShareClassicAudio(selectedItem);
                 }}
                 style={{
                   paddingHorizontal: rs(9),
@@ -2230,8 +2332,8 @@ export const BedtimeListeningScreen: React.FC = () => {
       </Modal>
 
       <ListeningPosterModal
-        visible={posterModalVisible}
-        onClose={() => setPosterModalVisible(false)}
+        visible={posterModalVisible && !readerModalVisible}
+        onClose={closePosterSafely}
         titleZh={selectedItem.titleZh}
         authorZh={selectedItem.authorZh}
         verseText={liveLineText}

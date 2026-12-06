@@ -153,7 +153,9 @@ export async function loadCachedRemoteClassics(): Promise<LoadedRemoteClassics> 
   return { tracks, texts, volumeCount, revokedIds };
 }
 
-export async function syncRemoteClassicsRegistry(): Promise<
+let inFlightSyncPromise: Promise<LoadedRemoteClassics & { updated: boolean }> | null = null;
+
+async function runSyncRemoteClassicsRegistry(): Promise<
   LoadedRemoteClassics & { updated: boolean }
 > {
   const prevIndex = await readJsonFile<RemoteMasterRegistry>(INDEX_CACHE_FILE);
@@ -241,4 +243,18 @@ export async function syncRemoteClassicsRegistry(): Promise<
     revokedIds,
     updated: anyUpdated,
   };
+}
+
+/**
+ * Deduplicates simultaneous registry sync calls (e.g. App launch + Listening screen mount)
+ * so only one network fetch and atomic cache write pass executes at a time.
+ */
+export async function syncRemoteClassicsRegistry(): Promise<
+  LoadedRemoteClassics & { updated: boolean }
+> {
+  if (inFlightSyncPromise) return inFlightSyncPromise;
+  inFlightSyncPromise = runSyncRemoteClassicsRegistry().finally(() => {
+    inFlightSyncPromise = null;
+  });
+  return inFlightSyncPromise;
 }

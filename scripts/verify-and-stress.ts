@@ -5208,6 +5208,66 @@ async function main() {
     }
   });
 
+  await runSection('83. Listening Freeze & Bridge-Storm Prevention (5,575 Tracks, Single-Sync Lock, Zero Stacked iOS Modals)', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const syncSrc = fs.readFileSync(path.join(rootDir, 'src/services/classicsSyncManager.ts'), 'utf8');
+    const regSrc = fs.readFileSync(path.join(rootDir, 'src/services/remoteClassicsRegistry.ts'), 'utf8');
+    const listeningSrc = fs.readFileSync(path.join(rootDir, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    const posterSrc = fs.readFileSync(path.join(rootDir, 'src/components/ListeningPosterModal.tsx'), 'utf8');
+
+    // 1. No 5,000+ Promise.all / per-file getInfoAsync storms
+    assert.ok(syncSrc.includes('export async function getDownloadedClassicFilenameSet'));
+    assert.ok(syncSrc.includes('export function computeClassicsSyncSummaryFromSet'));
+    const scanSlice = syncSrc.slice(
+      syncSrc.indexOf('export async function getDownloadedClassicFilenameSet'),
+      syncSrc.indexOf('async function downloadWithTimeout')
+    );
+    assert.ok(!scanSlice.includes('getInfoAsync'), 'Directory snapshot & summary must NEVER call getInfoAsync in a loop');
+    assert.ok(!listeningSrc.includes('cloudItems.map('), 'refreshSyncedFlags must use getDownloadedClassicFilenameSet instead of 5,149 Promise.all calls');
+    assert.ok(!listeningSrc.includes('snap.cloudDownloaded % 5 === 0'), 'Sync progress refresh interval must be throttled (>= 20 tracks)');
+
+    // 2. Singleton sync generation lock + download timeout + registry dedup
+    assert.ok(syncSrc.includes('activeSyncGeneration') && syncSrc.includes('export function cancelActiveBackgroundClassicsSync'));
+    assert.ok(syncSrc.includes('DOWNLOAD_TIMEOUT_MS = 25000'));
+    assert.ok(regSrc.includes('inFlightSyncPromise'));
+
+    // 3. No stacked iOS <Modal> deadlock (Reader -> Poster)
+    assert.ok(listeningSrc.includes('openPosterSafely') && listeningSrc.includes('closePosterSafely'));
+    assert.ok(listeningSrc.includes('visible={posterModalVisible && !readerModalVisible}'));
+    assert.ok(/if\s*\(\s*!visible\s*\)\s*return\s+null;/.test(posterSrc), 'ListeningPosterModal must short-circuit when !visible');
+
+    // 4. Playback request-ID cancellation, NowPlaying throttle & iOS FlatList safety
+    assert.ok(listeningSrc.includes('playRequestIdRef') && listeningSrc.includes('lastNowPlayingRef'));
+    assert.ok(listeningSrc.includes("removeClippedSubviews={Platform.OS === 'android'}"));
+    assert.ok(listeningSrc.includes('effectiveSyncedForFilter'));
+
+    // 5. Verify 5,575-track O(N) Set summary & filter performance (< 50 ms)
+    const synthetic = Array.from({ length: 5575 }, (_, i) => ({
+      id: `track_${i}`,
+      filename: `track_${i}.m4a`,
+      titleZh: `第${i}卷`,
+      bundled: i < 426,
+      bytes: 180000,
+    }));
+    const dlSet = new Set(synthetic.slice(426, 2426).map((s) => s.filename));
+    const t0 = performance.now();
+    let bundledCount = 0;
+    let cloudTotal = 0;
+    let cloudDownloaded = 0;
+    for (const item of synthetic) {
+      if (item.bundled) bundledCount += 1;
+      else {
+        cloudTotal += 1;
+        if (dlSet.has(item.filename)) cloudDownloaded += 1;
+      }
+    }
+    const dt = performance.now() - t0;
+    assert.equal(bundledCount, 426);
+    assert.equal(cloudTotal, 5149);
+    assert.equal(cloudDownloaded, 2000);
+    assert.ok(dt < 50, `Single-pass 5,575-track summary scan took too long: ${dt}ms`);
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

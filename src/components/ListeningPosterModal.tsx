@@ -55,7 +55,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
   })();
 
   const handleShare = async () => {
-    if (!cardRef.current) return;
+    if (!cardRef.current || sharing) return;
     setSharing(true);
     try {
       const uri = await captureRef(cardRef.current, { format: 'png', quality: 0.96 });
@@ -73,6 +73,8 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
       setSharing(false);
     }
   };
+
+  if (!visible) return null;
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
