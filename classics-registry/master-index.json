@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-06T00:10:00Z",
+  "updatedAt": "2026-12-06T07:50:00Z",
   "maintainer": "lijingmt",
   "copyrightPolicy": "Owner-curated public domain Eastern classics & OpenAI-synthesized stereo audio owned by GuowuBushiFasting. Pull-based serverless distribution via GitHub Releases and trusted public archive mirrors.",
   "volumes": [
     {
       "tag": "classics-audio-950-stereo",
-      "titleZh": "第一卷：950 集佛道儒医诗词总集",
+      "titleZh": "第一卷：949 集佛道儒医诗词总集",
       "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-950-stereo/manifest-950-stereo.json",
-      "trackCount": 950,
-      "updatedAt": "2026-12-05T08:00:00Z"
+      "trackCount": 949,
+      "updatedAt": "2026-12-06T07:50:00Z"
     },
     {
       "tag": "classics-audio-vol2-buddhist-daoist",
@@ -20,11 +20,11 @@
     },
     {
       "tag": "classics-audio-vol3-buddhist-daoist",
-      "titleZh": "第三卷：800 集佛门大藏与正统道藏全真丹经",
+      "titleZh": "第三卷：776 集佛门大藏与正统道藏全真丹经",
       "manifestUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol3-buddhist-daoist/manifest-vol3-buddhist-daoist.json",
       "textsUrl": "https://github.com/lijingmt/guowubushi-fasting/releases/download/classics-audio-vol3-buddhist-daoist/texts-vol3-buddhist-daoist.json",
-      "trackCount": 800,
-      "updatedAt": "2026-12-05T10:35:00Z"
+      "trackCount": 776,
+      "updatedAt": "2026-12-06T07:50:00Z"
     },
     {
       "tag": "classics-audio-vol4-history-masters",

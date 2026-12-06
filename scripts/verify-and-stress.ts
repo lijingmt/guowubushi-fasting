@@ -4851,12 +4851,12 @@ async function main() {
     assert.equal(calibrateClassicalTextForTts('鹿柴返景入深林'), '鹿寨返影入深林');
   });
 
-  await runSection('77. 2,000 Stereo HE-AAC v2 Classics Catalog, Buddhist/Daoist Completeness & 132MB Bundle', () => {
-    assert.equal(TOTAL_CLASSICS_COUNT, 2000);
-    assert.equal(CLASSICS_950_CATALOG.length, 2000);
+  await runSection('77. 1,975 Built-in Stereo HE-AAC v2 Classics Catalog, Buddhist/Daoist Completeness & 132MB Bundle', () => {
+    assert.equal(TOTAL_CLASSICS_COUNT, 1975);
+    assert.equal(CLASSICS_950_CATALOG.length, 1975);
     const budCount = CLASSICS_950_CATALOG.filter((c) => c.pillar === 'buddhist').length;
     const daoCount = CLASSICS_950_CATALOG.filter((c) => c.pillar === 'daoist').length;
-    assert.ok(budCount >= 665, `Expected >= 665 buddhist tracks, got ${budCount}`);
+    assert.ok(budCount >= 640, `Expected >= 640 buddhist tracks, got ${budCount}`);
     assert.ok(daoCount >= 665, `Expected >= 665 daoist tracks, got ${daoCount}`);
 
     const seenIds = new Set<string>();
@@ -4890,7 +4890,7 @@ async function main() {
   await runSection('78. Full-Text Highlighted Reader + Free Forever + Wi-Fi Sync + Chinese-Only Natural Hiding', () => {
     const rootDir = path.resolve(__dirname, '..');
     const textsJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/data/classics1200Texts.json'), 'utf8')) as Record<string, string>;
-    assert.equal(Object.keys(textsJson).length, 2000);
+    assert.equal(Object.keys(textsJson).length, 1975);
     for (const item of CLASSICS_950_CATALOG) {
       assert.ok(textsJson[item.id] && textsJson[item.id].length >= 120, `Missing/short text for ${item.id}`);
     }
@@ -5157,6 +5157,17 @@ async function main() {
       const src = fs.readFileSync(path.join(rootDir, rel), 'utf8');
       for (const forbidden of ['openProStore', 'isProUnlocked', 'isLiteUnlocked', 'Pro 🔒', 'VIP']) {
         assert.ok(!src.includes(forbidden), `${rel} leaked forbidden paywall token: ${forbidden}`);
+      }
+    }
+
+    const textsJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/data/classics1200Texts.json'), 'utf8')) as Record<string, string>;
+    const forbiddenModernTerms = ['隆莲', '叶均', '虚云', '夏莲居', '净土大经汇本', '法尊译', '南怀瑾', '星云大师', '净空法师', '宣化上人', '圣严法师'];
+    for (const c of CLASSICS_950_CATALOG) {
+      const meta = `${c.id} ${c.titleZh} ${c.authorZh} ${c.subtitleZh}`;
+      const body = textsJson[c.id] || '';
+      for (const term of forbiddenModernTerms) {
+        assert.ok(!meta.includes(term), `Catalog entry ${c.id} contains non-public-domain term: ${term}`);
+        assert.ok(!body.includes(term), `Text for ${c.id} contains non-public-domain term: ${term}`);
       }
     }
   });
