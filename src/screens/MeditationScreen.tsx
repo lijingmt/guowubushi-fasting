@@ -93,6 +93,7 @@ import {
 } from '../utils/meditationScriptures';
 import {
   setScriptureDuckedForVoice,
+  setScriptureLanguage,
   setScriptureMokugyoTempo,
   setScripturePassCompleteListener,
   setScripturePausedForVoice,
@@ -108,8 +109,11 @@ import {
   startLiturgyPlayback,
   startScripturePlayback,
   stopScripturePlayback,
+  resolvePreferredMeditationScriptureIdForLanguage,
   type ScriptureSleepTimerState,
 } from '../services/meditationScriptureAudio';
+import { normalizeIntlAudioLang } from '../data/intlClassicsCatalog';
+import { loadIntlClassicsForLanguage } from '../services/intlClassicsSync';
 import { ScriptureStatsModal } from '../components/ScriptureStatsModal';
 import { ScriptureVerseSealModal } from '../components/ScriptureVerseSealModal';
 import { IncenseBurnTimer } from '../components/IncenseBurnTimer';
@@ -318,6 +322,9 @@ export const MeditationScreen = () => {
   isPreviewingScriptureRef.current = isPreviewingScripture;
   const languageRef = useRef<Language>(language);
   languageRef.current = language;
+  const [intlMeditationTrackIds, setIntlMeditationTrackIds] = useState<Set<string>>(() => new Set());
+  const intlMeditationTrackIdsRef = useRef<Set<string>>(intlMeditationTrackIds);
+  intlMeditationTrackIdsRef.current = intlMeditationTrackIds;
   const scriptureAvailable = isScriptureChantingAvailableForLanguage(language);
   const scriptureAvailableRef = useRef<boolean>(scriptureAvailable);
   scriptureAvailableRef.current = scriptureAvailable;
@@ -360,11 +367,47 @@ export const MeditationScreen = () => {
   }, [selectedDuration]);
 
   useEffect(() => {
+    setScriptureLanguage(language);
     if (!hasExplicitDialectRef.current) {
       const next = getDefaultChineseVoiceDialect(language);
       voiceDialectRef.current = next;
       setVoiceDialect(next);
     }
+    if (language === 'zh' || language === 'zh-Hant') {
+      const empty = new Set<string>();
+      intlMeditationTrackIdsRef.current = empty;
+      setIntlMeditationTrackIds(empty);
+      return;
+    }
+    let alive = true;
+    void loadIntlClassicsForLanguage(normalizeIntlAudioLang(language))
+      .then(({ tracks }) => {
+        if (!alive) return;
+        const ids = new Set(tracks.map((t) => t.id));
+        intlMeditationTrackIdsRef.current = ids;
+        setIntlMeditationTrackIds(ids);
+        if (
+          ids.size > 0 &&
+          scriptureIdRef.current !== 'none' &&
+          scriptureIdRef.current !== 'all_mix' &&
+          !ids.has(scriptureIdRef.current)
+        ) {
+          const resolved = resolvePreferredMeditationScriptureIdForLanguage(
+            scriptureIdRef.current,
+            ids,
+            language
+          );
+          if (resolved !== scriptureIdRef.current) {
+            scriptureIdRef.current = resolved;
+            setScriptureId(resolved);
+            void persistMixer({ scriptureId: resolved });
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, [language]);
 
   useEffect(() => {
@@ -548,15 +591,16 @@ export const MeditationScreen = () => {
     durationMin: number,
     dialectOverride?: ChineseVoiceDialect
   ) => {
+    const activeLang = languageRef.current;
     const script = buildMeditationVoiceIntro({
       mode,
       durationMin,
-      language,
+      language: activeLang,
       cantongqiHour: cantongqiHourRef.current,
       stageWoodenFishEnabled: stageWoodenFishEnabledRef.current,
     });
     const assetLangKey = resolveVoiceAssetLanguageKey(
-      language,
+      activeLang,
       dialectOverride ?? voiceDialectRef.current
     );
     activeVoiceYieldRef.current = 'stage_pause';
@@ -589,11 +633,12 @@ export const MeditationScreen = () => {
     mode: MeditationModeId,
     stageIndex: number
   ) => {
+    const activeLang = languageRef.current;
     const isMiddleStage = stageIndex === 1 || stageIndex === 2;
     const cue = buildStageTransitionVoiceCue({
       mode,
       stageIndex,
-      language,
+      language: activeLang,
       cantongqiHour: cantongqiHourRef.current,
     });
     if (!cue) {
@@ -605,7 +650,7 @@ export const MeditationScreen = () => {
       }
       return;
     }
-    const assetLangKey = resolveVoiceAssetLanguageKey(language, voiceDialectRef.current);
+    const assetLangKey = resolveVoiceAssetLanguageKey(activeLang, voiceDialectRef.current);
     const releaseYield = () => {
       activeVoiceYieldRef.current = 'none';
       setIsSpeakingIntro(false);
@@ -959,6 +1004,7 @@ export const MeditationScreen = () => {
             mokugyoTempo: mokugyoTempoRef.current,
             playbackRate: scriptureRateRef.current,
             onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+            language: languageRef.current,
           }
         );
       } else if (cmd === 'toggle') {
@@ -1323,6 +1369,7 @@ export const MeditationScreen = () => {
           mokugyoTempo: mokugyoTempoRef.current,
           playbackRate: scriptureRateRef.current,
           onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+          language: languageRef.current,
         }
       );
       void recordTodayScriptureListeningOnce(scriptureIdRef.current);
@@ -1441,6 +1488,7 @@ export const MeditationScreen = () => {
         mokugyoTempo: mokugyoTempoRef.current,
         playbackRate: scriptureRateRef.current,
         onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+        language: languageRef.current,
       }
     );
     void recordTodayScriptureListeningOnce(nextId);
@@ -1623,13 +1671,18 @@ export const MeditationScreen = () => {
 
   const applyPreset = (preset: MeditationPreset) => {
     Haptics.selectionAsync();
+    const resolvedScriptureId = resolvePreferredMeditationScriptureIdForLanguage(
+      preset.scriptureId,
+      intlMeditationTrackIdsRef.current,
+      languageRef.current
+    );
     activeModeRef.current = preset.mode;
     setActiveMode(preset.mode);
     selectedDurationRef.current = preset.durationMin;
     setSelectedDuration(preset.durationMin);
     void saveSettings(preset.durationMin);
-    scriptureIdRef.current = preset.scriptureId;
-    setScriptureId(preset.scriptureId);
+    scriptureIdRef.current = resolvedScriptureId;
+    setScriptureId(resolvedScriptureId);
     mokugyoTempoRef.current = preset.mokugyoTempo;
     setMokugyoTempo(preset.mokugyoTempo);
     setBackgroundSound(preset.backgroundSound);
@@ -1637,7 +1690,7 @@ export const MeditationScreen = () => {
     setVoiceGuideEnabled(preset.voiceGuideEnabled);
     void persistMixer({
       soundA: preset.backgroundSound,
-      scriptureId: preset.scriptureId,
+      scriptureId: resolvedScriptureId,
       scriptureMokugyoTempo: preset.mokugyoTempo,
       voiceGuide: preset.voiceGuideEnabled,
     });
@@ -2834,6 +2887,7 @@ export const MeditationScreen = () => {
                                 {
                                   mokugyoTempo: mokugyoTempoRef.current,
                                   playbackRate: scriptureRateRef.current,
+                                  language: languageRef.current,
                                 }
                               );
                               void recordTodayScriptureListeningOnce(scriptureIdRef.current);
@@ -2868,7 +2922,7 @@ export const MeditationScreen = () => {
                     )}
                   </View>
                 </View>
-                {scriptureUi.chineseOnlyNotice && (
+                {scriptureUi.chineseOnlyNotice && (isZh || intlMeditationTrackIds.size === 0) && (
                   <View
                     style={{
                       backgroundColor: colors.warning + '14',
@@ -2886,7 +2940,10 @@ export const MeditationScreen = () => {
                   </View>
                 )}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
-                  {MEDITATION_SCRIPTURES.map((item) => {
+                  {MEDITATION_SCRIPTURES.filter((item) => {
+                    if (isZh || intlMeditationTrackIds.size === 0) return true;
+                    return item.id === 'none' || item.id === 'all_mix' || intlMeditationTrackIds.has(item.id);
+                  }).map((item) => {
                     const active = scriptureId === item.id;
                     const label = getScriptureShortLabel(item, language);
                     return (
@@ -2914,6 +2971,7 @@ export const MeditationScreen = () => {
                               {
                                 mokugyoTempo: mokugyoTempoRef.current,
                                 playbackRate: scriptureRateRef.current,
+                                language: languageRef.current,
                               }
                             );
                             void recordTodayScriptureListeningOnce(item.id);
@@ -3469,6 +3527,7 @@ export const MeditationScreen = () => {
                                   {
                                     mokugyoTempo: mokugyoTempoRef.current,
                                     playbackRate: scriptureRateRef.current,
+                                    language: languageRef.current,
                                   }
                                 );
                                 void recordTodayScriptureListeningOnce(scriptureIdRef.current);
@@ -3518,7 +3577,7 @@ export const MeditationScreen = () => {
                     </View>
                   </View>
 
-                  {scriptureUi.chineseOnlyNotice && (
+                  {scriptureUi.chineseOnlyNotice && (isZh || intlMeditationTrackIds.size === 0) && (
                     <View
                       style={{
                         backgroundColor: colors.warning + '14',
@@ -3537,7 +3596,10 @@ export const MeditationScreen = () => {
                   )}
 
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
-                    {MEDITATION_SCRIPTURES.map((item) => {
+                    {MEDITATION_SCRIPTURES.filter((item) => {
+                      if (isZh || intlMeditationTrackIds.size === 0) return true;
+                      return item.id === 'none' || item.id === 'all_mix' || intlMeditationTrackIds.has(item.id);
+                    }).map((item) => {
                       const active = scriptureId === item.id;
                       return (
                         <TouchableOpacity
@@ -4253,6 +4315,7 @@ export const MeditationScreen = () => {
         onClose={() => setActiveConfigSheet(null)}
         colors={colors}
         language={language}
+        availableIntlTrackIds={isZh ? undefined : intlMeditationTrackIds}
         activeMode={activeMode}
         onSelectMode={(m) => {
           activeModeRef.current = m;
@@ -4278,6 +4341,7 @@ export const MeditationScreen = () => {
                 mokugyoTempo: mokugyoTempoRef.current,
                 playbackRate: scriptureRateRef.current,
                 onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+                language: languageRef.current,
               }
             );
           }
@@ -4311,6 +4375,7 @@ export const MeditationScreen = () => {
                 mokugyoTempo: mokugyoTempoRef.current,
                 playbackRate: scriptureRateRef.current,
                 onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+                language: languageRef.current,
               }
             );
             void recordTodayScriptureListeningOnce(scriptureIdRef.current);
@@ -4347,6 +4412,7 @@ export const MeditationScreen = () => {
                 mokugyoTempo: mokugyoTempoRef.current,
                 playbackRate: scriptureRateRef.current,
                 onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+                language: languageRef.current,
               }
             );
             void recordTodayScriptureListeningOnce(scriptureIdRef.current);

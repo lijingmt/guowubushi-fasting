@@ -1,4 +1,13 @@
 import { Audio } from 'expo-av';
+import type { Language } from '../i18n/translations';
+import {
+  normalizeIntlAudioLang,
+  type IntlClassicTrack,
+} from '../data/intlClassicsCatalog';
+import {
+  getOrDownloadIntlClassicUri,
+  loadIntlClassicsForLanguage,
+} from './intlClassicsSync';
 import type {
   MokugyoTempoId,
   ScriptureId,
@@ -7,14 +16,17 @@ import type {
   ScriptureTrackId,
 } from '../utils/meditationScriptures';
 import {
+  ALL_SCRIPTURE_TRACK_IDS,
   DEFAULT_MOKUGYO_TEMPO,
   DEFAULT_SCRIPTURE_PLAYBACK_RATE,
   DEFAULT_SCRIPTURE_VOLUME,
   buildShuffledScriptureQueue,
   getScriptureSleepTimerDurationMs,
   isValidScripturePlaybackRate,
+  resolvePreferredMeditationScriptureIdForLanguage,
   stepScriptureTrack,
 } from '../utils/meditationScriptures';
+export { resolvePreferredMeditationScriptureIdForLanguage };
 import {
   getBundledMokugyoTempoAsset,
   getBundledScriptureAsset,
@@ -70,7 +82,41 @@ let activePassCompleteListener: ((evt: ScripturePassEvent) => void) | null = nul
 let activePassTracker: ScripturePassTracker | null = null;
 let advancingMixTrack = false;
 let currentPlaybackRate: ScripturePlaybackRate = DEFAULT_SCRIPTURE_PLAYBACK_RATE;
+let currentScriptureLanguage: Language = 'zh';
+const intlTrackMapCache = new Map<string, Map<string, IntlClassicTrack>>();
 let liturgyQueue: Array<{ trackId: ScriptureTrackId; remainingPasses: number }> = [];
+
+export function setScriptureLanguage(language: Language): void {
+  currentScriptureLanguage = language;
+}
+
+function isChineseLocale(language: Language): boolean {
+  return language === 'zh' || language === 'zh-Hant';
+}
+
+async function loadNativeIntlMapForLang(language: Language): Promise<Map<string, IntlClassicTrack>> {
+  if (isChineseLocale(language)) {
+    return new Map();
+  }
+  const intlLang = normalizeIntlAudioLang(language);
+  const cached = intlTrackMapCache.get(intlLang);
+  if (cached && cached.size > 0) {
+    return cached;
+  }
+  try {
+    const loaded = await loadIntlClassicsForLanguage(intlLang);
+    const map = new Map<string, IntlClassicTrack>();
+    for (const track of loaded.tracks || []) {
+      map.set(track.id, track);
+    }
+    if (map.size > 0) {
+      intlTrackMapCache.set(intlLang, map);
+    }
+    return map;
+  } catch {
+    return new Map();
+  }
+}
 
 export interface ScriptureTrackInfoEvent {
   trackId: ScriptureTrackId;
@@ -370,8 +416,29 @@ async function applyCurrentVolumes(): Promise<void> {
 
 async function resolveScriptureSoundSource(
   trackId: ScriptureTrackId,
-  onDownloadProgress?: (pct: number) => void
+  onDownloadProgress?: (pct: number) => void,
+  language: Language = currentScriptureLanguage
 ): Promise<number | { uri: string } | null> {
+  if (!isChineseLocale(language)) {
+    const intlMap = await loadNativeIntlMapForLang(language);
+    if (intlMap.size > 0) {
+      const resolvedId = resolvePreferredMeditationScriptureIdForLanguage(
+        trackId,
+        new Set(intlMap.keys()),
+        language
+      );
+      const matched =
+        intlMap.get(resolvedId) ||
+        intlMap.get('heart_sutra') ||
+        intlMap.get('diamond_sutra') ||
+        intlMap.get('daode_jing') ||
+        Array.from(intlMap.values())[0];
+      if (!matched) return null;
+      const intlUri = await getOrDownloadIntlClassicUri(matched, onDownloadProgress);
+      return intlUri ? { uri: intlUri } : null;
+    }
+    return null;
+  }
   const bundled = getBundledScriptureAsset(trackId);
   if (bundled != null) {
     return bundled;
@@ -502,13 +569,34 @@ async function playNextMixTrack(
     let nextTrack = forcedTrack;
     if (!nextTrack) {
       if (mixQueue.length === 0) {
-        mixQueue = buildShuffledScriptureQueue(lastPlayedTrack ?? undefined);
+        if (!isChineseLocale(currentScriptureLanguage)) {
+          const intlMap = await loadNativeIntlMapForLang(currentScriptureLanguage);
+          const nativeIds = ALL_SCRIPTURE_TRACK_IDS.filter((id) => intlMap.has(id));
+          const pool = nativeIds.length > 0 ? nativeIds : [];
+          if (pool.length > 1 && lastPlayedTrack) {
+            mixQueue = pool.filter((id) => id !== lastPlayedTrack);
+          } else {
+            mixQueue = [...pool];
+          }
+          for (let i = mixQueue.length - 1; i > 0; i -= 1) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = mixQueue[i];
+            mixQueue[i] = mixQueue[j];
+            mixQueue[j] = tmp;
+          }
+        } else {
+          mixQueue = buildShuffledScriptureQueue(lastPlayedTrack ?? undefined);
+        }
       }
       nextTrack = mixQueue.shift();
     }
     if (!nextTrack) return false;
 
-    const source = await resolveScriptureSoundSource(nextTrack, onDownloadProgress);
+    const source = await resolveScriptureSoundSource(
+      nextTrack,
+      onDownloadProgress,
+      currentScriptureLanguage
+    );
     if (!source || seq !== scripturePlaybackSeq) return false;
 
     lastPlayedTrack = nextTrack;
@@ -608,8 +696,12 @@ export async function startScripturePlayback(
     playbackRate?: ScripturePlaybackRate;
     onDownloadProgress?: (pct: number) => void;
     preserveLiturgyQueue?: boolean;
+    language?: Language;
   }
 ): Promise<boolean> {
+  if (options?.language) {
+    currentScriptureLanguage = options.language;
+  }
   if (!options?.preserveLiturgyQueue) {
     liturgyQueue = [];
   }
@@ -654,7 +746,11 @@ export async function startScripturePlayback(
   if (id === 'all_mix') {
     voiceStarted = await playNextMixTrack(seq, options?.onDownloadProgress);
   } else {
-    const source = await resolveScriptureSoundSource(id, options?.onDownloadProgress);
+    const source = await resolveScriptureSoundSource(
+      id,
+      options?.onDownloadProgress,
+      currentScriptureLanguage
+    );
     if (source && seq === scripturePlaybackSeq) {
       try {
         const { sound } = await Audio.Sound.createAsync(source, {
@@ -724,11 +820,25 @@ export async function skipScriptureTrack(
     return ok ? currentActiveTrackId : null;
   }
 
-  const nextId = stepScriptureTrack(
+  let nextId = stepScriptureTrack(
     currentActiveTrackId ?? currentModeId,
     direction,
     currentActiveTrackId
   );
+  if (!isChineseLocale(currentScriptureLanguage)) {
+    const intlMap = await loadNativeIntlMapForLang(currentScriptureLanguage);
+    const nativeIds = ALL_SCRIPTURE_TRACK_IDS.filter((id) => intlMap.has(id));
+    if (nativeIds.length > 0) {
+      const anchor = (currentActiveTrackId ?? currentModeId) as ScriptureTrackId;
+      const curIdx = nativeIds.indexOf(anchor);
+      if (curIdx >= 0) {
+        const delta = direction === 'previous' ? -1 : 1;
+        nextId = nativeIds[(curIdx + delta + nativeIds.length) % nativeIds.length];
+      } else {
+        nextId = nativeIds[0];
+      }
+    }
+  }
   const started = await startScripturePlayback(
     nextId,
     baseVolume,

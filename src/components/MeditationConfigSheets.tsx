@@ -92,6 +92,7 @@ interface MeditationConfigSheetsProps {
   onSelectVoiceDialect: (dialect: ChineseVoiceDialect) => void;
   hapticBreathEnabled: boolean;
   onToggleHapticBreath: (enabled: boolean) => void;
+  availableIntlTrackIds?: ReadonlySet<string>;
   onSavePreset: (name: string) => void;
 }
 
@@ -138,6 +139,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
   onSelectVoiceDialect,
   hapticBreathEnabled,
   onToggleHapticBreath,
+  availableIntlTrackIds,
   onSavePreset,
 }) => {
   const rl = useResponsiveLayout();
@@ -418,6 +420,11 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                   }
                 >
                   {MEDITATION_SCRIPTURES.filter((item) => {
+                    if (!isZh && availableIntlTrackIds && availableIntlTrackIds.size > 0) {
+                      if (item.id !== 'none' && item.id !== 'all_mix' && !availableIntlTrackIds.has(item.id)) {
+                        return false;
+                      }
+                    }
                     if (traditionFilter === 'all') return true;
                     if (item.id === 'none' || item.id === 'all_mix') return true;
                     return item.tradition === traditionFilter;

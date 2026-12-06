@@ -121,6 +121,7 @@ import {
   isValidScriptureId,
   isValidScripturePlaybackRate,
   isValidScriptureSleepTimerId,
+  resolvePreferredMeditationScriptureIdForLanguage,
   stepScriptureTrack,
   type ScriptureTrackId,
 } from '../src/utils/meditationScriptures';
@@ -5696,6 +5697,40 @@ async function main() {
     assert.ok(guideSrc.includes("claimAudioChannel('audio_guide')"));
     assert.ok(breathSrc.includes("registerAudioChannel('breathwork'"));
     assert.ok(breathSrc.includes("claimAudioChannel('breathwork')"));
+  });
+
+  await runSection('92. Multilingual Meditation Background Scripture Audio (Zero Chinese Fallback)', () => {
+    const coreIntl = new Set(['heart_sutra', 'daode_jing', 'diamond_sutra', 'qingjing_jing', 'xinxin_ming']);
+    // Chinese retains Chinese-only tracks; non-Chinese languages preserve native tracks and remap Chinese-only tracks
+    assert.equal(resolvePreferredMeditationScriptureIdForLanguage('amitabha_chant', coreIntl, 'zh'), 'amitabha_chant');
+    assert.equal(resolvePreferredMeditationScriptureIdForLanguage('amitabha_chant', coreIntl, 'zh-Hant'), 'amitabha_chant');
+    assert.equal(resolvePreferredMeditationScriptureIdForLanguage('diamond_sutra', coreIntl, 'ko'), 'diamond_sutra');
+    assert.equal(resolvePreferredMeditationScriptureIdForLanguage('qingjing_jing', coreIntl, 'ja'), 'qingjing_jing');
+    assert.equal(resolvePreferredMeditationScriptureIdForLanguage('amitabha_chant', coreIntl, 'ko'), 'heart_sutra');
+    assert.equal(resolvePreferredMeditationScriptureIdForLanguage('guanyin_chant', coreIntl, 'en'), 'heart_sutra');
+    assert.equal(resolvePreferredMeditationScriptureIdForLanguage('all_mix', coreIntl, 'ko'), 'all_mix');
+    assert.equal(resolvePreferredMeditationScriptureIdForLanguage('none', coreIntl, 'ko'), 'none');
+
+    // Structural verification: Meditation audio service routes non-Chinese languages strictly via intlClassicsSync
+    const rootDir = path.resolve(__dirname, '..');
+    const audioSrc = fs.readFileSync(path.join(rootDir, 'src/services/meditationScriptureAudio.ts'), 'utf8');
+    const medSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    const sheetSrc = fs.readFileSync(path.join(rootDir, 'src/components/MeditationConfigSheets.tsx'), 'utf8');
+
+    assert.ok(audioSrc.includes('loadIntlClassicsForLanguage'));
+    assert.ok(audioSrc.includes('getOrDownloadIntlClassicUri'));
+    assert.ok(audioSrc.includes('loadNativeIntlMapForLang'));
+    assert.ok(audioSrc.includes('setScriptureLanguage'));
+    assert.ok(audioSrc.includes('if (!isChineseLocale(language))'));
+    assert.ok(audioSrc.includes('if (!isChineseLocale(currentScriptureLanguage))'));
+
+    assert.ok(medSrc.includes('setScriptureLanguage(language)'));
+    assert.ok(medSrc.includes('loadIntlClassicsForLanguage(normalizeIntlAudioLang(language))'));
+    assert.ok(medSrc.includes('language: languageRef.current'));
+    assert.ok(medSrc.includes('intlMeditationTrackIds.has(item.id)'));
+    assert.ok(medSrc.includes('availableIntlTrackIds={isZh ? undefined : intlMeditationTrackIds}'));
+    assert.ok(sheetSrc.includes('availableIntlTrackIds?: ReadonlySet<string>'));
+    assert.ok(sheetSrc.includes('!availableIntlTrackIds.has(item.id)'));
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

@@ -788,6 +788,39 @@ export function isScriptureChantingAvailableForLanguage(_language: Language): bo
   return true;
 }
 
+const NATIVE_INTL_PREFERRED_ORDER: readonly ScriptureTrackId[] = [
+  'heart_sutra',
+  'diamond_sutra',
+  'daode_jing',
+  'qingjing_jing',
+  'xinxin_ming',
+];
+
+/**
+ * Resolves a requested Meditation scripture ID for the user's active language.
+ * For non-Chinese languages, guarantees selection stays on tracks that have native
+ * target-language audio rather than falling back to Chinese vocals.
+ */
+export function resolvePreferredMeditationScriptureIdForLanguage(
+  requestedId: ScriptureId,
+  availableIntlIds: ReadonlySet<string>,
+  language: Language
+): ScriptureId {
+  if (language === 'zh' || language === 'zh-Hant' || requestedId === 'none' || requestedId === 'all_mix') {
+    return requestedId;
+  }
+  if (availableIntlIds.has(requestedId)) {
+    return requestedId;
+  }
+  for (const preferred of NATIVE_INTL_PREFERRED_ORDER) {
+    if (availableIntlIds.has(preferred)) {
+      return preferred;
+    }
+  }
+  const firstAvailable = Array.from(availableIntlIds).find((id) => isValidScriptureId(id));
+  return (firstAvailable as ScriptureId | undefined) || requestedId;
+}
+
 export function getScriptureShortLabel(
   item: MeditationScriptureOption,
   language: Language
