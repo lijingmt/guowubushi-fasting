@@ -7100,6 +7100,45 @@ async function main() {
     }
   });
 
+  await runSection('111. Zen AppErrorBoundary, Friends Pull-to-Refresh Sync & Timer Cleanup Hygiene', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const ebSrc = fs.readFileSync(path.join(rootDir, 'src/components/AppErrorBoundary.tsx'), 'utf8');
+    assert.ok(ebSrc.includes('getDerivedStateFromError'), 'AppErrorBoundary missing getDerivedStateFromError');
+    assert.ok(ebSrc.includes('componentDidCatch'), 'AppErrorBoundary missing componentDidCatch');
+
+    const appSrc = fs.readFileSync(path.join(rootDir, 'App.tsx'), 'utf8');
+    assert.ok(appSrc.includes('AppErrorBoundary'), 'App.tsx missing AppErrorBoundary');
+    assert.ok(appSrc.includes('trialTimerRef'), 'App.tsx missing trialTimerRef cleanup');
+
+    const phrasebook = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/i18n/uiPhrasebook.json'), 'utf8'));
+    for (const key of [
+      'Something paused unexpectedly',
+      'Your local fasting & meditation records are safe. Tap below to resume calmly.',
+      'Resume Calmly',
+    ]) {
+      for (const [lang, dict] of Object.entries(phrasebook)) {
+        const val = (dict as Record<string, string>)[key];
+        assert.ok(typeof val === 'string' && val.trim().length > 0, `Missing ${key} in ${lang}`);
+      }
+    }
+
+    const friendsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/FriendsScreen.tsx'), 'utf8');
+    assert.ok(friendsSrc.includes('getFriendStats'), 'FriendsScreen missing getFriendStats in pull-to-refresh');
+    assert.ok(friendsSrc.includes('refreshTimerRef'), 'FriendsScreen missing refreshTimerRef cleanup');
+    assert.ok(friendsSrc.includes('clearTimeout'), 'FriendsScreen missing clearTimeout');
+
+    const detailSrc = fs.readFileSync(path.join(rootDir, 'src/screens/FriendDetailScreen.tsx'), 'utf8');
+    assert.ok(detailSrc.includes('refreshTimerRef') && detailSrc.includes('clearTimeout'), 'FriendDetailScreen missing timer cleanup');
+
+    const animSrc = fs.readFileSync(path.join(rootDir, 'src/components/MeditationAnimation.tsx'), 'utf8');
+    assert.ok(animSrc.includes('clearTimeout'), 'MeditationAnimation missing clearTimeout cleanup');
+
+    const sheetsSrc = fs.readFileSync(path.join(rootDir, 'src/components/MeditationConfigSheets.tsx'), 'utf8');
+    assert.ok(sheetsSrc.includes('scheduleModalSwap'), 'MeditationConfigSheets missing scheduleModalSwap');
+    assert.ok(sheetsSrc.includes('clearModalSwapTimer'), 'MeditationConfigSheets missing clearModalSwapTimer');
+    assert.ok(!/\bsetTimeout\(/.test(sheetsSrc), 'MeditationConfigSheets still has raw setTimeout call');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

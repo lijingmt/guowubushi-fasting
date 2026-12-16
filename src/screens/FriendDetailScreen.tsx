@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -35,6 +35,17 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const [refreshing, setRefreshing] = useState(false);
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (refreshTimerRef.current) {
+        clearTimeout(refreshTimerRef.current);
+        refreshTimerRef.current = null;
+      }
+    },
+    []
+  );
 
   const stats = friendStatsMap[friendId] || null;
   const displayName = resolvePractitionerName(nickname, friendId, language);
@@ -49,7 +60,11 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
     setRefreshing(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     getFriendStats(friendId);
-    setTimeout(() => setRefreshing(false), 700);
+    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+    refreshTimerRef.current = setTimeout(() => {
+      refreshTimerRef.current = null;
+      setRefreshing(false);
+    }, 700);
   }, [friendId, getFriendStats]);
 
   const handleRemove = () => {

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import Animated, {
   useSharedValue,
@@ -18,12 +18,13 @@ interface MeditationAnimationProps {
 const RainDrop = ({ index, color, screenHeight }: { index: number; color?: string; screenHeight: number }) => {
   const translateY = useSharedValue(-50);
   const opacity = useSharedValue(0);
+  const dropHeight = useMemo(() => 20 + Math.random() * 15, []);
 
   useEffect(() => {
     const delay = index * 200;
     const duration = 1000 + Math.random() * 500;
 
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       opacity.value = withTiming(1, { duration: 300 });
       translateY.value = withRepeat(
         withTiming(screenHeight + 50, {
@@ -34,7 +35,9 @@ const RainDrop = ({ index, color, screenHeight }: { index: number; color?: strin
         false
       );
     }, delay);
-  }, [screenHeight]);
+
+    return () => clearTimeout(timer);
+  }, [index, opacity, screenHeight, translateY]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }],
@@ -48,7 +51,7 @@ const RainDrop = ({ index, color, screenHeight }: { index: number; color?: strin
         {
           left: `${10 + (index * 7) % 80}%`,
           width: 2,
-          height: 20 + Math.random() * 15,
+          height: dropHeight,
         },
         animatedStyle,
       ]}

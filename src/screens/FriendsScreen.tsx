@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -38,6 +38,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     removeFriend,
     sendFriendEncouragement,
     onlineUsers,
+    getFriendStats,
     buddyChallenges,
     startBuddyChallenge,
     lightBuddyLamp,
@@ -49,14 +50,35 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
 
   const [addCode, setAddCode] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const today = getLocalDateString();
   const encouragedToday = retentionState.friendEncouragementsSent[today] || [];
+
+  useEffect(
+    () => () => {
+      if (refreshTimerRef.current) {
+        clearTimeout(refreshTimerRef.current);
+        refreshTimerRef.current = null;
+      }
+    },
+    []
+  );
 
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setTimeout(() => setRefreshing(false), 700);
-  }, []);
+    if (!isConnected) {
+      connect();
+    }
+    friends.slice(0, 12).forEach((f) => {
+      if (f.userId) getFriendStats(f.userId);
+    });
+    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+    refreshTimerRef.current = setTimeout(() => {
+      refreshTimerRef.current = null;
+      setRefreshing(false);
+    }, 700);
+  }, [isConnected, connect, friends, getFriendStats]);
 
   const handleAddFriend = () => {
     const code = addCode.trim();

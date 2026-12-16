@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -52,6 +52,7 @@ import {
   downloadAllScripturesForOffline,
   getAudioCacheStats,
 } from '../services/audioAssetCache';
+import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 import type { PresetBackgroundSound } from '../utils/meditationPresets';
 import { ZenIcon } from './ZenIcon';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
@@ -155,6 +156,9 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
   const [downloadAllProgress, setDownloadAllProgress] = useState<string | null>(null);
   const [presetName, setPresetName] = useState('');
   const [traditionFilter, setTraditionFilter] = useState<'all' | ScriptureTradition>('all');
+  const readerSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => clearModalSwapTimer(readerSwapTimerRef), []);
 
   useEffect(() => {
     if (activeSheet === 'scriptureSheet') {
@@ -356,7 +360,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                   <TouchableOpacity
                     onPress={() => {
                       onClose();
-                      setTimeout(() => onOpenReader(readerTargetTrack), 150);
+                      scheduleModalSwap(readerSwapTimerRef, () => onOpenReader(readerTargetTrack), 150);
                     }}
                     style={[
                       styles.actionPill,
@@ -502,7 +506,11 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                           <TouchableOpacity
                             onPress={() => {
                               onClose();
-                              setTimeout(() => onOpenReader(item.id as ScriptureTrackId), 150);
+                              scheduleModalSwap(
+                                readerSwapTimerRef,
+                                () => onOpenReader(item.id as ScriptureTrackId),
+                                150
+                              );
                             }}
                             style={{ padding: rs(6) }}
                           >

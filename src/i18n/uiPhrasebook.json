@@ -2569,7 +2569,10 @@
     "My Practitioner Card": "🪪 マイ修行カード・曲線",
     "Meditating now": "🧘 瞑想中",
     "Fasting now": "🌙 断食中",
-    "Practicing now": "✅ 実践記録済み"
+    "Practicing now": "✅ 実践記録済み",
+    "Something paused unexpectedly": "予期しない中断が発生しました",
+    "Your local fasting & meditation records are safe. Tap below to resume calmly.": "端末内の断食と瞑想の記録は安全に保たれています。下をタップして穏やかに再開してください。",
+    "Resume Calmly": "穏やかに再開"
   },
   "ko": {
     "OK": "확인",
@@ -5141,7 +5144,10 @@
     "My Practitioner Card": "🪪 내 수행 카드 및 곡선",
     "Meditating now": "🧘 명상 중",
     "Fasting now": "🌙 단식 중",
-    "Practicing now": "✅ 수행 체크인 완료"
+    "Practicing now": "✅ 수행 체크인 완료",
+    "Something paused unexpectedly": "예기치 않게 화면이 멈췄습니다",
+    "Your local fasting & meditation records are safe. Tap below to resume calmly.": "기기에 저장된 단식 및 명상 기록은 안전합니다. 아래를 눌러 차분히 다시 이어가세요.",
+    "Resume Calmly": "차분히 재개"
   },
   "fr": {
     "OK": "OK",
@@ -7713,7 +7719,10 @@
     "My Practitioner Card": "🪪 Ma carte et courbe de pratique",
     "Meditating now": "🧘 En méditation",
     "Fasting now": "🌙 En jeûne",
-    "Practicing now": "✅ Pratique du jour"
+    "Practicing now": "✅ Pratique du jour",
+    "Something paused unexpectedly": "Une pause inattendue est survenue",
+    "Your local fasting & meditation records are safe. Tap below to resume calmly.": "Vos données locales de jeûne et de méditation sont en sécurité. Appuyez ci-dessous pour reprendre sereinement.",
+    "Resume Calmly": "Reprendre sereinement"
   },
   "de": {
     "OK": "OK",
@@ -10285,7 +10294,10 @@
     "My Practitioner Card": "🪪 Meine Praxiskarte & Kurve",
     "Meditating now": "🧘 Meditiert gerade",
     "Fasting now": "🌙 Fastet gerade",
-    "Practicing now": "✅ Heute aktiv"
+    "Practicing now": "✅ Heute aktiv",
+    "Something paused unexpectedly": "Etwas wurde unerwartet unterbrochen",
+    "Your local fasting & meditation records are safe. Tap below to resume calmly.": "Deine lokalen Fasten- und Meditationsdaten sind sicher. Tippe unten, um ruhig fortzufahren.",
+    "Resume Calmly": "Ruhig fortfahren"
   },
   "pt": {
     "OK": "OK",
@@ -12857,7 +12869,10 @@
     "My Practitioner Card": "🪪 Meu cartão e curva de prática",
     "Meditating now": "🧘 Meditando agora",
     "Fasting now": "🌙 Jejuando agora",
-    "Practicing now": "✅ Praticando agora"
+    "Practicing now": "✅ Praticando agora",
+    "Something paused unexpectedly": "Algo foi pausado inesperadamente",
+    "Your local fasting & meditation records are safe. Tap below to resume calmly.": "Seus registros locais de jejum e meditação estão seguros. Toque abaixo para retomar com calma.",
+    "Resume Calmly": "Retomar com calma"
   },
   "ru": {
     "OK": "ОК",
@@ -15429,7 +15444,10 @@
     "My Practitioner Card": "🪪 Моя карточка и кривая практики",
     "Meditating now": "🧘 Медитирует сейчас",
     "Fasting now": "🌙 Постится сейчас",
-    "Practicing now": "✅ Отметка сегодня"
+    "Practicing now": "✅ Отметка сегодня",
+    "Something paused unexpectedly": "Произошла непредвиденная пауза",
+    "Your local fasting & meditation records are safe. Tap below to resume calmly.": "Ваши локальные записи поста и медитации в безопасности. Нажмите ниже, чтобы спокойно продолжить.",
+    "Resume Calmly": "Спокойно продолжить"
   },
   "ar": {
     "OK": "موافق",
@@ -18001,7 +18019,10 @@
     "My Practitioner Card": "🪪 بطاقتي ومنحنى ممارستي",
     "Meditating now": "🧘 يتأمل الآن",
     "Fasting now": "🌙 صائم الآن",
-    "Practicing now": "✅ يمارس الآن"
+    "Practicing now": "✅ يمارس الآن",
+    "Something paused unexpectedly": "توقف شيء ما بشكل غير متوقع",
+    "Your local fasting & meditation records are safe. Tap below to resume calmly.": "سجلات الصيام والتأمل المحلية الخاصة بك بأمان. اضغط أدناه للمتابعة بهدوء.",
+    "Resume Calmly": "استئناف بهدوء"
   },
   "it": {
     "OK": "OK",
@@ -20573,7 +20594,10 @@
     "My Practitioner Card": "🪪 La mia scheda e curva di pratica",
     "Meditating now": "🧘 Sta meditando ora",
     "Fasting now": "🌙 A digiuno ora",
-    "Practicing now": "✅ Ha praticato oggi"
+    "Practicing now": "✅ Ha praticato oggi",
+    "Something paused unexpectedly": "Si è verificata una pausa imprevista",
+    "Your local fasting & meditation records are safe. Tap below to resume calmly.": "I tuoi dati locali di digiuno e meditazione sono al sicuro. Tocca sotto per riprendere con calma.",
+    "Resume Calmly": "Riprendi con calma"
   },
   "hi": {
     "OK": "ठीक है",
@@ -23145,7 +23169,10 @@
     "My Practitioner Card": "🪪 मेरा साधना कार्ड और वक्र",
     "Meditating now": "🧘 अभी ध्यान कर रहे हैं",
     "Fasting now": "🌙 अभी उपवास पर हैं",
-    "Practicing now": "✅ आज अभ्यास दर्ज"
+    "Practicing now": "✅ आज अभ्यास दर्ज",
+    "Something paused unexpectedly": "कुछ अप्रत्याशित रूप से रुक गया",
+    "Your local fasting & meditation records are safe. Tap below to resume calmly.": "आपके स्थानीय उपवास और ध्यान के रिकॉर्ड सुरक्षित हैं। शांत भाव से फिर शुरू करने के लिए नीचे टैप करें।",
+    "Resume Calmly": "शांत भाव से फिर शुरू करें"
   },
   "vi": {
     "OK": "Đồng ý",
@@ -25717,7 +25744,10 @@
     "My Practitioner Card": "🪪 Thẻ tu tập & đường cong của tôi",
     "Meditating now": "🧘 Đang thiền định",
     "Fasting now": "🌙 Đang nhịn ăn trưa",
-    "Practicing now": "✅ Vừa điểm danh"
+    "Practicing now": "✅ Vừa điểm danh",
+    "Something paused unexpectedly": "Đã có gián đoạn ngoài ý muốn",
+    "Your local fasting & meditation records are safe. Tap below to resume calmly.": "Dữ liệu nhịn ăn và thiền định trên máy của bạn vẫn an toàn. Chạm bên dưới để tiếp tục bình an.",
+    "Resume Calmly": "Tiếp tục bình an"
   },
   "th": {
     "OK": "ตกลง",
@@ -28289,7 +28319,10 @@
     "My Practitioner Card": "🪪 การ์ดผู้ปฏิบัติและกราฟของฉัน",
     "Meditating now": "🧘 กำลังนั่งสมาธิ",
     "Fasting now": "🌙 กำลังถือศีลอด",
-    "Practicing now": "✅ บันทึกฝึกวันนี้"
+    "Practicing now": "✅ บันทึกฝึกวันนี้",
+    "Something paused unexpectedly": "เกิดการหยุดชั่วคราวโดยไม่คาดคิด",
+    "Your local fasting & meditation records are safe. Tap below to resume calmly.": "ข้อมูลการถือศีลและสมาธิในเครื่องของคุณปลอดภัยดี แตะด้านล่างเพื่อดำเนินต่ออย่างสงบ",
+    "Resume Calmly": "ดำเนินต่ออย่างสงบ"
   },
   "es": {
     "OK": "Aceptar",
@@ -30861,6 +30894,9 @@
     "My Practitioner Card": "🪪 Mi tarjeta y curva de práctica",
     "Meditating now": "🧘 Meditando ahora",
     "Fasting now": "🌙 Ayunando ahora",
-    "Practicing now": "✅ Practicando ahora"
+    "Practicing now": "✅ Practicando ahora",
+    "Something paused unexpectedly": "Algo se pausó inesperadamente",
+    "Your local fasting & meditation records are safe. Tap below to resume calmly.": "Tus registros locales de ayuno y meditación están a salvo. Toca abajo para reanudar con calma.",
+    "Resume Calmly": "Reanudar con calma"
   }
 }

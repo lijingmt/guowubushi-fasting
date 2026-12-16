@@ -9,6 +9,7 @@ import { AppNavigator } from './src/navigation/Tabs';
 import { WelcomeScreen, checkTermsAgreed } from './src/components/WelcomeScreen';
 import { SplashScreen } from './src/components/SplashScreen';
 import { ProStoreModal } from './src/components/ProStoreModal';
+import { AppErrorBoundary } from './src/components/AppErrorBoundary';
 import { purgeRevokedOfflineClassics } from './src/services/classicsSyncManager';
 import { syncRemoteClassicsRegistry } from './src/services/remoteClassicsRegistry';
 import { isChineseLanguage } from './src/utils/date';
@@ -24,11 +25,18 @@ const AppContent: React.FC = () => {
   const [showSplash, setShowSplash] = useState(true);
   const [showWelcome, setShowWelcome] = useState<boolean | null>(null);
   const syncedRevocationOnLaunchRef = useRef(false);
+  const trialTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     checkWelcomeStatus();
     // Immediately purge any locally cached revoked audio files on app launch
     void purgeRevokedOfflineClassics().catch(() => {});
+    return () => {
+      if (trialTimerRef.current) {
+        clearTimeout(trialTimerRef.current);
+        trialTimerRef.current = null;
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -73,7 +81,9 @@ const AppContent: React.FC = () => {
         language={language}
         showTrialOffer={isBillingEnabled && !isProUnlocked}
         onRequestTrial={() => {
-          setTimeout(() => {
+          if (trialTimerRef.current) clearTimeout(trialTimerRef.current);
+          trialTimerRef.current = setTimeout(() => {
+            trialTimerRef.current = null;
             openProStore(undefined, 'pro');
           }, 250);
         }}
@@ -94,16 +104,29 @@ const AppContent: React.FC = () => {
   );
 };
 
+const ThemedErrorBoundary: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { colors, language } = useApp();
+  return (
+    <AppErrorBoundary colors={colors} language={language}>
+      {children}
+    </AppErrorBoundary>
+  );
+};
+
 export default function App() {
   return (
     <SafeAreaProvider>
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <AppProvider>
-          <SocialProvider>
-            <AppContent />
-          </SocialProvider>
-          <StatusBar style="auto" />
-        </AppProvider>
+        <AppErrorBoundary>
+          <AppProvider>
+            <ThemedErrorBoundary>
+              <SocialProvider>
+                <AppContent />
+              </SocialProvider>
+            </ThemedErrorBoundary>
+            <StatusBar style="auto" />
+          </AppProvider>
+        </AppErrorBoundary>
       </GestureHandlerRootView>
     </SafeAreaProvider>
   );
