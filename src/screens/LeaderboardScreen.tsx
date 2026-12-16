@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,10 @@ import {
   StyleSheet,
   RefreshControl,
   Alert,
+  Modal,
+  TextInput,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -14,23 +18,182 @@ import { useApp } from '../context/AppContext';
 import { useSocial } from '../context/SocialContext';
 import { rs, vs, fs, responsiveSize } from '../theme/responsive';
 import { calculatePeriodStats } from '../utils/leaderboardStats';
+import { tx } from '../i18n/uiPhrasebook';
+import {
+  buildLeaderboardDisplayRows,
+  getAvatarVisual,
+  getDeterministicCallsign,
+  type LeaderboardDisplayRow,
+} from '../utils/leaderboardDisplay';
 import type { LeaderboardEntry } from '../types';
 
 type Category = 'fasting' | 'meditation';
 type Period = 'weekly' | 'monthly' | 'yearly';
 
 const TROPHIES = ['🥇', '🥈', '🥉'];
+const ACTION_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
+
+interface LeaderboardRowItemProps {
+  item: LeaderboardDisplayRow;
+  isMe: boolean;
+  isFriend: boolean;
+  valueLabel: string;
+  youLabel: string;
+  friendStatsLabel: string;
+  addAsFriendLabel: string;
+  streakUnitLabel: string;
+  colors: any;
+  onAddFriend: (entry: LeaderboardEntry) => void;
+  onViewFriend: (entry: LeaderboardEntry, displayName: string) => void;
+}
+
+const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
+  ({
+    item,
+    isMe,
+    isFriend,
+    valueLabel,
+    youLabel,
+    friendStatsLabel,
+    addAsFriendLabel,
+    streakUnitLabel,
+    colors,
+    onAddFriend,
+    onViewFriend,
+  }) => {
+    const { entry, rank, baseName, disambiguator, avatarBg, avatarText, avatarInitial } = item;
+    const rankDisplay = rank <= 3 ? TROPHIES[rank - 1] : `#${rank}`;
+
+    return (
+      <View
+        accessible
+        accessibilityLabel={`${rankDisplay} ${baseName}${disambiguator ? ` ${disambiguator}` : ''}, ${valueLabel}`}
+        style={[
+          styles.row,
+          {
+            backgroundColor: isMe ? colors.primary + '14' : colors.card,
+            borderColor: isMe ? colors.primary : colors.border,
+          },
+        ]}
+      >
+        <View style={styles.rankContainer}>
+          <Text
+            style={[
+              styles.rankText,
+              { color: rank <= 3 ? colors.primary : colors.textSecondary },
+            ]}
+          >
+            {rankDisplay}
+          </Text>
+        </View>
+
+        <View style={[styles.avatarCircle, { backgroundColor: avatarBg }]}>
+          <Text style={[styles.avatarInitial, { color: avatarText }]}>{avatarInitial}</Text>
+        </View>
+
+        <View style={styles.nameContainer}>
+          <View style={styles.nameTopRow}>
+            <Text style={[styles.nameText, { color: colors.text }]} numberOfLines={1}>
+              {baseName}
+            </Text>
+            {disambiguator && (
+              <View style={[styles.tagPill, { backgroundColor: colors.backgroundSecondary }]}>
+                <Text style={[styles.tagPillText, { color: colors.textSecondary }]}>
+                  {disambiguator}
+                </Text>
+              </View>
+            )}
+            {isMe && (
+              <View style={[styles.meBadge, { backgroundColor: colors.primary + '20' }]}>
+                <Text style={[styles.meLabel, { color: colors.primary }]}>{youLabel}</Text>
+              </View>
+            )}
+          </View>
+          {entry.currentStreak >= 2 && (
+            <Text style={[styles.streakSubText, { color: colors.textSecondary }]} numberOfLines={1}>
+              🔥 {entry.currentStreak} {streakUnitLabel}
+            </Text>
+          )}
+        </View>
+
+        <View style={styles.valueContainer}>
+          <Text style={[styles.valueText, { color: colors.text }]}>{valueLabel}</Text>
+        </View>
+
+        {!isMe && (
+          <View style={styles.actionContainer}>
+            {isFriend ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={`${friendStatsLabel} ${baseName}`}
+                hitSlop={ACTION_HIT_SLOP}
+                style={[styles.actionButton, { backgroundColor: colors.primary + '20' }]}
+                onPress={() => onViewFriend(entry, baseName)}
+              >
+                <Text style={[styles.actionText, { color: colors.primary }]}>
+                  {friendStatsLabel}
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={`${addAsFriendLabel} ${baseName}`}
+                hitSlop={ACTION_HIT_SLOP}
+                style={[styles.actionButton, { backgroundColor: colors.success + '20' }]}
+                onPress={() => onAddFriend(entry)}
+              >
+                <Text style={[styles.actionText, { color: colors.success }]}>
+                  {addAsFriendLabel}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+      </View>
+    );
+  }
+);
 
 export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const insets = useSafeAreaInsets();
   const { t, colors, stats, checkInRecords, practiceRecords, language } = useApp();
   const social = useSocial();
   const navigation = useNavigation<any>();
+  const flatListRef = useRef<FlatList<LeaderboardDisplayRow>>(null);
+
   const [category, setCategory] = useState<Category>('fasting');
   const [period, setPeriod] = useState<Period>('weekly');
   const [refreshing, setRefreshing] = useState(false);
+  const [nicknameModalVisible, setNicknameModalVisible] = useState(false);
+  const [nicknameDraft, setNicknameDraft] = useState('');
 
-  // Publish my stats to leaderboard on mount
+  const isZh = language === 'zh' || language === 'zh-Hant';
+  const isHant = language === 'zh-Hant';
+
+  const ui = useMemo(
+    () => ({
+      setNickname: isHant ? '設置暱稱' : isZh ? '设置昵称' : tx(language, 'Set Nickname'),
+      editNickname: isHant ? '修改暱稱' : isZh ? '修改昵称' : tx(language, 'Edit Nickname'),
+      yourNickname: isHant ? '你的道號 / 暱稱' : isZh ? '你的道号 / 昵称' : tx(language, 'Your Nickname'),
+      nicknamePlaceholder: isHant
+        ? '輸入平靜法號或暱稱'
+        : isZh
+        ? '输入平静法号或昵称'
+        : tx(language, 'Enter a peaceful nickname'),
+      shownDesc: isHant
+        ? '顯示於排行榜與共修好友列表'
+        : isZh
+        ? '显示于排行榜与共修好友列表'
+        : tx(language, 'Shown on Leaderboard & Companions'),
+      save: isHant ? '保存' : isZh ? '保存' : tx(language, 'Save'),
+      cancel: isHant ? '取消' : isZh ? '取消' : tx(language, 'Cancel'),
+      jumpToMe: isHant ? '定位我的排名' : isZh ? '定位我' : tx(language, 'Jump to Me'),
+      streakUnit: isHant ? '天連勝' : isZh ? '天连续' : tx(language, 'days streak'),
+    }),
+    [isZh, isHant, language]
+  );
+
+  // Publish my stats to leaderboard on mount and whenever nickname/stats update
   useEffect(() => {
     if (social.isConnected && social.userId && stats) {
       const entry = calculatePeriodStats(
@@ -56,97 +219,238 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
 
   const entries = social.leaderboardData[category][period] || [];
 
-  const myRank = entries.find((e: LeaderboardEntry) => e.userId === social.userId);
+  const displayRows = useMemo(
+    () => buildLeaderboardDisplayRows(entries, language),
+    [entries, language]
+  );
 
-  const getEntryValue = (entry: LeaderboardEntry): string => {
-    if (category === 'fasting') {
-      const days = period === 'weekly' ? entry.fastingDaysThisWeek
-        : period === 'monthly' ? entry.fastingDaysThisMonth
-        : entry.fastingDaysThisYear;
-      return `${days} ${t.fastingDays}`;
+  const podiumRows = useMemo(
+    () => (displayRows.length >= 3 ? displayRows.slice(0, 3) : []),
+    [displayRows]
+  );
+
+  const listRows = useMemo(
+    () => (displayRows.length >= 3 ? displayRows.slice(3) : displayRows),
+    [displayRows]
+  );
+
+  const myDisplayRow = useMemo(
+    () => displayRows.find((r) => r.entry.userId === social.userId) || null,
+    [displayRows, social.userId]
+  );
+
+  const myProfileDisplay = useMemo(() => {
+    const custom = (social.nickname || '').trim();
+    const displayName =
+      custom || getDeterministicCallsign(social.userId || 'local', language);
+    const visual = getAvatarVisual(social.userId || 'local', displayName);
+    return {
+      hasCustomNickname: custom.length > 0,
+      displayName,
+      visual,
+    };
+  }, [social.nickname, social.userId, language]);
+
+  const getEntryValue = useCallback(
+    (entry: LeaderboardEntry): string => {
+      if (category === 'fasting') {
+        const days =
+          period === 'weekly'
+            ? entry.fastingDaysThisWeek
+            : period === 'monthly'
+            ? entry.fastingDaysThisMonth
+            : entry.fastingDaysThisYear;
+        return `${days} ${t.fastingDays}`;
+      }
+      const mins =
+        period === 'weekly'
+          ? entry.meditationMinutesThisWeek
+          : period === 'monthly'
+          ? entry.meditationMinutesThisMonth
+          : entry.meditationMinutesThisYear;
+      return `${mins} ${t.meditationMinsUnit}`;
+    },
+    [category, period, t.fastingDays, t.meditationMinsUnit]
+  );
+
+  const friendIdSet = useMemo(
+    () => new Set(social.friends.map((f) => f.userId)),
+    [social.friends]
+  );
+
+  const handleAddFriend = useCallback(
+    (entry: LeaderboardEntry) => {
+      social.sendFriendRequest(entry.userId);
+      Alert.alert(t.success, t.requestSent);
+    },
+    [social, t.success, t.requestSent]
+  );
+
+  const handleViewFriend = useCallback(
+    (entry: LeaderboardEntry, displayName?: string) => {
+      navigation.navigate('FriendDetail', {
+        userId: entry.userId,
+        nickname:
+          displayName ||
+          (entry.nickname || '').trim() ||
+          getDeterministicCallsign(entry.userId, language),
+      });
+    },
+    [navigation, language]
+  );
+
+  const openNicknameModal = useCallback(() => {
+    setNicknameDraft((social.nickname || '').trim());
+    setNicknameModalVisible(true);
+  }, [social.nickname]);
+
+  const handleSaveNickname = useCallback(() => {
+    const trimmed = nicknameDraft.trim().slice(0, 20);
+    setNicknameModalVisible(false);
+    social.updateNickname(trimmed);
+    if (social.userId && stats) {
+      const updatedEntry = calculatePeriodStats(
+        social.userId,
+        trimmed,
+        checkInRecords,
+        practiceRecords,
+        stats.currentStreak,
+      );
+      social.publishLeaderboardStats(updatedEntry);
     }
-    const mins = period === 'weekly' ? entry.meditationMinutesThisWeek
-      : period === 'monthly' ? entry.meditationMinutesThisMonth
-      : entry.meditationMinutesThisYear;
-    return `${mins} ${t.meditationMinsUnit}`;
-  };
+  }, [nicknameDraft, social, stats, checkInRecords, practiceRecords]);
 
-  const isFriend = (otherUserId: string) => {
-    return social.friends.some((f) => f.userId === otherUserId);
-  };
+  const myListIndex = useMemo(() => {
+    if (!social.userId) return -1;
+    return listRows.findIndex((r) => r.entry.userId === social.userId);
+  }, [listRows, social.userId]);
 
-  const handleAddFriend = (entry: LeaderboardEntry) => {
-    social.sendFriendRequest(entry.userId);
-    Alert.alert(t.success, t.requestSent);
-  };
-
-  const handleViewFriend = (entry: LeaderboardEntry) => {
-    navigation.navigate('FriendDetail', {
-      userId: entry.userId,
-      nickname: entry.nickname || `${t.anonymous} #${entry.userId.substring(0, 4)}`,
+  const handleJumpToMe = useCallback(() => {
+    if (myListIndex < 0 || !flatListRef.current) return;
+    flatListRef.current.scrollToIndex({
+      index: myListIndex,
+      animated: true,
+      viewPosition: 0.35,
     });
-  };
+  }, [myListIndex]);
 
-  const renderItem = ({ item, index }: { item: LeaderboardEntry; index: number }) => {
-    const rank = item.rank || index + 1;
-    const isMe = item.userId === social.userId;
-    const friend = isFriend(item.userId);
+  const renderItem = useCallback(
+    ({ item }: { item: LeaderboardDisplayRow }) => (
+      <LeaderboardRowItem
+        item={item}
+        isMe={item.entry.userId === social.userId}
+        isFriend={friendIdSet.has(item.entry.userId)}
+        valueLabel={getEntryValue(item.entry)}
+        youLabel={t.you}
+        friendStatsLabel={t.friendStats}
+        addAsFriendLabel={t.addAsFriend}
+        streakUnitLabel={ui.streakUnit}
+        colors={colors}
+        onAddFriend={handleAddFriend}
+        onViewFriend={handleViewFriend}
+      />
+    ),
+    [
+      social.userId,
+      friendIdSet,
+      getEntryValue,
+      t.you,
+      t.friendStats,
+      t.addAsFriend,
+      ui.streakUnit,
+      colors,
+      handleAddFriend,
+      handleViewFriend,
+    ]
+  );
+
+  const renderPodiumHeader = () => {
+    if (podiumRows.length < 3) return null;
+    // Standard Olympic podium order: #2 (left), #1 (center elevated), #3 (right)
+    const ordered = [podiumRows[1], podiumRows[0], podiumRows[2]];
 
     return (
-      <View style={[
-        styles.row,
-        {
-          backgroundColor: isMe ? colors.primary + '15' : colors.card,
-          borderColor: isMe ? colors.primary : colors.border,
-        },
-      ]}>
-        <View style={styles.rankContainer}>
-          <Text style={[
-            styles.rankText,
-            { color: rank <= 3 ? colors.primary : colors.textSecondary },
-          ]}>
-            {rank <= 3 ? TROPHIES[rank - 1] : `#${rank}`}
-          </Text>
-        </View>
+      <View style={styles.podiumSection}>
+        {ordered.map((row) => {
+          const isFirst = row.rank === 1;
+          const isMe = row.entry.userId === social.userId;
+          const friend = friendIdSet.has(row.entry.userId);
+          const valueStr = getEntryValue(row.entry);
+          const medal = TROPHIES[row.rank - 1] || `#${row.rank}`;
 
-        <View style={styles.nameContainer}>
-          <Text style={[styles.nameText, { color: colors.text }]} numberOfLines={1}>
-            {item.nickname || `${t.anonymous} #${item.userId.substring(0, 4)}`}
-          </Text>
-          {isMe && (
-            <Text style={[styles.meLabel, { color: colors.primary }]}>{t.you}</Text>
-          )}
-        </View>
-
-        <View style={styles.valueContainer}>
-          <Text style={[styles.valueText, { color: colors.text }]}>
-            {getEntryValue(item)}
-          </Text>
-        </View>
-
-        {!isMe && (
-          <View style={styles.actionContainer}>
-            {friend ? (
-              <TouchableOpacity
-                style={[styles.actionButton, { backgroundColor: colors.primary + '20' }]}
-                onPress={() => handleViewFriend(item)}
+          return (
+            <TouchableOpacity
+              key={row.entry.userId}
+              activeOpacity={isMe ? 1 : 0.78}
+              disabled={isMe}
+              accessibilityRole={isMe ? undefined : 'button'}
+              accessibilityLabel={`${medal} ${row.baseName}${row.disambiguator ? ` ${row.disambiguator}` : ''}, ${valueStr}`}
+              onPress={() => {
+                if (isMe) return;
+                if (friend) handleViewFriend(row.entry, row.baseName);
+                else handleAddFriend(row.entry);
+              }}
+              style={[
+                styles.podiumCard,
+                isFirst ? styles.podiumCardFirst : styles.podiumCardSide,
+                {
+                  backgroundColor: isMe ? colors.primary + '14' : colors.card,
+                  borderColor: isFirst ? '#D9A441' : isMe ? colors.primary : colors.border,
+                },
+              ]}
+            >
+              <Text style={[styles.podiumMedal, isFirst && styles.podiumMedalFirst]}>
+                {medal}
+              </Text>
+              <View
+                style={[
+                  styles.podiumAvatar,
+                  isFirst && styles.podiumAvatarFirst,
+                  { backgroundColor: row.avatarBg },
+                ]}
               >
-                <Text style={[styles.actionText, { color: colors.primary }]}>
-                  {t.friendStats}
+                <Text
+                  style={[
+                    styles.podiumAvatarText,
+                    isFirst && styles.podiumAvatarTextFirst,
+                    { color: row.avatarText },
+                  ]}
+                >
+                  {row.avatarInitial}
                 </Text>
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity
-                style={[styles.actionButton, { backgroundColor: colors.success + '20' }]}
-                onPress={() => handleAddFriend(item)}
-              >
-                <Text style={[styles.actionText, { color: colors.success }]}>
-                  {t.addAsFriend}
+              </View>
+              <Text style={[styles.podiumName, { color: colors.text }]} numberOfLines={1}>
+                {row.baseName}
+              </Text>
+              {row.disambiguator ? (
+                <Text style={[styles.podiumTag, { color: colors.textSecondary }]}>
+                  {row.disambiguator}
                 </Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        )}
+              ) : (
+                <View style={styles.podiumTagSpacer} />
+              )}
+              <Text style={[styles.podiumValue, { color: colors.primary }]} numberOfLines={1}>
+                {valueStr}
+              </Text>
+              {!isMe && (
+                <Text
+                  style={[
+                    styles.podiumActionHint,
+                    { color: friend ? colors.primary : colors.success },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {friend ? t.friendStats : `+ ${t.addAsFriend}`}
+                </Text>
+              )}
+              {isMe && (
+                <Text style={[styles.podiumActionHint, { color: colors.primary }]}>
+                  {t.you}
+                </Text>
+              )}
+            </TouchableOpacity>
+          );
+        })}
       </View>
     );
   };
@@ -162,16 +466,21 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
           {social.friendRequests.map((req) => (
             <View key={req.id} style={styles.friendRequestRow}>
               <Text style={[styles.friendRequestName, { color: colors.text }]}>
-                {req.fromNickname || `${t.anonymous} #${req.fromUserId.substring(0, 4)}`}
+                {(req.fromNickname || '').trim() ||
+                  getDeterministicCallsign(req.fromUserId, language)}
               </Text>
               <View style={styles.friendRequestButtons}>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={t.accept}
                   style={[styles.friendRequestBtn, { backgroundColor: colors.success }]}
                   onPress={() => social.respondToFriendRequest(req.id, req.fromUserId, true)}
                 >
                   <Text style={styles.friendRequestBtnText}>{t.accept}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={t.reject}
                   style={[styles.friendRequestBtn, { backgroundColor: colors.error || '#F44336' }]}
                   onPress={() => social.respondToFriendRequest(req.id, req.fromUserId, false)}
                 >
@@ -184,79 +493,225 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       )}
 
       {/* Period tabs */}
-      <View style={[styles.tabRow, { backgroundColor: colors.card, paddingTop: embedded ? vs(10) : Math.max(insets.top + vs(10), vs(20)) }]}>
-        {(['weekly', 'monthly', 'yearly'] as Period[]).map((p) => (
-          <TouchableOpacity
-            key={p}
-            style={[
-              styles.tab,
-              period === p && { backgroundColor: colors.primary + '20' },
-            ]}
-            onPress={() => setPeriod(p)}
-          >
-            <Text style={[
-              styles.tabText,
-              { color: period === p ? colors.primary : colors.textSecondary },
-            ]}>
-              {p === 'weekly' ? t.weeklyRank : p === 'monthly' ? t.monthlyRank : t.yearlyRank}
-            </Text>
-          </TouchableOpacity>
-        ))}
+      <View
+        style={[
+          styles.tabRow,
+          {
+            backgroundColor: colors.card,
+            paddingTop: embedded ? vs(10) : Math.max(insets.top + vs(10), vs(20)),
+          },
+        ]}
+      >
+        {(['weekly', 'monthly', 'yearly'] as Period[]).map((p) => {
+          const selected = period === p;
+          const label =
+            p === 'weekly' ? t.weeklyRank : p === 'monthly' ? t.monthlyRank : t.yearlyRank;
+          return (
+            <TouchableOpacity
+              key={p}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              accessibilityLabel={label}
+              style={[styles.tab, selected && { backgroundColor: colors.primary + '20' }]}
+              onPress={() => setPeriod(p)}
+            >
+              <Text
+                style={[
+                  styles.tabText,
+                  { color: selected ? colors.primary : colors.textSecondary },
+                ]}
+              >
+                {label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
       {/* Category tabs */}
       <View style={[styles.tabRow, { backgroundColor: colors.card }]}>
-        {(['fasting', 'meditation'] as Category[]).map((c) => (
-          <TouchableOpacity
-            key={c}
-            style={[
-              styles.categoryTab,
-              category === c && { backgroundColor: colors.primary + '20' },
-            ]}
-            onPress={() => setCategory(c)}
-          >
-            <Text style={[
-              styles.categoryTabText,
-              { color: category === c ? colors.primary : colors.textSecondary },
-            ]}>
-              {c === 'fasting' ? t.fastingRank : t.meditationRank}
-            </Text>
-          </TouchableOpacity>
-        ))}
+        {(['fasting', 'meditation'] as Category[]).map((c) => {
+          const selected = category === c;
+          const label = c === 'fasting' ? t.fastingRank : t.meditationRank;
+          return (
+            <TouchableOpacity
+              key={c}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              accessibilityLabel={label}
+              style={[
+                styles.categoryTab,
+                selected && { backgroundColor: colors.primary + '20' },
+              ]}
+              onPress={() => setCategory(c)}
+            >
+              <Text
+                style={[
+                  styles.categoryTabText,
+                  { color: selected ? colors.primary : colors.textSecondary },
+                ]}
+              >
+                {label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
-      {/* My rank card */}
-      {social.isConnected && (
-        <View style={[styles.myRankCard, { backgroundColor: colors.card, borderColor: colors.primary }]}>
-          <Text style={[styles.myRankLabel, { color: colors.textSecondary }]}>
-            {t.yourRank}
-          </Text>
-          <Text style={[styles.myRankValue, { color: myRank ? colors.primary : colors.textSecondary }]}>
-            {myRank ? `#${myRank.rank}` : t.notRanked}
-          </Text>
-          <Text style={[styles.participantsText, { color: colors.textSecondary }]}>
-            {social.totalParticipants} {t.totalParticipants}
-          </Text>
+      {/* My rank & identity card */}
+      <View style={[styles.myRankCard, { backgroundColor: colors.card, borderColor: colors.primary + '55' }]}>
+        <View style={styles.myProfileRow}>
+          <View style={[styles.myAvatarCircle, { backgroundColor: myProfileDisplay.visual.bgColor }]}>
+            <Text style={[styles.myAvatarInitial, { color: myProfileDisplay.visual.textColor }]}>
+              {myProfileDisplay.visual.initial}
+            </Text>
+          </View>
+          <View style={styles.myProfileInfo}>
+            <Text style={[styles.myProfileName, { color: colors.text }]} numberOfLines={1}>
+              {myProfileDisplay.displayName}
+            </Text>
+            <Text style={[styles.myRankSubLabel, { color: colors.textSecondary }]}>
+              {t.yourRank}:{' '}
+              <Text style={{ color: myDisplayRow ? colors.primary : colors.textSecondary, fontWeight: '700' }}>
+                {myDisplayRow ? `#${myDisplayRow.rank}` : t.notRanked}
+              </Text>
+              {social.isConnected ? ` · ${social.totalParticipants} ${t.totalParticipants}` : ''}
+            </Text>
+          </View>
+          <View style={styles.myProfileActions}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={myProfileDisplay.hasCustomNickname ? ui.editNickname : ui.setNickname}
+              hitSlop={ACTION_HIT_SLOP}
+              style={[
+                styles.nicknamePillBtn,
+                {
+                  backgroundColor: myProfileDisplay.hasCustomNickname
+                    ? colors.backgroundSecondary
+                    : colors.primary + '1A',
+                  borderColor: myProfileDisplay.hasCustomNickname
+                    ? colors.border
+                    : colors.primary + '55',
+                },
+              ]}
+              onPress={openNicknameModal}
+            >
+              <Text
+                style={[
+                  styles.nicknamePillText,
+                  {
+                    color: myProfileDisplay.hasCustomNickname
+                      ? colors.text
+                      : colors.primary,
+                  },
+                ]}
+              >
+                {myProfileDisplay.hasCustomNickname ? '✏️' : `✏️ ${ui.setNickname}`}
+              </Text>
+            </TouchableOpacity>
+
+            {myListIndex >= 0 && podiumRows.length === 3 && (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={ui.jumpToMe}
+                hitSlop={ACTION_HIT_SLOP}
+                style={[styles.jumpPillBtn, { backgroundColor: colors.primary }]}
+                onPress={handleJumpToMe}
+              >
+                <Text style={styles.jumpPillText}>↓ {ui.jumpToMe}</Text>
+              </TouchableOpacity>
+            )}
+          </View>
         </View>
-      )}
+      </View>
 
       {/* Leaderboard list */}
       <FlatList
-        data={entries}
-        keyExtractor={(item) => item.userId}
+        ref={flatListRef}
+        data={listRows}
+        keyExtractor={(item) => item.entry.userId}
         renderItem={renderItem}
+        ListHeaderComponent={renderPodiumHeader}
         contentContainerStyle={styles.listContent}
+        removeClippedSubviews={Platform.OS === 'android'}
+        initialNumToRender={15}
+        maxToRenderPerBatch={15}
+        windowSize={7}
+        onScrollToIndexFailed={({ index }) => {
+          flatListRef.current?.scrollToOffset({
+            offset: Math.max(0, index * 66),
+            animated: true,
+          });
+        }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
         }
         ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              {t.noLeaderboardData}
-            </Text>
-          </View>
+          podiumRows.length === 0 ? (
+            <View style={styles.emptyContainer}>
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+                {t.noLeaderboardData}
+              </Text>
+            </View>
+          ) : null
         }
       />
+
+      {/* Inline Nickname Setup / Edit Modal */}
+      <Modal
+        visible={nicknameModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setNicknameModalVisible(false)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.modalBackdrop}
+        >
+          <View style={[styles.modalCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>{ui.yourNickname}</Text>
+            <Text style={[styles.modalSubtitle, { color: colors.textSecondary }]}>
+              {ui.shownDesc}
+            </Text>
+            <TextInput
+              value={nicknameDraft}
+              onChangeText={setNicknameDraft}
+              placeholder={ui.nicknamePlaceholder}
+              placeholderTextColor={colors.textSecondary}
+              maxLength={20}
+              autoFocus
+              returnKeyType="done"
+              onSubmitEditing={handleSaveNickname}
+              style={[
+                styles.modalInput,
+                {
+                  color: colors.text,
+                  backgroundColor: colors.backgroundSecondary,
+                  borderColor: colors.border,
+                },
+              ]}
+            />
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={ui.cancel}
+                style={[styles.modalBtn, { backgroundColor: colors.backgroundSecondary }]}
+                onPress={() => setNicknameModalVisible(false)}
+              >
+                <Text style={[styles.modalBtnText, { color: colors.text }]}>{ui.cancel}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={ui.save}
+                style={[styles.modalBtn, { backgroundColor: colors.primary }]}
+                onPress={handleSaveNickname}
+              >
+                <Text style={[styles.modalBtnText, { color: '#fff' }]}>{ui.save}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 };
@@ -334,73 +789,222 @@ const styles = StyleSheet.create({
   myRankCard: {
     marginHorizontal: responsiveSize.spacing.md,
     marginVertical: vs(8),
-    padding: responsiveSize.spacing.lg,
+    paddingHorizontal: responsiveSize.spacing.md,
+    paddingVertical: vs(10),
     borderRadius: responsiveSize.borderRadius.lg,
     borderWidth: 1,
+  },
+  myProfileRow: {
+    flexDirection: 'row',
     alignItems: 'center',
   },
-  myRankLabel: {
-    fontSize: fs(13),
+  myAvatarCircle: {
+    width: rs(38),
+    height: rs(38),
+    borderRadius: rs(19),
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: rs(10),
+  },
+  myAvatarInitial: {
+    fontSize: fs(16),
+    fontWeight: '700',
+  },
+  myProfileInfo: {
+    flex: 1,
+    marginRight: rs(8),
+  },
+  myProfileName: {
+    fontSize: fs(15),
+    fontWeight: '700',
+  },
+  myRankSubLabel: {
+    fontSize: fs(12),
+    marginTop: vs(2),
+  },
+  myProfileActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rs(6),
+  },
+  nicknamePillBtn: {
+    paddingHorizontal: rs(10),
+    paddingVertical: vs(6),
+    borderRadius: responsiveSize.borderRadius.md,
+    borderWidth: 1,
+  },
+  nicknamePillText: {
+    fontSize: fs(12),
+    fontWeight: '600',
+  },
+  jumpPillBtn: {
+    paddingHorizontal: rs(10),
+    paddingVertical: vs(6),
+    borderRadius: responsiveSize.borderRadius.md,
+  },
+  jumpPillText: {
+    color: '#fff',
+    fontSize: fs(12),
+    fontWeight: '600',
+  },
+  podiumSection: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: rs(8),
+    marginTop: vs(6),
+    marginBottom: vs(12),
+  },
+  podiumCard: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: vs(10),
+    paddingHorizontal: rs(6),
+    borderRadius: responsiveSize.borderRadius.lg,
+    borderWidth: 1,
+  },
+  podiumCardFirst: {
+    paddingTop: vs(14),
+    paddingBottom: vs(12),
+    borderWidth: 1.5,
+  },
+  podiumCardSide: {
+    marginTop: vs(10),
+  },
+  podiumMedal: {
+    fontSize: fs(18),
     marginBottom: vs(4),
   },
-  myRankValue: {
-    fontSize: fs(24),
-    fontWeight: 'bold',
+  podiumMedalFirst: {
+    fontSize: fs(22),
   },
-  participantsText: {
-    fontSize: fs(12),
+  podiumAvatar: {
+    width: rs(38),
+    height: rs(38),
+    borderRadius: rs(19),
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: vs(6),
+  },
+  podiumAvatarFirst: {
+    width: rs(44),
+    height: rs(44),
+    borderRadius: rs(22),
+  },
+  podiumAvatarText: {
+    fontSize: fs(15),
+    fontWeight: '700',
+  },
+  podiumAvatarTextFirst: {
+    fontSize: fs(18),
+  },
+  podiumName: {
+    fontSize: fs(13),
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  podiumTag: {
+    fontSize: fs(10),
+    marginTop: vs(1),
+  },
+  podiumTagSpacer: {
+    height: vs(13),
+  },
+  podiumValue: {
+    fontSize: fs(13),
+    fontWeight: '700',
     marginTop: vs(4),
+  },
+  podiumActionHint: {
+    fontSize: fs(10),
+    fontWeight: '600',
+    marginTop: vs(3),
   },
   listContent: {
     paddingHorizontal: responsiveSize.spacing.md,
-    paddingBottom: vs(20),
+    paddingBottom: vs(24),
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: vs(12),
+    paddingVertical: vs(10),
     paddingHorizontal: responsiveSize.spacing.md,
     borderRadius: responsiveSize.borderRadius.md,
     borderWidth: 1,
     marginBottom: vs(6),
   },
   rankContainer: {
-    width: rs(50),
+    width: rs(36),
     alignItems: 'center',
   },
   rankText: {
-    fontSize: fs(16),
-    fontWeight: '600',
+    fontSize: fs(14),
+    fontWeight: '700',
+  },
+  avatarCircle: {
+    width: rs(34),
+    height: rs(34),
+    borderRadius: rs(17),
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: rs(4),
+    marginRight: rs(8),
+  },
+  avatarInitial: {
+    fontSize: fs(14),
+    fontWeight: '700',
   },
   nameContainer: {
     flex: 1,
+    justifyContent: 'center',
+    marginRight: rs(6),
+  },
+  nameTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginLeft: rs(8),
   },
   nameText: {
     fontSize: fs(14),
-    fontWeight: '500',
-    flex: 1,
+    fontWeight: '600',
+    flexShrink: 1,
+  },
+  tagPill: {
+    marginLeft: rs(5),
+    paddingHorizontal: rs(5),
+    paddingVertical: vs(1),
+    borderRadius: 6,
+  },
+  tagPillText: {
+    fontSize: fs(10),
+    fontWeight: '600',
+  },
+  meBadge: {
+    marginLeft: rs(6),
+    paddingHorizontal: rs(6),
+    paddingVertical: vs(1),
+    borderRadius: 6,
   },
   meLabel: {
+    fontSize: fs(10),
+    fontWeight: '700',
+  },
+  streakSubText: {
     fontSize: fs(11),
-    fontWeight: '600',
-    marginLeft: rs(6),
+    marginTop: vs(2),
   },
   valueContainer: {
-    marginRight: rs(8),
+    marginRight: rs(6),
   },
   valueText: {
     fontSize: fs(14),
     fontWeight: '600',
   },
   actionContainer: {
-    marginLeft: rs(4),
+    marginLeft: rs(2),
   },
   actionButton: {
     paddingHorizontal: rs(10),
-    paddingVertical: vs(5),
+    paddingVertical: vs(6),
     borderRadius: responsiveSize.borderRadius.md,
   },
   actionText: {
@@ -414,5 +1018,50 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: fs(15),
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: rs(24),
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 380,
+    borderRadius: responsiveSize.borderRadius.lg,
+    borderWidth: 1,
+    padding: rs(18),
+  },
+  modalTitle: {
+    fontSize: fs(17),
+    fontWeight: '700',
+    marginBottom: vs(4),
+  },
+  modalSubtitle: {
+    fontSize: fs(12),
+    marginBottom: vs(12),
+  },
+  modalInput: {
+    borderWidth: 1,
+    borderRadius: responsiveSize.borderRadius.md,
+    paddingHorizontal: rs(12),
+    paddingVertical: vs(10),
+    fontSize: fs(15),
+    marginBottom: vs(14),
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: rs(10),
+  },
+  modalBtn: {
+    paddingHorizontal: rs(16),
+    paddingVertical: vs(9),
+    borderRadius: responsiveSize.borderRadius.md,
+  },
+  modalBtnText: {
+    fontSize: fs(14),
+    fontWeight: '600',
   },
 });

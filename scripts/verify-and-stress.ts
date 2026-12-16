@@ -33,6 +33,12 @@ import {
 } from '../src/utils/retention';
 import { calculatePeriodStats } from '../src/utils/leaderboardStats';
 import {
+  buildLeaderboardDisplayRows,
+  getAvatarVisual,
+  getDeterministicCallsign,
+  getUserShortTag,
+} from '../src/utils/leaderboardDisplay';
+import {
   CLEAN_FAST_DRINKS,
   EXTENDED_FASTING_PROTOCOLS,
   FASTING_GOALS,
@@ -5731,6 +5737,213 @@ async function main() {
     assert.ok(medSrc.includes('availableIntlTrackIds={isZh ? undefined : intlMeditationTrackIds}'));
     assert.ok(sheetSrc.includes('availableIntlTrackIds?: ReadonlySet<string>'));
     assert.ok(sheetSrc.includes('!availableIntlTrackIds.has(item.id)'));
+  });
+
+  await runSection('93. Leaderboard Anti-Clone Deduplication, Period Rollover & Disambiguation UX', async () => {
+    const now = Date.now();
+    const room = new MockRoom();
+    // Seed known simulator demo clones + real user named 清风居士 + burst cluster + stale weekly entry
+    await room.storage.put('leaderboard:clone_zh_1', {
+      userId: 'clone_zh_1',
+      nickname: '清风居士',
+      lastUpdate: now - 1000,
+      currentStreak: 12,
+      fastingDaysThisWeek: 6,
+      fastingDaysThisMonth: 12,
+      fastingDaysThisYear: 12,
+      meditationMinutesThisWeek: 45,
+      meditationMinutesThisMonth: 45,
+      meditationMinutesThisYear: 45,
+      meditationDaysThisMonth: 2,
+      meditationDaysThisYear: 2,
+      sessionCountThisWeek: 3,
+    });
+    await room.storage.put('leaderboard:clone_en_1', {
+      userId: 'clone_en_1',
+      nickname: 'Cloud Zen',
+      lastUpdate: now - 1000,
+      currentStreak: 12,
+      fastingDaysThisWeek: 6,
+      fastingDaysThisMonth: 12,
+      fastingDaysThisYear: 12,
+      meditationMinutesThisWeek: 0,
+      meditationMinutesThisMonth: 0,
+      meditationMinutesThisYear: 0,
+      meditationDaysThisMonth: 0,
+      meditationDaysThisYear: 0,
+      sessionCountThisWeek: 0,
+    });
+    // Real user named 清风居士 with distinct stats must survive
+    await room.storage.put('leaderboard:real_qingfeng', {
+      userId: 'real_qingfeng',
+      nickname: '清风居士',
+      lastUpdate: now - 2000,
+      currentStreak: 5,
+      fastingDaysThisWeek: 3,
+      fastingDaysThisMonth: 8,
+      fastingDaysThisYear: 20,
+      meditationMinutesThisWeek: 120,
+      meditationMinutesThisMonth: 250,
+      meditationMinutesThisYear: 400,
+      meditationDaysThisMonth: 6,
+      meditationDaysThisYear: 15,
+      sessionCountThisWeek: 4,
+    });
+    // Burst clone cluster of 4 identical custom-name entries within 2 minutes -> collapses to 1 newest
+    for (let i = 0; i < 4; i++) {
+      await room.storage.put(`leaderboard:burst_${i}`, {
+        userId: `burst_${i}`,
+        nickname: 'DuplicateBot',
+        lastUpdate: now - (3 - i) * 30_000,
+        currentStreak: 4,
+        fastingDaysThisWeek: 4,
+        fastingDaysThisMonth: 4,
+        fastingDaysThisYear: 4,
+        meditationMinutesThisWeek: 20,
+        meditationMinutesThisMonth: 20,
+        meditationMinutesThisYear: 20,
+        meditationDaysThisMonth: 2,
+        meditationDaysThisYear: 2,
+        sessionCountThisWeek: 2,
+      });
+    }
+    // Stale user from 30 days ago (weekly should roll over to 0 and rank behind active)
+    await room.storage.put('leaderboard:stale_user', {
+      userId: 'stale_user',
+      nickname: 'OldChamp',
+      lastUpdate: now - 30 * 24 * 60 * 60 * 1000,
+      currentStreak: 20,
+      fastingDaysThisWeek: 7,
+      fastingDaysThisMonth: 30,
+      fastingDaysThisYear: 100,
+      meditationMinutesThisWeek: 600,
+      meditationMinutesThisMonth: 1200,
+      meditationMinutesThisYear: 3000,
+      meditationDaysThisMonth: 20,
+      meditationDaysThisYear: 80,
+      sessionCountThisWeek: 10,
+    });
+
+    const server = new FastingServer(room as any);
+    await server.onStart();
+
+    assert.equal(server.state.leaderboard['clone_zh_1'], undefined);
+    assert.equal(server.state.leaderboard['clone_en_1'], undefined);
+    assert.equal(await room.storage.get('leaderboard:clone_zh_1'), undefined);
+    assert.equal(await room.storage.get('leaderboard:clone_en_1'), undefined);
+    assert.ok(server.state.leaderboard['real_qingfeng'], 'Real user with 清风居士 nickname but distinct stats must be preserved');
+
+    const survivingBurst = Object.keys(server.state.leaderboard).filter((id) => id.startsWith('burst_'));
+    assert.deepEqual(survivingBurst, ['burst_3']);
+
+    // Incoming publish with known demo clone signature is ignored
+    const cloneConn = new MockConnection('conn_clone');
+    room.addConnection(cloneConn);
+    await server.onMessage(
+      JSON.stringify({
+        type: 'publish',
+        payload: {
+          userId: 'clone_zh_new',
+          nickname: '清风居士',
+          currentStreak: 12,
+          fastingDaysThisWeek: 6,
+          fastingDaysThisMonth: 12,
+          fastingDaysThisYear: 12,
+          meditationMinutesThisWeek: 45,
+          meditationMinutesThisYear: 45,
+        },
+      }),
+      cloneConn as any,
+    );
+    assert.equal(server.state.leaderboard['clone_zh_new'], undefined);
+
+    // Period rollover: stale weekly entry is excluded/zeroed behind active weekly entry
+    const weekly = server.getLeaderboard('fasting', 'weekly');
+    assert.ok(!weekly.some((e) => e.userId === 'stale_user'), '30-day stale entry must not rank on active weekly leaderboard');
+    assert.equal(weekly[0].userId, 'burst_3');
+    assert.equal(weekly[1].userId, 'real_qingfeng');
+
+    // Yearly still keeps 30-day-old entry from same year if applicable (only stale relative to week/month)
+    assert.equal(getUserShortTag('mx0f5ed8aaaa'), 'AAAA');
+    assert.equal(getUserShortTag('mx0f5ed8bbbb'), 'BBBB');
+    assert.notEqual(getUserShortTag('mx0f5ed8aaaa'), getUserShortTag('mx0f5ed8bbbb'));
+
+    const rows = buildLeaderboardDisplayRows(
+      [
+        {
+          userId: 'mx0f5ed8aaaa',
+          nickname: '禅心',
+          lastUpdate: now,
+          currentStreak: 3,
+          fastingDaysThisWeek: 5,
+          fastingDaysThisMonth: 5,
+          fastingDaysThisYear: 5,
+          meditationMinutesThisWeek: 30,
+          meditationMinutesThisMonth: 30,
+          meditationMinutesThisYear: 30,
+          meditationDaysThisMonth: 2,
+          meditationDaysThisYear: 2,
+          sessionCountThisWeek: 2,
+        },
+        {
+          userId: 'mx0f5ed8bbbb',
+          nickname: '禅心',
+          lastUpdate: now,
+          currentStreak: 2,
+          fastingDaysThisWeek: 4,
+          fastingDaysThisMonth: 4,
+          fastingDaysThisYear: 4,
+          meditationMinutesThisWeek: 20,
+          meditationMinutesThisMonth: 20,
+          meditationMinutesThisYear: 20,
+          meditationDaysThisMonth: 1,
+          meditationDaysThisYear: 1,
+          sessionCountThisWeek: 1,
+        },
+        {
+          userId: 'mx0f9999cccc',
+          nickname: '无痕',
+          lastUpdate: now,
+          currentStreak: 7,
+          fastingDaysThisWeek: 6,
+          fastingDaysThisMonth: 6,
+          fastingDaysThisYear: 6,
+          meditationMinutesThisWeek: 50,
+          meditationMinutesThisMonth: 50,
+          meditationMinutesThisYear: 50,
+          meditationDaysThisMonth: 3,
+          meditationDaysThisYear: 3,
+          sessionCountThisWeek: 3,
+        },
+        {
+          userId: 'mx0fabc1234',
+          nickname: '',
+          lastUpdate: now,
+          currentStreak: 1,
+          fastingDaysThisWeek: 1,
+          fastingDaysThisMonth: 1,
+          fastingDaysThisYear: 1,
+          meditationMinutesThisWeek: 10,
+          meditationMinutesThisMonth: 10,
+          meditationMinutesThisYear: 10,
+          meditationDaysThisMonth: 1,
+          meditationDaysThisYear: 1,
+          sessionCountThisWeek: 1,
+        },
+      ],
+      'zh',
+    );
+    assert.equal(rows[0].disambiguator, '#AAAA');
+    assert.equal(rows[1].disambiguator, '#BBBB');
+    assert.equal(rows[2].disambiguator, null);
+    assert.equal(rows[3].isUnnamed, true);
+    assert.ok(rows[3].baseName.length > 0 && !rows[3].baseName.includes('匿名'));
+    for (const lang of ['zh', 'zh-Hant', 'en', 'ja', 'ko'] as Language[]) {
+      const cs = getDeterministicCallsign('mx0fabc1234', lang);
+      assert.ok(cs.length > 0, `Callsign missing for ${lang}`);
+    }
+    const av = getAvatarVisual('mx0fabc1234', '无痕');
+    assert.ok(av.bgColor.startsWith('#') && av.textColor.startsWith('#') && av.initial === '无');
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

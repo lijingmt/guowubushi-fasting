@@ -293,6 +293,7 @@ export default class FastingServer implements Party.Server {
         }
       }
     }
+    await this.pruneDemoAndBurstClones();
   }
 
   async onConnect(connection: Party.Connection, _ctx: Party.ConnectionContext) {
@@ -319,6 +320,7 @@ export default class FastingServer implements Party.Server {
           const entry = this.normalizeLeaderboardEntry(data.payload);
           if (!entry) break;
           if (!this.bindOrVerifySender(sender, entry.userId)) break;
+          if (this.isKnownDemoSeedClone(entry)) break;
 
           this.state.leaderboard[entry.userId] = entry;
           if (entry.nickname) {
@@ -392,14 +394,19 @@ export default class FastingServer implements Party.Server {
         }
 
         case "updateNickname": {
-          const userId = typeof data.userId === "string" ? data.userId : "";
-          const nickname = typeof data.nickname === "string" ? data.nickname.substring(0, 40) : "";
+          const userId = typeof data.userId === "string" ? data.userId.trim() : "";
+          const nickname = typeof data.nickname === "string" ? data.nickname.trim().substring(0, 40) : "";
           if (!userId || !this.bindOrVerifySender(sender, userId)) break;
 
           this.state.userNicknames[userId] = nickname;
           if (this.state.onlineUsers[userId]) {
             this.state.onlineUsers[userId].nickname = nickname;
             this.scheduleOnlineBroadcast();
+          }
+          if (this.state.leaderboard[userId]) {
+            this.state.leaderboard[userId].nickname = nickname;
+            await this.room.storage.put(`${LEADERBOARD_KEY_PREFIX}${userId}`, this.state.leaderboard[userId]);
+            this.scheduleLeaderboardBroadcast();
           }
           this.broadcastAll(JSON.stringify({ type: "nicknameUpdate", userId, nickname }));
           break;
@@ -904,20 +911,126 @@ export default class FastingServer implements Party.Server {
     }
   }
 
-  getLeaderboard(category: LeaderboardCategory, period: LeaderboardPeriod): LeaderboardEntry[] {
-    const entries = Object.values(this.state.leaderboard);
-
-    const sorted = entries.sort((a, b) => {
-      const { primary: aPrimary, secondary: aSecondary } = this.getSortValues(a, category, period);
-      const { primary: bPrimary, secondary: bSecondary } = this.getSortValues(b, category, period);
-      if (bPrimary !== aPrimary) return bPrimary - aPrimary;
-      return bSecondary - aSecondary;
-    });
-
-    return sorted.slice(0, 100).map((entry, index) => ({ ...entry, rank: index + 1 }));
+  isKnownDemoSeedClone(entry: LeaderboardEntry): boolean {
+    const nick = (entry.nickname || "").trim();
+    if (
+      nick === "清风居士" &&
+      entry.fastingDaysThisWeek === 6 &&
+      entry.fastingDaysThisMonth === 12 &&
+      entry.fastingDaysThisYear === 12 &&
+      entry.meditationMinutesThisWeek === 45 &&
+      entry.meditationMinutesThisYear === 45 &&
+      entry.currentStreak === 12
+    ) {
+      return true;
+    }
+    if (
+      nick === "Cloud Zen" &&
+      entry.fastingDaysThisWeek === 6 &&
+      entry.fastingDaysThisMonth === 12 &&
+      entry.fastingDaysThisYear === 12 &&
+      entry.meditationMinutesThisWeek === 0 &&
+      entry.meditationMinutesThisYear === 0 &&
+      entry.currentStreak === 12
+    ) {
+      return true;
+    }
+    return false;
   }
 
-  getSortValues(entry: LeaderboardEntry, category: LeaderboardCategory, period: LeaderboardPeriod): { primary: number; secondary: number } {
+  async pruneDemoAndBurstClones(): Promise<number> {
+    const toDelete = new Set<string>();
+    const burstGroups = new Map<string, LeaderboardEntry[]>();
+
+    for (const entry of Object.values(this.state.leaderboard)) {
+      if (this.isKnownDemoSeedClone(entry)) {
+        toDelete.add(entry.userId);
+        continue;
+      }
+      const nick = (entry.nickname || "").trim();
+      if (!nick) continue;
+      const sig = [
+        nick.toLowerCase(),
+        entry.fastingDaysThisWeek,
+        entry.fastingDaysThisMonth,
+        entry.fastingDaysThisYear,
+        entry.meditationMinutesThisWeek,
+        entry.meditationMinutesThisMonth,
+        entry.meditationMinutesThisYear,
+        entry.currentStreak,
+      ].join("|");
+      const list = burstGroups.get(sig) || [];
+      list.push(entry);
+      burstGroups.set(sig, list);
+    }
+
+    const BURST_WINDOW_MS = 10 * 60 * 1000;
+    for (const group of burstGroups.values()) {
+      if (group.length < 3) continue;
+      let minUpdate = Infinity;
+      let maxUpdate = -Infinity;
+      for (const e of group) {
+        if (e.lastUpdate < minUpdate) minUpdate = e.lastUpdate;
+        if (e.lastUpdate > maxUpdate) maxUpdate = e.lastUpdate;
+      }
+      if (maxUpdate - minUpdate <= BURST_WINDOW_MS) {
+        group.sort((a, b) => b.lastUpdate - a.lastUpdate);
+        for (let i = 1; i < group.length; i++) {
+          toDelete.add(group[i].userId);
+        }
+      }
+    }
+
+    for (const userId of toDelete) {
+      delete this.state.leaderboard[userId];
+      delete this.state.userNicknames[userId];
+      await this.room.storage.delete(`${LEADERBOARD_KEY_PREFIX}${userId}`);
+    }
+
+    return toDelete.size;
+  }
+
+  getPeriodCutoffMs(period: LeaderboardPeriod, nowMs: number): number {
+    const TZ_GRACE_MS = 14 * 60 * 60 * 1000;
+    const d = new Date(nowMs);
+    if (period === "weekly") {
+      const daysSinceMonday = (d.getUTCDay() + 6) % 7;
+      const mondayUtcMs = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - daysSinceMonday);
+      return mondayUtcMs - TZ_GRACE_MS;
+    }
+    if (period === "monthly") {
+      return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - TZ_GRACE_MS;
+    }
+    return Date.UTC(d.getUTCFullYear(), 0, 1) - TZ_GRACE_MS;
+  }
+
+  getLeaderboard(category: LeaderboardCategory, period: LeaderboardPeriod): LeaderboardEntry[] {
+    const nowMs = Date.now();
+    const withScores = Object.values(this.state.leaderboard).map((entry) => ({
+      entry,
+      scores: this.getSortValues(entry, category, period, nowMs),
+    }));
+
+    const pool = withScores.filter((item) => item.scores.primary > 0);
+
+    pool.sort((a, b) => {
+      if (b.scores.primary !== a.scores.primary) return b.scores.primary - a.scores.primary;
+      if (b.scores.secondary !== a.scores.secondary) return b.scores.secondary - a.scores.secondary;
+      return b.entry.lastUpdate - a.entry.lastUpdate;
+    });
+
+    return pool.slice(0, 100).map((item, index) => ({ ...item.entry, rank: index + 1 }));
+  }
+
+  getSortValues(
+    entry: LeaderboardEntry,
+    category: LeaderboardCategory,
+    period: LeaderboardPeriod,
+    nowMs = Date.now()
+  ): { primary: number; secondary: number } {
+    if (entry.lastUpdate > 0 && entry.lastUpdate < this.getPeriodCutoffMs(period, nowMs)) {
+      return { primary: 0, secondary: 0 };
+    }
     if (category === "fasting") {
       switch (period) {
         case "weekly": return { primary: entry.fastingDaysThisWeek, secondary: entry.currentStreak };
@@ -940,7 +1053,7 @@ export default class FastingServer implements Party.Server {
 
     return {
       userId: raw.userId.trim().substring(0, 100),
-      nickname: typeof raw.nickname === "string" ? raw.nickname.substring(0, 40) : "",
+      nickname: typeof raw.nickname === "string" ? raw.nickname.trim().substring(0, 40) : "",
       lastUpdate: this.toNumber(raw.lastUpdate, Date.now()),
       currentStreak: this.clampNumber(raw.currentStreak, 36500),
       fastingDaysThisWeek: this.clampNumber(raw.fastingDaysThisWeek, 7),
