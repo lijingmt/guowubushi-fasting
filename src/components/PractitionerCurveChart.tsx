@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  PanResponder,
   StyleProp,
   StyleSheet,
   Text,
@@ -20,6 +21,7 @@ import type { LeaderboardEntry, SharedStats } from '../types';
 import {
   buildBezierCurveGeometry,
   buildPracticeCurveRenderSeries,
+  resolveCurveScrubIndex,
   type PracticeCurveMetric,
   type PracticeCurveTimeframe,
 } from '../utils/practitionerCurve';
@@ -55,6 +57,9 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
   const [timeframe, setTimeframe] = useState<PracticeCurveTimeframe>('30d');
   const [metric, setMetric] = useState<PracticeCurveMetric>(initialMetric);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const chartWidthRef = useRef<number>(CHART_WIDTH);
+  const pointCountRef = useRef<number>(0);
+  const lastScrubIdxRef = useRef<number>(-1);
 
   useEffect(() => {
     setMetric(initialMetric);
@@ -72,6 +77,8 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
     [entry, sharedStats, timeframe, metric, language]
   );
 
+  pointCountRef.current = series.points.length;
+
   // Default highlight: latest non-zero point, or last point
   const defaultFocusIdx = useMemo(() => {
     if (series.points.length === 0) return -1;
@@ -82,8 +89,40 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
   }, [series.points]);
 
   useEffect(() => {
+    lastScrubIdxRef.current = -1;
     setSelectedIndex(null);
   }, [timeframe, metric, entry?.userId, sharedStats?.userId]);
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => pointCountRef.current > 0,
+      onMoveShouldSetPanResponder: (_evt, gs) =>
+        pointCountRef.current > 1 && Math.abs(gs.dx) > Math.abs(gs.dy) && Math.abs(gs.dx) > 4,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (evt) => {
+        const nextIdx = resolveCurveScrubIndex(
+          evt.nativeEvent.locationX,
+          chartWidthRef.current,
+          pointCountRef.current
+        );
+        if (nextIdx < 0 || nextIdx === lastScrubIdxRef.current) return;
+        lastScrubIdxRef.current = nextIdx;
+        Haptics.selectionAsync();
+        setSelectedIndex(nextIdx);
+      },
+      onPanResponderMove: (evt) => {
+        const nextIdx = resolveCurveScrubIndex(
+          evt.nativeEvent.locationX,
+          chartWidthRef.current,
+          pointCountRef.current
+        );
+        if (nextIdx < 0 || nextIdx === lastScrubIdxRef.current) return;
+        lastScrubIdxRef.current = nextIdx;
+        Haptics.selectionAsync();
+        setSelectedIndex(nextIdx);
+      },
+    })
+  ).current;
 
   const activeIdx =
     selectedIndex !== null && selectedIndex >= 0 && selectedIndex < series.points.length
@@ -391,22 +430,22 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
               })}
             </Svg>
 
-            {/* Interactive touch columns mapped 1:1 to series points */}
-            <View style={styles.touchOverlay} pointerEvents="box-none">
-              {series.points.map((pt, idx) => (
-                <TouchableOpacity
-                  key={pt.key}
-                  style={styles.touchSlice}
-                  activeOpacity={1}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${pt.fullLabel}: ${formatMetricValue(pt.value, metric)}`}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    setSelectedIndex(idx);
-                  }}
-                />
-              ))}
-            </View>
+            {/* Continuous horizontal touch scrubber surface */}
+            <View
+              style={styles.touchOverlay}
+              onLayout={(e) => {
+                const w = e.nativeEvent.layout.width;
+                if (w > 0) chartWidthRef.current = w;
+              }}
+              accessible
+              accessibilityRole="adjustable"
+              accessibilityLabel={
+                activePoint
+                  ? `${labels.title}: ${activePoint.fullLabel} ${formatMetricValue(activePoint.value, metric)}`
+                  : labels.title
+              }
+              {...panResponder.panHandlers}
+            />
           </View>
 
           {/* X-axis edge & mid tick labels */}

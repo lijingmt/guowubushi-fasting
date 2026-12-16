@@ -275,7 +275,12 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
             </TouchableOpacity>
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollBody}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            contentContainerStyle={styles.scrollBody}
+          >
             {activeSheet === 'modeSheet' && (
               <View
                 style={

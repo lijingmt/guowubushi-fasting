@@ -44,6 +44,7 @@ import {
   buildBezierCurveGeometry,
   buildPractitionerCurvePayload,
   buildPracticeCurveRenderSeries,
+  resolveCurveScrubIndex,
 } from '../src/utils/practitionerCurve';
 import {
   CLEAN_FAST_DRINKS,
@@ -7036,6 +7037,65 @@ async function main() {
         if (!tag.includes('multiline') && !tag.includes('returnKeyType')) {
           assert.fail(`Single-line <TextInput> missing returnKeyType in ${rel}: ${tag.slice(0, 80)}`);
         }
+      }
+    }
+  });
+
+  await runSection('110. Continuous Curve Finger-Scrubbing, Live Activity Badges & Universal ScrollView Keyboard Hygiene', () => {
+    assert.equal(resolveCurveScrubIndex(100, 300, 0), -1);
+    assert.equal(resolveCurveScrubIndex(100, 300, 1), 0);
+    assert.equal(resolveCurveScrubIndex(0, 300, 30), 0);
+    assert.equal(resolveCurveScrubIndex(-40, 300, 30), 0);
+    assert.equal(resolveCurveScrubIndex(300, 300, 30), 29);
+    assert.equal(resolveCurveScrubIndex(360, 300, 30), 29);
+    const midIdx = resolveCurveScrubIndex(150, 300, 30);
+    assert.ok(midIdx === 14 || midIdx === 15, `Expected midIdx 14 or 15, got ${midIdx}`);
+    assert.equal(resolveCurveScrubIndex(Number.NaN, 300, 30), 29);
+    assert.equal(resolveCurveScrubIndex(100, -10, 30), 29);
+
+    const t0 = performance.now();
+    let scrubSum = 0;
+    for (let i = 0; i < 10000; i++) {
+      scrubSum += resolveCurveScrubIndex((i % 320) - 10, 300, 30);
+    }
+    const scrubElapsedMs = performance.now() - t0;
+    assert.ok(scrubSum > 0 && scrubElapsedMs < 50, `resolveCurveScrubIndex 10k ops took ${scrubElapsedMs.toFixed(2)}ms`);
+
+    const rootDir = path.resolve(__dirname, '..');
+    const chartSrc = fs.readFileSync(path.join(rootDir, 'src/components/PractitionerCurveChart.tsx'), 'utf8');
+    assert.ok(chartSrc.includes('PanResponder'), 'PractitionerCurveChart missing PanResponder');
+    assert.ok(chartSrc.includes('resolveCurveScrubIndex'), 'PractitionerCurveChart missing resolveCurveScrubIndex');
+    assert.ok(chartSrc.includes('panResponder.panHandlers'), 'PractitionerCurveChart missing panHandlers');
+    assert.ok(chartSrc.includes('lastScrubIdxRef'), 'PractitionerCurveChart missing lastScrubIdxRef debounce');
+
+    const cardSrc = fs.readFileSync(path.join(rootDir, 'src/components/PractitionerCardModal.tsx'), 'utf8');
+    assert.ok(cardSrc.includes('onlineUser'), 'PractitionerCardModal missing onlineUser lookup');
+    assert.ok(cardSrc.includes('liveActivityLabel'), 'PractitionerCardModal missing liveActivityLabel');
+
+    const phrasebook = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/i18n/uiPhrasebook.json'), 'utf8'));
+    for (const key of ['Meditating now', 'Fasting now', 'Practicing now']) {
+      for (const [lang, dict] of Object.entries(phrasebook)) {
+        const val = (dict as Record<string, string>)[key];
+        assert.ok(typeof val === 'string' && val.trim().length > 0, `Missing ${key} in ${lang}`);
+      }
+    }
+
+    const srcRoot = path.join(rootDir, 'src');
+    const walkTsx = (dir: string, out: string[] = []) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walkTsx(full, out);
+        else if (entry.name.endsWith('.tsx')) out.push(full);
+      }
+      return out;
+    };
+    for (const filePath of walkTsx(srcRoot)) {
+      const src = fs.readFileSync(filePath, 'utf8');
+      if (src.includes('<ScrollView') && src.includes('<TextInput')) {
+        assert.ok(
+          src.includes('keyboardShouldPersistTaps'),
+          `${path.relative(rootDir, filePath)} has ScrollView + TextInput without keyboardShouldPersistTaps`
+        );
       }
     }
   });

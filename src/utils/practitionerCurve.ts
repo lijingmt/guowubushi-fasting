@@ -387,3 +387,24 @@ export function buildBezierCurveGeometry(
 
   return { linePath, areaPath, baselineY, midY, coords };
 }
+
+/**
+ * Maps a touch X coordinate within a chart container onto the nearest curve point index.
+ * Aligns with SVG horizontal padding ratio (default 12 / 292) and clamps safely to [0, pointCount - 1].
+ */
+export function resolveCurveScrubIndex(
+  locationX: number,
+  containerWidth: number,
+  pointCount: number,
+  paddingRatio = 12 / 292
+): number {
+  if (!Number.isFinite(pointCount) || pointCount <= 0) return -1;
+  if (pointCount === 1) return 0;
+  if (!Number.isFinite(containerWidth) || containerWidth <= 0 || !Number.isFinite(locationX)) {
+    return pointCount - 1;
+  }
+  const padPx = Math.max(0, Math.min(containerWidth * 0.25, containerWidth * paddingRatio));
+  const usableW = Math.max(1, containerWidth - padPx * 2);
+  const ratio = Math.max(0, Math.min(1, (locationX - padPx) / usableW));
+  return Math.round(ratio * (pointCount - 1));
+}

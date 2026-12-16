@@ -135,15 +135,19 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     !resolvedStats &&
     !social.statsNotFoundMap[userId];
 
-  const isOnline = useMemo(
-    () => Boolean(userId && social.onlineUsers.some((u) => u.id === userId)),
+  const onlineUser = useMemo(
+    () => (userId ? social.onlineUsers.find((u) => u.id === userId) || null : null),
     [userId, social.onlineUsers]
   );
+  const isOnline = Boolean(onlineUser);
 
   const labels = useMemo(
     () => ({
       cardHeader: isHant ? '修行人名片' : isZh ? '修行人名片' : tx(language, 'Practitioner Card'),
       onlineNow: isHant ? '正在共修' : isZh ? '正在共修' : tx(language, 'Online Now'),
+      onlineMeditating: isHant ? '🧘 正在打坐' : isZh ? '🧘 正在打坐' : language === 'en' ? '🧘 Meditating now' : tx(language, 'Meditating now'),
+      onlineFasting: isHant ? '🌙 正在過午' : isZh ? '🌙 正在过午' : language === 'en' ? '🌙 Fasting now' : tx(language, 'Fasting now'),
+      onlineCheckin: isHant ? '✅ 剛剛打卡' : isZh ? '✅ 刚刚打卡' : language === 'en' ? '✅ Practicing now' : tx(language, 'Practicing now'),
       rank: isHant ? '排行' : isZh ? '排行' : tx(language, 'Rank'),
       since: isHant ? '啟程' : isZh ? '始于' : tx(language, 'Since'),
       streak: isHant ? '連勝' : isZh ? '连胜' : tx(language, 'Streak'),
@@ -182,6 +186,14 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
   const sinceText = resolvedStats?.practiceStartDate
     ? resolvedStats.practiceStartDate.slice(0, 7)
     : null;
+  const liveActivityLabel =
+    onlineUser?.activity === 'meditation'
+      ? labels.onlineMeditating
+      : onlineUser?.activity === 'fasting'
+      ? labels.onlineFasting
+      : onlineUser?.activity === 'checkin'
+      ? labels.onlineCheckin
+      : `● ${labels.onlineNow}`;
 
   const handleCheer = async () => {
     if (isMe || cheered) return;
@@ -326,7 +338,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                   </View>
                   {isOnline && (
                     <View style={styles.onlinePill}>
-                      <Text style={styles.onlinePillText}>● {labels.onlineNow}</Text>
+                      <Text style={styles.onlinePillText}>{liveActivityLabel}</Text>
                     </View>
                   )}
                 </View>

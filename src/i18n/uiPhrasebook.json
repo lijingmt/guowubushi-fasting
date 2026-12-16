@@ -2566,7 +2566,10 @@
     "Noon Pause": "正午の静息",
     "Night Calm": "夜の静心",
     "Undo": "元に戻す",
-    "My Practitioner Card": "🪪 マイ修行カード・曲線"
+    "My Practitioner Card": "🪪 マイ修行カード・曲線",
+    "Meditating now": "🧘 瞑想中",
+    "Fasting now": "🌙 断食中",
+    "Practicing now": "✅ 実践記録済み"
   },
   "ko": {
     "OK": "확인",
@@ -5135,7 +5138,10 @@
     "Noon Pause": "정오 휴식",
     "Night Calm": "밤의 고요",
     "Undo": "되돌리기",
-    "My Practitioner Card": "🪪 내 수행 카드 및 곡선"
+    "My Practitioner Card": "🪪 내 수행 카드 및 곡선",
+    "Meditating now": "🧘 명상 중",
+    "Fasting now": "🌙 단식 중",
+    "Practicing now": "✅ 수행 체크인 완료"
   },
   "fr": {
     "OK": "OK",
@@ -7704,7 +7710,10 @@
     "Noon Pause": "Pause de midi",
     "Night Calm": "Calme du soir",
     "Undo": "Annuler",
-    "My Practitioner Card": "🪪 Ma carte et courbe de pratique"
+    "My Practitioner Card": "🪪 Ma carte et courbe de pratique",
+    "Meditating now": "🧘 En méditation",
+    "Fasting now": "🌙 En jeûne",
+    "Practicing now": "✅ Pratique du jour"
   },
   "de": {
     "OK": "OK",
@@ -10273,7 +10282,10 @@
     "Noon Pause": "Mittagsruhe",
     "Night Calm": "Abendstille",
     "Undo": "Rückgängig",
-    "My Practitioner Card": "🪪 Meine Praxiskarte & Kurve"
+    "My Practitioner Card": "🪪 Meine Praxiskarte & Kurve",
+    "Meditating now": "🧘 Meditiert gerade",
+    "Fasting now": "🌙 Fastet gerade",
+    "Practicing now": "✅ Heute aktiv"
   },
   "pt": {
     "OK": "OK",
@@ -12842,7 +12854,10 @@
     "Noon Pause": "Pausa do meio-dia",
     "Night Calm": "Calma da noite",
     "Undo": "Desfazer",
-    "My Practitioner Card": "🪪 Meu cartão e curva de prática"
+    "My Practitioner Card": "🪪 Meu cartão e curva de prática",
+    "Meditating now": "🧘 Meditando agora",
+    "Fasting now": "🌙 Jejuando agora",
+    "Practicing now": "✅ Praticando agora"
   },
   "ru": {
     "OK": "ОК",
@@ -15411,7 +15426,10 @@
     "Noon Pause": "Полуденная пауза",
     "Night Calm": "Вечерний покой",
     "Undo": "Отменить",
-    "My Practitioner Card": "🪪 Моя карточка и кривая практики"
+    "My Practitioner Card": "🪪 Моя карточка и кривая практики",
+    "Meditating now": "🧘 Медитирует сейчас",
+    "Fasting now": "🌙 Постится сейчас",
+    "Practicing now": "✅ Отметка сегодня"
   },
   "ar": {
     "OK": "موافق",
@@ -17980,7 +17998,10 @@
     "Noon Pause": "وقفة الظهيرة",
     "Night Calm": "هدوء المساء",
     "Undo": "تراجع",
-    "My Practitioner Card": "🪪 بطاقتي ومنحنى ممارستي"
+    "My Practitioner Card": "🪪 بطاقتي ومنحنى ممارستي",
+    "Meditating now": "🧘 يتأمل الآن",
+    "Fasting now": "🌙 صائم الآن",
+    "Practicing now": "✅ يمارس الآن"
   },
   "it": {
     "OK": "OK",
@@ -20549,7 +20570,10 @@
     "Noon Pause": "Pausa di mezzogiorno",
     "Night Calm": "Quiete serale",
     "Undo": "Annulla",
-    "My Practitioner Card": "🪪 La mia scheda e curva di pratica"
+    "My Practitioner Card": "🪪 La mia scheda e curva di pratica",
+    "Meditating now": "🧘 Sta meditando ora",
+    "Fasting now": "🌙 A digiuno ora",
+    "Practicing now": "✅ Ha praticato oggi"
   },
   "hi": {
     "OK": "ठीक है",
@@ -23118,7 +23142,10 @@
     "Noon Pause": "दोपहर का विराम",
     "Night Calm": "रात्रि शांति",
     "Undo": "पूर्ववत",
-    "My Practitioner Card": "🪪 मेरा साधना कार्ड और वक्र"
+    "My Practitioner Card": "🪪 मेरा साधना कार्ड और वक्र",
+    "Meditating now": "🧘 अभी ध्यान कर रहे हैं",
+    "Fasting now": "🌙 अभी उपवास पर हैं",
+    "Practicing now": "✅ आज अभ्यास दर्ज"
   },
   "vi": {
     "OK": "Đồng ý",
@@ -25687,7 +25714,10 @@
     "Noon Pause": "Tĩnh tâm giữa trưa",
     "Night Calm": "Tĩnh tâm buổi tối",
     "Undo": "Hoàn tác",
-    "My Practitioner Card": "🪪 Thẻ tu tập & đường cong của tôi"
+    "My Practitioner Card": "🪪 Thẻ tu tập & đường cong của tôi",
+    "Meditating now": "🧘 Đang thiền định",
+    "Fasting now": "🌙 Đang nhịn ăn trưa",
+    "Practicing now": "✅ Vừa điểm danh"
   },
   "th": {
     "OK": "ตกลง",
@@ -28256,7 +28286,10 @@
     "Noon Pause": "พักสงบยามเที่ยง",
     "Night Calm": "สงบใจยามค่ำ",
     "Undo": "เลิกทำ",
-    "My Practitioner Card": "🪪 การ์ดผู้ปฏิบัติและกราฟของฉัน"
+    "My Practitioner Card": "🪪 การ์ดผู้ปฏิบัติและกราฟของฉัน",
+    "Meditating now": "🧘 กำลังนั่งสมาธิ",
+    "Fasting now": "🌙 กำลังถือศีลอด",
+    "Practicing now": "✅ บันทึกฝึกวันนี้"
   },
   "es": {
     "OK": "Aceptar",
@@ -30825,6 +30858,9 @@
     "Noon Pause": "Pausa del mediodía",
     "Night Calm": "Calma nocturna",
     "Undo": "Deshacer",
-    "My Practitioner Card": "🪪 Mi tarjeta y curva de práctica"
+    "My Practitioner Card": "🪪 Mi tarjeta y curva de práctica",
+    "Meditating now": "🧘 Meditando ahora",
+    "Fasting now": "🌙 Ayunando ahora",
+    "Practicing now": "✅ Practicando ahora"
   }
 }
