@@ -4101,6 +4101,7 @@ export const MeditationScreen = () => {
       <Modal
         visible={showSoundPicker}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setShowSoundPicker(false)}
       >

@@ -107,6 +107,8 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
       fasting: isHant ? '過午' : isZh ? '过午' : tx(language, 'Fasting'),
       peak: isZh ? '峰值' : tx(language, 'Peak'),
       active: isHant ? '活躍' : isZh ? '活跃' : tx(language, 'Active'),
+      avgLabel: isZh ? '均' : tx(language, 'Avg'),
+      rateLabel: isHant ? '達成率' : isZh ? '达成率' : tx(language, 'Rate'),
       daysUnit: isZh ? '天' : tx(language, 'days'),
       monthsUnit: isHant ? '個月' : isZh ? '个月' : tx(language, 'months'),
       fastDone: isHant ? '過午守持' : isZh ? '过午已守' : tx(language, 'Fast Done'),
@@ -133,6 +135,18 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
 
   const strokeColor = metric === 'meditation' ? colors.primary : '#C68B33';
   const gradId = `practiceCurveGrad_${metric}`;
+
+  const consistencySummary = useMemo(() => {
+    if (!series.hasRealCurve || series.totalCount <= 0) return null;
+    if (metric === 'meditation') {
+      const sumMed = series.points.reduce((acc, p) => acc + p.meditationMinutes, 0);
+      const avgActive = series.activeCount > 0 ? Math.round(sumMed / series.activeCount) : 0;
+      const avgCompact = formatMeditationDurationParts(avgActive, language).compact;
+      return `${labels.avgLabel}: ${avgCompact}`;
+    }
+    const ratePct = Math.round((series.activeCount / series.totalCount) * 100);
+    return `${labels.rateLabel}: ${ratePct}%`;
+  }, [series.hasRealCurve, series.totalCount, series.points, series.activeCount, metric, language, labels.avgLabel, labels.rateLabel]);
 
   const xAxisLabels = useMemo(() => {
     if (series.points.length === 0) return [];
@@ -459,6 +473,11 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
         <Text style={[styles.footerStat, { color: colors.textSecondary }]}>
           {labels.peak}: <Text style={{ color: strokeColor, fontWeight: '700' }}>{formatMetricValue(series.peakValue, metric)}</Text>
         </Text>
+        {consistencySummary && (
+          <Text style={[styles.footerStat, { color: colors.textSecondary }]}>
+            <Text style={{ color: colors.text, fontWeight: '700' }}>{consistencySummary}</Text>
+          </Text>
+        )}
         <Text style={[styles.footerStat, { color: colors.textSecondary }]}>
           {labels.active}:{' '}
           <Text style={{ color: colors.text, fontWeight: '700' }}>

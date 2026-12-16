@@ -272,7 +272,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
   if (!visible) return null;
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent statusBarTranslucent animationType="slide" onRequestClose={onClose}>
       <View
         style={{
           flex: 1,

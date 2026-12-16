@@ -1,8 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
+  Platform,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -10,6 +12,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
+import { captureRef } from 'react-native-view-shot';
+import { shareAsync } from 'expo-sharing';
 import { useApp } from '../context/AppContext';
 import { useSocial } from '../context/SocialContext';
 import { formatMeditationDurationParts, getMeditationRankBadge } from '../utils/meditationShareFormat';
@@ -47,6 +51,8 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
 
   const [cheered, setCheered] = useState(false);
   const [friendRequested, setFriendRequested] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const cardCaptureRef = useRef<View>(null);
 
   const isHant = language === 'zh-Hant';
   const isZh = language === 'zh' || isHant;
@@ -112,6 +118,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
       sent: isHant ? '✓ 已發送邀請' : isZh ? '✓ 已发送邀请' : tx(language, 'Request Sent'),
       viewProfile: isHant ? '查看道友主頁 ›' : isZh ? '查看道友主页 ›' : tx(language, 'View Profile'),
       editNickname: isHant ? '✏️ 修改道號 / 暱稱' : isZh ? '✏️ 修改道号 / 昵称' : tx(language, 'Edit Nickname'),
+      shareCard: isHant ? '分享名片' : isZh ? '分享名片' : tx(language, 'Share Card'),
       close: isZh ? '关闭' : tx(language, 'Close'),
     }),
     [isZh, isHant, language]
@@ -151,10 +158,46 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     social.sendFriendRequest(entry.userId);
   };
 
+  const handleShareCard = async () => {
+    if (sharing) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setSharing(true);
+    try {
+      if (Platform.OS !== 'web' && cardCaptureRef.current) {
+        const uri = await captureRef(cardCaptureRef, {
+          format: 'png',
+          quality: 1,
+          result: 'tmpfile',
+        });
+        if (uri) {
+          await shareAsync(uri, {
+            mimeType: 'image/png',
+            dialogTitle: labels.cardHeader,
+          });
+          return;
+        }
+      }
+      await Share.share({
+        message: `${labels.cardHeader} · ${row.baseName} (${rankBadge || medStageBadge}) — 🔥 ${streakVal} ${labels.daysUnit} · ${medCompact}`,
+      });
+    } catch {
+      try {
+        await Share.share({
+          message: `${labels.cardHeader} · ${row.baseName} (${rankBadge || medStageBadge}) — 🔥 ${streakVal} ${labels.daysUnit} · ${medCompact}`,
+        });
+      } catch {
+        // user dismissed share sheet
+      }
+    } finally {
+      setSharing(false);
+    }
+  };
+
   return (
     <Modal
       visible={visible}
       transparent
+      statusBarTranslucent
       animationType="fade"
       onRequestClose={onClose}
     >
@@ -178,21 +221,34 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
             <Text style={[styles.topLabel, { color: colors.textSecondary }]}>
               🪷 {labels.cardHeader}
             </Text>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={labels.close}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              onPress={onClose}
-              style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
-            >
-              <Text style={[styles.closeBtnText, { color: colors.textSecondary }]}>✕</Text>
-            </TouchableOpacity>
+            <View style={styles.topActions}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={labels.shareCard}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                disabled={sharing}
+                onPress={handleShareCard}
+                style={[styles.topIconBtn, { backgroundColor: colors.primary + '16' }]}
+              >
+                <Text style={[styles.topIconText, { color: colors.primary }]}>📤</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={labels.close}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                onPress={onClose}
+                style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
+              >
+                <Text style={[styles.closeBtnText, { color: colors.textSecondary }]}>✕</Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
           <ScrollView
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollBody}
           >
+            <View ref={cardCaptureRef} collapsable={false} style={{ backgroundColor: colors.card }}>
             {/* Practitioner Seal Header */}
             <View style={styles.identityRow}>
               <View style={styles.avatarWrap}>
@@ -295,6 +351,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
               isLoadingRemote={isLoadingRemote}
               containerStyle={styles.curveBox}
             />
+            </View>
           </ScrollView>
 
           {/* Footer Action Buttons */}
@@ -410,6 +467,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: vs(10),
+  },
+  topActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rs(8),
+  },
+  topIconBtn: {
+    width: rs(28),
+    height: rs(28),
+    borderRadius: rs(14),
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  topIconText: {
+    fontSize: fs(13),
+    fontWeight: '700',
   },
   topLabel: {
     fontSize: fs(12.5),

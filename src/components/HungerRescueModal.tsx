@@ -208,7 +208,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
   const phaseLabel = getBreathPhase(breathTick % CYCLE_SECONDS, isZh, language);
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View style={styles.card}>
           <View style={styles.topRow}>

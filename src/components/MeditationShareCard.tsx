@@ -543,7 +543,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
   );
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
         <View
           style={[

@@ -230,7 +230,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
     scriptureId === 'none' || scriptureId === 'all_mix' ? 'diamond_sutra' : scriptureId;
 
   return (
-    <Modal visible={Boolean(activeSheet)} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={Boolean(activeSheet)} transparent statusBarTranslucent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={[

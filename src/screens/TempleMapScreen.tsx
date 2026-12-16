@@ -1550,7 +1550,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
         {renderHistory()}
       </ScrollView>
 
-      <Modal visible={detailOpen} transparent animationType="fade" onRequestClose={() => setDetailOpen(false)}>
+      <Modal visible={detailOpen} transparent statusBarTranslucent animationType="fade" onRequestClose={() => setDetailOpen(false)}>
         <View style={styles.detailOverlay}>
           <View style={[styles.detailSheet, { backgroundColor: colors.card }]}>
             <View style={styles.detailHeader}>

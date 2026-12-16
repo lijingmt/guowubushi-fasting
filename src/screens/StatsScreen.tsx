@@ -1252,6 +1252,7 @@ export const StatsScreen: React.FC = () => {
       <Modal
         visible={showTargetModal}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setShowTargetModal(false)}
       >
@@ -1342,6 +1343,7 @@ export const StatsScreen: React.FC = () => {
       <Modal
         visible={showReportModal}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setShowReportModal(false)}
       >

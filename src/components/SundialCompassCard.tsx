@@ -415,6 +415,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
       <Modal
         visible={showTierModal}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setShowTierModal(false)}
       >
@@ -715,6 +716,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
       <Modal
         visible={showStageModal}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setShowStageModal(false)}
       >

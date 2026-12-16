@@ -216,6 +216,7 @@ export const HistoryScreen: React.FC = () => {
       <Modal
         visible={Boolean(editingFast)}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setEditingFast(null)}
       >

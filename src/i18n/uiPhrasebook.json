@@ -2559,7 +2559,9 @@
     "No sessions logged yet — start a session above anytime": "まだ坐禅記録がありません。上の「開始」からいつでも始められます",
     "{0}/{1} active days": "稼働 {0}/{1} 日",
     "{0}/wk": "週 {0} 回",
-    "Offline · Tap to reconnect": "☁️ 共修サーバー未接続 · タップして再接続"
+    "Offline · Tap to reconnect": "☁️ 共修サーバー未接続 · タップして再接続",
+    "Avg": "平均",
+    "Rate": "達成率"
   },
   "ko": {
     "OK": "확인",
@@ -5121,7 +5123,9 @@
     "No sessions logged yet — start a session above anytime": "아직 기록이 없습니다 — 위에서 언제든 명상을 시작해 보세요",
     "{0}/{1} active days": "활동 {0}/{1}일",
     "{0}/wk": "주 {0}회",
-    "Offline · Tap to reconnect": "☁️ 수련 서버 오프라인 · 탭하여 다시 연결"
+    "Offline · Tap to reconnect": "☁️ 수련 서버 오프라인 · 탭하여 다시 연결",
+    "Avg": "평균",
+    "Rate": "달성률"
   },
   "fr": {
     "OK": "OK",
@@ -7683,7 +7687,9 @@
     "No sessions logged yet — start a session above anytime": "Aucune séance enregistrée — lancez-en une ci-dessus",
     "{0}/{1} active days": "{0}/{1} jours actifs",
     "{0}/wk": "{0}/sem",
-    "Offline · Tap to reconnect": "☁️ Hors ligne · Touchez pour reconnecter"
+    "Offline · Tap to reconnect": "☁️ Hors ligne · Touchez pour reconnecter",
+    "Avg": "Moy.",
+    "Rate": "Taux"
   },
   "de": {
     "OK": "OK",
@@ -10245,7 +10251,9 @@
     "No sessions logged yet — start a session above anytime": "Noch keine Sitzungen — starte jederzeit oben",
     "{0}/{1} active days": "{0}/{1} aktive Tage",
     "{0}/wk": "{0}/Wo",
-    "Offline · Tap to reconnect": "☁️ Offline · Tippen zum Verbinden"
+    "Offline · Tap to reconnect": "☁️ Offline · Tippen zum Verbinden",
+    "Avg": "Schnitt",
+    "Rate": "Quote"
   },
   "pt": {
     "OK": "OK",
@@ -12807,7 +12815,9 @@
     "No sessions logged yet — start a session above anytime": "Nenhuma sessão ainda — comece acima quando quiser",
     "{0}/{1} active days": "{0}/{1} dias ativos",
     "{0}/wk": "{0}/sem",
-    "Offline · Tap to reconnect": "☁️ Desconectado · Toque para reconectar"
+    "Offline · Tap to reconnect": "☁️ Desconectado · Toque para reconectar",
+    "Avg": "Méd.",
+    "Rate": "Taxa"
   },
   "ru": {
     "OK": "ОК",
@@ -15369,7 +15379,9 @@
     "No sessions logged yet — start a session above anytime": "Сессий пока нет — начните практику вверху в любое время",
     "{0}/{1} active days": "{0}/{1} активн. дн.",
     "{0}/wk": "{0}/нед",
-    "Offline · Tap to reconnect": "☁️ Нет сети · Нажмите для переподключения"
+    "Offline · Tap to reconnect": "☁️ Нет сети · Нажмите для переподключения",
+    "Avg": "Сред.",
+    "Rate": "Доля"
   },
   "ar": {
     "OK": "موافق",
@@ -17931,7 +17943,9 @@
     "No sessions logged yet — start a session above anytime": "لا توجد جلسات مسجلة بعد — ابدأ من الأعلى في أي وقت",
     "{0}/{1} active days": "{0}/{1} أيام نشطة",
     "{0}/wk": "{0}/أسبوع",
-    "Offline · Tap to reconnect": "☁️ غير متصل · اضغط لإعادة الاتصال"
+    "Offline · Tap to reconnect": "☁️ غير متصل · اضغط لإعادة الاتصال",
+    "Avg": "المتوسط",
+    "Rate": "المعدل"
   },
   "it": {
     "OK": "OK",
@@ -20493,7 +20507,9 @@
     "No sessions logged yet — start a session above anytime": "Nessuna sessione ancora — inizia in alto quando vuoi",
     "{0}/{1} active days": "{0}/{1} giorni attivi",
     "{0}/wk": "{0}/sett",
-    "Offline · Tap to reconnect": "☁️ Offline · Tocca per riconnettere"
+    "Offline · Tap to reconnect": "☁️ Offline · Tocca per riconnettere",
+    "Avg": "Media",
+    "Rate": "Tasso"
   },
   "hi": {
     "OK": "ठीक है",
@@ -23055,7 +23071,9 @@
     "No sessions logged yet — start a session above anytime": "अभी कोई सत्र दर्ज नहीं है — ऊपर से कभी भी शुरू करें",
     "{0}/{1} active days": "{0}/{1} सक्रिय दिन",
     "{0}/wk": "{0}/सप्ताह",
-    "Offline · Tap to reconnect": "☁️ ऑफ़लाइन · पुनः कनेक्ट करने के लिए टैप करें"
+    "Offline · Tap to reconnect": "☁️ ऑफ़लाइन · पुनः कनेक्ट करने के लिए टैप करें",
+    "Avg": "औसत",
+    "Rate": "दर"
   },
   "vi": {
     "OK": "Đồng ý",
@@ -25617,7 +25635,9 @@
     "No sessions logged yet — start a session above anytime": "Chưa có lịch trình nào — bạn có thể bắt đầu bất cứ lúc nào",
     "{0}/{1} active days": "{0}/{1} ngày tu tập",
     "{0}/wk": "{0}/tuần",
-    "Offline · Tap to reconnect": "☁️ Ngoại tuyến · Chạm để kết nối lại"
+    "Offline · Tap to reconnect": "☁️ Ngoại tuyến · Chạm để kết nối lại",
+    "Avg": "TB",
+    "Rate": "Tỷ lệ"
   },
   "th": {
     "OK": "ตกลง",
@@ -28179,7 +28199,9 @@
     "No sessions logged yet — start a session above anytime": "ยังไม่มีบันทึก — เริ่มนั่งสมาธิจากด้านบนได้ทุกเมื่อ",
     "{0}/{1} active days": "ฝึก {0}/{1} วัน",
     "{0}/wk": "{0}/สัปดาห์",
-    "Offline · Tap to reconnect": "☁️ ออฟไลน์ · แตะเพื่อเชื่อมต่อใหม่"
+    "Offline · Tap to reconnect": "☁️ ออฟไลน์ · แตะเพื่อเชื่อมต่อใหม่",
+    "Avg": "เฉลี่ย",
+    "Rate": "อัตรา"
   },
   "es": {
     "OK": "Aceptar",
@@ -30741,6 +30763,8 @@
     "No sessions logged yet — start a session above anytime": "Sin sesiones recientes aún — inicia arriba cuando gustes",
     "{0}/{1} active days": "{0}/{1} días activos",
     "{0}/wk": "{0}/sem",
-    "Offline · Tap to reconnect": "☁️ Sin conexión · Toca para reconectar"
+    "Offline · Tap to reconnect": "☁️ Sin conexión · Toca para reconectar",
+    "Avg": "Prom.",
+    "Rate": "Tasa"
   }
 }

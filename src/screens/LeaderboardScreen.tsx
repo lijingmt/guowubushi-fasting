@@ -80,6 +80,9 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
           {
             backgroundColor: isMe ? colors.primary + '14' : colors.card,
             borderColor: isMe ? colors.primary : colors.border,
+            borderLeftWidth: isMe || isFriend || rank <= 10 ? 3 : 1,
+            borderLeftColor:
+              isMe || isFriend ? colors.primary : rank <= 10 ? '#D9A441' : colors.border,
           },
         ]}
       >
@@ -125,7 +128,9 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
 
         <View style={styles.valueContainer}>
           <Text style={[styles.valueText, { color: colors.text }]}>{valueLabel}</Text>
-          <Text style={[styles.curveChevron, { color: colors.primary }]}>📈</Text>
+          <View style={[styles.curvePill, { backgroundColor: colors.primary + '14' }]}>
+            <Text style={[styles.curveChevron, { color: colors.primary }]}>📈 ›</Text>
+          </View>
         </View>
 
         {!isMe && (
@@ -834,6 +839,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       <Modal
         visible={nicknameModalVisible}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setNicknameModalVisible(false)}
       >
@@ -1105,6 +1111,11 @@ const styles = StyleSheet.create({
     borderRadius: responsiveSize.borderRadius.md,
     borderWidth: 1,
     marginBottom: vs(6),
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
   },
   rankContainer: {
     width: rs(36),
@@ -1175,8 +1186,14 @@ const styles = StyleSheet.create({
     fontSize: fs(14),
     fontWeight: '600',
   },
+  curvePill: {
+    paddingHorizontal: rs(5),
+    paddingVertical: vs(2),
+    borderRadius: 6,
+  },
   curveChevron: {
-    fontSize: fs(11),
+    fontSize: fs(10.5),
+    fontWeight: '700',
   },
   tapCurveHintText: {
     fontSize: fs(11),

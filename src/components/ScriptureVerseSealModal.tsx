@@ -71,7 +71,7 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View style={[styles.wrap, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View ref={cardRef} collapsable={false} style={styles.poster}>

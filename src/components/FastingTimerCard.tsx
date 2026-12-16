@@ -402,6 +402,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
       <Modal
         visible={showBackfillModal}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setShowBackfillModal(false)}
       >
@@ -495,6 +496,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
       <Modal
         visible={showEditActiveModal}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setShowEditActiveModal(false)}
       >
@@ -756,6 +758,7 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
     <Modal
       visible={visible}
       transparent
+      statusBarTranslucent
       animationType="slide"
       onRequestClose={onClose}
     >
@@ -976,6 +979,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
     <Modal
       visible={visible}
       transparent
+      statusBarTranslucent
       animationType="fade"
       onRequestClose={handleClose}
     >

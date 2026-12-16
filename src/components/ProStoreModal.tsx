@@ -189,6 +189,7 @@ export const ProStoreModal: React.FC = () => {
       <Modal
         visible={proStoreVisible}
         transparent
+        statusBarTranslucent
         animationType="slide"
         onRequestClose={closeProStore}
       >
@@ -262,9 +263,13 @@ export const ProStoreModal: React.FC = () => {
                       </Text>
                       {proState.expiresAtMs ? (
                         <Text style={[styles.activeMeta, { color: colors.textSecondary }]}>
-                          {isZh
-                            ? `当前周期至 ${new Date(proState.expiresAtMs).toLocaleDateString()}`
-                            : txf(language, "Renews / ends {0}", new Date(proState.expiresAtMs).toLocaleDateString())}
+                          {(() => {
+                            const loc = language === 'zh' ? 'zh-CN' : language === 'zh-Hant' ? 'zh-TW' : language;
+                            const formatted = new Date(proState.expiresAtMs).toLocaleDateString(loc);
+                            return isZh
+                              ? `当前周期至 ${formatted}`
+                              : txf(language, 'Renews / ends {0}', formatted);
+                          })()}
                         </Text>
                       ) : null}
                       {!isProUnlocked && (
@@ -580,6 +585,7 @@ export const ProStoreModal: React.FC = () => {
       <Modal
         visible={Boolean(teaThankYouProductId)}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={dismissTeaThankYou}
       >

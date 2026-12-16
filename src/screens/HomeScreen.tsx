@@ -1279,6 +1279,7 @@ export const HomeScreen: React.FC = () => {
       <Modal
         visible={showCalorieModal}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setShowCalorieModal(false)}
       >
@@ -1328,6 +1329,7 @@ export const HomeScreen: React.FC = () => {
       <Modal
         visible={showWaterModal}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setShowWaterModal(false)}
       >
@@ -1377,6 +1379,7 @@ export const HomeScreen: React.FC = () => {
       <Modal
         visible={showSharePreview}
         transparent={true}
+        statusBarTranslucent
         animationType="slide"
         onRequestClose={() => setShowSharePreview(false)}
       >
@@ -1422,6 +1425,7 @@ export const HomeScreen: React.FC = () => {
       <Modal
         visible={showShareCardModal}
         transparent={true}
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setShowShareCardModal(false)}
       >

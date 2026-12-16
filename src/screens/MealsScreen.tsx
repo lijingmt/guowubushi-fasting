@@ -513,10 +513,18 @@ export const MealsScreen: React.FC = () => {
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.text }]}>{t.meals}</Text>
         <Text style={[styles.date, { color: colors.textSecondary }]}>
-          {new Date().toLocaleDateString((language === 'zh' || language === 'zh-Hant') ? 'zh-CN' : language === 'es' ? 'es-ES' : 'en-US', {
-            month: 'long',
-            day: 'numeric',
-          })}
+          {(() => {
+            const loc = language === 'zh' ? 'zh-CN' : language === 'zh-Hant' ? 'zh-TW' : language;
+            try {
+              return new Intl.DateTimeFormat(loc, {
+                month: 'long',
+                day: 'numeric',
+                weekday: 'long',
+              }).format(new Date());
+            } catch {
+              return new Date().toLocaleDateString();
+            }
+          })()}
         </Text>
       </View>
 
@@ -945,6 +953,7 @@ export const MealsScreen: React.FC = () => {
       <Modal
         visible={showAddModal}
         transparent
+        statusBarTranslucent
         animationType="slide"
         onRequestClose={() => setShowAddModal(false)}
       >
@@ -1212,6 +1221,7 @@ export const MealsScreen: React.FC = () => {
       <Modal
         visible={showBarcodeModal}
         transparent
+        statusBarTranslucent
         animationType="slide"
         onRequestClose={() => setShowBarcodeModal(false)}
       >

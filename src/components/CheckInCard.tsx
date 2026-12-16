@@ -548,6 +548,7 @@ export const CheckInCard: React.FC = () => {
       <Modal
         visible={showModal}
         transparent
+        statusBarTranslucent
         animationType={modalMode === 'weightPicker' ? 'slide' : 'fade'}
         onRequestClose={() => {
           if (modalMode === 'weightPicker') {
@@ -992,6 +993,7 @@ export const CheckInCard: React.FC = () => {
       <Modal
         visible={showUnfreezeAnimation}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => {}}
       >

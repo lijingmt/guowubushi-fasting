@@ -326,6 +326,7 @@ export const FastingScreen: React.FC = () => {
       <Modal
         visible={showSharePreview}
         transparent={true}
+        statusBarTranslucent
         animationType="slide"
         onRequestClose={() => setShowSharePreview(false)}
       >
@@ -447,6 +448,7 @@ export const FastingScreen: React.FC = () => {
       <Modal
         visible={showShareCardModal}
         transparent={true}
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setShowShareCardModal(false)}
       >

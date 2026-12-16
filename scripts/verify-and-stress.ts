@@ -6542,6 +6542,47 @@ async function main() {
     }
   });
 
+  await runSection('103. Shareable Practitioner Card PNG, Curve Avg/Rate Stats, Universal Android statusBarTranslucent & 15-Lang Dates', () => {
+    const rootDir = path.resolve(__dirname, '..');
+
+    // 1. Shareable Practitioner Card PNG
+    const cardSrc = fs.readFileSync(path.join(rootDir, 'src/components/PractitionerCardModal.tsx'), 'utf8');
+    assert.ok(cardSrc.includes('captureRef'));
+    assert.ok(cardSrc.includes('shareAsync'));
+    assert.ok(cardSrc.includes('collapsable={false}'));
+    assert.ok(cardSrc.includes('handleShareCard'));
+
+    // 2. Curve consistency Avg / Rate stats
+    const chartSrc = fs.readFileSync(path.join(rootDir, 'src/components/PractitionerCurveChart.tsx'), 'utf8');
+    assert.ok(chartSrc.includes('consistencySummary'));
+    assert.ok(chartSrc.includes('avgLabel') && chartSrc.includes('rateLabel'));
+
+    // 3. Zero transparent <Modal> missing statusBarTranslucent across all screens & components
+    for (const dir of [path.join(rootDir, 'src/screens'), path.join(rootDir, 'src/components')]) {
+      for (const file of fs.readdirSync(dir)) {
+        if (!file.endsWith('.tsx')) continue;
+        const src = fs.readFileSync(path.join(dir, file), 'utf8');
+        let pos = 0;
+        while ((pos = src.indexOf('<Modal', pos)) !== -1) {
+          const end = src.indexOf('>', pos);
+          if (end === -1) break;
+          const tag = src.slice(pos, end + 1);
+          if (/\btransparent\b/.test(tag)) {
+            assert.ok(/\bstatusBarTranslucent\b/.test(tag), `${file} transparent <Modal> missing statusBarTranslucent`);
+          }
+          pos = end + 1;
+        }
+      }
+    }
+
+    // 4. 15-lang date formatting in MealsScreen & ProStoreModal
+    const mealsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MealsScreen.tsx'), 'utf8');
+    const proSrc = fs.readFileSync(path.join(rootDir, 'src/components/ProStoreModal.tsx'), 'utf8');
+    assert.ok(mealsSrc.includes('Intl.DateTimeFormat(loc'));
+    assert.ok(!mealsSrc.includes("language === 'es' ? 'es-ES' : 'en-US'"));
+    assert.ok(proSrc.includes('toLocaleDateString(loc)'));
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

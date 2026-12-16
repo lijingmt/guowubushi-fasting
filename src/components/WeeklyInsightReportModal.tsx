@@ -62,7 +62,7 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View
           style={[

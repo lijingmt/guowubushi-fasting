@@ -1359,6 +1359,7 @@ export const SettingsScreen: React.FC = () => {
       <Modal
         visible={showTimePicker}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setShowTimePicker(false)}
       >
@@ -1423,6 +1424,7 @@ export const SettingsScreen: React.FC = () => {
       <Modal
         visible={showLanguagePicker}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setShowLanguagePicker(false)}
       >
@@ -1464,6 +1466,7 @@ export const SettingsScreen: React.FC = () => {
       <Modal
         visible={showThemePicker}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setShowThemePicker(false)}
       >
@@ -1518,6 +1521,7 @@ export const SettingsScreen: React.FC = () => {
       <Modal
         visible={showWeightUnitPicker}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setShowWeightUnitPicker(false)}
       >
@@ -1569,6 +1573,7 @@ export const SettingsScreen: React.FC = () => {
       <Modal
         visible={showAffiliationModal}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setShowAffiliationModal(false)}
       >
@@ -1781,6 +1786,7 @@ export const SettingsScreen: React.FC = () => {
       <Modal
         visible={showTierPicker}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setShowTierPicker(false)}
       >
@@ -1828,6 +1834,7 @@ export const SettingsScreen: React.FC = () => {
       <Modal
         visible={showGoalPicker}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setShowGoalPicker(false)}
       >
@@ -1870,6 +1877,7 @@ export const SettingsScreen: React.FC = () => {
       <Modal
         visible={showImportModal}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setShowImportModal(false)}
       >
@@ -1980,6 +1988,7 @@ export const SettingsScreen: React.FC = () => {
       <Modal
         visible={showLocalHealthModal}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setShowLocalHealthModal(false)}
       >
