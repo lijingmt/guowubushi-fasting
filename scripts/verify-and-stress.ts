@@ -6616,6 +6616,333 @@ async function main() {
     assert.ok(heartSrc.includes('accessibilityRole="button"'));
   });
 
+  await runSection('105. High-Scale Stress Suite D/E/F/G (10-Year Curves, 500-User Leaderboard/Curve Render, PartyKit Curve Blast & 15-Lang Runtime Fuzz)', async () => {
+    // --- Stress Test D: 10-Year Heavy Practitioner Curve Pipeline (3,650 check-ins + 10,000 practices) ---
+    const heavyCheckIns = Array.from({ length: 3650 }, (_, i) => {
+      const date = addLocalDays('2026-12-16', -(3649 - i));
+      return {
+        id: `ci_${i}`,
+        date,
+        skippedDinner: i % 5 !== 0,
+        completed: i % 5 !== 0,
+        brokeAfterNoon: i % 5 === 0,
+        checkInTime: 1700000000000 + i * 86400000,
+      };
+    });
+    const heavyPractices = Array.from({ length: 10000 }, (_, i) => {
+      const date = addLocalDays('2026-12-16', -(i % 3650));
+      return {
+        id: `pr_${i}`,
+        date,
+        type: 'meditation' as const,
+        duration: 15 + (i % 30),
+        timestamp: 1700000000000 + i * 1000,
+      };
+    });
+
+    const tD0 = performance.now();
+    let curveResult = buildPractitionerCurvePayload(heavyCheckIns, heavyPractices, '2026-12-16');
+    for (let r = 1; r < 10; r++) {
+      curveResult = buildPractitionerCurvePayload(heavyCheckIns, heavyPractices, '2026-12-16');
+    }
+    const avgCurveMs = (performance.now() - tD0) / 10;
+    const svgCheck = buildBezierCurveGeometry(
+      curveResult.dailyCurve.map((d) => d.meditation),
+      292,
+      118,
+    );
+    console.log(
+      `   -> Stress Test D (10y curve x10 runs): avg=${avgCurveMs.toFixed(2)} ms | daily=${curveResult.dailyCurve.length} | monthly=${curveResult.monthlyCurve.length}`,
+    );
+    assert.equal(curveResult.dailyCurve.length, 30);
+    assert.equal(curveResult.monthlyCurve.length, 24);
+    assert.ok(curveResult.dailyCurve[29].date === '2026-12-16');
+    assert.ok(!svgCheck.linePath.includes('NaN') && svgCheck.linePath.startsWith('M '));
+    assert.ok(avgCurveMs < 50, `10-year curve pipeline too slow: ${avgCurveMs.toFixed(2)} ms`);
+
+    // --- Stress Test E: 500-User Leaderboard Disambiguation + 500-Card Curve Render ---
+    const entries500 = Array.from({ length: 500 }, (_, i) => ({
+      userId: `u_stress_${i}_${(i * 7919).toString(36)}`,
+      nickname: i < 100 ? '慧明' : i < 200 ? (i % 2 === 0 ? 'Anonymous' : '') : `Walker_${i}`,
+      lastUpdate: Date.now() - i * 1000,
+      currentStreak: (i % 60) + 1,
+      fastingDaysThisWeek: (i % 7) + 1,
+      fastingDaysThisMonth: (i % 28) + 1,
+      fastingDaysThisYear: (i % 300) + 1,
+      meditationMinutesThisWeek: 30 + (i % 200),
+      meditationMinutesThisMonth: 120 + (i % 800),
+      meditationMinutesThisYear: 600 + (i % 4000),
+      meditationDaysThisMonth: (i % 28) + 1,
+      meditationDaysThisYear: (i % 300) + 1,
+      sessionCountThisWeek: (i % 14) + 1,
+    }));
+
+    const tE0 = performance.now();
+    const display500 = buildLeaderboardDisplayRows(entries500, 'zh');
+    let curveRenderCount = 0;
+    for (const row of display500) {
+      const series = buildPracticeCurveRenderSeries({
+        entry: row.entry,
+        sharedStats: {
+          userId: row.entry.userId,
+          nickname: row.baseName,
+          streak: row.entry.currentStreak,
+          totalMeditationMinutes: row.entry.meditationMinutesThisYear,
+          totalMerit: 100,
+          meditationSessionCount: row.entry.sessionCountThisWeek * 4,
+          longestMeditationSession: 45,
+          totalMeditationDays: row.entry.meditationDaysThisYear,
+          dailyCurve: curveResult.dailyCurve,
+          monthlyCurve: curveResult.monthlyCurve,
+        },
+        timeframe: '30d',
+        metric: 'meditation',
+        language: 'zh',
+      });
+      const geom = buildBezierCurveGeometry(
+        series.points.map((p) => p.value),
+        292,
+        118,
+      );
+      if (geom.linePath.startsWith('M ')) curveRenderCount += 1;
+    }
+    const elapsedE = performance.now() - tE0;
+    const dupTagged = display500.slice(0, 100).filter((r) => Boolean(r.disambiguator)).length;
+    const anonLeaks = display500.filter((r) => r.baseName.toLowerCase() === 'anonymous' || r.baseName.length === 0).length;
+    console.log(
+      `   -> Stress Test E (500-user disambig + 500 Bezier curves): ${elapsedE.toFixed(2)} ms | dupTagged=${dupTagged}/100 | curves=${curveRenderCount}/500 | anonLeaks=${anonLeaks}`,
+    );
+    assert.equal(dupTagged, 100);
+    assert.equal(curveRenderCount, 500);
+    assert.equal(anonLeaks, 0);
+    assert.ok(elapsedE < 150, `500-user curve pipeline too slow: ${elapsedE.toFixed(2)} ms`);
+
+    // --- Stress Test F: PartyKit 500-User Concurrent Curve Sync + Hostile Fuzz + 1,000 getStats Reads ---
+    const pkRoom = new MockRoom();
+    const pkServer = new FastingServer(pkRoom as any);
+    await pkServer.onStart();
+
+    const connections = Array.from({ length: 500 }, (_, i) => {
+      const c = new MockConnection(`conn_f_${i}`);
+      pkRoom.addConnection(c);
+      return c;
+    });
+    const viewerF = new MockConnection('viewer_f');
+    pkRoom.addConnection(viewerF);
+
+    const tF0 = performance.now();
+    for (let i = 0; i < 500; i++) {
+      await pkServer.onMessage(
+        JSON.stringify({
+          type: 'shareStats',
+          payload: {
+            userId: `u_f_${i}`,
+            nickname: `Zen_${i}`,
+            streak: i % 100,
+            totalMeditationMinutes: 100 + i,
+            totalMerit: i * 3,
+            meditationSessionCount: 10 + i,
+            longestMeditationSession: 45,
+            totalMeditationDays: 10 + (i % 50),
+            totalFastingDays: 12 + (i % 60),
+            practitionerTag: '🏠 Home Practice',
+            practiceStartDate: '2025-01-01',
+            dailyCurve: curveResult.dailyCurve,
+            monthlyCurve: curveResult.monthlyCurve,
+          },
+        }),
+        connections[i] as any,
+      );
+    }
+
+    // Hostile/oversized fuzz payloads + cross-user spoofing attempt on bound connections
+    for (let i = 0; i < 50; i++) {
+      // Bound conn[0] tries to overwrite u_f_1
+      await pkServer.onMessage(
+        JSON.stringify({
+          type: 'shareStats',
+          payload: {
+            userId: 'u_f_1',
+            nickname: 'HACKED',
+            streak: 99999,
+            totalMeditationMinutes: 99999999,
+          },
+        }),
+        connections[0] as any,
+      );
+      // Oversized/malformed curves on own connection
+      await pkServer.onMessage(
+        JSON.stringify({
+          type: 'shareStats',
+          payload: {
+            userId: `u_f_${i}`,
+            nickname: 'N'.repeat(120),
+            streak: -10,
+            totalMeditationMinutes: Number.NaN,
+            practitionerTag: 'T'.repeat(500),
+            dailyCurve: Array.from({ length: 120 }, (_, d) => ({
+              date: d < 10 ? 'bad-date' : addLocalDays('2026-12-16', -(d - 10)),
+              fasting: 99,
+              meditation: 50000,
+            })),
+            monthlyCurve: Array.from({ length: 40 }, (_, m) => ({
+              month: `2025-${String((m % 12) + 1).padStart(2, '0')}`,
+              fastingDays: 99,
+              meditationMinutes: -50,
+            })),
+          },
+        }),
+        connections[i] as any,
+      );
+    }
+
+    let foundReads = 0;
+    let notFoundReads = 0;
+    for (let i = 0; i < 900; i++) {
+      await pkServer.onMessage(JSON.stringify({ type: 'getStats', userId: `u_f_${i % 500}` }), viewerF as any);
+      const last = viewerF.sent[viewerF.sent.length - 1];
+      if (last?.type === 'userStats') foundReads += 1;
+    }
+    for (let i = 0; i < 100; i++) {
+      await pkServer.onMessage(JSON.stringify({ type: 'getStats', userId: `missing_f_${i}` }), viewerF as any);
+      const last = viewerF.sent[viewerF.sent.length - 1];
+      if (last?.type === 'userStatsNotFound') notFoundReads += 1;
+    }
+    const totalOpsF = 500 + 100 + 1000;
+    const elapsedF = performance.now() - tF0;
+    const opsPerSecF = Math.round((totalOpsF / Math.max(elapsedF, 0.1)) * 1000);
+    console.log(
+      `   -> Stress Test F (PartyKit ${totalOpsF} curve+fuzz+read ops): ${elapsedF.toFixed(2)} ms (${opsPerSecF} ops/sec) | found=${foundReads}/900 | notFound=${notFoundReads}/100`,
+    );
+    assert.equal(foundReads, 900);
+    assert.equal(notFoundReads, 100);
+    assert.notEqual(pkServer.state.userStats['u_f_1'].nickname, 'HACKED');
+    assert.ok(pkServer.state.userStats['u_f_0'].dailyCurve!.length <= 30);
+    assert.ok(pkServer.state.userStats['u_f_0'].practitionerTag!.length <= 32);
+    assert.ok(pkServer.state.userStats['u_f_0'].dailyCurve!.every((d) => d.meditation <= 1440 && (d.fasting === 0 || d.fasting === 1)));
+    assert.ok(elapsedF < 500, `PartyKit curve stress blast too slow: ${elapsedF.toFixed(2)} ms`);
+
+    // --- Stress Test G: Full 15-Language Runtime Fuzz Sweep ---
+    const all15Langs = ['zh', 'zh-Hant', 'en', 'es', 'ja', 'ko', 'fr', 'de', 'pt', 'ru', 'ar', 'it', 'hi', 'vi', 'th'] as const;
+    const nonCjkLangs = new Set(['en', 'es', 'ko', 'fr', 'de', 'pt', 'ru', 'ar', 'it', 'hi', 'vi', 'th']);
+    const cjkRe = /[\u4e00-\u9fff]/;
+    const unreplacedRe = /\{[0-9]+\}/;
+
+    for (const lang of all15Langs) {
+      const tasksG = buildDailyTasks({
+        date: '2026-12-16',
+        language: lang,
+        settings: {
+          reminderTime: '21:00',
+          dailyCalorieGoal: 2000,
+          dailyWaterGoal: 2000,
+          enableNotifications: true,
+          weightUnit: 'kg',
+          theme: 'auto',
+          language: lang,
+        },
+        checkInRecords: heavyCheckIns.slice(-10),
+        mealRecords: [],
+        waterRecords: [],
+        practiceRecords: heavyPractices.slice(-10),
+        fastingSessions: [],
+        activeFasting: null,
+        retentionState: DEFAULT_RETENTION_STATE,
+      });
+      const statsG = computeUserStats({
+        checkInRecords: heavyCheckIns.slice(-30),
+        weightRecords: [],
+        practiceRecords: heavyPractices.slice(-30),
+        fastingStats: { totalSessions: 0, totalMinutes: 0, currentStreak: 0, longestStreak: 0 },
+        today: '2026-12-16',
+      });
+      const weeklyG = buildWeeklySummary({
+        endDate: '2026-12-16',
+        language: lang,
+        settings: {
+          reminderTime: '21:00',
+          dailyCalorieGoal: 2000,
+          dailyWaterGoal: 2000,
+          enableNotifications: true,
+          weightUnit: 'kg',
+          theme: 'auto',
+          language: lang,
+        },
+        checkInRecords: heavyCheckIns.slice(-30),
+        mealRecords: [],
+        waterRecords: [],
+        practiceRecords: heavyPractices.slice(-30),
+        fastingSessions: [],
+        activeFasting: null,
+        retentionState: DEFAULT_RETENTION_STATE,
+      });
+      const growthG = buildGrowthProfile(statsG, DEFAULT_RETENTION_STATE, weeklyG, lang);
+      const coachAm = buildDailyCoachInsight({
+        stats: statsG,
+        wellnessRecords: [],
+        cravingEvents: [],
+        settings: { fastingTier: 'beginner' },
+        vitalityTodayCount: 0,
+        now: new Date(2026, 11, 16, 8, 30),
+        language: lang,
+      });
+      const coachPm = buildDailyCoachInsight({
+        stats: statsG,
+        wellnessRecords: [],
+        cravingEvents: [],
+        settings: { fastingTier: 'beginner' },
+        vitalityTodayCount: 1,
+        now: new Date(2026, 11, 16, 16, 30),
+        language: lang,
+      });
+      const healthG = buildLocalHealthAdvice(
+        { lastNightSleepHours: 7.5, restingHeartRateBpm: 58, hrvMs: 62, todaySteps: 9000 },
+        lang,
+      );
+      const analyticsCopyG = getMeditationAnalyticsCopy(lang);
+      const lbRowsG = buildLeaderboardDisplayRows(entries500.slice(100, 120), lang);
+      const curveG = buildPracticeCurveRenderSeries({
+        entry: lbRowsG[0].entry,
+        sharedStats: null,
+        timeframe: '30d',
+        metric: 'meditation',
+        language: lang,
+      });
+      const resolvedAnonG = resolvePractitionerName('Anonymous', 'u_test_99', lang);
+
+      const stringsToVerify = [
+        ...tasksG.map((t) => t.title),
+        growthG.title,
+        ...growthG.badges.map((b) => b.title),
+        coachAm.badge,
+        coachAm.title,
+        coachAm.actionLabel,
+        coachPm.badge,
+        coachPm.title,
+        coachPm.actionLabel,
+        healthG.privacyBadge,
+        ...healthG.signalPills.map((p) => p.label),
+        analyticsCopyG.cardTitle,
+        analyticsCopyG.activeDaysFmt(5, 14),
+        analyticsCopyG.weeklyFreqFmt(3),
+        ...lbRowsG.map((r) => r.baseName),
+        ...curveG.points.map((p) => p.fullLabel),
+        resolvedAnonG,
+      ];
+
+      for (const s of stringsToVerify) {
+        assert.ok(typeof s === 'string' && s.length > 0, `Empty/invalid string for [${lang}]: ${s}`);
+        assert.ok(!s.includes('undefined') && !s.includes('NaN'), `Corrupt string [${lang}]: ${s}`);
+        assert.ok(!unreplacedRe.test(s), `Unreplaced template token [${lang}]: ${s}`);
+        assert.notEqual(s.toLowerCase(), 'anonymous', `Anonymous leaked [${lang}]`);
+        if (nonCjkLangs.has(lang)) {
+          assert.ok(!cjkRe.test(s), `Unexpected CJK character in [${lang}]: ${s}`);
+        }
+      }
+    }
+    console.log(`   -> Stress Test G (15-lang runtime fuzz sweep): 15/15 langs clean (0 CJK leaks, 0 placeholder tokens, 0 Anonymous)`);
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
