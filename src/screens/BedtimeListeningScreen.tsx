@@ -2049,6 +2049,7 @@ export const BedtimeListeningScreen: React.FC = () => {
           {isZh && !searchQuery.trim() && (
             <ScrollView
               horizontal
+              keyboardShouldPersistTaps="handled"
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{ gap: rs(6) }}
             >
@@ -2077,6 +2078,7 @@ export const BedtimeListeningScreen: React.FC = () => {
           {/* Always-Visible Category Filter Pills */}
           <ScrollView
             horizontal
+            keyboardShouldPersistTaps="handled"
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ gap: rs(6) }}
           >
@@ -2119,6 +2121,7 @@ export const BedtimeListeningScreen: React.FC = () => {
         data={filteredItems}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={listHeaderElement}
+        keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         initialNumToRender={14}
         maxToRenderPerBatch={12}

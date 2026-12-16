@@ -9,6 +9,7 @@ import type { SilentGestureType } from '../types';
 import { isChineseLanguage } from '../utils/date';
 import { fs, rs, vs } from '../theme/responsive';
 import { tx, txf } from '../i18n/uiPhrasebook';
+import { useForegroundInterval } from '../hooks/useForegroundInterval';
 
 const SESSIONS = [
   { hour: 6, minute: 0, zh: '晨修', en: 'Dawn Sit' },
@@ -54,6 +55,8 @@ export const HeartLampPool: React.FC = () => {
 
   const isZh = isChineseLanguage(language);
 
+  useForegroundInterval(() => setNow(new Date()), 60000);
+
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([
@@ -62,10 +65,8 @@ export const HeartLampPool: React.FC = () => {
       ])
     );
     loop.start();
-    const timer = setInterval(() => setNow(new Date()), 60000);
     return () => {
       loop.stop();
-      clearInterval(timer);
       if (bellRef.current) {
         void bellRef.current.unloadAsync().catch(() => {});
       }

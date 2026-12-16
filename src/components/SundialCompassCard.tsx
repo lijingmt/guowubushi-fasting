@@ -20,6 +20,7 @@ import { getSolarTermInfo } from '../utils/solarTerm';
 import { getQiZhengHourSnapshot } from '../utils/qizheng';
 import { fs, rs, vs } from '../theme/responsive';
 import { tx, txf } from '../i18n/uiPhrasebook';
+import { useForegroundInterval } from '../hooks/useForegroundInterval';
 
 interface SundialCompassCardProps {
   onOpenFastingTimer: () => void;
@@ -78,10 +79,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
   const [pauseDays, setPauseDays] = useState<1 | 3 | 7>(1);
   const [pauseReason, setPauseReason] = useState<PauseReason>('social');
 
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 30000);
-    return () => clearInterval(timer);
-  }, []);
+  useForegroundInterval(() => setNow(new Date()), 30000);
 
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';

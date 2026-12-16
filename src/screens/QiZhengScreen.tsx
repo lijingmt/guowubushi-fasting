@@ -18,6 +18,7 @@ import {
 } from '../utils/qizheng';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { tx, txf } from '../i18n/uiPhrasebook';
+import { useForegroundInterval } from '../hooks/useForegroundInterval';
 
 export const QiZhengScreen: React.FC = () => {
   const { colors, language } = useApp();
@@ -29,10 +30,7 @@ export const QiZhengScreen: React.FC = () => {
   const [origin, setOrigin] = useState<QiZhengCycleOrigin>('sunrise_6');
   const [selectedHour, setSelectedHour] = useState<number>(() => new Date().getHours());
 
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 30000);
-    return () => clearInterval(timer);
-  }, []);
+  useForegroundInterval(() => setNow(new Date()), 30000);
 
   const currentHour = now.getHours();
   const schedule = useMemo(() => getQiZheng24HourSchedule(now, origin), [now, origin]);

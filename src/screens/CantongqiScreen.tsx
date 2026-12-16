@@ -40,6 +40,7 @@ import {
   type CantongqiSitSuitability,
 } from '../utils/cantongqi';
 import { tx, txf } from '../i18n/uiPhrasebook';
+import { useForegroundInterval } from '../hooks/useForegroundInterval';
 
 interface CantongqiDayLog {
   anchors: CantongqiDailyAnchorId[];
@@ -97,10 +98,7 @@ export const CantongqiScreen: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 30000);
-    return () => clearInterval(timer);
-  }, []);
+  useForegroundInterval(() => setNow(new Date()), 30000);
 
   useFocusEffect(
     useCallback(() => {

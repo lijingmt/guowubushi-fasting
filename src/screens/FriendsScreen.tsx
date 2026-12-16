@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,16 +9,21 @@ import {
   Alert,
   ScrollView,
   Platform,
+  RefreshControl,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
+import * as Haptics from 'expo-haptics';
 import { useSocial } from '../context/SocialContext';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
 import { rs, vs, fs } from '../theme/responsive';
 import { getLocalDateString, isChineseLanguage } from '../utils/date';
 import { tx, txf } from '../i18n/uiPhrasebook';
+import { getDeterministicCallsign } from '../utils/leaderboardDisplay';
+
+const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
 
 export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const { colors, t, language, retentionState } = useApp();
@@ -41,12 +46,20 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   const navigation = useNavigation<any>();
 
   const [addCode, setAddCode] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
   const today = getLocalDateString();
   const encouragedToday = retentionState.friendEncouragementsSent[today] || [];
+
+  const handleRefresh = useCallback(() => {
+    setRefreshing(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setTimeout(() => setRefreshing(false), 700);
+  }, []);
 
   const handleAddFriend = () => {
     const code = addCode.trim();
     if (!code) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (code === userId) {
       Alert.alert(t.error, (language === 'zh' || language === 'zh-Hant') ? '不能加自己为好友' : tx(language, "Cannot add yourself"));
       return;
@@ -61,14 +74,17 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   };
 
   const handleAccept = (requestId: string, fromUserId: string) => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     respondToFriendRequest(requestId, fromUserId, true);
   };
 
   const handleReject = (requestId: string, fromUserId: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     respondToFriendRequest(requestId, fromUserId, false);
   };
 
   const handleRemoveFriend = (friendUserId: string, friendNickname: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     Alert.alert(
       t.removeFriend,
       t.removeFriendConfirm,
@@ -84,6 +100,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   };
 
   const handleEncourage = async (friendUserId: string, friendNickname: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     await sendFriendEncouragement(friendUserId, friendNickname, 'cheer');
     Alert.alert(
       t.success,
@@ -92,6 +109,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   };
 
   const handleGiftRepairCard = async (friendUserId: string, friendNickname: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (retentionState.repairCards <= 0) {
       Alert.alert(
         isZh ? '护航补签卡不足' : tx(language, "No Repair Cards"),
@@ -101,6 +119,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     }
     const ok = await giftRepairCard(friendUserId);
     if (ok) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       Alert.alert(
         t.success,
         isZh ? `已向 ${friendNickname || '同修'} 赠送 1 张护航补签卡！` : txf(language, "Gifted 1 repair card to {0}!", friendNickname || 'Buddy')
@@ -112,6 +131,11 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={[styles.content, { paddingTop: embedded ? vs(12) : insets.top + vs(16) }]}
+      keyboardDismissMode="on-drag"
+      keyboardShouldPersistTaps="handled"
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} />
+      }
     >
       {/* My friend code */}
       <Card variant="compact">
@@ -119,8 +143,12 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
         <View style={styles.codeRow}>
           <Text style={[styles.codeValue, { color: colors.primary }]}>{userId}</Text>
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={t.copyFriendCode}
+            hitSlop={HIT_SLOP}
             style={[styles.copyBtn, { backgroundColor: colors.primary }]}
             onPress={async () => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               await Clipboard.setStringAsync(userId);
               Alert.alert(t.success, t.friendCodeCopied);
             }}
@@ -142,8 +170,13 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
             placeholderTextColor={colors.textSecondary}
             autoCapitalize="none"
             autoCorrect={false}
+            returnKeyType="send"
+            onSubmitEditing={handleAddFriend}
           />
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={t.sendRequest}
+            hitSlop={HIT_SLOP}
             style={[styles.addBtn, { backgroundColor: colors.primary }]}
             onPress={handleAddFriend}
           >
@@ -161,16 +194,22 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           {friendRequests.map((req) => (
             <View key={req.id} style={[styles.requestRow, { borderBottomColor: colors.border }]}>
               <Text style={[styles.requestName, { color: colors.text }]}>
-                {req.fromNickname || t.anonymous}
+                {(req.fromNickname || '').trim() || getDeterministicCallsign(req.fromUserId, language)}
               </Text>
               <View style={styles.requestActions}>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={t.accept}
+                  hitSlop={HIT_SLOP}
                   style={[styles.acceptBtn, { backgroundColor: '#4CAF50' }]}
                   onPress={() => handleAccept(req.id, req.fromUserId)}
                 >
                   <Text style={styles.actionBtnText}>{t.accept}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={t.reject}
+                  hitSlop={HIT_SLOP}
                   style={[styles.rejectBtn, { backgroundColor: colors.error || '#f44336' }]}
                   onPress={() => handleReject(req.id, req.fromUserId)}
                 >
@@ -202,9 +241,9 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           buddyChallenges.map((challenge) => {
             const partnerId = challenge.users.find((id) => id !== userId) || challenge.users[0];
             const partnerName =
-              challenge.nicknames?.[partnerId] ||
-              friends.find((f) => f.userId === partnerId)?.nickname ||
-              t.anonymous;
+              (challenge.nicknames?.[partnerId] || '').trim() ||
+              (friends.find((f) => f.userId === partnerId)?.nickname || '').trim() ||
+              getDeterministicCallsign(partnerId, language);
             const myDates = challenge.litDates?.[userId] || [];
             const partnerDates = challenge.litDates?.[partnerId] || [];
             const myLitToday = myDates.includes(today);
@@ -249,19 +288,23 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           friends.map((friend) => {
             const isOnline = onlineUsers.some((u) => u.id === friend.userId);
             const encouraged = encouragedToday.includes(friend.userId);
+            const friendDisplayName =
+              (friend.nickname || '').trim() || getDeterministicCallsign(friend.userId, language);
             return (
               <View key={friend.userId} style={[styles.friendRow, { borderBottomColor: colors.border }]}>
                 <View style={styles.friendTopRow}>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={friendDisplayName}
                     style={styles.friendMain}
-                    onPress={() => navigation.navigate('FriendDetail', { userId: friend.userId, nickname: friend.nickname })}
+                    onPress={() => navigation.navigate('FriendDetail', { userId: friend.userId, nickname: friendDisplayName })}
                   >
                     <View style={[styles.avatar, { backgroundColor: isOnline ? colors.success : colors.textSecondary }]}>
-                      <Text style={styles.avatarText}>{(friend.nickname || '?')[0].toUpperCase()}</Text>
+                      <Text style={styles.avatarText}>{Array.from(friendDisplayName)[0].toUpperCase()}</Text>
                     </View>
                     <View style={styles.friendInfo}>
                       <Text style={[styles.friendName, { color: colors.text }]} numberOfLines={1}>
-                        {friend.nickname || t.anonymous}
+                        {friendDisplayName}
                       </Text>
                       <Text style={[styles.friendStatus, { color: isOnline ? colors.success : colors.textSecondary }]}>
                         {isOnline ? t.onlineStatus : t.offlineStatus}
@@ -269,8 +312,11 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     </View>
                   </TouchableOpacity>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={isZh ? `移除 ${friendDisplayName}` : `Remove ${friendDisplayName}`}
+                    hitSlop={HIT_SLOP}
                     style={[styles.removeMiniBtn, { borderColor: colors.border }]}
-                    onPress={() => handleRemoveFriend(friend.userId, friend.nickname)}
+                    onPress={() => handleRemoveFriend(friend.userId, friendDisplayName)}
                   >
                     <Text style={[styles.removeMiniText, { color: colors.textSecondary }]}>
                       {isZh ? '移除' : tx(language, "Remove")}
@@ -280,8 +326,11 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
 
                 <View style={styles.friendActions}>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={encouraged ? tx(language, "Sent") : tx(language, "Cheer")}
+                    hitSlop={HIT_SLOP}
                     style={[styles.encourageBtn, { backgroundColor: encouraged ? colors.divider : colors.primary }]}
-                    onPress={() => handleEncourage(friend.userId, friend.nickname)}
+                    onPress={() => handleEncourage(friend.userId, friendDisplayName)}
                     disabled={encouraged}
                   >
                     <Text style={[styles.encourageBtnText, { color: encouraged ? colors.textSecondary : '#fff' }]}>

@@ -6006,6 +6006,60 @@ async function main() {
     assert.ok(!fastingScreenSrc.includes('"过午不食" Fasting App'), 'FastingScreen must not hardcode legacy bilingual app brand string');
   });
 
+  await runSection('95. Foreground-Aware Intervals, Keyboard Ergonomics, Social Callsign Consistency & AppContext Memoization', () => {
+    const rootDir = path.resolve(__dirname, '..');
+
+    const hookSrc = fs.readFileSync(path.join(rootDir, 'src/hooks/useForegroundInterval.ts'), 'utf8');
+    assert.ok(hookSrc.includes('export function useForegroundInterval'));
+    assert.ok(hookSrc.includes("AppState.addEventListener('change'"));
+
+    for (const rel of [
+      'src/components/SundialCompassCard.tsx',
+      'src/screens/QiZhengScreen.tsx',
+      'src/screens/CantongqiScreen.tsx',
+      'src/components/HeartLampPool.tsx',
+    ]) {
+      const s = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+      assert.ok(s.includes('useForegroundInterval('), `${rel} must use foreground-aware interval`);
+    }
+
+    const walkSrc = (dir: string, acc: string[] = []): string[] => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, entry.name);
+        if (entry.isDirectory()) walkSrc(p, acc);
+        else if (/\.(ts|tsx)$/.test(entry.name)) acc.push(p);
+      }
+      return acc;
+    };
+    for (const file of walkSrc(path.join(rootDir, 'src'))) {
+      const s = fs.readFileSync(file, 'utf8');
+      assert.ok(!s.includes('.substring(0, 4)'), `Timestamp prefix collision .substring(0, 4) found in ${file}`);
+    }
+
+    const onlineListSrc = fs.readFileSync(path.join(rootDir, 'src/components/OnlineMeditatorsList.tsx'), 'utf8');
+    const friendsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/FriendsScreen.tsx'), 'utf8');
+    assert.ok(onlineListSrc.includes('getDeterministicCallsign') && onlineListSrc.includes('getUserShortTag'));
+    assert.ok(friendsSrc.includes('getDeterministicCallsign') && friendsSrc.includes('RefreshControl'));
+
+    for (const rel of [
+      'src/screens/BedtimeListeningScreen.tsx',
+      'src/screens/MealsScreen.tsx',
+      'src/screens/SettingsScreen.tsx',
+      'src/screens/FriendsScreen.tsx',
+      'src/screens/HomeScreen.tsx',
+      'src/screens/TempleMapScreen.tsx',
+      'src/screens/StatsScreen.tsx',
+    ]) {
+      const s = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+      assert.ok(s.includes('keyboardDismissMode="on-drag"'), `${rel} missing keyboardDismissMode="on-drag"`);
+      assert.ok(s.includes('keyboardShouldPersistTaps="handled"'), `${rel} missing keyboardShouldPersistTaps="handled"`);
+    }
+
+    const appCtxSrc = fs.readFileSync(path.join(rootDir, 'src/context/AppContext.tsx'), 'utf8');
+    assert.ok(appCtxSrc.includes('useMemo(() => getTranslations(language), [language])'));
+    assert.ok(appCtxSrc.includes('const todayWellness = useMemo('));
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

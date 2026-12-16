@@ -1312,6 +1312,8 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,

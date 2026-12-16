@@ -152,6 +152,7 @@ import {
   normalizeRetentionState,
 } from '../utils/retention';
 import { getTranslations, type Language, type TranslationStrings } from '../i18n/translations';
+import { tx, txf } from '../i18n/uiPhrasebook';
 import { Colors, getThemeColors } from '../theme/colors';
 import { saveWidgetSnapshot } from '../utils/widgetSnapshot';
 import {
@@ -1825,12 +1826,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setCloudSyncStatus(nextStatus);
       return {
         success: true,
-        message: isZh ? '已加密同步至您的 iCloud 私有账户。' : 'Encrypted backup synced to your iCloud.',
+        message: isZh ? '已加密同步至您的 iCloud 私有账户。' : tx(language, 'Encrypted backup synced to your iCloud.'),
       };
     }
     return {
       success: false,
-      message: isZh ? '当前设备暂未开启 iCloud 云同步或处于离线状态。' : 'iCloud sync is unavailable or offline on this device.',
+      message: isZh ? '当前设备暂未开启 iCloud 云同步或处于离线状态。' : tx(language, 'iCloud sync is unavailable or offline on this device.'),
     };
   };
 
@@ -1840,7 +1841,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (!pulled.found || !pulled.jsonString) {
       return {
         success: false,
-        message: isZh ? '您的 iCloud 中暂无可恢复的过午不食备份。' : 'No NoonFast backup found in iCloud.',
+        message: isZh ? '您的 iCloud 中暂无可恢复的过午不食备份。' : tx(language, 'No NoonFast backup found in iCloud.'),
       };
     }
     const res = await importBackupJson(pulled.jsonString);
@@ -1862,7 +1863,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (!parsed.ok) {
       return {
         success: false,
-        message: isZh ? `备份格式无效：${parsed.error}` : `Invalid backup: ${parsed.error}`,
+        message: isZh ? `备份格式无效：${parsed.error}` : txf(language, 'Invalid backup: {0}', parsed.error),
       };
     }
     await restoreAllLocalData(parsed.payload);
@@ -1872,7 +1873,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       summary: parsed.summary,
       message: isZh
         ? `恢复成功：${parsed.summary.checkIns} 条打卡、${parsed.summary.fastingSessions} 条断食、${parsed.summary.wellnessRecords} 条体感记录`
-        : `Restored ${parsed.summary.checkIns} check-ins, ${parsed.summary.fastingSessions} fasts, ${parsed.summary.wellnessRecords} wellness logs.`,
+        : txf(
+            language,
+            'Restored {0} check-ins, {1} fasts, {2} wellness logs.',
+            parsed.summary.checkIns,
+            parsed.summary.fastingSessions,
+            parsed.summary.wellnessRecords
+          ),
     };
   };
 
@@ -1896,7 +1903,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         stars: 0,
         energy: 0,
         repairCards: 0,
-        message: (language === 'zh' || language === 'zh-Hant') ? '先完成一个今日目标，再领取修行力。' : 'Complete one daily task first.',
+        message: (language === 'zh' || language === 'zh-Hant') ? '先完成一个今日目标，再领取修行力。' : tx(language, 'Complete one daily task first.'),
       };
     }
 
@@ -1906,7 +1913,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         stars: dailyRating.stars,
         energy: 0,
         repairCards: 0,
-        message: (language === 'zh' || language === 'zh-Hant') ? '今日星级奖励已经领取。' : 'Today reward is already claimed.',
+        message: (language === 'zh' || language === 'zh-Hant') ? '今日星级奖励已经领取。' : tx(language, 'Today reward is already claimed.'),
       };
     }
 
@@ -1932,7 +1939,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       repairCards,
       message: (language === 'zh' || language === 'zh-Hant')
         ? `领取成功：+${energy}修行力${repairCards > 0 ? `，+${repairCards}张补签卡` : ''}`
-        : `Claimed: +${energy} energy${repairCards > 0 ? `, +${repairCards} repair card` : ''}`,
+        : repairCards > 0
+        ? txf(language, 'Claimed: +{0} energy, +{1} repair card', energy, repairCards)
+        : txf(language, 'Claimed: +{0} energy', energy),
     };
   };
 
@@ -1941,13 +1950,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (retentionState.repairCards <= 0) {
       return {
         success: false,
-        message: (language === 'zh' || language === 'zh-Hant') ? '补签卡不足，先完成里程碑或满星周目标。' : 'No repair cards available.',
+        message: (language === 'zh' || language === 'zh-Hant') ? '补签卡不足，先完成里程碑或满星周目标。' : tx(language, 'No repair cards available.'),
       };
     }
     if (!repair.canRepair) {
       return {
         success: false,
-        message: (language === 'zh' || language === 'zh-Hant') ? '昨天已经完成打卡，不需要补签。' : 'Yesterday is already checked in.',
+        message: (language === 'zh' || language === 'zh-Hant') ? '昨天已经完成打卡，不需要补签。' : tx(language, 'Yesterday is already checked in.'),
       };
     }
 
@@ -1957,7 +1966,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       completed: true,
       brokeAfterNoon: false,
       checkInTime: Date.now(),
-      notes: (language === 'zh' || language === 'zh-Hant') ? '补签卡恢复连续' : 'Streak repaired with repair card',
+      notes: (language === 'zh' || language === 'zh-Hant') ? '补签卡恢复连续' : tx(language, 'Streak repaired with repair card'),
     };
 
     await saveCheckInRecord(repairedRecord);
@@ -1970,20 +1979,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     return {
       success: true,
-      message: (language === 'zh' || language === 'zh-Hant') ? `已补签 ${repair.date}，连续记录已恢复。` : `Repaired ${repair.date}.`,
+      message: (language === 'zh' || language === 'zh-Hant') ? `已补签 ${repair.date}，连续记录已恢复。` : txf(language, 'Repaired {0}.', repair.date),
     };
   };
 
   const claimMilestoneReward = async (milestoneId: string): Promise<{ success: boolean; message: string }> => {
     const milestone = milestoneRewards.find((item) => item.id === milestoneId);
     if (!milestone) {
-      return { success: false, message: (language === 'zh' || language === 'zh-Hant') ? '未找到该里程碑。' : 'Milestone not found.' };
+      return { success: false, message: (language === 'zh' || language === 'zh-Hant') ? '未找到该里程碑。' : tx(language, 'Milestone not found.') };
     }
     if (!milestone.reached) {
-      return { success: false, message: (language === 'zh' || language === 'zh-Hant') ? '里程碑还未达成。' : 'Milestone is not reached yet.' };
+      return { success: false, message: (language === 'zh' || language === 'zh-Hant') ? '里程碑还未达成。' : tx(language, 'Milestone is not reached yet.') };
     }
     if (milestone.claimed) {
-      return { success: false, message: (language === 'zh' || language === 'zh-Hant') ? '该里程碑奖励已领取。' : 'Milestone already claimed.' };
+      return { success: false, message: (language === 'zh' || language === 'zh-Hant') ? '该里程碑奖励已领取。' : tx(language, 'Milestone already claimed.') };
     }
 
     await updateRetentionState((current) => ({
@@ -1997,7 +2006,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       success: true,
       message: (language === 'zh' || language === 'zh-Hant')
         ? `领取成功：+${milestone.rewardEnergy}修行力${milestone.rewardRepairCards > 0 ? `，+${milestone.rewardRepairCards}张补签卡` : ''}`
-        : `Claimed: +${milestone.rewardEnergy} energy${milestone.rewardRepairCards > 0 ? `, +${milestone.rewardRepairCards} repair card` : ''}`,
+        : milestone.rewardRepairCards > 0
+        ? txf(language, 'Claimed: +{0} energy, +{1} repair card', milestone.rewardEnergy, milestone.rewardRepairCards)
+        : txf(language, 'Claimed: +{0} energy', milestone.rewardEnergy),
     };
   };
 
@@ -2112,10 +2123,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const storeName = Platform.OS === 'android' ? 'Google Play' : 'App Store';
     if (!isBillingEnabled) {
       Alert.alert(
-        isZhLang ? '提示' : 'Notice',
+        isZhLang ? '提示' : tx(language, 'Notice'),
         isZhLang
           ? '当前直装版本全部功能免费开放，无需内购。'
-          : 'All features are unlocked for free in this direct edition.'
+          : tx(language, 'All features are unlocked for free in this direct edition.')
       );
       return;
     }
@@ -2138,39 +2149,39 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             unlockedTier === 'pro'
               ? isZhLang
                 ? '🪷 已解锁禅境全享 Pro'
-                : '🪷 NoonFast Pro Unlocked'
+                : tx(language, '🪷 NoonFast Pro Unlocked')
               : isZhLang
               ? '🎋 已解锁雅致清修 Lite'
-              : '🎋 NoonFast Lite Unlocked',
+              : tx(language, '🎋 NoonFast Lite Unlocked'),
             unlockedTier === 'pro'
               ? isZhLang
                 ? Platform.OS === 'ios'
                   ? '感谢支持！已解锁全部皮肤日签、双轨混音、30/90日深析、无限暂停券及 iCloud 自动同步。'
                   : '感谢支持！已解锁全部皮肤日签、双轨混音、30/90日深析与无限护航暂停券。'
-                : 'Thank you! All themes, posters, dual mixer, 30/90d charts, and unlimited Pause Passes are unlocked.'
+                : tx(language, 'Thank you! All themes, posters, dual mixer, 30/90d charts, and unlimited Pause Passes are unlocked.')
               : isZhLang
               ? '感谢支持！已解锁全部东方美学皮肤、节气日签与双轨白噪音混音台。'
-              : 'Thank you! All Eastern skins, solar-term posters & dual ambient mixer are now unlocked.'
+              : tx(language, 'Thank you! All Eastern skins, solar-term posters & dual ambient mixer are now unlocked.')
           );
         }
       } else if (result.status === 'pending') {
         Alert.alert(
-          isZhLang ? '等待确认' : 'Purchase Pending',
+          isZhLang ? '等待确认' : tx(language, 'Purchase Pending'),
           isZhLang
             ? '您的购买正在等待确认，批准后将自动生效。'
-            : 'Your purchase is awaiting confirmation and will unlock automatically.'
+            : tx(language, 'Your purchase is awaiting confirmation and will unlock automatically.')
         );
       } else if (result.status === 'unavailable') {
         Alert.alert(
-          isZhLang ? '商品暂未就绪' : 'Product Unavailable',
+          isZhLang ? '商品暂未就绪' : tx(language, 'Product Unavailable'),
           isZhLang
             ? `未从 ${storeName} 获取到此商品信息，请确认网络及商店账号后重试。`
-            : `Unable to load product from ${storeName}. Check network and store account.`
+            : txf(language, 'Unable to load product from {0}. Check network and store account.', storeName)
         );
       } else if (result.status === 'error' || result.status === 'unverified') {
         Alert.alert(
-          isZhLang ? '购买未完成' : 'Purchase Failed',
-          result.errorMessage || (isZhLang ? '交易验证未通过，请稍后重试。' : 'Transaction could not be verified.')
+          isZhLang ? '购买未完成' : tx(language, 'Purchase Failed'),
+          result.errorMessage || (isZhLang ? '交易验证未通过，请稍后重试。' : tx(language, 'Transaction could not be verified.'))
         );
       }
     } finally {
@@ -2190,29 +2201,29 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setProState(state);
       if (!ok) {
         Alert.alert(
-          isZhLang ? '恢复失败' : 'Restore Failed',
-          error || (isZhLang ? `无法连接 ${storeName}，请稍后重试。` : `Could not sync with ${storeName}.`)
+          isZhLang ? '恢复失败' : tx(language, 'Restore Failed'),
+          error || (isZhLang ? `无法连接 ${storeName}，请稍后重试。` : txf(language, 'Could not sync with {0}.', storeName))
         );
         return;
       }
       if (state.tier !== 'free') {
         setProStoreVisible(false);
         Alert.alert(
-          isZhLang ? '✓ 恢复成功' : '✓ Restored',
+          isZhLang ? '✓ 恢复成功' : tx(language, '✓ Restored'),
           state.tier === 'pro'
             ? isZhLang
               ? '已为您恢复「禅境全享 Pro」订阅权益。'
-              : 'Your NoonFast Pro subscription has been restored.'
+              : tx(language, 'Your NoonFast Pro subscription has been restored.')
             : isZhLang
             ? '已为您恢复「雅致清修 Lite」订阅权益。'
-            : 'Your NoonFast Lite subscription has been restored.'
+            : tx(language, 'Your NoonFast Lite subscription has been restored.')
         );
       } else {
         Alert.alert(
-          isZhLang ? '未发现有效订阅' : 'No Active Subscription',
+          isZhLang ? '未发现有效订阅' : tx(language, 'No Active Subscription'),
           isZhLang
             ? `当前 ${acctName} 名下暂无生效中的订阅。`
-            : `No active subscription was found for this ${storeName} account.`
+            : txf(language, 'No active subscription was found for this {0} account.', storeName)
         );
       }
     } finally {
@@ -2543,7 +2554,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     stillMindState,
   ]);
 
-  const t = getTranslations(language);
+  const t = useMemo(() => getTranslations(language), [language]);
+  const todayWellness = useMemo(
+    () => wellnessRecords.find((r) => r.date === todayDate) || null,
+    [wellnessRecords, todayDate]
+  );
 
   return (
     <AppContext.Provider
@@ -2586,7 +2601,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         cancelFastingSession,
         completeFastingSession,
         wellnessRecords,
-        todayWellness: wellnessRecords.find((r) => r.date === todayDate) || null,
+        todayWellness,
         saveDailyWellness,
         cravingEvents,
         recordCravingEvent,
