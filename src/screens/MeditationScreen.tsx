@@ -13,6 +13,7 @@ import {
   Keyboard,
 } from 'react-native';
 import { Audio } from 'expo-av';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useApp } from '../context/AppContext';
 import { useSocial } from '../context/SocialContext';
@@ -202,6 +203,7 @@ const MIXER_PRESETS: Array<{
 ];
 
 export const MeditationScreen = () => {
+  const insets = useSafeAreaInsets();
   const {
     t,
     addPractice,
@@ -1836,14 +1838,17 @@ export const MeditationScreen = () => {
     <ScrollView
       ref={scrollRef}
       style={[styles.container, { backgroundColor: colors.background }]}
+      keyboardDismissMode="on-drag"
+      keyboardShouldPersistTaps="handled"
       contentContainerStyle={[
         styles.content,
         {
           maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
           width: '100%',
           alignSelf: 'center',
+          paddingTop: Math.max(insets.top + (rl.isCompactHeight ? vs(8) : vs(14)), vs(24)),
+          paddingBottom: Math.max(vs(32), insets.bottom + vs(24)),
           ...(rl.isDualColumn ? { paddingHorizontal: rl.horizontalPadding } : {}),
-          ...(rl.isCompactHeight ? { paddingTop: vs(20), paddingBottom: vs(24) } : {}),
         },
       ]}
     >

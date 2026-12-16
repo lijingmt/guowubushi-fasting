@@ -232,7 +232,7 @@ export const CantongqiScreen: React.FC = () => {
           styles.content,
           {
             paddingTop: insets.top + (rl.isCompactHeight ? vs(10) : vs(16)),
-            paddingBottom: vs(36),
+            paddingBottom: Math.max(vs(36), insets.bottom + vs(24)),
             paddingHorizontal: rl.horizontalPadding,
             maxWidth: rl.singleColumnMaxWidth,
             width: '100%',

@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import Svg, { Circle, G, Line, Text as SvgText } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
 import { isChineseLanguage } from '../utils/date';
@@ -22,6 +23,7 @@ import { useForegroundInterval } from '../hooks/useForegroundInterval';
 
 export const QiZhengScreen: React.FC = () => {
   const { colors, language } = useApp();
+  const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
@@ -370,6 +372,7 @@ export const QiZhengScreen: React.FC = () => {
           width: '100%',
           alignSelf: 'center',
           paddingHorizontal: rl.horizontalPadding,
+          paddingBottom: Math.max(vs(32), insets.bottom + vs(20)),
         },
       ]}
     >

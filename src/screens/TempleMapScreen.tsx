@@ -1317,7 +1317,10 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: embedded ? vs(10) : vs(14) },
+          {
+            paddingTop: embedded ? vs(10) : vs(14),
+            paddingBottom: Math.max(vs(100), insets.bottom + vs(90)),
+          },
         ]}
       >
         <View style={styles.header}>

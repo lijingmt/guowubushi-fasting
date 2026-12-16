@@ -6961,6 +6961,23 @@ async function main() {
     assert.ok(settingsSrc.includes('insets.bottom'));
   });
 
+  await runSection('107. Universal Safe-Area Insets Across All 15 Scrollable Screens', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    for (const rel of [
+      'src/screens/MeditationScreen.tsx',
+      'src/screens/CantongqiScreen.tsx',
+      'src/screens/QiZhengScreen.tsx',
+      'src/screens/TempleMapScreen.tsx',
+    ]) {
+      const src = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+      assert.ok(src.includes('useSafeAreaInsets'), `${rel} missing useSafeAreaInsets`);
+      assert.ok(src.includes('insets.bottom'), `${rel} missing insets.bottom`);
+    }
+    const medSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    assert.ok(medSrc.includes('insets.top'), 'MeditationScreen missing insets.top');
+    assert.ok(medSrc.includes('keyboardDismissMode="on-drag"'), 'MeditationScreen missing keyboardDismissMode');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
