@@ -1,4 +1,5 @@
 import type { Language } from '../i18n/translations';
+import { tx } from '../i18n/uiPhrasebook';
 
 export interface FormattedMeditationDuration {
   totalMinutes: number;
@@ -53,9 +54,9 @@ export function formatMeditationDurationParts(
   const isZhHant = language === 'zh-Hant';
   const isZh = language === 'zh' || isZhHant;
 
-  const hoursUnit = isZhHant ? '小時' : isZh ? '小时' : 'h';
-  const minutesUnit = isZhHant ? '分鐘' : isZh ? '分钟' : 'min';
-  const shortMinutesUnit = isZh ? '分' : 'm';
+  const hoursUnit = isZhHant ? '小時' : isZh ? '小时' : tx(language, 'h');
+  const minutesUnit = isZhHant ? '分鐘' : isZh ? '分钟' : tx(language, 'min');
+  const shortMinutesUnit = isZh ? '分' : tx(language, 'm');
 
   let compact: string;
   if (hours > 0 && minutes > 0) {
@@ -63,7 +64,7 @@ export function formatMeditationDurationParts(
       ? `${hours}時${minutes}分`
       : isZh
       ? `${hours}时${minutes}分`
-      : `${hours}h ${minutes}m`;
+      : `${hours}${hoursUnit} ${minutes}${shortMinutesUnit}`;
   } else if (hours > 0) {
     compact = `${hours}${hoursUnit}`;
   } else {
@@ -112,7 +113,10 @@ export function getMeditationRankBadge(
   if (language === 'es') {
     return ['Primer Quietud', 'Aliento Sereno', 'Mente Clara', 'Calma Profunda'][tier];
   }
-  return ['First Stillness', 'Steady Breath', 'Clear Insight', 'Deep Equanimity'][tier];
+  return tx(
+    language,
+    ['First Stillness', 'Steady Breath', 'Clear Insight', 'Deep Equanimity'][tier]
+  );
 }
 
 export function getMeditationShareQuote(
@@ -148,10 +152,10 @@ export function getMeditationShareQuote(
     return esQuotes[tier];
   }
   const enQuotes: MeditationShareQuote[] = [
-    { quote: 'One quiet breath softens a thousand thoughts.', source: 'Stillness Note' },
-    { quote: 'Walking or sitting, quiet stillness abides within.', source: 'Zen Verse' },
-    { quote: 'When the mind settles, breath softens and clarity dawns.', source: 'Contemplative Note' },
-    { quote: 'Originally clear and still — where could dust alight?', source: 'Zen Classic' },
+    { quote: tx(language, 'One quiet breath softens a thousand thoughts.'), source: tx(language, 'Stillness Note') },
+    { quote: tx(language, 'Walking or sitting, quiet stillness abides within.'), source: tx(language, 'Zen Verse') },
+    { quote: tx(language, 'When the mind settles, breath softens and clarity dawns.'), source: tx(language, 'Contemplative Note') },
+    { quote: tx(language, 'Originally clear and still — where could dust alight?'), source: tx(language, 'Zen Classic') },
   ];
   return enQuotes[tier];
 }
@@ -233,26 +237,26 @@ export function getMeditationShareCopy(language: Language | string): MeditationS
     };
   }
   return {
-    modalTitle: 'Meditation Log · Share Card',
-    brandTitle: 'NoonFast · Meditation Log',
-    heroLabel: 'Cumulative Practice',
-    todayPrefix: 'Today',
-    sessionsLabel: 'Sessions',
-    sessionsUnit: 'sits',
-    longestLabel: 'Longest Sit',
-    averageLabel: 'Avg / Sit',
-    footerTagline: 'Eat Light · Sit Still',
+    modalTitle: tx(language, 'Meditation Log · Share Card'),
+    brandTitle: tx(language, 'NoonFast · Meditation Log'),
+    heroLabel: tx(language, 'Cumulative Practice'),
+    todayPrefix: tx(language, 'Today'),
+    sessionsLabel: tx(language, 'Sessions'),
+    sessionsUnit: tx(language, 'sits'),
+    longestLabel: tx(language, 'Longest Sit'),
+    averageLabel: tx(language, 'Avg / Sit'),
+    footerTagline: tx(language, 'Eat Light · Sit Still'),
     defaultSeal: 'ZEN',
-    shareBtn: '📤 Share Zen Card',
-    sharingBtn: 'Preparing Card...',
-    cancelBtn: 'Close',
-    shareDialogTitle: 'Share Meditation Card',
-    inlineCardTitle: 'Meditation Analytics',
-    inlineSharePill: 'Zen Card',
-    inlineToday: 'Today',
-    inlineTotal: 'Total',
-    inlineSessions: 'Sessions',
-    inlineLongest: 'Best',
-    bottomShareCta: 'Create Meditation Zen Card',
+    shareBtn: tx(language, '📤 Share Zen Card'),
+    sharingBtn: tx(language, 'Preparing Card...'),
+    cancelBtn: tx(language, 'Close'),
+    shareDialogTitle: tx(language, 'Share Meditation Card'),
+    inlineCardTitle: tx(language, 'Meditation Analytics'),
+    inlineSharePill: tx(language, 'Zen Card'),
+    inlineToday: tx(language, 'Today'),
+    inlineTotal: tx(language, 'Total'),
+    inlineSessions: tx(language, 'Sessions'),
+    inlineLongest: tx(language, 'Best'),
+    bottomShareCta: tx(language, 'Create Meditation Zen Card'),
   };
 }

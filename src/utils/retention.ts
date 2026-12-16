@@ -17,6 +17,7 @@ import type {
 } from '../types';
 
 import { addLocalDays, getLocalDateString, getLocalWeekKey } from './date';
+import { tx } from '../i18n/uiPhrasebook';
 
 export const DEFAULT_RETENTION_STATE: RetentionState = {
   totalEnergy: 0,
@@ -53,28 +54,28 @@ const isZh = (language: UserSettings['language']) => language === 'zh' || langua
 const copy = (language: UserSettings['language']) => {
   const zh = isZh(language);
   return {
-    checkinTitle: zh ? '完成过午不食打卡' : 'Complete fasting check-in',
-    checkinDesc: zh ? '守住今天的主线目标，连续天数会被保护。' : 'Protect the main daily goal and your streak.',
-    checkinAction: zh ? '去打卡' : 'Check in',
-    waterTitle: zh ? '饮水达标' : 'Reach water goal',
-    waterDesc: zh ? '少食日更要补足水分，目标按你的设置计算。' : 'Hydrate well on light-eating days.',
-    waterAction: zh ? '加饮水' : 'Add water',
-    mealTitle: zh ? '记录饮食' : 'Log food',
-    mealDesc: zh ? '记录早餐或午餐，减少晚间凭感觉补记。' : 'Log breakfast or lunch for better awareness.',
-    mealAction: zh ? '记一餐' : 'Log meal',
-    meditationTitle: zh ? '静心修行 3 分钟' : 'Practice 3 mindful minutes',
-    meditationDesc: zh ? '打坐、站桩、诵经或听经任一项都算。' : 'Meditation, standing, chanting, or listening counts.',
-    meditationAction: zh ? '去修行' : 'Practice',
-    fastingTitle: zh ? '开启一次禁食' : 'Start a fasting session',
-    fastingDesc: zh ? '短禁食也能形成节奏，开始即计入今日目标。' : 'A short session helps keep the rhythm.',
-    fastingAction: zh ? '开始禁食' : 'Start',
-    shareTitle: zh ? '分享今日卡片' : 'Share today card',
-    shareDesc: zh ? '把完成感外化，给自己一个公开承诺。' : 'Turn progress into a visible commitment.',
-    shareAction: zh ? '去分享' : 'Share',
-    friendTitle: zh ? '鼓励一位好友' : 'Encourage a friend',
-    friendDesc: zh ? '轻量互动能把单人打卡变成互相提醒。' : 'Small social nudges help both sides return.',
-    friendAction: zh ? '去鼓励' : 'Encourage',
-    reward: zh ? '修行力' : 'energy',
+    checkinTitle: zh ? '完成过午不食打卡' : tx(language, 'Complete fasting check-in'),
+    checkinDesc: zh ? '守住今天的主线目标，连续天数会被保护。' : tx(language, 'Protect the main daily goal and your streak.'),
+    checkinAction: zh ? '去打卡' : tx(language, 'Check in'),
+    waterTitle: zh ? '饮水达标' : tx(language, 'Reach water goal'),
+    waterDesc: zh ? '少食日更要补足水分，目标按你的设置计算。' : tx(language, 'Hydrate well on light-eating days.'),
+    waterAction: zh ? '加饮水' : tx(language, 'Add water'),
+    mealTitle: zh ? '记录饮食' : tx(language, 'Log food'),
+    mealDesc: zh ? '记录早餐或午餐，减少晚间凭感觉补记。' : tx(language, 'Log breakfast or lunch for better awareness.'),
+    mealAction: zh ? '记一餐' : tx(language, 'Log meal'),
+    meditationTitle: zh ? '静心修行 3 分钟' : tx(language, 'Practice 3 mindful minutes'),
+    meditationDesc: zh ? '打坐、站桩、诵经或听经任一项都算。' : tx(language, 'Meditation, standing, chanting, or listening counts.'),
+    meditationAction: zh ? '去修行' : tx(language, 'Practice'),
+    fastingTitle: zh ? '开启一次禁食' : tx(language, 'Start a fasting session'),
+    fastingDesc: zh ? '短禁食也能形成节奏，开始即计入今日目标。' : tx(language, 'A short session helps keep the rhythm.'),
+    fastingAction: zh ? '开始禁食' : tx(language, 'Start'),
+    shareTitle: zh ? '分享今日卡片' : tx(language, 'Share today card'),
+    shareDesc: zh ? '把完成感外化，给自己一个公开承诺。' : tx(language, 'Turn progress into a visible commitment.'),
+    shareAction: zh ? '去分享' : tx(language, 'Share'),
+    friendTitle: zh ? '鼓励一位好友' : tx(language, 'Encourage a friend'),
+    friendDesc: zh ? '轻量互动能把单人打卡变成互相提醒。' : tx(language, 'Small social nudges help both sides return.'),
+    friendAction: zh ? '去鼓励' : tx(language, 'Encourage'),
+    reward: zh ? '修行力' : tx(language, 'energy'),
   };
 };
 
@@ -324,8 +325,8 @@ export const buildGrowthProfile = (
   const badges: GrowthBadge[] = [
     {
       id: 'streak7',
-      title: zh ? '七日火苗' : '7-day flame',
-      description: zh ? '连续完成 7 天过午不食。' : 'Complete a 7-day fasting streak.',
+      title: zh ? '七日火苗' : tx(language, '7-day flame'),
+      description: zh ? '连续完成 7 天过午不食。' : tx(language, 'Complete a 7-day fasting streak.'),
       icon: '🔥',
       unlocked: stats.longestStreak >= 7,
       progress: Math.min(stats.longestStreak, 7),
@@ -333,8 +334,8 @@ export const buildGrowthProfile = (
     },
     {
       id: 'streak30',
-      title: zh ? '月度不退' : '30-day discipline',
-      description: zh ? '最长连续达到 30 天。' : 'Reach a 30-day streak.',
+      title: zh ? '月度不退' : tx(language, '30-day discipline'),
+      description: zh ? '最长连续达到 30 天。' : tx(language, 'Reach a 30-day streak.'),
       icon: '🏆',
       unlocked: stats.longestStreak >= 30,
       progress: Math.min(stats.longestStreak, 30),
@@ -342,8 +343,8 @@ export const buildGrowthProfile = (
     },
     {
       id: 'meditation120',
-      title: zh ? '静心两小时' : '120 mindful minutes',
-      description: zh ? '累计打坐或站桩 120 分钟。' : 'Practice 120 total minutes.',
+      title: zh ? '静心两小时' : tx(language, '120 mindful minutes'),
+      description: zh ? '累计打坐或站桩 120 分钟。' : tx(language, 'Practice 120 total minutes.'),
       icon: '🧘',
       unlocked: stats.totalMeditationMinutes + stats.totalStandingMeditationMinutes >= 120,
       progress: Math.min(stats.totalMeditationMinutes + stats.totalStandingMeditationMinutes, 120),
@@ -351,8 +352,8 @@ export const buildGrowthProfile = (
     },
     {
       id: 'water7',
-      title: zh ? '清水七日' : 'Hydrated week',
-      description: zh ? '近 7 天有 7 天饮水达标。' : 'Reach the water goal for 7 days.',
+      title: zh ? '清水七日' : tx(language, 'Hydrated week'),
+      description: zh ? '近 7 天有 7 天饮水达标。' : tx(language, 'Reach the water goal for 7 days.'),
       icon: '💧',
       unlocked: weeklySummary.waterGoalDays >= 7,
       progress: Math.min(weeklySummary.waterGoalDays, 7),
@@ -360,8 +361,8 @@ export const buildGrowthProfile = (
     },
     {
       id: 'social3',
-      title: zh ? '互相提醒' : 'Social nudge',
-      description: zh ? '累计鼓励好友 3 次。' : 'Encourage friends 3 times.',
+      title: zh ? '互相提醒' : tx(language, 'Social nudge'),
+      description: zh ? '累计鼓励好友 3 次。' : tx(language, 'Encourage friends 3 times.'),
       icon: '🤝',
       unlocked: sentCount >= 3,
       progress: Math.min(sentCount, 3),
@@ -369,10 +370,15 @@ export const buildGrowthProfile = (
     },
   ];
 
-  const titleList = zh ? growthTitles : language === 'es' ? growthTitlesEs : growthTitlesEn;
+  const titleIdx = Math.min(level - 1, growthTitles.length - 1);
+  const resolvedTitle = zh
+    ? growthTitles[titleIdx]
+    : language === 'es'
+    ? growthTitlesEs[titleIdx]
+    : tx(language, growthTitlesEn[titleIdx]);
   return {
     level,
-    title: titleList[Math.min(level - 1, titleList.length - 1)],
+    title: resolvedTitle,
     lifetimeEnergy,
     availableEnergy: retentionState.totalEnergy,
     nextLevelEnergy,
@@ -414,8 +420,8 @@ export const buildMilestoneRewards = (
   return [
     make(
       'streak_3',
-      zh ? '三日成势' : '3-day rhythm',
-      zh ? '连续 3 天完成过午不食。' : 'Complete a 3-day fasting streak.',
+      zh ? '三日成势' : tx(language, '3-day rhythm'),
+      zh ? '连续 3 天完成过午不食。' : tx(language, 'Complete a 3-day fasting streak.'),
       '✨',
       stats.longestStreak,
       3,
@@ -424,8 +430,8 @@ export const buildMilestoneRewards = (
     ),
     make(
       'streak_7',
-      zh ? '七日稳住' : '7-day steady',
-      zh ? '连续 7 天完成过午不食。' : 'Complete a 7-day streak.',
+      zh ? '七日稳住' : tx(language, '7-day steady'),
+      zh ? '连续 7 天完成过午不食。' : tx(language, 'Complete a 7-day streak.'),
       '🔥',
       stats.longestStreak,
       7,
@@ -434,8 +440,8 @@ export const buildMilestoneRewards = (
     ),
     make(
       'streak_14',
-      zh ? '双周清醒' : '14-day clarity',
-      zh ? '连续 14 天完成过午不食。' : 'Complete a 14-day streak.',
+      zh ? '双周清醒' : tx(language, '14-day clarity'),
+      zh ? '连续 14 天完成过午不食。' : tx(language, 'Complete a 14-day streak.'),
       '🌿',
       stats.longestStreak,
       14,
@@ -444,8 +450,8 @@ export const buildMilestoneRewards = (
     ),
     make(
       'streak_30',
-      zh ? '月度不退' : '30-day discipline',
-      zh ? '连续 30 天完成过午不食。' : 'Complete a 30-day streak.',
+      zh ? '月度不退' : tx(language, '30-day discipline'),
+      zh ? '连续 30 天完成过午不食。' : tx(language, 'Complete a 30-day streak.'),
       '🏆',
       stats.longestStreak,
       30,
@@ -454,8 +460,8 @@ export const buildMilestoneRewards = (
     ),
     make(
       'meditation_120',
-      zh ? '静心两小时' : '120 mindful minutes',
-      zh ? '累计打坐和站桩达到 120 分钟。' : 'Reach 120 mindful practice minutes.',
+      zh ? '静心两小时' : tx(language, '120 mindful minutes'),
+      zh ? '累计打坐和站桩达到 120 分钟。' : tx(language, 'Reach 120 mindful practice minutes.'),
       '🧘',
       stats.totalMeditationMinutes + stats.totalStandingMeditationMinutes,
       120,
@@ -464,8 +470,8 @@ export const buildMilestoneRewards = (
     ),
     make(
       'weekly_5star_5',
-      zh ? '五星周节奏' : 'Five-star week',
-      zh ? '近 7 天拿到 5 个满星日。' : 'Earn five perfect days in the last week.',
+      zh ? '五星周节奏' : tx(language, 'Five-star week'),
+      zh ? '近 7 天拿到 5 个满星日。' : tx(language, 'Earn five perfect days in the last week.'),
       '⭐',
       weeklySummary.perfectDays,
       5,

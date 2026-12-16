@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Switch,
@@ -229,7 +231,8 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
 
   return (
     <Modal visible={Boolean(activeSheet)} transparent animationType="slide" onRequestClose={onClose}>
-      <View
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={[
           styles.overlay,
           rl.isDualColumn && {
@@ -763,7 +766,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
             )}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };

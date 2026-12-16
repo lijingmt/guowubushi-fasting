@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Share, Alert, Modal, TextInput, Platform } from 'react-native';
+import { KeyboardAvoidingView, View, Text, StyleSheet, ScrollView, TouchableOpacity, Share, Alert, Modal, TextInput, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { StatCard } from '../components/StatCard';
@@ -1279,7 +1279,10 @@ export const HomeScreen: React.FC = () => {
         animationType="fade"
         onRequestClose={() => setShowCalorieModal(false)}
       >
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.modalOverlay}
+        >
           <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {(language === 'zh' || language === 'zh-Hant') ? '设置每日卡路里目标' : tx(language, "Set Daily Calorie Goal")}
@@ -1315,7 +1318,7 @@ export const HomeScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Water Goal Edit Modal */}
@@ -1325,7 +1328,10 @@ export const HomeScreen: React.FC = () => {
         animationType="fade"
         onRequestClose={() => setShowWaterModal(false)}
       >
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.modalOverlay}
+        >
           <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {(language === 'zh' || language === 'zh-Hant') ? '设置每日饮水目标' : tx(language, "Set Daily Water Goal")}
@@ -1361,7 +1367,7 @@ export const HomeScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Share Preview Modal (Web) */}

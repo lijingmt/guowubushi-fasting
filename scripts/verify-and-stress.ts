@@ -6113,6 +6113,108 @@ async function main() {
     assert.ok(medSrc.includes('onPress={requestStopSession}'));
   });
 
+  await runSection('98. Modal Keyboard Avoidance, Stack Safe-Area Hygiene & Retention 15-Language Parity', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const kbdModalFiles = [
+      'src/screens/HomeScreen.tsx',
+      'src/screens/StatsScreen.tsx',
+      'src/components/CheckInCard.tsx',
+      'src/components/MeditationConfigSheets.tsx',
+      'src/screens/MealsScreen.tsx',
+      'src/screens/SettingsScreen.tsx',
+    ];
+    for (const rel of kbdModalFiles) {
+      const src = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+      assert.ok(src.includes('KeyboardAvoidingView'), `${rel} missing KeyboardAvoidingView`);
+    }
+
+    const friendsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/FriendsScreen.tsx'), 'utf8');
+    const templeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/TempleMapScreen.tsx'), 'utf8');
+    assert.ok(!friendsSrc.includes('insets.top + vs(16)'), 'FriendsScreen still has double top safe-area inset');
+    assert.ok(!templeSrc.includes('insets.top + vs(8)'), 'TempleMapScreen still has double top safe-area inset');
+
+    const retentionSrc = fs.readFileSync(path.join(rootDir, 'src/utils/retention.ts'), 'utf8');
+    const medShareSrc = fs.readFileSync(path.join(rootDir, 'src/utils/meditationShareFormat.ts'), 'utf8');
+    assert.ok(retentionSrc.includes('tx('), 'retention.ts must use tx()');
+    assert.ok(medShareSrc.includes('tx('), 'meditationShareFormat.ts must use tx()');
+
+    const baseTaskInput = {
+      date: '2026-12-16',
+      settings: {
+        reminderTime: '21:00',
+        dailyCalorieGoal: 2000,
+        dailyWaterGoal: 2000,
+        enableNotifications: true,
+        weightUnit: 'kg' as const,
+        theme: 'auto' as const,
+      },
+      checkInRecords: [],
+      mealRecords: [],
+      waterRecords: [],
+      practiceRecords: [],
+      fastingSessions: [],
+      activeFasting: null,
+      retentionState: DEFAULT_RETENTION_STATE,
+    };
+    const enTasks = buildDailyTasks({ ...baseTaskInput, language: 'en', settings: { ...baseTaskInput.settings, language: 'en' } });
+    const jaTasks = buildDailyTasks({ ...baseTaskInput, language: 'ja', settings: { ...baseTaskInput.settings, language: 'ja' } });
+    assert.ok(jaTasks.length > 0 && jaTasks[0].title.length > 0, 'ja daily tasks should be non-empty');
+    assert.notEqual(
+      jaTasks[0].title,
+      enTasks[0].title,
+      `ja daily task fell back to English: ${jaTasks[0].title}`,
+    );
+
+    const sampleStats = {
+      totalCheckInDays: 1,
+      completedDays: 1,
+      currentStreak: 1,
+      longestStreak: 1,
+      totalMealsSkipped: 1,
+      totalCaloriesSaved: 500,
+      totalWeightLost: 0.1,
+      achievements: [],
+      completionRate: 100,
+      totalHoursSaved: 12,
+      currentAbstinenceStreak: 1,
+      longestAbstinenceStreak: 1,
+      streakInGracePeriod: false,
+      totalMeditationMinutes: 10,
+      totalMeditationDays: 1,
+      longestMeditationStreak: 1,
+      meditationSessionCount: 1,
+      longestMeditationSession: 10,
+      totalStandingMeditationMinutes: 0,
+      totalStandingMeditationDays: 0,
+      totalMerit: 0,
+      totalSingleFastingSessions: 0,
+      totalSingleFastingMinutes: 0,
+      currentSingleFastingStreak: 0,
+      longestSingleFastingStreak: 0,
+      fastingCaloriesSaved: 0,
+      fastingEstimatedWeightLoss: 0,
+    };
+    const sampleWeekly = {
+      weekKey: '2026-W50',
+      startDate: '2026-12-10',
+      endDate: '2026-12-16',
+      checkInDays: 1,
+      fastingDays: 1,
+      meditationMinutes: 10,
+      waterMl: 2000,
+      waterGoalDays: 1,
+      mealRecordDays: 1,
+      fastingSessions: 0,
+      perfectDays: 1,
+      averageStars: 4.0,
+      completionRate: 100,
+    };
+    const enGrowth = buildGrowthProfile(sampleStats, DEFAULT_RETENTION_STATE, sampleWeekly, 'en');
+    const koGrowth = buildGrowthProfile(sampleStats, DEFAULT_RETENTION_STATE, sampleWeekly, 'ko');
+    assert.ok(koGrowth.title.length > 0 && koGrowth.title !== enGrowth.title, `ko growth title unexpected: ${koGrowth.title}`);
+    assert.ok(koGrowth.badges.length > 0 && koGrowth.badges[0].title.length > 0 && koGrowth.badges[0].title !== enGrowth.badges[0].title, 'ko badges should be localized');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Modal, TextInput, Switch, ScrollView, Dimensions, Animated } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Modal, TextInput, Switch, ScrollView, Dimensions, Animated, KeyboardAvoidingView, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
@@ -557,11 +557,20 @@ export const CheckInCard: React.FC = () => {
           }
         }}
       >
-        <View style={modalMode === 'weightPicker' ? styles.pickerOverlay : styles.modalOverlay}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={modalMode === 'weightPicker' ? styles.pickerOverlay : styles.modalOverlay}
+        >
           <View style={modalMode === 'weightPicker' ? [styles.pickerContent, { backgroundColor: colors.card }] : [styles.modalContent, { backgroundColor: colors.card }]}>
             {modalMode === 'checkIn' ? (
               <>
-                <ScrollView style={styles.modalScroll} showsVerticalScrollIndicator={false} nestedScrollEnabled={true}>
+                <ScrollView
+                  style={styles.modalScroll}
+                  showsVerticalScrollIndicator={false}
+                  nestedScrollEnabled={true}
+                  keyboardShouldPersistTaps="handled"
+                  keyboardDismissMode="on-drag"
+                >
                   <Text style={[styles.modalTitle, { color: colors.text }]}>{t.checkInToday}</Text>
                   <Text style={[styles.modalQuestion, { color: colors.text }]}>
                     {t.checkInQuestion}
@@ -976,7 +985,7 @@ export const CheckInCard: React.FC = () => {
               </>
             )}
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Unfreeze Animation Modal */}

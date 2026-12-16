@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Modal,
   Platform,
+  KeyboardAvoidingView,
   TextInput,
   Alert,
 } from 'react-native';
@@ -1251,7 +1252,10 @@ export const StatsScreen: React.FC = () => {
         animationType="fade"
         onRequestClose={() => setShowTargetModal(false)}
       >
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 22 }}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 22 }}
+        >
           <Card style={{ width: '100%', maxWidth: 360, padding: 18 }}>
             <Text style={[styles.chartTitle, { color: colors.text }]}>
               {isZh ? `设定目标体重 (${useLb ? 'lb' : 'kg'})` : isEs ? `Peso Objetivo (${useLb ? 'lb' : 'kg'})` : txf(language, "Set Target Weight ({0})", useLb ? 'lb' : 'kg')}
@@ -1289,7 +1293,7 @@ export const StatsScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
           </Card>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <Modal

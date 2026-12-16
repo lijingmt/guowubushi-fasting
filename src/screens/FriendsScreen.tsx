@@ -130,7 +130,13 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={[styles.content, { paddingTop: embedded ? vs(12) : insets.top + vs(16) }]}
+      contentContainerStyle={[
+        styles.content,
+        {
+          paddingTop: embedded ? vs(12) : vs(16),
+          paddingBottom: insets.bottom + vs(24),
+        },
+      ]}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
       refreshControl={

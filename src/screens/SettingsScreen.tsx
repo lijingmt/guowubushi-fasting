@@ -12,6 +12,7 @@ import {
   Linking,
   Share,
   Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
@@ -1361,7 +1362,10 @@ export const SettingsScreen: React.FC = () => {
         animationType="fade"
         onRequestClose={() => setShowTimePicker(false)}
       >
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.modalOverlay}
+        >
           <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>{t.setReminderTime}</Text>
 
@@ -1412,7 +1416,7 @@ export const SettingsScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* 语言选择器 */}
@@ -1568,7 +1572,10 @@ export const SettingsScreen: React.FC = () => {
         animationType="fade"
         onRequestClose={() => setShowAffiliationModal(false)}
       >
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.modalOverlay}
+        >
           <View style={[styles.modalContentLarge, { backgroundColor: colors.card }]}>
             {(() => {
               const affCopy = getTempleAffiliationCopy(language);
@@ -1767,7 +1774,7 @@ export const SettingsScreen: React.FC = () => {
               );
             })()}
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Fasting Tier Picker */}
@@ -1866,7 +1873,10 @@ export const SettingsScreen: React.FC = () => {
         animationType="fade"
         onRequestClose={() => setShowImportModal(false)}
       >
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.modalOverlay}
+        >
           <View style={[styles.modalContentLarge, { backgroundColor: colors.card }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isZh ? '📥 从 JSON 恢复备份' : tx(language, "📥 Restore from Backup JSON")}
@@ -1964,7 +1974,7 @@ export const SettingsScreen: React.FC = () => {
               <Text style={[styles.cancelButtonText, { color: colors.text }]}>{t.cancel}</Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <Modal
@@ -1973,7 +1983,10 @@ export const SettingsScreen: React.FC = () => {
         animationType="fade"
         onRequestClose={() => setShowLocalHealthModal(false)}
       >
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.modalOverlay}
+        >
           <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isZh ? '🔒 本机健康指标录入（绝不上传云端）' : tx(language, "🔒 On-Device Health Log (Zero Cloud)")}
@@ -2075,7 +2088,7 @@ export const SettingsScreen: React.FC = () => {
               <Text style={[styles.cancelButtonText, { color: colors.text }]}>{t.cancel}</Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </ScrollView>
   );
