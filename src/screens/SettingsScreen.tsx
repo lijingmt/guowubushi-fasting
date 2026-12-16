@@ -24,6 +24,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useApp } from '../context/AppContext';
 import { useSocial } from '../context/SocialContext';
 import { Card } from '../components/Card';
+import { PractitionerCardModal } from '../components/PractitionerCardModal';
+import { calculatePeriodStats } from '../utils/leaderboardStats';
+import {
+  getAvatarVisual,
+  isPlaceholderNickname,
+  resolvePractitionerName,
+  type LeaderboardDisplayRow,
+} from '../utils/leaderboardDisplay';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { addLocalDays, getLocalDateString, isChineseLanguage } from '../utils/date';
@@ -80,6 +88,8 @@ export const SettingsScreen: React.FC = () => {
     isDarkMode,
     language,
     stats,
+    checkInRecords,
+    practiceRecords,
     growthProfile,
     retentionState,
     healthMetrics,
@@ -118,11 +128,48 @@ export const SettingsScreen: React.FC = () => {
   const [lhRhrInput, setLhRhrInput] = useState('');
   const [lhHrvInput, setLhHrvInput] = useState('');
   const [lhStepsInput, setLhStepsInput] = useState('');
+  const [showMyCardModal, setShowMyCardModal] = useState(false);
 
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
+
+  const myCardRow = useMemo<LeaderboardDisplayRow>(() => {
+    const uid = social.userId || 'local-practitioner';
+    const rawNickname = social.nickname || '';
+    const entry = calculatePeriodStats(
+      uid,
+      rawNickname,
+      checkInRecords,
+      practiceRecords,
+      stats.currentStreak
+    );
+    const lb = social.leaderboardData;
+    const medIdx = (lb?.meditation?.yearly || []).findIndex((e) => e.userId === uid);
+    const fastIdx = (lb?.fasting?.yearly || []).findIndex((e) => e.userId === uid);
+    const rank = medIdx >= 0 ? medIdx + 1 : fastIdx >= 0 ? fastIdx + 1 : 0;
+    const baseName = resolvePractitionerName(rawNickname, uid, language);
+    const visual = getAvatarVisual(uid, baseName);
+    return {
+      entry: { ...entry, rank },
+      rank,
+      baseName,
+      disambiguator: null,
+      isUnnamed: isPlaceholderNickname(rawNickname),
+      avatarBg: visual.bgColor,
+      avatarText: visual.textColor,
+      avatarInitial: visual.initial,
+    };
+  }, [
+    social.userId,
+    social.nickname,
+    social.leaderboardData,
+    checkInRecords,
+    practiceRecords,
+    stats.currentStreak,
+    language,
+  ]);
   const currentTier = FASTING_TIERS[settings.fastingTier || 'classic'];
   const currentGoal = FASTING_GOALS.find((g) => g.id === (settings.fastingGoal || 'mindful_discipline')) || FASTING_GOALS[2];
   const pilgrimage = useMemo(
@@ -1258,6 +1305,15 @@ export const SettingsScreen: React.FC = () => {
                 }}
               />
               <Divider />
+              <SettingItem
+                label={isZh ? '🪪 我的修行名片与曲线' : tx(language, 'My Practitioner Card')}
+                value={`${myCardRow.baseName} · 📈`}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setShowMyCardModal(true);
+                }}
+              />
+              <Divider />
             </>
           );
         })()}
@@ -2100,6 +2156,14 @@ export const SettingsScreen: React.FC = () => {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+
+      <PractitionerCardModal
+        visible={showMyCardModal}
+        row={myCardRow}
+        initialMetric="meditation"
+        isFriend={false}
+        onClose={() => setShowMyCardModal(false)}
+      />
     </ScrollView>
   );
 };

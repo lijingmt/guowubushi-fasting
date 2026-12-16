@@ -6978,6 +6978,29 @@ async function main() {
     assert.ok(medSrc.includes('keyboardDismissMode="on-drag"'), 'MeditationScreen missing keyboardDismissMode');
   });
 
+  await runSection('108. Self Practitioner Tag Parity & Settings My Practitioner Card Preview', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const modalSrc = fs.readFileSync(path.join(rootDir, 'src/components/PractitionerCardModal.tsx'), 'utf8');
+    assert.ok(modalSrc.includes('isValidTempleAffiliation'), 'PractitionerCardModal missing isValidTempleAffiliation');
+    assert.ok(modalSrc.includes('formatTempleAffiliationBadge'), 'PractitionerCardModal missing formatTempleAffiliationBadge');
+    assert.ok(modalSrc.includes('getTempleAffiliationRoleMeta'), 'PractitionerCardModal missing getTempleAffiliationRoleMeta');
+    assert.ok(modalSrc.includes('getSacredSiteById'), 'PractitionerCardModal missing getSacredSiteById');
+    assert.ok(modalSrc.includes('practitionerTag,'), 'PractitionerCardModal missing self practitionerTag in resolvedStats');
+
+    const settingsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/SettingsScreen.tsx'), 'utf8');
+    assert.ok(settingsSrc.includes('PractitionerCardModal'), 'SettingsScreen missing PractitionerCardModal');
+    assert.ok(settingsSrc.includes('showMyCardModal'), 'SettingsScreen missing showMyCardModal state');
+    assert.ok(settingsSrc.includes('myCardRow'), 'SettingsScreen missing myCardRow memo');
+    assert.ok(settingsSrc.includes("tx(language, 'My Practitioner Card')"), 'SettingsScreen missing My Practitioner Card i18n key');
+    assert.ok(settingsSrc.includes('resolvePractitionerName'), 'SettingsScreen missing resolvePractitionerName');
+
+    const phrasebook = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/i18n/uiPhrasebook.json'), 'utf8'));
+    for (const [lang, dict] of Object.entries(phrasebook)) {
+      const val = (dict as Record<string, string>)['My Practitioner Card'];
+      assert.ok(typeof val === 'string' && val.trim().length > 0, `Missing My Practitioner Card in ${lang}`);
+    }
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

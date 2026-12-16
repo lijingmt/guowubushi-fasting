@@ -21,6 +21,12 @@ import { buildPractitionerCurvePayload, type PracticeCurveMetric } from '../util
 import type { LeaderboardDisplayRow } from '../utils/leaderboardDisplay';
 import type { SharedStats } from '../types';
 import { PractitionerCurveChart } from './PractitionerCurveChart';
+import { getSacredSiteById } from '../data/sacredSites';
+import {
+  formatTempleAffiliationBadge,
+  getTempleAffiliationRoleMeta,
+  isValidTempleAffiliation,
+} from '../utils/templeAffiliation';
 import { tx } from '../i18n/uiPhrasebook';
 import { fs, rs, vs } from '../theme/responsive';
 
@@ -46,7 +52,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
   onOpenFriendDetail,
 }) => {
   const insets = useSafeAreaInsets();
-  const { language, colors, stats, checkInRecords, practiceRecords, t } = useApp();
+  const { language, colors, stats, settings, checkInRecords, practiceRecords, t } = useApp();
   const social = useSocial();
 
   const [cheered, setCheered] = useState(false);
@@ -71,6 +77,27 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     if (!entry) return null;
     if (isMe) {
       const localCurve = buildPractitionerCurvePayload(checkInRecords, practiceRecords);
+      let practitionerTag: string | undefined;
+      if (isValidTempleAffiliation(settings.templeAffiliation)) {
+        const aff = settings.templeAffiliation;
+        const site = aff.siteId ? getSacredSiteById(aff.siteId) || null : null;
+        const siteName = site ? (isZh ? site.name : site.localName || site.name) : null;
+        const badge = formatTempleAffiliationBadge(aff, siteName, language);
+        if (badge) {
+          practitionerTag = badge.slice(0, 32);
+        } else {
+          const meta = getTempleAffiliationRoleMeta(aff.role);
+          const fallbackLabel =
+            language === 'zh-Hant'
+              ? meta.shortZhHant
+              : language === 'zh'
+              ? meta.shortZh
+              : language === 'es'
+              ? meta.shortEs
+              : meta.shortEn;
+          practitionerTag = `${meta.icon} ${fallbackLabel}`.slice(0, 32);
+        }
+      }
       return {
         userId: entry.userId,
         nickname: (social.nickname || entry.nickname || '').trim(),
@@ -82,13 +109,25 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
         totalMeditationDays: stats.totalMeditationDays,
         totalFastingDays: stats.completedDays,
         longestStreak: stats.longestStreak,
+        practitionerTag,
         practiceStartDate: localCurve.practiceStartDate,
         dailyCurve: localCurve.dailyCurve,
         monthlyCurve: localCurve.monthlyCurve,
       };
     }
     return social.friendStatsMap[entry.userId] || null;
-  }, [entry, isMe, social.friendStatsMap, social.nickname, stats, checkInRecords, practiceRecords]);
+  }, [
+    entry,
+    isMe,
+    social.friendStatsMap,
+    social.nickname,
+    stats,
+    settings.templeAffiliation,
+    isZh,
+    language,
+    checkInRecords,
+    practiceRecords,
+  ]);
 
   const isLoadingRemote =
     Boolean(entry) &&

@@ -2565,7 +2565,8 @@
     "Dawn Sit": "朝の静坐",
     "Noon Pause": "正午の静息",
     "Night Calm": "夜の静心",
-    "Undo": "元に戻す"
+    "Undo": "元に戻す",
+    "My Practitioner Card": "🪪 マイ修行カード・曲線"
   },
   "ko": {
     "OK": "확인",
@@ -5133,7 +5134,8 @@
     "Dawn Sit": "새벽 정좌",
     "Noon Pause": "정오 휴식",
     "Night Calm": "밤의 고요",
-    "Undo": "되돌리기"
+    "Undo": "되돌리기",
+    "My Practitioner Card": "🪪 내 수행 카드 및 곡선"
   },
   "fr": {
     "OK": "OK",
@@ -7701,7 +7703,8 @@
     "Dawn Sit": "Assise de l'aube",
     "Noon Pause": "Pause de midi",
     "Night Calm": "Calme du soir",
-    "Undo": "Annuler"
+    "Undo": "Annuler",
+    "My Practitioner Card": "🪪 Ma carte et courbe de pratique"
   },
   "de": {
     "OK": "OK",
@@ -10269,7 +10272,8 @@
     "Dawn Sit": "Morgensitzung",
     "Noon Pause": "Mittagsruhe",
     "Night Calm": "Abendstille",
-    "Undo": "Rückgängig"
+    "Undo": "Rückgängig",
+    "My Practitioner Card": "🪪 Meine Praxiskarte & Kurve"
   },
   "pt": {
     "OK": "OK",
@@ -12837,7 +12841,8 @@
     "Dawn Sit": "Prática da aurora",
     "Noon Pause": "Pausa do meio-dia",
     "Night Calm": "Calma da noite",
-    "Undo": "Desfazer"
+    "Undo": "Desfazer",
+    "My Practitioner Card": "🪪 Meu cartão e curva de prática"
   },
   "ru": {
     "OK": "ОК",
@@ -15405,7 +15410,8 @@
     "Dawn Sit": "Утренняя практика",
     "Noon Pause": "Полуденная пауза",
     "Night Calm": "Вечерний покой",
-    "Undo": "Отменить"
+    "Undo": "Отменить",
+    "My Practitioner Card": "🪪 Моя карточка и кривая практики"
   },
   "ar": {
     "OK": "موافق",
@@ -17973,7 +17979,8 @@
     "Dawn Sit": "جلسة الفجر",
     "Noon Pause": "وقفة الظهيرة",
     "Night Calm": "هدوء المساء",
-    "Undo": "تراجع"
+    "Undo": "تراجع",
+    "My Practitioner Card": "🪪 بطاقتي ومنحنى ممارستي"
   },
   "it": {
     "OK": "OK",
@@ -20541,7 +20548,8 @@
     "Dawn Sit": "Pratica dell'alba",
     "Noon Pause": "Pausa di mezzogiorno",
     "Night Calm": "Quiete serale",
-    "Undo": "Annulla"
+    "Undo": "Annulla",
+    "My Practitioner Card": "🪪 La mia scheda e curva di pratica"
   },
   "hi": {
     "OK": "ठीक है",
@@ -23109,7 +23117,8 @@
     "Dawn Sit": "भोर का ध्यान",
     "Noon Pause": "दोपहर का विराम",
     "Night Calm": "रात्रि शांति",
-    "Undo": "पूर्ववत"
+    "Undo": "पूर्ववत",
+    "My Practitioner Card": "🪪 मेरा साधना कार्ड और वक्र"
   },
   "vi": {
     "OK": "Đồng ý",
@@ -25677,7 +25686,8 @@
     "Dawn Sit": "Thiền sáng",
     "Noon Pause": "Tĩnh tâm giữa trưa",
     "Night Calm": "Tĩnh tâm buổi tối",
-    "Undo": "Hoàn tác"
+    "Undo": "Hoàn tác",
+    "My Practitioner Card": "🪪 Thẻ tu tập & đường cong của tôi"
   },
   "th": {
     "OK": "ตกลง",
@@ -28245,7 +28255,8 @@
     "Dawn Sit": "สมาธิยามเช้า",
     "Noon Pause": "พักสงบยามเที่ยง",
     "Night Calm": "สงบใจยามค่ำ",
-    "Undo": "เลิกทำ"
+    "Undo": "เลิกทำ",
+    "My Practitioner Card": "🪪 การ์ดผู้ปฏิบัติและกราฟของฉัน"
   },
   "es": {
     "OK": "Aceptar",
@@ -30813,6 +30824,7 @@
     "Dawn Sit": "Práctica del alba",
     "Noon Pause": "Pausa del mediodía",
     "Night Calm": "Calma nocturna",
-    "Undo": "Deshacer"
+    "Undo": "Deshacer",
+    "My Practitioner Card": "🪪 Mi tarjeta y curva de práctica"
   }
 }
