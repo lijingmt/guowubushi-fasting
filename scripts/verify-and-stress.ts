@@ -6051,7 +6051,10 @@ async function main() {
         onlineListSrc.includes('getUserShortTag'),
       'OnlineMeditatorsList must resolve deterministic callsigns & short tags',
     );
-    assert.ok(friendsSrc.includes('getDeterministicCallsign') && friendsSrc.includes('RefreshControl'));
+    assert.ok(
+      (friendsSrc.includes('getDeterministicCallsign') || friendsSrc.includes('resolvePractitionerName')) &&
+        friendsSrc.includes('RefreshControl')
+    );
 
     for (const rel of [
       'src/screens/BedtimeListeningScreen.tsx',
@@ -7137,6 +7140,76 @@ async function main() {
     assert.ok(sheetsSrc.includes('scheduleModalSwap'), 'MeditationConfigSheets missing scheduleModalSwap');
     assert.ok(sheetsSrc.includes('clearModalSwapTimer'), 'MeditationConfigSheets missing clearModalSwapTimer');
     assert.ok(!/\bsetTimeout\(/.test(sheetsSrc), 'MeditationConfigSheets still has raw setTimeout call');
+  });
+
+  await runSection('112. PartyKit Rename Persistence to UserStats, Unified FriendsScreen Avatars, Curve Sync Spinner & Copy Haptics', async () => {
+    const room = new MockRoom();
+    const server = new FastingServer(room as any);
+    await server.onStart();
+
+    const conn = new MockConnection('conn_rename');
+    room.addConnection(conn);
+
+    await server.onMessage(
+      JSON.stringify({
+        type: 'shareStats',
+        payload: {
+          userId: 'user_rename_test',
+          nickname: 'Anonymous',
+          streak: 3,
+          totalMeditationMinutes: 90,
+          totalMerit: 15,
+          meditationSessionCount: 3,
+          longestMeditationSession: 30,
+          totalMeditationDays: 3,
+        },
+      }),
+      conn as any,
+    );
+
+    await server.onMessage(
+      JSON.stringify({
+        type: 'updateNickname',
+        userId: 'user_rename_test',
+        nickname: '松风行者',
+      }),
+      conn as any,
+    );
+
+    const persistedStats = (await room.storage.get('userStats:user_rename_test')) as { nickname?: string } | undefined;
+    assert.equal(persistedStats?.nickname, '松风行者', 'PartyKit updateNickname must persist updated nickname in userStats storage');
+
+    const rootDir = path.resolve(__dirname, '..');
+    const friendsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/FriendsScreen.tsx'), 'utf8');
+    assert.ok(friendsSrc.includes('resolvePractitionerName'), 'FriendsScreen missing resolvePractitionerName');
+    assert.ok(friendsSrc.includes('getAvatarVisual'), 'FriendsScreen missing getAvatarVisual');
+    assert.ok(friendsSrc.includes('avatarOnlineDot'), 'FriendsScreen missing avatarOnlineDot');
+    assert.ok(friendsSrc.includes('copiedCode') && friendsSrc.includes('copyTimerRef'), 'FriendsScreen missing non-blocking copy feedback + timer cleanup');
+
+    const chartSrc = fs.readFileSync(path.join(rootDir, 'src/components/PractitionerCurveChart.tsx'), 'utf8');
+    assert.ok(chartSrc.includes('ActivityIndicator'), 'PractitionerCurveChart missing ActivityIndicator during remote sync');
+
+    const srcRoot = path.join(rootDir, 'src');
+    const walkTsx = (dir: string, out: string[] = []) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walkTsx(full, out);
+        else if (entry.name.endsWith('.tsx')) out.push(full);
+      }
+      return out;
+    };
+    for (const filePath of walkTsx(srcRoot)) {
+      const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+      lines.forEach((line, idx) => {
+        if (line.includes('Clipboard.setStringAsync')) {
+          const ctx = lines.slice(Math.max(0, idx - 5), Math.min(lines.length, idx + 6)).join('\n');
+          assert.ok(
+            ctx.includes('Haptics'),
+            `${path.relative(rootDir, filePath)}:${idx + 1} Clipboard.setStringAsync missing Haptics feedback`
+          );
+        }
+      });
+    }
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

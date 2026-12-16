@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   PanResponder,
   StyleProp,
   StyleSheet,
@@ -334,7 +335,8 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
 
       {/* Smooth SVG Cubic Bezier Chart with Interactive Touch Scrubber Columns */}
       {isLoadingRemote && !sharedStats ? (
-        <View style={styles.emptyBox}>
+        <View style={[styles.emptyBox, styles.loadingRow]}>
+          <ActivityIndicator size="small" color={colors.primary} style={{ marginRight: rs(8) }} />
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{labels.syncing}</Text>
         </View>
       ) : series.points.length === 0 ? (
@@ -601,6 +603,9 @@ const styles = StyleSheet.create({
     height: vs(108),
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  loadingRow: {
+    flexDirection: 'row',
   },
   emptyText: {
     fontSize: fs(12),

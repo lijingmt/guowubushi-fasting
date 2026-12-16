@@ -203,6 +203,7 @@ export const SettingsScreen: React.FC = () => {
       : txf(language, "I'm practicing Circadian Zen Fasting with NoonFast — mindful fasting meets Eastern rhythm!\n{0}", appUrl);
 
     const copyAndAlert = async () => {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       await Clipboard.setStringAsync(appUrl);
       const copyMsg = (language === 'zh' || language === 'zh-Hant') ? '链接已复制到剪贴板' : language === 'es' ? 'Enlace copiado' : tx(language, "Link copied to clipboard");
       const openWeChatMsg = (language === 'zh' || language === 'zh-Hant')
@@ -812,7 +813,11 @@ export const SettingsScreen: React.FC = () => {
             </Text>
           </View>
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '复制' : tx(language, "Copy")}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             onPress={async () => {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
               await Clipboard.setStringAsync(social.userId);
               Alert.alert((language === 'zh' || language === 'zh-Hant') ? '已复制' : tx(language, "Copied!"));
             }}
@@ -1172,6 +1177,7 @@ export const SettingsScreen: React.FC = () => {
             setIsBackupBusy(true);
             try {
               const json = await exportBackupJson();
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
               await Clipboard.setStringAsync(json);
               const fileName = `guowubushi-backup-${getLocalDateString()}.json`;
               const backupFile = new File(Paths.cache, fileName);
@@ -1198,6 +1204,7 @@ export const SettingsScreen: React.FC = () => {
           onPress={async () => {
             try {
               const json = await exportBackupJson();
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
               await Clipboard.setStringAsync(json);
               Alert.alert(
                 isZh ? '已复制备份' : tx(language, "Backup Copied"),

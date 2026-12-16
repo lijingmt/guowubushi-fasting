@@ -427,6 +427,10 @@ export default class FastingServer implements Party.Server {
             await this.room.storage.put(`${LEADERBOARD_KEY_PREFIX}${userId}`, this.state.leaderboard[userId]);
             this.scheduleLeaderboardBroadcast();
           }
+          if (this.state.userStats[userId]) {
+            this.state.userStats[userId].nickname = nickname;
+            await this.room.storage.put(`${USER_STATS_KEY_PREFIX}${userId}`, this.state.userStats[userId]);
+          }
           this.broadcastAll(JSON.stringify({ type: "nicknameUpdate", userId, nickname }));
           break;
         }

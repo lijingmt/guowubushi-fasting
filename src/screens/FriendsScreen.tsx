@@ -21,7 +21,7 @@ import { Card } from '../components/Card';
 import { rs, vs, fs } from '../theme/responsive';
 import { getLocalDateString, isChineseLanguage } from '../utils/date';
 import { tx, txf } from '../i18n/uiPhrasebook';
-import { getDeterministicCallsign } from '../utils/leaderboardDisplay';
+import { getAvatarVisual, resolvePractitionerName } from '../utils/leaderboardDisplay';
 
 const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
 
@@ -49,8 +49,10 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   const navigation = useNavigation<any>();
 
   const [addCode, setAddCode] = useState('');
+  const [copiedCode, setCopiedCode] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const today = getLocalDateString();
   const encouragedToday = retentionState.friendEncouragementsSent[today] || [];
 
@@ -59,6 +61,10 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
       if (refreshTimerRef.current) {
         clearTimeout(refreshTimerRef.current);
         refreshTimerRef.current = null;
+      }
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
       }
     },
     []
@@ -196,14 +202,21 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
             accessibilityRole="button"
             accessibilityLabel={t.copyFriendCode}
             hitSlop={HIT_SLOP}
-            style={[styles.copyBtn, { backgroundColor: colors.primary }]}
+            style={[styles.copyBtn, { backgroundColor: copiedCode ? colors.success : colors.primary }]}
             onPress={async () => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
               await Clipboard.setStringAsync(userId);
-              Alert.alert(t.success, t.friendCodeCopied);
+              setCopiedCode(true);
+              if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+              copyTimerRef.current = setTimeout(() => {
+                copyTimerRef.current = null;
+                setCopiedCode(false);
+              }, 2000);
             }}
           >
-            <Text style={styles.copyBtnText}>{t.copyFriendCode}</Text>
+            <Text style={styles.copyBtnText}>
+              {copiedCode ? (isZh ? '✓ 已复制' : tx(language, 'Copied!')) : t.copyFriendCode}
+            </Text>
           </TouchableOpacity>
         </View>
       </Card>
@@ -244,7 +257,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           {friendRequests.map((req) => (
             <View key={req.id} style={[styles.requestRow, { borderBottomColor: colors.border }]}>
               <Text style={[styles.requestName, { color: colors.text }]}>
-                {(req.fromNickname || '').trim() || getDeterministicCallsign(req.fromUserId, language)}
+                {resolvePractitionerName(req.fromNickname, req.fromUserId, language)}
               </Text>
               <View style={styles.requestActions}>
                 <TouchableOpacity
@@ -290,10 +303,9 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
         ) : (
           buddyChallenges.map((challenge) => {
             const partnerId = challenge.users.find((id) => id !== userId) || challenge.users[0];
-            const partnerName =
-              (challenge.nicknames?.[partnerId] || '').trim() ||
-              (friends.find((f) => f.userId === partnerId)?.nickname || '').trim() ||
-              getDeterministicCallsign(partnerId, language);
+            const rawPartnerName =
+              challenge.nicknames?.[partnerId] || friends.find((f) => f.userId === partnerId)?.nickname;
+            const partnerName = resolvePractitionerName(rawPartnerName, partnerId, language);
             const myDates = challenge.litDates?.[userId] || [];
             const partnerDates = challenge.litDates?.[partnerId] || [];
             const myLitToday = myDates.includes(today);
@@ -338,8 +350,8 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           friends.map((friend) => {
             const isOnline = onlineUsers.some((u) => u.id === friend.userId);
             const encouraged = encouragedToday.includes(friend.userId);
-            const friendDisplayName =
-              (friend.nickname || '').trim() || getDeterministicCallsign(friend.userId, language);
+            const friendDisplayName = resolvePractitionerName(friend.nickname, friend.userId, language);
+            const visual = getAvatarVisual(friend.userId, friendDisplayName);
             return (
               <View key={friend.userId} style={[styles.friendRow, { borderBottomColor: colors.border }]}>
                 <View style={styles.friendTopRow}>
@@ -349,8 +361,9 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     style={styles.friendMain}
                     onPress={() => navigation.navigate('FriendDetail', { userId: friend.userId, nickname: friendDisplayName })}
                   >
-                    <View style={[styles.avatar, { backgroundColor: isOnline ? colors.success : colors.textSecondary }]}>
-                      <Text style={styles.avatarText}>{Array.from(friendDisplayName)[0].toUpperCase()}</Text>
+                    <View style={[styles.avatar, { backgroundColor: visual.bgColor }]}>
+                      <Text style={[styles.avatarText, { color: visual.textColor }]}>{visual.initial}</Text>
+                      {isOnline && <View style={[styles.avatarOnlineDot, { borderColor: colors.card }]} />}
                     </View>
                     <View style={styles.friendInfo}>
                       <Text style={[styles.friendName, { color: colors.text }]} numberOfLines={1}>
@@ -560,12 +573,23 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   avatar: {
+    position: 'relative',
     width: rs(40),
     height: rs(40),
     borderRadius: rs(20),
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: rs(10),
+  },
+  avatarOnlineDot: {
+    position: 'absolute',
+    right: -1,
+    bottom: -1,
+    width: rs(10),
+    height: rs(10),
+    borderRadius: rs(5),
+    backgroundColor: '#2E7D32',
+    borderWidth: 1.5,
   },
   avatarText: {
     color: '#fff',
