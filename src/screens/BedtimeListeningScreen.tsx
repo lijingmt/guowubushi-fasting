@@ -1431,6 +1431,23 @@ export const BedtimeListeningScreen: React.FC = () => {
     }
   };
 
+  const seekBySeconds = async (deltaSec: number) => {
+    Haptics.selectionAsync();
+    if (!mainSoundRef.current) return;
+    try {
+      const status = await mainSoundRef.current.getStatusAsync();
+      if (!status.isLoaded) return;
+      const dur = status.durationMillis || durationMs || selectedItem.durationSec * 1000;
+      const cur = status.positionMillis ?? positionMs;
+      const nextMs = Math.max(0, Math.min(Math.max(0, dur - 500), cur + deltaSec * 1000));
+      await mainSoundRef.current.setPositionAsync(nextMs);
+      lastUiPosUpdateRef.current = nextMs;
+      setPositionMs(nextMs);
+    } catch {
+      // Ignore seek errors when track is transitioning
+    }
+  };
+
   const stepTrack = (dir: 1 | -1) => {
     const list = filteredItems.length > 0 ? filteredItems : allClassics;
     const idx = list.findIndex((i) => i.id === selectedItem.id);
@@ -2355,6 +2372,9 @@ export const BedtimeListeningScreen: React.FC = () => {
           </TouchableOpacity>
 
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={isPlaying ? (isZh ? '暂停' : tx(language, '⏸ Pause')) : isZh ? '开始聆听' : tx(language, '▶ Listen')}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             onPress={() => void togglePlayPause()}
             style={{
               width: rs(36),
@@ -2375,6 +2395,9 @@ export const BedtimeListeningScreen: React.FC = () => {
           </TouchableOpacity>
 
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={isZh ? '下一首' : tx(language, 'Next ⏭')}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             onPress={() => {
               Haptics.selectionAsync();
               stepTrack(1);
@@ -2394,6 +2417,9 @@ export const BedtimeListeningScreen: React.FC = () => {
           </TouchableOpacity>
 
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={isZh ? (woodenFishOn ? '关闭木鱼伴奏' : '开启木鱼伴奏') : woodenFishOn ? intlUi.woodenFishOnLabel : intlUi.woodenFishOffLabel}
+            hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
             onPress={() => void toggleWoodenFish()}
             style={{
               flexShrink: 0,
@@ -2414,6 +2440,9 @@ export const BedtimeListeningScreen: React.FC = () => {
           </TouchableOpacity>
 
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={isZh ? '打开全文文稿' : intlUi.readerBtn}
+            hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
             onPress={() => {
               Haptics.selectionAsync();
               setReaderModalVisible(true);
@@ -2464,6 +2493,9 @@ export const BedtimeListeningScreen: React.FC = () => {
             }}
           >
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '收起文稿' : intlUi.closeBtn}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               onPress={() => setReaderModalVisible(false)}
               style={{
                 paddingHorizontal: rs(10),
@@ -2492,6 +2524,9 @@ export const BedtimeListeningScreen: React.FC = () => {
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '收藏经典' : tx(language, 'Favorite')}
+                hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                 onPress={() => toggleFavorite(selectedItem.id)}
                 style={{
                   paddingHorizontal: rs(8),
@@ -2513,6 +2548,9 @@ export const BedtimeListeningScreen: React.FC = () => {
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '生成海报' : intlUi.posterBtn}
+                hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
                 onPress={() => {
                   Haptics.selectionAsync();
                   openPosterSafely();
@@ -2531,6 +2569,9 @@ export const BedtimeListeningScreen: React.FC = () => {
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '传经分享' : intlUi.shareBtn}
+                hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
                 onPress={() => {
                   void handleShareClassicAudio(selectedItem);
                 }}
@@ -2753,24 +2794,46 @@ export const BedtimeListeningScreen: React.FC = () => {
               })}
             </ScrollView>
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(6) }}>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '上一首' : tx(language, '⏮ Prev')}
+                hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                 onPress={() => stepTrack(-1)}
                 style={{
-                  paddingHorizontal: rs(12),
+                  paddingHorizontal: rs(10),
                   paddingVertical: vs(8),
                   borderRadius: rs(10),
                   backgroundColor: colors.backgroundSecondary,
                 }}
               >
                 <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
-                  {isZh ? '⏮ 上一首' : tx(language, "⏮ Prev")}
+                  {isZh ? '⏮ 上一首' : tx(language, '⏮ Prev')}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '后退 15 秒' : tx(language, 'Rewind 15s')}
+                hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+                onPress={() => void seekBySeconds(-15)}
+                style={{
+                  paddingHorizontal: rs(9),
+                  paddingVertical: vs(8),
+                  borderRadius: rs(10),
+                  backgroundColor: colors.backgroundSecondary,
+                }}
+              >
+                <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.textSecondary }}>
+                  {'↺15s'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isPlaying ? (isZh ? '暂停' : tx(language, '⏸ Pause')) : isZh ? '开始聆听' : tx(language, '▶ Listen')}
+                hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                 onPress={() => void togglePlayPause()}
                 style={{
-                  paddingHorizontal: rs(24),
+                  paddingHorizontal: rs(20),
                   paddingVertical: vs(10),
                   borderRadius: rs(999),
                   backgroundColor: colors.primary,
@@ -2779,22 +2842,41 @@ export const BedtimeListeningScreen: React.FC = () => {
                 {loadingPct !== null ? (
                   <ActivityIndicator size="small" color="#FFF" />
                 ) : (
-                  <Text style={{ fontSize: fs(14), fontWeight: '800', color: '#FFF' }}>
-                    {isPlaying ? (isZh ? '⏸ 暂停' : tx(language, "⏸ Pause")) : isZh ? '▶ 开始聆听' : tx(language, "▶ Listen")}
+                  <Text style={{ fontSize: fs(13.5), fontWeight: '800', color: '#FFF' }}>
+                    {isPlaying ? (isZh ? '⏸ 暂停' : tx(language, '⏸ Pause')) : isZh ? '▶ 开始聆听' : tx(language, '▶ Listen')}
                   </Text>
                 )}
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '快进 15 秒' : tx(language, 'Forward 15s')}
+                hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+                onPress={() => void seekBySeconds(15)}
+                style={{
+                  paddingHorizontal: rs(9),
+                  paddingVertical: vs(8),
+                  borderRadius: rs(10),
+                  backgroundColor: colors.backgroundSecondary,
+                }}
+              >
+                <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.textSecondary }}>
+                  {'15s↻'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '下一首' : tx(language, 'Next ⏭')}
+                hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                 onPress={() => stepTrack(1)}
                 style={{
-                  paddingHorizontal: rs(12),
+                  paddingHorizontal: rs(10),
                   paddingVertical: vs(8),
                   borderRadius: rs(10),
                   backgroundColor: colors.backgroundSecondary,
                 }}
               >
                 <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
-                  {isZh ? '下一首 ⏭' : tx(language, "Next ⏭")}
+                  {isZh ? '下一首 ⏭' : tx(language, 'Next ⏭')}
                 </Text>
               </TouchableOpacity>
             </View>

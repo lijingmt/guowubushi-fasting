@@ -6060,6 +6060,34 @@ async function main() {
     assert.ok(appCtxSrc.includes('const todayWellness = useMemo('));
   });
 
+  await runSection('96. Tactile Tab UX, Friend-Request Badges, ±15s Listening Seek & Audio Fast-Failover', () => {
+    const rootDir = path.resolve(__dirname, '..');
+
+    const tabsSrc = fs.readFileSync(path.join(rootDir, 'src/navigation/Tabs.tsx'), 'utf8');
+    assert.ok(tabsSrc.includes('screenListeners={{'));
+    assert.ok(tabsSrc.includes('Haptics.selectionAsync()'));
+    assert.ok(tabsSrc.includes('tabBarBadge: pendingFriendRequests > 0'));
+    assert.ok(tabsSrc.includes('tabBarAccessibilityLabel'));
+    assert.ok(tabsSrc.includes('accessibilityRole="button"'));
+
+    const journeySrc = fs.readFileSync(path.join(rootDir, 'src/screens/JourneyScreen.tsx'), 'utf8');
+    assert.ok(journeySrc.includes('useSocial()'));
+    assert.ok(journeySrc.includes('accessibilityRole="tab"'));
+
+    const listeningSrc = fs.readFileSync(path.join(rootDir, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    assert.ok(listeningSrc.includes('const seekBySeconds'));
+    assert.ok(listeningSrc.includes('seekBySeconds(-15)'));
+    assert.ok(listeningSrc.includes('seekBySeconds(15)'));
+    assert.ok(listeningSrc.includes('accessibilityRole="button"'));
+    assert.ok(listeningSrc.includes('hitSlop='));
+
+    const cacheSrc = fs.readFileSync(path.join(rootDir, 'src/services/audioAssetCache.ts'), 'utf8');
+    assert.ok(cacheSrc.includes('async function downloadResumableWithTimeout'));
+    assert.ok(cacheSrc.includes('resumable.cancelAsync()'));
+    assert.ok(!cacheSrc.includes('FileSystem.downloadAsync('), 'All audio downloads must use downloadResumableWithTimeout');
+    assert.equal((cacheSrc.match(/resumable\.downloadAsync\(\)/g) || []).length, 1);
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

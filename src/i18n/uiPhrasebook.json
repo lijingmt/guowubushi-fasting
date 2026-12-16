@@ -2409,7 +2409,10 @@
     "Your NoonFast Pro subscription has been restored.": "NoonFast Pro の購読特典を復元しました。",
     "Your NoonFast Lite subscription has been restored.": "NoonFast Lite の購読特典を復元しました。",
     "No Active Subscription": "有効な購読が見つかりません",
-    "No active subscription was found for this {0} account.": "この {0} アカウントには有効な購読が見つかりませんでした。"
+    "No active subscription was found for this {0} account.": "この {0} アカウントには有効な購読が見つかりませんでした。",
+    "Favorite": "お気に入り",
+    "Rewind 15s": "15秒戻る",
+    "Forward 15s": "15秒進む"
   },
   "ko": {
     "OK": "확인",
@@ -4821,7 +4824,10 @@
     "Your NoonFast Pro subscription has been restored.": "NoonFast Pro 구독이 복원되었습니다.",
     "Your NoonFast Lite subscription has been restored.": "NoonFast Lite 구독이 복원되었습니다.",
     "No Active Subscription": "활성 구독 없음",
-    "No active subscription was found for this {0} account.": "이 {0} 계정에서 활성화된 구독을 찾지 못했습니다."
+    "No active subscription was found for this {0} account.": "이 {0} 계정에서 활성화된 구독을 찾지 못했습니다.",
+    "Favorite": "즐겨찾기",
+    "Rewind 15s": "15초 뒤로",
+    "Forward 15s": "15초 앞으로"
   },
   "fr": {
     "OK": "OK",
@@ -7233,7 +7239,10 @@
     "Your NoonFast Pro subscription has been restored.": "Votre abonnement NoonFast Pro a été restauré.",
     "Your NoonFast Lite subscription has been restored.": "Votre abonnement NoonFast Lite a été restauré.",
     "No Active Subscription": "Aucun abonnement actif",
-    "No active subscription was found for this {0} account.": "Aucun abonnement actif n'a été trouvé pour ce compte {0}."
+    "No active subscription was found for this {0} account.": "Aucun abonnement actif n'a été trouvé pour ce compte {0}.",
+    "Favorite": "Favori",
+    "Rewind 15s": "Reculer de 15 s",
+    "Forward 15s": "Avancer de 15 s"
   },
   "de": {
     "OK": "OK",
@@ -9645,7 +9654,10 @@
     "Your NoonFast Pro subscription has been restored.": "Ihr NoonFast Pro-Abo wurde wiederhergestellt.",
     "Your NoonFast Lite subscription has been restored.": "Ihr NoonFast Lite-Abo wurde wiederhergestellt.",
     "No Active Subscription": "Kein aktives Abo",
-    "No active subscription was found for this {0} account.": "Für dieses {0}-Konto wurde kein aktives Abo gefunden."
+    "No active subscription was found for this {0} account.": "Für dieses {0}-Konto wurde kein aktives Abo gefunden.",
+    "Favorite": "Favorit",
+    "Rewind 15s": "15 Sek. zurück",
+    "Forward 15s": "15 Sek. vor"
   },
   "pt": {
     "OK": "OK",
@@ -12057,7 +12069,10 @@
     "Your NoonFast Pro subscription has been restored.": "Sua assinatura NoonFast Pro foi restaurada.",
     "Your NoonFast Lite subscription has been restored.": "Sua assinatura NoonFast Lite foi restaurada.",
     "No Active Subscription": "Sem assinatura ativa",
-    "No active subscription was found for this {0} account.": "Nenhuma assinatura ativa foi encontrada para esta conta {0}."
+    "No active subscription was found for this {0} account.": "Nenhuma assinatura ativa foi encontrada para esta conta {0}.",
+    "Favorite": "Favorito",
+    "Rewind 15s": "Voltar 15s",
+    "Forward 15s": "Avançar 15s"
   },
   "ru": {
     "OK": "ОК",
@@ -14469,7 +14484,10 @@
     "Your NoonFast Pro subscription has been restored.": "Ваша подписка NoonFast Pro восстановлена.",
     "Your NoonFast Lite subscription has been restored.": "Ваша подписка NoonFast Lite восстановлена.",
     "No Active Subscription": "Нет активной подписки",
-    "No active subscription was found for this {0} account.": "Для этого аккаунта {0} не найдено активных подписок."
+    "No active subscription was found for this {0} account.": "Для этого аккаунта {0} не найдено активных подписок.",
+    "Favorite": "Избранное",
+    "Rewind 15s": "Назад на 15 с",
+    "Forward 15s": "Вперёд на 15 с"
   },
   "ar": {
     "OK": "موافق",
@@ -16881,7 +16899,10 @@
     "Your NoonFast Pro subscription has been restored.": "تمت استعادة اشتراك NoonFast Pro الخاص بك.",
     "Your NoonFast Lite subscription has been restored.": "تمت استعادة اشتراك NoonFast Lite الخاص بك.",
     "No Active Subscription": "لا يوجد اشتراك نشط",
-    "No active subscription was found for this {0} account.": "لم يتم العثور على اشتراك نشط لحساب {0} هذا."
+    "No active subscription was found for this {0} account.": "لم يتم العثور على اشتراك نشط لحساب {0} هذا.",
+    "Favorite": "المفضلة",
+    "Rewind 15s": "رجوع 15 ث",
+    "Forward 15s": "تقديم 15 ث"
   },
   "it": {
     "OK": "OK",
@@ -19293,7 +19314,10 @@
     "Your NoonFast Pro subscription has been restored.": "Il tuo abbonamento NoonFast Pro è stato ripristinato.",
     "Your NoonFast Lite subscription has been restored.": "Il tuo abbonamento NoonFast Lite è stato ripristinato.",
     "No Active Subscription": "Nessun abbonamento attivo",
-    "No active subscription was found for this {0} account.": "Nessun abbonamento attivo trovato per questo account {0}."
+    "No active subscription was found for this {0} account.": "Nessun abbonamento attivo trovato per questo account {0}.",
+    "Favorite": "Preferito",
+    "Rewind 15s": "Indietro 15s",
+    "Forward 15s": "Avanti 15s"
   },
   "hi": {
     "OK": "ठीक है",
@@ -21705,7 +21729,10 @@
     "Your NoonFast Pro subscription has been restored.": "आपकी NoonFast Pro सदस्यता पुनर्स्थापित हो गई है।",
     "Your NoonFast Lite subscription has been restored.": "आपकी NoonFast Lite सदस्यता पुनर्स्थापित हो गई है।",
     "No Active Subscription": "कोई सक्रिय सदस्यता नहीं",
-    "No active subscription was found for this {0} account.": "इस {0} खाते पर कोई सक्रिय सदस्यता नहीं मिली।"
+    "No active subscription was found for this {0} account.": "इस {0} खाते पर कोई सक्रिय सदस्यता नहीं मिली।",
+    "Favorite": "पसंदीदा",
+    "Rewind 15s": "15 सेकंड पीछे",
+    "Forward 15s": "15 सेकंड आगे"
   },
   "vi": {
     "OK": "Đồng ý",
@@ -24117,7 +24144,10 @@
     "Your NoonFast Pro subscription has been restored.": "Gói NoonFast Pro của bạn đã được khôi phục.",
     "Your NoonFast Lite subscription has been restored.": "Gói NoonFast Lite của bạn đã được khôi phục.",
     "No Active Subscription": "Chưa có gói đang hoạt động",
-    "No active subscription was found for this {0} account.": "Không tìm thấy gói đang hoạt động trên tài khoản {0} này."
+    "No active subscription was found for this {0} account.": "Không tìm thấy gói đang hoạt động trên tài khoản {0} này.",
+    "Favorite": "Yêu thích",
+    "Rewind 15s": "Tua lùi 15 giây",
+    "Forward 15s": "Tua tới 15 giây"
   },
   "th": {
     "OK": "ตกลง",
@@ -26529,7 +26559,10 @@
     "Your NoonFast Pro subscription has been restored.": "กู้คืนการสมัคร NoonFast Pro ของคุณแล้ว",
     "Your NoonFast Lite subscription has been restored.": "กู้คืนการสมัคร NoonFast Lite ของคุณแล้ว",
     "No Active Subscription": "ไม่พบการสมัครที่ใช้งานอยู่",
-    "No active subscription was found for this {0} account.": "ไม่พบการสมัครสมาชิกที่ใช้งานอยู่สำหรับบัญชี {0} นี้"
+    "No active subscription was found for this {0} account.": "ไม่พบการสมัครสมาชิกที่ใช้งานอยู่สำหรับบัญชี {0} นี้",
+    "Favorite": "รายการโปรด",
+    "Rewind 15s": "ย้อนกลับ 15 วิ",
+    "Forward 15s": "ไปหน้า 15 วิ"
   },
   "es": {
     "OK": "Aceptar",
@@ -28941,6 +28974,9 @@
     "Your NoonFast Pro subscription has been restored.": "Tu suscripción NoonFast Pro ha sido restaurada.",
     "Your NoonFast Lite subscription has been restored.": "Tu suscripción NoonFast Lite ha sido restaurada.",
     "No Active Subscription": "Sin Suscripción Activa",
-    "No active subscription was found for this {0} account.": "No se encontró ninguna suscripción activa para esta cuenta de {0}."
+    "No active subscription was found for this {0} account.": "No se encontró ninguna suscripción activa para esta cuenta de {0}.",
+    "Favorite": "Favorito",
+    "Rewind 15s": "Retroceder 15s",
+    "Forward 15s": "Adelantar 15s"
   }
 }

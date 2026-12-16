@@ -4,7 +4,9 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackHeaderProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
+import { useSocial } from '../context/SocialContext';
 import { HomeScreen } from '../screens/HomeScreen';
 import { MealsScreen } from '../screens/MealsScreen';
 import { StatsScreen } from '../screens/StatsScreen';
@@ -80,6 +82,8 @@ const TAB_LINKING: LinkingOptions<any> = {
 
 const TabNavigator = () => {
   const { colors, language, settings } = useApp();
+  const { friendRequests } = useSocial();
+  const pendingFriendRequests = friendRequests.length;
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
   const tabLabels = COMPACT_TAB_LABELS[language] || COMPACT_TAB_LABELS.en;
@@ -91,6 +95,11 @@ const TabNavigator = () => {
 
   return (
     <Tab.Navigator
+      screenListeners={{
+        tabPress: () => {
+          void Haptics.selectionAsync();
+        },
+      }}
       screenOptions={{
         headerShown: false,
         tabBarAllowFontScaling: false,
@@ -119,6 +128,7 @@ const TabNavigator = () => {
         component={HomeScreen}
         options={{
           tabBarLabel: tabLabels.home,
+          tabBarAccessibilityLabel: tabLabels.home,
           tabBarIcon: ({ color, focused }) => (
             <ZenIcon name="sundial" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
           ),
@@ -129,6 +139,7 @@ const TabNavigator = () => {
         component={MeditationScreen}
         options={{
           tabBarLabel: tabLabels.meditation,
+          tabBarAccessibilityLabel: tabLabels.meditation,
           tabBarIcon: ({ color, focused }) => (
             <ZenIcon name="lotus" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
           ),
@@ -139,6 +150,7 @@ const TabNavigator = () => {
         component={BedtimeListeningScreen}
         options={{
           tabBarLabel: getIntlListeningTabLabel(language),
+          tabBarAccessibilityLabel: getIntlListeningTabLabel(language),
           tabBarIcon: ({ color, focused }) => (
             <ZenIcon name="scroll" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
           ),
@@ -149,6 +161,7 @@ const TabNavigator = () => {
         component={showMealsThirdTab ? MealsScreen : CantongqiScreen}
         options={{
           tabBarLabel: showMealsThirdTab ? tabLabels.meals : tabLabels.alchemy,
+          tabBarAccessibilityLabel: showMealsThirdTab ? tabLabels.meals : tabLabels.alchemy,
           tabBarIcon: ({ color, focused }) => (
             <ZenIcon
               name={showMealsThirdTab ? 'spark' : 'flame'}
@@ -164,6 +177,14 @@ const TabNavigator = () => {
         component={JourneyScreen}
         options={{
           tabBarLabel: tabLabels.explore,
+          tabBarAccessibilityLabel: tabLabels.explore,
+          tabBarBadge: pendingFriendRequests > 0 ? pendingFriendRequests : undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: colors.error || '#E53935',
+            color: '#FFFFFF',
+            fontSize: 10,
+            fontWeight: '700',
+          },
           tabBarIcon: ({ color, focused }) => (
             <ZenIcon name="chart" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
           ),
@@ -174,6 +195,7 @@ const TabNavigator = () => {
         component={SettingsScreen}
         options={{
           tabBarLabel: tabLabels.settings,
+          tabBarAccessibilityLabel: tabLabels.settings,
           tabBarIcon: ({ color, focused }) => (
             <ZenIcon name="settings" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
           ),
@@ -220,7 +242,10 @@ const CustomStackHeader: React.FC<NativeStackHeaderProps> = ({
         <View style={{ width: 82, alignItems: 'flex-start', justifyContent: 'center' }}>
           {canReturn && (
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={backLabel}
               onPress={() => {
+                void Haptics.selectionAsync();
                 if (navigation.canGoBack()) {
                   navigation.goBack();
                 } else {

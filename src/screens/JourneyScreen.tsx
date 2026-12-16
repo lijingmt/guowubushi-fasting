@@ -3,6 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
+import { useSocial } from '../context/SocialContext';
 import { TempleMapScreen } from './TempleMapScreen';
 import { LeaderboardScreen } from './LeaderboardScreen';
 import { FriendsScreen } from './FriendsScreen';
@@ -13,6 +14,7 @@ type JourneyTab = 'pilgrimage' | 'leaderboard' | 'buddies';
 
 export const JourneyScreen: React.FC = () => {
   const { colors, language } = useApp();
+  const { friendRequests } = useSocial();
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
   const [activeTab, setActiveTab] = useState<JourneyTab>('pilgrimage');
@@ -60,9 +62,14 @@ export const JourneyScreen: React.FC = () => {
         >
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
+            const badgeCount = tab.id === 'buddies' ? friendRequests.length : 0;
+            const labelText = badgeCount > 0 ? `${tab.label} (${badgeCount})` : tab.label;
             return (
               <TouchableOpacity
                 key={tab.id}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={labelText}
                 style={[
                   styles.segmentButton,
                   active && { backgroundColor: colors.primary },
@@ -79,7 +86,7 @@ export const JourneyScreen: React.FC = () => {
                     { color: active ? '#FFFFFF' : colors.textSecondary },
                   ]}
                 >
-                  {tab.label}
+                  {labelText}
                 </Text>
               </TouchableOpacity>
             );

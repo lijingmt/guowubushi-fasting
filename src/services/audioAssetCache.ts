@@ -22,6 +22,27 @@ import { getCloudClassicLocalUri } from './classicsSyncManager';
 import { SCRIPTURE_AUDIO_GUIDES } from '../data/scriptureAudioGuides';
 
 export const AUDIO_CDN_BASE = 'https://guowubushi.net/audio';
+const MIRROR_DOWNLOAD_TIMEOUT_MS = 25_000;
+
+async function downloadResumableWithTimeout(
+  resumable: FileSystem.DownloadResumable,
+  timeoutMs = MIRROR_DOWNLOAD_TIMEOUT_MS
+): Promise<FileSystem.FileSystemDownloadResult | undefined> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    return await Promise.race([
+      resumable.downloadAsync(),
+      new Promise<undefined>((_, reject) => {
+        timer = setTimeout(() => {
+          void resumable.cancelAsync().catch(() => {});
+          reject(new Error(`Audio mirror download timed out after ${timeoutMs}ms`));
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 const CACHE_ROOT =
   Platform.OS === 'web' || !FileSystem.documentDirectory
@@ -109,11 +130,9 @@ export async function getCachedOrDownloadVoiceUri(
     try {
       await ensureDir(`${VOICE_CACHE_DIR}${language}/`);
       const tmpPath = `${localPath}.tmp`;
-      const result = await FileSystem.downloadAsync(
-        getVoiceCdnUrl(language, clipKey),
-        tmpPath
-      );
-      if (result.status >= 200 && result.status < 300) {
+      const resumable = FileSystem.createDownloadResumable(getVoiceCdnUrl(language, clipKey), tmpPath);
+      const result = await downloadResumableWithTimeout(resumable);
+      if (result && result.status >= 200 && result.status < 300) {
         const tmpInfo = await FileSystem.getInfoAsync(tmpPath);
         if (tmpInfo.exists && typeof tmpInfo.size === 'number' && tmpInfo.size > 1000) {
           await FileSystem.deleteAsync(localPath, { idempotent: true });
@@ -189,7 +208,7 @@ export async function getCachedOrDownloadScriptureUri(
               }
             }
           );
-          const res = await resumable.downloadAsync();
+          const res = await downloadResumableWithTimeout(resumable);
           if (res && res.status >= 200 && res.status < 300) {
             const tmpInfo = await FileSystem.getInfoAsync(tmpPath);
             if (tmpInfo.exists && typeof tmpInfo.size === 'number' && tmpInfo.size > 50000) {
@@ -265,7 +284,7 @@ export async function getCachedOrDownloadGuideUri(
               }
             }
           );
-          const res = await resumable.downloadAsync();
+          const res = await downloadResumableWithTimeout(resumable);
           if (res && res.status >= 200 && res.status < 300) {
             const tmpInfo = await FileSystem.getInfoAsync(tmpPath);
             if (tmpInfo.exists && typeof tmpInfo.size === 'number' && tmpInfo.size > 20000) {
@@ -502,8 +521,9 @@ export async function shareOfflineClassicAudio(
         for (const url of buildResilientAudioUrls(kind, filename)) {
           try {
             await FileSystem.deleteAsync(tmpPath, { idempotent: true });
-            const res = await FileSystem.downloadAsync(url, tmpPath);
-            if (res.status >= 200 && res.status < 300) {
+            const resumable = FileSystem.createDownloadResumable(url, tmpPath);
+            const res = await downloadResumableWithTimeout(resumable);
+            if (res && res.status >= 200 && res.status < 300) {
               const info = await FileSystem.getInfoAsync(tmpPath);
               if (info.exists && typeof info.size === 'number' && info.size > 20000) {
                 await FileSystem.deleteAsync(localPath, { idempotent: true });
