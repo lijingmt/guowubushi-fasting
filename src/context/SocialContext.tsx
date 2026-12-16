@@ -23,6 +23,13 @@ import {
   removeFriend as storageRemoveFriend,
 } from '../services/storage';
 import { calculatePeriodStats } from '../utils/leaderboardStats';
+import { buildPractitionerCurvePayload } from '../utils/practitionerCurve';
+import {
+  formatTempleAffiliationBadge,
+  getTempleAffiliationRoleMeta,
+  isValidTempleAffiliation,
+} from '../utils/templeAffiliation';
+import { getSacredSiteById } from '../data/sacredSites';
 import { useApp } from './AppContext';
 
 interface LeaderboardData {
@@ -59,6 +66,7 @@ interface SocialContextType {
   shareMyStats: (stats: SharedStats) => void;
   getFriendStats: (userId: string) => void;
   friendStatsMap: Record<string, SharedStats>;
+  statsNotFoundMap: Record<string, boolean>;
 
   connect: () => void;
   disconnect: () => void;
@@ -99,6 +107,7 @@ export function SocialProvider({ children }: { children: ReactNode }) {
   const {
     isLoading,
     stats,
+    settings,
     checkInRecords,
     practiceRecords,
     recordFriendEncouragement,
@@ -317,7 +326,35 @@ export function SocialProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isLoading || !partykit.isConnected || !userId) return;
 
-    const sharedPayload: SharedStats = {
+    const { dailyCurve, monthlyCurve, practiceStartDate } = buildPractitionerCurvePayload(
+      checkInRecords,
+      practiceRecords,
+    );
+
+    let practitionerTag: string | undefined;
+    if (isValidTempleAffiliation(settings.templeAffiliation)) {
+      const aff = settings.templeAffiliation;
+      const isZhLoc = settings.language === 'zh' || settings.language === 'zh-Hant';
+      const site = aff.siteId ? getSacredSiteById(aff.siteId) || null : null;
+      const siteName = site ? (isZhLoc ? site.name : site.localName || site.name) : null;
+      const badge = formatTempleAffiliationBadge(aff, siteName, settings.language);
+      if (badge) {
+        practitionerTag = badge.slice(0, 32);
+      } else {
+        const meta = getTempleAffiliationRoleMeta(aff.role);
+        const fallbackLabel =
+          settings.language === 'zh-Hant'
+            ? meta.shortZhHant
+            : settings.language === 'zh'
+            ? meta.shortZh
+            : settings.language === 'es'
+            ? meta.shortEs
+            : meta.shortEn;
+        practitionerTag = `${meta.icon} ${fallbackLabel}`.slice(0, 32);
+      }
+    }
+
+    const corePayload: SharedStats = {
       userId,
       nickname,
       streak: stats.currentStreak,
@@ -326,23 +363,38 @@ export function SocialProvider({ children }: { children: ReactNode }) {
       meditationSessionCount: stats.meditationSessionCount,
       longestMeditationSession: stats.longestMeditationSession,
       totalMeditationDays: stats.totalMeditationDays,
+      totalFastingDays: stats.completedDays,
+      longestStreak: stats.longestStreak,
+      practitionerTag,
+      practiceStartDate,
+      dailyCurve,
+      monthlyCurve,
     };
-    const sharedKey = JSON.stringify(sharedPayload);
+    const sharedKey = JSON.stringify(corePayload);
     if (sharedKey === lastSharedStatsRef.current) return;
 
     lastSharedStatsRef.current = sharedKey;
-    shareStatsToServer(sharedPayload);
+    shareStatsToServer({
+      ...corePayload,
+      updatedAt: Date.now(),
+    });
   }, [
     isLoading,
     partykit.isConnected,
     userId,
     nickname,
+    checkInRecords,
+    practiceRecords,
+    settings.templeAffiliation,
+    settings.language,
     stats.currentStreak,
     stats.totalMeditationMinutes,
     stats.totalMerit,
     stats.meditationSessionCount,
     stats.longestMeditationSession,
     stats.totalMeditationDays,
+    stats.completedDays,
+    stats.longestStreak,
     shareStatsToServer,
   ]);
 
@@ -376,6 +428,7 @@ export function SocialProvider({ children }: { children: ReactNode }) {
     shareMyStats,
     getFriendStats,
     friendStatsMap: partykit.friendStatsMap,
+    statsNotFoundMap: partykit.statsNotFoundMap,
     connect,
     disconnect,
     goOnline,

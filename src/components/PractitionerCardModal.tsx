@@ -1,0 +1,568 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
+import { useApp } from '../context/AppContext';
+import { useSocial } from '../context/SocialContext';
+import { formatMeditationDurationParts, getMeditationRankBadge } from '../utils/meditationShareFormat';
+import { buildPractitionerCurvePayload, type PracticeCurveMetric } from '../utils/practitionerCurve';
+import type { LeaderboardDisplayRow } from '../utils/leaderboardDisplay';
+import type { SharedStats } from '../types';
+import { PractitionerCurveChart } from './PractitionerCurveChart';
+import { tx } from '../i18n/uiPhrasebook';
+import { fs, rs, vs } from '../theme/responsive';
+
+interface PractitionerCardModalProps {
+  visible: boolean;
+  row: LeaderboardDisplayRow | null;
+  initialMetric?: PracticeCurveMetric;
+  isFriend: boolean;
+  onClose: () => void;
+  onEditMyNickname: () => void;
+  onOpenFriendDetail: (userId: string, displayName: string) => void;
+}
+
+const TROPHIES = ['🥇', '🥈', '🥉'];
+
+export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
+  visible,
+  row,
+  initialMetric = 'meditation',
+  isFriend,
+  onClose,
+  onEditMyNickname,
+  onOpenFriendDetail,
+}) => {
+  const insets = useSafeAreaInsets();
+  const { language, colors, stats, checkInRecords, practiceRecords, t } = useApp();
+  const social = useSocial();
+
+  const [cheered, setCheered] = useState(false);
+  const [friendRequested, setFriendRequested] = useState(false);
+
+  const isHant = language === 'zh-Hant';
+  const isZh = language === 'zh' || isHant;
+
+  const entry = row?.entry || null;
+  const userId = entry?.userId || '';
+  const isMe = Boolean(userId && userId === social.userId);
+
+  useEffect(() => {
+    setCheered(false);
+    setFriendRequested(false);
+  }, [userId, visible]);
+
+  // Self: always build live local SharedStats + 30d/24m curve instantly
+  const resolvedStats: SharedStats | null = useMemo(() => {
+    if (!entry) return null;
+    if (isMe) {
+      const localCurve = buildPractitionerCurvePayload(checkInRecords, practiceRecords);
+      return {
+        userId: entry.userId,
+        nickname: (social.nickname || entry.nickname || '').trim(),
+        streak: stats.currentStreak,
+        totalMeditationMinutes: stats.totalMeditationMinutes,
+        totalMerit: stats.totalMerit,
+        meditationSessionCount: stats.meditationSessionCount,
+        longestMeditationSession: stats.longestMeditationSession,
+        totalMeditationDays: stats.totalMeditationDays,
+        totalFastingDays: stats.completedDays,
+        longestStreak: stats.longestStreak,
+        practiceStartDate: localCurve.practiceStartDate,
+        dailyCurve: localCurve.dailyCurve,
+        monthlyCurve: localCurve.monthlyCurve,
+      };
+    }
+    return social.friendStatsMap[entry.userId] || null;
+  }, [entry, isMe, social.friendStatsMap, social.nickname, stats, checkInRecords, practiceRecords]);
+
+  const isLoadingRemote =
+    Boolean(entry) &&
+    !isMe &&
+    !resolvedStats &&
+    !social.statsNotFoundMap[userId];
+
+  const isOnline = useMemo(
+    () => Boolean(userId && social.onlineUsers.some((u) => u.id === userId)),
+    [userId, social.onlineUsers]
+  );
+
+  const labels = useMemo(
+    () => ({
+      cardHeader: isHant ? '修行人名片' : isZh ? '修行人名片' : tx(language, 'Practitioner Card'),
+      onlineNow: isHant ? '正在共修' : isZh ? '正在共修' : tx(language, 'Online Now'),
+      rank: isHant ? '排行' : isZh ? '排行' : tx(language, 'Rank'),
+      since: isHant ? '啟程' : isZh ? '始于' : tx(language, 'Since'),
+      streak: isHant ? '連勝' : isZh ? '连胜' : tx(language, 'Streak'),
+      daysUnit: isZh ? '天' : tx(language, 'days'),
+      fastDays: isHant ? '過午累計' : isZh ? '过午天数' : tx(language, 'Noon Fasts'),
+      medTotal: isHant ? '靜坐累計' : isZh ? '打坐累计' : tx(language, 'Meditation'),
+      longestMerit: isHant ? '最長單次 / 功德' : isZh ? '最长 / 功德' : tx(language, 'Longest / Merit'),
+      cheer: isHant ? '🙏 隨喜鼓勵' : isZh ? '🙏 随喜鼓励' : tx(language, 'Cheer'),
+      cheered: isHant ? '✨ 已隨喜致意' : isZh ? '✨ 已随喜致意' : tx(language, 'Cheered'),
+      addFriend: isHant ? '結為道友' : isZh ? '结为道友' : tx(language, '+ Add Friend'),
+      sent: isHant ? '✓ 已發送邀請' : isZh ? '✓ 已发送邀请' : tx(language, 'Request Sent'),
+      viewProfile: isHant ? '查看道友主頁 ›' : isZh ? '查看道友主页 ›' : tx(language, 'View Profile'),
+      editNickname: isHant ? '✏️ 修改道號 / 暱稱' : isZh ? '✏️ 修改道号 / 昵称' : tx(language, 'Edit Nickname'),
+      close: isZh ? '关闭' : tx(language, 'Close'),
+    }),
+    [isZh, isHant, language]
+  );
+
+  if (!row || !entry) return null;
+
+  const rankBadge = row.rank <= 3 ? `${TROPHIES[row.rank - 1]} #${row.rank}` : `#${row.rank}`;
+  const streakVal = resolvedStats?.streak ?? entry.currentStreak ?? 0;
+  const totalFasting = resolvedStats?.totalFastingDays ?? entry.fastingDaysThisYear ?? 0;
+  const totalMedMins = resolvedStats?.totalMeditationMinutes ?? entry.meditationMinutesThisYear ?? 0;
+  const medCompact = formatMeditationDurationParts(totalMedMins, language).compact;
+  const medStageBadge = getMeditationRankBadge(totalMedMins, language);
+  const longestVal = resolvedStats?.longestMeditationSession ?? 0;
+  const meritVal = resolvedStats?.totalMerit ?? 0;
+  const longestCompact = longestVal > 0 ? formatMeditationDurationParts(longestVal, language).compact : `${meritVal}`;
+  const sinceText = resolvedStats?.practiceStartDate
+    ? resolvedStats.practiceStartDate.slice(0, 7)
+    : null;
+
+  const handleCheer = async () => {
+    if (isMe || cheered) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setCheered(true);
+    await social.sendFriendEncouragement(entry.userId, row.baseName, 'cheer');
+  };
+
+  const handleAddFriend = () => {
+    if (isMe || isFriend || friendRequested) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setFriendRequested(true);
+    social.sendFriendRequest(entry.userId);
+  };
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      <Pressable
+        style={styles.backdrop}
+        onPress={onClose}
+      >
+        <Pressable
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              marginBottom: Math.max(insets.bottom, vs(12)),
+            },
+          ]}
+          onPress={(e) => e.stopPropagation()}
+        >
+          {/* Top bar */}
+          <View style={styles.topBar}>
+            <Text style={[styles.topLabel, { color: colors.textSecondary }]}>
+              🪷 {labels.cardHeader}
+            </Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={labels.close}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              onPress={onClose}
+              style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
+            >
+              <Text style={[styles.closeBtnText, { color: colors.textSecondary }]}>✕</Text>
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.scrollBody}
+          >
+            {/* Practitioner Seal Header */}
+            <View style={styles.identityRow}>
+              <View style={styles.avatarWrap}>
+                <View style={[styles.avatar, { backgroundColor: row.avatarBg }]}>
+                  <Text style={[styles.avatarInitial, { color: row.avatarText }]}>
+                    {row.avatarInitial}
+                  </Text>
+                </View>
+                {isOnline && <View style={[styles.onlineDot, { borderColor: colors.card }]} />}
+              </View>
+
+              <View style={styles.identityMeta}>
+                <View style={styles.nameRow}>
+                  <Text style={[styles.nameText, { color: colors.text }]} numberOfLines={1}>
+                    {row.baseName}
+                  </Text>
+                  {row.disambiguator && (
+                    <View style={[styles.tagPill, { backgroundColor: colors.backgroundSecondary }]}>
+                      <Text style={[styles.tagPillText, { color: colors.textSecondary }]}>
+                        {row.disambiguator}
+                      </Text>
+                    </View>
+                  )}
+                  {isMe && (
+                    <View style={[styles.mePill, { backgroundColor: colors.primary + '1F' }]}>
+                      <Text style={[styles.mePillText, { color: colors.primary }]}>{t.you}</Text>
+                    </View>
+                  )}
+                </View>
+
+                <View style={styles.badgesRow}>
+                  <View style={[styles.stagePill, { backgroundColor: colors.primary + '16', borderColor: colors.primary + '44' }]}>
+                    <Text style={[styles.stagePillText, { color: colors.primary }]}>
+                      {rankBadge} · {medStageBadge}
+                    </Text>
+                  </View>
+                  {isOnline && (
+                    <View style={styles.onlinePill}>
+                      <Text style={styles.onlinePillText}>● {labels.onlineNow}</Text>
+                    </View>
+                  )}
+                </View>
+
+                {(resolvedStats?.practitionerTag || sinceText) && (
+                  <Text style={[styles.subInfo, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {[resolvedStats?.practitionerTag, sinceText ? `${labels.since} ${sinceText}` : null]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
+                )}
+              </View>
+            </View>
+
+            {/* 4-cell KPI Strip */}
+            <View style={[styles.kpiStrip, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
+              <View style={styles.kpiCell}>
+                <Text style={[styles.kpiVal, { color: colors.primary }]} numberOfLines={1}>
+                  🔥 {streakVal}
+                </Text>
+                <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1}>
+                  {labels.streak} ({labels.daysUnit})
+                </Text>
+              </View>
+              <View style={[styles.kpiDivider, { backgroundColor: colors.border }]} />
+              <View style={styles.kpiCell}>
+                <Text style={[styles.kpiVal, { color: '#C68B33' }]} numberOfLines={1}>
+                  {totalFasting}
+                </Text>
+                <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1}>
+                  {labels.fastDays}
+                </Text>
+              </View>
+              <View style={[styles.kpiDivider, { backgroundColor: colors.border }]} />
+              <View style={styles.kpiCell}>
+                <Text style={[styles.kpiVal, { color: colors.text }]} numberOfLines={1}>
+                  {medCompact}
+                </Text>
+                <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1}>
+                  {labels.medTotal}
+                </Text>
+              </View>
+              <View style={[styles.kpiDivider, { backgroundColor: colors.border }]} />
+              <View style={styles.kpiCell}>
+                <Text style={[styles.kpiVal, { color: colors.text }]} numberOfLines={1}>
+                  {longestVal > 0 ? longestCompact : `✨ ${meritVal}`}
+                </Text>
+                <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1}>
+                  {labels.longestMerit}
+                </Text>
+              </View>
+            </View>
+
+            {/* Full Practice Curve */}
+            <PractitionerCurveChart
+              entry={entry}
+              sharedStats={resolvedStats}
+              initialMetric={initialMetric}
+              language={language}
+              colors={colors}
+              isLoadingRemote={isLoadingRemote}
+              containerStyle={styles.curveBox}
+            />
+          </ScrollView>
+
+          {/* Footer Action Buttons */}
+          <View style={styles.footerActions}>
+            {isMe ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={labels.editNickname}
+                style={[styles.primaryActionBtn, { backgroundColor: colors.primary }]}
+                onPress={onEditMyNickname}
+              >
+                <Text style={styles.primaryActionText}>{labels.editNickname}</Text>
+              </TouchableOpacity>
+            ) : (
+              <>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={cheered ? labels.cheered : labels.cheer}
+                  disabled={cheered}
+                  style={[
+                    styles.secondaryActionBtn,
+                    {
+                      backgroundColor: cheered ? colors.primary + '16' : colors.backgroundSecondary,
+                      borderColor: cheered ? colors.primary : colors.border,
+                    },
+                  ]}
+                  onPress={handleCheer}
+                >
+                  <Text
+                    style={[
+                      styles.secondaryActionText,
+                      { color: cheered ? colors.primary : colors.text },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {cheered ? labels.cheered : labels.cheer}
+                  </Text>
+                </TouchableOpacity>
+
+                {isFriend ? (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={labels.viewProfile}
+                    style={[styles.primaryActionBtn, { backgroundColor: colors.primary }]}
+                    onPress={() => {
+                      onClose();
+                      onOpenFriendDetail(entry.userId, row.baseName);
+                    }}
+                  >
+                    <Text style={styles.primaryActionText} numberOfLines={1}>
+                      {labels.viewProfile}
+                    </Text>
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={friendRequested ? labels.sent : labels.addFriend}
+                    disabled={friendRequested}
+                    style={[
+                      styles.primaryActionBtn,
+                      { backgroundColor: friendRequested ? colors.success + '88' : colors.success },
+                    ]}
+                    onPress={handleAddFriend}
+                  >
+                    <Text style={styles.primaryActionText} numberOfLines={1}>
+                      {friendRequested ? labels.sent : labels.addFriend}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </>
+            )}
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+};
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.52)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: rs(14),
+    paddingVertical: vs(18),
+  },
+  card: {
+    width: '100%',
+    maxWidth: 440,
+    maxHeight: '90%',
+    borderRadius: rs(20),
+    borderWidth: 1,
+    paddingHorizontal: rs(16),
+    paddingTop: vs(14),
+    paddingBottom: vs(14),
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: vs(10),
+  },
+  topLabel: {
+    fontSize: fs(12.5),
+    fontWeight: '700',
+    letterSpacing: 0.3,
+  },
+  closeBtn: {
+    width: rs(28),
+    height: rs(28),
+    borderRadius: rs(14),
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  closeBtnText: {
+    fontSize: fs(13),
+    fontWeight: '700',
+  },
+  scrollBody: {
+    paddingBottom: vs(6),
+  },
+  identityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rs(12),
+    marginBottom: vs(12),
+  },
+  avatarWrap: {
+    position: 'relative',
+  },
+  avatar: {
+    width: rs(52),
+    height: rs(52),
+    borderRadius: rs(26),
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarInitial: {
+    fontSize: fs(20),
+    fontWeight: '800',
+  },
+  onlineDot: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: rs(13),
+    height: rs(13),
+    borderRadius: rs(7),
+    backgroundColor: '#22C55E',
+    borderWidth: 2,
+  },
+  identityMeta: {
+    flex: 1,
+    minWidth: 0,
+  },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rs(6),
+  },
+  nameText: {
+    fontSize: fs(17),
+    fontWeight: '800',
+    flexShrink: 1,
+  },
+  tagPill: {
+    paddingHorizontal: rs(6),
+    paddingVertical: vs(2),
+    borderRadius: rs(6),
+  },
+  tagPillText: {
+    fontSize: fs(10.5),
+    fontWeight: '700',
+  },
+  mePill: {
+    paddingHorizontal: rs(6),
+    paddingVertical: vs(2),
+    borderRadius: rs(6),
+  },
+  mePillText: {
+    fontSize: fs(10.5),
+    fontWeight: '700',
+  },
+  badgesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: rs(6),
+    marginTop: vs(4),
+  },
+  stagePill: {
+    paddingHorizontal: rs(8),
+    paddingVertical: vs(2.5),
+    borderRadius: rs(9),
+    borderWidth: 1,
+  },
+  stagePillText: {
+    fontSize: fs(11),
+    fontWeight: '700',
+  },
+  onlinePill: {
+    paddingHorizontal: rs(7),
+    paddingVertical: vs(2.5),
+    borderRadius: rs(9),
+    backgroundColor: 'rgba(34, 197, 94, 0.14)',
+  },
+  onlinePillText: {
+    fontSize: fs(10.5),
+    fontWeight: '700',
+    color: '#16A34A',
+  },
+  subInfo: {
+    fontSize: fs(11),
+    marginTop: vs(4),
+  },
+  kpiStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: rs(12),
+    borderWidth: 1,
+    paddingVertical: vs(9),
+    paddingHorizontal: rs(6),
+  },
+  kpiCell: {
+    flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: rs(3),
+  },
+  kpiVal: {
+    fontSize: fs(14),
+    fontWeight: '800',
+  },
+  kpiLbl: {
+    fontSize: fs(10),
+    marginTop: vs(2),
+  },
+  kpiDivider: {
+    width: StyleSheet.hairlineWidth,
+    height: vs(24),
+  },
+  curveBox: {
+    marginTop: vs(12),
+  },
+  footerActions: {
+    flexDirection: 'row',
+    gap: rs(10),
+    marginTop: vs(12),
+  },
+  secondaryActionBtn: {
+    flex: 1,
+    paddingVertical: vs(11),
+    paddingHorizontal: rs(10),
+    borderRadius: rs(12),
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryActionText: {
+    fontSize: fs(13),
+    fontWeight: '700',
+  },
+  primaryActionBtn: {
+    flex: 1,
+    paddingVertical: vs(11),
+    paddingHorizontal: rs(10),
+    borderRadius: rs(12),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryActionText: {
+    fontSize: fs(13),
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+});

@@ -37,6 +37,18 @@ interface FriendRequest {
   timestamp: number;
 }
 
+interface PracticeCurveDayPoint {
+  date: string;
+  fasting: 0 | 1;
+  meditation: number;
+}
+
+interface PracticeCurveMonthPoint {
+  month: string;
+  fastingDays: number;
+  meditationMinutes: number;
+}
+
 interface SharedStats {
   userId: string;
   nickname: string;
@@ -46,6 +58,13 @@ interface SharedStats {
   meditationSessionCount: number;
   longestMeditationSession: number;
   totalMeditationDays: number;
+  totalFastingDays?: number;
+  longestStreak?: number;
+  practitionerTag?: string;
+  practiceStartDate?: string;
+  dailyCurve?: PracticeCurveDayPoint[];
+  monthlyCurve?: PracticeCurveMonthPoint[];
+  updatedAt?: number;
 }
 
 interface FriendEncouragement {
@@ -417,16 +436,8 @@ export default class FastingServer implements Party.Server {
           const userId = typeof payload?.userId === "string" ? payload.userId.trim() : "";
           if (!userId || !this.bindOrVerifySender(sender, userId)) break;
 
-          const normalizedStats: SharedStats = {
-            userId: userId.substring(0, 100),
-            nickname: typeof payload?.nickname === "string" ? payload.nickname.substring(0, 40) : "",
-            streak: this.clampNumber(payload?.streak, 36500),
-            totalMeditationMinutes: this.clampNumber(payload?.totalMeditationMinutes, 10_000_000),
-            totalMerit: this.clampNumber(payload?.totalMerit, 10_000_000),
-            meditationSessionCount: this.clampNumber(payload?.meditationSessionCount, 1_000_000),
-            longestMeditationSession: this.clampNumber(payload?.longestMeditationSession, 1440),
-            totalMeditationDays: this.clampNumber(payload?.totalMeditationDays, 36500),
-          };
+          const normalizedStats = this.normalizeSharedStats(payload);
+          if (!normalizedStats) break;
 
           this.state.userStats[normalizedStats.userId] = normalizedStats;
           await this.room.storage.put(`${USER_STATS_KEY_PREFIX}${normalizedStats.userId}`, normalizedStats);
@@ -434,10 +445,41 @@ export default class FastingServer implements Party.Server {
         }
 
         case "getStats": {
-          const targetUserId = typeof data.userId === "string" ? data.userId : "";
-          const stats = targetUserId ? this.state.userStats[targetUserId] : undefined;
+          const targetUserId = typeof data.userId === "string" ? data.userId.trim() : "";
+          if (!targetUserId) break;
+          const stats = this.state.userStats[targetUserId];
+          const lb = this.state.leaderboard[targetUserId];
           if (stats) {
-            sender.send(JSON.stringify({ type: "userStats", stats }));
+            sender.send(
+              JSON.stringify({
+                type: "userStats",
+                stats: {
+                  ...stats,
+                  nickname: this.state.userNicknames[targetUserId] || lb?.nickname || stats.nickname,
+                  totalFastingDays: stats.totalFastingDays ?? lb?.fastingDaysThisYear,
+                },
+              })
+            );
+          } else if (lb) {
+            sender.send(
+              JSON.stringify({
+                type: "userStats",
+                stats: {
+                  userId: targetUserId,
+                  nickname: this.state.userNicknames[targetUserId] || lb.nickname || "",
+                  streak: lb.currentStreak,
+                  totalMeditationMinutes: lb.meditationMinutesThisYear,
+                  totalMerit: 0,
+                  meditationSessionCount: lb.sessionCountThisWeek,
+                  longestMeditationSession: 0,
+                  totalMeditationDays: lb.meditationDaysThisYear,
+                  totalFastingDays: lb.fastingDaysThisYear,
+                  updatedAt: lb.lastUpdate,
+                } satisfies SharedStats,
+              })
+            );
+          } else {
+            sender.send(JSON.stringify({ type: "userStatsNotFound", userId: targetUserId }));
           }
           break;
         }
@@ -1065,6 +1107,80 @@ export default class FastingServer implements Party.Server {
       meditationDaysThisMonth: this.clampNumber(raw.meditationDaysThisMonth, 31),
       meditationDaysThisYear: this.clampNumber(raw.meditationDaysThisYear, 366),
       sessionCountThisWeek: this.clampNumber(raw.sessionCountThisWeek, 500),
+    };
+  }
+
+  normalizeSharedStats(payload: unknown): SharedStats | null {
+    if (!payload || typeof payload !== "object") return null;
+    const raw = payload as Partial<SharedStats>;
+    if (!raw.userId || typeof raw.userId !== "string" || !raw.userId.trim()) return null;
+
+    const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+    const MONTH_RE = /^\d{4}-\d{2}$/;
+
+    let dailyCurve: PracticeCurveDayPoint[] | undefined;
+    if (Array.isArray(raw.dailyCurve)) {
+      const dayMap = new Map<string, PracticeCurveDayPoint>();
+      for (const item of raw.dailyCurve) {
+        if (!item || typeof item !== "object" || typeof item.date !== "string" || !DATE_RE.test(item.date)) continue;
+        dayMap.set(item.date, {
+          date: item.date,
+          fasting: item.fasting === 1 ? 1 : 0,
+          meditation: this.clampNumber(item.meditation, 1440),
+        });
+      }
+      if (dayMap.size > 0) {
+        dailyCurve = Array.from(dayMap.values())
+          .sort((a, b) => a.date.localeCompare(b.date))
+          .slice(-30);
+      }
+    }
+
+    let monthlyCurve: PracticeCurveMonthPoint[] | undefined;
+    if (Array.isArray(raw.monthlyCurve)) {
+      const monthMap = new Map<string, PracticeCurveMonthPoint>();
+      for (const item of raw.monthlyCurve) {
+        if (!item || typeof item !== "object" || typeof item.month !== "string" || !MONTH_RE.test(item.month)) continue;
+        monthMap.set(item.month, {
+          month: item.month,
+          fastingDays: this.clampNumber(item.fastingDays, 31),
+          meditationMinutes: this.clampNumber(item.meditationMinutes, 44640),
+        });
+      }
+      if (monthMap.size > 0) {
+        monthlyCurve = Array.from(monthMap.values())
+          .sort((a, b) => a.month.localeCompare(b.month))
+          .slice(-24);
+      }
+    }
+
+    const practitionerTag =
+      typeof raw.practitionerTag === "string" && raw.practitionerTag.trim()
+        ? raw.practitionerTag.trim().substring(0, 32)
+        : undefined;
+    const practiceStartDate =
+      typeof raw.practiceStartDate === "string" && DATE_RE.test(raw.practiceStartDate)
+        ? raw.practiceStartDate
+        : undefined;
+
+    return {
+      userId: raw.userId.trim().substring(0, 100),
+      nickname: typeof raw.nickname === "string" ? raw.nickname.trim().substring(0, 40) : "",
+      streak: this.clampNumber(raw.streak, 36500),
+      totalMeditationMinutes: this.clampNumber(raw.totalMeditationMinutes, 10_000_000),
+      totalMerit: this.clampNumber(raw.totalMerit, 10_000_000),
+      meditationSessionCount: this.clampNumber(raw.meditationSessionCount, 1_000_000),
+      longestMeditationSession: this.clampNumber(raw.longestMeditationSession, 1440),
+      totalMeditationDays: this.clampNumber(raw.totalMeditationDays, 36500),
+      totalFastingDays:
+        raw.totalFastingDays !== undefined ? this.clampNumber(raw.totalFastingDays, 36500) : undefined,
+      longestStreak:
+        raw.longestStreak !== undefined ? this.clampNumber(raw.longestStreak, 36500) : undefined,
+      practitionerTag,
+      practiceStartDate,
+      dailyCurve,
+      monthlyCurve,
+      updatedAt: this.toNumber(raw.updatedAt, Date.now()),
     };
   }
 

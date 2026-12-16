@@ -1,0 +1,389 @@
+import type {
+  DailyCheckIn,
+  LeaderboardEntry,
+  PracticeCurveDayPoint,
+  PracticeCurveMonthPoint,
+  PracticeRecord,
+  SharedStats,
+} from '../types';
+import { tx } from '../i18n/uiPhrasebook';
+import { addLocalDays, getLocalDateString, isValidDateString } from './date';
+
+export type PracticeCurveTimeframe = '30d' | 'journey';
+export type PracticeCurveMetric = 'meditation' | 'fasting';
+
+export interface PracticeCurvePlotPoint {
+  key: string;
+  shortLabel: string;
+  fullLabel: string;
+  value: number;
+  meditationMinutes: number;
+  fastingDone?: boolean;
+  fastingDays?: number;
+  isCurrent?: boolean;
+}
+
+export interface PracticeCurveRenderSeries {
+  points: PracticeCurvePlotPoint[];
+  hasRealCurve: boolean;
+  isPeriodFallback: boolean;
+  hasDailyCurve: boolean;
+  hasMonthlyCurve: boolean;
+  peakValue: number;
+  activeCount: number;
+  totalCount: number;
+}
+
+export interface BezierCurveCoord {
+  x: number;
+  y: number;
+  value: number;
+}
+
+export interface BezierCurveGeometry {
+  linePath: string;
+  areaPath: string;
+  baselineY: number;
+  midY: number;
+  coords: BezierCurveCoord[];
+}
+
+const VALID_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const VALID_MONTH_RE = /^\d{4}-\d{2}$/;
+
+function clamp(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
+}
+
+function enumerateMonthsInclusive(startMonth: string, endMonth: string): string[] {
+  if (!VALID_MONTH_RE.test(startMonth) || !VALID_MONTH_RE.test(endMonth)) {
+    return [];
+  }
+  const [sy, sm] = startMonth.split('-').map(Number);
+  const [ey, em] = endMonth.split('-').map(Number);
+  let y = sy;
+  let m = sm;
+  const out: string[] = [];
+  let guard = 0;
+  while ((y < ey || (y === ey && m <= em)) && guard < 240) {
+    out.push(`${y}-${String(m).padStart(2, '0')}`);
+    m += 1;
+    if (m > 12) {
+      m = 1;
+      y += 1;
+    }
+    guard += 1;
+  }
+  return out;
+}
+
+/**
+ * Builds compact daily (30-day) and monthly (up to 24-month continuous) practice
+ * curve arrays from local check-in and meditation records for PartyKit sync & local preview.
+ */
+export function buildPractitionerCurvePayload(
+  checkInRecords: DailyCheckIn[],
+  practiceRecords: PracticeRecord[],
+  today: string = getLocalDateString(),
+): {
+  dailyCurve: PracticeCurveDayPoint[];
+  monthlyCurve: PracticeCurveMonthPoint[];
+  practiceStartDate?: string;
+} {
+  const safeToday = isValidDateString(today) ? today : getLocalDateString();
+  const completedFastingByDate = new Set<string>();
+  const medByDate = new Map<string, number>();
+
+  const monthlyFastingMap = new Map<string, Set<string>>();
+  const monthlyMedMap = new Map<string, number>();
+
+  let earliestDate: string | undefined;
+  const considerDate = (d: string) => {
+    if (!VALID_DATE_RE.test(d) || d > safeToday) return;
+    if (!earliestDate || d < earliestDate) {
+      earliestDate = d;
+    }
+  };
+
+  for (const rec of checkInRecords) {
+    if (!rec || !rec.completed || !VALID_DATE_RE.test(rec.date) || rec.date > safeToday) continue;
+    completedFastingByDate.add(rec.date);
+    considerDate(rec.date);
+    const month = rec.date.slice(0, 7);
+    let set = monthlyFastingMap.get(month);
+    if (!set) {
+      set = new Set<string>();
+      monthlyFastingMap.set(month, set);
+    }
+    set.add(rec.date);
+  }
+
+  for (const rec of practiceRecords) {
+    if (!rec || rec.type !== 'meditation' || !VALID_DATE_RE.test(rec.date) || rec.date > safeToday) continue;
+    const mins = typeof rec.duration === 'number' && Number.isFinite(rec.duration) && rec.duration > 0
+      ? Math.round(rec.duration)
+      : 0;
+    considerDate(rec.date);
+    medByDate.set(rec.date, Math.min(1440, (medByDate.get(rec.date) || 0) + mins));
+    const month = rec.date.slice(0, 7);
+    monthlyMedMap.set(month, Math.min(44640, (monthlyMedMap.get(month) || 0) + mins));
+  }
+
+  const dailyCurve: PracticeCurveDayPoint[] = [];
+  for (let offset = 29; offset >= 0; offset--) {
+    const date = addLocalDays(safeToday, -offset);
+    dailyCurve.push({
+      date,
+      fasting: completedFastingByDate.has(date) ? 1 : 0,
+      meditation: Math.min(1440, Math.round(medByDate.get(date) || 0)),
+    });
+  }
+
+  let monthlyCurve: PracticeCurveMonthPoint[] = [];
+  if (earliestDate) {
+    const startMonth = earliestDate.slice(0, 7);
+    const endMonth = safeToday.slice(0, 7);
+    const allMonths = enumerateMonthsInclusive(startMonth, endMonth).slice(-24);
+    monthlyCurve = allMonths.map((month) => ({
+      month,
+      fastingDays: Math.min(31, monthlyFastingMap.get(month)?.size || 0),
+      meditationMinutes: Math.min(44640, Math.round(monthlyMedMap.get(month) || 0)),
+    }));
+  }
+
+  return {
+    dailyCurve,
+    monthlyCurve,
+    practiceStartDate: earliestDate,
+  };
+}
+
+/**
+ * Resolves the plot series for PractitionerCurveChart:
+ * - Uses true 30-day daily or up-to-24-month journey curve when SharedStats carries arrays.
+ * - Falls back honestly to a 3-stage Week/Month/Year trajectory for legacy users on old app versions.
+ */
+export function buildPracticeCurveRenderSeries({
+  entry,
+  sharedStats,
+  timeframe,
+  metric,
+  language,
+}: {
+  entry?: LeaderboardEntry | null;
+  sharedStats?: SharedStats | null;
+  timeframe: PracticeCurveTimeframe;
+  metric: PracticeCurveMetric;
+  language: string;
+}): PracticeCurveRenderSeries {
+  const isHant = language === 'zh-Hant';
+  const isZh = language === 'zh' || isHant;
+
+  const daily = Array.isArray(sharedStats?.dailyCurve)
+    ? sharedStats!.dailyCurve.filter((d) => d && VALID_DATE_RE.test(d.date))
+    : [];
+  const monthly = Array.isArray(sharedStats?.monthlyCurve)
+    ? sharedStats!.monthlyCurve.filter((m) => m && VALID_MONTH_RE.test(m.month))
+    : [];
+
+  const hasDailyCurve = daily.length > 0;
+  const hasMonthlyCurve = monthly.length > 0;
+
+  if (hasDailyCurve || hasMonthlyCurve) {
+    const useDaily = timeframe === '30d' && hasDailyCurve ? true : !hasMonthlyCurve;
+
+    if (useDaily && hasDailyCurve) {
+      let runningFasting = 0;
+      const points: PracticeCurvePlotPoint[] = daily.map((d, idx) => {
+        const fastingDone = d.fasting === 1;
+        if (fastingDone) runningFasting += 1;
+        const medMins = Math.max(0, Math.round(d.meditation || 0));
+        const mmDd = `${d.date.slice(5, 7)}/${d.date.slice(8, 10)}`;
+        const isLast = idx === daily.length - 1;
+        return {
+          key: d.date,
+          shortLabel: idx === 0 || idx === Math.floor(daily.length / 2) || isLast ? mmDd : '',
+          fullLabel: d.date,
+          value: metric === 'meditation' ? medMins : runningFasting,
+          meditationMinutes: medMins,
+          fastingDone,
+          isCurrent: isLast,
+        };
+      });
+
+      const activeCount = points.filter((p) =>
+        metric === 'meditation' ? p.meditationMinutes > 0 : Boolean(p.fastingDone)
+      ).length;
+      const peakValue = points.reduce((m, p) => Math.max(m, p.value), 0);
+
+      return {
+        points,
+        hasRealCurve: true,
+        isPeriodFallback: false,
+        hasDailyCurve,
+        hasMonthlyCurve,
+        peakValue,
+        activeCount,
+        totalCount: points.length,
+      };
+    }
+
+    const points: PracticeCurvePlotPoint[] = monthly.map((m, idx) => {
+      const fDays = Math.max(0, Math.round(m.fastingDays || 0));
+      const medMins = Math.max(0, Math.round(m.meditationMinutes || 0));
+      const isLast = idx === monthly.length - 1;
+      const shortLabel = `${m.month.slice(2, 4)}/${m.month.slice(5, 7)}`;
+      return {
+        key: m.month,
+        shortLabel,
+        fullLabel: m.month,
+        value: metric === 'meditation' ? medMins : fDays,
+        meditationMinutes: medMins,
+        fastingDays: fDays,
+        isCurrent: isLast,
+      };
+    });
+
+    const activeCount = points.filter((p) =>
+      metric === 'meditation' ? p.meditationMinutes > 0 : (p.fastingDays || 0) > 0
+    ).length;
+    const peakValue = points.reduce((m, p) => Math.max(m, p.value), 0);
+
+    return {
+      points,
+      hasRealCurve: true,
+      isPeriodFallback: false,
+      hasDailyCurve,
+      hasMonthlyCurve,
+      peakValue,
+      activeCount,
+      totalCount: points.length,
+    };
+  }
+
+  // Honest 3-stage period trajectory fallback for legacy peers without uploaded daily/monthly arrays
+  const weekVal =
+    metric === 'fasting'
+      ? entry?.fastingDaysThisWeek ?? 0
+      : entry?.meditationMinutesThisWeek ?? 0;
+  const monthVal =
+    metric === 'fasting'
+      ? entry?.fastingDaysThisMonth ?? 0
+      : entry?.meditationMinutesThisMonth ?? 0;
+  const yearVal =
+    metric === 'fasting'
+      ? entry?.fastingDaysThisYear ?? sharedStats?.totalFastingDays ?? 0
+      : entry?.meditationMinutesThisYear ?? sharedStats?.totalMeditationMinutes ?? 0;
+
+  const weekLabel = isHant ? '本週' : isZh ? '本周' : tx(language, 'This Week');
+  const monthLabel = isZh ? '本月' : tx(language, 'This Month');
+  const yearLabel = isZh ? '今年' : tx(language, 'This Year');
+
+  const points: PracticeCurvePlotPoint[] = [
+    {
+      key: 'week',
+      shortLabel: weekLabel,
+      fullLabel: weekLabel,
+      value: weekVal,
+      meditationMinutes: entry?.meditationMinutesThisWeek ?? 0,
+      fastingDays: entry?.fastingDaysThisWeek ?? 0,
+    },
+    {
+      key: 'month',
+      shortLabel: monthLabel,
+      fullLabel: monthLabel,
+      value: monthVal,
+      meditationMinutes: entry?.meditationMinutesThisMonth ?? 0,
+      fastingDays: entry?.fastingDaysThisMonth ?? 0,
+    },
+    {
+      key: 'year',
+      shortLabel: yearLabel,
+      fullLabel: yearLabel,
+      value: yearVal,
+      meditationMinutes: entry?.meditationMinutesThisYear ?? sharedStats?.totalMeditationMinutes ?? 0,
+      fastingDays: entry?.fastingDaysThisYear ?? sharedStats?.totalFastingDays ?? 0,
+      isCurrent: true,
+    },
+  ];
+
+  const peakValue = points.reduce((m, p) => Math.max(m, p.value), 0);
+  const activeCount = points.filter((p) => p.value > 0).length;
+
+  return {
+    points,
+    hasRealCurve: false,
+    isPeriodFallback: true,
+    hasDailyCurve: false,
+    hasMonthlyCurve: false,
+    peakValue,
+    activeCount,
+    totalCount: points.length,
+  };
+}
+
+/**
+ * Generates smooth Catmull-Rom cubic Bezier SVG paths and coordinates clamped inside plot bounds.
+ */
+export function buildBezierCurveGeometry(
+  values: number[],
+  width: number,
+  height: number,
+  padX = 14,
+  padTop = 16,
+  padBottom = 22,
+): BezierCurveGeometry {
+  const baselineY = Math.max(padTop + 10, height - padBottom);
+  const midY = (padTop + baselineY) / 2;
+
+  if (!values || values.length === 0) {
+    const linePath = `M ${padX.toFixed(1)} ${baselineY.toFixed(1)} L ${(width - padX).toFixed(1)} ${baselineY.toFixed(1)}`;
+    const areaPath = `${linePath} L ${(width - padX).toFixed(1)} ${baselineY.toFixed(1)} L ${padX.toFixed(1)} ${baselineY.toFixed(1)} Z`;
+    return { linePath, areaPath, baselineY, midY, coords: [] };
+  }
+
+  const maxVal = Math.max(1, ...values);
+  const usableW = Math.max(10, width - padX * 2);
+  const usableH = Math.max(10, baselineY - padTop);
+
+  const coords: BezierCurveCoord[] = values.map((val, idx) => {
+    const safeVal = Number.isFinite(val) && val > 0 ? val : 0;
+    const ratioX = values.length === 1 ? 0.5 : idx / (values.length - 1);
+    const x = padX + ratioX * usableW;
+    const ratioY = safeVal > 0 ? safeVal / maxVal : 0;
+    const y = baselineY - ratioY * usableH;
+    return {
+      x: Number(x.toFixed(1)),
+      y: Number(y.toFixed(1)),
+      value: safeVal,
+    };
+  });
+
+  if (coords.length === 1) {
+    const pt = coords[0];
+    const linePath = `M ${padX.toFixed(1)} ${pt.y.toFixed(1)} L ${(width - padX).toFixed(1)} ${pt.y.toFixed(1)}`;
+    const areaPath = `${linePath} L ${(width - padX).toFixed(1)} ${baselineY.toFixed(1)} L ${padX.toFixed(1)} ${baselineY.toFixed(1)} Z`;
+    return { linePath, areaPath, baselineY, midY, coords };
+  }
+
+  let linePath = `M ${coords[0].x} ${coords[0].y}`;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const p0 = coords[Math.max(0, i - 1)];
+    const p1 = coords[i];
+    const p2 = coords[i + 1];
+    const p3 = coords[Math.min(coords.length - 1, i + 2)];
+
+    const cp1x = clamp(p1.x + (p2.x - p0.x) / 6, p1.x, p2.x);
+    const cp1y = clamp(p1.y + (p2.y - p0.y) / 6, padTop, baselineY);
+    const cp2x = clamp(p2.x - (p3.x - p1.x) / 6, p1.x, p2.x);
+    const cp2y = clamp(p2.y - (p3.y - p1.y) / 6, padTop, baselineY);
+
+    linePath += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  }
+
+  const first = coords[0];
+  const last = coords[coords.length - 1];
+  const areaPath = `${linePath} L ${last.x.toFixed(1)} ${baselineY.toFixed(1)} L ${first.x.toFixed(1)} ${baselineY.toFixed(1)} Z`;
+
+  return { linePath, areaPath, baselineY, midY, coords };
+}

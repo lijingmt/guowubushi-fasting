@@ -446,6 +446,18 @@ export interface Friend {
   addedAt: number;
 }
 
+export interface PracticeCurveDayPoint {
+  date: string;       // YYYY-MM-DD
+  fasting: 0 | 1;     // 1 = completed noon-fast
+  meditation: number; // meditation minutes that day
+}
+
+export interface PracticeCurveMonthPoint {
+  month: string;             // YYYY-MM
+  fastingDays: number;       // completed fasting days in month
+  meditationMinutes: number; // total meditation minutes in month
+}
+
 export interface SharedStats {
   userId: string;
   nickname: string;
@@ -455,6 +467,13 @@ export interface SharedStats {
   meditationSessionCount: number;
   longestMeditationSession: number;
   totalMeditationDays: number;
+  totalFastingDays?: number;
+  longestStreak?: number;
+  practitionerTag?: string;
+  practiceStartDate?: string;
+  dailyCurve?: PracticeCurveDayPoint[];
+  monthlyCurve?: PracticeCurveMonthPoint[];
+  updatedAt?: number;
 }
 
 // 排行榜类型

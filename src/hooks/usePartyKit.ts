@@ -48,6 +48,7 @@ interface UsePartyKitReturn {
   leaderboardData: LeaderboardData;
   friendEncouragements: FriendEncouragement[];
   friendStatsMap: Record<string, SharedStats>;
+  statsNotFoundMap: Record<string, boolean>;
   remoteFriends: Friend[];
   totalParticipants: number;
   silentRoomCounts: SilentRoomCounts;
@@ -104,6 +105,7 @@ export function usePartyKit(): UsePartyKitReturn {
   const [leaderboardData, setLeaderboardData] = useState<LeaderboardData>(emptyLeaderboard);
   const [friendEncouragements, setFriendEncouragements] = useState<FriendEncouragement[]>([]);
   const [friendStatsMap, setFriendStatsMap] = useState<Record<string, SharedStats>>({});
+  const [statsNotFoundMap, setStatsNotFoundMap] = useState<Record<string, boolean>>({});
   const [remoteFriends, setRemoteFriends] = useState<Friend[]>([]);
   const [totalParticipants, setTotalParticipants] = useState(0);
   const [silentRoomCounts, setSilentRoomCounts] = useState<SilentRoomCounts>({ bow: 0, lamp: 0, bell: 0 });
@@ -248,6 +250,21 @@ export function usePartyKit(): UsePartyKitReturn {
                 setFriendStatsMap((prev) => ({
                   ...prev,
                   [data.stats.userId]: data.stats,
+                }));
+                setStatsNotFoundMap((prev) => {
+                  if (!prev[data.stats.userId]) return prev;
+                  const next = { ...prev };
+                  delete next[data.stats.userId];
+                  return next;
+                });
+              }
+              break;
+
+            case 'userStatsNotFound':
+              if (typeof data.userId === 'string' && data.userId) {
+                setStatsNotFoundMap((prev) => ({
+                  ...prev,
+                  [data.userId]: true,
                 }));
               }
               break;
@@ -511,6 +528,7 @@ export function usePartyKit(): UsePartyKitReturn {
     leaderboardData,
     friendEncouragements,
     friendStatsMap,
+    statsNotFoundMap,
     remoteFriends,
     totalParticipants,
     silentRoomCounts,

@@ -1,0 +1,621 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  StyleProp,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  ViewStyle,
+} from 'react-native';
+import * as Haptics from 'expo-haptics';
+import Svg, {
+  Circle as SvgCircle,
+  Defs,
+  Line as SvgLine,
+  LinearGradient as SvgLinearGradient,
+  Path as SvgPath,
+  Stop,
+} from 'react-native-svg';
+import type { LeaderboardEntry, SharedStats } from '../types';
+import {
+  buildBezierCurveGeometry,
+  buildPracticeCurveRenderSeries,
+  type PracticeCurveMetric,
+  type PracticeCurveTimeframe,
+} from '../utils/practitionerCurve';
+import { formatMeditationDurationParts } from '../utils/meditationShareFormat';
+import { tx } from '../i18n/uiPhrasebook';
+import { fs, rs, vs } from '../theme/responsive';
+
+interface PractitionerCurveChartProps {
+  entry?: LeaderboardEntry | null;
+  sharedStats?: SharedStats | null;
+  initialMetric?: PracticeCurveMetric;
+  language: string;
+  colors: any;
+  isLoadingRemote?: boolean;
+  containerStyle?: StyleProp<ViewStyle>;
+}
+
+const CHART_WIDTH = 292;
+const CHART_HEIGHT = 118;
+
+export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
+  entry,
+  sharedStats,
+  initialMetric = 'meditation',
+  language,
+  colors,
+  isLoadingRemote = false,
+  containerStyle,
+}) => {
+  const isHant = language === 'zh-Hant';
+  const isZh = language === 'zh' || isHant;
+
+  const [timeframe, setTimeframe] = useState<PracticeCurveTimeframe>('30d');
+  const [metric, setMetric] = useState<PracticeCurveMetric>(initialMetric);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    setMetric(initialMetric);
+  }, [initialMetric]);
+
+  const series = useMemo(
+    () =>
+      buildPracticeCurveRenderSeries({
+        entry,
+        sharedStats,
+        timeframe,
+        metric,
+        language,
+      }),
+    [entry, sharedStats, timeframe, metric, language]
+  );
+
+  // Default highlight: latest non-zero point, or last point
+  const defaultFocusIdx = useMemo(() => {
+    if (series.points.length === 0) return -1;
+    for (let i = series.points.length - 1; i >= 0; i--) {
+      if (series.points[i].value > 0) return i;
+    }
+    return series.points.length - 1;
+  }, [series.points]);
+
+  useEffect(() => {
+    setSelectedIndex(null);
+  }, [timeframe, metric, entry?.userId, sharedStats?.userId]);
+
+  const activeIdx =
+    selectedIndex !== null && selectedIndex >= 0 && selectedIndex < series.points.length
+      ? selectedIndex
+      : defaultFocusIdx;
+
+  const activePoint = activeIdx >= 0 ? series.points[activeIdx] : null;
+
+  const values = useMemo(() => series.points.map((p) => p.value), [series.points]);
+  const geometry = useMemo(
+    () => buildBezierCurveGeometry(values, CHART_WIDTH, CHART_HEIGHT, 12, 16, 18),
+    [values]
+  );
+
+  const labels = useMemo(
+    () => ({
+      title: isHant ? '修行曲線' : isZh ? '修行曲线' : tx(language, 'Practice Curve'),
+      d30: isHant ? '近30日' : isZh ? '近30日' : tx(language, '30D'),
+      journey: isHant ? '全程走勢' : isZh ? '全程走势' : tx(language, 'All-Time'),
+      meditation: isHant ? '靜坐' : isZh ? '静坐' : tx(language, 'Meditation'),
+      fasting: isHant ? '過午' : isZh ? '过午' : tx(language, 'Fasting'),
+      peak: isZh ? '峰值' : tx(language, 'Peak'),
+      active: isHant ? '活躍' : isZh ? '活跃' : tx(language, 'Active'),
+      daysUnit: isZh ? '天' : tx(language, 'days'),
+      monthsUnit: isHant ? '個月' : isZh ? '个月' : tx(language, 'months'),
+      fastDone: isHant ? '過午守持' : isZh ? '过午已守' : tx(language, 'Fast Done'),
+      noFast: isHant ? '未打卡' : isZh ? '未记录' : tx(language, 'No Fast'),
+      cumDays: isHant ? '累計' : isZh ? '累计' : tx(language, 'Cumulative Days'),
+      legacyNote: isHant
+        ? '對方更新版本後將同步每日曲線，當前展示週 / 月 / 年軌跡'
+        : isZh
+        ? '对方更新版本后将同步每日详细曲线，当前展示周 / 月 / 年轨迹'
+        : tx(language, 'Daily curve unlocks when practitioner updates'),
+      rhythmStrip: isHant ? '近30日過午節奏' : isZh ? '近30日过午节奏' : tx(language, 'Daily Noon-Fast Rhythm'),
+      emptyHint: isHant ? '暫無修行紀錄' : isZh ? '暂无修行记录' : tx(language, 'No practice records yet'),
+      syncing: isHant ? '正在獲取雲端曲線...' : isZh ? '正在读取云端修行曲线...' : tx(language, 'Syncing practice curve...'),
+    }),
+    [isZh, isHant, language]
+  );
+
+  const formatMetricValue = (val: number, m: PracticeCurveMetric) => {
+    if (m === 'meditation') {
+      return formatMeditationDurationParts(val, language).compact;
+    }
+    return `${val} ${labels.daysUnit}`;
+  };
+
+  const strokeColor = metric === 'meditation' ? colors.primary : '#C68B33';
+  const gradId = `practiceCurveGrad_${metric}`;
+
+  const xAxisLabels = useMemo(() => {
+    if (series.points.length === 0) return [];
+    if (series.points.length <= 5) {
+      return series.points.map((p) => p.shortLabel);
+    }
+    const first = series.points[0]?.fullLabel.slice(5) || series.points[0]?.shortLabel;
+    const mid = series.points[Math.floor(series.points.length / 2)];
+    const midLabel = mid?.fullLabel.length >= 10 ? `${mid.fullLabel.slice(5, 7)}/${mid.fullLabel.slice(8, 10)}` : mid?.shortLabel;
+    const last = series.points[series.points.length - 1];
+    const lastLabel = last?.fullLabel.length >= 10 ? `${last.fullLabel.slice(5, 7)}/${last.fullLabel.slice(8, 10)}` : last?.shortLabel;
+    return [first.replace('-', '/'), midLabel || '', lastLabel || ''];
+  }, [series.points]);
+
+  return (
+    <View
+      style={[
+        styles.wrapper,
+        {
+          backgroundColor: colors.backgroundSecondary,
+          borderColor: colors.border,
+        },
+        containerStyle,
+      ]}
+    >
+      {/* Title + Timeframe Switch */}
+      <View style={styles.topRow}>
+        <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+          📈 {labels.title}
+        </Text>
+
+        {series.hasRealCurve && (series.hasDailyCurve || series.hasMonthlyCurve) && (
+          <View style={[styles.segmented, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            {series.hasDailyCurve && (
+              <TouchableOpacity
+                accessibilityRole="tab"
+                accessibilityState={{ selected: timeframe === '30d' }}
+                style={[
+                  styles.segmentBtn,
+                  timeframe === '30d' && { backgroundColor: colors.primary + '22' },
+                ]}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setTimeframe('30d');
+                }}
+              >
+                <Text
+                  style={[
+                    styles.segmentText,
+                    { color: timeframe === '30d' ? colors.primary : colors.textSecondary },
+                  ]}
+                >
+                  {labels.d30}
+                </Text>
+              </TouchableOpacity>
+            )}
+            {series.hasMonthlyCurve && (
+              <TouchableOpacity
+                accessibilityRole="tab"
+                accessibilityState={{ selected: timeframe === 'journey' }}
+                style={[
+                  styles.segmentBtn,
+                  timeframe === 'journey' && { backgroundColor: colors.primary + '22' },
+                ]}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setTimeframe('journey');
+                }}
+              >
+                <Text
+                  style={[
+                    styles.segmentText,
+                    { color: timeframe === 'journey' ? colors.primary : colors.textSecondary },
+                  ]}
+                >
+                  {labels.journey}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+      </View>
+
+      {/* Metric Toggle + Active Inspector */}
+      <View style={styles.controlsRow}>
+        <View style={[styles.segmented, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <TouchableOpacity
+            accessibilityRole="tab"
+            accessibilityState={{ selected: metric === 'meditation' }}
+            style={[
+              styles.segmentBtn,
+              metric === 'meditation' && { backgroundColor: colors.primary + '22' },
+            ]}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setMetric('meditation');
+            }}
+          >
+            <Text
+              style={[
+                styles.segmentText,
+                { color: metric === 'meditation' ? colors.primary : colors.textSecondary },
+              ]}
+            >
+              🧘 {labels.meditation}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityRole="tab"
+            accessibilityState={{ selected: metric === 'fasting' }}
+            style={[
+              styles.segmentBtn,
+              metric === 'fasting' && { backgroundColor: '#C68B3322' },
+            ]}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setMetric('fasting');
+            }}
+          >
+            <Text
+              style={[
+                styles.segmentText,
+                { color: metric === 'fasting' ? '#C68B33' : colors.textSecondary },
+              ]}
+            >
+              🌙 {labels.fasting}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {activePoint ? (
+          <View style={[styles.inspectorPill, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.inspectorDate, { color: colors.textSecondary }]} numberOfLines={1}>
+              {activePoint.fullLabel}
+            </Text>
+            <Text style={[styles.inspectorVal, { color: strokeColor }]} numberOfLines={1}>
+              {metric === 'meditation'
+                ? formatMeditationDurationParts(activePoint.meditationMinutes, language).compact
+                : series.hasRealCurve && timeframe === '30d' && series.hasDailyCurve
+                ? `${labels.cumDays} ${activePoint.value} ${labels.daysUnit}`
+                : `${activePoint.value} ${labels.daysUnit}`}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+
+      {/* Smooth SVG Cubic Bezier Chart with Interactive Touch Scrubber Columns */}
+      {isLoadingRemote && !sharedStats ? (
+        <View style={styles.emptyBox}>
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{labels.syncing}</Text>
+        </View>
+      ) : series.points.length === 0 ? (
+        <View style={styles.emptyBox}>
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{labels.emptyHint}</Text>
+        </View>
+      ) : (
+        <View style={styles.chartStage}>
+          <View style={styles.svgContainer}>
+            <Svg
+              width="100%"
+              height={vs(118)}
+              viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+              preserveAspectRatio="none"
+            >
+              <Defs>
+                <SvgLinearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0%" stopColor={strokeColor} stopOpacity="0.34" />
+                  <Stop offset="100%" stopColor={strokeColor} stopOpacity="0.03" />
+                </SvgLinearGradient>
+              </Defs>
+
+              {/* Dashed midline + solid baseline */}
+              <SvgLine
+                x1={12}
+                y1={geometry.midY}
+                x2={CHART_WIDTH - 12}
+                y2={geometry.midY}
+                stroke={colors.border}
+                strokeDasharray="3,4"
+                strokeWidth="1"
+              />
+              <SvgLine
+                x1={12}
+                y1={geometry.baselineY}
+                x2={CHART_WIDTH - 12}
+                y2={geometry.baselineY}
+                stroke={colors.border}
+                strokeWidth="1"
+              />
+
+              {/* Active selection vertical hairline */}
+              {activeIdx >= 0 && geometry.coords[activeIdx] ? (
+                <SvgLine
+                  x1={geometry.coords[activeIdx].x}
+                  y1={12}
+                  x2={geometry.coords[activeIdx].x}
+                  y2={geometry.baselineY}
+                  stroke={strokeColor}
+                  strokeDasharray="2,3"
+                  strokeOpacity="0.65"
+                  strokeWidth="1.2"
+                />
+              ) : null}
+
+              {/* Gradient fill & Smooth curve */}
+              <SvgPath d={geometry.areaPath} fill={`url(#${gradId})`} />
+              <SvgPath
+                d={geometry.linePath}
+                fill="none"
+                stroke={strokeColor}
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+
+              {/* Active dot & subtle sparse markers */}
+              {geometry.coords.map((pt, idx) => {
+                const isSelected = idx === activeIdx;
+                const showSparse = series.points.length <= 12 && pt.value > 0;
+                if (!isSelected && !showSparse) return null;
+                return (
+                  <React.Fragment key={`${series.points[idx]?.key}_${idx}`}>
+                    {isSelected && (
+                      <SvgCircle
+                        cx={pt.x}
+                        cy={pt.y}
+                        r={6.5}
+                        fill={strokeColor}
+                        fillOpacity={0.22}
+                      />
+                    )}
+                    <SvgCircle
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={isSelected ? 4 : 2.5}
+                      fill={isSelected ? strokeColor : colors.card}
+                      stroke={strokeColor}
+                      strokeWidth={isSelected ? 1.5 : 1.5}
+                    />
+                  </React.Fragment>
+                );
+              })}
+            </Svg>
+
+            {/* Interactive touch columns mapped 1:1 to series points */}
+            <View style={styles.touchOverlay} pointerEvents="box-none">
+              {series.points.map((pt, idx) => (
+                <TouchableOpacity
+                  key={pt.key}
+                  style={styles.touchSlice}
+                  activeOpacity={1}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${pt.fullLabel}: ${formatMetricValue(pt.value, metric)}`}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setSelectedIndex(idx);
+                  }}
+                />
+              ))}
+            </View>
+          </View>
+
+          {/* X-axis edge & mid tick labels */}
+          <View style={styles.xAxisRow}>
+            {xAxisLabels.map((lbl, idx) => (
+              <Text
+                key={`${lbl}_${idx}`}
+                style={[styles.xAxisLabel, { color: colors.textSecondary }]}
+                numberOfLines={1}
+              >
+                {lbl}
+              </Text>
+            ))}
+          </View>
+
+          {/* Compact 30-day Noon-Fast Dot Rhythm strip when daily data exists */}
+          {series.hasRealCurve && series.hasDailyCurve && (timeframe === '30d' || !series.hasMonthlyCurve) && (
+            <View style={styles.rhythmSection}>
+              <View style={styles.rhythmHeader}>
+                <Text style={[styles.rhythmTitle, { color: colors.textSecondary }]}>
+                  {labels.rhythmStrip}
+                </Text>
+                {activePoint && activePoint.fastingDone !== undefined && (
+                  <Text
+                    style={[
+                      styles.rhythmStatus,
+                      { color: activePoint.fastingDone ? '#C68B33' : colors.textSecondary },
+                    ]}
+                  >
+                    {activePoint.fastingDone ? `● ${labels.fastDone}` : `○ ${labels.noFast}`}
+                  </Text>
+                )}
+              </View>
+              <View style={styles.dotStrip}>
+                {series.points.map((pt, idx) => {
+                  const isSel = idx === activeIdx;
+                  return (
+                    <TouchableOpacity
+                      key={`dot_${pt.key}`}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        setSelectedIndex(idx);
+                      }}
+                      hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
+                      style={[
+                        styles.rhythmDot,
+                        {
+                          backgroundColor: pt.fastingDone ? '#C68B33' : colors.border,
+                          opacity: pt.fastingDone ? (isSel ? 1 : 0.88) : isSel ? 0.8 : 0.4,
+                          transform: isSel ? [{ scale: 1.35 }] : undefined,
+                        },
+                      ]}
+                    />
+                  );
+                })}
+              </View>
+            </View>
+          )}
+        </View>
+      )}
+
+      {/* Summary Footer + Legacy Upgrade Hint */}
+      <View style={styles.footerRow}>
+        <Text style={[styles.footerStat, { color: colors.textSecondary }]}>
+          {labels.peak}: <Text style={{ color: strokeColor, fontWeight: '700' }}>{formatMetricValue(series.peakValue, metric)}</Text>
+        </Text>
+        <Text style={[styles.footerStat, { color: colors.textSecondary }]}>
+          {labels.active}:{' '}
+          <Text style={{ color: colors.text, fontWeight: '700' }}>
+            {series.activeCount}/{series.totalCount}
+          </Text>{' '}
+          {series.hasRealCurve && timeframe === 'journey' && series.hasMonthlyCurve
+            ? labels.monthsUnit
+            : series.hasRealCurve && series.hasDailyCurve
+            ? labels.daysUnit
+            : ''}
+        </Text>
+      </View>
+
+      {series.isPeriodFallback && (
+        <Text style={[styles.legacyHint, { color: colors.textSecondary }]}>
+          ℹ️ {labels.legacyNote}
+        </Text>
+      )}
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  wrapper: {
+    borderRadius: rs(14),
+    borderWidth: 1,
+    padding: rs(12),
+  },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: rs(8),
+  },
+  title: {
+    fontSize: fs(14),
+    fontWeight: '700',
+    flexShrink: 1,
+  },
+  segmented: {
+    flexDirection: 'row',
+    borderRadius: rs(10),
+    borderWidth: 1,
+    padding: rs(2),
+    gap: rs(2),
+  },
+  segmentBtn: {
+    paddingHorizontal: rs(8),
+    paddingVertical: vs(4),
+    borderRadius: rs(8),
+  },
+  segmentText: {
+    fontSize: fs(11),
+    fontWeight: '700',
+  },
+  controlsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: vs(8),
+    gap: rs(6),
+    flexWrap: 'wrap',
+  },
+  inspectorPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rs(6),
+    paddingHorizontal: rs(8),
+    paddingVertical: vs(4),
+    borderRadius: rs(8),
+    borderWidth: 1,
+  },
+  inspectorDate: {
+    fontSize: fs(11),
+    fontWeight: '600',
+  },
+  inspectorVal: {
+    fontSize: fs(11.5),
+    fontWeight: '800',
+  },
+  emptyBox: {
+    height: vs(108),
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyText: {
+    fontSize: fs(12),
+  },
+  chartStage: {
+    marginTop: vs(8),
+  },
+  svgContainer: {
+    position: 'relative',
+    width: '100%',
+    height: vs(118),
+  },
+  touchOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    flexDirection: 'row',
+  },
+  touchSlice: {
+    flex: 1,
+    height: '100%',
+  },
+  xAxisRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: rs(6),
+    marginTop: vs(2),
+  },
+  xAxisLabel: {
+    fontSize: fs(10),
+    fontWeight: '500',
+  },
+  rhythmSection: {
+    marginTop: vs(8),
+    paddingTop: vs(8),
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(128,128,128,0.22)',
+  },
+  rhythmHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: vs(5),
+  },
+  rhythmTitle: {
+    fontSize: fs(10.5),
+    fontWeight: '600',
+  },
+  rhythmStatus: {
+    fontSize: fs(10.5),
+    fontWeight: '700',
+  },
+  dotStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: rs(2),
+  },
+  rhythmDot: {
+    width: rs(6.5),
+    height: rs(6.5),
+    borderRadius: rs(3.5),
+  },
+  footerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: vs(8),
+  },
+  footerStat: {
+    fontSize: fs(11.5),
+  },
+  legacyHint: {
+    fontSize: fs(10.5),
+    marginTop: vs(5),
+    lineHeight: fs(15),
+  },
+});

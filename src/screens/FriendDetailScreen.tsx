@@ -14,6 +14,7 @@ import * as Haptics from 'expo-haptics';
 import { useSocial } from '../context/SocialContext';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
+import { PractitionerCurveChart } from '../components/PractitionerCurveChart';
 import { rs, vs, fs } from '../theme/responsive';
 import { tx } from '../i18n/uiPhrasebook';
 import { getAvatarVisual, getDeterministicCallsign } from '../utils/leaderboardDisplay';
@@ -140,6 +141,13 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
         </Card>
       )}
 
+      <PractitionerCurveChart
+        sharedStats={stats}
+        language={language}
+        colors={colors}
+        containerStyle={styles.curveContainer}
+      />
+
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel={isZh ? '鼓励好友坚持今日修行' : tx(language, 'Encourage today')}
@@ -229,6 +237,9 @@ const styles = StyleSheet.create({
     fontSize: fs(14),
     textAlign: 'center',
     paddingVertical: vs(20),
+  },
+  curveContainer: {
+    marginTop: vs(14),
   },
   removeBtn: {
     marginTop: vs(16),

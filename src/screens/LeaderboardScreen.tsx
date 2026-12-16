@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { useSocial } from '../context/SocialContext';
 import { rs, vs, fs, responsiveSize } from '../theme/responsive';
@@ -25,6 +26,8 @@ import {
   getDeterministicCallsign,
   type LeaderboardDisplayRow,
 } from '../utils/leaderboardDisplay';
+import { PractitionerCardModal } from '../components/PractitionerCardModal';
+import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 import type { LeaderboardEntry } from '../types';
 
 type Category = 'fasting' | 'meditation';
@@ -45,6 +48,7 @@ interface LeaderboardRowItemProps {
   colors: any;
   onAddFriend: (entry: LeaderboardEntry) => void;
   onViewFriend: (entry: LeaderboardEntry, displayName: string) => void;
+  onSelectPractitioner: (row: LeaderboardDisplayRow) => void;
 }
 
 const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
@@ -60,14 +64,17 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
     colors,
     onAddFriend,
     onViewFriend,
+    onSelectPractitioner,
   }) => {
     const { entry, rank, baseName, disambiguator, avatarBg, avatarText, avatarInitial } = item;
     const rankDisplay = rank <= 3 ? TROPHIES[rank - 1] : `#${rank}`;
 
     return (
-      <View
-        accessible
+      <TouchableOpacity
+        activeOpacity={0.78}
+        accessibilityRole="button"
         accessibilityLabel={`${rankDisplay} ${baseName}${disambiguator ? ` ${disambiguator}` : ''}, ${valueLabel}`}
+        onPress={() => onSelectPractitioner(item)}
         style={[
           styles.row,
           {
@@ -118,6 +125,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
 
         <View style={styles.valueContainer}>
           <Text style={[styles.valueText, { color: colors.text }]}>{valueLabel}</Text>
+          <Text style={[styles.curveChevron, { color: colors.primary }]}>📈</Text>
         </View>
 
         {!isMe && (
@@ -149,7 +157,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
             )}
           </View>
         )}
-      </View>
+      </TouchableOpacity>
     );
   }
 );
@@ -166,6 +174,11 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
   const [refreshing, setRefreshing] = useState(false);
   const [nicknameModalVisible, setNicknameModalVisible] = useState(false);
   const [nicknameDraft, setNicknameDraft] = useState('');
+  const [selectedRow, setSelectedRow] = useState<LeaderboardDisplayRow | null>(null);
+  const [practitionerCardVisible, setPractitionerCardVisible] = useState(false);
+  const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => clearModalSwapTimer(modalSwapTimerRef), []);
 
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isHant = language === 'zh-Hant';
@@ -189,6 +202,12 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       cancel: isHant ? '取消' : isZh ? '取消' : tx(language, 'Cancel'),
       jumpToMe: isHant ? '定位我的排名' : isZh ? '定位我' : tx(language, 'Jump to Me'),
       streakUnit: isHant ? '天連勝' : isZh ? '天连续' : tx(language, 'days streak'),
+      viewCurve: isHant ? '看曲線' : isZh ? '看曲线' : tx(language, 'View Curve'),
+      tapCurveHint: isHant
+        ? '點擊任意修行人名片，即可查閱其完整修行曲線'
+        : isZh
+        ? '点击任意道友名片，即可查看完整修行曲线'
+        : tx(language, 'Tap card to view practice curve'),
     }),
     [isZh, isHant, language]
   );
@@ -304,6 +323,51 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
     setNicknameModalVisible(true);
   }, [social.nickname]);
 
+  const handleOpenPractitionerCard = useCallback(
+    (row: LeaderboardDisplayRow) => {
+      Haptics.selectionAsync();
+      setSelectedRow(row);
+      setPractitionerCardVisible(true);
+      if (row.entry.userId && row.entry.userId !== social.userId) {
+        social.getFriendStats(row.entry.userId);
+      }
+    },
+    [social]
+  );
+
+  const handleEditNicknameFromCard = useCallback(() => {
+    setPractitionerCardVisible(false);
+    scheduleModalSwap(modalSwapTimerRef, openNicknameModal);
+  }, [openNicknameModal]);
+
+  const myFallbackRow = useMemo<LeaderboardDisplayRow>(() => {
+    const localEntry = calculatePeriodStats(
+      social.userId || 'local',
+      social.nickname,
+      checkInRecords,
+      practiceRecords,
+      stats?.currentStreak || 0,
+    );
+    return {
+      entry: localEntry,
+      rank: myDisplayRow?.rank || 0,
+      baseName: myProfileDisplay.displayName,
+      disambiguator: null,
+      isUnnamed: !myProfileDisplay.hasCustomNickname,
+      avatarBg: myProfileDisplay.visual.bgColor,
+      avatarText: myProfileDisplay.visual.textColor,
+      avatarInitial: myProfileDisplay.visual.initial,
+    };
+  }, [
+    social.userId,
+    social.nickname,
+    checkInRecords,
+    practiceRecords,
+    stats?.currentStreak,
+    myDisplayRow?.rank,
+    myProfileDisplay,
+  ]);
+
   const handleSaveNickname = useCallback(() => {
     const trimmed = nicknameDraft.trim().slice(0, 20);
     setNicknameModalVisible(false);
@@ -348,6 +412,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         colors={colors}
         onAddFriend={handleAddFriend}
         onViewFriend={handleViewFriend}
+        onSelectPractitioner={handleOpenPractitionerCard}
       />
     ),
     [
@@ -361,6 +426,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       colors,
       handleAddFriend,
       handleViewFriend,
+      handleOpenPractitionerCard,
     ]
   );
 
@@ -381,15 +447,10 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
           return (
             <TouchableOpacity
               key={row.entry.userId}
-              activeOpacity={isMe ? 1 : 0.78}
-              disabled={isMe}
-              accessibilityRole={isMe ? undefined : 'button'}
+              activeOpacity={0.78}
+              accessibilityRole="button"
               accessibilityLabel={`${medal} ${row.baseName}${row.disambiguator ? ` ${row.disambiguator}` : ''}, ${valueStr}`}
-              onPress={() => {
-                if (isMe) return;
-                if (friend) handleViewFriend(row.entry, row.baseName);
-                else handleAddFriend(row.entry);
-              }}
+              onPress={() => handleOpenPractitionerCard(row)}
               style={[
                 styles.podiumCard,
                 isFirst ? styles.podiumCardFirst : styles.podiumCardSide,
@@ -432,22 +493,15 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
               <Text style={[styles.podiumValue, { color: colors.primary }]} numberOfLines={1}>
                 {valueStr}
               </Text>
-              {!isMe && (
-                <Text
-                  style={[
-                    styles.podiumActionHint,
-                    { color: friend ? colors.primary : colors.success },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {friend ? t.friendStats : `+ ${t.addAsFriend}`}
-                </Text>
-              )}
-              {isMe && (
-                <Text style={[styles.podiumActionHint, { color: colors.primary }]}>
-                  {t.you}
-                </Text>
-              )}
+              <Text
+                style={[
+                  styles.podiumActionHint,
+                  { color: isMe || friend ? colors.primary : colors.success },
+                ]}
+                numberOfLines={1}
+              >
+                {`📈 ${ui.viewCurve}`}
+              </Text>
             </TouchableOpacity>
           );
         })}
@@ -559,7 +613,13 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       </View>
 
       {/* My rank & identity card */}
-      <View style={[styles.myRankCard, { backgroundColor: colors.card, borderColor: colors.primary + '55' }]}>
+      <TouchableOpacity
+        activeOpacity={0.82}
+        accessibilityRole="button"
+        accessibilityLabel={`${myProfileDisplay.displayName}, ${ui.viewCurve}`}
+        onPress={() => handleOpenPractitionerCard(myDisplayRow || myFallbackRow)}
+        style={[styles.myRankCard, { backgroundColor: colors.card, borderColor: colors.primary + '55' }]}
+      >
         <View style={styles.myProfileRow}>
           <View style={[styles.myAvatarCircle, { backgroundColor: myProfileDisplay.visual.bgColor }]}>
             <Text style={[styles.myAvatarInitial, { color: myProfileDisplay.visual.textColor }]}>
@@ -623,7 +683,10 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
             )}
           </View>
         </View>
-      </View>
+        <Text style={[styles.tapCurveHintText, { color: colors.primary }]} numberOfLines={1}>
+          📈 {ui.tapCurveHint}
+        </Text>
+      </TouchableOpacity>
 
       {/* Leaderboard list */}
       <FlatList
@@ -655,6 +718,19 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
             </View>
           ) : null
         }
+      />
+
+      {/* Practitioner Card + Interactive Practice Curve Modal */}
+      <PractitionerCardModal
+        visible={practitionerCardVisible}
+        row={selectedRow}
+        initialMetric={category === 'fasting' ? 'fasting' : 'meditation'}
+        isFriend={Boolean(selectedRow && friendIdSet.has(selectedRow.entry.userId))}
+        onClose={() => setPractitionerCardVisible(false)}
+        onEditMyNickname={handleEditNicknameFromCard}
+        onOpenFriendDetail={(uid, displayName) => {
+          navigation.navigate('FriendDetail', { userId: uid, nickname: displayName });
+        }}
       />
 
       {/* Inline Nickname Setup / Edit Modal */}
@@ -993,11 +1069,22 @@ const styles = StyleSheet.create({
     marginTop: vs(2),
   },
   valueContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rs(4),
     marginRight: rs(6),
   },
   valueText: {
     fontSize: fs(14),
     fontWeight: '600',
+  },
+  curveChevron: {
+    fontSize: fs(11),
+  },
+  tapCurveHintText: {
+    fontSize: fs(11),
+    fontWeight: '600',
+    marginTop: vs(6),
   },
   actionContainer: {
     marginLeft: rs(2),

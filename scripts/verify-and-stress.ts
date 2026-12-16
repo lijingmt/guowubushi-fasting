@@ -39,6 +39,11 @@ import {
   getUserShortTag,
 } from '../src/utils/leaderboardDisplay';
 import {
+  buildBezierCurveGeometry,
+  buildPractitionerCurvePayload,
+  buildPracticeCurveRenderSeries,
+} from '../src/utils/practitionerCurve';
+import {
   CLEAN_FAST_DRINKS,
   EXTENDED_FASTING_PROTOCOLS,
   FASTING_GOALS,
@@ -6213,6 +6218,227 @@ async function main() {
     const koGrowth = buildGrowthProfile(sampleStats, DEFAULT_RETENTION_STATE, sampleWeekly, 'ko');
     assert.ok(koGrowth.title.length > 0 && koGrowth.title !== enGrowth.title, `ko growth title unexpected: ${koGrowth.title}`);
     assert.ok(koGrowth.badges.length > 0 && koGrowth.badges[0].title.length > 0 && koGrowth.badges[0].title !== enGrowth.badges[0].title, 'ko badges should be localized');
+  });
+
+  await runSection('99. Practitioner Profile Cards, Full Practice Curve & PartyKit Curve Sanitization', async () => {
+    const rootDir = path.resolve(__dirname, '..');
+
+    // 1. Curve payload builder: 30d window, continuous monthly curve (<=24m), start date
+    const checkIns = [
+      { id: 'c1', date: '2024-01-05', skippedDinner: true, completed: true, brokeAfterNoon: false, checkInTime: 1700000000000 },
+      { id: 'c2', date: '2026-12-10', skippedDinner: true, completed: true, brokeAfterNoon: false, checkInTime: 1700000001000 },
+      { id: 'c3', date: '2026-12-16', skippedDinner: true, completed: true, brokeAfterNoon: false, checkInTime: 1700000002000 },
+      { id: 'c4', date: '2026-12-15', skippedDinner: false, completed: false, brokeAfterNoon: true, checkInTime: 1700000003000 },
+    ];
+    const practices = [
+      { id: 'p1', date: '2026-12-10', type: 'meditation' as const, duration: 25, timestamp: 1700000001000 },
+      { id: 'p2', date: '2026-12-16', type: 'meditation' as const, duration: 35, timestamp: 1700000002000 },
+    ];
+    const built = buildPractitionerCurvePayload(checkIns, practices, '2026-12-16');
+    assert.equal(built.dailyCurve.length, 30);
+    assert.equal(built.dailyCurve[0].date, '2026-11-17');
+    assert.equal(built.dailyCurve[29].date, '2026-12-16');
+    assert.equal(built.dailyCurve[29].fasting, 1);
+    assert.equal(built.dailyCurve[29].meditation, 35);
+    assert.equal(built.dailyCurve[28].fasting, 0); // skippedDinner=false -> 0
+    assert.equal(built.practiceStartDate, '2024-01-05');
+    assert.ok(built.monthlyCurve.length > 0 && built.monthlyCurve.length <= 24, `monthlyCurve cap violated: ${built.monthlyCurve.length}`);
+    assert.equal(built.monthlyCurve[built.monthlyCurve.length - 1].month, '2026-12');
+    assert.equal(built.monthlyCurve[built.monthlyCurve.length - 1].meditationMinutes, 60);
+    assert.equal(built.monthlyCurve[built.monthlyCurve.length - 1].fastingDays, 2);
+
+    // 2. Render series: 30d meditation, 30d fasting cumulative monotonic rise, journey, legacy fallback
+    const med30 = buildPracticeCurveRenderSeries({
+      sharedStats: {
+        userId: 'u_curve',
+        nickname: 'Lotus',
+        streak: 2,
+        totalMeditationMinutes: 60,
+        totalMerit: 10,
+        meditationSessionCount: 2,
+        longestMeditationSession: 35,
+        totalMeditationDays: 2,
+        dailyCurve: built.dailyCurve,
+        monthlyCurve: built.monthlyCurve,
+      },
+      timeframe: '30d',
+      metric: 'meditation',
+      language: 'ja',
+    });
+    assert.equal(med30.hasRealCurve, true);
+    assert.equal(med30.isPeriodFallback, false);
+    assert.equal(med30.peakValue, 35);
+    assert.equal(med30.activeCount, 2);
+
+    const fast30 = buildPracticeCurveRenderSeries({
+      sharedStats: {
+        userId: 'u_curve',
+        nickname: 'Lotus',
+        streak: 2,
+        totalMeditationMinutes: 60,
+        totalMerit: 10,
+        meditationSessionCount: 2,
+        longestMeditationSession: 35,
+        totalMeditationDays: 2,
+        dailyCurve: built.dailyCurve,
+        monthlyCurve: built.monthlyCurve,
+      },
+      timeframe: '30d',
+      metric: 'fasting',
+      language: 'en',
+    });
+    for (let i = 1; i < fast30.points.length; i++) {
+      assert.ok(fast30.points[i].value >= fast30.points[i - 1].value, '30d fasting curve must rise monotonically');
+    }
+    assert.equal(fast30.points[fast30.points.length - 1].value, 2);
+
+    const journeySeries = buildPracticeCurveRenderSeries({
+      sharedStats: {
+        userId: 'u_curve',
+        nickname: 'Lotus',
+        streak: 2,
+        totalMeditationMinutes: 60,
+        totalMerit: 10,
+        meditationSessionCount: 2,
+        longestMeditationSession: 35,
+        totalMeditationDays: 2,
+        dailyCurve: built.dailyCurve,
+        monthlyCurve: built.monthlyCurve,
+      },
+      timeframe: 'journey',
+      metric: 'meditation',
+      language: 'zh',
+    });
+    assert.equal(journeySeries.hasRealCurve, true);
+    assert.equal(journeySeries.points.length, built.monthlyCurve.length);
+
+    const legacySeries = buildPracticeCurveRenderSeries({
+      entry: {
+        userId: 'u_legacy',
+        nickname: 'Elder',
+        lastUpdate: Date.now(),
+        currentStreak: 5,
+        fastingDaysThisWeek: 3,
+        fastingDaysThisMonth: 11,
+        fastingDaysThisYear: 88,
+        meditationMinutesThisWeek: 45,
+        meditationMinutesThisMonth: 180,
+        meditationMinutesThisYear: 960,
+        meditationDaysThisMonth: 6,
+        meditationDaysThisYear: 30,
+        sessionCountThisWeek: 3,
+      },
+      sharedStats: null,
+      timeframe: '30d',
+      metric: 'fasting',
+      language: 'fr',
+    });
+    assert.equal(legacySeries.hasRealCurve, false);
+    assert.equal(legacySeries.isPeriodFallback, true);
+    assert.deepEqual(legacySeries.points.map((p) => p.value), [3, 11, 88]);
+
+    // 3. Bezier SVG curve geometry produces valid M ... C ... without NaN
+    const geom = buildBezierCurveGeometry([0, 15, 30, 10, 45], 292, 118);
+    assert.ok(geom.linePath.startsWith('M '), 'linePath must start with M');
+    assert.ok(geom.linePath.includes(' C '), 'linePath must contain cubic Bezier C segments');
+    assert.ok(!geom.linePath.includes('NaN') && !geom.areaPath.includes('NaN'), 'SVG path contains NaN');
+
+    // 4. PartyKit server sanitization + synthesized fallback + userStatsNotFound
+    const room = new MockRoom();
+    const server = new FastingServer(room as any);
+    await server.onStart();
+
+    const connA = new MockConnection('conn_a');
+    const connB = new MockConnection('conn_b');
+    room.addConnection(connA);
+    room.addConnection(connB);
+
+    const oversizedDaily = Array.from({ length: 45 }, (_, i) => ({
+      date: addLocalDays('2026-12-16', -i),
+      fasting: i % 2 === 0 ? 1 : 0,
+      meditation: 99999,
+    }));
+    oversizedDaily.push({ date: 'bad-date', fasting: 1, meditation: 20 });
+
+    const oversizedMonthly = Array.from({ length: 30 }, (_, i) => ({
+      month: `2025-${String((i % 12) + 1).padStart(2, '0')}`,
+      fastingDays: 999,
+      meditationMinutes: -50,
+    }));
+
+    await server.onMessage(
+      JSON.stringify({
+        type: 'shareStats',
+        payload: {
+          userId: 'user_curve_test',
+          nickname: 'ZenTest',
+          streak: 9,
+          totalMeditationMinutes: 420,
+          totalMerit: 50,
+          meditationSessionCount: 14,
+          longestMeditationSession: 45,
+          totalMeditationDays: 9,
+          totalFastingDays: 18,
+          practiceStartDate: '2025-02-01',
+          practitionerTag: '🏠 Home Practice · Very Long Tag Text Exceeding Limit',
+          dailyCurve: oversizedDaily,
+          monthlyCurve: oversizedMonthly,
+        },
+      }),
+      connA as any,
+    );
+
+    // Seed legacy user in leaderboard without userStats
+    await server.onMessage(
+      JSON.stringify({
+        type: 'publish',
+        payload: {
+          userId: 'user_legacy_lb',
+          nickname: 'LegacyMonk',
+          lastUpdate: Date.now(),
+          currentStreak: 4,
+          fastingDaysThisWeek: 4,
+          fastingDaysThisMonth: 10,
+          fastingDaysThisYear: 42,
+          meditationMinutesThisWeek: 60,
+          meditationMinutesThisMonth: 180,
+          meditationMinutesThisYear: 720,
+          meditationDaysThisMonth: 6,
+          meditationDaysThisYear: 25,
+          sessionCountThisWeek: 4,
+        },
+      }),
+      connB as any,
+    );
+
+    const viewer = new MockConnection('viewer');
+    room.addConnection(viewer);
+    await server.onMessage(JSON.stringify({ type: 'getStats', userId: 'user_curve_test' }), viewer as any);
+    const curveResp = viewer.sent[viewer.sent.length - 1];
+    assert.equal(curveResp.type, 'userStats');
+    assert.equal(curveResp.stats.dailyCurve.length, 30);
+    assert.ok(curveResp.stats.dailyCurve.every((d: any) => d.meditation <= 1440));
+    assert.ok(curveResp.stats.practitionerTag.length <= 32);
+    assert.ok(curveResp.stats.monthlyCurve.every((m: any) => m.fastingDays <= 31 && m.meditationMinutes >= 0));
+
+    await server.onMessage(JSON.stringify({ type: 'getStats', userId: 'user_legacy_lb' }), viewer as any);
+    const legacyResp = viewer.sent[viewer.sent.length - 1];
+    assert.equal(legacyResp.type, 'userStats');
+    assert.equal(legacyResp.stats.totalFastingDays, 42);
+    assert.equal(legacyResp.stats.totalMeditationMinutes, 720);
+
+    await server.onMessage(JSON.stringify({ type: 'getStats', userId: 'nonexistent_user' }), viewer as any);
+    const notFoundResp = viewer.sent[viewer.sent.length - 1];
+    assert.equal(notFoundResp.type, 'userStatsNotFound');
+
+    // 5. Structural wiring checks across LeaderboardScreen & FriendDetailScreen
+    const lbSrc = fs.readFileSync(path.join(rootDir, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+    const fdSrc = fs.readFileSync(path.join(rootDir, 'src/screens/FriendDetailScreen.tsx'), 'utf8');
+    assert.ok(lbSrc.includes('PractitionerCardModal'));
+    assert.ok(lbSrc.includes('scheduleModalSwap'));
+    assert.ok(lbSrc.includes('clearModalSwapTimer'));
+    assert.ok(lbSrc.includes('onSelectPractitioner={handleOpenPractitionerCard}'));
+    assert.ok(fdSrc.includes('PractitionerCurveChart'));
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
