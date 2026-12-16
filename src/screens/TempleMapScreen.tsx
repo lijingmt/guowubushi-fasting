@@ -897,6 +897,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
           onChangeText={setQuery}
           placeholder={copy.search}
           placeholderTextColor={colors.textLight}
+          returnKeyType="search"
           style={[styles.searchInput, { color: colors.text }]}
         />
       </View>
@@ -992,6 +993,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               onBlur={() => handleSaveDharmaTitleForSite(selectedSite)}
               onSubmitEditing={() => handleSaveDharmaTitleForSite(selectedSite)}
               maxLength={24}
+              returnKeyType="done"
               placeholder={affiliationCopy.dharmaPlaceholder}
               placeholderTextColor={colors.textLight}
               style={[
@@ -1487,6 +1489,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                 value={dharmaInput}
                 onChangeText={setDharmaInput}
                 maxLength={24}
+                returnKeyType="done"
                 placeholder={affiliationCopy.dharmaPlaceholder}
                 placeholderTextColor={colors.textLight}
                 style={[
@@ -1504,6 +1507,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                   onChangeText={setCustomStatusInput}
                   onSubmitEditing={() => handleSaveCustomStatus()}
                   maxLength={28}
+                  returnKeyType="done"
                   placeholder={affiliationCopy.customPlaceholder}
                   placeholderTextColor={colors.textLight}
                   style={[

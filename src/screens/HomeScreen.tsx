@@ -1355,6 +1355,7 @@ export const HomeScreen: React.FC = () => {
               value={calorieInput}
               onChangeText={setCalorieInput}
               keyboardType="number-pad"
+              returnKeyType="done"
               placeholder="2000"
               placeholderTextColor={colors.textLight}
               autoFocus
@@ -1405,6 +1406,7 @@ export const HomeScreen: React.FC = () => {
               value={waterInput}
               onChangeText={setWaterInput}
               keyboardType="number-pad"
+              returnKeyType="done"
               placeholder="2000"
               placeholderTextColor={colors.textLight}
               autoFocus

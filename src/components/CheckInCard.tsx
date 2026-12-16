@@ -628,11 +628,15 @@ export const CheckInCard: React.FC = () => {
                       style={[
                         styles.waterOption,
                         { backgroundColor: colors.backgroundSecondary, borderColor: colors.border },
-                        selectedWater === option.value && styles.waterOptionSelected,
+                        selectedWater === option.value && {
+                          backgroundColor: colors.primary + '1F',
+                          borderColor: colors.primary,
+                        },
                       ]}
-                      onPress={() =>
-                        setSelectedWater(selectedWater === option.value ? null : option.value)
-                      }
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        setSelectedWater(selectedWater === option.value ? null : option.value);
+                      }}
                     >
                       <Text
                         style={[
@@ -699,9 +703,15 @@ export const CheckInCard: React.FC = () => {
                           style={[
                             styles.optionButton,
                             { backgroundColor: colors.divider, borderColor: colors.border },
-                            meditationType === 'cross_leg' && styles.optionButtonSelected,
+                            meditationType === 'cross_leg' && {
+                              backgroundColor: colors.info + '1F',
+                              borderColor: colors.info,
+                            },
                           ]}
-                          onPress={() => setMeditationType('cross_leg')}
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            setMeditationType('cross_leg');
+                          }}
                         >
                           <Text
                             style={[
@@ -717,9 +727,15 @@ export const CheckInCard: React.FC = () => {
                           style={[
                             styles.optionButton,
                             { backgroundColor: colors.divider, borderColor: colors.border },
-                            meditationType === 'single_leg' && styles.optionButtonSelected,
+                            meditationType === 'single_leg' && {
+                              backgroundColor: colors.info + '1F',
+                              borderColor: colors.info,
+                            },
                           ]}
-                          onPress={() => setMeditationType('single_leg')}
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            setMeditationType('single_leg');
+                          }}
                         >
                           <Text
                             style={[
@@ -743,10 +759,12 @@ export const CheckInCard: React.FC = () => {
                               key={`custom-${selectedMeditationTime}`}
                               style={[
                                 styles.timeOption,
-                                { backgroundColor: colors.divider, borderColor: colors.border },
-                                styles.timeOptionSelected,
+                                { backgroundColor: colors.info + '1F', borderColor: colors.info },
                               ]}
-                              onPress={() => setSelectedMeditationTime(null)}
+                              onPress={() => {
+                                Haptics.selectionAsync();
+                                setSelectedMeditationTime(null);
+                              }}
                             >
                               <Text
                                 style={[
@@ -765,11 +783,15 @@ export const CheckInCard: React.FC = () => {
                             style={[
                               styles.timeOption,
                               { backgroundColor: colors.divider, borderColor: colors.border },
-                              selectedMeditationTime === option.value && styles.timeOptionSelected,
+                              selectedMeditationTime === option.value && {
+                                backgroundColor: colors.info + '1F',
+                                borderColor: colors.info,
+                              },
                             ]}
-                            onPress={() =>
-                              setSelectedMeditationTime(selectedMeditationTime === option.value ? null : option.value)
-                            }
+                            onPress={() => {
+                              Haptics.selectionAsync();
+                              setSelectedMeditationTime(selectedMeditationTime === option.value ? null : option.value);
+                            }}
                           >
                             <Text
                               style={[
@@ -809,11 +831,15 @@ export const CheckInCard: React.FC = () => {
                           style={[
                             styles.timeOption,
                             { backgroundColor: colors.divider, borderColor: colors.border },
-                            selectedStandingTime === option.value && styles.timeOptionSelected,
+                            selectedStandingTime === option.value && {
+                              backgroundColor: colors.warning + '1F',
+                              borderColor: colors.warning,
+                            },
                           ]}
-                          onPress={() =>
-                            setSelectedStandingTime(selectedStandingTime === option.value ? null : option.value)
-                          }
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            setSelectedStandingTime(selectedStandingTime === option.value ? null : option.value);
+                          }}
                         >
                           <Text
                             style={[
@@ -1264,10 +1290,6 @@ const createResponsiveStyles = () => {
       borderWidth: 2,
       borderColor: 'transparent',
     },
-    waterOptionSelected: {
-      backgroundColor: '#E3F2FD',
-      borderColor: '#2196F3',
-    },
     waterOptionText: {
       fontSize: responsiveSize.fontSize.sm,
       color: '#666',
@@ -1318,10 +1340,6 @@ const createResponsiveStyles = () => {
       borderWidth: 1,
       borderColor: 'transparent',
     },
-    optionButtonSelected: {
-      backgroundColor: '#E3F2FD',
-      borderColor: '#2196F3',
-    },
     optionButtonText: {
       fontSize: responsiveSize.fontSize.sm,
       fontWeight: '500',
@@ -1342,10 +1360,6 @@ const createResponsiveStyles = () => {
       alignItems: 'center',
       borderWidth: 1,
       borderColor: 'transparent',
-    },
-    timeOptionSelected: {
-      backgroundColor: '#FFF3E0',
-      borderColor: '#FF9800',
     },
     timeOptionText: {
       fontSize: responsiveSize.fontSize.xs,

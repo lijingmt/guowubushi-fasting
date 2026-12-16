@@ -41,6 +41,7 @@ interface LeaderboardRowItemProps {
   item: LeaderboardDisplayRow;
   isMe: boolean;
   isFriend: boolean;
+  isOnline: boolean;
   valueLabel: string;
   youLabel: string;
   friendStatsLabel: string;
@@ -57,6 +58,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
     item,
     isMe,
     isFriend,
+    isOnline,
     valueLabel,
     youLabel,
     friendStatsLabel,
@@ -100,6 +102,9 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
 
         <View style={[styles.avatarCircle, { backgroundColor: avatarBg }]}>
           <Text style={[styles.avatarInitial, { color: avatarText }]}>{avatarInitial}</Text>
+          {isOnline && (
+            <View style={[styles.rowOnlineDot, { borderColor: colors.card }]} />
+          )}
         </View>
 
         <View style={styles.nameContainer}>
@@ -184,8 +189,18 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
   const [selectedRow, setSelectedRow] = useState<LeaderboardDisplayRow | null>(null);
   const [practitionerCardVisible, setPractitionerCardVisible] = useState(false);
   const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => () => clearModalSwapTimer(modalSwapTimerRef), []);
+  useEffect(
+    () => () => {
+      clearModalSwapTimer(modalSwapTimerRef);
+      if (refreshTimerRef.current) {
+        clearTimeout(refreshTimerRef.current);
+        refreshTimerRef.current = null;
+      }
+    },
+    []
+  );
 
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isHant = language === 'zh-Hant';
@@ -257,8 +272,19 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
     Haptics.selectionAsync();
     setRefreshing(true);
     social.requestLeaderboard(category, period);
-    setTimeout(() => setRefreshing(false), 1000);
+    if (refreshTimerRef.current) {
+      clearTimeout(refreshTimerRef.current);
+    }
+    refreshTimerRef.current = setTimeout(() => {
+      refreshTimerRef.current = null;
+      setRefreshing(false);
+    }, 1000);
   }, [category, period, social]);
+
+  const onlineUserIdSet = useMemo(
+    () => new Set((social.onlineUsers || []).map((u) => u.id).filter(Boolean)),
+    [social.onlineUsers]
+  );
 
   const entries = social.leaderboardData[category][period] || [];
 
@@ -440,6 +466,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         item={item}
         isMe={item.entry.userId === social.userId}
         isFriend={friendIdSet.has(item.entry.userId)}
+        isOnline={onlineUserIdSet.has(item.entry.userId)}
         valueLabel={getEntryValue(item.entry)}
         youLabel={t.you}
         friendStatsLabel={t.friendStats}
@@ -454,6 +481,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
     [
       social.userId,
       friendIdSet,
+      onlineUserIdSet,
       getEntryValue,
       t.you,
       t.friendStats,
@@ -477,6 +505,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
           const isFirst = row.rank === 1;
           const isMe = row.entry.userId === social.userId;
           const friend = friendIdSet.has(row.entry.userId);
+          const isOnline = onlineUserIdSet.has(row.entry.userId);
           const valueStr = getEntryValue(row.entry);
           const medal = TROPHIES[row.rank - 1] || `#${row.rank}`;
 
@@ -515,6 +544,9 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                 >
                   {row.avatarInitial}
                 </Text>
+                {isOnline && (
+                  <View style={[styles.podiumOnlineDot, { borderColor: colors.card }]} />
+                )}
               </View>
               <Text style={[styles.podiumName, { color: colors.text }]} numberOfLines={1}>
                 {row.baseName}
@@ -1057,12 +1089,23 @@ const styles = StyleSheet.create({
     fontSize: fs(22),
   },
   podiumAvatar: {
+    position: 'relative',
     width: rs(38),
     height: rs(38),
     borderRadius: rs(19),
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: vs(6),
+  },
+  podiumOnlineDot: {
+    position: 'absolute',
+    right: -1,
+    bottom: -1,
+    width: rs(11),
+    height: rs(11),
+    borderRadius: rs(5.5),
+    backgroundColor: '#2E7D32',
+    borderWidth: 1.5,
   },
   podiumAvatarFirst: {
     width: rs(44),
@@ -1125,6 +1168,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   avatarCircle: {
+    position: 'relative',
     width: rs(34),
     height: rs(34),
     borderRadius: rs(17),
@@ -1132,6 +1176,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginLeft: rs(4),
     marginRight: rs(8),
+  },
+  rowOnlineDot: {
+    position: 'absolute',
+    right: -1,
+    bottom: -1,
+    width: rs(10),
+    height: rs(10),
+    borderRadius: rs(5),
+    backgroundColor: '#2E7D32',
+    borderWidth: 1.5,
   },
   avatarInitial: {
     fontSize: fs(14),

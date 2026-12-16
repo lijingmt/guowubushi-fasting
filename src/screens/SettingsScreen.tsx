@@ -1441,6 +1441,7 @@ export const SettingsScreen: React.FC = () => {
                 }}
                 keyboardType="numeric"
                 maxLength={2}
+                returnKeyType="done"
               />
               <Text style={[styles.timeSeparator, { color: colors.textSecondary }]}>:</Text>
               <TextInput
@@ -1456,6 +1457,7 @@ export const SettingsScreen: React.FC = () => {
                 }}
                 keyboardType="numeric"
                 maxLength={2}
+                returnKeyType="done"
               />
             </View>
 
@@ -1735,6 +1737,7 @@ export const SettingsScreen: React.FC = () => {
                     value={affDharmaInput}
                     onChangeText={setAffDharmaInput}
                     maxLength={24}
+                    returnKeyType="done"
                     placeholder={affCopy.dharmaPlaceholder}
                     placeholderTextColor={colors.textLight}
                     style={{
@@ -1754,6 +1757,7 @@ export const SettingsScreen: React.FC = () => {
                     value={affCustomInput}
                     onChangeText={setAffCustomInput}
                     maxLength={28}
+                    returnKeyType="done"
                     placeholder={affCopy.customPlaceholder}
                     placeholderTextColor={colors.textLight}
                     style={{
@@ -2066,6 +2070,7 @@ export const SettingsScreen: React.FC = () => {
               value={lhSleepInput}
               onChangeText={setLhSleepInput}
               keyboardType="decimal-pad"
+              returnKeyType="done"
               placeholder={isZh ? '昨夜睡眠时长（小时，如 7.5）' : tx(language, "Sleep hours (e.g. 7.5)")}
               placeholderTextColor={colors.textLight}
               style={{
@@ -2082,6 +2087,7 @@ export const SettingsScreen: React.FC = () => {
               value={lhRhrInput}
               onChangeText={setLhRhrInput}
               keyboardType="number-pad"
+              returnKeyType="done"
               placeholder={isZh ? '静息心率 RHR（bpm，如 62）' : tx(language, "Resting HR (bpm, e.g. 62)")}
               placeholderTextColor={colors.textLight}
               style={{
@@ -2098,6 +2104,7 @@ export const SettingsScreen: React.FC = () => {
               value={lhHrvInput}
               onChangeText={setLhHrvInput}
               keyboardType="number-pad"
+              returnKeyType="done"
               placeholder={isZh ? '心率变异性 HRV（ms，如 55）' : tx(language, "HRV SDNN (ms, e.g. 55)")}
               placeholderTextColor={colors.textLight}
               style={{
@@ -2114,6 +2121,7 @@ export const SettingsScreen: React.FC = () => {
               value={lhStepsInput}
               onChangeText={setLhStepsInput}
               keyboardType="number-pad"
+              returnKeyType="done"
               placeholder={isZh ? '今日步数（如 8500）' : tx(language, "Today steps (e.g. 8500)")}
               placeholderTextColor={colors.textLight}
               style={{

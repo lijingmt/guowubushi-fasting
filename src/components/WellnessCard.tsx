@@ -199,6 +199,7 @@ export const WellnessCard: React.FC = () => {
               placeholder={useInches ? 'e.g. 30.5' : 'e.g. 74.5'}
               placeholderTextColor={colors.textLight}
               keyboardType="decimal-pad"
+              returnKeyType="done"
             />
           </View>
 

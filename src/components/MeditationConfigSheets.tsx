@@ -749,6 +749,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                   value={presetName}
                   onChangeText={setPresetName}
                   maxLength={28}
+                  returnKeyType="done"
                 />
                 <TouchableOpacity
                   onPress={() => {

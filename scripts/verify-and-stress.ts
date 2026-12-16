@@ -7001,6 +7001,45 @@ async function main() {
     }
   });
 
+  await runSection('109. Leaderboard Live Online Dots, Zero Hardcoded Pastel Backgrounds & Single-Line Input returnKeyType', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const lbSrc = fs.readFileSync(path.join(rootDir, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+    assert.ok(lbSrc.includes('onlineUserIdSet'), 'LeaderboardScreen missing onlineUserIdSet');
+    assert.ok(lbSrc.includes('rowOnlineDot'), 'LeaderboardScreen missing rowOnlineDot');
+    assert.ok(lbSrc.includes('podiumOnlineDot'), 'LeaderboardScreen missing podiumOnlineDot');
+    assert.ok(lbSrc.includes('refreshTimerRef'), 'LeaderboardScreen missing refreshTimerRef cleanup');
+
+    const checkInSrc = fs.readFileSync(path.join(rootDir, 'src/components/CheckInCard.tsx'), 'utf8');
+    assert.ok(checkInSrc.includes("colors.primary + '1F'"), 'CheckInCard missing theme-aware primary highlight');
+    assert.ok(checkInSrc.includes("colors.info + '1F'"), 'CheckInCard missing theme-aware info highlight');
+    assert.ok(checkInSrc.includes("colors.warning + '1F'"), 'CheckInCard missing theme-aware warning highlight');
+    assert.ok(!checkInSrc.includes('#E3F2FD') && !checkInSrc.includes('#FFF3E0'), 'CheckInCard still has hardcoded pastel background');
+
+    const srcRoot = path.join(rootDir, 'src');
+    const tsxFiles: string[] = [];
+    const walkTsx = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walkTsx(full);
+        else if (entry.name.endsWith('.tsx')) tsxFiles.push(full);
+      }
+    };
+    walkTsx(srcRoot);
+
+    const pastelRe = /backgroundColor:\s*['"]#(FFEBEE|E8F5E9|FFF3E0|E3F2FD|F3E5F5|FFF8E1|FCE4EC|F5F5F5|FAFAFA|EEEEEE|FFF9C4)['"]/i;
+    for (const filePath of tsxFiles) {
+      const rel = path.relative(rootDir, filePath);
+      const src = fs.readFileSync(filePath, 'utf8');
+      assert.ok(!pastelRe.test(src), `Hardcoded light-mode pastel backgroundColor found in ${rel}`);
+      const inputMatches = src.match(/<TextInput[\s\S]*?\/>/g) || [];
+      for (const tag of inputMatches) {
+        if (!tag.includes('multiline') && !tag.includes('returnKeyType')) {
+          assert.fail(`Single-line <TextInput> missing returnKeyType in ${rel}: ${tag.slice(0, 80)}`);
+        }
+      }
+    }
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

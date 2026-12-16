@@ -1268,6 +1268,7 @@ export const StatsScreen: React.FC = () => {
               value={targetWeightInput}
               onChangeText={setTargetWeightInput}
               keyboardType="decimal-pad"
+              returnKeyType="done"
               placeholder={useLb ? 'e.g. 135.0 (empty to clear)' : 'e.g. 60.0 (留空清除)'}
               placeholderTextColor={colors.textLight}
               style={{
@@ -1642,7 +1643,6 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#FFF3E0',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,

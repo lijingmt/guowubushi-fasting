@@ -387,12 +387,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 12,
   },
-  statusCompleted: {
-    backgroundColor: '#E8F5E9',
-  },
-  statusFailed: {
-    backgroundColor: '#FFEBEE',
-  },
   statusText: {
     fontSize: 12,
     fontWeight: '600',

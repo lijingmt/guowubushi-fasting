@@ -603,6 +603,7 @@ export const MealsScreen: React.FC = () => {
             onChangeText={setRefeedQuery}
             placeholder={isZh ? '搜豆腐、鲈鱼、罗汉斋、小米粥、牛肉...' : tx(language, "Search tofu, bass, broth, eggs...")}
             placeholderTextColor={colors.textLight}
+            returnKeyType="search"
             style={{
               borderWidth: 1,
               borderColor: colors.border,
@@ -971,6 +972,7 @@ export const MealsScreen: React.FC = () => {
                 placeholderTextColor={colors.textLight}
                 value={mealName}
                 onChangeText={setMealName}
+                returnKeyType="done"
               />
 
               <TextInput
@@ -980,6 +982,7 @@ export const MealsScreen: React.FC = () => {
                 value={mealCalories}
                 onChangeText={setMealCalories}
                 keyboardType="numeric"
+                returnKeyType="done"
               />
 
               <TextInput
@@ -989,6 +992,7 @@ export const MealsScreen: React.FC = () => {
                 value={mealProtein}
                 onChangeText={setMealProtein}
                 keyboardType="numeric"
+                returnKeyType="done"
               />
 
               <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
@@ -1265,6 +1269,7 @@ export const MealsScreen: React.FC = () => {
                   value={barcodeInput}
                   onChangeText={setBarcodeInput}
                   keyboardType="number-pad"
+                  returnKeyType="done"
                   placeholder={isZh ? '或输入条形码数字（如 690...）' : tx(language, "Enter barcode digits...")}
                   placeholderTextColor={colors.textLight}
                   style={[styles.input, { flex: 1, marginBottom: 0, padding: 10, fontSize: 14, color: colors.text, borderColor: colors.border }]}
@@ -1290,6 +1295,7 @@ export const MealsScreen: React.FC = () => {
                 onChangeText={setScanDraftName}
                 placeholder={isZh ? '食品名称' : tx(language, "Food name")}
                 placeholderTextColor={colors.textLight}
+                returnKeyType="done"
                 style={[styles.input, { color: colors.text, borderColor: colors.border, padding: 10, fontSize: 14 }]}
               />
               <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -1297,6 +1303,7 @@ export const MealsScreen: React.FC = () => {
                   value={scanDraftKcal}
                   onChangeText={setScanDraftKcal}
                   keyboardType="numeric"
+                  returnKeyType="done"
                   placeholder={isZh ? '热量 (kcal)' : tx(language, "Calories (kcal)")}
                   placeholderTextColor={colors.textLight}
                   style={[styles.input, { flex: 1, color: colors.text, borderColor: colors.border, padding: 10, fontSize: 14 }]}
@@ -1305,6 +1312,7 @@ export const MealsScreen: React.FC = () => {
                   value={scanDraftProtein}
                   onChangeText={setScanDraftProtein}
                   keyboardType="numeric"
+                  returnKeyType="done"
                   placeholder={isZh ? '蛋白质 (g)' : tx(language, "Protein (g)")}
                   placeholderTextColor={colors.textLight}
                   style={[styles.input, { flex: 1, color: colors.text, borderColor: colors.border, padding: 10, fontSize: 14 }]}
