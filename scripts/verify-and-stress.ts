@@ -6465,6 +6465,46 @@ async function main() {
     assert.ok(mealsSrc.includes("colors.error + '1A'"), 'MealsScreen delete button must use theme-safe tinted error color');
   });
 
+  await runSection('101. Unified FriendListItem Avatars & 15-Language Daily UX Parity (Coach, Analytics, Breathwork, Health)', () => {
+    const rootDir = path.resolve(__dirname, '..');
+
+    const flSrc = fs.readFileSync(path.join(rootDir, 'src/components/FriendListItem.tsx'), 'utf8');
+    assert.ok(flSrc.includes('getDeterministicCallsign'));
+    assert.ok(flSrc.includes('getAvatarVisual'));
+    assert.ok(flSrc.includes('Haptics.selectionAsync'));
+    assert.ok(flSrc.includes('accessibilityRole="button"'));
+
+    const enCopy = getMeditationAnalyticsCopy('en');
+    const jaCopy = getMeditationAnalyticsCopy('ja');
+    assert.ok(jaCopy.cardTitle.length > 0 && jaCopy.cardTitle !== enCopy.cardTitle, `ja analytics cardTitle fell back: ${jaCopy.cardTitle}`);
+    assert.ok(jaCopy.curveTitle.length > 0 && jaCopy.curveTitle !== enCopy.curveTitle);
+
+    const enType = getMeditationTypeMeta('cross_leg', 'en');
+    const koType = getMeditationTypeMeta('cross_leg', 'ko');
+    assert.ok(koType.label.length > 0 && koType.label !== enType.label, `ko meditation type fell back: ${koType.label}`);
+
+    const jaCoach = buildDailyCoachInsight({
+      stats: { completedDays: 5, currentStreak: 5 },
+      wellnessRecords: [],
+      cravingEvents: [],
+      settings: { fastingTier: 'beginner' },
+      vitalityTodayCount: 1,
+      now: new Date(2026, 11, 16, 15, 0),
+      language: 'ja',
+    });
+    assert.ok(jaCoach.badge.length > 0 && !jaCoach.badge.startsWith('Rhythm Coach'), `ja coach badge unexpected: ${jaCoach.badge}`);
+    assert.ok(jaCoach.actionLabel.length > 0 && jaCoach.actionLabel !== 'Ride Out Cravings', `ja coach action fell back: ${jaCoach.actionLabel}`);
+
+    const koAdvice = buildLocalHealthAdvice({ lastNightSleepHours: 7.5 }, 'ko');
+    assert.ok(koAdvice.signalPills.length === 1 && koAdvice.signalPills[0].label !== 'Sleep', `ko sleep label fell back: ${koAdvice.signalPills[0]?.label}`);
+    assert.ok(!koAdvice.privacyBadge.includes('On-Device'), `ko privacy badge fell back: ${koAdvice.privacyBadge}`);
+
+    const rescueSrc = fs.readFileSync(path.join(rootDir, 'src/components/HungerRescueModal.tsx'), 'utf8');
+    assert.ok(rescueSrc.includes("tx(language, 'Inhale · 4s')"));
+    assert.ok(rescueSrc.includes("tx(language, 'Hold · 4s')"));
+    assert.ok(rescueSrc.includes("tx(language, 'Exhale · 6s')"));
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

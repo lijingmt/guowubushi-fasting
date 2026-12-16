@@ -1401,12 +1401,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         await cancelStoredNotification(FASTING_NOTIFICATION_ID_KEY);
         const identifier = await Notifications.scheduleNotificationAsync({
           content: {
-            title: (language === 'zh' || language === 'zh-Hant') ? '🎉 禁食结束！' : language === 'es' ? '¡Ayuno terminado!' : 'Fasting Complete!',
+            title: (language === 'zh' || language === 'zh-Hant') ? '🎉 禁食结束！' : tx(language, 'Fasting Complete!'),
             body: (language === 'zh' || language === 'zh-Hant')
               ? `恭喜！你已完成${durationHours}小时禁食`
-              : language === 'es'
-              ? `¡Felicidades! Has completado ${durationHours} horas de ayuno`
-              : `Congratulations! You've completed ${durationHours} hours of fasting`,
+              : txf(language, "Congratulations! You've completed {0} hours of fasting", durationHours),
             sound: 'default',
             priority: Notifications.AndroidNotificationPriority.HIGH,
           },
@@ -1472,12 +1470,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         await cancelFastingMilestoneNotifications();
         await Notifications.scheduleNotificationAsync({
           content: {
-            title: (language === 'zh' || language === 'zh-Hant') ? '🎉 禁食结束！' : language === 'es' ? '¡Ayuno terminado!' : 'Fasting Complete!',
+            title: (language === 'zh' || language === 'zh-Hant') ? '🎉 禁食结束！' : tx(language, 'Fasting Complete!'),
             body: (language === 'zh' || language === 'zh-Hant')
               ? `恭喜！你已完成${activeFasting.durationHours}小时禁食`
-              : language === 'es'
-              ? `¡Felicidades! Has completado ${activeFasting.durationHours} horas de ayuno`
-              : `Congratulations! You've completed ${activeFasting.durationHours} hours of fasting`,
+              : txf(language, "Congratulations! You've completed {0} hours of fasting", activeFasting.durationHours),
             sound: true,
           },
           trigger: null, // Show immediately

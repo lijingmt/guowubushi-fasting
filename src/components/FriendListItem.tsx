@@ -1,8 +1,10 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { useSocial } from '../context/SocialContext';
 import { useApp } from '../context/AppContext';
 import { rs, vs, fs } from '../theme/responsive';
+import { getAvatarVisual, getDeterministicCallsign } from '../utils/leaderboardDisplay';
 
 interface Props {
   userId: string;
@@ -11,26 +13,43 @@ interface Props {
 }
 
 export const FriendListItem: React.FC<Props> = ({ userId, nickname, onPress }) => {
-  const { colors, t } = useApp();
+  const { colors, t, language } = useApp();
   const { onlineUsers } = useSocial();
   const isOnline = onlineUsers.some((u) => u.id === userId);
 
+  const displayName = (nickname || '').trim() || getDeterministicCallsign(userId, language);
+  const visual = getAvatarVisual(userId, displayName);
+
+  const handlePress = () => {
+    Haptics.selectionAsync();
+    onPress?.();
+  };
+
   return (
-    <TouchableOpacity style={[styles.row, { borderBottomColor: colors.border }]} onPress={onPress}>
-      <View style={[styles.avatar, { backgroundColor: isOnline ? '#4CAF50' : colors.textSecondary }]}>
-        <Text style={styles.avatarText}>
-          {(nickname || '?')[0].toUpperCase()}
-        </Text>
+    <TouchableOpacity
+      activeOpacity={0.78}
+      accessibilityRole="button"
+      accessibilityLabel={`${displayName}, ${isOnline ? t.onlineStatus : t.offlineStatus}`}
+      style={[styles.row, { borderBottomColor: colors.border }]}
+      onPress={handlePress}
+    >
+      <View style={styles.avatarWrap}>
+        <View style={[styles.avatar, { backgroundColor: visual.bgColor }]}>
+          <Text style={[styles.avatarText, { color: visual.textColor }]}>
+            {visual.initial}
+          </Text>
+        </View>
+        {isOnline && <View style={[styles.onlineDot, { borderColor: colors.card }]} />}
       </View>
       <View style={styles.info}>
-        <Text style={[styles.name, { color: colors.text }]}>
-          {nickname || t.anonymous}
+        <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
+          {displayName}
         </Text>
-        <Text style={[styles.status, { color: isOnline ? '#4CAF50' : colors.textSecondary }]}>
+        <Text style={[styles.status, { color: isOnline ? '#16A34A' : colors.textSecondary }]}>
           {isOnline ? t.onlineStatus : t.offlineStatus}
         </Text>
       </View>
-      <View style={[styles.dot, { backgroundColor: isOnline ? '#4CAF50' : 'transparent' }]} />
+      <Text style={[styles.curveHint, { color: colors.primary }]}>📈 ›</Text>
     </TouchableOpacity>
   );
 };
@@ -42,33 +61,45 @@ const styles = StyleSheet.create({
     paddingVertical: vs(12),
     borderBottomWidth: 1,
   },
+  avatarWrap: {
+    position: 'relative',
+    marginRight: rs(12),
+  },
   avatar: {
     width: rs(40),
     height: rs(40),
     borderRadius: rs(20),
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: rs(12),
+  },
+  onlineDot: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: rs(11),
+    height: rs(11),
+    borderRadius: rs(6),
+    backgroundColor: '#22C55E',
+    borderWidth: 2,
   },
   avatarText: {
-    color: '#fff',
     fontSize: fs(16),
-    fontWeight: '600',
+    fontWeight: '700',
   },
   info: {
     flex: 1,
+    marginRight: rs(8),
   },
   name: {
     fontSize: fs(16),
-    fontWeight: '500',
+    fontWeight: '600',
   },
   status: {
     fontSize: fs(12),
     marginTop: vs(2),
   },
-  dot: {
-    width: rs(10),
-    height: rs(10),
-    borderRadius: rs(5),
+  curveHint: {
+    fontSize: fs(13),
+    fontWeight: '700',
   },
 });

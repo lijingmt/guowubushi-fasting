@@ -32,10 +32,10 @@ const ZEN_RESCUE_SECONDS = 120;
 const DEEP_RESCUE_SECONDS = 15 * 60;
 const CYCLE_SECONDS = 14; // 4s inhale + 4s hold + 6s exhale
 
-function getBreathPhase(secInCycle: number, isZh: boolean, isEs: boolean): string {
-  if (secInCycle < 4) return isZh ? '缓吸 · 4秒' : isEs ? 'Inhala · 4s' : 'Inhale · 4s';
-  if (secInCycle < 8) return isZh ? '屏息 · 4秒' : isEs ? 'Mantén · 4s' : 'Hold · 4s';
-  return isZh ? '慢呼 · 6秒' : isEs ? 'Exhala · 6s' : 'Exhale · 6s';
+function getBreathPhase(secInCycle: number, isZh: boolean, language: string): string {
+  if (secInCycle < 4) return isZh ? '缓吸 · 4秒' : tx(language, 'Inhale · 4s');
+  if (secInCycle < 8) return isZh ? '屏息 · 4秒' : tx(language, 'Hold · 4s');
+  return isZh ? '慢呼 · 6秒' : tx(language, 'Exhale · 6s');
 }
 
 /**
@@ -205,7 +205,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference * (1 - progress);
-  const phaseLabel = getBreathPhase(breathTick % CYCLE_SECONDS, isZh, isEs);
+  const phaseLabel = getBreathPhase(breathTick % CYCLE_SECONDS, isZh, language);
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>

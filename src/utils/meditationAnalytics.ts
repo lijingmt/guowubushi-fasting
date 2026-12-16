@@ -1,4 +1,5 @@
 import type { Language } from '../i18n/translations';
+import { tx, txf } from '../i18n/uiPhrasebook';
 import type { PracticeRecord } from '../types';
 import { addLocalDays, getLocalDateString } from './date';
 import {
@@ -146,44 +147,43 @@ export function getMeditationTypeMeta(
 ): MeditationTypeMeta {
   const isZhHant = language === 'zh-Hant';
   const isZh = language === 'zh' || isZhHant;
-  const isEs = language === 'es';
 
   switch (key) {
     case 'cantongqi_alchemy':
       return {
         icon: '☯️',
-        label: isZhHant ? '參同契順時' : isZh ? '参同契顺时' : 'Cantongqi',
+        label: isZhHant ? '參同契順時' : isZh ? '参同契顺时' : tx(language, 'Cantongqi'),
         color: '#9A6B2F',
       };
     case 'ear_organ_perfect':
       return {
         icon: '👂',
-        label: isZhHant ? '耳根圓通' : isZh ? '耳根圆通' : isEs ? 'Oído Zen' : 'Ear-Organ',
+        label: isZhHant ? '耳根圓通' : isZh ? '耳根圆通' : tx(language, 'Ear-Organ'),
         color: '#2C6E76',
       };
     case 'vitality_transmutation':
       return {
         icon: '🌅',
-        label: isZhHant ? '煉精化氣' : isZh ? '炼精化气' : isEs ? 'Aliento Vital' : 'Vitality Sit',
+        label: isZhHant ? '煉精化氣' : isZh ? '炼精化气' : tx(language, 'Vitality Sit'),
         color: '#B94A3E',
       };
     case 'cross_leg':
       return {
         icon: '🪷',
-        label: isZhHant ? '雙盤靜坐' : isZh ? '双盘静坐' : isEs ? 'Loto Completo' : 'Full Lotus',
+        label: isZhHant ? '雙盤靜坐' : isZh ? '双盘静坐' : tx(language, 'Full Lotus'),
         color: '#265947',
       };
     case 'single_leg':
       return {
         icon: '🌿',
-        label: isZhHant ? '單盤靜坐' : isZh ? '单盘静坐' : isEs ? 'Medio Loto' : 'Half Lotus',
+        label: isZhHant ? '單盤靜坐' : isZh ? '单盘静坐' : tx(language, 'Half Lotus'),
         color: '#4A7C59',
       };
     case 'standard':
     default:
       return {
         icon: '🧘',
-        label: isZhHant ? '靜坐觀息' : isZh ? '静坐观息' : isEs ? 'Quietud' : 'Mindful Sit',
+        label: isZhHant ? '靜坐觀息' : isZh ? '静坐观息' : tx(language, 'Mindful Sit'),
         color: '#3E6B5C',
       };
   }
@@ -197,13 +197,11 @@ function formatItineraryDateLabel(
 ): string {
   if (dateStr === todayStr) {
     if (language === 'zh' || language === 'zh-Hant') return '今日';
-    if (language === 'es') return 'Hoy';
-    return 'Today';
+    return tx(language, 'Today');
   }
   if (dateStr === yesterdayStr) {
     if (language === 'zh' || language === 'zh-Hant') return '昨日';
-    if (language === 'es') return 'Ayer';
-    return 'Yesterday';
+    return tx(language, 'Yesterday');
   }
   return dateStr.length >= 10 ? `${dateStr.slice(5, 7)}/${dateStr.slice(8, 10)}` : dateStr;
 }
@@ -522,50 +520,26 @@ export function getMeditationAnalyticsCopy(
       sessionsUnit: '次',
     };
   }
-  if (language === 'es') {
-    return {
-      cardTitle: 'Análisis y Recorrido Zen',
-      sharePill: 'Tarjeta Zen',
-      window7: '7D',
-      window14: '14D',
-      totalLabel: 'Acumulado',
-      todayLabel: 'Hoy',
-      streakLabel: 'Racha',
-      streakUnit: 'd',
-      sessionsLabel: 'Sesiones',
-      longestPrefix: 'Máx',
-      curveTitle: 'Curva de Frecuencia',
-      activeDaysFmt: (a, w) => `${a}/${w} días activos`,
-      weeklyFreqFmt: (f) => `${f}/sem`,
-      peakPrefix: 'Pico',
-      typesTitle: 'Tipos de Meditación',
-      itineraryTitle: 'Itinerario Reciente',
-      emptyCurveHint: 'Completa tu primera sesión para trazar la curva diaria',
-      emptyTypesHint: 'Tu distribución por estilo aparecerá tras sentarte',
-      emptyItineraryHint: 'Sin sesiones recientes aún — inicia arriba cuando gustes',
-      sessionsUnit: 'ses',
-    };
-  }
   return {
-    cardTitle: 'Meditation Analytics & Log',
-    sharePill: 'Share Card',
-    window7: '7D',
-    window14: '14D',
-    totalLabel: 'Cumulative',
-    todayLabel: 'Today',
-    streakLabel: 'Streak',
-    streakUnit: 'd',
-    sessionsLabel: 'Sessions',
-    longestPrefix: 'Best',
-    curveTitle: 'Frequency Curve',
-    activeDaysFmt: (a, w) => `${a}/${w} active days`,
-    weeklyFreqFmt: (f) => `${f}/wk`,
-    peakPrefix: 'Peak',
-    typesTitle: 'Meditation Types',
-    itineraryTitle: 'Recent Session Log',
-    emptyCurveHint: 'Complete your first sit to plot your daily meditation curve',
-    emptyTypesHint: 'Your practice type breakdown will appear once you sit',
-    emptyItineraryHint: 'No sessions logged yet — start a session above anytime',
-    sessionsUnit: 'sits',
+    cardTitle: tx(language, 'Meditation Analytics & Log'),
+    sharePill: tx(language, 'Share Card'),
+    window7: tx(language, '7D'),
+    window14: tx(language, '14D'),
+    totalLabel: tx(language, 'Cumulative'),
+    todayLabel: tx(language, 'Today'),
+    streakLabel: tx(language, 'Streak'),
+    streakUnit: tx(language, 'd'),
+    sessionsLabel: tx(language, 'Sessions'),
+    longestPrefix: tx(language, 'Best'),
+    curveTitle: tx(language, 'Frequency Curve'),
+    activeDaysFmt: (a, w) => txf(language, '{0}/{1} active days', a, w),
+    weeklyFreqFmt: (f) => txf(language, '{0}/wk', f),
+    peakPrefix: tx(language, 'Peak'),
+    typesTitle: tx(language, 'Meditation Types'),
+    itineraryTitle: tx(language, 'Recent Session Log'),
+    emptyCurveHint: tx(language, 'Complete your first sit to plot your daily meditation curve'),
+    emptyTypesHint: tx(language, 'Your practice type breakdown will appear once you sit'),
+    emptyItineraryHint: tx(language, 'No sessions logged yet — start a session above anytime'),
+    sessionsUnit: tx(language, 'sits'),
   };
 }

@@ -1,4 +1,5 @@
 import type { Language } from '../i18n/translations';
+import { tx } from '../i18n/uiPhrasebook';
 import type { ScriptureTrackId } from './meditationScriptures';
 
 export interface LocalHealthSignalSnapshot {
@@ -59,14 +60,14 @@ export function buildLocalHealthAdvice(
   if (sleep !== null) {
     signalPills.push({
       id: 'sleep',
-      label: isZh ? '睡眠' : isEs ? 'Sueño' : 'Sleep',
+      label: isZh ? '睡眠' : tx(language, 'Sleep'),
       value: `${sleep.toFixed(1)}h`,
     });
   }
   if (rhr !== null) {
     signalPills.push({
       id: 'rhr',
-      label: isZh ? '静息心率' : isEs ? 'FCR' : 'RHR',
+      label: isZh ? '静息心率' : tx(language, 'RHR'),
       value: `${Math.round(rhr)} bpm`,
     });
   }
@@ -80,21 +81,21 @@ export function buildLocalHealthAdvice(
   if (steps !== null) {
     signalPills.push({
       id: 'steps',
-      label: isZh ? '步数' : isEs ? 'Pasos' : 'Steps',
+      label: isZh ? '步数' : tx(language, 'Steps'),
       value: `${steps.toLocaleString()}`,
     });
   }
   if (kcal !== null) {
     signalPills.push({
       id: 'kcal',
-      label: isZh ? '活动消耗' : isEs ? 'Kcal' : 'Active',
+      label: isZh ? '活动消耗' : tx(language, 'Active'),
       value: `${Math.round(kcal)} kcal`,
     });
   }
   if (bodyFat !== null) {
     signalPills.push({
       id: 'bodyFat',
-      label: isZh ? '体脂率' : isEs ? 'Grasa' : 'Body Fat',
+      label: isZh ? '体脂率' : tx(language, 'Body Fat'),
       value: `${bodyFat.toFixed(1)}%`,
     });
   }
@@ -129,9 +130,7 @@ export function buildLocalHealthAdvice(
 
   const privacyBadge = isZh
     ? '🔒 全部健康数据仅存本机 · 绝不上传云端'
-    : isEs
-    ? '🔒 100% en tu dispositivo · Cero nube'
-    : '🔒 100% On-Device · Never Uploaded to Cloud';
+    : tx(language, '🔒 100% On-Device · Never Uploaded to Cloud');
 
   if (readinessTier === 'gentle_recovery') {
     const reasonPartsZh: string[] = [];
