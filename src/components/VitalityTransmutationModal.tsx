@@ -251,6 +251,9 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
               </Text>
             </View>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
               onPress={onClose}
             >

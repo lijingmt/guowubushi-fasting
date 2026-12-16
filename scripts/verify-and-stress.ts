@@ -6505,6 +6505,43 @@ async function main() {
     assert.ok(rescueSrc.includes("tx(language, 'Exhale · 6s')"));
   });
 
+  await runSection('102. Social Offline Reconnect UX, Universal Modal Close HitSlop & Stack Safe-Area Clearance', () => {
+    const rootDir = path.resolve(__dirname, '..');
+
+    // 1. Offline reconnect banner in LeaderboardScreen & FriendsScreen
+    const lbSrc = fs.readFileSync(path.join(rootDir, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+    const frSrc = fs.readFileSync(path.join(rootDir, 'src/screens/FriendsScreen.tsx'), 'utf8');
+    assert.ok(lbSrc.includes('!social.isConnected') && lbSrc.includes('social.connect()'));
+    assert.ok(frSrc.includes('!isConnected') && frSrc.includes('connect()'));
+
+    // 2. Zero close buttons (✕/×) missing hitSlop across all screens & components
+    const uiDirs = [path.join(rootDir, 'src/screens'), path.join(rootDir, 'src/components')];
+    for (const dir of uiDirs) {
+      for (const file of fs.readdirSync(dir)) {
+        if (!file.endsWith('.tsx')) continue;
+        const lines = fs.readFileSync(path.join(dir, file), 'utf8').split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          if (/>\s*[✕×]\s*</.test(lines[i])) {
+            const ctx = lines.slice(Math.max(0, i - 18), i + 2).join('\n');
+            assert.ok(ctx.includes('hitSlop'), `${file}:${i + 1} close button missing hitSlop`);
+          }
+        }
+      }
+    }
+
+    // 3. Bottom safe-area clearance on FastingScreen, MealsScreen, StatsScreen, LeaderboardScreen
+    for (const rel of [
+      'src/screens/FastingScreen.tsx',
+      'src/screens/MealsScreen.tsx',
+      'src/screens/StatsScreen.tsx',
+      'src/screens/LeaderboardScreen.tsx',
+    ]) {
+      const src = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+      assert.ok(src.includes('useSafeAreaInsets'), `${rel} missing useSafeAreaInsets`);
+      assert.ok(src.includes('insets.bottom'), `${rel} missing insets.bottom`);
+    }
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -119,6 +119,9 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
               </Text>
             </View>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
               onPress={onClose}
             >

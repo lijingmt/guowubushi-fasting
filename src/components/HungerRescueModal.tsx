@@ -219,7 +219,13 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
                 ? `Rescate de Antojo · ${hungerRescueCount} logrados`
                 : txf(language, "Craving Rescue · {0} won", hungerRescueCount)}
             </Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              onPress={onClose}
+              style={styles.closeBtn}
+            >
               <Text style={styles.closeText}>✕</Text>
             </TouchableOpacity>
           </View>

@@ -1557,7 +1557,13 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               <Text style={[styles.detailTitle, { color: colors.text }]}>
                 {selectedSite ? getSiteDisplayName(selectedSite) : ''}
               </Text>
-              <TouchableOpacity onPress={() => setDetailOpen(false)} style={styles.closeButton}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                onPress={() => setDetailOpen(false)}
+                style={styles.closeButton}
+              >
                 <Text style={[styles.closeText, { color: colors.text }]}>×</Text>
               </TouchableOpacity>
             </View>

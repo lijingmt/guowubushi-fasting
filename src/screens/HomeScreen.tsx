@@ -648,6 +648,9 @@ export const HomeScreen: React.FC = () => {
                 })}
                 {settings.athleteEventDate ? (
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={isZh ? '清除日期' : tx(language, 'Clear')}
+                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                     style={{
                       paddingHorizontal: rs(7),
                       paddingVertical: vs(3),

@@ -16,6 +16,7 @@ import { shareAsync } from 'expo-sharing';
 import { LineChart, BarChart } from 'react-native-chart-kit';
 import Svg, { Circle as SvgCircle, Line as SvgLine, Path as SvgPath, Text as SvgText } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
 import { AchievementShareCard } from '../components/AchievementShareCard';
@@ -64,6 +65,7 @@ function colorWithOpacity(color: string, opacity: number): string {
 }
 
 export const StatsScreen: React.FC = () => {
+  const insets = useSafeAreaInsets();
   const {
     t,
     stats,
@@ -314,6 +316,7 @@ export const StatsScreen: React.FC = () => {
             width: '100%',
             alignSelf: 'center',
             paddingHorizontal: rl.horizontalPadding,
+            paddingBottom: Math.max(28, insets.bottom + 20),
           },
         ]}
     >
@@ -1302,8 +1305,13 @@ export const StatsScreen: React.FC = () => {
         onRequestClose={() => setShowShareModal(false)}
       >
         <View style={[styles.shareModalContainer, { backgroundColor: colors.background }]}>
-          <View style={styles.shareModalHeader}>
-            <TouchableOpacity onPress={() => setShowShareModal(false)}>
+          <View style={[styles.shareModalHeader, { paddingTop: Math.max(16, insets.top + 8) }]}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              onPress={() => setShowShareModal(false)}
+            >
               <Text style={[styles.shareModalCloseText, { color: colors.text }]}>✕</Text>
             </TouchableOpacity>
             <Text style={[styles.shareModalTitle, { color: colors.text }]}>

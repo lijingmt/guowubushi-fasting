@@ -28,6 +28,8 @@ const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
 export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const { colors, t, language, retentionState } = useApp();
   const {
+    isConnected,
+    connect,
     userId,
     friends,
     friendRequests,
@@ -143,6 +145,26 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
         <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} />
       }
     >
+      {!isConnected && (
+        <TouchableOpacity
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel={isZh ? '☁️ 共修云端连接中 · 点击重连' : tx(language, 'Offline · Tap to reconnect')}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            connect();
+          }}
+          style={[
+            styles.offlineBanner,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.offlineBannerText, { color: colors.textSecondary }]}>
+            {isZh ? '☁️ 共修云端连接中 · 点击重连' : tx(language, 'Offline · Tap to reconnect')}
+          </Text>
+        </TouchableOpacity>
+      )}
+
       {/* My friend code */}
       <Card variant="compact">
         <Text style={[styles.sectionTitle, { color: colors.text }]}>{t.friendCode}</Text>
@@ -400,6 +422,18 @@ const styles = StyleSheet.create({
   },
   sectionGap: {
     marginTop: vs(12),
+  },
+  offlineBanner: {
+    marginBottom: vs(12),
+    paddingHorizontal: rs(12),
+    paddingVertical: vs(9),
+    borderRadius: rs(10),
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  offlineBannerText: {
+    fontSize: fs(12),
+    fontWeight: '600',
   },
   sectionTitle: {
     fontSize: fs(16),

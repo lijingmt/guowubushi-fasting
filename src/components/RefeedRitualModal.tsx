@@ -80,7 +80,13 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
                 {isZh ? `${plan.solarTermZh}开食仪式` : txf(language, "{0} Refeed", plan.solarTermEn)}
               </Text>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              onPress={onClose}
+              style={styles.closeBtn}
+            >
               <Text style={[styles.closeText, { color: colors.textSecondary }]}>✕</Text>
             </TouchableOpacity>
           </View>

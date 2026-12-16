@@ -13,10 +13,12 @@ import QRCode from 'react-native-qrcode-svg';
 import * as FileSystem from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 export const FastingScreen: React.FC = () => {
   const { colors, language, settings, stats } = useApp();
+  const insets = useSafeAreaInsets();
   const isZh = language === 'zh' || language === 'zh-Hant';
   const useLb = !isZh && settings.weightUnit === 'lb';
   const displayedWeightLoss = useLb
@@ -190,7 +192,8 @@ export const FastingScreen: React.FC = () => {
             width: '100%',
             alignSelf: 'center',
             paddingHorizontal: rl.horizontalPadding,
-            ...(rl.isCompactHeight ? { paddingTop: 20, paddingBottom: 24 } : {}),
+            paddingBottom: Math.max(28, insets.bottom + 20),
+            ...(rl.isCompactHeight ? { paddingTop: 20 } : {}),
           },
         ]}
       >

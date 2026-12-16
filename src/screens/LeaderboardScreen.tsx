@@ -220,6 +220,11 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         ? '未找到匹配的道友'
         : tx(language, 'No matching practitioners'),
       clearSearch: isHant ? '清除搜尋' : isZh ? '清除搜索' : tx(language, 'Clear search'),
+      offlineBanner: isHant
+        ? '☁️ 共修雲端連線中 · 點擊重試'
+        : isZh
+        ? '☁️ 共修云端连接中 · 点击重连'
+        : tx(language, 'Offline · Tap to reconnect'),
     }),
     [isZh, isHant, language]
   );
@@ -720,6 +725,26 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         </Text>
       </TouchableOpacity>
 
+      {!social.isConnected && (
+        <TouchableOpacity
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel={ui.offlineBanner}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            social.connect();
+          }}
+          style={[
+            styles.offlineBanner,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.offlineBannerText, { color: colors.textSecondary }]}>
+            {ui.offlineBanner}
+          </Text>
+        </TouchableOpacity>
+      )}
+
       {/* Search practitioner filter */}
       {(displayRows.length >= 6 || isSearching) && (
         <View
@@ -762,7 +787,10 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         keyExtractor={(item) => item.entry.userId}
         renderItem={renderItem}
         ListHeaderComponent={renderPodiumHeader}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[
+          styles.listContent,
+          { paddingBottom: Math.max(vs(24), insets.bottom + vs(16)) },
+        ]}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         removeClippedSubviews={Platform.OS === 'android'}
@@ -1154,6 +1182,19 @@ const styles = StyleSheet.create({
     fontSize: fs(11),
     fontWeight: '600',
     marginTop: vs(6),
+  },
+  offlineBanner: {
+    marginHorizontal: responsiveSize.spacing.md,
+    marginBottom: vs(8),
+    paddingHorizontal: rs(12),
+    paddingVertical: vs(8),
+    borderRadius: responsiveSize.borderRadius.md,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  offlineBannerText: {
+    fontSize: fs(12),
+    fontWeight: '600',
   },
   searchContainer: {
     flexDirection: 'row',

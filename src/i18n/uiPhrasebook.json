@@ -2558,7 +2558,8 @@
     "Your practice type breakdown will appear once you sit": "坐禅を開始すると法門別の割合が自動集計されます",
     "No sessions logged yet — start a session above anytime": "まだ坐禅記録がありません。上の「開始」からいつでも始められます",
     "{0}/{1} active days": "稼働 {0}/{1} 日",
-    "{0}/wk": "週 {0} 回"
+    "{0}/wk": "週 {0} 回",
+    "Offline · Tap to reconnect": "☁️ 共修サーバー未接続 · タップして再接続"
   },
   "ko": {
     "OK": "확인",
@@ -5119,7 +5120,8 @@
     "Your practice type breakdown will appear once you sit": "수행을 시작하면 유형별 비율이 자동으로 표시됩니다",
     "No sessions logged yet — start a session above anytime": "아직 기록이 없습니다 — 위에서 언제든 명상을 시작해 보세요",
     "{0}/{1} active days": "활동 {0}/{1}일",
-    "{0}/wk": "주 {0}회"
+    "{0}/wk": "주 {0}회",
+    "Offline · Tap to reconnect": "☁️ 수련 서버 오프라인 · 탭하여 다시 연결"
   },
   "fr": {
     "OK": "OK",
@@ -7680,7 +7682,8 @@
     "Your practice type breakdown will appear once you sit": "La répartition par style apparaîtra après votre séance",
     "No sessions logged yet — start a session above anytime": "Aucune séance enregistrée — lancez-en une ci-dessus",
     "{0}/{1} active days": "{0}/{1} jours actifs",
-    "{0}/wk": "{0}/sem"
+    "{0}/wk": "{0}/sem",
+    "Offline · Tap to reconnect": "☁️ Hors ligne · Touchez pour reconnecter"
   },
   "de": {
     "OK": "OK",
@@ -10241,7 +10244,8 @@
     "Your practice type breakdown will appear once you sit": "Deine Übersicht nach Meditationsart erscheint nach der ersten Sitzung",
     "No sessions logged yet — start a session above anytime": "Noch keine Sitzungen — starte jederzeit oben",
     "{0}/{1} active days": "{0}/{1} aktive Tage",
-    "{0}/wk": "{0}/Wo"
+    "{0}/wk": "{0}/Wo",
+    "Offline · Tap to reconnect": "☁️ Offline · Tippen zum Verbinden"
   },
   "pt": {
     "OK": "OK",
@@ -12802,7 +12806,8 @@
     "Your practice type breakdown will appear once you sit": "A distribuição por estilo aparecerá após sua sessão",
     "No sessions logged yet — start a session above anytime": "Nenhuma sessão ainda — comece acima quando quiser",
     "{0}/{1} active days": "{0}/{1} dias ativos",
-    "{0}/wk": "{0}/sem"
+    "{0}/wk": "{0}/sem",
+    "Offline · Tap to reconnect": "☁️ Desconectado · Toque para reconectar"
   },
   "ru": {
     "OK": "ОК",
@@ -15363,7 +15368,8 @@
     "Your practice type breakdown will appear once you sit": "Распределение по типам появится после первой практики",
     "No sessions logged yet — start a session above anytime": "Сессий пока нет — начните практику вверху в любое время",
     "{0}/{1} active days": "{0}/{1} активн. дн.",
-    "{0}/wk": "{0}/нед"
+    "{0}/wk": "{0}/нед",
+    "Offline · Tap to reconnect": "☁️ Нет сети · Нажмите для переподключения"
   },
   "ar": {
     "OK": "موافق",
@@ -17924,7 +17930,8 @@
     "Your practice type breakdown will appear once you sit": "سيظهر توزيع أنماط الممارسة بعد جلستك الأولى",
     "No sessions logged yet — start a session above anytime": "لا توجد جلسات مسجلة بعد — ابدأ من الأعلى في أي وقت",
     "{0}/{1} active days": "{0}/{1} أيام نشطة",
-    "{0}/wk": "{0}/أسبوع"
+    "{0}/wk": "{0}/أسبوع",
+    "Offline · Tap to reconnect": "☁️ غير متصل · اضغط لإعادة الاتصال"
   },
   "it": {
     "OK": "OK",
@@ -20485,7 +20492,8 @@
     "Your practice type breakdown will appear once you sit": "La ripartizione degli stili apparirà dopo la sessione",
     "No sessions logged yet — start a session above anytime": "Nessuna sessione ancora — inizia in alto quando vuoi",
     "{0}/{1} active days": "{0}/{1} giorni attivi",
-    "{0}/wk": "{0}/sett"
+    "{0}/wk": "{0}/sett",
+    "Offline · Tap to reconnect": "☁️ Offline · Tocca per riconnettere"
   },
   "hi": {
     "OK": "ठीक है",
@@ -23046,7 +23054,8 @@
     "Your practice type breakdown will appear once you sit": "सत्र पूरा होने पर आपकी साधना शैली का विवरण दिखेगा",
     "No sessions logged yet — start a session above anytime": "अभी कोई सत्र दर्ज नहीं है — ऊपर से कभी भी शुरू करें",
     "{0}/{1} active days": "{0}/{1} सक्रिय दिन",
-    "{0}/wk": "{0}/सप्ताह"
+    "{0}/wk": "{0}/सप्ताह",
+    "Offline · Tap to reconnect": "☁️ ऑफ़लाइन · पुनः कनेक्ट करने के लिए टैप करें"
   },
   "vi": {
     "OK": "Đồng ý",
@@ -25607,7 +25616,8 @@
     "Your practice type breakdown will appear once you sit": "Tỷ lệ các pháp môn sẽ hiển thị sau khi bạn tọa thiền",
     "No sessions logged yet — start a session above anytime": "Chưa có lịch trình nào — bạn có thể bắt đầu bất cứ lúc nào",
     "{0}/{1} active days": "{0}/{1} ngày tu tập",
-    "{0}/wk": "{0}/tuần"
+    "{0}/wk": "{0}/tuần",
+    "Offline · Tap to reconnect": "☁️ Ngoại tuyến · Chạm để kết nối lại"
   },
   "th": {
     "OK": "ตกลง",
@@ -28168,7 +28178,8 @@
     "Your practice type breakdown will appear once you sit": "สัดส่วนรูปแบบการฝึกจะปรากฏขึ้นเมื่อคุณเริ่มนั่งสมาธิ",
     "No sessions logged yet — start a session above anytime": "ยังไม่มีบันทึก — เริ่มนั่งสมาธิจากด้านบนได้ทุกเมื่อ",
     "{0}/{1} active days": "ฝึก {0}/{1} วัน",
-    "{0}/wk": "{0}/สัปดาห์"
+    "{0}/wk": "{0}/สัปดาห์",
+    "Offline · Tap to reconnect": "☁️ ออฟไลน์ · แตะเพื่อเชื่อมต่อใหม่"
   },
   "es": {
     "OK": "Aceptar",
@@ -30729,6 +30740,7 @@
     "Your practice type breakdown will appear once you sit": "Tu distribución por estilo aparecerá tras sentarte",
     "No sessions logged yet — start a session above anytime": "Sin sesiones recientes aún — inicia arriba cuando gustes",
     "{0}/{1} active days": "{0}/{1} días activos",
-    "{0}/wk": "{0}/sem"
+    "{0}/wk": "{0}/sem",
+    "Offline · Tap to reconnect": "☁️ Sin conexión · Toca para reconectar"
   }
 }

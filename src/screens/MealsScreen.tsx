@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
 import { SeasonalNutritionCard } from '../components/SeasonalNutritionCard';
@@ -66,6 +67,7 @@ export const MealsScreen: React.FC = () => {
   } = useApp();
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
+  const insets = useSafeAreaInsets();
   const [showAddModal, setShowAddModal] = useState(false);
   const [mealName, setMealName] = useState('');
   const [mealCalories, setMealCalories] = useState('');
@@ -503,7 +505,8 @@ export const MealsScreen: React.FC = () => {
           width: '100%',
           alignSelf: 'center',
           paddingHorizontal: rl.horizontalPadding,
-          ...(rl.isCompactHeight ? { paddingTop: 12, paddingBottom: 24 } : {}),
+          paddingBottom: Math.max(28, insets.bottom + 20),
+          ...(rl.isCompactHeight ? { paddingTop: 12 } : {}),
         },
       ]}
     >
