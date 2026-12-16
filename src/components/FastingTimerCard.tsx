@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Modal, Alert, ScrollView } from 'react-native';
+import { AppState, View, Text, StyleSheet, TouchableOpacity, Modal, Alert, ScrollView } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { responsiveSize, fs, rs, vs } from '../theme/responsive';
 import * as Haptics from 'expo-haptics';
@@ -36,6 +36,9 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
     todayWellness,
     saveDailyWellness,
   } = useApp();
+  const isZh = language === 'zh' || language === 'zh-Hant';
+  const isHant = language === 'zh-Hant';
+  const isEs = language === 'es';
   const [showSetupModal, setShowSetupModal] = useState(false);
   const [showDisclaimerModal, setShowDisclaimerModal] = useState(false);
   const [showBackfillModal, setShowBackfillModal] = useState(false);
@@ -95,13 +98,31 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
 
     updateTimeLeft();
 
-    setTimeout(() => {
+    const initTimer = setTimeout(() => {
       setInitialized(true);
     }, 50);
 
-    const interval = setInterval(updateTimeLeft, 1000);
+    let interval: ReturnType<typeof setInterval> | null = setInterval(updateTimeLeft, 1000);
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        updateTimeLeft();
+        if (!interval) {
+          interval = setInterval(updateTimeLeft, 1000);
+        }
+      } else if (interval) {
+        clearInterval(interval);
+        interval = null;
+      }
+    });
 
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(initTimer);
+      if (interval) {
+        clearInterval(interval);
+        interval = null;
+      }
+      appStateSub.remove();
+    };
   }, [activeFasting]);
 
   // 检查是否完成
@@ -137,45 +158,38 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
   const formatTime = (value: number) => String(value).padStart(2, '0');
 
   const getFastingLabel = () => {
-    if (language === 'en') return 'Single Fasting';
-    if (language === 'es') return 'Ayuno Único';
-    return '单次禁食';
+    if (isZh) return isHant ? '單次禁食' : '单次禁食';
+    return tx(language, 'Single Fasting');
   };
 
   const getActiveLabel = () => {
-    if (language === 'en') return 'Fasting...';
-    if (language === 'es') return 'Ayunando...';
-    return '禁食中...';
+    if (isZh) return '禁食中...';
+    return tx(language, 'Fasting...');
   };
 
   const getStartLabel = () => {
-    if (language === 'en') return 'Start Fasting';
-    if (language === 'es') return 'Iniciar Ayuno';
-    return '开始禁食';
+    if (isZh) return isHant ? '開始禁食' : '开始禁食';
+    return tx(language, 'Start Fasting');
   };
 
   const getCancelLabel = () => {
-    if (language === 'en') return 'Cancel';
-    if (language === 'es') return 'Cancelar';
-    return '取消';
+    if (isZh) return '取消';
+    return tx(language, 'Cancel');
   };
 
   const getHoursLabel = () => {
-    if (language === 'en') return 'h';
-    if (language === 'es') return 'h';
-    return '时';
+    if (isZh) return isHant ? '時' : '时';
+    return tx(language, 'h');
   };
 
   const getMinutesLabel = () => {
-    if (language === 'en') return 'm';
-    if (language === 'es') return 'm';
-    return '分';
+    if (isZh) return '分';
+    return tx(language, 'm');
   };
 
   const getSecondsLabel = () => {
-    if (language === 'en') return 's';
-    if (language === 'es') return 's';
-    return '秒';
+    if (isZh) return '秒';
+    return tx(language, 's');
   };
 
   const handleTest5Sec = async () => {
@@ -678,90 +692,61 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
   };
 
   const getTerms = () => {
-    if (language === 'en') {
+    if (language === 'zh' || language === 'zh-Hant') {
       return {
-        title: 'Fasting Disclaimer & Terms',
-        subtitle: 'Please read and accept the following terms before starting',
+        title: '禁食免责声明与条款',
+        subtitle: '开始前请仔细阅读并同意以下条款',
         section1: {
-          title: '⚠️ Health Risks',
-          content: 'Fasting may not be suitable for everyone. If you have any of the following conditions, please consult a doctor before fasting:\n• Pregnant or breastfeeding\n• Eating disorders\n• Diabetes or blood sugar issues\n• Heart disease\n• Under 18 years old\n• Taking prescription medications',
+          title: '⚠️ 健康风险',
+          content: '禁食可能不适合所有人。如果您有以下任何情况，请在禁食前咨询医生：\n• 孕期或哺乳期\n• 饮食失调\n• 糖尿病或血糖问题\n• 心脏疾病\n• 未满18岁\n• 正在服用处方药物',
         },
         section2: {
-          title: '🚨 Stop Immediately If Unwell',
-          content: 'If you experience any of the following symptoms during fasting, STOP immediately and eat:\n• Dizziness or lightheadedness\n• Palpitations or irregular heartbeat\n• Extreme weakness or fatigue\n• Nausea or vomiting\n• Chest pain\n• Fainting',
+          title: '🚨 身体不适立即停止',
+          content: '如果在禁食期间出现以下任何症状，请立即停止并进食：\n• 头晕或眼花\n• 心慌或心跳不规律\n• 极度虚弱或疲劳\n• 恶心或呕吐\n• 胸痛\n• 昏厥',
         },
         section3: {
-          title: '📋 Not Medical Advice',
-          content: 'This app provides fasting tracking tools only. The content is not intended to be a substitute for professional medical advice, diagnosis, or treatment.',
+          title: '📋 非医疗建议',
+          content: '本应用仅提供禁食记录工具。内容不旨在替代专业医疗建议、诊断或治疗。',
         },
         section4: {
-          title: '👨‍⚕️ Consult Your Doctor',
-          content: 'Always seek the advice of your physician or other qualified health provider with any questions you may have regarding a medical condition or fasting program.',
+          title: '👨‍⚕️ 咨询医生',
+          content: '对于任何医疗状况或禁食计划相关的疑问，请务必咨询您的医生或其他合格的健康提供者。',
         },
-        agree1: 'I understand the health risks and confirm I am physically able to fast',
-        agree2: 'I promise to stop fasting immediately if I feel unwell',
-        agree3: 'I understand this is not medical advice',
-        agree4: 'I will consult a doctor if I have any health concerns',
-        agreeAll: '✓ Agree All',
-        agree: 'I Agree & Continue',
-        decline: 'Decline',
-      };
-    }
-    if (language === 'es') {
-      return {
-        title: 'Descargo de Responsabilidad y Términos',
-        subtitle: 'Por favor lee y acepta los siguientes términos antes de comenzar',
-        section1: {
-          title: '⚠️ Riesgos para la Salud',
-          content: 'El ayuno puede no ser adecuado para todos. Si tienes alguna de las siguientes condiciones, consulta a un médico antes de ayunar:\n• Embarazo o lactancia\n• Trastornos alimentarios\n• Diabetes o problemas de azúcar en sangre\n• Enfermedades cardíacas\n• Menores de 18 años\n• Tomando medicamentos recetados',
-        },
-        section2: {
-          title: '🚨 Detente Inmediatamente Si Te Sientes Mal',
-          content: 'Si experimentas alguno de los siguientes síntomas durante el ayuno, DETENTE inmediatamente y come:\n• Mareos o aturdimiento\n• Palpitaciones o latidos irregulares\n• Debilidad extrema o fatiga\n• Náuseas o vómitos\n• Dolor en el pecho\n• Desmayo',
-        },
-        section3: {
-          title: '📋 No Es Consejo Médico',
-          content: 'Esta aplicación solo proporciona herramientas de seguimiento de ayuno. El contenido no tiene como objetivo ser un sustituto del consejo médico profesional, diagnóstico o tratamiento.',
-        },
-        section4: {
-          title: '👨‍⚕️ Consulta a Tu Médico',
-          content: 'Siempre busca el consejo de tu médico u otro proveedor de salud calificado si tienes alguna pregunta sobre una condición médica o programa de ayuno.',
-        },
-        agree1: 'Entiendo los riesgos para la salud y confirmo que puedo físicamente ayunar',
-        agree2: 'Prometo detener el ayuno inmediatamente si me siento mal',
-        agree3: 'Entiendo que esto no es consejo médico',
-        agree4: 'Consultaré a un médico si tengo preocupaciones de salud',
-        agreeAll: '✓ Aceptar Todo',
-        agree: 'Acepto y Continuar',
-        decline: 'Declinar',
+        agree1: '我了解健康风险，确认身体状况适合禁食',
+        agree2: '我承诺如果感到不适会立即停止禁食',
+        agree3: '我了解这不构成医疗建议',
+        agree4: '如有健康疑虑，我会咨询医生',
+        agreeAll: '✓ 同意全部',
+        agree: '同意并继续',
+        decline: '取消',
       };
     }
     return {
-      title: '禁食免责声明与条款',
-      subtitle: '开始前请仔细阅读并同意以下条款',
+      title: tx(language, 'Fasting Disclaimer & Terms'),
+      subtitle: tx(language, 'Please read and accept the following terms before starting'),
       section1: {
-        title: '⚠️ 健康风险',
-        content: '禁食可能不适合所有人。如果您有以下任何情况，请在禁食前咨询医生：\n• 孕期或哺乳期\n• 饮食失调\n• 糖尿病或血糖问题\n• 心脏疾病\n• 未满18岁\n• 正在服用处方药物',
+        title: tx(language, '⚠️ Health Risks'),
+        content: tx(language, 'Fasting may not be suitable for everyone. If you have any of the following conditions, please consult a doctor before fasting:\n• Pregnant or breastfeeding\n• Eating disorders\n• Diabetes or blood sugar issues\n• Heart disease\n• Under 18 years old\n• Taking prescription medications'),
       },
       section2: {
-        title: '🚨 身体不适立即停止',
-        content: '如果在禁食期间出现以下任何症状，请立即停止并进食：\n• 头晕或眼花\n• 心慌或心跳不规律\n• 极度虚弱或疲劳\n• 恶心或呕吐\n• 胸痛\n• 昏厥',
+        title: tx(language, '🚨 Stop Immediately If Unwell'),
+        content: tx(language, 'If you experience any of the following symptoms during fasting, STOP immediately and eat:\n• Dizziness or lightheadedness\n• Palpitations or irregular heartbeat\n• Extreme weakness or fatigue\n• Nausea or vomiting\n• Chest pain\n• Fainting'),
       },
       section3: {
-        title: '📋 非医疗建议',
-        content: '本应用仅提供禁食记录工具。内容不旨在替代专业医疗建议、诊断或治疗。',
+        title: tx(language, '📋 Not Medical Advice'),
+        content: tx(language, 'This app provides fasting tracking tools only. The content is not intended to be a substitute for professional medical advice, diagnosis, or treatment.'),
       },
       section4: {
-        title: '👨‍⚕️ 咨询医生',
-        content: '对于任何医疗状况或禁食计划相关的疑问，请务必咨询您的医生或其他合格的健康提供者。',
+        title: tx(language, '👨‍⚕️ Consult Your Doctor'),
+        content: tx(language, 'Always seek the advice of your physician or other qualified health provider with any questions you may have regarding a medical condition or fasting program.'),
       },
-      agree1: '我了解健康风险，确认身体状况适合禁食',
-      agree2: '我承诺如果感到不适会立即停止禁食',
-      agree3: '我了解这不构成医疗建议',
-      agree4: '如有健康疑虑，我会咨询医生',
-      agreeAll: '✓ 同意全部',
-      agree: '同意并继续',
-      decline: '取消',
+      agree1: tx(language, 'I understand the health risks and confirm I am physically able to fast'),
+      agree2: tx(language, 'I promise to stop fasting immediately if I feel unwell'),
+      agree3: tx(language, 'I understand this is not medical advice'),
+      agree4: tx(language, 'I will consult a doctor if I have any health concerns'),
+      agreeAll: tx(language, '✓ Agree All'),
+      agree: tx(language, 'I Agree & Continue'),
+      decline: tx(language, 'Decline'),
     };
   };
 
@@ -922,6 +907,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
   onRequirePro,
 }) => {
   const isZh = language === 'zh' || language === 'zh-Hant';
+  const isHant = language === 'zh-Hant';
   const isEs = language === 'es';
   const [selectedHours, setSelectedHours] = useState(initialHours);
   const [warningAcknowledged, setWarningAcknowledged] = useState(false);
@@ -934,41 +920,32 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
   }, [visible, initialHours]);
 
   const getModalTitle = () => {
-    if (language === 'en') return 'Select Duration';
-    if (language === 'es') return 'Seleccionar Duración';
-    return '选择时长';
+    if (isZh) return isHant ? '選擇時長' : '选择时长';
+    return tx(language, 'Select Duration');
   };
 
   const getHealthWarningTitle = () => {
-    if (language === 'en') return 'Reminder';
-    if (language === 'es') return 'Recordatorio';
-    return '温馨提示';
+    if (isZh) return isHant ? '溫馨提示' : '温馨提示';
+    return tx(language, 'Reminder');
   };
 
   const getHealthWarningText = () => {
-    if (language === 'en') {
-      return 'Listen to your body. If you feel unwell, stop fasting immediately.';
-    }
-    if (language === 'es') {
-      return 'Escucha a tu cuerpo. Si te sientes mal, deja de ayunar inmediatamente.';
-    }
-    return '请听从身体的声音。如果感到不适，请立即停止禁食。';
+    if (isZh) return '请听从身体的声音。如果感到不适，请立即停止禁食。';
+    return tx(language, 'Listen to your body. If you feel unwell, stop fasting immediately.');
   };
 
   const getAcknowledgeText = () => {
-    if (language === 'en') return 'I understand';
-    if (language === 'es') return 'Entiendo';
-    return '我已了解';
+    if (isZh) return '我已了解';
+    return tx(language, 'I understand');
   };
 
   const getStartText = () => {
-    if (language === 'en') return 'Start';
-    if (language === 'es') return 'Iniciar';
-    return '开始';
+    if (isZh) return isHant ? '開始' : '开始';
+    return tx(language, 'Start');
   };
 
   const t = {
-    cancel: (language === 'zh' || language === 'zh-Hant') ? '取消' : language === 'es' ? 'Cancelar' : tx(language, "Cancel"),
+    cancel: isZh ? '取消' : tx(language, 'Cancel'),
   };
 
   const handleStart = () => {
@@ -978,14 +955,12 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
     setWarningAcknowledged(false);
 
     const getSuccessTitle = () => {
-      if ((language === 'zh' || language === 'zh-Hant')) return '禁食开始！';
-      if (language === 'es') return '¡Ayuno iniciado!';
-      return 'Fasting Started!';
+      if (isZh) return isHant ? '禁食開始！' : '禁食开始！';
+      return tx(language, 'Fasting Started!');
     };
     const getSuccessMessage = () => {
-      if ((language === 'zh' || language === 'zh-Hant')) return `${selectedHours}小时倒计时开始，加油！`;
-      if (language === 'es') return `¡Cuenta regresiva de ${selectedHours} horas iniciada, ¡ tú puedes!`;
-      return `${selectedHours}h countdown started. You got this!`;
+      if (isZh) return `${selectedHours}小时倒计时开始，加油！`;
+      return txf(language, '{0}h countdown started. You got this!', selectedHours);
     };
     setTimeout(() => {
       Alert.alert(getSuccessTitle(), getSuccessMessage());

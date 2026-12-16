@@ -46,42 +46,34 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
     return emojiMap[key] || '🏅';
   };
 
+  const isZh = language === 'zh' || language === 'zh-Hant';
+
   const getAchievementTitle = (key: string): string => {
-    const titles: Record<string, { zh: string; en: string; es: string }> = {
-      first_day: { zh: '初次打卡', en: 'First Day', es: 'Primer Día' },
-      streak_3: { zh: '连续3天', en: '3 Day Streak', es: 'Racha de 3' },
-      streak_7: { zh: '连续7天', en: '7 Day Streak', es: 'Racha de 7' },
-      streak_14: { zh: '连续14天', en: '14 Day Streak', es: 'Racha de 14' },
-      streak_30: { zh: '连续30天', en: '30 Day Streak', es: 'Racha de 30' },
-      streak_100: { zh: '连续100天', en: '100 Day Streak', es: 'Racha de 100' },
-      calories_1000: { zh: '节省1000卡', en: '1000 kcal Saved', es: '1000 kcal Ahorradas' },
-      calories_5000: { zh: '节省5000卡', en: '5000 kcal Saved', es: '5000 kcal Ahorradas' },
-      calories_10000: { zh: '节省10000卡', en: '10000 kcal Saved', es: '10000 kcal Ahorradas' },
-      perfect_week: { zh: '完美一周', en: 'Perfect Week', es: 'Semana Perfecta' },
-      perfect_month: { zh: '完美一月', en: 'Perfect Month', es: 'Mes Perfecto' },
-      total_100: { zh: '百日达成', en: '100 Days Total', es: '100 Días Totales' },
+    const titles: Record<string, { zh: string; en: string }> = {
+      first_day: { zh: '初次打卡', en: 'First Day' },
+      streak_3: { zh: '连续3天', en: '3 Day Streak' },
+      streak_7: { zh: '连续7天', en: '7 Day Streak' },
+      streak_14: { zh: '连续14天', en: '14 Day Streak' },
+      streak_30: { zh: '连续30天', en: '30 Day Streak' },
+      streak_100: { zh: '连续100天', en: '100 Day Streak' },
+      calories_1000: { zh: '节省1000卡', en: '1000 kcal Saved' },
+      calories_5000: { zh: '节省5000卡', en: '5000 kcal Saved' },
+      calories_10000: { zh: '节省10000卡', en: '10000 kcal Saved' },
+      perfect_week: { zh: '完美一周', en: 'Perfect Week' },
+      perfect_month: { zh: '完美一月', en: 'Perfect Month' },
+      total_100: { zh: '百日达成', en: '100 Days Total' },
     };
     const title = titles[key];
-    return title ? (title as any)[language] || title.zh : key;
+    if (!title) return key;
+    return isZh ? title.zh : tx(language, title.en);
   };
 
-  const getGreeting = () => {
-    if (language === 'en') return 'My Fasting Journey';
-    if (language === 'es') return 'Mi Viaje de Ayuno';
-    return '我的禁食之路';
-  };
+  const getGreeting = () => (isZh ? '我的禁食之路' : tx(language, 'My Fasting Journey'));
 
-  const getSubtitle = () => {
-    if (language === 'en') return 'Building healthy habits, one day at a time';
-    if (language === 'es') return 'Construyendo hábitos saludables, día a día';
-    return '培养健康习惯，一天天坚持';
-  };
+  const getSubtitle = () =>
+    isZh ? '培养健康习惯，一天天坚持' : tx(language, 'Building healthy habits, one day at a time');
 
-  const getDownloadText = () => {
-    if (language === 'en') return 'Download the app:';
-    if (language === 'es') return 'Descarga la app:';
-    return '下载app：';
-  };
+  const getDownloadText = () => (isZh ? '下载app：' : tx(language, 'Download the app:'));
 
   const shareAchievement = async () => {
     try {
@@ -130,21 +122,21 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
           <View style={styles.mainStatItem}>
             <Text style={styles.mainStatValue}>{stats.currentStreak}</Text>
             <Text style={styles.mainStatLabel}>
-              {language === 'en' ? 'Day Streak' : language === 'es' ? 'Días Racha' : '连续天数'}
+              {isZh ? '连续天数' : tx(language, 'Day Streak')}
             </Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.mainStatItem}>
             <Text style={styles.mainStatValue}>{stats.totalCompletedDays}</Text>
             <Text style={styles.mainStatLabel}>
-              {language === 'en' ? 'Total Days' : language === 'es' ? 'Días Totales' : '累计天数'}
+              {isZh ? '累计天数' : tx(language, 'Total Days')}
             </Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.mainStatItem}>
             <Text style={styles.mainStatValue}>{stats.totalCaloriesSaved.toLocaleString()}</Text>
             <Text style={styles.mainStatLabel}>
-              {language === 'en' ? 'kcal Saved' : language === 'es' ? 'kcal Ahorradas' : '节省卡路里'}
+              {isZh ? '节省卡路里' : tx(language, 'kcal Saved')}
             </Text>
           </View>
         </View>
@@ -154,7 +146,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
           <View style={styles.secondaryStatItem}>
             <Text style={styles.secondaryStatIcon}>🍽️</Text>
             <Text style={styles.secondaryStatText}>
-              {stats.totalMealsSkipped} {(language === 'zh' || language === 'zh-Hant') ? '餐' : language === 'es' ? 'comidas' : 'meals'}
+              {stats.totalMealsSkipped} {isZh ? '餐' : tx(language, 'meals')}
             </Text>
           </View>
           <View style={styles.secondaryStatItem}>

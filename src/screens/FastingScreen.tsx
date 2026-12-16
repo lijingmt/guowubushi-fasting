@@ -28,71 +28,17 @@ export const FastingScreen: React.FC = () => {
   const [showShareCardModal, setShowShareCardModal] = useState(false);
   const [showHungerRescue, setShowHungerRescue] = useState(false);
 
-  const getScreenTitle = () => {
-    if (language === 'en') return 'Single Fasting';
-    if (language === 'es') return 'Ayuno Único';
-    return '单次禁食';
-  };
-
-  const getTimesLabel = () => {
-    if (language === 'en') return 'times';
-    if (language === 'es') return 'veces';
-    return '次';
-  };
-
-  const getStatsTitle = () => {
-    if (language === 'en') return 'Your Stats';
-    if (language === 'es') return 'Tus Estadísticas';
-    return '你的统计';
-  };
-
-  const getTotalSessionsLabel = () => {
-    if (language === 'en') return 'Total Sessions';
-    if (language === 'es') return 'Sesiones Totales';
-    return '总次数';
-  };
-
-  const getTotalTimeLabel = () => {
-    if (language === 'en') return 'Total Time';
-    if (language === 'es') return 'Tiempo Total';
-    return '总时长';
-  };
-
-  const getStreakLabel = () => {
-    if (language === 'en') return 'Day Streak';
-    if (language === 'es') return 'Racha de Días';
-    return '连续天数';
-  };
-
-  const getMinutesLabel = () => {
-    if (language === 'en') return 'minutes';
-    if (language === 'es') return 'minutos';
-    return '分钟';
-  };
-
-  const getDaysLabel = () => {
-    if (language === 'en') return 'days';
-    if (language === 'es') return 'días';
-    return '天';
-  };
-
-  const getCaloriesSavedLabel = () => {
-    if (language === 'en') return 'Calories Saved';
-    if (language === 'es') return 'Calorías Ahorradas';
-    return '节省卡路里';
-  };
-
-  const getWeightLossLabel = () => {
-    if (language === 'en') return 'Est. Weight Loss';
-    if (language === 'es') return 'Pérdida Peso Est.';
-    return '预计减重';
-  };
-
-  const getWeightUnitLabel = () => {
-    if (useLb) return 'lb';
-    if (language === 'en' || language === 'es') return 'kg';
-    return '公斤';
-  };
+  const getScreenTitle = () => (isZh ? '单次禁食' : tx(language, 'Single Fasting'));
+  const getTimesLabel = () => (isZh ? '次' : tx(language, 'times'));
+  const getStatsTitle = () => (isZh ? '你的统计' : tx(language, 'Your Stats'));
+  const getTotalSessionsLabel = () => (isZh ? '总次数' : tx(language, 'Total Sessions'));
+  const getTotalTimeLabel = () => (isZh ? '总时长' : tx(language, 'Total Time'));
+  const getStreakLabel = () => (isZh ? '连续天数' : tx(language, 'Day Streak'));
+  const getMinutesLabel = () => (isZh ? '分钟' : tx(language, 'minutes'));
+  const getDaysLabel = () => (isZh ? '天' : tx(language, 'days'));
+  const getCaloriesSavedLabel = () => (isZh ? '节省卡路里' : tx(language, 'Calories Saved'));
+  const getWeightLossLabel = () => (isZh ? '预计减重' : tx(language, 'Est. Weight Loss'));
+  const getWeightUnitLabel = () => (useLb ? 'lb' : isZh ? '公斤' : 'kg');
 
   const formatMinutes = (minutes: number): string => {
     // 对于小于1分钟的，显示0分钟
@@ -400,10 +346,10 @@ export const FastingScreen: React.FC = () => {
                 <View style={styles.shareCardContent}>
                   {/* Header */}
                   <Text style={styles.shareGreeting}>
-                    {language === 'en' ? 'My Fasting Journey' : language === 'es' ? 'Mi Viaje de Ayuno' : '禁食之路'}
+                    {isZh ? '禁食之路' : tx(language, 'My Fasting Journey')}
                   </Text>
                   <Text style={styles.shareSubtitle}>
-                    {language === 'en' ? 'Building self-discipline through fasting' : language === 'es' ? 'Construyendo autodisciplina mediante el ayuno' : '通过禁食培养自律'}
+                    {isZh ? '通过禁食培养自律' : tx(language, 'Building self-discipline through fasting')}
                   </Text>
 
                   {/* Main Stats */}
@@ -411,28 +357,28 @@ export const FastingScreen: React.FC = () => {
                     <View style={styles.shareMainStatItem}>
                       <Text style={styles.shareMainStatValue}>{stats.totalSingleFastingSessions}</Text>
                       <Text style={styles.shareMainStatLabel}>
-                        {language === 'en' ? 'Sessions' : language === 'es' ? 'Sesiones' : '禁食次数'}
+                        {isZh ? '禁食次数' : tx(language, 'Sessions')}
                       </Text>
                     </View>
                     <View style={styles.shareStatDivider} />
                     <View style={styles.shareMainStatItem}>
                       <Text style={styles.shareMainStatValue}>{stats.currentSingleFastingStreak}</Text>
                       <Text style={styles.shareMainStatLabel}>
-                        {language === 'en' ? 'Streak' : language === 'es' ? 'Racha' : '连续'}
+                        {isZh ? '连续' : tx(language, 'Streak')}
                       </Text>
                     </View>
                     <View style={styles.shareStatDivider} />
                     <View style={styles.shareMainStatItem}>
                       <Text style={styles.shareMainStatValue}>{stats.fastingCaloriesSaved}</Text>
                       <Text style={styles.shareMainStatLabel}>
-                        {language === 'en' ? 'kcal Saved' : language === 'es' ? 'kcal Ahorr' : '节省热量'}
+                        {isZh ? '节省热量' : tx(language, 'kcal Saved')}
                       </Text>
                     </View>
                     <View style={styles.shareStatDivider} />
                     <View style={styles.shareMainStatItem}>
                       <Text style={styles.shareMainStatValue}>{displayedWeightLoss}</Text>
                       <Text style={styles.shareMainStatLabel}>
-                        {useLb ? 'lb Loss' : language === 'en' ? 'kg Loss' : language === 'es' ? 'kg Pérdida' : '减重公斤'}
+                        {useLb ? tx(language, 'lb Loss') : isZh ? '减重公斤' : tx(language, 'kg Loss')}
                       </Text>
                     </View>
                   </View>
@@ -517,10 +463,10 @@ export const FastingScreen: React.FC = () => {
               <View style={styles.shareCardContent}>
                 {/* Header */}
                 <Text style={styles.shareGreeting}>
-                  {language === 'en' ? 'My Fasting Journey' : language === 'es' ? 'Mi Viaje de Ayuno' : '禁食之路'}
+                  {isZh ? '禁食之路' : tx(language, 'My Fasting Journey')}
                 </Text>
                 <Text style={styles.shareSubtitle}>
-                  {language === 'en' ? 'Building self-discipline through fasting' : language === 'es' ? 'Construyendo autodisciplina mediante el ayuno' : '通过禁食培养自律'}
+                  {isZh ? '通过禁食培养自律' : tx(language, 'Building self-discipline through fasting')}
                 </Text>
 
                 {/* Main Stats */}
@@ -528,28 +474,28 @@ export const FastingScreen: React.FC = () => {
                   <View style={styles.shareMainStatItem}>
                     <Text style={styles.shareMainStatValue}>{stats.totalSingleFastingSessions}</Text>
                     <Text style={styles.shareMainStatLabel}>
-                      {language === 'en' ? 'Sessions' : language === 'es' ? 'Sesiones' : '禁食次数'}
+                      {isZh ? '禁食次数' : tx(language, 'Sessions')}
                     </Text>
                   </View>
                   <View style={styles.shareStatDivider} />
                   <View style={styles.shareMainStatItem}>
                     <Text style={styles.shareMainStatValue}>{stats.currentSingleFastingStreak}</Text>
                     <Text style={styles.shareMainStatLabel}>
-                      {language === 'en' ? 'Streak' : language === 'es' ? 'Racha' : '连续'}
+                      {isZh ? '连续' : tx(language, 'Streak')}
                     </Text>
                   </View>
                   <View style={styles.shareStatDivider} />
                   <View style={styles.shareMainStatItem}>
                     <Text style={styles.shareMainStatValue}>{stats.fastingCaloriesSaved}</Text>
                     <Text style={styles.shareMainStatLabel}>
-                      {language === 'en' ? 'kcal Saved' : language === 'es' ? 'kcal Ahorr' : '节省热量'}
+                      {isZh ? '节省热量' : tx(language, 'kcal Saved')}
                     </Text>
                   </View>
                   <View style={styles.shareStatDivider} />
                   <View style={styles.shareMainStatItem}>
-                    <Text style={styles.shareMainStatValue}>{stats.fastingEstimatedWeightLoss}</Text>
+                    <Text style={styles.shareMainStatValue}>{displayedWeightLoss}</Text>
                     <Text style={styles.shareMainStatLabel}>
-                      {language === 'en' ? 'kg Loss' : language === 'es' ? 'kg Pérdida' : '减重公斤'}
+                      {useLb ? tx(language, 'lb Loss') : isZh ? '减重公斤' : tx(language, 'kg Loss')}
                     </Text>
                   </View>
                 </View>
@@ -576,7 +522,9 @@ export const FastingScreen: React.FC = () => {
                     {(language === 'zh' || language === 'zh-Hant') ? '下载app：' : language === 'es' ? 'Descarga la app:' : tx(language, "Download the app:")}
                   </Text>
                   <Text style={styles.shareFooterLink}>apps.apple.com/app/id6762360504</Text>
-                  <Text style={styles.shareFooterBrand}>"过午不食" Fasting App</Text>
+                  <Text style={styles.shareFooterBrand}>
+                    {isZh ? '「过午不食」东方节律轻断食' : tx(language, 'NoonFast · Circadian Zen Fasting')}
+                  </Text>
                 </View>
               </View>
             </View>
@@ -622,10 +570,10 @@ export const FastingScreen: React.FC = () => {
           <View style={styles.shareCardContent}>
             {/* Header */}
             <Text style={styles.shareGreeting}>
-              {language === 'en' ? 'My Fasting Journey' : language === 'es' ? 'Mi Viaje de Ayuno' : '禁食之路'}
+              {isZh ? '禁食之路' : tx(language, 'My Fasting Journey')}
             </Text>
             <Text style={styles.shareSubtitle}>
-              {language === 'en' ? 'Building self-discipline through fasting' : language === 'es' ? 'Construyendo autodisciplina mediante el ayuno' : '通过禁食培养自律'}
+              {isZh ? '通过禁食培养自律' : tx(language, 'Building self-discipline through fasting')}
             </Text>
 
             {/* Main Stats */}
@@ -633,28 +581,28 @@ export const FastingScreen: React.FC = () => {
               <View style={styles.shareMainStatItem}>
                 <Text style={styles.shareMainStatValue}>{stats.totalSingleFastingSessions}</Text>
                 <Text style={styles.shareMainStatLabel}>
-                  {language === 'en' ? 'Sessions' : language === 'es' ? 'Sesiones' : '禁食次数'}
+                  {isZh ? '禁食次数' : tx(language, 'Sessions')}
                 </Text>
               </View>
               <View style={styles.shareStatDivider} />
               <View style={styles.shareMainStatItem}>
                 <Text style={styles.shareMainStatValue}>{stats.currentSingleFastingStreak}</Text>
                 <Text style={styles.shareMainStatLabel}>
-                  {language === 'en' ? 'Streak' : language === 'es' ? 'Racha' : '连续'}
+                  {isZh ? '连续' : tx(language, 'Streak')}
                 </Text>
               </View>
               <View style={styles.shareStatDivider} />
               <View style={styles.shareMainStatItem}>
                 <Text style={styles.shareMainStatValue}>{stats.fastingCaloriesSaved}</Text>
                 <Text style={styles.shareMainStatLabel}>
-                  {language === 'en' ? 'kcal Saved' : language === 'es' ? 'kcal Ahorr' : '节省热量'}
+                  {isZh ? '节省热量' : tx(language, 'kcal Saved')}
                 </Text>
               </View>
               <View style={styles.shareStatDivider} />
               <View style={styles.shareMainStatItem}>
-                <Text style={styles.shareMainStatValue}>{stats.fastingEstimatedWeightLoss}</Text>
+                <Text style={styles.shareMainStatValue}>{displayedWeightLoss}</Text>
                 <Text style={styles.shareMainStatLabel}>
-                  {language === 'en' ? 'kg Loss' : language === 'es' ? 'kg Pérdida' : '减重公斤'}
+                  {useLb ? tx(language, 'lb Loss') : isZh ? '减重公斤' : tx(language, 'kg Loss')}
                 </Text>
               </View>
             </View>
@@ -681,7 +629,9 @@ export const FastingScreen: React.FC = () => {
                 {(language === 'zh' || language === 'zh-Hant') ? '下载app：' : language === 'es' ? 'Descarga la app:' : tx(language, "Download the app:")}
               </Text>
               <Text style={styles.shareFooterLink}>apps.apple.com/app/id6762360504</Text>
-              <Text style={styles.shareFooterBrand}>"过午不食" Fasting App</Text>
+              <Text style={styles.shareFooterBrand}>
+                {isZh ? '「过午不食」东方节律轻断食' : tx(language, 'NoonFast · Circadian Zen Fasting')}
+              </Text>
             </View>
           </View>
         </LinearGradient>

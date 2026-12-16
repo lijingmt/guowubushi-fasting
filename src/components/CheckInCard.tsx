@@ -152,40 +152,34 @@ export const CheckInCard: React.FC = () => {
   ];
 
   const getAbstinenceNote = () => {
-    if (language === 'en') return '🙏 Mindful Restraint Completed';
-    if (language === 'es') return '🙏 Autocontrol Consciente';
-    return '🙏 禁欲完成';
+    if (isChineseLanguage(language)) return '🙏 禁欲完成';
+    return tx(language, '🙏 Mindful Restraint Completed');
   };
 
   const getWaterNote = (waterText: string) => {
-    if (language === 'en') return `💧 Water ${waterText}`;
-    if (language === 'es') return `💧 Agua ${waterText}`;
-    return `💧 饮水 ${waterText}`;
+    if (isChineseLanguage(language)) return `💧 饮水 ${waterText}`;
+    return txf(language, '💧 Water {0}', waterText);
   };
 
   const getMeditationNote = () => {
     const typeLabel = meditationType === 'cross_leg' ? t.meditationCrossLeg : t.meditationSingleLeg;
-    if (language === 'en') return `🧘 Meditation (${typeLabel}) ${selectedMeditationTime}min`;
-    if (language === 'es') return `🧘 Meditación (${typeLabel}) ${selectedMeditationTime}min`;
-    return `🧘 打坐(${typeLabel}) ${selectedMeditationTime}分钟`;
+    if (isChineseLanguage(language)) return `🧘 打坐(${typeLabel}) ${selectedMeditationTime}分钟`;
+    return txf(language, '🧘 Meditation ({0}) {1}min', typeLabel, selectedMeditationTime ?? 0);
   };
 
   const getStandingNote = () => {
-    if (language === 'en') return `🧍 Standing Qigong ${selectedStandingTime}min`;
-    if (language === 'es') return `🧍 Qigong de Pie ${selectedStandingTime}min`;
-    return `🧍 站桩 ${selectedStandingTime}分钟`;
+    if (isChineseLanguage(language)) return `🧍 站桩 ${selectedStandingTime}分钟`;
+    return txf(language, '🧍 Standing Qigong {0}min', selectedStandingTime ?? 0);
   };
 
   const getChantingNote = () => {
-    if (language === 'en') return '📿 Mantra / Chanting (+10 Zen pts)';
-    if (language === 'es') return '📿 Mantra / Canto (+10 pts Zen)';
-    return '📿 诵经 (+10功德)';
+    if (isChineseLanguage(language)) return '📿 诵经 (+10功德)';
+    return tx(language, '📿 Mantra / Chanting (+10 Zen pts)');
   };
 
   const getListeningNote = () => {
-    if (language === 'en') return '🎧 Wisdom Audio (+5 Zen pts)';
-    if (language === 'es') return '🎧 Audio de Sabiduría (+5 pts Zen)';
-    return '🎧 听经 (+5功德)';
+    if (isChineseLanguage(language)) return '🎧 听经 (+5功德)';
+    return tx(language, '🎧 Wisdom Audio (+5 Zen pts)');
   };
 
   const resetForm = () => {
@@ -1006,7 +1000,7 @@ export const CheckInCard: React.FC = () => {
             >
               <Animated.Text style={styles.unfreezeEmoji}>🧊</Animated.Text>
               <Animated.Text style={styles.unfreezeText}>
-                {language === 'en' ? 'Breaking...' : language === 'es' ? 'Rompiendo...' : '冰块击碎...'}
+                {isChineseLanguage(language) ? '冰块击碎...' : tx(language, 'Breaking...')}
               </Animated.Text>
             </Animated.View>
           )}
@@ -1052,7 +1046,7 @@ export const CheckInCard: React.FC = () => {
             >
               <Animated.Text style={styles.unfreezeEmoji}>🔥</Animated.Text>
               <Animated.Text style={styles.unfreezeText}>
-                {language === 'en' ? 'Fire Restored!' : language === 'es' ? '¡Fuego Restaurado!' : '火苗恢复！'}
+                {isChineseLanguage(language) ? '火苗恢复！' : tx(language, 'Fire Restored!')}
               </Animated.Text>
             </Animated.View>
           )}

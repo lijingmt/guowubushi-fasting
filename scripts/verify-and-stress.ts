@@ -5946,6 +5946,66 @@ async function main() {
     assert.ok(av.bgColor.startsWith('#') && av.textColor.startsWith('#') && av.initial === '无');
   });
 
+  await runSection('94. Zero Legacy CJK Fallthrough Leaks, 100% Phrasebook Parity & Timer Cleanup', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const pb = uiPhrasebookJson as Record<string, Record<string, string>>;
+    const pbLangs = Object.keys(pb);
+
+    const walkSrc = (dir: string, acc: string[] = []): string[] => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, entry.name);
+        if (entry.isDirectory()) walkSrc(p, acc);
+        else if (/\.(ts|tsx)$/.test(entry.name)) acc.push(p);
+      }
+      return acc;
+    };
+
+    const unescapeJs = (raw: string, quote: string): string => {
+      try {
+        if (quote === '"') return JSON.parse(`"${raw}"`);
+        if (quote === "'") return JSON.parse(`"${raw.replace(/\\"/g, '"').replace(/"/g, '\\"').replace(/\\'/g, "'")}"`);
+        return raw.replace(/\\n/g, '\n').replace(/\\t/g, '\t');
+      } catch {
+        return raw;
+      }
+    };
+
+    const txRegex = /\btxf?\s*\(\s*[^,]+,\s*(["'`])((?:\\.|(?!\1).)*)\1/g;
+    for (const file of walkSrc(path.join(rootDir, 'src'))) {
+      if (file.includes(`${path.sep}src${path.sep}i18n${path.sep}`)) continue;
+      const src = fs.readFileSync(file, 'utf8');
+      const lines = src.split('\n');
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (/\bif\s*\(\s*(?:lang|language)\s*===\s*['"]en['"]/.test(line) || /\b(?:lang|language)\s*===\s*['"]en['"]\s*\?/.test(line)) {
+          const win = lines.slice(i, Math.min(lines.length, i + 8)).join(' ');
+          assert.ok(
+            !(/[\u4e00-\u9fff]/.test(win) && !/===\s*['"]zh/.test(win) && !/\bisZh\b/.test(win)),
+            `Legacy lang==='en' CJK fallthrough leak in ${file}:${i + 1}: ${line.trim()}`
+          );
+        }
+      }
+
+      let match: RegExpExecArray | null;
+      while ((match = txRegex.exec(src))) {
+        if (match[2].includes('${')) continue;
+        const key = unescapeJs(match[2], match[1]);
+        if (!key) continue;
+        for (const lang of pbLangs) {
+          assert.ok(Boolean(pb[lang]?.[key]), `Missing phrasebook entry for [${lang}] ${JSON.stringify(key)} in ${file}`);
+        }
+      }
+    }
+
+    const timerCardSrc = fs.readFileSync(path.join(rootDir, 'src/components/FastingTimerCard.tsx'), 'utf8');
+    assert.ok(timerCardSrc.includes('clearTimeout(initTimer)'), 'FastingTimerCard must clean up initTimer');
+    assert.ok(timerCardSrc.includes("AppState.addEventListener('change'"), 'FastingTimerCard must pause interval when backgrounded');
+
+    const fastingScreenSrc = fs.readFileSync(path.join(rootDir, 'src/screens/FastingScreen.tsx'), 'utf8');
+    assert.ok(!fastingScreenSrc.includes('"过午不食" Fasting App'), 'FastingScreen must not hardcode legacy bilingual app brand string');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
