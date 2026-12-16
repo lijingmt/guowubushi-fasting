@@ -7,6 +7,7 @@ import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
 import type { DailyTask } from '../types';
 import { fs, layout, responsiveSize, rs, vs } from '../theme/responsive';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface Props {
   navigation: any;
@@ -32,22 +33,22 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
   const zh = language === 'zh' || language === 'zh-Hant';
 
   const text = {
-    title: zh ? '今日修行' : 'Daily Practice',
-    subtitle: zh ? '把大目标拆成能每天完成的小动作' : 'Small actions that compound daily',
-    level: zh ? '等级' : 'Level',
-    available: zh ? '可用修行力' : 'Available energy',
-    repairCards: zh ? '补签卡' : 'Repair cards',
-    todayStars: zh ? '今日星级' : 'Today stars',
-    claim: zh ? '领取奖励' : 'Claim reward',
-    claimed: zh ? '已领' : 'Claimed',
-    tasks: zh ? '今日任务' : 'Daily tasks',
-    repairTitle: zh ? '连续保护' : 'Streak protection',
-    repairDesc: zh ? '漏掉昨天时，可以消耗 1 张补签卡恢复连续记录。只支持补昨天，保证记录真实。' : 'Use one card to repair yesterday only.',
-    repairAction: zh ? '使用补签卡' : 'Use card',
-    milestones: zh ? '里程碑奖励' : 'Milestone rewards',
-    weekly: zh ? '本周总结' : 'Weekly summary',
-    shareWeekly: zh ? '分享周总结' : 'Share weekly summary',
-    badges: zh ? '成长徽章' : 'Growth badges',
+    title: zh ? '今日修行' : tx(language, 'Daily Practice'),
+    subtitle: zh ? '把大目标拆成能每天完成的小动作' : tx(language, 'Small actions that compound daily'),
+    level: zh ? '等级' : tx(language, 'Level'),
+    available: zh ? '可用修行力' : tx(language, 'Available energy'),
+    repairCards: zh ? '补签卡' : tx(language, 'Repair cards'),
+    todayStars: zh ? '今日星级' : tx(language, 'Today stars'),
+    claim: zh ? '领取奖励' : tx(language, 'Claim reward'),
+    claimed: zh ? '已领' : tx(language, 'Claimed'),
+    tasks: zh ? '今日任务' : tx(language, 'Daily tasks'),
+    repairTitle: zh ? '连续保护' : tx(language, 'Streak protection'),
+    repairDesc: zh ? '漏掉昨天时，可以消耗 1 张补签卡恢复连续记录。只支持补昨天，保证记录真实。' : tx(language, 'Use one card to repair yesterday only.'),
+    repairAction: zh ? '使用补签卡' : tx(language, 'Use card'),
+    milestones: zh ? '里程碑奖励' : tx(language, 'Milestone rewards'),
+    weekly: zh ? '本周总结' : tx(language, 'Weekly summary'),
+    shareWeekly: zh ? '分享周总结' : tx(language, 'Share weekly summary'),
+    badges: zh ? '成长徽章' : tx(language, 'Growth badges'),
   };
 
   const claimedToday = (retentionState.claimedDailyRewards[dailyRating.date] || 0) >= dailyRating.stars && dailyRating.stars > 0;
@@ -56,19 +57,19 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
   const handleClaimDaily = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const result = await claimDailyReward();
-    Alert.alert(result.claimed ? (zh ? '领取成功' : 'Claimed') : (zh ? '提示' : 'Notice'), result.message);
+    Alert.alert(result.claimed ? (zh ? '领取成功' : tx(language, 'Claimed')) : (zh ? '提示' : tx(language, 'Notice')), result.message);
   };
 
   const handleRepair = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const result = await useStreakRepairCard();
-    Alert.alert(result.success ? (zh ? '已恢复' : 'Repaired') : (zh ? '无法补签' : 'Cannot repair'), result.message);
+    Alert.alert(result.success ? (zh ? '已恢复' : tx(language, 'Repaired')) : (zh ? '无法补签' : tx(language, 'Cannot repair')), result.message);
   };
 
   const handleMilestone = async (milestoneId: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const result = await claimMilestoneReward(milestoneId);
-    Alert.alert(result.success ? (zh ? '领取成功' : 'Claimed') : (zh ? '提示' : 'Notice'), result.message);
+    Alert.alert(result.success ? (zh ? '领取成功' : tx(language, 'Claimed')) : (zh ? '提示' : tx(language, 'Notice')), result.message);
   };
 
   const handleTaskAction = async (task: DailyTask) => {
@@ -77,7 +78,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
       await Share.share({
         message: zh
           ? `我今天过午不食修行拿到${dailyRating.stars}星，连续${stats.currentStreak}天。`
-          : `I earned ${dailyRating.stars} stars today and kept a ${stats.currentStreak}-day fasting streak.`,
+          : txf(language, 'I earned {0} stars today and kept a {1}-day fasting streak.', dailyRating.stars, stats.currentStreak),
       });
       await recordShareAction('daily');
       return;
@@ -92,7 +93,14 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
   const handleShareWeekly = async () => {
     const message = zh
       ? `本周过午不食${weeklySummary.checkInDays}/7天，满星${weeklySummary.perfectDays}天，修行${weeklySummary.meditationMinutes}分钟，饮水达标${weeklySummary.waterGoalDays}天。`
-      : `This week: ${weeklySummary.checkInDays}/7 fasting days, ${weeklySummary.perfectDays} perfect days, ${weeklySummary.meditationMinutes} mindful minutes, ${weeklySummary.waterGoalDays} hydration days.`;
+      : txf(
+          language,
+          'This week: {0}/7 fasting days, {1} perfect days, {2} mindful minutes, {3} hydration days.',
+          weeklySummary.checkInDays,
+          weeklySummary.perfectDays,
+          weeklySummary.meditationMinutes,
+          weeklySummary.waterGoalDays
+        );
     await Share.share({ message });
     await recordShareAction('weekly');
   };
@@ -108,7 +116,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + vs(14), paddingBottom: insets.bottom + vs(36) }]}
+      contentContainerStyle={[styles.content, { paddingTop: vs(14), paddingBottom: insets.bottom + vs(36) }]}
     >
       <LinearGradient
         colors={['#173A33', '#2E7D5B', '#F0C24B']}
@@ -150,7 +158,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
             <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
               {zh
                 ? `${dailyRating.completedCount}/${dailyRating.taskCount}项完成，${pendingTasks.length}项待办`
-                : `${dailyRating.completedCount}/${dailyRating.taskCount} done, ${pendingTasks.length} pending`}
+                : txf(language, '{0}/{1} done, {2} pending', dailyRating.completedCount, dailyRating.taskCount, pendingTasks.length)}
             </Text>
           </View>
           {renderStars(dailyRating.stars)}
@@ -159,6 +167,8 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
           <View style={[styles.progressFill, { backgroundColor: colors.primary, width: `${Math.round(dailyRating.progress * 100)}%` }]} />
         </View>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={claimedToday ? text.claimed : text.claim}
           style={[styles.primaryButton, { backgroundColor: claimedToday ? colors.textTertiary : colors.primary }]}
           onPress={handleClaimDaily}
           disabled={claimedToday}
@@ -184,7 +194,12 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
               <View style={[styles.taskProgressFill, { backgroundColor: task.completed ? colors.success : colors.primary, width: `${Math.round(pct * 100)}%` }]} />
             </View>
             {!task.completed && (
-              <TouchableOpacity style={[styles.taskButton, { borderColor: colors.primary }]} onPress={() => handleTaskAction(task)}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={task.actionLabel}
+                style={[styles.taskButton, { borderColor: colors.primary }]}
+                onPress={() => handleTaskAction(task)}
+              >
                 <Text style={[styles.taskButtonText, { color: colors.primary }]}>{task.actionLabel}</Text>
               </TouchableOpacity>
             )}
@@ -200,7 +215,12 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
           </View>
           <Text style={[styles.cardCount, { color: colors.primary }]}>{retentionState.repairCards}</Text>
         </View>
-        <TouchableOpacity style={[styles.outlineButton, { borderColor: colors.warning }]} onPress={handleRepair}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={text.repairAction}
+          style={[styles.outlineButton, { borderColor: colors.warning }]}
+          onPress={handleRepair}
+        >
           <Text style={[styles.outlineButtonText, { color: colors.warning }]}>{text.repairAction}</Text>
         </TouchableOpacity>
       </Card>
@@ -218,6 +238,8 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
               </Text>
             </View>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={`${milestone.title} ${milestone.claimed ? text.claimed : text.claim}`}
               style={[
                 styles.smallButton,
                 { backgroundColor: milestone.reached && !milestone.claimed ? colors.primary : colors.divider },
@@ -244,12 +266,17 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
           <Text style={[styles.weekScore, { color: colors.primary }]}>{weeklySummary.completionRate}%</Text>
         </View>
         <View style={styles.summaryGrid}>
-          <SummaryItem label={zh ? '过午' : 'Fasting'} value={`${weeklySummary.checkInDays}/7`} color={colors.primary} />
-          <SummaryItem label={zh ? '满星' : 'Perfect'} value={`${weeklySummary.perfectDays}`} color="#F5B942" />
-          <SummaryItem label={zh ? '修行' : 'Practice'} value={`${weeklySummary.meditationMinutes}m`} color={colors.success} />
-          <SummaryItem label={zh ? '饮水' : 'Water'} value={`${weeklySummary.waterGoalDays}/7`} color={colors.info} />
+          <SummaryItem label={zh ? '过午' : tx(language, 'Fasting')} value={`${weeklySummary.checkInDays}/7`} color={colors.primary} labelColor={colors.textSecondary} />
+          <SummaryItem label={zh ? '满星' : tx(language, 'Perfect')} value={`${weeklySummary.perfectDays}`} color="#F5B942" labelColor={colors.textSecondary} />
+          <SummaryItem label={zh ? '修行' : tx(language, 'Practice')} value={`${weeklySummary.meditationMinutes}m`} color={colors.success} labelColor={colors.textSecondary} />
+          <SummaryItem label={zh ? '饮水' : tx(language, 'Water')} value={`${weeklySummary.waterGoalDays}/7`} color={colors.info} labelColor={colors.textSecondary} />
         </View>
-        <TouchableOpacity style={[styles.primaryButton, { backgroundColor: colors.primary }]} onPress={handleShareWeekly}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={text.shareWeekly}
+          style={[styles.primaryButton, { backgroundColor: colors.primary }]}
+          onPress={handleShareWeekly}
+        >
           <Text style={styles.primaryButtonText}>{text.shareWeekly}</Text>
         </TouchableOpacity>
       </Card>
@@ -268,10 +295,10 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
-const SummaryItem = ({ label, value, color }: { label: string; value: string; color: string }) => (
+const SummaryItem = ({ label, value, color, labelColor }: { label: string; value: string; color: string; labelColor: string }) => (
   <View style={styles.summaryItem}>
     <Text style={[styles.summaryValue, { color }]}>{value}</Text>
-    <Text style={styles.summaryLabel}>{label}</Text>
+    <Text style={[styles.summaryLabel, { color: labelColor }]}>{label}</Text>
   </View>
 );
 

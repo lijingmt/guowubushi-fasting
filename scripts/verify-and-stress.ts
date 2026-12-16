@@ -6088,6 +6088,31 @@ async function main() {
     assert.equal((cacheSrc.match(/resumable\.downloadAsync\(\)/g) || []).length, 1);
   });
 
+  await runSection('97. Secondary Screen UX (Retention/FriendDetail/History) & Meditation Accidental-Stop Guard', () => {
+    const rootDir = path.resolve(__dirname, '..');
+
+    const retSrc = fs.readFileSync(path.join(rootDir, 'src/screens/RetentionScreen.tsx'), 'utf8');
+    assert.ok(retSrc.includes('tx(') && retSrc.includes('txf('));
+    assert.ok(!retSrc.includes('paddingTop: insets.top + vs(14)'), 'RetentionScreen must not double-pad stack header safe area');
+    assert.ok(retSrc.includes('labelColor={colors.textSecondary}'));
+
+    const fdSrc = fs.readFileSync(path.join(rootDir, 'src/screens/FriendDetailScreen.tsx'), 'utf8');
+    assert.ok(fdSrc.includes('navigation.goBack()'));
+    assert.ok(fdSrc.includes('getDeterministicCallsign'));
+    assert.ok(fdSrc.includes('RefreshControl'));
+    assert.ok(!fdSrc.includes('(rs(320) - rs(42)) / 3'), 'FriendDetailScreen grid must use responsive percentage width');
+
+    const histSrc = fs.readFileSync(path.join(rootDir, 'src/screens/HistoryScreen.tsx'), 'utf8');
+    assert.ok(histSrc.includes('b.date.localeCompare(a.date)'));
+    assert.ok(histSrc.includes('Intl.DateTimeFormat'));
+    assert.ok(histSrc.includes('accessibilityRole="tab"'));
+
+    const medSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    assert.ok(medSrc.includes('const requestStopSession'));
+    assert.ok(medSrc.includes('elapsedSecs >= 120'));
+    assert.ok(medSrc.includes('onPress={requestStopSession}'));
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
+  Alert,
   View,
   Text,
   StyleSheet,
@@ -1650,6 +1651,39 @@ export const MeditationScreen = () => {
     } else if (finishedMode === 'cantongqi_alchemy' && elapsedSecs >= 60) {
       void persistCantongqiCompletion(cantongqiShichenRef.current);
     }
+  };
+
+  const requestStopSession = () => {
+    const totalSecs = activeTotalSecRef.current || selectedDurationRef.current * 60;
+    const remaining =
+      endTimeRef.current > 0
+        ? Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000))
+        : timeLeft;
+    const elapsedSecs = Math.max(0, totalSecs - remaining);
+    if (elapsedSecs >= 120 && remaining > 30) {
+      const elapsedMins = Math.max(1, Math.round(elapsedSecs / 60));
+      Alert.alert(
+        isZh ? '结束本次打坐？' : tx(language, 'End Meditation Early?'),
+        isZh
+          ? `已静坐 ${elapsedMins} 分钟，确认提前结束并保存本次修行记录吗？`
+          : txf(language, 'You have meditated {0} min. End now and save this session?', elapsedMins),
+        [
+          {
+            text: isZh ? '继续静坐' : tx(language, 'Keep Sitting'),
+            style: 'cancel',
+          },
+          {
+            text: isZh ? '结束并保存' : tx(language, 'End & Save'),
+            style: 'destructive',
+            onPress: () => {
+              void stopTimer();
+            },
+          },
+        ]
+      );
+      return;
+    }
+    void stopTimer();
   };
 
   interruptMeditationRef.current = async () => {
@@ -3879,8 +3913,11 @@ export const MeditationScreen = () => {
               </TouchableOpacity>
 
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={getStopLabel()}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 style={[styles.stopButton, { backgroundColor: colors.error }]}
-                onPress={() => void stopTimer()}
+                onPress={requestStopSession}
               >
                 <Text style={styles.stopButtonText}>{getStopLabel()}</Text>
               </TouchableOpacity>
@@ -3961,6 +3998,9 @@ export const MeditationScreen = () => {
             </View>
 
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={getStartLabel()}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               style={[styles.startButton, { backgroundColor: colors.primary }]}
               onPress={() => startTimer()}
             >

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
@@ -8,6 +9,8 @@ import { formatFastTimestamp, validateEditedFastingWindow } from '../utils/fasti
 import type { FastingSession } from '../types';
 import { tx } from '../i18n/uiPhrasebook';
 
+type HistoryFilter = 'all' | 'checkins' | 'fasts';
+
 const ZH_WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
 const EN_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const ES_WEEKDAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
@@ -15,8 +18,10 @@ const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
 
 export const HistoryScreen: React.FC = () => {
   const { checkInRecords, fastingSessions, updateFastingSessionTimes, colors, t, language } = useApp();
+  const insets = useSafeAreaInsets();
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
+  const [filter, setFilter] = useState<HistoryFilter>('all');
   const [editingFast, setEditingFast] = useState<FastingSession | null>(null);
   const [editStartMs, setEditStartMs] = useState(0);
   const [editEndMs, setEditEndMs] = useState(0);
@@ -30,8 +35,9 @@ export const HistoryScreen: React.FC = () => {
     [fastingSessions]
   );
 
-  const sortedRecords = [...checkInRecords].sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+  const sortedRecords = useMemo(
+    () => [...checkInRecords].sort((a, b) => b.date.localeCompare(a.date)),
+    [checkInRecords]
   );
 
   const formatDate = (dateStr: string) => {
@@ -46,15 +52,68 @@ export const HistoryScreen: React.FC = () => {
       if (isEs) {
         return `${day}/${month} · ${ES_WEEKDAYS[dow]}`;
       }
-      return `${EN_MONTHS[d.getMonth()]} ${day} · ${EN_WEEKDAYS[dow]}`;
+      try {
+        return new Intl.DateTimeFormat(language, {
+          month: 'short',
+          day: 'numeric',
+          weekday: 'short',
+        }).format(d);
+      } catch {
+        return `${EN_MONTHS[d.getMonth()]} ${day} · ${EN_WEEKDAYS[dow]}`;
+      }
     } catch {
       return dateStr;
     }
   };
 
+  const showFasts = filter === 'all' || filter === 'fasts';
+  const showCheckIns = filter === 'all' || filter === 'checkins';
+
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={styles.content}>
-      {sortedFastSessions.length > 0 && (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.background }}
+      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 28 }]}
+    >
+      {/* Filter tabs */}
+      <View style={[styles.filterBar, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
+        {(
+          [
+            { id: 'all' as HistoryFilter, label: isZh ? '全部' : tx(language, 'All') },
+            {
+              id: 'checkins' as HistoryFilter,
+              label: `${isZh ? '打卡' : tx(language, 'Check-ins')} (${sortedRecords.length})`,
+            },
+            {
+              id: 'fasts' as HistoryFilter,
+              label: `${isZh ? '断食' : tx(language, 'Fasts')} (${sortedFastSessions.length})`,
+            },
+          ] as const
+        ).map((tab) => {
+          const active = filter === tab.id;
+          return (
+            <TouchableOpacity
+              key={tab.id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={tab.label}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setFilter(tab.id);
+              }}
+              style={[
+                styles.filterTab,
+                active && { backgroundColor: colors.primary },
+              ]}
+            >
+              <Text style={[styles.filterTabText, { color: active ? '#FFF' : colors.textSecondary }]}>
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {showFasts && sortedFastSessions.length > 0 && (
         <View style={{ marginBottom: 20 }}>
           <Text style={[styles.title, { color: colors.text, fontSize: 20, marginBottom: 10 }]}>
             {isZh ? '⏱️ 单次断食历史（可改起止时间）' : isEs ? '⏱️ Historial de Ayunos (Editable)' : tx(language, "⏱️ Fasting Sessions (Editable)")}
@@ -79,6 +138,9 @@ export const HistoryScreen: React.FC = () => {
                     </Text>
                   </View>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={isZh ? '修改断食时间' : tx(language, '✏️ Edit')}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     onPress={() => {
                       Haptics.selectionAsync();
                       setEditingFast(session);
@@ -105,38 +167,50 @@ export const HistoryScreen: React.FC = () => {
         </View>
       )}
 
-      <Text style={[styles.title, { color: colors.text }]}>{t.checkInHistory}</Text>
-
-      {sortedRecords.length === 0 ? (
+      {showFasts && !showCheckIns && sortedFastSessions.length === 0 && (
         <Card style={styles.emptyCard}>
-          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t.noCheckInRecords}</Text>
-          <Text style={[styles.emptyHint, { color: colors.textLight }]}>{t.startFirstDay}</Text>
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+            {isZh ? '暂无完成的单次断食记录' : tx(language, 'No completed fasting sessions yet')}
+          </Text>
         </Card>
-      ) : (
-        sortedRecords.map((record) => (
-          <Card key={record.id} style={styles.recordCard}>
-            <View style={styles.recordHeader}>
-              <Text style={[styles.recordDate, { color: colors.text }]}>
-                {formatDate(record.date)}
-              </Text>
-              <View
-                style={[
-                  styles.statusBadge,
-                  { backgroundColor: record.completed ? colors.success : colors.divider },
-                ]}
-              >
-                <Text style={[styles.statusText, { color: record.completed ? '#fff' : colors.textSecondary }]}>
-                  {record.completed ? `✅ ${t.completed}` : `😔 ${t.notCompletedLabel}`}
-                </Text>
-              </View>
-            </View>
-            {record.notes && (
-              <Text style={[styles.recordNotes, { color: colors.textSecondary }]}>
-                {typeof record.notes === 'string' ? record.notes : JSON.stringify(record.notes)}
-              </Text>
-            )}
-          </Card>
-        ))
+      )}
+
+      {showCheckIns && (
+        <>
+          <Text style={[styles.title, { color: colors.text }]}>{t.checkInHistory}</Text>
+
+          {sortedRecords.length === 0 ? (
+            <Card style={styles.emptyCard}>
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t.noCheckInRecords}</Text>
+              <Text style={[styles.emptyHint, { color: colors.textLight }]}>{t.startFirstDay}</Text>
+            </Card>
+          ) : (
+            sortedRecords.map((record) => (
+              <Card key={record.id} style={styles.recordCard}>
+                <View style={styles.recordHeader}>
+                  <Text style={[styles.recordDate, { color: colors.text }]}>
+                    {formatDate(record.date)}
+                  </Text>
+                  <View
+                    style={[
+                      styles.statusBadge,
+                      { backgroundColor: record.completed ? colors.success : colors.divider },
+                    ]}
+                  >
+                    <Text style={[styles.statusText, { color: record.completed ? '#fff' : colors.textSecondary }]}>
+                      {record.completed ? `✅ ${t.completed}` : `😔 ${t.notCompletedLabel}`}
+                    </Text>
+                  </View>
+                </View>
+                {record.notes && (
+                  <Text style={[styles.recordNotes, { color: colors.textSecondary }]}>
+                    {typeof record.notes === 'string' ? record.notes : JSON.stringify(record.notes)}
+                  </Text>
+                )}
+              </Card>
+            ))
+          )}
+        </>
       )}
 
       <Modal
@@ -249,6 +323,24 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F6F2E9',
+  },
+  filterBar: {
+    flexDirection: 'row',
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 4,
+    marginBottom: 14,
+  },
+  filterTab: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterTabText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   content: {
     padding: 16,
