@@ -313,6 +313,7 @@ export const SettingsScreen: React.FC = () => {
         styles.content,
         {
           paddingTop: Math.max(insets.top + (rl.isCompactHeight ? 6 : vs(10)), rl.isCompactHeight ? 12 : vs(20)),
+          paddingBottom: Math.max(vs(28), insets.bottom + vs(18)),
           maxWidth: rl.singleColumnMaxWidth,
           width: '100%',
           alignSelf: 'center',

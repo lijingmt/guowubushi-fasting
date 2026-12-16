@@ -79,6 +79,7 @@ import {
   saveWeightRecord,
   getWaterRecords,
   saveWaterRecord,
+  deleteWaterRecord,
   deleteTodayWaterRecords,
   getHealthSyncStatus,
   saveHealthSyncStatus,
@@ -256,6 +257,7 @@ interface AppContextType {
   waterRecords: WaterRecord[];
   todayWater: number;
   addWater: (amount: number, drinkType?: DrinkSubtype) => Promise<void>;
+  undoLastTodayWater: () => Promise<boolean>;
 
   // 统计
   stats: UserStats;
@@ -1254,6 +1256,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (Platform.OS === 'ios' && settings.appleHealthEnabled) {
       void saveWaterToAppleHealth(amount, Date.now());
     }
+  };
+
+  const undoLastTodayWater = async (): Promise<boolean> => {
+    const today = getLocalDateString();
+    const records = await getWaterRecords();
+    const todayItems = records.filter((r) => r.date === today);
+    if (todayItems.length === 0) return false;
+    const last = todayItems[todayItems.length - 1];
+    await deleteWaterRecord(last.id);
+    const updatedRecords = await getWaterRecords();
+    setWaterRecords(updatedRecords);
+    const water = updatedRecords
+      .filter((r) => r.date === today)
+      .reduce((sum, record) => sum + record.amount, 0);
+    setTodayWater(water);
+    return true;
   };
 
   const addPractice = async (
@@ -2581,6 +2599,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         waterRecords,
         todayWater,
         addWater,
+        undoLastTodayWater,
         stats,
         refreshStats,
         healthSync,

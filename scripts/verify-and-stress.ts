@@ -6943,6 +6943,24 @@ async function main() {
     console.log(`   -> Stress Test G (15-lang runtime fuzz sweep): 15/15 langs clean (0 CJK leaks, 0 placeholder tokens, 0 Anonymous)`);
   });
 
+  await runSection('106. 1-Tap Hydration Undo, Goal-Hit Haptics, HomeScreen Pull-to-Refresh & Safe-Area Insets', () => {
+    const rootDir = path.resolve(__dirname, '..');
+
+    const appCtxSrc = fs.readFileSync(path.join(rootDir, 'src/context/AppContext.tsx'), 'utf8');
+    assert.ok(appCtxSrc.includes('deleteWaterRecord'));
+    assert.ok(appCtxSrc.includes('undoLastTodayWater: () => Promise<boolean>'));
+    assert.ok(appCtxSrc.includes('const undoLastTodayWater = async'));
+
+    const homeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/HomeScreen.tsx'), 'utf8');
+    assert.ok(homeSrc.includes('undoLastTodayWater'));
+    assert.ok(homeSrc.includes('RefreshControl'));
+    assert.ok(homeSrc.includes('Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)'));
+    assert.ok(homeSrc.includes('insets.bottom'));
+
+    const settingsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/SettingsScreen.tsx'), 'utf8');
+    assert.ok(settingsSrc.includes('insets.bottom'));
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

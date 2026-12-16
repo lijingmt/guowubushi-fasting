@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
-import { KeyboardAvoidingView, View, Text, StyleSheet, ScrollView, TouchableOpacity, Share, Alert, Modal, TextInput, Platform } from 'react-native';
+import { KeyboardAvoidingView, View, Text, StyleSheet, ScrollView, TouchableOpacity, Share, Alert, Modal, TextInput, Platform, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { StatCard } from '../components/StatCard';
@@ -49,6 +49,9 @@ export const HomeScreen: React.FC = () => {
     settings,
     updateSettings,
     addWater,
+    undoLastTodayWater,
+    refreshStats,
+    syncAppleHealth,
     hasCheckedToday,
     todayCheckIn,
     colors,
@@ -83,9 +86,23 @@ export const HomeScreen: React.FC = () => {
   const [breathworkInitialProtocol, setBreathworkInitialProtocol] = useState<BreathworkProtocolId>('dao_408');
   const [showAudioGuideModal, setShowAudioGuideModal] = useState(false);
   const [courseExpanded, setCourseExpanded] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => clearModalSwapTimer(modalSwapTimerRef), []);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    Haptics.selectionAsync();
+    try {
+      await refreshStats();
+      if (settings.appleHealthEnabled) {
+        await syncAppleHealth();
+      }
+    } finally {
+      setRefreshing(false);
+    }
+  };
   const courseLesson = useMemo(
     () =>
       getCourseLessonForProgress(
@@ -97,9 +114,14 @@ export const HomeScreen: React.FC = () => {
     [stats.completedDays, stats.currentStreak, settings.onboardingPersona, language]
   );
 
-  const handleAddWater = (amount: number = 250, drinkType: 'water' | 'tea' | 'coffee' | 'electrolyte' = 'water') => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    addWater(amount, drinkType);
+  const handleAddWater = async (amount: number = 250, drinkType: 'water' | 'tea' | 'coffee' | 'electrolyte' = 'water') => {
+    const goal = settings.dailyWaterGoal || 2000;
+    if (todayWater < goal && todayWater + amount >= goal) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } else {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+    await addWater(amount, drinkType);
   };
 
   const handleSaveCalorieGoal = async () => {
@@ -1108,13 +1130,42 @@ export const HomeScreen: React.FC = () => {
 
       <Card style={styles.waterCard}>
         <View style={styles.waterHeader}>
-          <Text style={[styles.waterTitle, { color: colors.info }]}>{t.waterIntake}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8) }}>
+            <Text style={[styles.waterTitle, { color: colors.info }]}>{t.waterIntake}</Text>
+            {todayWater > 0 && (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '撤销上次饮水' : tx(language, 'Undo')}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  void undoLastTodayWater();
+                }}
+                style={{
+                  paddingHorizontal: rs(7),
+                  paddingVertical: vs(2),
+                  borderRadius: rs(6),
+                  backgroundColor: colors.backgroundSecondary,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                }}
+              >
+                <Text style={{ fontSize: fs(11), fontWeight: '600', color: colors.textSecondary }}>
+                  ↩️ {isZh ? '撤销' : tx(language, 'Undo')}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
           <View style={styles.waterAmountRow}>
             <Text style={[styles.waterAmount, { color: colors.info }]}>
               {todayWater} <Text style={styles.waterUnit}>ml</Text>
             </Text>
             <Text style={[styles.waterGoalText, { color: colors.textLight }]}> / </Text>
-            <TouchableOpacity onPress={openWaterModal}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={openWaterModal}
+            >
               <Text style={[styles.waterGoalText, { color: colors.textLight }]}>
                 {getWaterGoal()}ml ✏️
               </Text>
@@ -1138,6 +1189,7 @@ export const HomeScreen: React.FC = () => {
           ].map((item) => (
             <TouchableOpacity
               key={item.type}
+              accessibilityRole="button"
               style={{
                 flexBasis: '48%',
                 flexGrow: 1,
@@ -1194,10 +1246,14 @@ export const HomeScreen: React.FC = () => {
         style={{ flex: 1, backgroundColor: colors.background }}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} />
+        }
         contentContainerStyle={[
           styles.content,
           {
             paddingTop: Math.max(insets.top + (rl.isCompactHeight ? 6 : vs(10)), rl.isCompactHeight ? 12 : vs(20)),
+            paddingBottom: Math.max(vs(24), insets.bottom + vs(16)),
             maxWidth: rl.contentMaxWidth,
             width: '100%',
             alignSelf: 'center',

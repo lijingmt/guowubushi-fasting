@@ -2564,7 +2564,8 @@
     "Rate": "達成率",
     "Dawn Sit": "朝の静坐",
     "Noon Pause": "正午の静息",
-    "Night Calm": "夜の静心"
+    "Night Calm": "夜の静心",
+    "Undo": "元に戻す"
   },
   "ko": {
     "OK": "확인",
@@ -5131,7 +5132,8 @@
     "Rate": "달성률",
     "Dawn Sit": "새벽 정좌",
     "Noon Pause": "정오 휴식",
-    "Night Calm": "밤의 고요"
+    "Night Calm": "밤의 고요",
+    "Undo": "되돌리기"
   },
   "fr": {
     "OK": "OK",
@@ -7698,7 +7700,8 @@
     "Rate": "Taux",
     "Dawn Sit": "Assise de l'aube",
     "Noon Pause": "Pause de midi",
-    "Night Calm": "Calme du soir"
+    "Night Calm": "Calme du soir",
+    "Undo": "Annuler"
   },
   "de": {
     "OK": "OK",
@@ -10265,7 +10268,8 @@
     "Rate": "Quote",
     "Dawn Sit": "Morgensitzung",
     "Noon Pause": "Mittagsruhe",
-    "Night Calm": "Abendstille"
+    "Night Calm": "Abendstille",
+    "Undo": "Rückgängig"
   },
   "pt": {
     "OK": "OK",
@@ -12832,7 +12836,8 @@
     "Rate": "Taxa",
     "Dawn Sit": "Prática da aurora",
     "Noon Pause": "Pausa do meio-dia",
-    "Night Calm": "Calma da noite"
+    "Night Calm": "Calma da noite",
+    "Undo": "Desfazer"
   },
   "ru": {
     "OK": "ОК",
@@ -15399,7 +15404,8 @@
     "Rate": "Доля",
     "Dawn Sit": "Утренняя практика",
     "Noon Pause": "Полуденная пауза",
-    "Night Calm": "Вечерний покой"
+    "Night Calm": "Вечерний покой",
+    "Undo": "Отменить"
   },
   "ar": {
     "OK": "موافق",
@@ -17966,7 +17972,8 @@
     "Rate": "المعدل",
     "Dawn Sit": "جلسة الفجر",
     "Noon Pause": "وقفة الظهيرة",
-    "Night Calm": "هدوء المساء"
+    "Night Calm": "هدوء المساء",
+    "Undo": "تراجع"
   },
   "it": {
     "OK": "OK",
@@ -20533,7 +20540,8 @@
     "Rate": "Tasso",
     "Dawn Sit": "Pratica dell'alba",
     "Noon Pause": "Pausa di mezzogiorno",
-    "Night Calm": "Quiete serale"
+    "Night Calm": "Quiete serale",
+    "Undo": "Annulla"
   },
   "hi": {
     "OK": "ठीक है",
@@ -23100,7 +23108,8 @@
     "Rate": "दर",
     "Dawn Sit": "भोर का ध्यान",
     "Noon Pause": "दोपहर का विराम",
-    "Night Calm": "रात्रि शांति"
+    "Night Calm": "रात्रि शांति",
+    "Undo": "पूर्ववत"
   },
   "vi": {
     "OK": "Đồng ý",
@@ -25667,7 +25676,8 @@
     "Rate": "Tỷ lệ",
     "Dawn Sit": "Thiền sáng",
     "Noon Pause": "Tĩnh tâm giữa trưa",
-    "Night Calm": "Tĩnh tâm buổi tối"
+    "Night Calm": "Tĩnh tâm buổi tối",
+    "Undo": "Hoàn tác"
   },
   "th": {
     "OK": "ตกลง",
@@ -28234,7 +28244,8 @@
     "Rate": "อัตรา",
     "Dawn Sit": "สมาธิยามเช้า",
     "Noon Pause": "พักสงบยามเที่ยง",
-    "Night Calm": "สงบใจยามค่ำ"
+    "Night Calm": "สงบใจยามค่ำ",
+    "Undo": "เลิกทำ"
   },
   "es": {
     "OK": "Aceptar",
@@ -30801,6 +30812,7 @@
     "Rate": "Tasa",
     "Dawn Sit": "Práctica del alba",
     "Noon Pause": "Pausa del mediodía",
-    "Night Calm": "Calma nocturna"
+    "Night Calm": "Calma nocturna",
+    "Undo": "Deshacer"
   }
 }
