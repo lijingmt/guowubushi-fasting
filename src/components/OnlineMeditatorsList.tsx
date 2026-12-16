@@ -1,18 +1,35 @@
-import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, FlatList, Platform } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { View, Text, StyleSheet, FlatList, Platform, TouchableOpacity } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import * as Haptics from 'expo-haptics';
 import { useSocial } from '../context/SocialContext';
 import { useApp } from '../context/AppContext';
 import { Card } from './Card';
+import { PractitionerCardModal } from './PractitionerCardModal';
 import { rs, vs, fs } from '../theme/responsive';
 import {
   getAvatarVisual,
   getDeterministicCallsign,
   getUserShortTag,
+  type LeaderboardDisplayRow,
 } from '../utils/leaderboardDisplay';
+import type { LeaderboardEntry, OnlineUser } from '../types';
+
+const ACTIVITY_ICON: Record<OnlineUser['activity'], string> = {
+  meditation: '🧘',
+  fasting: '🌙',
+  checkin: '✅',
+};
 
 export const OnlineMeditatorsList: React.FC = () => {
   const { colors, t, language } = useApp();
-  const { onlineUsers } = useSocial();
+  const { userId, friends, onlineUsers, getFriendStats, leaderboardData } = useSocial();
+  const navigation = useNavigation<any>();
+
+  const [selectedRow, setSelectedRow] = useState<LeaderboardDisplayRow | null>(null);
+  const [cardVisible, setCardVisible] = useState(false);
+
+  const friendIdSet = useMemo(() => new Set(friends.map((f) => f.userId)), [friends]);
 
   const resolvedRows = useMemo(() => {
     const seenIds = new Set<string>();
@@ -25,7 +42,7 @@ export const OnlineMeditatorsList: React.FC = () => {
     const baseList = deduped.map((user) => {
       const custom = (user.nickname || '').trim();
       const baseName = custom || getDeterministicCallsign(user.id, language);
-      return { user, baseName };
+      return { user, baseName, isUnnamed: custom.length === 0 };
     });
 
     const counts = new Map<string, number>();
@@ -34,13 +51,60 @@ export const OnlineMeditatorsList: React.FC = () => {
       counts.set(key, (counts.get(key) || 0) + 1);
     }
 
-    return baseList.map(({ user, baseName }) => {
+    return baseList.map(({ user, baseName, isUnnamed }) => {
       const isDup = (counts.get(baseName.toLowerCase()) || 0) > 1;
       const disambiguator = isDup ? `#${getUserShortTag(user.id)}` : null;
       const visual = getAvatarVisual(user.id, baseName);
-      return { user, baseName, disambiguator, visual };
+      return { user, baseName, isUnnamed, disambiguator, visual };
     });
   }, [onlineUsers, language]);
+
+  const handleSelectOnlineUser = useCallback(
+    (item: (typeof resolvedRows)[number]) => {
+      Haptics.selectionAsync();
+      const medYearly = leaderboardData.meditation.yearly || [];
+      const fastYearly = leaderboardData.fasting.yearly || [];
+      const medIdx = medYearly.findIndex((e) => e.userId === item.user.id);
+      const fastIdx = fastYearly.findIndex((e) => e.userId === item.user.id);
+
+      const matchedEntry: LeaderboardEntry | undefined =
+        medIdx >= 0 ? medYearly[medIdx] : fastIdx >= 0 ? fastYearly[fastIdx] : undefined;
+      const resolvedRank = medIdx >= 0 ? medIdx + 1 : fastIdx >= 0 ? fastIdx + 1 : 0;
+
+      const entry: LeaderboardEntry = matchedEntry || {
+        userId: item.user.id,
+        nickname: (item.user.nickname || '').trim(),
+        lastUpdate: item.user.startedAt || Date.now(),
+        currentStreak: 0,
+        fastingDaysThisWeek: 0,
+        fastingDaysThisMonth: 0,
+        fastingDaysThisYear: 0,
+        meditationMinutesThisWeek: 0,
+        meditationMinutesThisMonth: 0,
+        meditationMinutesThisYear: 0,
+        meditationDaysThisMonth: 0,
+        meditationDaysThisYear: 0,
+        sessionCountThisWeek: 0,
+      };
+
+      if (item.user.id !== userId) {
+        getFriendStats(item.user.id);
+      }
+
+      setSelectedRow({
+        entry,
+        rank: resolvedRank,
+        baseName: item.baseName,
+        disambiguator: item.disambiguator,
+        isUnnamed: item.isUnnamed,
+        avatarBg: item.visual.bgColor,
+        avatarText: item.visual.textColor,
+        avatarInitial: item.visual.initial,
+      });
+      setCardVisible(true);
+    },
+    [leaderboardData, userId, getFriendStats]
+  );
 
   const getElapsedTime = (startedAt: number) => {
     const minutes = Math.max(0, Math.floor((Date.now() - startedAt) / 60000));
@@ -67,11 +131,20 @@ export const OnlineMeditatorsList: React.FC = () => {
           initialNumToRender={10}
           maxToRenderPerBatch={10}
           renderItem={({ item }) => (
-            <View style={styles.userRow}>
-              <View style={[styles.avatarBadge, { backgroundColor: item.visual.bgColor }]}>
-                <Text style={[styles.avatarInitial, { color: item.visual.textColor }]}>
-                  {item.visual.initial}
-                </Text>
+            <TouchableOpacity
+              activeOpacity={0.78}
+              accessibilityRole="button"
+              accessibilityLabel={`${item.baseName}${item.disambiguator ? ` ${item.disambiguator}` : ''}`}
+              onPress={() => handleSelectOnlineUser(item)}
+              style={styles.userRow}
+            >
+              <View style={styles.avatarWrap}>
+                <View style={[styles.avatarBadge, { backgroundColor: item.visual.bgColor }]}>
+                  <Text style={[styles.avatarInitial, { color: item.visual.textColor }]}>
+                    {item.visual.initial}
+                  </Text>
+                </View>
+                <View style={[styles.onlineDot, { borderColor: colors.card }]} />
               </View>
               <View style={styles.userNameWrap}>
                 <Text style={[styles.userName, { color: colors.text }]} numberOfLines={1}>
@@ -83,14 +156,33 @@ export const OnlineMeditatorsList: React.FC = () => {
                   </Text>
                 )}
               </View>
+              <Text style={styles.activityEmoji}>
+                {ACTIVITY_ICON[item.user.activity] || '🧘'}
+              </Text>
               <Text style={[styles.elapsed, { color: colors.textSecondary }]}>
                 {getElapsedTime(item.user.startedAt)}
               </Text>
-            </View>
+              <Text style={[styles.curveHint, { color: colors.primary }]}>📈</Text>
+            </TouchableOpacity>
           )}
           scrollEnabled={false}
         />
       )}
+
+      <PractitionerCardModal
+        visible={cardVisible}
+        row={selectedRow}
+        initialMetric={
+          selectedRow?.entry.fastingDaysThisYear && !selectedRow?.entry.meditationMinutesThisYear
+            ? 'fasting'
+            : 'meditation'
+        }
+        isFriend={Boolean(selectedRow && friendIdSet.has(selectedRow.entry.userId))}
+        onClose={() => setCardVisible(false)}
+        onOpenFriendDetail={(uid, displayName) => {
+          navigation.navigate('FriendDetail', { userId: uid, nickname: displayName });
+        }}
+      />
     </Card>
   );
 };
@@ -108,15 +200,28 @@ const styles = StyleSheet.create({
   userRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: vs(5),
+    paddingVertical: vs(6),
+  },
+  avatarWrap: {
+    position: 'relative',
+    marginRight: rs(8),
   },
   avatarBadge: {
-    width: rs(24),
-    height: rs(24),
-    borderRadius: rs(12),
+    width: rs(26),
+    height: rs(26),
+    borderRadius: rs(13),
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: rs(8),
+  },
+  onlineDot: {
+    position: 'absolute',
+    right: -1,
+    bottom: -1,
+    width: rs(8),
+    height: rs(8),
+    borderRadius: rs(4),
+    backgroundColor: '#22C55E',
+    borderWidth: 1.5,
   },
   avatarInitial: {
     fontSize: fs(11),
@@ -137,7 +242,15 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginLeft: rs(5),
   },
+  activityEmoji: {
+    fontSize: fs(12),
+    marginRight: rs(5),
+  },
   elapsed: {
+    fontSize: fs(11),
+    marginRight: rs(5),
+  },
+  curveHint: {
     fontSize: fs(11),
   },
 });

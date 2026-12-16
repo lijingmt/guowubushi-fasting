@@ -465,8 +465,21 @@ export const MealsScreen: React.FC = () => {
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.deleteButton, { borderColor: colors.border }]}
-            onPress={() => removeMeal(meal.id)}
+            accessibilityRole="button"
+            accessibilityLabel={t.delete}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={[
+              styles.deleteButton,
+              {
+                backgroundColor: colors.error + '1A',
+                borderColor: colors.error + '44',
+                borderWidth: 1,
+              },
+            ]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              removeMeal(meal.id);
+            }}
           >
             <Text style={[styles.deleteButtonText, { color: colors.error }]}>{t.delete}</Text>
           </TouchableOpacity>
@@ -1442,7 +1455,6 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingHorizontal: 16,
     paddingVertical: 6,
-    backgroundColor: '#FFEBEE',
     borderRadius: 6,
   },
   deleteButtonText: {

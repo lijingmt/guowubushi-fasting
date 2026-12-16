@@ -26,8 +26,8 @@ interface PractitionerCardModalProps {
   initialMetric?: PracticeCurveMetric;
   isFriend: boolean;
   onClose: () => void;
-  onEditMyNickname: () => void;
-  onOpenFriendDetail: (userId: string, displayName: string) => void;
+  onEditMyNickname?: () => void;
+  onOpenFriendDetail?: (userId: string, displayName: string) => void;
 }
 
 const TROPHIES = ['🥇', '🥈', '🥉'];
@@ -119,7 +119,12 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
 
   if (!row || !entry) return null;
 
-  const rankBadge = row.rank <= 3 ? `${TROPHIES[row.rank - 1]} #${row.rank}` : `#${row.rank}`;
+  const rankBadge =
+    row.rank > 0
+      ? row.rank <= 3
+        ? `${TROPHIES[row.rank - 1]} #${row.rank}`
+        : `#${row.rank}`
+      : null;
   const streakVal = resolvedStats?.streak ?? entry.currentStreak ?? 0;
   const totalFasting = resolvedStats?.totalFastingDays ?? entry.fastingDaysThisYear ?? 0;
   const totalMedMins = resolvedStats?.totalMeditationMinutes ?? entry.meditationMinutesThisYear ?? 0;
@@ -221,7 +226,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                 <View style={styles.badgesRow}>
                   <View style={[styles.stagePill, { backgroundColor: colors.primary + '16', borderColor: colors.primary + '44' }]}>
                     <Text style={[styles.stagePillText, { color: colors.primary }]}>
-                      {rankBadge} · {medStageBadge}
+                      {rankBadge ? `${rankBadge} · ${medStageBadge}` : `🪷 ${medStageBadge}`}
                     </Text>
                   </View>
                   {isOnline && (
@@ -295,14 +300,25 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
           {/* Footer Action Buttons */}
           <View style={styles.footerActions}>
             {isMe ? (
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={labels.editNickname}
-                style={[styles.primaryActionBtn, { backgroundColor: colors.primary }]}
-                onPress={onEditMyNickname}
-              >
-                <Text style={styles.primaryActionText}>{labels.editNickname}</Text>
-              </TouchableOpacity>
+              onEditMyNickname ? (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={labels.editNickname}
+                  style={[styles.primaryActionBtn, { backgroundColor: colors.primary }]}
+                  onPress={onEditMyNickname}
+                >
+                  <Text style={styles.primaryActionText}>{labels.editNickname}</Text>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={labels.close}
+                  style={[styles.primaryActionBtn, { backgroundColor: colors.primary }]}
+                  onPress={onClose}
+                >
+                  <Text style={styles.primaryActionText}>{labels.close}</Text>
+                </TouchableOpacity>
+              )
             ) : (
               <>
                 <TouchableOpacity
@@ -330,19 +346,21 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                 </TouchableOpacity>
 
                 {isFriend ? (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    accessibilityLabel={labels.viewProfile}
-                    style={[styles.primaryActionBtn, { backgroundColor: colors.primary }]}
-                    onPress={() => {
-                      onClose();
-                      onOpenFriendDetail(entry.userId, row.baseName);
-                    }}
-                  >
-                    <Text style={styles.primaryActionText} numberOfLines={1}>
-                      {labels.viewProfile}
-                    </Text>
-                  </TouchableOpacity>
+                  onOpenFriendDetail ? (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={labels.viewProfile}
+                      style={[styles.primaryActionBtn, { backgroundColor: colors.primary }]}
+                      onPress={() => {
+                        onClose();
+                        onOpenFriendDetail(entry.userId, row.baseName);
+                      }}
+                    >
+                      <Text style={styles.primaryActionText} numberOfLines={1}>
+                        {labels.viewProfile}
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null
                 ) : (
                   <TouchableOpacity
                     accessibilityRole="button"

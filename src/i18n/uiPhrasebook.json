@@ -2540,7 +2540,10 @@
     "Request Sent": "✓ 申請済み",
     "View Profile": "プロフィール ›",
     "View Curve": "曲線",
-    "Tap card to view practice curve": "カードをタップして修行曲線全体を表示"
+    "Tap card to view practice curve": "カードをタップして修行曲線全体を表示",
+    "Search practitioner or #tag": "修行者のニックネームまたは #番号 で検索",
+    "No matching practitioners": "一致する修行者が見つかりません",
+    "Clear search": "検索をクリア"
   },
   "ko": {
     "OK": "확인",
@@ -5083,7 +5086,10 @@
     "Request Sent": "✓ 요청 완료",
     "View Profile": "프로필 보기 ›",
     "View Curve": "곡선",
-    "Tap card to view practice curve": "카드를 눌러 전체 수행 곡선을 확인하세요"
+    "Tap card to view practice curve": "카드를 눌러 전체 수행 곡선을 확인하세요",
+    "Search practitioner or #tag": "수행자 닉네임 또는 #태그 검색",
+    "No matching practitioners": "일치하는 수행자가 없습니다",
+    "Clear search": "검색 지우기"
   },
   "fr": {
     "OK": "OK",
@@ -7626,7 +7632,10 @@
     "Request Sent": "✓ Demande envoyée",
     "View Profile": "Voir le profil ›",
     "View Curve": "Courbe",
-    "Tap card to view practice curve": "Touchez une fiche pour voir toute la courbe"
+    "Tap card to view practice curve": "Touchez une fiche pour voir toute la courbe",
+    "Search practitioner or #tag": "Rechercher un pratiquant ou #tag",
+    "No matching practitioners": "Aucun pratiquant correspondant",
+    "Clear search": "Effacer la recherche"
   },
   "de": {
     "OK": "OK",
@@ -10169,7 +10178,10 @@
     "Request Sent": "✓ Gesendet",
     "View Profile": "Profil ansehen ›",
     "View Curve": "Kurve",
-    "Tap card to view practice curve": "Karte antippen für vollständige Praxiskurve"
+    "Tap card to view practice curve": "Karte antippen für vollständige Praxiskurve",
+    "Search practitioner or #tag": "Praktizierenden oder #Tag suchen",
+    "No matching practitioners": "Keine passenden Praktizierenden",
+    "Clear search": "Suche löschen"
   },
   "pt": {
     "OK": "OK",
@@ -12712,7 +12724,10 @@
     "Request Sent": "✓ Convite enviado",
     "View Profile": "Ver perfil ›",
     "View Curve": "Curva",
-    "Tap card to view practice curve": "Toque em um cartão para ver toda a curva"
+    "Tap card to view practice curve": "Toque em um cartão para ver toda a curva",
+    "Search practitioner or #tag": "Buscar praticante ou #tag",
+    "No matching practitioners": "Nenhum praticante encontrado",
+    "Clear search": "Limpar busca"
   },
   "ru": {
     "OK": "ОК",
@@ -15255,7 +15270,10 @@
     "Request Sent": "✓ Запрос отправлен",
     "View Profile": "Профиль ›",
     "View Curve": "График",
-    "Tap card to view practice curve": "Нажмите на карточку, чтобы увидеть весь график"
+    "Tap card to view practice curve": "Нажмите на карточку, чтобы увидеть весь график",
+    "Search practitioner or #tag": "Поиск практика или #тега",
+    "No matching practitioners": "Подходящие практики не найдены",
+    "Clear search": "Очистить поиск"
   },
   "ar": {
     "OK": "موافق",
@@ -17798,7 +17816,10 @@
     "Request Sent": "✓ تم إرسال الطلب",
     "View Profile": "عرض الملف ›",
     "View Curve": "المنحنى",
-    "Tap card to view practice curve": "اضغط على أي بطاقة لعرض منحنى الممارسة الكامل"
+    "Tap card to view practice curve": "اضغط على أي بطاقة لعرض منحنى الممارسة الكامل",
+    "Search practitioner or #tag": "ابحث عن ممارس أو #وسم",
+    "No matching practitioners": "لا يوجد ممارسون مطابقون",
+    "Clear search": "مسح البحث"
   },
   "it": {
     "OK": "OK",
@@ -20341,7 +20362,10 @@
     "Request Sent": "✓ Richiesta inviata",
     "View Profile": "Vedi profilo ›",
     "View Curve": "Curva",
-    "Tap card to view practice curve": "Tocca una scheda per vedere l'intera curva"
+    "Tap card to view practice curve": "Tocca una scheda per vedere l'intera curva",
+    "Search practitioner or #tag": "Cerca praticante o #tag",
+    "No matching practitioners": "Nessun praticante corrispondente",
+    "Clear search": "Cancella ricerca"
   },
   "hi": {
     "OK": "ठीक है",
@@ -22884,7 +22908,10 @@
     "Request Sent": "✓ अनुरोध भेजा गया",
     "View Profile": "प्रोफ़ाइल देखें ›",
     "View Curve": "वक्र",
-    "Tap card to view practice curve": "संपूर्ण साधना वक्र देखने के लिए कार्ड पर टैप करें"
+    "Tap card to view practice curve": "संपूर्ण साधना वक्र देखने के लिए कार्ड पर टैप करें",
+    "Search practitioner or #tag": "साधक या #टैग खोजें",
+    "No matching practitioners": "कोई मेल खाने वाला साधक नहीं मिला",
+    "Clear search": "खोज साफ़ करें"
   },
   "vi": {
     "OK": "Đồng ý",
@@ -25427,7 +25454,10 @@
     "Request Sent": "✓ Đã gửi lời mời",
     "View Profile": "Xem hồ sơ ›",
     "View Curve": "Biểu đồ",
-    "Tap card to view practice curve": "Chạm vào thẻ để xem toàn bộ biểu đồ tu tập"
+    "Tap card to view practice curve": "Chạm vào thẻ để xem toàn bộ biểu đồ tu tập",
+    "Search practitioner or #tag": "Tìm đạo hữu hoặc #mã",
+    "No matching practitioners": "Không tìm thấy đạo hữu phù hợp",
+    "Clear search": "Xóa tìm kiếm"
   },
   "th": {
     "OK": "ตกลง",
@@ -27970,7 +28000,10 @@
     "Request Sent": "✓ ส่งคำขอแล้ว",
     "View Profile": "ดูโปรไฟล์ ›",
     "View Curve": "กราฟ",
-    "Tap card to view practice curve": "แตะการ์ดใดก็ได้เพื่อดูกราฟการปฏิบัติทั้งหมด"
+    "Tap card to view practice curve": "แตะการ์ดใดก็ได้เพื่อดูกราฟการปฏิบัติทั้งหมด",
+    "Search practitioner or #tag": "ค้นหาผู้ปฏิบัติหรือ #แท็ก",
+    "No matching practitioners": "ไม่พบผู้ปฏิบัติที่ตรงกัน",
+    "Clear search": "ล้างการค้นหา"
   },
   "es": {
     "OK": "Aceptar",
@@ -30513,6 +30546,9 @@
     "Request Sent": "✓ Solicitud enviada",
     "View Profile": "Ver perfil ›",
     "View Curve": "Curva",
-    "Tap card to view practice curve": "Toca cualquier tarjeta para ver la curva completa"
+    "Tap card to view practice curve": "Toca cualquier tarjeta para ver la curva completa",
+    "Search practitioner or #tag": "Buscar practicante o #etiqueta",
+    "No matching practitioners": "No hay practicantes que coincidan",
+    "Clear search": "Limpiar búsqueda"
   }
 }

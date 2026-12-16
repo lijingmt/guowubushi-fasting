@@ -6441,6 +6441,30 @@ async function main() {
     assert.ok(fdSrc.includes('PractitionerCurveChart'));
   });
 
+  await runSection('100. Practitioner Card Rank-0 Guard, Tappable Online Meditators, Leaderboard Search & Meal Dark-Mode Button', () => {
+    const rootDir = path.resolve(__dirname, '..');
+
+    const cardSrc = fs.readFileSync(path.join(rootDir, 'src/components/PractitionerCardModal.tsx'), 'utf8');
+    assert.ok(cardSrc.includes('row.rank > 0'), 'PractitionerCardModal must guard rank <= 0');
+    assert.ok(cardSrc.includes('onEditMyNickname?:'), 'onEditMyNickname should be optional');
+    assert.ok(cardSrc.includes('onOpenFriendDetail?:'), 'onOpenFriendDetail should be optional');
+
+    const onlineSrc = fs.readFileSync(path.join(rootDir, 'src/components/OnlineMeditatorsList.tsx'), 'utf8');
+    assert.ok(onlineSrc.includes('PractitionerCardModal'));
+    assert.ok(onlineSrc.includes('TouchableOpacity'));
+    assert.ok(onlineSrc.includes('getFriendStats'));
+
+    const lbSrc = fs.readFileSync(path.join(rootDir, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+    assert.ok(lbSrc.includes('searchQuery'));
+    assert.ok(lbSrc.includes('keyboardDismissMode="on-drag"'));
+    assert.ok(lbSrc.includes('keyboardShouldPersistTaps="handled"'));
+    assert.ok(lbSrc.includes('Haptics.selectionAsync()'));
+
+    const mealsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MealsScreen.tsx'), 'utf8');
+    assert.ok(!mealsSrc.includes("backgroundColor: '#FFEBEE'"), 'MealsScreen must not hardcode light #FFEBEE background');
+    assert.ok(mealsSrc.includes("colors.error + '1A'"), 'MealsScreen delete button must use theme-safe tinted error color');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

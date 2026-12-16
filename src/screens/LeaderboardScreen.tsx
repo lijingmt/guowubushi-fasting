@@ -174,6 +174,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
   const [refreshing, setRefreshing] = useState(false);
   const [nicknameModalVisible, setNicknameModalVisible] = useState(false);
   const [nicknameDraft, setNicknameDraft] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedRow, setSelectedRow] = useState<LeaderboardDisplayRow | null>(null);
   const [practitionerCardVisible, setPractitionerCardVisible] = useState(false);
   const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -208,6 +209,17 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         : isZh
         ? '点击任意道友名片，即可查看完整修行曲线'
         : tx(language, 'Tap card to view practice curve'),
+      searchPlaceholder: isHant
+        ? '搜尋道友暱稱或編號'
+        : isZh
+        ? '搜索道友昵称或编号'
+        : tx(language, 'Search practitioner or #tag'),
+      noSearchResults: isHant
+        ? '未找到符合的道友'
+        : isZh
+        ? '未找到匹配的道友'
+        : tx(language, 'No matching practitioners'),
+      clearSearch: isHant ? '清除搜尋' : isZh ? '清除搜索' : tx(language, 'Clear search'),
     }),
     [isZh, isHant, language]
   );
@@ -231,6 +243,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
   }, [category, period]);
 
   const onRefresh = useCallback(async () => {
+    Haptics.selectionAsync();
     setRefreshing(true);
     social.requestLeaderboard(category, period);
     setTimeout(() => setRefreshing(false), 1000);
@@ -243,14 +256,27 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
     [entries, language]
   );
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const isSearching = normalizedQuery.length > 0;
+
+  const filteredRows = useMemo(() => {
+    if (!isSearching) return displayRows;
+    return displayRows.filter((row) => {
+      const nameMatch = row.baseName.toLowerCase().includes(normalizedQuery);
+      const tagMatch = row.disambiguator ? row.disambiguator.toLowerCase().includes(normalizedQuery) : false;
+      const rawNickMatch = (row.entry.nickname || '').toLowerCase().includes(normalizedQuery);
+      return nameMatch || tagMatch || rawNickMatch;
+    });
+  }, [displayRows, isSearching, normalizedQuery]);
+
   const podiumRows = useMemo(
-    () => (displayRows.length >= 3 ? displayRows.slice(0, 3) : []),
-    [displayRows]
+    () => (!isSearching && displayRows.length >= 3 ? displayRows.slice(0, 3) : []),
+    [isSearching, displayRows]
   );
 
   const listRows = useMemo(
-    () => (displayRows.length >= 3 ? displayRows.slice(3) : displayRows),
-    [displayRows]
+    () => (isSearching ? filteredRows : displayRows.length >= 3 ? displayRows.slice(3) : displayRows),
+    [isSearching, filteredRows, displayRows]
   );
 
   const myDisplayRow = useMemo(
@@ -567,7 +593,10 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
               accessibilityState={{ selected }}
               accessibilityLabel={label}
               style={[styles.tab, selected && { backgroundColor: colors.primary + '20' }]}
-              onPress={() => setPeriod(p)}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setPeriod(p);
+              }}
             >
               <Text
                 style={[
@@ -597,7 +626,10 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                 styles.categoryTab,
                 selected && { backgroundColor: colors.primary + '20' },
               ]}
-              onPress={() => setCategory(c)}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setCategory(c);
+              }}
             >
               <Text
                 style={[
@@ -688,6 +720,41 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         </Text>
       </TouchableOpacity>
 
+      {/* Search practitioner filter */}
+      {(displayRows.length >= 6 || isSearching) && (
+        <View
+          style={[
+            styles.searchContainer,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
+          <Text style={styles.searchIcon}>🔍</Text>
+          <TextInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder={ui.searchPlaceholder}
+            placeholderTextColor={colors.textSecondary}
+            returnKeyType="search"
+            autoCorrect={false}
+            autoCapitalize="none"
+            clearButtonMode="never"
+            accessibilityLabel={ui.searchPlaceholder}
+            style={[styles.searchInput, { color: colors.text }]}
+          />
+          {isSearching && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={ui.clearSearch}
+              hitSlop={ACTION_HIT_SLOP}
+              onPress={() => setSearchQuery('')}
+              style={[styles.searchClearBtn, { backgroundColor: colors.backgroundSecondary }]}
+            >
+              <Text style={[styles.searchClearText, { color: colors.textSecondary }]}>✕</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+
       {/* Leaderboard list */}
       <FlatList
         ref={flatListRef}
@@ -696,6 +763,8 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         renderItem={renderItem}
         ListHeaderComponent={renderPodiumHeader}
         contentContainerStyle={styles.listContent}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
         removeClippedSubviews={Platform.OS === 'android'}
         initialNumToRender={15}
         maxToRenderPerBatch={15}
@@ -713,7 +782,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
           podiumRows.length === 0 ? (
             <View style={styles.emptyContainer}>
               <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                {t.noLeaderboardData}
+                {isSearching ? ui.noSearchResults : t.noLeaderboardData}
               </Text>
             </View>
           ) : null
@@ -1085,6 +1154,37 @@ const styles = StyleSheet.create({
     fontSize: fs(11),
     fontWeight: '600',
     marginTop: vs(6),
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: responsiveSize.spacing.md,
+    marginBottom: vs(8),
+    paddingHorizontal: rs(10),
+    paddingVertical: vs(7),
+    borderRadius: responsiveSize.borderRadius.md,
+    borderWidth: 1,
+  },
+  searchIcon: {
+    fontSize: fs(13),
+    marginRight: rs(6),
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: fs(13.5),
+    paddingVertical: 0,
+  },
+  searchClearBtn: {
+    width: rs(20),
+    height: rs(20),
+    borderRadius: rs(10),
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: rs(6),
+  },
+  searchClearText: {
+    fontSize: fs(11),
+    fontWeight: '700',
   },
   actionContainer: {
     marginLeft: rs(2),
