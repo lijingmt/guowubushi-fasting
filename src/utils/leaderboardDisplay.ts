@@ -84,6 +84,39 @@ export function getDeterministicCallsign(userId: string, language: Language): st
   return tx(language, CALLSIGNS_EN[idx]);
 }
 
+const PLACEHOLDER_NICKNAMES = new Set([
+  'anonymous',
+  'anon',
+  '匿名',
+  '匿名修行者',
+  '匿名道友',
+  '匿名用户',
+  '匿名用戶',
+  'practitioner',
+]);
+
+/**
+ * Returns true when a raw nickname is empty or an unpersonalized placeholder (e.g. "Anonymous").
+ */
+export function isPlaceholderNickname(raw: string | undefined | null): boolean {
+  const trimmed = (raw || '').trim();
+  return trimmed.length === 0 || PLACEHOLDER_NICKNAMES.has(trimmed.toLowerCase());
+}
+
+/**
+ * Resolves a practitioner's display name: returns their custom nickname when meaningful,
+ * or falls back to a deterministic peaceful 15-language callsign.
+ */
+export function resolvePractitionerName(
+  nickname: string | undefined | null,
+  userId: string,
+  language: Language
+): string {
+  return isPlaceholderNickname(nickname)
+    ? getDeterministicCallsign(userId, language)
+    : (nickname || '').trim();
+}
+
 /**
  * Compute deterministic avatar badge colors and 1-character initial.
  */
@@ -119,9 +152,8 @@ export function buildLeaderboardDisplayRows(
   }
 
   const resolved = uniqueEntries.map((entry, idx) => {
-    const rawNick = (entry.nickname || '').trim();
-    const isUnnamed = rawNick.length === 0;
-    const baseName = isUnnamed ? getDeterministicCallsign(entry.userId, language) : rawNick;
+    const isUnnamed = isPlaceholderNickname(entry.nickname);
+    const baseName = resolvePractitionerName(entry.nickname, entry.userId, language);
     return {
       entry,
       rank: entry.rank || idx + 1,

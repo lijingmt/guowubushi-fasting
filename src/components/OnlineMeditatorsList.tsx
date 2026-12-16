@@ -9,8 +9,9 @@ import { PractitionerCardModal } from './PractitionerCardModal';
 import { rs, vs, fs } from '../theme/responsive';
 import {
   getAvatarVisual,
-  getDeterministicCallsign,
   getUserShortTag,
+  isPlaceholderNickname,
+  resolvePractitionerName,
   type LeaderboardDisplayRow,
 } from '../utils/leaderboardDisplay';
 import type { LeaderboardEntry, OnlineUser } from '../types';
@@ -40,9 +41,9 @@ export const OnlineMeditatorsList: React.FC = () => {
     });
 
     const baseList = deduped.map((user) => {
-      const custom = (user.nickname || '').trim();
-      const baseName = custom || getDeterministicCallsign(user.id, language);
-      return { user, baseName, isUnnamed: custom.length === 0 };
+      const isUnnamed = isPlaceholderNickname(user.nickname);
+      const baseName = resolvePractitionerName(user.nickname, user.id, language);
+      return { user, baseName, isUnnamed };
     });
 
     const counts = new Map<string, number>();

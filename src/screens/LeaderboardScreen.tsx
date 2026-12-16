@@ -24,6 +24,7 @@ import {
   buildLeaderboardDisplayRows,
   getAvatarVisual,
   getDeterministicCallsign,
+  resolvePractitionerName,
   type LeaderboardDisplayRow,
 } from '../utils/leaderboardDisplay';
 import { PractitionerCardModal } from '../components/PractitionerCardModal';
@@ -347,8 +348,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         userId: entry.userId,
         nickname:
           displayName ||
-          (entry.nickname || '').trim() ||
-          getDeterministicCallsign(entry.userId, language),
+          resolvePractitionerName(entry.nickname, entry.userId, language),
       });
     },
     [navigation, language]
@@ -556,8 +556,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
           {social.friendRequests.map((req) => (
             <View key={req.id} style={styles.friendRequestRow}>
               <Text style={[styles.friendRequestName, { color: colors.text }]}>
-                {(req.fromNickname || '').trim() ||
-                  getDeterministicCallsign(req.fromUserId, language)}
+                {resolvePractitionerName(req.fromNickname, req.fromUserId, language)}
               </Text>
               <View style={styles.friendRequestButtons}>
                 <TouchableOpacity

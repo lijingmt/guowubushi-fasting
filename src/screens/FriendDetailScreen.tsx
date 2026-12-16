@@ -17,7 +17,7 @@ import { Card } from '../components/Card';
 import { PractitionerCurveChart } from '../components/PractitionerCurveChart';
 import { rs, vs, fs } from '../theme/responsive';
 import { tx } from '../i18n/uiPhrasebook';
-import { getAvatarVisual, getDeterministicCallsign } from '../utils/leaderboardDisplay';
+import { getAvatarVisual, resolvePractitionerName } from '../utils/leaderboardDisplay';
 
 interface Props {
   route: {
@@ -37,7 +37,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const [refreshing, setRefreshing] = useState(false);
 
   const stats = friendStatsMap[friendId] || null;
-  const displayName = (nickname || '').trim() || getDeterministicCallsign(friendId, language);
+  const displayName = resolvePractitionerName(nickname, friendId, language);
   const avatarVisual = getAvatarVisual(friendId, displayName);
   const isZh = language === 'zh' || language === 'zh-Hant';
 

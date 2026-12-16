@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { useSocial } from '../context/SocialContext';
 import { useApp } from '../context/AppContext';
 import { rs, vs, fs } from '../theme/responsive';
-import { getAvatarVisual, getDeterministicCallsign } from '../utils/leaderboardDisplay';
+import { getAvatarVisual, resolvePractitionerName } from '../utils/leaderboardDisplay';
 
 interface Props {
   userId: string;
@@ -17,7 +17,7 @@ export const FriendListItem: React.FC<Props> = ({ userId, nickname, onPress }) =
   const { onlineUsers } = useSocial();
   const isOnline = onlineUsers.some((u) => u.id === userId);
 
-  const displayName = (nickname || '').trim() || getDeterministicCallsign(userId, language);
+  const displayName = resolvePractitionerName(nickname, userId, language);
   const visual = getAvatarVisual(userId, displayName);
 
   const handlePress = () => {

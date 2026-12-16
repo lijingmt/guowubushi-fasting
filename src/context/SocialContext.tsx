@@ -201,7 +201,7 @@ export function SocialProvider({ children }: { children: ReactNode }) {
         const request = partykit.friendRequests.find((r) => r.id === requestId);
         const newFriend: Friend = {
           userId: fromUserId,
-          nickname: request?.fromNickname || 'Anonymous',
+          nickname: (request?.fromNickname || '').trim(),
           addedAt: Date.now(),
         };
         const updated = [...friends, newFriend];

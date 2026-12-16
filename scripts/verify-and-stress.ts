@@ -37,6 +37,8 @@ import {
   getAvatarVisual,
   getDeterministicCallsign,
   getUserShortTag,
+  isPlaceholderNickname,
+  resolvePractitionerName,
 } from '../src/utils/leaderboardDisplay';
 import {
   buildBezierCurveGeometry,
@@ -6043,7 +6045,11 @@ async function main() {
 
     const onlineListSrc = fs.readFileSync(path.join(rootDir, 'src/components/OnlineMeditatorsList.tsx'), 'utf8');
     const friendsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/FriendsScreen.tsx'), 'utf8');
-    assert.ok(onlineListSrc.includes('getDeterministicCallsign') && onlineListSrc.includes('getUserShortTag'));
+    assert.ok(
+      (onlineListSrc.includes('getDeterministicCallsign') || onlineListSrc.includes('resolvePractitionerName')) &&
+        onlineListSrc.includes('getUserShortTag'),
+      'OnlineMeditatorsList must resolve deterministic callsigns & short tags',
+    );
     assert.ok(friendsSrc.includes('getDeterministicCallsign') && friendsSrc.includes('RefreshControl'));
 
     for (const rel of [
@@ -6103,7 +6109,7 @@ async function main() {
 
     const fdSrc = fs.readFileSync(path.join(rootDir, 'src/screens/FriendDetailScreen.tsx'), 'utf8');
     assert.ok(fdSrc.includes('navigation.goBack()'));
-    assert.ok(fdSrc.includes('getDeterministicCallsign'));
+    assert.ok(fdSrc.includes('getDeterministicCallsign') || fdSrc.includes('resolvePractitionerName'));
     assert.ok(fdSrc.includes('RefreshControl'));
     assert.ok(!fdSrc.includes('(rs(320) - rs(42)) / 3'), 'FriendDetailScreen grid must use responsive percentage width');
 
@@ -6469,7 +6475,10 @@ async function main() {
     const rootDir = path.resolve(__dirname, '..');
 
     const flSrc = fs.readFileSync(path.join(rootDir, 'src/components/FriendListItem.tsx'), 'utf8');
-    assert.ok(flSrc.includes('getDeterministicCallsign'));
+    assert.ok(
+      flSrc.includes('getDeterministicCallsign') || flSrc.includes('resolvePractitionerName'),
+      'FriendListItem must resolve deterministic callsign',
+    );
     assert.ok(flSrc.includes('getAvatarVisual'));
     assert.ok(flSrc.includes('Haptics.selectionAsync'));
     assert.ok(flSrc.includes('accessibilityRole="button"'));
@@ -6581,6 +6590,30 @@ async function main() {
     assert.ok(mealsSrc.includes('Intl.DateTimeFormat(loc'));
     assert.ok(!mealsSrc.includes("language === 'es' ? 'es-ES' : 'en-US'"));
     assert.ok(proSrc.includes('toLocaleDateString(loc)'));
+  });
+
+  await runSection('104. Canonical resolvePractitionerName, Zero Anonymous Leakage & HeartLampPool 15-Lang Polish', () => {
+    const rootDir = path.resolve(__dirname, '..');
+
+    assert.equal(isPlaceholderNickname(''), true);
+    assert.equal(isPlaceholderNickname('Anonymous'), true);
+    assert.equal(isPlaceholderNickname('匿名'), true);
+    assert.equal(isPlaceholderNickname('慧明'), false);
+
+    const zhName = resolvePractitionerName('Anonymous', 'user_abc123', 'zh');
+    assert.ok(zhName.length > 0 && zhName !== 'Anonymous' && /[\u4e00-\u9fff]/.test(zhName), `Unexpected zh callsign: ${zhName}`);
+
+    const enName = resolvePractitionerName('', 'user_abc123', 'en');
+    const jaName = resolvePractitionerName('Anonymous', 'user_abc123', 'ja');
+    assert.ok(jaName.length > 0 && jaName !== 'Anonymous' && jaName !== enName, `Unexpected ja callsign: ${jaName}`);
+
+    const socialSrc = fs.readFileSync(path.join(rootDir, 'src/context/SocialContext.tsx'), 'utf8');
+    assert.ok(!socialSrc.includes("|| 'Anonymous'"), 'SocialContext must not persist literal Anonymous fallback');
+
+    const heartSrc = fs.readFileSync(path.join(rootDir, 'src/components/HeartLampPool.tsx'), 'utf8');
+    assert.ok(heartSrc.includes('resolvePractitionerName'));
+    assert.ok(heartSrc.includes('tx(language, nextSession.en)'));
+    assert.ok(heartSrc.includes('accessibilityRole="button"'));
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
