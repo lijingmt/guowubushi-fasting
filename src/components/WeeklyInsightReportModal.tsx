@@ -96,6 +96,7 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       if (!isMountedRef.current) return;
       if (await isAvailableAsync()) {
+        if (!isMountedRef.current) return;
         await shareAsync(uri, {
           mimeType: 'image/png',
           dialogTitle: isHant
@@ -105,12 +106,20 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
             : tx(language, "Share Weekly Insight Report"),
         });
       } else {
+        if (!isMountedRef.current) return;
         await Share.share({
           message: `${report?.headline || ''}\n${report?.insightBody || ''}`,
         });
       }
     } catch {
-      // Ignore user cancel
+      if (!isMountedRef.current) return;
+      try {
+        await Share.share({
+          message: `${report?.headline || ''}\n${report?.insightBody || ''}`.trim(),
+        });
+      } catch {
+        // Ignore user cancel
+      }
     } finally {
       sharingRef.current = false;
       if (isMountedRef.current) {

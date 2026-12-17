@@ -23,6 +23,7 @@ import type { LeaderboardDisplayRow } from '../utils/leaderboardDisplay';
 import type { SharedStats } from '../types';
 import { PractitionerCurveChart } from './PractitionerCurveChart';
 import { getSacredSiteById } from '../data/sacredSites';
+import { getLocalizedSacredSite } from '../utils/sacredSiteLocale';
 import { getLocalDateString } from '../utils/date';
 import {
   formatTempleAffiliationBadge,
@@ -143,7 +144,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
       if (isValidTempleAffiliation(settings.templeAffiliation)) {
         const aff = settings.templeAffiliation;
         const site = aff.siteId ? getSacredSiteById(aff.siteId) || null : null;
-        const siteName = site ? (isZh ? site.name : site.localName || site.name) : null;
+        const siteName = site ? getLocalizedSacredSite(site, language).displayName : null;
         const badge = formatTempleAffiliationBadge(aff, siteName, language);
         if (badge) {
           practitionerTag = badge.slice(0, 32);

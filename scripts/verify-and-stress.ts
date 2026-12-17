@@ -18699,6 +18699,84 @@ async function main() {
     }
   );
 
+  await runSection(
+    '347. Sprint 255 — Share/Poster Midnight Rollover, Post-Availability Mount Guards, WeeklyInsight Fallback Share & Unified Sacred-Site DisplayName',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const medShareSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/MeditationShareCard.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        medShareSrc.includes('useForegroundInterval') &&
+          medShareSrc.includes('const [todayKey, setTodayKey] = useState(() => getLocalDateString());') &&
+          medShareSrc.includes('today: todayKey') &&
+          medShareSrc.includes("todayKey.replace(/-/g, '.')"),
+        'MeditationShareCard missing foreground midnight todayKey rollover'
+      );
+
+      const zenPosterSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/DailyZenPoster.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        zenPosterSrc.includes('useForegroundInterval') &&
+          zenPosterSrc.includes('const [todayKey, setTodayKey] = useState(() => getLocalDateString());') &&
+          zenPosterSrc.includes("todayKey.replace(/-/g, '.')"),
+        'DailyZenPoster missing foreground midnight todayKey rollover'
+      );
+
+      const listenPosterSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/ListeningPosterModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        listenPosterSrc.includes('isZh: isZhProp') &&
+          /typeof isZhProp === 'boolean'\s*\?\s*isZhProp/.test(listenPosterSrc) &&
+          /Sharing\.isAvailableAsync\(\);\s*if\s*\(!isMountedRef\.current\)\s*return;/.test(
+            listenPosterSrc
+          ),
+        'ListeningPosterModal missing language-derived default isZh or post-isAvailableAsync mount guard'
+      );
+
+      const weeklySrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/WeeklyInsightReportModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        /isAvailableAsync\(\)\)\s*\{\s*if\s*\(!isMountedRef\.current\)\s*return;\s*await shareAsync/.test(
+          weeklySrc
+        ) &&
+          /else\s*\{\s*if\s*\(!isMountedRef\.current\)\s*return;\s*await Share\.share/.test(
+            weeklySrc
+          ) &&
+          /catch\s*\{\s*if\s*\(!isMountedRef\.current\)\s*return;\s*try\s*\{\s*await Share\.share/.test(
+            weeklySrc
+          ),
+        'WeeklyInsightReportModal missing post-isAvailableAsync mount guards or catch Share.share fallback'
+      );
+
+      const cardModalSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/PractitionerCardModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        cardModalSrc.includes('getLocalizedSacredSite(site, language).displayName'),
+        'PractitionerCardModal missing unified getLocalizedSacredSite displayName'
+      );
+
+      const socialSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/context/SocialContext.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        socialSrc.includes('getLocalizedSacredSite(site, settings.language).displayName'),
+        'SocialContext missing unified getLocalizedSacredSite displayName'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

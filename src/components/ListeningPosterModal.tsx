@@ -43,11 +43,15 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
   plays,
   positionMs,
   colors,
-  isZh = true,
+  isZh: isZhProp,
 }) => {
   const { language } = useApp();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
   const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh =
+    typeof isZhProp === 'boolean'
+      ? isZhProp
+      : isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const insets = useSafeAreaInsets();
   const cardRef = useRef<View | null>(null);
   const [sharing, setSharing] = useState(false);
@@ -91,6 +95,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       if (!isMountedRef.current) return;
       const canShare = await Sharing.isAvailableAsync();
+      if (!isMountedRef.current) return;
       if (canShare) {
         await Sharing.shareAsync(uri, {
           mimeType: 'image/png',

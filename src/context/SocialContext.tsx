@@ -35,6 +35,7 @@ import {
   isValidTempleAffiliation,
 } from '../utils/templeAffiliation';
 import { getSacredSiteById } from '../data/sacredSites';
+import { getLocalizedSacredSite } from '../utils/sacredSiteLocale';
 import { stripInvisibleChars } from '../utils/leaderboardDisplay';
 import { useApp } from './AppContext';
 
@@ -433,7 +434,7 @@ export function SocialProvider({ children }: { children: ReactNode }) {
       const aff = settings.templeAffiliation;
       const isZhLoc = isChineseLanguage(settings.language);
       const site = aff.siteId ? getSacredSiteById(aff.siteId) || null : null;
-      const siteName = site ? (isZhLoc ? site.name : site.localName || site.name) : null;
+      const siteName = site ? getLocalizedSacredSite(site, settings.language).displayName : null;
       const badge = formatTempleAffiliationBadge(aff, siteName, settings.language);
       if (badge) {
         practitionerTag = badge.slice(0, 32);

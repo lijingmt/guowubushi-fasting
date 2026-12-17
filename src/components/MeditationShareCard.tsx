@@ -42,6 +42,8 @@ import {
 } from '../utils/meditationShareFormat';
 import { fs, rs, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
+import { getLocalDateString } from '../utils/date';
+import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 const SHARE_QR_URL =
@@ -87,6 +89,11 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
   const viewRef = useRef<View>(null);
   const [posterStyle, setPosterStyle] = useState<PosterStyleId>(initialPosterStyle);
   const [isSharing, setIsSharing] = useState(false);
+  const [todayKey, setTodayKey] = useState(() => getLocalDateString());
+  useForegroundInterval(() => {
+    const next = getLocalDateString();
+    setTodayKey((prev) => (prev === next ? prev : next));
+  }, 60000);
   const mountedRef = useRef(true);
   const sharingRef = useRef(false);
   const captureTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -113,6 +120,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
   const analytics = useMemo(
     () =>
       buildMeditationAnalytics(practiceRecords, {
+        today: todayKey,
         windowDays: 14,
         fallbackTotalMinutes: totalMinutes,
         fallbackSessionCount: sessionCount,
@@ -120,7 +128,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
         language,
         maxItinerary: 3,
       }),
-    [practiceRecords, totalMinutes, sessionCount, longestSession, language]
+    [practiceRecords, todayKey, totalMinutes, sessionCount, longestSession, language]
   );
 
   const miniCurve = useMemo(
@@ -152,8 +160,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
   const rankBadge = getMeditationRankBadge(effectiveTotal, language);
   const quoteObj = getMeditationShareQuote(effectiveTotal, language);
 
-  const now = new Date();
-  const solarTerm = getSolarTermInfo(now);
+  const solarTerm = useMemo(() => getSolarTermInfo(new Date()), [todayKey]);
   const stamp = getStampById(selectedStampId);
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
   const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
@@ -166,7 +173,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
       : tx(language, stamp.stampTextEn)
     : copy.defaultSeal;
 
-  const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+  const dateStr = todayKey.replace(/-/g, '.');
 
   const getStyleDisplayName = (st: (typeof POSTER_STYLES)[number]) =>
     isZh ? st.nameZh : isEs ? st.nameEs : tx(language, st.nameEn);

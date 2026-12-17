@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import type { PosterStyleId, UserStats } from '../types';
 import { getSolarTermInfo } from '../utils/solarTerm';
 import { getStampById } from '../utils/pilgrimage';
 import { POSTER_STYLES, type PosterStyleMeta } from '../utils/posterStyles';
+import { getLocalDateString } from '../utils/date';
+import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { fs, rs, vs } from '../theme/responsive';
 import { tx } from '../i18n/uiPhrasebook';
 
@@ -34,8 +36,12 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = React.memo(({
   posterStyle = 'xuan_paper',
 }) => {
   const palette = POSTER_STYLES.find((p) => p.id === posterStyle) || POSTER_STYLES[0];
-  const now = new Date();
-  const solarTerm = getSolarTermInfo(now);
+  const [todayKey, setTodayKey] = useState(() => getLocalDateString());
+  useForegroundInterval(() => {
+    const next = getLocalDateString();
+    setTodayKey((prev) => (prev === next ? prev : next));
+  }, 60000);
+  const solarTerm = useMemo(() => getSolarTermInfo(new Date()), [todayKey]);
   const stamp = getStampById(selectedStampId);
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
   const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
@@ -60,7 +66,7 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = React.memo(({
     ? 'SERENO'
     : tx(language, "MINDFUL");
 
-  const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+  const dateStr = todayKey.replace(/-/g, '.');
 
   return (
     <View style={[styles.paper, { backgroundColor: palette.paperBg }]}>
