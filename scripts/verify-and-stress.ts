@@ -10665,6 +10665,35 @@ async function main() {
     );
   });
 
+  await runSection('195. Sprint 103: Harden usePartyKit Nickname Propagation, Cache Validation & Socket Send Fallback', () => {
+    const repoRoot = process.cwd();
+    const partyHookSrc = fs.readFileSync(path.join(repoRoot, 'src/hooks/usePartyKit.ts'), 'utf8');
+
+    assert.ok(
+      partyHookSrc.includes('function normalizeCachedLeaderboard') &&
+      partyHookSrc.includes('Array.isArray(parsedEnc)'),
+      'usePartyKit.ts missing cache shape validation'
+    );
+
+    assert.ok(
+      /case 'nicknameUpdate':[\s\S]*setOnlineUsers[\s\S]*setRemoteFriends[\s\S]*setFriendStatsMap[\s\S]*setLeaderboardData/.test(partyHookSrc),
+      'usePartyKit.ts missing full nicknameUpdate propagation across social & leaderboard stores'
+    );
+
+    assert.ok(
+      partyHookSrc.includes("(data.category === 'fasting' || data.category === 'meditation')") &&
+      partyHookSrc.includes("(data.period === 'weekly' || data.period === 'monthly' || data.period === 'yearly')") &&
+      partyHookSrc.includes('Number.isFinite(data.totalParticipants)'),
+      'usePartyKit.ts missing leaderboardUpdate category/period/count validation'
+    );
+
+    assert.ok(
+      /const send = useCallback[\s\S]*try \{[\s\S]*wsRef\.current\.send[\s\S]*\} catch/.test(partyHookSrc) &&
+      /const sendOnline = useCallback[\s\S]*try \{[\s\S]*wsRef\.current\.send[\s\S]*\} catch/.test(partyHookSrc),
+      'usePartyKit.ts missing try/catch socket send fallback'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

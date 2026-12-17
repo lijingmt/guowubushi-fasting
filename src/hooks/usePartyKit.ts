@@ -68,6 +68,23 @@ const emptyLeaderboard: LeaderboardData = {
   meditation: { weekly: [], monthly: [], yearly: [] },
 };
 
+function normalizeCachedLeaderboard(raw: unknown): LeaderboardData | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  const pickBoard = (cat: unknown) => {
+    const c = cat && typeof cat === 'object' && !Array.isArray(cat) ? (cat as Record<string, unknown>) : {};
+    return {
+      weekly: Array.isArray(c.weekly) ? (c.weekly as LeaderboardEntry[]) : [],
+      monthly: Array.isArray(c.monthly) ? (c.monthly as LeaderboardEntry[]) : [],
+      yearly: Array.isArray(c.yearly) ? (c.yearly as LeaderboardEntry[]) : [],
+    };
+  };
+  return {
+    fasting: pickBoard(obj.fasting),
+    meditation: pickBoard(obj.meditation),
+  };
+}
+
 interface UsePartyKitReturn {
   isConnected: boolean;
   onlineUsers: OnlineUser[];
@@ -152,11 +169,19 @@ export function usePartyKit(): UsePartyKitReturn {
       try {
         const cached = await AsyncStorage.getItem('@guowu_leaderboard_cache');
         if (cached) {
-          setLeaderboardData(JSON.parse(cached));
+          const parsedLb = normalizeCachedLeaderboard(JSON.parse(cached));
+          if (parsedLb) {
+            setLeaderboardData(parsedLb);
+          }
         }
+      } catch (e) { /* ignore */ }
+      try {
         const cachedEncouragements = await AsyncStorage.getItem('@guowu_friend_encouragements');
         if (cachedEncouragements) {
-          setFriendEncouragements(JSON.parse(cachedEncouragements));
+          const parsedEnc = JSON.parse(cachedEncouragements);
+          if (Array.isArray(parsedEnc)) {
+            setFriendEncouragements(parsedEnc);
+          }
         }
       } catch (e) { /* ignore */ }
     })();
@@ -265,16 +290,59 @@ export function usePartyKit(): UsePartyKitReturn {
               break;
 
             case 'nicknameUpdate':
-              setOnlineUsers((prev) =>
-                prev.map((u) =>
-                  u.id === data.userId ? { ...u, nickname: data.nickname } : u
-                )
-              );
+              if (typeof data.userId === 'string' && typeof data.nickname === 'string') {
+                const updatedUid = data.userId;
+                const updatedNick = data.nickname;
+                setOnlineUsers((prev) =>
+                  prev.map((u) =>
+                    u.id === updatedUid ? { ...u, nickname: updatedNick } : u
+                  )
+                );
+                setRemoteFriends((prev) =>
+                  prev.map((f) =>
+                    f.userId === updatedUid ? { ...f, nickname: updatedNick } : f
+                  )
+                );
+                setFriendStatsMap((prev) => {
+                  const existing = prev[updatedUid];
+                  if (!existing) return prev;
+                  return {
+                    ...prev,
+                    [updatedUid]: { ...existing, nickname: updatedNick },
+                  };
+                });
+                setLeaderboardData((prev) => {
+                  let changed = false;
+                  const patchList = (list: LeaderboardEntry[]) =>
+                    list.map((entry) => {
+                      if (entry.userId === updatedUid && entry.nickname !== updatedNick) {
+                        changed = true;
+                        return { ...entry, nickname: updatedNick };
+                      }
+                      return entry;
+                    });
+                  const next: LeaderboardData = {
+                    fasting: {
+                      weekly: patchList(prev.fasting.weekly),
+                      monthly: patchList(prev.fasting.monthly),
+                      yearly: patchList(prev.fasting.yearly),
+                    },
+                    meditation: {
+                      weekly: patchList(prev.meditation.weekly),
+                      monthly: patchList(prev.meditation.monthly),
+                      yearly: patchList(prev.meditation.yearly),
+                    },
+                  };
+                  if (!changed) return prev;
+                  saveLeaderboardCache(next);
+                  return next;
+                });
+              }
               break;
 
             case 'friendRequestReceived':
               // Only process if this request is for me
-              if (data.request.toUserId === userIdRef.current) {
+              if (data.request && data.request.toUserId === userIdRef.current) {
                 setFriendRequests((prev) => {
                   if (prev.find((r) => r.id === data.request.id)) return prev;
                   return [...prev, data.request];
@@ -321,19 +389,25 @@ export function usePartyKit(): UsePartyKitReturn {
               break;
 
             case 'leaderboardUpdate':
-              if (data.category && data.period) {
+              if (
+                (data.category === 'fasting' || data.category === 'meditation') &&
+                (data.period === 'weekly' || data.period === 'monthly' || data.period === 'yearly')
+              ) {
+                const cat = data.category as 'fasting' | 'meditation';
+                const per = data.period as 'weekly' | 'monthly' | 'yearly';
+                const entries = Array.isArray(data.entries) ? data.entries : [];
                 setLeaderboardData((prev) => {
                   const updated = {
                     ...prev,
-                    [data.category]: {
-                      ...prev[data.category as 'fasting' | 'meditation'],
-                      [data.period]: data.entries || [],
+                    [cat]: {
+                      ...prev[cat],
+                      [per]: entries,
                     },
                   };
                   saveLeaderboardCache(updated);
                   return updated;
                 });
-                if (data.totalParticipants !== undefined) {
+                if (typeof data.totalParticipants === 'number' && Number.isFinite(data.totalParticipants)) {
                   setTotalParticipants(data.totalParticipants);
                 }
               }
@@ -359,7 +433,9 @@ export function usePartyKit(): UsePartyKitReturn {
                     ...data.encouragements.filter((item: FriendEncouragement) => !existingIds.has(item.id)),
                     ...prev,
                   ];
-                  return next.sort((a, b) => b.timestamp - a.timestamp).slice(0, 100);
+                  return next
+                    .sort((a, b) => (Number.isFinite(b.timestamp) ? b.timestamp : 0) - (Number.isFinite(a.timestamp) ? a.timestamp : 0))
+                    .slice(0, 100);
                 });
               }
               break;
@@ -445,8 +521,12 @@ export function usePartyKit(): UsePartyKitReturn {
 
   const send = useCallback((data: Record<string, unknown>) => {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify(data));
-      return;
+      try {
+        wsRef.current.send(JSON.stringify(data));
+        return;
+      } catch {
+        // Fall through to queue on transient socket error
+      }
     }
     const msgType = typeof data.type === 'string' ? data.type : '';
     if (!QUEUEABLE_MESSAGE_TYPES.has(msgType)) return;
@@ -466,10 +546,14 @@ export function usePartyKit(): UsePartyKitReturn {
       payload: { id: userId, nickname, activity, startedAt: Date.now() },
     };
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify(data));
-    } else {
-      pendingOnlineRef.current = { userId, nickname, activity };
+      try {
+        wsRef.current.send(JSON.stringify(data));
+        return;
+      } catch {
+        // Fall through to pendingOnlineRef on transient socket error
+      }
     }
+    pendingOnlineRef.current = { userId, nickname, activity };
   }, []);
 
 	  const sendOffline = useCallback((userId: string) => {
