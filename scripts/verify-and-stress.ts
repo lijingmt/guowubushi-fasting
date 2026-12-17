@@ -30645,6 +30645,50 @@ async function main() {
     }
   );
 
+  // 635. Global 100% Android 8-15 Notification Channel (guowu_reminders) Coverage Across All scheduleNotificationAsync Calls
+  await runSection(
+    '635. Global 100% Android 8-15 Notification Channel (guowu_reminders) Coverage Across All scheduleNotificationAsync Calls',
+    async () => {
+      const root = process.cwd();
+      const smartSrc = fs.readFileSync(path.join(root, 'src/services/smartNotifications.ts'), 'utf8');
+      for (const token of [
+        "export const ANDROID_REMINDER_CHANNEL_ID = 'guowu_reminders'",
+        'export async function ensureAndroidNotificationChannel',
+        'Notifications.setNotificationChannelAsync(ANDROID_REMINDER_CHANNEL_ID,',
+        '過午不食提醒',
+        '过午不食提醒',
+        'NoonFast Reminders',
+      ]) {
+        assert.ok(smartSrc.includes(token), `smartNotifications.ts missing Android channel token: ${token}`);
+      }
+
+      const walkTs = (dir: string, acc: string[] = []): string[] => {
+        if (!fs.existsSync(dir)) return acc;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walkTs(full, acc);
+          else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) acc.push(full);
+        }
+        return acc;
+      };
+
+      const srcFiles = walkTs(path.join(root, 'src'));
+      let scheduleCount = 0;
+      for (const filePath of srcFiles) {
+        const rel = path.relative(root, filePath);
+        const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          if (!lines[i].includes('Notifications.scheduleNotificationAsync({')) continue;
+          scheduleCount++;
+          const block = lines.slice(i, Math.min(lines.length, i + 35)).join('\n');
+          assert.ok(block.includes('channelId'), `${rel}:${i + 1} scheduleNotificationAsync call missing Android channelId`);
+        }
+      }
+
+      assert.ok(scheduleCount >= 8, `Expected >= 8 Notifications.scheduleNotificationAsync calls, got ${scheduleCount}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

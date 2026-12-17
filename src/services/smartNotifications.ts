@@ -1,9 +1,39 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import { isChineseLanguage, isTraditionalChineseLanguage } from '../utils/date';
 import {
   planSmartNotifications,
   type SmartNotificationInput,
 } from '../utils/smartNotificationPlanner';
+
+export const ANDROID_REMINDER_CHANNEL_ID = 'guowu_reminders';
+let configuredAndroidChannelName: string | null = null;
+
+export async function ensureAndroidNotificationChannel(
+  language?: string
+): Promise<string | undefined> {
+  if (Platform.OS !== 'android') return undefined;
+  const name = isTraditionalChineseLanguage(language)
+    ? '過午不食提醒'
+    : isChineseLanguage(language)
+    ? '过午不食提醒'
+    : 'NoonFast Reminders';
+  if (configuredAndroidChannelName !== name) {
+    try {
+      await Notifications.setNotificationChannelAsync(ANDROID_REMINDER_CHANNEL_ID, {
+        name,
+        importance: Notifications.AndroidImportance.HIGH,
+        sound: 'default',
+        vibrationPattern: [0, 200, 150, 200],
+        enableVibrate: true,
+      });
+      configuredAndroidChannelName = name;
+    } catch {
+      // Fall back cleanly if OS rejects channel update
+    }
+  }
+  return ANDROID_REMINDER_CHANNEL_ID;
+}
 
 function clampTriggerTime(hour: number, minute: number): { hour: number; minute: number } {
   return {
@@ -39,6 +69,8 @@ export async function syncSmartNotifications(input: SmartNotificationInput): Pro
   try {
     const permissions = await Notifications.getPermissionsAsync();
     if (seq !== smartNotifSeq || permissions.status !== 'granted') return;
+    const channelId = await ensureAndroidNotificationChannel(input.language);
+    if (seq !== smartNotifSeq) return;
 
     for (const item of plan.schedule) {
       if (seq !== smartNotifSeq) return;
@@ -63,6 +95,7 @@ export async function syncSmartNotifications(input: SmartNotificationInput): Pro
             type: Notifications.SchedulableTriggerInputTypes.DAILY,
             hour,
             minute,
+            ...(channelId ? { channelId } : {}),
           },
         });
       } catch (slotErr) {
@@ -107,7 +140,8 @@ export interface ShichenNotificationPayload {
 export async function syncShichenTodoNotifications(
   items: readonly ShichenNotificationPayload[],
   enabled: boolean,
-  requestPermissionIfNeeded = false
+  requestPermissionIfNeeded = false,
+  language?: string
 ): Promise<boolean> {
   if (Platform.OS === 'web') return false;
   const seq = ++shichenNotifSeq;
@@ -130,6 +164,8 @@ export async function syncShichenTodoNotifications(
       permissions = await Notifications.requestPermissionsAsync();
     }
     if (seq !== shichenNotifSeq || permissions.status !== 'granted') return false;
+    const channelId = await ensureAndroidNotificationChannel(language);
+    if (seq !== shichenNotifSeq) return false;
 
     let scheduledCount = 0;
     for (const item of items) {
@@ -155,6 +191,7 @@ export async function syncShichenTodoNotifications(
             type: Notifications.SchedulableTriggerInputTypes.DAILY,
             hour,
             minute,
+            ...(channelId ? { channelId } : {}),
           },
         });
         scheduledCount += 1;

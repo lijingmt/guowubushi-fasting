@@ -61,7 +61,10 @@ import {
   toZhHantFastingRhythmText,
 } from '../utils/fastingRhythm';
 import { maybeRequestStoreReview } from '../services/storeReview';
-import { syncSmartNotifications } from '../services/smartNotifications';
+import {
+  ensureAndroidNotificationChannel,
+  syncSmartNotifications,
+} from '../services/smartNotifications';
 import { computeUserStats } from '../utils/stats';
 import { parseAndValidateBackupPayload, type BackupSummary } from '../utils/backup';
 import {
@@ -934,6 +937,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         return 'Did you complete your fasting today? Check in now!';
       };
 
+      const channelId = await ensureAndroidNotificationChannel(language);
+      if (dailyReminderScheduleTokenRef.current !== scheduleToken) {
+        return;
+      }
+
       // 安排每日重复提醒。固定 identifier 可确保重复调度时替换旧通知，而非新增。
       const identifier = await Notifications.scheduleNotificationAsync({
         identifier: DAILY_REMINDER_IDENTIFIER,
@@ -948,6 +956,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           type: Notifications.SchedulableTriggerInputTypes.DAILY,
           hour: hours,
           minute: minutes,
+          ...(channelId ? { channelId } : {}),
         },
       });
 
@@ -993,6 +1002,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           type: Notifications.SchedulableTriggerInputTypes.DAILY,
           hour: preCutoffHour,
           minute: 30,
+          ...(channelId ? { channelId } : {}),
         },
       });
       if (dailyReminderScheduleTokenRef.current !== scheduleToken) {
@@ -1082,6 +1092,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const isZh = isChineseLanguage(language);
     const isHant = isTraditionalChineseLanguage(language);
     const isEs = isSpanishLanguage(language);
+    const channelId = await ensureAndroidNotificationChannel(language);
     const scheduledIds: string[] = [];
     for (const m of milestones) {
       try {
@@ -1127,6 +1138,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           trigger: {
             type: Notifications.SchedulableTriggerInputTypes.DATE,
             date: new Date(m.triggerAtMs),
+            ...(channelId ? { channelId } : {}),
           },
         });
         scheduledIds.push(id);
@@ -1559,6 +1571,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           }
 
           await cancelStoredNotification(FASTING_NOTIFICATION_ID_KEY);
+          const channelId = await ensureAndroidNotificationChannel(language);
           const identifier = await Notifications.scheduleNotificationAsync({
             content: {
               title:
@@ -1579,6 +1592,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             trigger: {
               type: Notifications.SchedulableTriggerInputTypes.DATE,
               date: triggerDate,
+              ...(channelId ? { channelId } : {}),
             },
           });
           activeState.notificationId = identifier;
@@ -1651,6 +1665,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         try {
           await cancelStoredNotification(FASTING_NOTIFICATION_ID_KEY);
           await cancelFastingMilestoneNotifications();
+          const channelId = await ensureAndroidNotificationChannel(language);
           await Notifications.scheduleNotificationAsync({
             content: {
               title:
@@ -1667,7 +1682,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
                   : txf(language, "Congratulations! You've completed {0} hours of fasting", currentActive.durationHours),
               sound: true,
             },
-            trigger: null, // Show immediately
+            trigger: channelId ? { channelId } : null, // Show immediately
           });
           // 重新调度每日提醒
           await scheduleDailyReminder();
@@ -1747,6 +1762,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         if (settings.enableNotifications && Platform.OS !== 'web') {
           try {
             await cancelStoredNotification(FASTING_NOTIFICATION_ID_KEY);
+            const channelId = await ensureAndroidNotificationChannel(language);
             const identifier = await Notifications.scheduleNotificationAsync({
               content: {
                 title:
@@ -1767,6 +1783,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               trigger: {
                 type: Notifications.SchedulableTriggerInputTypes.DATE,
                 date: new Date(newEnd),
+                ...(channelId ? { channelId } : {}),
               },
             });
             updatedActive.notificationId = identifier;
