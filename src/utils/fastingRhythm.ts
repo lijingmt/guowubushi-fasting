@@ -1554,3 +1554,39 @@ export function localizeWeeklyRestShort(language?: string): string {
   const loc = resolveFastingRhythmLocale(language);
   return WEEKLY_REST_SHORT_I18N[loc] ?? WEEKLY_REST_SHORT_I18N.en;
 }
+
+export type PostFastEnergyScore = 5 | 4 | 2;
+
+export const POST_FAST_ENERGY_I18N: Record<
+  FastingRhythmExtendedLocale,
+  Record<PostFastEnergyScore, string>
+> = {
+  zh: { 5: '神清气爽', 4: '平稳舒适', 2: '略感疲乏' },
+  'zh-Hant': { 5: '神清氣爽', 4: '平穩舒適', 2: '略感疲乏' },
+  en: { 5: 'Energized', 4: 'Steady', 2: 'Tired' },
+  es: { 5: 'Con Energía', 4: 'Estable', 2: 'Cansado' },
+  ja: { 5: 'すっきり快調', 4: '穏やかで安定', 2: '少しお疲れ' },
+  ko: { 5: '상쾌함', 4: '안정적', 2: '약간 피곤' },
+  fr: { 5: 'Énergique', 4: 'Stable', 2: 'Fatigué' },
+  de: { 5: 'Energiegeladen', 4: 'Ausgeglichen', 2: 'Müde' },
+  pt: { 5: 'Revigorado', 4: 'Estável', 2: 'Cansado' },
+  it: { 5: 'Energico', 4: 'Stabile', 2: 'Stanco' },
+  ru: { 5: 'Бодрость', 4: 'Ровно', 2: 'Усталость' },
+  ar: { 5: 'نشيط', 4: 'مستقر', 2: 'متعب قليلاً' },
+  hi: { 5: 'ऊर्जावान', 4: 'स्थिर', 2: 'थका हुआ' },
+  th: { 5: 'สดชื่นมีพลัง', 4: 'สงบสมดุล', 2: 'ล้าเล็กน้อย' },
+  vi: { 5: 'Tràn năng lượng', 4: 'Ổn định', 2: 'Hơi mệt' },
+  id: { 5: 'Bertenaga', 4: 'Stabil', 2: 'Agak Lelah' },
+};
+
+/**
+ * Resolves a Post-Fast Energy quick-check chip label across all 16 locales.
+ */
+export function localizePostFastEnergy(
+  score: PostFastEnergyScore,
+  language?: string
+): string {
+  const loc = resolveFastingRhythmLocale(language);
+  const dict = POST_FAST_ENERGY_I18N[loc] ?? POST_FAST_ENERGY_I18N.en;
+  return Object.prototype.hasOwnProperty.call(dict, score) ? dict[score] : dict[4];
+}

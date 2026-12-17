@@ -1,4 +1,9 @@
 import type { MealQualityTag, MealRecord } from '../types';
+import {
+  isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
+} from './date';
 
 export type RefeedFoodCategory = 'chinese_home' | 'vegetarian' | 'broth_drink' | 'protein_clean';
 
@@ -187,4 +192,110 @@ export function toZhHantRefeedFoodText(input: string): string {
     out += REFEED_FOOD_HANT_CHAR_MAP[ch] ?? ch;
   }
   return out;
+}
+
+export type RefeedCategoryTabId = 'all' | RefeedFoodCategory;
+export type MealPresetCategoryId = 'pre_fast_lunch' | 'gentle_refeed' | 'light_snack';
+
+type RefeedLibraryLocale =
+  | 'zh'
+  | 'zh-Hant'
+  | 'en'
+  | 'es'
+  | 'ja'
+  | 'ko'
+  | 'fr'
+  | 'de'
+  | 'pt'
+  | 'it'
+  | 'ru'
+  | 'ar'
+  | 'hi'
+  | 'th'
+  | 'vi'
+  | 'id';
+
+export const REFEED_CATEGORY_I18N: Record<
+  RefeedLibraryLocale,
+  Record<RefeedCategoryTabId, string>
+> = {
+  zh: { all: '全部', chinese_home: '家常中餐', vegetarian: '素斋高纤', protein_clean: '高蛋白', broth_drink: '暖汤温饮' },
+  'zh-Hant': { all: '全部', chinese_home: '家常中餐', vegetarian: '素齋高纖', protein_clean: '高蛋白', broth_drink: '暖湯溫飲' },
+  en: { all: 'All', chinese_home: 'Chinese', vegetarian: 'Vegan', protein_clean: 'Protein', broth_drink: 'Broth' },
+  es: { all: 'Todo', chinese_home: 'China', vegetarian: 'Vegano', protein_clean: 'Proteína', broth_drink: 'Caldos' },
+  ja: { all: 'すべて', chinese_home: '中華おかず', vegetarian: 'ベジ高繊維', protein_clean: '高たんぱく', broth_drink: '温かいスープ' },
+  ko: { all: '전체', chinese_home: '중식 가정식', vegetarian: '채식 고섬유', protein_clean: '고단백', broth_drink: '따뜻한 국' },
+  fr: { all: 'Tout', chinese_home: 'Chinois', vegetarian: 'Végétal', protein_clean: 'Protéines', broth_drink: 'Bouillons' },
+  de: { all: 'Alle', chinese_home: 'Chinesisch', vegetarian: 'Pflanzlich', protein_clean: 'Eiweiß', broth_drink: 'Brühen' },
+  pt: { all: 'Tudo', chinese_home: 'Chinesa', vegetarian: 'Vegano', protein_clean: 'Proteína', broth_drink: 'Caldos' },
+  it: { all: 'Tutto', chinese_home: 'Cinese', vegetarian: 'Vegano', protein_clean: 'Proteine', broth_drink: 'Brodi' },
+  ru: { all: 'Все', chinese_home: 'Китайская', vegetarian: 'Растит.', protein_clean: 'Белок', broth_drink: 'Бульоны' },
+  ar: { all: 'الكل', chinese_home: 'صيني', vegetarian: 'نباتي', protein_clean: 'بروتين', broth_drink: 'مرق دافئ' },
+  hi: { all: 'सभी', chinese_home: 'चीनी', vegetarian: 'शाकाहारी', protein_clean: 'प्रोटीन', broth_drink: 'गर्म सूप' },
+  th: { all: 'ทั้งหมด', chinese_home: 'อาหารจีน', vegetarian: 'มังสวิรัติ', protein_clean: 'โปรตีนสูง', broth_drink: 'ซุปอุ่น' },
+  vi: { all: 'Tất cả', chinese_home: 'Món Hoa', vegetarian: 'Thuần chay', protein_clean: 'Giàu đạm', broth_drink: 'Canh ấm' },
+  id: { all: 'Semua', chinese_home: 'Tionghoa', vegetarian: 'Nabati', protein_clean: 'Tinggi Protein', broth_drink: 'Kaldu Hangat' },
+};
+
+export const MEAL_PRESET_CATEGORY_I18N: Record<
+  RefeedLibraryLocale,
+  Record<MealPresetCategoryId, string>
+> = {
+  zh: { pre_fast_lunch: '封斋正餐', gentle_refeed: '温和复食', light_snack: '轻量加餐' },
+  'zh-Hant': { pre_fast_lunch: '封齋正餐', gentle_refeed: '溫和復食', light_snack: '輕量加餐' },
+  en: { pre_fast_lunch: 'Pre-Fast', gentle_refeed: 'Refeed', light_snack: 'Snack' },
+  es: { pre_fast_lunch: 'Pre-Ayuno', gentle_refeed: 'Reinicio', light_snack: 'Ligero' },
+  ja: { pre_fast_lunch: '断食前の食事', gentle_refeed: 'やさしい回復食', light_snack: '軽い間食' },
+  ko: { pre_fast_lunch: '단식 전 식사', gentle_refeed: '부드러운 회복식', light_snack: '가벼운 간식' },
+  fr: { pre_fast_lunch: 'Pré-jeûne', gentle_refeed: 'Reprise', light_snack: 'Collation' },
+  de: { pre_fast_lunch: 'Vor Fasten', gentle_refeed: 'Aufbaukost', light_snack: 'Imbiss' },
+  pt: { pre_fast_lunch: 'Pré-Jejum', gentle_refeed: 'Retomada', light_snack: 'Lanche' },
+  it: { pre_fast_lunch: 'Pre-Digiuno', gentle_refeed: 'Ripresa', light_snack: 'Spuntino' },
+  ru: { pre_fast_lunch: 'До поста', gentle_refeed: 'Выход', light_snack: 'Перекус' },
+  ar: { pre_fast_lunch: 'قبل الصيام', gentle_refeed: 'إفطار لطيف', light_snack: 'وجبة خفيفة' },
+  hi: { pre_fast_lunch: 'उपवास पूर्व', gentle_refeed: 'सौम्य आहार', light_snack: 'हल्का नाश्ता' },
+  th: { pre_fast_lunch: 'ก่อนอดอาหาร', gentle_refeed: 'มื้อเปิดท้อง', light_snack: 'ของว่างเบาๆ' },
+  vi: { pre_fast_lunch: 'Trước nhịn', gentle_refeed: 'Ăn lại nhẹ', light_snack: 'Bữa phụ' },
+  id: { pre_fast_lunch: 'Pra-Puasa', gentle_refeed: 'Buka Lembut', light_snack: 'Camilan' },
+};
+
+function resolveRefeedLibraryLocale(language?: string): RefeedLibraryLocale {
+  if (isTraditionalChineseLanguage(language)) return 'zh-Hant';
+  if (isChineseLanguage(language)) return 'zh';
+  if (isSpanishLanguage(language)) return 'es';
+  const base = String(language || 'en')
+    .trim()
+    .toLowerCase()
+    .replace(/_/g, '-')
+    .split('-')[0];
+  const norm = base === 'in' ? 'id' : base;
+  return Object.prototype.hasOwnProperty.call(REFEED_CATEGORY_I18N, norm)
+    ? (norm as RefeedLibraryLocale)
+    : 'en';
+}
+
+/**
+ * Resolves a Refeed Food Search category tab label across all 16 locales.
+ */
+export function localizeRefeedFoodCategory(
+  catId: RefeedCategoryTabId,
+  language?: string
+): string {
+  const loc = resolveRefeedLibraryLocale(language);
+  const dict = REFEED_CATEGORY_I18N[loc] ?? REFEED_CATEGORY_I18N.en;
+  return Object.prototype.hasOwnProperty.call(dict, catId) ? dict[catId] : REFEED_CATEGORY_I18N.en.all;
+}
+
+/**
+ * Resolves a Quick Meal Preset category tab label across all 16 locales.
+ */
+export function localizeMealPresetCategory(
+  catId: MealPresetCategoryId,
+  language?: string
+): string {
+  const loc = resolveRefeedLibraryLocale(language);
+  const dict = MEAL_PRESET_CATEGORY_I18N[loc] ?? MEAL_PRESET_CATEGORY_I18N.en;
+  return Object.prototype.hasOwnProperty.call(dict, catId)
+    ? dict[catId]
+    : MEAL_PRESET_CATEGORY_I18N.en.pre_fast_lunch;
 }

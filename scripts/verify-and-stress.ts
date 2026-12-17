@@ -93,8 +93,10 @@ import {
   localizeMealQualityGrade,
   localizeMealQualityTag,
   localizePhysiologicalStageShort,
+  localizePostFastEnergy,
   localizeWeeklyRestShort,
   type HydrationQuickAddType,
+  type PostFastEnergyScore,
 } from '../src/utils/fastingRhythm';
 import {
   FEMALE_VITALITY_STAGES,
@@ -280,8 +282,12 @@ import {
 import {
   REFEED_FOOD_LIBRARY,
   SEASONAL_REFEED_RECIPES,
+  localizeMealPresetCategory,
+  localizeRefeedFoodCategory,
   scaleRefeedFood,
   searchRefeedFoods,
+  type MealPresetCategoryId,
+  type RefeedCategoryTabId,
 } from '../src/utils/refeedFoodLibrary';
 import {
   formatFastTimestamp,
@@ -36140,6 +36146,148 @@ async function main() {
       assert.strictEqual(medSrc.includes('tx(language, preset.en)'), false, 'MeditationScreen still calls tx(language, preset.en)');
       assert.ok(sheetsSrc.includes('localizeBackgroundSoundLabel'), 'MeditationConfigSheets missing localizeBackgroundSoundLabel');
       assert.strictEqual(sheetsSrc.includes('tx(language, sc.en)'), false, 'MeditationConfigSheets still calls tx(language, sc.en)');
+    }
+  );
+
+  await runSection(
+    '702. Sprint 610 — MealsScreen Refeed/Preset Category Tabs & FastingTimerCard Post-Fast Energy Chips 16-Locale Parity',
+    () => {
+      const locales16 = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+
+      const refeedCats: RefeedCategoryTabId[] = [
+        'all',
+        'chinese_home',
+        'vegetarian',
+        'protein_clean',
+        'broth_drink',
+      ];
+      const presetCats: MealPresetCategoryId[] = [
+        'pre_fast_lunch',
+        'gentle_refeed',
+        'light_snack',
+      ];
+      const energyScores: PostFastEnergyScore[] = [5, 4, 2];
+
+      const jaKanaRe = /[\u3040-\u30ff]/;
+      const hangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+      const ruRe = /[\u0400-\u04ff]/;
+
+      const checkScript = (loc: string, val: string, ctx: string) => {
+        if (loc === 'ja') {
+          assert.ok(jaKanaRe.test(val), `${ctx} ja missing Kana: ${val}`);
+        } else if (loc === 'ko') {
+          assert.ok(hangulRe.test(val) && !cjkRe.test(val), `${ctx} ko invalid Hangul/CJK: ${val}`);
+        } else if (loc === 'ar') {
+          assert.ok(arRe.test(val), `${ctx} ar missing Arabic: ${val}`);
+        } else if (loc === 'hi') {
+          assert.ok(hiRe.test(val), `${ctx} hi missing Devanagari: ${val}`);
+        } else if (loc === 'th') {
+          assert.ok(thRe.test(val), `${ctx} th missing Thai: ${val}`);
+        } else if (loc === 'ru') {
+          assert.ok(ruRe.test(val), `${ctx} ru missing Cyrillic: ${val}`);
+        }
+      };
+
+      for (const loc of locales16) {
+        for (const catId of refeedCats) {
+          const enVal = localizeRefeedFoodCategory(catId, 'en');
+          const val = localizeRefeedFoodCategory(catId, loc);
+          assert.ok(val.trim().length > 0, `empty refeed cat ${loc}:${catId}`);
+          if (loc !== 'en') {
+            assert.notStrictEqual(val, enVal, `refeed cat ${loc}:${catId} fell back to EN`);
+          }
+          checkScript(loc, val, `refeedCat:${catId}`);
+        }
+
+        for (const catId of presetCats) {
+          const enVal = localizeMealPresetCategory(catId, 'en');
+          const val = localizeMealPresetCategory(catId, loc);
+          assert.ok(val.trim().length > 0, `empty preset cat ${loc}:${catId}`);
+          if (loc !== 'en') {
+            assert.notStrictEqual(val, enVal, `preset cat ${loc}:${catId} fell back to EN`);
+          }
+          checkScript(loc, val, `presetCat:${catId}`);
+        }
+
+        for (const score of energyScores) {
+          const enVal = localizePostFastEnergy(score, 'en');
+          const val = localizePostFastEnergy(score, loc);
+          assert.ok(val.trim().length > 0, `empty post-fast energy ${loc}:${score}`);
+          if (loc !== 'en') {
+            assert.notStrictEqual(val, enVal, `post-fast energy ${loc}:${score} fell back to EN`);
+          }
+          checkScript(loc, val, `postFast:${score}`);
+        }
+      }
+
+      // BCP-47 variant parity: zh-Hans-TW vs zh-TW
+      assert.strictEqual(localizeRefeedFoodCategory('vegetarian', 'zh-Hans-TW'), '素斋高纤');
+      assert.strictEqual(localizeRefeedFoodCategory('vegetarian', 'zh-TW'), '素齋高纖');
+      assert.strictEqual(localizeMealPresetCategory('gentle_refeed', 'zh-Hans-TW'), '温和复食');
+      assert.strictEqual(localizeMealPresetCategory('gentle_refeed', 'zh-TW'), '溫和復食');
+      assert.strictEqual(localizePostFastEnergy(5, 'zh-Hans-TW'), '神清气爽');
+      assert.strictEqual(localizePostFastEnergy(5, 'zh-TW'), '神清氣爽');
+
+      // Legacy in-ID alias matches id identically across all 3 helpers
+      for (const catId of refeedCats) {
+        assert.strictEqual(localizeRefeedFoodCategory(catId, 'in-ID'), localizeRefeedFoodCategory(catId, 'id'));
+      }
+      for (const catId of presetCats) {
+        assert.strictEqual(localizeMealPresetCategory(catId, 'in-ID'), localizeMealPresetCategory(catId, 'id'));
+      }
+      for (const score of energyScores) {
+        assert.strictEqual(localizePostFastEnergy(score, 'in-ID'), localizePostFastEnergy(score, 'id'));
+      }
+
+      // Prototype-pollution / invalid key guards
+      assert.strictEqual(
+        localizeRefeedFoodCategory('__proto__' as RefeedCategoryTabId, 'en'),
+        'All'
+      );
+      assert.strictEqual(
+        localizeMealPresetCategory('__proto__' as MealPresetCategoryId, 'en'),
+        'Pre-Fast'
+      );
+      assert.strictEqual(
+        localizePostFastEnergy(99 as PostFastEnergyScore, 'en'),
+        'Steady'
+      );
+
+      // Static wiring checks on MealsScreen & FastingTimerCard
+      const mealsSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/MealsScreen.tsx'),
+        'utf8'
+      );
+      const timerSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/FastingTimerCard.tsx'),
+        'utf8'
+      );
+      assert.ok(mealsSrc.includes('localizeRefeedFoodCategory'), 'MealsScreen missing localizeRefeedFoodCategory');
+      assert.ok(mealsSrc.includes('localizeMealPresetCategory'), 'MealsScreen missing localizeMealPresetCategory');
+      assert.strictEqual(mealsSrc.includes('tx(language, cat.en)'), false, 'MealsScreen still calls tx(language, cat.en)');
+      assert.ok(timerSrc.includes('localizePostFastEnergy'), 'FastingTimerCard missing localizePostFastEnergy');
+      assert.strictEqual(timerSrc.includes('tx(language, opt.en)'), false, 'FastingTimerCard still calls tx(language, opt.en)');
     }
   );
 

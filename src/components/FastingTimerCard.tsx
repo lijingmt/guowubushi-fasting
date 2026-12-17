@@ -12,7 +12,12 @@ import {
   getLastFastingDuration,
   saveLastFastingDuration,
 } from '../services/storage';
-import { EXTENDED_FASTING_PROTOCOLS, getPhysiologicalStage, toZhHantFastingRhythmText } from '../utils/fastingRhythm';
+import {
+  EXTENDED_FASTING_PROTOCOLS,
+  getPhysiologicalStage,
+  localizePostFastEnergy,
+  toZhHantFastingRhythmText,
+} from '../utils/fastingRhythm';
 import { PhysiologicalTimelineCard } from './PhysiologicalTimelineCard';
 import { RefeedRitualModal } from './RefeedRitualModal';
 import { formatFastTimestamp } from '../utils/fastingEdit';
@@ -465,11 +470,11 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
                 </Text>
                 <View style={{ flexDirection: 'row', gap: rs(6) }}>
                   {[
-                    { score: 5, emoji: '✨', zh: '神清气爽', zhHant: '神清氣爽', en: 'Energized', es: 'Con Energía' },
-                    { score: 4, emoji: '😌', zh: '平稳舒适', zhHant: '平穩舒適', en: 'Steady', es: 'Estable' },
-                    { score: 2, emoji: '🥱', zh: '略感疲乏', zhHant: '略感疲乏', en: 'Tired', es: 'Cansado' },
+                    { score: 5 as const, emoji: '✨' },
+                    { score: 4 as const, emoji: '😌' },
+                    { score: 2 as const, emoji: '🥱' },
                   ].map((opt) => {
-                    const optLabel = isZh ? (isHant ? opt.zhHant : opt.zh) : isEs ? opt.es : tx(language, opt.en);
+                    const optLabel = localizePostFastEnergy(opt.score, language);
                     return (
                     <TouchableOpacity
                       key={opt.score}

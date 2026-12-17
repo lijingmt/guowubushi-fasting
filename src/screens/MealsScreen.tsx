@@ -64,6 +64,8 @@ import {
   REFEED_FOOD_LIBRARY,
   SEASONAL_REFEED_RECIPES,
   getSuggestedMealTypeForRefeed,
+  localizeMealPresetCategory,
+  localizeRefeedFoodCategory,
   scaleRefeedFood,
   searchRefeedFoods,
   toZhHantRefeedFoodText,
@@ -932,24 +934,18 @@ export const MealsScreen: React.FC = React.memo(() => {
             )}
           </View>
           <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-            {([
-              { id: 'all' as const, zh: '全部', zhHant: '全部', en: 'All' },
-              { id: 'chinese_home' as const, zh: '家常中餐', zhHant: '家常中餐', en: 'Chinese' },
-              { id: 'vegetarian' as const, zh: '素斋高纤', zhHant: '素齋高纖', en: 'Vegan' },
-              { id: 'protein_clean' as const, zh: '高蛋白', zhHant: '高蛋白', en: 'Protein' },
-              { id: 'broth_drink' as const, zh: '暖汤温饮', zhHant: '暖湯溫飲', en: 'Broth' },
-            ]).map((cat) => {
-              const active = refeedCategory === cat.id;
-              const catLabel = isHant ? cat.zhHant : isZh ? cat.zh : tx(language, cat.en);
+            {(['all', 'chinese_home', 'vegetarian', 'protein_clean', 'broth_drink'] as const).map((catId) => {
+              const active = refeedCategory === catId;
+              const catLabel = localizeRefeedFoodCategory(catId, language);
               return (
                 <TouchableOpacity
-                  key={cat.id}
+                  key={catId}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: active }}
                   accessibilityLabel={catLabel}
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {});
-                    setRefeedCategory(cat.id);
+                    setRefeedCategory(catId);
                   }}
                   style={{
                     paddingHorizontal: 9,
@@ -1227,22 +1223,18 @@ export const MealsScreen: React.FC = React.memo(() => {
         </View>
 
         <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>
-          {([
-            { id: 'pre_fast_lunch', zh: '封斋正餐', zhHant: '封齋正餐', en: 'Pre-Fast', es: 'Pre-Ayuno' },
-            { id: 'gentle_refeed', zh: '温和复食', zhHant: '溫和復食', en: 'Refeed', es: 'Suave' },
-            { id: 'light_snack', zh: '轻量加餐', zhHant: '輕量加餐', en: 'Snack', es: 'Ligero' },
-          ] as const).map((cat) => {
-            const active = presetCategory === cat.id;
-            const catLabel = isHant ? cat.zhHant : isZh ? cat.zh : isEs ? cat.es : tx(language, cat.en);
+          {(['pre_fast_lunch', 'gentle_refeed', 'light_snack'] as const).map((catId) => {
+            const active = presetCategory === catId;
+            const catLabel = localizeMealPresetCategory(catId, language);
             return (
               <TouchableOpacity
-                key={cat.id}
+                key={catId}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
                 accessibilityLabel={catLabel}
                 onPress={() => {
                   void Haptics.selectionAsync().catch(() => {});
-                  setPresetCategory(cat.id);
+                  setPresetCategory(catId);
                 }}
                 style={{
                   flex: 1,
