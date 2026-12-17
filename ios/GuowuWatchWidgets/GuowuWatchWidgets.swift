@@ -15,10 +15,12 @@ private func isTraditionalChineseLocale() -> Bool {
     .lowercased()
     .replacingOccurrences(of: "_", with: "-")
   guard lang == "zh" || lang.hasPrefix("zh-") else { return false }
-  return lang.contains("hant")
-    || lang.contains("-tw")
-    || lang.contains("-hk")
-    || lang.contains("-mo")
+  let parts = lang.split(separator: "-")
+  if parts.contains("hans") { return false }
+  return parts.contains("hant")
+    || parts.contains("tw")
+    || parts.contains("hk")
+    || parts.contains("mo")
 }
 
 struct GuowuWatchTimelineEntry: TimelineEntry {

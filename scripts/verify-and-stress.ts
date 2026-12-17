@@ -15452,7 +15452,7 @@ async function main() {
       'utf8'
     );
     assert.ok(
-      widgetKt.includes('lang.contains("mo")') &&
+      (widgetKt.includes('parts.contains("mo")') || widgetKt.includes('lang.contains("mo")')) &&
         /override fun onUpdate\([\s\S]*?try\s*\{\s*updateWidget\(context, appWidgetManager, appWidgetId\)/.test(
           widgetKt
         ),
@@ -22654,6 +22654,32 @@ async function main() {
         guideSrc.includes("flex: 1, minWidth: 0, paddingRight: rs(4)") &&
           guideSrc.includes("flexShrink: 0,") &&
           guideSrc.includes('adjustsFontSizeToFit minimumFontScale={0.82}')
+      );
+    }
+  );
+
+  await runSection(
+    '432. Sprint 340 — Native Watch & Android Home Widget Strict BCP-47 zh-Hans Priority',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const watchWidgetSrc = fs.readFileSync(
+        path.join(repoRoot, 'ios/GuowuWatchWidgets/GuowuWatchWidgets.swift'),
+        'utf8'
+      );
+      const androidWidgetSrc = fs.readFileSync(
+        path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuFastingWidgetProvider.kt'),
+        'utf8'
+      );
+
+      assert.ok(
+        watchWidgetSrc.includes('let parts = lang.split(separator: "-")') &&
+          watchWidgetSrc.includes('if parts.contains("hans") { return false }') &&
+          watchWidgetSrc.includes('return parts.contains("hant")')
+      );
+      assert.ok(
+        androidWidgetSrc.includes("val lang = rawLang.trim().lowercase(Locale.ROOT).replace('_', '-')") &&
+          androidWidgetSrc.includes("val parts = lang.split('-').filter { it.isNotEmpty() }") &&
+          androidWidgetSrc.includes('!parts.contains("hans")')
       );
     }
   );
