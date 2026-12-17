@@ -280,8 +280,6 @@ export interface SundialRhythmState {
   hasActiveTimer: boolean;
 }
 
-const EATING_START_HOUR = 7;
-
 /**
  * Computes real-time sundial state using active fasting timer if running, else daily circadian tier schedule.
  */
@@ -355,31 +353,40 @@ export function getSundialRhythmState(
   }
 
   const minutesNow = safeNow.getHours() * 60 + safeNow.getMinutes();
-  const eatStartMinutes = EATING_START_HOUR * 60;
+  const fastHours = Math.max(12, Math.min(23, Math.round(tier.fastingHours)));
+  const eatStartHour = (tier.cutoffHour + fastHours) % 24;
+  const eatStartMinutes = eatStartHour * 60;
   const cutoffMinutes = tier.cutoffHour * 60;
+  const isEating =
+    eatStartMinutes < cutoffMinutes
+      ? minutesNow >= eatStartMinutes && minutesNow < cutoffMinutes
+      : minutesNow >= eatStartMinutes || minutesNow < cutoffMinutes;
 
-  // Eating window: 07:00 -> cutoffHour
-  if (minutesNow >= eatStartMinutes && minutesNow < cutoffMinutes) {
-    const totalEatMinutes = Math.max(1, cutoffMinutes - eatStartMinutes);
-    const remainingToCutoff = cutoffMinutes - minutesNow;
+  if (isEating) {
+    const totalEatMinutes = Math.max(1, (24 - fastHours) * 60);
+    const remainingToCutoff =
+      minutesNow < cutoffMinutes
+        ? cutoffMinutes - minutesNow
+        : 24 * 60 - minutesNow + cutoffMinutes;
+    const elapsedEat = Math.max(0, totalEatMinutes - remainingToCutoff);
     return {
       tier,
       shichen,
       mode: 'eating',
       countdownMinutes: remainingToCutoff,
       fastingElapsedMinutes: 0,
-      dialProgress: Math.min(1, Math.max(0, (minutesNow - eatStartMinutes) / totalEatMinutes)),
+      dialProgress: Math.min(1, Math.max(0, elapsedEat / totalEatMinutes)),
       stage: getPhysiologicalStage(0),
       hasActiveTimer: false,
     };
   }
 
-  // Fasting window: either after cutoff today or before 07:00 (continuing from yesterday's cutoff)
+  // Fasting window: after cutoff today or before eatStartHour (continuing from yesterday's cutoff)
   const elapsedMinutes =
     minutesNow >= cutoffMinutes
       ? minutesNow - cutoffMinutes
-      : (24 * 60 - cutoffMinutes) + minutesNow;
-  const targetFastMinutes = Math.max(1, tier.fastingHours * 60);
+      : 24 * 60 - cutoffMinutes + minutesNow;
+  const targetFastMinutes = Math.max(1, fastHours * 60);
   const elapsedHours = elapsedMinutes / 60;
 
   return {

@@ -4,10 +4,12 @@ import type { CravingEvent, DailyCheckIn, FastingTier, UserSettings, UserStats, 
 import { analyzeCravingTide } from './cravingTide';
 import { getAthletePhaseMeta } from './athleteRhythm';
 import {
+  addLocalDays,
   getLocalDateString,
   isChineseLanguage,
   isSpanishLanguage,
   isTraditionalChineseLanguage,
+  isValidDateString,
 } from './date';
 import { FASTING_TIERS, getEffectiveDaySchedule, getRecommendedTier } from './fastingRhythm';
 import { getSolarTermInfo } from './solarTerm';
@@ -165,8 +167,16 @@ export function buildDailyCoachInsight({
   const cravingTide = analyzeCravingTide(cravingEvents);
   const localHealthAdvice = buildLocalHealthAdvice(healthMetrics, language);
   const safeWellness = Array.isArray(wellnessRecords) ? wellnessRecords : [];
+  const wellnessCutoff7d = addLocalDays(todayStr, -6);
   const recentWellness = [...safeWellness]
-    .filter((r) => Boolean(r) && typeof r.date === 'string' && r.date.length >= 8)
+    .filter(
+      (r) =>
+        Boolean(r) &&
+        typeof r.date === 'string' &&
+        isValidDateString(r.date) &&
+        r.date >= wellnessCutoff7d &&
+        r.date <= todayStr
+    )
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(-3);
   const finiteEnergies = recentWellness.map((r) => r.energy).filter((v) => typeof v === 'number' && Number.isFinite(v));

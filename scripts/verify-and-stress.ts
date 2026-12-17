@@ -21624,6 +21624,50 @@ async function main() {
     }
   );
 
+  await runSection(
+    '406. Sprint 314 — Dynamic Sundial Circadian Window Math & 7-Day Rhythm Coach Recency Guard',
+    () => {
+      const begFast = getSundialRhythmState(new Date(2026, 11, 17, 7, 30, 0), 'beginner', null);
+      assert.strictEqual(begFast.mode, 'fasting');
+      assert.strictEqual(begFast.fastingElapsedMinutes, 13 * 60 + 30);
+      assert.strictEqual(begFast.countdownMinutes, 30);
+
+      const begEat = getSundialRhythmState(new Date(2026, 11, 17, 8, 15, 0), 'beginner', null);
+      assert.strictEqual(begEat.mode, 'eating');
+
+      const customFast = getSundialRhythmState(
+        new Date(2026, 11, 17, 8, 0, 0),
+        'classic',
+        null,
+        { cutoffHour: 16, fastingHours: 18 }
+      );
+      assert.strictEqual(customFast.mode, 'fasting');
+      assert.strictEqual(customFast.fastingElapsedMinutes, 16 * 60);
+      assert.strictEqual(customFast.countdownMinutes, 120);
+
+      const customWrapEat = getSundialRhythmState(
+        new Date(2026, 11, 17, 23, 30, 0),
+        'classic',
+        null,
+        { cutoffHour: 11, fastingHours: 12 }
+      );
+      assert.strictEqual(customWrapEat.mode, 'eating');
+      assert.strictEqual(customWrapEat.countdownMinutes, 11 * 60 + 30);
+
+      const staleCoach = buildDailyCoachInsight({
+        stats: { completedDays: 5, currentStreak: 5 },
+        wellnessRecords: [
+          { id: 'old1', date: '2026-10-15', energy: 1, hunger: 3, mood: 3, sleep: 1, timestamp: 1 },
+        ],
+        cravingEvents: [],
+        settings: { fastingTier: 'intermediate' },
+        now: new Date(2026, 11, 1, 16, 0),
+        language: 'en',
+      });
+      assert.notStrictEqual(staleCoach.id, 'fatigue_flex');
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
