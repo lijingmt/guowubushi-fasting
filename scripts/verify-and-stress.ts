@@ -21562,6 +21562,68 @@ async function main() {
     }
   );
 
+  await runSection(
+    '405. Sprint 313 — Still-Mind & Vitality Reset Backup Round-Trip, Unified Rescue-Count Queue & Deterministic Same-Day Weight Loss',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const raw = serializeBackupPayload({
+        vitalityResetRecords: [
+          { id: 'v1', date: '2026-12-17', timestamp: 1700000000000, durationSec: 180, intention: 'deep_work', hour: 7 },
+        ],
+        stillMindState: {
+          active: true,
+          startDate: '2026-12-10',
+          anchor: 'breath_count',
+          completedCycles: 2,
+          logs: {
+            '2026-12-10': {
+              date: '2026-12-10',
+              dayNumber: 1,
+              caughtCount: 6,
+              minutesPracticed: 20,
+              tags: { greed: 2, anxiety: 4 },
+              completed: true,
+            },
+          },
+        },
+      });
+      const parsed = parseAndValidateBackupPayload(raw);
+      assert.strictEqual(parsed.ok, true);
+      if (parsed.ok) {
+        assert.strictEqual(parsed.payload.data.vitalityResetRecords?.length, 1);
+        assert.strictEqual(parsed.payload.data.stillMindState?.completedCycles, 2);
+        assert.strictEqual(parsed.payload.data.stillMindState?.logs['2026-12-10']?.completed, true);
+      }
+
+      assert.strictEqual(
+        parseAndValidateBackupPayload(JSON.stringify({ schemaVersion: 1, data: { vitalityResetRecords: 'bad' } })).ok,
+        false
+      );
+      assert.strictEqual(
+        parseAndValidateBackupPayload(JSON.stringify({ schemaVersion: 1, data: { stillMindState: [] } })).ok,
+        false
+      );
+
+      const tiedWeightsStats = computeUserStats({
+        checkInRecords: [],
+        practiceRecords: [],
+        fastingStats: { totalSessions: 0, totalMinutes: 0, currentStreak: 0, longestStreak: 0 },
+        weightRecords: [
+          { id: 'weight_1700000002000', date: '2026-12-17', weight: 79.2 },
+          { id: 'weight_1700000001000', date: '2026-12-17', weight: 80.0 },
+        ],
+      });
+      assert.strictEqual(tiedWeightsStats.totalWeightLost, 0.8);
+
+      const storageSrc = fs.readFileSync(path.join(repoRoot, 'src/services/storage.ts'), 'utf8');
+      assert.ok(storageSrc.includes('enqueueKeyWrite(KEYS.HUNGER_RESCUE_COUNT'));
+      assert.ok(storageSrc.includes('getVitalityResetRecords()'));
+      assert.ok(storageSrc.includes('getStillMindState()'));
+      assert.ok(storageSrc.includes('KEYS.VITALITY_RESETS') && storageSrc.includes('KEYS.STILL_MIND_STATE'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

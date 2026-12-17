@@ -97,6 +97,7 @@ export function parseAndValidateBackupPayload(rawJson: string): BackupParseResul
     'sacredSiteCheckIns',
     'wellnessRecords',
     'cravingEvents',
+    'vitalityResetRecords',
   ];
   for (const field of arrayFields) {
     if (d[field] !== undefined && !Array.isArray(d[field])) {
@@ -104,7 +105,7 @@ export function parseAndValidateBackupPayload(rawJson: string): BackupParseResul
     }
   }
 
-  const objectFields = ['settings', 'retentionState', 'scriptureListeningStats'] as const;
+  const objectFields = ['settings', 'retentionState', 'scriptureListeningStats', 'stillMindState'] as const;
   for (const field of objectFields) {
     const val = d[field];
     if (val !== undefined && (!val || typeof val !== 'object' || Array.isArray(val))) {
@@ -138,6 +139,8 @@ export function parseAndValidateBackupPayload(rawJson: string): BackupParseResul
       scriptureListeningStats: d.scriptureListeningStats
         ? stripProtoKeys(d.scriptureListeningStats)
         : d.scriptureListeningStats,
+      vitalityResetRecords: sanitizeTypedArray(d.vitalityResetRecords),
+      stillMindState: d.stillMindState ? stripProtoKeys(d.stillMindState) : d.stillMindState,
     },
   };
 

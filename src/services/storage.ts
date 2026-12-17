@@ -973,11 +973,12 @@ export const getHungerRescueCount = async (): Promise<number> => {
 let rescueCountWriteChain: Promise<void> = Promise.resolve();
 
 export const incrementHungerRescueCount = async (): Promise<number> => {
-  const run = async (): Promise<number> => {
-    const next = (await getHungerRescueCount()) + 1;
-    await AsyncStorage.setItem(KEYS.HUNGER_RESCUE_COUNT, String(next)).catch(() => {});
-    return next;
-  };
+  const run = async (): Promise<number> =>
+    enqueueKeyWrite(KEYS.HUNGER_RESCUE_COUNT, async () => {
+      const next = (await getHungerRescueCount()) + 1;
+      await AsyncStorage.setItem(KEYS.HUNGER_RESCUE_COUNT, String(next)).catch(() => {});
+      return next;
+    });
   const task = rescueCountWriteChain.then(run, run);
   rescueCountWriteChain = task.then(() => undefined, () => undefined);
   return task;
@@ -1081,6 +1082,8 @@ export const exportAllLocalData = async (appVersion: string): Promise<string> =>
     cravingEvents,
     hungerRescueCount,
     scriptureListeningStats,
+    vitalityResetRecords,
+    stillMindState,
   ] = await Promise.all([
     getSettings(),
     getCheckInRecords(),
@@ -1095,6 +1098,8 @@ export const exportAllLocalData = async (appVersion: string): Promise<string> =>
     getCravingEvents(),
     getHungerRescueCount(),
     getScriptureListeningStats(),
+    getVitalityResetRecords(),
+    getStillMindState(),
   ]);
 
   return serializeBackupPayload(
@@ -1112,6 +1117,8 @@ export const exportAllLocalData = async (appVersion: string): Promise<string> =>
       cravingEvents,
       hungerRescueCount,
       scriptureListeningStats,
+      vitalityResetRecords,
+      stillMindState,
     },
     appVersion
   );
@@ -1215,6 +1222,26 @@ export const restoreAllLocalData = async (payload: BackupPayload): Promise<void>
           KEYS.SCRIPTURE_LISTENING_STATS,
           JSON.stringify(sanitizeRecordObject(d.scriptureListeningStats))
         )
+      )
+    );
+  }
+  if (Array.isArray(d.vitalityResetRecords)) {
+    writes.push(
+      enqueueKeyWrite(KEYS.VITALITY_RESETS, () =>
+        AsyncStorage.setItem(KEYS.VITALITY_RESETS, JSON.stringify(d.vitalityResetRecords))
+      )
+    );
+  }
+  if (d.stillMindState && typeof d.stillMindState === 'object' && !Array.isArray(d.stillMindState)) {
+    const cleanStill = sanitizeRecordObject<Partial<StillMindState>>(d.stillMindState);
+    const mergedStill = sanitizeRecordObject<StillMindState>({ ...DEFAULT_STILL_MIND_STATE, ...cleanStill });
+    mergedStill.logs =
+      cleanStill.logs && typeof cleanStill.logs === 'object' && !Array.isArray(cleanStill.logs)
+        ? sanitizeRecordObject(cleanStill.logs)
+        : Object.create(null);
+    writes.push(
+      enqueueKeyWrite(KEYS.STILL_MIND_STATE, () =>
+        AsyncStorage.setItem(KEYS.STILL_MIND_STATE, JSON.stringify(mergedStill))
       )
     );
   }

@@ -210,7 +210,9 @@ export function computeUserStats({
     (w) => isValidDateString(w.date) && typeof w.weight === 'number' && Number.isFinite(w.weight) && w.weight > 0,
   );
   if (validWeightRecords.length >= 2) {
-    const sortedWeights = [...validWeightRecords].sort((a, b) => a.date.localeCompare(b.date));
+    const sortedWeights = [...validWeightRecords].sort(
+      (a, b) => a.date.localeCompare(b.date) || String(a.id || '').localeCompare(String(b.id || ''))
+    );
     const diff = sortedWeights[0].weight - sortedWeights[sortedWeights.length - 1].weight;
     totalWeightLost = diff > 0 ? Number(diff.toFixed(2)) : 0;
   }

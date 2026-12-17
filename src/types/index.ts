@@ -1,3 +1,6 @@
+import type { StillMindState } from '../utils/stillMindChallenge';
+import type { VitalityResetRecord } from '../utils/vitalityReset';
+
 // 轻断食目标与阶梯类型
 export type FastingGoal =
   | 'weight_loss'
@@ -549,6 +552,8 @@ export interface BackupPayload {
     cravingEvents?: CravingEvent[];
     hungerRescueCount?: number;
     scriptureListeningStats?: Record<string, any>;
+    vitalityResetRecords?: VitalityResetRecord[];
+    stillMindState?: StillMindState;
   };
 }
 
