@@ -11,6 +11,7 @@ import {
 import { captureRef } from 'react-native-view-shot';
 import { isAvailableAsync, shareAsync } from 'expo-sharing';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Language } from '../i18n/translations';
 import type { WeeklyInsightReport } from '../utils/weeklyInsightReport';
 import { ZenIcon } from './ZenIcon';
@@ -34,6 +35,7 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
   language,
 }) => {
   const rl = useResponsiveLayout();
+  const insets = useSafeAreaInsets();
   const posterRef = useRef<View>(null);
   const [sharing, setSharing] = useState(false);
 
@@ -75,6 +77,7 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
               borderColor: colors.primary + '44',
               maxWidth: rl.isDualColumn ? Math.min(rl.effectiveContentWidth, 740) : Math.min(rl.width - 28, 400),
               maxHeight: rl.isCompactHeight ? '92%' : '88%',
+              marginBottom: Math.max(0, insets.bottom),
             },
           ]}
         >
@@ -202,7 +205,13 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
 
           <View style={styles.footerRow}>
             <TouchableOpacity
-              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '关闭' : isEs ? 'Cerrar' : tx(language, 'Close')}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={() => {
+                Haptics.selectionAsync();
+                onClose();
+              }}
               style={[styles.footerBtn, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
             >
               <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.text }}>
@@ -210,6 +219,8 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ busy: sharing, disabled: sharing }}
               onPress={handleShare}
               disabled={sharing}
               style={[styles.footerBtn, { backgroundColor: colors.primary, borderColor: colors.primary }]}

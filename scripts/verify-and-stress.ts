@@ -7932,6 +7932,29 @@ async function main() {
     assert.ok(breathSrc.includes('hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}'), 'BreathworkNapModal close button missing hitSlop');
   });
 
+  await runSection('132. Core Modal Safe-Area, HitSlop & A11y Parity (ConfigSheets, WeeklyInsight, ListeningPoster, ScriptureStats)', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    for (const rel of [
+      'src/components/MeditationConfigSheets.tsx',
+      'src/components/WeeklyInsightReportModal.tsx',
+      'src/components/ListeningPosterModal.tsx',
+      'src/components/ScriptureStatsModal.tsx',
+    ]) {
+      const s = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+      assert.ok(s.includes('useSafeAreaInsets') && s.includes('insets.bottom'), `${rel} missing safe-area bottom insets`);
+      assert.ok(s.includes('hitSlop'), `${rel} missing hitSlop on close button`);
+      assert.ok(s.includes('accessibilityRole="button"'), `${rel} missing accessibilityRole="button"`);
+    }
+
+    const statsModal = fs.readFileSync(path.join(rootDir, 'src/components/ScriptureStatsModal.tsx'), 'utf8');
+    assert.ok(statsModal.includes('accessibilityRole="tablist"') && statsModal.includes('accessibilityRole="tab"'), 'ScriptureStatsModal missing tablist/tab a11y');
+
+    for (const rel of ['src/components/WeeklyInsightReportModal.tsx', 'src/components/ListeningPosterModal.tsx']) {
+      const s = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+      assert.ok(s.includes('accessibilityState={{ busy: sharing, disabled: sharing }}'), `${rel} missing busy/disabled accessibilityState`);
+    }
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -11,6 +11,7 @@ import {
 import { captureRef } from 'react-native-view-shot';
 import { isAvailableAsync, shareAsync } from 'expo-sharing';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Language } from '../i18n/translations';
 import {
   ALL_SCRIPTURE_TRACK_IDS,
@@ -59,6 +60,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
   onOpenVerseSeal,
 }) => {
   const rl = useResponsiveLayout();
+  const insets = useSafeAreaInsets();
   const posterRef = useRef<View>(null);
   const [sharing, setSharing] = useState(false);
   const [traditionTab, setTraditionTab] = useState<'all' | ScriptureTradition>('all');
@@ -124,6 +126,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
               borderColor: colors.primary + '44',
               maxWidth: rl.isDualColumn ? Math.min(rl.effectiveContentWidth, 820) : Math.min(rl.width - 24, 420),
               maxHeight: rl.isCompactHeight ? '92%' : '88%',
+              paddingBottom: Math.max(vs(14), insets.bottom + vs(8)),
             },
           ]}
         >
@@ -148,7 +151,13 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
               </View>
             </View>
             <TouchableOpacity
-              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '关闭' : isEs ? 'Cerrar' : tx(language, 'Close')}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              onPress={() => {
+                Haptics.selectionAsync();
+                onClose();
+              }}
               style={[styles.closePill, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
             >
               <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.text }}>
@@ -157,15 +166,19 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
             </TouchableOpacity>
           </View>
 
-          <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(10) }}>
+          <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(10) }}>
             {([
               { id: 'leaderboard' as const, zh: '覆盖与排行榜', en: 'Leaderboard & Poster' },
               { id: 'liturgy' as const, zh: `早晚课播单 & 发愿 (${vows.length})`, en: `Liturgy & Vows (${vows.length})` },
             ]).map((pt) => {
               const active = panelTab === pt.id;
+              const tabLabel = isZh ? pt.zh : tx(language, pt.en);
               return (
                 <TouchableOpacity
                   key={pt.id}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={tabLabel}
                   onPress={() => {
                     Haptics.selectionAsync();
                     setPanelTab(pt.id);
@@ -181,7 +194,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                   }}
                 >
                   <Text style={{ fontSize: fs(12), fontWeight: '800', color: active ? '#FFF' : colors.textSecondary }}>
-                    {isZh ? pt.zh : tx(language, pt.en)}
+                    {tabLabel}
                   </Text>
                 </TouchableOpacity>
               );
@@ -212,6 +225,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                       </Text>
                       {onStartLiturgy && (
                         <TouchableOpacity
+                          accessibilityRole="button"
                           onPress={() => {
                             Haptics.selectionAsync();
                             onStartLiturgy(lit.items);
@@ -248,7 +262,12 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                     return (
                       <TouchableOpacity
                         key={tid}
-                        onPress={() => setVowTrack(tid)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          setVowTrack(tid);
+                        }}
                         style={{
                           paddingHorizontal: rs(10),
                           paddingVertical: vs(5),

@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Language } from '../i18n/translations';
 import {
   MEDITATION_MODES,
@@ -146,6 +147,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
   onSavePreset,
 }) => {
   const rl = useResponsiveLayout();
+  const insets = useSafeAreaInsets();
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isEs = language === 'es';
   const scriptureUi = getScriptureUiStrings(language);
@@ -254,6 +256,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
               backgroundColor: colors.card,
               borderColor: colors.border,
               maxHeight: rl.isCompactHeight ? '90%' : '82%',
+              paddingBottom: Math.max(vs(16), insets.bottom + vs(8)),
             },
             rl.isDualColumn && {
               width: Math.min(rl.effectiveContentWidth, 680),
@@ -270,7 +273,13 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
               </Text>
             </View>
             <TouchableOpacity
-              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '完成' : isEs ? 'Listo' : tx(language, 'Done')}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              onPress={() => {
+                Haptics.selectionAsync();
+                onClose();
+              }}
               style={[styles.doneBtn, { backgroundColor: colors.primary + '16' }]}
             >
               <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.primary }}>

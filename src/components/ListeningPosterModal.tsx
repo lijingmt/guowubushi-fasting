@@ -11,6 +11,7 @@ import {
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { buildListeningPosterCopy } from '../utils/listeningState';
 import { fs, rs, vs } from '../theme/responsive';
@@ -43,6 +44,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
   isZh = true,
 }) => {
   const { language } = useApp();
+  const insets = useSafeAreaInsets();
   const cardRef = useRef<View | null>(null);
   const [sharing, setSharing] = useState(false);
 
@@ -87,7 +89,16 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
-        <View style={[styles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              marginBottom: Math.max(0, insets.bottom),
+            },
+          ]}
+        >
           <View
             ref={cardRef}
             collapsable={false}
@@ -141,6 +152,8 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
 
           <View style={styles.btnRow}>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ busy: sharing, disabled: sharing }}
               onPress={() => void handleShare()}
               disabled={sharing}
               style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
@@ -154,7 +167,13 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
               )}
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={() => {
+                Haptics.selectionAsync();
+                onClose();
+              }}
               style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
             >
               <Text style={[styles.closeBtnText, { color: colors.textSecondary }]}>
