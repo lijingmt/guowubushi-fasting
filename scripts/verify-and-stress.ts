@@ -10397,6 +10397,53 @@ async function main() {
     );
   });
 
+  await runSection('188. Sprint 96: Harden Date Utilities & Make Leaderboard Disambiguation NFKC + Tail-Collision Proof', () => {
+    // 1. date.ts Invalid/NaN guards
+    const invalidDateStr = getLocalDateString(new Date('invalid'));
+    assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(invalidDateStr) && !invalidDateStr.includes('NaN'));
+    assert.strictEqual(addLocalDays('2026-12-16', Number.NaN), '2026-12-16');
+    assert.strictEqual(addLocalDays('invalid', -1), 'invalid');
+    assert.strictEqual(diffLocalDays('invalid', '2026-12-16'), 0);
+    assert.strictEqual(formatClockHour(Number.NaN, false), '12:00 AM');
+
+    // 2. leaderboardDisplay.ts NFKC lookalike + placeholder + tail-4 collision proof
+    assert.strictEqual(isPlaceholderNickname('Ａｎｏｎｙｍｏｕｓ'), true);
+
+    const makeLb = (userId: string, nickname: string, rank: number) => ({
+      userId,
+      nickname,
+      rank,
+      lastUpdate: Date.now(),
+      currentStreak: 5,
+      fastingDaysThisWeek: 5,
+      fastingDaysThisMonth: 10,
+      fastingDaysThisYear: 20,
+      meditationMinutesThisWeek: 60,
+      meditationMinutesThisMonth: 120,
+      meditationMinutesThisYear: 240,
+      meditationDaysThisMonth: 5,
+      meditationDaysThisYear: 10,
+      sessionCountThisWeek: 3,
+    });
+
+    const nfkcRows = buildLeaderboardDisplayRows(
+      [makeLb('user_a1', 'Ａｌｉｃｅ', 1), makeLb('user_b2', 'Alice', 2)],
+      'en'
+    );
+    assert.ok(nfkcRows[0].disambiguator && nfkcRows[1].disambiguator);
+    assert.notStrictEqual(nfkcRows[0].disambiguator, nfkcRows[1].disambiguator);
+
+    const tailCollisionRows = buildLeaderboardDisplayRows(
+      [makeLb('alpha_0001', '清风', 1), makeLb('beta_0001', '清风', 2)],
+      'zh'
+    );
+    assert.ok(tailCollisionRows[0].disambiguator && tailCollisionRows[1].disambiguator);
+    assert.notStrictEqual(tailCollisionRows[0].disambiguator, tailCollisionRows[1].disambiguator);
+
+    const nanSeedCallsign = pickUniqueCallsignSuggestion([], 'zh', Number.NaN);
+    assert.ok(typeof nanSeedCallsign === 'string' && nanSeedCallsign.length >= 2);
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

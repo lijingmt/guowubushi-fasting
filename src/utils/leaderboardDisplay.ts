@@ -170,7 +170,7 @@ export function stripInvisibleChars(raw: string | undefined | null): string {
 }
 
 export function normalizeNicknameForCompare(raw: string | undefined | null): string {
-  return stripInvisibleChars(raw).replace(/\s+/g, ' ').toLowerCase();
+  return stripInvisibleChars(raw).normalize('NFKC').replace(/\s+/g, ' ').toLowerCase();
 }
 
 /**
@@ -241,14 +241,35 @@ export function buildLeaderboardDisplayRows(
   });
 
   const nameCounts = new Map<string, number>();
+  const tagCounts = new Map<string, number>();
   for (const item of resolved) {
     const norm = normalizeNicknameForCompare(item.baseName);
     nameCounts.set(norm, (nameCounts.get(norm) || 0) + 1);
+    const shortTag = getUserShortTag(item.entry.userId);
+    const tagKey = `${norm}::${shortTag}`;
+    tagCounts.set(tagKey, (tagCounts.get(tagKey) || 0) + 1);
   }
 
+  const assignedDisambiguators = new Set<string>();
   return resolved.map((item) => {
-    const isDuplicate = (nameCounts.get(normalizeNicknameForCompare(item.baseName)) || 0) > 1;
-    const disambiguator = isDuplicate ? `#${getUserShortTag(item.entry.userId)}` : null;
+    const norm = normalizeNicknameForCompare(item.baseName);
+    const isDuplicate = (nameCounts.get(norm) || 0) > 1;
+    let disambiguator: string | null = null;
+    if (isDuplicate) {
+      const shortTag = getUserShortTag(item.entry.userId);
+      const hasTagCollision = (tagCounts.get(`${norm}::${shortTag}`) || 0) > 1;
+      const hashTag = hashUserId32(item.entry.userId)
+        .toString(36)
+        .toUpperCase()
+        .slice(0, 4)
+        .padStart(4, '0');
+      let candidate = hasTagCollision ? `#${hashTag}` : `#${shortTag}`;
+      if (assignedDisambiguators.has(`${norm}::${candidate}`)) {
+        candidate = `#${hashTag}-${item.rank}`;
+      }
+      assignedDisambiguators.add(`${norm}::${candidate}`);
+      disambiguator = candidate;
+    }
     const visual = getAvatarVisual(item.entry.userId, item.baseName);
     return {
       entry: item.entry,
@@ -339,7 +360,10 @@ export function pickUniqueCallsignSuggestion(
     const clean = normalizeNicknameForCompare(name);
     if (clean) taken.add(clean);
   }
-  const base = Math.abs(Math.floor(seed ?? Date.now()));
+  const base =
+    typeof seed === 'number' && Number.isFinite(seed)
+      ? Math.abs(Math.floor(seed))
+      : Date.now();
   for (let i = 0; i < 64; i++) {
     const candidate = getDeterministicCallsign(`suggest:${base + i * 7919}:${i}`, language);
     if (!taken.has(normalizeNicknameForCompare(candidate))) {

@@ -5,9 +5,11 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
  * Formats a Date into local calendar YYYY-MM-DD (avoiding UTC day shifts).
  */
 export function getLocalDateString(date: Date = new Date()): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
+  const safeDate =
+    date instanceof Date && Number.isFinite(date.getTime()) ? date : new Date();
+  const year = safeDate.getFullYear();
+  const month = String(safeDate.getMonth() + 1).padStart(2, '0');
+  const day = String(safeDate.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
 
@@ -47,7 +49,9 @@ export function parseLocalDate(dateStr: string): Date {
  */
 export function addLocalDays(dateStr: string, days: number): string {
   const date = parseLocalDate(dateStr);
-  date.setDate(date.getDate() + days);
+  if (!Number.isFinite(date.getTime())) return dateStr;
+  const safeDays = Number.isFinite(days) ? Math.trunc(days) : 0;
+  date.setDate(date.getDate() + safeDays);
   return getLocalDateString(date);
 }
 
@@ -58,7 +62,10 @@ export function diffLocalDays(laterDateStr: string, earlierDateStr: string): num
   const m1 = DATE_REGEX.exec(laterDateStr);
   const m2 = DATE_REGEX.exec(earlierDateStr);
   if (!m1 || !m2) {
-    return Math.round((parseLocalDate(laterDateStr).getTime() - parseLocalDate(earlierDateStr).getTime()) / MS_PER_DAY);
+    const diff = Math.round(
+      (parseLocalDate(laterDateStr).getTime() - parseLocalDate(earlierDateStr).getTime()) / MS_PER_DAY
+    );
+    return Number.isFinite(diff) ? diff : 0;
   }
   const utc1 = Date.UTC(Number(m1[1]), Number(m1[2]) - 1, Number(m1[3]));
   const utc2 = Date.UTC(Number(m2[1]), Number(m2[2]) - 1, Number(m2[3]));
@@ -69,9 +76,11 @@ export function diffLocalDays(laterDateStr: string, earlierDateStr: string): num
  * Returns the local Monday YYYY-MM-DD key for the week containing dateStr.
  */
 export function getLocalWeekKey(dateStr: string = getLocalDateString()): string {
-  const date = parseLocalDate(dateStr);
+  const parsed = parseLocalDate(dateStr);
+  const safeStr = Number.isFinite(parsed.getTime()) ? dateStr : getLocalDateString();
+  const date = parseLocalDate(safeStr);
   const day = date.getDay() || 7; // Sunday=7, Monday=1
-  return addLocalDays(dateStr, -(day - 1));
+  return addLocalDays(safeStr, -(day - 1));
 }
 
 /**
@@ -85,7 +94,8 @@ export function isChineseLanguage(lang?: string): boolean {
  * Formats an integer 0..23 clock hour into 24h ("18:00") for Chinese or 12h AM/PM ("6:00 PM" / "6 PM") for English.
  */
 export function formatClockHour(hour: number, isZh: boolean, compact = false): string {
-  const normalized = ((Math.floor(hour) % 24) + 24) % 24;
+  const safeHour = Number.isFinite(hour) ? Math.floor(hour) : 0;
+  const normalized = ((safeHour % 24) + 24) % 24;
   if (isZh) {
     return `${String(normalized).padStart(2, '0')}:00`;
   }
