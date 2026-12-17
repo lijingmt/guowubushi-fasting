@@ -166,13 +166,20 @@ export function parseChineseNutritionLabelText(
  * Parses Open Food Facts v0 JSON product payload into NoonFast nutrition summary.
  */
 export function parseOpenFoodFactsProduct(
-  payload: any,
+  payload: unknown,
   barcode: string,
   isZh: boolean = true
 ): ParsedNutritionResult | null {
-  if (!payload || payload.status !== 1 || !payload.product || typeof payload.product !== 'object') return null;
-  const p = payload.product;
-  const n = p.nutriments && typeof p.nutriments === 'object' ? p.nutriments : {};
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
+  const root = payload as Record<string, unknown>;
+  if (root.status !== 1 || !root.product || typeof root.product !== 'object' || Array.isArray(root.product)) {
+    return null;
+  }
+  const p = root.product as Record<string, unknown>;
+  const n: Record<string, unknown> =
+    p.nutriments && typeof p.nutriments === 'object' && !Array.isArray(p.nutriments)
+      ? (p.nutriments as Record<string, unknown>)
+      : {};
 
   const finiteVal = (v: unknown): number | null => {
     if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? v : null;
@@ -183,20 +190,19 @@ export function parseOpenFoodFactsProduct(
     return null;
   };
 
+  const pickText = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
   const rawName = isZh
-    ? p.product_name_zh ||
-      p.product_name_en ||
-      p.product_name ||
-      p.generic_name_zh ||
-      p.generic_name ||
-      ''
-    : p.product_name_en ||
-      p.product_name ||
-      p.product_name_zh ||
-      p.generic_name ||
-      p.generic_name_zh ||
-      '';
-  const name = String(rawName).trim() || (isZh ? `食品 ${barcode}` : `Food ${barcode}`);
+    ? pickText(p.product_name_zh) ||
+      pickText(p.product_name_en) ||
+      pickText(p.product_name) ||
+      pickText(p.generic_name_zh) ||
+      pickText(p.generic_name)
+    : pickText(p.product_name_en) ||
+      pickText(p.product_name) ||
+      pickText(p.product_name_zh) ||
+      pickText(p.generic_name) ||
+      pickText(p.generic_name_zh);
+  const name = rawName || (isZh ? `食品 ${barcode}` : `Food ${barcode}`);
 
   let kcal =
     finiteVal(n['energy-kcal_100g']) ??

@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Audio } from 'expo-av';
+import { Audio, type AVPlaybackSource } from 'expo-av';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import {
@@ -1557,7 +1557,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
         return;
       }
 
-      let source: any = null;
+      let source: AVPlaybackSource | null = null;
       let cachedSourceKind: 'intl' | 'cloud' | null = null;
       let matchedIntlTrack: IntlClassicTrack | undefined;
       const bundled = getBundledClassicAsset(item.filename);

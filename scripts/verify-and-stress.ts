@@ -29176,6 +29176,66 @@ async function main() {
     }
   );
 
+  // 610. Strict AVPlaybackSource / ScrollView Ref / OpenFoodFacts Unknown Narrowing & Core Zero-Explicit-Any Invariant
+  await runSection(
+    '610. Strict AVPlaybackSource / ScrollView Ref / OpenFoodFacts Unknown Narrowing & Core Zero-Explicit-Any Invariant',
+    async () => {
+      assert.equal(parseOpenFoodFactsProduct([], '01234567', false), null);
+      assert.equal(parseOpenFoodFactsProduct('bad', '01234567', true), null);
+      assert.equal(parseOpenFoodFactsProduct(42, '01234567', false), null);
+      assert.equal(parseOpenFoodFactsProduct({ status: 1, product: [] }, '01234567', false), null);
+
+      const malformedEn = parseOpenFoodFactsProduct(
+        { status: 1, product: { product_name: { bad: true }, nutriments: [] } },
+        '01234567',
+        false
+      );
+      assert.ok(malformedEn && malformedEn.name === 'Food 01234567', 'Expected safe English fallback for malformed product_name');
+
+      const malformedZh = parseOpenFoodFactsProduct(
+        { status: 1, product: { product_name: { bad: true }, nutriments: [] } },
+        '01234567',
+        true
+      );
+      assert.ok(malformedZh && malformedZh.name === '食品 01234567', 'Expected safe Chinese fallback for malformed product_name');
+
+      const root = process.cwd();
+      const coreFiles: string[] = [path.join(root, 'App.tsx')];
+      const walkDir = (dir: string, out: string[]) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const fullPath = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            walkDir(fullPath, out);
+          } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
+            out.push(fullPath);
+          }
+        }
+      };
+      walkDir(path.join(root, 'partykit'), coreFiles);
+      for (const sub of ['constants', 'context', 'data', 'hooks', 'i18n', 'navigation', 'services', 'theme', 'types', 'utils']) {
+        walkDir(path.join(root, 'src', sub), coreFiles);
+      }
+
+      assert.ok(coreFiles.length >= 100, `Expected >= 100 core/infra TypeScript files, got ${coreFiles.length}`);
+      for (const filePath of coreFiles) {
+        const rel = path.relative(root, filePath);
+        const content = fs.readFileSync(filePath, 'utf8');
+        assert.ok(!/:\s*any\b|<any>|\bany\[\]/.test(content), `${rel} must not contain explicit ': any', '<any>', or 'any[]'`);
+      }
+
+      const uiFiles: string[] = [];
+      walkDir(path.join(root, 'src/components'), uiFiles);
+      walkDir(path.join(root, 'src/screens'), uiFiles);
+      assert.ok(uiFiles.length >= 55, `Expected >= 55 UI files, got ${uiFiles.length}`);
+      for (const filePath of uiFiles) {
+        const rel = path.relative(root, filePath);
+        const content = fs.readFileSync(filePath, 'utf8');
+        assert.ok(!content.includes('useRef<any>'), `${rel} must not contain 'useRef<any>'`);
+        assert.ok(!content.includes('let source: any'), `${rel} must not contain 'let source: any'`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

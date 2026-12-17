@@ -117,7 +117,7 @@ export const CheckInCard: React.FC = React.memo(() => {
   const submittingRef = useRef(false);
   const unfreezeAnimRef = useRef<Animated.CompositeAnimation | null>(null);
   const unfreezeReduceMotionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const weightScrollRef = useRef<any>(null);
+  const weightScrollRef = useRef<ScrollView | null>(null);
   const weightScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const weightUnitRef = useRef(weightUnit);
   weightUnitRef.current = weightUnit;

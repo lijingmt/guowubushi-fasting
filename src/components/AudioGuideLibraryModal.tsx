@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Audio } from 'expo-av';
+import { Audio, type AVPlaybackSource } from 'expo-av';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Language } from '../i18n/translations';
@@ -225,7 +225,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = Rea
         return;
       }
       const bundled = getBundledGuideAsset(guide.cdnFile);
-      let source: any = bundled !== null ? bundled : null;
+      let source: AVPlaybackSource | null = bundled !== null ? bundled : null;
       if (source === null) {
         const uri = await getCachedOrDownloadGuideUri(guide.cdnFile, (pct) => {
           if (reqId === playRequestIdRef.current && isMountedRef.current) {
