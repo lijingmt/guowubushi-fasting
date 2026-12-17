@@ -39,6 +39,9 @@ export const getDeviceType = (width = SCREEN_WIDTH, height = SCREEN_HEIGHT): Dev
 
 // 设备类型
 export const deviceType = getDeviceType();
+let currentWidth = SCREEN_WIDTH;
+let currentHeight = SCREEN_HEIGHT;
+let currentDeviceType: DeviceType = deviceType;
 
 // 屏幕尺寸分类
 export enum ScreenSize {
@@ -52,28 +55,32 @@ export enum ScreenSize {
 }
 
 // 获取屏幕尺寸类型
-export const getScreenSize = (): ScreenSize => {
-  if (deviceType === DeviceType.Tablet) {
-    return SCREEN_WIDTH >= 1024 ? ScreenSize.TabletLarge : ScreenSize.Tablet;
+export const getScreenSize = (
+  width = currentWidth,
+  type = currentDeviceType
+): ScreenSize => {
+  if (type === DeviceType.Tablet) {
+    return width >= 1024 ? ScreenSize.TabletLarge : ScreenSize.Tablet;
   }
-  if (SCREEN_WIDTH < 375) return ScreenSize.Compact;
-  if (SCREEN_WIDTH < 400) return ScreenSize.Small;
-  if (SCREEN_WIDTH < 420) return ScreenSize.Medium;
-  if (SCREEN_WIDTH < 430) return ScreenSize.Large;
+  if (width < 375) return ScreenSize.Compact;
+  if (width < 400) return ScreenSize.Small;
+  if (width < 420) return ScreenSize.Medium;
+  if (width < 430) return ScreenSize.Large;
   return ScreenSize.XLarge;
 };
 
 export const screenSize = getScreenSize();
+let currentScreenSize: ScreenSize = screenSize;
 
 // 基础缩放比例
 const getScaleFactor = (): number => {
-  if (deviceType === DeviceType.Watch) return 0.6;
-  if (deviceType === DeviceType.Tablet || SCREEN_WIDTH >= 600) {
+  if (currentDeviceType === DeviceType.Watch) return 0.6;
+  if (currentDeviceType === DeviceType.Tablet || currentWidth >= 600) {
     // iPad 及折叠屏展开态使用适中温和缩放
-    return Math.min(SCREEN_WIDTH / BASE_WIDTH, 1.22);
+    return Math.min(currentWidth / BASE_WIDTH, 1.22);
   }
-  // 手机竖屏/外屏根据宽度缩放
-  return SCREEN_WIDTH / BASE_WIDTH;
+  // 手机竖屏/外屏根据宽度温和缩放，避免折叠屏超窄外屏元素过小
+  return Math.max(0.84, Math.min(currentWidth / BASE_WIDTH, 1.15));
 };
 
 const horizontalScale = (size: number): number => {
@@ -83,15 +90,15 @@ const horizontalScale = (size: number): number => {
 
 const verticalScale = (size: number): number => {
   if (!Number.isFinite(size)) return 0;
-  const heightFactor = Math.max(0.82, Math.min(SCREEN_HEIGHT / BASE_HEIGHT, 1.15));
+  const heightFactor = Math.max(0.82, Math.min(currentHeight / BASE_HEIGHT, 1.15));
   return PixelRatio.roundToNearestPixel(size * heightFactor);
 };
 
 const fontScale = (size: number): number => {
   if (!Number.isFinite(size)) return 0;
   // 字体使用更温和的缩放
-  const factor = deviceType === DeviceType.Watch ? 0.7 :
-                 deviceType === DeviceType.Tablet ? 1.1 :
+  const factor = currentDeviceType === DeviceType.Watch ? 0.7 :
+                 currentDeviceType === DeviceType.Tablet ? 1.1 :
                  Math.min(getScaleFactor(), 1.15);
   return PixelRatio.roundToNearestPixel(size * factor);
 };
@@ -161,7 +168,7 @@ type ResponsiveValue<T> = {
 };
 
 export const responsive = <T>(config: ResponsiveValue<T>): T => {
-  switch (screenSize) {
+  switch (currentScreenSize) {
     case ScreenSize.Compact:
       return config.compact ?? config.small ?? config.default;
     case ScreenSize.Small:
@@ -189,7 +196,7 @@ export const layout = {
   // 是否横屏
   isLandscape: SCREEN_WIDTH > SCREEN_HEIGHT,
   // 容器最大宽度 (iPad上限制内容宽度)
-  maxWidth: deviceType === DeviceType.Tablet ? 600 : SCREEN_WIDTH,
+  maxWidth: deviceType === DeviceType.Tablet ? Math.min(SCREEN_WIDTH, 960) : SCREEN_WIDTH,
   // 内容水平内边距
   contentPadding: responsive({
     small: rs(16),
@@ -249,19 +256,61 @@ export const useResponsiveLayout = (): ResponsiveLayoutMetrics => {
   return useMemo(() => computeResponsiveLayout(width, height), [width, height]);
 };
 
+/**
+ * Synchronize module-level layout metrics & device classification on viewport changes
+ * (fold/unfold, iPad Split View / Slide Over, and orientation rotation).
+ */
+export const syncResponsiveDimensions = (width: number, height: number): void => {
+  if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {
+    return;
+  }
+  const nextType = getDeviceType(width, height);
+  const nextScreenSize = getScreenSize(width, nextType);
+  currentWidth = width;
+  currentHeight = height;
+  currentDeviceType = nextType;
+  currentScreenSize = nextScreenSize;
+
+  layout.screenWidth = width;
+  layout.screenHeight = height;
+  layout.isLandscape = width > height;
+  layout.maxWidth = nextType === DeviceType.Tablet ? Math.min(width, 960) : width;
+  layout.contentPadding = responsive({
+    small: rs(16),
+    medium: rs(20),
+    large: rs(20),
+    tablet: rs(32),
+    default: rs(16),
+  });
+  layout.cardPadding = responsive({
+    small: rs(12),
+    tablet: rs(20),
+    default: rs(16),
+  });
+  layout.modalWidth = responsive<string | number>({
+    small: '90%',
+    medium: '85%',
+    large: '85%',
+    tablet: 500,
+    default: '85%',
+  });
+  layout.modalMaxWidth = responsive<number>({
+    small: 340,
+    medium: 380,
+    tablet: 500,
+    default: 360,
+  });
+
+  deviceInfo.type = nextType;
+  deviceInfo.screenSize = nextScreenSize;
+  deviceInfo.width = width;
+  deviceInfo.height = height;
+  deviceInfo.isTablet = nextType === DeviceType.Tablet;
+  deviceInfo.isPhone = nextType === DeviceType.Phone;
+  deviceInfo.isWatch = nextType === DeviceType.Watch;
+};
+
 // 监听尺寸变化
 Dimensions.addEventListener('change', ({ window }) => {
-  if (Number.isFinite(window.width) && window.width > 0 && Number.isFinite(window.height) && window.height > 0) {
-    const nextType = getDeviceType(window.width, window.height);
-    layout.screenWidth = window.width;
-    layout.screenHeight = window.height;
-    layout.isLandscape = window.width > window.height;
-    layout.maxWidth = nextType === DeviceType.Tablet ? Math.min(window.width, 960) : window.width;
-    deviceInfo.type = nextType;
-    deviceInfo.width = window.width;
-    deviceInfo.height = window.height;
-    deviceInfo.isTablet = nextType === DeviceType.Tablet;
-    deviceInfo.isPhone = nextType === DeviceType.Phone;
-    deviceInfo.isWatch = nextType === DeviceType.Watch;
-  }
+  syncResponsiveDimensions(window.width, window.height);
 });

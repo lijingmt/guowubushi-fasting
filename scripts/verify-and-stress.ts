@@ -30966,6 +30966,53 @@ async function main() {
     }
   );
 
+  // ── 643. Live Foldable / iPad / Orientation Scaling & syncResponsiveDimensions() Parity ──
+  await runSection(
+    '643. Live Foldable / iPad / Orientation Scaling & syncResponsiveDimensions() Parity (src/theme/responsive.ts)',
+    async () => {
+      const responsiveSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/theme/responsive.ts'),
+        'utf8'
+      );
+      const requiredTokens = [
+        'let currentWidth = SCREEN_WIDTH;',
+        'let currentHeight = SCREEN_HEIGHT;',
+        'let currentDeviceType: DeviceType = deviceType;',
+        'let currentScreenSize: ScreenSize = screenSize;',
+        'Math.max(0.84, Math.min(currentWidth / BASE_WIDTH, 1.15))',
+        'switch (currentScreenSize)',
+        'maxWidth: deviceType === DeviceType.Tablet ? Math.min(SCREEN_WIDTH, 960) : SCREEN_WIDTH',
+        'export const syncResponsiveDimensions = (width: number, height: number): void => {',
+        'syncResponsiveDimensions(window.width, window.height);',
+      ];
+      for (const token of requiredTokens) {
+        assert.ok(
+          responsiveSrc.includes(token),
+          `src/theme/responsive.ts missing live responsive parity token: ${token}`
+        );
+      }
+      const syncFnIdx = responsiveSrc.indexOf('export const syncResponsiveDimensions');
+      const syncFnBody = responsiveSrc.slice(syncFnIdx);
+      for (const prop of [
+        'currentWidth = width',
+        'currentHeight = height',
+        'currentDeviceType = nextType',
+        'currentScreenSize = nextScreenSize',
+        'layout.contentPadding',
+        'layout.cardPadding',
+        'layout.modalWidth',
+        'layout.modalMaxWidth',
+        'deviceInfo.screenSize = nextScreenSize',
+        'deviceInfo.isTablet = nextType === DeviceType.Tablet',
+      ]) {
+        assert.ok(
+          syncFnBody.includes(prop),
+          `syncResponsiveDimensions() must refresh ${prop}`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
