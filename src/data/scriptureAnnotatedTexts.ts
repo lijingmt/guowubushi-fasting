@@ -19,7 +19,7 @@ export interface AnnotatedSegment {
  * (`给(jǐ)`) cleanly or toggle ruby badges off.
  */
 export function parseAnnotatedSegments(input: string): AnnotatedSegment[] {
-  if (!input) return [];
+  if (!input || typeof input !== 'string') return [];
   const result: AnnotatedSegment[] = [];
   const regex = /([^\[\]])\[([a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]+)\]/g;
   let lastIndex = 0;
@@ -38,6 +38,7 @@ export function parseAnnotatedSegments(input: string): AnnotatedSegment[] {
 }
 
 export function stripRubyMarkers(input: string): string {
+  if (!input || typeof input !== 'string') return '';
   return input.replace(/\[[^\]]+\]/g, '');
 }
 

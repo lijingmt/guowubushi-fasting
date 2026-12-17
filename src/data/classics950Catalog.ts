@@ -33623,10 +33623,16 @@ export const CLASSICS_950_CATALOG: readonly ClassicCatalogEntry[] = [
 
 export function getClassicCloudUrl(itemOrFilename: Pick<ClassicCatalogEntry, 'filename' | 'releaseTag'> | string): string {
   if (typeof itemOrFilename === 'string') {
-    const found = CLASSICS_950_CATALOG.find((c) => c.filename === itemOrFilename);
+    const clean = itemOrFilename.trim();
+    if (!clean) return '';
+    const found = CLASSICS_950_CATALOG.find((c) => c.filename === clean);
     const tag = found?.releaseTag || 'classics-audio-950-stereo';
-    return `${GITHUB_RELEASES_DOWNLOAD_ROOT}/${tag}/${encodeURIComponent(itemOrFilename)}`;
+    return `${GITHUB_RELEASES_DOWNLOAD_ROOT}/${tag}/${encodeURIComponent(clean)}`;
   }
+  if (!itemOrFilename || typeof itemOrFilename.filename !== 'string' || !itemOrFilename.filename.trim()) {
+    return '';
+  }
+  const clean = itemOrFilename.filename.trim();
   const tag = itemOrFilename.releaseTag || 'classics-audio-950-stereo';
-  return `${GITHUB_RELEASES_DOWNLOAD_ROOT}/${tag}/${encodeURIComponent(itemOrFilename.filename)}`;
+  return `${GITHUB_RELEASES_DOWNLOAD_ROOT}/${tag}/${encodeURIComponent(clean)}`;
 }

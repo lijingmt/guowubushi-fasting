@@ -15,8 +15,10 @@ const ROBINSON_BB = [
 ] as const;
 
 export function projectLonLat(longitude: number, latitude: number): { x: number; y: number } {
-  const lon = Math.max(-180, Math.min(180, longitude));
-  const lat = Math.max(-90, Math.min(90, latitude));
+  const safeLon = Number.isFinite(longitude) ? longitude : 0;
+  const safeLat = Number.isFinite(latitude) ? latitude : 0;
+  const lon = Math.max(-180, Math.min(180, safeLon));
+  const lat = Math.max(-90, Math.min(90, safeLat));
   const absLat = Math.abs(lat);
   const idxFloat = absLat / 5;
   const idx = Math.min(17, Math.floor(idxFloat));

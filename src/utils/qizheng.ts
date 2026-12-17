@@ -491,7 +491,7 @@ export function getMeridianForHour(hour: number): MeridianSlot {
   const h = ((safeHour % 24) + 24) % 24;
   // 23,0 -> index 0 (Zi); 1,2 -> index 1 (Chou); ... ; 21,22 -> index 11 (Hai)
   const slotIndex = Math.floor(((h + 1) % 24) / 2);
-  return MERIDIAN_SLOTS[slotIndex];
+  return MERIDIAN_SLOTS[slotIndex] || MERIDIAN_SLOTS[0];
 }
 
 export interface QiZhengHourSnapshot {
@@ -536,7 +536,8 @@ export function getQiZhengHourSnapshot(
 
   const dayRulerId = WEEKDAY_RULER[effectiveDay];
   const startIdx = CHALDEAN_ORDER.indexOf(dayRulerId);
-  const luminaryId = CHALDEAN_ORDER[(startIdx + cycleStep) % 7];
+  const safeStart = startIdx >= 0 ? startIdx : 0;
+  const luminaryId = CHALDEAN_ORDER[(((safeStart + cycleStep) % 7) + 7) % 7];
   const luminary = SEVEN_LUMINARIES[luminaryId];
 
   const season = getSeasonalElement(safeDate);

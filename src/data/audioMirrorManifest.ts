@@ -232,7 +232,10 @@ export function buildResilientAudioUrls(
   kind: ClassicMirrorAudioKind,
   filename: string
 ): string[] {
-  const safeFile = encodeURIComponent(filename);
+  if (!filename || typeof filename !== 'string') return [];
+  const clean = filename.trim();
+  if (!clean) return [];
+  const safeFile = encodeURIComponent(clean);
   const subFolder = kind === 'scripture' ? 'scriptures' : 'guides';
   return [
     `${PRIMARY_CDN_AUDIO_BASE}/${subFolder}/${safeFile}`,

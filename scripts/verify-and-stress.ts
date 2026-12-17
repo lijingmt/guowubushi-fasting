@@ -13028,6 +13028,70 @@ async function main() {
     );
   });
 
+  await runSection('236. Sprint 144 — Data Catalogs, World Map Projection, Refeed & Locale Hardening', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    // 1. worldMapPaths NaN lon/lat safety
+    const mapPt = projectLonLat(Number.NaN, Number.NaN);
+    assert.strictEqual(mapPt.x, 360);
+    assert.strictEqual(mapPt.y, 200);
+
+    // 2. intlClassicsCatalog zh-Hant tab label, prototype lookup & filename encoding
+    assert.strictEqual(getIntlListeningTabLabel('zh-Hant'), '聽經');
+    assert.strictEqual(getIntlListeningTabLabel('constructor' as any), 'Listen');
+    assert.ok(getIntlClassicCloudUrl('en', 'a b.m4a').endsWith('a%20b.m4a'));
+    assert.strictEqual(getIntlClassicCloudUrl('en', ''), '');
+
+    // 3. bundledClassicsRequires hasOwn + non-string guards
+    const reqSrc = fs.readFileSync(path.join(repoRoot, 'src/data/bundledClassicsRequires.ts'), 'utf8');
+    assert.ok(
+      reqSrc.includes('Object.prototype.hasOwnProperty.call(obj, key)') &&
+      reqSrc.includes("typeof filename !== 'string'"),
+      'bundledClassicsRequires.ts missing hasOwn or non-string guards'
+    );
+
+    // 4. scriptureAnnotatedTexts null/non-string input
+    assert.deepStrictEqual(parseAnnotatedSegments(null as any), []);
+    assert.strictEqual(stripRubyMarkers(undefined as any), '');
+
+    // 5. audioMirrorManifest empty filename
+    assert.deepStrictEqual(buildResilientAudioUrls('scripture', ''), []);
+
+    // 6. classics950Catalog empty / null filename
+    assert.strictEqual(getClassicCloudUrl(''), '');
+    assert.strictEqual(getClassicCloudUrl(null as any), '');
+
+    // 7. refeedFoodLibrary null query & NaN multiplier
+    assert.strictEqual(searchRefeedFoods(null as any).length, REFEED_FOOD_LIBRARY.length);
+    assert.strictEqual(
+      scaleRefeedFood(REFEED_FOOD_LIBRARY[0], Number.NaN as any).calories,
+      REFEED_FOOD_LIBRARY[0].calories
+    );
+
+    // 8. refeedRitual upper hour clamp
+    assert.strictEqual(buildRefeedRitual(9999).fastingHours, 168);
+
+    // 9. sacredSiteLocale zh-Hant fallback & prototype/unknown tradition resistance
+    const hantSite = getLocalizedSacredSite(
+      { ...SACRED_SITES[0], founded: '', abbot: '', steward: '' },
+      'zh-Hant'
+    );
+    assert.strictEqual(hantSite.founded, '待補充');
+    assert.strictEqual(hantSite.steward, '以寺觀公告為準');
+    const safeEnSite = getLocalizedSacredSite(
+      { ...SACRED_SITES[0], tradition: 'constructor' as any, country: 'constructor' },
+      'en'
+    );
+    assert.ok(!safeEnSite.description.includes('undefined') && !safeEnSite.description.includes('function'));
+
+    // 10. qizheng safeStart & meridian slot fallback
+    const qzSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/qizheng.ts'), 'utf8');
+    assert.ok(
+      qzSrc.includes('safeStart') && qzSrc.includes('|| MERIDIAN_SLOTS[0]'),
+      'qizheng.ts missing safeStart index clamp or MERIDIAN_SLOTS[0] fallback'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

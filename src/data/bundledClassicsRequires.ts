@@ -454,19 +454,32 @@ export const BUNDLED_GUIDE_ASSETS: Record<string, number> = {
   'guide_bedtime_wuwei_rest.mp3': require('../../assets/classics_bundled_m4a/guide_bedtime_wuwei_rest.m4a'),
 };
 
+const hasOwn = (obj: Record<string, number>, key: string): boolean =>
+  Object.prototype.hasOwnProperty.call(obj, key);
+
 export function getBundledClassicAsset(filename: string): number | null {
+  if (typeof filename !== 'string' || !hasOwn(BUNDLED_CLASSICS_REQUIRES, filename)) {
+    return null;
+  }
   return BUNDLED_CLASSICS_REQUIRES[filename] ?? null;
 }
 
 export function getBundledGuideAsset(cdnFile: string): number | null {
+  if (typeof cdnFile !== 'string' || !hasOwn(BUNDLED_GUIDE_ASSETS, cdnFile)) {
+    return null;
+  }
   return BUNDLED_GUIDE_ASSETS[cdnFile] ?? null;
 }
 
 export function getBundledClassicForShare(
   filename: string
 ): { asset: number; shareFileName: string } | null {
+  if (!filename || typeof filename !== 'string') return null;
   const m4aName = filename.replace(/\.mp3$/, '.m4a');
-  const asset = BUNDLED_CLASSICS_REQUIRES[m4aName] ?? BUNDLED_GUIDE_ASSETS[filename] ?? null;
+  const asset =
+    (hasOwn(BUNDLED_CLASSICS_REQUIRES, m4aName) ? BUNDLED_CLASSICS_REQUIRES[m4aName] : undefined) ??
+    (hasOwn(BUNDLED_GUIDE_ASSETS, filename) ? BUNDLED_GUIDE_ASSETS[filename] : undefined) ??
+    null;
   if (asset === null) return null;
   return { asset, shareFileName: m4aName };
 }

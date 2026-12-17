@@ -225,6 +225,9 @@ const FEATURED_EN: Record<string, CuratedEnSite> = {
   },
 };
 
+const hasOwn = <T>(obj: Record<string, T>, key: string): boolean =>
+  typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key);
+
 function asciiOrFallback(str?: string): string {
   if (!str) return '';
   return /[\u4e00-\u9fff]/.test(str) ? '' : str;
@@ -234,6 +237,7 @@ function asciiOrFallback(str?: string): string {
  * Maps every SacredSite into fully localized UI copy so non-Chinese users see zero raw CJK leakage.
  */
 export function getLocalizedSacredSite(site: SacredSite, language: Language): LocalizedSacredSiteCopy {
+  const isHant = language === 'zh-Hant';
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
 
@@ -242,8 +246,8 @@ export function getLocalizedSacredSite(site: SacredSite, language: Language): Lo
       displayName: site.name,
       cityLabel: site.city,
       address: site.address,
-      founded: site.founded || '待补充',
-      steward: site.abbot || site.steward || '以寺观公告为准',
+      founded: site.founded || (isHant ? '待補充' : '待补充'),
+      steward: site.abbot || site.steward || (isHant ? '以寺觀公告為準' : '以寺观公告为准'),
       description: site.description,
       pilgrimageFocus: site.pilgrimageFocus,
       etiquette: site.etiquette,
@@ -251,14 +255,25 @@ export function getLocalizedSacredSite(site: SacredSite, language: Language): Lo
   }
 
   const displayName = site.localName || site.name;
-  const countryLabel = (isEs ? COUNTRY_ES : COUNTRY_EN)[site.country] || asciiOrFallback(site.country) || 'International';
-  const provinceEn = site.province ? PROVINCE_EN[site.province] || asciiOrFallback(site.province) : '';
-  const cityLabel = CITY_EN[site.city] || asciiOrFallback(site.city) || countryLabel;
+  const countryMap = isEs ? COUNTRY_ES : COUNTRY_EN;
+  const countryLabel =
+    (hasOwn(countryMap, site.country) ? countryMap[site.country] : undefined) ||
+    asciiOrFallback(site.country) ||
+    'International';
+  const provinceEn =
+    site.province
+      ? (hasOwn(PROVINCE_EN, site.province) ? PROVINCE_EN[site.province] : undefined) ||
+        asciiOrFallback(site.province)
+      : '';
+  const cityLabel =
+    (hasOwn(CITY_EN, site.city) ? CITY_EN[site.city] : undefined) ||
+    asciiOrFallback(site.city) ||
+    countryLabel;
   const locationJoin = [cityLabel, provinceEn, countryLabel].filter(Boolean).join(', ');
-  const curated = FEATURED_EN[site.id];
+  const curated = hasOwn(FEATURED_EN, site.id) ? FEATURED_EN[site.id] : undefined;
 
   if (isEs) {
-    const tradLabel = TRADITION_ES[site.tradition];
+    const tradLabel = hasOwn(TRADITION_ES, site.tradition) ? TRADITION_ES[site.tradition] : 'Santuario tradicional';
     return {
       displayName,
       cityLabel,
@@ -276,7 +291,7 @@ export function getLocalizedSacredSite(site: SacredSite, language: Language): Lo
     };
   }
 
-  const tradLabel = TRADITION_EN[site.tradition];
+  const tradLabel = hasOwn(TRADITION_EN, site.tradition) ? TRADITION_EN[site.tradition] : 'Sacred sanctuary';
   const yearMatch = site.founded?.match(/\d{3,4}(?:\s*BCE|\s*CE)?/i)?.[0];
   return {
     displayName,

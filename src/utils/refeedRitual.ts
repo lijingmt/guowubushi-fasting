@@ -38,7 +38,7 @@ export function buildRefeedRitual(
   date: Date = new Date()
 ): RefeedRitualPlan {
   const finiteHours = Number.isFinite(fastingHours) ? fastingHours : 16;
-  const safeHours = Math.max(1, Math.round(finiteHours * 10) / 10);
+  const safeHours = Math.max(1, Math.min(168, Math.round(finiteHours * 10) / 10));
   const intensity: RefeedRitualPlan['intensity'] =
     safeHours < 14 ? 'short' : safeHours < 18 ? 'standard' : 'extended';
   const term = getSolarTermInfo(date);

@@ -39,7 +39,7 @@ export const INTL_LISTENING_LANGS: readonly IntlClassicLanguage[] = [
 
 export const INTL_LISTENING_TAB_LABELS: Record<Language, string> = {
   zh: '听经',
-  'zh-Hant': '聴經',
+  'zh-Hant': '聽經',
   en: 'Listen',
   es: 'Audio',
   ja: '聴経',
@@ -56,7 +56,10 @@ export const INTL_LISTENING_TAB_LABELS: Record<Language, string> = {
 };
 
 export function getIntlListeningTabLabel(language: Language): string {
-  return INTL_LISTENING_TAB_LABELS[language] || 'Listen';
+  return typeof language === 'string' &&
+    Object.prototype.hasOwnProperty.call(INTL_LISTENING_TAB_LABELS, language)
+    ? INTL_LISTENING_TAB_LABELS[language]
+    : 'Listen';
 }
 
 export function normalizeIntlAudioLang(language: Language): IntlClassicLanguage {
@@ -68,7 +71,8 @@ export function normalizeIntlAudioLang(language: Language): IntlClassicLanguage 
 }
 
 export function getIntlClassicCloudUrl(lang: IntlClassicLanguage, filename: string): string {
-  return `${INTL_RELEASE_BASE}/${filename}`;
+  const safeFile = typeof filename === 'string' ? encodeURIComponent(filename.trim()) : '';
+  return safeFile ? `${INTL_RELEASE_BASE}/${safeFile}` : '';
 }
 
 export interface IntlListeningUiCopy {

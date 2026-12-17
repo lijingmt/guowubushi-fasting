@@ -109,7 +109,7 @@ export function searchRefeedFoods(
   query: string,
   category: 'all' | RefeedFoodCategory = 'all'
 ): RefeedFoodItem[] {
-  const q = query.trim().toLowerCase();
+  const q = typeof query === 'string' ? query.trim().toLowerCase() : '';
   return REFEED_FOOD_LIBRARY.filter((item) => {
     if (category !== 'all' && item.category !== category) return false;
     if (!q) return true;
@@ -138,10 +138,13 @@ export function scaleRefeedFood(
   labelSuffixZh: string;
   labelSuffixEn: string;
 } {
+  const safeMult = Number.isFinite(multiplier) && multiplier > 0 ? multiplier : 1;
+  const baseCal = Number.isFinite(item?.calories) && item.calories >= 0 ? item.calories : 0;
+  const basePro = Number.isFinite(item?.proteinGrams) && item.proteinGrams >= 0 ? item.proteinGrams : 0;
   return {
-    calories: Math.round(item.calories * multiplier),
-    proteinGrams: Math.round(item.proteinGrams * multiplier),
-    labelSuffixZh: multiplier === 1 ? '' : ` ×${multiplier}`,
-    labelSuffixEn: multiplier === 1 ? '' : ` ×${multiplier}`,
+    calories: Math.round(baseCal * safeMult),
+    proteinGrams: Math.round(basePro * safeMult),
+    labelSuffixZh: safeMult === 1 ? '' : ` ×${safeMult}`,
+    labelSuffixEn: safeMult === 1 ? '' : ` ×${safeMult}`,
   };
 }
