@@ -756,7 +756,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   <View key={slot.time} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: vs(6), gap: rs(8) }}>
                     <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary, width: rs(44), fontVariant: ['tabular-nums'] }}>{slot.time}</Text>
                     <Text style={{ fontSize: fs(13) }}>{slot.icon}</Text>
-                    <View style={{ flex: 1 }}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
                         {isZh ? slot.titleZh : isEs ? slot.titleEs : tx(language, slot.titleEn)}
                       </Text>
@@ -912,6 +912,7 @@ const styles = StyleSheet.create({
   },
   optionBody: {
     flex: 1,
+    minWidth: 0,
   },
   optionTitle: {
     fontSize: fs(15),
@@ -974,6 +975,7 @@ const styles = StyleSheet.create({
   },
   backBtn: {
     flex: 0.9,
+    minWidth: 0,
     paddingVertical: vs(15),
     paddingHorizontal: rs(8),
     borderRadius: rs(14),
@@ -985,6 +987,7 @@ const styles = StyleSheet.create({
   },
   nextBtn: {
     flex: 1.6,
+    minWidth: 0,
     paddingVertical: vs(15),
     paddingHorizontal: rs(8),
     borderRadius: rs(14),
@@ -1014,6 +1017,7 @@ const styles = StyleSheet.create({
   agreeText: {
     fontSize: fs(14),
     flex: 1,
+    minWidth: 0,
   },
   termsLink: {
     textDecorationLine: 'underline',

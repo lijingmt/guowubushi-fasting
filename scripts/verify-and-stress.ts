@@ -23254,6 +23254,29 @@ async function main() {
     }
   );
 
+  await runSection(
+    '454. Sprint 362 — WelcomeScreen & CheckInCard Flex-Row / Narrow-Cover Shrink Guardrails',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const welcomeSrc = fs.readFileSync(path.join(repoRoot, 'src/components/WelcomeScreen.tsx'), 'utf8');
+      const checkInSrc = fs.readFileSync(path.join(repoRoot, 'src/components/CheckInCard.tsx'), 'utf8');
+
+      assert.ok(
+        welcomeSrc.includes('<View style={{ flex: 1, minWidth: 0 }}>') &&
+          /optionBody:\s*\{[\s\S]*?minWidth:\s*0/.test(welcomeSrc) &&
+          /backBtn:\s*\{[\s\S]*?minWidth:\s*0/.test(welcomeSrc) &&
+          /nextBtn:\s*\{[\s\S]*?minWidth:\s*0/.test(welcomeSrc) &&
+          /agreeText:\s*\{[\s\S]*?minWidth:\s*0/.test(welcomeSrc)
+      );
+      assert.ok(
+        /practiceLabel:\s*\{[\s\S]*?flex:\s*1,\s*minWidth:\s*0/.test(checkInSrc) &&
+          /optionButton:\s*\{[\s\S]*?minWidth:\s*0/.test(checkInSrc) &&
+          /modalButton:\s*\{[\s\S]*?minWidth:\s*0/.test(checkInSrc) &&
+          /pickerTitle:\s*\{[\s\S]*?flexShrink:\s*1/.test(checkInSrc)
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

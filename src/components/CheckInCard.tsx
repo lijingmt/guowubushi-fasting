@@ -1499,10 +1499,13 @@ const createResponsiveStyles = () => {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
+      gap: rs(8),
     },
     practiceLabel: {
       fontSize: responsiveSize.fontSize.lg,
       fontWeight: '500',
+      flex: 1,
+      minWidth: 0,
     },
     subOptionSection: {
       marginTop: rs(12),
@@ -1517,6 +1520,8 @@ const createResponsiveStyles = () => {
     },
     optionButton: {
       flex: 1,
+      minWidth: 0,
+      paddingHorizontal: rs(6),
       paddingVertical: vs(10),
       borderRadius: responsiveSize.borderRadius.sm,
       alignItems: 'center',
@@ -1575,6 +1580,7 @@ const createResponsiveStyles = () => {
     },
     modalButton: {
       flex: 1,
+      minWidth: 0,
       paddingVertical: vs(16),
       paddingHorizontal: rs(8),
       borderRadius: responsiveSize.borderRadius.md,
@@ -1666,6 +1672,7 @@ const createResponsiveStyles = () => {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
+      gap: rs(8),
       paddingVertical: vs(16),
       paddingHorizontal: rs(20),
       borderBottomWidth: 1,
@@ -1677,6 +1684,8 @@ const createResponsiveStyles = () => {
     pickerTitle: {
       fontSize: responsiveSize.fontSize.xl,
       fontWeight: '600',
+      flexShrink: 1,
+      textAlign: 'center',
     },
     pickerConfirmText: {
       fontSize: responsiveSize.fontSize.lg,
