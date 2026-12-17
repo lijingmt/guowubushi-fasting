@@ -247,13 +247,35 @@ class GuowuHealthConnectModule(
             val sleepStart = now.minus(14, ChronoUnit.DAYS)
 
             val sleeps = readType(manager, executor, SleepSessionRecord::class.java, sleepStart, now)
-            val sleepByDate = mutableMapOf<String, Double>()
+            val intervalsByDate = mutableMapOf<String, MutableList<Pair<Long, Long>>>()
             for (rec in sleeps) {
+                val startMs = rec.startTime.toEpochMilli()
+                val endMs = rec.endTime.toEpochMilli()
                 val hrs = Duration.between(rec.startTime, rec.endTime).toMinutes() / 60.0
-                if (hrs > 0.25 && hrs <= 20.0) {
+                if (endMs > startMs && hrs > 0.25 && hrs <= 20.0) {
                     val dStr = rec.endTime.atZone(zone).toLocalDate().toString()
-                    sleepByDate[dStr] = ((sleepByDate[dStr] ?: 0.0) + hrs).coerceAtMost(24.0)
+                    intervalsByDate.getOrPut(dStr) { mutableListOf() }.add(startMs to endMs)
                 }
+            }
+            val sleepByDate = mutableMapOf<String, Double>()
+            for ((dStr, rawIntervals) in intervalsByDate) {
+                if (rawIntervals.isEmpty()) continue
+                val sorted = rawIntervals.sortedBy { it.first }
+                var mergedMs = 0L
+                var curStart = sorted[0].first
+                var curEnd = sorted[0].second
+                for (i in 1 until sorted.size) {
+                    val iv = sorted[i]
+                    if (iv.first <= curEnd) {
+                        if (iv.second > curEnd) curEnd = iv.second
+                    } else {
+                        mergedMs += (curEnd - curStart)
+                        curStart = iv.first
+                        curEnd = iv.second
+                    }
+                }
+                mergedMs += (curEnd - curStart)
+                sleepByDate[dStr] = (mergedMs / 3_600_000.0).coerceAtMost(24.0)
             }
             val recentSleepDate = sleepByDate.keys.maxOrNull()
             val lastNightSleepHours = recentSleepDate?.let {

@@ -283,7 +283,7 @@ final class GuowuHealthKit: NSObject {
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"
-        var secondsMap: [String: Double] = [:]
+        var intervalsMap: [String: [(TimeInterval, TimeInterval)]] = [:]
 
         for case let sample as HKCategorySample in samples ?? [] {
           let isAsleep: Bool
@@ -297,15 +297,34 @@ final class GuowuHealthKit: NSObject {
             isAsleep = sample.value == HKCategoryValueSleepAnalysis.asleep.rawValue
           }
           if isAsleep {
-            let dayKey = formatter.string(from: sample.endDate)
-            secondsMap[dayKey, default: 0] += max(0, sample.endDate.timeIntervalSince(sample.startDate))
+            let s = sample.startDate.timeIntervalSince1970
+            let e = sample.endDate.timeIntervalSince1970
+            if s.isFinite && e.isFinite && e > s {
+              let dayKey = formatter.string(from: sample.endDate)
+              intervalsMap[dayKey, default: []].append((s, e))
+            }
           }
         }
 
         let todayKey = formatter.string(from: now)
         var localSleepByDate: [String: Double] = [:]
-        for (dayKey, secs) in secondsMap {
-          let hrs = ((secs / 3600.0) * 10).rounded() / 10
+        for (dayKey, rawIntervals) in intervalsMap {
+          guard !rawIntervals.isEmpty else { continue }
+          let sorted = rawIntervals.sorted { $0.0 < $1.0 }
+          var mergedSecs = 0.0
+          var curStart = sorted[0].0
+          var curEnd = sorted[0].1
+          for iv in sorted.dropFirst() {
+            if iv.0 <= curEnd {
+              if iv.1 > curEnd { curEnd = iv.1 }
+            } else {
+              mergedSecs += (curEnd - curStart)
+              curStart = iv.0
+              curEnd = iv.1
+            }
+          }
+          mergedSecs += (curEnd - curStart)
+          let hrs = min(24.0, ((mergedSecs / 3600.0) * 10).rounded() / 10)
           if hrs.isFinite && hrs >= 0 && hrs <= 24 {
             localSleepByDate[dayKey] = hrs
           }

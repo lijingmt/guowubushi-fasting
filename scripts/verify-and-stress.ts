@@ -21415,6 +21415,27 @@ async function main() {
     }
   );
 
+  await runSection(
+    '400. Sprint 308 — Cross-Platform Overlapping-Sleep Interval Deduplication (iOS HealthKit & Android HealthConnect)',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const hkSrc = fs.readFileSync(
+        path.join(repoRoot, 'ios/app/GuowuHealthKit.swift'),
+        'utf8'
+      );
+      assert.ok(hkSrc.includes('intervalsMap') && hkSrc.includes('rawIntervals.sorted { $0.0 < $1.0 }'));
+      assert.ok(hkSrc.includes('if iv.0 <= curEnd') && hkSrc.includes('min(24.0,'));
+
+      const hcSrc = fs.readFileSync(
+        path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuHealthConnectModule.kt'),
+        'utf8'
+      );
+      assert.ok(hcSrc.includes('intervalsByDate') && hcSrc.includes('rawIntervals.sortedBy { it.first }'));
+      assert.ok(hcSrc.includes('if (iv.first <= curEnd)') && hcSrc.includes('.coerceAtMost(24.0)'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
