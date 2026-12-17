@@ -32740,6 +32740,88 @@ async function main() {
     }
   );
 
+  // ── 675. Full 15-Language Widget, Live Activity & Watch Sync Snapshots (Stage, Shichen & Solar Terms) ──
+  await runSection(
+    '675. Full 15-Language Widget, Live Activity & Watch Sync Snapshots (Stage, Shichen & Solar Terms)',
+    async () => {
+      const now = new Date(2026, 5, 10, 23, 0, 0);
+      const activeFasting = {
+        sessionId: 's1',
+        startTime: now.getTime() - 14 * 3600_000,
+        endTime: now.getTime() + 2 * 3600_000,
+        durationHours: 16,
+      };
+      const enSnap = buildWatchSyncSnapshot({
+        tier: 'classic',
+        activeFasting,
+        currentStreak: 5,
+        hasCheckedToday: true,
+        todayWaterMl: 1000,
+        todayMeditationMinutes: 15,
+        todayCravingSurvivedCount: 1,
+        language: 'en',
+        now,
+      });
+
+      for (const lang of ['es', 'ja', 'ko', 'fr', 'de', 'pt', 'it', 'ru', 'ar', 'hi', 'th', 'vi'] as const) {
+        const snap = buildWatchSyncSnapshot({
+          tier: 'classic',
+          activeFasting,
+          currentStreak: 5,
+          hasCheckedToday: true,
+          todayWaterMl: 1000,
+          todayMeditationMinutes: 15,
+          todayCravingSurvivedCount: 1,
+          language: lang,
+          now,
+        });
+        assert.notEqual(snap.stageTitleEn, enSnap.stageTitleEn, `${lang} watch stageTitleEn leaked EN`);
+        assert.notEqual(snap.shichenEn, enSnap.shichenEn, `${lang} watch shichenEn leaked EN`);
+      }
+
+      const zhSnap = buildWatchSyncSnapshot({
+        tier: 'classic',
+        activeFasting,
+        currentStreak: 5,
+        hasCheckedToday: true,
+        todayWaterMl: 1000,
+        todayMeditationMinutes: 15,
+        todayCravingSurvivedCount: 1,
+        language: 'zh',
+        now,
+      });
+      const hantSnap = buildWatchSyncSnapshot({
+        tier: 'classic',
+        activeFasting,
+        currentStreak: 5,
+        hasCheckedToday: true,
+        todayWaterMl: 1000,
+        todayMeditationMinutes: 15,
+        todayCravingSurvivedCount: 1,
+        language: 'zh-Hant',
+        now,
+      });
+      assert.strictEqual(zhSnap.stageTitleEn, enSnap.stageTitleEn);
+      assert.strictEqual(hantSnap.stageTitleEn, enSnap.stageTitleEn);
+      assert.ok(zhSnap.stageTitleZh.length > 0 && hantSnap.shichenZh.length > 0);
+
+      const widSrc = fs.readFileSync(path.join(process.cwd(), 'src/utils/widgetSnapshot.ts'), 'utf8');
+      for (const token of [
+        'tx(lang, state.stage.titleEn)',
+        'tx(lang, shichen.nameEn)',
+        'tx(lang, solarTerm.nameEn)',
+        'tx(lang, solarTerm.quoteEn)',
+      ]) {
+        assert.ok(widSrc.includes(token), `widgetSnapshot.ts missing ${token}`);
+      }
+
+      const watchSrc = fs.readFileSync(path.join(process.cwd(), 'src/utils/watchSync.ts'), 'utf8');
+      for (const token of ['tx(lang, rhythm.stage.titleEn)', 'tx(lang, shichen.nameEn)']) {
+        assert.ok(watchSrc.includes(token), `watchSync.ts missing ${token}`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

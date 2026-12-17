@@ -1,6 +1,7 @@
 import type { ActiveFastingState, FastingTier } from '../types';
 import { getChineseShichen, getSundialRhythmState, toZhHantFastingRhythmText } from './fastingRhythm';
 import { isTraditionalChineseLanguage } from './date';
+import { tx } from '../i18n/uiPhrasebook';
 
 export interface WatchSyncSnapshot {
   updatedAt: number;
@@ -122,9 +123,9 @@ export function buildWatchSyncSnapshot(params: {
       ? Math.min(168, safeRound(params.activeFasting.durationHours, 1, 16))
       : Math.min(48, safeRound(rhythm.tier.fastingHours, 12, 16)),
     stageTitleZh: isHant ? toZhHantFastingRhythmText(rhythm.stage.titleZh) : rhythm.stage.titleZh,
-    stageTitleEn: rhythm.stage.titleEn,
+    stageTitleEn: tx(lang, rhythm.stage.titleEn),
     shichenZh: isHant ? toZhHantFastingRhythmText(shichen.nameZh) : shichen.nameZh,
-    shichenEn: shichen.nameEn,
+    shichenEn: tx(lang, shichen.nameEn),
     currentStreak: safeRound(params.currentStreak, 0, 0),
     hasCheckedToday: Boolean(params.hasCheckedToday),
     todayWaterMl: safeRound(params.todayWaterMl, 0, 0),

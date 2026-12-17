@@ -4,6 +4,7 @@ import { getChineseShichen, getSundialRhythmState, toZhHantFastingRhythmText } f
 import { getSolarTermInfo, toZhHantSolarTermText } from './solarTerm';
 import { isTraditionalChineseLanguage } from './date';
 import { pushWidgetAndLiveActivitySnapshot } from '../services/widgetBridge';
+import { tx } from '../i18n/uiPhrasebook';
 
 const WIDGET_SNAPSHOT_KEY = '@guowu_widget_snapshot';
 
@@ -79,14 +80,14 @@ export async function saveWidgetSnapshot(params: {
     fastingElapsedMinutes: state.fastingElapsedMinutes,
     stageId: state.stage.id,
     stageTitleZh: isHant ? toZhHantFastingRhythmText(state.stage.titleZh) : state.stage.titleZh,
-    stageTitleEn: state.stage.titleEn,
+    stageTitleEn: tx(lang, state.stage.titleEn),
     shichenZh: isHant ? toZhHantFastingRhythmText(shichen.nameZh) : shichen.nameZh,
-    shichenEn: shichen.nameEn,
+    shichenEn: tx(lang, shichen.nameEn),
     solarTermZh: isHant ? toZhHantSolarTermText(solarTerm.nameZh) : solarTerm.nameZh,
-    solarTermEn: solarTerm.nameEn,
+    solarTermEn: tx(lang, solarTerm.nameEn),
     solarTermSeal: isHant ? toZhHantSolarTermText(solarTerm.sealText) : solarTerm.sealText,
     solarTermQuoteZh: isHant ? toZhHantSolarTermText(solarTerm.quoteZh) : solarTerm.quoteZh,
-    solarTermQuoteEn: solarTerm.quoteEn,
+    solarTermQuoteEn: tx(lang, solarTerm.quoteEn),
     fastStartEpochMs:
       params.activeFasting && Number.isFinite(params.activeFasting.startTime)
         ? params.activeFasting.startTime
