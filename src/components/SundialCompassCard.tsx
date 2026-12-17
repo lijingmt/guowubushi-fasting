@@ -21,7 +21,11 @@ import {
 } from '../utils/fastingRhythm';
 import { addLocalDays, formatClockHour, getLocalDateString, isChineseLanguage } from '../utils/date';
 import { getSolarTermInfo, toZhHantSolarTermText } from '../utils/solarTerm';
-import { getQiZhengHourSnapshot } from '../utils/qizheng';
+import {
+  getQiZhengHourSnapshot,
+  localizeQiZhengLuminaryShort,
+  toZhHantQiZhengText,
+} from '../utils/qizheng';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
@@ -513,13 +517,17 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
           >
             <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text, flex: 1 }} numberOfLines={1}>
               {isZh
-                ? `🪐 ${isHant ? '七政值時' : '七政值时'}：${qiZheng.luminary.shortZh}（${qiZheng.wangXiang.labelZh}） · ${qiZheng.meridian.shichenZh}${qiZheng.meridian.organShortZh}`
+                ? isHant
+                  ? toZhHantQiZhengText(
+                      `🪐 七政值时：${qiZheng.luminary.shortZh}（${qiZheng.wangXiang.labelZh}） · ${qiZheng.meridian.shichenZh}${qiZheng.meridian.organShortZh}`
+                    )
+                  : `🪐 七政值时：${qiZheng.luminary.shortZh}（${qiZheng.wangXiang.labelZh}） · ${qiZheng.meridian.shichenZh}${qiZheng.meridian.organShortZh}`
                 : isEs
-                ? `🧭 Reloj Corporal: ${tx('es', qiZheng.luminary.shortEn)} (${tx('es', qiZheng.wangXiang.shortEn)}) · ${tx('es', qiZheng.meridian.organEn)}`
+                ? `🧭 Reloj Corporal: ${localizeQiZhengLuminaryShort(qiZheng.luminary, language)} (${tx('es', qiZheng.wangXiang.shortEn)}) · ${tx('es', qiZheng.meridian.organEn)}`
                 : txf(
                     language,
                     "🧭 Body Clock: {0} ({1}) · {2}",
-                    tx(language, qiZheng.luminary.shortEn),
+                    localizeQiZhengLuminaryShort(qiZheng.luminary, language),
                     tx(language, qiZheng.wangXiang.shortEn),
                     tx(language, qiZheng.meridian.organEn)
                   )}

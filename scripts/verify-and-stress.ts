@@ -367,6 +367,7 @@ import {
 } from '../src/utils/cravingTide';
 import { computeResponsiveLayout } from '../src/utils/responsiveLayout';
 import {
+  SEVEN_LUMINARIES,
   CHALDEAN_ORDER,
   WEEKDAY_RULER,
   getMeridianForHour,
@@ -374,10 +375,14 @@ import {
   getQiZhengHourSnapshot,
   getSeasonalElement,
   getWangXiangStatus,
+  localizeQiZhengGlyphLegend,
+  localizeQiZhengLuminaryShort,
   localizeQiZhengResonance,
   localizeQiZhengSeasonLabel,
   localizeQiZhengWangXiangGuidance,
+  toZhHantQiZhengText,
   type FiveElement,
+  type LuminaryId,
 } from '../src/utils/qizheng';
 import {
   PHYSIOLOGICAL_NODES,
@@ -19426,12 +19431,16 @@ async function main() {
       );
 
       const qzSrc = fs.readFileSync(path.join(screensDir, 'QiZhengScreen.tsx'), 'utf8');
-      for (const el of ['Sun', 'Moon', 'Wood', 'Fire', 'Earth', 'Metal', 'Water']) {
-        assert.ok(qzSrc.includes(`tx(language, '${el}')`), `QiZhengScreen.tsx missing tx(language, '${el}') in glyph legend`);
-      }
+      assert.ok(
+        qzSrc.includes('localizeQiZhengGlyphLegend(language)') ||
+          ['Sun', 'Moon', 'Wood', 'Fire', 'Earth', 'Metal', 'Water'].every((el) =>
+            qzSrc.includes(`tx(language, '${el}')`)
+          ),
+        'QiZhengScreen.tsx missing 15-lang glyph legend'
+      );
       const intlLangs = ['ja', 'ko', 'fr', 'de', 'pt', 'ru', 'ar', 'it', 'hi', 'vi', 'th', 'es'] as const;
       for (const lang of intlLangs) {
-        const legend = `日 ${tx(lang, 'Sun')} · 月 ${tx(lang, 'Moon')} · 木 ${tx(lang, 'Wood')} · 火 ${tx(lang, 'Fire')} · 土 ${tx(lang, 'Earth')} · 金 ${tx(lang, 'Metal')} · 水 ${tx(lang, 'Water')}`;
+        const legend = localizeQiZhengGlyphLegend(lang);
         assert.ok(legend.length > 20, `Legend empty for ${lang}`);
       }
 
@@ -35692,6 +35701,108 @@ async function main() {
       assert.ok(sundialSrc.includes('localizePhysiologicalStageShort'), 'SundialCompassCard missing localizePhysiologicalStageShort');
       assert.ok(friendsSrc.includes('getBuddyLampButtonCopy'), 'FriendsScreen missing getBuddyLampButtonCopy');
       assert.strictEqual(friendsSrc.includes('tx(language, "Light")'), false, 'FriendsScreen still calls homograph tx(language, "Light")');
+    }
+  );
+
+  await runSection(
+    '699. Sprint 607 — QiZheng 7-Luminary Short Labels, Glyph Legend (Zero 水分 Homograph) & Home Banner zh-Hant Parity',
+    () => {
+      const lumIds: LuminaryId[] = ['sun', 'moon', 'wood', 'fire', 'earth', 'metal', 'water'];
+      const locales16 = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+
+      const hangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+      const ruRe = /[\u0400-\u04ff]/;
+
+      for (const loc of locales16) {
+        for (const lumId of lumIds) {
+          const val = localizeQiZhengLuminaryShort(lumId, loc);
+          assert.ok(val.trim().length > 0, `empty luminary short ${loc}:${lumId}`);
+          if (loc === 'ja') {
+            assert.strictEqual(val.includes('水分'), false, `ja leaked hydration homograph 水分 for ${lumId}: ${val}`);
+          } else if (loc === 'ko') {
+            assert.ok(hangulRe.test(val) && !cjkRe.test(val), `ko luminary must be pure Hangul for ${lumId}: ${val}`);
+          } else if (loc === 'ar') {
+            assert.ok(arRe.test(val), `ar luminary missing Arabic script for ${lumId}: ${val}`);
+          } else if (loc === 'hi') {
+            assert.ok(hiRe.test(val), `hi luminary missing Devanagari script for ${lumId}: ${val}`);
+          } else if (loc === 'th') {
+            assert.ok(thRe.test(val), `th luminary missing Thai script for ${lumId}: ${val}`);
+          } else if (loc === 'ru') {
+            assert.ok(ruRe.test(val), `ru luminary missing Cyrillic script for ${lumId}: ${val}`);
+          } else if (loc === 'id') {
+            assert.notStrictEqual(val, localizeQiZhengLuminaryShort(lumId, 'en'), `id luminary fell back to English for ${lumId}`);
+          }
+        }
+      }
+
+      // Specific Japanese Water element check (水, never 水分)
+      assert.strictEqual(localizeQiZhengLuminaryShort('water', 'ja'), '水');
+      assert.strictEqual(localizeQiZhengLuminaryShort(SEVEN_LUMINARIES.water, 'ja'), '水');
+
+      // Glyph legend across non-Chinese locales + in-ID alias
+      const glyphs = ['日', '月', '木', '火', '土', '金', '水'];
+      for (const loc of locales16) {
+        const legend = localizeQiZhengGlyphLegend(loc);
+        for (const g of glyphs) {
+          assert.ok(legend.includes(g), `glyph legend missing ${g} for ${loc}: ${legend}`);
+        }
+      }
+      const jaLegend = localizeQiZhengGlyphLegend('ja');
+      assert.strictEqual(jaLegend.includes('水分'), false, `ja glyph legend leaked 水分: ${jaLegend}`);
+      assert.ok(jaLegend.includes('水 水'), `ja glyph legend missing 水 水: ${jaLegend}`);
+      assert.strictEqual(
+        localizeQiZhengGlyphLegend('in-ID'),
+        localizeQiZhengGlyphLegend('id'),
+        'in-ID glyph legend mismatch with id'
+      );
+
+      // localizeQiZhengResonance for a Water-luminary hour must never leak 水分 in Japanese
+      const schedule = getQiZheng24HourSchedule(new Date('2026-04-06T00:00:00'));
+      const waterHourSnap = schedule.find((s) => s.luminary.id === 'water');
+      assert.ok(waterHourSnap, 'missing water-luminary hour snapshot in 24h schedule');
+      const jaRes = localizeQiZhengResonance(waterHourSnap, 'ja');
+      assert.strictEqual(jaRes.includes('水分'), false, `ja resonance leaked 水分: ${jaRes}`);
+
+      // zh-Hant conversion preserves 丑時 and converts 胆经 -> 膽經
+      assert.strictEqual(toZhHantQiZhengText('丑时胆经'), '丑時膽經');
+
+      // Static wiring checks on QiZhengScreen & SundialCompassCard
+      const qzScreenSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/QiZhengScreen.tsx'),
+        'utf8'
+      );
+      const sundialSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/SundialCompassCard.tsx'),
+        'utf8'
+      );
+      assert.ok(qzScreenSrc.includes('localizeQiZhengGlyphLegend'), 'QiZhengScreen missing localizeQiZhengGlyphLegend');
+      assert.ok(qzScreenSrc.includes('localizeQiZhengLuminaryShort'), 'QiZhengScreen missing localizeQiZhengLuminaryShort');
+      assert.strictEqual(qzScreenSrc.includes("tx(language, 'Water')"), false, 'QiZhengScreen still calls homograph tx(language, Water)');
+      assert.strictEqual(qzScreenSrc.includes('.luminary.shortEn)'), false, 'QiZhengScreen still calls raw luminary.shortEn in tx()');
+      assert.ok(sundialSrc.includes('localizeQiZhengLuminaryShort'), 'SundialCompassCard missing localizeQiZhengLuminaryShort');
+      assert.ok(sundialSrc.includes('toZhHantQiZhengText'), 'SundialCompassCard missing toZhHantQiZhengText');
+      assert.strictEqual(sundialSrc.includes('luminary.shortEn)'), false, 'SundialCompassCard still calls raw luminary.shortEn in tx()');
     }
   );
 

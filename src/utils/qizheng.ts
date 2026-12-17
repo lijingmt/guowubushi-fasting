@@ -963,6 +963,184 @@ function resolveQiZhengLocaleKey(language: Language | string): QiZhengLocaleKey 
     : null;
 }
 
+const LUMINARY_ORDER: readonly LuminaryId[] = [
+  'sun',
+  'moon',
+  'wood',
+  'fire',
+  'earth',
+  'metal',
+  'water',
+] as const;
+
+export const QIZHENG_LUMINARY_SHORT_I18N: Record<
+  'en' | QiZhengLocaleKey,
+  Record<LuminaryId, string>
+> = {
+  en: {
+    sun: 'Sun',
+    moon: 'Moon',
+    wood: 'Wood',
+    fire: 'Fire',
+    earth: 'Earth',
+    metal: 'Metal',
+    water: 'Water',
+  },
+  es: {
+    sun: 'Sol',
+    moon: 'Luna',
+    wood: 'Madera',
+    fire: 'Fuego',
+    earth: 'Tierra',
+    metal: 'Metal',
+    water: 'Agua',
+  },
+  ja: {
+    sun: '太陽',
+    moon: '太陰',
+    wood: '木',
+    fire: '火',
+    earth: '土',
+    metal: '金',
+    water: '水',
+  },
+  ko: {
+    sun: '태양',
+    moon: '태음',
+    wood: '목',
+    fire: '화',
+    earth: '토',
+    metal: '금',
+    water: '수',
+  },
+  fr: {
+    sun: 'Soleil',
+    moon: 'Lune',
+    wood: 'Bois',
+    fire: 'Feu',
+    earth: 'Terre',
+    metal: 'Métal',
+    water: 'Eau',
+  },
+  de: {
+    sun: 'Sonne',
+    moon: 'Mond',
+    wood: 'Holz',
+    fire: 'Feuer',
+    earth: 'Erde',
+    metal: 'Metall',
+    water: 'Wasser',
+  },
+  pt: {
+    sun: 'Sol',
+    moon: 'Lua',
+    wood: 'Madeira',
+    fire: 'Fogo',
+    earth: 'Terra',
+    metal: 'Metal',
+    water: 'Água',
+  },
+  it: {
+    sun: 'Sole',
+    moon: 'Luna',
+    wood: 'Legno',
+    fire: 'Fuoco',
+    earth: 'Terra',
+    metal: 'Metallo',
+    water: 'Acqua',
+  },
+  ru: {
+    sun: 'Солнце',
+    moon: 'Луна',
+    wood: 'Дерево',
+    fire: 'Огонь',
+    earth: 'Земля',
+    metal: 'Металл',
+    water: 'Вода',
+  },
+  ar: {
+    sun: 'الشمس',
+    moon: 'القمر',
+    wood: 'الخشب',
+    fire: 'النار',
+    earth: 'الأرض',
+    metal: 'المعدن',
+    water: 'الماء',
+  },
+  hi: {
+    sun: 'सूर्य',
+    moon: 'चंद्र',
+    wood: 'काष्ठ',
+    fire: 'अग्नि',
+    earth: 'पृथ्वी',
+    metal: 'धातु',
+    water: 'जल',
+  },
+  th: {
+    sun: 'อาทิตย์',
+    moon: 'จันทร์',
+    wood: 'ไม้',
+    fire: 'ไฟ',
+    earth: 'ดิน',
+    metal: 'ทอง',
+    water: 'น้ำ',
+  },
+  vi: {
+    sun: 'Nhật',
+    moon: 'Nguyệt',
+    wood: 'Mộc',
+    fire: 'Hỏa',
+    earth: 'Thổ',
+    metal: 'Kim',
+    water: 'Thủy',
+  },
+  id: {
+    sun: 'Matahari',
+    moon: 'Bulan',
+    wood: 'Kayu',
+    fire: 'Api',
+    earth: 'Tanah',
+    metal: 'Logam',
+    water: 'Air',
+  },
+};
+
+/**
+ * Localizes a QiZheng Seven-Luminary short label across all 16 locales without
+ * falling back to UI phrasebook homographs such as Japanese "Water" -> "水分".
+ */
+export function localizeQiZhengLuminaryShort(
+  luminary: LuminaryId | Pick<LuminaryMeta, 'id' | 'shortZh' | 'shortEn'>,
+  language: Language | string
+): string {
+  const meta =
+    typeof luminary === 'string'
+      ? SEVEN_LUMINARIES[luminary] ?? SEVEN_LUMINARIES.sun
+      : luminary;
+  if (isTraditionalChineseLanguage(language)) {
+    return toZhHantQiZhengText(meta.shortZh);
+  }
+  if (isChineseLanguage(language)) {
+    return meta.shortZh;
+  }
+  const key = resolveQiZhengLocaleKey(language);
+  if (key) {
+    return QIZHENG_LUMINARY_SHORT_I18N[key][meta.id] ?? meta.shortEn;
+  }
+  return QIZHENG_LUMINARY_SHORT_I18N.en[meta.id] ?? meta.shortEn;
+}
+
+/**
+ * Formats the 7-Luminary glyph legend strip (日 ... · 月 ... · ... · 水 ...)
+ * for non-Chinese locales while avoiding phrasebook homographs.
+ */
+export function localizeQiZhengGlyphLegend(language: Language | string): string {
+  return LUMINARY_ORDER.map((id) => {
+    const meta = SEVEN_LUMINARIES[id];
+    return `${meta.glyph} ${localizeQiZhengLuminaryShort(meta, language)}`;
+  }).join(' · ');
+}
+
 export function localizeQiZhengSeasonLabel(
   snapshot: Pick<QiZhengHourSnapshot, 'seasonElement' | 'seasonLabelZh' | 'seasonLabelEn'>,
   language: Language | string
@@ -1024,7 +1202,8 @@ export function localizeQiZhengResonance(
   if (key) {
     const copy = QIZHENG_I18N[key];
     const lumLabel =
-      copy.luminaryShort?.[snapshot.luminary.id] ?? tx(language, snapshot.luminary.shortEn);
+      copy.luminaryShort?.[snapshot.luminary.id] ??
+      localizeQiZhengLuminaryShort(snapshot.luminary, language);
     const organLabel =
       copy.organNames?.[snapshot.meridian.organEn] ?? tx(language, snapshot.meridian.organEn);
     const lumEl = snapshot.luminary.element;

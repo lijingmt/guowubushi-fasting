@@ -16,6 +16,8 @@ import { getLocalDateString, isChineseLanguage } from '../utils/date';
 import {
   MERIDIAN_SLOTS,
   getQiZheng24HourSchedule,
+  localizeQiZhengGlyphLegend,
+  localizeQiZhengLuminaryShort,
   localizeQiZhengResonance,
   localizeQiZhengSeasonLabel,
   localizeQiZhengWangXiangGuidance,
@@ -237,7 +239,7 @@ export const QiZhengScreen: React.FC = React.memo(() => {
             {isZh ? selected.hourLabel : tx(language, selected.hourLabelEn)}
           </SvgText>
           <SvgText x={cx} y={cy + 6} fontSize={isZh ? 14 : 11} fontWeight="800" fill={selected.luminary.color} textAnchor="middle">
-            {isZh ? `${selected.luminary.glyph}·${selected.wangXiang.labelZh}` : `${tx(language, selected.luminary.shortEn)}·${tx(language, selected.wangXiang.shortEn)}`}
+            {isZh ? `${selected.luminary.glyph}·${selected.wangXiang.labelZh}` : `${localizeQiZhengLuminaryShort(selected.luminary, language)}·${tx(language, selected.wangXiang.shortEn)}`}
           </SvgText>
           <SvgText x={cx} y={cy + 21} fontSize={isZh ? 9.5 : 8.5} fontWeight="600" fill={colors.textLight} textAnchor="middle">
             {isZh ? selected.meridian.organShortZh : tx(language, selected.meridian.organShortEn)}
@@ -285,9 +287,7 @@ export const QiZhengScreen: React.FC = React.memo(() => {
       </Text>
       {!isZh && (
         <Text style={[styles.glyphLegend, { color: colors.textSecondary }]}>
-          {isEs
-            ? '日 Sol · 月 Luna · 木 Madera · 火 Fuego · 土 Tierra · 金 Metal · 水 Agua'
-            : `日 ${tx(language, 'Sun')} · 月 ${tx(language, 'Moon')} · 木 ${tx(language, 'Wood')} · 火 ${tx(language, 'Fire')} · 土 ${tx(language, 'Earth')} · 金 ${tx(language, 'Metal')} · 水 ${tx(language, 'Water')}`}
+          {localizeQiZhengGlyphLegend(language)}
         </Text>
       )}
     </Card>
@@ -392,7 +392,7 @@ export const QiZhengScreen: React.FC = React.memo(() => {
               </View>
               <View style={styles.timelineCenter}>
                 <Text style={[styles.timelineLuminary, { color: colors.text }]}>
-                  {isZh ? zhText(`${slot.luminary.shortZh}（${slot.wangXiang.labelZh}）· ${slot.meridian.shichenZh}${slot.meridian.organShortZh}`) : `${tx(language, slot.luminary.shortEn)} · ${tx(language, slot.wangXiang.shortEn)} · ${tx(language, slot.meridian.organEn)}`}
+                  {isZh ? zhText(`${slot.luminary.shortZh}（${slot.wangXiang.labelZh}）· ${slot.meridian.shichenZh}${slot.meridian.organShortZh}`) : `${localizeQiZhengLuminaryShort(slot.luminary, language)} · ${tx(language, slot.wangXiang.shortEn)} · ${tx(language, slot.meridian.organEn)}`}
                 </Text>
                 <Text style={[styles.timelineTip, { color: colors.textLight }]} numberOfLines={1}>
                   {isZh ? zhText(slot.meridian.fastingActionZh) : tx(language, slot.meridian.fastingActionEn)}
