@@ -9961,6 +9961,102 @@ async function main() {
     );
   });
 
+  await runSection('181. Sprint 89: Harden Fasting Edit, Barcode/OCR i18n, Meal Satiety, Refeed Ritual, Still-Mind & Vitality Engines', () => {
+    // 1. fastingEdit
+    const badWin = validateEditedFastingWindow(Number.NaN, Number.NaN, Number.NaN);
+    assert.strictEqual(badWin.valid, false);
+    assert.ok(Number.isFinite(badWin.startTime) && Number.isFinite(badWin.endTime));
+    assert.strictEqual(formatFastTimestamp(Number.NaN, false), '--/-- --:--');
+
+    // 2. foodBarcodeAndOcr (i18n fallback & finite nutriments)
+    const offEn = parseOpenFoodFactsProduct(
+      {
+        status: 1,
+        product: {
+          nutriments: {
+            'energy-kcal_100g': Number.NaN,
+            proteins_100g: 10,
+            fat_100g: Number.POSITIVE_INFINITY,
+          },
+        },
+      },
+      '12345678',
+      false
+    );
+    assert.ok(offEn && offEn.name === 'Food 12345678');
+    assert.ok(offEn && !/[\u4e00-\u9fff]/.test(offEn.name));
+    assert.strictEqual(offEn?.calories, 40);
+
+    // 3. mealSatiety
+    const sat = getDailySatietySummary(
+      [
+        {
+          id: 'm1',
+          date: '2026-12-16',
+          type: 'lunch',
+          name: 'Egg',
+          calories: 300,
+          proteinGrams: 20,
+          satietyScore: Number.NaN,
+          time: '12:00',
+        },
+      ],
+      Number.POSITIVE_INFINITY
+    );
+    assert.strictEqual(sat.proteinGoalGrams, 70);
+    assert.ok(Number.isFinite(sat.avgSatietyScore) && sat.avgSatietyScore > 0);
+
+    // 4. refeedRitual
+    const ritual = buildRefeedRitual(Number.NaN);
+    assert.strictEqual(ritual.fastingHours, 16);
+    assert.strictEqual(ritual.intensity, 'standard');
+    assert.ok(!ritual.headlineEn.includes('NaN'));
+
+    // 5. stillMindChallenge (malformed date loop safety & NaN stats)
+    const smProg = computeStillMindProgress(
+      {
+        ...DEFAULT_STILL_MIND_STATE,
+        completedCycles: Number.NaN,
+        logs: {
+          invalid: {
+            date: 'invalid',
+            dayNumber: 1,
+            caughtCount: Number.POSITIVE_INFINITY,
+            chantCount: Number.NaN,
+            minutesPracticed: Number.NaN,
+            tags: { anxiety: Number.NaN },
+            completed: true,
+          },
+        },
+      },
+      'invalid'
+    );
+    assert.strictEqual(smProg.totalCaught, 0);
+    assert.strictEqual(smProg.completedCycles, 0);
+    assert.strictEqual(smProg.consecutiveDays, 1);
+
+    // 6. vitalityReset (NaN phase & malformed date loop safety)
+    const vitPhase = getVitalityPhaseAt(Number.NaN, 300);
+    assert.strictEqual(vitPhase.stageIndex, 0);
+    assert.ok(Number.isFinite(vitPhase.breathSecondsLeft) && vitPhase.breathSecondsLeft >= 1);
+
+    const vitStats = computeVitalityStats(
+      [
+        {
+          id: 'v1',
+          date: 'invalid',
+          timestamp: 1,
+          durationSec: Number.POSITIVE_INFINITY,
+          intention: 'deep_work',
+          hour: 8,
+        },
+      ],
+      'invalid'
+    );
+    assert.strictEqual(vitStats.totalMinutes, 0);
+    assert.strictEqual(vitStats.currentStreak, 1);
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

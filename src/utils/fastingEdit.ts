@@ -19,18 +19,19 @@ export function validateEditedFastingWindow(
   endTimeMs: number,
   nowMs: number = Date.now()
 ): FastingWindowValidationResult {
+  const safeNow = Number.isFinite(nowMs) ? nowMs : Date.now();
   if (!Number.isFinite(startTimeMs) || !Number.isFinite(endTimeMs)) {
     return {
       valid: false,
-      startTime: nowMs - 16 * 3600 * 1000,
-      endTime: nowMs,
+      startTime: safeNow - 16 * 3600 * 1000,
+      endTime: safeNow,
       durationMinutes: 0,
       durationHours: 0,
       reason: 'invalid_timestamp',
     };
   }
 
-  const clampedEnd = Math.min(nowMs, Math.round(endTimeMs));
+  const clampedEnd = Math.min(safeNow, Math.round(endTimeMs));
   const roundedStart = Math.round(startTimeMs);
   const diffMs = clampedEnd - roundedStart;
 
@@ -71,6 +72,7 @@ export function validateEditedFastingWindow(
 }
 
 export function formatFastTimestamp(ms: number, isZh: boolean): string {
+  if (!Number.isFinite(ms)) return '--/-- --:--';
   const d = new Date(ms);
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   const dd = String(d.getDate()).padStart(2, '0');

@@ -32,7 +32,8 @@ export interface FoodPhotoScanOutcome {
 const OFF_USER_AGENT = 'NoonFast-GuowuBushi/1.0.78 (https://guowubushi.net)';
 
 export async function lookupFoodByBarcode(
-  barcode: string
+  barcode: string,
+  isZh = true
 ): Promise<ParsedNutritionResult | null> {
   const clean = String(barcode || '').replace(/\D+/g, '');
   if (!clean) return null;
@@ -55,7 +56,7 @@ export async function lookupFoodByBarcode(
     );
     if (!resp.ok) return null;
     const json = await resp.json();
-    const parsed = parseOpenFoodFactsProduct(json, clean);
+    const parsed = parseOpenFoodFactsProduct(json, clean, isZh);
     if (parsed) {
       await saveLocalBarcodeEntry(clean, parsed);
     }
@@ -90,7 +91,7 @@ export async function scanFoodPhotoForBarcodeOrLabel(
     const recognizedText = String(raw?.recognizedText || '').trim();
 
     if (barcodes.length > 0) {
-      const hit = await lookupFoodByBarcode(barcodes[0]);
+      const hit = await lookupFoodByBarcode(barcodes[0], isZh);
       if (hit) {
         return {
           matched: hit,

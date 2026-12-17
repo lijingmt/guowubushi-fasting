@@ -179,8 +179,9 @@ export function getVitalityPhaseAt(
   totalSec: number,
   profile: VitalityProfile = 'classic_male'
 ): VitalityPhaseSnapshot {
-  const safeTotal = Math.max(60, totalSec);
-  const clampedElapsed = Math.max(0, Math.min(safeTotal, elapsedSec));
+  const safeTotal = Number.isFinite(totalSec) ? Math.max(60, totalSec) : 60;
+  const safeElapsed = Number.isFinite(elapsedSec) ? elapsedSec : 0;
+  const clampedElapsed = Math.max(0, Math.min(safeTotal, safeElapsed));
   const progress = clampedElapsed / safeTotal;
   const stages = profile === 'female_cycle' ? FEMALE_VITALITY_STAGES : VITALITY_STAGES;
 
@@ -225,15 +226,20 @@ export function computeVitalityStats(
 ): VitalityStats {
   const totalCount = records.length;
   const todayCount = records.filter((r) => r.date === todayDate).length;
-  const totalSeconds = records.reduce((sum, r) => sum + Math.max(0, r.durationSec || 0), 0);
+  const totalSeconds = records.reduce(
+    (sum, r) => sum + (typeof r.durationSec === 'number' && Number.isFinite(r.durationSec) && r.durationSec > 0 ? r.durationSec : 0),
+    0
+  );
   const totalMinutes = Math.round(totalSeconds / 60);
 
   const uniqueDates = new Set(records.map((r) => r.date));
   let currentStreak = 0;
   let cursor = uniqueDates.has(todayDate) ? todayDate : addLocalDays(todayDate, -1);
-  while (uniqueDates.has(cursor)) {
+  while (uniqueDates.has(cursor) && currentStreak < 3650) {
     currentStreak += 1;
-    cursor = addLocalDays(cursor, -1);
+    const nextCursor = addLocalDays(cursor, -1);
+    if (nextCursor === cursor) break;
+    cursor = nextCursor;
   }
 
   return {

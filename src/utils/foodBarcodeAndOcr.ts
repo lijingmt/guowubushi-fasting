@@ -143,46 +143,53 @@ export function parseChineseNutritionLabelText(
  */
 export function parseOpenFoodFactsProduct(
   payload: any,
-  barcode: string
+  barcode: string,
+  isZh: boolean = true
 ): ParsedNutritionResult | null {
   if (!payload || payload.status !== 1 || !payload.product) return null;
   const p = payload.product;
   const n = p.nutriments || {};
 
-  const name =
-    String(
+  const finiteVal = (v: unknown): number | null =>
+    typeof v === 'number' && Number.isFinite(v) ? v : null;
+
+  const rawName = isZh
+    ? p.product_name_zh ||
+      p.product_name_en ||
+      p.product_name ||
+      p.generic_name_zh ||
+      p.generic_name ||
+      ''
+    : p.product_name_en ||
+      p.product_name ||
       p.product_name_zh ||
-        p.product_name_en ||
-        p.product_name ||
-        p.generic_name_zh ||
-        p.generic_name ||
-        ''
-    ).trim() || `食品 ${barcode}`;
+      p.generic_name ||
+      p.generic_name_zh ||
+      '';
+  const name = String(rawName).trim() || (isZh ? `食品 ${barcode}` : `Food ${barcode}`);
 
   let kcal =
-    typeof n['energy-kcal_100g'] === 'number'
-      ? n['energy-kcal_100g']
-      : typeof n['energy-kcal_value'] === 'number'
-      ? n['energy-kcal_value']
-      : null;
+    finiteVal(n['energy-kcal_100g']) ??
+    finiteVal(n['energy-kcal_value']);
 
   if (kcal === null) {
     const kj =
-      typeof n['energy-kj_100g'] === 'number'
-        ? n['energy-kj_100g']
-        : typeof n.energy_100g === 'number'
-        ? n.energy_100g
-        : null;
+      finiteVal(n['energy-kj_100g']) ??
+      finiteVal(n.energy_100g);
     if (kj !== null) {
       kcal = kj / 4.184;
     }
   }
 
-  const protein = typeof n.proteins_100g === 'number' ? Math.round(n.proteins_100g) : 0;
-  const carbs = typeof n.carbohydrates_100g === 'number' ? Math.round(n.carbohydrates_100g) : undefined;
-  const fat = typeof n.fat_100g === 'number' ? Math.round(n.fat_100g) : undefined;
-  const sodium =
-    typeof n.sodium_100g === 'number' ? Math.round(n.sodium_100g * 1000) : undefined;
+  const rawProtein = finiteVal(n.proteins_100g);
+  const rawCarbs = finiteVal(n.carbohydrates_100g);
+  const rawFat = finiteVal(n.fat_100g);
+  const rawSodium = finiteVal(n.sodium_100g);
+
+  const protein = rawProtein !== null ? Math.max(0, Math.round(rawProtein)) : 0;
+  const carbs = rawCarbs !== null ? Math.max(0, Math.round(rawCarbs)) : undefined;
+  const fat = rawFat !== null ? Math.max(0, Math.round(rawFat)) : undefined;
+  const sodium = rawSodium !== null ? Math.max(0, Math.round(rawSodium * 1000)) : undefined;
 
   const roundedKcal = Math.max(
     0,
@@ -226,8 +233,10 @@ export async function loadLocalBarcodeEntry(
   try {
     const raw = await AsyncStorage.getItem(LOCAL_BARCODE_CACHE_KEY);
     if (!raw) return null;
-    const map = JSON.parse(raw) as Record<string, ParsedNutritionResult>;
-    const hit = map?.[barcode];
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const map = parsed as Record<string, ParsedNutritionResult>;
+    const hit = map[barcode];
     return hit ? { ...hit, barcode, source: 'local_cache' } : null;
   } catch {
     return null;
@@ -241,7 +250,11 @@ export async function saveLocalBarcodeEntry(
   if (!barcode) return;
   try {
     const raw = await AsyncStorage.getItem(LOCAL_BARCODE_CACHE_KEY);
-    const map = raw ? (JSON.parse(raw) as Record<string, ParsedNutritionResult>) : {};
+    const parsed = raw ? JSON.parse(raw) : {};
+    const map: Record<string, ParsedNutritionResult> =
+      parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? (parsed as Record<string, ParsedNutritionResult>)
+        : {};
     map[barcode] = { ...entry, barcode };
     await AsyncStorage.setItem(LOCAL_BARCODE_CACHE_KEY, JSON.stringify(map));
   } catch {

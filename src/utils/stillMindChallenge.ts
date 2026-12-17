@@ -252,28 +252,33 @@ export function computeStillMindProgress(
   state: StillMindState,
   todayDate: string = getLocalDateString()
 ): StillMindProgress {
+  const safeNonNeg = (n: unknown): number =>
+    typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : 0;
+
   const logs = state.logs || {};
   const todayLog = logs[todayDate];
-  const todayCaught = todayLog?.caughtCount || 0;
-  const todayChants = todayLog?.chantCount || 0;
-  const todayMinutes = todayLog?.minutesPracticed || 0;
+  const todayCaught = safeNonNeg(todayLog?.caughtCount);
+  const todayChants = safeNonNeg(todayLog?.chantCount);
+  const todayMinutes = safeNonNeg(todayLog?.minutesPracticed);
   const todayDone = Boolean(todayLog?.completed);
 
   let consecutiveDays = 0;
   let cursor = todayDone ? todayDate : addLocalDays(todayDate, -1);
-  while (logs[cursor]?.completed) {
+  while (logs[cursor]?.completed && consecutiveDays < 3650) {
     consecutiveDays += 1;
-    cursor = addLocalDays(cursor, -1);
+    const nextCursor = addLocalDays(cursor, -1);
+    if (nextCursor === cursor) break;
+    cursor = nextCursor;
   }
 
   let totalCaught = 0;
   const tagTotals: Partial<Record<DistractionTag, number>> = {};
   for (const log of Object.values(logs)) {
-    totalCaught += log.caughtCount || 0;
-    if (log.tags) {
+    totalCaught += safeNonNeg(log?.caughtCount);
+    if (log?.tags) {
       for (const [tag, cnt] of Object.entries(log.tags)) {
         const t = tag as DistractionTag;
-        tagTotals[t] = (tagTotals[t] || 0) + (cnt || 0);
+        tagTotals[t] = (tagTotals[t] || 0) + safeNonNeg(cnt);
       }
     }
   }
@@ -297,7 +302,7 @@ export function computeStillMindProgress(
     active: state.active,
     currentDay,
     consecutiveDays,
-    completedCycles: state.completedCycles || 0,
+    completedCycles: safeNonNeg(state.completedCycles),
     totalCaught,
     todayCaught,
     todayChants,

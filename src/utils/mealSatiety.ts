@@ -244,7 +244,9 @@ export function getDailySatietySummary(
   meals: MealRecord[],
   dailyProteinGoalGrams = 70
 ): DailySatietySummary {
-  const goal = Math.max(30, Math.round(dailyProteinGoalGrams || 70));
+  const goal = Number.isFinite(dailyProteinGoalGrams)
+    ? Math.max(30, Math.round(dailyProteinGoalGrams || 70))
+    : 70;
 
   if (!meals || meals.length === 0) {
     return {
@@ -274,7 +276,7 @@ export function getDailySatietySummary(
       : 10;
     totalProteinGrams += protein;
     const score =
-      typeof meal.satietyScore === 'number'
+      typeof meal.satietyScore === 'number' && Number.isFinite(meal.satietyScore)
         ? meal.satietyScore
         : computeMealSatietyScore({
             proteinGrams: protein,
