@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import type { PosterStyleId, UserStats } from '../types';
 import { getSolarTermInfo } from '../utils/solarTerm';
@@ -10,7 +10,10 @@ import { tx } from '../i18n/uiPhrasebook';
 
 export { POSTER_STYLES, type PosterStyleMeta };
 
-const ANDROID_APK_URL = 'https://guowubushi.net/download/app-release.apk';
+const SHARE_QR_URL =
+  Platform.OS === 'ios'
+    ? 'https://apps.apple.com/app/id6762360504'
+    : 'https://guowubushi.net';
 
 interface DailyZenPosterProps {
   stats: UserStats;
@@ -107,7 +110,7 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = ({
             <Text style={[styles.footerSub, { color: palette.mutedColor }]}>guowubushi.net</Text>
           </View>
           <View style={[styles.qrFrame, { backgroundColor: palette.qrBg, borderColor: palette.border }]}>
-            <QRCode value={ANDROID_APK_URL} size={46} color={palette.qrColor} backgroundColor={palette.qrBg} />
+            <QRCode value={SHARE_QR_URL} size={46} color={palette.qrColor} backgroundColor={palette.qrBg} />
           </View>
         </View>
       </View>

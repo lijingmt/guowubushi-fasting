@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
+  Platform,
   ScrollView,
   Share,
   StyleSheet,
@@ -41,7 +42,10 @@ import {
 import { fs, rs, vs } from '../theme/responsive';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
-const ANDROID_APK_URL = 'https://guowubushi.net/download/app-release.apk';
+const SHARE_QR_URL =
+  Platform.OS === 'ios'
+    ? 'https://apps.apple.com/app/id6762360504'
+    : 'https://guowubushi.net';
 const MINI_CHART_W = 264;
 const MINI_CHART_H = 62;
 
@@ -113,7 +117,9 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
   const effectiveTotal = analytics.summary.totalMinutes;
   const effectiveSessions = analytics.summary.sessionCount;
   const effectiveLongest = analytics.summary.longestSession;
-  const effectiveToday = Math.max(todayMinutes, analytics.summary.todayMinutes);
+  const safeTodayProp =
+    Number.isFinite(todayMinutes) && todayMinutes > 0 ? todayMinutes : 0;
+  const effectiveToday = Math.max(safeTodayProp, analytics.summary.todayMinutes);
 
   const heroParts = formatMeditationDurationParts(effectiveTotal, language);
   const longestParts = formatMeditationDurationParts(effectiveLongest, language);
@@ -533,7 +539,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
             ]}
           >
             <QRCode
-              value={ANDROID_APK_URL}
+              value={SHARE_QR_URL}
               size={42}
               color={palette.qrColor}
               backgroundColor={palette.qrBg}

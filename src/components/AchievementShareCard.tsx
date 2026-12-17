@@ -1,5 +1,5 @@
-import React, { useRef } from 'react';
-import { View, Text, StyleSheet, Image, ScrollView } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Platform, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { captureRef } from 'react-native-view-shot';
 import { Paths, File } from 'expo-file-system';
@@ -27,6 +27,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
   colors,
 }) => {
   const viewRef = useRef<View>(null);
+  const [isSharing, setIsSharing] = useState(false);
 
   const getAchievementEmoji = (key: string): string => {
     const emojiMap: Record<string, string> = {
@@ -76,6 +77,8 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
   const getDownloadText = () => (isZh ? '下载app：' : tx(language, 'Download the app:'));
 
   const shareAchievement = async () => {
+    if (isSharing) return;
+    setIsSharing(true);
     try {
       const uri = await captureRef(viewRef, {
         format: 'png',
@@ -84,6 +87,9 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
 
       const sourceFile = new File(uri);
       const destFile = new File(Paths.cache, 'achievement.png');
+      if (destFile.exists) {
+        destFile.delete();
+      }
       await sourceFile.copy(destFile);
 
       await shareAsync(destFile.uri, {
@@ -92,6 +98,21 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
       });
     } catch (error) {
       console.error('Error sharing achievement:', error);
+      const fallbackUrl =
+        Platform.OS === 'ios'
+          ? 'https://apps.apple.com/app/id6762360504'
+          : 'https://guowubushi.net';
+      try {
+        await Share.share({
+          message: isZh
+            ? `我在「过午不食」已连续 ${stats.currentStreak} 天，累计 ${stats.totalCompletedDays} 天。${fallbackUrl}`
+            : `${tx(language, 'My Fasting Journey')}: ${stats.currentStreak} (${tx(language, 'Day Streak')}) · ${stats.totalCompletedDays} (${tx(language, 'Total Days')}) ${fallbackUrl}`,
+        });
+      } catch {
+        // user cancelled share sheet
+      }
+    } finally {
+      setIsSharing(false);
     }
   };
 
@@ -134,7 +155,9 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
           </View>
           <View style={styles.statDivider} />
           <View style={styles.mainStatItem}>
-            <Text style={styles.mainStatValue}>{stats.totalCaloriesSaved.toLocaleString()}</Text>
+            <Text style={styles.mainStatValue}>
+              {(Number.isFinite(stats.totalCaloriesSaved) ? stats.totalCaloriesSaved : 0).toLocaleString()}
+            </Text>
             <Text style={styles.mainStatLabel}>
               {isZh ? '节省卡路里' : tx(language, 'kcal Saved')}
             </Text>
@@ -179,7 +202,9 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
         <View style={styles.footer}>
           <View style={styles.footerLine} />
           <Text style={styles.footerText}>{getDownloadText()}</Text>
-          <Text style={styles.footerLink}>apps.apple.com/app/id6762360504</Text>
+          <Text style={styles.footerLink}>
+            {Platform.OS === 'ios' ? 'apps.apple.com/app/id6762360504' : 'guowubushi.net'}
+          </Text>
           <Text style={styles.footerBrand}>
             {language === 'zh' || language === 'zh-Hant' ? '「过午不食」东方节律轻断食' : tx(language, "NoonFast · Circadian Zen Fasting")}
           </Text>
@@ -187,6 +212,13 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
       </View>
     </View>
   );
+
+  const shareLabel =
+    language === 'zh' || language === 'zh-Hant'
+      ? '📤 分享成就'
+      : language === 'es'
+      ? '📤 Compartir'
+      : tx(language, 'Share Achievement');
 
   return (
     <>
@@ -202,9 +234,22 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
 
       {/* Share button */}
       <View style={styles.shareButtonContainer}>
-        <Text style={styles.shareButton} onPress={shareAchievement}>
-          {(language === 'zh' || language === 'zh-Hant') ? '📤 分享成就' : language === 'es' ? '📤 Compartir' : tx(language, "📤 Share Achievement")}
-        </Text>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={shareLabel}
+          accessibilityState={{ disabled: isSharing, busy: isSharing }}
+          disabled={isSharing}
+          onPress={shareAchievement}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.shareButton}>
+            {language === 'zh' || language === 'zh-Hant'
+              ? '📤 分享成就'
+              : language === 'es'
+              ? '📤 Compartir'
+              : tx(language, '📤 Share Achievement')}
+          </Text>
+        </TouchableOpacity>
       </View>
     </>
   );

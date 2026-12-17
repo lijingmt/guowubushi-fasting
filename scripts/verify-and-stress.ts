@@ -10694,6 +10694,49 @@ async function main() {
     );
   });
 
+  await runSection('196. Sprint 104: Platform-Compliant Share QR Codes, AchievementShareCard Crash Fix & RetentionScreen Polish', () => {
+    const repoRoot = process.cwd();
+
+    const posterSrc = fs.readFileSync(path.join(repoRoot, 'src/components/DailyZenPoster.tsx'), 'utf8');
+    assert.ok(
+      posterSrc.includes('SHARE_QR_URL') &&
+      posterSrc.includes("Platform.OS === 'ios'") &&
+      posterSrc.includes('apps.apple.com/app/id6762360504') &&
+      !posterSrc.includes('app-release.apk'),
+      'DailyZenPoster.tsx missing platform-compliant SHARE_QR_URL or retains app-release.apk'
+    );
+
+    const medShareSrc = fs.readFileSync(path.join(repoRoot, 'src/components/MeditationShareCard.tsx'), 'utf8');
+    assert.ok(
+      medShareSrc.includes('SHARE_QR_URL') &&
+      medShareSrc.includes("Platform.OS === 'ios'") &&
+      medShareSrc.includes('apps.apple.com/app/id6762360504') &&
+      medShareSrc.includes('safeTodayProp') &&
+      medShareSrc.includes('Number.isFinite(todayMinutes)') &&
+      !medShareSrc.includes('app-release.apk'),
+      'MeditationShareCard.tsx missing platform-compliant SHARE_QR_URL, safeTodayProp guard, or retains app-release.apk'
+    );
+
+    const achShareSrc = fs.readFileSync(path.join(repoRoot, 'src/components/AchievementShareCard.tsx'), 'utf8');
+    assert.ok(
+      achShareSrc.includes('if (destFile.exists)') &&
+      achShareSrc.includes('destFile.delete()') &&
+      achShareSrc.includes("Platform.OS === 'ios' ? 'apps.apple.com/app/id6762360504' : 'guowubushi.net'") &&
+      achShareSrc.includes('<TouchableOpacity') &&
+      achShareSrc.includes('accessibilityRole="button"') &&
+      achShareSrc.includes('busy: isSharing'),
+      'AchievementShareCard.tsx missing destFile cleanup, platform-conditional footer URL, or accessible TouchableOpacity'
+    );
+
+    const retentionSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/RetentionScreen.tsx'), 'utf8');
+    assert.ok(
+      retentionSrc.includes('const clampPct =') &&
+      retentionSrc.includes('busyRef.current') &&
+      retentionSrc.includes('res.action !== Share.dismissedAction'),
+      'RetentionScreen.tsx missing clampPct, busyRef double-tap guard, or Share.dismissedAction check'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

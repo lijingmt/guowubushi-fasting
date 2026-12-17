@@ -54,35 +54,58 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
 
   const claimedToday = (retentionState.claimedDailyRewards[dailyRating.date] || 0) >= dailyRating.stars && dailyRating.stars > 0;
   const pendingTasks = dailyTasks.filter((task) => !task.completed);
+  const busyRef = React.useRef(false);
+  const clampPct = (ratio: number) =>
+    Number.isFinite(ratio) ? Math.max(0, Math.min(100, Math.round(ratio * 100))) : 0;
 
   const handleClaimDaily = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const result = await claimDailyReward();
-    Alert.alert(result.claimed ? (zh ? '领取成功' : tx(language, 'Claimed')) : (zh ? '提示' : tx(language, 'Notice')), result.message);
+    if (busyRef.current) return;
+    busyRef.current = true;
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      const result = await claimDailyReward();
+      Alert.alert(result.claimed ? (zh ? '领取成功' : tx(language, 'Claimed')) : (zh ? '提示' : tx(language, 'Notice')), result.message);
+    } finally {
+      busyRef.current = false;
+    }
   };
 
   const handleRepair = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const result = await useStreakRepairCard();
-    Alert.alert(result.success ? (zh ? '已恢复' : tx(language, 'Repaired')) : (zh ? '无法补签' : tx(language, 'Cannot repair')), result.message);
+    if (busyRef.current) return;
+    busyRef.current = true;
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      const result = await useStreakRepairCard();
+      Alert.alert(result.success ? (zh ? '已恢复' : tx(language, 'Repaired')) : (zh ? '无法补签' : tx(language, 'Cannot repair')), result.message);
+    } finally {
+      busyRef.current = false;
+    }
   };
 
   const handleMilestone = async (milestoneId: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const result = await claimMilestoneReward(milestoneId);
-    Alert.alert(result.success ? (zh ? '领取成功' : tx(language, 'Claimed')) : (zh ? '提示' : tx(language, 'Notice')), result.message);
+    if (busyRef.current) return;
+    busyRef.current = true;
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      const result = await claimMilestoneReward(milestoneId);
+      Alert.alert(result.success ? (zh ? '领取成功' : tx(language, 'Claimed')) : (zh ? '提示' : tx(language, 'Notice')), result.message);
+    } finally {
+      busyRef.current = false;
+    }
   };
 
   const handleTaskAction = async (task: DailyTask) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (task.target === 'Share') {
       try {
-        await Share.share({
+        const res = await Share.share({
           message: zh
             ? `我今天过午不食修行拿到${dailyRating.stars}星，连续${stats.currentStreak}天。`
             : txf(language, 'I earned {0} stars today and kept a {1}-day fasting streak.', dailyRating.stars, stats.currentStreak),
         });
-        await recordShareAction('daily');
+        if (res.action !== Share.dismissedAction) {
+          await recordShareAction('daily');
+        }
       } catch {
         // user dismissed share sheet
       }
@@ -107,8 +130,10 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
           weeklySummary.waterGoalDays
         );
     try {
-      await Share.share({ message });
-      await recordShareAction('weekly');
+      const res = await Share.share({ message });
+      if (res.action !== Share.dismissedAction) {
+        await recordShareAction('weekly');
+      }
     } catch {
       // user dismissed share sheet
     }
@@ -154,7 +179,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
         </View>
 
         <View style={styles.heroProgressTrack}>
-          <View style={[styles.heroProgressFill, { width: `${Math.round(growthProfile.progressToNextLevel * 100)}%` }]} />
+          <View style={[styles.heroProgressFill, { width: `${clampPct(growthProfile.progressToNextLevel)}%` }]} />
         </View>
         <Text style={styles.heroProgressText}>
           {growthProfile.lifetimeEnergy}/{growthProfile.nextLevelEnergy}
@@ -174,7 +199,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
           {renderStars(dailyRating.stars)}
         </View>
         <View style={[styles.progressTrack, { backgroundColor: colors.divider }]}>
-          <View style={[styles.progressFill, { backgroundColor: colors.primary, width: `${Math.round(dailyRating.progress * 100)}%` }]} />
+          <View style={[styles.progressFill, { backgroundColor: colors.primary, width: `${clampPct(dailyRating.progress)}%` }]} />
         </View>
         <TouchableOpacity
           accessibilityRole="button"
@@ -201,7 +226,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
               <Text style={[styles.rewardText, { color: colors.primary }]}>{task.rewardText}</Text>
             </View>
             <View style={[styles.taskProgressTrack, { backgroundColor: colors.divider }]}>
-              <View style={[styles.taskProgressFill, { backgroundColor: task.completed ? colors.success : colors.primary, width: `${Math.round(pct * 100)}%` }]} />
+              <View style={[styles.taskProgressFill, { backgroundColor: task.completed ? colors.success : colors.primary, width: `${clampPct(pct)}%` }]} />
             </View>
             {!task.completed && (
               <TouchableOpacity
