@@ -77,6 +77,7 @@ import {
   deleteMealRecord,
   getWeightRecords,
   saveWeightRecord,
+  deleteWeightRecord,
   getWaterRecords,
   saveWaterRecord,
   deleteWaterRecord,
@@ -482,6 +483,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // 留存激励
   const [retentionState, setRetentionState] = useState<RetentionState>(DEFAULT_RETENTION_STATE);
   const retentionStateRef = useRef<RetentionState>(DEFAULT_RETENTION_STATE);
+  const retentionActionLockRef = useRef(false);
 
   // 身心体感与抗饿急救 & Apple Health / iCloud 状态
   const [wellnessRecords, setWellnessRecords] = useState<WellnessRecord[]>([]);
@@ -1040,17 +1042,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (milestones.length === 0) return;
 
     const isZh = isChineseLanguage(language);
+    const isHant = language === 'zh-Hant';
     const isEs = language === 'es';
     const scheduledIds: string[] = [];
     for (const m of milestones) {
       try {
         const title =
           m.hours === 12
-            ? isZh
+            ? isHant
+              ? '🔥 12小時達成 · 開啟脂肪代謝'
+              : isZh
               ? '🔥 12小时达成 · 开启脂肪代谢'
               : isEs
               ? '🔥 12h alcanzadas · Quema de grasas activa'
               : '🔥 12h Milestone · Fat-Burning Shift'
+            : isHant
+            ? '✨ 16小時達成 · 進入深度自噬清明'
             : isZh
             ? '✨ 16小时达成 · 进入深度自噬清明'
             : isEs
@@ -1058,11 +1065,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             : '✨ 16h Milestone · Deep Autophagy Zone';
         const body =
           m.hours === 12
-            ? isZh
+            ? isHant
+              ? '肝糖原逐步清空，身體開始切換至溫和燃脂供能，記得多喝溫水！'
+              : isZh
               ? '肝糖原逐步清空，身体开始切换至温和燃脂供能，记得多喝温水！'
               : isEs
               ? 'Tu cuerpo empieza a usar reservas de grasa como energía. Bebe agua tibia.'
               : 'Glycogen is low and fat oxidation is picking up. Sip warm water or plain tea!'
+            : isHant
+            ? '細胞自噬與淨空清明感增強，靜心守護，結束時記得溫潤慢嚥複食。'
             : isZh
             ? '细胞自噬与净空清明感增强，静心守护，结束时记得温润慢咽复食。'
             : isEs
@@ -1183,7 +1194,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const today = getLocalDateString();
 
     // Check if there's already a check-in for today
-    const existingRecord = todayCheckIn || checkInRecords.find(r => r.date === today);
+    const existingRecord =
+      (todayCheckIn && todayCheckIn.date === today ? todayCheckIn : undefined) ||
+      checkInRecords.find((r) => r.date === today);
 
     if (existingRecord) {
       // Update existing record
@@ -1284,6 +1297,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const addWeight = async (weight: number, date?: string, note?: string) => {
+    if (!Number.isFinite(weight) || weight <= 0 || weight > 500) return;
     const recordDate = date || getLocalDateString();
     const newRecord: WeightRecord = {
       id: `weight_${Date.now()}`,
@@ -1300,15 +1314,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const removeWeight = async (id: string) => {
-    const updatedRecords = weightRecords.filter((r) => r.id !== id);
+    await deleteWeightRecord(id);
+    const updatedRecords = await getWeightRecords();
     setWeightRecords(updatedRecords);
-    await AsyncStorage.setItem(
-      '@guowu_weight_records',
-      JSON.stringify(updatedRecords)
-    );
   };
 
   const addWater = async (amount: number, drinkType: DrinkSubtype = 'water') => {
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    const safeAmount = Math.min(5000, Math.round(amount));
     const today = getLocalDateString();
     const now = new Date();
     const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
@@ -1316,7 +1329,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const newRecord: WaterRecord = {
       id: `water_${Date.now()}`,
       date: today,
-      amount,
+      amount: safeAmount,
       time,
       drinkType,
     };
@@ -1326,10 +1339,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setWaterRecords(updatedRecords);
     const water = updatedRecords
       .filter((r) => r.date === today)
-      .reduce((sum, record) => sum + record.amount, 0);
+      .reduce(
+        (sum, record) => sum + (Number.isFinite(record.amount) && record.amount > 0 ? record.amount : 0),
+        0
+      );
     setTodayWater(water);
     if (Platform.OS === 'ios' && settings.appleHealthEnabled) {
-      void saveWaterToAppleHealth(amount, Date.now());
+      void saveWaterToAppleHealth(safeAmount, Date.now());
     }
   };
 
@@ -1637,48 +1653,85 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // 补改当前活跃断食的开始时间与目标时长（支持前移或后调）
   const adjustActiveFastingStartTime = async (newStartTime: number, newDurationHours?: number) => {
-    if (!activeFasting) return;
-    const now = Date.now();
-    const safeStartInput = Number.isFinite(newStartTime) ? newStartTime : activeFasting.startTime;
-    const clampedStart = Math.max(now - 72 * 3600 * 1000, Math.min(now - 60000, safeStartInput));
-    const targetHours =
-      typeof newDurationHours === 'number' &&
-      Number.isFinite(newDurationHours) &&
-      newDurationHours >= 1 &&
-      newDurationHours <= 168
-        ? newDurationHours
-        : activeFasting.durationHours;
-    const newEnd = clampedStart + targetHours * 60 * 60 * 1000;
-    const updatedActive: ActiveFastingState = {
-      ...activeFasting,
-      startTime: clampedStart,
-      endTime: newEnd,
-      durationHours: targetHours,
-    };
-
-    const sessions = await getFastingSessions();
-    const existing = sessions.find((s) => s.id === activeFasting.sessionId);
-    if (existing) {
-      await saveFastingSession({
-        ...existing,
+    if (!activeFasting || fastingActionLockRef.current) return;
+    fastingActionLockRef.current = true;
+    try {
+      const now = Date.now();
+      const safeStartInput = Number.isFinite(newStartTime) ? newStartTime : activeFasting.startTime;
+      const clampedStart = Math.max(now - 72 * 3600 * 1000, Math.min(now - 60000, safeStartInput));
+      const targetHours =
+        typeof newDurationHours === 'number' &&
+        Number.isFinite(newDurationHours) &&
+        newDurationHours >= 1 &&
+        newDurationHours <= 168
+          ? newDurationHours
+          : activeFasting.durationHours;
+      const newEnd = clampedStart + targetHours * 60 * 60 * 1000;
+      const updatedActive: ActiveFastingState = {
+        ...activeFasting,
         startTime: clampedStart,
         endTime: newEnd,
         durationHours: targetHours,
-        date: getLocalDateString(new Date(clampedStart)),
-      });
-    }
+      };
 
-    if (newEnd <= now) {
-      await cancelFastingMilestoneNotifications();
-      await updateFastingSessionStatus(activeFasting.sessionId, 'completed', now);
-      await saveActiveFastingState(null);
-      setActiveFasting(null);
-    } else {
-      await saveActiveFastingState(updatedActive);
-      setActiveFasting(updatedActive);
-      await scheduleFastingMilestoneNotifications(clampedStart, targetHours);
+      const sessions = await getFastingSessions();
+      const existing = sessions.find((s) => s.id === activeFasting.sessionId);
+      if (existing) {
+        await saveFastingSession({
+          ...existing,
+          startTime: clampedStart,
+          endTime: newEnd,
+          durationHours: targetHours,
+          date: getLocalDateString(new Date(clampedStart)),
+        });
+      }
+
+      if (newEnd <= now) {
+        await cancelStoredNotification(FASTING_NOTIFICATION_ID_KEY);
+        await cancelFastingMilestoneNotifications();
+        await updateFastingSessionStatus(activeFasting.sessionId, 'completed', now);
+        await saveActiveFastingState(null);
+        setActiveFasting(null);
+      } else {
+        if (settings.enableNotifications && Platform.OS !== 'web') {
+          try {
+            await cancelStoredNotification(FASTING_NOTIFICATION_ID_KEY);
+            const identifier = await Notifications.scheduleNotificationAsync({
+              content: {
+                title:
+                  language === 'zh-Hant'
+                    ? '🎉 禁食結束！'
+                    : language === 'zh'
+                    ? '🎉 禁食结束！'
+                    : tx(language, 'Fasting Complete!'),
+                body:
+                  language === 'zh-Hant'
+                    ? `恭喜！你已完成${targetHours}小時禁食`
+                    : language === 'zh'
+                    ? `恭喜！你已完成${targetHours}小时禁食`
+                    : txf(language, "Congratulations! You've completed {0} hours of fasting", targetHours),
+                sound: 'default',
+                priority: Notifications.AndroidNotificationPriority.HIGH,
+              },
+              trigger: {
+                type: Notifications.SchedulableTriggerInputTypes.DATE,
+                date: new Date(newEnd),
+              },
+            });
+            updatedActive.notificationId = identifier;
+            await AsyncStorage.setItem(FASTING_NOTIFICATION_ID_KEY, identifier);
+          } catch (error) {
+            console.error('Error rescheduling fasting completion notification:', error);
+          }
+        }
+        await saveActiveFastingState(updatedActive);
+        setActiveFasting(updatedActive);
+        await scheduleFastingMilestoneNotifications(clampedStart, targetHours);
+      }
+      setFastingSessions(await getFastingSessions());
+    } finally {
+      fastingActionLockRef.current = false;
     }
-    setFastingSessions(await getFastingSessions());
   };
 
   // 修改历史单次断食记录的起止时间
@@ -1707,18 +1760,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // 补录已完成的历史单次断食记录
   const logManualFastingSession = async (startTime: number, endTime: number) => {
-    const safeEnd = Math.min(Date.now(), Math.max(startTime + 60000, endTime));
-    const durationMinutes = Math.round((safeEnd - startTime) / 60000);
-    const durationHours = Math.max(1, Math.round(durationMinutes / 60));
+    const validated = validateEditedFastingWindow(startTime, endTime, Date.now());
+    if (!validated.valid) return;
     const session: FastingSession = {
       id: `fasting_manual_${Date.now()}`,
-      startTime,
-      endTime: safeEnd,
-      durationHours,
-      actualDurationMinutes: durationMinutes,
+      startTime: validated.startTime,
+      endTime: validated.endTime,
+      durationHours: validated.durationHours,
+      actualDurationMinutes: validated.durationMinutes,
       status: 'completed',
-      completedAt: safeEnd,
-      date: getLocalDateString(new Date(safeEnd)),
+      completedAt: validated.endTime,
+      date: getLocalDateString(new Date(validated.endTime)),
     };
     await saveFastingSession(session);
     setFastingSessions(await getFastingSessions());
@@ -1727,14 +1779,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const saveDailyWellness = async (input: Omit<WellnessRecord, 'id' | 'date' | 'timestamp'>) => {
     const today = getLocalDateString();
     const existing = wellnessRecords.find((r) => r.date === today);
+    const clampScore = (v: number) => (Number.isFinite(v) ? Math.min(5, Math.max(1, Math.round(v))) : 3);
     const record: WellnessRecord = {
       id: existing?.id || `wellness_${today}`,
       date: today,
-      energy: Math.min(5, Math.max(1, Math.round(input.energy))),
-      hunger: Math.min(5, Math.max(1, Math.round(input.hunger))),
-      mood: Math.min(5, Math.max(1, Math.round(input.mood))),
-      sleep: Math.min(5, Math.max(1, Math.round(input.sleep))),
-      waistCm: typeof input.waistCm === 'number' && input.waistCm > 20 && input.waistCm < 250 ? Number(input.waistCm.toFixed(1)) : undefined,
+      energy: clampScore(input.energy),
+      hunger: clampScore(input.hunger),
+      mood: clampScore(input.mood),
+      sleep: clampScore(input.sleep),
+      waistCm:
+        typeof input.waistCm === 'number' &&
+        Number.isFinite(input.waistCm) &&
+        input.waistCm > 20 &&
+        input.waistCm < 250
+          ? Number(input.waistCm.toFixed(1))
+          : undefined,
       note: input.note?.trim() || undefined,
       timestamp: Date.now(),
     };
@@ -1860,6 +1919,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const completeStillMindPractice = async (minutes: number): Promise<void> => {
+    const safeMinutes =
+      Number.isFinite(minutes) && minutes > 0 ? Math.max(1, Math.min(360, Math.round(minutes))) : 5;
     const today = getLocalDateString();
     const cur = stillMindStateRef.current;
     const prevLog = cur.logs[today] || {
@@ -1873,7 +1934,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const wasDone = prevLog.completed;
     const nextLog = {
       ...prevLog,
-      minutesPracticed: prevLog.minutesPracticed + Math.max(1, Math.round(minutes)),
+      minutesPracticed: prevLog.minutesPracticed + safeMinutes,
       completed: true,
     };
     const nextLogs = { ...cur.logs, [today]: nextLog };
@@ -1889,11 +1950,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     stillMindStateRef.current = nextState;
     setStillMindState(nextState);
     await saveStillMindState(nextState);
-    await addPractice('meditation', Math.max(1, Math.round(minutes)));
+    await addPractice('meditation', safeMinutes);
     await syncAutoPracticeToTodayCheckIn({
       meditation: true,
       meditationType: 'cross_leg',
-      meditationMinutes: Math.max(1, Math.round(minutes)),
+      meditationMinutes: safeMinutes,
       scriptureChanting: true,
     });
   };
@@ -2049,122 +2110,233 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const claimDailyReward = async (): Promise<DailyRewardResult> => {
-    const today = getDateString();
-    const previousStars = retentionState.claimedDailyRewards[today] || 0;
-
-    if (dailyRating.stars <= 0) {
-      return {
-        claimed: false,
-        stars: 0,
-        energy: 0,
-        repairCards: 0,
-        message: (language === 'zh' || language === 'zh-Hant') ? '先完成一个今日目标，再领取修行力。' : tx(language, 'Complete one daily task first.'),
-      };
-    }
-
-    if (previousStars >= dailyRating.stars) {
+    const isHant = language === 'zh-Hant';
+    const isZh = isChineseLanguage(language);
+    if (retentionActionLockRef.current) {
       return {
         claimed: false,
         stars: dailyRating.stars,
         energy: 0,
         repairCards: 0,
-        message: (language === 'zh' || language === 'zh-Hant') ? '今日星级奖励已经领取。' : tx(language, 'Today reward is already claimed.'),
+        message: isHant
+          ? '今日星級獎勵已經領取。'
+          : isZh
+          ? '今日星级奖励已经领取。'
+          : tx(language, 'Today reward is already claimed.'),
       };
     }
+    retentionActionLockRef.current = true;
+    try {
+      const today = getDateString();
+      const curRetention = retentionStateRef.current;
+      const previousStars = Object.prototype.hasOwnProperty.call(curRetention.claimedDailyRewards, today)
+        ? curRetention.claimedDailyRewards[today]
+        : 0;
 
-    const starDelta = dailyRating.stars - previousStars;
-    const energy = starDelta * 12 + (previousStars === 0 ? dailyRating.completedCount * 2 : 0);
-    const perfectDaysBefore = countPerfectRewardDays(retentionState);
-    const repairCards = dailyRating.stars >= 5 && previousStars < 5 && (perfectDaysBefore + 1) % 7 === 0 ? 1 : 0;
+      if (dailyRating.stars <= 0) {
+        return {
+          claimed: false,
+          stars: 0,
+          energy: 0,
+          repairCards: 0,
+          message: isHant
+            ? '先完成一個今日目標，再領取修行力。'
+            : isZh
+            ? '先完成一个今日目标，再领取修行力。'
+            : tx(language, 'Complete one daily task first.'),
+        };
+      }
 
-    await updateRetentionState((current) => ({
-      ...current,
-      totalEnergy: current.totalEnergy + energy,
-      repairCards: current.repairCards + repairCards,
-      claimedDailyRewards: {
-        ...current.claimedDailyRewards,
-        [today]: dailyRating.stars,
-      },
-    }));
+      if (previousStars >= dailyRating.stars) {
+        return {
+          claimed: false,
+          stars: dailyRating.stars,
+          energy: 0,
+          repairCards: 0,
+          message: isHant
+            ? '今日星級獎勵已經領取。'
+            : isZh
+            ? '今日星级奖励已经领取。'
+            : tx(language, 'Today reward is already claimed.'),
+        };
+      }
 
-    return {
-      claimed: true,
-      stars: dailyRating.stars,
-      energy,
-      repairCards,
-      message: (language === 'zh' || language === 'zh-Hant')
-        ? `领取成功：+${energy}修行力${repairCards > 0 ? `，+${repairCards}张补签卡` : ''}`
-        : repairCards > 0
-        ? txf(language, 'Claimed: +{0} energy, +{1} repair card', energy, repairCards)
-        : txf(language, 'Claimed: +{0} energy', energy),
-    };
+      const starDelta = dailyRating.stars - previousStars;
+      const energy = starDelta * 12 + (previousStars === 0 ? dailyRating.completedCount * 2 : 0);
+      const perfectDaysBefore = countPerfectRewardDays(curRetention);
+      const repairCards =
+        dailyRating.stars >= 5 && previousStars < 5 && (perfectDaysBefore + 1) % 7 === 0 ? 1 : 0;
+
+      await updateRetentionState((current) => ({
+        ...current,
+        totalEnergy: current.totalEnergy + energy,
+        repairCards: current.repairCards + repairCards,
+        claimedDailyRewards: {
+          ...current.claimedDailyRewards,
+          [today]: dailyRating.stars,
+        },
+      }));
+
+      return {
+        claimed: true,
+        stars: dailyRating.stars,
+        energy,
+        repairCards,
+        message: isHant
+          ? `領取成功：+${energy}修行力${repairCards > 0 ? `，+${repairCards}張補簽卡` : ''}`
+          : isZh
+          ? `领取成功：+${energy}修行力${repairCards > 0 ? `，+${repairCards}张补签卡` : ''}`
+          : repairCards > 0
+          ? txf(language, 'Claimed: +{0} energy, +{1} repair card', energy, repairCards)
+          : txf(language, 'Claimed: +{0} energy', energy),
+      };
+    } finally {
+      retentionActionLockRef.current = false;
+    }
   };
 
   const useStreakRepairCard = async (): Promise<{ success: boolean; message: string }> => {
-    const repair = canRepairYesterday(checkInRecords);
-    if (retentionState.repairCards <= 0) {
+    const isHant = language === 'zh-Hant';
+    const isZh = isChineseLanguage(language);
+    if (retentionActionLockRef.current) {
       return {
         success: false,
-        message: (language === 'zh' || language === 'zh-Hant') ? '补签卡不足，先完成里程碑或满星周目标。' : tx(language, 'No repair cards available.'),
+        message: isHant
+          ? '昨天已經完成打卡，不需要補簽。'
+          : isZh
+          ? '昨天已经完成打卡，不需要补签。'
+          : tx(language, 'Yesterday is already checked in.'),
       };
     }
-    if (!repair.canRepair) {
+    retentionActionLockRef.current = true;
+    try {
+      const repair = canRepairYesterday(checkInRecords);
+      const curRetention = retentionStateRef.current;
+      if (curRetention.repairCards <= 0) {
+        return {
+          success: false,
+          message: isHant
+            ? '補簽卡不足，先完成里程碑或滿星週目標。'
+            : isZh
+            ? '补签卡不足，先完成里程碑或满星周目标。'
+            : tx(language, 'No repair cards available.'),
+        };
+      }
+      if (!repair.canRepair) {
+        return {
+          success: false,
+          message: isHant
+            ? '昨天已經完成打卡，不需要補簽。'
+            : isZh
+            ? '昨天已经完成打卡，不需要补签。'
+            : tx(language, 'Yesterday is already checked in.'),
+        };
+      }
+
+      const repairedRecord: DailyCheckIn = {
+        id: `checkin_repair_${Date.now()}`,
+        date: repair.date,
+        completed: true,
+        brokeAfterNoon: false,
+        checkInTime: Date.now(),
+        notes: isHant
+          ? '補簽卡恢復連續'
+          : isZh
+          ? '补签卡恢复连续'
+          : tx(language, 'Streak repaired with repair card'),
+      };
+
+      await saveCheckInRecord(repairedRecord);
+      const updatedRecords = await getCheckInRecords();
+      setCheckInRecords(updatedRecords);
+      await updateRetentionState((current) => ({
+        ...current,
+        repairCards: Math.max(0, current.repairCards - 1),
+      }));
+
       return {
-        success: false,
-        message: (language === 'zh' || language === 'zh-Hant') ? '昨天已经完成打卡，不需要补签。' : tx(language, 'Yesterday is already checked in.'),
+        success: true,
+        message: isHant
+          ? `已補簽 ${repair.date}，連續記錄已恢復。`
+          : isZh
+          ? `已补签 ${repair.date}，连续记录已恢复。`
+          : txf(language, 'Repaired {0}.', repair.date),
       };
+    } finally {
+      retentionActionLockRef.current = false;
     }
-
-    const repairedRecord: DailyCheckIn = {
-      id: `checkin_repair_${Date.now()}`,
-      date: repair.date,
-      completed: true,
-      brokeAfterNoon: false,
-      checkInTime: Date.now(),
-      notes: (language === 'zh' || language === 'zh-Hant') ? '补签卡恢复连续' : tx(language, 'Streak repaired with repair card'),
-    };
-
-    await saveCheckInRecord(repairedRecord);
-    const updatedRecords = await getCheckInRecords();
-    setCheckInRecords(updatedRecords);
-    await updateRetentionState((current) => ({
-      ...current,
-      repairCards: Math.max(0, current.repairCards - 1),
-    }));
-
-    return {
-      success: true,
-      message: (language === 'zh' || language === 'zh-Hant') ? `已补签 ${repair.date}，连续记录已恢复。` : txf(language, 'Repaired {0}.', repair.date),
-    };
   };
 
   const claimMilestoneReward = async (milestoneId: string): Promise<{ success: boolean; message: string }> => {
-    const milestone = milestoneRewards.find((item) => item.id === milestoneId);
-    if (!milestone) {
-      return { success: false, message: (language === 'zh' || language === 'zh-Hant') ? '未找到该里程碑。' : tx(language, 'Milestone not found.') };
+    const isHant = language === 'zh-Hant';
+    const isZh = isChineseLanguage(language);
+    if (retentionActionLockRef.current) {
+      return {
+        success: false,
+        message: isHant
+          ? '該里程碑獎勵已領取。'
+          : isZh
+          ? '该里程碑奖励已领取。'
+          : tx(language, 'Milestone already claimed.'),
+      };
     }
-    if (!milestone.reached) {
-      return { success: false, message: (language === 'zh' || language === 'zh-Hant') ? '里程碑还未达成。' : tx(language, 'Milestone is not reached yet.') };
-    }
-    if (milestone.claimed) {
-      return { success: false, message: (language === 'zh' || language === 'zh-Hant') ? '该里程碑奖励已领取。' : tx(language, 'Milestone already claimed.') };
-    }
+    retentionActionLockRef.current = true;
+    try {
+      const milestone = milestoneRewards.find((item) => item.id === milestoneId);
+      const curRetention = retentionStateRef.current;
+      if (!milestone) {
+        return {
+          success: false,
+          message: isHant
+            ? '未找到該里程碑。'
+            : isZh
+            ? '未找到该里程碑。'
+            : tx(language, 'Milestone not found.'),
+        };
+      }
+      if (!milestone.reached) {
+        return {
+          success: false,
+          message: isHant
+            ? '里程碑還未達成。'
+            : isZh
+            ? '里程碑还未达成。'
+            : tx(language, 'Milestone is not reached yet.'),
+        };
+      }
+      if (milestone.claimed || curRetention.claimedMilestones.includes(milestone.id)) {
+        return {
+          success: false,
+          message: isHant
+            ? '該里程碑獎勵已領取。'
+            : isZh
+            ? '该里程碑奖励已领取。'
+            : tx(language, 'Milestone already claimed.'),
+        };
+      }
 
-    await updateRetentionState((current) => ({
-      ...current,
-      totalEnergy: current.totalEnergy + milestone.rewardEnergy,
-      repairCards: current.repairCards + milestone.rewardRepairCards,
-      claimedMilestones: [...current.claimedMilestones, milestone.id],
-    }));
+      await updateRetentionState((current) => ({
+        ...current,
+        totalEnergy: current.totalEnergy + milestone.rewardEnergy,
+        repairCards: current.repairCards + milestone.rewardRepairCards,
+        claimedMilestones: current.claimedMilestones.includes(milestone.id)
+          ? current.claimedMilestones
+          : [...current.claimedMilestones, milestone.id],
+      }));
 
-    return {
-      success: true,
-      message: (language === 'zh' || language === 'zh-Hant')
-        ? `领取成功：+${milestone.rewardEnergy}修行力${milestone.rewardRepairCards > 0 ? `，+${milestone.rewardRepairCards}张补签卡` : ''}`
-        : milestone.rewardRepairCards > 0
-        ? txf(language, 'Claimed: +{0} energy, +{1} repair card', milestone.rewardEnergy, milestone.rewardRepairCards)
-        : txf(language, 'Claimed: +{0} energy', milestone.rewardEnergy),
-    };
+      return {
+        success: true,
+        message: isHant
+          ? `領取成功：+${milestone.rewardEnergy}修行力${milestone.rewardRepairCards > 0 ? `，+${milestone.rewardRepairCards}張補簽卡` : ''}`
+          : isZh
+          ? `领取成功：+${milestone.rewardEnergy}修行力${milestone.rewardRepairCards > 0 ? `，+${milestone.rewardRepairCards}张补签卡` : ''}`
+          : milestone.rewardRepairCards > 0
+          ? txf(language, 'Claimed: +{0} energy, +{1} repair card', milestone.rewardEnergy, milestone.rewardRepairCards)
+          : txf(language, 'Claimed: +{0} energy', milestone.rewardEnergy),
+      };
+    } finally {
+      retentionActionLockRef.current = false;
+    }
   };
 
   const recordShareAction = async (kind: 'daily' | 'weekly' = 'daily'): Promise<void> => {
@@ -2223,10 +2395,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const receiveRepairCardGifts = async (count: number): Promise<void> => {
-    if (count <= 0) return;
+    if (!Number.isFinite(count) || count <= 0) return;
+    const safeCount = Math.min(100, Math.floor(count));
     await updateRetentionState((current) => ({
       ...current,
-      repairCards: current.repairCards + count,
+      repairCards: current.repairCards + safeCount,
     }));
   };
 
@@ -2509,8 +2682,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   ]);
 
   watchActionHandlerRef.current = async (action: WatchInboundAction) => {
-    const defaultFastHours =
-      settings.customFastingHours ?? FASTING_TIERS[settings.fastingTier || 'classic'].fastingHours;
+    const defaultFastHours = Object.prototype.hasOwnProperty.call(FASTING_TIERS, settings.fastingTier || 'classic')
+      ? (settings.customFastingHours ?? FASTING_TIERS[settings.fastingTier || 'classic'].fastingHours)
+      : (settings.customFastingHours ?? FASTING_TIERS.classic.fastingHours);
     switch (action.type) {
       case 'sync_request': {
         if (latestWatchSnapshotRef.current) {
@@ -2556,7 +2730,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         return;
       }
       case 'complete_meditation': {
-        const minutes = Math.max(1, Math.round(action.durationMinutes ?? 15));
+        const rawMins = action.durationMinutes;
+        const minutes =
+          typeof rawMins === 'number' && Number.isFinite(rawMins) && rawMins > 0
+            ? Math.max(1, Math.min(360, Math.round(rawMins)))
+            : 15;
         await addPractice('meditation', minutes, 'cross_leg');
         if (!action.savedToHealthOnWatch && Platform.OS === 'ios' && settings.appleHealthEnabled) {
           const endMs = action.timestamp || Date.now();
@@ -2575,8 +2753,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (activeFasting) {
         await completeFastingSession();
       } else {
-        const defaultFastHours =
-          settings.customFastingHours ?? FASTING_TIERS[settings.fastingTier || 'classic'].fastingHours;
+        const defaultFastHours = Object.prototype.hasOwnProperty.call(FASTING_TIERS, settings.fastingTier || 'classic')
+          ? (settings.customFastingHours ?? FASTING_TIERS[settings.fastingTier || 'classic'].fastingHours)
+          : (settings.customFastingHours ?? FASTING_TIERS.classic.fastingHours);
         await startFastingSession(defaultFastHours);
       }
     }
@@ -2612,7 +2791,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       ).catch(() => {});
 
       for (const item of fresh) {
-        await watchActionHandlerRef.current(item);
+        try {
+          await watchActionHandlerRef.current(item);
+        } catch (err) {
+          console.error('Error processing Watch inbound action:', err);
+        }
       }
     };
 
@@ -2624,7 +2807,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (Platform.OS === 'ios') {
         const widgetActions = await drainPendingWidgetActions();
         for (const raw of widgetActions) {
-          await widgetActionHandlerRef.current(raw);
+          try {
+            await widgetActionHandlerRef.current(raw);
+          } catch (err) {
+            console.error('Error processing Widget action:', err);
+          }
         }
       }
     };

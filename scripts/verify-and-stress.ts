@@ -16793,6 +16793,56 @@ async function main() {
     );
   });
 
+  await runSection('309. Sprint 217 — AppContext Midnight Check-In Fix, Serialized Weight Delete, Fasting Reschedule Lock, Retention Double-Tap Guard & Watch/Widget Resilience', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const appCtxSrc = fs.readFileSync(path.join(repoRoot, 'src/context/AppContext.tsx'), 'utf8');
+
+    assert.ok(
+      appCtxSrc.includes('todayCheckIn && todayCheckIn.date === today ? todayCheckIn : undefined'),
+      'AppContext.tsx missing midnight date check on todayCheckIn in dailyCheckIn'
+    );
+    assert.ok(
+      appCtxSrc.includes('deleteWeightRecord') &&
+        appCtxSrc.includes('await deleteWeightRecord(id);'),
+      'AppContext.tsx missing serialized deleteWeightRecord call in removeWeight'
+    );
+    assert.ok(
+      appCtxSrc.includes('if (!activeFasting || fastingActionLockRef.current) return;') &&
+        appCtxSrc.includes('Error rescheduling fasting completion notification:'),
+      'AppContext.tsx missing fastingActionLockRef or completion reschedule in adjustActiveFastingStartTime'
+    );
+    assert.ok(
+      appCtxSrc.includes('const validated = validateEditedFastingWindow(startTime, endTime, Date.now());'),
+      'AppContext.tsx missing validateEditedFastingWindow in logManualFastingSession'
+    );
+    assert.ok(
+      appCtxSrc.includes('const clampScore = (v: number)') &&
+        appCtxSrc.includes('Number.isFinite(input.waistCm)'),
+      'AppContext.tsx missing finite wellness score & waistCm guards in saveDailyWellness'
+    );
+    assert.ok(
+      appCtxSrc.includes('if (!Number.isFinite(weight) || weight <= 0 || weight > 500) return;') &&
+        appCtxSrc.includes('const safeAmount = Math.min(5000, Math.round(amount));') &&
+        appCtxSrc.includes('const safeMinutes ='),
+      'AppContext.tsx missing finite bounds in addWeight/addWater/completeStillMindPractice'
+    );
+    assert.ok(
+      appCtxSrc.includes('retentionActionLockRef') &&
+        appCtxSrc.includes('curRetention.claimedMilestones.includes(milestone.id)') &&
+        appCtxSrc.includes('const safeCount = Math.min(100, Math.floor(count));') &&
+        appCtxSrc.includes('🔥 12小時達成 · 開啟脂肪代謝') &&
+        appCtxSrc.includes('補簽卡不足，先完成里程碑或滿星週目標。'),
+      'AppContext.tsx missing retentionActionLockRef, live ref checks, finite gift cap, or zh-Hant parity'
+    );
+    assert.ok(
+      appCtxSrc.includes('Object.prototype.hasOwnProperty.call(FASTING_TIERS, settings.fastingTier') &&
+        appCtxSrc.includes('const rawMins = action.durationMinutes;') &&
+        appCtxSrc.includes("console.error('Error processing Watch inbound action:', err)") &&
+        appCtxSrc.includes("console.error('Error processing Widget action:', err)"),
+      'AppContext.tsx missing prototype-safe FASTING_TIERS guard or Watch/Widget batch error isolation'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
