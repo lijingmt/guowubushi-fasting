@@ -11,12 +11,15 @@ import { DailyZenPoster, POSTER_STYLES } from '../components/DailyZenPoster';
 import { HungerRescueModal } from '../components/HungerRescueModal';
 import { WellnessCard } from '../components/WellnessCard';
 import { RhythmCoachCard } from '../components/RhythmCoachCard';
+import type { CoachActionType } from '../utils/rhythmCoach';
 import { ShichenNavigatorCard } from '../components/ShichenNavigatorCard';
+import type { ShichenActionType } from '../utils/shichenNavigator';
 import { VitalityTransmutationModal } from '../components/VitalityTransmutationModal';
 import { StillMind7DayModal } from '../components/StillMind7DayModal';
 import { BreathworkNapModal, type BreathworkNapTab } from '../components/BreathworkNapModal';
 import type { BreathworkProtocolId } from '../utils/breathworkStudio';
 import { AudioGuideLibraryModal } from '../components/AudioGuideLibraryModal';
+import type { MokugyoTempoId, ScriptureId } from '../utils/meditationScriptures';
 import { getCourseLessonForProgress } from '../utils/fourteenDayCourse';
 import {
   ATHLETE_PHASE_CATALOG,
@@ -410,13 +413,119 @@ export const HomeScreen: React.FC = () => {
   // 响应式样式
   const styles = useMemo(() => createResponsiveStyles(), []);
 
+  const currentHomeHandlers = {
+    openFastingTab: () => navigation.navigate('Fasting'),
+    openZenPoster: () => handleShare(),
+    openHungerRescue: () => setShowHungerRescueModal(true),
+    openQiZhengTab: () => navigation.navigate('QiZheng'),
+    launchShichenAction: (actionType: ShichenActionType) => {
+      if (actionType === 'water') {
+        void handleAddWater(250, 'water');
+      } else if (actionType === 'breath_423') {
+        setBreathworkInitialProtocol('office_423');
+        setBreathworkInitialTab('breathwork');
+        setShowBreathworkModal(true);
+      } else if (actionType === 'breath_408') {
+        setBreathworkInitialProtocol('dao_408');
+        setBreathworkInitialTab('breathwork');
+        setShowBreathworkModal(true);
+      } else if (actionType === 'meditation') {
+        navigation.navigate('Meditation');
+      } else if (actionType === 'listening') {
+        navigation.navigate('BedtimeListening');
+      } else {
+        navigation.navigate('Fasting');
+      }
+    },
+    handleRhythmCoachAction: (actionType: CoachActionType) => {
+      if (actionType === 'vitality_reset') {
+        setShowVitalityModal(true);
+      } else if (actionType === 'still_mind') {
+        setShowStillMindModal(true);
+      } else if (actionType === 'hunger_rescue') {
+        setShowHungerRescueModal(true);
+      } else if (actionType === 'meditation') {
+        navigation.navigate('Meditation');
+      } else if (actionType === 'fasting_timer' || actionType === ('tier_upgrade' as any)) {
+        navigation.navigate('Fasting');
+      } else {
+        navigation.navigate('Fasting');
+      }
+    },
+    closeHungerRescue: () => setShowHungerRescueModal(false),
+    closeVitalityModal: () => setShowVitalityModal(false),
+    openStillMindFromVitality: () => {
+      setShowVitalityModal(false);
+      scheduleModalSwap(modalSwapTimerRef, () => setShowStillMindModal(true));
+    },
+    startMeditationFromVitality: (
+      durationMin: number,
+      scriptureOverride?: { scriptureId: ScriptureId; mokugyoTempo: MokugyoTempoId }
+    ) => {
+      setShowVitalityModal(false);
+      navigation.navigate('Meditation', {
+        launchMode: 'vitality_transmutation',
+        durationMin,
+        scriptureId: scriptureOverride?.scriptureId,
+        mokugyoTempo: scriptureOverride?.mokugyoTempo,
+        autoStart: true,
+        launchToken: Date.now(),
+      });
+    },
+    startEarOrganFromVitality: () => {
+      setShowVitalityModal(false);
+      navigation.navigate('Meditation', {
+        launchMode: 'ear_organ_perfect',
+        durationMin: 15,
+        autoStart: true,
+        launchToken: Date.now(),
+      });
+    },
+    closeStillMindModal: () => setShowStillMindModal(false),
+    closeBreathworkModal: () => setShowBreathworkModal(false),
+    completeBreathworkSession: (minutes: number) => {
+      void addPractice('meditation', minutes, 'cross_leg');
+    },
+    closeAudioGuideModal: () => setShowAudioGuideModal(false),
+  };
+  const latestHomeHandlersRef = useRef(currentHomeHandlers);
+  latestHomeHandlersRef.current = currentHomeHandlers;
+
+  const stableHomeHandlers = useMemo(
+    () => ({
+      openFastingTab: () => latestHomeHandlersRef.current.openFastingTab(),
+      openZenPoster: () => latestHomeHandlersRef.current.openZenPoster(),
+      openHungerRescue: () => latestHomeHandlersRef.current.openHungerRescue(),
+      openQiZhengTab: () => latestHomeHandlersRef.current.openQiZhengTab(),
+      launchShichenAction: (actionType: ShichenActionType) =>
+        latestHomeHandlersRef.current.launchShichenAction(actionType),
+      handleRhythmCoachAction: (actionType: CoachActionType) =>
+        latestHomeHandlersRef.current.handleRhythmCoachAction(actionType),
+      closeHungerRescue: () => latestHomeHandlersRef.current.closeHungerRescue(),
+      closeVitalityModal: () => latestHomeHandlersRef.current.closeVitalityModal(),
+      openStillMindFromVitality: () => latestHomeHandlersRef.current.openStillMindFromVitality(),
+      startMeditationFromVitality: (
+        durationMin: number,
+        scriptureOverride?: { scriptureId: ScriptureId; mokugyoTempo: MokugyoTempoId }
+      ) =>
+        latestHomeHandlersRef.current.startMeditationFromVitality(durationMin, scriptureOverride),
+      startEarOrganFromVitality: () => latestHomeHandlersRef.current.startEarOrganFromVitality(),
+      closeStillMindModal: () => latestHomeHandlersRef.current.closeStillMindModal(),
+      closeBreathworkModal: () => latestHomeHandlersRef.current.closeBreathworkModal(),
+      completeBreathworkSession: (minutes: number) =>
+        latestHomeHandlersRef.current.completeBreathworkSession(minutes),
+      closeAudioGuideModal: () => latestHomeHandlersRef.current.closeAudioGuideModal(),
+    }),
+    []
+  );
+
   const primaryColumnContent = (
     <>
       <SundialCompassCard
-        onOpenFastingTimer={() => navigation.navigate('Fasting')}
-        onOpenZenPoster={handleShare}
-        onOpenHungerRescue={() => setShowHungerRescueModal(true)}
-        onOpenQiZheng={() => navigation.navigate('QiZheng')}
+        onOpenFastingTimer={stableHomeHandlers.openFastingTab}
+        onOpenZenPoster={stableHomeHandlers.openZenPoster}
+        onOpenHungerRescue={stableHomeHandlers.openHungerRescue}
+        onOpenQiZheng={stableHomeHandlers.openQiZhengTab}
       />
 
       {/* Quick Action Capsule Strip */}
@@ -593,25 +702,7 @@ export const HomeScreen: React.FC = () => {
       </View>
 
       <ShichenNavigatorCard
-        onLaunchAction={(actionType) => {
-          if (actionType === 'water') {
-            void handleAddWater(250, 'water');
-          } else if (actionType === 'breath_423') {
-            setBreathworkInitialProtocol('office_423');
-            setBreathworkInitialTab('breathwork');
-            setShowBreathworkModal(true);
-          } else if (actionType === 'breath_408') {
-            setBreathworkInitialProtocol('dao_408');
-            setBreathworkInitialTab('breathwork');
-            setShowBreathworkModal(true);
-          } else if (actionType === 'meditation') {
-            navigation.navigate('Meditation');
-          } else if (actionType === 'listening') {
-            navigation.navigate('BedtimeListening');
-          } else {
-            navigation.navigate('Fasting');
-          }
-        }}
+        onLaunchAction={stableHomeHandlers.launchShichenAction}
       />
 
       {/* Live Physiological Milestone Pill */}
@@ -929,21 +1020,7 @@ export const HomeScreen: React.FC = () => {
   const secondaryColumnContent = (
     <>
       <RhythmCoachCard
-        onAction={(actionType) => {
-          if (actionType === 'vitality_reset') {
-            setShowVitalityModal(true);
-          } else if (actionType === 'still_mind') {
-            setShowStillMindModal(true);
-          } else if (actionType === 'hunger_rescue') {
-            setShowHungerRescueModal(true);
-          } else if (actionType === 'meditation') {
-            navigation.navigate('Meditation');
-          } else if (actionType === 'fasting_timer' || actionType === 'tier_upgrade' as any) {
-            navigation.navigate('Fasting');
-          } else {
-            navigation.navigate('Fasting');
-          }
-        }}
+        onAction={stableHomeHandlers.handleRhythmCoachAction}
       />
 
       <WellnessCard />
@@ -1945,58 +2022,35 @@ export const HomeScreen: React.FC = () => {
 
     <HungerRescueModal
       visible={showHungerRescueModal}
-      onClose={() => setShowHungerRescueModal(false)}
+      onClose={stableHomeHandlers.closeHungerRescue}
     />
 
     <VitalityTransmutationModal
       visible={showVitalityModal}
-      onClose={() => setShowVitalityModal(false)}
-      onOpenStillMind={() => {
-        setShowVitalityModal(false);
-        scheduleModalSwap(modalSwapTimerRef, () => setShowStillMindModal(true));
-      }}
-      onStartMeditation={(durationMin, scriptureOverride) => {
-        setShowVitalityModal(false);
-        navigation.navigate('Meditation', {
-          launchMode: 'vitality_transmutation',
-          durationMin,
-          scriptureId: scriptureOverride?.scriptureId,
-          mokugyoTempo: scriptureOverride?.mokugyoTempo,
-          autoStart: true,
-          launchToken: Date.now(),
-        });
-      }}
-      onStartEarOrgan={() => {
-        setShowVitalityModal(false);
-        navigation.navigate('Meditation', {
-          launchMode: 'ear_organ_perfect',
-          durationMin: 15,
-          autoStart: true,
-          launchToken: Date.now(),
-        });
-      }}
+      onClose={stableHomeHandlers.closeVitalityModal}
+      onOpenStillMind={stableHomeHandlers.openStillMindFromVitality}
+      onStartMeditation={stableHomeHandlers.startMeditationFromVitality}
+      onStartEarOrgan={stableHomeHandlers.startEarOrganFromVitality}
     />
 
     <StillMind7DayModal
       visible={showStillMindModal}
-      onClose={() => setShowStillMindModal(false)}
+      onClose={stableHomeHandlers.closeStillMindModal}
     />
 
     <BreathworkNapModal
       visible={showBreathworkModal}
       initialTab={breathworkInitialTab}
       initialProtocolId={breathworkInitialProtocol}
-      onClose={() => setShowBreathworkModal(false)}
-      onCompleteSession={(minutes) => {
-        void addPractice('meditation', minutes, 'cross_leg');
-      }}
+      onClose={stableHomeHandlers.closeBreathworkModal}
+      onCompleteSession={stableHomeHandlers.completeBreathworkSession}
       colors={colors}
       language={language}
     />
 
     <AudioGuideLibraryModal
       visible={showAudioGuideModal}
-      onClose={() => setShowAudioGuideModal(false)}
+      onClose={stableHomeHandlers.closeAudioGuideModal}
       colors={colors}
       language={language}
     />

@@ -25092,6 +25092,25 @@ async function main() {
     }
   );
 
+  // 502. HomeScreen Dashboard & Modal Callback Stabilization
+  await runSection(
+    '502. HomeScreen Dashboard & Modal Callback Stabilization',
+    async () => {
+      const homeSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/HomeScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(homeSrc.includes('const latestHomeHandlersRef = useRef(currentHomeHandlers);'));
+      assert.ok(homeSrc.includes('const stableHomeHandlers = useMemo('));
+      assert.ok(homeSrc.includes('onOpenFastingTimer={stableHomeHandlers.openFastingTab}'));
+      assert.ok(homeSrc.includes('onLaunchAction={stableHomeHandlers.launchShichenAction}'));
+      assert.ok(homeSrc.includes('onAction={stableHomeHandlers.handleRhythmCoachAction}'));
+      assert.ok(homeSrc.includes('onClose={stableHomeHandlers.closeHungerRescue}'));
+      assert.ok(homeSrc.includes('onStartMeditation={stableHomeHandlers.startMeditationFromVitality}'));
+      assert.ok(homeSrc.includes('onCompleteSession={stableHomeHandlers.completeBreathworkSession}'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
