@@ -1,0 +1,155 @@
+package com.guowu.fasting
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Color
+import android.widget.RemoteViews
+import org.json.JSONObject
+import java.util.Locale
+
+class GuowuFastingWidgetProvider : AppWidgetProvider() {
+
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray
+    ) {
+        for (appWidgetId in appWidgetIds) {
+            updateWidget(context, appWidgetManager, appWidgetId)
+        }
+    }
+
+    companion object {
+        const val PREFS_NAME = "guowu_widget_prefs"
+        const val KEY_SNAPSHOT_JSON = "snapshot_json"
+
+        fun updateAllWidgets(context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            val component = ComponentName(context, GuowuFastingWidgetProvider::class.java)
+            val ids = manager.getAppWidgetIds(component)
+            if (ids.isNotEmpty()) {
+                for (id in ids) {
+                    updateWidget(context, manager, id)
+                }
+            }
+        }
+
+        private fun localizedStrings(lang: String): Array<String> {
+            val isZh = lang.startsWith("zh")
+            val isHant = lang.contains("hant") || lang.contains("tw") || lang.contains("hk")
+            return when {
+                isHant -> arrayOf("過午不食 · 隨順身心", "輕觸打開今日齋戒與飲水記錄", "今日飲水", "齋戒中", "齋戒進行中", "進食視窗", "已斷食", "目標", "清淡溫食，細嚼八分飽", "餘", "天")
+                isZh -> arrayOf("过午不食 · 随顺身心", "轻触打开今日斋戒与饮水记录", "今日饮水", "斋戒中", "斋戒进行中", "进食窗口", "已断食", "目标", "清淡温食，注意节制八分饱", "余", "天")
+                lang.startsWith("ja") -> arrayOf("午後断食 · 穏やかな律動", "タップして断食と水分記録を開く", "水分", "断食中", "断食進行中", "食事時間", "経過", "目標", "腹八分目・温かい食事", "残り", "日")
+                lang.startsWith("ko") -> arrayOf("오후단식 · 고요한 리듬", "탭하여 단식 및 수분 기록 열기", "수분", "단식 중", "단식 진행 중", "식사 시간", "경과", "목표", "따뜻하고 가벼운 식사", "남음", "일")
+                lang.startsWith("es") -> arrayOf("NoonFast · Ritmo Sereno", "Toca para abrir tu registro", "Agua", "Ayuno", "Ayuno activo", "Ventana", "Ayunado", "Meta", "Comida tibia y ligera", "Quedan", "d")
+                lang.startsWith("fr") -> arrayOf("NoonFast · Rythme Serein", "Appuyez pour ouvrir le journal", "Eau", "Jeûne", "Jeûne en cours", "Fenêtre", "Écoulé", "Objectif", "Repas doux et chaud", "Reste", "j")
+                lang.startsWith("de") -> arrayOf("NoonFast · Stiller Rhythmus", "Tippen für Fasten- & Wasserlog", "Wasser", "Fasten", "Fasten aktiv", "Essfenster", "Vergangen", "Ziel", "Leichte, warme Mahlzeit", "Rest", "T")
+                lang.startsWith("pt") -> arrayOf("NoonFast · Ritmo Sereno", "Toque para abrir seu registro", "Água", "Jejum", "Jejum ativo", "Janela", "Jejum", "Meta", "Refeição leve e morna", "Restam", "d")
+                else -> arrayOf("NoonFast · Mindful Rhythm", "Tap to open fasting & hydration log", "Water", "Fasting", "Fasting Active", "Eating Window", "Fasted", "Goal", "Light warm nourishment", "Left", "d")
+            }
+        }
+
+        private fun updateWidget(
+            context: Context,
+            appWidgetManager: AppWidgetManager,
+            appWidgetId: Int
+        ) {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val rawJson = prefs.getString(KEY_SNAPSHOT_JSON, null)
+
+            var json: JSONObject? = null
+            if (!rawJson.isNullOrBlank()) {
+                json = try {
+                    JSONObject(rawJson)
+                } catch (_: Exception) {
+                    null
+                }
+            }
+
+            val rawLang = json?.optString("language", "")?.takeIf { it.isNotBlank() }
+                ?: Locale.getDefault().toLanguageTag()
+            val lang = rawLang.lowercase(Locale.US)
+            val isZh = lang.startsWith("zh")
+            val copy = localizedStrings(lang)
+
+            var phaseTitle = copy[0]
+            var detailText = copy[1]
+            var waterText = "${copy[2]} 0 ml"
+            var isFasting = false
+
+            if (json != null) {
+                isFasting = json.optString("mode", "eating") == "fasting"
+                val stageName = if (isZh) {
+                    json.optString("stageTitleZh", "")
+                } else {
+                    json.optString("stageTitleEn", "").ifBlank { json.optString("stageTitleZh", "") }
+                }
+                val elapsedHours = json.optDouble("fastingElapsedMinutes", 0.0) / 60.0
+                val targetHours = json.optDouble("targetDurationHours", 16.0)
+                val countdownMins = json.optInt("countdownMinutes", 0)
+                val streak = json.optInt("currentStreak", 0)
+                val waterMl = json.optInt("todayWaterMl", 0)
+                val waterGoalMl = json.optInt("dailyWaterGoalMl", 2000)
+
+                phaseTitle = if (isFasting) {
+                    if (stageName.isNotBlank()) "${copy[3]} · $stageName" else copy[4]
+                } else {
+                    copy[5]
+                }
+                detailText = if (isFasting) {
+                    String.format(Locale.US, "%s %.1f h / %s %.0f h", copy[6], elapsedHours, copy[7], targetHours)
+                } else if (countdownMins > 0) {
+                    val h = countdownMins / 60
+                    val m = countdownMins % 60
+                    String.format(Locale.US, "%s %dh %02dm · %s", copy[9], h, m, copy[8])
+                } else {
+                    copy[8]
+                }
+                waterText = if (streak > 0) {
+                    "${copy[2]} $waterMl / $waterGoalMl ml · 🔥 $streak${copy[10]}"
+                } else {
+                    "${copy[2]} $waterMl / $waterGoalMl ml"
+                }
+            }
+
+            val isNight = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+            val titleColor = Color.parseColor(if (isNight) "#F5F2EA" else "#2C3E35")
+            val subtitleColor = Color.parseColor(if (isNight) "#B7C8C0" else "#5C6B62")
+            val accentColor = Color.parseColor(
+                if (isFasting) {
+                    if (isNight) "#73DBB0" else "#265947"
+                } else {
+                    if (isNight) "#F2C96B" else "#8A5A36"
+                }
+            )
+
+            val views = RemoteViews(context.packageName, R.layout.widget_guowu_fasting)
+            views.setTextViewText(R.id.widget_title, phaseTitle)
+            views.setTextViewText(R.id.widget_subtitle, detailText)
+            views.setTextViewText(R.id.widget_water, waterText)
+            views.setTextColor(R.id.widget_title, titleColor)
+            views.setTextColor(R.id.widget_subtitle, subtitleColor)
+            views.setTextColor(R.id.widget_water, accentColor)
+            views.setContentDescription(R.id.widget_root, "$phaseTitle. $detailText. $waterText")
+
+            val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                ?: Intent(context, MainActivity::class.java)
+            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                0,
+                launchIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
+
+            appWidgetManager.updateAppWidget(appWidgetId, views)
+        }
+    }
+}

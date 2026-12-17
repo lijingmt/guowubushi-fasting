@@ -846,7 +846,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const identifier = await Notifications.scheduleNotificationAsync({
       identifier: DAILY_REMINDER_IDENTIFIER,
       content: {
-        title: isZh ? '过午不食打卡' : 'Daily Check-In',
+        title: isZh ? '过午不食打卡' : tx(language, 'Daily Check-In'),
         body: getNotificationMessage(),
         data: { kind: DAILY_REMINDER_NOTIFICATION_KIND },
         sound: 'default',
@@ -2506,14 +2506,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       ) {
         const isZh = isChineseLanguage(language);
         Alert.alert(
-          isZh ? '发现 iCloud 修行云备份' : 'iCloud Backup Found',
+          isZh ? '发现 iCloud 修行云备份' : tx(language, 'iCloud Backup Found'),
           isZh
             ? '检测到您此前的过午不食与打坐记录已保存在 iCloud 中，是否一键恢复到当前设备？'
-            : 'Found a previous NoonFast backup in your private iCloud. Restore your history now?',
+            : tx(language, 'Found a previous NoonFast backup in your private iCloud. Restore your history now?'),
           [
-            { text: isZh ? '暂不' : 'Later', style: 'cancel' },
+            { text: isZh ? '暂不' : tx(language, 'Later'), style: 'cancel' },
             {
-              text: isZh ? '立即恢复' : 'Restore',
+              text: isZh ? '立即恢复' : tx(language, 'Restore'),
               onPress: () => {
                 void restoreFromICloud().then((res) => {
                   Alert.alert('iCloud', res.message);

@@ -8617,6 +8617,50 @@ async function main() {
     );
   });
 
+  await runSection('152. Sprint 60: Android Widget Multi-Lang, Dark Mode & TalkBack + Remaining 15-Lang JS Leak Fixes', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const dayBg = path.join(repoRoot, 'android/app/src/main/res/drawable/widget_guowu_bg.xml');
+    const nightBg = path.join(repoRoot, 'android/app/src/main/res/drawable-night/widget_guowu_bg.xml');
+    assert.ok(fs.existsSync(dayBg) && fs.existsSync(nightBg), 'Android widget light/night rounded drawable backgrounds missing');
+
+    const widgetLayout = fs.readFileSync(path.join(repoRoot, 'android/app/src/main/res/layout/widget_guowu_fasting.xml'), 'utf8');
+    assert.ok(widgetLayout.includes('@drawable/widget_guowu_bg'), 'widget_guowu_fasting.xml missing @drawable/widget_guowu_bg');
+
+    const ktSrc = fs.readFileSync(path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuFastingWidgetProvider.kt'), 'utf8');
+    assert.ok(
+      ktSrc.includes('stageTitleEn') &&
+      ktSrc.includes('UI_MODE_NIGHT_YES') &&
+      ktSrc.includes('setTextColor') &&
+      ktSrc.includes('setContentDescription') &&
+      ktSrc.includes('Locale.US'),
+      'GuowuFastingWidgetProvider.kt missing multi-lang stageTitleEn, night mode contrast, setTextColor, TalkBack contentDescription, or Locale.US'
+    );
+
+    const appCtxSrc = fs.readFileSync(path.join(repoRoot, 'src/context/AppContext.tsx'), 'utf8');
+    assert.ok(
+      appCtxSrc.includes("tx(language, 'Daily Check-In')") &&
+      appCtxSrc.includes("tx(language, 'iCloud Backup Found')") &&
+      appCtxSrc.includes("tx(language, 'Later')") &&
+      appCtxSrc.includes("tx(language, 'Restore')"),
+      'AppContext.tsx missing tx() wrappers on Daily Check-In or iCloud Backup Found alert'
+    );
+
+    const settingsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/SettingsScreen.tsx'), 'utf8');
+    assert.ok(
+      settingsSrc.includes('tx(language, found.labelEn)'),
+      'SettingsScreen.tsx missing tx() wrapper on PAUSE_REASONS pause pass label'
+    );
+
+    const statsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/StatsScreen.tsx'), 'utf8');
+    assert.ok(
+      statsSrc.includes("tx(language, 'times')") &&
+      !statsSrc.includes(": 'times'") &&
+      !statsSrc.includes(": 'wins'"),
+      'StatsScreen.tsx missing tx(language, times) or still contains raw English wins/times leak'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -731,7 +731,10 @@ export const SettingsScreen: React.FC = () => {
             <SettingItem
               label={isZh ? '🛡️ 护航暂停券生效中' : tx(language, "🛡️ Active Pause Pass")}
               value={`${
-                PAUSE_REASONS.find((r) => r.id === settings.pausePass?.reason)?.[isZh ? 'labelZh' : 'labelEn'] || settings.pausePass.reason
+                (() => {
+                  const found = PAUSE_REASONS.find((r) => r.id === settings.pausePass?.reason);
+                  return found ? (isZh ? found.labelZh : tx(language, found.labelEn)) : settings.pausePass.reason;
+                })()
               } (${settings.pausePass.startDate} ~ ${settings.pausePass.endDate}) · ${isZh ? '点此解除' : tx(language, "Tap to clear")}`}
               onPress={() => {
                 Alert.alert(

@@ -1202,10 +1202,10 @@ export const StatsScreen: React.FC = () => {
               <Text style={[styles.chartTitle, { color: colors.text, marginBottom: 0 }]}>
                 {isZh ? '🌊 十二时辰欲念潮汐图' : isEs ? '🌊 Marea de Antojos (12 Horas)' : tx(language, "🌊 12-Shichen Craving Tide")}
               </Text>
-              <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
+              <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary, fontVariant: ['tabular-nums'] }}>
                 {cravingTide.totalEvents > 0
-                  ? `${cravingTide.survivalRatePct}% ${isZh ? '稳住' : 'kept'}`
-                  : `${hungerRescueCount} ${isZh ? '次' : 'wins'}`}
+                  ? `${cravingTide.survivalRatePct}%`
+                  : `${hungerRescueCount} ${isZh ? '次' : tx(language, 'times')}`}
               </Text>
             </View>
             {(() => {
@@ -1281,7 +1281,7 @@ export const StatsScreen: React.FC = () => {
                     <Text style={{ fontSize: 13, color: colors.textSecondary }}>
                       {isZh ? '断食打卡日 睡眠 / 精力' : tx(language, "Fasting Days Sleep / Energy")}
                     </Text>
-                    <Text style={{ fontSize: 14, fontWeight: '700', color: colors.primary }}>
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: colors.primary, fontVariant: ['tabular-nums'] }}>
                       {wellnessSummary.fastingDaySleepAvg ?? '--'} / {wellnessSummary.fastingDayEnergyAvg ?? '--'}
                     </Text>
                   </View>
@@ -1289,7 +1289,7 @@ export const StatsScreen: React.FC = () => {
                     <Text style={{ fontSize: 13, color: colors.textSecondary }}>
                       {isZh ? '非断食日 睡眠 / 精力' : tx(language, "Ordinary Days Sleep / Energy")}
                     </Text>
-                    <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] }}>
                       {wellnessSummary.nonFastingDaySleepAvg ?? '--'} / {wellnessSummary.nonFastingDayEnergyAvg ?? '--'}
                     </Text>
                   </View>
@@ -1297,8 +1297,8 @@ export const StatsScreen: React.FC = () => {
                     <Text style={{ fontSize: 13, color: colors.textSecondary }}>
                       {isZh ? '🌊 成功渡过抗饿冲浪' : tx(language, "🌊 Hunger Waves Surfed")}
                     </Text>
-                    <Text style={{ fontSize: 14, fontWeight: '700', color: colors.primary }}>
-                      {hungerRescueCount} {isZh ? '次' : 'times'}
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: colors.primary, fontVariant: ['tabular-nums'] }}>
+                      {hungerRescueCount} {isZh ? '次' : tx(language, 'times')}
                     </Text>
                   </View>
                 </View>
