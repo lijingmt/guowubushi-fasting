@@ -22738,6 +22738,33 @@ async function main() {
     }
   );
 
+  await runSection(
+    '435. Sprint 343 — DailyZenPoster & AchievementShareCard Narrow-Cover / Stat-Tile Fit Hardening',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const dzSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/DailyZenPoster.tsx'),
+        'utf8'
+      );
+      const achSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/AchievementShareCard.tsx'),
+        'utf8'
+      );
+
+      assert.ok(
+        dzSrc.includes("maxWidth: '100%',") &&
+          dzSrc.includes('minWidth: 0,') &&
+          dzSrc.includes('flexShrink: 0,') &&
+          dzSrc.includes('adjustsFontSizeToFit minimumFontScale={0.75}')
+      );
+      assert.ok(
+        achSrc.includes('paddingHorizontal: 4,') &&
+          achSrc.includes("flexWrap: 'wrap',") &&
+          achSrc.includes('adjustsFontSizeToFit minimumFontScale={0.75}')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

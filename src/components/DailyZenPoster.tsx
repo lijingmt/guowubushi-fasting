@@ -102,16 +102,16 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = React.memo(({
 
         <View style={styles.metricsRow}>
           <View style={[styles.metricTile, { backgroundColor: palette.tileBg }]}>
-            <Text style={[styles.metricVal, { color: palette.numberColor }]}>{safeCompletedDays}</Text>
-            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>{isZh ? (isHant ? '累計完成' : '累计完成') : isEs ? 'Días' : tx(language, "Days")}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.metricVal, { color: palette.numberColor }]}>{safeCompletedDays}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.metricLbl, { color: palette.bodyColor }]}>{isZh ? (isHant ? '累計完成' : '累计完成') : isEs ? 'Días' : tx(language, "Days")}</Text>
           </View>
           <View style={[styles.metricTile, { backgroundColor: palette.tileBg }]}>
-            <Text style={[styles.metricVal, { color: palette.numberColor }]}>{safeMeditationMin}</Text>
-            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>{isZh ? (isHant ? '靜坐分鐘' : '静坐分钟') : isEs ? 'Min Zen' : tx(language, "Zen Min")}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.metricVal, { color: palette.numberColor }]}>{safeMeditationMin}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.metricLbl, { color: palette.bodyColor }]}>{isZh ? (isHant ? '靜坐分鐘' : '静坐分钟') : isEs ? 'Min Zen' : tx(language, "Zen Min")}</Text>
           </View>
           <View style={[styles.metricTile, { backgroundColor: palette.tileBg }]}>
-            <Text style={[styles.metricVal, { color: palette.numberColor }]}>{safeCaloriesSaved}</Text>
-            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>{isZh ? (isHant ? '節省大卡' : '节省大卡') : isEs ? 'kcal Ahorr.' : tx(language, "kcal Saved")}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.metricVal, { color: palette.numberColor }]}>{safeCaloriesSaved}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.metricLbl, { color: palette.bodyColor }]}>{isZh ? (isHant ? '節省大卡' : '节省大卡') : isEs ? 'kcal Ahorr.' : tx(language, "kcal Saved")}</Text>
           </View>
         </View>
 
@@ -139,6 +139,7 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = React.memo(({
 const styles = StyleSheet.create({
   paper: {
     width: rs(308),
+    maxWidth: '100%',
     backgroundColor: '#F8F3E6',
     borderRadius: rs(18),
     padding: rs(12),
@@ -177,6 +178,7 @@ const styles = StyleSheet.create({
     borderRadius: rs(12),
     paddingHorizontal: rs(10),
     paddingVertical: vs(4),
+    flexShrink: 0,
   },
   termText: {
     fontSize: fs(12),
@@ -186,10 +188,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: rs(8),
     marginBottom: vs(14),
   },
   heroLeft: {
     flex: 1,
+    minWidth: 0,
   },
   heroLabel: {
     fontSize: fs(12),
@@ -223,6 +227,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: rs(4),
+    flexShrink: 0,
   },
   sealText: {
     fontSize: fs(11),
@@ -238,9 +243,11 @@ const styles = StyleSheet.create({
   },
   metricTile: {
     flex: 1,
+    minWidth: 0,
     backgroundColor: '#EFE9DC',
     borderRadius: rs(10),
     paddingVertical: vs(8),
+    paddingHorizontal: rs(4),
     alignItems: 'center',
   },
   metricVal: {
@@ -281,6 +288,8 @@ const styles = StyleSheet.create({
   },
   footerLeft: {
     flex: 1,
+    minWidth: 0,
+    marginRight: rs(8),
   },
   footerHeading: {
     fontSize: fs(12),

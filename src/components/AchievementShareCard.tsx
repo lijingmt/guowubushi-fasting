@@ -172,24 +172,24 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
         {/* Main Stats */}
         <View style={styles.mainStatsContainer}>
           <View style={styles.mainStatItem}>
-            <Text style={styles.mainStatValue}>{safeStreak}</Text>
-            <Text style={styles.mainStatLabel}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.mainStatValue}>{safeStreak}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.mainStatLabel}>
               {isZh ? (isHant ? '連續天數' : '连续天数') : tx(language, 'Day Streak')}
             </Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.mainStatItem}>
-            <Text style={styles.mainStatValue}>{safeCompleted}</Text>
-            <Text style={styles.mainStatLabel}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.mainStatValue}>{safeCompleted}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.mainStatLabel}>
               {isZh ? (isHant ? '累計天數' : '累计天数') : tx(language, 'Total Days')}
             </Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.mainStatItem}>
-            <Text style={styles.mainStatValue}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.mainStatValue}>
               {safeNum(stats.totalCaloriesSaved).toLocaleString()}
             </Text>
-            <Text style={styles.mainStatLabel}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.mainStatLabel}>
               {isZh ? (isHant ? '節省卡路里' : '节省卡路里') : tx(language, 'kcal Saved')}
             </Text>
           </View>
@@ -363,6 +363,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
   },
   mainStatItem: {
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: 4,
     alignItems: 'center',
   },
   mainStatValue: {
@@ -383,7 +386,9 @@ const styles = StyleSheet.create({
   },
   secondaryStats: {
     flexDirection: 'row',
-    gap: 20,
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 12,
     marginBottom: 20,
   },
   secondaryStatItem: {
