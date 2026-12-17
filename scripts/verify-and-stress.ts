@@ -11262,6 +11262,23 @@ async function main() {
     );
   });
 
+  await runSection('208. Sprint 116: Harden HomeScreen (share lock, safe goal guards, zh-Hant parity & haptics)', () => {
+    const repoRoot = process.cwd();
+    const homeSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/HomeScreen.tsx'), 'utf8');
+    assert.ok(
+      homeSrc.includes('useMemo(() => createResponsiveStyles(), [])') &&
+      homeSrc.includes('sharingRef') &&
+      homeSrc.includes('savingGoalRef') &&
+      homeSrc.includes('isAvailableAsync') &&
+      homeSrc.includes('Share.dismissedAction') &&
+      homeSrc.includes('safeCalorieGoal') &&
+      homeSrc.includes('tx(language, st.nameEn)') &&
+      homeSrc.includes("'東方節律輕斷食 · 減負又靜心'") &&
+      homeSrc.includes('.catch(() => {})'),
+      'HomeScreen.tsx missing memoized styles, share/goal concurrency locks, Share.isAvailableAsync/dismissedAction guards, safeCalorieGoal, localized paywall name, zh-Hant parity, or haptic catch'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

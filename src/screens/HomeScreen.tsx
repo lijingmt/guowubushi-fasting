@@ -32,7 +32,7 @@ import { isProPosterStyle, resolveEffectivePosterStyle } from '../utils/proCatal
 import { addLocalDays, getLocalDateString, isChineseLanguage } from '../utils/date';
 import { getPhysiologicalTimelineProgress } from '../utils/physiologicalTimeline';
 import { captureRef } from 'react-native-view-shot';
-import { shareAsync } from 'expo-sharing';
+import { shareAsync, isAvailableAsync } from 'expo-sharing';
 import { useNavigation } from '@react-navigation/native';
 import { useResponsiveLayout } from '../theme/responsive';
 import { tx, txf } from '../i18n/uiPhrasebook';
@@ -69,8 +69,11 @@ export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const isZh = isChineseLanguage(language);
+  const isHant = language === 'zh-Hant';
   const isEs = language === 'es';
   const shareCardRef = useRef<View>(null);
+  const sharingRef = useRef(false);
+  const savingGoalRef = useRef(false);
   const [showSharePreview, setShowSharePreview] = useState(false);
   const [showShareCardModal, setShowShareCardModal] = useState(false);
   const [showCalorieModal, setShowCalorieModal] = useState(false);
@@ -94,7 +97,7 @@ export const HomeScreen: React.FC = () => {
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    Haptics.selectionAsync();
+    void Haptics.selectionAsync().catch(() => {});
     try {
       await refreshStats();
       if (settings.appleHealthEnabled) {
@@ -118,53 +121,65 @@ export const HomeScreen: React.FC = () => {
   const handleAddWater = async (amount: number = 250, drinkType: 'water' | 'tea' | 'coffee' | 'electrolyte' = 'water') => {
     const goal = settings.dailyWaterGoal || 2000;
     if (todayWater < goal && todayWater + amount >= goal) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } else {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     }
     await addWater(amount, drinkType);
   };
 
   const handleSaveCalorieGoal = async () => {
-    const parsed = Number(calorieInput.trim());
-    const newGoal = Number.isInteger(parsed) ? parsed : Number.NaN;
-    if (Number.isFinite(newGoal) && newGoal >= 500 && newGoal <= 10000) {
-      await updateSettings({ dailyCalorieGoal: newGoal });
-      setShowCalorieModal(false);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } else {
-      Alert.alert(
-        (language === 'zh' || language === 'zh-Hant') ? '无效的数值' : tx(language, "Invalid Value"),
-        (language === 'zh' || language === 'zh-Hant') ? '请输入500-10000之间的数值' : tx(language, "Please enter a value between 500 and 10000")
-      );
+    if (savingGoalRef.current) return;
+    savingGoalRef.current = true;
+    try {
+      const parsed = Number(calorieInput.trim());
+      const newGoal = Number.isInteger(parsed) ? parsed : Number.NaN;
+      if (Number.isFinite(newGoal) && newGoal >= 500 && newGoal <= 10000) {
+        await updateSettings({ dailyCalorieGoal: newGoal });
+        setShowCalorieModal(false);
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      } else {
+        Alert.alert(
+          isHant ? '無效的數值' : isZh ? '无效的数值' : tx(language, "Invalid Value"),
+          isHant ? '請輸入500-10000之間的數值' : isZh ? '请输入500-10000之间的数值' : tx(language, "Please enter a value between 500 and 10000")
+        );
+      }
+    } finally {
+      savingGoalRef.current = false;
     }
   };
 
   const openCalorieModal = () => {
     setCalorieInput(settings.dailyCalorieGoal.toString());
     setShowCalorieModal(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
   };
 
   const handleSaveWaterGoal = async () => {
-    const parsed = Number(waterInput.trim());
-    const newGoal = Number.isInteger(parsed) ? parsed : Number.NaN;
-    if (Number.isFinite(newGoal) && newGoal >= 500 && newGoal <= 3000) {
-      await updateSettings({ dailyWaterGoal: newGoal });
-      setShowWaterModal(false);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } else {
-      Alert.alert(
-        (language === 'zh' || language === 'zh-Hant') ? '无效的数值' : tx(language, "Invalid Value"),
-        (language === 'zh' || language === 'zh-Hant') ? '请输入500-3000之间的数值' : tx(language, "Please enter a value between 500 and 3000")
-      );
+    if (savingGoalRef.current) return;
+    savingGoalRef.current = true;
+    try {
+      const parsed = Number(waterInput.trim());
+      const newGoal = Number.isInteger(parsed) ? parsed : Number.NaN;
+      if (Number.isFinite(newGoal) && newGoal >= 500 && newGoal <= 3000) {
+        await updateSettings({ dailyWaterGoal: newGoal });
+        setShowWaterModal(false);
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      } else {
+        Alert.alert(
+          isHant ? '無效的數值' : isZh ? '无效的数值' : tx(language, "Invalid Value"),
+          isHant ? '請輸入500-3000之間的數值' : isZh ? '请输入500-3000之间的数值' : tx(language, "Please enter a value between 500 and 3000")
+        );
+      }
+    } finally {
+      savingGoalRef.current = false;
     }
   };
 
   const openWaterModal = () => {
     setWaterInput((settings as any).dailyWaterGoal?.toString() || '2000');
     setShowWaterModal(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
   };
 
   // Get current water goal
@@ -173,7 +188,7 @@ export const HomeScreen: React.FC = () => {
   const nextDailyTask = pendingDailyTasks[0];
 
   const handleShare = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
 
     // Web platform: show preview modal
     if (Platform.OS === 'web') {
@@ -186,72 +201,63 @@ export const HomeScreen: React.FC = () => {
   };
 
   const handleNativeShare = async () => {
-    try {
-      if (__DEV__) {
-        console.log('Starting share capture...');
-        console.log('shareCardRef current:', shareCardRef.current);
+    if (sharingRef.current) return;
+    sharingRef.current = true;
+    const getMessage = () => {
+      let message = '';
+      if (hasCheckedToday && todayCheckIn?.completed) {
+        message = t.shareMessage1
+          .replace('{{streak}}', stats.currentStreak.toString())
+          .replace('{{days}}', stats.completedDays.toString())
+          .replace('{{calories}}', stats.totalCaloriesSaved.toString());
+      } else {
+        message = t.shareMessage2.replace('{{days}}', stats.completedDays.toString());
       }
-
-      // Small delay to ensure card is fully rendered
+      if (stats.totalSingleFastingSessions > 0) {
+        const fastingText = isHant
+          ? `\n\n⏰ 單次禁食：${stats.totalSingleFastingSessions}次，${stats.totalSingleFastingMinutes}分鐘`
+          : isZh
+          ? `\n\n⏰ 单次禁食：${stats.totalSingleFastingSessions}次，${stats.totalSingleFastingMinutes}分钟`
+          : language === 'es'
+          ? `\n\n⏰ Ayuno único: ${stats.totalSingleFastingSessions} sesiones, ${stats.totalSingleFastingMinutes} minutos`
+          : txf(language, "\n\n⏰ Single Fasting: {0} sessions, {1} minutes", stats.totalSingleFastingSessions, stats.totalSingleFastingMinutes);
+        message += fastingText;
+      }
+      return message;
+    };
+    const shareMessage = `🔥 ${getMessage()}`;
+    try {
       await new Promise(resolve => setTimeout(resolve, 300));
-
-      // Capture the card with result: 'tmpfile' for iOS
       const uri = await captureRef(shareCardRef, {
         format: 'png',
         quality: 1,
         result: 'tmpfile',
       });
-
-      if (__DEV__) {
-        console.log('captureRef returned uri:', uri);
-      }
-
-      if (!uri) {
-        throw new Error('captureRef returned null URI');
-      }
-
-      await shareAsync(uri, {
-        mimeType: 'image/png',
-        dialogTitle: (language === 'zh' || language === 'zh-Hant') ? '分享成就' : language === 'es' ? 'Compartir logro' : tx(language, "Share Achievement"),
-      });
-      await recordShareAction('daily');
-
-      if (__DEV__) {
-        console.log('Share successful!');
-      }
-      setShowShareCardModal(false);
-    } catch (error) {
-      console.error('Share error:', error);
-      console.error('Error details:', JSON.stringify(error));
-      // Fallback to text sharing if image capture fails
-      const getMessage = () => {
-        let message = '';
-        if (hasCheckedToday && todayCheckIn?.completed) {
-          message = t.shareMessage1
-            .replace('{{streak}}', stats.currentStreak.toString())
-            .replace('{{days}}', stats.completedDays.toString())
-            .replace('{{calories}}', stats.totalCaloriesSaved.toString());
-        } else {
-          message = t.shareMessage2.replace('{{days}}', stats.completedDays.toString());
-        }
-        // 添加禁食统计
-        if (stats.totalSingleFastingSessions > 0) {
-          const fastingText = (language === 'zh' || language === 'zh-Hant')
-            ? `\n\n⏰ 单次禁食：${stats.totalSingleFastingSessions}次，${stats.totalSingleFastingMinutes}分钟`
-            : language === 'es'
-            ? `\n\n⏰ Ayuno único: ${stats.totalSingleFastingSessions} sesiones, ${stats.totalSingleFastingMinutes} minutos`
-            : txf(language, "\n\n⏰ Single Fasting: {0} sessions, {1} minutes", stats.totalSingleFastingSessions, stats.totalSingleFastingMinutes);
-          message += fastingText;
-        }
-        return message;
-      };
-      const shareMessage = `🔥 ${getMessage()}`;
-      try {
-        await Share.share({ message: shareMessage });
+      const sharingAvailable = uri ? await isAvailableAsync() : false;
+      if (uri && sharingAvailable) {
+        await shareAsync(uri, {
+          mimeType: 'image/png',
+          dialogTitle: isZh ? '分享成就' : language === 'es' ? 'Compartir logro' : tx(language, "Share Achievement"),
+        });
         await recordShareAction('daily');
+      } else {
+        const res = await Share.share({ message: shareMessage });
+        if (res.action !== Share.dismissedAction) {
+          await recordShareAction('daily');
+        }
+      }
+    } catch {
+      try {
+        const res = await Share.share({ message: shareMessage });
+        if (res.action !== Share.dismissedAction) {
+          await recordShareAction('daily');
+        }
       } catch {
         // user dismissed share sheet
       }
+    } finally {
+      setShowShareCardModal(false);
+      sharingRef.current = false;
     }
   };
 
@@ -349,7 +355,7 @@ export const HomeScreen: React.FC = () => {
   );
 
   // 响应式样式
-  const styles = createResponsiveStyles();
+  const styles = useMemo(() => createResponsiveStyles(), []);
 
   const primaryColumnContent = (
     <>
@@ -370,7 +376,7 @@ export const HomeScreen: React.FC = () => {
       >
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel={`${isZh ? '饮水' : isEs ? 'Agua' : tx(language, "Water")} +250ml`}
+          accessibilityLabel={`${isHant ? '飲水' : isZh ? '饮水' : isEs ? 'Agua' : tx(language, "Water")} +250ml`}
           style={{
             flex: 1,
             backgroundColor: colors.card,
@@ -382,8 +388,7 @@ export const HomeScreen: React.FC = () => {
           }}
           activeOpacity={0.8}
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            void addWater(250);
+            void handleAddWater(250, 'water');
           }}
         >
           <Text
@@ -400,13 +405,13 @@ export const HomeScreen: React.FC = () => {
             adjustsFontSizeToFit
             minimumFontScale={0.78}
           >
-            {todayWater > 0 ? `${todayWater}ml` : isZh ? '饮水' : isEs ? 'Agua' : tx(language, "Water")}
+            {todayWater > 0 ? `${todayWater}ml` : isHant ? '飲水' : isZh ? '饮水' : isEs ? 'Agua' : tx(language, "Water")}
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel={isZh ? '记一餐' : isEs ? 'Comida' : tx(language, "Meal")}
+          accessibilityLabel={isHant ? '記一餐' : isZh ? '记一餐' : isEs ? 'Comida' : tx(language, "Meal")}
           style={{
             flex: 1,
             backgroundColor: colors.card,
@@ -419,7 +424,7 @@ export const HomeScreen: React.FC = () => {
           }}
           activeOpacity={0.8}
           onPress={() => {
-            Haptics.selectionAsync();
+            void Haptics.selectionAsync().catch(() => {});
             navigation.navigate('Meals');
           }}
         >
@@ -429,7 +434,7 @@ export const HomeScreen: React.FC = () => {
             adjustsFontSizeToFit
             minimumFontScale={0.78}
           >
-            🍽️ {isZh ? '记一餐' : isEs ? 'Comida' : tx(language, "Meal")}
+            🍽️ {isHant ? '記一餐' : isZh ? '记一餐' : isEs ? 'Comida' : tx(language, "Meal")}
           </Text>
           <Text
             style={{ fontSize: fs(10), color: colors.textSecondary, marginTop: vs(1) }}
@@ -437,14 +442,16 @@ export const HomeScreen: React.FC = () => {
             adjustsFontSizeToFit
             minimumFontScale={0.78}
           >
-            {todayCalories > 0 ? `${todayCalories}kcal` : isZh ? '3秒快记' : isEs ? 'Rápido' : tx(language, "Quick Log")}
+            {todayCalories > 0 ? `${todayCalories}kcal` : isHant ? '3秒快記' : isZh ? '3秒快记' : isEs ? 'Rápido' : tx(language, "Quick Log")}
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={
-            isZh
+            isHant
+              ? `吐納呼吸 ${settings.lifestyleMode === 'leisure' ? '4-0-8' : '4-2-3'}`
+              : isZh
               ? `吐纳呼吸 ${settings.lifestyleMode === 'leisure' ? '4-0-8' : '4-2-3'}`
               : `${isEs ? 'Respirar' : tx(language, 'Breath')} ${settings.lifestyleMode === 'leisure' ? '4-0-8' : '4-2-3'}`
           }
@@ -460,7 +467,7 @@ export const HomeScreen: React.FC = () => {
           }}
           activeOpacity={0.8}
           onPress={() => {
-            Haptics.selectionAsync();
+            void Haptics.selectionAsync().catch(() => {});
             setBreathworkInitialProtocol(settings.lifestyleMode === 'leisure' ? 'dao_408' : 'office_423');
             setBreathworkInitialTab('breathwork');
             setShowBreathworkModal(true);
@@ -472,7 +479,7 @@ export const HomeScreen: React.FC = () => {
             adjustsFontSizeToFit
             minimumFontScale={0.75}
           >
-            🌬️ {isZh ? '吐纳呼吸' : isEs ? 'Respirar' : tx(language, 'Breath')}
+            🌬️ {isHant ? '吐納呼吸' : isZh ? '吐纳呼吸' : isEs ? 'Respirar' : tx(language, 'Breath')}
           </Text>
           <Text
             style={{ fontSize: fs(10), color: colors.textSecondary, marginTop: vs(1) }}
@@ -480,7 +487,11 @@ export const HomeScreen: React.FC = () => {
             adjustsFontSizeToFit
             minimumFontScale={0.78}
           >
-            {isZh
+            {isHant
+              ? settings.lifestyleMode === 'leisure'
+                ? '4-0-8 靜心'
+                : '4-2-3 養神'
+              : isZh
               ? settings.lifestyleMode === 'leisure'
                 ? '4-0-8 静心'
                 : '4-2-3 养神'
@@ -505,7 +516,7 @@ export const HomeScreen: React.FC = () => {
           }}
           activeOpacity={0.8}
           onPress={() => {
-            Haptics.selectionAsync();
+            void Haptics.selectionAsync().catch(() => {});
             navigation.navigate('Stats');
           }}
         >
@@ -523,7 +534,7 @@ export const HomeScreen: React.FC = () => {
             adjustsFontSizeToFit
             minimumFontScale={0.78}
           >
-            {isZh ? `${stats.currentStreak}天连胜` : txf(language, "{0}d Streak", stats.currentStreak)}
+            {isHant ? `${stats.currentStreak}天連勝` : isZh ? `${stats.currentStreak}天连胜` : txf(language, "{0}d Streak", stats.currentStreak)}
           </Text>
         </TouchableOpacity>
       </View>
@@ -531,8 +542,7 @@ export const HomeScreen: React.FC = () => {
       <ShichenNavigatorCard
         onLaunchAction={(actionType) => {
           if (actionType === 'water') {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            void addWater(250);
+            void handleAddWater(250, 'water');
           } else if (actionType === 'breath_423') {
             setBreathworkInitialProtocol('office_423');
             setBreathworkInitialTab('breathwork');
@@ -583,7 +593,7 @@ export const HomeScreen: React.FC = () => {
               }}
               activeOpacity={0.8}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 navigation.navigate('Fasting');
               }}
             >
@@ -631,7 +641,7 @@ export const HomeScreen: React.FC = () => {
           >
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: vs(8), gap: rs(6) }}>
               <Text style={{ flex: 1, flexShrink: 1, fontSize: fs(12), fontWeight: '800', color: colors.primary }} numberOfLines={1}>
-                {isZh ? '🏆 职业运动员 · 封训专业模式' : isEs ? '🏆 Modo Atleta Pro' : tx(language, "🏆 Pro Athlete · Fight Camp")}
+                {isHant ? '🏆 職業運動員 · 封訓專業模式' : isZh ? '🏆 职业运动员 · 封训专业模式' : isEs ? '🏆 Modo Atleta Pro' : tx(language, "🏆 Pro Athlete · Fight Camp")}
               </Text>
               <Text style={{ flexShrink: 0, fontSize: fs(11), fontWeight: '700', color: colors.warning }} numberOfLines={1}>
                 {isZh ? campCountdown.badgeZh : isEs ? campCountdown.badgeEs : tx(language, campCountdown.badgeEn)}
@@ -658,7 +668,7 @@ export const HomeScreen: React.FC = () => {
                       alignItems: 'center',
                     }}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       void updateSettings({ athleteDayPhase: p.id });
                     }}
                   >
@@ -680,7 +690,7 @@ export const HomeScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
-                {isZh ? '赛期倒计时：' : isEs ? 'Meta evento:' : tx(language, "Event Countdown:")}
+                {isHant ? '賽期倒計時：' : isZh ? '赛期倒计时：' : isEs ? 'Meta evento:' : tx(language, "Event Countdown:")}
               </Text>
               <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(5) }}>
                 {[7, 14, 30].map((d) => {
@@ -701,7 +711,7 @@ export const HomeScreen: React.FC = () => {
                         backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
                       }}
                       onPress={() => {
-                        Haptics.selectionAsync();
+                        void Haptics.selectionAsync().catch(() => {});
                         void updateSettings({
                           athleteEventDate: targetDate,
                           athleteDayPhase: d <= 14 ? 'pre_game' : 'training',
@@ -726,7 +736,7 @@ export const HomeScreen: React.FC = () => {
                       backgroundColor: colors.backgroundSecondary,
                     }}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       void updateSettings({ athleteEventDate: undefined });
                     }}
                   >
@@ -758,7 +768,7 @@ export const HomeScreen: React.FC = () => {
                 accessibilityRole="button"
                 accessibilityState={{ checked: campCheckedToday }}
                 accessibilityLabel={
-                  isZh ? '赛前禁欲蓄能打卡' : isEs ? 'Registrar Disciplina' : txf(language, "🛡️ Log Camp Discipline ({0}d)", campStreak)
+                  isHant ? '賽前禁慾蓄能打卡' : isZh ? '赛前禁欲蓄能打卡' : isEs ? 'Registrar Disciplina' : txf(language, "🛡️ Log Camp Discipline ({0}d)", campStreak)
                 }
                 style={{
                   flex: 1,
@@ -771,7 +781,7 @@ export const HomeScreen: React.FC = () => {
                   alignItems: 'center',
                 }}
                 onPress={() => {
-                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
                   void updateSettings({
                     athleteCampCheckIns: {
                       ...(settings.athleteCampCheckIns || {}),
@@ -789,14 +799,14 @@ export const HomeScreen: React.FC = () => {
                   }}
                 >
                   {campCheckedToday
-                    ? isZh ? `✓ 今日赛前禁欲蓄能已打卡 · 连守 ${campStreak} 天` : isEs ? `✓ Campamento OK · ${campStreak}d` : txf(language, "✓ Conserved Today · {0}d", campStreak)
-                    : isZh ? `🛡️ 赛前禁欲蓄能打卡 (${campStreak}d)` : isEs ? `🛡️ Registrar Disciplina (${campStreak}d)` : txf(language, "🛡️ Log Camp Discipline ({0}d)", campStreak)}
+                    ? isHant ? `✓ 今日賽前禁慾蓄能已打卡 · 連守 ${campStreak} 天` : isZh ? `✓ 今日赛前禁欲蓄能已打卡 · 连守 ${campStreak} 天` : isEs ? `✓ Campamento OK · ${campStreak}d` : txf(language, "✓ Conserved Today · {0}d", campStreak)
+                    : isHant ? `🛡️ 賽前禁慾蓄能打卡 (${campStreak}d)` : isZh ? `🛡️ 赛前禁欲蓄能打卡 (${campStreak}d)` : isEs ? `🛡️ Registrar Disciplina (${campStreak}d)` : txf(language, "🛡️ Log Camp Discipline ({0}d)", campStreak)}
                 </Text>
               </TouchableOpacity>
               {maleAllowed ? (
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityLabel={isZh ? '炼精化气' : isEs ? 'Vitalidad' : tx(language, "🌅 Vitality Reset")}
+                  accessibilityLabel={isHant ? '煉精化氣' : isZh ? '炼精化气' : isEs ? 'Vitalidad' : tx(language, "🌅 Vitality Reset")}
                   style={{
                     paddingVertical: vs(8),
                     paddingHorizontal: rs(10),
@@ -808,18 +818,18 @@ export const HomeScreen: React.FC = () => {
                     justifyContent: 'center',
                   }}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     setShowVitalityModal(true);
                   }}
                 >
                   <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
-                    {isZh ? '🌅 炼精化气' : isEs ? '🌅 Vitalidad' : tx(language, "🌅 Vitality Reset")}
+                    {isHant ? '🌅 煉精化氣' : isZh ? '🌅 炼精化气' : isEs ? '🌅 Vitalidad' : tx(language, "🌅 Vitality Reset")}
                   </Text>
                 </TouchableOpacity>
               ) : (
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityLabel={isZh ? '女性禁用化气' : isEs ? 'Desactivado' : tx(language, "⛔ Disabled · Safe")}
+                  accessibilityLabel={isHant ? '女性禁用化氣' : isZh ? '女性禁用化气' : isEs ? 'Desactivado' : tx(language, "⛔ Disabled · Safe")}
                   style={{
                     paddingVertical: vs(8),
                     paddingHorizontal: rs(10),
@@ -831,12 +841,12 @@ export const HomeScreen: React.FC = () => {
                     justifyContent: 'center',
                   }}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     setShowVitalityModal(true);
                   }}
                 >
                   <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: isDarkMode ? '#FFD1DF' : '#B02A50' }}>
-                    {isZh ? '⛔ 女性禁用化气' : isEs ? '⛔ Desactivado' : tx(language, "⛔ Disabled · Safe")}
+                    {isHant ? '⛔ 女性禁用化氣' : isZh ? '⛔ 女性禁用化气' : isEs ? '⛔ Desactivado' : tx(language, "⛔ Disabled · Safe")}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -874,7 +884,9 @@ export const HomeScreen: React.FC = () => {
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel={
-          isZh
+          isHant
+            ? `🪷 一念代萬念 · 7 日「一念不生」免費 (Day ${stillMindProgress.currentDay}/7)`
+            : isZh
             ? `🪷 一念代万念 · 7 日「一念不生」免费 (Day ${stillMindProgress.currentDay}/7)`
             : isEs
             ? `🪷 MENTE SERENA 7D · GRATIS (Día ${stillMindProgress.currentDay}/7)`
@@ -895,20 +907,24 @@ export const HomeScreen: React.FC = () => {
         }}
         activeOpacity={0.85}
         onPress={() => {
-          Haptics.selectionAsync();
+          void Haptics.selectionAsync().catch(() => {});
           setShowStillMindModal(true);
         }}
       >
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.success }}>
-            {isZh
+            {isHant
+              ? `🪷 一念代萬念 · 7 日「一念不生」免費 (Day ${stillMindProgress.currentDay}/7)`
+              : isZh
               ? `🪷 一念代万念 · 7 日「一念不生」免费 (Day ${stillMindProgress.currentDay}/7)`
               : isEs
               ? `🪷 MENTE SERENA 7D · GRATIS (Día ${stillMindProgress.currentDay}/7)`
               : txf(language, "🪷 ONE-ANCHOR STILL MIND · FREE (Day {0}/7)", stillMindProgress.currentDay)}
           </Text>
           <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.text, marginTop: vs(2) }} numberOfLines={1}>
-            {isZh
+            {isHant
+              ? `貪嗔痴慢疑起 → 念「阿彌陀佛」 · 今日覺察 ${stillMindProgress.todayCaught} 次`
+              : isZh
               ? `贪嗔痴慢疑起 → 念「阿弥陀佛」 · 今日觉察 ${stillMindProgress.todayCaught} 次`
               : isEs
               ? 'Sustituye impulsos al instante · Toca aquí'
@@ -924,7 +940,7 @@ export const HomeScreen: React.FC = () => {
         accessibilityState={{ expanded: courseExpanded }}
         accessibilityLabel={courseLesson.title}
         onPress={() => {
-          Haptics.selectionAsync();
+          void Haptics.selectionAsync().catch(() => {});
           setCourseExpanded((prev) => !prev);
         }}
         activeOpacity={0.86}
@@ -961,7 +977,7 @@ export const HomeScreen: React.FC = () => {
             }}
           >
             <Text style={{ fontSize: 12, lineHeight: 18, color: colors.primary, fontWeight: '600' }}>
-              {isZh ? `💡 代谢/心法原理：${courseLesson.why}` : `💡 ${courseLesson.why}`}
+              {isHant ? `💡 代謝/心法原理：${courseLesson.why}` : isZh ? `💡 代谢/心法原理：${courseLesson.why}` : `💡 ${courseLesson.why}`}
             </Text>
           </View>
         )}
@@ -972,7 +988,7 @@ export const HomeScreen: React.FC = () => {
           accessibilityRole="button"
           accessibilityLabel={isZh ? '🌬️ 呼吸光球' : tx(language, "🌬️ Breath")}
           onPress={() => {
-            Haptics.selectionAsync();
+            void Haptics.selectionAsync().catch(() => {});
             setBreathworkInitialTab('breathwork');
             setShowBreathworkModal(true);
           }}
@@ -995,7 +1011,7 @@ export const HomeScreen: React.FC = () => {
           accessibilityRole="button"
           accessibilityLabel={isZh ? '🌙 20分小憩' : tx(language, "🌙 Power Nap")}
           onPress={() => {
-            Haptics.selectionAsync();
+            void Haptics.selectionAsync().catch(() => {});
             setBreathworkInitialTab('nap');
             setShowBreathworkModal(true);
           }}
@@ -1017,9 +1033,9 @@ export const HomeScreen: React.FC = () => {
         {isZh && (
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={'🎧 经典导读'}
+            accessibilityLabel={isHant ? '🎧 經典導讀' : '🎧 经典导读'}
             onPress={() => {
-              Haptics.selectionAsync();
+              void Haptics.selectionAsync().catch(() => {});
               setShowAudioGuideModal(true);
             }}
             style={{
@@ -1034,7 +1050,7 @@ export const HomeScreen: React.FC = () => {
             }}
           >
             <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
-              {'🎧 经典导读'}
+              {isHant ? '🎧 經典導讀' : '🎧 经典导读'}
             </Text>
           </TouchableOpacity>
         )}
@@ -1043,9 +1059,9 @@ export const HomeScreen: React.FC = () => {
       {isZh && (
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel={'🌙 2000集佛道儒医立体声藏经阁 · 离线内置 + 同步高亮（全免费）'}
+          accessibilityLabel={isHant ? '🌙 2000集佛道儒醫立體聲藏經閣 · 離線內置 + 同步高亮（全免費）' : '🌙 2000集佛道儒医立体声藏经阁 · 离线内置 + 同步高亮（全免费）'}
           onPress={() => {
-            Haptics.selectionAsync();
+            void Haptics.selectionAsync().catch(() => {});
             navigation.navigate('BedtimeListening');
           }}
           activeOpacity={0.85}
@@ -1064,10 +1080,10 @@ export const HomeScreen: React.FC = () => {
           }}
         >
           <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: '800', color: colors.text, flex: 1 }}>
-            {'🌙 2000集佛道儒医立体声藏经阁 · 离线内置 + 同步高亮（全免费）'}
+            {isHant ? '🌙 2000集佛道儒醫立體聲藏經閣 · 離線內置 + 同步高亮（全免費）' : '🌙 2000集佛道儒医立体声藏经阁 · 离线内置 + 同步高亮（全免费）'}
           </Text>
           <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary, flexShrink: 0 }}>
-            {'聆听 ›'}
+            {isHant ? '聆聽 ›' : '聆听 ›'}
           </Text>
         </TouchableOpacity>
       )}
@@ -1077,7 +1093,7 @@ export const HomeScreen: React.FC = () => {
         accessibilityLabel={isZh ? '今日修行' : isEs ? 'Práctica Diaria' : tx(language, "Daily Practice")}
         style={[styles.retentionCard, { backgroundColor: colors.card }]}
         onPress={() => {
-          Haptics.selectionAsync();
+          void Haptics.selectionAsync().catch(() => {});
           navigation.navigate('Retention');
         }}
         activeOpacity={0.86}
@@ -1113,7 +1129,10 @@ export const HomeScreen: React.FC = () => {
           <View
             style={[
               styles.retentionProgressFill,
-              { backgroundColor: colors.primary, width: `${Math.round(dailyRating.progress * 100)}%` },
+              {
+                backgroundColor: colors.primary,
+                width: `${Math.max(0, Math.min(100, Math.round((Number.isFinite(dailyRating.progress) ? dailyRating.progress : 0) * 100)))}%`,
+              },
             ]}
           />
         </View>
@@ -1125,6 +1144,8 @@ export const HomeScreen: React.FC = () => {
                 : isEs
                 ? `Siguiente: ${nextDailyTask.title}`
                 : txf(language, "Next: {0}", nextDailyTask.title)
+              : isHant
+              ? '今日目標已全部完成'
               : isZh
               ? '今日目标已全部完成'
               : isEs
@@ -1216,10 +1237,10 @@ export const HomeScreen: React.FC = () => {
             {todayWater > 0 && (
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={isZh ? '撤销上次饮水' : tx(language, 'Undo')}
+                accessibilityLabel={isHant ? '撤銷上次飲水' : isZh ? '撤销上次饮水' : tx(language, 'Undo')}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   void undoLastTodayWater();
                 }}
                 style={{
@@ -1232,7 +1253,7 @@ export const HomeScreen: React.FC = () => {
                 }}
               >
                 <Text style={{ fontSize: fs(11), fontWeight: '600', color: colors.textSecondary }}>
-                  ↩️ {isZh ? '撤销' : tx(language, 'Undo')}
+                  ↩️ {isHant ? '撤銷' : isZh ? '撤销' : tx(language, 'Undo')}
                 </Text>
               </TouchableOpacity>
             )}
@@ -1244,6 +1265,7 @@ export const HomeScreen: React.FC = () => {
             <Text style={[styles.waterGoalText, { color: colors.textLight }]}> / </Text>
             <TouchableOpacity
               accessibilityRole="button"
+              accessibilityLabel={isHant ? '設定每日飲水目標' : isZh ? '设置每日饮水目标' : tx(language, "Set Daily Water Goal")}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               onPress={openWaterModal}
             >
@@ -1257,16 +1279,22 @@ export const HomeScreen: React.FC = () => {
           <View
             style={[
               styles.progressFill,
-              { backgroundColor: colors.info, width: `${Math.min((todayWater / getWaterGoal()) * 100, 100)}%` },
+              {
+                backgroundColor: colors.info,
+                width: `${(() => {
+                  const safeWaterGoal = getWaterGoal() > 0 ? getWaterGoal() : 2000;
+                  return Math.max(0, Math.min((todayWater / safeWaterGoal) * 100, 100));
+                })()}%`,
+              },
             ]}
           />
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), marginTop: vs(12) }}>
           {[
-            { type: 'water' as const, amount: 250, icon: '💧', zh: '清水 +250', en: 'Water +250', es: 'Agua +250' },
-            { type: 'tea' as const, amount: 250, icon: '🍵', zh: '清茶 +250', en: 'Tea +250', es: 'Té +250' },
-            { type: 'coffee' as const, amount: 200, icon: '☕', zh: '黑咖 +200', en: 'Coffee +200', es: 'Café +200' },
-            { type: 'electrolyte' as const, amount: 250, icon: '🧂', zh: '电解质 +250', en: 'Salt +250', es: 'Sales +250' },
+            { type: 'water' as const, amount: 250, icon: '💧', zh: '清水 +250', zhHant: '清水 +250', en: 'Water +250', es: 'Agua +250' },
+            { type: 'tea' as const, amount: 250, icon: '🍵', zh: '清茶 +250', zhHant: '清茶 +250', en: 'Tea +250', es: 'Té +250' },
+            { type: 'coffee' as const, amount: 200, icon: '☕', zh: '黑咖 +200', zhHant: '黑咖 +200', en: 'Coffee +200', es: 'Café +200' },
+            { type: 'electrolyte' as const, amount: 250, icon: '🧂', zh: '电解质 +250', zhHant: '電解質 +250', en: 'Salt +250', es: 'Sales +250' },
           ].map((item) => (
             <TouchableOpacity
               key={item.type}
@@ -1292,7 +1320,7 @@ export const HomeScreen: React.FC = () => {
                   color: item.type === 'water' ? '#FFFFFF' : colors.text,
                 }}
               >
-                {item.icon} {isZh ? item.zh : isEs ? item.es : tx(language, item.en)}
+                {item.icon} {isHant ? item.zhHant : isZh ? item.zh : isEs ? item.es : tx(language, item.en)}
               </Text>
             </TouchableOpacity>
           ))}
@@ -1307,12 +1335,9 @@ export const HomeScreen: React.FC = () => {
           </Text>
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={isZh ? '修改每日卡路里目标' : tx(language, "Set Daily Calorie Goal")}
+            accessibilityLabel={isHant ? '修改每日卡路里目標' : isZh ? '修改每日卡路里目标' : tx(language, "Set Daily Calorie Goal")}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            onPress={() => {
-              Haptics.selectionAsync();
-              openCalorieModal();
-            }}
+            onPress={openCalorieModal}
           >
             <Text style={[styles.calorieGoal, { color: colors.warning }]}>
               / {settings.dailyCalorieGoal} kcal ✏️
@@ -1323,7 +1348,13 @@ export const HomeScreen: React.FC = () => {
           <View
             style={[
               styles.progressFill,
-              { backgroundColor: colors.warning, width: `${Math.min((todayCalories / settings.dailyCalorieGoal) * 100, 100)}%` },
+              {
+                backgroundColor: colors.warning,
+                width: `${(() => {
+                  const safeCalorieGoal = settings.dailyCalorieGoal > 0 ? settings.dailyCalorieGoal : 2000;
+                  return Math.max(0, Math.min((todayCalories / safeCalorieGoal) * 100, 100));
+                })()}%`,
+              },
             ]}
           />
         </View>
@@ -1359,6 +1390,8 @@ export const HomeScreen: React.FC = () => {
           {isZh
             ? settings.traditionalMode
               ? t.appName
+              : isHant
+              ? '東方節律輕斷食 · 減負又靜心'
               : '东方节律轻断食 · 减负又静心'
             : isEs
             ? settings.traditionalMode
@@ -1384,8 +1417,8 @@ export const HomeScreen: React.FC = () => {
               accessibilityState={{ expanded: showAllHomeCards }}
               accessibilityLabel={
                 showAllHomeCards
-                  ? isZh ? '专注' : tx(language, "Focus")
-                  : isZh ? '展开' : tx(language, "More")
+                  ? isHant ? '專注' : isZh ? '专注' : tx(language, "Focus")
+                  : isHant ? '展開' : isZh ? '展开' : tx(language, "More")
               }
               style={{
                 backgroundColor: colors.card,
@@ -1402,17 +1435,21 @@ export const HomeScreen: React.FC = () => {
               }}
               activeOpacity={0.8}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setShowAllHomeCards((prev) => !prev);
               }}
             >
               <Text style={{ flex: 1, flexShrink: 1, fontSize: fs(12.5), fontWeight: '700', color: colors.text }} numberOfLines={1}>
                 {showAllHomeCards
-                  ? isZh
+                  ? isHant
+                    ? '▲ 收起詳細統計、喝水與飲食進度卡片'
+                    : isZh
                     ? '▲ 收起详细统计、喝水与饮食进度卡片'
                     : isEs
                     ? '▲ Ocultar tarjetas secundarias'
                     : tx(language, "▲ Collapse Detailed Metrics & Water Card")
+                  : isHant
+                  ? `▼ 展開更多健康卡片（飲水 ${todayWater}ml · 連勝 ${stats.currentStreak}天）`
                   : isZh
                   ? `▼ 展开更多健康卡片（饮水 ${todayWater}ml · 连胜 ${stats.currentStreak}天）`
                   : isEs
@@ -1421,8 +1458,8 @@ export const HomeScreen: React.FC = () => {
               </Text>
               <Text style={{ flexShrink: 0, fontSize: fs(12), fontWeight: '800', color: colors.primary }} numberOfLines={1}>
                 {showAllHomeCards
-                  ? isZh ? '专注' : tx(language, "Focus")
-                  : isZh ? '展开' : tx(language, "More")}
+                  ? isHant ? '專注' : isZh ? '专注' : tx(language, "Focus")
+                  : isHant ? '展開' : isZh ? '展开' : tx(language, "More")}
               </Text>
             </TouchableOpacity>
           )}
@@ -1444,10 +1481,10 @@ export const HomeScreen: React.FC = () => {
         >
           <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '设置每日卡路里目标' : tx(language, "Set Daily Calorie Goal")}
+              {isHant ? '設定每日卡路里目標' : isZh ? '设置每日卡路里目标' : tx(language, "Set Daily Calorie Goal")}
             </Text>
             <Text style={[styles.modalHint, { color: colors.textSecondary }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '请输入500-10000之间的数值' : tx(language, "Enter a value between 500 and 10000")}
+              {isHant ? '請輸入500-10000之間的數值' : isZh ? '请输入500-10000之间的数值' : tx(language, "Enter a value between 500 and 10000")}
             </Text>
             <TextInput
               style={[styles.calorieInput, { color: colors.text, backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
@@ -1465,7 +1502,7 @@ export const HomeScreen: React.FC = () => {
                 accessibilityLabel={t.cancel}
                 style={[styles.modalButton, styles.cancelModalButton, { backgroundColor: colors.divider }]}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   setShowCalorieModal(false);
                 }}
               >
@@ -1475,15 +1512,14 @@ export const HomeScreen: React.FC = () => {
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '保存' : tx(language, "Save")}
+                accessibilityLabel={isZh ? '保存' : tx(language, "Save")}
                 style={[styles.modalButton, styles.saveModalButton, { backgroundColor: colors.success }]}
                 onPress={() => {
-                  Haptics.selectionAsync();
-                  handleSaveCalorieGoal();
+                  void handleSaveCalorieGoal();
                 }}
               >
                 <Text style={styles.saveButtonText}>
-                  {(language === 'zh' || language === 'zh-Hant') ? '保存' : tx(language, "Save")}
+                  {isZh ? '保存' : tx(language, "Save")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -1505,10 +1541,10 @@ export const HomeScreen: React.FC = () => {
         >
           <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '设置每日饮水目标' : tx(language, "Set Daily Water Goal")}
+              {isHant ? '設定每日飲水目標' : isZh ? '设置每日饮水目标' : tx(language, "Set Daily Water Goal")}
             </Text>
             <Text style={[styles.modalHint, { color: colors.textSecondary }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '请输入500-3000之间的数值' : tx(language, "Enter a value between 500 and 3000")}
+              {isHant ? '請輸入500-3000之間的數值' : isZh ? '请输入500-3000之间的数值' : tx(language, "Enter a value between 500 and 3000")}
             </Text>
             <TextInput
               style={[styles.calorieInput, { color: colors.text, backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
@@ -1526,7 +1562,7 @@ export const HomeScreen: React.FC = () => {
                 accessibilityLabel={t.cancel}
                 style={[styles.modalButton, styles.cancelModalButton, { backgroundColor: colors.divider }]}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   setShowWaterModal(false);
                 }}
               >
@@ -1536,15 +1572,14 @@ export const HomeScreen: React.FC = () => {
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '保存' : tx(language, "Save")}
+                accessibilityLabel={isZh ? '保存' : tx(language, "Save")}
                 style={[styles.modalButton, styles.saveModalButton, { backgroundColor: colors.info }]}
                 onPress={() => {
-                  Haptics.selectionAsync();
-                  handleSaveWaterGoal();
+                  void handleSaveWaterGoal();
                 }}
               >
                 <Text style={styles.saveButtonText}>
-                  {(language === 'zh' || language === 'zh-Hant') ? '保存' : tx(language, "Save")}
+                  {isZh ? '保存' : tx(language, "Save")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -1563,7 +1598,7 @@ export const HomeScreen: React.FC = () => {
         <View style={styles.sharePreviewOverlay}>
           <View style={[styles.sharePreviewContent, { marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.sharePreviewTitle, { color: '#FFFFFF' }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '分享成就' : tx(language, "Share Achievement")}
+              {isZh ? '分享成就' : tx(language, "Share Achievement")}
             </Text>
 
             {/* Share Card Preview */}
@@ -1575,34 +1610,34 @@ export const HomeScreen: React.FC = () => {
             <View style={styles.sharePreviewActions}>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '关闭' : tx(language, "Close")}
+                accessibilityLabel={isHant ? '關閉' : isZh ? '关闭' : tx(language, "Close")}
                 style={[styles.sharePreviewButton, styles.sharePreviewButtonCancel, { backgroundColor: colors.divider }]}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   setShowSharePreview(false);
                 }}
               >
                 <Text style={[styles.sharePreviewButtonText, { color: colors.text }]}>
-                  {(language === 'zh' || language === 'zh-Hant') ? '关闭' : tx(language, "Close")}
+                  {isHant ? '關閉' : isZh ? '关闭' : tx(language, "Close")}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '分享' : tx(language, "Share")}
+                accessibilityLabel={isZh ? '分享' : tx(language, "Share")}
                 style={[styles.sharePreviewButton, styles.sharePreviewButtonDownload, { backgroundColor: colors.primary }]}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   handleDownloadImage();
                 }}
               >
                 <Text style={styles.sharePreviewButtonTextDownload}>
-                  📤 {(language === 'zh' || language === 'zh-Hant') ? '分享' : tx(language, "Share")}
+                  📤 {isZh ? '分享' : tx(language, "Share")}
                 </Text>
               </TouchableOpacity>
             </View>
 
             <Text style={[styles.sharePreviewHint, { color: 'rgba(255, 255, 255, 0.85)' }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '提示：也可以直接截图分享' : tx(language, "Tip: You can also take a screenshot")}
+              {isHant ? '提示：也可以直接截圖分享' : isZh ? '提示：也可以直接截图分享' : tx(language, "Tip: You can also take a screenshot")}
             </Text>
           </View>
         </View>
@@ -1619,7 +1654,7 @@ export const HomeScreen: React.FC = () => {
         <View style={styles.shareCardModalOverlay}>
           <View style={[styles.shareCardModalContent, { marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={styles.shareCardModalTitle}>
-              {isZh ? '每日节气日签' : tx(language, "Daily Zen Card")}
+              {isHant ? '每日節氣日簽' : isZh ? '每日节气日签' : tx(language, "Daily Zen Card")}
             </Text>
 
             {/* Share Card - visible preview only (not used for capture) */}
@@ -1647,14 +1682,16 @@ export const HomeScreen: React.FC = () => {
                     accessibilityState={{ selected: active, disabled: locked }}
                     accessibilityLabel={styleName}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       if (locked) {
                         setShowShareCardModal(false);
-                        const promptMsg = isZh
+                        const promptMsg = isHant
+                          ? `切換「${st.nameZh}」等 3 套限定節氣日簽需雅致版 Lite / 全享 Pro`
+                          : isZh
                           ? `切换「${st.nameZh}」等 3 套限定节气日签需雅致版 Lite / 全享 Pro`
                           : isEs
                           ? `El estilo "${st.nameEs}" requiere NoonFast Lite o Pro.`
-                          : txf(language, "Unlock \"{0}\" and all Solar-Term poster styles with Lite or Pro.", st.nameEn);
+                          : txf(language, "Unlock \"{0}\" and all Solar-Term poster styles with Lite or Pro.", tx(language, st.nameEn));
                         scheduleModalSwap(modalSwapTimerRef, () => openProStore(promptMsg, 'lite'));
                         return;
                       }
@@ -1709,7 +1746,7 @@ export const HomeScreen: React.FC = () => {
                       accessibilityState={{ selected }}
                       accessibilityLabel={stampLabel}
                       onPress={() => {
-                        Haptics.selectionAsync();
+                        void Haptics.selectionAsync().catch(() => {});
                         void updateSettings({ selectedStampId: selected ? undefined : stamp.stampId });
                       }}
                       style={{
@@ -1734,24 +1771,24 @@ export const HomeScreen: React.FC = () => {
             <View style={styles.shareCardModalActions}>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '取消' : tx(language, "Cancel")}
+                accessibilityLabel={isZh ? '取消' : tx(language, "Cancel")}
                 style={[styles.shareCardModalButton, styles.shareCardModalButtonCancel, { backgroundColor: colors.divider }]}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   setShowShareCardModal(false);
                 }}
               >
                 <Text style={[styles.shareCardModalButtonText, { color: colors.text }]}>
-                  {(language === 'zh' || language === 'zh-Hant') ? '取消' : tx(language, "Cancel")}
+                  {isZh ? '取消' : tx(language, "Cancel")}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '分享' : tx(language, "Share")}
+                accessibilityLabel={isZh ? '分享' : tx(language, "Share")}
                 style={[styles.shareCardModalButton, styles.shareCardModalButtonShare, { backgroundColor: colors.primary }]}
                 onPress={() => {
-                  Haptics.selectionAsync();
-                  handleNativeShare();
+                  void Haptics.selectionAsync().catch(() => {});
+                  void handleNativeShare();
                 }}
               >
                 <Text style={styles.shareCardModalButtonTextShare}>
