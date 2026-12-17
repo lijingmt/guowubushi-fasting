@@ -38,11 +38,11 @@ interface BreathworkNapModalProps {
 
 type NapAmbient = 'none' | 'rain' | 'ocean' | 'insects';
 
-const AMBIENT_OPTIONS: ReadonlyArray<{ id: NapAmbient; zh: string; en: string }> = [
-  { id: 'rain', zh: '🌧️ 微雨', en: '🌧️ Rain' },
-  { id: 'ocean', zh: '🌊 海浪', en: '🌊 Ocean' },
-  { id: 'insects', zh: '🦗 夏虫', en: '🦗 Night' },
-  { id: 'none', zh: '🤫 静音', en: '🤫 Silent' },
+const AMBIENT_OPTIONS: ReadonlyArray<{ id: NapAmbient; zh: string; zhHant: string; en: string }> = [
+  { id: 'rain', zh: '🌧️ 微雨', zhHant: '🌧️ 微雨', en: '🌧️ Rain' },
+  { id: 'ocean', zh: '🌊 海浪', zhHant: '🌊 海浪', en: '🌊 Ocean' },
+  { id: 'insects', zh: '🦗 夏虫', zhHant: '🦗 夏蟲', en: '🦗 Night' },
+  { id: 'none', zh: '🤫 静音', zhHant: '🤫 靜音', en: '🤫 Silent' },
 ];
 
 export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
@@ -57,6 +57,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
   const rl = useResponsiveLayout();
   const insets = useSafeAreaInsets();
   const isZh = language === 'zh' || language === 'zh-Hant';
+  const isHant = language === 'zh-Hant';
   const isEs = language === 'es';
 
   const [tab, setTab] = useState<BreathworkNapTab>(initialTab);
@@ -76,7 +77,11 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
   const ambientSoundRef = useRef<Audio.Sound | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const chimeTimeoutsRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const chimeSoundsRef = useRef<Audio.Sound[]>([]);
   const napSessionGenRef = useRef(0);
+  const startingNapRef = useRef(false);
+  const onCompleteSessionRef = useRef(onCompleteSession);
+  onCompleteSessionRef.current = onCompleteSession;
   const stopAllRef = useRef<() => void>(() => {});
 
   useEffect(() => registerAudioChannel('breathwork', () => stopAllRef.current()), []);
@@ -109,6 +114,16 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
       clearTimeout(id);
     }
     chimeTimeoutsRef.current = [];
+    const activeChimes = chimeSoundsRef.current;
+    chimeSoundsRef.current = [];
+    for (const chime of activeChimes) {
+      void chime
+        .stopAsync()
+        .catch(() => {})
+        .finally(() => {
+          void chime.unloadAsync().catch(() => {});
+        });
+    }
   };
 
   const stopAllAudioAndTimers = () => {
@@ -143,9 +158,12 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
               await sound.unloadAsync().catch(() => {});
               return;
             }
-            setTimeout(() => {
+            chimeSoundsRef.current.push(sound);
+            const unloadId = setTimeout(() => {
+              chimeSoundsRef.current = chimeSoundsRef.current.filter((item) => item !== sound);
               void sound.unloadAsync().catch(() => {});
             }, 6500);
+            chimeTimeoutsRef.current.push(unloadId);
           } catch {
             // Non-fatal chime error
           }
@@ -183,11 +201,11 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
 
     if (hapticOn && visualStep.haptic) {
       if (visualStep.haptic === 'light') {
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       } else if (visualStep.haptic === 'medium') {
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
       } else {
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => {});
       }
     }
   }, [breathRunning, visualStep.orbScale, visualStep.haptic, hapticOn]);
@@ -195,11 +213,11 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
   const startBreathwork = () => {
     stopAllAudioAndTimers();
     const totalSec = breathMinutes * 60;
+    const startedAt = Date.now();
     setBreathElapsedSec(0);
     setBreathRunning(true);
-    let tick = 0;
     timerRef.current = setInterval(() => {
-      tick += 1;
+      const tick = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
       setBreathElapsedSec(tick);
       if (tick >= totalSec) {
         if (timerRef.current) {
@@ -207,8 +225,8 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
           timerRef.current = null;
         }
         setBreathRunning(false);
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        onCompleteSession?.(breathMinutes);
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        onCompleteSessionRef.current?.(breathMinutes);
       }
     }, 1000);
   };
@@ -221,67 +239,73 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
   };
 
   const startPowerNap = async () => {
-    stopAllAudioAndTimers();
-    const myGen = ++napSessionGenRef.current;
-    const stillOwner = await claimAudioChannel('breathwork');
-    if (!stillOwner) return;
-    if (napSessionGenRef.current !== myGen) return;
-    setNapCompletedBanner(false);
-    const schedule = buildNapWakeSchedule(napMinutes);
-    let remaining = schedule.totalSeconds;
-    setNapRemainingSec(remaining);
-    setNapRunning(true);
+    if (startingNapRef.current) return;
+    startingNapRef.current = true;
+    try {
+      stopAllAudioAndTimers();
+      const myGen = ++napSessionGenRef.current;
+      const stillOwner = await claimAudioChannel('breathwork');
+      if (!stillOwner) return;
+      if (napSessionGenRef.current !== myGen) return;
+      setNapCompletedBanner(false);
+      const schedule = buildNapWakeSchedule(napMinutes);
+      const napEndAt = Date.now() + schedule.totalSeconds * 1000;
+      setNapRemainingSec(schedule.totalSeconds);
+      setNapRunning(true);
 
-    const asset = getNapAsset(napAmbient);
-    if (asset) {
-      try {
-        await Audio.setAudioModeAsync({
-          playsInSilentModeIOS: true,
-          staysActiveInBackground: true,
-          shouldDuckAndroid: true,
-        });
-        if (napSessionGenRef.current !== myGen) return;
-        const { sound } = await Audio.Sound.createAsync(asset, {
-          isLooping: true,
-          volume: 0.42,
-          shouldPlay: true,
-        });
-        if (napSessionGenRef.current !== myGen) {
-          await sound.stopAsync().catch(() => {});
-          await sound.unloadAsync().catch(() => {});
-          return;
+      const asset = getNapAsset(napAmbient);
+      if (asset) {
+        try {
+          await Audio.setAudioModeAsync({
+            playsInSilentModeIOS: true,
+            staysActiveInBackground: true,
+            shouldDuckAndroid: true,
+          });
+          if (napSessionGenRef.current !== myGen) return;
+          const { sound } = await Audio.Sound.createAsync(asset, {
+            isLooping: true,
+            volume: 0.42,
+            shouldPlay: true,
+          });
+          if (napSessionGenRef.current !== myGen) {
+            await sound.stopAsync().catch(() => {});
+            await sound.unloadAsync().catch(() => {});
+            return;
+          }
+          ambientSoundRef.current = sound;
+        } catch {
+          // Silent fallback if audio unavailable
         }
-        ambientSoundRef.current = sound;
-      } catch {
-        // Silent fallback if audio unavailable
       }
+
+      if (napSessionGenRef.current !== myGen) return;
+      timerRef.current = setInterval(() => {
+        const remaining = Math.max(0, Math.ceil((napEndAt - Date.now()) / 1000));
+        setNapRemainingSec(remaining);
+        if (
+          remaining > 0 &&
+          remaining <= schedule.fadeOutStartSecRemaining &&
+          ambientSoundRef.current
+        ) {
+          const vol = 0.42 * (remaining / schedule.fadeOutStartSecRemaining);
+          void ambientSoundRef.current.setVolumeAsync(Math.max(0.02, vol)).catch(() => {});
+        }
+        if (remaining <= 0) {
+          if (timerRef.current) {
+            clearInterval(timerRef.current);
+            timerRef.current = null;
+          }
+          setNapRunning(false);
+          setNapCompletedBanner(true);
+          void stopAmbientSound();
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+          void playGentleNapWakeChime(schedule.gentleChimeVolumes);
+          onCompleteSessionRef.current?.(napMinutes);
+        }
+      }, 1000);
+    } finally {
+      startingNapRef.current = false;
     }
-
-    if (napSessionGenRef.current !== myGen) return;
-    timerRef.current = setInterval(() => {
-      remaining -= 1;
-      setNapRemainingSec(Math.max(0, remaining));
-      if (
-        remaining > 0 &&
-        remaining <= schedule.fadeOutStartSecRemaining &&
-        ambientSoundRef.current
-      ) {
-        const vol = 0.42 * (remaining / schedule.fadeOutStartSecRemaining);
-        void ambientSoundRef.current.setVolumeAsync(Math.max(0.02, vol)).catch(() => {});
-      }
-      if (remaining <= 0) {
-        if (timerRef.current) {
-          clearInterval(timerRef.current);
-          timerRef.current = null;
-        }
-        setNapRunning(false);
-        setNapCompletedBanner(true);
-        void stopAmbientSound();
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        void playGentleNapWakeChime(schedule.gentleChimeVolumes);
-        onCompleteSession?.(napMinutes);
-      }
-    }, 1000);
   };
 
   const formatMmSs = (sec: number) => {
@@ -317,17 +341,17 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: vs(10) }}>
             <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text }}>
               {tab === 'breathwork'
-                ? isZh ? '🌬️ 呼吸引导光球馆' : isEs ? '🌬️ Respiración Visual' : tx(language, "🌬️ Breathwork Studio")
+                ? isHant ? '🌬️ 呼吸引導光球館' : isZh ? '🌬️ 呼吸引导光球馆' : isEs ? '🌬️ Respiración Visual' : tx(language, "🌬️ Breathwork Studio")
                 : tab === 'posture'
-                ? isZh ? '🪑 初阶免盘腿坐姿指引' : isEs ? '🪑 Postura Inicial Sin Estrés' : tx(language, "🪑 Beginner Seated Posture")
-                : isZh ? '🌙 午休小憩与渐强柔钟' : isEs ? '🌙 Siesta Suave' : tx(language, "🌙 Power Nap & Chime")}
+                ? isHant ? '🪑 初階免盤腿坐姿指引' : isZh ? '🪑 初阶免盘腿坐姿指引' : isEs ? '🪑 Postura Inicial Sin Estrés' : tx(language, "🪑 Beginner Seated Posture")
+                : isHant ? '🌙 午休小憩與漸強柔鐘' : isZh ? '🌙 午休小憩与渐强柔钟' : isEs ? '🌙 Siesta Suave' : tx(language, "🌙 Power Nap & Chime")}
             </Text>
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+              accessibilityLabel={isHant ? '關閉' : isZh ? '关闭' : tx(language, 'Close')}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 onClose();
               }}
               style={{
@@ -338,7 +362,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
               }}
             >
               <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary }}>
-                {isZh ? '关闭' : tx(language, "Close")}
+                {isHant ? '關閉' : isZh ? '关闭' : tx(language, "Close")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -346,13 +370,13 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
           <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(6), marginBottom: vs(12) }}>
             {(
               [
-                { id: 'breathwork' as const, zh: '🌬️ 呼吸动画', en: '🌬️ Breathe' },
-                { id: 'posture' as const, zh: '🪑 免盘腿坐姿', en: '🪑 Posture' },
-                { id: 'nap' as const, zh: '🌙 午休小憩', en: '🌙 Nap' },
+                { id: 'breathwork' as const, zh: '🌬️ 呼吸动画', zhHant: '🌬️ 呼吸動畫', en: '🌬️ Breathe' },
+                { id: 'posture' as const, zh: '🪑 免盘腿坐姿', zhHant: '🪑 免盤腿坐姿', en: '🪑 Posture' },
+                { id: 'nap' as const, zh: '🌙 午休小憩', zhHant: '🌙 午休小憩', en: '🌙 Nap' },
               ]
             ).map((opt) => {
               const active = tab === opt.id;
-              const optLabel = isZh ? opt.zh : tx(language, opt.en);
+              const optLabel = isHant ? opt.zhHant : isZh ? opt.zh : tx(language, opt.en);
               return (
                 <TouchableOpacity
                   key={opt.id}
@@ -360,7 +384,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                   accessibilityState={{ selected: active }}
                   accessibilityLabel={optLabel}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     stopAllAudioAndTimers();
                     setTab(opt.id);
                   }}
@@ -417,11 +441,11 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                         accessibilityRole="button"
                         accessibilityLabel={
                           guide.recommendedProtocol === 'office_423'
-                            ? isZh ? '立即体验工位 4-2-3 养神 ›' : tx(language, "Try 4-2-3 Desk Breath ›")
-                            : isZh ? '立即体验道家 4-0-8 吐纳 ›' : tx(language, "Try Daoist 4-0-8 Breath ›")
+                            ? isHant ? '立即體驗工位 4-2-3 養神 ›' : isZh ? '立即体验工位 4-2-3 养神 ›' : tx(language, "Try 4-2-3 Desk Breath ›")
+                            : isHant ? '立即體驗道家 4-0-8 吐納 ›' : isZh ? '立即体验道家 4-0-8 吐纳 ›' : tx(language, "Try Daoist 4-0-8 Breath ›")
                         }
                         onPress={() => {
-                          Haptics.selectionAsync();
+                          void Haptics.selectionAsync().catch(() => {});
                           setProtocolId(guide.recommendedProtocol);
                           setTab('breathwork');
                         }}
@@ -436,8 +460,8 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                       >
                         <Text style={{ fontSize: fs(12), fontWeight: '800', color: '#FFF' }}>
                           {guide.recommendedProtocol === 'office_423'
-                            ? isZh ? '立即体验工位 4-2-3 养神 ›' : tx(language, "Try 4-2-3 Desk Breath ›")
-                            : isZh ? '立即体验道家 4-0-8 吐纳 ›' : tx(language, "Try Daoist 4-0-8 Breath ›")}
+                            ? isHant ? '立即體驗工位 4-2-3 養神 ›' : isZh ? '立即体验工位 4-2-3 养神 ›' : tx(language, "Try 4-2-3 Desk Breath ›")
+                            : isHant ? '立即體驗道家 4-0-8 吐納 ›' : isZh ? '立即体验道家 4-0-8 吐纳 ›' : tx(language, "Try Daoist 4-0-8 Breath ›")}
                         </Text>
                       </TouchableOpacity>
                     </View>
@@ -474,6 +498,8 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                       <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.primary, textAlign: 'center' }}>
                         {breathRunning
                           ? visualStep.label
+                          : isHant
+                          ? '點擊開始'
                           : isZh
                           ? '点击开始'
                           : tx(language, "Tap Start")}
@@ -484,7 +510,9 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
 
                 {breathRunning && (
                   <Text style={{ textAlign: 'center', fontSize: fs(13), fontWeight: '700', color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
-                    {isZh
+                    {isHant
+                      ? `剩餘 ${formatMmSs(Math.max(0, breathMinutes * 60 - breathElapsedSec))}`
+                      : isZh
                       ? `剩余 ${formatMmSs(Math.max(0, breathMinutes * 60 - breathElapsedSec))}`
                       : txf(language, "Remaining {0}", formatMmSs(Math.max(0, breathMinutes * 60 - breathElapsedSec)))}
                   </Text>
@@ -502,7 +530,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                         accessibilityLabel={protoTitle}
                         disabled={breathRunning}
                         onPress={() => {
-                          Haptics.selectionAsync();
+                          void Haptics.selectionAsync().catch(() => {});
                           setProtocolId(proto.id);
                         }}
                         style={{
@@ -534,7 +562,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                         accessibilityLabel={`${m}m`}
                         disabled={breathRunning}
                         onPress={() => {
-                          Haptics.selectionAsync();
+                          void Haptics.selectionAsync().catch(() => {});
                           setBreathMinutes(m);
                         }}
                         style={{
@@ -555,9 +583,9 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                   <TouchableOpacity
                     accessibilityRole="switch"
                     accessibilityState={{ checked: hapticOn }}
-                    accessibilityLabel={hapticOn ? (isZh ? '📳 触觉震动 开' : tx(language, "📳 Haptics ON")) : (isZh ? '触觉 关' : tx(language, "Haptics OFF"))}
+                    accessibilityLabel={hapticOn ? (isHant ? '📳 觸覺震動 開' : isZh ? '📳 触觉震动 开' : tx(language, "📳 Haptics ON")) : (isHant ? '觸覺 關' : isZh ? '触觉 关' : tx(language, "Haptics OFF"))}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       setHapticOn((prev) => !prev);
                     }}
                     style={{
@@ -568,37 +596,45 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                     }}
                   >
                     <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: hapticOn ? colors.primary : colors.textSecondary }}>
-                      {hapticOn ? (isZh ? '📳 触觉震动 开' : tx(language, "📳 Haptics ON")) : (isZh ? '触觉 关' : tx(language, "Haptics OFF"))}
+                      {hapticOn ? (isHant ? '📳 觸覺震動 開' : isZh ? '📳 触觉震动 开' : tx(language, "📳 Haptics ON")) : (isHant ? '觸覺 關' : isZh ? '触觉 关' : tx(language, "Haptics OFF"))}
                     </Text>
                   </TouchableOpacity>
                 </View>
 
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    if (breathRunning) {
-                      stopAllAudioAndTimers();
-                    } else {
-                      startBreathwork();
-                    }
-                  }}
-                  style={{
-                    paddingVertical: vs(12),
-                    borderRadius: rs(14),
-                    backgroundColor: breathRunning ? colors.error || '#C44' : colors.primary,
-                    alignItems: 'center',
-                    marginTop: vs(4),
-                  }}
-                >
-                  <Text style={{ fontSize: fs(14.5), fontWeight: '800', color: '#FFF' }}>
-                    {breathRunning
-                      ? isZh ? '⏹ 结束呼吸训练' : tx(language, "⏹ Stop Session")
-                      : isZh
-                      ? `▶ 开始 ${currentProtocol.titleZh.split('·')[0].trim()} (${breathMinutes}分钟)`
-                      : txf(language, "▶ Start {0}m Breathwork", breathMinutes)}
-                  </Text>
-                </TouchableOpacity>
+                {(() => {
+                  const breathCtaLabel = breathRunning
+                    ? isHant ? '⏹ 結束呼吸訓練' : isZh ? '⏹ 结束呼吸训练' : tx(language, "⏹ Stop Session")
+                    : isHant
+                    ? `▶ 開始 ${currentProtocol.titleZh.split('·')[0].trim()} (${breathMinutes}分鐘)`
+                    : isZh
+                    ? `▶ 开始 ${currentProtocol.titleZh.split('·')[0].trim()} (${breathMinutes}分钟)`
+                    : txf(language, "▶ Start {0}m Breathwork", breathMinutes);
+                  return (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={breathCtaLabel}
+                      onPress={() => {
+                        void Haptics.selectionAsync().catch(() => {});
+                        if (breathRunning) {
+                          stopAllAudioAndTimers();
+                        } else {
+                          startBreathwork();
+                        }
+                      }}
+                      style={{
+                        paddingVertical: vs(12),
+                        borderRadius: rs(14),
+                        backgroundColor: breathRunning ? colors.error || '#C44' : colors.primary,
+                        alignItems: 'center',
+                        marginTop: vs(4),
+                      }}
+                    >
+                      <Text style={{ fontSize: fs(14.5), fontWeight: '800', color: '#FFF' }}>
+                        {breathCtaLabel}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })()}
               </View>
             ) : (
               <View style={{ gap: vs(12), paddingBottom: vs(12) }}>
@@ -616,9 +652,13 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                   </Text>
                   <Text style={{ fontSize: fs(12), color: colors.textSecondary, textAlign: 'center' }}>
                     {napCompletedBanner
-                      ? isZh
+                      ? isHant
+                        ? '🔔 小憩圓滿 · 三聲漸強柔鐘喚醒完成，祝午後清朗'
+                        : isZh
                         ? '🔔 小憩圆满 · 三声渐强柔钟唤醒完成，祝午后清朗'
                         : tx(language, "🔔 Power nap complete—gentle wake chime played")
+                      : isHant
+                      ? '科學 20 分鐘短憩不進入深睡惰性，結束時自動淡出環境音並以 3 聲漸強禪鐘溫柔喚醒'
                       : isZh
                       ? '科学 20 分钟短憩不进入深睡惰性，结束时自动淡出环境音并以 3 声渐强禅钟温柔唤醒'
                       : tx(language, "Optimal 20-min power nap fades ambient audio and wakes with 3 gentle rising chimes")}
@@ -626,12 +666,12 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                 </View>
 
                 <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary }}>
-                  {isZh ? '小憩时长' : tx(language, "Nap Duration")}
+                  {isHant ? '小憩時長' : isZh ? '小憩时长' : tx(language, "Nap Duration")}
                 </Text>
                 <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(8) }}>
                   {POWER_NAP_DURATIONS_MIN.map((m) => {
                     const active = napMinutes === m;
-                    const durLabel = isZh ? `${m} 分钟` : txf(language, "{0} min", m);
+                    const durLabel = isHant ? `${m} 分鐘` : isZh ? `${m} 分钟` : txf(language, "{0} min", m);
                     return (
                       <TouchableOpacity
                         key={m}
@@ -640,7 +680,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                         accessibilityLabel={durLabel}
                         disabled={napRunning}
                         onPress={() => {
-                          Haptics.selectionAsync();
+                          void Haptics.selectionAsync().catch(() => {});
                           setNapMinutes(m);
                           setNapRemainingSec(m * 60);
                         }}
@@ -668,7 +708,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                 <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8) }}>
                   {AMBIENT_OPTIONS.map((opt) => {
                     const active = napAmbient === opt.id;
-                    const optLabel = isZh ? opt.zh : tx(language, opt.en);
+                    const optLabel = isHant ? opt.zhHant : isZh ? opt.zh : tx(language, opt.en);
                     return (
                       <TouchableOpacity
                         key={opt.id}
@@ -677,7 +717,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                         accessibilityLabel={optLabel}
                         disabled={napRunning}
                         onPress={() => {
-                          Haptics.selectionAsync();
+                          void Haptics.selectionAsync().catch(() => {});
                           setNapAmbient(opt.id);
                         }}
                         style={{
@@ -697,30 +737,36 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                   })}
                 </View>
 
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    if (napRunning) {
-                      stopAllAudioAndTimers();
-                    } else {
-                      void startPowerNap();
-                    }
-                  }}
-                  style={{
-                    paddingVertical: vs(12),
-                    borderRadius: rs(14),
-                    backgroundColor: napRunning ? colors.error || '#C44' : colors.primary,
-                    alignItems: 'center',
-                    marginTop: vs(4),
-                  }}
-                >
-                  <Text style={{ fontSize: fs(14.5), fontWeight: '800', color: '#FFF' }}>
-                    {napRunning
-                      ? isZh ? '⏹ 结束小憩' : tx(language, "⏹ End Nap")
-                      : isZh ? `🌙 开始 ${napMinutes} 分钟午休小憩` : txf(language, "🌙 Start {0}m Power Nap", napMinutes)}
-                  </Text>
-                </TouchableOpacity>
+                {(() => {
+                  const napCtaLabel = napRunning
+                    ? isHant ? '⏹ 結束小憩' : isZh ? '⏹ 结束小憩' : tx(language, "⏹ End Nap")
+                    : isHant ? `🌙 開始 ${napMinutes} 分鐘午休小憩` : isZh ? `🌙 开始 ${napMinutes} 分钟午休小憩` : txf(language, "🌙 Start {0}m Power Nap", napMinutes);
+                  return (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={napCtaLabel}
+                      onPress={() => {
+                        void Haptics.selectionAsync().catch(() => {});
+                        if (napRunning) {
+                          stopAllAudioAndTimers();
+                        } else {
+                          void startPowerNap();
+                        }
+                      }}
+                      style={{
+                        paddingVertical: vs(12),
+                        borderRadius: rs(14),
+                        backgroundColor: napRunning ? colors.error || '#C44' : colors.primary,
+                        alignItems: 'center',
+                        marginTop: vs(4),
+                      }}
+                    >
+                      <Text style={{ fontSize: fs(14.5), fontWeight: '800', color: '#FFF' }}>
+                        {napCtaLabel}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })()}
               </View>
             )}
           </ScrollView>

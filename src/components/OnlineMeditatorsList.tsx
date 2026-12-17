@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Platform, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
@@ -31,6 +31,7 @@ export const OnlineMeditatorsList: React.FC = () => {
 
   const [selectedRow, setSelectedRow] = useState<LeaderboardDisplayRow | null>(null);
   const [cardVisible, setCardVisible] = useState(false);
+  const [, setMinuteTick] = useState(0);
 
   const friendIdSet = useMemo(() => new Set(friends.map((f) => f.userId)), [friends]);
 
@@ -63,11 +64,19 @@ export const OnlineMeditatorsList: React.FC = () => {
     });
   }, [onlineUsers, language]);
 
+  useEffect(() => {
+    if (resolvedRows.length === 0) return;
+    const tid = setInterval(() => {
+      setMinuteTick((n) => n + 1);
+    }, 60000);
+    return () => clearInterval(tid);
+  }, [resolvedRows.length]);
+
   const handleSelectOnlineUser = useCallback(
     (item: (typeof resolvedRows)[number]) => {
-      Haptics.selectionAsync();
-      const medYearly = leaderboardData.meditation.yearly || [];
-      const fastYearly = leaderboardData.fasting.yearly || [];
+      void Haptics.selectionAsync().catch(() => {});
+      const medYearly = leaderboardData?.meditation?.yearly || [];
+      const fastYearly = leaderboardData?.fasting?.yearly || [];
       const medIdx = medYearly.findIndex((e) => e.userId === item.user.id);
       const fastIdx = fastYearly.findIndex((e) => e.userId === item.user.id);
 

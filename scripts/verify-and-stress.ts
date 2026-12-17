@@ -11343,6 +11343,42 @@ async function main() {
     );
   });
 
+  await runSection('212. Sprint 120: Harden BreathworkNapModal, AudioGuideLibraryModal & OnlineMeditatorsList', () => {
+    const repoRoot = process.cwd();
+    const unguardedCount = (src: string) =>
+      src.split('\n').filter((l) => l.includes('Haptics.') && !l.includes('.catch(') && !l.trim().startsWith('import ')).length;
+
+    const breathSrc = fs.readFileSync(path.join(repoRoot, 'src/components/BreathworkNapModal.tsx'), 'utf8');
+    assert.ok(
+      breathSrc.includes('chimeSoundsRef') &&
+      breathSrc.includes('startingNapRef') &&
+      breathSrc.includes('onCompleteSessionRef') &&
+      breathSrc.includes('napEndAt') &&
+      breathSrc.includes("'🌬️ 呼吸引導光球館'") &&
+      unguardedCount(breathSrc) === 0,
+      'BreathworkNapModal.tsx missing chimeSoundsRef, startingNapRef, onCompleteSessionRef, napEndAt, zh-Hant parity, or caught haptics'
+    );
+
+    const guideSrc = fs.readFileSync(path.join(repoRoot, 'src/components/AudioGuideLibraryModal.tsx'), 'utf8');
+    assert.ok(
+      guideSrc.includes('sharingRef') &&
+      guideSrc.includes('rateRef') &&
+      guideSrc.includes('sleepMinRef') &&
+      guideSrc.includes('if (reqId !== playRequestIdRef.current || !status.isLoaded) return;') &&
+      guideSrc.includes("'🎧 18經典白話有聲導讀 · 枕邊夜話'") &&
+      unguardedCount(guideSrc) === 0,
+      'AudioGuideLibraryModal.tsx missing sharingRef, rateRef, sleepMinRef, playback reqId guard, zh-Hant parity, or caught haptics'
+    );
+
+    const onlineSrc = fs.readFileSync(path.join(repoRoot, 'src/components/OnlineMeditatorsList.tsx'), 'utf8');
+    assert.ok(
+      onlineSrc.includes('leaderboardData?.meditation?.yearly') &&
+      onlineSrc.includes('setMinuteTick') &&
+      unguardedCount(onlineSrc) === 0,
+      'OnlineMeditatorsList.tsx missing optional leaderboard chaining, setMinuteTick live refresh, or caught haptics'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
