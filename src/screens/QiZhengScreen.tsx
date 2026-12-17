@@ -64,7 +64,7 @@ export const QiZhengScreen: React.FC = () => {
         </View>
       )}
       {/* 起算制式切换 */}
-      <View style={[styles.originToggle, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
+      <View accessibilityRole="tablist" style={[styles.originToggle, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
         <TouchableOpacity
           accessibilityRole="tab"
           accessibilityState={{ selected: origin === 'sunrise_6' }}

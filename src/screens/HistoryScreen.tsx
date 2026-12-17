@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
 import { isChineseLanguage, parseLocalDate } from '../utils/date';
 import { formatFastTimestamp, validateEditedFastingWindow } from '../utils/fastingEdit';
+import { formatMeditationDurationParts } from '../utils/meditationShareFormat';
 import type { FastingSession } from '../types';
 import { tx } from '../i18n/uiPhrasebook';
 
@@ -17,7 +18,7 @@ const ES_WEEKDAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export const HistoryScreen: React.FC = () => {
-  const { checkInRecords, fastingSessions, updateFastingSessionTimes, colors, t, language } = useApp();
+  const { checkInRecords, fastingSessions, updateFastingSessionTimes, refreshStats, colors, t, language } = useApp();
   const insets = useSafeAreaInsets();
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
@@ -25,6 +26,17 @@ export const HistoryScreen: React.FC = () => {
   const [editingFast, setEditingFast] = useState<FastingSession | null>(null);
   const [editStartMs, setEditStartMs] = useState(0);
   const [editEndMs, setEditEndMs] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    Haptics.selectionAsync();
+    try {
+      await refreshStats();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const sortedFastSessions = useMemo(
     () =>
@@ -73,10 +85,21 @@ export const HistoryScreen: React.FC = () => {
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.background }}
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={handleRefresh}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
+        />
+      }
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 28 }]}
     >
       {/* Filter tabs */}
-      <View style={[styles.filterBar, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
+      <View
+        accessibilityRole="tablist"
+        style={[styles.filterBar, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
+      >
         {(
           [
             { id: 'all' as HistoryFilter, label: isZh ? '全部' : tx(language, 'All') },
@@ -125,14 +148,12 @@ export const HistoryScreen: React.FC = () => {
               typeof session.actualDurationMinutes === 'number'
                 ? session.actualDurationMinutes
                 : Math.max(1, Math.round((actualEnd - session.startTime) / 60000));
-            const hrs = Math.floor(totalMin / 60);
-            const mins = totalMin % 60;
             return (
               <Card key={session.id} style={styles.recordCard}>
                 <View style={styles.recordHeader}>
                   <View style={{ flex: 1, paddingRight: 8 }}>
                     <Text style={[styles.recordDate, { color: colors.text }]}>
-                      {`${hrs}h ${mins}m`}
+                      {formatMeditationDurationParts(totalMin, language).compact}
                     </Text>
                     <Text style={{ fontSize: 12, color: colors.textSecondary, marginTop: 2 }}>
                       {`${formatFastTimestamp(session.startTime, isZh)} → ${formatFastTimestamp(actualEnd, isZh)}`}
@@ -228,11 +249,9 @@ export const HistoryScreen: React.FC = () => {
             </Text>
             {(() => {
               const preview = validateEditedFastingWindow(editStartMs, editEndMs, Date.now());
-              const hrs = Math.floor(preview.durationMinutes / 60);
-              const mins = preview.durationMinutes % 60;
               return (
                 <Text style={{ fontSize: 13, fontWeight: '700', color: colors.primary, textAlign: 'center', marginBottom: 12 }}>
-                  {`${hrs}h ${mins}m (${formatFastTimestamp(preview.startTime, isZh)} → ${formatFastTimestamp(preview.endTime, isZh)})`}
+                  {`${formatMeditationDurationParts(preview.durationMinutes, language).compact} (${formatFastTimestamp(preview.startTime, isZh)} → ${formatFastTimestamp(preview.endTime, isZh)})`}
                 </Text>
               );
             })()}
@@ -248,6 +267,8 @@ export const HistoryScreen: React.FC = () => {
               ].map((b) => (
                 <TouchableOpacity
                   key={`s_${b.label}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${isZh ? '调整开始时间' : tx(language, "Shift Start")} ${b.label}`}
                   onPress={() => {
                     Haptics.selectionAsync();
                     setEditStartMs((prev) => Math.min(editEndMs - 60000, prev + b.delta));
@@ -277,6 +298,8 @@ export const HistoryScreen: React.FC = () => {
               ].map((b) => (
                 <TouchableOpacity
                   key={`e_${b.label}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${isZh ? '调整结束时间' : tx(language, "Shift End")} ${b.label}`}
                   onPress={() => {
                     Haptics.selectionAsync();
                     const now = Date.now();
@@ -297,12 +320,19 @@ export const HistoryScreen: React.FC = () => {
             </View>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <TouchableOpacity
-                onPress={() => setEditingFast(null)}
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '取消' : tx(language, "Cancel")}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setEditingFast(null);
+                }}
                 style={{ flex: 1, paddingVertical: 11, borderRadius: 12, backgroundColor: colors.backgroundSecondary, alignItems: 'center' }}
               >
                 <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>{isZh ? '取消' : tx(language, "Cancel")}</Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '保存' : tx(language, "Save")}
                 onPress={async () => {
                   if (!editingFast) return;
                   await updateFastingSessionTimes(editingFast.id, editStartMs, editEndMs);

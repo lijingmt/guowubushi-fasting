@@ -641,6 +641,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
 
       {/* Period tabs */}
       <View
+        accessibilityRole="tablist"
         style={[
           styles.tabRow,
           {
@@ -679,7 +680,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       </View>
 
       {/* Category tabs */}
-      <View style={[styles.tabRow, { backgroundColor: colors.card }]}>
+      <View accessibilityRole="tablist" style={[styles.tabRow, { backgroundColor: colors.card }]}>
         {(['fasting', 'meditation'] as Category[]).map((c) => {
           const selected = category === c;
           const label = c === 'fasting' ? t.fastingRank : t.meditationRank;
@@ -713,7 +714,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
 
       {/* Scope filter (All vs Friends Only) */}
       {social.friends.length > 0 && (
-        <View style={[styles.scopeRow, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
+        <View accessibilityRole="tablist" style={[styles.scopeRow, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
           {(['all', 'friends'] as Scope[]).map((s) => {
             const selected = scope === s;
             const label = s === 'all' ? ui.allScope : ui.friendsScope;

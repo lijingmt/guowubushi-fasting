@@ -272,7 +272,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
         </View>
 
         {series.hasRealCurve && (series.hasDailyCurve || series.hasMonthlyCurve) && (
-          <View style={[styles.segmented, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View accessibilityRole="tablist" style={[styles.segmented, { backgroundColor: colors.card, borderColor: colors.border }]}>
             {series.hasDailyCurve && (
               <TouchableOpacity
                 accessibilityRole="tab"
@@ -325,7 +325,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
 
       {/* Metric Toggle + Active Inspector */}
       <View style={styles.controlsRow}>
-        <View style={[styles.segmented, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View accessibilityRole="tablist" style={[styles.segmented, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <TouchableOpacity
             accessibilityRole="tab"
             accessibilityState={{ selected: metric === 'meditation' }}

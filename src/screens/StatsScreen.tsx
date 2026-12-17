@@ -1107,7 +1107,11 @@ export const StatsScreen: React.FC = () => {
                   </Text>
                   <Text style={{ fontSize: 13.5, fontWeight: '700', color: colors.text }}>
                     {healthMetrics?.lastNightSleepHours != null ? `${healthMetrics.lastNightSleepHours.toFixed(1)}h` : '--'} ·{' '}
-                    {healthMetrics?.todaySteps != null ? `${healthMetrics.todaySteps} steps` : '--'}
+                    {healthMetrics?.todaySteps != null
+                      ? isZh
+                        ? `${healthMetrics.todaySteps} 步`
+                        : txf(language, '{0} steps', healthMetrics.todaySteps)
+                      : '--'}
                   </Text>
                 </View>
                 {appleHealthSleepComparison && (

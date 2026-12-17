@@ -7532,6 +7532,53 @@ async function main() {
     assert.ok(momentum.deltaPct !== null && momentum.deltaPct > 0);
   });
 
+  await runSection('121. HistoryScreen 15-Lang Durations/Refresh, Localized Steps & Universal Tablist Parity', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const historySrc = fs.readFileSync(path.join(rootDir, 'src/screens/HistoryScreen.tsx'), 'utf8');
+    assert.ok(historySrc.includes('RefreshControl'), 'HistoryScreen missing RefreshControl');
+    assert.ok(historySrc.includes('refreshStats'), 'HistoryScreen missing refreshStats');
+    assert.ok(historySrc.includes('formatMeditationDurationParts'), 'HistoryScreen missing formatMeditationDurationParts');
+    assert.ok(historySrc.includes('accessibilityRole="tablist"'), 'HistoryScreen missing tablist accessibilityRole');
+    assert.ok(!historySrc.includes('${hrs}h ${mins}m'), 'HistoryScreen still contains hardcoded ${hrs}h ${mins}m');
+
+    const statsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/StatsScreen.tsx'), 'utf8');
+    assert.ok(!statsSrc.includes('todaySteps} steps'), 'StatsScreen still hardcodes English steps unit');
+    assert.ok(statsSrc.includes("txf(language, '{0} steps'"), 'StatsScreen missing localized txf steps unit');
+
+    const phrasebook = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/i18n/uiPhrasebook.json'), 'utf8'));
+    const cjkRe = /[\u4e00-\u9fff]/;
+    for (const [lang, dict] of Object.entries(phrasebook)) {
+      const val = (dict as Record<string, string>)['{0} steps'];
+      assert.ok(typeof val === 'string' && val.includes('{0}'), `Missing {0} steps placeholder in ${lang}`);
+      if (lang !== 'ja') {
+        assert.ok(!cjkRe.test(val), `Unexpected CJK character in {0} steps for ${lang}: ${val}`);
+      }
+    }
+
+    const walkTsx = (dir: string): string[] => {
+      const out: string[] = [];
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) out.push(...walkTsx(full));
+        else if (entry.name.endsWith('.tsx')) out.push(full);
+      }
+      return out;
+    };
+
+    const uiFiles = [
+      ...walkTsx(path.join(rootDir, 'src/screens')),
+      ...walkTsx(path.join(rootDir, 'src/components')),
+    ];
+    for (const file of uiFiles) {
+      const src = fs.readFileSync(file, 'utf8');
+      const rel = path.relative(rootDir, file);
+      assert.ok(!/\$\{hrs\}h \$\{mins\}m|\$\{hours\}h \$\{minutes\}m/.test(src), `${rel} still hardcodes English h/m template`);
+      if (src.includes('accessibilityRole="tab"')) {
+        assert.ok(src.includes('accessibilityRole="tablist"'), `${rel} uses accessibilityRole="tab" without accessibilityRole="tablist"`);
+      }
+    }
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

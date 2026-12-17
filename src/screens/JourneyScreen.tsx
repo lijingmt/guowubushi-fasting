@@ -49,6 +49,7 @@ export const JourneyScreen: React.FC = () => {
         ]}
       >
         <View
+          accessibilityRole="tablist"
           style={[
             styles.segmentBar,
             {
