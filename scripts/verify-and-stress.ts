@@ -26826,6 +26826,57 @@ async function main() {
     }
   );
 
+  // 566. Zero Unthemed Hardcoded StyleSheet Rules & App-Wide Live-Region Invariant
+  await runSection(
+    '566. Zero Unthemed Hardcoded StyleSheet Rules & App-Wide Live-Region Invariant',
+    async () => {
+      const walkTsx = (dir: string): string[] => {
+        const out: string[] = [];
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) out.push(...walkTsx(full));
+          else if (full.endsWith('.tsx')) out.push(full);
+        }
+        return out;
+      };
+
+      const hexRuleRe =
+        /(?:^|\s)(?:color|backgroundColor):\s*['"]#(?:333|666|999|555|444|222|f5f5f5|f0f0f0|eee|eeeeee|fafafa|e0e0e0|ddd|ccc)['"]/i;
+      for (const absPath of walkTsx(path.join(process.cwd(), 'src'))) {
+        const rel = path.relative(process.cwd(), absPath);
+        const src = fs.readFileSync(absPath, 'utf8');
+        const ssIdx = src.indexOf('StyleSheet.create');
+        if (ssIdx === -1) continue;
+        const jsxPart = src.slice(0, ssIdx);
+        const ssPart = src.slice(ssIdx);
+        for (const m of ssPart.matchAll(/(\w+):\s*\{([^}]+)\}/g)) {
+          if (hexRuleRe.test(m[2])) {
+            const directRe = new RegExp(`style=\\{styles\\.${m[1]}\\}`, 'g');
+            assert.ok(
+              !directRe.test(jsxPart),
+              `${rel} uses unthemed StyleSheet rule styles.${m[1]} directly without dark-mode override`
+            );
+          }
+        }
+      }
+
+      for (const rel of [
+        'src/components/AppErrorBoundary.tsx',
+        'src/components/HeartLampPool.tsx',
+        'src/components/BreathworkNapModal.tsx',
+        'src/components/HungerRescueModal.tsx',
+        'src/components/VitalityTransmutationModal.tsx',
+        'src/screens/MealsScreen.tsx',
+        'src/screens/SettingsScreen.tsx',
+        'src/screens/FriendsScreen.tsx',
+        'src/screens/LeaderboardScreen.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+        assert.ok(src.includes('accessibilityLiveRegion='), `${rel} missing accessibilityLiveRegion`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
