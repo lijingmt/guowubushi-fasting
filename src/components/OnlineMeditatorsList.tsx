@@ -327,7 +327,7 @@ export const OnlineMeditatorsList: React.FC = () => {
                     </View>
                   )}
                   {item.disambiguator && (
-                    <Text style={[styles.disambigTag, { color: colors.textSecondary }]}>
+                    <Text numberOfLines={1} style={[styles.disambigTag, { color: colors.textSecondary }]}>
                       {item.disambiguator}
                     </Text>
                   )}
@@ -337,7 +337,7 @@ export const OnlineMeditatorsList: React.FC = () => {
                     ? ACTIVITY_ICON[item.user.activity]
                     : '🧘'}
                 </Text>
-                <Text style={[styles.elapsed, { color: colors.textSecondary }]}>
+                <Text numberOfLines={1} style={[styles.elapsed, { color: colors.textSecondary }]}>
                   {getElapsedTime(item.user.startedAt)}
                 </Text>
                 <Text style={[styles.curveHint, { color: colors.primary }]}>📈</Text>
@@ -459,6 +459,7 @@ const styles = StyleSheet.create({
     fontSize: fs(10),
     fontWeight: '600',
     marginLeft: rs(5),
+    flexShrink: 0,
   },
   activityEmoji: {
     fontSize: fs(12),
@@ -468,6 +469,7 @@ const styles = StyleSheet.create({
     fontSize: fs(11),
     marginRight: rs(5),
     fontVariant: ['tabular-nums'],
+    flexShrink: 0,
   },
   curveHint: {
     fontSize: fs(11),

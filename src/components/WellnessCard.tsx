@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, TouchableOpacity
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { isChineseLanguage } from '../utils/date';
-import { fs, rs, vs } from '../theme/responsive';
+import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 const SCORE_LEVELS = [1, 2, 3, 4, 5];
@@ -12,6 +12,7 @@ const SCORE_LEVELS = [1, 2, 3, 4, 5];
  * 今日身心体感（精力 / 饥饿 / 心情 / 睡眠）+ 腰围快速打点卡
  */
 export const WellnessCard: React.FC = () => {
+  const rl = useResponsiveLayout();
   const { colors, language, settings, todayWellness, saveDailyWellness } = useApp();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
   const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
@@ -225,7 +226,7 @@ export const WellnessCard: React.FC = () => {
                   {r.lowHint} → {r.highHint}
                 </Text>
               </View>
-              <View accessibilityRole="tablist" style={styles.dotsRow}>
+              <View accessibilityRole="tablist" style={[styles.dotsRow, rl.isNarrowCover && { gap: rs(3) }]}>
                 {SCORE_LEVELS.map((num) => {
                   const active = r.val === num;
                   return (
@@ -236,6 +237,7 @@ export const WellnessCard: React.FC = () => {
                       accessibilityLabel={`${r.label} ${num}/5`}
                       style={[
                         styles.scoreBtn,
+                        rl.isNarrowCover && { width: rs(26), height: rs(26) },
                         {
                           backgroundColor: active ? colors.primary : colors.backgroundSecondary,
                           borderColor: active ? colors.primary : colors.border,
@@ -257,7 +259,7 @@ export const WellnessCard: React.FC = () => {
           ))}
 
           <View style={styles.waistRow}>
-            <Text style={[styles.metricLabel, { color: colors.text }]}>
+            <Text style={[styles.metricLabel, styles.waistLabel, { color: colors.text }]}>
               {isHant
                 ? '📏 今日腰圍 (cm，選填)'
                 : isZh
@@ -349,6 +351,11 @@ const styles = StyleSheet.create({
   },
   metricLabelCol: {
     flex: 1,
+    minWidth: 0,
+  },
+  waistLabel: {
+    flex: 1,
+    minWidth: 0,
   },
   metricLabel: {
     fontSize: fs(13),

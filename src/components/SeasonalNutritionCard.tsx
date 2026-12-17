@@ -230,5 +230,6 @@ const styles = StyleSheet.create({
   ritualBtnText: {
     fontSize: fs(11.5),
     fontWeight: '800',
+    textAlign: 'center',
   },
 });

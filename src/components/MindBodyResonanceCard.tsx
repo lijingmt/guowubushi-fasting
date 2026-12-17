@@ -110,7 +110,12 @@ export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
             }}
           >
             <Text style={{ fontSize: fs(15), fontWeight: '900', color: p.color, fontVariant: ['tabular-nums'] }}>{p.val}</Text>
-            <Text style={{ fontSize: fs(10.5), fontWeight: '600', color: colors.textSecondary, marginTop: vs(2) }}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              style={{ fontSize: fs(10.5), fontWeight: '600', color: colors.textSecondary, marginTop: vs(2) }}
+            >
               {p.label}
             </Text>
           </View>

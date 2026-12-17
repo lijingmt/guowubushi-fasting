@@ -289,7 +289,7 @@ export const HeartLampPool: React.FC = () => {
           style={styles.gestureBtn}
           onPress={() => triggerGesture('bow', '合十致意', '合十致意', 'Bow')}
         >
-          <Text style={styles.gestureText}>🙏 {isZh ? '合十' : tx(language, "Bow")} · {safeBow}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={styles.gestureText}>🙏 {isZh ? '合十' : tx(language, "Bow")} · {safeBow}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           activeOpacity={0.78}
@@ -299,7 +299,7 @@ export const HeartLampPool: React.FC = () => {
           style={styles.gestureBtn}
           onPress={() => triggerGesture('lamp', '点一盏灯', '點一盞燈', 'Lamp')}
         >
-          <Text style={styles.gestureText}>🏮 {isHant ? '點燈' : isZh ? '点灯' : tx(language, "Lamp")} · {safeLamp}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={styles.gestureText}>🏮 {isHant ? '點燈' : isZh ? '点灯' : tx(language, "Lamp")} · {safeLamp}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           activeOpacity={0.78}
@@ -309,7 +309,7 @@ export const HeartLampPool: React.FC = () => {
           style={styles.gestureBtn}
           onPress={() => triggerGesture('bell', '轻敲一磬', '輕敲一磬', 'Bell')}
         >
-          <Text style={styles.gestureText}>🔔 {isZh ? '敲磬' : tx(language, "Bell")} · {safeBell}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={styles.gestureText}>🔔 {isZh ? '敲磬' : tx(language, "Bell")} · {safeBell}</Text>
         </TouchableOpacity>
       </View>
 
@@ -384,6 +384,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#355047',
     borderRadius: rs(12),
+    paddingHorizontal: rs(4),
     paddingVertical: vs(9),
     alignItems: 'center',
   },

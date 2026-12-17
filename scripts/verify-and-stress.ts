@@ -20723,6 +20723,57 @@ async function main() {
     }
   );
 
+  await runSection(
+    '383. Sprint 291 — Narrow-Cover (<= 360dp) & 15-Language Card Ergonomics Polish',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const wellnessSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/WellnessCard.tsx'),
+        'utf8'
+      );
+      assert.ok(wellnessSrc.includes('useResponsiveLayout'));
+      assert.ok(wellnessSrc.includes('isNarrowCover'));
+      assert.match(wellnessSrc, /waistLabel:\s*\{[\s\S]*?flex:\s*1/);
+
+      const lampSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/HeartLampPool.tsx'),
+        'utf8'
+      );
+      const fitMatches = lampSrc.match(/adjustsFontSizeToFit/g) || [];
+      assert.ok(
+        fitMatches.length >= 3,
+        `Expected >= 3 adjustsFontSizeToFit in HeartLampPool, found ${fitMatches.length}`
+      );
+      assert.match(lampSrc, /gestureBtn:\s*\{[\s\S]*?paddingHorizontal:/);
+
+      const onlineSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/OnlineMeditatorsList.tsx'),
+        'utf8'
+      );
+      assert.match(onlineSrc, /disambigTag:\s*\{[\s\S]*?flexShrink:\s*0/);
+      assert.match(onlineSrc, /elapsed:\s*\{[\s\S]*?flexShrink:\s*0/);
+
+      const resonanceSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/MindBodyResonanceCard.tsx'),
+        'utf8'
+      );
+      assert.ok(resonanceSrc.includes('adjustsFontSizeToFit'));
+
+      const shichenSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/ShichenNavigatorCard.tsx'),
+        'utf8'
+      );
+      assert.ok(shichenSrc.includes("flexWrap: 'wrap'"));
+
+      const nutritionSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/SeasonalNutritionCard.tsx'),
+        'utf8'
+      );
+      assert.match(nutritionSrc, /ritualBtnText:\s*\{[\s\S]*?textAlign:\s*'center'/);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

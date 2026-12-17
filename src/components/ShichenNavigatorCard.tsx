@@ -362,7 +362,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
               </View>
 
               <Text
-                numberOfLines={1}
+                numberOfLines={2}
                 style={{
                   fontSize: fs(13),
                   fontWeight: '800',
@@ -373,7 +373,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
                 {item.title}
               </Text>
 
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rs(6) }}>
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityState={{ checked: isDone }}
