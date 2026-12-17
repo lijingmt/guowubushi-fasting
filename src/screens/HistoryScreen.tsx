@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, RefreshCon
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
+import { safeHexAlpha } from '../theme/colors';
 import { Card } from '../components/Card';
 import { isChineseLanguage, parseLocalDate } from '../utils/date';
 import { formatFastTimestamp, validateEditedFastingWindow } from '../utils/fastingEdit';
@@ -214,8 +215,8 @@ export const HistoryScreen: React.FC = () => {
                       paddingVertical: 5,
                       borderRadius: 10,
                       borderWidth: 1,
-                      borderColor: colors.primary + '44',
-                      backgroundColor: colors.primary + '12',
+                      borderColor: safeHexAlpha(colors.primary, '44'),
+                      backgroundColor: safeHexAlpha(colors.primary, '12'),
                     }}
                   >
                     <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>

@@ -18,6 +18,7 @@ import type { WeeklyInsightReport } from '../utils/weeklyInsightReport';
 import { ZenIcon } from './ZenIcon';
 import { formatMeditationDurationParts } from '../utils/meditationShareFormat';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { tx } from '../i18n/uiPhrasebook';
 
 interface WeeklyInsightReportModalProps {
@@ -120,7 +121,7 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
             styles.sheet,
             {
               backgroundColor: colors.card,
-              borderColor: colors.primary + '44',
+              borderColor: safeHexAlpha(colors.primary, '44'),
               maxWidth: rl.isDualColumn ? Math.min(rl.effectiveContentWidth, 740) : Math.min(rl.width - 28, 400),
               maxHeight: rl.isCompactHeight ? '92%' : '88%',
               marginBottom: Math.max(0, insets.bottom),

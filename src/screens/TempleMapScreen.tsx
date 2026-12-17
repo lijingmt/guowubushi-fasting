@@ -27,6 +27,7 @@ import Svg, {
   Stop,
   Text as SvgText,
 } from 'react-native-svg';
+import { safeHexAlpha } from '../theme/colors';
 import { Card } from '../components/Card';
 import {
   getSacredSiteById,
@@ -633,7 +634,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               {copy.mapPoints} · {regionCount} {isHant ? '處地點' : isZh ? '处地点' : isEs ? 'lugares' : tx(language, 'sites')}
             </Text>
           </View>
-          <View style={[styles.pill, { backgroundColor: colors.primary + '18' }]}>
+          <View style={[styles.pill, { backgroundColor: safeHexAlpha(colors.primary, '18') }]}>
             <Text style={[styles.pillText, { color: colors.primary }]}>{visitedSiteIds.size} {copy.checked}</Text>
           </View>
         </View>
@@ -1056,7 +1057,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
             <View style={styles.titleRow}>
               <Text style={[styles.selectedName, { color: colors.text }]} numberOfLines={1}>{localized.displayName}</Text>
               {todaySiteCheckIn && (
-                <View style={[styles.todayBadge, { backgroundColor: colors.success + '18' }]}>
+                <View style={[styles.todayBadge, { backgroundColor: safeHexAlpha(colors.success, '18', '#2E7D32') }]}>
                   <Text style={[styles.todayBadgeText, { color: colors.success }]}>{copy.todayDone}</Text>
                 </View>
               )}
@@ -1116,7 +1117,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                 accessibilityRole="button"
                 accessibilityLabel={affiliationCopy.saveTitleBtn}
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                style={[styles.saveTitleBtn, { backgroundColor: colors.primary + '16', borderColor: colors.primary + '44' }]}
+                style={[styles.saveTitleBtn, { backgroundColor: safeHexAlpha(colors.primary, '16'), borderColor: safeHexAlpha(colors.primary, '44') }]}
                 onPress={() => {
                   void Haptics.selectionAsync().catch(() => {});
                   handleSaveDharmaTitleForSite(selectedSite);
@@ -1381,7 +1382,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                 : txf(language, "{0} km walked · At {1}", pilgrimage.totalKm, getSiteDisplayName(pilgrimage.currentStop.site))}
           </Text>
         </View>
-        <View style={[styles.pill, { backgroundColor: colors.warning + '22' }]}>
+        <View style={[styles.pill, { backgroundColor: safeHexAlpha(colors.warning, '22', '#C48329') }]}>
           <Text style={[styles.pillText, { color: colors.warning }]}>
             {pilgrimage.unlockedStamps.length} {isZh ? '印章' : isEs ? 'sellos' : tx(language, 'stamps')}
           </Text>

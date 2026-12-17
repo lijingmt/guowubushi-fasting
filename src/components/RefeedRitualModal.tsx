@@ -15,6 +15,7 @@ import { useApp } from '../context/AppContext';
 import { buildRefeedRitual } from '../utils/refeedRitual';
 import { isChineseLanguage } from '../utils/date';
 import { fs, rs, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface RefeedRitualModalProps {
@@ -206,7 +207,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
                   style={[
                     styles.stepCard,
                     {
-                      backgroundColor: done ? colors.primary + '14' : colors.backgroundSecondary,
+                      backgroundColor: done ? safeHexAlpha(colors.primary, '14') : colors.backgroundSecondary,
                       borderColor: done ? colors.primary : colors.border,
                     },
                   ]}

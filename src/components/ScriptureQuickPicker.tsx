@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { fs, rs, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import {
   DEFAULT_MOKUGYO_TEMPO,
   DEFAULT_SCRIPTURE_ID,
@@ -159,8 +160,8 @@ export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = ({
       {scriptureUi.chineseOnlyNotice && (
         <View
           style={{
-            backgroundColor: colors.warning + '14',
-            borderColor: colors.warning + '40',
+            backgroundColor: safeHexAlpha(colors.warning, '14', '#C48329'),
+            borderColor: safeHexAlpha(colors.warning, '40', '#C48329'),
             borderWidth: 1,
             borderRadius: rs(8),
             paddingHorizontal: rs(9),

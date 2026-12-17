@@ -13,6 +13,7 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { fs, rs, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 import { addLocalDays, getLocalDateString, isChineseLanguage } from '../utils/date';
 import {
@@ -380,7 +381,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     style={[
                       styles.modeChip,
                       {
-                        backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
+                        backgroundColor: active ? safeHexAlpha(colors.primary, '16') : colors.backgroundSecondary,
                         borderColor: active ? colors.primary : colors.border,
                       },
                     ]}
@@ -524,7 +525,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     </Text>
                   </View>
 
-                  <View style={[styles.reuseNoticeBadge, { backgroundColor: colors.primary + '12', borderColor: colors.primary + '36' }]}>
+                  <View style={[styles.reuseNoticeBadge, { backgroundColor: safeHexAlpha(colors.primary, '12'), borderColor: safeHexAlpha(colors.primary, '36') }]}>
                     <Text style={[styles.reuseNoticeText, { color: colors.primary }]}>
                       {isZh
                         ? '🪷 复用打坐界面：自带雨声/双轨氛围混音、始末钵声与全程 4 阶段打坐引导'
@@ -672,7 +673,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                           style={[
                             styles.modeChip,
                             {
-                              backgroundColor: active ? colors.primary + '18' : colors.backgroundSecondary,
+                              backgroundColor: active ? safeHexAlpha(colors.primary, '18') : colors.backgroundSecondary,
                               borderColor: active ? colors.primary : colors.border,
                             },
                           ]}
@@ -702,9 +703,9 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                             styles.stagePill,
                             {
                               backgroundColor: current
-                                ? colors.primary + '16'
+                                ? safeHexAlpha(colors.primary, '16')
                                 : done
-                                ? colors.success + '14'
+                                ? safeHexAlpha(colors.success, '14', '#2E7D32')
                                 : colors.backgroundSecondary,
                               borderColor: current ? colors.primary : 'transparent',
                             },
@@ -730,7 +731,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                       style={[
                         styles.breathOrb,
                         {
-                          backgroundColor: colors.primary + '22',
+                          backgroundColor: safeHexAlpha(colors.primary, '22'),
                           borderColor: colors.primary,
                           transform: [{ scale: orbScale }],
                         },
@@ -812,7 +813,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                         style={[
                           styles.intentionCard,
                           {
-                            backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
+                            backgroundColor: active ? safeHexAlpha(colors.primary, '16') : colors.backgroundSecondary,
                             borderColor: active ? colors.primary : colors.border,
                           },
                         ]}

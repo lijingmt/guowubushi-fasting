@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { fs, rs, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { isChineseLanguage } from '../utils/date';
 import {
   CANTONGQI_BOOK_CHAPTERS,
@@ -276,7 +277,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
                   style={[
                     styles.filterChip,
                     {
-                      backgroundColor: active ? colors.primary + '18' : colors.backgroundSecondary,
+                      backgroundColor: active ? safeHexAlpha(colors.primary, '18') : colors.backgroundSecondary,
                       borderColor: active ? colors.primary : 'transparent',
                     },
                   ]}
@@ -372,7 +373,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
                         ? '🧘 Meditar con este pasaje →'
                         : tx(language, '🧘 Meditate with This Passage →')
                     }
-                    style={[styles.sitNowBtn, { borderColor: colors.primary, backgroundColor: colors.primary + '12' }]}
+                    style={[styles.sitNowBtn, { borderColor: colors.primary, backgroundColor: safeHexAlpha(colors.primary, '12') }]}
                     onPress={() => {
                       Haptics.selectionAsync().catch(() => {});
                       onClose();

@@ -19,6 +19,7 @@ import {
   type ScriptureId,
 } from '../utils/meditationScriptures';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { getLocalDateString, isChineseLanguage } from '../utils/date';
 import { CANTONGQI_BOOK_CHAPTERS, getCantongqiChapterById, type CantongqiVolume } from '../data/cantongqiBook';
 import { formatMeditationDurationLabel } from '../utils/meditationModes';
@@ -663,7 +664,7 @@ export const CantongqiScreen: React.FC = () => {
                     accessibilityLabel={isZh ? primaryChapter.titleZh : isEs ? primaryChapter.titleEs : tx(language, primaryChapter.titleEn)}
                     style={[
                       styles.bookJumpBtn,
-                      { flex: 1, borderColor: colors.primary, backgroundColor: colors.primary + '12' },
+                      { flex: 1, borderColor: colors.primary, backgroundColor: safeHexAlpha(colors.primary, '12') },
                     ]}
                     onPress={() =>
                       openBookAt(
@@ -729,7 +730,7 @@ export const CantongqiScreen: React.FC = () => {
                         styles.anchorRow,
                         {
                           backgroundColor: colors.backgroundSecondary,
-                          borderColor: isSelected ? colors.primary : done ? colors.success + '66' : 'transparent',
+                          borderColor: isSelected ? colors.primary : done ? safeHexAlpha(colors.success, '66', '#2E7D32') : 'transparent',
                           borderWidth: 1,
                         },
                       ]}

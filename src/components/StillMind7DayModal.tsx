@@ -11,6 +11,7 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { fs, rs, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { isChineseLanguage } from '../utils/date';
 import {
   DISTRACTION_TAGS,
@@ -213,7 +214,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                         backgroundColor: selected
                           ? colors.primary
                           : isDone
-                          ? colors.success + '22'
+                          ? safeHexAlpha(colors.success, '22', '#2E7D32')
                           : colors.backgroundSecondary,
                         borderColor: selected ? colors.primary : isDone ? colors.success : colors.border,
                       },
@@ -279,7 +280,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                     style={[
                       styles.anchorChip,
                       {
-                        backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
+                        backgroundColor: active ? safeHexAlpha(colors.primary, '16') : colors.backgroundSecondary,
                         borderColor: active ? colors.primary : colors.border,
                       },
                     ]}
@@ -310,8 +311,8 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                 style={[
                   styles.chantBtn,
                   {
-                    backgroundColor: colors.primary + '12',
-                    borderColor: colors.primary + '44',
+                    backgroundColor: safeHexAlpha(colors.primary, '12'),
+                    borderColor: safeHexAlpha(colors.primary, '44'),
                   },
                 ]}
                 onPress={() => {
@@ -380,7 +381,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
             </View>
 
             {lastReleaseCue && (
-              <View style={[styles.cueBanner, { backgroundColor: colors.success + '14', borderColor: colors.success + '50' }]}>
+              <View style={[styles.cueBanner, { backgroundColor: safeHexAlpha(colors.success, '14', '#2E7D32'), borderColor: safeHexAlpha(colors.success, '50', '#2E7D32') }]}>
                 <Text style={[styles.cueText, { color: colors.success }]}>✓ {lastReleaseCue}</Text>
               </View>
             )}
@@ -465,7 +466,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                     styles.doneBtn,
                     {
                       borderColor: colors.primary,
-                      backgroundColor: stillMindProgress.todayDone ? colors.success + '18' : 'transparent',
+                      backgroundColor: stillMindProgress.todayDone ? safeHexAlpha(colors.success, '18', '#2E7D32') : 'transparent',
                       opacity: finishing ? 0.7 : 1,
                     },
                   ]}

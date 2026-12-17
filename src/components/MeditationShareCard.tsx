@@ -40,6 +40,7 @@ import {
   getMeditationShareQuote,
 } from '../utils/meditationShareFormat';
 import { fs, rs, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 const SHARE_QR_URL =
@@ -643,7 +644,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
                       {
                         borderColor: active ? colors.primary : colors.border,
                         backgroundColor: active
-                          ? colors.primary + '1C'
+                          ? safeHexAlpha(colors.primary, '1C')
                           : colors.backgroundSecondary,
                       },
                     ]}

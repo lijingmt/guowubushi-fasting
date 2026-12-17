@@ -13,6 +13,7 @@ import { captureRef } from 'react-native-view-shot';
 import { isAvailableAsync, shareAsync } from 'expo-sharing';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { safeHexAlpha } from '../theme/colors';
 import type { Language } from '../i18n/translations';
 import {
   ALL_SCRIPTURE_TRACK_IDS,
@@ -180,7 +181,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
             styles.sheet,
             {
               backgroundColor: colors.card,
-              borderColor: colors.primary + '44',
+              borderColor: safeHexAlpha(colors.primary, '44'),
               maxWidth: rl.isDualColumn ? Math.min(rl.effectiveContentWidth, 820) : Math.min(rl.width - 24, 420),
               maxHeight: rl.isCompactHeight ? '92%' : '88%',
               paddingBottom: Math.max(vs(14), insets.bottom + vs(8)),
@@ -346,7 +347,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                           paddingVertical: vs(5),
                           borderRadius: rs(999),
                           borderWidth: 1,
-                          backgroundColor: active ? colors.primary + '1C' : colors.backgroundSecondary,
+                          backgroundColor: active ? safeHexAlpha(colors.primary, '1C') : colors.backgroundSecondary,
                           borderColor: active ? colors.primary : colors.border,
                         }}
                       >
@@ -378,7 +379,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                             paddingVertical: vs(6),
                             borderRadius: rs(10),
                             borderWidth: 1,
-                            backgroundColor: active ? colors.primary + '1C' : colors.backgroundSecondary,
+                            backgroundColor: active ? safeHexAlpha(colors.primary, '1C') : colors.backgroundSecondary,
                             borderColor: active ? colors.primary : colors.border,
                           }}
                         >
@@ -672,10 +673,10 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                           styles.rankRow,
                           {
                             backgroundColor: entry.rank === 1 && entry.completedCount > 0
-                              ? colors.primary + '12'
+                              ? safeHexAlpha(colors.primary, '12')
                               : colors.backgroundSecondary,
                             borderColor: entry.rank === 1 && entry.completedCount > 0
-                              ? colors.primary + '55'
+                              ? safeHexAlpha(colors.primary, '55')
                               : colors.border,
                           },
                         ]}

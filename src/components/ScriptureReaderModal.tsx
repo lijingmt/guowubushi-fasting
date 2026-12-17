@@ -32,6 +32,7 @@ import {
   type ScriptureTradition,
 } from '../utils/meditationScriptures';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { ZenIcon } from './ZenIcon';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
@@ -414,7 +415,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                   marginBottom: vs(8),
                   borderLeftWidth: isCurrent ? 3 : 0,
                   borderLeftColor: isCurrent ? colors.primary : 'transparent',
-                  backgroundColor: isCurrent ? colors.primary + '14' : 'transparent',
+                  backgroundColor: isCurrent ? safeHexAlpha(colors.primary, '14') : 'transparent',
                 },
               ]}
             >
@@ -478,7 +479,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                         style={{
                           color: colors.primary,
                           fontWeight: '800',
-                          backgroundColor: colors.primary + '14',
+                          backgroundColor: safeHexAlpha(colors.primary, '14'),
                         }}
                       >
                         {`${seg.text}(${seg.pinyin})`}
@@ -560,7 +561,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                   Haptics.selectionAsync().catch(() => {});
                   onOpenAudioGuide(trackId);
                 }}
-                style={[styles.closeBtn, { backgroundColor: colors.primary + '14', borderColor: colors.primary }]}
+                style={[styles.closeBtn, { backgroundColor: safeHexAlpha(colors.primary, '14'), borderColor: colors.primary }]}
               >
                 <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
                   {isHant ? '🎧 導讀' : isZh ? '🎧 导读' : tx(language, "🎧 Guide")}
@@ -576,7 +577,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                   Haptics.selectionAsync().catch(() => {});
                   onOpenVerseSeal(trackId);
                 }}
-                style={[styles.closeBtn, { backgroundColor: colors.primary + '16', borderColor: colors.primary }]}
+                style={[styles.closeBtn, { backgroundColor: safeHexAlpha(colors.primary, '16'), borderColor: colors.primary }]}
               >
                 <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
                   {isZh ? '一偈' : tx(language, "Insight")}
@@ -644,7 +645,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                           paddingVertical: vs(10),
                           borderRadius: rs(12),
                           borderWidth: 1,
-                          backgroundColor: active ? colors.primary + '1C' : colors.card,
+                          backgroundColor: active ? safeHexAlpha(colors.primary, '1C') : colors.card,
                           borderColor: active ? colors.primary : colors.border,
                         }}
                       >
@@ -703,7 +704,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                       style={[
                         styles.trackChip,
                         {
-                          backgroundColor: active ? colors.primary + '1C' : colors.card,
+                          backgroundColor: active ? safeHexAlpha(colors.primary, '1C') : colors.card,
                           borderColor: active ? colors.primary : colors.border,
                         },
                       ]}

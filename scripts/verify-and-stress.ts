@@ -13650,6 +13650,54 @@ async function main() {
     }
   });
 
+  await runSection('250. Sprint 158 — Global Zero-Raw-Hex-Concat Invariant Across Entire src/ Tree', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const srcRoot = path.join(repoRoot, 'src');
+    const offenders: string[] = [];
+    const walkTs = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walkTs(full);
+        } else if (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) {
+          const text = fs.readFileSync(full, 'utf8');
+          if (/colors\.\w+ \+ '[0-9A-Fa-f]{2}'/.test(text)) {
+            offenders.push(path.relative(repoRoot, full));
+          }
+        }
+      }
+    };
+    walkTs(srcRoot);
+    assert.deepEqual(
+      offenders,
+      [],
+      `Found raw colors.* hex concats in src/: ${offenders.join(', ')}`
+    );
+
+    for (const rel of [
+      'src/screens/HistoryScreen.tsx',
+      'src/screens/TempleMapScreen.tsx',
+      'src/screens/CantongqiScreen.tsx',
+      'src/components/ScriptureStatsModal.tsx',
+      'src/components/StillMind7DayModal.tsx',
+      'src/components/VitalityTransmutationModal.tsx',
+      'src/components/ProStoreModal.tsx',
+      'src/components/CantongqiBookModal.tsx',
+      'src/components/ScriptureReaderModal.tsx',
+      'src/components/ScriptureQuickPicker.tsx',
+      'src/components/WeeklyInsightReportModal.tsx',
+      'src/components/RefeedRitualModal.tsx',
+      'src/components/MindBodyResonanceCard.tsx',
+      'src/components/MeditationShareCard.tsx',
+    ]) {
+      const src = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+      assert.ok(
+        src.includes("import { safeHexAlpha } from '../theme/colors';"),
+        `${rel} missing safeHexAlpha import`
+      );
+    }
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -5,6 +5,7 @@ import type { DailyCheckIn, FastingSession, PracticeRecord, WellnessRecord } fro
 import type { LocalHealthSignalSnapshot } from '../utils/localHealthAdvisor';
 import { buildMindBodyResonance } from '../utils/mindBodyResonance';
 import { fs, rs, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { tx } from '../i18n/uiPhrasebook';
 
 interface MindBodyResonanceCardProps {
@@ -59,7 +60,7 @@ export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
     <View
       style={{
         backgroundColor: colors.card,
-        borderColor: colors.primary + '38',
+        borderColor: safeHexAlpha(colors.primary, '38'),
         borderWidth: 1,
         borderRadius: rs(16),
         padding: rs(14),

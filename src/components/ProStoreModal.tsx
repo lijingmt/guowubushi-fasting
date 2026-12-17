@@ -31,6 +31,7 @@ import {
   type PaidTier,
 } from '../utils/proCatalog';
 import { fs, rs, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 export const ProStoreModal: React.FC = () => {
@@ -277,7 +278,7 @@ export const ProStoreModal: React.FC = () => {
               <View
                 style={[
                   styles.pledgeBanner,
-                  { backgroundColor: colors.primary + '14', borderColor: colors.primary + '40' },
+                  { backgroundColor: safeHexAlpha(colors.primary, '14'), borderColor: safeHexAlpha(colors.primary, '40') },
                 ]}
               >
                 <Text style={[styles.pledgeText, { color: colors.primary }]}>
@@ -299,7 +300,7 @@ export const ProStoreModal: React.FC = () => {
                 <View
                   style={[
                     styles.hintBanner,
-                    { backgroundColor: colors.warning + '18', borderColor: colors.warning + '55' },
+                    { backgroundColor: safeHexAlpha(colors.warning, '18', '#C48329'), borderColor: safeHexAlpha(colors.warning, '55', '#C48329') },
                   ]}
                 >
                   <Text style={[styles.hintText, { color: colors.text }]}>{proStoreHint}</Text>
@@ -312,7 +313,7 @@ export const ProStoreModal: React.FC = () => {
                     <View
                       style={[
                         styles.activeBox,
-                        { backgroundColor: colors.success + '16', borderColor: colors.success },
+                        { backgroundColor: safeHexAlpha(colors.success, '16', '#2E7D32'), borderColor: colors.success },
                       ]}
                     >
                       <Text style={[styles.activeTitle, { color: colors.success }]}>
@@ -456,7 +457,7 @@ export const ProStoreModal: React.FC = () => {
                                   styles.planCard,
                                   {
                                     backgroundColor: selected
-                                      ? colors.primary + '16'
+                                      ? safeHexAlpha(colors.primary, '16')
                                       : colors.backgroundSecondary,
                                     borderColor: selected ? colors.primary : colors.border,
                                   },
@@ -518,7 +519,7 @@ export const ProStoreModal: React.FC = () => {
                     <View
                       style={[
                         styles.timelineBox,
-                        { backgroundColor: colors.primary + '0E', borderColor: colors.primary + '36' },
+                        { backgroundColor: safeHexAlpha(colors.primary, '0E'), borderColor: safeHexAlpha(colors.primary, '36') },
                       ]}
                     >
                       <Text style={[styles.timelineHeading, { color: colors.primary }]}>
