@@ -28920,6 +28920,26 @@ async function main() {
     }
   );
 
+  // 603. Strict Core Layer Typing (leaderboardDisplay.ts Iterable Guard & AppContext.tsx Daily Trigger Typing)
+  await runSection(
+    '603. Strict Core Layer Typing (leaderboardDisplay.ts Iterable Guard & AppContext.tsx Daily Trigger Typing)',
+    async () => {
+      const root = process.cwd();
+      for (const rel of ['src/utils/leaderboardDisplay.ts', 'src/context/AppContext.tsx']) {
+        const src = fs.readFileSync(path.join(root, rel), 'utf8');
+        assert.ok(!/\bas\s+any\b/.test(src), `${rel} must not contain 'as any'`);
+      }
+
+      const s1 = pickUniqueCallsignSuggestion(new Set(['青松居士']), 'zh', 12345);
+      const s2 = pickUniqueCallsignSuggestion(['青松居士'], 'zh', 12345);
+      const s3 = pickUniqueCallsignSuggestion(null as unknown as Iterable<string>, 'en', 12345);
+      const s4 = pickUniqueCallsignSuggestion({} as unknown as Iterable<string>, 'en', 12345);
+      for (const candidate of [s1, s2, s3, s4]) {
+        assert.ok(typeof candidate === 'string' && candidate.trim().length > 0);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

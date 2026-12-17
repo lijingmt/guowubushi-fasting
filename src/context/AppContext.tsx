@@ -948,7 +948,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           type: Notifications.SchedulableTriggerInputTypes.DAILY,
           hour: hours,
           minute: minutes,
-        } as any,
+        },
       });
 
       if (dailyReminderScheduleTokenRef.current !== scheduleToken) {
@@ -993,7 +993,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           type: Notifications.SchedulableTriggerInputTypes.DAILY,
           hour: preCutoffHour,
           minute: 30,
-        } as any,
+        },
       });
       if (dailyReminderScheduleTokenRef.current !== scheduleToken) {
         await Notifications.cancelScheduledNotificationAsync(cutoffIdentifier);

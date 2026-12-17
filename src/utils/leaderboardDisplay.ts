@@ -377,7 +377,10 @@ export function pickUniqueCallsignSuggestion(
   seed?: number,
 ): string {
   const taken = new Set<string>();
-  if (existingNames && typeof (existingNames as any)[Symbol.iterator] === 'function') {
+  if (
+    existingNames != null &&
+    typeof (existingNames as { [Symbol.iterator]?: unknown })[Symbol.iterator] === 'function'
+  ) {
     for (const name of existingNames) {
       const clean = normalizeNicknameForCompare(name);
       if (clean) taken.add(clean);
