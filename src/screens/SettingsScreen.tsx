@@ -2002,6 +2002,8 @@ export const SettingsScreen: React.FC = React.memo(() => {
                 maxLength={2}
                 keyboardAppearance={isDarkMode ? 'dark' : 'light'}
                 selectionColor={colors.primary}
+                autoComplete="off"
+                textContentType="none"
                 returnKeyType="next"
                 onSubmitEditing={() => reminderMinuteInputRef.current?.focus()}
               />
@@ -2018,6 +2020,8 @@ export const SettingsScreen: React.FC = React.memo(() => {
                 maxLength={2}
                 keyboardAppearance={isDarkMode ? 'dark' : 'light'}
                 selectionColor={colors.primary}
+                autoComplete="off"
+                textContentType="none"
                 returnKeyType="done"
                 onSubmitEditing={() => {
                   void Haptics.selectionAsync().catch(() => {});
@@ -2425,6 +2429,8 @@ export const SettingsScreen: React.FC = React.memo(() => {
                     placeholderTextColor={colors.textLight}
                     keyboardAppearance={isDarkMode ? 'dark' : 'light'}
                     selectionColor={colors.primary}
+                    autoComplete="off"
+                    textContentType="none"
                     accessibilityLabel={affCopy.dharmaPlaceholder}
                     style={{
                       borderWidth: 1,
@@ -2449,6 +2455,8 @@ export const SettingsScreen: React.FC = React.memo(() => {
                     placeholderTextColor={colors.textLight}
                     keyboardAppearance={isDarkMode ? 'dark' : 'light'}
                     selectionColor={colors.primary}
+                    autoComplete="off"
+                    textContentType="none"
                     accessibilityLabel={affCopy.customPlaceholder}
                     style={{
                       borderWidth: 1,
@@ -2792,6 +2800,8 @@ export const SettingsScreen: React.FC = React.memo(() => {
               placeholderTextColor={colors.textLight}
               keyboardAppearance={isDarkMode ? 'dark' : 'light'}
               selectionColor={colors.primary}
+              autoComplete="off"
+              textContentType="none"
               accessibilityLabel={isHant ? '匯入 JSON 備份文字' : isZh ? '导入 JSON 备份文本' : tx(language, "Paste exported backup JSON here...")}
               value={importJsonText}
               onChangeText={setImportJsonText}
@@ -2938,6 +2948,8 @@ export const SettingsScreen: React.FC = React.memo(() => {
               placeholderTextColor={colors.textLight}
               keyboardAppearance={isDarkMode ? 'dark' : 'light'}
               selectionColor={colors.primary}
+              autoComplete="off"
+              textContentType="none"
               accessibilityLabel={isHant ? '昨夜睡眠時長' : isZh ? '昨夜睡眠时长' : tx(language, "Sleep hours (e.g. 7.5)")}
               style={{
                 borderWidth: 1,
@@ -2962,6 +2974,8 @@ export const SettingsScreen: React.FC = React.memo(() => {
               placeholderTextColor={colors.textLight}
               keyboardAppearance={isDarkMode ? 'dark' : 'light'}
               selectionColor={colors.primary}
+              autoComplete="off"
+              textContentType="none"
               accessibilityLabel={isHant ? '靜息心率 RHR' : isZh ? '静息心率 RHR' : tx(language, "Resting HR (bpm, e.g. 62)")}
               style={{
                 borderWidth: 1,
@@ -2986,6 +3000,8 @@ export const SettingsScreen: React.FC = React.memo(() => {
               placeholderTextColor={colors.textLight}
               keyboardAppearance={isDarkMode ? 'dark' : 'light'}
               selectionColor={colors.primary}
+              autoComplete="off"
+              textContentType="none"
               accessibilityLabel={isHant ? '心率變異性 HRV' : isZh ? '心率变异性 HRV' : tx(language, "HRV SDNN (ms, e.g. 55)")}
               style={{
                 borderWidth: 1,
@@ -3009,6 +3025,8 @@ export const SettingsScreen: React.FC = React.memo(() => {
               placeholderTextColor={colors.textLight}
               keyboardAppearance={isDarkMode ? 'dark' : 'light'}
               selectionColor={colors.primary}
+              autoComplete="off"
+              textContentType="none"
               accessibilityLabel={isHant ? '今日步數' : isZh ? '今日步数' : tx(language, "Today steps (e.g. 8500)")}
               style={{
                 borderWidth: 1,
@@ -3125,6 +3143,8 @@ export const SettingsScreen: React.FC = React.memo(() => {
               placeholderTextColor={colors.textLight}
               keyboardAppearance={isDarkMode ? 'dark' : 'light'}
               selectionColor={colors.primary}
+              autoComplete="off"
+              textContentType="none"
               accessibilityLabel={isHant ? '設置修行法號 / 暱稱' : isZh ? '设置修行法号 / 昵称' : tx(language, 'Edit Nickname')}
               style={{
                 borderWidth: 1.5,
