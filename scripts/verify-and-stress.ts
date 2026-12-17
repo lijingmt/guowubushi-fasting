@@ -27061,6 +27061,32 @@ async function main() {
     }
   );
 
+  // 570. Multiline TextInput Android textAlignVertical & Reminder Placeholder Parity
+  await runSection(
+    '570. Multiline TextInput Android textAlignVertical & Reminder Placeholder Parity',
+    async () => {
+      const checkInSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/CheckInCard.tsx'), 'utf8');
+      assert.ok(
+        checkInSrc.includes('textAlignVertical="top"'),
+        'CheckInCard multiline notes TextInput missing textAlignVertical="top"'
+      );
+
+      const mealsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/MealsScreen.tsx'), 'utf8');
+      assert.ok(
+        mealsSrc.includes('textAlignVertical="top"'),
+        'MealsScreen multiline mealNotes TextInput missing textAlignVertical="top"'
+      );
+
+      const settingsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/SettingsScreen.tsx'), 'utf8');
+      assert.ok(
+        settingsSrc.includes('placeholder="21"') &&
+          settingsSrc.includes('placeholder="00"') &&
+          settingsSrc.includes('placeholderTextColor={colors.textLight}'),
+        'SettingsScreen reminder time inputs missing placeholder or placeholderTextColor'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

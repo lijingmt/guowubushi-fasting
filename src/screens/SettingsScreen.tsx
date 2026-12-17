@@ -1978,6 +1978,8 @@ export const SettingsScreen: React.FC = React.memo(() => {
               <TextInput
                 style={[styles.timeInput, { color: colors.text, borderColor: colors.primary }]}
                 accessibilityLabel={isHant ? '提醒小時' : isZh ? '提醒小时' : t.setReminderTime}
+                placeholder="21"
+                placeholderTextColor={colors.textLight}
                 value={tempHourInput}
                 onChangeText={(text) => setTempHourInput(text.replace(/\D/g, '').slice(0, 2))}
                 keyboardType="numeric"
@@ -1992,6 +1994,8 @@ export const SettingsScreen: React.FC = React.memo(() => {
                 ref={reminderMinuteInputRef}
                 style={[styles.timeInput, { color: colors.text, borderColor: colors.primary }]}
                 accessibilityLabel={isHant ? '提醒分鐘' : isZh ? '提醒分钟' : t.setReminderTime}
+                placeholder="00"
+                placeholderTextColor={colors.textLight}
                 value={tempMinuteInput}
                 onChangeText={(text) => setTempMinuteInput(text.replace(/\D/g, '').slice(0, 2))}
                 keyboardType="numeric"

@@ -1086,6 +1086,7 @@ export const CheckInCard: React.FC = React.memo(() => {
                 value={notes}
                 onChangeText={setNotes}
                 multiline
+                textAlignVertical="top"
                 maxLength={100}
               />
 

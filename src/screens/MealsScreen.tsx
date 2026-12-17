@@ -1592,6 +1592,7 @@ export const MealsScreen: React.FC = React.memo(() => {
                 onChangeText={setMealNotes}
                 maxLength={240}
                 multiline
+                textAlignVertical="top"
               />
 
               <Text style={[styles.quickAddTitle, { color: colors.textSecondary }]}>
