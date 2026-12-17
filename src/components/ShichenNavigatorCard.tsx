@@ -181,7 +181,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
       }}
     >
       {/* Top Row: Title + Office/Leisure 1-Tap Switch + Bell */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(6) }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: rs(6) }}>
         <Text
           numberOfLines={1}
           adjustsFontSizeToFit
@@ -255,6 +255,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
             void handleToggleReminder();
           }}
           style={{
+            flexShrink: 0,
             paddingHorizontal: rs(8),
             paddingVertical: vs(4),
             borderRadius: rs(999),

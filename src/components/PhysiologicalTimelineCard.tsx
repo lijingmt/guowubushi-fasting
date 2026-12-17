@@ -98,7 +98,12 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
       ]}
     >
       <View style={styles.headerRow}>
-        <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>
+        <Text
+          style={[styles.headerTitle, { color: colors.text }]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.82}
+        >
           {isHant
             ? `🧬 身體代謝節律 (${safeElapsedHours.toFixed(1)}h)`
             : isZh
@@ -299,6 +304,7 @@ const styles = StyleSheet.create({
   },
   nodeItem: {
     flex: 1,
+    minWidth: 0,
     paddingHorizontal: rs(2),
     alignItems: 'center',
   },

@@ -203,9 +203,9 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
           ]}
         >
           <View style={[styles.header, { borderBottomColor: colors.divider }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1, flexShrink: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1, flexShrink: 1, minWidth: 0 }}>
               <ZenIcon name="scroll" size={20} color={colors.primary} />
-              <View style={{ flex: 1, flexShrink: 1 }}>
+              <View style={{ flex: 1, flexShrink: 1, minWidth: 0 }}>
                 <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
                   {isHant
                     ? '經典聽經覆蓋 · 排行榜'
@@ -446,8 +446,8 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                         gap: vs(6),
                       }}
                     >
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.text, fontVariant: ['tabular-nums'] }}>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: rs(8) }}>
+                        <Text style={{ flex: 1, minWidth: 0, fontSize: fs(12.5), fontWeight: '800', color: colors.text, fontVariant: ['tabular-nums'] }}>
                           {`${getScriptureShortLabel(meta, language)} · ${prog.completed}/${prog.target} ${isZh ? '遍' : 'x'}`}
                           {prog.fulfilled ? (isHant ? ' · ✨ 圓滿' : isZh ? ' · ✨ 圆满' : tx(language, " · Fulfilled")) : ''}
                         </Text>
@@ -795,6 +795,7 @@ const styles = StyleSheet.create({
   },
   kpiCell: {
     flex: 1,
+    minWidth: 0,
     backgroundColor: '#EFE9DB',
     borderRadius: rs(10),
     paddingVertical: vs(8),
@@ -815,7 +816,9 @@ const styles = StyleSheet.create({
   },
   splitRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
+    gap: rs(8),
     marginBottom: vs(8),
   },
   topChampionBanner: {

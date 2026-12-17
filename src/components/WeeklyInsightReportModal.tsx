@@ -347,6 +347,7 @@ const styles = StyleSheet.create({
     fontSize: fs(13),
     fontWeight: '800',
     color: '#265947',
+    flexShrink: 1,
   },
   dateRange: {
     flexShrink: 0,
@@ -374,6 +375,7 @@ const styles = StyleSheet.create({
   },
   kpiBox: {
     flex: 1,
+    minWidth: 0,
     backgroundColor: '#F2ECE0',
     borderRadius: rs(10),
     paddingVertical: vs(10),
@@ -411,6 +413,7 @@ const styles = StyleSheet.create({
     color: '#1F2A24',
     fontWeight: '800',
     flex: 1,
+    minWidth: 0,
   },
   bodyText: {
     fontSize: fs(12),
@@ -424,6 +427,7 @@ const styles = StyleSheet.create({
   },
   footerBtn: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

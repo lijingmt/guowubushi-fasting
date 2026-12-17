@@ -23197,6 +23197,36 @@ async function main() {
     }
   );
 
+  await runSection(
+    '452. Sprint 360 — PhysiologicalTimeline, ShichenNavigator, WeeklyInsight & ScriptureStats Narrow-Cover Shrink/Wrap',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const ptSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PhysiologicalTimelineCard.tsx'), 'utf8');
+      const snSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ShichenNavigatorCard.tsx'), 'utf8');
+      const wiSrc = fs.readFileSync(path.join(repoRoot, 'src/components/WeeklyInsightReportModal.tsx'), 'utf8');
+      const ssSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ScriptureStatsModal.tsx'), 'utf8');
+
+      assert.ok(
+        ptSrc.includes('minimumFontScale={0.82}') &&
+          /nodeItem:\s*\{[\s\S]*?minWidth:\s*0/.test(ptSrc)
+      );
+      assert.ok(
+        snSrc.includes("flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center'") &&
+          /accessibilityRole="switch"[\s\S]{0,420}flexShrink:\s*0/.test(snSrc)
+      );
+      assert.ok(
+        /kpiBox:\s*\{[\s\S]*?minWidth:\s*0/.test(wiSrc) &&
+          /metaVal:\s*\{[\s\S]*?minWidth:\s*0/.test(wiSrc) &&
+          /footerBtn:\s*\{[\s\S]*?minWidth:\s*0/.test(wiSrc)
+      );
+      assert.ok(
+        /kpiCell:\s*\{[\s\S]*?minWidth:\s*0/.test(ssSrc) &&
+          /splitRow:\s*\{[\s\S]*?flexWrap:\s*'wrap'/.test(ssSrc) &&
+          ssSrc.includes('flex: 1, flexShrink: 1, minWidth: 0')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
