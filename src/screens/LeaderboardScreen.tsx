@@ -1351,6 +1351,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = React.memo(({
             selectionColor={colors.primary}
             autoComplete="off"
             textContentType="none"
+            importantForAutofill="no"
             returnKeyType="search"
             onSubmitEditing={Keyboard.dismiss}
             autoCorrect={false}
@@ -1466,6 +1467,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = React.memo(({
               selectionColor={colors.primary}
               autoComplete="off"
               textContentType="none"
+              importantForAutofill="no"
               accessibilityLabel={ui.nicknamePlaceholder}
               maxLength={20}
               autoFocus

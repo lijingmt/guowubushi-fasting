@@ -824,7 +824,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
             onPress={() => setShowTerms(false)}
           />
           <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: rl.modalMaxWidth, marginBottom: Math.max(0, insets.bottom) }]}>
-            <Text style={[styles.modalTitle, { color: colors.text }]}>{termsCopy.termsTitle}</Text>
+            <Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>{termsCopy.termsTitle}</Text>
             <ScrollView style={styles.modalScroll} showsVerticalScrollIndicator={false}>
               {termsCopy.terms.map((section) => (
                 <View key={section.title} style={[styles.termsSection, { backgroundColor: colors.backgroundSecondary }]}>

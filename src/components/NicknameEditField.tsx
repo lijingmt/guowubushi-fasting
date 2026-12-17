@@ -59,6 +59,7 @@ export const NicknameEditField: React.FC = React.memo(() => {
             selectionColor={colors.primary}
             autoComplete="off"
             textContentType="none"
+            importantForAutofill="no"
             maxLength={20}
             autoCorrect={false}
             autoFocus

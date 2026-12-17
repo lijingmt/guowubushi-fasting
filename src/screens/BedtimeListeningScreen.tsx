@@ -2990,6 +2990,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
               selectionColor={colors.primary}
               autoComplete="off"
               textContentType="none"
+              importantForAutofill="no"
               returnKeyType="search"
               onSubmitEditing={Keyboard.dismiss}
               autoCorrect={false}

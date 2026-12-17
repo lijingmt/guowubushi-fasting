@@ -286,6 +286,7 @@ export const WellnessCard: React.FC = React.memo(() => {
               selectionColor={colors.primary}
               autoComplete="off"
               textContentType="none"
+              importantForAutofill="no"
               style={[
                 styles.waistInput,
                 rl.isNarrowCover && { width: rs(84) },

@@ -29823,6 +29823,77 @@ async function main() {
     }
   );
 
+  // 621. Android/Samsung AutoFill Suppression Batch 1 (importantForAutofill="no" Across 10 UI Files) & WelcomeScreen Terms Header Role
+  await runSection(
+    '621. Android/Samsung AutoFill Suppression Batch 1 (importantForAutofill="no" Across 10 UI Files) & WelcomeScreen Terms Header Role',
+    async () => {
+      const root = process.cwd();
+      const findTextInputs = (src: string): string[] => {
+        const re = /<TextInput(?=[\s/>])/g;
+        const tags: string[] = [];
+        let m: RegExpExecArray | null;
+        while ((m = re.exec(src))) {
+          const lineStart = src.lastIndexOf('\n', m.index) + 1;
+          if (/^\s*\/\//.test(src.slice(lineStart, m.index))) continue;
+          let i = m.index + 10;
+          let depth = 0;
+          let inStr: string | null = null;
+          while (i < src.length) {
+            const ch = src[i];
+            if (inStr) {
+              if (ch === '\\') {
+                i += 2;
+                continue;
+              }
+              if (ch === inStr) inStr = null;
+            } else {
+              if (ch === '"' || ch === "'" || ch === '`') inStr = ch;
+              else if (ch === '{') depth++;
+              else if (ch === '}') depth = Math.max(0, depth - 1);
+              else if (ch === '>' && depth === 0) {
+                tags.push(src.slice(m.index, i + 1));
+                break;
+              }
+            }
+            i++;
+          }
+        }
+        return tags;
+      };
+
+      const batch1Files = [
+        'src/components/CheckInCard.tsx',
+        'src/components/MeditationConfigSheets.tsx',
+        'src/components/NicknameEditField.tsx',
+        'src/components/WellnessCard.tsx',
+        'src/screens/BedtimeListeningScreen.tsx',
+        'src/screens/FriendsScreen.tsx',
+        'src/screens/HomeScreen.tsx',
+        'src/screens/LeaderboardScreen.tsx',
+        'src/screens/StatsScreen.tsx',
+        'src/screens/TempleMapScreen.tsx',
+      ];
+
+      let count = 0;
+      for (const rel of batch1Files) {
+        const src = fs.readFileSync(path.join(root, rel), 'utf8');
+        const inputs = findTextInputs(src);
+        assert.ok(inputs.length >= 1, `${rel} expected at least 1 <TextInput>`);
+        for (const tag of inputs) {
+          count++;
+          assert.ok(tag.includes('importantForAutofill="no"'), `${rel} <TextInput> missing importantForAutofill="no"`);
+        }
+      }
+      assert.ok(count >= 15, `Expected >= 15 Batch 1 <TextInput>s with importantForAutofill="no", got ${count}`);
+
+      const welcomeSrc = fs.readFileSync(path.join(root, 'src/components/WelcomeScreen.tsx'), 'utf8');
+      assert.ok(
+        welcomeSrc.includes('<Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>{termsCopy.termsTitle}</Text>'),
+        'WelcomeScreen.tsx terms modal title missing accessibilityRole="header"'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

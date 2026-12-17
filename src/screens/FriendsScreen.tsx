@@ -478,6 +478,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = React.memo(({ emb
               selectionColor={colors.primary}
               autoComplete="off"
               textContentType="none"
+              importantForAutofill="no"
               accessibilityLabel={t.enterFriendCode}
               autoCapitalize="none"
               autoCorrect={false}

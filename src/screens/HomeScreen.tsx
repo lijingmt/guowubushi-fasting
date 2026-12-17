@@ -1674,6 +1674,7 @@ export const HomeScreen: React.FC = React.memo(() => {
               selectionColor={colors.primary}
               autoComplete="off"
               textContentType="none"
+              importantForAutofill="no"
               accessibilityLabel={isHant ? '設定每日卡路里目標' : isZh ? '设置每日卡路里目标' : tx(language, "Set Daily Calorie Goal")}
               onSubmitEditing={() => {
                 void handleSaveCalorieGoal();
@@ -1752,6 +1753,7 @@ export const HomeScreen: React.FC = React.memo(() => {
               selectionColor={colors.primary}
               autoComplete="off"
               textContentType="none"
+              importantForAutofill="no"
               accessibilityLabel={isHant ? '設定每日飲水目標' : isZh ? '设置每日饮水目标' : tx(language, "Set Daily Water Goal")}
               onSubmitEditing={() => {
                 void handleSaveWaterGoal();

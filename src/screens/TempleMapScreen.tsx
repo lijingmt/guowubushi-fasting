@@ -1004,6 +1004,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo(({ e
           selectionColor={colors.primary}
           autoComplete="off"
           textContentType="none"
+          importantForAutofill="no"
           accessibilityLabel={copy.search}
           autoCorrect={false}
           spellCheck={false}
@@ -1147,6 +1148,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo(({ e
               selectionColor={colors.primary}
               autoComplete="off"
               textContentType="none"
+              importantForAutofill="no"
               accessibilityLabel={affiliationCopy.dharmaPlaceholder}
               style={[
                 styles.dharmaInput,
@@ -1740,6 +1742,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo(({ e
                 selectionColor={colors.primary}
                 autoComplete="off"
                 textContentType="none"
+                importantForAutofill="no"
                 accessibilityLabel={affiliationCopy.dharmaPlaceholder}
                 style={[
                   styles.dharmaInput,
@@ -1763,6 +1766,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo(({ e
                   selectionColor={colors.primary}
                   autoComplete="off"
                   textContentType="none"
+                  importantForAutofill="no"
                   accessibilityLabel={affiliationCopy.customPlaceholder}
                   style={[
                     styles.dharmaInput,

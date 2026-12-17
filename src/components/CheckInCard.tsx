@@ -1115,6 +1115,7 @@ export const CheckInCard: React.FC = React.memo(() => {
                 selectionColor={colors.primary}
                 autoComplete="off"
                 textContentType="none"
+                importantForAutofill="no"
                 value={notes}
                 onChangeText={setNotes}
                 multiline

@@ -1026,6 +1026,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = Rea
                   selectionColor={colors.primary}
                   autoComplete="off"
                   textContentType="none"
+                  importantForAutofill="no"
                   value={presetName}
                   onChangeText={setPresetName}
                   maxLength={28}
