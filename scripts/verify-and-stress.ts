@@ -10373,7 +10373,8 @@ async function main() {
       lbSrc.includes('topTenAccentColor') &&
       (lbSrc.includes('isRequestSent={Boolean(activeSelectedRow && sentRequestIds[activeSelectedRow.entry.userId])}') || lbSrc.includes('isRequestSent={Boolean(selectedRow && sentRequestIds[selectedRow.entry.userId])}')) &&
       (lbSrc.includes('onFriendRequestSent={(uid) => setSentRequestIds((prev) => ({ ...prev, [uid]: true }))}') ||
-        (lbSrc.includes('onFriendRequestSent={(uid) =>') &&
+        ((lbSrc.includes('onFriendRequestSent={(uid) =>') ||
+          lbSrc.includes('onFriendRequestSent={handleFriendRequestSentFromCard}')) &&
           lbSrc.includes('Object.assign(Object.create(null), prev, { [uid]: true })'))),
       'LeaderboardScreen.tsx missing topTenAccentColor or PractitionerCardModal request sync wiring'
     );
@@ -25122,6 +25123,28 @@ async function main() {
       assert.ok(bedtimeSrc.includes('const isPosterVisible = posterModalVisible && !readerModalVisible;'));
       assert.ok(bedtimeSrc.includes("verseText={isPosterVisible ? liveLineText : ''}"));
       assert.ok(bedtimeSrc.includes('positionMs={isPosterVisible ? positionMs : 0}'));
+    }
+  );
+
+  // 504. LeaderboardScreen & SettingsScreen PractitionerCardModal Callback Stabilization
+  await runSection(
+    '504. LeaderboardScreen & SettingsScreen PractitionerCardModal Callback Stabilization',
+    async () => {
+      const lbSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/LeaderboardScreen.tsx'),
+        'utf8'
+      );
+      const setSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/SettingsScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(lbSrc.includes('onPrev={handlePrevPractitionerCard}'));
+      assert.ok(lbSrc.includes('onNext={handleNextPractitionerCard}'));
+      assert.ok(lbSrc.includes('onClose={handleClosePractitionerCard}'));
+      assert.ok(lbSrc.includes('onOpenFriendDetail={handleOpenFriendDetailFromCard}'));
+      assert.ok(lbSrc.includes('onFriendRequestSent={handleFriendRequestSentFromCard}'));
+      assert.ok(setSrc.includes('const handleCloseMyCardModal = useCallback('));
+      assert.ok(setSrc.includes('onClose={handleCloseMyCardModal}'));
     }
   );
 

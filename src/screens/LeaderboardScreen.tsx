@@ -653,6 +653,31 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
     scheduleModalSwap(modalSwapTimerRef, openNicknameModal);
   }, [openNicknameModal]);
 
+  const handlePrevPractitionerCard = useCallback(
+    () => handleStepPractitionerCard(-1),
+    [handleStepPractitionerCard]
+  );
+
+  const handleNextPractitionerCard = useCallback(
+    () => handleStepPractitionerCard(1),
+    [handleStepPractitionerCard]
+  );
+
+  const handleClosePractitionerCard = useCallback(() => {
+    setPractitionerCardVisible(false);
+  }, []);
+
+  const handleOpenFriendDetailFromCard = useCallback(
+    (uid: string, displayName: string) => {
+      navigation.navigate('FriendDetail', { userId: uid, nickname: displayName });
+    },
+    [navigation]
+  );
+
+  const handleFriendRequestSentFromCard = useCallback((uid: string) => {
+    setSentRequestIds((prev) => Object.assign(Object.create(null), prev, { [uid]: true }));
+  }, []);
+
   const myFallbackRow = useMemo<LeaderboardDisplayRow>(() => {
     const localEntry = calculatePeriodStats(
       social.userId || 'local',
@@ -1339,16 +1364,12 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         positionLabel={
           selectedCardIndex >= 0 ? `${selectedCardIndex + 1}/${filteredRows.length}` : undefined
         }
-        onPrev={() => handleStepPractitionerCard(-1)}
-        onNext={() => handleStepPractitionerCard(1)}
-        onClose={() => setPractitionerCardVisible(false)}
+        onPrev={handlePrevPractitionerCard}
+        onNext={handleNextPractitionerCard}
+        onClose={handleClosePractitionerCard}
         onEditMyNickname={handleEditNicknameFromCard}
-        onOpenFriendDetail={(uid, displayName) => {
-          navigation.navigate('FriendDetail', { userId: uid, nickname: displayName });
-        }}
-        onFriendRequestSent={(uid) =>
-          setSentRequestIds((prev) => Object.assign(Object.create(null), prev, { [uid]: true }))
-        }
+        onOpenFriendDetail={handleOpenFriendDetailFromCard}
+        onFriendRequestSent={handleFriendRequestSentFromCard}
       />
 
       {/* Nickname setup modal */}

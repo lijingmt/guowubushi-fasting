@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   View,
@@ -570,6 +570,10 @@ export const SettingsScreen: React.FC = () => {
     await AsyncStorage.removeItem('@guowu_checkin_records');
     Alert.alert('🗑️ 数据已清除', '所有打卡数据已删除！');
   };
+
+  const handleCloseMyCardModal = useCallback(() => {
+    setShowMyCardModal(false);
+  }, []);
 
   return (
     <ScrollView
@@ -3109,7 +3113,7 @@ export const SettingsScreen: React.FC = () => {
         row={myCardRow}
         initialMetric="meditation"
         isFriend={false}
-        onClose={() => setShowMyCardModal(false)}
+        onClose={handleCloseMyCardModal}
       />
     </ScrollView>
   );
