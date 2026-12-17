@@ -25342,6 +25342,44 @@ async function main() {
     }
   );
 
+  // 510. Native iPad Split View & Foldable Config Parity (app.json, Info.plist, AndroidManifest)
+  await runSection(
+    '510. Native iPad Split View & Foldable Config Parity (app.json, Info.plist, AndroidManifest)',
+    async () => {
+      const appJson = JSON.parse(
+        fs.readFileSync(path.join(process.cwd(), 'app.json'), 'utf8')
+      );
+      assert.strictEqual(appJson.expo?.orientation, 'default');
+      assert.strictEqual(appJson.expo?.ios?.supportsTablet, true);
+      assert.strictEqual(appJson.expo?.ios?.infoPlist?.UIRequiresFullScreen, false);
+      const ipadOrients = appJson.expo?.ios?.infoPlist?.['UISupportedInterfaceOrientations~ipad'];
+      assert.ok(Array.isArray(ipadOrients) && ipadOrients.length === 4);
+      for (const o of [
+        'UIInterfaceOrientationPortrait',
+        'UIInterfaceOrientationPortraitUpsideDown',
+        'UIInterfaceOrientationLandscapeLeft',
+        'UIInterfaceOrientationLandscapeRight',
+      ]) {
+        assert.ok(ipadOrients.includes(o), `app.json missing iPad orientation ${o}`);
+      }
+
+      const infoPlist = fs.readFileSync(
+        path.join(process.cwd(), 'ios/app/Info.plist'),
+        'utf8'
+      );
+      assert.ok(infoPlist.includes('<key>UIRequiresFullScreen</key>\n    <false/>'));
+      assert.ok(infoPlist.includes('<key>UISupportedInterfaceOrientations~ipad</key>'));
+      assert.ok(infoPlist.includes('<string>UIInterfaceOrientationLandscapeRight</string>'));
+
+      const manifest = fs.readFileSync(
+        path.join(process.cwd(), 'android/app/src/main/AndroidManifest.xml'),
+        'utf8'
+      );
+      assert.ok(manifest.includes('android:resizeableActivity="true"'));
+      assert.ok(manifest.includes('screenSize|smallestScreenSize|screenLayout'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
