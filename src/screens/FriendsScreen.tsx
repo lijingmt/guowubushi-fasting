@@ -55,7 +55,13 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     giftRepairCard,
   } = useSocial();
   const isZh = isChineseLanguage(language);
-  const isHant = language === 'zh-Hant';
+  const langLower = (language || '').toLowerCase().replace(/_/g, '-');
+  const isHant =
+    langLower === 'zh-hant' ||
+    langLower.startsWith('zh-hant-') ||
+    langLower.startsWith('zh-tw') ||
+    langLower.startsWith('zh-hk') ||
+    langLower.startsWith('zh-mo');
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
 
@@ -72,7 +78,12 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     const current = getLocalDateString();
     setToday((prev) => (prev === current ? prev : current));
   }, 60000);
-  const encouragedToday = retentionState.friendEncouragementsSent[today] || [];
+  const rawEncouragedToday =
+    retentionState?.friendEncouragementsSent &&
+    Object.prototype.hasOwnProperty.call(retentionState.friendEncouragementsSent, today)
+      ? retentionState.friendEncouragementsSent[today]
+      : undefined;
+  const encouragedToday = Array.isArray(rawEncouragedToday) ? rawEncouragedToday : [];
   const normalizedAddCode = stripInvisibleChars(addCode).trim();
   const canSendRequest = normalizedAddCode.length > 0;
 
@@ -420,7 +431,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                   accessibilityRole="button"
                   accessibilityLabel={t.accept}
                   hitSlop={HIT_SLOP}
-                  style={[styles.acceptBtn, { backgroundColor: '#4CAF50' }]}
+                  style={[styles.acceptBtn, { backgroundColor: colors.success || '#4CAF50' }]}
                   onPress={() => handleAccept(req.id, req.fromUserId)}
                 >
                   <Text style={styles.actionBtnText}>{t.accept}</Text>
@@ -462,12 +473,28 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           buddyChallenges.map((challenge) => {
             const partnerId = challenge.users.find((id) => id !== userId) || challenge.users[0];
             const rawPartnerName =
-              challenge.nicknames?.[partnerId] || friends.find((f) => f.userId === partnerId)?.nickname;
+              (challenge.nicknames &&
+              partnerId &&
+              Object.prototype.hasOwnProperty.call(challenge.nicknames, partnerId)
+                ? challenge.nicknames[partnerId]
+                : undefined) || friends.find((f) => f.userId === partnerId)?.nickname;
             const partnerName =
               friendDisplayMap.get(partnerId)?.displayName ||
               resolvePractitionerName(rawPartnerName, partnerId, language);
-            const myDates = challenge.litDates?.[userId] || [];
-            const partnerDates = challenge.litDates?.[partnerId] || [];
+            const rawMyDates =
+              challenge.litDates &&
+              userId &&
+              Object.prototype.hasOwnProperty.call(challenge.litDates, userId)
+                ? challenge.litDates[userId]
+                : undefined;
+            const rawPartnerDates =
+              challenge.litDates &&
+              partnerId &&
+              Object.prototype.hasOwnProperty.call(challenge.litDates, partnerId)
+                ? challenge.litDates[partnerId]
+                : undefined;
+            const myDates = Array.isArray(rawMyDates) ? rawMyDates : [];
+            const partnerDates = Array.isArray(rawPartnerDates) ? rawPartnerDates : [];
             const myLitToday = myDates.includes(today);
             const partnerLitToday = partnerDates.includes(today);
             return (
@@ -610,7 +637,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     accessibilityRole="button"
                     accessibilityLabel={isHant ? `與 ${friendDisplayName} 7天結伴` : isZh ? `与 ${friendDisplayName} 7天结伴` : `${tx(language, "7d Pact")} · ${friendDisplayName}`}
                     hitSlop={HIT_SLOP}
-                    style={[styles.pactBtn, { borderColor: colors.primary, backgroundColor: primaryHex + '12' }]}
+                    style={[styles.pactBtn, { borderColor: colors.primary, backgroundColor: safeHexAlpha(primaryHex, '12', '#2D6A4F') }]}
                     onPress={() => {
                       void Haptics.selectionAsync().catch(() => {});
                       startBuddyChallenge(friend.userId, friendDisplayName, 7);

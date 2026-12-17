@@ -23,7 +23,8 @@ const safeNonNegInt = (n: unknown): number =>
   typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
 
 function getNextCollectiveSession(now: Date): { zh: string; zhHant: string; en: string; remainMinutes: number } {
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const safeNow = now instanceof Date && Number.isFinite(now.getTime()) ? now : new Date();
+  const nowMinutes = safeNow.getHours() * 60 + safeNow.getMinutes();
   for (const s of SESSIONS) {
     const target = s.hour * 60 + s.minute;
     if (target >= nowMinutes) {
@@ -66,7 +67,13 @@ export const HeartLampPool: React.FC = () => {
   const safeOnlineUsers = Array.isArray(onlineUsers) ? onlineUsers : [];
   const safeRecentGestures = Array.isArray(recentSilentGestures) ? recentSilentGestures : [];
 
-  const isHant = language === 'zh-Hant';
+  const langLower = (language || '').toLowerCase().replace(/_/g, '-');
+  const isHant =
+    langLower === 'zh-hant' ||
+    langLower.startsWith('zh-hant-') ||
+    langLower.startsWith('zh-tw') ||
+    langLower.startsWith('zh-hk') ||
+    langLower.startsWith('zh-mo');
   const isZh = isChineseLanguage(language);
 
   useForegroundInterval(() => setNow(new Date()), 60000);
@@ -309,6 +316,7 @@ export const HeartLampPool: React.FC = () => {
       {(lastGestureHint || latestEvent) && (
         <Text
           accessibilityLiveRegion="polite"
+          numberOfLines={2}
           style={[styles.hintText, { color: '#A8DFC6', fontVariant: ['tabular-nums'] }]}
         >
           {lastGestureHint ||

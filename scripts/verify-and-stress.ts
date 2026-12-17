@@ -16886,6 +16886,38 @@ async function main() {
     );
   });
 
+  await runSection('311. Sprint 219 — FriendsScreen, OnlineMeditatorsList & HeartLampPool Proto-Safety, Regional zh-Hant & Layout Polish', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const frSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FriendsScreen.tsx'), 'utf8');
+    assert.ok(
+      frSrc.includes('Object.prototype.hasOwnProperty.call(retentionState.friendEncouragementsSent, today)') &&
+        frSrc.includes('Object.prototype.hasOwnProperty.call(challenge.litDates, userId)') &&
+        !frSrc.includes("primaryHex + '") &&
+        frSrc.includes("colors.success || '#4CAF50'") &&
+        frSrc.includes("langLower.startsWith('zh-tw')"),
+      'FriendsScreen.tsx missing proto-safe encouragement/pact lookups, safeHexAlpha, theme success color, or regional zh-TW'
+    );
+
+    const omSrc = fs.readFileSync(path.join(repoRoot, 'src/components/OnlineMeditatorsList.tsx'), 'utf8');
+    assert.ok(
+      omSrc.includes('Object.create(null)') &&
+        omSrc.includes('Object.prototype.hasOwnProperty.call(ACTIVITY_ICON') &&
+        omSrc.includes('Object.prototype.hasOwnProperty.call(friendStatsMap, nextUid)') &&
+        omSrc.includes('leaderboardData?.meditation?.monthly') &&
+        omSrc.includes("langLower.startsWith('zh-tw')"),
+      'OnlineMeditatorsList.tsx missing null-proto request map, own-property ACTIVITY_ICON/stats guards, monthly/weekly fallback, or regional zh-TW'
+    );
+
+    const lampSrc = fs.readFileSync(path.join(repoRoot, 'src/components/HeartLampPool.tsx'), 'utf8');
+    assert.ok(
+      lampSrc.includes('now instanceof Date && Number.isFinite(now.getTime())') &&
+        lampSrc.includes("langLower.startsWith('zh-tw')") &&
+        lampSrc.includes('numberOfLines={2}'),
+      'HeartLampPool.tsx missing invalid-Date guard, regional zh-TW, or hintText numberOfLines={2}'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

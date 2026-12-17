@@ -45,11 +45,17 @@ export const OnlineMeditatorsList: React.FC = () => {
 
   const [selectedRow, setSelectedRow] = useState<LeaderboardDisplayRow | null>(null);
   const [cardVisible, setCardVisible] = useState(false);
-  const [sentRequestIds, setSentRequestIds] = useState<Record<string, boolean>>({});
+  const [sentRequestIds, setSentRequestIds] = useState<Record<string, boolean>>(() => Object.create(null));
   const [showAllOnline, setShowAllOnline] = useState(false);
   const [, setMinuteTick] = useState(0);
-  const isHant = language === 'zh-Hant';
-  const isZh = language === 'zh' || isHant;
+  const langLower = (language || '').toLowerCase().replace(/_/g, '-');
+  const isHant =
+    langLower === 'zh-hant' ||
+    langLower.startsWith('zh-hant-') ||
+    langLower.startsWith('zh-tw') ||
+    langLower.startsWith('zh-hk') ||
+    langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
 
   const friendIdSet = useMemo(() => new Set(friends.map((f) => f.userId)), [friends]);
 
@@ -112,20 +118,32 @@ export const OnlineMeditatorsList: React.FC = () => {
   );
 
   const { medYearlyMap, fastYearlyMap } = useMemo(() => {
-    const medYearly = leaderboardData?.meditation?.yearly || [];
-    const fastYearly = leaderboardData?.fasting?.yearly || [];
+    const medPools = [
+      leaderboardData?.meditation?.yearly || [],
+      leaderboardData?.meditation?.monthly || [],
+      leaderboardData?.meditation?.weekly || [],
+    ];
+    const fastPools = [
+      leaderboardData?.fasting?.yearly || [],
+      leaderboardData?.fasting?.monthly || [],
+      leaderboardData?.fasting?.weekly || [],
+    ];
     const medMap = new Map<string, { entry: LeaderboardEntry; rank: number }>();
     const fastMap = new Map<string, { entry: LeaderboardEntry; rank: number }>();
-    medYearly.forEach((e, idx) => {
-      if (e?.userId && !medMap.has(e.userId)) {
-        medMap.set(e.userId, { entry: e, rank: idx + 1 });
-      }
-    });
-    fastYearly.forEach((e, idx) => {
-      if (e?.userId && !fastMap.has(e.userId)) {
-        fastMap.set(e.userId, { entry: e, rank: idx + 1 });
-      }
-    });
+    for (const pool of medPools) {
+      pool.forEach((e, idx) => {
+        if (e?.userId && !medMap.has(e.userId)) {
+          medMap.set(e.userId, { entry: e, rank: idx + 1 });
+        }
+      });
+    }
+    for (const pool of fastPools) {
+      pool.forEach((e, idx) => {
+        if (e?.userId && !fastMap.has(e.userId)) {
+          fastMap.set(e.userId, { entry: e, rank: idx + 1 });
+        }
+      });
+    }
     return { medYearlyMap: medMap, fastYearlyMap: fastMap };
   }, [leaderboardData]);
 
@@ -214,7 +232,13 @@ export const OnlineMeditatorsList: React.FC = () => {
       const nextRow = cardRows[nextIdx];
       setSelectedRow(nextRow);
       const nextUid = nextRow.entry.userId;
-      if (nextUid && nextUid !== userId && !friendStatsMap[nextUid] && !statsNotFoundMap[nextUid]) {
+      const hasStats =
+        Object.prototype.hasOwnProperty.call(friendStatsMap, nextUid) &&
+        Boolean(friendStatsMap[nextUid]);
+      const isNotFound =
+        Object.prototype.hasOwnProperty.call(statsNotFoundMap, nextUid) &&
+        Boolean(statsNotFoundMap[nextUid]);
+      if (nextUid && nextUid !== userId && !hasStats && !isNotFound) {
         getFriendStats(nextUid);
       }
       prefetchNeighborCurves(nextIdx);
@@ -278,7 +302,9 @@ export const OnlineMeditatorsList: React.FC = () => {
                 )}
               </View>
               <Text style={styles.activityEmoji}>
-                {ACTIVITY_ICON[item.user.activity] || '🧘'}
+                {Object.prototype.hasOwnProperty.call(ACTIVITY_ICON, item.user.activity)
+                  ? ACTIVITY_ICON[item.user.activity]
+                  : '🧘'}
               </Text>
               <Text style={[styles.elapsed, { color: colors.textSecondary }]}>
                 {getElapsedTime(item.user.startedAt)}
@@ -338,7 +364,7 @@ export const OnlineMeditatorsList: React.FC = () => {
           navigation.navigate('FriendDetail', { userId: uid, nickname: displayName });
         }}
         onFriendRequestSent={(uid) =>
-          setSentRequestIds((prev) => ({ ...prev, [uid]: true }))
+          setSentRequestIds((prev) => Object.assign(Object.create(null), prev, { [uid]: true }))
         }
       />
     </Card>
