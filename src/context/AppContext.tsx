@@ -853,9 +853,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     // Web 平台不支持通知
     if (Platform.OS === 'web') return;
 
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
-    if (existingStatus !== 'granted') {
-      await Notifications.requestPermissionsAsync();
+    try {
+      const { status: existingStatus } = await Notifications.getPermissionsAsync();
+      if (existingStatus !== 'granted') {
+        await Notifications.requestPermissionsAsync();
+      }
+    } catch (error) {
+      if (__DEV__) console.warn('Notification permission setup failed:', error);
     }
 
     // 不在启动时全量清空通知，避免每日提醒和禁食完成提醒互相覆盖。

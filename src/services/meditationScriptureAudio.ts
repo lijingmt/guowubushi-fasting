@@ -259,11 +259,13 @@ function resetSleepTimerState(): void {
 
 function stopForAutoComplete(autoStop: (() => void) | null): void {
   const expectedSeq = scripturePlaybackSeq + 1;
-  void stopScripturePlayback().finally(() => {
-    if (scripturePlaybackSeq === expectedSeq) {
-      safeCall(autoStop);
-    }
-  });
+  void stopScripturePlayback()
+    .catch(() => {})
+    .finally(() => {
+      if (scripturePlaybackSeq === expectedSeq) {
+        safeCall(autoStop);
+      }
+    });
 }
 
 export function setScriptureSleepTimer(mode: ScriptureSleepTimerId): void {
@@ -377,7 +379,7 @@ function attachCoverageMonitor(sound: Audio.Sound, trackId: ScriptureTrackId, se
                 preserveLiturgyQueue: true,
                 language: currentScriptureLanguage,
               }
-            );
+            ).catch(() => {});
           } else {
             stopForAutoComplete(activeSleepAutoStopListener);
           }
@@ -755,7 +757,7 @@ async function playNextMixTrack(
           stopForAutoComplete(activeSleepAutoStopListener);
           return;
         }
-        void playNextMixTrack(seq, onDownloadProgress);
+        void playNextMixTrack(seq, onDownloadProgress).catch(() => {});
       }
     });
     return true;
@@ -886,7 +888,7 @@ export async function startScripturePlayback(
   }
 
   if (voiceStarted && seq === scripturePlaybackSeq) {
-    void syncMokugyoTrack(seq);
+    void syncMokugyoTrack(seq).catch(() => {});
   }
   return voiceStarted;
 }

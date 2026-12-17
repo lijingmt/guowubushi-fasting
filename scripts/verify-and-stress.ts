@@ -27758,6 +27758,40 @@ async function main() {
     }
   );
 
+  // 583. Notification Setup & Background Scripture Audio Transition Rejection Safety
+  await runSection(
+    '583. Notification Setup & Background Scripture Audio Transition Rejection Safety',
+    async () => {
+      const appCtxSrc = fs.readFileSync(path.join(process.cwd(), 'src/context/AppContext.tsx'), 'utf8');
+      assert.ok(
+        /const setupNotifications = async \(\) => \{[\s\S]{0,260}try \{[\s\S]{0,240}Notifications\.requestPermissionsAsync\(\);[\s\S]{0,120}\} catch/.test(
+          appCtxSrc
+        ),
+        'AppContext setupNotifications missing try/catch guard'
+      );
+
+      const audioSrc = fs.readFileSync(path.join(process.cwd(), 'src/services/meditationScriptureAudio.ts'), 'utf8');
+      assert.ok(
+        /void stopScripturePlayback\(\)\s*\n?\s*\.catch\(\(\) => \{\}\)\s*\n?\s*\.finally\(/.test(audioSrc),
+        'meditationScriptureAudio stopForAutoComplete missing .catch before .finally'
+      );
+      assert.ok(
+        audioSrc.includes('void playNextMixTrack(seq, onDownloadProgress).catch(() => {});'),
+        'meditationScriptureAudio mix-all track advance missing .catch'
+      );
+      assert.ok(
+        audioSrc.includes('void syncMokugyoTrack(seq).catch(() => {});'),
+        'meditationScriptureAudio syncMokugyoTrack missing .catch'
+      );
+      assert.ok(
+        /preserveLiturgyQueue: true,\s*\n\s*language: currentScriptureLanguage,\s*\n\s*\}\s*\n\s*\)\.catch\(\(\) => \{\}\);/.test(
+          audioSrc
+        ),
+        'meditationScriptureAudio liturgy queue advance missing .catch'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
