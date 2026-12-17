@@ -23527,6 +23527,37 @@ async function main() {
     }
   );
 
+  await runSection(
+    '461. Sprint 369 — FourteenDayCourse Traditional Chinese Lesson Parity & SmartNotificationPlanner zh-Hans Priority',
+    () => {
+      const { getCourseLessonForProgress } = require('../src/utils/fourteenDayCourse');
+      const { planSmartNotifications } = require('../src/utils/smartNotificationPlanner');
+
+      for (let d = 0; d < 14; d++) {
+        const hantLesson = getCourseLessonForProgress(d, d, 'zen', 'zh-Hant');
+        assert.ok(
+          !/[与专两举乌习仅从仪优会传伪体养内净减击滑动励劳势压双发变叶号后听启员唤围复头奖干开强态惯护报换摄断无时昼显机松气汤洁渐温热盐盘确礼稳节苏见计认让识诱谢谷质趋转轻边达过进适选里钟长闭间阈静顺饥饭饮饱饿馈馋骤鸡龙脑肠终经结统绪续维绿缓冲]/.test(
+            `${hantLesson.title}${hantLesson.action}${hantLesson.why}`
+          ),
+          `Simplified leak in Day ${d + 1} zh-Hant lesson: ${hantLesson.title}`
+        );
+      }
+
+      const hansTwLesson = getCourseLessonForProgress(0, 0, 'zen', 'zh-Hans-TW');
+      assert.ok(hansTwLesson.badgeText.includes('第 1/14 课') && hansTwLesson.title.includes('午后'));
+
+      const notifHansTw = planSmartNotifications({
+        enabled: true,
+        language: 'zh-Hans-TW',
+        cravingEvents: [],
+        todayCheckedIn: false,
+        currentStreak: 3,
+        pausePassesRemaining: 1,
+      });
+      assert.ok(notifHansTw.schedule.some((n: any) => n.title.includes('连胜记录')));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

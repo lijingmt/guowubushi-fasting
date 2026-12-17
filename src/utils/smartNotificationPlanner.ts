@@ -37,6 +37,9 @@ export interface SmartNotificationPlan {
 function getLangKey(lang: string): 'zh' | 'zh-Hant' | 'en' | 'es' {
   const norm = typeof lang === 'string' ? lang.trim().toLowerCase().replace(/_/g, '-') : '';
   if (norm === 'zh' || norm.startsWith('zh-')) {
+    if (norm === 'zh-hans' || norm.startsWith('zh-hans-')) {
+      return 'zh';
+    }
     if (
       norm === 'zh-hant' ||
       norm.startsWith('zh-hant-') ||

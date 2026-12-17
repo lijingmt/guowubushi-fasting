@@ -141,6 +141,25 @@ export const FOURTEEN_DAY_LESSONS: readonly FourteenDayLesson[] = [
   },
 ] as const;
 
+const COURSE_HANT_CHAR_MAP: Record<string, string> = {
+  与: '與', 专: '專', 两: '兩', 举: '舉', 乌: '烏', 习: '習', 仅: '僅', 从: '從', 仪: '儀', 优: '優',
+  会: '會', 传: '傳', 伪: '偽', 体: '體', 养: '養', 内: '內', 净: '淨', 减: '減', 击: '擊', 办: '辦',
+  动: '動', 励: '勵', 劳: '勞', 势: '勢', 压: '壓', 双: '雙', 发: '發', 变: '變', 叶: '葉', 号: '號',
+  后: '後', 听: '聽', 启: '啟', 员: '員', 唤: '喚', 围: '圍', 复: '復', 头: '頭', 奖: '獎', 干: '乾',
+  开: '開', 强: '強', 态: '態', 惯: '慣', 护: '護', 报: '報', 换: '換', 摄: '攝', 断: '斷', 无: '無',
+  时: '時', 昼: '晝', 显: '顯', 机: '機', 松: '鬆', 气: '氣', 汤: '湯', 洁: '潔', 渐: '漸', 温: '溫',
+  热: '熱', 盐: '鹽', 盘: '盤', 确: '確', 礼: '禮', 稳: '穩', 节: '節', 苏: '蘇', 见: '見', 计: '計',
+  认: '認', 让: '讓', 识: '識', 诱: '誘', 谢: '謝', 谷: '穀', 质: '質', 趋: '趨', 转: '轉', 轻: '輕',
+  边: '邊', 达: '達', 过: '過', 进: '進', 适: '適', 选: '選', 里: '裡', 钟: '鐘', 长: '長', 闭: '閉',
+  间: '間', 阈: '閾', 静: '靜', 顺: '順', 饥: '飢', 饭: '飯', 饮: '飲', 饱: '飽', 饿: '餓', 馈: '饋',
+  馋: '饞', 骤: '驟', 鸡: '雞', 龙: '龍', 脑: '腦', 肠: '腸', 终: '終', 经: '經', 结: '結', 统: '統',
+  绪: '緒', 续: '續', 维: '維', 绿: '綠', 缓: '緩', 冲: '衝',
+};
+
+function toZhHantCourseText(input: string): string {
+  return input.replace(/[^\u0000-\u00ff]/g, (ch) => COURSE_HANT_CHAR_MAP[ch] ?? ch);
+}
+
 export function getCourseLessonForProgress(
   completedDays: number,
   currentStreak: number,
@@ -162,14 +181,16 @@ export function getCourseLessonForProgress(
   );
   const lesson = FOURTEEN_DAY_LESSONS[idx];
   const rawLang = typeof language === 'string' ? language.trim() : '';
-  const isHant = rawLang === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(rawLang);
+  const isHant =
+    !/^zh[-_]hans\b/i.test(rawLang) &&
+    (rawLang === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(rawLang));
   const isZh = rawLang === 'zh' || isHant || /^zh(?:[-_]|$)/i.test(rawLang);
   return {
     lesson,
     totalDays: FOURTEEN_DAY_LESSONS.length,
-    title: isZh ? lesson.titleZh : lesson.titleEn,
-    action: isZh ? lesson.actionZh : lesson.actionEn,
-    why: isZh ? lesson.whyZh : lesson.whyEn,
+    title: isHant ? toZhHantCourseText(lesson.titleZh) : isZh ? lesson.titleZh : lesson.titleEn,
+    action: isHant ? toZhHantCourseText(lesson.actionZh) : isZh ? lesson.actionZh : lesson.actionEn,
+    why: isHant ? toZhHantCourseText(lesson.whyZh) : isZh ? lesson.whyZh : lesson.whyEn,
     badgeText: isHant
       ? persona === 'secular'
         ? `14天代謝穩態課 · 第 ${lesson.day}/14 課`
