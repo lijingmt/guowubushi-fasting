@@ -12365,6 +12365,53 @@ async function main() {
     assert.equal(computeAthleteCampStreak([] as any, '2026-12-16'), 0);
   });
 
+  await runSection('227. Sprint 135 — Native iOS Swift Bridges Concurrency, Bounds & Crash Hardening', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const hkSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuHealthKit.swift'), 'utf8');
+    assert.ok(
+      hkSrc.includes('startMs.isFinite') &&
+      hkSrc.includes('weightKg.isFinite') &&
+      hkSrc.includes('waterMl.isFinite') &&
+      hkSrc.includes('safeVolume') &&
+      hkSrc.includes('finishUtterance') &&
+      hkSrc.includes('DispatchQueue.main.async { [weak self] in\n      self?.finishUtterance'),
+      'GuowuHealthKit.swift missing finite bounds or main-queue speech delegate cleanup'
+    );
+
+    const skSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuStoreKit.swift'), 'utf8');
+    assert.ok(
+      skSrc.includes('Task { @MainActor in') && skSrc.includes('ms.isFinite'),
+      'GuowuStoreKit.swift missing @MainActor purchase or finite expiration guard'
+    );
+
+    const npSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuNowPlaying.swift'), 'utf8');
+    assert.ok(
+      npSrc.includes('listenersLock') && npSrc.includes('removeTarget(tPlay)'),
+      'GuowuNowPlaying.swift missing listenersLock or deinit removeTarget cleanup'
+    );
+
+    const wbSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuWatchBridge.swift'), 'utf8');
+    assert.ok(
+      wbSrc.includes('JSONSerialization.isValidJSONObject(payload)') && wbSrc.includes('func setHasListeners'),
+      'GuowuWatchBridge.swift missing JSONSerialization validity check or locked setHasListeners'
+    );
+
+    const widSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuWidgetBridge.swift'), 'utf8');
+    assert.ok(
+      widSrc.includes('lastLiveActivityTask') &&
+      widSrc.includes('lastListeningTask') &&
+      widSrc.includes('await prevTask?.value'),
+      'GuowuWidgetBridge.swift missing serialized Live Activity task queue'
+    );
+
+    const cloudSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuCloudSync.swift'), 'utf8');
+    assert.ok(
+      cloudSrc.includes('ts.isFinite') && cloudSrc.includes('"empty_payload"'),
+      'GuowuCloudSync.swift missing finite timestamp or empty payload guard'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

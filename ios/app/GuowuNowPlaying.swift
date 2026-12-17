@@ -6,12 +6,34 @@ import UIKit
 @objc(GuowuNowPlaying)
 final class GuowuNowPlaying: RCTEventEmitter {
   private var hasListeners = false
+  private let listenersLock = NSLock()
   private var commandsConfigured = false
+  private var playTarget: Any?
+  private var pauseTarget: Any?
+  private var toggleTarget: Any?
+  private var nextTarget: Any?
+  private var prevTarget: Any?
   private var cachedArtworkKey: String?
   private var cachedArtwork: MPMediaItemArtwork?
 
   override init() {
     super.init()
+  }
+
+  deinit {
+    let tPlay = playTarget
+    let tPause = pauseTarget
+    let tToggle = toggleTarget
+    let tNext = nextTarget
+    let tPrev = prevTarget
+    DispatchQueue.main.async {
+      let center = MPRemoteCommandCenter.shared()
+      if let tPlay { center.playCommand.removeTarget(tPlay) }
+      if let tPause { center.pauseCommand.removeTarget(tPause) }
+      if let tToggle { center.togglePlayPauseCommand.removeTarget(tToggle) }
+      if let tNext { center.nextTrackCommand.removeTarget(tNext) }
+      if let tPrev { center.previousTrackCommand.removeTarget(tPrev) }
+    }
   }
 
   @objc override static func requiresMainQueueSetup() -> Bool {
@@ -23,15 +45,22 @@ final class GuowuNowPlaying: RCTEventEmitter {
   }
 
   override func startObserving() {
+    listenersLock.lock()
     hasListeners = true
+    listenersLock.unlock()
   }
 
   override func stopObserving() {
+    listenersLock.lock()
     hasListeners = false
+    listenersLock.unlock()
   }
 
   private func emitCommand(_ command: String) {
-    guard hasListeners else { return }
+    listenersLock.lock()
+    let listening = hasListeners
+    listenersLock.unlock()
+    guard listening else { return }
     sendEvent(withName: "GuowuNowPlayingCommand", body: ["command": command])
   }
 
@@ -40,27 +69,27 @@ final class GuowuNowPlaying: RCTEventEmitter {
     if !commandsConfigured {
       commandsConfigured = true
 
-      center.playCommand.addTarget { [weak self] _ in
+      playTarget = center.playCommand.addTarget { [weak self] _ in
         self?.emitCommand("play")
         return .success
       }
 
-      center.pauseCommand.addTarget { [weak self] _ in
+      pauseTarget = center.pauseCommand.addTarget { [weak self] _ in
         self?.emitCommand("pause")
         return .success
       }
 
-      center.togglePlayPauseCommand.addTarget { [weak self] _ in
+      toggleTarget = center.togglePlayPauseCommand.addTarget { [weak self] _ in
         self?.emitCommand("toggle")
         return .success
       }
 
-      center.nextTrackCommand.addTarget { [weak self] _ in
+      nextTarget = center.nextTrackCommand.addTarget { [weak self] _ in
         self?.emitCommand("next")
         return .success
       }
 
-      center.previousTrackCommand.addTarget { [weak self] _ in
+      prevTarget = center.previousTrackCommand.addTarget { [weak self] _ in
         self?.emitCommand("previous")
         return .success
       }

@@ -19,7 +19,7 @@ final class GuowuCloudSync: NSObject {
     store.synchronize()
     let hasBackup = store.data(forKey: dataKey) != nil || store.string(forKey: dataKey) != nil
     let ts = store.double(forKey: timestampKey)
-    let lastSyncedAt: Any = ts > 0 ? ts : NSNull()
+    let lastSyncedAt: Any = (ts.isFinite && ts > 0) ? ts : NSNull()
     let available = FileManager.default.ubiquityIdentityToken != nil
     resolve([
       "available": available,
@@ -34,6 +34,10 @@ final class GuowuCloudSync: NSObject {
     resolver resolve: RCTPromiseResolveBlock,
     rejecter reject: RCTPromiseRejectBlock
   ) {
+    guard !jsonString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+      resolve(["success": false, "reason": "empty_payload"])
+      return
+    }
     guard let rawData = jsonString.data(using: .utf8) else {
       resolve(["success": false])
       return
@@ -69,7 +73,7 @@ final class GuowuCloudSync: NSObject {
     let store = NSUbiquitousKeyValueStore.default
     store.synchronize()
     let ts = store.double(forKey: timestampKey)
-    let lastSyncedAt: Any = ts > 0 ? ts : NSNull()
+    let lastSyncedAt: Any = (ts.isFinite && ts > 0) ? ts : NSNull()
 
     if let compressed = store.data(forKey: dataKey),
        let decompressed = try? (compressed as NSData).decompressed(using: .lzfse) as Data,

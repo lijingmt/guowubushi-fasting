@@ -66,7 +66,8 @@ final class GuowuHealthKit: NSObject {
   ) {
     guard HKHealthStore.isHealthDataAvailable(),
           let mindfulType = HKObjectType.categoryType(forIdentifier: .mindfulSession),
-          endMs > startMs else {
+          startMs.isFinite, endMs.isFinite, startMs > 0, endMs > startMs,
+          (endMs - startMs) <= 86_400_000 * 7 else {
       resolve(false)
       return
     }
@@ -87,11 +88,11 @@ final class GuowuHealthKit: NSObject {
   ) {
     guard HKHealthStore.isHealthDataAvailable(),
           let weightType = HKObjectType.quantityType(forIdentifier: .bodyMass),
-          weightKg > 20, weightKg < 300 else {
+          weightKg.isFinite, weightKg > 20, weightKg < 300 else {
       resolve(false)
       return
     }
-    let date = timestampMs > 0 ? Date(timeIntervalSince1970: timestampMs / 1000.0) : Date()
+    let date = (timestampMs.isFinite && timestampMs > 0) ? Date(timeIntervalSince1970: timestampMs / 1000.0) : Date()
     let qty = HKQuantity(unit: .gramUnit(with: .kilo), doubleValue: weightKg)
     let sample = HKQuantitySample(type: weightType, quantity: qty, start: date, end: date)
     store.save(sample) { success, _ in
@@ -108,11 +109,11 @@ final class GuowuHealthKit: NSObject {
   ) {
     guard HKHealthStore.isHealthDataAvailable(),
           let waterType = HKObjectType.quantityType(forIdentifier: .dietaryWater),
-          waterMl > 0, waterMl <= 5000 else {
+          waterMl.isFinite, waterMl > 0, waterMl <= 5000 else {
       resolve(false)
       return
     }
-    let date = timestampMs > 0 ? Date(timeIntervalSince1970: timestampMs / 1000.0) : Date()
+    let date = (timestampMs.isFinite && timestampMs > 0) ? Date(timeIntervalSince1970: timestampMs / 1000.0) : Date()
     let qty = HKQuantity(unit: .literUnit(with: .milli), doubleValue: waterMl)
     let sample = HKQuantitySample(type: waterType, quantity: qty, start: date, end: date)
     store.save(sample) { success, _ in
@@ -296,7 +297,7 @@ final class GuowuHealthKit: NSObject {
           }
           if isAsleep {
             let dayKey = formatter.string(from: sample.endDate)
-            secondsMap[dayKey, default: 0] += sample.endDate.timeIntervalSince(sample.startDate)
+            secondsMap[dayKey, default: 0] += max(0, sample.endDate.timeIntervalSince(sample.startDate))
           }
         }
 
@@ -377,11 +378,13 @@ final class GuowuMealVision: NSObject {
     rejecter reject: @escaping RCTPromiseRejectBlock
   ) {
     DispatchQueue.global(qos: .userInitiated).async {
+      let trimmedUri = uriString.trimmingCharacters(in: .whitespacesAndNewlines)
       let resolvedUrl: URL? = {
-        if let parsed = URL(string: uriString), parsed.isFileURL {
+        guard !trimmedUri.isEmpty else { return nil }
+        if let parsed = URL(string: trimmedUri), parsed.isFileURL {
           return parsed
         }
-        return URL(fileURLWithPath: uriString)
+        return URL(fileURLWithPath: trimmedUri)
       }()
 
       guard let fileUrl = resolvedUrl,
@@ -427,11 +430,13 @@ final class GuowuMealVision: NSObject {
     rejecter reject: @escaping RCTPromiseRejectBlock
   ) {
     DispatchQueue.global(qos: .userInitiated).async {
+      let trimmedUri = uriString.trimmingCharacters(in: .whitespacesAndNewlines)
       let resolvedUrl: URL? = {
-        if let parsed = URL(string: uriString), parsed.isFileURL {
+        guard !trimmedUri.isEmpty else { return nil }
+        if let parsed = URL(string: trimmedUri), parsed.isFileURL {
           return parsed
         }
-        return URL(fileURLWithPath: uriString)
+        return URL(fileURLWithPath: trimmedUri)
       }()
 
       guard let fileUrl = resolvedUrl,
@@ -653,9 +658,12 @@ final class GuowuSoftSpeech: NSObject, AVSpeechSynthesizerDelegate {
       if let voice = Self.selectBestVoice(for: locale) {
         utterance.voice = voice
       }
-      utterance.volume = Float(max(0.05, min(1.0, volume)))
-      utterance.rate = AVSpeechUtteranceDefaultSpeechRate * Float(max(0.5, min(1.2, rateMultiplier)))
-      utterance.pitchMultiplier = Float(max(0.75, min(1.25, pitch)))
+      let safeVolume = volume.isFinite ? volume : 0.8
+      let safeRate = rateMultiplier.isFinite ? rateMultiplier : 0.9
+      let safePitch = pitch.isFinite ? pitch : 1.0
+      utterance.volume = Float(max(0.05, min(1.0, safeVolume)))
+      utterance.rate = AVSpeechUtteranceDefaultSpeechRate * Float(max(0.5, min(1.2, safeRate)))
+      utterance.pitchMultiplier = Float(max(0.75, min(1.25, safePitch)))
       utterance.preUtteranceDelay = 0.08
 
       self.activeUtterance = utterance
@@ -686,21 +694,24 @@ final class GuowuSoftSpeech: NSObject, AVSpeechSynthesizerDelegate {
     }
   }
 
-  func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+  private func finishUtterance(_ utterance: AVSpeechUtterance, completed: Bool) {
     guard utterance === activeUtterance else { return }
     activeUtterance = nil
     if let resolve = pendingResolve {
       pendingResolve = nil
-      resolve(true)
+      resolve(completed)
+    }
+  }
+
+  func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+    DispatchQueue.main.async { [weak self] in
+      self?.finishUtterance(utterance, completed: true)
     }
   }
 
   func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-    guard utterance === activeUtterance else { return }
-    activeUtterance = nil
-    if let resolve = pendingResolve {
-      pendingResolve = nil
-      resolve(false)
+    DispatchQueue.main.async { [weak self] in
+      self?.finishUtterance(utterance, completed: false)
     }
   }
 

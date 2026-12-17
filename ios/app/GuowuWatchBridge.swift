@@ -9,11 +9,23 @@ final class GuowuWatchSessionManager: NSObject, WCSessionDelegate {
   private let cachedStateKey = "guowu_watch_last_state_json_v1"
   private let queueLock = NSLock()
 
-  weak var bridge: GuowuWatchBridge?
-  var hasListeners: Bool = false
+  private weak var bridge: GuowuWatchBridge?
+  private var hasListeners: Bool = false
 
   private override init() {
     super.init()
+  }
+
+  func setBridge(_ bridge: GuowuWatchBridge?) {
+    queueLock.lock()
+    self.bridge = bridge
+    queueLock.unlock()
+  }
+
+  func setHasListeners(_ listening: Bool) {
+    queueLock.lock()
+    self.hasListeners = listening
+    queueLock.unlock()
   }
 
   func activate() {
@@ -78,19 +90,23 @@ final class GuowuWatchSessionManager: NSObject, WCSessionDelegate {
       }
     }
 
-    guard let jsonData = try? JSONSerialization.data(withJSONObject: payload, options: []),
+    guard JSONSerialization.isValidJSONObject(payload),
+          let jsonData = try? JSONSerialization.data(withJSONObject: payload, options: []),
           let jsonString = String(data: jsonData, encoding: .utf8) else {
       return
     }
 
-    if let activeBridge = bridge, hasListeners {
+    queueLock.lock()
+    let activeBridge = bridge
+    let listening = hasListeners
+    if let activeBridge, listening {
+      queueLock.unlock()
       DispatchQueue.main.async {
         activeBridge.emitActionJson(jsonString)
       }
       return
     }
 
-    queueLock.lock()
     var pending = UserDefaults.standard.stringArray(forKey: pendingActionsKey) ?? []
     pending.append(jsonString)
     if pending.count > 60 {
@@ -148,7 +164,7 @@ final class GuowuWatchSessionManager: NSObject, WCSessionDelegate {
 final class GuowuWatchBridge: RCTEventEmitter {
   override init() {
     super.init()
-    GuowuWatchSessionManager.shared.bridge = self
+    GuowuWatchSessionManager.shared.setBridge(self)
     GuowuWatchSessionManager.shared.activate()
   }
 
@@ -161,11 +177,11 @@ final class GuowuWatchBridge: RCTEventEmitter {
   }
 
   override func startObserving() {
-    GuowuWatchSessionManager.shared.hasListeners = true
+    GuowuWatchSessionManager.shared.setHasListeners(true)
   }
 
   override func stopObserving() {
-    GuowuWatchSessionManager.shared.hasListeners = false
+    GuowuWatchSessionManager.shared.setHasListeners(false)
   }
 
   func emitActionJson(_ jsonString: String) {

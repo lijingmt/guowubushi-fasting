@@ -12,6 +12,8 @@ final class GuowuWidgetBridge: NSObject {
   private let snapshotKey = "guowu_widget_snapshot"
   private let pendingActionsKey = "guowu_widget_pending_actions"
   private let pendingLock = NSLock()
+  private var lastLiveActivityTask: Task<Void, Never>?
+  private var lastListeningTask: Task<Void, Never>?
 
   private func sanitizeTimeRange(startMs: Double, endMs: Double) -> (Double, Double) {
     let nowMs = Date().timeIntervalSince1970 * 1000.0
@@ -74,7 +76,10 @@ final class GuowuWidgetBridge: NSObject {
   ) {
     #if canImport(ActivityKit)
     if #available(iOS 16.2, *) {
-      Task {
+      pendingLock.lock()
+      let prevTask = lastLiveActivityTask
+      let task = Task {
+        await prevTask?.value
         let currentActivities = Activity<GuowuFastingAttributes>.activities
         let nonListening = currentActivities.filter { $0.content.state.mode != "listening" }
         if !active {
@@ -134,6 +139,8 @@ final class GuowuWidgetBridge: NSObject {
           resolve(false)
         }
       }
+      lastLiveActivityTask = task
+      pendingLock.unlock()
       return
     }
     #endif
@@ -155,7 +162,10 @@ final class GuowuWidgetBridge: NSObject {
   ) {
     #if canImport(ActivityKit)
     if #available(iOS 16.2, *) {
-      Task {
+      pendingLock.lock()
+      let prevTask = lastListeningTask
+      let task = Task {
+        await prevTask?.value
         let listeningActivities = Activity<GuowuFastingAttributes>.activities.filter {
           $0.content.state.mode == "listening"
         }
@@ -210,6 +220,8 @@ final class GuowuWidgetBridge: NSObject {
           resolve(false)
         }
       }
+      lastListeningTask = task
+      pendingLock.unlock()
       return
     }
     #endif

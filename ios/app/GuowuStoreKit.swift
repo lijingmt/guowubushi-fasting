@@ -110,11 +110,16 @@ final class GuowuStoreKit: NSObject {
     resolver resolve: @escaping RCTPromiseResolveBlock,
     rejecter reject: @escaping RCTPromiseRejectBlock
   ) {
-    Task {
+    let trimmedId = productId.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmedId.isEmpty else {
+      resolve(["status": "unavailable", "productId": productId])
+      return
+    }
+    Task { @MainActor in
       do {
-        let products = try await Product.products(for: [productId])
+        let products = try await Product.products(for: [trimmedId])
         guard let product = products.first else {
-          resolve(["status": "unavailable", "productId": productId])
+          resolve(["status": "unavailable", "productId": trimmedId])
           return
         }
 
@@ -165,7 +170,7 @@ final class GuowuStoreKit: NSObject {
       activeProductSet.insert(transaction.productID)
       if let exp = transaction.expirationDate {
         let ms = exp.timeIntervalSince1970 * 1000.0
-        if maxExpirationMs == nil || ms > maxExpirationMs! {
+        if ms.isFinite && (maxExpirationMs == nil || ms > maxExpirationMs!) {
           maxExpirationMs = ms
         }
       }
