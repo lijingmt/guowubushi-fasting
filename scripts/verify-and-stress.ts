@@ -142,7 +142,13 @@ import {
   getDailyAnchorForShichen,
   getFirePhaseMeta,
   getLunarNaJiaInfo,
+  localizeCantongqiScheduleFilter,
+  localizeCantongqiSectionTab,
   localizeCantongqiStage,
+  localizeCantongqiVolumeTab,
+  type CantongqiScheduleFilterId,
+  type CantongqiSectionTabId,
+  type CantongqiVolumeTabId,
 } from '../src/utils/cantongqi';
 import {
   CANTONGQI_BOOK_CHAPTERS,
@@ -36541,6 +36547,130 @@ async function main() {
       assert.strictEqual(smSrc.includes('tx(language, a.en)'), false, 'StillMind7DayModal still calls tx(language, a.en)');
       assert.ok(hrSrc.includes('localizeHungerRescueMode'));
       assert.strictEqual(hrSrc.includes('tx(language, m.en)'), false, 'HungerRescueModal still calls tx(language, m.en)');
+    }
+  );
+
+  await runSection(
+    '705. Sprint 613 — CantongqiScreen & CantongqiBookModal Section, Schedule Filter & Volume Tabs 16-Locale Parity',
+    () => {
+      const locales16 = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+
+      const sectionTabs: CantongqiSectionTabId[] = ['hourly', 'schedule24', 'library'];
+      const scheduleFilters: CantongqiScheduleFilterId[] = [
+        'all',
+        'recommended',
+        'sleep_priority',
+        'shichen12',
+      ];
+      const volumeTabs: CantongqiVolumeTabId[] = ['all', 'upper', 'middle', 'lower'];
+
+      const jaKanaRe = /[\u3040-\u30ff]/;
+      const hangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+      const ruRe = /[\u0400-\u04ff]/;
+
+      const assertScript = (loc: string, val: string, ctx: string) => {
+        if (loc === 'ja') assert.ok(jaKanaRe.test(val), `${ctx} ja missing Kana: ${val}`);
+        else if (loc === 'ko') assert.ok(hangulRe.test(val) && !cjkRe.test(val), `${ctx} ko invalid Hangul/CJK: ${val}`);
+        else if (loc === 'ar') assert.ok(arRe.test(val), `${ctx} ar missing Arabic: ${val}`);
+        else if (loc === 'hi') assert.ok(hiRe.test(val), `${ctx} hi missing Devanagari: ${val}`);
+        else if (loc === 'th') assert.ok(thRe.test(val), `${ctx} th missing Thai: ${val}`);
+        else if (loc === 'ru') assert.ok(ruRe.test(val), `${ctx} ru missing Cyrillic: ${val}`);
+      };
+
+      for (const loc of locales16) {
+        for (const tabId of sectionTabs) {
+          const val = localizeCantongqiSectionTab(tabId, loc);
+          assert.ok(val.trim().length > 0, `empty sectionTab ${loc}:${tabId}`);
+          if (loc !== 'en') assert.notStrictEqual(val, localizeCantongqiSectionTab(tabId, 'en'), `${loc} sectionTab ${tabId} fell back to EN`);
+          assertScript(loc, val, `sectionTab:${tabId}`);
+        }
+        for (const filterId of scheduleFilters) {
+          const val = localizeCantongqiScheduleFilter(filterId, loc);
+          assert.ok(val.trim().length > 0, `empty scheduleFilter ${loc}:${filterId}`);
+          if (loc !== 'en') assert.notStrictEqual(val, localizeCantongqiScheduleFilter(filterId, 'en'), `${loc} scheduleFilter ${filterId} fell back to EN`);
+          assertScript(loc, val, `scheduleFilter:${filterId}`);
+        }
+        for (const variant of ['screen', 'book'] as const) {
+          for (const volId of volumeTabs) {
+            const val = localizeCantongqiVolumeTab(volId, loc, variant, 25);
+            assert.ok(val.trim().length > 0, `empty volumeTab ${loc}:${variant}:${volId}`);
+            if (volId === 'all') assert.ok(val.includes('(25)'), `${loc}:${variant}:all missing count: ${val}`);
+            if (loc !== 'en') {
+              assert.notStrictEqual(
+                val,
+                localizeCantongqiVolumeTab(volId, 'en', variant, 25),
+                `${loc} volumeTab ${variant}:${volId} fell back to EN`
+              );
+            }
+            assertScript(loc, val, `volume:${variant}:${volId}`);
+          }
+        }
+      }
+
+      // BCP-47 variant parity: zh-Hans-TW vs zh-TW
+      assert.strictEqual(localizeCantongqiSectionTab('hourly', 'zh-Hans-TW'), '🕰️ 此时纲要');
+      assert.strictEqual(localizeCantongqiSectionTab('hourly', 'zh-TW'), '🕰️ 此時綱要');
+      assert.strictEqual(localizeCantongqiScheduleFilter('recommended', 'zh-Hans-TW'), '⭐ 宜静坐 (8h)');
+      assert.strictEqual(localizeCantongqiScheduleFilter('recommended', 'zh-TW'), '⭐ 宜靜坐 (8h)');
+      assert.strictEqual(localizeCantongqiVolumeTab('upper', 'zh-Hans-TW', 'book'), '上篇·易理纳甲');
+      assert.strictEqual(localizeCantongqiVolumeTab('upper', 'zh-TW', 'book'), '上篇·易理納甲');
+
+      // Legacy in-ID alias matches id identically
+      for (const tabId of sectionTabs) {
+        assert.strictEqual(localizeCantongqiSectionTab(tabId, 'in-ID'), localizeCantongqiSectionTab(tabId, 'id'));
+      }
+      for (const filterId of scheduleFilters) {
+        assert.strictEqual(localizeCantongqiScheduleFilter(filterId, 'in-ID'), localizeCantongqiScheduleFilter(filterId, 'id'));
+      }
+      for (const variant of ['screen', 'book'] as const) {
+        for (const volId of volumeTabs) {
+          assert.strictEqual(
+            localizeCantongqiVolumeTab(volId, 'in-ID', variant, 25),
+            localizeCantongqiVolumeTab(volId, 'id', variant, 25)
+          );
+        }
+      }
+
+      // Dynamic count & invalid count/proto guards
+      assert.strictEqual(localizeCantongqiVolumeTab('all', 'en', 'book', 25), 'All (25)');
+      assert.strictEqual(localizeCantongqiVolumeTab('all', 'en', 'book', 0), 'All (25)');
+      assert.strictEqual(localizeCantongqiVolumeTab('all', 'en', 'book', Number.NaN), 'All (25)');
+      assert.strictEqual(localizeCantongqiSectionTab('__proto__' as CantongqiSectionTabId, 'en'), '🕰️ Now & Outline');
+      assert.strictEqual(localizeCantongqiScheduleFilter('__proto__' as CantongqiScheduleFilterId, 'en'), 'All 24h');
+      assert.strictEqual(localizeCantongqiVolumeTab('__proto__' as CantongqiVolumeTabId, 'en', 'book'), 'Upper·Yijing');
+
+      // Static wiring checks on CantongqiScreen & CantongqiBookModal
+      const cqSrc = fs.readFileSync(path.resolve(__dirname, '../src/screens/CantongqiScreen.tsx'), 'utf8');
+      const cqBookSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/CantongqiBookModal.tsx'), 'utf8');
+      assert.ok(cqSrc.includes('localizeCantongqiSectionTab'), 'CantongqiScreen missing localizeCantongqiSectionTab');
+      assert.ok(cqSrc.includes('localizeCantongqiScheduleFilter'), 'CantongqiScreen missing localizeCantongqiScheduleFilter');
+      assert.ok(cqSrc.includes('localizeCantongqiVolumeTab'), 'CantongqiScreen missing localizeCantongqiVolumeTab');
+      assert.strictEqual(cqSrc.includes('tx(language, tab.en)'), false, 'CantongqiScreen still calls tx(language, tab.en)');
+      assert.strictEqual(cqSrc.includes('tx(language, f.en)'), false, 'CantongqiScreen still calls tx(language, f.en)');
+      assert.strictEqual(cqSrc.includes('tx(language, v.en)'), false, 'CantongqiScreen still calls tx(language, v.en)');
+      assert.ok(cqBookSrc.includes('localizeCantongqiVolumeTab'), 'CantongqiBookModal missing localizeCantongqiVolumeTab');
+      assert.strictEqual(cqBookSrc.includes('tx(language, v.en)'), false, 'CantongqiBookModal still calls tx(language, v.en)');
     }
   );
 

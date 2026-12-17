@@ -3827,3 +3827,230 @@ export function localizeCantongqiStage(
   };
 }
 
+export type CantongqiSectionTabId = 'hourly' | 'schedule24' | 'library';
+export type CantongqiScheduleFilterId = 'all' | 'recommended' | 'sleep_priority' | 'shichen12';
+export type CantongqiVolumeTabId = 'all' | 'upper' | 'middle' | 'lower';
+
+type CantongqiFullLocaleKey =
+  | 'zh'
+  | 'zh-Hant'
+  | 'en'
+  | 'es'
+  | CantongqiDisclaimerLocaleKey;
+
+export const CANTONGQI_SECTION_TAB_I18N: Record<
+  CantongqiFullLocaleKey,
+  Record<CantongqiSectionTabId, string>
+> = {
+  zh: { hourly: '🕰️ 此时纲要', schedule24: '📋 24时总表', library: '📜 原典心法' },
+  'zh-Hant': { hourly: '🕰️ 此時綱要', schedule24: '📋 24時總表', library: '📜 原典心法' },
+  en: { hourly: '🕰️ Now & Outline', schedule24: '📋 24h Schedule', library: '📜 Book & Laws' },
+  es: { hourly: '🕰️ Ahora', schedule24: '📋 Tabla 24h', library: '📜 Libro y Leyes' },
+  ja: { hourly: '🕰️ 今の要領', schedule24: '📋 24時間の表', library: '📜 原典と心法' },
+  ko: { hourly: '🕰️ 지금 요점', schedule24: '📋 24시간 표', library: '📜 원전과 심법' },
+  fr: { hourly: '🕰️ Maintenant', schedule24: '📋 Programme 24h', library: '📜 Livre & Lois' },
+  de: { hourly: '🕰️ Jetzt', schedule24: '📋 24h-Plan', library: '📜 Buch & Regeln' },
+  pt: { hourly: '🕰️ Agora', schedule24: '📋 Tabela 24h', library: '📜 Livro e Leis' },
+  it: { hourly: '🕰️ Ora', schedule24: '📋 Tabella 24h', library: '📜 Libro e Leggi' },
+  ru: { hourly: '🕰️ Сейчас', schedule24: '📋 График 24ч', library: '📜 Книга и суть' },
+  ar: { hourly: '🕰️ الآن', schedule24: '📋 جدول 24س', library: '📜 الكتاب والأصول' },
+  hi: { hourly: '🕰️ वर्तमान', schedule24: '📋 24घं तालिका', library: '📜 ग्रंथ और नियम' },
+  th: { hourly: '🕰️ ตอนนี้', schedule24: '📋 ตาราง 24 ชม.', library: '📜 คัมภีร์และหลัก' },
+  vi: { hourly: '🕰️ Hiện tại', schedule24: '📋 Bảng 24 giờ', library: '📜 Nguyên điển' },
+  id: { hourly: '🕰️ Saat Ini', schedule24: '📋 Jadwal 24 Jam', library: '📜 Kitab & Inti' },
+};
+
+function resolveCantongqiFullLocale(language?: string): CantongqiFullLocaleKey {
+  if (isTraditionalChineseLanguage(language)) return 'zh-Hant';
+  if (isChineseLanguage(language)) return 'zh';
+  if (isSpanishLanguage(language)) return 'es';
+  const base = String(language || 'en')
+    .trim()
+    .toLowerCase()
+    .replace(/_/g, '-')
+    .split('-')[0];
+  const norm = base === 'in' ? 'id' : base;
+  return Object.prototype.hasOwnProperty.call(CANTONGQI_SECTION_TAB_I18N, norm)
+    ? (norm as CantongqiFullLocaleKey)
+    : 'en';
+}
+
+/**
+ * Resolves a Cantongqi top section tab label across all 16 locales.
+ */
+export function localizeCantongqiSectionTab(
+  tabId: CantongqiSectionTabId,
+  language?: string
+): string {
+  const loc = resolveCantongqiFullLocale(language);
+  const dict = CANTONGQI_SECTION_TAB_I18N[loc] ?? CANTONGQI_SECTION_TAB_I18N.en;
+  return Object.prototype.hasOwnProperty.call(dict, tabId)
+    ? dict[tabId]
+    : CANTONGQI_SECTION_TAB_I18N.en.hourly;
+}
+
+export const CANTONGQI_SCHEDULE_FILTER_I18N: Record<
+  CantongqiFullLocaleKey,
+  Record<CantongqiScheduleFilterId, string>
+> = {
+  zh: { all: '全部 24h', recommended: '⭐ 宜静坐 (8h)', sleep_priority: '🌙 夜间深睡 (5h)', shichen12: '☯️ 12 时辰卦盘' },
+  'zh-Hant': { all: '全部 24h', recommended: '⭐ 宜靜坐 (8h)', sleep_priority: '🌙 夜間深睡 (5h)', shichen12: '☯️ 12 時辰卦盤' },
+  en: { all: 'All 24h', recommended: '⭐ Prime Sits', sleep_priority: '🌙 Sleep Hours', shichen12: '☯️ 12-Shichen Grid' },
+  es: { all: 'Todas 24h', recommended: '⭐ Ideales', sleep_priority: '🌙 Sueño', shichen12: '☯️ 12 Horarios' },
+  ja: { all: 'すべて 24h', recommended: '⭐ おすすめ静坐', sleep_priority: '🌙 深い睡眠帯', shichen12: '☯️ 十二時辰の卦盤' },
+  ko: { all: '전체 24시간', recommended: '⭐ 추천 좌선', sleep_priority: '🌙 깊은 수면', shichen12: '☯️ 12시진 괘판' },
+  fr: { all: 'Tout 24h', recommended: '⭐ Moments clés', sleep_priority: '🌙 Sommeil', shichen12: '☯️ Grille 12 heures' },
+  de: { all: 'Alle 24h', recommended: '⭐ Beste Zeiten', sleep_priority: '🌙 Schlafzeit', shichen12: '☯️ 12-Phasen-Raster' },
+  pt: { all: 'Todas 24h', recommended: '⭐ Ideais', sleep_priority: '🌙 Sono', shichen12: '☯️ Grade 12 Horas' },
+  it: { all: 'Tutte 24h', recommended: '⭐ Ideali', sleep_priority: '🌙 Sonno', shichen12: '☯️ Griglia 12 Ore' },
+  ru: { all: 'Все 24ч', recommended: '⭐ Лучшие часы', sleep_priority: '🌙 Часы сна', shichen12: '☯️ Сетка 12 страж' },
+  ar: { all: 'كل 24 ساعة', recommended: '⭐ أفضل الجلسات', sleep_priority: '🌙 ساعات النوم', shichen12: '☯️ شبكة 12 فترة' },
+  hi: { all: 'सभी 24घं', recommended: '⭐ श्रेष्ठ समय', sleep_priority: '🌙 निद्रा समय', shichen12: '☯️ 12-प्रहर चक्र' },
+  th: { all: 'ครบ 24 ชม.', recommended: '⭐ ช่วงเหมาะนั่ง', sleep_priority: '🌙 ช่วงหลับลึก', shichen12: '☯️ ผัง 12 ยาม' },
+  vi: { all: 'Cả 24 giờ', recommended: '⭐ Giờ tọa tốt', sleep_priority: '🌙 Giờ ngủ sâu', shichen12: '☯️ Lưới 12 canh giờ' },
+  id: { all: 'Semua 24 Jam', recommended: '⭐ Jam Utama', sleep_priority: '🌙 Jam Tidur', shichen12: '☯️ Bagan 12 Shichen' },
+};
+
+/**
+ * Resolves a Cantongqi 24h schedule filter tab label across all 16 locales.
+ */
+export function localizeCantongqiScheduleFilter(
+  filterId: CantongqiScheduleFilterId,
+  language?: string
+): string {
+  const loc = resolveCantongqiFullLocale(language);
+  const dict = CANTONGQI_SCHEDULE_FILTER_I18N[loc] ?? CANTONGQI_SCHEDULE_FILTER_I18N.en;
+  return Object.prototype.hasOwnProperty.call(dict, filterId)
+    ? dict[filterId]
+    : CANTONGQI_SCHEDULE_FILTER_I18N.en.all;
+}
+
+export const CANTONGQI_VOLUME_TAB_I18N: Record<
+  CantongqiFullLocaleKey,
+  {
+    allWord: string;
+    allBookWord: string;
+    screen: Record<'upper' | 'middle' | 'lower', string>;
+    book: Record<'upper' | 'middle' | 'lower', string>;
+  }
+> = {
+  zh: {
+    allWord: '全部',
+    allBookWord: '全本',
+    screen: { upper: '上篇·易理', middle: '中篇·十二消息', lower: '下篇·水火鼎器' },
+    book: { upper: '上篇·易理纳甲', middle: '中篇·十二消息', lower: '下篇·水火鼎器' },
+  },
+  'zh-Hant': {
+    allWord: '全部',
+    allBookWord: '全本',
+    screen: { upper: '上篇·易理', middle: '中篇·十二消息', lower: '下篇·水火鼎器' },
+    book: { upper: '上篇·易理納甲', middle: '中篇·十二消息', lower: '下篇·水火鼎器' },
+  },
+  en: {
+    allWord: 'All',
+    allBookWord: 'All',
+    screen: { upper: 'Upper', middle: 'Middle', lower: 'Lower' },
+    book: { upper: 'Upper·Yijing', middle: 'Middle·12 Hours', lower: 'Lower·Alchemy' },
+  },
+  es: {
+    allWord: 'Todo',
+    allBookWord: 'Todo',
+    screen: { upper: 'Superior', middle: 'Medio', lower: 'Inferior' },
+    book: { upper: 'Vol. Superior', middle: 'Vol. Medio', lower: 'Vol. Inferior' },
+  },
+  ja: {
+    allWord: 'すべて',
+    allBookWord: '全篇すべて',
+    screen: { upper: '上篇・易の理', middle: '中篇・12の消息', lower: '下篇・水火の鼎' },
+    book: { upper: '上篇・易理と納甲', middle: '中篇・12の時辰', lower: '下篇・水火の丹道' },
+  },
+  ko: {
+    allWord: '전체',
+    allBookWord: '전편',
+    screen: { upper: '상편·역리', middle: '중편·12소식', lower: '하편·수화정기' },
+    book: { upper: '상편·역리납갑', middle: '중편·12시진', lower: '하편·수화단도' },
+  },
+  fr: {
+    allWord: 'Tout',
+    allBookWord: 'Tout',
+    screen: { upper: 'Tome I', middle: 'Tome II', lower: 'Tome III' },
+    book: { upper: 'Tome I · Yijing', middle: 'Tome II · 12 Heures', lower: 'Tome III · Alchimie' },
+  },
+  de: {
+    allWord: 'Alle',
+    allBookWord: 'Alle',
+    screen: { upper: 'Teil I', middle: 'Teil II', lower: 'Teil III' },
+    book: { upper: 'Teil I · Yijing', middle: 'Teil II · 12 Phasen', lower: 'Teil III · Alchemie' },
+  },
+  pt: {
+    allWord: 'Tudo',
+    allBookWord: 'Tudo',
+    screen: { upper: 'Superior', middle: 'Médio', lower: 'Inferior' },
+    book: { upper: 'Vol. Superior', middle: 'Vol. Médio', lower: 'Vol. Inferior' },
+  },
+  it: {
+    allWord: 'Tutto',
+    allBookWord: 'Tutto',
+    screen: { upper: 'Superiore', middle: 'Medio', lower: 'Inferiore' },
+    book: { upper: 'Vol. Superiore', middle: 'Vol. Medio', lower: 'Vol. Inferiore' },
+  },
+  ru: {
+    allWord: 'Все',
+    allBookWord: 'Все',
+    screen: { upper: 'Часть I', middle: 'Часть II', lower: 'Часть III' },
+    book: { upper: 'Ч. I · И-Цзин', middle: 'Ч. II · 12 страж', lower: 'Ч. III · Алхимия' },
+  },
+  ar: {
+    allWord: 'الكل',
+    allBookWord: 'الكل',
+    screen: { upper: 'الأول', middle: 'الأوسط', lower: 'السفلي' },
+    book: { upper: 'الأول · يي جينغ', middle: 'الأوسط · 12 فترة', lower: 'السفلي · الخيمياء' },
+  },
+  hi: {
+    allWord: 'सभी',
+    allBookWord: 'सभी',
+    screen: { upper: 'प्रथम खंड', middle: 'मध्य खंड', lower: 'अंतिम खंड' },
+    book: { upper: 'प्रथम · यीजिंग', middle: 'मध्य · 12 प्रहर', lower: 'अंतिम · रसायन' },
+  },
+  th: {
+    allWord: 'ทั้งหมด',
+    allBookWord: 'ทั้งหมด',
+    screen: { upper: 'ภาคต้น', middle: 'ภาคกลาง', lower: 'ภาคปลาย' },
+    book: { upper: 'ภาคต้น · อี้จิง', middle: 'ภาคกลาง · 12 ยาม', lower: 'ภาคปลาย · โอสถ' },
+  },
+  vi: {
+    allWord: 'Tất cả',
+    allBookWord: 'Toàn tập',
+    screen: { upper: 'Thượng thiên', middle: 'Trung thiên', lower: 'Hạ thiên' },
+    book: { upper: 'Thượng · Dịch lý', middle: 'Trung · 12 canh', lower: 'Hạ · Đan đạo' },
+  },
+  id: {
+    allWord: 'Semua',
+    allBookWord: 'Semua',
+    screen: { upper: 'Bagian Atas', middle: 'Bagian Tengah', lower: 'Bagian Bawah' },
+    book: { upper: 'Atas · Yijing', middle: 'Tengah · 12 Jam', lower: 'Bawah · Alkimia' },
+  },
+};
+
+/**
+ * Resolves a Cantongqi 3-volume filter tab label across all 16 locales
+ * for both CantongqiScreen and CantongqiBookModal.
+ */
+export function localizeCantongqiVolumeTab(
+  volId: CantongqiVolumeTabId,
+  language?: string,
+  variant: 'screen' | 'book' = 'screen',
+  totalCount = 25
+): string {
+  const loc = resolveCantongqiFullLocale(language);
+  const bundle = CANTONGQI_VOLUME_TAB_I18N[loc] ?? CANTONGQI_VOLUME_TAB_I18N.en;
+  if (volId === 'all') {
+    const safeCount = Number.isFinite(totalCount) && totalCount > 0 ? Math.round(totalCount) : 25;
+    return `${variant === 'book' ? bundle.allBookWord : bundle.allWord} (${safeCount})`;
+  }
+  const map = bundle[variant];
+  return Object.prototype.hasOwnProperty.call(map, volId)
+    ? map[volId]
+    : CANTONGQI_VOLUME_TAB_I18N.en[variant].upper;
+}
+

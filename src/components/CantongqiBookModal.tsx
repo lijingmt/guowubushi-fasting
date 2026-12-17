@@ -22,6 +22,7 @@ import {
 import {
   CANTONGQI_DISCLAIMER,
   localizeCantongqiDisclaimer,
+  localizeCantongqiVolumeTab,
   toZhHantCantongqiText,
 } from '../utils/cantongqi';
 import { tx } from '../i18n/uiPhrasebook';
@@ -314,25 +315,17 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = React.memo(
           </ScrollView>
 
           <ScrollView horizontal accessibilityRole="tablist" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6), marginTop: vs(6) }}>
-            {([
-              { id: 'all' as const, zh: `全本 (${CANTONGQI_BOOK_CHAPTERS.length})`, zhHant: `全本 (${CANTONGQI_BOOK_CHAPTERS.length})`, en: 'All', es: `Todo (${CANTONGQI_BOOK_CHAPTERS.length})` },
-              { id: 'upper' as const, zh: '上篇·易理纳甲', zhHant: '上篇·易理納甲', en: 'Upper·Yijing', es: 'Vol. Superior' },
-              { id: 'middle' as const, zh: '中篇·十二消息', zhHant: '中篇·十二消息', en: 'Middle·12 Hours', es: 'Vol. Medio' },
-              { id: 'lower' as const, zh: '下篇·水火鼎器', zhHant: '下篇·水火鼎器', en: 'Lower·Alchemy', es: 'Vol. Inferior' },
-            ]).map((v) => {
-              const active = volumeFilter === v.id;
-              const volLabel = isHant
-                ? v.zhHant
-                : isZh
-                ? v.zh
-                : isEs
-                ? v.es
-                : v.id === 'all'
-                ? `${tx(language, v.en)} (${CANTONGQI_BOOK_CHAPTERS.length})`
-                : tx(language, v.en);
+            {(['all', 'upper', 'middle', 'lower'] as const).map((volId) => {
+              const active = volumeFilter === volId;
+              const volLabel = localizeCantongqiVolumeTab(
+                volId,
+                language,
+                'book',
+                CANTONGQI_BOOK_CHAPTERS.length
+              );
               return (
                 <TouchableOpacity
-                  key={v.id}
+                  key={volId}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: active }}
                   accessibilityLabel={volLabel}
@@ -345,7 +338,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = React.memo(
                   ]}
                   onPress={() => {
                     Haptics.selectionAsync().catch(() => {});
-                    setVolumeFilter(v.id);
+                    setVolumeFilter(volId);
                   }}
                 >
                   <Text style={[styles.filterText, { color: active ? colors.primary : colors.textSecondary }]}>

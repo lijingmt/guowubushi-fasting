@@ -39,6 +39,9 @@ import {
   getFirePhaseMeta,
   getLunarNaJiaInfo,
   localizeCantongqiDisclaimer,
+  localizeCantongqiScheduleFilter,
+  localizeCantongqiSectionTab,
+  localizeCantongqiVolumeTab,
   toZhHantCantongqiText,
   type CantongqiDailyAnchorId,
   type CantongqiSitSuitability,
@@ -407,23 +410,19 @@ export const CantongqiScreen: React.FC = React.memo(() => {
           accessibilityRole="tablist"
           style={[styles.sectionTabBar, { backgroundColor: colors.card, borderColor: colors.border }]}
         >
-          {([
-            { id: 'hourly' as const, zh: '🕰️ 此时纲要', zhHant: '🕰️ 此時綱要', en: '🕰️ Now & Outline', es: '🕰️ Ahora' },
-            { id: 'schedule24' as const, zh: '📋 24时总表', zhHant: '📋 24時總表', en: '📋 24h Schedule', es: '📋 Tabla 24h' },
-            { id: 'library' as const, zh: '📜 原典心法', zhHant: '📜 原典心法', en: '📜 Book & Laws', es: '📜 Libro y Leyes' },
-          ]).map((tab) => {
-            const active = sectionTab === tab.id;
-            const tabLabel = isHant ? tab.zhHant : isZh ? tab.zh : isEs ? tab.es : tx(language, tab.en);
+          {(['hourly', 'schedule24', 'library'] as const).map((tabId) => {
+            const active = sectionTab === tabId;
+            const tabLabel = localizeCantongqiSectionTab(tabId, language);
             return (
               <TouchableOpacity
-                key={tab.id}
+                key={tabId}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
                 accessibilityLabel={tabLabel}
                 style={[styles.sectionTabBtn, active && { backgroundColor: colors.primary }]}
                 onPress={() => {
                   void Haptics.selectionAsync().catch(() => {});
-                  setSectionTab(tab.id);
+                  setSectionTab(tabId);
                 }}
               >
                 <Text
@@ -876,17 +875,12 @@ export const CantongqiScreen: React.FC = React.memo(() => {
             </Text>
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ gap: rs(6), marginBottom: vs(10) }}>
-              {([
-                { id: 'all' as const, zh: '全部 24h', zhHant: '全部 24h', en: 'All 24h', es: 'Todas 24h' },
-                { id: 'recommended' as const, zh: '⭐ 宜静坐 (8h)', zhHant: '⭐ 宜靜坐 (8h)', en: '⭐ Prime Sits', es: '⭐ Ideales' },
-                { id: 'sleep_priority' as const, zh: '🌙 夜间深睡 (5h)', zhHant: '🌙 夜間深睡 (5h)', en: '🌙 Sleep Hours', es: '🌙 Sueño' },
-                { id: 'shichen12' as const, zh: '☯️ 12 时辰卦盘', zhHant: '☯️ 12 時辰卦盤', en: '☯️ 12-Shichen Grid', es: '☯️ 12 Horarios' },
-              ]).map((f) => {
-                const active = scheduleFilter === f.id;
-                const fLabel = isHant ? f.zhHant : isZh ? f.zh : isEs ? f.es : tx(language, f.en);
+              {(['all', 'recommended', 'sleep_priority', 'shichen12'] as const).map((filterId) => {
+                const active = scheduleFilter === filterId;
+                const fLabel = localizeCantongqiScheduleFilter(filterId, language);
                 return (
                   <TouchableOpacity
-                    key={f.id}
+                    key={filterId}
                     accessibilityRole="tab"
                     accessibilityState={{ selected: active }}
                     accessibilityLabel={fLabel}
@@ -899,7 +893,7 @@ export const CantongqiScreen: React.FC = React.memo(() => {
                     ]}
                     onPress={() => {
                       void Haptics.selectionAsync().catch(() => {});
-                      setScheduleFilter(f.id);
+                      setScheduleFilter(filterId);
                     }}
                   >
                     <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: active ? '#FFF' : colors.textSecondary }}>
@@ -1237,17 +1231,17 @@ export const CantongqiScreen: React.FC = React.memo(() => {
                 {isHant ? '📚 《周易參同契》25 篇全目錄（免費直達）' : isZh ? '📚 《周易参同契》25 篇全目录（免费直达）' : isEs ? '📚 Índice Completo (25 Pasajes)' : tx(language, "📚 Full 25-Chapter Index (Free)")}
               </Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ gap: rs(6), marginBottom: vs(10) }}>
-                {([
-                  { id: 'all' as const, zh: '全部 (25)', zhHant: '全部 (25)', en: 'All (25)', es: 'Todo (25)' },
-                  { id: 'upper' as const, zh: '上篇·易理', zhHant: '上篇·易理', en: 'Upper', es: 'Superior' },
-                  { id: 'middle' as const, zh: '中篇·十二消息', zhHant: '中篇·十二消息', en: 'Middle', es: 'Medio' },
-                  { id: 'lower' as const, zh: '下篇·水火鼎器', zhHant: '下篇·水火鼎器', en: 'Lower', es: 'Inferior' },
-                ]).map((v) => {
-                  const active = volumeFilter === v.id;
-                  const volLabel = isHant ? v.zhHant : isZh ? v.zh : isEs ? v.es : tx(language, v.en);
+                {(['all', 'upper', 'middle', 'lower'] as const).map((volId) => {
+                  const active = volumeFilter === volId;
+                  const volLabel = localizeCantongqiVolumeTab(
+                    volId,
+                    language,
+                    'screen',
+                    CANTONGQI_BOOK_CHAPTERS.length
+                  );
                   return (
                     <TouchableOpacity
-                      key={v.id}
+                      key={volId}
                       accessibilityRole="tab"
                       accessibilityState={{ selected: active }}
                       accessibilityLabel={volLabel}
@@ -1260,7 +1254,7 @@ export const CantongqiScreen: React.FC = React.memo(() => {
                       ]}
                       onPress={() => {
                         void Haptics.selectionAsync().catch(() => {});
-                        setVolumeFilter(v.id);
+                        setVolumeFilter(volId);
                       }}
                     >
                       <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: active ? '#FFF' : colors.textSecondary }}>
