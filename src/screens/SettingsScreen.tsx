@@ -120,6 +120,7 @@ const SettingItemRow = React.memo<SettingItemRowProps>(({ label, value, onPress,
       onPress();
     }}
     disabled={!onPress}
+    accessibilityState={{ disabled: !onPress }}
   >
     <Text style={[styles.settingLabel, { color: colors.text, flexShrink: 1 }]} numberOfLines={2}>
       {label}

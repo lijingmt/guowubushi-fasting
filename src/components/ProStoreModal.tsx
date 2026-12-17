@@ -315,6 +315,7 @@ export const ProStoreModal: React.FC = React.memo(() => {
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={isHant ? '關閉' : isZh ? '关闭' : tx(language, 'Close')}
+                accessibilityState={{ disabled: proBusy }}
                 disabled={proBusy}
                 style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
                 onPress={() => {

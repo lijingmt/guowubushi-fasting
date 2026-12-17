@@ -616,6 +616,8 @@ export const MealsScreen: React.FC = React.memo(() => {
         </View>
         {meal.photoUri && (
           <Image
+            accessible
+            accessibilityLabel={meal.name || t.mealName}
             source={{ uri: meal.photoUri }}
             style={{ width: '100%', height: 132, borderRadius: 12, marginBottom: 8, backgroundColor: colors.backgroundSecondary }}
             resizeMode="cover"
@@ -1257,6 +1259,8 @@ export const MealsScreen: React.FC = React.memo(() => {
               {recentPhotos.map((m) => (
                 <View key={m.id} style={{ width: 84 }}>
                   <Image
+                    accessible
+                    accessibilityLabel={m.name || t.mealName}
                     source={{ uri: m.photoUri }}
                     style={{ width: 84, height: 64, borderRadius: 10, backgroundColor: colors.backgroundSecondary }}
                   />
@@ -1456,6 +1460,8 @@ export const MealsScreen: React.FC = React.memo(() => {
               {mealPhotoUri && (
                 <View style={{ marginBottom: 12 }}>
                   <Image
+                    accessible
+                    accessibilityLabel={mealName.trim() || t.mealName}
                     source={{ uri: mealPhotoUri }}
                     style={{ width: '100%', height: 120, borderRadius: 10 }}
                     resizeMode="cover"

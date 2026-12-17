@@ -608,6 +608,8 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = Rea
                 <Pressable
                   accessibilityRole="adjustable"
                   accessibilityLabel={`${formatMs(positionMs)} / ${durationMs > 0 ? formatMs(durationMs) : selectedGuide.durationLabel}`}
+                  accessibilityState={{ disabled: durationMs <= 0 }}
+                  accessibilityValue={{ min: 0, max: 100, now: Math.round(progressPct) }}
                   disabled={durationMs <= 0}
                   hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
                   onLayout={(ev) => {
@@ -656,6 +658,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = Rea
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel="-15s"
+                  accessibilityState={{ disabled: !durationMs }}
                   disabled={!durationMs}
                   hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                   onPress={() => void seekByMs(-15000)}
@@ -672,6 +675,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = Rea
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel="+15s"
+                  accessibilityState={{ disabled: !durationMs }}
                   disabled={!durationMs}
                   hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                   onPress={() => void seekByMs(15000)}

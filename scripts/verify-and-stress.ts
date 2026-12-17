@@ -26877,6 +26877,41 @@ async function main() {
     }
   );
 
+  // 567. Disabled-Button Accessibility State & Meal Image Alt-Text Parity
+  await runSection(
+    '567. Disabled-Button Accessibility State & Meal Image Alt-Text Parity',
+    async () => {
+      const guideSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/AudioGuideLibraryModal.tsx'), 'utf8');
+      assert.ok(
+        guideSrc.includes('accessibilityState={{ disabled: durationMs <= 0 }}'),
+        'AudioGuideLibraryModal missing accessibilityState on seek bar'
+      );
+      assert.ok(
+        guideSrc.includes('accessibilityValue={{ min: 0, max: 100, now: Math.round(progressPct) }}'),
+        'AudioGuideLibraryModal missing accessibilityValue on seek bar'
+      );
+      const seekDisabledMatches = guideSrc.match(/accessibilityState=\{\{\s*disabled:\s*!durationMs\s*\}\}/g) ?? [];
+      assert.ok(seekDisabledMatches.length >= 2, 'AudioGuideLibraryModal missing accessibilityState on +/-15s seek buttons');
+
+      const proSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/ProStoreModal.tsx'), 'utf8');
+      assert.ok(
+        proSrc.includes('accessibilityState={{ disabled: proBusy }}'),
+        'ProStoreModal close button missing accessibilityState'
+      );
+
+      const settingsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/SettingsScreen.tsx'), 'utf8');
+      assert.ok(
+        settingsSrc.includes('accessibilityState={{ disabled: !onPress }}'),
+        'SettingsScreen SettingItemRow missing accessibilityState'
+      );
+
+      const mealsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/MealsScreen.tsx'), 'utf8');
+      assert.ok(mealsSrc.includes('accessibilityLabel={meal.name || t.mealName}'), 'MealsScreen card photo missing alt-text');
+      assert.ok(mealsSrc.includes('accessibilityLabel={m.name || t.mealName}'), 'MealsScreen recent album photo missing alt-text');
+      assert.ok(mealsSrc.includes('accessibilityLabel={mealName.trim() || t.mealName}'), 'MealsScreen modal preview photo missing alt-text');
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
