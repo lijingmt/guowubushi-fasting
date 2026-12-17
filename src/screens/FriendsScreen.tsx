@@ -377,7 +377,13 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = React.memo(({ emb
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} />
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={handleRefresh}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
+          progressBackgroundColor={colors.card}
+        />
       }
     >
       {!isConnected && (

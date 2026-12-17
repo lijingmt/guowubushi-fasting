@@ -152,6 +152,7 @@ export const HistoryScreen: React.FC = () => {
           onRefresh={handleRefresh}
           tintColor={colors.primary}
           colors={[colors.primary]}
+          progressBackgroundColor={colors.card}
         />
       }
       contentContainerStyle={[

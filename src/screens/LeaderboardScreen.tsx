@@ -1318,7 +1318,13 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = React.memo(({
           });
         }}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+            progressBackgroundColor={colors.card}
+          />
         }
         ListEmptyComponent={
           podiumRows.length === 0 ? (

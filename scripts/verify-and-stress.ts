@@ -26416,6 +26416,37 @@ async function main() {
     }
   );
 
+  // 550. 100% App-Wide <RefreshControl> Android & Dark-Mode Parity Invariant
+  await runSection(
+    '550. 100% App-Wide <RefreshControl> Android & Dark-Mode Parity Invariant',
+    async () => {
+      const walkTsx = (dir: string): string[] => {
+        const out: string[] = [];
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) out.push(...walkTsx(full));
+          else if (full.endsWith('.tsx')) out.push(full);
+        }
+        return out;
+      };
+      let totalRefreshControls = 0;
+      for (const absPath of walkTsx(path.join(process.cwd(), 'src'))) {
+        const rel = path.relative(process.cwd(), absPath);
+        const src = fs.readFileSync(absPath, 'utf8');
+        for (const m of src.matchAll(/<RefreshControl[\s\S]*?\/>/g)) {
+          totalRefreshControls += 1;
+          assert.ok(m[0].includes('tintColor'), `${rel} <RefreshControl> missing tintColor`);
+          assert.ok(m[0].includes('colors='), `${rel} <RefreshControl> missing colors=`);
+          assert.ok(
+            m[0].includes('progressBackgroundColor'),
+            `${rel} <RefreshControl> missing progressBackgroundColor`
+          );
+        }
+      }
+      assert.ok(totalRefreshControls >= 9, `Expected >= 9 <RefreshControl> instances, got ${totalRefreshControls}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

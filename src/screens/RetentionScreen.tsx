@@ -232,6 +232,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
           onRefresh={handleRefresh}
           tintColor={colors.primary}
           colors={[colors.primary]}
+          progressBackgroundColor={colors.card}
         />
       }
       contentContainerStyle={[

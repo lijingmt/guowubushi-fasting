@@ -361,7 +361,13 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
         },
       ]}
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
+          progressBackgroundColor={colors.card}
+        />
       }
     >
       <View style={styles.profileHeader}>
