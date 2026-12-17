@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
+  Pressable,
   TouchableOpacity,
   Switch,
   Alert,
@@ -1810,6 +1811,11 @@ export const SettingsScreen: React.FC = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalOverlay}
         >
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowTimePicker(false)}
+          />
           <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>{t.setReminderTime}</Text>
 
@@ -1872,10 +1878,15 @@ export const SettingsScreen: React.FC = () => {
         onRequestClose={() => setShowLanguagePicker(false)}
       >
         <View style={styles.modalOverlay}>
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowLanguagePicker(false)}
+          />
           <View style={[styles.modalContentLarge, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>{t.language}</Text>
 
-            <ScrollView style={styles.languageList} showsVerticalScrollIndicator={false}>
+            <ScrollView style={styles.languageList} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               {LANGUAGE_LIST.map((lang) => {
                 const selected = settings.language === lang.code;
                 return (
@@ -1928,6 +1939,11 @@ export const SettingsScreen: React.FC = () => {
         onRequestClose={() => setShowThemePicker(false)}
       >
         <View style={styles.modalOverlay}>
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowThemePicker(false)}
+          />
           <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>{t.theme}</Text>
 
@@ -2006,6 +2022,11 @@ export const SettingsScreen: React.FC = () => {
         onRequestClose={() => setShowWeightUnitPicker(false)}
       >
         <View style={styles.modalOverlay}>
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowWeightUnitPicker(false)}
+          />
           <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>{t.weightUnit}</Text>
 
@@ -2074,6 +2095,11 @@ export const SettingsScreen: React.FC = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalOverlay}
         >
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowAffiliationModal(false)}
+          />
           <View style={[styles.modalContentLarge, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             {(() => {
               const { affCopy, aff } = affiliationView;
@@ -2332,6 +2358,11 @@ export const SettingsScreen: React.FC = () => {
         onRequestClose={() => setShowTierPicker(false)}
       >
         <View style={styles.modalOverlay}>
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowTierPicker(false)}
+          />
           <View style={[styles.modalContentLarge, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '選擇過午階梯' : isZh ? '选择过午阶梯' : tx(language, "Choose Fasting Tier")}
@@ -2393,6 +2424,11 @@ export const SettingsScreen: React.FC = () => {
         onRequestClose={() => setShowGoalPicker(false)}
       >
         <View style={styles.modalOverlay}>
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowGoalPicker(false)}
+          />
           <View style={[styles.modalContentLarge, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '選擇當前目標' : isZh ? '选择当前目标' : tx(language, "Select Goal")}
@@ -2454,6 +2490,11 @@ export const SettingsScreen: React.FC = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalOverlay}
         >
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowImportModal(false)}
+          />
           <View style={[styles.modalContentLarge, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '📥 從 JSON 恢復備份' : isZh ? '📥 从 JSON 恢复备份' : tx(language, "📥 Restore from Backup JSON")}
@@ -2588,6 +2629,11 @@ export const SettingsScreen: React.FC = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalOverlay}
         >
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowLocalHealthModal(false)}
+          />
           <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '🔒 本機健康指標錄入（絕不上傳雲端）' : isZh ? '🔒 本机健康指标录入（绝不上传云端）' : tx(language, "🔒 On-Device Health Log (Zero Cloud)")}
@@ -2731,6 +2777,11 @@ export const SettingsScreen: React.FC = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalOverlay}
         >
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowNicknameModal(false)}
+          />
           <View
             style={[
               styles.modalContentLarge,

@@ -14100,6 +14100,69 @@ async function main() {
     );
   });
 
+  await runSection('261. Sprint 169 — Global 100% Transparent Modal Tap-Outside Backdrop Dismiss Invariant Across All src/screens/', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const screensDir = path.join(repoRoot, 'src/screens');
+    const offenders: string[] = [];
+
+    for (const fileName of fs.readdirSync(screensDir)) {
+      if (!fileName.endsWith('.tsx')) continue;
+      const src = fs.readFileSync(path.join(screensDir, fileName), 'utf8');
+      const modalBlocks = src.match(/<Modal\s+[\s\S]*?<\/Modal>/g) || [];
+      for (const block of modalBlocks) {
+        const openTagEnd = block.indexOf('>');
+        const openTag = openTagEnd === -1 ? block : block.slice(0, openTagEnd + 1);
+        if (!/\btransparent\b/.test(openTag)) continue;
+        const head = block.slice(0, 900);
+        const hasBackdropDismiss =
+          /StyleSheet\.absoluteFill|<Pressable[\s\S]{0,180}onPress=|activeOpacity=\{1\}[\s\S]{0,160}onPress=/.test(
+            head
+          );
+        if (!hasBackdropDismiss) {
+          const line = src.slice(0, src.indexOf(block)).split('\n').length;
+          offenders.push(`src/screens/${fileName}:${line}`);
+        }
+      }
+    }
+    assert.deepEqual(
+      offenders,
+      [],
+      `Found transparent Modals in src/screens/ missing backdrop dismiss: ${offenders.join(', ')}`
+    );
+
+    const settingsSrc = fs.readFileSync(path.join(screensDir, 'SettingsScreen.tsx'), 'utf8');
+    for (const setter of [
+      'setShowTimePicker(false)',
+      'setShowLanguagePicker(false)',
+      'setShowThemePicker(false)',
+      'setShowWeightUnitPicker(false)',
+      'setShowAffiliationModal(false)',
+      'setShowTierPicker(false)',
+      'setShowGoalPicker(false)',
+      'setShowImportModal(false)',
+      'setShowLocalHealthModal(false)',
+      'setShowNicknameModal(false)',
+    ]) {
+      assert.ok(
+        settingsSrc.includes(`onPress={() => ${setter}}`),
+        `SettingsScreen.tsx missing backdrop Pressable close handler for ${setter}`
+      );
+    }
+
+    const mealsSrc = fs.readFileSync(path.join(screensDir, 'MealsScreen.tsx'), 'utf8');
+    assert.ok(
+      mealsSrc.includes('onPress={() => setShowAddModal(false)}') &&
+        mealsSrc.includes('onPress={() => setShowBarcodeModal(false)}'),
+      'MealsScreen.tsx missing backdrop Pressable close handlers'
+    );
+
+    const medSrc = fs.readFileSync(path.join(screensDir, 'MeditationScreen.tsx'), 'utf8');
+    assert.ok(
+      medSrc.includes('onPress={() => setShowSoundPicker(false)}'),
+      'MeditationScreen.tsx missing backdrop Pressable close handler for setShowSoundPicker'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

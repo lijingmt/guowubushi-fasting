@@ -4,6 +4,7 @@ import {
   View,
   Text,
   StyleSheet,
+  Pressable,
   TouchableOpacity,
   ScrollView,
   Platform,
@@ -4450,6 +4451,11 @@ export const MeditationScreen = () => {
         onRequestClose={() => setShowSoundPicker(false)}
       >
         <View style={styles.modalOverlay}>
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowSoundPicker(false)}
+          />
           <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: rs(360), maxHeight: '86%', marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '🎧 雙軌氛圍混音台' : isZh ? '🎧 双轨氛围混音台' : isEs ? '🎧 Mezclador Ambiental' : tx(language, "🎧 Dual Ambient Mixer")}

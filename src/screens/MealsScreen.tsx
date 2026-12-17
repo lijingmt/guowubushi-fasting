@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
+  Pressable,
   TouchableOpacity,
   Modal,
   TextInput,
@@ -1262,6 +1263,11 @@ export const MealsScreen: React.FC = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalOverlay}
         >
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowAddModal(false)}
+          />
           <View
             style={[
               styles.modalContent,
@@ -1578,6 +1584,11 @@ export const MealsScreen: React.FC = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={[styles.modalOverlay]}
         >
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowBarcodeModal(false)}
+          />
           <View
             style={[
               styles.modalContent,
