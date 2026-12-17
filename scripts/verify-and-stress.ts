@@ -23151,6 +23151,35 @@ async function main() {
     }
   );
 
+  await runSection(
+    '450. Sprint 358 — Core Meditation Voice Prefetch Dedupe & VoiceScript / Callsign / Curve zh-Hans Parity',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const mvSrc = fs.readFileSync(path.join(repoRoot, 'src/services/meditationVoice.ts'), 'utf8');
+      const mvsSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/meditationVoiceScript.ts'), 'utf8');
+      const lbMod = await import('../src/utils/leaderboardDisplay');
+      const pcMod = await import('../src/utils/practitionerCurve');
+
+      assert.ok(
+        mvSrc.includes('const seenKeys = new Set<string>();') &&
+          mvSrc.includes('const dedupeKey = `${item.language}::${item.clipKey}`;')
+      );
+      assert.ok(mvsSrc.includes("if (/^zh[-_]hans\\b/i.test(raw)) return 'zh';"));
+
+      // zh-Hans-TW must resolve to Simplified Chinese (matching zh-CN), never zh-Hant
+      assert.strictEqual(
+        lbMod.getDeterministicCallsign('user-test-123', 'zh-Hans-TW' as any),
+        lbMod.getDeterministicCallsign('user-test-123', 'zh')
+      );
+      const hansSeries = pcMod.buildPracticeCurveRenderSeries({
+        timeframe: '30d',
+        metric: 'meditation',
+        language: 'zh-Hans-TW',
+      });
+      assert.strictEqual(hansSeries.points[0]?.shortLabel, '本周');
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -74,12 +74,14 @@ export async function prefetchMeditationVoiceClips(
   items: Array<{ clipKey: string; language: string; clipUrl: string }>
 ): Promise<void> {
   if (Platform.OS === 'web' || !Array.isArray(items) || items.length === 0) return;
-  const remoteQueue = items.filter(
-    (item) =>
-      item.clipKey &&
-      item.language &&
-      getBundledMeditationVoiceAsset(item.language, item.clipKey) === null
-  );
+  const seenKeys = new Set<string>();
+  const remoteQueue = items.filter((item) => {
+    if (!item?.clipKey || !item?.language) return false;
+    const dedupeKey = `${item.language}::${item.clipKey}`;
+    if (seenKeys.has(dedupeKey)) return false;
+    seenKeys.add(dedupeKey);
+    return getBundledMeditationVoiceAsset(item.language, item.clipKey) === null;
+  });
   if (remoteQueue.length === 0) return;
 
   const workers = Array.from({ length: Math.min(2, remoteQueue.length) }, async () => {

@@ -111,7 +111,7 @@ export function getDeterministicCallsign(userId: string, language: Language): st
   const pIdx = (h >>> 16) % CALLSIGN_PREFIX_ZH.length;
   const sIdx = (h & 0xffff) % CALLSIGN_SUFFIX_ZH.length;
   const rawLang = typeof language === 'string' ? language.trim() : '';
-  if (rawLang === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(rawLang)) {
+  if (!/^zh[-_]hans\b/i.test(rawLang) && (rawLang === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(rawLang))) {
     return `${CALLSIGN_PREFIX_ZH_HANT[pIdx]}${CALLSIGN_SUFFIX_ZH_HANT[sIdx]}`;
   }
   if (rawLang === 'zh' || /^zh(?:[-_]|$)/i.test(rawLang)) {

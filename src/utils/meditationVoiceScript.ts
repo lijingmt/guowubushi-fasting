@@ -27,6 +27,7 @@ function resolveVoiceLanguage(language: unknown): Language {
   if (Object.prototype.hasOwnProperty.call(LANGUAGE_TO_BCP47, raw)) {
     return raw as Language;
   }
+  if (/^zh[-_]hans\b/i.test(raw)) return 'zh';
   if (/^zh[-_](?:hant|tw|hk|mo)\b/i.test(raw)) return 'zh-Hant';
   if (/^zh(?:[-_]|$)/i.test(raw)) return 'zh';
   const base = raw.toLowerCase().split(/[-_]/)[0];

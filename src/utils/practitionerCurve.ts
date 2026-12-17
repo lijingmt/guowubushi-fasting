@@ -183,7 +183,7 @@ export function buildPracticeCurveRenderSeries({
   language: string;
 }): PracticeCurveRenderSeries {
   const rawLang = typeof language === 'string' ? language.trim() : '';
-  const isHant = rawLang === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(rawLang);
+  const isHant = !/^zh[-_]hans\b/i.test(rawLang) && (rawLang === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(rawLang));
   const isZh = rawLang === 'zh' || isHant || /^zh(?:[-_]|$)/i.test(rawLang);
 
   const dailyMap = new Map<string, PracticeCurveDayPoint>();
