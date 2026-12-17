@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { captureRef } from 'react-native-view-shot';
@@ -20,6 +20,8 @@ interface AchievementShareCardProps {
   colors: any;
 }
 
+const safeNum = (v: number) => (Number.isFinite(v) && v >= 0 ? Math.round(v) : 0);
+
 export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
   stats,
   unlockedAchievements,
@@ -28,6 +30,14 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
 }) => {
   const viewRef = useRef<View>(null);
   const [isSharing, setIsSharing] = useState(false);
+  const mountedRef = useRef(true);
+  const sharingRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const getAchievementEmoji = (key: string): string => {
     const emojiMap: Record<string, string> = {
@@ -48,42 +58,51 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
   };
 
   const isZh = language === 'zh' || language === 'zh-Hant';
+  const isHant = language === 'zh-Hant';
+  const safeStreak = safeNum(stats.currentStreak);
+  const safeCompleted = safeNum(stats.totalCompletedDays);
+  const safeMealsSkipped = safeNum(stats.totalMealsSkipped);
+  const safeLongestStreak = safeNum(stats.longestAbstinenceStreak);
 
   const getAchievementTitle = (key: string): string => {
-    const titles: Record<string, { zh: string; en: string }> = {
-      first_day: { zh: '初次打卡', en: 'First Day' },
-      streak_3: { zh: '连续3天', en: '3 Day Streak' },
-      streak_7: { zh: '连续7天', en: '7 Day Streak' },
-      streak_14: { zh: '连续14天', en: '14 Day Streak' },
-      streak_30: { zh: '连续30天', en: '30 Day Streak' },
-      streak_100: { zh: '连续100天', en: '100 Day Streak' },
-      calories_1000: { zh: '节省1000卡', en: '1000 kcal Saved' },
-      calories_5000: { zh: '节省5000卡', en: '5000 kcal Saved' },
-      calories_10000: { zh: '节省10000卡', en: '10000 kcal Saved' },
-      perfect_week: { zh: '完美一周', en: 'Perfect Week' },
-      perfect_month: { zh: '完美一月', en: 'Perfect Month' },
-      total_100: { zh: '百日达成', en: '100 Days Total' },
+    const titles: Record<string, { zh: string; zhHant: string; en: string }> = {
+      first_day: { zh: '初次打卡', zhHant: '初次打卡', en: 'First Day' },
+      streak_3: { zh: '连续3天', zhHant: '連續3天', en: '3 Day Streak' },
+      streak_7: { zh: '连续7天', zhHant: '連續7天', en: '7 Day Streak' },
+      streak_14: { zh: '连续14天', zhHant: '連續14天', en: '14 Day Streak' },
+      streak_30: { zh: '连续30天', zhHant: '連續30天', en: '30 Day Streak' },
+      streak_100: { zh: '连续100天', zhHant: '連續100天', en: '100 Day Streak' },
+      calories_1000: { zh: '节省1000卡', zhHant: '節省1000卡', en: '1000 kcal Saved' },
+      calories_5000: { zh: '节省5000卡', zhHant: '節省5000卡', en: '5000 kcal Saved' },
+      calories_10000: { zh: '节省10000卡', zhHant: '節省10000卡', en: '10000 kcal Saved' },
+      perfect_week: { zh: '完美一周', zhHant: '完美一週', en: 'Perfect Week' },
+      perfect_month: { zh: '完美一月', zhHant: '完美一月', en: 'Perfect Month' },
+      total_100: { zh: '百日达成', zhHant: '百日達成', en: '100 Days Total' },
     };
     const title = titles[key];
     if (!title) return key;
-    return isZh ? title.zh : tx(language, title.en);
+    return isZh ? (isHant ? title.zhHant : title.zh) : tx(language, title.en);
   };
 
   const getGreeting = () => (isZh ? '我的禁食之路' : tx(language, 'My Fasting Journey'));
 
   const getSubtitle = () =>
-    isZh ? '培养健康习惯，一天天坚持' : tx(language, 'Building healthy habits, one day at a time');
+    isZh ? (isHant ? '培養健康習慣，一天天堅持' : '培养健康习惯，一天天坚持') : tx(language, 'Building healthy habits, one day at a time');
 
-  const getDownloadText = () => (isZh ? '下载app：' : tx(language, 'Download the app:'));
+  const getDownloadText = () => (isZh ? (isHant ? '下載 App：' : '下载app：') : tx(language, 'Download the app:'));
 
   const shareAchievement = async () => {
-    if (isSharing) return;
+    if (sharingRef.current) return;
+    sharingRef.current = true;
     setIsSharing(true);
     try {
       const uri = await captureRef(viewRef, {
         format: 'png',
         quality: 1,
       });
+      if (!uri) {
+        throw new Error('captureRef returned empty URI');
+      }
 
       const sourceFile = new File(uri);
       const destFile = new File(Paths.cache, 'achievement.png');
@@ -94,7 +113,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
 
       await shareAsync(destFile.uri, {
         mimeType: 'image/png',
-        dialogTitle: (language === 'zh' || language === 'zh-Hant') ? '分享成就' : language === 'es' ? 'Compartir logro' : tx(language, "Share Achievement"),
+        dialogTitle: isZh ? '分享成就' : language === 'es' ? 'Compartir logro' : tx(language, "Share Achievement"),
       });
     } catch (error) {
       console.error('Error sharing achievement:', error);
@@ -105,14 +124,17 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
       try {
         await Share.share({
           message: isZh
-            ? `我在「过午不食」已连续 ${stats.currentStreak} 天，累计 ${stats.totalCompletedDays} 天。${fallbackUrl}`
-            : `${tx(language, 'My Fasting Journey')}: ${stats.currentStreak} (${tx(language, 'Day Streak')}) · ${stats.totalCompletedDays} (${tx(language, 'Total Days')}) ${fallbackUrl}`,
+            ? (isHant
+                ? `我在「過午不食」已連續 ${safeStreak} 天，累計 ${safeCompleted} 天。${fallbackUrl}`
+                : `我在「过午不食」已连续 ${safeStreak} 天，累计 ${safeCompleted} 天。${fallbackUrl}`)
+            : `${tx(language, 'My Fasting Journey')}: ${safeStreak} (${tx(language, 'Day Streak')}) · ${safeCompleted} (${tx(language, 'Total Days')}) ${fallbackUrl}`,
         });
       } catch {
         // user cancelled share sheet
       }
     } finally {
-      setIsSharing(false);
+      sharingRef.current = false;
+      if (mountedRef.current) setIsSharing(false);
     }
   };
 
@@ -141,16 +163,16 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
         {/* Main Stats */}
         <View style={styles.mainStatsContainer}>
           <View style={styles.mainStatItem}>
-            <Text style={styles.mainStatValue}>{stats.currentStreak}</Text>
+            <Text style={styles.mainStatValue}>{safeStreak}</Text>
             <Text style={styles.mainStatLabel}>
-              {isZh ? '连续天数' : tx(language, 'Day Streak')}
+              {isZh ? (isHant ? '連續天數' : '连续天数') : tx(language, 'Day Streak')}
             </Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.mainStatItem}>
-            <Text style={styles.mainStatValue}>{stats.totalCompletedDays}</Text>
+            <Text style={styles.mainStatValue}>{safeCompleted}</Text>
             <Text style={styles.mainStatLabel}>
-              {isZh ? '累计天数' : tx(language, 'Total Days')}
+              {isZh ? (isHant ? '累計天數' : '累计天数') : tx(language, 'Total Days')}
             </Text>
           </View>
           <View style={styles.statDivider} />
@@ -159,7 +181,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
               {(Number.isFinite(stats.totalCaloriesSaved) ? stats.totalCaloriesSaved : 0).toLocaleString()}
             </Text>
             <Text style={styles.mainStatLabel}>
-              {isZh ? '节省卡路里' : tx(language, 'kcal Saved')}
+              {isZh ? (isHant ? '節省卡路里' : '节省卡路里') : tx(language, 'kcal Saved')}
             </Text>
           </View>
         </View>
@@ -169,13 +191,13 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
           <View style={styles.secondaryStatItem}>
             <Text style={styles.secondaryStatIcon}>🍽️</Text>
             <Text style={styles.secondaryStatText}>
-              {stats.totalMealsSkipped} {isZh ? '餐' : tx(language, 'meals')}
+              {safeMealsSkipped} {isZh ? '餐' : tx(language, 'meals')}
             </Text>
           </View>
           <View style={styles.secondaryStatItem}>
             <Text style={styles.secondaryStatIcon}>🏆</Text>
             <Text style={styles.secondaryStatText}>
-              {stats.longestAbstinenceStreak} {(language === 'zh' || language === 'zh-Hant') ? '天最长' : language === 'es' ? 'días máximo' : tx(language, "days best")}
+              {safeLongestStreak} {isZh ? (isHant ? '天最長' : '天最长') : language === 'es' ? 'días máximo' : tx(language, "days best")}
             </Text>
           </View>
         </View>
@@ -184,9 +206,11 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
         {unlockedAchievements.length > 0 && (
           <View style={styles.achievementsContainer}>
             <Text style={styles.achievementsTitle}>
-              {(language === 'zh' || language === 'zh-Hant') ? `已解锁 ${unlockedAchievements.length} 个成就` :
-               language === 'es' ? `${unlockedAchievements.length} logros` :
-               txf(language, "{0} Achievements Unlocked", unlockedAchievements.length)}
+              {isZh
+                ? (isHant ? `已解鎖 ${unlockedAchievements.length} 個成就` : `已解锁 ${unlockedAchievements.length} 个成就`)
+                : language === 'es'
+                ? `${unlockedAchievements.length} logros`
+                : txf(language, "{0} Achievements Unlocked", unlockedAchievements.length)}
             </Text>
             <View style={styles.achievementsGrid}>
               {unlockedAchievements.slice(0, 6).map((key) => (
@@ -206,7 +230,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
             {Platform.OS === 'ios' ? 'apps.apple.com/app/id6762360504' : 'guowubushi.net'}
           </Text>
           <Text style={styles.footerBrand}>
-            {language === 'zh' || language === 'zh-Hant' ? '「过午不食」东方节律轻断食' : tx(language, "NoonFast · Circadian Zen Fasting")}
+            {isZh ? (isHant ? '「過午不食」東方節律輕斷食' : '「过午不食」东方节律轻断食') : tx(language, "NoonFast · Circadian Zen Fasting")}
           </Text>
         </View>
       </View>
@@ -214,7 +238,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
   );
 
   const shareLabel =
-    language === 'zh' || language === 'zh-Hant'
+    isZh
       ? '📤 分享成就'
       : language === 'es'
       ? '📤 Compartir'
@@ -239,11 +263,12 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
           accessibilityLabel={shareLabel}
           accessibilityState={{ disabled: isSharing, busy: isSharing }}
           disabled={isSharing}
+          style={isSharing ? { opacity: 0.6 } : undefined}
           onPress={shareAchievement}
           activeOpacity={0.8}
         >
           <Text style={styles.shareButton}>
-            {language === 'zh' || language === 'zh-Hant'
+            {isZh
               ? '📤 分享成就'
               : language === 'es'
               ? '📤 Compartir'
@@ -329,6 +354,7 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: 'bold',
     color: '#fff',
+    fontVariant: ['tabular-nums'],
   },
   mainStatLabel: {
     fontSize: 11,
@@ -361,6 +387,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#fff',
     fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   achievementsContainer: {
     width: '100%',

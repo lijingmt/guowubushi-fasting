@@ -22,10 +22,12 @@ interface DailyZenPosterProps {
   posterStyle?: PosterStyleId;
 }
 
+const safeStat = (v: number) => (Number.isFinite(v) && v >= 0 ? Math.round(v) : 0);
+
 /**
  * 东方美学「节气日签」海报（4 套样式：素雅宣纸 / 宋瓷青釉 / 朱砂泥金 / 暗夜墨金）
  */
-export const DailyZenPoster: React.FC<DailyZenPosterProps> = ({
+export const DailyZenPoster: React.FC<DailyZenPosterProps> = React.memo(({
   stats,
   language,
   selectedStampId,
@@ -36,7 +38,12 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = ({
   const solarTerm = getSolarTermInfo(now);
   const stamp = getStampById(selectedStampId);
   const isZh = language === 'zh' || language === 'zh-Hant';
+  const isHant = language === 'zh-Hant';
   const isEs = language === 'es';
+  const safeStreak = safeStat(stats.currentStreak);
+  const safeCompletedDays = safeStat(stats.completedDays);
+  const safeMeditationMin = safeStat(stats.totalMeditationMinutes);
+  const safeCaloriesSaved = safeStat(stats.totalCaloriesSaved);
   const termAccentColor = posterStyle === 'midnight_ink' ? palette.titleColor : solarTerm.seasonColor;
   const sealText = stamp
     ? isZh
@@ -56,7 +63,7 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = ({
         <View style={styles.headerRow}>
           <View>
             <Text style={[styles.brandTitle, { color: palette.titleColor }]}>
-              {isZh ? '过午不食 · 日签' : isEs ? 'NoonFast · Nota Zen' : tx(language, "NoonFast · Daily Zen Note")}
+              {isZh ? (isHant ? '過午不食 · 日簽' : '过午不食 · 日签') : isEs ? 'NoonFast · Nota Zen' : tx(language, "NoonFast · Daily Zen Note")}
             </Text>
             <Text style={[styles.dateText, { color: palette.mutedColor }]}>{dateStr}</Text>
           </View>
@@ -70,10 +77,10 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = ({
         <View style={styles.heroRow}>
           <View style={styles.heroLeft}>
             <Text style={[styles.heroLabel, { color: palette.bodyColor }]}>
-              {isZh ? '连续节律打卡' : isEs ? 'Racha Actual' : tx(language, "Current Streak")}
+              {isZh ? (isHant ? '連續節律打卡' : '连续节律打卡') : isEs ? 'Racha Actual' : tx(language, "Current Streak")}
             </Text>
             <View style={styles.streakLine}>
-              <Text style={[styles.streakNum, { color: palette.numberColor }]}>{stats.currentStreak}</Text>
+              <Text style={[styles.streakNum, { color: palette.numberColor }]}>{safeStreak}</Text>
               <Text style={[styles.streakUnit, { color: palette.titleColor }]}>{isZh ? '天' : isEs ? 'días' : tx(language, 'days')}</Text>
             </View>
           </View>
@@ -84,16 +91,16 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = ({
 
         <View style={styles.metricsRow}>
           <View style={[styles.metricTile, { backgroundColor: palette.tileBg }]}>
-            <Text style={[styles.metricVal, { color: palette.numberColor }]}>{stats.completedDays}</Text>
-            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>{isZh ? '累计完成' : isEs ? 'Días' : tx(language, "Days")}</Text>
+            <Text style={[styles.metricVal, { color: palette.numberColor }]}>{safeCompletedDays}</Text>
+            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>{isZh ? (isHant ? '累計完成' : '累计完成') : isEs ? 'Días' : tx(language, "Days")}</Text>
           </View>
           <View style={[styles.metricTile, { backgroundColor: palette.tileBg }]}>
-            <Text style={[styles.metricVal, { color: palette.numberColor }]}>{stats.totalMeditationMinutes}</Text>
-            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>{isZh ? '静坐分钟' : isEs ? 'Min Zen' : tx(language, "Zen Min")}</Text>
+            <Text style={[styles.metricVal, { color: palette.numberColor }]}>{safeMeditationMin}</Text>
+            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>{isZh ? (isHant ? '靜坐分鐘' : '静坐分钟') : isEs ? 'Min Zen' : tx(language, "Zen Min")}</Text>
           </View>
           <View style={[styles.metricTile, { backgroundColor: palette.tileBg }]}>
-            <Text style={[styles.metricVal, { color: palette.numberColor }]}>{stats.totalCaloriesSaved}</Text>
-            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>{isZh ? '节省大卡' : isEs ? 'kcal Ahorr.' : tx(language, "kcal Saved")}</Text>
+            <Text style={[styles.metricVal, { color: palette.numberColor }]}>{safeCaloriesSaved}</Text>
+            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>{isZh ? (isHant ? '節省大卡' : '节省大卡') : isEs ? 'kcal Ahorr.' : tx(language, "kcal Saved")}</Text>
           </View>
         </View>
 
@@ -105,7 +112,7 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = ({
         <View style={styles.footerRow}>
           <View style={styles.footerLeft}>
             <Text style={[styles.footerHeading, { color: palette.numberColor }]}>
-              {isZh ? '少食知足 · 静坐观心' : isEs ? 'Come Ligero · Quieta Mente' : tx(language, "Eat Light · Sit Still")}
+              {isZh ? (isHant ? '少食知足 · 靜坐觀心' : '少食知足 · 静坐观心') : isEs ? 'Come Ligero · Quieta Mente' : tx(language, "Eat Light · Sit Still")}
             </Text>
             <Text style={[styles.footerSub, { color: palette.mutedColor }]}>guowubushi.net</Text>
           </View>
@@ -116,7 +123,7 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = ({
       </View>
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   paper: {

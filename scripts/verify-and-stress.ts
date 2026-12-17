@@ -11445,6 +11445,74 @@ async function main() {
     );
   });
 
+  await runSection('215. Sprint 123: Harden Share/Poster Cards (MeditationShareCard, DailyZenPoster, AchievementShareCard) & Global Zero-Unguarded-Haptics Invariant', () => {
+    const repoRoot = process.cwd();
+
+    const medShareSrc = fs.readFileSync(path.join(repoRoot, 'src/components/MeditationShareCard.tsx'), 'utf8');
+    assert.ok(
+      medShareSrc.includes('sharingRef') &&
+      medShareSrc.includes('mountedRef') &&
+      medShareSrc.includes('captureTimerRef') &&
+      medShareSrc.includes('setPosterStyle(initialPosterStyle)') &&
+      medShareSrc.includes('accessibilityLabel={getStyleDisplayName(st)}') &&
+      medShareSrc.includes('累計靜坐'),
+      'MeditationShareCard.tsx missing sharingRef/mountedRef/captureTimerRef, style sync, swatch a11y, or zh-Hant parity'
+    );
+
+    const posterSrc = fs.readFileSync(path.join(repoRoot, 'src/components/DailyZenPoster.tsx'), 'utf8');
+    assert.ok(
+      posterSrc.includes('React.memo(') &&
+      posterSrc.includes('const safeStat =') &&
+      posterSrc.includes("'過午不食 · 日簽'") &&
+      posterSrc.includes("'連續節律打卡'"),
+      'DailyZenPoster.tsx missing React.memo, safeStat guard, or zh-Hant parity'
+    );
+
+    const achShareSrc = fs.readFileSync(path.join(repoRoot, 'src/components/AchievementShareCard.tsx'), 'utf8');
+    assert.ok(
+      achShareSrc.includes('sharingRef') &&
+      achShareSrc.includes('mountedRef') &&
+      achShareSrc.includes('const safeNum =') &&
+      achShareSrc.includes("'連續天數'") &&
+      achShareSrc.includes("fontVariant: ['tabular-nums']"),
+      'AchievementShareCard.tsx missing sharingRef/mountedRef, safeNum guard, tabular-nums, or zh-Hant parity'
+    );
+
+    const collectTsFiles = (dir: string): string[] => {
+      const out: string[] = [];
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          out.push(...collectTsFiles(full));
+        } else if (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) {
+          out.push(full);
+        }
+      }
+      return out;
+    };
+
+    const unguardedLocations: string[] = [];
+    const hapticRe = /Haptics\.(impactAsync|selectionAsync|notificationAsync)\(/g;
+    for (const file of collectTsFiles(path.join(repoRoot, 'src'))) {
+      const src = fs.readFileSync(file, 'utf8');
+      hapticRe.lastIndex = 0;
+      let match: RegExpExecArray | null;
+      while ((match = hapticRe.exec(src)) !== null) {
+        const after = src.slice(match.index);
+        const semiIdx = after.indexOf(';');
+        const snippet = after.slice(0, semiIdx > 0 ? Math.min(250, semiIdx + 1) : 250);
+        if (!snippet.includes('.catch(')) {
+          unguardedLocations.push(`${path.relative(repoRoot, file)}@${match.index}`);
+        }
+      }
+    }
+    assert.strictEqual(
+      unguardedLocations.length,
+      0,
+      `Found unguarded Haptics.*Async calls: ${unguardedLocations.join(', ')}`
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

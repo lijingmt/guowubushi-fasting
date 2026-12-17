@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -83,6 +83,23 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
   const viewRef = useRef<View>(null);
   const [posterStyle, setPosterStyle] = useState<PosterStyleId>(initialPosterStyle);
   const [isSharing, setIsSharing] = useState(false);
+  const mountedRef = useRef(true);
+  const sharingRef = useRef(false);
+  const captureTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      mountedRef.current = false;
+      if (captureTimerRef.current) {
+        clearTimeout(captureTimerRef.current);
+        captureTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    setPosterStyle(initialPosterStyle);
+  }, [initialPosterStyle]);
 
   const palette = POSTER_STYLES.find((p) => p.id === posterStyle) || POSTER_STYLES[0];
   const copy = getMeditationShareCopy(language);
@@ -134,6 +151,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
   const solarTerm = getSolarTermInfo(now);
   const stamp = getStampById(selectedStampId);
   const isZh = language === 'zh' || language === 'zh-Hant';
+  const isHant = language === 'zh-Hant';
   const isEs = language === 'es';
 
   const sealText = stamp
@@ -148,11 +166,19 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
     isZh ? st.nameZh : isEs ? st.nameEs : tx(language, st.nameEn);
 
   const shareMeditation = async () => {
-    if (isSharing) return;
+    if (sharingRef.current) return;
+    sharingRef.current = true;
     setIsSharing(true);
-    Haptics.selectionAsync();
+    void Haptics.selectionAsync().catch(() => {});
     try {
-      await new Promise((resolve) => setTimeout(resolve, 120));
+      await new Promise<void>((resolve) => {
+        if (captureTimerRef.current) clearTimeout(captureTimerRef.current);
+        captureTimerRef.current = setTimeout(() => {
+          captureTimerRef.current = null;
+          resolve();
+        }, 120);
+      });
+      if (!mountedRef.current) return;
       const uri = await captureRef(viewRef, {
         format: 'png',
         quality: 1,
@@ -168,9 +194,11 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
     } catch (error) {
       console.error('Error sharing meditation card:', error);
       const fallbackText = isZh
-        ? `我在「过午不食」累计静坐 ${heroParts.compact}（${effectiveSessions}次，最长 ${longestParts.compact}）。少食知足 · 静坐观心：https://guowubushi.net`
+        ? (isHant
+            ? `我在「過午不食」累計靜坐 ${heroParts.compact}（${effectiveSessions}次，最長 ${longestParts.compact}）。少食知足 · 靜坐觀心：${SHARE_QR_URL}`
+            : `我在「过午不食」累计静坐 ${heroParts.compact}（${effectiveSessions}次，最长 ${longestParts.compact}）。少食知足 · 静坐观心：${SHARE_QR_URL}`)
         : isEs
-        ? `Llevo ${heroParts.compact} de meditación en NoonFast (${effectiveSessions} sesiones). https://guowubushi.net`
+        ? `Llevo ${heroParts.compact} de meditación en NoonFast (${effectiveSessions} sesiones). ${SHARE_QR_URL}`
         : txf(language, "I've completed {0} of meditation in NoonFast ({1} sessions). https://guowubushi.net", heroParts.compact, effectiveSessions);
       try {
         await Share.share({ message: fallbackText });
@@ -178,7 +206,8 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
         // user cancelled
       }
     } finally {
-      setIsSharing(false);
+      sharingRef.current = false;
+      if (mountedRef.current) setIsSharing(false);
     }
   };
 
@@ -572,7 +601,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
               accessibilityRole="button"
               accessibilityLabel={copy.cancelBtn}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 onClose();
               }}
               style={[styles.closeButton, { backgroundColor: colors.backgroundSecondary }]}
@@ -603,9 +632,10 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
                   <TouchableOpacity
                     key={st.id}
                     accessibilityRole="button"
+                    accessibilityLabel={getStyleDisplayName(st)}
                     accessibilityState={{ selected: active }}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       setPosterStyle(st.id);
                     }}
                     style={[
@@ -650,7 +680,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
                 { backgroundColor: colors.backgroundSecondary, borderColor: colors.border },
               ]}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 onClose();
               }}
               disabled={isSharing}
