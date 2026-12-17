@@ -23044,6 +23044,29 @@ async function main() {
     }
   );
 
+  await runSection(
+    '447. Sprint 355 — Strict zh-hans Script-Priority Guards on Navigation, Practitioner Curve/Card, i18n & Scriptures',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const tabsSrc = fs.readFileSync(path.join(repoRoot, 'src/navigation/Tabs.tsx'), 'utf8');
+      const chartSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCurveChart.tsx'), 'utf8');
+      const cardSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCardModal.tsx'), 'utf8');
+      const scrSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/meditationScriptures.ts'), 'utf8');
+      const trSrc = fs.readFileSync(path.join(repoRoot, 'src/i18n/translations.ts'), 'utf8');
+      const intlSrc = fs.readFileSync(path.join(repoRoot, 'src/data/intlClassicsCatalog.ts'), 'utf8');
+
+      assert.ok(
+        tabsSrc.includes("if (lower.startsWith('zh-hans')) {") &&
+          tabsSrc.includes("!langLower.startsWith('zh-hans') &&")
+      );
+      assert.ok(chartSrc.includes("!langLower.startsWith('zh-hans') &&"));
+      assert.ok(cardSrc.includes("!langLower.startsWith('zh-hans') &&"));
+      assert.ok(scrSrc.includes("if (lower.startsWith('zh-hans')) {\n    return 'zh';"));
+      assert.ok(trSrc.includes("if (lower.startsWith('zh-hans')) {\n    return 'zh';"));
+      assert.ok(intlSrc.includes("if (lower.startsWith('zh-hans')) {\n    return INTL_LISTENING_TAB_LABELS.zh;"));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

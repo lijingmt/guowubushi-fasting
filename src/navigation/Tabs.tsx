@@ -68,6 +68,9 @@ const getCompactTabLabels = (language: Language): TabLabels => {
     return COMPACT_TAB_LABELS[raw as Language];
   }
   const lower = raw.toLowerCase().replace(/_/g, '-');
+  if (lower.startsWith('zh-hans')) {
+    return COMPACT_TAB_LABELS.zh;
+  }
   if (
     lower === 'zh-hant' ||
     lower.startsWith('zh-hant-') ||
@@ -341,11 +344,12 @@ export const AppNavigator = () => {
   const { t, colors, isDarkMode, language } = useApp();
   const langLower = (language || '').toLowerCase().replace(/_/g, '-');
   const isHant =
-    langLower === 'zh-hant' ||
-    langLower.startsWith('zh-hant-') ||
-    langLower.startsWith('zh-tw') ||
-    langLower.startsWith('zh-hk') ||
-    langLower.startsWith('zh-mo');
+    !langLower.startsWith('zh-hans') &&
+    (langLower === 'zh-hant' ||
+      langLower.startsWith('zh-hant-') ||
+      langLower.startsWith('zh-tw') ||
+      langLower.startsWith('zh-hk') ||
+      langLower.startsWith('zh-mo'));
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const isEs = langLower === 'es' || langLower.startsWith('es-');
 

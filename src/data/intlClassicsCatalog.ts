@@ -62,6 +62,9 @@ export function getIntlListeningTabLabel(language: Language): string {
     return INTL_LISTENING_TAB_LABELS[raw as Language];
   }
   const lower = raw.toLowerCase().replace(/_/g, '-');
+  if (lower.startsWith('zh-hans')) {
+    return INTL_LISTENING_TAB_LABELS.zh;
+  }
   if (
     lower === 'zh-hant' ||
     lower.startsWith('zh-hant-') ||

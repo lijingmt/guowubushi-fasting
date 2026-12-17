@@ -788,6 +788,9 @@ function resolveScriptureLanguage(language: unknown): Language {
   if (Object.prototype.hasOwnProperty.call(SCRIPTURE_UI_MAP, raw)) {
     return raw as Language;
   }
+  if (lower.startsWith('zh-hans')) {
+    return 'zh';
+  }
   if (
     lower === 'zh-hant' ||
     lower.startsWith('zh-hant-') ||

@@ -2778,6 +2778,9 @@ function resolveTranslationLanguage(language: unknown): Language {
     return raw as Language;
   }
   const lower = raw.toLowerCase().replace(/_/g, '-');
+  if (lower.startsWith('zh-hans')) {
+    return 'zh';
+  }
   if (
     lower === 'zh-hant' ||
     lower.startsWith('zh-hant-') ||

@@ -64,11 +64,12 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
 }) => {
   const langLower = (language || '').toLowerCase().replace(/_/g, '-');
   const isHant =
-    langLower === 'zh-hant' ||
-    langLower.startsWith('zh-hant-') ||
-    langLower.startsWith('zh-tw') ||
-    langLower.startsWith('zh-hk') ||
-    langLower.startsWith('zh-mo');
+    !langLower.startsWith('zh-hans') &&
+    (langLower === 'zh-hant' ||
+      langLower.startsWith('zh-hant-') ||
+      langLower.startsWith('zh-tw') ||
+      langLower.startsWith('zh-hk') ||
+      langLower.startsWith('zh-mo'));
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const isDark =
     typeof colors?.background === 'string' && /^#[0-2]/i.test(colors.background.trim());
