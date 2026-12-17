@@ -129,6 +129,7 @@ const styles = StyleSheet.create({
   segmentText: {
     fontSize: fs(13),
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   content: {
     flex: 1,

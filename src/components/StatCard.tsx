@@ -55,6 +55,8 @@ export const StatCard: React.FC<StatCardProps> = ({
   return (
     <LinearGradient
       colors={colors}
+      accessible
+      accessibilityLabel={`${title} ${value}${unit ? ` ${unit}` : ''}`}
       style={[
         styles.container,
         { padding: sizing.padding, borderRadius: responsiveSize.borderRadius.lg }
@@ -97,6 +99,7 @@ const styles = StyleSheet.create({
   value: {
     fontWeight: 'bold',
     color: '#ffffff',
+    fontVariant: ['tabular-nums'],
   },
   unit: {
     color: 'rgba(255, 255, 255, 0.8)',

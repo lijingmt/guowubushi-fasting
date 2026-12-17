@@ -38,7 +38,7 @@ function getNextCollectiveSession(now: Date): { zh: string; en: string; remainMi
  * 「星火心灯」无言同频共修池：无自由文本输入，仅有「合十」「点心灯」「敲磬」三种轻触善意手势（含真实磬音与水波涟漪动效）
  */
 export const HeartLampPool: React.FC = () => {
-  const { colors, language } = useApp();
+  const { language } = useApp();
   const {
     onlineUsers,
     onlineCount,
@@ -53,12 +53,15 @@ export const HeartLampPool: React.FC = () => {
   const rippleScale = useRef(new Animated.Value(0.4)).current;
   const rippleOpacity = useRef(new Animated.Value(0)).current;
   const bellRef = useRef<Audio.Sound | null>(null);
+  const bellSeqRef = useRef(0);
+  const isMountedRef = useRef(true);
 
   const isZh = isChineseLanguage(language);
 
   useForegroundInterval(() => setNow(new Date()), 60000);
 
   useEffect(() => {
+    isMountedRef.current = true;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(pulseAnim, { toValue: 1, duration: 1800, useNativeDriver: true }),
@@ -67,9 +70,14 @@ export const HeartLampPool: React.FC = () => {
     );
     loop.start();
     return () => {
+      isMountedRef.current = false;
+      bellSeqRef.current += 1;
       loop.stop();
       if (bellRef.current) {
-        void bellRef.current.unloadAsync().catch(() => {});
+        const s = bellRef.current;
+        bellRef.current = null;
+        void s.stopAsync().catch(() => {});
+        void s.unloadAsync().catch(() => {});
       }
     };
   }, [pulseAnim]);
@@ -90,16 +98,35 @@ export const HeartLampPool: React.FC = () => {
   }, [recentSilentGestures[0]?.id]);
 
   const playBellSound = async () => {
+    const seq = ++bellSeqRef.current;
     try {
       if (bellRef.current) {
-        await bellRef.current.unloadAsync().catch(() => {});
+        const prev = bellRef.current;
         bellRef.current = null;
+        prev.setOnPlaybackStatusUpdate(null);
+        await prev.stopAsync().catch(() => {});
+        await prev.unloadAsync().catch(() => {});
       }
+      if (seq !== bellSeqRef.current || !isMountedRef.current) return;
       const { sound } = await Audio.Sound.createAsync(
         require('../../assets/sounds/temple_bell.mp3'),
         { shouldPlay: true, volume: 0.45 }
       );
+      if (seq !== bellSeqRef.current || !isMountedRef.current) {
+        await sound.stopAsync().catch(() => {});
+        await sound.unloadAsync().catch(() => {});
+        return;
+      }
       bellRef.current = sound;
+      sound.setOnPlaybackStatusUpdate((status) => {
+        if (status.isLoaded && status.didJustFinish) {
+          sound.setOnPlaybackStatusUpdate(null);
+          if (bellRef.current === sound) {
+            bellRef.current = null;
+          }
+          void sound.unloadAsync().catch(() => {});
+        }
+      });
     } catch {
       // ignore audio unavailable
     }
@@ -193,6 +220,7 @@ export const HeartLampPool: React.FC = () => {
 
       <View style={styles.gesturesRow}>
         <TouchableOpacity
+          activeOpacity={0.78}
           accessibilityRole="button"
           accessibilityLabel={isZh ? '合十' : tx(language, 'Bow')}
           hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
@@ -202,6 +230,7 @@ export const HeartLampPool: React.FC = () => {
           <Text style={styles.gestureText}>🙏 {isZh ? '合十' : tx(language, "Bow")} · {silentRoomTodayCounts?.bow ?? silentRoomCounts.bow}</Text>
         </TouchableOpacity>
         <TouchableOpacity
+          activeOpacity={0.78}
           accessibilityRole="button"
           accessibilityLabel={isZh ? '点灯' : tx(language, 'Lamp')}
           hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
@@ -211,6 +240,7 @@ export const HeartLampPool: React.FC = () => {
           <Text style={styles.gestureText}>🏮 {isZh ? '点灯' : tx(language, "Lamp")} · {silentRoomTodayCounts?.lamp ?? silentRoomCounts.lamp}</Text>
         </TouchableOpacity>
         <TouchableOpacity
+          activeOpacity={0.78}
           accessibilityRole="button"
           accessibilityLabel={isZh ? '敲磬' : tx(language, 'Bell')}
           hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
@@ -222,7 +252,7 @@ export const HeartLampPool: React.FC = () => {
       </View>
 
       {(lastGestureHint || latestEvent) && (
-        <Text style={[styles.hintText, { color: colors.primaryLight }]}>
+        <Text style={[styles.hintText, { color: '#A8DFC6' }]}>
           {lastGestureHint ||
             (latestEvent
               ? isZh
@@ -256,6 +286,7 @@ const styles = StyleSheet.create({
     fontSize: fs(11.5),
     color: '#9CB3A8',
     marginTop: vs(2),
+    fontVariant: ['tabular-nums'],
   },
   pondWrapper: {
     position: 'relative',
@@ -292,6 +323,7 @@ const styles = StyleSheet.create({
     color: '#EAE5D7',
     fontSize: fs(12),
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   hintText: {
     marginTop: vs(8),

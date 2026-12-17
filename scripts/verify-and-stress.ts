@@ -8816,6 +8816,41 @@ async function main() {
     );
   });
 
+  await runSection('157. Sprint 65: MindBodyResonanceCard CJK Leak & Dark Contrast, HeartLampPool Bell Audio Leak & StatCard Polish', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const mbrSrc = fs.readFileSync(path.join(repoRoot, 'src/components/MindBodyResonanceCard.tsx'), 'utf8');
+    assert.ok(
+      mbrSrc.includes('${report.overallResonanceScore}/100') &&
+      mbrSrc.includes("'#5FD4A6'") &&
+      (mbrSrc.match(/fontVariant:\s*\['tabular-nums'\]/g) || []).length >= 2,
+      'MindBodyResonanceCard.tsx missing /100 localization, dark-mode pillar color #5FD4A6, or tabular-nums'
+    );
+
+    const lampSrc = fs.readFileSync(path.join(repoRoot, 'src/components/HeartLampPool.tsx'), 'utf8');
+    assert.ok(
+      lampSrc.includes('bellSeqRef') &&
+      lampSrc.includes('isMountedRef') &&
+      lampSrc.includes('didJustFinish') &&
+      lampSrc.includes("'#A8DFC6'") &&
+      (lampSrc.match(/fontVariant:\s*\['tabular-nums'\]/g) || []).length >= 2,
+      'HeartLampPool.tsx missing bellSeqRef, isMountedRef, didJustFinish unload, #A8DFC6 hint contrast, or tabular-nums'
+    );
+
+    const statSrc = fs.readFileSync(path.join(repoRoot, 'src/components/StatCard.tsx'), 'utf8');
+    assert.ok(
+      statSrc.includes("fontVariant: ['tabular-nums']") &&
+      statSrc.includes('accessibilityLabel='),
+      'StatCard.tsx missing tabular-nums or accessibilityLabel'
+    );
+
+    const journeySrc = fs.readFileSync(path.join(repoRoot, 'src/screens/JourneyScreen.tsx'), 'utf8');
+    assert.ok(
+      journeySrc.includes("fontVariant: ['tabular-nums']"),
+      'JourneyScreen.tsx missing tabular-nums on segmentText'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

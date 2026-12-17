@@ -15,6 +15,7 @@ interface MindBodyResonanceCardProps {
   healthMetrics?: LocalHealthSignalSnapshot | null;
   colors: any;
   language: Language;
+  isDarkMode?: boolean;
 }
 
 export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
@@ -25,8 +26,10 @@ export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
   healthMetrics,
   colors,
   language,
+  isDarkMode,
 }) => {
   const isZh = language === 'zh' || language === 'zh-Hant';
+  const isDark = isDarkMode ?? /^#[0-3]/i.test(colors?.card || '');
   const report = useMemo(
     () =>
       buildMindBodyResonance({
@@ -41,9 +44,9 @@ export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
   );
 
   const pillars = [
-    { label: isZh ? '天 · 断食' : tx(language, "Fast"), val: report.heavenFastingScore, color: '#265947' },
-    { label: isZh ? '地 · 身基' : tx(language, "Body"), val: report.earthBodyScore, color: '#4B7B8A' },
-    { label: isZh ? '人 · 心定' : tx(language, "Mind"), val: report.humanMindScore, color: '#B07B28' },
+    { label: isZh ? '天 · 断食' : tx(language, "Fast"), val: report.heavenFastingScore, color: isDark ? '#5FD4A6' : '#265947' },
+    { label: isZh ? '地 · 身基' : tx(language, "Body"), val: report.earthBodyScore, color: isDark ? '#78B8CC' : '#3B6D7C' },
+    { label: isZh ? '人 · 心定' : tx(language, "Mind"), val: report.humanMindScore, color: isDark ? '#EAB85E' : '#A86F1E' },
   ];
 
   return (
@@ -70,8 +73,8 @@ export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
             backgroundColor: colors.primary + '16',
           }}
         >
-          <Text style={{ fontSize: fs(12), fontWeight: '900', color: colors.primary }}>
-            {`${report.overallResonanceScore} 分`}
+          <Text style={{ fontSize: fs(12), fontWeight: '900', color: colors.primary, fontVariant: ['tabular-nums'] }}>
+            {isZh ? `${report.overallResonanceScore} 分` : `${report.overallResonanceScore}/100`}
           </Text>
         </View>
       </View>
@@ -87,6 +90,8 @@ export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
         {pillars.map((p) => (
           <View
             key={p.label}
+            accessible
+            accessibilityLabel={`${p.label}: ${p.val}`}
             style={{
               flex: 1,
               borderRadius: rs(10),
@@ -95,7 +100,7 @@ export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
               alignItems: 'center',
             }}
           >
-            <Text style={{ fontSize: fs(15), fontWeight: '900', color: p.color }}>{p.val}</Text>
+            <Text style={{ fontSize: fs(15), fontWeight: '900', color: p.color, fontVariant: ['tabular-nums'] }}>{p.val}</Text>
             <Text style={{ fontSize: fs(10.5), fontWeight: '600', color: colors.textSecondary, marginTop: vs(2) }}>
               {p.label}
             </Text>
