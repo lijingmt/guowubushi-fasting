@@ -658,7 +658,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
       <Card style={styles.mapCard}>
         <View style={styles.mapHeader}>
           <View>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>{copy.subtitle}</Text>
+            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>{copy.subtitle}</Text>
             <Text style={[styles.sectionHint, { color: colors.textSecondary }]}>
               {copy.mapPoints} · {regionCount} {isHant ? '處地點' : isZh ? '处地点' : isEs ? 'lugares' : tx(language, 'sites')}
             </Text>
@@ -1375,7 +1375,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
     const recent = checkIns.slice(0, 6);
     return (
       <Card style={styles.historyCard}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>{copy.records}</Text>
+        <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>{copy.records}</Text>
         {recent.length === 0 ? (
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{copy.noRecords}</Text>
         ) : (
@@ -1403,7 +1403,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
     <Card style={styles.pilgrimageCard} variant="compact">
       <View style={styles.pilgrimageTopRow}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>
             {isHant ? '雲行腳 · 聖地集印' : isZh ? '云行脚 · 圣地集印' : isEs ? 'Peregrinaje · Rutas Sagradas' : tx(language, "Cloud Pilgrimage · Sacred Trails")}
           </Text>
           <Text style={[styles.sectionHint, { color: colors.textSecondary }]}>
@@ -1826,7 +1826,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
             ]}
           >
             <View style={styles.detailHeader}>
-              <Text style={[styles.detailTitle, { color: colors.text }]}>
+              <Text accessibilityRole="header" style={[styles.detailTitle, { color: colors.text }]}>
                 {selectedSite ? getSiteDisplayName(selectedSite) : ''}
               </Text>
               <TouchableOpacity

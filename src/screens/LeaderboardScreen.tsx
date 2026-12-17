@@ -913,7 +913,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
           {/* Friend requests */}
           {social.friendRequests.length > 0 && (
             <View style={[styles.friendRequestBar, { backgroundColor: colors.card, marginHorizontal: rl.horizontalPadding }]}>
-              <Text style={[styles.friendRequestTitle, { color: colors.text }]}>
+              <Text accessibilityRole="header" style={[styles.friendRequestTitle, { color: colors.text }]}>
                 {t.pendingRequests} ({social.friendRequests.length})
               </Text>
               {social.friendRequests.map((req) => (
@@ -1404,7 +1404,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
               },
             ]}
           >
-            <Text style={[styles.modalTitle, { color: colors.text }]}>{ui.yourNickname}</Text>
+            <Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>{ui.yourNickname}</Text>
             <Text style={[styles.modalSubtitle, { color: colors.textSecondary }]}>
               {ui.shownDesc}
             </Text>

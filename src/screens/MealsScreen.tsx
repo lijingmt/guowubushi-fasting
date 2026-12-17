@@ -727,7 +727,7 @@ export const MealsScreen: React.FC = () => {
       ]}
     >
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>{t.meals}</Text>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t.meals}</Text>
         <Text style={[styles.date, { color: colors.textSecondary }]}>
           {(() => {
             const loc = isHant ? 'zh-TW' : isZh ? 'zh-CN' : language;
@@ -1361,7 +1361,7 @@ export const MealsScreen: React.FC = () => {
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
             >
-              <Text style={[styles.modalTitle, { color: colors.text }]}>{t.addMeal}</Text>
+              <Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>{t.addMeal}</Text>
 
               <TextInput
                 style={[styles.input, { color: colors.text, backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
@@ -1719,7 +1719,7 @@ export const MealsScreen: React.FC = () => {
             ]}
           >
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-              <Text style={[styles.modalTitle, { color: colors.text, fontSize: 20 }]}>
+              <Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text, fontSize: 20 }]}>
                 {isHant ? '📷 掃食品條碼 / 拍營養成分表' : isZh ? '📷 扫食品条码 / 拍营养成分表' : tx(language, "📷 Barcode & Nutrition Label OCR")}
               </Text>
               <Text style={{ fontSize: 12, color: colors.textSecondary, marginBottom: 12, lineHeight: 17 }}>

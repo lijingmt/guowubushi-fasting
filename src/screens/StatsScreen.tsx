@@ -467,7 +467,7 @@ export const StatsScreen: React.FC = () => {
           },
         ]}
     >
-      <Text style={[styles.title, { color: colors.text }]}>{t.statistics}</Text>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t.statistics}</Text>
 
       <View
         style={[styles.tabContainer, { backgroundColor: colors.card }]}
@@ -1095,7 +1095,7 @@ export const StatsScreen: React.FC = () => {
             </Card>
           )}
 
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>{t.weightRecords}</Text>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>{t.weightRecords}</Text>
           {weightRecords.slice(-10).reverse().map((record) => (
             <Card key={record.id} style={styles.weightRecordCard}>
               <View style={styles.weightRecordRow}>
@@ -1108,7 +1108,7 @@ export const StatsScreen: React.FC = () => {
             </Card>
           ))}
 
-          <Text style={[styles.sectionTitle, { color: colors.text, marginTop: 16 }]}>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text, marginTop: 16 }]}>
             {isHant ? '📏 腰圍變化 (首頁「身心體感」錄入)' : isZh ? '📏 腰围变化 (首页「身心体感」录入)' : isEs ? '📏 Registro de Cintura' : tx(language, "📏 Waist Tracker")}
           </Text>
           {wellnessSummary.latestWaistCm !== null ? (
@@ -1557,7 +1557,7 @@ export const StatsScreen: React.FC = () => {
             onPress={() => setShowTargetModal(false)}
           />
           <Card style={{ width: '100%', maxWidth: Math.min(rl.modalMaxWidth, 460), padding: 18, marginBottom: Math.max(0, insets.bottom) }}>
-            <Text style={[styles.chartTitle, { color: colors.text }]}>
+            <Text accessibilityRole="header" style={[styles.chartTitle, { color: colors.text }]}>
               {isHant ? `設定目標體重 (${useLb ? 'lb' : 'kg'})` : isZh ? `设定目标体重 (${useLb ? 'lb' : 'kg'})` : isEs ? `Peso Objetivo (${useLb ? 'lb' : 'kg'})` : txf(language, "Set Target Weight ({0})", useLb ? 'lb' : 'kg')}
             </Text>
             <TextInput
@@ -1715,7 +1715,7 @@ export const StatsScreen: React.FC = () => {
               <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary, letterSpacing: 0.5 }}>
                 {isHant ? '🪷 過午不食 · 30 天蛻變戰報' : isZh ? '🪷 过午不食 · 30 天蜕变战报' : isEs ? '🪷 NOONFAST · REPORTE 30 DÍAS' : tx(language, "🪷 NOONFAST · 30-DAY REPORT")}
               </Text>
-              <Text style={{ fontSize: 20, fontWeight: '800', color: colors.text, marginTop: 4, marginBottom: 14 }}>
+              <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '800', color: colors.text, marginTop: 4, marginBottom: 14 }}>
                 {isHant ? '近 30 日節律成果總覽' : isZh ? '近 30 日节律成果总览' : isEs ? 'Tu Progreso de 30 Días' : tx(language, "Your 30-Day Transformation")}
               </Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>

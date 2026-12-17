@@ -25797,6 +25797,23 @@ async function main() {
     }
   );
 
+  // 527. Secondary Stack Screens Batch 1 VoiceOver Headings
+  await runSection(
+    '527. Secondary Stack Screens Batch 1 VoiceOver Headings',
+    async () => {
+      for (const rel of [
+        'src/screens/LeaderboardScreen.tsx',
+        'src/screens/StatsScreen.tsx',
+        'src/screens/MealsScreen.tsx',
+        'src/screens/FastingScreen.tsx',
+        'src/screens/TempleMapScreen.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+        assert.ok(src.includes('accessibilityRole="header"'), `${rel} missing accessibilityRole="header"`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

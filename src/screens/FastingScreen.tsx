@@ -282,7 +282,7 @@ export const FastingScreen: React.FC = () => {
       >
         {/* Header */}
         <View style={styles.header}>
-          <Text style={[styles.title, { color: colors.text }]}>{getScreenTitle()}</Text>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{getScreenTitle()}</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
             ⏰ {isHant ? '開始你的禁食之旅' : isZh ? '开始你的禁食之旅' : isEs ? 'Comienza tu viaje de ayuno' : tx(language, "Start your fasting journey")}
           </Text>
@@ -344,7 +344,7 @@ export const FastingScreen: React.FC = () => {
         )}
 
         {/* Stats Section */}
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>{getStatsTitle()}</Text>
+        <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>{getStatsTitle()}</Text>
 
         <View style={styles.statsRow}>
           <StatCard
@@ -432,7 +432,7 @@ export const FastingScreen: React.FC = () => {
           />
           <View style={[styles.sharePreviewContent, { maxHeight: '92%', marginBottom: Math.max(0, insets.bottom) }]}>
             <ScrollView style={{ width: '100%' }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false}>
-            <Text style={[styles.sharePreviewTitle, { color: '#FFFFFF' }]}>
+            <Text accessibilityRole="header" style={[styles.sharePreviewTitle, { color: '#FFFFFF' }]}>
               {isZh ? '分享禁食成就' : isEs ? 'Compartir Logro de Ayuno' : tx(language, "Share Fasting Achievement")}
             </Text>
 
@@ -574,7 +574,7 @@ export const FastingScreen: React.FC = () => {
           />
           <View style={[styles.shareCardModalContent, { maxHeight: '92%', width: '100%', marginBottom: Math.max(0, insets.bottom) }]}>
             <ScrollView style={{ width: '100%' }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false}>
-            <Text style={[styles.shareCardModalTitle, { color: '#FFFFFF' }]}>
+            <Text accessibilityRole="header" style={[styles.shareCardModalTitle, { color: '#FFFFFF' }]}>
               {isZh ? '分享禁食成就' : isEs ? 'Compartir Logro de Ayuno' : tx(language, "Share Fasting Achievement")}
             </Text>
 
