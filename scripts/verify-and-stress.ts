@@ -12550,6 +12550,93 @@ async function main() {
     );
   });
 
+  await runSection('230. Sprint 138 — Wear OS Kotlin & Android Widget Live-Timer, Bell Lifecycle & Concurrency Hardening', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const wearDir = path.join(repoRoot, 'android/wear/src/main/java/com/guowu/fasting/wear');
+    const androidMain = path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting');
+
+    const fgSrc = fs.readFileSync(path.join(wearDir, 'MeditationForegroundService.kt'), 'utf8');
+    assert.ok(
+      fgSrc.includes('isFinishingWithBell') &&
+      fgSrc.includes('WearAudioManager.stopAmbientOnly()') &&
+      fgSrc.includes('coerceIn(1, 360)') &&
+      fgSrc.includes('if (sessionStartMs <= 0L) return 0'),
+      'MeditationForegroundService.kt missing bell-safe stop, duration clamp, or sessionStartMs guard'
+    );
+
+    const audioSrc = fs.readFileSync(path.join(wearDir, 'WearAudioManager.kt'), 'utf8');
+    assert.ok(
+      audioSrc.includes('audioLock') &&
+      audioSrc.includes('fun stopAmbientOnly()') &&
+      audioSrc.includes('setOnErrorListener') &&
+      audioSrc.includes('isPaused'),
+      'WearAudioManager.kt missing audioLock, stopAmbientOnly, OnErrorListener, or isPaused'
+    );
+
+    const syncSrc = fs.readFileSync(path.join(wearDir, 'WearSyncManager.kt'), 'utf8');
+    assert.ok(
+      syncSrc.includes('stateLock') &&
+      syncSrc.includes('safeAmount') &&
+      syncSrc.includes('state.copy()'),
+      'WearSyncManager.kt missing stateLock, safeAmount clamp, or immutable state.copy()'
+    );
+
+    const modelsSrc = fs.readFileSync(path.join(wearDir, 'WearModels.kt'), 'utf8');
+    assert.ok(
+      modelsSrc.includes('Calendar.YEAR') &&
+      modelsSrc.includes('coerceAtMost(365L * 86400L)') &&
+      modelsSrc.includes('takeIf { it > 0L }'),
+      'WearModels.kt missing Calendar todayString, phase clamp, or positive epoch check'
+    );
+
+    const phoneSyncSrc = fs.readFileSync(path.join(wearDir, 'WearPhoneSyncService.kt'), 'utf8');
+    assert.ok(
+      phoneSyncSrc.includes('json.isNotBlank()') &&
+      phoneSyncSrc.includes('catch (_: Throwable)'),
+      'WearPhoneSyncService.kt missing blank check or defensive catch'
+    );
+
+    const activeSrc = fs.readFileSync(path.join(wearDir, 'ActiveMeditationActivity.kt'), 'utf8');
+    assert.ok(
+      activeSrc.includes('endDialog?.dismiss()') &&
+      activeSrc.includes('isFinishing || isDestroyed'),
+      'ActiveMeditationActivity.kt missing endDialog cleanup or finishing/destroyed check'
+    );
+
+    const mainWatchSrc = fs.readFileSync(path.join(wearDir, 'MainWatchActivity.kt'), 'utf8');
+    assert.ok(
+      mainWatchSrc.includes('activeDialog?.dismiss()') &&
+      mainWatchSrc.includes('WearChineseTime.shichenZh(curHour)'),
+      'MainWatchActivity.kt missing activeDialog cleanup or live shichen computation'
+    );
+
+    const hapticsSrc = fs.readFileSync(path.join(wearDir, 'WearHaptics.kt'), 'utf8');
+    assert.ok(
+      (hapticsSrc.match(/catch \(_: Throwable\)/g) || []).length >= 3,
+      'WearHaptics.kt missing defensive try/catch around vibration calls'
+    );
+
+    const ringSrc = fs.readFileSync(path.join(wearDir, 'CircularRingView.kt'), 'utf8');
+    assert.ok(
+      ringSrc.includes('progress.isFinite()') &&
+      ringSrc.includes('if (width <= 0 || height <= 0) return'),
+      'CircularRingView.kt missing finite progress guard or zero-bounds draw guard'
+    );
+
+    const tileSrc = fs.readFileSync(path.join(wearDir, 'GuowuWearTileService.kt'), 'utf8');
+    assert.ok(
+      tileSrc.includes('safeRemSec'),
+      'GuowuWearTileService.kt missing safeRemSec clamp'
+    );
+
+    const widgetKt = fs.readFileSync(path.join(androidMain, 'GuowuFastingWidgetProvider.kt'), 'utf8');
+    assert.ok(
+      widgetKt.includes('liveElapsedMin') &&
+      widgetKt.includes('fastStartMs.isFinite()'),
+      'GuowuFastingWidgetProvider.kt missing liveElapsedMin calculation'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

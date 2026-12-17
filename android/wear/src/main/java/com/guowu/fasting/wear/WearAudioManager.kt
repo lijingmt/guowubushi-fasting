@@ -48,8 +48,10 @@ object WearAudioManager {
   private const val GENTLE_AMBIENT_VOLUME = 0.28f
   private const val GENTLE_BELL_VOLUME = 0.42f
 
+  private val audioLock = Any()
   private var ambientPlayer: MediaPlayer? = null
   private var bellPlayer: MediaPlayer? = null
+  @Volatile private var isPaused: Boolean = false
   @Volatile var isMuted: Boolean = false
     private set
   @Volatile var currentSound: WearAmbientSound = WearAmbientSound.RAIN
@@ -68,87 +70,124 @@ object WearAudioManager {
   }
 
   fun startSessionAudio(context: Context, sound: WearAmbientSound) {
-    stopAll()
-    currentSound = sound
-    isMuted = (sound == WearAmbientSound.SILENT)
-    if (sound == WearAmbientSound.SILENT) return
+    synchronized(audioLock) {
+      stopAllLocked()
+      currentSound = sound
+      isPaused = false
+      isMuted = (sound == WearAmbientSound.SILENT)
+      if (sound == WearAmbientSound.SILENT) return
 
-    if (sound.hasBell) {
-      playBell(context, volume = 0.40f)
-    }
-    val resId = sound.rawResId ?: return
-    var mp: MediaPlayer? = null
-    try {
-      mp = MediaPlayer().apply {
-        setAudioAttributes(meditationAudioAttributes())
-        val uri = Uri.parse("android.resource://${context.packageName}/$resId")
-        setDataSource(context, uri)
-        isLooping = true
-        setVolume(GENTLE_AMBIENT_VOLUME, GENTLE_AMBIENT_VOLUME)
-        prepare()
-        start()
+      if (sound.hasBell) {
+        playBellLocked(context, volume = 0.40f)
       }
-      ambientPlayer = mp
-    } catch (_: Throwable) {
+      val resId = sound.rawResId ?: return
+      var mp: MediaPlayer? = null
       try {
-        mp?.release()
+        mp = MediaPlayer().apply {
+          setAudioAttributes(meditationAudioAttributes())
+          val uri = Uri.parse("android.resource://${context.packageName}/$resId")
+          setDataSource(context, uri)
+          isLooping = true
+          setVolume(GENTLE_AMBIENT_VOLUME, GENTLE_AMBIENT_VOLUME)
+          setOnErrorListener { player, _, _ ->
+            synchronized(audioLock) {
+              try {
+                player.release()
+              } catch (_: Throwable) {
+              }
+              if (ambientPlayer === player) ambientPlayer = null
+            }
+            true
+          }
+          prepare()
+          start()
+        }
+        ambientPlayer = mp
       } catch (_: Throwable) {
+        try {
+          mp?.release()
+        } catch (_: Throwable) {
+        }
+        ambientPlayer = null
       }
-      ambientPlayer = null
     }
   }
 
   fun pauseAmbient() {
-    try {
-      if (ambientPlayer?.isPlaying == true) {
-        ambientPlayer?.pause()
+    synchronized(audioLock) {
+      isPaused = true
+      try {
+        if (ambientPlayer?.isPlaying == true) {
+          ambientPlayer?.pause()
+        }
+      } catch (_: Throwable) {
       }
-    } catch (_: Throwable) {
     }
   }
 
   fun resumeAmbient() {
-    if (isMuted || currentSound.rawResId == null) return
-    try {
-      ambientPlayer?.start()
-    } catch (_: Throwable) {
+    synchronized(audioLock) {
+      isPaused = false
+      if (isMuted || currentSound.rawResId == null) return
+      try {
+        ambientPlayer?.start()
+      } catch (_: Throwable) {
+      }
     }
   }
 
   fun toggleMute(): Boolean {
-    isMuted = !isMuted
-    val vol = if (isMuted) 0f else GENTLE_AMBIENT_VOLUME
-    try {
-      ambientPlayer?.setVolume(vol, vol)
-    } catch (_: Throwable) {
+    synchronized(audioLock) {
+      isMuted = !isMuted
+      val vol = if (isMuted) 0f else GENTLE_AMBIENT_VOLUME
+      try {
+        ambientPlayer?.setVolume(vol, vol)
+      } catch (_: Throwable) {
+      }
+      return isMuted
     }
-    return isMuted
   }
 
   fun playIntervalChime(context: Context) {
-    if (isMuted || !currentSound.hasBell) return
-    playBell(context, volume = 0.22f)
+    synchronized(audioLock) {
+      if (isMuted || !currentSound.hasBell) return
+      playBellLocked(context, volume = 0.22f)
+    }
   }
 
   fun completeSessionAudio(context: Context, playBell: Boolean) {
-    try {
-      ambientPlayer?.stop()
-      ambientPlayer?.release()
-    } catch (_: Throwable) {
+    synchronized(audioLock) {
+      stopAmbientOnlyLocked()
+      if (playBell && !isMuted && currentSound.hasBell) {
+        playBellLocked(context, volume = GENTLE_BELL_VOLUME)
+      }
     }
-    ambientPlayer = null
-    if (playBell && !isMuted && currentSound.hasBell) {
-      playBell(context, volume = GENTLE_BELL_VOLUME)
+  }
+
+  fun stopAmbientOnly() {
+    synchronized(audioLock) {
+      stopAmbientOnlyLocked()
     }
   }
 
   fun stopAll() {
+    synchronized(audioLock) {
+      stopAllLocked()
+    }
+  }
+
+  private fun stopAmbientOnlyLocked() {
+    isPaused = false
     try {
       ambientPlayer?.stop()
       ambientPlayer?.release()
     } catch (_: Throwable) {
     }
     ambientPlayer = null
+  }
+
+  private fun stopAllLocked() {
+    stopAmbientOnlyLocked()
     try {
       bellPlayer?.stop()
       bellPlayer?.release()
@@ -157,7 +196,7 @@ object WearAudioManager {
     bellPlayer = null
   }
 
-  private fun playBell(context: Context, volume: Float) {
+  private fun playBellLocked(context: Context, volume: Float) {
     try {
       bellPlayer?.release()
     } catch (_: Throwable) {
@@ -172,11 +211,23 @@ object WearAudioManager {
         isLooping = false
         setVolume(volume, volume)
         setOnCompletionListener { player ->
-          try {
-            player.release()
-          } catch (_: Throwable) {
+          synchronized(audioLock) {
+            try {
+              player.release()
+            } catch (_: Throwable) {
+            }
+            if (bellPlayer === player) bellPlayer = null
           }
-          if (bellPlayer === player) bellPlayer = null
+        }
+        setOnErrorListener { player, _, _ ->
+          synchronized(audioLock) {
+            try {
+              player.release()
+            } catch (_: Throwable) {
+            }
+            if (bellPlayer === player) bellPlayer = null
+          }
+          true
         }
         prepare()
         start()

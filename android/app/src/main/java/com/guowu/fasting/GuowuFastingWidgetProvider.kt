@@ -29,13 +29,16 @@ class GuowuFastingWidgetProvider : AppWidgetProvider() {
         const val KEY_SNAPSHOT_JSON = "snapshot_json"
 
         fun updateAllWidgets(context: Context) {
-            val manager = AppWidgetManager.getInstance(context)
-            val component = ComponentName(context, GuowuFastingWidgetProvider::class.java)
-            val ids = manager.getAppWidgetIds(component)
-            if (ids.isNotEmpty()) {
-                for (id in ids) {
-                    updateWidget(context, manager, id)
+            try {
+                val manager = AppWidgetManager.getInstance(context)
+                val component = ComponentName(context, GuowuFastingWidgetProvider::class.java)
+                val ids = manager.getAppWidgetIds(component)
+                if (ids.isNotEmpty()) {
+                    for (id in ids) {
+                        updateWidget(context, manager, id)
+                    }
                 }
+            } catch (_: Throwable) {
             }
         }
 
@@ -97,7 +100,14 @@ class GuowuFastingWidgetProvider : AppWidgetProvider() {
                     json.optString("stageTitleEn", "")
                 }
                 val rawElapsedMin = json.optDouble("fastingElapsedMinutes", 0.0)
-                val elapsedHours = if (rawElapsedMin.isFinite() && rawElapsedMin >= 0.0) rawElapsedMin / 60.0 else 0.0
+                val baseElapsedMin = if (rawElapsedMin.isFinite() && rawElapsedMin >= 0.0) rawElapsedMin else 0.0
+                val fastStartMs = json.optDouble("fastStartEpochMs", 0.0)
+                val liveElapsedMin = if (isFasting && fastStartMs.isFinite() && fastStartMs > 946_684_800_000.0) {
+                    ((System.currentTimeMillis() - fastStartMs) / 60_000.0).coerceIn(0.0, 7.0 * 24.0 * 60.0)
+                } else {
+                    0.0
+                }
+                val elapsedHours = maxOf(baseElapsedMin, liveElapsedMin) / 60.0
                 val rawTargetHours = json.optDouble("targetDurationHours", 16.0)
                 val targetHours = if (rawTargetHours.isFinite() && rawTargetHours > 0.0) rawTargetHours.coerceIn(1.0, 72.0) else 16.0
                 val countdownMins = json.optInt("countdownMinutes", 0).coerceAtLeast(0)

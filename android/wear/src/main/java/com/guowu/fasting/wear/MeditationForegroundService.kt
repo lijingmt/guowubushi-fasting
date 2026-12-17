@@ -163,6 +163,7 @@ class MeditationForegroundService : Service() {
   private var intervalChimeMinutes: Int = 30
   private var lastStageNotified: Int = 0
   private var lastChimeStep: Int = 0
+  private var isFinishingWithBell: Boolean = false
 
   private val tickRunnable = object : Runnable {
     override fun run() {
@@ -184,13 +185,22 @@ class MeditationForegroundService : Service() {
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    when (intent?.action) {
+    val safeIntent = intent ?: run {
+      if (!snapshot.isActive) stopSelf()
+      return START_NOT_STICKY
+    }
+    val action = safeIntent.action
+    if (action != ACTION_START && !snapshot.isActive) {
+      stopSelf()
+      return START_NOT_STICKY
+    }
+    when (action) {
       ACTION_START -> {
-        val mode = WearMeditationMode.fromRaw(intent.getStringExtra(EXTRA_MODE))
-        val minutes = intent.getIntExtra(EXTRA_MINUTES, 15).coerceAtLeast(1)
-        val hour = ((intent.getIntExtra(EXTRA_HOUR, 0) % 24) + 24) % 24
-        intervalChimeMinutes = intent.getIntExtra(EXTRA_INTERVAL, 30)
-        val soundRaw = intent.getStringExtra(EXTRA_SOUND)
+        val mode = WearMeditationMode.fromRaw(safeIntent.getStringExtra(EXTRA_MODE))
+        val minutes = safeIntent.getIntExtra(EXTRA_MINUTES, 15).coerceIn(1, 360)
+        val hour = ((safeIntent.getIntExtra(EXTRA_HOUR, 0) % 24) + 24) % 24
+        intervalChimeMinutes = safeIntent.getIntExtra(EXTRA_INTERVAL, 30).coerceAtLeast(0)
+        val soundRaw = safeIntent.getStringExtra(EXTRA_SOUND)
         val sound = if (soundRaw != null) WearAmbientSound.fromRaw(soundRaw) else WearAudioManager.getSavedSound(this)
         beginSession(mode, minutes, hour, sound)
       }
@@ -208,8 +218,13 @@ class MeditationForegroundService : Service() {
 
   override fun onDestroy() {
     handler.removeCallbacks(tickRunnable)
+    cancelAlarm()
     releaseWakeLock()
-    WearAudioManager.stopAll()
+    if (isFinishingWithBell) {
+      WearAudioManager.stopAmbientOnly()
+    } else {
+      WearAudioManager.stopAll()
+    }
     if (snapshot.isActive) {
       snapshot = snapshot.copy(isActive = false, isPaused = false)
       notifyListeners()
@@ -220,6 +235,7 @@ class MeditationForegroundService : Service() {
 
   private fun beginSession(mode: WearMeditationMode, durationMinutes: Int, hour: Int, sound: WearAmbientSound) {
     handler.removeCallbacks(tickRunnable)
+    isFinishingWithBell = false
     val totalSec = durationMinutes * 60
     sessionStartMs = System.currentTimeMillis()
     pauseStartMs = 0L
@@ -258,7 +274,7 @@ class MeditationForegroundService : Service() {
     if (!snapshot.isActive) return
     if (snapshot.isPaused) {
       if (pauseStartMs > 0L) {
-        totalPausedMs += (System.currentTimeMillis() - pauseStartMs)
+        totalPausedMs += maxOf(0L, System.currentTimeMillis() - pauseStartMs)
       }
       pauseStartMs = 0L
       snapshot = snapshot.copy(isPaused = false)
@@ -283,6 +299,7 @@ class MeditationForegroundService : Service() {
   }
 
   private fun computeElapsedSec(): Int {
+    if (sessionStartMs <= 0L) return 0
     val now = if (snapshot.isPaused && pauseStartMs > 0L) pauseStartMs else System.currentTimeMillis()
     val ms = maxOf(0L, now - sessionStartMs - totalPausedMs)
     return minOf(snapshot.targetDurationSec, (ms / 1000L).toInt())
@@ -351,6 +368,8 @@ class MeditationForegroundService : Service() {
       WearAudioManager.stopAll()
     }
 
+    isFinishingWithBell = completedFully || actualMinutes > 0
+
     if (actualMinutes > 0) {
       WearSyncManager.recordCompletedMeditation(this, actualMinutes, mode.raw, hour)
     }
@@ -396,19 +415,25 @@ class MeditationForegroundService : Service() {
         am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
       }
     } catch (_: Throwable) {
-      am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
+      try {
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
+      } catch (_: Throwable) {
+      }
     }
   }
 
   private fun cancelAlarm() {
-    val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-    val pi = PendingIntent.getBroadcast(
-      this,
-      ALARM_REQ_CODE,
-      Intent(this, MeditationAlarmReceiver::class.java),
-      PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
-    )
-    if (pi != null) am.cancel(pi)
+    try {
+      val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+      val pi = PendingIntent.getBroadcast(
+        this,
+        ALARM_REQ_CODE,
+        Intent(this, MeditationAlarmReceiver::class.java),
+        PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+      )
+      if (pi != null) am.cancel(pi)
+    } catch (_: Throwable) {
+    }
   }
 
   private fun ensureChannels() {
@@ -461,6 +486,9 @@ class MeditationForegroundService : Service() {
       .setAutoCancel(true)
       .setContentIntent(openIntent)
       .build()
-    nm.notify(COMPLETE_NOTIF_ID, notif)
+    try {
+      nm.notify(COMPLETE_NOTIF_ID, notif)
+    } catch (_: Throwable) {
+    }
   }
 }
