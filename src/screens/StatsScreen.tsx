@@ -1606,6 +1606,8 @@ export const StatsScreen: React.FC = React.memo(() => {
               placeholderTextColor={colors.textLight}
               keyboardAppearance={isDarkMode ? 'dark' : 'light'}
               selectionColor={colors.primary}
+              autoComplete="off"
+              textContentType="none"
               accessibilityLabel={isHant ? `設定目標體重 (${useLb ? 'lb' : 'kg'})` : isZh ? `设定目标体重 (${useLb ? 'lb' : 'kg'})` : isEs ? `Peso Objetivo (${useLb ? 'lb' : 'kg'})` : txf(language, "Set Target Weight ({0})", useLb ? 'lb' : 'kg')}
               style={{
                 borderWidth: 1,

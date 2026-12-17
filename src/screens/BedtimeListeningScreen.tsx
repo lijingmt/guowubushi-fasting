@@ -2988,6 +2988,8 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
               placeholderTextColor={colors.textSecondary}
               keyboardAppearance={isDarkMode ? 'dark' : 'light'}
               selectionColor={colors.primary}
+              autoComplete="off"
+              textContentType="none"
               returnKeyType="search"
               onSubmitEditing={Keyboard.dismiss}
               autoCorrect={false}

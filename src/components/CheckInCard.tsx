@@ -1113,6 +1113,8 @@ export const CheckInCard: React.FC = React.memo(() => {
                 placeholderTextColor={colors.textLight}
                 keyboardAppearance={isDarkMode ? 'dark' : 'light'}
                 selectionColor={colors.primary}
+                autoComplete="off"
+                textContentType="none"
                 value={notes}
                 onChangeText={setNotes}
                 multiline

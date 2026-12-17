@@ -284,6 +284,8 @@ export const WellnessCard: React.FC = React.memo(() => {
               accessibilityLabel={isHant ? '腰圍' : isZh ? '腰围' : useInches ? tx(language, "📏 Waist in (optional)") : tx(language, "📏 Waist cm (optional)")}
               keyboardAppearance={isDarkMode ? 'dark' : 'light'}
               selectionColor={colors.primary}
+              autoComplete="off"
+              textContentType="none"
               style={[
                 styles.waistInput,
                 rl.isNarrowCover && { width: rs(84) },
