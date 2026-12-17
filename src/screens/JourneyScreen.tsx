@@ -71,7 +71,7 @@ export const JourneyScreen: React.FC = () => {
             {
               backgroundColor: colors.backgroundSecondary,
               borderColor: colors.border,
-              maxWidth: rl.singleColumnMaxWidth - rl.horizontalPadding * 2,
+              maxWidth: (rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth) - rl.horizontalPadding * 2,
               width: '100%',
               alignSelf: 'center',
             },

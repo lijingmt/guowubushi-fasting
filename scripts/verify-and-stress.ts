@@ -20455,6 +20455,33 @@ async function main() {
     }
   );
 
+  await runSection(
+    '376. Sprint 284 — 2-Column Hinge-Safe Listening Catalog & Journey/Cantongqi Wide Layout',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const bedSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/BedtimeListeningScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        bedSrc.includes('numColumns={rl.isDualColumn ? 2 : 1}') &&
+          bedSrc.includes('columnWrapperStyle') &&
+          bedSrc.includes('rl.hingeGutter') &&
+          bedSrc.includes('rl.columnWidth') &&
+          bedSrc.includes('rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth'),
+        'BedtimeListeningScreen.tsx missing 2-column hinge-safe catalog layout'
+      );
+
+      for (const relPath of ['src/screens/JourneyScreen.tsx', 'src/screens/CantongqiScreen.tsx']) {
+        const src = fs.readFileSync(path.join(repoRoot, relPath), 'utf8');
+        assert.ok(
+          src.includes('rl.isDualColumn') && src.includes('rl.contentMaxWidth'),
+          `${relPath} missing dual-column wide maxWidth adaptation`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -2342,7 +2342,7 @@ export const BedtimeListeningScreen: React.FC = () => {
       >
         <View
           style={{
-            maxWidth: rl.singleColumnMaxWidth,
+            maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
             width: '100%',
             alignSelf: 'center',
             gap: vs(8),
@@ -2667,7 +2667,10 @@ export const BedtimeListeningScreen: React.FC = () => {
 
       {/* ZONE 2: MAIN SCROLLABLE CLASSICS LIST */}
       <FlatList
+        key={rl.isDualColumn ? 'classics-dual' : 'classics-single'}
         data={filteredItems}
+        numColumns={rl.isDualColumn ? 2 : 1}
+        columnWrapperStyle={rl.isDualColumn ? { gap: rl.hingeGutter } : undefined}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={listHeaderElement}
@@ -2680,7 +2683,7 @@ export const BedtimeListeningScreen: React.FC = () => {
         contentContainerStyle={{
           paddingHorizontal: rl.horizontalPadding,
           paddingBottom: vs(18),
-          maxWidth: rl.singleColumnMaxWidth,
+          maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
           width: '100%',
           alignSelf: 'center',
           gap: vs(7),
@@ -2771,6 +2774,9 @@ export const BedtimeListeningScreen: React.FC = () => {
           return (
             <View
               style={{
+                flex: rl.isDualColumn ? 1 : undefined,
+                minWidth: 0,
+                maxWidth: rl.isDualColumn ? rl.columnWidth : undefined,
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: rs(8),
@@ -2895,7 +2901,7 @@ export const BedtimeListeningScreen: React.FC = () => {
             gap: rs(8),
             paddingHorizontal: rl.horizontalPadding,
             paddingVertical: vs(8),
-            maxWidth: rl.singleColumnMaxWidth,
+            maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
             width: '100%',
             alignSelf: 'center',
           }}
