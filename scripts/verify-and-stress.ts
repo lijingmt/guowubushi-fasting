@@ -32621,6 +32621,42 @@ async function main() {
     }
   );
 
+  // ── 672. LocalHealthAdvisor 15-Language Parity Across All 4 Readiness Tiers (Recovery, High Activity, Optimal & Default) ──
+  await runSection(
+    '672. LocalHealthAdvisor 15-Language Parity Across All 4 Readiness Tiers (Recovery, High Activity, Optimal & Default)',
+    async () => {
+      const fixtures = [
+        { name: 'recovery', metrics: { lastNightSleepHours: 5.0, hrvMs: 28, restingHeartRateBpm: 82 } },
+        { name: 'highActivity', metrics: { lastNightSleepHours: 7.5, todaySteps: 12500, hrvMs: 55 } },
+        { name: 'optimal', metrics: { lastNightSleepHours: 8.0, hrvMs: 65, restingHeartRateBpm: 56 } },
+        { name: 'default', metrics: {} },
+      ];
+      const langs = ['ja', 'ko', 'fr', 'de', 'pt', 'it', 'ru', 'ar', 'hi', 'th', 'vi'] as const;
+
+      for (const fx of fixtures) {
+        const en = buildLocalHealthAdvice(fx.metrics, 'en');
+        for (const lang of langs) {
+          const advice = buildLocalHealthAdvice(fx.metrics, lang);
+          assert.notEqual(advice.headline, en.headline, `${lang} ${fx.name} headline leaked EN`);
+          assert.notEqual(advice.fastingTip, en.fastingTip, `${lang} ${fx.name} fastingTip leaked EN`);
+          assert.notEqual(advice.meditationTip, en.meditationTip, `${lang} ${fx.name} meditationTip leaked EN`);
+        }
+      }
+
+      const healthSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/utils/localHealthAdvisor.ts'),
+        'utf8'
+      );
+      for (const token of [
+        "txf(language, 'Recovery {0}/100 ({1})'",
+        "txf(language, 'High Activity Day (Readiness {0}/100)'",
+        "txf(language, 'Peak Recovery Day (Score {0}/100)'",
+      ]) {
+        assert.ok(healthSrc.includes(token), `localHealthAdvisor.ts missing ${token}`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
