@@ -37,7 +37,7 @@ import type { SharedStats } from '../types';
 import { ACHIEVEMENTS } from '../constants/achievements';
 import { getLocalDateString, isChineseLanguage, parseLocalDate } from '../utils/date';
 import { computeWellnessSummary } from '../utils/backup';
-import { analyzeCravingTide } from '../utils/cravingTide';
+import { analyzeCravingTide, toZhHantCravingTideText } from '../utils/cravingTide';
 import { isProWellnessWindow } from '../utils/proCatalog';
 import { getProtectedDates } from '../utils/fastingRhythm';
 import { build30DayHeatmap, computeTargetWeightProgress } from '../utils/stats';
@@ -109,6 +109,7 @@ export const StatsScreen: React.FC = () => {
       langLower.startsWith('zh-hk') ||
       langLower.startsWith('zh-mo'));
   const isEs = langLower === 'es' || langLower.startsWith('es-');
+  const zhCraving = (s: string) => (isHant ? toZhHantCravingTideText(s) : s);
   const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#2D6A4F';
   const useLb = settings.weightUnit === 'lb';
   const useInches = !isZh && useLb;
@@ -1362,7 +1363,7 @@ export const StatsScreen: React.FC = () => {
               );
             })()}
             <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textSecondary, marginTop: 6, width: '100%' }}>
-              {isZh ? cravingTide.insightZh : isEs ? cravingTide.insightEs : tx(language, cravingTide.insightEn)}
+              {isZh ? zhCraving(cravingTide.insightZh) : isEs ? cravingTide.insightEs : tx(language, cravingTide.insightEn)}
             </Text>
           </Card>
 

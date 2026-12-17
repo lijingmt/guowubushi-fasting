@@ -24362,6 +24362,50 @@ async function main() {
     }
   );
 
+  // 483. CravingTide, HungerRescueModal & StatsScreen zh-Hant parity
+  await runSection(
+    '483. CravingTide, HungerRescueModal & StatsScreen zh-Hant parity (triggers + 12-shichen insight)',
+    async () => {
+      const {
+        CRAVING_TRIGGERS,
+        analyzeCravingTide,
+        toZhHantCravingTideText,
+      } = require('../src/utils/cravingTide');
+      const modalSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/components/HungerRescueModal.tsx'),
+        'utf8'
+      );
+      const statsSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/StatsScreen.tsx'),
+        'utf8'
+      );
+
+      const emptyTide = analyzeCravingTide([]);
+      const filledTide = analyzeCravingTide([
+        { id: '1', timestamp: 1, date: '2026-12-17', hour: 2, trigger: 'stress', survived: true },
+        { id: '2', timestamp: 2, date: '2026-12-17', hour: 2, trigger: 'stress', survived: false },
+      ]);
+      const allHant = [
+        ...CRAVING_TRIGGERS.map((t: any) => t.zh),
+        emptyTide.insightZh,
+        filledTide.insightZh,
+      ]
+        .map((s) => toZhHantCravingTideText(s))
+        .join(' ');
+
+      assert.ok(allHant.includes('壓力情緒') && allHant.includes('抗餓衝浪'));
+      assert.ok(allHant.includes('丑時') && !allHant.includes('醜'));
+      assert.ok(
+        !/[习会冲压发后录惯时标欲温现稳绘继绪续触议记诱这里钟页顺饿馋]/.test(allHant),
+        'Simplified leak found in CravingTide zh-Hant output'
+      );
+      assert.ok(modalSrc.includes('const zhCraving = (s: string) => (isHant ? toZhHantCravingTideText(s) : s);'));
+      assert.ok(modalSrc.includes('zhCraving(tr.zh)'));
+      assert.ok(statsSrc.includes('const zhCraving = (s: string) => (isHant ? toZhHantCravingTideText(s) : s);'));
+      assert.ok(statsSrc.includes('zhCraving(cravingTide.insightZh)'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

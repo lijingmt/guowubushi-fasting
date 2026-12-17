@@ -15,7 +15,7 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { isChineseLanguage } from '../utils/date';
-import { CRAVING_TRIGGERS } from '../utils/cravingTide';
+import { CRAVING_TRIGGERS, toZhHantCravingTideText } from '../utils/cravingTide';
 import type { CravingTrigger } from '../types';
 import {
   startScripturePlayback,
@@ -59,6 +59,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isChineseLanguage(language) || isHant;
   const isEs = langLower === 'es' || langLower.startsWith('es-');
+  const zhCraving = (s: string) => (isHant ? toZhHantCravingTideText(s) : s);
 
   const [rescueMode, setRescueMode] = useState<'zen2m' | 'wave15m'>('zen2m');
   const activeTotalSeconds = rescueMode === 'zen2m' ? ZEN_RESCUE_SECONDS : DEEP_RESCUE_SECONDS;
@@ -543,7 +544,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
             <View accessibilityRole="tablist" style={styles.triggerRow}>
               {CRAVING_TRIGGERS.map((tr) => {
                 const active = selectedTrigger === tr.id;
-                const trLabel = isZh ? tr.zh : isEs ? tr.es : tx(language, tr.en);
+                const trLabel = isZh ? zhCraving(tr.zh) : isEs ? tr.es : tx(language, tr.en);
                 return (
                   <TouchableOpacity
                     key={tr.id}

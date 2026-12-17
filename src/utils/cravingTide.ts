@@ -151,3 +151,45 @@ export function analyzeCravingTide(events: CravingEvent[]): CravingTideAnalysis 
       : 'Sigue registrando para detectar tu franja pico.',
   };
 }
+
+const CRAVING_TIDE_HANT_CHAR_MAP: Record<string, string> = {
+  习: '習',
+  会: '會',
+  冲: '衝',
+  压: '壓',
+  发: '發',
+  后: '後',
+  录: '錄',
+  惯: '慣',
+  时: '時',
+  标: '標',
+  欲: '慾',
+  温: '溫',
+  现: '現',
+  稳: '穩',
+  绘: '繪',
+  继: '繼',
+  绪: '緒',
+  续: '續',
+  触: '觸',
+  议: '議',
+  记: '記',
+  诱: '誘',
+  这: '這',
+  里: '裡',
+  钟: '鐘',
+  页: '頁',
+  顺: '順',
+  饿: '餓',
+  馋: '饞',
+};
+
+const CRAVING_TIDE_HANT_REGEX = new RegExp(`[${Object.keys(CRAVING_TIDE_HANT_CHAR_MAP).join('')}]`, 'g');
+
+/**
+ * Converts Craving Tide triggers and 12-Shichen craving insights to Traditional Chinese cleanly.
+ */
+export function toZhHantCravingTideText(text: string): string {
+  if (!text) return '';
+  return text.replace(CRAVING_TIDE_HANT_REGEX, (ch) => CRAVING_TIDE_HANT_CHAR_MAP[ch] ?? ch);
+}
