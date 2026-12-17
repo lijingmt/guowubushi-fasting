@@ -25646,6 +25646,48 @@ async function main() {
     }
   );
 
+  // 523. SettingsScreen Modals Batch 2 & 100% App-Wide <Modal> Landscape Safe-Area Invariant
+  await runSection(
+    '523. SettingsScreen Modals Batch 2 & 100% App-Wide <Modal> Landscape Safe-Area Invariant',
+    async () => {
+      let totalModals = 0;
+      const missingInsets: string[] = [];
+
+      const stripComments = (src: string): string =>
+        src
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+          .replace(/\/\/[^\n]*/g, '');
+
+      for (const sub of ['screens', 'components']) {
+        const dir = path.join(process.cwd(), 'src', sub);
+        for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.tsx')).sort()) {
+          const cleaned = stripComments(fs.readFileSync(path.join(dir, f), 'utf8'));
+          let idx = 0;
+          let modalIndex = 0;
+          while ((idx = cleaned.indexOf('<Modal', idx)) !== -1) {
+            const next = cleaned[idx + 6];
+            if (next && !/[\s/>]/.test(next)) {
+              idx += 6;
+              continue;
+            }
+            modalIndex += 1;
+            totalModals += 1;
+            const endIdx = cleaned.indexOf('</Modal>', idx);
+            const block = endIdx !== -1 ? cleaned.slice(idx, endIdx) : cleaned.slice(idx);
+            if (!block.includes('insets.left') || !block.includes('insets.right')) {
+              missingInsets.push(`${sub}/${f}#${modalIndex}`);
+            }
+            idx += 6;
+          }
+        }
+      }
+
+      assert.strictEqual(totalModals, 51, `Expected 51 <Modal> instances app-wide, found ${totalModals}`);
+      assert.deepStrictEqual(missingInsets, [], `Modals missing insets.left/right: ${missingInsets.join(', ')}`);
+      console.log(`   -> Verified 100% landscape insets.left/right across all ${totalModals} <Modal> instances`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

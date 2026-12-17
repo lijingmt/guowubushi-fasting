@@ -2532,13 +2532,14 @@ export const SettingsScreen: React.FC = () => {
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowTierPicker(false)}
       >
-        <View style={styles.modalOverlay}>
+        <View style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
             onPress={() => setShowTierPicker(false)}
           />
-          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), maxHeight: '84%', marginBottom: Math.max(0, insets.bottom) }]}>
+            <ScrollView showsVerticalScrollIndicator={false}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '選擇過午階梯' : isZh ? '选择过午阶梯' : tx(language, "Choose Fasting Tier")}
             </Text>
@@ -2586,6 +2587,7 @@ export const SettingsScreen: React.FC = () => {
             >
               <Text style={[styles.cancelButtonText, { color: colors.text }]}>{t.cancel}</Text>
             </TouchableOpacity>
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -2601,13 +2603,14 @@ export const SettingsScreen: React.FC = () => {
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowGoalPicker(false)}
       >
-        <View style={styles.modalOverlay}>
+        <View style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
             onPress={() => setShowGoalPicker(false)}
           />
-          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), maxHeight: '84%', marginBottom: Math.max(0, insets.bottom) }]}>
+            <ScrollView showsVerticalScrollIndicator={false}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '選擇當前目標' : isZh ? '选择当前目标' : tx(language, "Select Goal")}
             </Text>
@@ -2652,6 +2655,7 @@ export const SettingsScreen: React.FC = () => {
             >
               <Text style={[styles.cancelButtonText, { color: colors.text }]}>{t.cancel}</Text>
             </TouchableOpacity>
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -2669,14 +2673,15 @@ export const SettingsScreen: React.FC = () => {
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalOverlay}
+          style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
             onPress={() => setShowImportModal(false)}
           />
-          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), maxHeight: '84%', marginBottom: Math.max(0, insets.bottom) }]}>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '📥 從 JSON 恢復備份' : isZh ? '📥 从 JSON 恢复备份' : tx(language, "📥 Restore from Backup JSON")}
             </Text>
@@ -2802,6 +2807,7 @@ export const SettingsScreen: React.FC = () => {
             >
               <Text style={[styles.cancelButtonText, { color: colors.text }]}>{t.cancel}</Text>
             </TouchableOpacity>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>
@@ -2818,7 +2824,7 @@ export const SettingsScreen: React.FC = () => {
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalOverlay}
+          style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
           <Pressable
             accessible={false}
@@ -3002,7 +3008,7 @@ export const SettingsScreen: React.FC = () => {
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalOverlay}
+          style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
           <Pressable
             accessible={false}
@@ -3015,10 +3021,12 @@ export const SettingsScreen: React.FC = () => {
               {
                 backgroundColor: colors.card,
                 maxWidth: Math.min(rl.modalMaxWidth, 520),
+                maxHeight: '84%',
                 marginBottom: Math.max(0, insets.bottom),
               },
             ]}
           >
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '設置修行法號 / 暱稱' : isZh ? '设置修行法号 / 昵称' : tx(language, 'Edit Nickname')}
             </Text>
@@ -3121,6 +3129,7 @@ export const SettingsScreen: React.FC = () => {
                 </Text>
               </TouchableOpacity>
             </View>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>
