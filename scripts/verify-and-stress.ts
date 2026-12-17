@@ -35229,6 +35229,125 @@ async function main() {
     }
   );
 
+  await runSection(
+    '696. Sprint 604 — All 175 Global Sacred Sites 16-Locale Parity (+ in-ID & Prototype Resistance)',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const jaKanaRe = /[\u3040-\u30ff]/;
+      const koHangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+      const ruRe = /[\u0400-\u04ff]/;
+
+      const sampleSites = [
+        SACRED_SITES[0],
+        SACRED_SITES.find((s) => s.tradition === 'taoist') || SACRED_SITES[1],
+        SACRED_SITES.find((s) => s.tradition === 'mixed') || SACRED_SITES[2],
+        SACRED_SITES.find((s) => s.importance !== 'ancestral') || SACRED_SITES[3],
+      ];
+
+      for (const site of sampleSites) {
+        const enCopy = getLocalizedSacredSite(site, 'en');
+        for (const loc of locales) {
+          const copy = getLocalizedSacredSite(site, loc);
+          for (const val of [
+            copy.displayName,
+            copy.cityLabel,
+            copy.address,
+            copy.founded,
+            copy.steward,
+            copy.description,
+            copy.pilgrimageFocus,
+            copy.etiquette,
+          ]) {
+            assert.ok(val.trim().length > 0, `${loc} site ${site.id} empty field`);
+            assert.strictEqual(/guowu/i.test(val), false, `${loc} site ${site.id} leaked Guowu: ${val}`);
+          }
+
+          if (loc !== 'en' && loc !== 'zh' && loc !== 'zh-Hant') {
+            assert.notStrictEqual(copy.founded, enCopy.founded, `${loc} site ${site.id} founded fell back to EN`);
+            assert.notStrictEqual(copy.description, enCopy.description, `${loc} site ${site.id} description fell back to EN`);
+            assert.notStrictEqual(copy.pilgrimageFocus, enCopy.pilgrimageFocus, `${loc} site ${site.id} focus fell back to EN`);
+            assert.notStrictEqual(copy.etiquette, enCopy.etiquette, `${loc} site ${site.id} etiquette fell back to EN`);
+          }
+
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(copy.founded), `ja ${site.id} founded missing kana: ${copy.founded}`);
+            assert.ok(jaKanaRe.test(copy.description), `ja ${site.id} description missing kana`);
+            assert.ok(jaKanaRe.test(copy.pilgrimageFocus), `ja ${site.id} focus missing kana`);
+            assert.ok(jaKanaRe.test(copy.etiquette), `ja ${site.id} etiquette missing kana`);
+          } else if (loc === 'ko') {
+            for (const fld of [copy.founded, copy.steward, copy.description, copy.pilgrimageFocus, copy.etiquette]) {
+              assert.strictEqual(cjkRe.test(fld), false, `ko ${site.id} leaked CJK: ${fld}`);
+            }
+            assert.ok(koHangulRe.test(copy.description) && koHangulRe.test(copy.etiquette));
+          } else if (loc === 'ar') {
+            assert.ok(arRe.test(copy.description) && arRe.test(copy.etiquette));
+          } else if (loc === 'hi') {
+            assert.ok(hiRe.test(copy.description) && hiRe.test(copy.etiquette));
+          } else if (loc === 'th') {
+            assert.ok(thRe.test(copy.description) && thRe.test(copy.etiquette));
+          } else if (loc === 'ru') {
+            assert.ok(ruRe.test(copy.description) && ruRe.test(copy.etiquette));
+          }
+        }
+      }
+
+      // Sweep ALL 175 SACRED_SITES for zero empty/undefined/CJK leaks across extended locales
+      for (const site of SACRED_SITES) {
+        for (const loc of ['ja', 'ko', 'ar', 'id'] as const) {
+          const c = getLocalizedSacredSite(site, loc);
+          const allText = `${c.founded} ${c.steward} ${c.description} ${c.pilgrimageFocus} ${c.etiquette}`;
+          assert.ok(!allText.includes('undefined') && !allText.includes('function'), `${loc} ${site.id} leaked invalid token`);
+          assert.ok(c.description.trim().length > 10, `${loc} ${site.id} description too short`);
+          if (loc !== 'ja') {
+            assert.strictEqual(cjkRe.test(allText), false, `${loc} ${site.id} leaked CJK: ${allText}`);
+          }
+        }
+      }
+
+      // Prototype-key safety in extended locales
+      for (const loc of ['ja', 'ar', 'id'] as const) {
+        const safeSite = getLocalizedSacredSite(
+          { ...SACRED_SITES[0], tradition: 'constructor' as never, country: 'constructor', founded: '', abbot: '', steward: '' },
+          loc
+        );
+        const joined = `${safeSite.cityLabel} ${safeSite.founded} ${safeSite.steward} ${safeSite.description}`;
+        assert.ok(!joined.includes('undefined') && !joined.includes('function'), `${loc} prototype lookup leaked`);
+      }
+
+      // Legacy in-ID alias & zh-Hans-TW vs zh-TW parity
+      for (const site of sampleSites) {
+        assert.deepStrictEqual(
+          getLocalizedSacredSite(site, 'in-ID'),
+          getLocalizedSacredSite(site, 'id'),
+          `in-ID mismatch for site ${site.id}`
+        );
+      }
+      assert.strictEqual(getLocalizedSacredSite(SACRED_SITES[0], 'zh-Hans-TW').address, SACRED_SITES[0].address);
+      assert.ok(getLocalizedSacredSite(SACRED_SITES[0], 'zh-TW').description.includes('禪宗祖庭'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

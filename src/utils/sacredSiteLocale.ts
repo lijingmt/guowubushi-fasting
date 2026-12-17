@@ -1,6 +1,10 @@
 import type { Language } from '../i18n/translations';
 import type { SacredSite, SacredTradition } from '../types';
-import { isChineseLanguage } from './date';
+import {
+  isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
+} from './date';
 
 export interface LocalizedSacredSiteCopy {
   displayName: string;
@@ -317,14 +321,260 @@ export function toZhHantSacredSiteText(input: string): string {
     .split('__XILINHOULU__').join('西林后路');
 }
 
+export type SacredSiteExtendedLocale =
+  | 'ja'
+  | 'ko'
+  | 'fr'
+  | 'de'
+  | 'pt'
+  | 'it'
+  | 'ru'
+  | 'ar'
+  | 'hi'
+  | 'th'
+  | 'vi'
+  | 'id';
+
+export interface SacredSiteLocalePack {
+  internationalFallback: string;
+  traditions: Record<SacredTradition, string>;
+  traditionFallback: string;
+  foundedEst: (year: string) => string;
+  foundedAncestral: string;
+  foundedHistoric: string;
+  stewardDefault: string;
+  description: (tradLabel: string, locationJoin: string) => string;
+  focusAncestral: string;
+  focusDefault: string;
+  etiquette: string;
+}
+
+export const SACRED_SITE_I18N: Record<SacredSiteExtendedLocale, SacredSiteLocalePack> = {
+  ja: {
+    internationalFallback: '世界各地の聖地',
+    traditions: {
+      buddhist: '仏教の寺院',
+      taoist: '道教の道観',
+      mixed: '伝統の聖域',
+    },
+    traditionFallback: '伝統の聖域',
+    foundedEst: (year) => `${year}年ごろ創建`,
+    foundedAncestral: '由緒ある古刹の祖庭',
+    foundedHistoric: '歴史ある静修の聖地',
+    stewardDefault: '寺院管理事務局',
+    description: (tradLabel, locationJoin) =>
+      `${locationJoin}に佇む歴史的な${tradLabel}。NoonFastの世界巡礼マップにて、静かな呼吸・文化への内省・穏やかな日々の節制を育む聖地として紹介されています。`,
+    focusAncestral: '先師への静かな回向、坐禅の内観、穏やかな歩行瞑想。',
+    focusDefault: '静かな境内の散策、整った呼吸、雑念を手放した静修。',
+    etiquette: '境内では静かに過ごし、服装やマナーに配慮して写真撮影の案内を守りましょう。',
+  },
+  ko: {
+    internationalFallback: '세계 성지',
+    traditions: {
+      buddhist: '불교 사찰',
+      taoist: '도교 도관',
+      mixed: '전통 성지',
+    },
+    traditionFallback: '전통 성지',
+    foundedEst: (year) => `${year}년경 창건`,
+    foundedAncestral: '유서 깊은 고찰 조실 도량',
+    foundedHistoric: '역사적인 전통 수행 성지',
+    stewardDefault: '사찰 보존 관리회',
+    description: (tradLabel, locationJoin) =>
+      `${locationJoin}에 자리한 역사 깊은 ${tradLabel}로, NoonFast 세계 성지 순례 지도에서 고요한 호흡과 성찰, 절제 있는 일상을 기르는 도량으로 소개됩니다.`,
+    focusAncestral: '선대의 지혜를 기리는 고요한 좌선과 걷기 명상.',
+    focusDefault: '고요한 도량 묵상, 고른 호흡, 번잡함 없는 마음챙김.',
+    etiquette: '성스러운 공간에서는 정숙을 지키고 현지 복장과 촬영 안내를 존중해 주세요.',
+  },
+  fr: {
+    internationalFallback: 'Sanctuaire international',
+    traditions: {
+      buddhist: 'Monastère bouddhiste',
+      taoist: 'Sanctuaire taoïste',
+      mixed: 'Sanctuaire sacré syncrétique',
+    },
+    traditionFallback: 'Sanctuaire sacré',
+    foundedEst: (year) => `Fondé v. ${year}`,
+    foundedAncestral: 'Site ancestral historique',
+    foundedHistoric: 'Sanctuaire historique',
+    stewardDefault: 'Administration du sanctuaire',
+    description: (tradLabel, locationJoin) =>
+      `${tradLabel} historique situé à ${locationJoin}, mis en avant dans le parcours mondial NoonFast pour cultiver respiration calme, réflexion culturelle et sobriété sereine.`,
+    focusAncestral: 'Recueillement de lignée ancestrale, assise silencieuse et marche méditative.',
+    focusDefault: 'Contemplation paisible dans la cour, souffle régulier et pleine conscience sans distraction.',
+    etiquette: 'Parlez doucement, respectez les espaces sacrés ainsi que la tenue requise et suivez les règles photo.',
+  },
+  de: {
+    internationalFallback: 'Internationales Heiligtum',
+    traditions: {
+      buddhist: 'Buddhistisches Kloster',
+      taoist: 'Daoistisches Heiligtum',
+      mixed: 'Synkretisches Heiligtum',
+    },
+    traditionFallback: 'Heilige Stätte',
+    foundedEst: (year) => `Gegründet ca. ${year}`,
+    foundedAncestral: 'Historische Ahnenstätte',
+    foundedHistoric: 'Historisches Heiligtum',
+    stewardDefault: 'Verwaltung des Heiligtums',
+    description: (tradLabel, locationJoin) =>
+      `Geschichtsträchtiges ${tradLabel} in ${locationJoin}, vorgestellt auf der NoonFast-Weltpilgerkarte für ruhiges Atmen, kulturelle Besinnung und achtsame Mäßigung.`,
+    focusAncestral: 'Besinnung auf die Traditionslinie, stilles Sitzen und achtsame Gehmeditation.',
+    focusDefault: 'Stille Einkehr im Innenhof, gleichmäßiger Atem und ablenkungsfreie Achtsamkeit.',
+    etiquette: 'Sprich leise, achte die heiligen Räume sowie Kleidervorgaben und halte Fotoregeln vor Ort ein.',
+  },
+  pt: {
+    internationalFallback: 'Santuário internacional',
+    traditions: {
+      buddhist: 'Mosteiro budista',
+      taoist: 'Santuário taoista',
+      mixed: 'Santuário sagrado sincrético',
+    },
+    traditionFallback: 'Santuário sagrado',
+    foundedEst: (year) => `Fundado em ${year}`,
+    foundedAncestral: 'Sítio ancestral histórico',
+    foundedHistoric: 'Santuário histórico',
+    stewardDefault: 'Administração do santuário',
+    description: (tradLabel, locationJoin) =>
+      `${tradLabel} histórico localizado em ${locationJoin}, destacado na trilha mundial NoonFast para respiração tranquila, reflexão cultural e moderação consciente.`,
+    focusAncestral: 'Contemplação da linhagem ancestral, meditação sentada silenciosa e caminhada atenta.',
+    focusDefault: 'Reflexão serena no pátio, respiração estável e atenção plena sem distrações.',
+    etiquette: 'Fale baixo, respeite os espaços sagrados e a vestimenta adequada, seguindo as normas locais de fotos.',
+  },
+  it: {
+    internationalFallback: 'Santuario internazionale',
+    traditions: {
+      buddhist: 'Monastero buddhistico',
+      taoist: 'Santuario taoista',
+      mixed: 'Santuario sacro sincretico',
+    },
+    traditionFallback: 'Santuario sacro',
+    foundedEst: (year) => `Fondato nel ${year}`,
+    foundedAncestral: 'Sito ancestrale storico',
+    foundedHistoric: 'Santuario storico',
+    stewardDefault: 'Custodia del santuario',
+    description: (tradLabel, locationJoin) =>
+      `Storico ${tradLabel} situato a ${locationJoin}, presente nel percorso mondiale NoonFast per respirazione calma, riflessione culturale e sobrietà consapevole.`,
+    focusAncestral: 'Riflessione sul lignaggio antico, meditazione seduta in silenzio e camminata consapevole.',
+    focusDefault: 'Quietudine nel cortile, respiro regolare e presenza mentale priva di distrazioni.',
+    etiquette: 'Parla a bassa voce, rispetta gli ambienti sacri, il decoro nel vestire e le regole sulle fotografie.',
+  },
+  ru: {
+    internationalFallback: 'Международная святыня',
+    traditions: {
+      buddhist: 'Буддийский монастырь',
+      taoist: 'Даосская обитель',
+      mixed: 'Традиционная святыня',
+    },
+    traditionFallback: 'Священная обитель',
+    foundedEst: (year) => `Основан ок. ${year}`,
+    foundedAncestral: 'Древний родовой храм',
+    foundedHistoric: 'Историческая обитель',
+    stewardDefault: 'Попечительский совет обители',
+    description: (tradLabel, locationJoin) =>
+      `Исторический комплекс (${tradLabel}) в регионе ${locationJoin}, представленный на карте паломничества NoonFast для спокойного дыхания, культурного созерцания и умеренности.`,
+    focusAncestral: 'Почтение древней традиции, тихое сидение и осознанная неспешная ходьба.',
+    focusDefault: 'Тихое созерцание во дворе, ровное дыхание и осознанность без суеты.',
+    etiquette: 'Говорите тихо, соблюдайте уважение к святыням, дресс-коду и правилам фотосъёмки.',
+  },
+  ar: {
+    internationalFallback: 'مزار عالمي',
+    traditions: {
+      buddhist: 'دير بوذي',
+      taoist: 'معبد طاوي',
+      mixed: 'مزار روحي تقليدي',
+    },
+    traditionFallback: 'مزار مقدس',
+    foundedEst: (year) => `تأسس عام ${year}`,
+    foundedAncestral: 'موقع أثري عريق',
+    foundedHistoric: 'معلم تاريخي عريق',
+    stewardDefault: 'إدارة رعاية المزار',
+    description: (tradLabel, locationJoin) =>
+      `${tradLabel} تاريخي يقع في ${locationJoin}، مدرج ضمن مسار NoonFast العالمي للتأمل الهادئ، والتفكّر الثقافي، وضبط النفس الواعي.`,
+    focusAncestral: 'التأمل في الإرث العريق، والجلوس الصامت، والمشي الواعي بسكينة.',
+    focusDefault: 'تأمل هادئ في الساحات، وتنفّس منتظم، وحضور ذهني بعيد عن التشتت.',
+    etiquette: 'تحدث بهدوء، واحترم قدسية المكان وضوابط اللباس، والتزم بإرشادات التصوير المحلية.',
+  },
+  hi: {
+    internationalFallback: 'अंतरराष्ट्रीय पावन स्थल',
+    traditions: {
+      buddhist: 'बौद्ध विहार',
+      taoist: 'ताओ तीर्थस्थल',
+      mixed: 'प्राचीन पावन तीर्थ',
+    },
+    traditionFallback: 'पावन स्थल',
+    foundedEst: (year) => `स्थापना लगभग ${year}`,
+    foundedAncestral: 'प्राचीन ऐतिहासिक मूल पीठ',
+    foundedHistoric: 'ऐतिहासिक पावन स्थल',
+    stewardDefault: 'तीर्थ प्रबंधन न्यास',
+    description: (tradLabel, locationJoin) =>
+      `${locationJoin} में स्थित ऐतिहासिक ${tradLabel}, जिसे NoonFast विश्व तीर्थ यात्रा मानचित्र में शांत श्वास, सांस्कृतिक चिंतन और सचेत संयम के लिए संकलित किया गया है।`,
+    focusAncestral: 'प्राचीन परंपरा का स्मरण, मौन ध्यान आसन और सजग चक्रमण साधना।',
+    focusDefault: 'प्रांगण में शांत मनन, स्थिर श्वास और भटकाव-रहित सजगता।',
+    etiquette: 'मंदिर परिसर में धीमी वाणी रखें, मर्यादित वस्त्र पहनें और फ़ोटोग्राफ़ी नियमों का पालन करें।',
+  },
+  th: {
+    internationalFallback: 'ศาสนสถานนานาชาติ',
+    traditions: {
+      buddhist: 'วัดพุทธศาสนา',
+      taoist: 'อารามเต๋า',
+      mixed: 'ศาสนสถานโบราณ',
+    },
+    traditionFallback: 'ศาสนสถานศักดิ์สิทธิ์',
+    foundedEst: (year) => `สร้างราว ค.ศ. ${year}`,
+    foundedAncestral: 'อารามต้นสายประวัติศาสตร์',
+    foundedHistoric: 'ศาสนสถานสำคัญทางประวัติศาสตร์',
+    stewardDefault: 'คณะผู้ดูแลอาราม',
+    description: (tradLabel, locationJoin) =>
+      `${tradLabel}เก่าแก่ใน${locationJoin} บนเส้นทางจาริกธรรมโลกของ NoonFast เพื่อฝึกหายใจอย่างสงบ ใคร่ครวญวัฒนธรรม และสำรวมตนอย่างมีสติ`,
+    focusAncestral: 'น้อมระลึกสายธรรมดั้งเดิม นั่งสมาธิอย่างสงบ และเดินจงกรมอย่างมีสติ',
+    focusDefault: 'ทบทวนจิตใจในลานอารามอันสงบ หายใจสม่ำเสมอ และมีสติปราศจากสิ่งรบกวน',
+    etiquette: 'สำรวมวาจา แต่งกายสุภาพ เคารพสถานที่ศักดิ์สิทธิ์ และปฏิบัติตามกติกาการถ่ายภาพ',
+  },
+  vi: {
+    internationalFallback: 'Thánh địa quốc tế',
+    traditions: {
+      buddhist: 'Tổ đình Phật giáo',
+      taoist: 'Đạo quán cổ',
+      mixed: 'Thánh tích giao hòa',
+    },
+    traditionFallback: 'Thánh tích linh thiêng',
+    foundedEst: (year) => `Khởi lập khoảng ${year}`,
+    foundedAncestral: 'Cổ tự tổ đình lịch sử',
+    foundedHistoric: 'Thánh tích lịch sử',
+    stewardDefault: 'Ban quản lý di tích tự viện',
+    description: (tradLabel, locationJoin) =>
+      `${tradLabel} cổ kính tọa lạc tại ${locationJoin}, được giới thiệu trên bản đồ hành hương thế giới NoonFast để nuôi dưỡng hơi thở an tĩnh, chiêm nghiệm văn hóa và tiết chế chánh niệm.`,
+    focusAncestral: 'Chiêm nghiệm truyền thừa cổ xưa, tọa thiền tĩnh lặng và thiền hành chánh niệm.',
+    focusDefault: 'Tĩnh tâm nơi sân chùa thanh vắng, thở đều nhẹ nhàng và an trú không xao nhãng.',
+    etiquette: 'Giữ giọng nhẹ nhàng, tôn trọng không gian tôn nghiêm, trang phục lịch sự và tuân thủ quy định chụp ảnh.',
+  },
+  id: {
+    internationalFallback: 'Situs Suci Internasional',
+    traditions: {
+      buddhist: 'Wihara Buddhis',
+      taoist: 'Kelenteng / Petapaan Taois',
+      mixed: 'Situs Suci Sinkretik',
+    },
+    traditionFallback: 'Situs Suci Tradisional',
+    foundedEst: (year) => `Didirikan sekitar ${year}`,
+    foundedAncestral: 'Situs Leluhur Bersejarah',
+    foundedHistoric: 'Suaka Bersejarah',
+    stewardDefault: 'Pengurus Pelestarian Situs',
+    description: (tradLabel, locationJoin) =>
+      `${tradLabel} bersejarah yang terletak di ${locationJoin}, ditampilkan dalam jalur ziarah dunia NoonFast untuk olah napas tenang, refleksi budaya, dan pengendalian diri berkesadaran.`,
+    focusAncestral: 'Menghormati garis silsilah leluhur, duduk hening, dan meditasi jalan penuh kesadaran.',
+    focusDefault: 'Refleksi tenang di pelataran, napas teratur, dan kesadaran tanpa gangguan.',
+    etiquette: 'Berbicaralah pelan, hormati ruang suci beserta etika busana setempat, dan patuhi aturan fotografi.',
+  },
+};
+
 /**
- * Maps every SacredSite into fully localized UI copy so non-Chinese users see zero raw CJK leakage.
+ * Maps every SacredSite into fully localized UI copy across all 16 locales.
  */
-export function getLocalizedSacredSite(site: SacredSite, language: Language): LocalizedSacredSiteCopy {
-  const rawLang = typeof language === 'string' ? language.trim() : '';
-  const isHant = !/^zh[-_]hans\b/i.test(rawLang) && (rawLang === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(rawLang));
+export function getLocalizedSacredSite(site: SacredSite, language: Language | string): LocalizedSacredSiteCopy {
+  const isHant = isTraditionalChineseLanguage(language);
   const isZh = isChineseLanguage(language) || isHant;
-  const isEs = rawLang === 'es' || /^es[-_]/i.test(rawLang);
+  const isEs = isSpanishLanguage(language);
 
   if (isZh) {
     const zh = (val: string) => (isHant ? toZhHantSacredSiteText(val) : val);
@@ -340,12 +590,19 @@ export function getLocalizedSacredSite(site: SacredSite, language: Language): Lo
     };
   }
 
+  const rawLang = typeof language === 'string' ? language.trim() : '';
+  const baseLang = rawLang.toLowerCase().replace(/_/g, '-').split('-')[0];
+  const extKey = baseLang === 'in' ? 'id' : baseLang;
+  const extPack = !isEs && hasOwn(SACRED_SITE_I18N, extKey)
+    ? SACRED_SITE_I18N[extKey as SacredSiteExtendedLocale]
+    : undefined;
+
   const displayName = site.localName || site.name;
   const countryMap = isEs ? COUNTRY_ES : COUNTRY_EN;
   const countryLabel =
     (hasOwn(countryMap, site.country) ? countryMap[site.country] : undefined) ||
     asciiOrFallback(site.country) ||
-    'International';
+    (extPack ? extPack.internationalFallback : 'International');
   const provinceEn =
     site.province
       ? (hasOwn(PROVINCE_EN, site.province) ? PROVINCE_EN[site.province] : undefined) ||
@@ -383,8 +640,33 @@ export function getLocalizedSacredSite(site: SacredSite, language: Language): Lo
     };
   }
 
-  const tradLabel = hasOwn(TRADITION_EN, site.tradition) ? TRADITION_EN[site.tradition] : 'Sacred sanctuary';
   const yearMatch = site.founded?.match(/\d{3,4}(?:\s*BCE|\s*CE)?/i)?.[0];
+
+  if (extPack) {
+    const tradLabel = hasOwn(extPack.traditions, site.tradition)
+      ? extPack.traditions[site.tradition]
+      : extPack.traditionFallback;
+    return {
+      displayName,
+      cityLabel,
+      address: curated?.address || asciiOrFallback(site.address) || locationJoin,
+      founded: yearMatch
+        ? extPack.foundedEst(yearMatch)
+        : site.importance === 'ancestral'
+        ? extPack.foundedAncestral
+        : extPack.foundedHistoric,
+      steward:
+        asciiOrFallback(site.abbot) ||
+        asciiOrFallback(site.steward) ||
+        extPack.stewardDefault,
+      description: extPack.description(tradLabel, locationJoin),
+      pilgrimageFocus:
+        site.importance === 'ancestral' ? extPack.focusAncestral : extPack.focusDefault,
+      etiquette: extPack.etiquette,
+    };
+  }
+
+  const tradLabel = hasOwn(TRADITION_EN, site.tradition) ? TRADITION_EN[site.tradition] : 'Sacred sanctuary';
   return {
     displayName,
     cityLabel,
