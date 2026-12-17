@@ -230,7 +230,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
   }
 );
 
-export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
+export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = React.memo(({ embedded = false }) => {
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
   const { t, colors, stats, checkInRecords, practiceRecords, language, isDarkMode } = useApp();
@@ -1501,7 +1501,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       )}
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {

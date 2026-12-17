@@ -33,7 +33,7 @@ import {
 
 const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
 
-export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
+export const FriendsScreen: React.FC<{ embedded?: boolean }> = React.memo(({ embedded = false }) => {
   const rl = useResponsiveLayout();
   const { colors, t, language, isDarkMode, retentionState } = useApp();
   const onlineDotColor = isDarkMode ? '#4ADE80' : '#16A34A';
@@ -830,7 +830,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
       <View style={{ height: vs(40) }} />
     </ScrollView>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -12,9 +12,56 @@ import { tx } from '../i18n/uiPhrasebook';
 
 type JourneyTab = 'pilgrimage' | 'leaderboard' | 'buddies';
 
+const JourneyBuddiesTabButton = React.memo(
+  ({
+    label,
+    active,
+    primaryColor,
+    inactiveTextColor,
+    onSelect,
+  }: {
+    label: string;
+    active: boolean;
+    primaryColor: string;
+    inactiveTextColor: string;
+    onSelect: (tabId: JourneyTab) => void;
+  }) => {
+    const { friendRequests } = useSocial();
+    const badgeCount = friendRequests.length;
+    const labelText = badgeCount > 0 ? `${label} (${badgeCount})` : label;
+    return (
+      <TouchableOpacity
+        accessibilityRole="tab"
+        accessibilityState={{ selected: active }}
+        accessibilityLabel={labelText}
+        style={[
+          styles.segmentButton,
+          active && { backgroundColor: primaryColor },
+        ]}
+        onPress={() => {
+          void Haptics.selectionAsync().catch(() => {});
+          onSelect('buddies');
+        }}
+        activeOpacity={0.8}
+      >
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.82}
+          style={[
+            styles.segmentText,
+            { color: active ? '#FFFFFF' : inactiveTextColor },
+          ]}
+        >
+          {labelText}
+        </Text>
+      </TouchableOpacity>
+    );
+  }
+);
+
 export const JourneyScreen: React.FC = () => {
   const { colors, language } = useApp();
-  const { friendRequests } = useSocial();
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
   const [activeTab, setActiveTab] = useState<JourneyTab>('pilgrimage');
@@ -23,33 +70,36 @@ export const JourneyScreen: React.FC = () => {
     leaderboard: false,
     buddies: false,
   });
-  const handleSelectTab = (tabId: JourneyTab) => {
+  const handleSelectTab = useCallback((tabId: JourneyTab) => {
     setActiveTab(tabId);
     setVisitedTabs((prev) =>
       Object.prototype.hasOwnProperty.call(prev, tabId) && prev[tabId]
         ? prev
         : { ...prev, [tabId]: true }
     );
-  };
+  }, []);
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const isEs = langLower === 'es' || langLower.startsWith('es-');
 
-  const tabs: { id: JourneyTab; label: string }[] = [
-    {
-      id: 'pilgrimage',
-      label: isHant ? '雲行腳' : isZh ? '云行脚' : isEs ? 'Ruta' : tx(language, "Pilgrimage"),
-    },
-    {
-      id: 'leaderboard',
-      label: isZh ? '排行榜' : isEs ? 'Ranking' : tx(language, "Ranking"),
-    },
-    {
-      id: 'buddies',
-      label: isHant ? '結伴搭子' : isZh ? '结伴搭子' : isEs ? 'Compañeros' : tx(language, "Buddies"),
-    },
-  ];
+  const tabs: { id: JourneyTab; label: string }[] = useMemo(
+    () => [
+      {
+        id: 'pilgrimage',
+        label: isHant ? '雲行腳' : isZh ? '云行脚' : isEs ? 'Ruta' : tx(language, "Pilgrimage"),
+      },
+      {
+        id: 'leaderboard',
+        label: isZh ? '排行榜' : isEs ? 'Ranking' : tx(language, "Ranking"),
+      },
+      {
+        id: 'buddies',
+        label: isHant ? '結伴搭子' : isZh ? '结伴搭子' : isEs ? 'Compañeros' : tx(language, "Buddies"),
+      },
+    ],
+    [isHant, isZh, isEs, language]
+  );
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -80,14 +130,24 @@ export const JourneyScreen: React.FC = () => {
         >
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
-            const badgeCount = tab.id === 'buddies' ? friendRequests.length : 0;
-            const labelText = badgeCount > 0 ? `${tab.label} (${badgeCount})` : tab.label;
+            if (tab.id === 'buddies') {
+              return (
+                <JourneyBuddiesTabButton
+                  key={tab.id}
+                  label={tab.label}
+                  active={active}
+                  primaryColor={colors.primary}
+                  inactiveTextColor={colors.textSecondary}
+                  onSelect={handleSelectTab}
+                />
+              );
+            }
             return (
               <TouchableOpacity
                 key={tab.id}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
-                accessibilityLabel={labelText}
+                accessibilityLabel={tab.label}
                 style={[
                   styles.segmentButton,
                   active && { backgroundColor: colors.primary },
@@ -107,7 +167,7 @@ export const JourneyScreen: React.FC = () => {
                     { color: active ? '#FFFFFF' : colors.textSecondary },
                   ]}
                 >
-                  {labelText}
+                  {tab.label}
                 </Text>
               </TouchableOpacity>
             );

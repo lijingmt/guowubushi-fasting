@@ -25951,6 +25951,29 @@ async function main() {
     }
   );
 
+  // 534. JourneyScreen PartyKit Re-Render Shield & Embedded Tab Screen React.memo Isolation
+  await runSection(
+    '534. JourneyScreen PartyKit Re-Render Shield & Embedded Tab Screen React.memo Isolation',
+    async () => {
+      const journeySrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/JourneyScreen.tsx'), 'utf8');
+      const mapSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/TempleMapScreen.tsx'), 'utf8');
+      const lbSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+      const friendsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/FriendsScreen.tsx'), 'utf8');
+
+      const journeyMainStart = journeySrc.indexOf('export const JourneyScreen');
+      assert.ok(journeyMainStart !== -1);
+      const journeyBefore = journeySrc.slice(0, journeyMainStart);
+      const journeyMain = journeySrc.slice(journeyMainStart);
+      assert.ok(journeyBefore.includes('React.memo') && journeyBefore.includes('useSocial()'), 'useSocial should be isolated in React.memo tab button');
+      assert.ok(!journeyMain.includes('useSocial('), 'JourneyScreen main body must not subscribe directly to useSocial()');
+      assert.ok(journeyMain.includes('useCallback') && journeyMain.includes('useMemo'));
+
+      assert.ok(mapSrc.includes('export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo('));
+      assert.ok(lbSrc.includes('export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = React.memo('));
+      assert.ok(friendsSrc.includes('export const FriendsScreen: React.FC<{ embedded?: boolean }> = React.memo('));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

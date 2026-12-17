@@ -169,7 +169,7 @@ const spreadMapPoints = (sites: SacredSite[]): Record<string, { x: number; y: nu
   }, Object.create(null) as Record<string, { x: number; y: number }>);
 };
 
-export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
+export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo(({ embedded = false }) => {
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
   const rawSvgId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -1851,7 +1851,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
       )}
     </View>
   );
-};
+});
 
 const InfoTile = ({
   label,
