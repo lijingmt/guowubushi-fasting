@@ -221,6 +221,9 @@ export const QiZhengScreen: React.FC = () => {
           return (
             <TouchableOpacity
               key={`hit-${slot.hour}`}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: slot.hour === selectedHour }}
+              accessibilityLabel={`${slot.hour}:00`}
               onPress={() => {
                 Haptics.selectionAsync();
                 setSelectedHour(slot.hour);
@@ -323,6 +326,9 @@ export const QiZhengScreen: React.FC = () => {
           return (
             <TouchableOpacity
               key={`row-${slot.hour}`}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: isSel }}
+              accessibilityLabel={`${slot.hour}:00`}
               style={[
                 styles.timelineRow,
                 {

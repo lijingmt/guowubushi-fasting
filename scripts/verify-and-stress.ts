@@ -7479,7 +7479,7 @@ async function main() {
     assert.ok(statsSrc.includes('buildPractitionerCurvePayload'), 'StatsScreen missing buildPractitionerCurvePayload');
     assert.ok(statsSrc.includes('accessibilityRole="tablist"'), 'StatsScreen missing tablist accessibilityRole');
     const tabMatches = statsSrc.match(/accessibilityRole="tab"/g) || [];
-    assert.equal(tabMatches.length, 4, `Expected 4 accessible tabs in StatsScreen, got ${tabMatches.length}`);
+    assert.equal(tabMatches.length, 5, `Expected 5 accessible tabs in StatsScreen (4 viewMode + 7/30/90 wellness window), got ${tabMatches.length}`);
     const stateMatches = statsSrc.match(/accessibilityState=\{\{ selected: viewMode === '/g) || [];
     assert.equal(stateMatches.length, 4, `Expected 4 tab accessibilityState bindings in StatsScreen, got ${stateMatches.length}`);
 
@@ -8453,6 +8453,39 @@ async function main() {
       sundialSrc.includes('accessibilityRole="button"'),
       'SundialCompassCard missing radio/tablist/tab/button VoiceOver roles'
     );
+  });
+
+  await runSection('147. Sprint 55: 100% VoiceOver Role Coverage Across 6 Core Screens (QiZheng, Bedtime, Cantongqi, Home, Stats, TempleMap)', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const targetScreens = [
+      'src/screens/QiZhengScreen.tsx',
+      'src/screens/BedtimeListeningScreen.tsx',
+      'src/screens/CantongqiScreen.tsx',
+      'src/screens/HomeScreen.tsx',
+      'src/screens/StatsScreen.tsx',
+      'src/screens/TempleMapScreen.tsx',
+    ];
+    for (const rel of targetScreens) {
+      const src = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+      const toCount = (src.match(/<TouchableOpacity\b/g) || []).length;
+      const roleCount = (src.match(/accessibilityRole=/g) || []).length;
+      assert.ok(toCount > 0 && roleCount >= toCount, `${rel} has ${toCount} TouchableOpacity controls vs only ${roleCount} accessibilityRole= annotations`);
+      const matches = src.match(/<TouchableOpacity\b[\s\S]{0,600}?accessibilityRole=/g) || [];
+      assert.strictEqual(
+        matches.length,
+        toCount,
+        `${rel} has ${toCount} <TouchableOpacity> blocks but only ${matches.length} carry an inline accessibilityRole=`
+      );
+    }
+
+    const qzSrc = fs.readFileSync(path.join(rootDir, 'src/screens/QiZhengScreen.tsx'), 'utf8');
+    assert.ok(qzSrc.includes('accessibilityRole="tab"') && qzSrc.includes('accessibilityRole="radio"'), 'QiZhengScreen missing tab/radio roles');
+
+    const homeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/HomeScreen.tsx'), 'utf8');
+    assert.ok(homeSrc.includes('accessibilityState={{ expanded: courseExpanded }}'), 'HomeScreen course accordion missing expanded state');
+
+    const cantSrc = fs.readFileSync(path.join(rootDir, 'src/screens/CantongqiScreen.tsx'), 'utf8');
+    assert.ok(cantSrc.includes('accessibilityState={{ expanded }}'), 'CantongqiScreen 24h accordion missing expanded state');
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

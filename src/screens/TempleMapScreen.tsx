@@ -1345,12 +1345,15 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
         </View>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+      <ScrollView horizontal accessibilityRole="tablist" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
         {PILGRIMAGE_ROUTES.map((route) => {
           const active = route.id === pilgrimage.route.id;
           return (
             <TouchableOpacity
               key={route.id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={isZh ? route.nameZh : tx(language, route.nameEn)}
               style={[
                 styles.filterChip,
                 {
@@ -1403,6 +1406,9 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
           return (
             <TouchableOpacity
               key={stop.stampId}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isPinned }}
+              accessibilityLabel={`${isZh ? stop.stampTextZh : tx(language, stop.stampTextEn)} (${stop.distanceKm}km)`}
               style={[
                 styles.stampPill,
                 {
@@ -1480,6 +1486,8 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               <View style={styles.affiliationBannerBtns}>
                 {affiliatedSite && (
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={affiliationCopy.locateBtn}
                     style={[styles.miniBannerBtn, { backgroundColor: '#C68B3318', borderColor: '#C68B3355' }]}
                     onPress={() => {
                       void Haptics.selectionAsync();
@@ -1498,6 +1506,8 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                   </TouchableOpacity>
                 )}
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={affiliationCopy.clearBtn}
                   style={[styles.miniBannerBtn, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
                   onPress={() => {
                     void Haptics.selectionAsync();
@@ -1513,8 +1523,11 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
             )}
           </View>
 
-          <View style={styles.affiliationActionRow}>
+          <View accessibilityRole="tablist" style={styles.affiliationActionRow}>
             <TouchableOpacity
+              accessibilityRole="tab"
+              accessibilityState={{ selected: affiliation?.role === 'home_lay' }}
+              accessibilityLabel={affiliation?.role === 'home_lay' ? affiliationCopy.homeLayActiveBtn : affiliationCopy.homeLayBtn}
               style={[
                 styles.affiliationRoleBtn,
                 {
@@ -1538,6 +1551,9 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
             </TouchableOpacity>
 
             <TouchableOpacity
+              accessibilityRole="tab"
+              accessibilityState={{ selected: affiliation?.role === 'custom' || showCustomStatusEditor }}
+              accessibilityLabel={affiliationCopy.customBtn}
               style={[
                 styles.affiliationRoleBtn,
                 {
@@ -1573,7 +1589,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
 
           {showCustomStatusEditor && (
             <View style={{ gap: vs(7), paddingTop: vs(4) }}>
-              <View style={styles.affiliationActionRow}>
+              <View accessibilityRole="tablist" style={styles.affiliationActionRow}>
                 {CUSTOM_STATUS_PRESETS.map((preset) => {
                   const presetText =
                     language === 'zh-Hant'
@@ -1587,6 +1603,9 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                   return (
                     <TouchableOpacity
                       key={preset.id}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: active }}
+                      accessibilityLabel={presetText}
                       style={[
                         styles.miniBannerBtn,
                         {
@@ -1644,6 +1663,8 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                   ]}
                 />
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={affiliationCopy.saveCustomBtn}
                   style={[styles.saveTitleBtn, { backgroundColor: colors.primary, borderColor: colors.primary }]}
                   onPress={() => handleSaveCustomStatus()}
                 >

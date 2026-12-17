@@ -867,6 +867,14 @@ export const HomeScreen: React.FC = () => {
       <WellnessCard />
 
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={
+          isZh
+            ? `🪷 一念代万念 · 7 日「一念不生」免费 (Day ${stillMindProgress.currentDay}/7)`
+            : isEs
+            ? `🪷 MENTE SERENA 7D · GRATIS (Día ${stillMindProgress.currentDay}/7)`
+            : txf(language, "🪷 ONE-ANCHOR STILL MIND · FREE (Day {0}/7)", stillMindProgress.currentDay)
+        }
         style={{
           backgroundColor: colors.card,
           borderRadius: rs(14),
@@ -907,6 +915,9 @@ export const HomeScreen: React.FC = () => {
         </Text>
       </TouchableOpacity>
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityState={{ expanded: courseExpanded }}
+        accessibilityLabel={courseLesson.title}
         onPress={() => {
           Haptics.selectionAsync();
           setCourseExpanded((prev) => !prev);
@@ -953,6 +964,8 @@ export const HomeScreen: React.FC = () => {
 
       <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(12) }}>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={isZh ? '🌬️ 呼吸光球' : tx(language, "🌬️ Breath")}
           onPress={() => {
             Haptics.selectionAsync();
             setBreathworkInitialTab('breathwork');
@@ -974,6 +987,8 @@ export const HomeScreen: React.FC = () => {
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={isZh ? '🌙 20分小憩' : tx(language, "🌙 Power Nap")}
           onPress={() => {
             Haptics.selectionAsync();
             setBreathworkInitialTab('nap');
@@ -996,6 +1011,8 @@ export const HomeScreen: React.FC = () => {
         </TouchableOpacity>
         {isZh && (
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={'🎧 经典导读'}
             onPress={() => {
               Haptics.selectionAsync();
               setShowAudioGuideModal(true);
@@ -1020,6 +1037,8 @@ export const HomeScreen: React.FC = () => {
 
       {isZh && (
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={'🌙 2000集佛道儒医立体声藏经阁 · 离线内置 + 同步高亮（全免费）'}
           onPress={() => {
             Haptics.selectionAsync();
             navigation.navigate('BedtimeListening');
@@ -1049,8 +1068,13 @@ export const HomeScreen: React.FC = () => {
       )}
 
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={isZh ? '今日修行' : isEs ? 'Práctica Diaria' : tx(language, "Daily Practice")}
         style={[styles.retentionCard, { backgroundColor: colors.card }]}
-        onPress={() => navigation.navigate('Retention')}
+        onPress={() => {
+          Haptics.selectionAsync();
+          navigation.navigate('Retention');
+        }}
         activeOpacity={0.86}
       >
         <View style={styles.retentionTopRow}>
@@ -1111,6 +1135,8 @@ export const HomeScreen: React.FC = () => {
       {/* Share button */}
       {hasCheckedToday && todayCheckIn?.completed && (
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={t.shareToMoments}
           style={[styles.shareButton, { backgroundColor: colors.primary }]}
           onPress={handleShare}
         >

@@ -494,6 +494,14 @@ export const StatsScreen: React.FC = () => {
           >
           <View style={rl.isDualColumn ? { flex: 1 } : undefined}>
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={
+              isZh
+                ? '本周「断食 × 禅修」身心洞察报告'
+                : isEs
+                ? 'Resumen Semanal Ayuno × Meditación'
+                : tx(language, "Weekly Fasting × Meditation Insight")
+            }
             activeOpacity={0.84}
             onPress={() => {
               Haptics.selectionAsync();
@@ -560,6 +568,14 @@ export const StatsScreen: React.FC = () => {
           </TouchableOpacity>
 
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={
+              isZh
+                ? `经典听经覆盖 · ${scriptureSummary.coveredClassics}/${scriptureSummary.totalClassics} 部 (${scriptureSummary.coveragePercent}%)`
+                : isEs
+                ? `Sutras Cubiertos · ${scriptureSummary.coveredClassics}/${scriptureSummary.totalClassics}`
+                : txf(language, "Classics Coverage · {0}/{1}", scriptureSummary.coveredClassics, scriptureSummary.totalClassics)
+            }
             activeOpacity={0.84}
             onPress={() => {
               Haptics.selectionAsync();
@@ -674,7 +690,18 @@ export const StatsScreen: React.FC = () => {
                     </View>
                   </View>
                   {locked ? (
-                    <TouchableOpacity onPress={() => openProStore(undefined, 'pro')} activeOpacity={0.8}>
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        isZh
+                          ? '解锁 Pro 查看你的「欲念高峰·体重平台破局·连胜抗波动」专属一句归因建议 ›'
+                          : isEs
+                          ? 'Desbloquea Pro para ver tu análisis de antojos, mesetas y racha ›'
+                          : tx(language, "Unlock Pro to view craving peak, weight plateau & streak insights ›")
+                      }
+                      onPress={() => openProStore(undefined, 'pro')}
+                      activeOpacity={0.8}
+                    >
                       <Text style={{ fontSize: 12, color: colors.textSecondary, lineHeight: 17 }}>
                         {isZh
                           ? '解锁 Pro 查看你的「欲念高峰·体重平台破局·连胜抗波动」专属一句归因建议 ›'
@@ -824,6 +851,8 @@ export const StatsScreen: React.FC = () => {
               </View>
             </View>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '📜 生成近 30 日蜕变战报' : isEs ? '📜 Reporte de 30 Días' : tx(language, "📜 30-Day Transformation Report")}
               style={{
                 marginTop: 12,
                 paddingVertical: 10,
@@ -866,7 +895,16 @@ export const StatsScreen: React.FC = () => {
               <Text style={[styles.chartTitle, { color: colors.text, marginBottom: 0 }]}>
                 {isZh ? '🎯 目标体重进度' : isEs ? '🎯 Peso Objetivo' : tx(language, "🎯 Target Weight Progress")}
               </Text>
-              <TouchableOpacity onPress={openTargetWeightEditor}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={
+                  settings.targetWeightKg
+                    ? isZh ? '修改目标' : isEs ? 'Editar' : tx(language, "Edit Goal")
+                    : isZh ? '+ 设定目标' : isEs ? '+ Definir' : tx(language, "+ Set Goal")
+                }
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                onPress={openTargetWeightEditor}
+              >
                 <Text style={{ fontSize: 13, fontWeight: '700', color: colors.primary }}>
                   {settings.targetWeightKg
                     ? isZh ? '修改目标' : isEs ? 'Editar' : tx(language, "Edit Goal")
@@ -1010,13 +1048,16 @@ export const StatsScreen: React.FC = () => {
 
       {viewMode === 'wellness' && (
         <>
-          <View style={[styles.tabContainer, { backgroundColor: colors.card, marginBottom: 12 }]}>
+          <View accessibilityRole="tablist" style={[styles.tabContainer, { backgroundColor: colors.card, marginBottom: 12 }]}>
             {([7, 30, 90] as const).map((days) => {
               const locked = !isProUnlocked && isProWellnessWindow(days);
               const active = !locked && wellnessWindow === days;
               return (
                 <TouchableOpacity
                   key={days}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={isZh ? `近 ${days} 日` : `${days}D`}
                   style={[styles.tab, active && [styles.tabActive, { backgroundColor: colors.primary }]]}
                   onPress={() => {
                     Haptics.selectionAsync();
@@ -1089,6 +1130,8 @@ export const StatsScreen: React.FC = () => {
                   {isZh ? '❤️ Apple Health 体征联动' : isEs ? '❤️ Apple Health' : tx(language, "❤️ Apple Health")}
                 </Text>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={isZh ? '同步健康数据' : isEs ? 'Sincronizar' : tx(language, "Sync Now")}
                   style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: colors.primary + '1A' }}
                   onPress={() => {
                     Haptics.selectionAsync();

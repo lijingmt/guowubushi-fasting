@@ -1638,6 +1638,8 @@ export const BedtimeListeningScreen: React.FC = () => {
           }}
         >
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={isZh ? `继续上次听到：${latestResumeEntry.titleZh}` : `${intlUi.resumePrefix}: ${latestResumeEntry.titleEn}`}
             onPress={() => {
               Haptics.selectionAsync();
               void playItem(latestResumeEntry);
@@ -1656,6 +1658,8 @@ export const BedtimeListeningScreen: React.FC = () => {
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={isZh ? '从头听' : intlUi.restartBtn}
             onPress={() => {
               Haptics.selectionAsync();
               void playItem(latestResumeEntry, undefined, true);
@@ -1697,6 +1701,9 @@ export const BedtimeListeningScreen: React.FC = () => {
               return (
                 <TouchableOpacity
                   key={card.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isCurrent }}
+                  accessibilityLabel={card.shortTitle}
                   onPress={() => {
                     Haptics.selectionAsync();
                     void playItem(entry);
@@ -1807,6 +1814,8 @@ export const BedtimeListeningScreen: React.FC = () => {
           <View style={{ flexDirection: 'row', gap: rs(8), alignItems: 'center' }}>
             {filter !== 'all' && filter !== 'featured' && (
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? `在全部 ${totalCatalogCount} 部中搜索` : `${intlUi.searchAllLabel} (${totalCatalogCount})`}
                 onPress={() => {
                   Haptics.selectionAsync();
                   setFilter('all');
@@ -1818,6 +1827,8 @@ export const BedtimeListeningScreen: React.FC = () => {
               </TouchableOpacity>
             )}
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '重置' : intlUi.resetBtn}
               onPress={() => {
                 Haptics.selectionAsync();
                 setSearchQuery('');
@@ -2672,6 +2683,9 @@ export const BedtimeListeningScreen: React.FC = () => {
               return (
                 <TouchableOpacity
                   key={`${selectedItem.id}_m_${line.index}`}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isActive }}
+                  accessibilityLabel={line.text}
                   onLayout={(ev) => {
                     lineYMapRef.current[line.index] = ev.nativeEvent.layout.y;
                   }}

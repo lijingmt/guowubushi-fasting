@@ -814,6 +814,9 @@ export const CantongqiScreen: React.FC = () => {
                   return (
                     <TouchableOpacity
                       key={item.shichenIndex}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected }}
+                      accessibilityLabel={`${isZh ? item.branchZh : item.branchEs.split(' ')[0]} · ${isZh ? item.hexagramZh.split(' · ')[1] || item.hexagramZh : tx(language, item.hexagramEn).split(' ')[0]}`}
                       activeOpacity={0.8}
                       style={[
                         styles.cell12,
@@ -873,6 +876,9 @@ export const CantongqiScreen: React.FC = () => {
                       ]}
                     >
                       <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded }}
+                        accessibilityLabel={`${entry.timeRange} ${entrySlot.hexagramSymbol} ${isZh ? entry.keLabelZh.split('（')[0] : isEs ? entry.keLabelEs : tx(language, entry.keLabelEn)}`}
                         activeOpacity={0.82}
                         onPress={() => {
                           Haptics.selectionAsync();
@@ -939,6 +945,8 @@ export const CantongqiScreen: React.FC = () => {
 
                           <View style={{ flexDirection: 'row', gap: rs(6), marginTop: vs(4) }}>
                             <TouchableOpacity
+                              accessibilityRole="button"
+                              accessibilityLabel={isZh ? `照此静坐 (${entry.outline.recommendedMin}m)` : isEs ? `Meditar (${entry.outline.recommendedMin}m)` : txf(language, "Sit ({0}m)", entry.outline.recommendedMin)}
                               style={[styles.miniActionBtn, { backgroundColor: pMeta.color, flex: 1 }]}
                               onPress={() => launchSitForHour(entry.hour, entry.outline.recommendedMin)}
                             >
@@ -947,6 +955,8 @@ export const CantongqiScreen: React.FC = () => {
                               </Text>
                             </TouchableOpacity>
                             <TouchableOpacity
+                              accessibilityRole="button"
+                              accessibilityLabel={isZh ? '原文' : isEs ? 'Texto' : tx(language, "Passage")}
                               style={[styles.miniActionBtn, { backgroundColor: colors.card, borderColor: colors.primary, borderWidth: 1 }]}
                               onPress={() =>
                                 openBookAt(
@@ -960,8 +970,11 @@ export const CantongqiScreen: React.FC = () => {
                               </Text>
                             </TouchableOpacity>
                             <TouchableOpacity
+                              accessibilityRole="button"
+                              accessibilityLabel={isZh ? '设为主视图' : tx(language, "Focus")}
                               style={[styles.miniActionBtn, { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1 }]}
                               onPress={() => {
+                                Haptics.selectionAsync();
                                 selectHour(entry.hour);
                                 setSectionTab('hourly');
                               }}
@@ -998,6 +1011,8 @@ export const CantongqiScreen: React.FC = () => {
                   </View>
                 </View>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={isZh ? '📖 纳甲原文' : isEs ? '📖 Texto' : tx(language, "📖 Passage")}
                   style={[styles.miniOutlineBtn, { borderColor: colors.primary }]}
                   onPress={() => openBookAt(lunar.chapterId, isZh ? lunar.phaseTitleZh : tx(language, lunar.phaseTitleEn))}
                 >
@@ -1041,6 +1056,8 @@ export const CantongqiScreen: React.FC = () => {
                         {st.icon} {isZh ? st.titleZh : isEs ? st.titleEs : tx(language, st.titleEn)}
                       </Text>
                       <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel={isZh ? '📖 原文' : isEs ? '📖 Ver' : tx(language, "📖 Text")}
                         style={[styles.miniOutlineBtn, { borderColor: colors.primary }]}
                         onPress={() => openBookAt(st.chapterId, isZh ? st.titleZh : tx(language, st.titleEn))}
                       >
@@ -1120,6 +1137,8 @@ export const CantongqiScreen: React.FC = () => {
                 {filteredChapters.map((ch) => (
                   <TouchableOpacity
                     key={ch.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={isZh ? ch.titleZh : isEs ? ch.titleEs : tx(language, ch.titleEn)}
                     style={[styles.chapterIndexRow, { backgroundColor: colors.backgroundSecondary }]}
                     onPress={() =>
                       openBookAt(ch.id, isZh ? ch.chapterLabelZh : isEs ? ch.chapterLabelEs : tx(language, ch.chapterLabelEn))
