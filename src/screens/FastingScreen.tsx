@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useMemo, useState, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform, Linking } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { FastingTimerCard } from '../components/FastingTimerCard';
@@ -7,6 +7,7 @@ import { SeasonalNutritionCard } from '../components/SeasonalNutritionCard';
 import { Card } from '../components/Card';
 import { StatCard } from '../components/StatCard';
 import { responsiveSize, fs, rs, vs, useResponsiveLayout } from '../theme/responsive';
+import { formatMeditationDurationParts } from '../utils/meditationShareFormat';
 import { LinearGradient } from 'expo-linear-gradient';
 import { captureRef } from 'react-native-view-shot';
 import QRCode from 'react-native-qrcode-svg';
@@ -43,16 +44,9 @@ export const FastingScreen: React.FC = () => {
   const getWeightUnitLabel = () => (useLb ? 'lb' : isZh ? '公斤' : 'kg');
 
   const formatMinutes = (minutes: number): string => {
-    // 对于小于1分钟的，显示0分钟
     const mins = Math.floor(minutes);
     if (mins >= 60) {
-      const hours = Math.floor(mins / 60);
-      const remainingMins = mins % 60;
-      return (language === 'zh' || language === 'zh-Hant')
-        ? `${hours}小时${remainingMins > 0 ? remainingMins + '分钟' : ''}`
-        : language === 'es'
-        ? `${hours}h${remainingMins > 0 ? ' ' + remainingMins + 'min' : ''}`
-        : `${hours}h${remainingMins > 0 ? ' ' + remainingMins + 'min' : ''}`;
+      return formatMeditationDurationParts(mins, language).compact;
     }
     return `${mins}`;
   };
@@ -179,12 +173,13 @@ export const FastingScreen: React.FC = () => {
     }
   };
 
-  const styles = createStyles();
+  const styles = useMemo(() => createStyles(), []);
 
   return (
     <View style={{ flex: 1 }}>
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.background }}
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.content,
           {
@@ -210,6 +205,8 @@ export const FastingScreen: React.FC = () => {
 
         {/* Craving / Hunger Rescue Entry */}
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '此刻想吃东西？开启抗饿冲浪' : tx(language, "🌊 Craving Wave? Start 15m Rescue")}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
@@ -223,7 +220,10 @@ export const FastingScreen: React.FC = () => {
             marginBottom: 14,
           }}
           activeOpacity={0.85}
-          onPress={() => setShowHungerRescue(true)}
+          onPress={() => {
+            Haptics.selectionAsync();
+            setShowHungerRescue(true);
+          }}
         >
           <View style={{ flex: 1, paddingRight: 10 }}>
             <Text style={{ fontSize: 15, fontWeight: '700', color: '#F5EFE6' }}>
@@ -244,6 +244,8 @@ export const FastingScreen: React.FC = () => {
         {/* Share button - only show if user has fasting data */}
         {stats.totalSingleFastingSessions > 0 && (
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '分享禁食成就' : language === 'es' ? 'Compartir Logro' : tx(language, "Share Achievement")}
             style={[styles.shareButton, { backgroundColor: colors.primary }]}
             onPress={handleShare}
           >
@@ -267,7 +269,7 @@ export const FastingScreen: React.FC = () => {
           <StatCard
             title={getTotalTimeLabel()}
             value={formatMinutes(stats.totalSingleFastingMinutes)}
-            unit={getMinutesLabel()}
+            unit={stats.totalSingleFastingMinutes >= 60 ? '' : getMinutesLabel()}
             icon="⏰"
             colors={['#4CAF50', '#8BC34A']}
           />

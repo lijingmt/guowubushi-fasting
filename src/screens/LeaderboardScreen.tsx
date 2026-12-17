@@ -252,6 +252,8 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       friendsScope: isHant ? '👥 僅看道友' : isZh ? '👥 仅看道友' : tx(language, 'Friends Only'),
       foundCount: (n: number) => (isZh ? `${n} 位` : txf(language, '{0} found', n)),
       topPct: (pct: number) => (isZh ? `前 ${pct}%` : txf(language, 'Top {0}%', pct)),
+      noFriendsRanked: isHant ? '本週期暫無道友上榜' : isZh ? '本周期暂无道友上榜' : tx(language, 'No friends ranked in this period yet'),
+      showAll: isHant ? '查看全部榜單' : isZh ? '查看全部榜单' : tx(language, 'Show All'),
     }),
     [isZh, isHant, language]
   );
@@ -914,8 +916,31 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
           podiumRows.length === 0 ? (
             <View style={styles.emptyContainer}>
               <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                {isSearching ? ui.noSearchResults : t.noLeaderboardData}
+                {isSearching
+                  ? ui.noSearchResults
+                  : scope === 'friends'
+                  ? ui.noFriendsRanked
+                  : t.noLeaderboardData}
               </Text>
+              {(isSearching || scope === 'friends') && (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={isSearching ? ui.clearSearch : ui.showAll}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    if (isSearching) setSearchQuery('');
+                    else setScope('all');
+                  }}
+                  style={[
+                    styles.emptyActionBtn,
+                    { backgroundColor: colors.primary + '1A', borderColor: colors.primary + '55' },
+                  ]}
+                >
+                  <Text style={[styles.emptyActionText, { color: colors.primary }]}>
+                    {isSearching ? ui.clearSearch : ui.showAll}
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
           ) : null
         }
@@ -1406,6 +1431,17 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: fs(15),
+  },
+  emptyActionBtn: {
+    marginTop: vs(12),
+    paddingHorizontal: rs(16),
+    paddingVertical: vs(8),
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  emptyActionText: {
+    fontSize: fs(13),
+    fontWeight: '700',
   },
   modalBackdrop: {
     flex: 1,

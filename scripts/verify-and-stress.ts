@@ -7339,6 +7339,28 @@ async function main() {
     }
   });
 
+  await runSection('116. Leaderboard Actionable Empty-State CTAs & FastingScreen Duration/Unit/Style Polish', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const lbSrc = fs.readFileSync(path.join(rootDir, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+    assert.ok(lbSrc.includes('emptyActionBtn'), 'LeaderboardScreen missing emptyActionBtn');
+    assert.ok(lbSrc.includes('ui.noFriendsRanked'), 'LeaderboardScreen missing ui.noFriendsRanked');
+    assert.ok(lbSrc.includes('ui.showAll'), 'LeaderboardScreen missing ui.showAll');
+
+    const fastSrc = fs.readFileSync(path.join(rootDir, 'src/screens/FastingScreen.tsx'), 'utf8');
+    assert.ok(fastSrc.includes('formatMeditationDurationParts'), 'FastingScreen missing formatMeditationDurationParts');
+    assert.ok(fastSrc.includes('useMemo(() => createStyles(), [])'), 'FastingScreen styles should be memoized');
+    assert.ok(fastSrc.includes("stats.totalSingleFastingMinutes >= 60 ? '' : getMinutesLabel()"), 'FastingScreen missing >=60m unit deduplication guard');
+    assert.ok(fastSrc.includes('accessibilityRole="button"'), 'FastingScreen missing accessibilityRole="button"');
+
+    const phrasebook = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/i18n/uiPhrasebook.json'), 'utf8'));
+    for (const key of ['No friends ranked in this period yet', 'Show All']) {
+      for (const [lang, dict] of Object.entries(phrasebook)) {
+        const val = (dict as Record<string, string>)[key];
+        assert.ok(typeof val === 'string' && val.trim().length > 0, `Missing ${key} in ${lang}`);
+      }
+    }
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

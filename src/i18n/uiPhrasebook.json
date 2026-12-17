@@ -2633,7 +2633,9 @@
     "Pavilion": "清軒",
     "Friends Only": "👥 仲間のみ",
     "{0} found": "{0}件",
-    "Top {0}%": "上位{0}%"
+    "Top {0}%": "上位{0}%",
+    "No friends ranked in this period yet": "この期間にランクインした仲間はまだいません",
+    "Show All": "すべて表示"
   },
   "ko": {
     "OK": "확인",
@@ -5269,7 +5271,9 @@
     "Pavilion": "정자",
     "Friends Only": "👥 도반만",
     "{0} found": "{0}명",
-    "Top {0}%": "상위 {0}%"
+    "Top {0}%": "상위 {0}%",
+    "No friends ranked in this period yet": "이 기간에 순위에 오른 도반이 아직 없습니다",
+    "Show All": "전체 보기"
   },
   "fr": {
     "OK": "OK",
@@ -7905,7 +7909,9 @@
     "Pavilion": "Pavillon",
     "Friends Only": "👥 Amis uniquement",
     "{0} found": "{0}",
-    "Top {0}%": "Top {0}%"
+    "Top {0}%": "Top {0}%",
+    "No friends ranked in this period yet": "Aucun ami classé sur cette période pour le moment",
+    "Show All": "Tout afficher"
   },
   "de": {
     "OK": "OK",
@@ -10541,7 +10547,9 @@
     "Pavilion": "Pavillon",
     "Friends Only": "👥 Nur Freunde",
     "{0} found": "{0}",
-    "Top {0}%": "Top {0}%"
+    "Top {0}%": "Top {0}%",
+    "No friends ranked in this period yet": "In diesem Zeitraum sind noch keine Freunde platziert",
+    "Show All": "Alle anzeigen"
   },
   "pt": {
     "OK": "OK",
@@ -13177,7 +13185,9 @@
     "Pavilion": "Pavilhão",
     "Friends Only": "👥 Apenas amigos",
     "{0} found": "{0}",
-    "Top {0}%": "Top {0}%"
+    "Top {0}%": "Top {0}%",
+    "No friends ranked in this period yet": "Nenhum amigo no ranking neste período ainda",
+    "Show All": "Mostrar tudo"
   },
   "ru": {
     "OK": "ОК",
@@ -15813,7 +15823,9 @@
     "Pavilion": "Беседка",
     "Friends Only": "👥 Только друзья",
     "{0} found": "{0}",
-    "Top {0}%": "Топ {0}%"
+    "Top {0}%": "Топ {0}%",
+    "No friends ranked in this period yet": "Пока нет друзей в рейтинге за этот период",
+    "Show All": "Показать всех"
   },
   "ar": {
     "OK": "موافق",
@@ -18449,7 +18461,9 @@
     "Pavilion": "الجناح",
     "Friends Only": "👥 الأصدقاء فقط",
     "{0} found": "{0}",
-    "Top {0}%": "أفضل {0}%"
+    "Top {0}%": "أفضل {0}%",
+    "No friends ranked in this period yet": "لا يوجد أصدقاء مصنفون في هذه الفترة بعد",
+    "Show All": "عرض الكل"
   },
   "it": {
     "OK": "OK",
@@ -21085,7 +21099,9 @@
     "Pavilion": "Padiglione",
     "Friends Only": "👥 Solo amici",
     "{0} found": "{0}",
-    "Top {0}%": "Top {0}%"
+    "Top {0}%": "Top {0}%",
+    "No friends ranked in this period yet": "Nessun amico in classifica in questo periodo",
+    "Show All": "Mostra tutti"
   },
   "hi": {
     "OK": "ठीक है",
@@ -23721,7 +23737,9 @@
     "Pavilion": "मंडप",
     "Friends Only": "👥 केवल मित्र",
     "{0} found": "{0}",
-    "Top {0}%": "शीर्ष {0}%"
+    "Top {0}%": "शीर्ष {0}%",
+    "No friends ranked in this period yet": "इस अवधि में अभी तक कोई मित्र रैंक में नहीं है",
+    "Show All": "सभी दिखाएं"
   },
   "vi": {
     "OK": "Đồng ý",
@@ -26357,7 +26375,9 @@
     "Pavilion": "Đình",
     "Friends Only": "👥 Chỉ bạn bè",
     "{0} found": "{0}",
-    "Top {0}%": "Top {0}%"
+    "Top {0}%": "Top {0}%",
+    "No friends ranked in this period yet": "Chưa có bạn bè nào xếp hạng trong kỳ này",
+    "Show All": "Hiển thị tất cả"
   },
   "th": {
     "OK": "ตกลง",
@@ -28993,7 +29013,9 @@
     "Pavilion": "ศาลา",
     "Friends Only": "👥 เฉพาะเพื่อน",
     "{0} found": "{0}",
-    "Top {0}%": "อันดับ {0}%"
+    "Top {0}%": "อันดับ {0}%",
+    "No friends ranked in this period yet": "ยังไม่มีเพื่อนติดอันดับในช่วงเวลานี้",
+    "Show All": "แสดงทั้งหมด"
   },
   "es": {
     "OK": "Aceptar",
@@ -31629,6 +31651,8 @@
     "Pavilion": "Pabellón",
     "Friends Only": "👥 Solo amigos",
     "{0} found": "{0}",
-    "Top {0}%": "Top {0}%"
+    "Top {0}%": "Top {0}%",
+    "No friends ranked in this period yet": "Aún no hay amigos clasificados en este período",
+    "Show All": "Ver todo"
   }
 }
