@@ -126,6 +126,14 @@ export const StatsScreen: React.FC = () => {
   const [refreshing, setRefreshing] = useState(false);
   const savingTargetRef = useRef(false);
   const sharingReportRef = useRef(false);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -136,7 +144,9 @@ export const StatsScreen: React.FC = () => {
         await syncAppleHealth();
       }
     } finally {
-      setRefreshing(false);
+      if (isMountedRef.current) {
+        setRefreshing(false);
+      }
     }
   };
 
@@ -271,14 +281,18 @@ export const StatsScreen: React.FC = () => {
     if (savingTargetRef.current) return;
     savingTargetRef.current = true;
     try {
-      const raw = parseFloat(targetWeightInput.trim().replace(',', '.'));
-      if (!Number.isFinite(raw) || raw <= 0) {
+      const trimmed = targetWeightInput.trim().replace(',', '.');
+      if (!trimmed) {
         await updateSettings({ targetWeightKg: undefined });
-        setShowTargetModal(false);
+        if (isMountedRef.current) {
+          setShowTargetModal(false);
+        }
         return;
       }
+      const validFormat = /^\d+(\.\d{1,2})?$/.test(trimmed);
+      const raw = validFormat ? parseFloat(trimmed) : Number.NaN;
       const kg = useLb ? raw / 2.20462 : raw;
-      if (kg < 25 || kg > 300) {
+      if (!validFormat || !Number.isFinite(kg) || kg < 25 || kg > 300) {
         Alert.alert(
           isHant ? '數值無效' : isZh ? '数值无效' : tx(language, 'Invalid Value'),
           useLb ? '55 – 660 lb' : '25 – 300 kg'
@@ -287,7 +301,9 @@ export const StatsScreen: React.FC = () => {
       }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       await updateSettings({ targetWeightKg: Number(kg.toFixed(1)) });
-      setShowTargetModal(false);
+      if (isMountedRef.current) {
+        setShowTargetModal(false);
+      }
     } finally {
       savingTargetRef.current = false;
     }

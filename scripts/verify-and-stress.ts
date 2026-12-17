@@ -13143,6 +13143,40 @@ async function main() {
     );
   });
 
+  await runSection('238. Sprint 146 — Target-Weight Input Validation, Remaining 7 Screens Mount Guards, Share Dismiss & zh-Hant Parity', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const scrDir = path.join(repoRoot, 'src/screens');
+
+    const statsSrc = fs.readFileSync(path.join(scrDir, 'StatsScreen.tsx'), 'utf8');
+    assert.ok(
+      statsSrc.includes('isMountedRef') &&
+      statsSrc.includes('if (!trimmed)') &&
+      statsSrc.includes('validFormat') &&
+      statsSrc.includes('/^\\d+(\\.\\d{1,2})?$/'),
+      'StatsScreen.tsx missing isMountedRef or strict targetWeightKg regex validation'
+    );
+
+    for (const file of ['HistoryScreen.tsx', 'LeaderboardScreen.tsx', 'MealsScreen.tsx', 'RetentionScreen.tsx']) {
+      const src = fs.readFileSync(path.join(scrDir, file), 'utf8');
+      assert.ok(src.includes('isMountedRef'), `${file} missing isMountedRef mount guard`);
+    }
+
+    const mapSrc = fs.readFileSync(path.join(scrDir, 'TempleMapScreen.tsx'), 'utf8');
+    assert.ok(
+      mapSrc.includes('isMountedRef') &&
+      mapSrc.includes('res.action !== Share.dismissedAction'),
+      'TempleMapScreen.tsx missing isMountedRef or Share.dismissedAction check'
+    );
+
+    const medSrc = fs.readFileSync(path.join(scrDir, 'MeditationScreen.tsx'), 'utf8');
+    assert.ok(
+      medSrc.includes("isHant ? '分鐘'") &&
+      medSrc.includes("isHant ? '部分音效來源'") &&
+      medSrc.includes("'靜坐圓滿，隨喜奉茶'"),
+      'MeditationScreen.tsx missing zh-Hant copy parity'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

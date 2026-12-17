@@ -4263,7 +4263,7 @@ export const MeditationScreen = () => {
                           { color: selected ? '#fff' : colors.textSecondary },
                         ]}
                       >
-                        {(language === 'zh' || language === 'zh-Hant') ? '分钟' : 'm'}
+                        {isHant ? '分鐘' : isZh ? '分钟' : 'm'}
                       </Text>
                     </View>
                   </TouchableOpacity>
@@ -4358,14 +4358,16 @@ export const MeditationScreen = () => {
 
       {/* 音效来源说明 */}
       <Text style={[styles.attributionText, { color: colors.textLight }]}>
-        {(language === 'zh' || language === 'zh-Hant') ? '部分音效来源' : language === 'es' ? 'Algunas fuentes de sonido' : tx(language, "Some Sound Effects")}: Pixabay (royalty-free)
+        {isHant ? '部分音效來源' : isZh ? '部分音效来源' : language === 'es' ? 'Algunas fuentes de sonido' : tx(language, "Some Sound Effects")}: Pixabay (royalty-free)
       </Text>
 
       {isBillingEnabled && (
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={
-            isZh
+            isHant
+              ? '靜坐圓滿，隨喜奉茶'
+              : isZh
               ? '静坐圆满，随喜奉茶'
               : tx(language, "🪷 Mindful calm — buy the creator a cup of tea →")
           }

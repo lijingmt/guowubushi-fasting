@@ -100,12 +100,13 @@ export const MealsScreen: React.FC = () => {
   const [lastDeletedMeal, setLastDeletedMeal] = useState<MealRecord | null>(null);
   const undoDeleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const submittingMealRef = useRef(false);
+  const isMountedRef = useRef(true);
 
   useEffect(() => {
     let active = true;
     void loadFavoriteMeals()
       .then((items) => {
-        if (active) setFavoriteMeals(items);
+        if (active && isMountedRef.current) setFavoriteMeals(items);
       })
       .catch(() => {});
     return () => {
@@ -114,7 +115,9 @@ export const MealsScreen: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       if (undoDeleteTimerRef.current) {
         clearTimeout(undoDeleteTimerRef.current);
         undoDeleteTimerRef.current = null;
@@ -128,7 +131,9 @@ export const MealsScreen: React.FC = () => {
     try {
       await refreshStats();
     } finally {
-      setRefreshing(false);
+      if (isMountedRef.current) {
+        setRefreshing(false);
+      }
     }
   };
 
@@ -140,8 +145,10 @@ export const MealsScreen: React.FC = () => {
       clearTimeout(undoDeleteTimerRef.current);
     }
     undoDeleteTimerRef.current = setTimeout(() => {
-      setLastDeletedMeal(null);
       undoDeleteTimerRef.current = null;
+      if (isMountedRef.current) {
+        setLastDeletedMeal(null);
+      }
     }, 6000);
   };
 

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -29,6 +29,14 @@ export const HistoryScreen: React.FC = () => {
   const [editEndMs, setEditEndMs] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const savingEditRef = useRef(false);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -36,7 +44,9 @@ export const HistoryScreen: React.FC = () => {
     try {
       await refreshStats();
     } finally {
-      setRefreshing(false);
+      if (isMountedRef.current) {
+        setRefreshing(false);
+      }
     }
   };
 

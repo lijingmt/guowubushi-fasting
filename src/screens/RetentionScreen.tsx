@@ -60,6 +60,15 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
   const claimedToday = (retentionState.claimedDailyRewards[dailyRating.date] || 0) >= dailyRating.stars && dailyRating.stars > 0;
   const pendingTasks = dailyTasks.filter((task) => !task.completed);
   const busyRef = React.useRef(false);
+  const isMountedRef = React.useRef(true);
+
+  React.useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
   const clampPct = (ratio: number) =>
     Number.isFinite(ratio) ? Math.max(0, Math.min(100, Math.round(ratio * 100))) : 0;
 
@@ -69,7 +78,9 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
     try {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       const result = await claimDailyReward();
-      Alert.alert(result.claimed ? (isHant ? '領取成功' : zh ? '领取成功' : tx(language, 'Claimed')) : (zh ? '提示' : tx(language, 'Notice')), result.message);
+      if (isMountedRef.current) {
+        Alert.alert(result.claimed ? (isHant ? '領取成功' : zh ? '领取成功' : tx(language, 'Claimed')) : (zh ? '提示' : tx(language, 'Notice')), result.message);
+      }
     } finally {
       busyRef.current = false;
     }
@@ -81,7 +92,9 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
     try {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
       const result = await useStreakRepairCard();
-      Alert.alert(result.success ? (isHant ? '已恢復' : zh ? '已恢复' : tx(language, 'Repaired')) : (isHant ? '無法補簽' : zh ? '无法补签' : tx(language, 'Cannot repair')), result.message);
+      if (isMountedRef.current) {
+        Alert.alert(result.success ? (isHant ? '已恢復' : zh ? '已恢复' : tx(language, 'Repaired')) : (isHant ? '無法補簽' : zh ? '无法补签' : tx(language, 'Cannot repair')), result.message);
+      }
     } finally {
       busyRef.current = false;
     }
@@ -93,7 +106,9 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
     try {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       const result = await claimMilestoneReward(milestoneId);
-      Alert.alert(result.success ? (isHant ? '領取成功' : zh ? '领取成功' : tx(language, 'Claimed')) : (zh ? '提示' : tx(language, 'Notice')), result.message);
+      if (isMountedRef.current) {
+        Alert.alert(result.success ? (isHant ? '領取成功' : zh ? '领取成功' : tx(language, 'Claimed')) : (zh ? '提示' : tx(language, 'Notice')), result.message);
+      }
     } finally {
       busyRef.current = false;
     }

@@ -168,6 +168,14 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const isDarkTheme = isDarkMode;
   const checkingInRef = useRef(false);
   const sharingRef = useRef(false);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
   const getSiteDisplayName = (site: SacredSite) => (isZh ? site.name : site.localName || site.name);
   const [region, setRegion] = useState<MapRegionFilter>('all');
   const [tradition, setTradition] = useState<FilterTradition>('all');
@@ -420,6 +428,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
         note: `${selectedSite.name} · ${label}`,
       };
       const nextRecords = await saveSacredSiteCheckIn(record);
+      if (!isMountedRef.current) return;
       setCheckIns(nextRecords);
       Alert.alert(
         isHant ? '已完成朝禮打卡' : isZh ? '已完成朝礼打卡' : tx(language, "Check-in saved"),
@@ -448,8 +457,10 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
         : isZh
         ? `我在「过午不食」地图打卡了${traditionLabel}道场「${selectedSite.name}」：${label}。\n${selectedSite.city} · ${selectedSite.address}\n愿今日清净、节制、向善。`
         : txf(language, "I checked in at {0} on NoonFast: {1}.\n{2} · {3}\nA quiet moment for discipline and kindness.", selectedSite.localName || selectedSite.name, label, selectedSite.city, selectedSite.address);
-      await Share.share({ message });
-      await recordShareAction('daily');
+      const res = await Share.share({ message });
+      if (res.action !== Share.dismissedAction) {
+        await recordShareAction('daily');
+      }
     } catch {
       // user dismissed share sheet
     } finally {
@@ -463,10 +474,12 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
     try {
       await Linking.openURL(trimmed);
     } catch {
-      Alert.alert(
-        isHant ? '無法打開連結' : isZh ? '无法打开链接' : tx(language, "Cannot open link"),
-        trimmed
-      );
+      if (isMountedRef.current) {
+        Alert.alert(
+          isHant ? '無法打開連結' : isZh ? '无法打开链接' : tx(language, "Cannot open link"),
+          trimmed
+        );
+      }
     }
   };
 

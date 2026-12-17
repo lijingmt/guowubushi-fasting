@@ -219,17 +219,19 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
   const [sentRequestIds, setSentRequestIds] = useState<Record<string, boolean>>({});
   const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMountedRef = useRef(true);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
       clearModalSwapTimer(modalSwapTimerRef);
       if (refreshTimerRef.current) {
         clearTimeout(refreshTimerRef.current);
         refreshTimerRef.current = null;
       }
-    },
-    []
-  );
+    };
+  }, []);
 
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isHant = language === 'zh-Hant';
@@ -326,7 +328,9 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
     }
     refreshTimerRef.current = setTimeout(() => {
       refreshTimerRef.current = null;
-      setRefreshing(false);
+      if (isMountedRef.current) {
+        setRefreshing(false);
+      }
     }, 1000);
   }, [category, period, social]);
 
