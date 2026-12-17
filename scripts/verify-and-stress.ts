@@ -22111,6 +22111,56 @@ async function main() {
     }
   );
 
+  await runSection(
+    '415. Sprint 323 — AppContext activeFastingRef Watch/Widget Race Fix, Custom Cutoff Reminder Sync, zh-Hant Notification Copy & Wear OS Attribution',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const appCtxSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/context/AppContext.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        appCtxSrc.includes('const activeFastingRef = useRef<ActiveFastingState | null>(null);') &&
+          appCtxSrc.includes('activeFastingRef.current = activeFasting;'),
+        'AppContext missing activeFastingRef mirror'
+      );
+      assert.ok(
+        (appCtxSrc.match(/const currentActive = activeFastingRef\.current;/g) || []).length >= 2,
+        'cancelFastingSession and completeFastingSession must read activeFastingRef.current'
+      );
+      assert.ok(
+        /watchActionHandlerRef\.current[\s\S]*if \(!activeFastingRef\.current\)[\s\S]*if \(activeFastingRef\.current\)[\s\S]*if \(activeFastingRef\.current\)/.test(
+          appCtxSrc
+        ) &&
+          /widgetActionHandlerRef\.current[\s\S]*if \(activeFastingRef\.current\)/.test(appCtxSrc),
+        'watchActionHandlerRef & widgetActionHandlerRef must check activeFastingRef.current'
+      );
+      assert.ok(
+        appCtxSrc.includes("const watchSourceNote = Platform.OS === 'android' ? 'Wear OS' : 'Apple Watch';") &&
+          appCtxSrc.includes('await dailyCheckIn(true, watchSourceNote);') &&
+          appCtxSrc.includes('await dailyCheckIn(action.completed ?? true, watchSourceNote);'),
+        'AppContext must distinguish Wear OS vs Apple Watch check-in attribution'
+      );
+      assert.ok(
+        /settings\.fastingTier,\s*settings\.customCutoffHour,\s*settings\.enableNotifications/.test(
+          appCtxSrc
+        ),
+        'Daily reminder useEffect must depend on settings.customCutoffHour'
+      );
+      assert.ok(
+        appCtxSrc.includes('effectiveCutoffHour') &&
+          appCtxSrc.includes('const preCutoffHour = (effectiveCutoffHour + 23) % 24;') &&
+          appCtxSrc.includes('const cutoffLabel ='),
+        'Pre-cutoff reminder must honor customCutoffHour with wrap-safe modulo hour'
+      );
+      assert.ok(
+        appCtxSrc.includes('今天過午不食完成了嗎？先完成主線打卡，再補一個小目標。') &&
+          appCtxSrc.includes('今天過午不食完成了嗎？火苗已冰凍！趕快打卡，擊碎冰凍火苗！'),
+        'getNotificationMessage missing zh-Hant reminder copy'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

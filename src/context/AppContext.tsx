@@ -445,6 +445,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // 单次禁食
   const [activeFasting, setActiveFasting] = useState<ActiveFastingState | null>(null);
+  const activeFastingRef = useRef<ActiveFastingState | null>(null);
+  activeFastingRef.current = activeFasting;
   const [fastingSessions, setFastingSessions] = useState<FastingSession[]>([]);
   const fastingActionLockRef = useRef(false);
 
@@ -662,7 +664,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     } else {
       void cancelDailyReminderNotifications();
     }
-  }, [isLoading, settings.reminderTime, settings.fastingTier, settings.enableNotifications, language]);
+  }, [isLoading, settings.reminderTime, settings.fastingTier, settings.customCutoffHour, settings.enableNotifications, language]);
 
   const initializeData = async () => {
     try {
@@ -771,14 +773,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (savedActiveFasting) {
         // 检查是否已过期
         if (savedActiveFasting.endTime > Date.now()) {
+          activeFastingRef.current = savedActiveFasting;
           setActiveFasting(savedActiveFasting);
         } else {
           // 已达到计划结束时间，清除活跃状态并标记为已完成
+          activeFastingRef.current = null;
           await saveActiveFastingState(null);
           await updateFastingSessionStatus(savedActiveFasting.sessionId, 'completed', savedActiveFasting.endTime);
           const updatedSessions = await getFastingSessions();
           setFastingSessions(updatedSessions);
         }
+      } else {
+        activeFastingRef.current = null;
       }
 
       // 加载健康同步状态
@@ -883,7 +889,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const getNotificationMessage = () => {
         if (isInGracePeriod) {
           // 宽限期状态的特殊消息
-          if (isZh) {
+          if (isHant) {
+            return '今天過午不食完成了嗎？火苗已冰凍！趕快打卡，擊碎冰凍火苗！';
+          } else if (isZh) {
             return '今天过午不食完成了吗？火苗已冰冻！赶快打卡，击碎冰冻火苗！';
           } else if (isEs) {
             return '¿Completaste el ayuno de hoy? ¡La llama está congelada! ¡Regístrate ahora para romper el hielo!';
@@ -893,22 +901,27 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         const pendingTasks = dailyTasks.filter((task) => !task.completed);
         const nextTask = pendingTasks[0];
         if (dailyRating.stars >= 5) {
+          if (isHant) return `今天已滿星，連續${stats.currentStreak}天。睡前看一眼週總結，保持節奏。`;
           if (isZh) return `今天已满星，连续${stats.currentStreak}天。睡前看一眼周总结，保持节奏。`;
           if (isEs) return `Hoy ya tienes 5 estrellas. Revisa tu resumen semanal y mantén el ritmo.`;
           return `Today is already 5-star. Review your weekly summary and keep the rhythm.`;
         }
         if (dailyRating.stars > 0 && nextTask) {
+          if (isHant) return `今日${dailyRating.stars}星，還差「${nextTask.title}」就更穩了。`;
           if (isZh) return `今日${dailyRating.stars}星，还差「${nextTask.title}」就更稳了。`;
           if (isEs) return `Hoy tienes ${dailyRating.stars} estrellas. Completa: ${nextTask.title}.`;
           return `You have ${dailyRating.stars} stars today. Next: ${nextTask.title}.`;
         }
         if (stats.currentStreak >= 6) {
+          if (isHant) return `連續${stats.currentStreak}天了，今天補上主線打卡，不要讓節奏斷掉。`;
           if (isZh) return `连续${stats.currentStreak}天了，今天补上主线打卡，不要让节奏断掉。`;
           if (isEs) return `Llevas ${stats.currentStreak} días. Completa el check-in principal.`;
           return `${stats.currentStreak}-day streak. Complete the main check-in today.`;
         }
         // 正常消息
-        if (isZh) {
+        if (isHant) {
+          return '今天過午不食完成了嗎？先完成主線打卡，再補一個小目標。';
+        } else if (isZh) {
           return '今天过午不食完成了吗？先完成主线打卡，再补一个小目标。';
         } else if (isEs) {
           return '¿Completaste el ayuno de hoy? ¡Regístrate ahora!';
@@ -940,12 +953,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
       await AsyncStorage.setItem(DAILY_REMINDER_NOTIFICATION_ID_KEY, identifier);
 
-      // 止食前 30 分钟智能预告提醒（联动所选过午阶梯 18:00 / 15:00 / 13:00）
+      // 止食前 30 分钟智能预告提醒（联动自定义或所选阶梯 18:00 / 15:00 / 13:00）
       const tierKey = settings.fastingTier || 'classic';
       const activeTier = Object.prototype.hasOwnProperty.call(FASTING_TIERS, tierKey)
         ? FASTING_TIERS[tierKey]
         : FASTING_TIERS.classic;
-      const preCutoffHour = Math.max(0, activeTier.cutoffHour - 1);
+      const effectiveCutoffHour =
+        typeof settings.customCutoffHour === 'number' &&
+        Number.isFinite(settings.customCutoffHour) &&
+        settings.customCutoffHour >= 0 &&
+        settings.customCutoffHour <= 23
+          ? Math.floor(settings.customCutoffHour)
+          : activeTier.cutoffHour;
+      const preCutoffHour = (effectiveCutoffHour + 23) % 24;
+      const cutoffLabel = `${String(effectiveCutoffHour).padStart(2, '0')}:00`;
       const cutoffIdentifier = await Notifications.scheduleNotificationAsync({
         identifier: CUTOFF_REMINDER_IDENTIFIER,
         content: {
@@ -955,10 +976,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             ? `即将进入${activeTier.nameZh}止食窗`
             : `${activeTier.nameEn} Window Approaching`,
           body: isHant
-            ? `30分鐘後（${activeTier.cutoffHour}:00）開始淨空輕斷，記得適度補充溫水。`
+            ? `30分鐘後（${cutoffLabel}）開始淨空輕斷，記得適度補充溫水。`
             : isZh
-            ? `30分钟后（${activeTier.cutoffHour}:00）开始净空轻断，记得适度补充温水。`
-            : `Fasting begins in 30m at ${activeTier.cutoffHour}:00. Hydrate well!`,
+            ? `30分钟后（${cutoffLabel}）开始净空轻断，记得适度补充温水。`
+            : `Fasting begins in 30m at ${cutoffLabel}. Hydrate well!`,
           data: { kind: DAILY_REMINDER_NOTIFICATION_KIND },
           sound: 'default',
           priority: Notifications.AndroidNotificationPriority.DEFAULT,
@@ -1565,6 +1586,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
 
       // 更新状态
+      activeFastingRef.current = activeState;
       setActiveFasting(activeState);
       const updatedSessions = await getFastingSessions();
       setFastingSessions(updatedSessions);
@@ -1575,11 +1597,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // 取消禁食会话
   const cancelFastingSession = async () => {
-    if (!activeFasting || fastingActionLockRef.current) return;
+    const currentActive = activeFastingRef.current;
+    if (!currentActive || fastingActionLockRef.current) return;
     fastingActionLockRef.current = true;
     try {
       // 更新会话状态为取消
-      await updateFastingSessionStatus(activeFasting.sessionId, 'cancelled', Date.now());
+      await updateFastingSessionStatus(currentActive.sessionId, 'cancelled', Date.now());
       await saveActiveFastingState(null);
 
       // 取消通知
@@ -1595,6 +1618,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
 
       // 更新状态
+      activeFastingRef.current = null;
       setActiveFasting(null);
       const updatedSessions = await getFastingSessions();
       setFastingSessions(updatedSessions);
@@ -1605,15 +1629,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // 完成禁食会话
   const completeFastingSession = async () => {
-    if (!activeFasting || fastingActionLockRef.current) return;
+    const currentActive = activeFastingRef.current;
+    if (!currentActive || fastingActionLockRef.current) return;
     fastingActionLockRef.current = true;
     try {
-      const elapsedHours = Number.isFinite(activeFasting.startTime)
-        ? Math.max(0, (Date.now() - activeFasting.startTime) / 3600_000)
+      const elapsedHours = Number.isFinite(currentActive.startTime)
+        ? Math.max(0, (Date.now() - currentActive.startTime) / 3600_000)
         : 0;
 
       // 更新会话状态为完成
-      await updateFastingSessionStatus(activeFasting.sessionId, 'completed', Date.now());
+      await updateFastingSessionStatus(currentActive.sessionId, 'completed', Date.now());
       await saveActiveFastingState(null);
 
       // 立即显示完成通知
@@ -1631,10 +1656,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
                   : tx(language, 'Fasting Complete!'),
               body:
                 isTraditionalChineseLanguage(language)
-                  ? `恭喜！你已完成${activeFasting.durationHours}小時禁食`
+                  ? `恭喜！你已完成${currentActive.durationHours}小時禁食`
                   : isChineseLanguage(language)
-                  ? `恭喜！你已完成${activeFasting.durationHours}小时禁食`
-                  : txf(language, "Congratulations! You've completed {0} hours of fasting", activeFasting.durationHours),
+                  ? `恭喜！你已完成${currentActive.durationHours}小时禁食`
+                  : txf(language, "Congratulations! You've completed {0} hours of fasting", currentActive.durationHours),
               sound: true,
             },
             trigger: null, // Show immediately
@@ -1662,6 +1687,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
 
       // 更新状态
+      activeFastingRef.current = null;
       setActiveFasting(null);
       const updatedSessions = await getFastingSessions();
       setFastingSessions(updatedSessions);
@@ -1710,6 +1736,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         await cancelFastingMilestoneNotifications();
         await updateFastingSessionStatus(activeFasting.sessionId, 'completed', now);
         await saveActiveFastingState(null);
+        activeFastingRef.current = null;
         setActiveFasting(null);
       } else {
         if (settings.enableNotifications && Platform.OS !== 'web') {
@@ -1744,6 +1771,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           }
         }
         await saveActiveFastingState(updatedActive);
+        activeFastingRef.current = updatedActive;
         setActiveFasting(updatedActive);
         await scheduleFastingMilestoneNotifications(clampedStart, targetHours);
       }
@@ -2716,6 +2744,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   ]);
 
   watchActionHandlerRef.current = async (action: WatchInboundAction) => {
+    const watchSourceNote = Platform.OS === 'android' ? 'Wear OS' : 'Apple Watch';
     const defaultFastHours = Object.prototype.hasOwnProperty.call(FASTING_TIERS, settings.fastingTier || 'classic')
       ? (settings.customFastingHours ?? FASTING_TIERS[settings.fastingTier || 'classic'].fastingHours)
       : (settings.customFastingHours ?? FASTING_TIERS.classic.fastingHours);
@@ -2727,27 +2756,27 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         return;
       }
       case 'start_fasting': {
-        if (!activeFasting) {
+        if (!activeFastingRef.current) {
           await startFastingSession(action.durationHours ?? defaultFastHours);
         }
         return;
       }
       case 'complete_fasting': {
-        if (activeFasting) {
+        if (activeFastingRef.current) {
           await completeFastingSession();
         } else {
-          await dailyCheckIn(true, 'Apple Watch');
+          await dailyCheckIn(true, watchSourceNote);
         }
         return;
       }
       case 'cancel_fasting': {
-        if (activeFasting) {
+        if (activeFastingRef.current) {
           await cancelFastingSession();
         }
         return;
       }
       case 'daily_checkin': {
-        await dailyCheckIn(action.completed ?? true, 'Apple Watch');
+        await dailyCheckIn(action.completed ?? true, watchSourceNote);
         return;
       }
       case 'add_water': {
@@ -2784,7 +2813,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (kind === 'water_250') {
       await addWater(250, 'water');
     } else if (kind === 'toggle_fast') {
-      if (activeFasting) {
+      if (activeFastingRef.current) {
         await completeFastingSession();
       } else {
         const defaultFastHours = Object.prototype.hasOwnProperty.call(FASTING_TIERS, settings.fastingTier || 'classic')
