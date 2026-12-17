@@ -44,6 +44,11 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
   private var healthWriteGranted: Bool = false
   private var sessionGeneration: UInt64 = 0
 
+  deinit {
+    ticker?.invalidate()
+    ticker = nil
+  }
+
   var remainingSec: Int {
     max(0, targetDurationSec - elapsedSec)
   }
@@ -146,7 +151,7 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
       isPaused = false
       workoutSession?.resume()
       WatchAudioManager.shared.resumeAmbient()
-      scheduleCompletionNotification(afterSeconds: TimeInterval(remainingSec), isZh: isZh)
+      scheduleCompletionNotification(afterSeconds: TimeInterval(max(0, remainingSec)), isZh: isZh)
       WKInterfaceDevice.current().play(.start)
     } else {
       pauseStartedAt = Date()
@@ -334,7 +339,7 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
 
   private func scheduleCompletionNotification(afterSeconds: TimeInterval, isZh: Bool) {
     UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [notificationId])
-    guard afterSeconds > 5 else { return }
+    guard afterSeconds.isFinite, afterSeconds > 5 else { return }
     let isHant = WatchSessionManager.shared.state.isHant
     let content = UNMutableNotificationContent()
     content.title = isZh ? (isHant ? "禪修圓滿 · 收功" : "禅修圆满 · 收功") : "Meditation Complete"

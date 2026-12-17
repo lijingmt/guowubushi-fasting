@@ -97,6 +97,12 @@ final class WatchAudioManager: NSObject, ObservableObject {
     super.init()
   }
 
+  deinit {
+    deactivationWorkItem?.cancel()
+    activeDownloadTask?.cancel()
+    stopPlayersOnly()
+  }
+
   func configureSession(active: Bool) {
     let session = AVAudioSession.sharedInstance()
     do {
@@ -165,6 +171,7 @@ final class WatchAudioManager: NSObject, ObservableObject {
 
     let startLocalPlayer: (URL, Bool) -> Void = { [weak self] fileURL, retryOnFailure in
       DispatchQueue.main.async {
+        defer { startRemoteDownload = nil }
         guard let self,
               self.isSessionPlaying,
               self.sessionGeneration == expectedGeneration,
@@ -198,7 +205,13 @@ final class WatchAudioManager: NSObject, ObservableObject {
             !self.isMuted else {
         return
       }
-      let task = URLSession.shared.downloadTask(with: remoteURL) { [weak self] tmpURL, response, error in
+      self.activeDownloadTask?.cancel()
+      let request = URLRequest(
+        url: remoteURL,
+        cachePolicy: .reloadIgnoringLocalCacheData,
+        timeoutInterval: 25
+      )
+      let task = URLSession.shared.downloadTask(with: request) { [weak self] tmpURL, response, error in
         DispatchQueue.main.async {
           if let self, self.sessionGeneration == expectedGeneration {
             self.activeDownloadTask = nil
@@ -233,6 +246,7 @@ final class WatchAudioManager: NSObject, ObservableObject {
       return
     }
     startRemoteDownload?()
+    startRemoteDownload = nil
   }
 
   func pauseAmbient() {

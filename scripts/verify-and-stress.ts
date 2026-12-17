@@ -31094,6 +31094,47 @@ async function main() {
     }
   );
 
+  // ── 645. Apple Watch WatchAudioManager Retain-Cycle/Timeout/deinit & MeditationWorkoutManager Timer/Finite-Notification Hardening ──
+  await runSection(
+    '645. Apple Watch WatchAudioManager Retain-Cycle/Timeout/deinit & MeditationWorkoutManager Timer/Finite-Notification Hardening',
+    async () => {
+      const root = process.cwd();
+      const watchAudioSrc = fs.readFileSync(
+        path.join(root, 'ios/GuowuWatch/WatchAudioManager.swift'),
+        'utf8'
+      );
+      for (const token of [
+        'deinit',
+        'timeoutInterval: 25',
+        'URLRequest(',
+        'self.activeDownloadTask?.cancel()',
+        'defer { startRemoteDownload = nil }',
+        'startRemoteDownload = nil',
+      ]) {
+        assert.ok(
+          watchAudioSrc.includes(token),
+          `ios/GuowuWatch/WatchAudioManager.swift missing hardening token: ${token}`
+        );
+      }
+
+      const workoutSrc = fs.readFileSync(
+        path.join(root, 'ios/GuowuWatch/MeditationWorkoutManager.swift'),
+        'utf8'
+      );
+      for (const token of [
+        'deinit',
+        'ticker?.invalidate()',
+        'guard afterSeconds.isFinite, afterSeconds > 5 else { return }',
+        'TimeInterval(max(0, remainingSec))',
+      ]) {
+        assert.ok(
+          workoutSrc.includes(token),
+          `ios/GuowuWatch/MeditationWorkoutManager.swift missing hardening token: ${token}`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
