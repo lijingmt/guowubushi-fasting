@@ -9,7 +9,7 @@ interface CardProps {
   variant?: 'default' | 'compact' | 'spacious';
 }
 
-export const Card: React.FC<CardProps> = ({ children, style, variant = 'default' }) => {
+export const Card: React.FC<CardProps> = React.memo(({ children, style, variant = 'default' }) => {
   const { colors } = useApp();
 
   // 根据变体获取内边距
@@ -37,7 +37,7 @@ export const Card: React.FC<CardProps> = ({ children, style, variant = 'default'
       {children}
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   card: {

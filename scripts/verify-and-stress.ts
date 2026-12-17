@@ -24857,6 +24857,36 @@ async function main() {
     }
   );
 
+  // 493. Leaf & Core Card React.memo Optimization + StatCard Narrow-Cover Shrink
+  await runSection(
+    '493. Leaf & Core Card React.memo Optimization (ZenIcon, StatCard, Card, TabIcons)',
+    async () => {
+      const readComp = (name: string) =>
+        fs.readFileSync(path.join(process.cwd(), 'src/components', name), 'utf8');
+      const zenSrc = readComp('ZenIcon.tsx');
+      const statSrc = readComp('StatCard.tsx');
+      const cardSrc = readComp('Card.tsx');
+      const tabSrc = readComp('TabIcons.tsx');
+
+      assert.ok(zenSrc.includes('export const ZenIcon: React.FC<ZenIconProps> = React.memo('));
+      assert.ok(statSrc.includes('export const StatCard: React.FC<StatCardProps> = React.memo('));
+      assert.ok(/container:\s*\{[^}]*minWidth:\s*0/.test(statSrc));
+      assert.ok(cardSrc.includes('export const Card: React.FC<CardProps> = React.memo('));
+      for (const iconName of [
+        'SundialTabIcon',
+        'LotusTabIcon',
+        'MountainTabIcon',
+        'TripodTabIcon',
+        'SealTabIcon',
+      ]) {
+        assert.ok(
+          tabSrc.includes(`export const ${iconName}: React.FC<TabIconProps> = React.memo(`),
+          `${iconName} must be wrapped in React.memo`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

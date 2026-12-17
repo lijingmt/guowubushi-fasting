@@ -12,12 +12,12 @@ interface StatCardProps {
   size?: 'small' | 'medium' | 'large';
 }
 
-export const StatCard: React.FC<StatCardProps> = ({
+export const StatCard: React.FC<StatCardProps> = React.memo(({
   title,
   value,
   unit,
   icon = '📊',
-  colors = ['#6C63FF', '#4CAF50'],
+  colors = ['#6C63FF', '#4CAF50'] as const,
   size = 'medium',
 }) => {
   // 根据size确定字体大小
@@ -103,11 +103,12 @@ export const StatCard: React.FC<StatCardProps> = ({
       </View>
     </LinearGradient>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    minWidth: 0,
     marginHorizontal: responsiveSize.spacing.xs,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -131,8 +132,10 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#ffffff',
     fontVariant: ['tabular-nums'],
+    flexShrink: 1,
   },
   unit: {
     color: 'rgba(255, 255, 255, 0.92)',
+    flexShrink: 1,
   },
 });

@@ -13,7 +13,7 @@ const safeHexAlpha = (hex: string, alpha: string, fallback = '#265947'): string 
 /**
  * 日晷/节律图标：代表"今日"断食节律罗盘
  */
-export const SundialTabIcon: React.FC<TabIconProps> = ({ color, focused, size = 24 }) => (
+export const SundialTabIcon: React.FC<TabIconProps> = React.memo(({ color, focused, size = 24 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Circle
       cx={12}
@@ -28,12 +28,12 @@ export const SundialTabIcon: React.FC<TabIconProps> = ({ color, focused, size = 
     <Line x1={12} y1={12} x2={16.5} y2={14.5} stroke={color} strokeWidth={1.7} strokeLinecap="round" />
     <Line x1={12} y1={3} x2={12} y2={4.4} stroke={color} strokeWidth={1.6} strokeLinecap="round" />
   </Svg>
-);
+));
 
 /**
  * 莲华静坐图标：代表"静心"打坐与心灯共修
  */
-export const LotusTabIcon: React.FC<TabIconProps> = ({ color, focused, size = 24 }) => (
+export const LotusTabIcon: React.FC<TabIconProps> = React.memo(({ color, focused, size = 24 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
       d="M12 4.5C9.6 8 8.8 11.4 12 15.5C15.2 11.4 14.4 8 12 4.5Z"
@@ -58,12 +58,12 @@ export const LotusTabIcon: React.FC<TabIconProps> = ({ color, focused, size = 24
     />
     <Path d="M4.5 19.2C7.2 18.4 9.5 18.4 12 19.2C14.5 18.4 16.8 18.4 19.5 19.2" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
   </Svg>
-);
+));
 
 /**
  * 山岳云路图标：代表"行脚"圣地云行脚、榜单与搭子
  */
-export const MountainTabIcon: React.FC<TabIconProps> = ({ color, focused, size = 24 }) => (
+export const MountainTabIcon: React.FC<TabIconProps> = React.memo(({ color, focused, size = 24 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
       d="M3.5 18.5L9.5 7.5L13.5 14L16.2 10.2L20.5 18.5H3.5Z"
@@ -74,12 +74,12 @@ export const MountainTabIcon: React.FC<TabIconProps> = ({ color, focused, size =
     />
     <Circle cx={17.5} cy={6} r={1.6} stroke={color} strokeWidth={1.6} />
   </Svg>
-);
+));
 
 /**
  * 太极炉鼎图标：代表《周易参同契》"丹道"十二时辰火候静坐
  */
-export const TripodTabIcon: React.FC<TabIconProps> = ({ color, focused, size = 24 }) => (
+export const TripodTabIcon: React.FC<TabIconProps> = React.memo(({ color, focused, size = 24 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Circle
       cx={12}
@@ -98,12 +98,12 @@ export const TripodTabIcon: React.FC<TabIconProps> = ({ color, focused, size = 2
     <Circle cx={12} cy={7.8} r={1.35} fill={color} />
     <Circle cx={12} cy={16.2} r={1.35} stroke={color} strokeWidth={1.5} />
   </Svg>
-);
+));
 
 /**
  * 印章图标：代表"我的"修行档案与设置
  */
-export const SealTabIcon: React.FC<TabIconProps> = ({ color, focused, size = 24 }) => (
+export const SealTabIcon: React.FC<TabIconProps> = React.memo(({ color, focused, size = 24 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Rect
       x={4.5}
@@ -118,4 +118,4 @@ export const SealTabIcon: React.FC<TabIconProps> = ({ color, focused, size = 24 
     <Circle cx={12} cy={10} r={2.3} stroke={color} strokeWidth={1.6} />
     <Path d="M8.2 16.5C9.1 14.8 10.4 14.1 12 14.1C13.6 14.1 14.9 14.8 15.8 16.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
   </Svg>
-);
+));

@@ -30,7 +30,7 @@ interface ZenIconProps {
   strokeWidth?: number;
 }
 
-export const ZenIcon: React.FC<ZenIconProps> = ({
+export const ZenIcon: React.FC<ZenIconProps> = React.memo(({
   name,
   size = 20,
   color = '#265947',
@@ -232,4 +232,4 @@ export const ZenIcon: React.FC<ZenIconProps> = ({
       )}
     </Svg>
   );
-};
+});
