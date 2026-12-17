@@ -94,7 +94,7 @@ export const QiZhengScreen: React.FC = () => {
             setOrigin('sunrise_6');
           }}
         >
-          <Text numberOfLines={1} style={[styles.originBtnText, { color: origin === 'sunrise_6' ? '#FFF' : colors.textSecondary }]}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.originBtnText, { color: origin === 'sunrise_6' ? '#FFF' : colors.textSecondary }]}>
             {isZh ? '卯正日出 06:00 起算' : isEs ? 'Amanecer · 06:00' : tx(language, "Sunrise · 6:00 AM")}
           </Text>
         </TouchableOpacity>
@@ -108,7 +108,7 @@ export const QiZhengScreen: React.FC = () => {
             setOrigin('midnight_0');
           }}
         >
-          <Text numberOfLines={1} style={[styles.originBtnText, { color: origin === 'midnight_0' ? '#FFF' : colors.textSecondary }]}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.originBtnText, { color: origin === 'midnight_0' ? '#FFF' : colors.textSecondary }]}>
             {isHant ? '子正零點 00:00 起算' : isZh ? '子正零点 00:00 起算' : isEs ? 'Medianoche · 00:00' : tx(language, "Midnight · 12:00 AM")}
           </Text>
         </TouchableOpacity>
@@ -117,7 +117,7 @@ export const QiZhengScreen: React.FC = () => {
       {/* 季节与当日主曜 */}
       <View style={styles.metaRow}>
         <View style={[styles.metaChip, { backgroundColor: safeHexAlpha(colors.primary, '16') }]}>
-          <Text numberOfLines={1} style={[styles.metaChipText, { color: colors.primary }]}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.metaChipText, { color: colors.primary }]}>
             {isZh
               ? `${selected.seasonLabelZh} · 今日主曜：${selected.dayRuler.shortZh}`
               : isEs
@@ -464,6 +464,7 @@ const styles = StyleSheet.create({
   },
   originBtn: {
     flex: 1,
+    paddingHorizontal: rs(6),
     paddingVertical: vs(7),
     borderRadius: rs(8),
     alignItems: 'center',

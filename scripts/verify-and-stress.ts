@@ -21088,6 +21088,59 @@ async function main() {
     }
   );
 
+  await runSection(
+    '392. Sprint 300 — TempleMap, History, Retention & QiZheng Multi-Form-Factor & Narrow-Cover Ergonomics',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const mapSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/TempleMapScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        !mapSrc.includes('Math.max(320, mapViewportWidth'),
+        'TempleMapScreen should not clamp baseMapWidth minimum to 320'
+      );
+      assert.ok(
+        mapSrc.includes('Math.max(240, mapViewportWidth || Math.min(360, Math.round(rl.effectiveContentWidth)))')
+      );
+
+      const histSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/HistoryScreen.tsx'),
+        'utf8'
+      );
+      assert.match(histSrc, /recordHeader:\s*\{[\s\S]*?gap:\s*8/);
+      assert.match(histSrc, /statusBadge:\s*\{[\s\S]*?flexShrink:\s*0/);
+      assert.ok(
+        histSrc.includes('styles.recordDate, { flex: 1, minWidth: 0, color: colors.text }')
+      );
+
+      const retSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/RetentionScreen.tsx'),
+        'utf8'
+      );
+      assert.match(retSrc, /heroStat:\s*\{[\s\S]*?paddingHorizontal:\s*rs\(4\)/);
+      assert.match(retSrc, /smallButton:\s*\{[\s\S]*?flexShrink:\s*0/);
+      assert.ok(retSrc.includes("rl.isDualColumn && { width: '23.4%' }"));
+      const retFitMatches = retSrc.match(/adjustsFontSizeToFit/g) || [];
+      assert.ok(
+        retFitMatches.length >= 9,
+        `Expected >= 9 adjustsFontSizeToFit in RetentionScreen, found ${retFitMatches.length}`
+      );
+
+      const qzSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/QiZhengScreen.tsx'),
+        'utf8'
+      );
+      assert.match(qzSrc, /originBtn:\s*\{[\s\S]*?paddingHorizontal:\s*rs\(6\)/);
+      const qzFitMatches = qzSrc.match(/adjustsFontSizeToFit/g) || [];
+      assert.ok(
+        qzFitMatches.length >= 3,
+        `Expected >= 3 adjustsFontSizeToFit in QiZhengScreen, found ${qzFitMatches.length}`
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

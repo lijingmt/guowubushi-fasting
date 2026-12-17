@@ -240,7 +240,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const mapBoundsWidth = useSharedValue(360);
   const mapBoundsHeight = useSharedValue(200);
 
-  const baseMapWidth = Math.max(320, mapViewportWidth || 360);
+  const baseMapWidth = Math.max(240, mapViewportWidth || Math.min(360, Math.round(rl.effectiveContentWidth)));
   const baseMapHeight = (baseMapWidth * MAP_HEIGHT) / MAP_WIDTH;
   const animatedMapStyle = useAnimatedStyle(() => ({
     transform: [

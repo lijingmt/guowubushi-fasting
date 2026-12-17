@@ -253,16 +253,16 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
 
         <View style={styles.heroStats}>
           <View style={styles.heroStat}>
-            <Text style={styles.heroStatValue}>{growthProfile.level}</Text>
-            <Text style={styles.heroStatLabel}>{text.level}</Text>
+            <Text style={styles.heroStatValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{growthProfile.level}</Text>
+            <Text style={styles.heroStatLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{text.level}</Text>
           </View>
           <View style={styles.heroStat}>
-            <Text style={styles.heroStatValue}>{growthProfile.availableEnergy}</Text>
-            <Text style={styles.heroStatLabel}>{text.available}</Text>
+            <Text style={styles.heroStatValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{growthProfile.availableEnergy}</Text>
+            <Text style={styles.heroStatLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{text.available}</Text>
           </View>
           <View style={styles.heroStat}>
-            <Text style={styles.heroStatValue}>{retentionState.repairCards}</Text>
-            <Text style={styles.heroStatLabel}>{text.repairCards}</Text>
+            <Text style={styles.heroStatValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{retentionState.repairCards}</Text>
+            <Text style={styles.heroStatLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{text.repairCards}</Text>
           </View>
         </View>
 
@@ -384,7 +384,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
                   onPress={() => handleMilestone(milestone.id)}
                   disabled={!milestone.reached || milestone.claimed}
                 >
-                  <Text style={[styles.smallButtonText, { color: milestone.reached && !milestone.claimed ? '#fff' : colors.textSecondary }]}>
+                  <Text style={[styles.smallButtonText, { color: milestone.reached && !milestone.claimed ? '#fff' : colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                     {milestone.claimed ? text.claimed : text.claim}
                   </Text>
                 </TouchableOpacity>
@@ -423,7 +423,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
       <Text style={[styles.blockTitle, { color: colors.text }]}>{text.badges}</Text>
       <View style={styles.badgeGrid}>
         {growthProfile.badges.map((badge) => (
-          <Card key={badge.id} style={badge.unlocked ? styles.badgeCard : styles.badgeCardLocked} variant="compact">
+          <Card key={badge.id} style={[badge.unlocked ? styles.badgeCard : styles.badgeCardLocked, rl.isDualColumn && { width: '23.4%' }]} variant="compact">
             <Text style={styles.badgeIcon}>{badge.unlocked ? badge.icon : '🔒'}</Text>
             <Text style={[styles.badgeTitle, { color: colors.text }]}>{badge.title}</Text>
             <Text style={[styles.badgeDesc, { color: colors.textSecondary }]}>{badge.progress}/{badge.goal}</Text>
@@ -436,8 +436,8 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
 
 const SummaryItem = ({ label, value, color, labelColor }: { label: string; value: string; color: string; labelColor: string }) => (
   <View style={styles.summaryItem}>
-    <Text style={[styles.summaryValue, { color }]}>{value}</Text>
-    <Text style={[styles.summaryLabel, { color: labelColor }]}>{label}</Text>
+    <Text style={[styles.summaryValue, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>{value}</Text>
+    <Text style={[styles.summaryLabel, { color: labelColor }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>{label}</Text>
   </View>
 );
 
@@ -482,6 +482,7 @@ const styles = StyleSheet.create({
     minHeight: vs(72),
     borderRadius: rs(12),
     backgroundColor: 'rgba(255,255,255,0.16)',
+    paddingHorizontal: rs(4),
     paddingVertical: vs(10),
     alignItems: 'center',
     justifyContent: 'center',
@@ -649,6 +650,8 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   smallButton: {
+    flexShrink: 0,
+    maxWidth: rs(116),
     borderRadius: rs(8),
     paddingHorizontal: rs(12),
     paddingVertical: vs(8),
@@ -673,6 +676,7 @@ const styles = StyleSheet.create({
     minHeight: vs(72),
     borderRadius: rs(12),
     backgroundColor: 'rgba(128,128,128,0.09)',
+    paddingHorizontal: rs(6),
     justifyContent: 'center',
     alignItems: 'center',
   },

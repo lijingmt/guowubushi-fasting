@@ -228,7 +228,7 @@ export const HistoryScreen: React.FC = () => {
             return (
               <Card key={session.id} style={styles.recordCard}>
                 <View style={styles.recordHeader}>
-                  <View style={{ flex: 1, paddingRight: 8 }}>
+                  <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
                     <Text style={[styles.recordDate, { color: colors.text }]}>
                       {formatMeditationDurationParts(totalMin, language).compact}
                     </Text>
@@ -247,6 +247,7 @@ export const HistoryScreen: React.FC = () => {
                       setEditEndMs(actualEnd);
                     }}
                     style={{
+                      flexShrink: 0,
                       paddingHorizontal: 10,
                       paddingVertical: 5,
                       borderRadius: 10,
@@ -288,7 +289,7 @@ export const HistoryScreen: React.FC = () => {
               {displayedRecords.map((record) => (
                 <Card key={record.id} style={styles.recordCard}>
                   <View style={styles.recordHeader}>
-                    <Text style={[styles.recordDate, { color: colors.text }]}>
+                    <Text style={[styles.recordDate, { flex: 1, minWidth: 0, color: colors.text }]}>
                       {formatDate(record.date)}
                     </Text>
                     <View
@@ -533,6 +534,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
     marginBottom: 8,
   },
   recordDate: {
@@ -542,6 +544,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   statusBadge: {
+    flexShrink: 0,
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 12,
