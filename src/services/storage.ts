@@ -49,7 +49,7 @@ const KEYS = {
   SCRIPTURE_LISTENING_STATS: '@guowu_scripture_listening_stats_v1', // 经典听经覆盖(>=80%计1遍)与排行榜
 };
 
-function parseStoredArray<T = any>(raw: string | null): T[] {
+function parseStoredArray<T = unknown>(raw: string | null): T[] {
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw);
@@ -63,7 +63,7 @@ function parseStoredArray<T = any>(raw: string | null): T[] {
 
 const FORBIDDEN_STORAGE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
-function sanitizeRecordObject<T extends Record<string, any>>(raw: unknown): T {
+function sanitizeRecordObject<T extends object>(raw: unknown): T {
   const safe = Object.create(null) as T;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return safe;
@@ -1040,7 +1040,7 @@ export const saveStillMindState = async (state: StillMindState): Promise<StillMi
     return state;
   });
 
-export const getScriptureListeningStats = async (): Promise<Record<string, any>> => {
+export const getScriptureListeningStats = async (): Promise<Record<string, unknown>> => {
   try {
     const raw = await AsyncStorage.getItem(KEYS.SCRIPTURE_LISTENING_STATS);
     if (!raw) return Object.create(null);
@@ -1053,7 +1053,7 @@ export const getScriptureListeningStats = async (): Promise<Record<string, any>>
   }
 };
 
-export const saveScriptureListeningStats = async (stats: Record<string, any>): Promise<void> =>
+export const saveScriptureListeningStats = async (stats: Record<string, unknown>): Promise<void> =>
   enqueueKeyWrite(KEYS.SCRIPTURE_LISTENING_STATS, async () => {
     try {
       await AsyncStorage.setItem(

@@ -384,11 +384,11 @@ export function usePartyKit(): UsePartyKitReturn {
         try {
           const parsed: unknown = JSON.parse(event.data);
           if (!isPlainRecord(parsed)) return;
-          const data = parsed as Record<string, any>;
+          const data: Record<string, unknown> = parsed;
 
           switch (data.type) {
             case 'init':
-              setOnlineUsers(Array.isArray(data.onlineUsers) ? data.onlineUsers : []);
+              setOnlineUsers(Array.isArray(data.onlineUsers) ? (data.onlineUsers as OnlineUser[]) : []);
               setOnlineCount(
                 typeof data.onlineCount === 'number' && Number.isFinite(data.onlineCount) && data.onlineCount >= 0
                   ? data.onlineCount
@@ -396,9 +396,10 @@ export function usePartyKit(): UsePartyKitReturn {
               );
               if (Array.isArray(data.leaderboard)) {
                 hasLiveLeaderboardRef.current = true;
+                const lb = data.leaderboard as LeaderboardEntry[];
                 setLeaderboardData((prev) => ({
                   ...prev,
-                  fasting: { ...prev.fasting, weekly: data.leaderboard },
+                  fasting: { ...prev.fasting, weekly: lb },
                 }));
               }
               if (isPlainRecord(data.silentRoomCounts)) {
@@ -408,12 +409,12 @@ export function usePartyKit(): UsePartyKitReturn {
                 setSilentRoomTodayCounts(data.silentRoomTodayCounts as unknown as SilentRoomCounts);
               }
               if (Array.isArray(data.recentSilentGestures)) {
-                setRecentSilentGestures(data.recentSilentGestures);
+                setRecentSilentGestures(data.recentSilentGestures as SilentGestureEvent[]);
               }
               break;
 
             case 'onlineUpdate':
-              setOnlineUsers(Array.isArray(data.onlineUsers) ? data.onlineUsers : []);
+              setOnlineUsers(Array.isArray(data.onlineUsers) ? (data.onlineUsers as OnlineUser[]) : []);
               setOnlineCount(
                 typeof data.onlineCount === 'number' && Number.isFinite(data.onlineCount) && data.onlineCount >= 0
                   ? data.onlineCount
@@ -520,7 +521,7 @@ export function usePartyKit(): UsePartyKitReturn {
               break;
 
             case 'friendsList':
-              setRemoteFriends(Array.isArray(data.friends) ? data.friends : []);
+              setRemoteFriends(Array.isArray(data.friends) ? (data.friends as Friend[]) : []);
               break;
 
             case 'userStats':
@@ -541,8 +542,9 @@ export function usePartyKit(): UsePartyKitReturn {
 
             case 'userStatsNotFound':
               if (typeof data.userId === 'string' && data.userId) {
+                const notFoundUid = data.userId;
                 setStatsNotFoundMap((prev) =>
-                  setBoundedRecord(prev, data.userId, true, MAX_STATS_NOT_FOUND)
+                  setBoundedRecord(prev, notFoundUid, true, MAX_STATS_NOT_FOUND)
                 );
               }
               break;
@@ -555,7 +557,7 @@ export function usePartyKit(): UsePartyKitReturn {
                 hasLiveLeaderboardRef.current = true;
                 const cat = data.category as 'fasting' | 'meditation';
                 const per = data.period as 'weekly' | 'monthly' | 'yearly';
-                const entries = Array.isArray(data.entries) ? data.entries : [];
+                const entries = Array.isArray(data.entries) ? (data.entries as LeaderboardEntry[]) : [];
                 setLeaderboardData((prev) => {
                   const updated = {
                     ...prev,
@@ -612,19 +614,19 @@ export function usePartyKit(): UsePartyKitReturn {
                 setSilentRoomTodayCounts(data.todayCounts as unknown as SilentRoomCounts);
               }
               if (Array.isArray(data.recentEvents)) {
-                setRecentSilentGestures(data.recentEvents);
+                setRecentSilentGestures(data.recentEvents as SilentGestureEvent[]);
               }
               break;
 
             case 'buddyChallengesUpdate':
               if (Array.isArray(data.challenges)) {
-                setBuddyChallenges(data.challenges);
+                setBuddyChallenges(data.challenges as BuddyChallenge[]);
               }
               break;
 
             case 'pendingRepairGifts':
               if (Array.isArray(data.gifts)) {
-                setPendingRepairGifts(data.gifts);
+                setPendingRepairGifts(data.gifts as RepairCardGift[]);
               }
               break;
 

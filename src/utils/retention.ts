@@ -48,7 +48,7 @@ export const addDays = (dateString: string, days: number): string => addLocalDay
 
 export const getWeekKey = (dateString = getDateString()): string => getLocalWeekKey(dateString);
 
-const isPlainRecord = (v: unknown): v is Record<string, any> =>
+const isPlainRecord = (v: unknown): v is Record<string, unknown> =>
   Boolean(v && typeof v === 'object' && !Array.isArray(v));
 
 export const normalizeRetentionState = (state?: Partial<RetentionState> | null): RetentionState => {

@@ -551,7 +551,7 @@ export interface BackupPayload {
     wellnessRecords?: WellnessRecord[];
     cravingEvents?: CravingEvent[];
     hungerRescueCount?: number;
-    scriptureListeningStats?: Record<string, any>;
+    scriptureListeningStats?: Record<string, unknown>;
     vitalityResetRecords?: VitalityResetRecord[];
     stillMindState?: StillMindState;
   };
