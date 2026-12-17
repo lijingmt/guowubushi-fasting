@@ -28940,6 +28940,46 @@ async function main() {
     }
   );
 
+  // 604. Global Zero as-any / @ts-ignore / @ts-expect-error Across Utils, Services, Hooks, Context, UI & PartyKit
+  await runSection(
+    '604. Global Zero as-any / @ts-ignore / @ts-expect-error Across Utils, Services, Hooks, Context, UI & PartyKit',
+    async () => {
+      const root = process.cwd();
+      const targetFiles: string[] = [];
+      const walkDir = (dir: string) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const fullPath = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            walkDir(fullPath);
+          } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
+            targetFiles.push(fullPath);
+          }
+        }
+      };
+      for (const sub of [
+        'src/utils',
+        'src/services',
+        'src/hooks',
+        'src/context',
+        'src/screens',
+        'src/components',
+        'partykit',
+      ]) {
+        walkDir(path.join(root, sub));
+      }
+
+      assert.ok(targetFiles.length >= 140, `Expected >= 140 TypeScript files across core/UI/partykit, got ${targetFiles.length}`);
+
+      for (const filePath of targetFiles) {
+        const rel = path.relative(root, filePath);
+        const content = fs.readFileSync(filePath, 'utf8');
+        assert.ok(!/\bas\s+any\b/.test(content), `${rel} must not contain 'as any'`);
+        assert.ok(!content.includes('@ts-ignore'), `${rel} must not contain '@ts-ignore'`);
+        assert.ok(!content.includes('@ts-expect-error'), `${rel} must not contain '@ts-expect-error'`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
