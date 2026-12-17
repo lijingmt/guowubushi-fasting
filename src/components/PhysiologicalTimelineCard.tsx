@@ -184,6 +184,8 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
                 </Text>
                 <Text
                   numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.72}
                   style={[
                     styles.nodeShortTitle,
                     { color: isSelected ? colors.text : colors.textSecondary },
@@ -213,7 +215,7 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
               {isHant ? '已開啟' : isZh ? '已开启' : isEs ? 'Activo' : tx(language, "Active")}
             </Text>
           ) : (
-            <Text style={[styles.statusTag, { color: colors.textSecondary }]}>
+            <Text style={[styles.statusTag, { color: colors.textSecondary }]} numberOfLines={1}>
               {isHant ? '即將進入' : isZh ? '即将进入' : isEs ? 'Próximo' : tx(language, "Upcoming")}
             </Text>
           )}
@@ -297,6 +299,7 @@ const styles = StyleSheet.create({
   },
   nodeItem: {
     flex: 1,
+    paddingHorizontal: rs(2),
     alignItems: 'center',
   },
   nodeCircle: {

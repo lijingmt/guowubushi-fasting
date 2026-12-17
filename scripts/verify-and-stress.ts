@@ -21240,6 +21240,60 @@ async function main() {
     }
   );
 
+  await runSection(
+    '395. Sprint 303 — WeeklyInsight, PhysiologicalTimeline, RhythmCoach & Vitality Narrow-Cover Polish',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const weeklySrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/WeeklyInsightReportModal.tsx'),
+        'utf8'
+      );
+      assert.match(weeklySrc, /dateRange:\s*\{[\s\S]*?flexShrink:\s*0/);
+      assert.match(weeklySrc, /footerBtn:\s*\{[\s\S]*?paddingHorizontal:\s*rs\(8\)/);
+      const weeklyFitMatches = weeklySrc.match(/adjustsFontSizeToFit/g) || [];
+      assert.ok(
+        weeklyFitMatches.length >= 8,
+        `Expected >= 8 adjustsFontSizeToFit in WeeklyInsightReportModal, found ${weeklyFitMatches.length}`
+      );
+
+      const timelineSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/PhysiologicalTimelineCard.tsx'),
+        'utf8'
+      );
+      assert.match(timelineSrc, /nodeItem:\s*\{[\s\S]*?paddingHorizontal:\s*rs\(2\)/);
+      assert.match(
+        timelineSrc,
+        /adjustsFontSizeToFit[\s\S]*?styles\.nodeShortTitle/
+      );
+      assert.match(
+        timelineSrc,
+        /<Text style=\{\[styles\.statusTag, \{ color: colors\.textSecondary \}\]\} numberOfLines=\{1\}>/
+      );
+
+      const coachSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/RhythmCoachCard.tsx'),
+        'utf8'
+      );
+      const coachFitMatches = coachSrc.match(/adjustsFontSizeToFit/g) || [];
+      assert.ok(
+        coachFitMatches.length >= 2,
+        `Expected >= 2 adjustsFontSizeToFit in RhythmCoachCard, found ${coachFitMatches.length}`
+      );
+
+      const vitalitySrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/VitalityTransmutationModal.tsx'),
+        'utf8'
+      );
+      assert.match(
+        vitalitySrc,
+        /styles\.headerRow[\s\S]*?<View style=\{\{ flex: 1, minWidth: 0 \}\}>/
+      );
+      assert.match(vitalitySrc, /headerRow:\s*\{[\s\S]*?gap:\s*rs\(8\)/);
+      assert.match(vitalitySrc, /closeBtn:\s*\{[\s\S]*?flexShrink:\s*0/);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

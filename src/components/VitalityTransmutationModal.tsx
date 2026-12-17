@@ -334,7 +334,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
           ]}
         >
           <View style={styles.headerRow}>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[styles.eyebrow, { color: colors.primary }]}>
                 {isHant
                   ? !maleResetAllowed
@@ -1079,6 +1079,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: rs(8),
     marginBottom: vs(12),
   },
   eyebrow: {
@@ -1092,6 +1093,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   closeBtn: {
+    flexShrink: 0,
     width: rs(32),
     height: rs(32),
     borderRadius: rs(16),

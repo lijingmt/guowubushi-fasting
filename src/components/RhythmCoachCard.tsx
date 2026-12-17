@@ -56,7 +56,7 @@ export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = ({ onAction }) =>
     >
       <View style={styles.topRow}>
         <View style={[styles.badgePill, { backgroundColor: safeHexAlpha(safePrimary, '14') }]}>
-          <Text numberOfLines={1} style={[styles.badgeText, { color: colors.primary }]}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.badgeText, { color: colors.primary }]}>
             {insight.icon} {insight.badge}
           </Text>
         </View>
@@ -80,7 +80,7 @@ export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = ({ onAction }) =>
         }}
         activeOpacity={0.82}
       >
-        <Text numberOfLines={1} style={[styles.actionBtnText, { color: colors.primary }]}>{insight.actionLabel} ›</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.actionBtnText, { color: colors.primary }]}>{insight.actionLabel} ›</Text>
       </TouchableOpacity>
     </View>
   );

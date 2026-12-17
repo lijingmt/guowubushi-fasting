@@ -179,19 +179,19 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
 
                     <View style={[styles.kpiRow, { marginBottom: 0 }]}>
                       <View style={styles.kpiBox}>
-                        <Text style={styles.kpiValue}>{`${safeFastRate}%`}</Text>
+                        <Text style={styles.kpiValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{`${safeFastRate}%`}</Text>
                         <Text style={styles.kpiLabel}>
                           {isHant ? '打坐日斷食率' : isZh ? '打坐日断食率' : isEs ? 'Éxito zen' : tx(language, "Zen Day Rate")}
                         </Text>
                       </View>
                       <View style={styles.kpiBox}>
-                        <Text style={styles.kpiValue}>{medCompact}</Text>
+                        <Text style={styles.kpiValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{medCompact}</Text>
                         <Text style={styles.kpiLabel}>
                           {isHant ? '本週累計打坐' : isZh ? '本周累计打坐' : isEs ? 'Minutos Zen' : tx(language, "Mindful Min")}
                         </Text>
                       </View>
                       <View style={styles.kpiBox}>
-                        <Text style={styles.kpiValue}>{fastDaysText}</Text>
+                        <Text style={styles.kpiValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{fastDaysText}</Text>
                         <Text style={styles.kpiLabel}>
                           {isHant ? '本週過午打卡' : isZh ? '本周过午打卡' : isEs ? 'Días Ayuno' : tx(language, "Fasting Days")}
                         </Text>
@@ -231,19 +231,19 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
 
                   <View style={styles.kpiRow}>
                     <View style={styles.kpiBox}>
-                      <Text style={styles.kpiValue}>{`${safeFastRate}%`}</Text>
+                      <Text style={styles.kpiValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{`${safeFastRate}%`}</Text>
                       <Text style={styles.kpiLabel}>
                         {isHant ? '打坐日斷食完成率' : isZh ? '打坐日断食完成率' : isEs ? 'Éxito en meditación' : tx(language, "Meditation Day Rate")}
                       </Text>
                     </View>
                     <View style={styles.kpiBox}>
-                      <Text style={styles.kpiValue}>{medCompact}</Text>
+                      <Text style={styles.kpiValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{medCompact}</Text>
                       <Text style={styles.kpiLabel}>
                         {isHant ? '本週累計打坐' : isZh ? '本周累计打坐' : isEs ? 'Minutos Zen' : tx(language, "Mindful Minutes")}
                       </Text>
                     </View>
                     <View style={styles.kpiBox}>
-                      <Text style={styles.kpiValue}>{fastDaysText}</Text>
+                      <Text style={styles.kpiValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{fastDaysText}</Text>
                       <Text style={styles.kpiLabel}>
                         {isHant ? '本週過午打卡' : isZh ? '本周过午打卡' : isEs ? 'Días Ayuno' : tx(language, "Fasting Days")}
                       </Text>
@@ -287,7 +287,7 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
               }}
               style={[styles.footerBtn, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
             >
-              <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.text }}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={{ fontSize: fs(13), fontWeight: '700', color: colors.text }}>
                 {isHant ? '關閉' : isZh ? '关闭' : isEs ? 'Cerrar' : tx(language, "Close")}
               </Text>
             </TouchableOpacity>
@@ -306,7 +306,7 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
               ) : (
                 <ZenIcon name="share" size={15} color="#FFF" />
               )}
-              <Text style={{ fontSize: fs(13), fontWeight: '800', color: '#FFF' }}>{shareLabel}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={{ fontSize: fs(13), fontWeight: '800', color: '#FFF' }}>{shareLabel}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -349,6 +349,7 @@ const styles = StyleSheet.create({
     color: '#265947',
   },
   dateRange: {
+    flexShrink: 0,
     fontSize: fs(10.5),
     color: '#6E746D',
     fontWeight: '600',
@@ -427,6 +428,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: rs(6),
+    paddingHorizontal: rs(8),
     paddingVertical: vs(11),
     borderRadius: rs(12),
     borderWidth: 1,
