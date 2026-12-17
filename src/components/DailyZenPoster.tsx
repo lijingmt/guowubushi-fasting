@@ -2,8 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import type { PosterStyleId, UserStats } from '../types';
-import { getSolarTermInfo } from '../utils/solarTerm';
-import { getStampById } from '../utils/pilgrimage';
+import { getSolarTermInfo, toZhHantSolarTermText } from '../utils/solarTerm';
+import { getStampById, toZhHantPilgrimageText } from '../utils/pilgrimage';
 import { POSTER_STYLES, type PosterStyleMeta } from '../utils/posterStyles';
 import { getLocalDateString } from '../utils/date';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
@@ -47,6 +47,7 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = React.memo(({
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const isEs = langLower === 'es' || langLower.startsWith('es-');
+  const zhSolar = (s: string) => (isHant ? toZhHantSolarTermText(s) : s);
   const safeStreak = safeStat(stats.currentStreak);
   const safeCompletedDays = safeStat(stats.completedDays);
   const safeMeditationMin = safeStat(stats.totalMeditationMinutes);
@@ -58,10 +59,10 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = React.memo(({
   const termAccentColor = posterStyle === 'midnight_ink' ? palette.titleColor : safeSeasonColor;
   const sealText = stamp
     ? isZh
-      ? stamp.stampTextZh
+      ? (isHant ? toZhHantPilgrimageText(stamp.stampTextZh) : stamp.stampTextZh)
       : tx(language, stamp.stampTextEn)
     : isZh
-    ? solarTerm.sealText
+    ? zhSolar(solarTerm.sealText)
     : isEs
     ? 'SERENO'
     : tx(language, "MINDFUL");
@@ -80,7 +81,7 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = React.memo(({
           </View>
           <View style={[styles.termPill, { borderColor: termAccentColor }]}>
             <Text style={[styles.termText, { color: termAccentColor }]}>
-              {isZh ? solarTerm.nameZh : tx(language, solarTerm.nameEn)}
+              {isZh ? zhSolar(solarTerm.nameZh) : tx(language, solarTerm.nameEn)}
             </Text>
           </View>
         </View>
@@ -116,8 +117,8 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = React.memo(({
         </View>
 
         <View style={[styles.quoteBlock, { borderColor: palette.border }]}>
-          <Text style={[styles.quoteText, { color: palette.titleColor }]}>“{isZh ? solarTerm.quoteZh : tx(language, solarTerm.quoteEn)}”</Text>
-          <Text style={[styles.tipText, { color: palette.bodyColor }]}>{isZh ? solarTerm.tipZh : tx(language, solarTerm.tipEn)}</Text>
+          <Text style={[styles.quoteText, { color: palette.titleColor }]}>“{isZh ? zhSolar(solarTerm.quoteZh) : tx(language, solarTerm.quoteEn)}”</Text>
+          <Text style={[styles.tipText, { color: palette.bodyColor }]}>{isZh ? zhSolar(solarTerm.tipZh) : tx(language, solarTerm.tipEn)}</Text>
         </View>
 
         <View style={styles.footerRow}>

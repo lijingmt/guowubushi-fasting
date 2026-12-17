@@ -3,7 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { getLocalDateString, isChineseLanguage } from '../utils/date';
-import { getSeasonalNutritionGuide } from '../utils/solarTerm';
+import { getSeasonalNutritionGuide, toZhHantSolarTermText } from '../utils/solarTerm';
 import { RefeedRitualModal } from './RefeedRitualModal';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { fs, rs, vs } from '../theme/responsive';
@@ -24,6 +24,7 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isChineseLanguage(language) || isHant;
   const isEs = langLower === 'es' || langLower.startsWith('es-');
+  const zhText = (s: string) => (isHant ? toZhHantSolarTermText(s) : s);
   const [todayKey, setTodayKey] = useState(() => getLocalDateString());
   useForegroundInterval(() => {
     const next = getLocalDateString();
@@ -45,10 +46,10 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
       : 16;
 
   const combos = isZh
-    ? (Array.isArray(guide.mealCombosZh) ? guide.mealCombosZh : [])
+    ? (Array.isArray(guide.mealCombosZh) ? guide.mealCombosZh : []).map(zhText)
     : (Array.isArray(guide.mealCombosEn) ? guide.mealCombosEn : []).map((s) => tx(language, s));
   const drinks = isZh
-    ? (Array.isArray(guide.afternoonDrinksZh) ? guide.afternoonDrinksZh : [])
+    ? (Array.isArray(guide.afternoonDrinksZh) ? guide.afternoonDrinksZh : []).map(zhText)
     : (Array.isArray(guide.afternoonDrinksEn) ? guide.afternoonDrinksEn : []).map((s) => tx(language, s));
 
   return (
@@ -56,7 +57,7 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
       <View style={styles.headerRow}>
         <Text style={[styles.title, { color: colors.text }]}>
           {isHant
-            ? `🥣 ${guide.solarTerm.nameZh}食養 · 抗餓與復食`
+            ? `🥣 ${zhText(guide.solarTerm.nameZh)}食養 · 抗餓與復食`
             : isZh
             ? `🥣 ${guide.solarTerm.nameZh}食养 · 抗饿与复食`
             : isEs
@@ -65,7 +66,7 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
         </Text>
         <View style={[styles.seasonPill, { backgroundColor: safeHexAlpha(safeSeasonColor, '1C') }]}>
           <Text style={[styles.seasonText, { color: safeSeasonColor }]}>
-            {isZh ? guide.seasonZh : tx(language, guide.seasonEn)}
+            {isZh ? zhText(guide.seasonZh) : tx(language, guide.seasonEn)}
           </Text>
         </View>
       </View>
@@ -100,7 +101,7 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
             : tx(language, "Gentle Refeed First Bite")}
         </Text>
         <Text style={[styles.bodyText, { color: colors.text }]}>
-          {isZh ? guide.refeedFirstBiteZh : tx(language, guide.refeedFirstBiteEn)}
+          {isZh ? zhText(guide.refeedFirstBiteZh) : tx(language, guide.refeedFirstBiteEn)}
         </Text>
         <TouchableOpacity
           accessibilityRole="button"

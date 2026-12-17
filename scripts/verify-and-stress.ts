@@ -23978,6 +23978,48 @@ async function main() {
     }
   );
 
+  await runSection(
+    '474. Sprint 382 — SolarTerm, SeasonalNutrition & 4 Callers zh-Hant Parity',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const dailySrc = fs.readFileSync(path.join(repoRoot, 'src/components/DailyZenPoster.tsx'), 'utf8');
+      const shareSrc = fs.readFileSync(path.join(repoRoot, 'src/components/MeditationShareCard.tsx'), 'utf8');
+      const nutSrc = fs.readFileSync(path.join(repoRoot, 'src/components/SeasonalNutritionCard.tsx'), 'utf8');
+      const sundialSrc = fs.readFileSync(path.join(repoRoot, 'src/components/SundialCompassCard.tsx'), 'utf8');
+      const { SOLAR_TERMS, getSeasonalNutritionGuide, toZhHantSolarTermText } = require('../src/utils/solarTerm');
+
+      assert.strictEqual(SOLAR_TERMS.length, 24);
+      const seasonDates = [
+        new Date(2026, 2, 10, 12, 0),
+        new Date(2026, 5, 10, 12, 0),
+        new Date(2026, 8, 10, 12, 0),
+        new Date(2026, 11, 22, 12, 0),
+      ];
+      const allHant = [
+        ...SOLAR_TERMS.map((t: any) => `${t.nameZh} ${t.tipZh} ${t.quoteZh} ${t.sealText}`),
+        ...seasonDates.map((d) => {
+          const g = getSeasonalNutritionGuide(d);
+          return `${g.seasonZh} ${g.mealCombosZh.join(' ')} ${g.refeedFirstBiteZh} ${g.afternoonDrinksZh.join(' ')}`;
+        }),
+      ]
+        .map((s) => toZhHantSolarTermText(s))
+        .join(' ');
+
+      assert.ok(allHant.includes('驚蟄') && allHant.includes('穀雨') && allHant.includes('小滿') && allHant.includes('芒種') && allHant.includes('處暑'));
+      assert.ok(allHant.includes('明鏡台') && !allHant.includes('明鏡臺'));
+      assert.ok(allHant.includes('雞蛋捲餅') && allHant.includes('乾薑陳皮湯水'));
+      assert.ok(
+        !/[万与个乌亏于余兰养内减凉净动卧发叶后围圆声处复头姜宁岁带干开怀态惊护敛时昼杂来极枣柠欢汉汤润渐温湿滞满炖烦热种稳笃简粮红纤绿缓罗肃肠腻荞药萝虾蛰见观规觉让许识诗调谢谷负贪贴轻过进适钟银锋镜闲间闻阳阴陈静风飞饭饮饱饼饿馒驭鱼鸡麦黄龙]/.test(
+          allHant
+        ),
+        'Simplified leak found in SolarTerm zh-Hant output'
+      );
+      assert.ok(dailySrc.includes('toZhHantSolarTermText') && dailySrc.includes('toZhHantPilgrimageText'));
+      assert.ok(shareSrc.includes('toZhHantSolarTermText') && shareSrc.includes('toZhHantPilgrimageText'));
+      assert.ok(nutSrc.includes('toZhHantSolarTermText') && sundialSrc.includes('toZhHantSolarTermText'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

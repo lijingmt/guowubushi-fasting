@@ -18,7 +18,7 @@ import {
   toZhHantFastingRhythmText,
 } from '../utils/fastingRhythm';
 import { addLocalDays, formatClockHour, getLocalDateString, isChineseLanguage } from '../utils/date';
-import { getSolarTermInfo } from '../utils/solarTerm';
+import { getSolarTermInfo, toZhHantSolarTermText } from '../utils/solarTerm';
 import { getQiZhengHourSnapshot } from '../utils/qizheng';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
@@ -234,7 +234,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
         <View style={styles.topRow}>
           <View style={[styles.shichenPill, { backgroundColor: colors.backgroundSecondary }]}>
             <Text style={[styles.shichenText, { color: colors.text }]} numberOfLines={1}>
-              {isZh ? `${zhText(rhythm.shichen.nameZh)} · ${solarTerm.nameZh}` : `${tx(language, rhythm.shichen.nameEn)} · ${tx(language, solarTerm.nameEn)}`}
+              {isZh ? `${zhText(rhythm.shichen.nameZh)} · ${isHant ? toZhHantSolarTermText(solarTerm.nameZh) : solarTerm.nameZh}` : `${tx(language, rhythm.shichen.nameEn)} · ${tx(language, solarTerm.nameEn)}`}
             </Text>
           </View>
           <TouchableOpacity
@@ -353,7 +353,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
             </Text>
             <Text style={[styles.stageDetail, { color: colors.textSecondary }]} numberOfLines={3}>
               {rhythm.mode === 'eating'
-                ? isZh ? solarTerm.tipZh : tx(language, solarTerm.tipEn)
+                ? isZh ? (isHant ? toZhHantSolarTermText(solarTerm.tipZh) : solarTerm.tipZh) : tx(language, solarTerm.tipEn)
                 : isZh ? zhText(rhythm.stage.detailZh) : tx(language, rhythm.stage.detailEn)}
             </Text>
 

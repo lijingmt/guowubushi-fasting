@@ -25,8 +25,8 @@ import Svg, {
 import { captureRef } from 'react-native-view-shot';
 import { shareAsync } from 'expo-sharing';
 import type { PosterStyleId, PracticeRecord } from '../types';
-import { getSolarTermInfo } from '../utils/solarTerm';
-import { getStampById } from '../utils/pilgrimage';
+import { getSolarTermInfo, toZhHantSolarTermText } from '../utils/solarTerm';
+import { getStampById, toZhHantPilgrimageText } from '../utils/pilgrimage';
 import { POSTER_STYLES } from '../utils/posterStyles';
 import {
   buildMeditationAnalytics,
@@ -170,7 +170,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
 
   const sealText = stamp
     ? isZh
-      ? stamp.stampTextZh
+      ? (isHant ? toZhHantPilgrimageText(stamp.stampTextZh) : stamp.stampTextZh)
       : tx(language, stamp.stampTextEn)
     : copy.defaultSeal;
 
@@ -286,7 +286,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
                 ]}
               >
                 <Text style={[styles.termText, { color: palette.titleColor }]}>
-                  {isZh ? solarTerm.nameZh : tx(language, solarTerm.nameEn)}
+                  {isZh ? (isHant ? toZhHantSolarTermText(solarTerm.nameZh) : solarTerm.nameZh) : tx(language, solarTerm.nameEn)}
                 </Text>
               </View>
             </View>
