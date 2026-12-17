@@ -24946,6 +24946,22 @@ async function main() {
     }
   );
 
+  // 496. AppContext Provider Value & Action Reference Stabilization
+  await runSection(
+    '496. AppContext Provider Value & Action Reference Stabilization',
+    async () => {
+      const appCtxSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/context/AppContext.tsx'),
+        'utf8'
+      );
+      assert.ok(appCtxSrc.includes('const latestActionsRef = useRef({'));
+      assert.ok(appCtxSrc.includes('const stableActions = useMemo('));
+      assert.ok(appCtxSrc.includes('const contextValue = useMemo<AppContextType>('));
+      assert.ok(appCtxSrc.includes('<AppContext.Provider value={contextValue}>'));
+      assert.ok(!appCtxSrc.includes('<AppContext.Provider\n      value={{'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
