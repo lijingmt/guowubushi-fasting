@@ -600,7 +600,15 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = React.mem
 
   return (
     <Modal visible transparent statusBarTranslucent animationType="fade" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={onClose}>
-      <View style={styles.modalOverlay}>
+      <View
+        style={[
+          styles.modalOverlay,
+          {
+            paddingLeft: Math.max(rs(16), insets.left),
+            paddingRight: Math.max(rs(16), insets.right),
+          },
+        ]}
+      >
         <Pressable
           accessible={false}
           style={StyleSheet.absoluteFill}

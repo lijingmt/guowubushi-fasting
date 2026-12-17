@@ -156,7 +156,15 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = React.memo(({
 
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="fade" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      <View
+        style={[
+          styles.overlay,
+          {
+            paddingLeft: Math.max(rs(18), insets.left),
+            paddingRight: Math.max(rs(18), insets.right),
+          },
+        ]}
+      >
         <Pressable
           accessible={false}
           style={StyleSheet.absoluteFill}

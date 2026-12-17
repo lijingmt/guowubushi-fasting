@@ -25506,6 +25506,25 @@ async function main() {
     }
   );
 
+  // 517. Centered Dialog & Poster Modals Batch 1 Landscape Safe-Area Insets
+  await runSection(
+    '517. Centered Dialog & Poster Modals Batch 1 Landscape Safe-Area Insets',
+    async () => {
+      for (const file of [
+        'HungerRescueModal.tsx',
+        'ListeningPosterModal.tsx',
+        'MeditationShareCard.tsx',
+        'PractitionerCardModal.tsx',
+        'RefeedRitualModal.tsx',
+        'ScriptureStatsModal.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(process.cwd(), 'src/components', file), 'utf8');
+        assert.ok(src.includes('insets.left'), `${file} missing insets.left`);
+        assert.ok(src.includes('insets.right'), `${file} missing insets.right`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -477,7 +477,16 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = React
       supportedOrientations={ALL_MODAL_ORIENTATIONS}
       onRequestClose={onClose}
     >
-      <View style={[styles.backdrop, rl.isNarrowCover && { paddingHorizontal: rs(8) }]}>
+      <View
+        style={[
+          styles.backdrop,
+          rl.isNarrowCover && { paddingHorizontal: rs(8) },
+          {
+            paddingLeft: Math.max(rl.isNarrowCover ? rs(8) : rs(14), insets.left),
+            paddingRight: Math.max(rl.isNarrowCover ? rs(8) : rs(14), insets.right),
+          },
+        ]}
+      >
         <Pressable
           accessible={false}
           style={StyleSheet.absoluteFill}
