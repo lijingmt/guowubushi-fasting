@@ -129,6 +129,7 @@ class MainWatchActivity : FragmentActivity() {
     WearSyncManager.addListener(stateListener)
     WearSyncManager.requestSyncFromPhone(this)
     pagerAdapter?.refreshAll()
+    handler.removeCallbacks(clockRunnable)
     handler.post(clockRunnable)
   }
 

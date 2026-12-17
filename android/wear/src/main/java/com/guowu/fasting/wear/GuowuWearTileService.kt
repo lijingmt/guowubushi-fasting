@@ -62,6 +62,8 @@ class GuowuWearTileService : TileService() {
       .addContent(
         LayoutElementBuilders.Text.Builder()
           .setText(headerLine)
+          .setMaxLines(1)
+          .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE_END)
           .setFontStyle(
             LayoutElementBuilders.FontStyle.Builder()
               .setSize(DimensionBuilders.sp(15f))
@@ -75,6 +77,8 @@ class GuowuWearTileService : TileService() {
       .addContent(
         LayoutElementBuilders.Text.Builder()
           .setText(statusLine)
+          .setMaxLines(1)
+          .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE_END)
           .setFontStyle(
             LayoutElementBuilders.FontStyle.Builder()
               .setSize(DimensionBuilders.sp(13f))
@@ -108,6 +112,8 @@ class GuowuWearTileService : TileService() {
           .addContent(
             LayoutElementBuilders.Text.Builder()
               .setText(if (hant) "打開過午 / 起坐" else if (zh) "打开过午 / 起坐" else "Open / Meditate")
+              .setMaxLines(1)
+              .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE_END)
               .setFontStyle(
                 LayoutElementBuilders.FontStyle.Builder()
                   .setSize(DimensionBuilders.sp(12f))

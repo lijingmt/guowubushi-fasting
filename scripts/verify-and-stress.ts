@@ -31135,6 +31135,53 @@ async function main() {
     }
   );
 
+  // ── 646. Android Widget 15-Language Parity (id/in), Wear OS 128KB Payload Guard, Round-Tile Ellipsis & MainWatchActivity Clock Dedupe ──
+  await runSection(
+    '646. Android Widget 15-Language Parity (id/in), Wear OS 128KB Payload Guard, Round-Tile Ellipsis & MainWatchActivity Clock Dedupe',
+    async () => {
+      const root = process.cwd();
+      const widgetSrc = fs.readFileSync(
+        path.join(root, 'android/app/src/main/java/com/guowu/fasting/GuowuFastingWidgetProvider.kt'),
+        'utf8'
+      );
+      assert.ok(
+        widgetSrc.includes('lang.startsWith("id") || lang.startsWith("in")'),
+        'GuowuFastingWidgetProvider.kt missing id/in localization branch'
+      );
+      for (const marker of ['isHant ->', 'isZh ->', '"ja"', '"ko"', '"es"', '"fr"', '"de"', '"pt"', '"ru"', '"it"', '"ar"', '"hi"', '"vi"', '"th"', '"id"']) {
+        assert.ok(widgetSrc.includes(marker), `GuowuFastingWidgetProvider.kt missing language marker: ${marker}`);
+      }
+
+      for (const rel of [
+        'android/app/src/main/java/com/guowu/fasting/GuowuWearListenerService.kt',
+        'android/wear/src/main/java/com/guowu/fasting/wear/WearPhoneSyncService.kt',
+      ]) {
+        const src = fs.readFileSync(path.join(root, rel), 'utf8');
+        assert.ok(src.includes('MAX_WEAR_PAYLOAD_BYTES = 131_072'), `${rel} missing MAX_WEAR_PAYLOAD_BYTES = 131_072`);
+        assert.ok(src.includes('messageEvent.data.size <= MAX_WEAR_PAYLOAD_BYTES'), `${rel} missing messageEvent.data.size <= MAX_WEAR_PAYLOAD_BYTES check`);
+      }
+
+      const tileSrc = fs.readFileSync(
+        path.join(root, 'android/wear/src/main/java/com/guowu/fasting/wear/GuowuWearTileService.kt'),
+        'utf8'
+      );
+      const maxLinesCount = tileSrc.split('.setMaxLines(1)').length - 1;
+      const overflowCount = tileSrc.split('.setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE_END)').length - 1;
+      assert.ok(maxLinesCount >= 3, `Expected >= 3 .setMaxLines(1) in GuowuWearTileService.kt, got ${maxLinesCount}`);
+      assert.ok(overflowCount >= 3, `Expected >= 3 TEXT_OVERFLOW_ELLIPSIZE_END in GuowuWearTileService.kt, got ${overflowCount}`);
+
+      const mainWatchLines = fs
+        .readFileSync(path.join(root, 'android/wear/src/main/java/com/guowu/fasting/wear/MainWatchActivity.kt'), 'utf8')
+        .split('\n');
+      const postIdx = mainWatchLines.findIndex((l) => l.includes('handler.post(clockRunnable)'));
+      assert.ok(postIdx > 0, 'MainWatchActivity.kt missing handler.post(clockRunnable)');
+      assert.ok(
+        mainWatchLines[postIdx - 1].includes('handler.removeCallbacks(clockRunnable)'),
+        'MainWatchActivity.kt onStart() must call handler.removeCallbacks(clockRunnable) directly before handler.post(clockRunnable)'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

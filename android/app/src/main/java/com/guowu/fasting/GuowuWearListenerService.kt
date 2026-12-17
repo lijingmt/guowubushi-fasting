@@ -9,9 +9,15 @@ import com.google.android.gms.wearable.WearableListenerService
 import java.nio.charset.StandardCharsets
 
 class GuowuWearListenerService : WearableListenerService() {
+  companion object {
+    private const val MAX_WEAR_PAYLOAD_BYTES = 131_072
+  }
+
   override fun onMessageReceived(messageEvent: MessageEvent) {
     try {
-      if (messageEvent.path == "/guowu/action") {
+      if (messageEvent.path == "/guowu/action" &&
+          messageEvent.data.isNotEmpty() &&
+          messageEvent.data.size <= MAX_WEAR_PAYLOAD_BYTES) {
         val json = String(messageEvent.data, StandardCharsets.UTF_8)
         if (json.isNotBlank()) {
           GuowuWatchBridgeModule.dispatchInboundAction(applicationContext, json)

@@ -71,6 +71,7 @@ class GuowuFastingWidgetProvider : AppWidgetProvider() {
                 lang.startsWith("hi") -> arrayOf("NoonFast · शांत लय", "उपवास व जल लॉग खोलने के लिए टैप करें", "जल", "उपवास", "उपवास सक्रिय", "भोजन समय", "बीता", "लक्ष्य", "हल्का गर्म भोजन", "शेष", "दि")
                 lang.startsWith("vi") -> arrayOf("NoonFast · Nhịp Thanh Tĩnh", "Chạm để mở nhật ký nhịn ăn", "Nước", "Nhịn ăn", "Đang nhịn ăn", "Khung ăn", "Đã nhịn", "Mục tiêu", "Bữa ăn ấm nhẹ", "Còn", "n")
                 lang.startsWith("th") -> arrayOf("NoonFast · จังหวะสงบ", "แตะเพื่อเปิดบันทึกการอดอาหาร", "น้ำ", "อดอาหาร", "กำลังอดอาหาร", "ช่วงรับประทาน", "ผ่านมา", "เป้าหมาย", "อาหารอุ่นเบา", "เหลือ", "วัน")
+                lang.startsWith("id") || lang.startsWith("in") -> arrayOf("NoonFast · Ritme Tenang", "Ketuk untuk buka catatan puasa & air", "Air", "Puasa", "Puasa Aktif", "Jendela Makan", "Berpuasa", "Target", "Makanan hangat & ringan", "Sisa", "h")
                 else -> arrayOf("NoonFast · Mindful Rhythm", "Tap to open fasting & hydration log", "Water", "Fasting", "Fasting Active", "Eating Window", "Fasted", "Goal", "Light warm nourishment", "Left", "d")
             }
         }
