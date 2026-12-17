@@ -53,9 +53,10 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
 
   if (!visible) return null;
 
-  const isHant = language === 'zh-Hant';
-  const isZh = language === 'zh' || isHant;
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const safeMedMinutes =
     Number.isFinite(report.totalMeditationMinutes) && report.totalMeditationMinutes >= 0
       ? report.totalMeditationMinutes
@@ -93,6 +94,7 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
         quality: 0.95,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      if (!isMountedRef.current) return;
       if (await isAvailableAsync()) {
         await shareAsync(uri, {
           mimeType: 'image/png',

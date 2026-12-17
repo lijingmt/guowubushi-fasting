@@ -17116,6 +17116,52 @@ async function main() {
     );
   });
 
+  await runSection('317. Sprint 225 — VerseSeal, MeditationConfigSheets, MeditationShareCard, DailyZenPoster & WeeklyInsightReport Proto-Safety, Post-Capture Mount Guards & Regional BCP-47', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const sealSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ScriptureVerseSealModal.tsx'), 'utf8');
+    assert.ok(
+      sealSrc.includes("langLower.startsWith('zh-tw')") &&
+        sealSrc.includes('Object.prototype.hasOwnProperty.call(SCRIPTURE_DAILY_VERSES, trackId)') &&
+        /captureRef\([\s\S]*if\s*\(!isMountedRef\.current\)\s*return;[\s\S]*Sharing\.isAvailableAsync\(\)/.test(
+          sealSrc
+        ),
+      'ScriptureVerseSealModal.tsx missing regional zh-TW, prototype-safe verse lookup, or post-capture mount guard'
+    );
+
+    const cfgSrc = fs.readFileSync(path.join(repoRoot, 'src/components/MeditationConfigSheets.tsx'), 'utf8');
+    assert.ok(
+      cfgSrc.includes("langLower.startsWith('zh-tw')") &&
+        cfgSrc.includes('Object.prototype.hasOwnProperty.call(SCRIPTURE_FILE_SIZES_MB, item.id)'),
+      'MeditationConfigSheets.tsx missing regional zh-TW or prototype-safe SCRIPTURE_FILE_SIZES_MB lookup'
+    );
+
+    const medShareSrc = fs.readFileSync(path.join(repoRoot, 'src/components/MeditationShareCard.tsx'), 'utf8');
+    assert.ok(
+      medShareSrc.includes("langLower.startsWith('zh-tw')") &&
+        /useEffect\(\(\)\s*=>\s*\{\s*mountedRef\.current\s*=\s*true;/.test(medShareSrc) &&
+        /if\s*\(!mountedRef\.current\)\s*return;\s*await\s+shareAsync/.test(medShareSrc) &&
+        /catch\s*\(error\)\s*\{[\s\S]*if\s*\(!mountedRef\.current\)\s*return;[\s\S]*fallbackText/.test(medShareSrc),
+      'MeditationShareCard.tsx missing regional zh-TW, StrictMode mount reset, or post-capture/catch mount guards'
+    );
+
+    const posterSrc = fs.readFileSync(path.join(repoRoot, 'src/components/DailyZenPoster.tsx'), 'utf8');
+    assert.ok(
+      posterSrc.includes("langLower.startsWith('zh-tw')") &&
+        posterSrc.includes('safeSeasonColor'),
+      'DailyZenPoster.tsx missing regional zh-TW or safeSeasonColor guard'
+    );
+
+    const weeklySrc = fs.readFileSync(path.join(repoRoot, 'src/components/WeeklyInsightReportModal.tsx'), 'utf8');
+    assert.ok(
+      weeklySrc.includes("langLower.startsWith('zh-tw')") &&
+        /captureRef\([\s\S]*if\s*\(!isMountedRef\.current\)\s*return;\s*if\s*\(await\s+isAvailableAsync\(\)\)/.test(
+          weeklySrc
+        ),
+      'WeeklyInsightReportModal.tsx missing regional zh-TW or post-capture mount guard'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

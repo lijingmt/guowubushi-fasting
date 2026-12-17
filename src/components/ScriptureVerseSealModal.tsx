@@ -58,12 +58,16 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
     };
   }, []);
 
-  const gatha = trackId ? SCRIPTURE_DAILY_VERSES[trackId] : undefined;
+  const gatha =
+    trackId && Object.prototype.hasOwnProperty.call(SCRIPTURE_DAILY_VERSES, trackId)
+      ? SCRIPTURE_DAILY_VERSES[trackId]
+      : undefined;
   if (!visible) return null;
   if (!trackId || !gatha) return null;
 
-  const isHant = language === 'zh-Hant';
-  const isZh = language === 'zh' || isHant;
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const meta = getScriptureMeta(trackId);
   const safeCompletedCount =
     typeof completedCount === 'number' && Number.isFinite(completedCount) && completedCount > 0
@@ -88,6 +92,7 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
     try {
       const uri = await captureRef(cardRef.current, { format: 'png', quality: 0.96 });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      if (!isMountedRef.current) return;
       const available = await Sharing.isAvailableAsync();
       if (available) {
         await Sharing.shareAsync(uri, { mimeType: 'image/png' });

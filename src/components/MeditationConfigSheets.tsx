@@ -150,9 +150,10 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
 }) => {
   const rl = useResponsiveLayout();
   const insets = useSafeAreaInsets();
-  const isHant = language === 'zh-Hant';
-  const isZh = language === 'zh' || isHant;
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const scriptureUi = getScriptureUiStrings(language);
   const voiceUi = getVoiceGuideUiStrings(language);
 
@@ -566,7 +567,10 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                     const isTrack = item.id !== 'none' && item.id !== 'all_mix';
                     const bundled = isScriptureBundled(item.id);
                     const cached = isTrack && cachedTrackSet.has(item.id as ScriptureTrackId);
-                    const rawSizeMb = isTrack ? SCRIPTURE_FILE_SIZES_MB[item.id as ScriptureTrackId] : null;
+                    const rawSizeMb =
+                      isTrack && Object.prototype.hasOwnProperty.call(SCRIPTURE_FILE_SIZES_MB, item.id)
+                        ? SCRIPTURE_FILE_SIZES_MB[item.id as ScriptureTrackId]
+                        : null;
                     const sizeMb = typeof rawSizeMb === 'number' && Number.isFinite(rawSizeMb) ? rawSizeMb : 0;
                     const badgeText = !isTrack
                       ? null

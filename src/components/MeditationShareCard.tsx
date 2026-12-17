@@ -92,6 +92,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
   const captureTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       if (captureTimerRef.current) {
@@ -154,9 +155,10 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
   const now = new Date();
   const solarTerm = getSolarTermInfo(now);
   const stamp = getStampById(selectedStampId);
-  const isZh = language === 'zh' || language === 'zh-Hant';
-  const isHant = language === 'zh-Hant';
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
 
   const sealText = stamp
     ? isZh
@@ -191,12 +193,14 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
       if (!uri) {
         throw new Error('captureRef returned empty URI');
       }
+      if (!mountedRef.current) return;
       await shareAsync(uri, {
         mimeType: 'image/png',
         dialogTitle: copy.shareDialogTitle,
       });
     } catch (error) {
       console.error('Error sharing meditation card:', error);
+      if (!mountedRef.current) return;
       const fallbackText = isZh
         ? (isHant
             ? `我在「過午不食」累計靜坐 ${heroParts.compact}（${effectiveSessions}次，最長 ${longestParts.compact}）。少食知足 · 靜坐觀心：${SHARE_QR_URL}`

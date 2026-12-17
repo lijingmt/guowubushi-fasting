@@ -37,14 +37,19 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = React.memo(({
   const now = new Date();
   const solarTerm = getSolarTermInfo(now);
   const stamp = getStampById(selectedStampId);
-  const isZh = language === 'zh' || language === 'zh-Hant';
-  const isHant = language === 'zh-Hant';
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const safeStreak = safeStat(stats.currentStreak);
   const safeCompletedDays = safeStat(stats.completedDays);
   const safeMeditationMin = safeStat(stats.totalMeditationMinutes);
   const safeCaloriesSaved = safeStat(stats.totalCaloriesSaved);
-  const termAccentColor = posterStyle === 'midnight_ink' ? palette.titleColor : solarTerm.seasonColor;
+  const safeSeasonColor =
+    typeof solarTerm.seasonColor === 'string' && solarTerm.seasonColor.startsWith('#')
+      ? solarTerm.seasonColor
+      : palette.titleColor;
+  const termAccentColor = posterStyle === 'midnight_ink' ? palette.titleColor : safeSeasonColor;
   const sealText = stamp
     ? isZh
       ? stamp.stampTextZh
