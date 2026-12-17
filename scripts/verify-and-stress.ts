@@ -22472,6 +22472,35 @@ async function main() {
     }
   );
 
+  await runSection(
+    '425. Sprint 333 — AudioAssetCache Offline-Share Captive-Portal Guard & MeditationScriptureAudio Mokugyo/Resume Preemption Guards',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const cacheSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/audioAssetCache.ts'),
+        'utf8'
+      );
+      const medAudioSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/meditationScriptureAudio.ts'),
+        'utf8'
+      );
+
+      const shareIdx = cacheSrc.indexOf('export async function shareOfflineClassicAudio');
+      assert.ok(shareIdx > 0);
+      const shareBlock = cacheSrc.slice(shareIdx, shareIdx + 3200);
+      assert.ok(
+        shareBlock.includes('res && res.status >= 200 && res.status < 300 && isAcceptableAudioDownloadHeaders(res.headers)')
+      );
+
+      assert.ok(
+        medAudioSrc.includes('function isMeditationAudioPreempted()') &&
+          medAudioSrc.includes('if (pausedForVoice || resumeSeq !== scripturePlaybackSeq || isMeditationAudioPreempted())') &&
+          medAudioSrc.includes('if (pausedForVoice || duckedForVoice || resumeSeq !== scripturePlaybackSeq || isMeditationAudioPreempted())') &&
+          (medAudioSrc.match(/isMeditationAudioPreempted\(\)/g) || []).length >= 6
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

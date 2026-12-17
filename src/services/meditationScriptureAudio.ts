@@ -34,6 +34,7 @@ import {
   getBundledScriptureAsset,
 } from '../utils/meditationScriptureAssets';
 import { evictCachedScripture, getCachedOrDownloadScriptureUri } from './audioAssetCache';
+import { getActiveAudioChannel } from './audioCoordinator';
 import {
   advancePassTracker,
   createPassTracker,
@@ -42,6 +43,11 @@ import {
   type ScripturePassTracker,
 } from '../utils/scriptureListeningStats';
 import type { LiturgyItem } from '../utils/scriptureLiturgy';
+
+function isMeditationAudioPreempted(): boolean {
+  const ch = getActiveAudioChannel();
+  return ch !== null && ch !== 'meditation';
+}
 
 export const VOICE_GUIDE_SCRIPTURE_MIN_VOLUME = 0.05;
 export const VOICE_GUIDE_MOKUGYO_DUCK_RATIO = 0.35;
@@ -562,7 +568,8 @@ async function syncMokugyoTrack(parentSeq: number): Promise<void> {
   if (
     parentSeq !== scripturePlaybackSeq ||
     myMokugyoSeq !== mokugyoSeq ||
-    currentMokugyoTempo === 'off'
+    currentMokugyoTempo === 'off' ||
+    isMeditationAudioPreempted()
   ) {
     return;
   }
@@ -576,7 +583,11 @@ async function syncMokugyoTrack(parentSeq: number): Promise<void> {
       isLooping: true,
       volume: pausedForVoice ? 0 : getEffectiveMokugyoVolume(),
     });
-    if (parentSeq !== scripturePlaybackSeq || myMokugyoSeq !== mokugyoSeq) {
+    if (
+      parentSeq !== scripturePlaybackSeq ||
+      myMokugyoSeq !== mokugyoSeq ||
+      isMeditationAudioPreempted()
+    ) {
       await unloadSoundSafely(sound);
       return;
     }
@@ -995,7 +1006,7 @@ export async function setScripturePausedForVoice(paused: boolean): Promise<void>
   const resumeSeq = scripturePlaybackSeq;
   voiceResumeTimeout = setTimeout(() => {
     voiceResumeTimeout = null;
-    if (pausedForVoice || resumeSeq !== scripturePlaybackSeq) {
+    if (pausedForVoice || resumeSeq !== scripturePlaybackSeq || isMeditationAudioPreempted()) {
       return;
     }
     void applyCurrentVolumes();
@@ -1030,14 +1041,14 @@ export async function setScriptureDuckedForVoice(ducked: boolean): Promise<void>
 
   voiceResumeTimeout = setTimeout(() => {
     voiceResumeTimeout = null;
-    if (pausedForVoice || duckedForVoice || resumeSeq !== scripturePlaybackSeq) {
+    if (pausedForVoice || duckedForVoice || resumeSeq !== scripturePlaybackSeq || isMeditationAudioPreempted()) {
       return;
     }
 
     let step = 0;
 
     voiceRampInterval = setInterval(() => {
-      if (pausedForVoice || duckedForVoice || resumeSeq !== scripturePlaybackSeq) {
+      if (pausedForVoice || duckedForVoice || resumeSeq !== scripturePlaybackSeq || isMeditationAudioPreempted()) {
         clearVoiceTimers();
         return;
       }

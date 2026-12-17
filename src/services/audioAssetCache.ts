@@ -568,7 +568,7 @@ export async function shareOfflineClassicAudio(
             await FileSystem.deleteAsync(tmpPath, { idempotent: true });
             const resumable = FileSystem.createDownloadResumable(url, tmpPath);
             const res = await downloadResumableWithTimeout(resumable);
-            if (res && res.status >= 200 && res.status < 300) {
+            if (res && res.status >= 200 && res.status < 300 && isAcceptableAudioDownloadHeaders(res.headers)) {
               const info = await FileSystem.getInfoAsync(tmpPath);
               if (info.exists && typeof info.size === 'number' && info.size > 20000) {
                 await FileSystem.deleteAsync(localPath, { idempotent: true });
