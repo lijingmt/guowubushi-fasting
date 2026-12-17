@@ -1563,7 +1563,7 @@ export const MealsScreen: React.FC = () => {
                 style={styles.quickAddScroll}
                 showsHorizontalScrollIndicator={false}
               >
-                {Object.entries(isZh ? CALORIE_REFERENCES : language === 'es' ? CALORIE_REFERENCES_ES : CALORIE_REFERENCES_EN).slice(0, 10).map(
+                {Object.entries(isZh ? CALORIE_REFERENCES : isEs ? CALORIE_REFERENCES_ES : CALORIE_REFERENCES_EN).slice(0, 10).map(
                   ([name, calories]) => (
                     <TouchableOpacity
                       key={name}

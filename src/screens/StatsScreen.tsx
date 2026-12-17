@@ -106,7 +106,7 @@ export const StatsScreen: React.FC = () => {
     langLower.startsWith('zh-tw') ||
     langLower.startsWith('zh-hk') ||
     langLower.startsWith('zh-mo');
-  const isEs = language === 'es';
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#2D6A4F';
   const useLb = settings.weightUnit === 'lb';
   const useInches = !isZh && useLb;
@@ -1442,7 +1442,7 @@ export const StatsScreen: React.FC = () => {
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={
-              (language === 'zh' || language === 'zh-Hant') ? '分享我的成就' : language === 'es' ? 'Compartir logros' : tx(language, "📤 Share My Achievements")
+              isZh ? '分享我的成就' : isEs ? 'Compartir logros' : tx(language, "📤 Share My Achievements")
             }
             style={[styles.shareAchievementButton, { backgroundColor: colors.primary }]}
             onPress={() => {
@@ -1451,7 +1451,7 @@ export const StatsScreen: React.FC = () => {
             }}
           >
             <Text style={styles.shareAchievementButtonText}>
-              {(language === 'zh' || language === 'zh-Hant') ? '📤 分享我的成就' : language === 'es' ? '📤 Compartir logros' : tx(language, "📤 Share My Achievements")}
+              {isZh ? '📤 分享我的成就' : isEs ? '📤 Compartir logros' : tx(language, "📤 Share My Achievements")}
             </Text>
           </TouchableOpacity>
 
@@ -1587,7 +1587,7 @@ export const StatsScreen: React.FC = () => {
               <Text style={[styles.shareModalCloseText, { color: colors.text }]}>✕</Text>
             </TouchableOpacity>
             <Text style={[styles.shareModalTitle, { color: colors.text }]}>
-              {isZh ? '分享成就' : language === 'es' ? 'Compartir' : tx(language, "Share Achievement")}
+              {isZh ? '分享成就' : isEs ? 'Compartir' : tx(language, "Share Achievement")}
             </Text>
             <View style={{ width: 20 }} />
           </View>

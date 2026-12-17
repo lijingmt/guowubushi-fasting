@@ -98,6 +98,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     langLower.startsWith('zh-hk') ||
     langLower.startsWith('zh-mo');
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors?.primary || '') ? colors.primary : '#265947';
   const safeNonNegInt = (n: unknown): number =>
     typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
@@ -145,11 +146,11 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
         } else {
           const meta = getTempleAffiliationRoleMeta(aff.role);
           const fallbackLabel =
-            language === 'zh-Hant'
+            isHant
               ? meta.shortZhHant
-              : language === 'zh'
+              : isZh
               ? meta.shortZh
-              : language === 'es'
+              : isEs
               ? meta.shortEs
               : meta.shortEn;
           practitionerTag = `${meta.icon} ${fallbackLabel}`.slice(0, 32);

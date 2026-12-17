@@ -285,7 +285,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
           <Text style={styles.shareButton}>
             {isZh
               ? '📤 分享成就'
-              : language === 'es'
+              : isEs
               ? '📤 Compartir'
               : tx(language, '📤 Share Achievement')}
           </Text>

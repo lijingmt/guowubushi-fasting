@@ -873,7 +873,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                     <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6), marginTop: vs(8) }}>
                       {CHINESE_VOICE_DIALECTS.map((d) => {
                         const active = voiceDialect === d.id;
-                        const dialectLabel = language === 'zh-Hant' ? d.labelZhHant : d.labelZh;
+                        const dialectLabel = isHant ? d.labelZhHant : d.labelZh;
                         return (
                           <TouchableOpacity
                             key={d.id}

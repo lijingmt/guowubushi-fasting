@@ -77,7 +77,7 @@ export const HomeScreen: React.FC = () => {
     langLower.startsWith('zh-tw') ||
     langLower.startsWith('zh-hk') ||
     langLower.startsWith('zh-mo');
-  const isEs = language === 'es';
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const shareCardRef = useRef<View>(null);
   const sharingRef = useRef(false);
   const savingGoalRef = useRef(false);
@@ -251,7 +251,7 @@ export const HomeScreen: React.FC = () => {
           ? `\n\n⏰ 單次禁食：${stats.totalSingleFastingSessions}次，${stats.totalSingleFastingMinutes}分鐘`
           : isZh
           ? `\n\n⏰ 单次禁食：${stats.totalSingleFastingSessions}次，${stats.totalSingleFastingMinutes}分钟`
-          : language === 'es'
+          : isEs
           ? `\n\n⏰ Ayuno único: ${stats.totalSingleFastingSessions} sesiones, ${stats.totalSingleFastingMinutes} minutos`
           : txf(language, "\n\n⏰ Single Fasting: {0} sessions, {1} minutes", stats.totalSingleFastingSessions, stats.totalSingleFastingMinutes);
         message += fastingText;
@@ -277,7 +277,7 @@ export const HomeScreen: React.FC = () => {
       if (uri && sharingAvailable) {
         await shareAsync(uri, {
           mimeType: 'image/png',
-          dialogTitle: isZh ? '分享成就' : language === 'es' ? 'Compartir logro' : tx(language, "Share Achievement"),
+          dialogTitle: isZh ? '分享成就' : isEs ? 'Compartir logro' : tx(language, "Share Achievement"),
         });
         await recordShareAction('daily');
       } else {
@@ -1868,7 +1868,7 @@ export const HomeScreen: React.FC = () => {
                 }}
               >
                 <Text style={styles.shareCardModalButtonTextShare}>
-                  📤 {(language === 'zh' || language === 'zh-Hant') ? '分享' : tx(language, "Share")}
+                  📤 {isZh ? '分享' : tx(language, "Share")}
                 </Text>
               </TouchableOpacity>
             </View>

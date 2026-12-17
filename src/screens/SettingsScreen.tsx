@@ -2210,9 +2210,9 @@ export const SettingsScreen: React.FC = () => {
                       const presetText =
                         isHant
                           ? preset.zhHant
-                          : language === 'zh'
+                          : isZh
                           ? preset.zh
-                          : language === 'es'
+                          : isEs
                           ? preset.es
                           : tx(language, preset.en);
                       const active = aff?.role === 'custom' && aff.customStatus === presetText;

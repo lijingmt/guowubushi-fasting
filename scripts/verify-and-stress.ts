@@ -17485,6 +17485,34 @@ async function main() {
     );
   });
 
+  await runSection("326. Sprint 234 — Global Zero Exact language === 'zh-Hant'/'es' Invariant Across All src/screens/ & src/components/", async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const offenders: string[] = [];
+    const walkDir = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const fullPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walkDir(fullPath);
+        } else if (entry.isFile() && /\.(ts|tsx)$/.test(entry.name)) {
+          const content = fs.readFileSync(fullPath, 'utf8');
+          const lines = content.split('\n');
+          lines.forEach((line, idx) => {
+            if (/language\s*===\s*['"](?:zh-Hant|es)['"]/.test(line)) {
+              offenders.push(`${path.relative(repoRoot, fullPath)}:${idx + 1}: ${line.trim()}`);
+            }
+          });
+        }
+      }
+    };
+    walkDir(path.join(repoRoot, 'src/screens'));
+    walkDir(path.join(repoRoot, 'src/components'));
+    assert.deepEqual(
+      offenders,
+      [],
+      `Found inline exact language === 'zh-Hant'/'es' equality checks:\n${offenders.join('\n')}`
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

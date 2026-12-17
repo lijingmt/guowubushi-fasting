@@ -1157,18 +1157,18 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               const active =
                 affiliation?.siteId === selectedSite.id && affiliation.role === roleMeta.id;
               const btnLabel = active
-                ? language === 'zh-Hant'
+                ? isHant
                   ? roleMeta.activeZhHant
-                  : language === 'zh'
+                  : isZh
                   ? roleMeta.activeZh
-                  : language === 'es'
+                  : isEs
                   ? roleMeta.activeEs
                   : tx(language, roleMeta.activeEn)
-                : language === 'zh-Hant'
+                : isHant
                 ? roleMeta.actionZhHant
-                : language === 'zh'
+                : isZh
                 ? roleMeta.actionZh
-                : language === 'es'
+                : isEs
                 ? roleMeta.actionEs
                 : tx(language, roleMeta.actionEn);
               return (
@@ -1334,11 +1334,11 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               <View style={styles.siteAffilPill}>
                 <Text style={styles.siteAffilPillText}>
                   {`${siteRoleMeta.icon} ${
-                    language === 'zh-Hant'
+                    isHant
                       ? siteRoleMeta.shortZhHant
-                      : language === 'zh'
+                      : isZh
                       ? siteRoleMeta.shortZh
-                      : language === 'es'
+                      : isEs
                       ? siteRoleMeta.shortEs
                       : tx(language, siteRoleMeta.shortEn)
                   }`}
@@ -1393,7 +1393,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
       <View style={styles.pilgrimageTopRow}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            {isHant ? '雲行腳 · 聖地集印' : isZh ? '云行脚 · 圣地集印' : language === 'es' ? 'Peregrinaje · Rutas Sagradas' : tx(language, "Cloud Pilgrimage · Sacred Trails")}
+            {isHant ? '雲行腳 · 聖地集印' : isZh ? '云行脚 · 圣地集印' : isEs ? 'Peregrinaje · Rutas Sagradas' : tx(language, "Cloud Pilgrimage · Sacred Trails")}
           </Text>
           <Text style={[styles.sectionHint, { color: colors.textSecondary }]}>
             {isHant
@@ -1665,11 +1665,11 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               <View accessibilityRole="tablist" style={styles.affiliationActionRow}>
                 {CUSTOM_STATUS_PRESETS.map((preset) => {
                   const presetText =
-                    language === 'zh-Hant'
+                    isHant
                       ? preset.zhHant
-                      : language === 'zh'
+                      : isZh
                       ? preset.zh
-                      : language === 'es'
+                      : isEs
                       ? preset.es
                       : tx(language, preset.en);
                   const active = affiliation?.role === 'custom' && affiliation.customStatus === presetText;

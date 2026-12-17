@@ -418,7 +418,6 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
           <>
             {(() => {
               const elapsedHrs = Math.max(0, (Date.now() - activeFasting.startTime) / (1000 * 60 * 60));
-              const isZh = language === 'zh' || language === 'zh-Hant';
               return (
                 <>
                   <PhysiologicalTimelineCard
@@ -874,7 +873,39 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
   };
 
   const getTerms = () => {
-    if (language === 'zh') {
+    const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+    const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+    const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+    if (isHant) {
+      return {
+        title: '禁食免責聲明與條款',
+        subtitle: '開始前請仔細閱讀並同意以下條款',
+        section1: {
+          title: '⚠️ 健康風險',
+          content: '禁食可能不適合所有人。如果您有以下任何情況，請在禁食前諮詢醫生：\n• 孕期或哺乳期\n• 飲食失調\n• 糖尿病或血糖問題\n• 心臟疾病\n• 未滿18歲\n• 正在服用處方藥物',
+        },
+        section2: {
+          title: '🚨 身體不適立即停止',
+          content: '如果在禁食期間出現以下任何症狀，請立即停止並進食：\n• 頭暈或眼花\n• 心慌或心跳不規律\n• 極度虛弱或疲勞\n• 噁心或嘔吐\n• 胸痛\n• 昏厥',
+        },
+        section3: {
+          title: '📋 非醫療建議',
+          content: '本應用僅提供禁食記錄工具。內容不旨在替代專業醫療建議、診斷或治療。',
+        },
+        section4: {
+          title: '👨‍⚕️ 諮詢醫生',
+          content: '對於任何醫療狀況或禁食計劃相關的疑問，請務必諮詢您的醫生或其他合格的健康提供者。',
+        },
+        agree1: '我了解健康風險，確認身體狀況適合禁食',
+        agree2: '我承諾如果感到不適會立即停止禁食',
+        agree3: '我了解這不構成醫療建議',
+        agree4: '如有健康疑慮，我会諮詢醫生',
+        agreeAll: '✓ 同意全部',
+        agree: '同意並繼續',
+        decline: '取消',
+      };
+    }
+    if (isZh) {
       return {
         title: '禁食免责声明与条款',
         subtitle: '开始前请仔细阅读并同意以下条款',
@@ -900,35 +931,6 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
         agree4: '如有健康疑虑，我会咨询医生',
         agreeAll: '✓ 同意全部',
         agree: '同意并继续',
-        decline: '取消',
-      };
-    }
-    if (language === 'zh-Hant') {
-      return {
-        title: '禁食免責聲明與條款',
-        subtitle: '開始前請仔細閱讀並同意以下條款',
-        section1: {
-          title: '⚠️ 健康風險',
-          content: '禁食可能不適合所有人。如果您有以下任何情況，請在禁食前諮詢醫生：\n• 孕期或哺乳期\n• 飲食失調\n• 糖尿病或血糖問題\n• 心臟疾病\n• 未滿18歲\n• 正在服用處方藥物',
-        },
-        section2: {
-          title: '🚨 身體不適立即停止',
-          content: '如果在禁食期間出現以下任何症狀，請立即停止並進食：\n• 頭暈或眼花\n• 心慌或心跳不規律\n• 極度虛弱或疲勞\n• 噁心或嘔吐\n• 胸痛\n• 昏厥',
-        },
-        section3: {
-          title: '📋 非醫療建議',
-          content: '本應用僅提供禁食記錄工具。內容不旨在替代專業醫療建議、診斷或治療。',
-        },
-        section4: {
-          title: '👨‍⚕️ 諮詢醫生',
-          content: '對於任何醫療狀況或禁食計劃相關的疑問，請務必諮詢您的醫生或其他合格的健康提供者。',
-        },
-        agree1: '我了解健康風險，確認身體狀況適合禁食',
-        agree2: '我承諾如果感到不適會立即停止禁食',
-        agree3: '我了解這不構成醫療建議',
-        agree4: '如有健康疑慮，我會諮詢醫生',
-        agreeAll: '✓ 同意全部',
-        agree: '同意並繼續',
         decline: '取消',
       };
     }

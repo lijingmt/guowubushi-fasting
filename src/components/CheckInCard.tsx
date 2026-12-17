@@ -78,6 +78,7 @@ export const CheckInCard: React.FC = () => {
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
   const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
   const isZh = isChineseLanguage(language) || isHant;
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const revealTraditional = Boolean(settings.traditionalMode) || showTraditionalOptions;
   const [todayDateStr, setTodayDateStr] = useState(() => getLocalDateString());
   useForegroundInterval(() => {
@@ -552,7 +553,7 @@ export const CheckInCard: React.FC = () => {
           {/* Edit/Re-check button */}
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '修改打卡' : language === 'es' ? 'Editar registro' : tx(language, 'Edit Check-in')}
+            accessibilityLabel={isZh ? '修改打卡' : isEs ? 'Editar registro' : tx(language, 'Edit Check-in')}
             style={[styles.editCheckInButton, { backgroundColor: colors.card, borderColor: colors.border }]}
             onPress={() => {
               void Haptics.selectionAsync().catch(() => {});
@@ -561,7 +562,7 @@ export const CheckInCard: React.FC = () => {
             activeOpacity={0.7}
           >
             <Text style={[styles.editCheckInButtonText, { color: colors.textSecondary }]}>
-              ✏️ {(language === 'zh' || language === 'zh-Hant') ? '修改打卡' : language === 'es' ? 'Editar registro' : tx(language, "Edit Check-in")}
+              ✏️ {isZh ? '修改打卡' : isEs ? 'Editar registro' : tx(language, "Edit Check-in")}
             </Text>
           </TouchableOpacity>
         </>
@@ -575,10 +576,10 @@ export const CheckInCard: React.FC = () => {
       );
     }
     if (autoState.scriptureChanting) {
-      autoPreviewParts.push(isZh ? (isHant ? '誦經' : '诵经') : language === 'es' ? 'Canto' : tx(language, "Chanting"));
+      autoPreviewParts.push(isZh ? (isHant ? '誦經' : '诵经') : isEs ? 'Canto' : tx(language, "Chanting"));
     }
     if (autoState.scriptureListening) {
-      autoPreviewParts.push(isZh ? (isHant ? '聽經' : '听经') : language === 'es' ? 'Sutra' : tx(language, "Scripture"));
+      autoPreviewParts.push(isZh ? (isHant ? '聽經' : '听经') : isEs ? 'Sutra' : tx(language, "Scripture"));
     }
 
     return (
@@ -608,7 +609,7 @@ export const CheckInCard: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: '#FFFFFF' }}>
-                {`✓ ${isZh ? (isHant ? '已自動記錄：' : '已自动记录：') : language === 'es' ? 'Auto-marcado: ' : tx(language, "Auto-logged: ")}${autoPreviewParts.join(' · ')}`}
+                {`✓ ${isZh ? (isHant ? '已自動記錄：' : '已自动记录：') : isEs ? 'Auto-marcado: ' : tx(language, "Auto-logged: ")}${autoPreviewParts.join(' · ')}`}
               </Text>
             </View>
           )}
@@ -783,7 +784,7 @@ export const CheckInCard: React.FC = () => {
                         ]
                           .filter(Boolean)
                           .join(' / ') || (isHant ? '修行記錄' : '修行记录')}${isHant ? '）自動勾選' : '）自动勾选'}`
-                      : language === 'es'
+                      : isEs
                       ? '✨ Prácticas del día auto-marcadas automáticamente'
                       : tx(language, "✨ Auto-checked from your meditation / Still-Mind / scripture practice today")}
                   </Text>
