@@ -250,6 +250,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = R
             style={[styles.kpiVal, { color: colors.primary }]}
             numberOfLines={1}
             adjustsFontSizeToFit
+            minimumFontScale={0.75}
           >
             {totalCompact}
           </Text>
@@ -265,6 +266,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = R
             style={[styles.kpiVal, { color: colors.text }]}
             numberOfLines={1}
             adjustsFontSizeToFit
+            minimumFontScale={0.75}
           >
             {todayCompact}
           </Text>

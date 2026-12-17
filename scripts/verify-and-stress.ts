@@ -27347,6 +27347,30 @@ async function main() {
     }
   );
 
+  // 575. MeditationAnalyticsCard minimumFontScale Floor & JSON Backup Input Protection
+  await runSection(
+    '575. MeditationAnalyticsCard minimumFontScale Floor & JSON Backup Input Protection',
+    async () => {
+      const macSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/MeditationAnalyticsCard.tsx'), 'utf8');
+      assert.ok(
+        /minimumFontScale=\{0\.75\}[\s\S]{0,40}\{totalCompact\}/.test(macSrc),
+        'MeditationAnalyticsCard totalCompact KPI missing minimumFontScale={0.75}'
+      );
+      assert.ok(
+        /minimumFontScale=\{0\.75\}[\s\S]{0,40}\{todayCompact\}/.test(macSrc),
+        'MeditationAnalyticsCard todayCompact KPI missing minimumFontScale={0.75}'
+      );
+
+      const settingsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/SettingsScreen.tsx'), 'utf8');
+      assert.ok(
+        /autoCapitalize="none"\s+autoCorrect=\{false\}\s+spellCheck=\{false\}[\s\S]{0,700}value=\{importJsonText\}/.test(
+          settingsSrc
+        ),
+        'SettingsScreen importJsonText TextInput missing autoCapitalize/autoCorrect/spellCheck protection'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

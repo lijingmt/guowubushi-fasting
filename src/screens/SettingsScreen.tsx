@@ -2778,6 +2778,9 @@ export const SettingsScreen: React.FC = React.memo(() => {
                 marginBottom: 10,
               }}
               multiline
+              autoCapitalize="none"
+              autoCorrect={false}
+              spellCheck={false}
               placeholder={isHant ? '在此貼上匯出的 JSON 備份文字...' : isZh ? '在此粘贴导出的 JSON 备份文本...' : tx(language, "Paste exported backup JSON here...")}
               placeholderTextColor={colors.textLight}
               keyboardAppearance={isDarkMode ? 'dark' : 'light'}
