@@ -79,7 +79,7 @@ export function tx(language: Language | string, enText: string): string {
     }
     const trimmed = enText.trim();
     if (trimmed !== enText && hasOwn(dict, trimmed) && typeof dict[trimmed] === 'string' && dict[trimmed]) {
-      return enText.replace(trimmed, dict[trimmed]);
+      return enText.replace(trimmed, () => dict[trimmed]);
     }
     // Composite segment lookup (e.g., "Stomach (Chen) · Minor Snow")
     for (const sep of [' · ', ' — ', ' / ', ': ']) {
@@ -117,6 +117,8 @@ export function txf(
   return translated.replace(/\{(\d+)\}/g, (_match, idxStr) => {
     const idx = Number(idxStr);
     const val = args[idx];
-    return val === undefined || val === null ? '' : String(val);
+    if (val === undefined || val === null) return '';
+    if (typeof val === 'number' && !Number.isFinite(val)) return '0';
+    return String(val);
   });
 }

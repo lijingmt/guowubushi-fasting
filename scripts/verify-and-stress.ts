@@ -31565,6 +31565,70 @@ async function main() {
     }
   );
 
+  // ── 654. uiPhrasebook $-Pattern & Finite Interpolation Hardening + Global 15-Language (34,600+ Strings) Zero-Empty & Placeholder-Parity Invariant ──
+  await runSection(
+    '654. uiPhrasebook $-Pattern & Finite Interpolation Hardening + Global 15-Language (34,600+ Strings) Zero-Empty & Placeholder-Parity Invariant',
+    async () => {
+      const root = process.cwd();
+      const { txf } = await import('../src/i18n/uiPhrasebook');
+      const { translations } = await import('../src/i18n/translations');
+      const rawPhrasebook = JSON.parse(
+        fs.readFileSync(path.join(root, 'src/i18n/uiPhrasebook.json'), 'utf8')
+      ) as Record<string, Record<string, string>>;
+
+      // 1. Finite interpolation & $-replacement safety
+      assert.equal(txf('en', '{0} days', Number.NaN), '0 days', 'txf must clamp NaN to 0');
+      assert.equal(txf('en', '{0}h', Number.POSITIVE_INFINITY), '0h', 'txf must clamp Infinity to 0');
+
+      const uiPhrasebookSrc = fs.readFileSync(path.join(root, 'src/i18n/uiPhrasebook.ts'), 'utf8');
+      assert.ok(
+        uiPhrasebookSrc.includes('enText.replace(trimmed, () => dict[trimmed])'),
+        'src/i18n/uiPhrasebook.ts missing $-safe callback replacement'
+      );
+
+      // 2. Audit ALL 15 languages in translations.ts (175+ keys each)
+      const placeholderRe = /\{[a-zA-Z0-9_]+\}/g;
+      const transLangs = Object.keys(translations) as Array<keyof typeof translations>;
+      const enDict = translations.en as unknown as Record<string, unknown>;
+      const enKeys = Object.keys(enDict);
+      assert.ok(transLangs.length === 15, `Expected 15 languages in translations.ts, got ${transLangs.length}`);
+      assert.ok(enKeys.length >= 175, `Expected >= 175 base translation keys, got ${enKeys.length}`);
+
+      let auditedTotalStrings = 0;
+      for (const lang of transLangs) {
+        const dict = translations[lang] as unknown as Record<string, unknown>;
+        for (const key of enKeys) {
+          const enVal = enDict[key];
+          if (typeof enVal !== 'string') continue;
+          const val = dict[key];
+          assert.ok(typeof val === 'string' && val.trim().length > 0, `translations.${lang}.${key} is empty`);
+          const enPh = (enVal.match(placeholderRe) || []).sort().join(',');
+          const valPh = (val.match(placeholderRe) || []).sort().join(',');
+          assert.equal(valPh, enPh, `translations.${lang}.${key} placeholder mismatch (${valPh} vs ${enPh})`);
+          auditedTotalStrings++;
+        }
+      }
+
+      // 3. Audit ALL 12 phrasebook languages in uiPhrasebook.json (2600+ keys each)
+      const pbLangs = Object.keys(rawPhrasebook);
+      assert.ok(pbLangs.length >= 12, `Expected >= 12 languages in uiPhrasebook.json, got ${pbLangs.length}`);
+      for (const lang of pbLangs) {
+        const dict = rawPhrasebook[lang];
+        const entries = Object.entries(dict);
+        assert.ok(entries.length >= 2600, `Expected >= 2600 phrasebook entries for ${lang}, got ${entries.length}`);
+        for (const [k, v] of entries) {
+          assert.ok(typeof v === 'string' && v.trim().length > 0, `uiPhrasebook.${lang}[${k}] is empty`);
+          const kPh = (k.match(placeholderRe) || []).sort().join(',');
+          const vPh = (v.match(placeholderRe) || []).sort().join(',');
+          assert.equal(vPh, kPh, `uiPhrasebook.${lang}[${k}] placeholder mismatch (${vPh} vs ${kPh})`);
+          auditedTotalStrings++;
+        }
+      }
+
+      assert.ok(auditedTotalStrings >= 34000, `Expected >= 34000 localized strings audited, got ${auditedTotalStrings}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
