@@ -15251,7 +15251,7 @@ async function main() {
 
     const mealsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MealsScreen.tsx'), 'utf8');
     const mealsCatchCount = (
-      mealsSrc.match(/\}\s*catch\s*\{\s*\/\* ignore transient errors \*\/\s*\}\s*finally\s*\{/g) || []
+      mealsSrc.match(/\}\s*catch\s*\{[\s\S]{0,120}\}\s*finally\s*\{/g) || []
     ).length;
     assert.ok(
       mealsSrc.includes('useForegroundInterval') &&
@@ -20038,6 +20038,40 @@ async function main() {
         bareHaptics.length,
         0,
         `MeditationConfigSheets.tsx has bare Haptics calls without void:\n${bareHaptics.join('\n')}`
+      );
+    }
+  );
+
+  await runSection(
+    '368. Sprint 276 — MealsScreen Undo-Delete Rollback & StatsScreen Localized Sacred-Site Badge, Accurate Share Haptic & Target autoFocus',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const mealsSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/MealsScreen.tsx'),
+        'utf8'
+      );
+      const undoFn = mealsSrc.slice(
+        mealsSrc.indexOf('const handleUndoDeleteMeal = async'),
+        mealsSrc.indexOf('const yesterdayMeals =')
+      );
+      assert.ok(
+        undoFn.includes('setLastDeletedMeal(restored)') && undoFn.includes('isMountedRef.current'),
+        'MealsScreen.tsx missing rollback of lastDeletedMeal when addMeal fails during undo'
+      );
+
+      const statsSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/StatsScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        statsSrc.includes("import { getLocalizedSacredSite } from '../utils/sacredSiteLocale';") &&
+          statsSrc.includes('getLocalizedSacredSite(affSite, language).displayName') &&
+          statsSrc.includes('autoFocus') &&
+          /if \(uri && canShare\) \{\s*void Haptics\.notificationAsync\(Haptics\.NotificationFeedbackType\.Success\)\.catch\(\(\) => \{\}\);\s*await shareAsync\(/.test(
+            statsSrc
+          ),
+        'StatsScreen.tsx missing getLocalizedSacredSite badge naming, targetWeightInput autoFocus, or accurate share haptic'
       );
     }
   );

@@ -202,7 +202,9 @@ export const MealsScreen: React.FC = () => {
         qualityTags: restored.qualityTags,
       });
     } catch {
-      /* ignore transient errors */
+      if (isMountedRef.current) {
+        setLastDeletedMeal(restored);
+      }
     } finally {
       submittingMealRef.current = false;
     }

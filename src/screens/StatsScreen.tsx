@@ -27,6 +27,7 @@ import { MeditationAnalyticsCard } from '../components/MeditationAnalyticsCard';
 import { MeditationShareCard } from '../components/MeditationShareCard';
 import { PractitionerCurveChart } from '../components/PractitionerCurveChart';
 import { getSacredSiteById } from '../data/sacredSites';
+import { getLocalizedSacredSite } from '../utils/sacredSiteLocale';
 import {
   formatTempleAffiliationBadge,
   isValidTempleAffiliation,
@@ -180,12 +181,10 @@ export const StatsScreen: React.FC = () => {
     if (!aff) return null;
     const affSite = aff.siteId ? getSacredSiteById(aff.siteId) || null : null;
     const affSiteName = affSite
-      ? isZh
-        ? affSite.name
-        : affSite.localName || affSite.name
+      ? getLocalizedSacredSite(affSite, language).displayName
       : null;
     return formatTempleAffiliationBadge(aff, affSiteName, language);
-  }, [settings.templeAffiliation, isZh, language]);
+  }, [settings.templeAffiliation, language]);
 
   const myCurveSharedStats = useMemo<SharedStats>(() => {
     const { dailyCurve, monthlyCurve, practiceStartDate } = buildPractitionerCurvePayload(
@@ -1535,6 +1534,7 @@ export const StatsScreen: React.FC = () => {
               onChangeText={setTargetWeightInput}
               keyboardType="decimal-pad"
               returnKeyType="done"
+              autoFocus
               onSubmitEditing={() => {
                 void handleSaveTargetWeight();
               }}
@@ -1739,9 +1739,9 @@ export const StatsScreen: React.FC = () => {
                       return;
                     }
                     const uri = await captureRef(reportCardRef, { format: 'png', quality: 1 });
-                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
                     const canShare = uri ? await isAvailableAsync() : false;
                     if (uri && canShare) {
+                      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
                       await shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png' });
                     } else if (isMountedRef.current) {
                       Alert.alert(
