@@ -27626,6 +27626,70 @@ async function main() {
     }
   );
 
+  // 581. Icon & Decorative Svg Screen-Reader Hiding Batch 1 (12 Svg Instances)
+  await runSection(
+    '581. Icon & Decorative Svg Screen-Reader Hiding Batch 1 (12 Svg Instances)',
+    async () => {
+      const stripComments = (src: string): string =>
+        src
+          .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+          .replace(/\/\/[^\n]*/g, (m) => ' '.repeat(m.length));
+
+      const findOpeningTags = (src: string, tagName: string): Array<{ index: number; tag: string }> => {
+        const results: Array<{ index: number; tag: string }> = [];
+        const re = new RegExp(`<${tagName}\\b(?=[\\s/>])`, 'g');
+        let m: RegExpExecArray | null;
+        while ((m = re.exec(src))) {
+          let i = m.index + m[0].length;
+          let brace = 0;
+          let inStr: string | null = null;
+          while (i < src.length) {
+            const ch = src[i];
+            if (inStr) {
+              if (ch === '\\') {
+                i += 2;
+                continue;
+              }
+              if (ch === inStr) inStr = null;
+            } else {
+              if (ch === '"' || ch === '\'' || ch === '`') inStr = ch;
+              else if (ch === '{') brace++;
+              else if (ch === '}') brace = Math.max(0, brace - 1);
+              else if (ch === '>' && brace === 0) {
+                results.push({ index: m.index, tag: src.slice(m.index, i + 1) });
+                break;
+              }
+            }
+            i++;
+          }
+        }
+        return results;
+      };
+
+      const targets = [
+        'src/components/ZenIcon.tsx',
+        'src/components/TabIcons.tsx',
+        'src/components/IncenseBurnTimer.tsx',
+        'src/components/MeditationShareCard.tsx',
+        'src/components/HungerRescueModal.tsx',
+        'src/components/WelcomeScreen.tsx',
+      ];
+      let checkedCount = 0;
+      for (const rel of targets) {
+        const clean = stripComments(fs.readFileSync(path.join(process.cwd(), rel), 'utf8'));
+        for (const { index, tag } of findOpeningTags(clean, 'Svg')) {
+          checkedCount++;
+          const line = clean.slice(0, index).split('\n').length;
+          assert.ok(
+            tag.includes('accessible={false}') && tag.includes('importantForAccessibility="no-hide-descendants"'),
+            `${rel}:${line} <Svg> missing accessible={false} importantForAccessibility="no-hide-descendants"`
+          );
+        }
+      }
+      assert.ok(checkedCount >= 12, `Expected >= 12 Batch 1 <Svg> checked, got ${checkedCount}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

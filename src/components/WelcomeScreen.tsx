@@ -733,7 +733,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
                 <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.text, alignSelf: 'flex-start', marginBottom: vs(6) }}>
                   {isHant ? '📈 28 天身體適應度與輕鬆度曲線' : isZh ? '📈 28 天身体适应度与轻松度曲线' : isEs ? '📈 Curva de Adaptación (4 Semanas)' : tx(language, "📈 4-Week Adaptation Curve")}
                 </Text>
-                <Svg width={svgW} height={svgH}>
+                <Svg width={svgW} height={svgH} accessible={false} importantForAccessibility="no-hide-descendants">
                   <SvgLine x1={padX} y1={svgH - 22} x2={svgW - padX} y2={svgH - 22} stroke={colors.border} strokeWidth={1} />
                   <SvgPath d={pathD} stroke={colors.primary} strokeWidth={2.5} fill="none" />
                   {coords.map(({ x, y, safePct, pt }) => (

@@ -241,6 +241,8 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = React.mem
       >
         {/* Subtle SVG Ink-Wash Layer: Zen Enso + Distant Mountains + Corner Framing */}
         <Svg
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
           viewBox="0 0 300 480"
           style={StyleSheet.absoluteFillObject}
           pointerEvents="none"
@@ -445,6 +447,8 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = React.mem
           </View>
 
           <Svg
+            accessible={false}
+            importantForAccessibility="no-hide-descendants"
             width="100%"
             height={vs(56)}
             viewBox={`0 0 ${MINI_CHART_W} ${MINI_CHART_H}`}

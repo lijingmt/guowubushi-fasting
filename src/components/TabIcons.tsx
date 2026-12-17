@@ -14,7 +14,7 @@ const safeHexAlpha = (hex: string, alpha: string, fallback = '#265947'): string 
  * 日晷/节律图标：代表"今日"断食节律罗盘
  */
 export const SundialTabIcon: React.FC<TabIconProps> = React.memo(({ color, focused, size = 24 }) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessible={false} importantForAccessibility="no-hide-descendants">
     <Circle
       cx={12}
       cy={12}
@@ -34,7 +34,7 @@ export const SundialTabIcon: React.FC<TabIconProps> = React.memo(({ color, focus
  * 莲华静坐图标：代表"静心"打坐与心灯共修
  */
 export const LotusTabIcon: React.FC<TabIconProps> = React.memo(({ color, focused, size = 24 }) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessible={false} importantForAccessibility="no-hide-descendants">
     <Path
       d="M12 4.5C9.6 8 8.8 11.4 12 15.5C15.2 11.4 14.4 8 12 4.5Z"
       stroke={color}
@@ -64,7 +64,7 @@ export const LotusTabIcon: React.FC<TabIconProps> = React.memo(({ color, focused
  * 山岳云路图标：代表"行脚"圣地云行脚、榜单与搭子
  */
 export const MountainTabIcon: React.FC<TabIconProps> = React.memo(({ color, focused, size = 24 }) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessible={false} importantForAccessibility="no-hide-descendants">
     <Path
       d="M3.5 18.5L9.5 7.5L13.5 14L16.2 10.2L20.5 18.5H3.5Z"
       stroke={color}
@@ -80,7 +80,7 @@ export const MountainTabIcon: React.FC<TabIconProps> = React.memo(({ color, focu
  * 太极炉鼎图标：代表《周易参同契》"丹道"十二时辰火候静坐
  */
 export const TripodTabIcon: React.FC<TabIconProps> = React.memo(({ color, focused, size = 24 }) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessible={false} importantForAccessibility="no-hide-descendants">
     <Circle
       cx={12}
       cy={12}
@@ -104,7 +104,7 @@ export const TripodTabIcon: React.FC<TabIconProps> = React.memo(({ color, focuse
  * 印章图标：代表"我的"修行档案与设置
  */
 export const SealTabIcon: React.FC<TabIconProps> = React.memo(({ color, focused, size = 24 }) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessible={false} importantForAccessibility="no-hide-descendants">
     <Rect
       x={4.5}
       y={4.5}

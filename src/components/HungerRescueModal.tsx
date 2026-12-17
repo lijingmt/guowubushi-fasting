@@ -520,7 +520,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = React.memo(({
 
           <View style={styles.ringWrapper}>
             <Animated.View style={[styles.halo, { transform: [{ scale: breathScale }] }]} />
-            <Svg width={size} height={size}>
+            <Svg width={size} height={size} accessible={false} importantForAccessibility="no-hide-descendants">
               <Circle
                 cx={size / 2}
                 cy={size / 2}

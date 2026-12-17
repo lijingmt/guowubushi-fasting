@@ -144,7 +144,7 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = React.memo(({
             transform: [{ translateY: smokeTranslateY }, { translateX: smokeTranslateX }],
           }}
         >
-          <Svg width={44} height={54} viewBox="0 0 44 54">
+          <Svg width={44} height={54} viewBox="0 0 44 54" accessible={false} importantForAccessibility="no-hide-descendants">
             <Path
               d="M22 50 C14 38, 30 28, 20 14 C16 8, 24 4, 22 0"
               stroke={colors?.textLight || '#8C8478'}
@@ -164,7 +164,7 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = React.memo(({
           </Svg>
         </Animated.View>
 
-        <Svg width={160} height={192} viewBox="0 0 160 192">
+        <Svg width={160} height={192} viewBox="0 0 160 192" accessible={false} importantForAccessibility="no-hide-descendants">
           <Defs>
             <LinearGradient id={censerGradId} x1="0" y1="0" x2="1" y2="1">
               <Stop offset="0%" stopColor={safePrimary} stopOpacity="0.92" />

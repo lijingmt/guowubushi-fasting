@@ -45,7 +45,7 @@ export const ZenIcon: React.FC<ZenIconProps> = React.memo(({
   };
 
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false} importantForAccessibility="no-hide-descendants">
       {name === 'lotus' && (
         <>
           <Path
