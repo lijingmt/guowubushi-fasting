@@ -21,7 +21,7 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
   const { colors, language, settings } = useApp();
   const [showRefeed, setShowRefeed] = useState(false);
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
-  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
   const isZh = isChineseLanguage(language) || isHant;
   const isEs = langLower === 'es' || langLower.startsWith('es-');
   const [todayKey, setTodayKey] = useState(() => getLocalDateString());

@@ -66,7 +66,7 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
   if (!trackId || !gatha) return null;
 
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
-  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const meta = getScriptureMeta(trackId);
   const safeCompletedCount =

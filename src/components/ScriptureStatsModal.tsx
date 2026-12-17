@@ -115,7 +115,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
   }, [visible]);
 
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
-  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const isEs = langLower === 'es' || langLower.startsWith('es-');
   const liturgyTabKey = isHant ? 'zh-Hant' : isZh ? 'zh' : langLower.split('-')[0];

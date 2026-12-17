@@ -19397,6 +19397,63 @@ async function main() {
     }
   );
 
+  await runSection(
+    "357. Sprint 265 — Global 100% src/ Tree zh-Hant-* Regional BCP-47 Invariant",
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const srcDir = path.join(repoRoot, 'src');
+      const offenders: string[] = [];
+
+      const walk = (dir: string) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            walk(full);
+          } else if (/\.(ts|tsx)$/.test(entry.name)) {
+            const content = fs.readFileSync(full, 'utf8');
+            if (content.includes("startsWith('zh-tw')") && !content.includes("startsWith('zh-hant-')")) {
+              offenders.push(path.relative(repoRoot, full));
+            }
+          }
+        }
+      };
+      walk(srcDir);
+
+      assert.deepEqual(
+        offenders,
+        [],
+        `Files in src/ with zh-tw check missing regional zh-hant- prefix: ${offenders.join(', ')}`
+      );
+
+      const ftcSrc = fs.readFileSync(
+        path.join(srcDir, 'components/FastingTimerCard.tsx'),
+        'utf8'
+      );
+      assert.equal(
+        (ftcSrc.match(/langLower\.startsWith\('zh-hant-'\)/g) || []).length,
+        3,
+        'FastingTimerCard.tsx must include zh-hant- in all 3 components'
+      );
+
+      const checkIsHant = (raw: string): boolean => {
+        const langLower = String(raw || '').trim().toLowerCase().replace(/_/g, '-');
+        return (
+          langLower === 'zh-hant' ||
+          langLower.startsWith('zh-hant-') ||
+          langLower.startsWith('zh-tw') ||
+          langLower.startsWith('zh-hk') ||
+          langLower.startsWith('zh-mo')
+        );
+      };
+      for (const hantTag of ['zh-Hant', 'zh-Hant-TW', 'zh-Hant-HK', 'zh-Hant-US', 'zh-Hant-SG', 'zh_TW', 'zh-HK', 'zh-MO']) {
+        assert.equal(checkIsHant(hantTag), true, `${hantTag} should resolve to isHant=true`);
+      }
+      for (const nonHantTag of ['zh', 'zh-Hans', 'zh-CN', 'zh-SG', 'en-US', 'ko-KR', 'ja-JP']) {
+        assert.equal(checkIsHant(nonHantTag), false, `${nonHantTag} should resolve to isHant=false`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

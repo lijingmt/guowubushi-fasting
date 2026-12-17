@@ -76,7 +76,7 @@ export const CheckInCard: React.FC = () => {
   const [selectedWater, setSelectedWater] = useState<number | null>(null);
   const [showTraditionalOptions, setShowTraditionalOptions] = useState(Boolean(settings.traditionalMode));
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
-  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
   const isZh = isChineseLanguage(language) || isHant;
   const isEs = langLower === 'es' || langLower.startsWith('es-');
   const revealTraditional = Boolean(settings.traditionalMode) || showTraditionalOptions;

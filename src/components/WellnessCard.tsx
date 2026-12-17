@@ -14,7 +14,7 @@ const SCORE_LEVELS = [1, 2, 3, 4, 5];
 export const WellnessCard: React.FC = () => {
   const { colors, language, settings, todayWellness, saveDailyWellness } = useApp();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
-  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
   const isZh = isChineseLanguage(language) || isHant;
   const isEs = langLower === 'es' || langLower.startsWith('es-');
   const useInches = !isZh && settings.weightUnit === 'lb';

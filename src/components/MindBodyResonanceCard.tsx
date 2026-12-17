@@ -30,7 +30,7 @@ export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
   isDarkMode,
 }) => {
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
-  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const isDark = isDarkMode ?? /^#[0-3]/i.test(colors?.card || '');
   const clampScore = (n: number): number =>
