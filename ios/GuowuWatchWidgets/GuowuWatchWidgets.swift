@@ -32,6 +32,9 @@ struct GuowuWatchProvider: TimelineProvider {
         entries.append(makeEntry(for: d))
       }
     }
+    if entries.isEmpty {
+      entries.append(makeEntry(for: now))
+    }
     let nextUpdate = Calendar.current.date(byAdding: .hour, value: 2, to: now) ?? now.addingTimeInterval(7200)
     completion(Timeline(entries: entries, policy: .after(nextUpdate)))
   }
@@ -68,7 +71,8 @@ struct GuowuWatchProvider: TimelineProvider {
       let end = cal.date(byAdding: .hour, value: 16, to: start) ?? date
       let total = max(1.0, end.timeIntervalSince(start))
       let elapsed = max(0.0, date.timeIntervalSince(start))
-      let rem = max(0, Int(end.timeIntervalSince(date)))
+      let rawRem = max(0.0, end.timeIntervalSince(date))
+      let rem = rawRem.isFinite ? Int(min(rawRem, 86400.0 * 7)) : 0
       let rawProgress = elapsed / total
       progress = rawProgress.isFinite ? min(1.0, max(0.0, rawProgress)) : 0.0
       remHours = rem / 3600
@@ -78,7 +82,8 @@ struct GuowuWatchProvider: TimelineProvider {
       let end = cal.date(bySettingHour: cutoff, minute: 0, second: 0, of: date) ?? date
       let total = max(1.0, end.timeIntervalSince(start))
       let elapsed = max(0.0, date.timeIntervalSince(start))
-      let rem = max(0, Int(end.timeIntervalSince(date)))
+      let rawRem = max(0.0, end.timeIntervalSince(date))
+      let rem = rawRem.isFinite ? Int(min(rawRem, 86400.0 * 7)) : 0
       let rawProgress = elapsed / total
       progress = rawProgress.isFinite ? min(1.0, max(0.0, rawProgress)) : 0.0
       remHours = rem / 3600

@@ -48,7 +48,10 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
     refreshStoreKitEntitlements(syncAppleID: false)
     if transactionListenerTask == nil {
       transactionListenerTask = Task { [weak self] in
-        for await _ in Transaction.updates {
+        for await update in Transaction.updates {
+          if case .verified(let tx) = update {
+            await tx.finish()
+          }
           self?.refreshStoreKitEntitlements(syncAppleID: false)
         }
       }
@@ -60,7 +63,8 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
     DispatchQueue.main.async {
       self.isPhoneReachable = session.isReachable
     }
-    if let jsonString = session.receivedApplicationContext["stateJson"] as? String {
+    if session.activationState == .activated,
+       let jsonString = session.receivedApplicationContext["stateJson"] as? String {
       applyIncomingStateJson(jsonString)
     }
   }
@@ -68,7 +72,7 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
   func requestFreshSync() {
     guard WCSession.isSupported() else { return }
     let session = WCSession.default
-    if session.isReachable {
+    if session.activationState == .activated && session.isReachable {
       session.sendMessage(
         ["type": "sync_request", "actionId": UUID().uuidString, "timestamp": Date().timeIntervalSince1970 * 1000],
         replyHandler: nil,
@@ -78,6 +82,7 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
   }
 
   func startFasting(durationHours: Double = 16) {
+    ensureTodayBucket()
     let safeHours = (durationHours.isFinite && durationHours > 0) ? durationHours : 16
     let nowMs = Date().timeIntervalSince1970 * 1000
     state.mode = "fasting"
@@ -90,6 +95,7 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
   }
 
   func completeFasting() {
+    ensureTodayBucket()
     state.mode = "eating"
     state.fastStartEpochMs = nil
     state.fastEndEpochMs = nil
@@ -100,6 +106,7 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
   }
 
   func cancelFasting() {
+    ensureTodayBucket()
     state.mode = "eating"
     state.fastStartEpochMs = nil
     state.fastEndEpochMs = nil
@@ -109,11 +116,13 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
   }
 
   func addWater(amountMl: Int = 250) {
+    guard amountMl > 0 else { return }
+    let safeAmount = min(2000, amountMl)
     ensureTodayBucket()
-    state.todayWaterMl += amountMl
+    state.todayWaterMl += safeAmount
     persistState()
     WKInterfaceDevice.current().play(.click)
-    dispatchAction(type: "add_water", payload: ["amountMl": amountMl, "drinkType": "water"])
+    dispatchAction(type: "add_water", payload: ["amountMl": safeAmount, "drinkType": "water"])
   }
 
   func recordDailyCheckIn() {
@@ -204,8 +213,16 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
 
   func refreshStoreKitEntitlements(syncAppleID: Bool = false) {
     Task { @MainActor in
+      if syncAppleID && self.isRefreshingEntitlements { return }
       if syncAppleID {
-        isRefreshingEntitlements = true
+        self.isRefreshingEntitlements = true
+      }
+      defer {
+        if syncAppleID {
+          self.isRefreshingEntitlements = false
+        }
+      }
+      if syncAppleID {
         try? await AppStore.sync()
       }
       var resolved = "free"
@@ -225,9 +242,6 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
       if self.state.subscriptionTier != merged {
         self.state.subscriptionTier = merged
         self.persistState()
-      }
-      if syncAppleID {
-        self.isRefreshingEntitlements = false
       }
     }
   }
@@ -255,21 +269,21 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
       }
 
       if let updatedAt = dict["updatedAt"] as? Double, updatedAt.isFinite { next.updatedAt = updatedAt }
-      if let mode = dict["mode"] as? String { next.mode = mode }
-      if let cutoff = dict["cutoffHour"] as? Int { next.cutoffHour = cutoff }
+      if let mode = dict["mode"] as? String, (mode == "fasting" || mode == "eating") { next.mode = mode }
+      if let cutoff = dict["cutoffHour"] as? Int { next.cutoffHour = min(23, max(0, cutoff)) }
       if let targetHours = dict["targetDurationHours"] as? Double, targetHours.isFinite, targetHours > 0 {
         next.targetDurationHours = targetHours
       }
 
       if dict["fastStartEpochMs"] is NSNull {
         next.fastStartEpochMs = nil
-      } else if let startMs = dict["fastStartEpochMs"] as? Double, startMs.isFinite {
+      } else if let startMs = dict["fastStartEpochMs"] as? Double, startMs.isFinite, startMs > 0 {
         next.fastStartEpochMs = startMs
       }
 
       if dict["fastEndEpochMs"] is NSNull {
         next.fastEndEpochMs = nil
-      } else if let endMs = dict["fastEndEpochMs"] as? Double, endMs.isFinite {
+      } else if let endMs = dict["fastEndEpochMs"] as? Double, endMs.isFinite, endMs > 0 {
         next.fastEndEpochMs = endMs
       }
 
@@ -277,12 +291,12 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
       if let stEn = dict["stageTitleEn"] as? String { next.stageTitleEn = stEn }
       if let scZh = dict["shichenZh"] as? String { next.shichenZh = scZh }
       if let scEn = dict["shichenEn"] as? String { next.shichenEn = scEn }
-      if let streak = dict["currentStreak"] as? Int { next.currentStreak = streak }
+      if let streak = dict["currentStreak"] as? Int { next.currentStreak = max(0, streak) }
       if let checked = dict["hasCheckedToday"] as? Bool { next.hasCheckedToday = checked }
-      if let water = dict["todayWaterMl"] as? Int { next.todayWaterMl = max(water, next.todayWaterMl) }
+      if let water = dict["todayWaterMl"] as? Int { next.todayWaterMl = max(max(0, water), next.todayWaterMl) }
       if let waterGoal = dict["dailyWaterGoalMl"] as? Int { next.dailyWaterGoalMl = max(500, waterGoal) }
-      if let medMin = dict["todayMeditationMinutes"] as? Int { next.todayMeditationMinutes = max(medMin, next.todayMeditationMinutes) }
-      if let craving = dict["todayCravingSurvivedCount"] as? Int { next.todayCravingSurvivedCount = max(craving, next.todayCravingSurvivedCount) }
+      if let medMin = dict["todayMeditationMinutes"] as? Int { next.todayMeditationMinutes = max(max(0, medMin), next.todayMeditationMinutes) }
+      if let craving = dict["todayCravingSurvivedCount"] as? Int { next.todayCravingSurvivedCount = max(max(0, craving), next.todayCravingSurvivedCount) }
       if let lang = dict["language"] as? String { next.language = lang }
       if let tier = dict["subscriptionTier"] as? String,
          tier == "free" || tier == "lite" || tier == "pro" {

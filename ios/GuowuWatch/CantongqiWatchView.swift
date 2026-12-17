@@ -143,6 +143,9 @@ struct CantongqiWatchView: View {
       .padding(.horizontal, 4)
     }
     .background(Color.black)
+    .onAppear {
+      selectedHour = Calendar.current.component(.hour, from: Date())
+    }
   }
 
   @ViewBuilder

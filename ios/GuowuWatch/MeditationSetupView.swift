@@ -18,7 +18,8 @@ struct MeditationSetupView: View {
   private let durations = WatchMeditationMode.supportedDurationsMin
 
   private var selectedDuration: Int {
-    let idx = min(durations.count - 1, max(0, Int(durationIndex.rounded())))
+    let rawIdx = durationIndex.isFinite ? Int(durationIndex.rounded()) : 2
+    let idx = min(durations.count - 1, max(0, rawIdx))
     return durations[idx]
   }
 
@@ -90,10 +91,13 @@ struct MeditationSetupView: View {
         // Digital Crown Duration Selector (5 min to 3 hours)
         VStack(spacing: 4) {
           HStack {
+            let safeIdx = durationIndex.isFinite ? Int(durationIndex.rounded()) : 2
             Button {
-              if durationIndex >= 1 {
-                durationIndex -= 1
+              if durationIndex.isFinite, safeIdx >= 1 {
+                durationIndex = Double(safeIdx - 1)
                 WKInterfaceDevice.current().play(.click)
+              } else if !durationIndex.isFinite {
+                durationIndex = 2
               }
             } label: {
               Image(systemName: "minus.circle.fill")
@@ -101,7 +105,7 @@ struct MeditationSetupView: View {
                 .foregroundColor(.secondary)
             }
             .buttonStyle(.plain)
-            .disabled(durationIndex < 1)
+            .disabled(!durationIndex.isFinite || safeIdx < 1)
             .accessibilityLabel(zh ? "减少打坐时长" : "Decrease duration")
 
             Spacer()
@@ -128,9 +132,11 @@ struct MeditationSetupView: View {
             Spacer()
 
             Button {
-              if Int(durationIndex.rounded()) < durations.count - 1 {
-                durationIndex += 1
+              if durationIndex.isFinite, safeIdx < durations.count - 1 {
+                durationIndex = Double(safeIdx + 1)
                 WKInterfaceDevice.current().play(.click)
+              } else if !durationIndex.isFinite {
+                durationIndex = 2
               }
             } label: {
               Image(systemName: "plus.circle.fill")
@@ -138,7 +144,7 @@ struct MeditationSetupView: View {
                 .foregroundColor(.secondary)
             }
             .buttonStyle(.plain)
-            .disabled(Int(durationIndex.rounded()) >= durations.count - 1)
+            .disabled(!durationIndex.isFinite || safeIdx >= durations.count - 1)
             .accessibilityLabel(zh ? "增加打坐时长" : "Increase duration")
           }
           .padding(.horizontal, 8)

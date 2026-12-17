@@ -12458,6 +12458,98 @@ async function main() {
     );
   });
 
+  await runSection('229. Sprint 137 — Apple Watch SwiftUI, Complications, iOS Widgets & Live Activity Hardening', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const watchDir = path.join(repoRoot, 'ios/GuowuWatch');
+    const widgetDir = path.join(repoRoot, 'ios/GuowuWidget');
+    const watchWidgetsDir = path.join(repoRoot, 'ios/GuowuWatchWidgets');
+
+    const workoutSrc = fs.readFileSync(path.join(watchDir, 'MeditationWorkoutManager.swift'), 'utf8');
+    assert.ok(
+      workoutSrc.includes('finalizedGeneration') &&
+      workoutSrc.includes('mindfulStart') &&
+      workoutSrc.includes('rawBpm.isFinite') &&
+      workoutSrc.includes('workoutBuilder === workoutBuilder') &&
+      workoutSrc.includes('session.delegate = nil'),
+      'MeditationWorkoutManager.swift missing finalizedGeneration, mindfulStart, rawBpm.isFinite, workoutBuilder check, or delegate nil'
+    );
+
+    const audioSrc = fs.readFileSync(path.join(watchDir, 'WatchAudioManager.swift'), 'utf8');
+    assert.ok(
+      audioSrc.includes('deactivationWorkItem') &&
+      audioSrc.includes('isPaused') &&
+      audioSrc.includes('size.intValue > 1024') &&
+      audioSrc.includes('error == nil'),
+      'WatchAudioManager.swift missing deactivationWorkItem, isPaused, size.intValue > 1024, or error == nil check'
+    );
+
+    const sessionSrc = fs.readFileSync(path.join(watchDir, 'WatchSessionManager.swift'), 'utf8');
+    assert.ok(
+      sessionSrc.includes('await tx.finish()') &&
+      sessionSrc.includes('defer {') &&
+      sessionSrc.includes('session.activationState == .activated') &&
+      sessionSrc.includes('safeAmount'),
+      'WatchSessionManager.swift missing tx.finish, defer, activationState check, or safeAmount clamp'
+    );
+
+    const modelsSrc = fs.readFileSync(path.join(watchDir, 'WatchModels.swift'), 'utf8');
+    assert.ok(
+      modelsSrc.includes('dateComponents([.year, .month, .day]') &&
+      modelsSrc.includes('startMs.isFinite') &&
+      modelsSrc.includes('safeSec = max(0, totalSeconds)'),
+      'WatchModels.swift missing dateComponents todayString, startMs.isFinite, or safeSec guard'
+    );
+
+    const activeSrc = fs.readFileSync(path.join(watchDir, 'ActiveMeditationView.swift'), 'utf8');
+    assert.ok(
+      activeSrc.includes('accumulatedPause') &&
+      activeSrc.includes('max(40, geo.size.width - 28)') &&
+      activeSrc.includes('stages.isEmpty ? 0'),
+      'ActiveMeditationView.swift missing accumulatedPause, min width guard, or stages.isEmpty guard'
+    );
+
+    const fastingSrc = fs.readFileSync(path.join(watchDir, 'FastingWatchView.swift'), 'utf8');
+    assert.ok(
+      fastingSrc.includes('isLuminanceReduced') &&
+      fastingSrc.includes('ChineseTimeHelper.shichenZh(forHour:'),
+      'FastingWatchView.swift missing isLuminanceReduced AOD throttle or live shichen'
+    );
+
+    const cantongqiSrc = fs.readFileSync(path.join(watchDir, 'CantongqiWatchView.swift'), 'utf8');
+    assert.ok(
+      cantongqiSrc.includes('.onAppear'),
+      'CantongqiWatchView.swift missing .onAppear hour refresh'
+    );
+
+    const setupSrc = fs.readFileSync(path.join(watchDir, 'MeditationSetupView.swift'), 'utf8');
+    assert.ok(
+      setupSrc.includes('durationIndex.isFinite'),
+      'MeditationSetupView.swift missing durationIndex.isFinite guard'
+    );
+
+    const iosWidgetSrc = fs.readFileSync(path.join(widgetDir, 'GuowuWidget.swift'), 'utf8');
+    assert.ok(
+      iosWidgetSrc.includes('GuowuWidgetPendingQueue') &&
+      iosWidgetSrc.includes('liveElapsedMinutes') &&
+      iosWidgetSrc.includes('safeStreak'),
+      'GuowuWidget.swift missing GuowuWidgetPendingQueue, liveElapsedMinutes, or safeStreak'
+    );
+
+    const watchCompSrc = fs.readFileSync(path.join(watchWidgetsDir, 'GuowuWatchWidgets.swift'), 'utf8');
+    assert.ok(
+      watchCompSrc.includes('if entries.isEmpty') &&
+      watchCompSrc.includes('rawRem.isFinite'),
+      'GuowuWatchWidgets.swift missing empty entries fallback or rawRem.isFinite guard'
+    );
+
+    const liveActivitySrc = fs.readFileSync(path.join(widgetDir, 'GuowuLiveActivity.swift'), 'utf8');
+    assert.ok(
+      liveActivitySrc.includes('946_684_800_000') &&
+      liveActivitySrc.includes('4_102_444_800_000'),
+      'GuowuLiveActivity.swift missing bounded epoch ms sanity range'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

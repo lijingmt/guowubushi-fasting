@@ -68,8 +68,9 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
     if let hrType = HKObjectType.quantityType(forIdentifier: .heartRate) {
       readTypes.insert(hrType)
     }
-    healthStore.requestAuthorization(toShare: shareTypes, read: readTypes) { success, _ in
+    healthStore.requestAuthorization(toShare: shareTypes, read: readTypes) { [weak self] success, _ in
       DispatchQueue.main.async {
+        guard let self else { return }
         self.healthWriteGranted = success
         completion()
       }
@@ -94,15 +95,17 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
     let now = Date()
     let seedElapsed = min(totalSec - 5, max(0, initialElapsedSec))
 
+    let safeInterval = max(0, intervalMinutes)
+
     activeMode = mode
     activeHour = ((hour % 24) + 24) % 24
     targetDurationSec = totalSec
-    intervalChimeMinutes = intervalMinutes
+    intervalChimeMinutes = safeInterval
     activeSound = sound
     elapsedSec = seedElapsed
     currentStageIndex = Self.stageIndex(elapsed: seedElapsed, total: totalSec)
     lastNotifiedStageIndex = currentStageIndex
-    lastChimeStep = 0
+    lastChimeStep = safeInterval > 0 ? (seedElapsed / (safeInterval * 60)) : 0
     currentHeartRate = skipPermissionPrompt ? 64 : nil
     startHeartRate = skipPermissionPrompt ? 72 : nil
     completionSummary = nil
@@ -118,7 +121,7 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
       requestPermissionsIfNeeded { [weak self] in
         guard let self, self.isActive, self.sessionGeneration == expectedGeneration else { return }
         self.startWorkoutKeepAlive(startDate: now)
-        self.scheduleCompletionNotification(afterSeconds: TimeInterval(totalSec), isZh: isZh)
+        self.scheduleCompletionNotification(afterSeconds: TimeInterval(max(1, totalSec - seedElapsed)), isZh: isZh)
       }
     }
 
@@ -132,7 +135,7 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
     guard isActive else { return }
     if isPaused {
       if let pausedAt = pauseStartedAt {
-        accumulatedPauseSec += Date().timeIntervalSince(pausedAt)
+        accumulatedPauseSec += max(0, Date().timeIntervalSince(pausedAt))
       }
       pauseStartedAt = nil
       isPaused = false
@@ -202,8 +205,9 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
   }
 
   private func finalizeSession(completedFully: Bool, actualMinutes: Int) {
-    let start = sessionStartDate ?? Date()
     let end = Date()
+    let activeDurationSec = TimeInterval(max(0, elapsedSec))
+    let mindfulStart = end.addingTimeInterval(-activeDurationSec)
     let mode = activeMode
     let plannedMin = max(1, targetDurationSec / 60)
     let hour = activeHour
@@ -212,6 +216,7 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
     let shouldPlayEndBell = activeSound.hasBell && (completedFully || actualMinutes > 0)
 
     stopAllInternal(resetSummary: false, stopAudio: !shouldPlayEndBell)
+    let finalizedGeneration = sessionGeneration
     if shouldPlayEndBell {
       WatchAudioManager.shared.completeSessionAudio(playBell: true)
     }
@@ -232,7 +237,7 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
       return
     }
 
-    saveMindfulSample(start: start, end: end) { [weak self] savedHealth in
+    saveMindfulSample(start: mindfulStart, end: end) { [weak self] savedHealth in
       DispatchQueue.main.async {
         WatchSessionManager.shared.recordCompletedMeditation(
           minutes: actualMinutes,
@@ -240,7 +245,8 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
           hour: hour,
           savedToHealthOnWatch: savedHealth
         )
-        self?.completionSummary = CompletedMeditationSummary(
+        guard let self, self.sessionGeneration == finalizedGeneration, !self.isActive else { return }
+        self.completionSummary = CompletedMeditationSummary(
           mode: mode,
           plannedMinutes: plannedMin,
           actualMinutes: actualMinutes,
@@ -259,6 +265,9 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
     ticker = nil
     isActive = false
     isPaused = false
+    pauseStartedAt = nil
+    accumulatedPauseSec = 0
+    sessionStartDate = nil
     if stopAudio {
       WatchAudioManager.shared.stopAll()
     }
@@ -267,9 +276,11 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
       completionSummary = nil
     }
     if let session = workoutSession {
+      session.delegate = nil
       session.end()
     }
     if let builder = workoutBuilder {
+      builder.delegate = nil
       builder.endCollection(withEnd: Date()) { _, _ in
         builder.finishWorkout { _, _ in }
       }
@@ -334,8 +345,11 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
           collectedTypes.contains(hrType),
           let stats = workoutBuilder.statistics(for: hrType),
           let qty = stats.mostRecentQuantity() else { return }
-    let bpm = Int(qty.doubleValue(for: HKUnit(from: "count/min")).rounded())
-    DispatchQueue.main.async {
+    let rawBpm = qty.doubleValue(for: HKUnit(from: "count/min"))
+    guard rawBpm.isFinite, rawBpm > 20, rawBpm < 260 else { return }
+    let bpm = Int(rawBpm.rounded())
+    DispatchQueue.main.async { [weak self] in
+      guard let self, self.isActive, self.workoutBuilder === workoutBuilder else { return }
       if self.startHeartRate == nil {
         self.startHeartRate = bpm
       }

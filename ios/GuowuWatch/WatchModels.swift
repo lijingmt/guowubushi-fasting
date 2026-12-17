@@ -359,10 +359,8 @@ struct WatchState: Codable, Equatable {
   }()
 
   static func todayString(from date: Date = Date()) -> String {
-    let f = DateFormatter()
-    f.calendar = Calendar(identifier: .gregorian)
-    f.dateFormat = "yyyy-MM-dd"
-    return f.string(from: date)
+    let comps = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
+    return String(format: "%04d-%02d-%02d", comps.year ?? 1970, comps.month ?? 1, comps.day ?? 1)
   }
 
   var isZh: Bool {
@@ -383,14 +381,18 @@ struct WatchState: Codable, Equatable {
   }
 
   func currentPhaseProgressAndRemaining(now: Date = Date()) -> (isFasting: Bool, progress: Double, remainingSec: Int, elapsedSec: Int, stageZh: String, stageEn: String) {
-    if let startMs = fastStartEpochMs, let endMs = fastEndEpochMs, endMs > startMs, mode == "fasting" {
+    if let startMs = fastStartEpochMs, let endMs = fastEndEpochMs,
+       startMs.isFinite, endMs.isFinite, startMs > 0, endMs > startMs, mode == "fasting" {
       let nowMs = now.timeIntervalSince1970 * 1000
       let totalSec = max(1, (endMs - startMs) / 1000)
       let elapsed = max(0, (nowMs - startMs) / 1000)
       let remaining = max(0, (endMs - nowMs) / 1000)
-      let progress = min(1.0, max(0.0, elapsed / totalSec))
-      let stage = physiologicalStage(fastingHours: elapsed / 3600.0)
-      return (true, progress, Int(remaining), Int(elapsed), stage.0, stage.1)
+      let rawProgress = elapsed / totalSec
+      let progress = rawProgress.isFinite ? min(1.0, max(0.0, rawProgress)) : 0.0
+      let safeElapsed = elapsed.isFinite ? min(elapsed, 365 * 86400.0) : 0.0
+      let safeRemaining = remaining.isFinite ? min(remaining, 365 * 86400.0) : 0.0
+      let stage = physiologicalStage(fastingHours: safeElapsed / 3600.0)
+      return (true, progress, Int(safeRemaining), Int(safeElapsed), stage.0, stage.1)
     }
 
     // Fallback to daily noon cutoff rhythm when no manual timer is running
@@ -407,15 +409,23 @@ struct WatchState: Codable, Equatable {
       let total = max(1.0, end.timeIntervalSince(start))
       let elapsed = max(0.0, now.timeIntervalSince(start))
       let remaining = max(0.0, end.timeIntervalSince(now))
-      let stage = physiologicalStage(fastingHours: elapsed / 3600.0)
-      return (true, min(1.0, elapsed / total), Int(remaining), Int(elapsed), stage.0, stage.1)
+      let rawProgress = elapsed / total
+      let progress = rawProgress.isFinite ? min(1.0, max(0.0, rawProgress)) : 0.0
+      let safeElapsed = elapsed.isFinite ? min(elapsed, 365 * 86400.0) : 0.0
+      let safeRemaining = remaining.isFinite ? min(remaining, 365 * 86400.0) : 0.0
+      let stage = physiologicalStage(fastingHours: safeElapsed / 3600.0)
+      return (true, progress, Int(safeRemaining), Int(safeElapsed), stage.0, stage.1)
     } else {
       let start = cal.date(bySettingHour: eatStartHour, minute: 0, second: 0, of: now) ?? now
       let end = cal.date(bySettingHour: cutoff, minute: 0, second: 0, of: now) ?? now
       let total = max(1.0, end.timeIntervalSince(start))
       let elapsed = max(0.0, now.timeIntervalSince(start))
       let remaining = max(0.0, end.timeIntervalSince(now))
-      return (false, min(1.0, elapsed / total), Int(remaining), Int(elapsed), "进食窗口", "Eating Window")
+      let rawProgress = elapsed / total
+      let progress = rawProgress.isFinite ? min(1.0, max(0.0, rawProgress)) : 0.0
+      let safeElapsed = elapsed.isFinite ? min(elapsed, 365 * 86400.0) : 0.0
+      let safeRemaining = remaining.isFinite ? min(remaining, 365 * 86400.0) : 0.0
+      return (false, progress, Int(safeRemaining), Int(safeElapsed), "进食窗口", "Eating Window")
     }
   }
 
@@ -440,7 +450,8 @@ enum WatchTimeFormatter {
   }
 
   static func hmShort(_ totalSeconds: Int, zh: Bool) -> String {
-    let mTotal = max(1, (totalSeconds + 59) / 60)
+    let safeSec = max(0, totalSeconds)
+    let mTotal = max(1, (safeSec + 59) / 60)
     let h = mTotal / 60
     let m = mTotal % 60
     if h > 0 && m > 0 { return zh ? "\(h)时\(m)分" : "\(h)h \(m)m" }

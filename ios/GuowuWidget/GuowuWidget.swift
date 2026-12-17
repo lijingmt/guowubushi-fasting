@@ -6,19 +6,31 @@ import AppIntents
 
 #if canImport(AppIntents)
 @available(iOSApplicationExtension 17.0, *)
-struct GuowuQuickWaterIntent: AppIntent {
-  static var title: LocalizedStringResource = "Log 250ml Warm Water"
-  static var description = IntentDescription("Record a 250ml hydration drink cleanly in NoonFast.")
+private enum GuowuWidgetPendingQueue {
+  private static let lock = NSLock()
 
-  func perform() async throws -> some IntentResult {
+  static func enqueue(_ actionPrefix: String) {
+    lock.lock()
     let defaults = UserDefaults(suiteName: "group.com.guowu.fasting")
     var pending = defaults?.stringArray(forKey: "guowu_widget_pending_actions") ?? []
-    pending.append("water_250|\(Int(Date().timeIntervalSince1970 * 1000))")
+    pending.append("\(actionPrefix)|\(Int64(Date().timeIntervalSince1970 * 1000))")
     if pending.count > 60 {
       pending = Array(pending.suffix(60))
     }
     defaults?.set(pending, forKey: "guowu_widget_pending_actions")
     defaults?.synchronize()
+    lock.unlock()
+    WidgetCenter.shared.reloadAllTimelines()
+  }
+}
+
+@available(iOSApplicationExtension 17.0, *)
+struct GuowuQuickWaterIntent: AppIntent {
+  static var title: LocalizedStringResource = "Log 250ml Warm Water"
+  static var description = IntentDescription("Record a 250ml hydration drink cleanly in NoonFast.")
+
+  func perform() async throws -> some IntentResult {
+    GuowuWidgetPendingQueue.enqueue("water_250")
     return .result()
   }
 }
@@ -29,15 +41,7 @@ struct GuowuToggleFastIntent: AppIntent {
   static var description = IntentDescription("Start or wrap up your active fasting window.")
 
   func perform() async throws -> some IntentResult {
-    let defaults = UserDefaults(suiteName: "group.com.guowu.fasting")
-    var pending = defaults?.stringArray(forKey: "guowu_widget_pending_actions") ?? []
-    pending.append("toggle_fast|\(Int(Date().timeIntervalSince1970 * 1000))")
-    if pending.count > 60 {
-      pending = Array(pending.suffix(60))
-    }
-    defaults?.set(pending, forKey: "guowu_widget_pending_actions")
-    defaults?.synchronize()
-    WidgetCenter.shared.reloadAllTimelines()
+    GuowuWidgetPendingQueue.enqueue("toggle_fast")
     return .result()
   }
 }
@@ -112,9 +116,18 @@ struct GuowuProvider: TimelineProvider {
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<GuowuTimelineEntry>) -> Void) {
     let now = Date()
-    let entry = GuowuTimelineEntry(date: now, snapshot: loadSnapshot())
-    let nextRefresh = Calendar.current.date(byAdding: .minute, value: 15, to: now) ?? now.addingTimeInterval(900)
-    completion(Timeline(entries: [entry], policy: .after(nextRefresh)))
+    let snapshot = loadSnapshot()
+    var entries: [GuowuTimelineEntry] = []
+    for offset in 0..<8 {
+      if let entryDate = Calendar.current.date(byAdding: .minute, value: offset * 15, to: now) {
+        entries.append(GuowuTimelineEntry(date: entryDate, snapshot: snapshot))
+      }
+    }
+    if entries.isEmpty {
+      entries.append(GuowuTimelineEntry(date: now, snapshot: snapshot))
+    }
+    let nextRefresh = Calendar.current.date(byAdding: .hour, value: 2, to: now) ?? now.addingTimeInterval(7200)
+    completion(Timeline(entries: entries, policy: .after(nextRefresh)))
   }
 
   private func loadSnapshot() -> GuowuWidgetSnapshot {
@@ -190,9 +203,26 @@ struct GuowuFastingWidgetView: View {
     }
   }
 
+  private var safeStreak: Int {
+    max(0, entry.snapshot.currentStreak ?? 0)
+  }
+
+  private var fastStartDate: Date? {
+    guard let ms = entry.snapshot.fastStartEpochMs, ms.isFinite, ms > 0 else { return nil }
+    return Date(timeIntervalSince1970: ms / 1000.0)
+  }
+
+  private var liveElapsedMinutes: Int {
+    let base = max(0, entry.snapshot.fastingElapsedMinutes ?? 0)
+    guard isFasting, let start = fastStartDate else { return base }
+    let rawElapsedSec = max(0.0, entry.date.timeIntervalSince(start))
+    guard rawElapsedSec.isFinite else { return base }
+    return max(base, Int(min(rawElapsedSec, 7.0 * 86400.0) / 60.0))
+  }
+
   private var progressRatio: Double {
     if !isFasting { return 0.25 }
-    let elapsedMin = Double(max(0, entry.snapshot.fastingElapsedMinutes ?? 0))
+    let elapsedMin = Double(liveElapsedMinutes)
     let rawTargetHours = entry.snapshot.targetDurationHours ?? 16.0
     let safeTargetHours = (rawTargetHours.isFinite && rawTargetHours > 0) ? rawTargetHours : 16.0
     let targetMin = max(60.0, safeTargetHours * 60.0)
@@ -201,13 +231,8 @@ struct GuowuFastingWidgetView: View {
     return min(1.0, max(0.05, ratio))
   }
 
-  private var fastStartDate: Date? {
-    guard let ms = entry.snapshot.fastStartEpochMs, ms.isFinite, ms > 0 else { return nil }
-    return Date(timeIntervalSince1970: ms / 1000.0)
-  }
-
   private var elapsedFormatted: String {
-    let mins = max(0, entry.snapshot.fastingElapsedMinutes ?? 0)
+    let mins = liveElapsedMinutes
     return String(format: "%dh %02dm", mins / 60, mins % 60)
   }
 
@@ -226,7 +251,7 @@ struct GuowuFastingWidgetView: View {
         } currentValueLabel: {
           Text(
             isFasting
-              ? "\(max(0, entry.snapshot.fastingElapsedMinutes ?? 0) / 60)h"
+              ? "\(max(liveElapsedMinutes / 60, max(0, entry.snapshot.fastingElapsedMinutes ?? 0) / 60))h"
               : "\(max(0, entry.snapshot.countdownMinutes ?? 0) / 60)h"
           )
           .font(.system(size: 12, weight: .bold))
@@ -249,7 +274,7 @@ struct GuowuFastingWidgetView: View {
             .font(.headline)
             .lineLimit(1)
           Spacer()
-          Text("🔥\(entry.snapshot.currentStreak ?? 0)")
+          Text("🔥\(safeStreak)")
             .font(.caption2.bold())
             .monospacedDigit()
         }
@@ -267,16 +292,16 @@ struct GuowuFastingWidgetView: View {
       .accessibilityElement(children: .combine)
       .accessibilityLabel(
         isZh
-          ? "\(isFasting ? "过午修整中" : "早午进食窗")，\(entry.snapshot.stageTitleZh ?? "轻断食节律")，连胜 \(entry.snapshot.currentStreak ?? 0) 天"
-          : "\(isFasting ? "NoonFast Active" : "Nourish Window"), \(entry.snapshot.stageTitleEn ?? "Circadian Rhythm"), streak \(entry.snapshot.currentStreak ?? 0)"
+          ? "\(isFasting ? "过午修整中" : "早午进食窗")，\(entry.snapshot.stageTitleZh ?? "轻断食节律")，连胜 \(safeStreak) 天"
+          : "\(isFasting ? "NoonFast Active" : "Nourish Window"), \(entry.snapshot.stageTitleEn ?? "Circadian Rhythm"), streak \(safeStreak)"
       )
       .widgetContainerBackground(isDark: isDark, isAccessory: true)
 
     case .accessoryInline:
       Text(
         isZh
-          ? "\(isFasting ? "过午修整" : "进食窗") \(isFasting ? elapsedFormatted : countdownFormatted) · 🔥\(entry.snapshot.currentStreak ?? 0)"
-          : "\(isFasting ? "Fast" : "Eat") \(isFasting ? elapsedFormatted : countdownFormatted) · 🔥\(entry.snapshot.currentStreak ?? 0)"
+          ? "\(isFasting ? "过午修整" : "进食窗") \(isFasting ? elapsedFormatted : countdownFormatted) · 🔥\(safeStreak)"
+          : "\(isFasting ? "Fast" : "Eat") \(isFasting ? elapsedFormatted : countdownFormatted) · 🔥\(safeStreak)"
       )
       .monospacedDigit()
 
@@ -322,7 +347,7 @@ struct GuowuFastingWidgetView: View {
               .foregroundColor(accentColor)
               .lineLimit(1)
             Spacer()
-            Text("🔥 \(entry.snapshot.currentStreak ?? 0)")
+            Text("🔥 \(safeStreak)")
               .font(.system(size: 12, weight: .bold))
               .foregroundColor(primaryInk)
               .monospacedDigit()
@@ -381,7 +406,7 @@ struct GuowuFastingWidgetView: View {
             .font(.system(size: 12, weight: .bold))
             .foregroundColor(accentColor)
           Spacer()
-          Text("🔥 \(entry.snapshot.currentStreak ?? 0)")
+          Text("🔥 \(safeStreak)")
             .font(.system(size: 11, weight: .bold))
             .foregroundColor(primaryInk)
             .monospacedDigit()
@@ -411,8 +436,8 @@ struct GuowuFastingWidgetView: View {
       .accessibilityElement(children: .combine)
       .accessibilityLabel(
         isZh
-          ? "过午日晷，\(isFasting ? elapsedFormatted : countdownFormatted)，\(entry.snapshot.stageTitleZh ?? "轻断食")，连胜 \(entry.snapshot.currentStreak ?? 0) 天"
-          : "NoonFast, \(isFasting ? elapsedFormatted : countdownFormatted), \(entry.snapshot.stageTitleEn ?? "Circadian"), streak \(entry.snapshot.currentStreak ?? 0)"
+          ? "过午日晷，\(isFasting ? elapsedFormatted : countdownFormatted)，\(entry.snapshot.stageTitleZh ?? "轻断食")，连胜 \(safeStreak) 天"
+          : "NoonFast, \(isFasting ? elapsedFormatted : countdownFormatted), \(entry.snapshot.stageTitleEn ?? "Circadian"), streak \(safeStreak)"
       )
       .widgetContainerBackground(isDark: isDark, isAccessory: false)
     }

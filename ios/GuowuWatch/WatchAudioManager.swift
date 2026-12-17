@@ -88,8 +88,10 @@ final class WatchAudioManager: NSObject, ObservableObject {
   private var ambientPlayer: AVAudioPlayer?
   private var bellPlayer: AVAudioPlayer?
   private var isSessionPlaying: Bool = false
+  private var isPaused: Bool = false
   private var sessionGeneration: UInt64 = 0
   private var activeDownloadTask: URLSessionDownloadTask? = nil
+  private var deactivationWorkItem: DispatchWorkItem? = nil
 
   private override init() {
     super.init()
@@ -110,11 +112,14 @@ final class WatchAudioManager: NSObject, ObservableObject {
   }
 
   func startSessionAudio(sound: WatchAmbientSound) {
+    deactivationWorkItem?.cancel()
+    deactivationWorkItem = nil
     stopPlayersOnly()
     activeDownloadTask?.cancel()
     activeDownloadTask = nil
     sessionGeneration &+= 1
     let expectedGeneration = sessionGeneration
+    isPaused = false
     isSessionPlaying = (sound != .silent)
     currentSound = sound
     isMuted = (sound == .silent)
@@ -165,8 +170,10 @@ final class WatchAudioManager: NSObject, ObservableObject {
           player.numberOfLoops = -1
           player.volume = 0.0
           player.prepareToPlay()
-          player.play()
-          player.setVolume(self.ambientVolume, fadeDuration: 1.6)
+          if !self.isPaused {
+            player.play()
+            player.setVolume(self.ambientVolume, fadeDuration: 1.6)
+          }
           self.ambientPlayer = player
         } else {
           try? FileManager.default.removeItem(at: fileURL)
@@ -177,15 +184,19 @@ final class WatchAudioManager: NSObject, ObservableObject {
       startLocalPlayer(localURL)
       return
     }
-    let task = URLSession.shared.downloadTask(with: remoteURL) { [weak self] tmpURL, response, _ in
+    let task = URLSession.shared.downloadTask(with: remoteURL) { [weak self] tmpURL, response, error in
       DispatchQueue.main.async {
         if let self, self.sessionGeneration == expectedGeneration {
           self.activeDownloadTask = nil
         }
       }
-      guard let http = response as? HTTPURLResponse,
+      guard error == nil,
+            let http = response as? HTTPURLResponse,
             (200...299).contains(http.statusCode),
-            let tmpURL else {
+            let tmpURL,
+            let attrs = try? FileManager.default.attributesOfItem(atPath: tmpURL.path),
+            let size = attrs[.size] as? NSNumber,
+            size.intValue > 1024 else {
         return
       }
       try? FileManager.default.removeItem(at: localURL)
@@ -197,12 +208,20 @@ final class WatchAudioManager: NSObject, ObservableObject {
   }
 
   func pauseAmbient() {
+    isPaused = true
     ambientPlayer?.pause()
   }
 
   func resumeAmbient() {
-    guard !isMuted, (currentSound.resourceName != nil || currentSound == .amitabhaChant) else { return }
+    isPaused = false
+    guard isSessionPlaying, !isMuted, (currentSound.resourceName != nil || currentSound == .amitabhaChant) else { return }
+    deactivationWorkItem?.cancel()
+    deactivationWorkItem = nil
     configureSession(active: true)
+    if ambientPlayer == nil && currentSound == .amitabhaChant && activeDownloadTask == nil {
+      playRemoteCachedScripture(currentSound, expectedGeneration: sessionGeneration)
+      return
+    }
     ambientPlayer?.volume = ambientVolume
     ambientPlayer?.play()
   }
@@ -214,7 +233,7 @@ final class WatchAudioManager: NSObject, ObservableObject {
         player.setVolume(0.0, fadeDuration: 0.25)
       } else {
         configureSession(active: true)
-        if !player.isPlaying {
+        if isSessionPlaying && !isPaused && !player.isPlaying {
           player.play()
         }
         player.setVolume(ambientVolume, fadeDuration: 0.35)
@@ -231,7 +250,11 @@ final class WatchAudioManager: NSObject, ObservableObject {
 
   func completeSessionAudio(playBell shouldPlayBell: Bool) {
     isSessionPlaying = false
+    isPaused = false
     sessionGeneration &+= 1
+    let expectedGen = sessionGeneration
+    deactivationWorkItem?.cancel()
+    deactivationWorkItem = nil
     activeDownloadTask?.cancel()
     activeDownloadTask = nil
     ambientPlayer?.stop()
@@ -239,6 +262,14 @@ final class WatchAudioManager: NSObject, ObservableObject {
     if shouldPlayBell && !isMuted && currentSound.hasBell {
       configureSession(active: true)
       playBell(volume: 0.42)
+      let delay = max(1.5, (bellPlayer?.duration ?? 3.0) + 0.5)
+      let workItem = DispatchWorkItem { [weak self] in
+        guard let self, !self.isSessionPlaying, self.sessionGeneration == expectedGen else { return }
+        self.configureSession(active: false)
+        self.deactivationWorkItem = nil
+      }
+      deactivationWorkItem = workItem
+      DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: workItem)
     } else {
       configureSession(active: false)
     }
@@ -246,7 +277,10 @@ final class WatchAudioManager: NSObject, ObservableObject {
 
   func stopAll() {
     isSessionPlaying = false
+    isPaused = false
     sessionGeneration &+= 1
+    deactivationWorkItem?.cancel()
+    deactivationWorkItem = nil
     activeDownloadTask?.cancel()
     activeDownloadTask = nil
     stopPlayersOnly()

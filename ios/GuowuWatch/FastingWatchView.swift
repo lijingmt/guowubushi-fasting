@@ -2,6 +2,7 @@ import SwiftUI
 
 struct FastingWatchView: View {
   @EnvironmentObject var sessionManager: WatchSessionManager
+  @Environment(\.isLuminanceReduced) private var isLuminanceReduced
   let onOpenMeditate: () -> Void
 
   @State private var showEndConfirm = false
@@ -10,8 +11,10 @@ struct FastingWatchView: View {
     let st = sessionManager.state
     let zh = st.isZh
 
-    TimelineView(.periodic(from: .now, by: 1.0)) { context in
+    TimelineView(.periodic(from: .now, by: isLuminanceReduced ? 60.0 : 1.0)) { context in
       let phase = st.currentPhaseProgressAndRemaining(now: context.date)
+      let liveHour = Calendar.current.component(.hour, from: context.date)
+      let liveShichen = zh ? ChineseTimeHelper.shichenZh(forHour: liveHour) : ChineseTimeHelper.shichenEn(forHour: liveHour)
       let ringColor = phase.isFasting
         ? Color(red: 0.27, green: 0.78, blue: 0.58)
         : Color(red: 0.92, green: 0.72, blue: 0.29)
@@ -20,7 +23,7 @@ struct FastingWatchView: View {
         VStack(spacing: 8) {
           // Top Header: Shichen & Streak
           HStack(spacing: 6) {
-            Text(zh ? st.shichenZh : st.shichenEn)
+            Text(liveShichen)
               .font(.caption2.weight(.semibold))
               .padding(.horizontal, 6)
               .padding(.vertical, 2)
@@ -58,10 +61,17 @@ struct FastingWatchView: View {
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundColor(ringColor)
 
-              Text(WatchTimeFormatter.hms(phase.remainingSec))
-                .font(.system(size: 22, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .minimumScaleFactor(0.75)
+              if isLuminanceReduced {
+                Text(WatchTimeFormatter.hmShort(phase.remainingSec, zh: zh))
+                  .font(.system(size: 20, weight: .bold, design: .rounded))
+                  .monospacedDigit()
+                  .minimumScaleFactor(0.75)
+              } else {
+                Text(WatchTimeFormatter.hms(phase.remainingSec))
+                  .font(.system(size: 22, weight: .bold, design: .rounded))
+                  .monospacedDigit()
+                  .minimumScaleFactor(0.75)
+              }
 
               Text(zh ? phase.stageZh : phase.stageEn)
                 .font(.system(size: 10))

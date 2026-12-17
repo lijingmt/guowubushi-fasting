@@ -25,7 +25,7 @@ struct ActiveMeditationView: View {
     let accent = isLuminanceReduced ? mode.accentColor.opacity(0.55) : mode.accentColor
     let outline = CantongqiWatchCatalog.outline(forHour: workoutManager.activeHour)
     let stages = outline.steps(zh)
-    let stageIdx = min(stages.count - 1, max(0, workoutManager.currentStageIndex))
+    let stageIdx = stages.isEmpty ? 0 : min(stages.count - 1, max(0, workoutManager.currentStageIndex))
 
     ZStack {
       Color.black.ignoresSafeArea()
@@ -258,6 +258,8 @@ struct CantongqiScrollingBackdrop: View {
 
   @State private var blockHeight: CGFloat = 380
   @State private var anchorDate = Date()
+  @State private var pausedAt: Date? = nil
+  @State private var accumulatedPause: TimeInterval = 0
 
   private var lines: [(tag: String, body: String)] {
     outline.scrollingLines(zh)
@@ -266,7 +268,8 @@ struct CantongqiScrollingBackdrop: View {
   var body: some View {
     GeometryReader { geo in
       TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: isPaused)) { timeline in
-        let elapsed = max(0, timeline.date.timeIntervalSince(anchorDate))
+        let livePauseDelta = pausedAt.map { max(0, timeline.date.timeIntervalSince($0)) } ?? 0
+        let elapsed = max(0, timeline.date.timeIntervalSince(anchorDate) - accumulatedPause - livePauseDelta)
         let cycle = max(140, blockHeight + 18)
         let offsetY = -CGFloat((elapsed * 14.0).truncatingRemainder(dividingBy: Double(cycle)))
 
@@ -279,9 +282,20 @@ struct CantongqiScrollingBackdrop: View {
             )
           scriptureBlock
         }
-        .frame(width: geo.size.width - 28, alignment: .center)
+        .frame(width: max(40, geo.size.width - 28), alignment: .center)
         .padding(.horizontal, 14)
         .offset(y: offsetY)
+      }
+      .onChange(of: isPaused) { paused in
+        let now = Date()
+        if paused {
+          if pausedAt == nil {
+            pausedAt = now
+          }
+        } else if let startedPause = pausedAt {
+          accumulatedPause += max(0, now.timeIntervalSince(startedPause))
+          pausedAt = nil
+        }
       }
       .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
       .clipped()

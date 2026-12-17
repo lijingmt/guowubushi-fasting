@@ -5,12 +5,17 @@ import WidgetKit
 @available(iOS 16.2, *)
 struct GuowuFastingLiveActivity: Widget {
   private func safeDate(ms: Double) -> Date {
-    guard ms.isFinite, ms > 0 else { return Date() }
+    guard ms.isFinite, ms > 946_684_800_000, ms < 4_102_444_800_000 else { return Date() }
     return Date(timeIntervalSince1970: ms / 1000.0)
   }
 
   private func hasValidInterval(startMs: Double, endMs: Double) -> Bool {
-    startMs.isFinite && endMs.isFinite && startMs > 0 && endMs > startMs
+    startMs.isFinite &&
+      endMs.isFinite &&
+      startMs > 946_684_800_000 &&
+      endMs < 4_102_444_800_000 &&
+      endMs > startMs &&
+      (endMs - startMs) <= 7 * 86_400_000
   }
 
   private func safeTargetHoursInt(_ hours: Double) -> Int {
