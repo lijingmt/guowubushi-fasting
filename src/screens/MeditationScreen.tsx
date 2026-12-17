@@ -2515,6 +2515,8 @@ export const MeditationScreen = () => {
           )}
 
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={isZh ? '7 日「一念代万念 · 一念不生」' : isEs ? 'Reto 7D · Mente Serena' : tx(language, "7-Day Still-Mind · One Anchor")}
             style={{
               backgroundColor: colors.card,
               borderRadius: rs(16),
@@ -2598,6 +2600,9 @@ export const MeditationScreen = () => {
             </View>
 
             <TouchableOpacity
+              accessibilityRole="switch"
+              accessibilityState={{ checked: activeMode === 'ear_organ_perfect' }}
+              accessibilityLabel={isZh ? '👂 耳根圆通 · 楞严观音打坐' : isEs ? '👂 Conciencia Auditiva · Śūraṅgama' : tx(language, "👂 Ear-Organ Awareness (Śūraṅgama)")}
               activeOpacity={0.85}
               onPress={() => {
                 Haptics.selectionAsync();
@@ -2644,12 +2649,16 @@ export const MeditationScreen = () => {
               <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
                 {isZh ? '打坐时长（最长 3 小时）：' : isEs ? 'Duración (hasta 3h):' : tx(language, "Duration (up to 3h):")}
               </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
+              <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
                 {EAR_ORGAN_DURATIONS_MIN.map((mins) => {
                   const active = earOrganDurationMin === mins;
+                  const durLabel = formatMeditationDurationLabel(mins, isZh ? 'zh' : isEs ? 'es' : 'en');
                   return (
                     <TouchableOpacity
                       key={`ear-${mins}`}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: active }}
+                      accessibilityLabel={durLabel}
                       style={{
                         paddingHorizontal: rs(10),
                         paddingVertical: vs(5),
@@ -2663,8 +2672,8 @@ export const MeditationScreen = () => {
                         setEarOrganDurationMin(mins);
                       }}
                     >
-                      <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: active ? '#FFFFFF' : colors.text }}>
-                        {formatMeditationDurationLabel(mins, isZh ? 'zh' : isEs ? 'es' : 'en')}
+                      <Text style={{ fontSize: fs(11.5), fontWeight: '700', fontVariant: ['tabular-nums'], color: active ? '#FFFFFF' : colors.text }}>
+                        {durLabel}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -2689,6 +2698,18 @@ export const MeditationScreen = () => {
                   : tx(language, "Additional advanced paths arrive in the next update")}
               </Text>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={(() => {
+                  const durLabel = formatMeditationDurationLabel(
+                    earOrganDurationMin,
+                    isZh ? 'zh' : isEs ? 'es' : 'en'
+                  );
+                  return isZh
+                    ? `开始耳根圆通 (${durLabel})`
+                    : isEs
+                    ? `Iniciar (${durLabel})`
+                    : txf(language, "Start ({0})", durLabel);
+                })()}
                 style={{
                   backgroundColor: colors.primary,
                   borderRadius: rs(10),
@@ -2726,6 +2747,8 @@ export const MeditationScreen = () => {
         {!hasActiveSession && !focusStageMode && (
           <View style={{ gap: vs(8), marginBottom: vs(14) }}>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '双轨氛围混音' : isEs ? 'Mezclador Dual' : tx(language, "Dual Sound Mixer")}
               style={[styles.soundSelector, { backgroundColor: colors.card, marginBottom: 0 }]}
               onPress={() => setShowSoundPicker(true)}
             >
@@ -2742,6 +2765,9 @@ export const MeditationScreen = () => {
               </View>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="switch"
+              accessibilityState={{ checked: hapticBreathEnabled }}
+              accessibilityLabel={isZh ? '🪷 闭眼触觉吐纳 (4-0-8 / 4-2-3)' : isEs ? '🪷 Guía Táctil Respiración' : tx(language, "🪷 Eyes-Closed Haptic Breath")}
               style={[styles.soundSelector, { backgroundColor: colors.card, marginBottom: 0 }]}
               onPress={() => {
                 const next = !hapticBreathEnabled;
@@ -2758,13 +2784,17 @@ export const MeditationScreen = () => {
               </Text>
             </TouchableOpacity>
             {hapticBreathEnabled && (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), paddingHorizontal: rs(4) }}>
+              <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), paddingHorizontal: rs(4) }}>
                 {(['dao_408', 'office_423', 'office_446', 'deep_478'] as const).map((pid) => {
                   const preset = BREATH_HAPTIC_PRESETS[pid];
                   const active = breathHapticPreset === pid;
+                  const presetLabel = isZh ? preset.titleZh : tx(language, preset.titleEn);
                   return (
                     <TouchableOpacity
                       key={pid}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: active }}
+                      accessibilityLabel={presetLabel}
                       onPress={() => {
                         Haptics.selectionAsync();
                         breathHapticPresetRef.current = pid;
@@ -2790,7 +2820,7 @@ export const MeditationScreen = () => {
                         }}
                         numberOfLines={1}
                       >
-                        {isZh ? preset.titleZh : tx(language, preset.titleEn)}
+                        {presetLabel}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -2807,6 +2837,8 @@ export const MeditationScreen = () => {
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(10), flexShrink: 0 }}>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={isZh ? '试听' : isEs ? 'Probar' : tx(language, "Test")}
                   onPress={() => {
                     Haptics.selectionAsync();
                     void playWoodenFishStrikes(1);
@@ -2823,6 +2855,9 @@ export const MeditationScreen = () => {
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: stageWoodenFishEnabled }}
+                  accessibilityLabel={isZh ? '🪵 4阶段木鱼提示音 (1/2/3声)' : isEs ? '🪵 Pez de Madera (1/2/3)' : tx(language, "🪵 Stage Wooden Fish (1/2/3)")}
                   onPress={() => {
                     const next = !stageWoodenFishEnabled;
                     Haptics.selectionAsync();
@@ -2852,6 +2887,8 @@ export const MeditationScreen = () => {
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(10), flexShrink: 0 }}>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={isSpeakingIntro ? voiceUi.stopBtn : voiceUi.testBtn}
                   onPress={() => {
                     Haptics.selectionAsync();
                     if (isSpeakingIntro) {
@@ -2878,6 +2915,9 @@ export const MeditationScreen = () => {
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: voiceGuideEnabled }}
+                  accessibilityLabel={voiceUi.label}
                   onPress={() => {
                     const next = !voiceGuideEnabled;
                     Haptics.selectionAsync();
@@ -2913,13 +2953,16 @@ export const MeditationScreen = () => {
                 <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(8) }}>
                   {language === 'zh-Hant' ? '🗣️ 語音腔調 / 方言切換' : '🗣️ 语音腔调 / 方言切换'}
                 </Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
+                <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
                   {CHINESE_VOICE_DIALECTS.map((d) => {
                     const active = voiceDialect === d.id;
                     const label = language === 'zh-Hant' ? d.labelZhHant : d.labelZh;
                     return (
                       <TouchableOpacity
                         key={d.id}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: active }}
+                        accessibilityLabel={label}
                         onPress={() => {
                           Haptics.selectionAsync();
                           hasExplicitDialectRef.current = true;
@@ -2981,6 +3024,8 @@ export const MeditationScreen = () => {
                     {scriptureId !== 'none' ? (
                       <>
                         <TouchableOpacity
+                          accessibilityRole="button"
+                          accessibilityLabel={`${scriptureUi.volumeLabel} ${Math.round(scriptureVolume * 100)}%`}
                           onPress={() => {
                             Haptics.selectionAsync();
                             const curIdx = SCRIPTURE_VOLUME_STEPS.findIndex(
@@ -3002,11 +3047,14 @@ export const MeditationScreen = () => {
                             borderColor: colors.border,
                           }}
                         >
-                          <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
+                          <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
                             {`${scriptureUi.volumeLabel} ${Math.round(scriptureVolume * 100)}%`}
                           </Text>
                         </TouchableOpacity>
                         <TouchableOpacity
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: isPreviewingScripture }}
+                          accessibilityLabel={isPreviewingScripture ? scriptureUi.stopLabel : scriptureUi.previewLabel}
                           onPress={async () => {
                             Haptics.selectionAsync();
                             if (isPreviewingScripture) {
@@ -3079,7 +3127,7 @@ export const MeditationScreen = () => {
                     </Text>
                   </View>
                 )}
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
+                <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
                   {MEDITATION_SCRIPTURES.filter((item) => {
                     if (isZh || intlMeditationTrackIds.size === 0) return true;
                     return item.id === 'none' || item.id === 'all_mix' || intlMeditationTrackIds.has(item.id);
@@ -3089,6 +3137,9 @@ export const MeditationScreen = () => {
                     return (
                       <TouchableOpacity
                         key={item.id}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: active }}
+                        accessibilityLabel={label}
                         onPress={() => {
                           Haptics.selectionAsync();
                           scriptureIdRef.current = item.id;
@@ -3158,12 +3209,16 @@ export const MeditationScreen = () => {
                     <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
                       {scriptureUi.mokugyoTempoLabel}
                     </Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
+                    <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
                       {MOKUGYO_TEMPO_OPTIONS.map((t) => {
                         const active = mokugyoTempo === t.id;
+                        const tempoLabel = getMokugyoTempoLabel(t, language);
                         return (
                           <TouchableOpacity
                             key={t.id}
+                            accessibilityRole="tab"
+                            accessibilityState={{ selected: active }}
+                            accessibilityLabel={tempoLabel}
                             onPress={() => {
                               Haptics.selectionAsync();
                               mokugyoTempoRef.current = t.id;
@@ -3260,7 +3315,7 @@ export const MeditationScreen = () => {
               {isTimerRunning && backgroundSound !== 'none' && timerVisualMode === 'digital' && (
                 <MeditationAnimation soundType={backgroundSound as 'rain' | 'ocean' | 'insects' | 'birds'} />
               )}
-              <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(6) }}>
+              <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(6) }}>
                 {(
                   [
                     { id: 'digital', zh: '⏱️ 数字禅钟', en: '⏱️ Digital' },
@@ -3268,9 +3323,13 @@ export const MeditationScreen = () => {
                   ] as const
                 ).map((modeOpt) => {
                   const active = timerVisualMode === modeOpt.id;
+                  const optLabel = isZh ? modeOpt.zh : tx(language, modeOpt.en);
                   return (
                     <TouchableOpacity
                       key={modeOpt.id}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: active }}
+                      accessibilityLabel={optLabel}
                       onPress={() => {
                         Haptics.selectionAsync();
                         setTimerVisualMode(modeOpt.id);
@@ -3286,7 +3345,7 @@ export const MeditationScreen = () => {
                       }}
                     >
                       <Text style={{ fontSize: fs(11), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
-                        {isZh ? modeOpt.zh : tx(language, modeOpt.en)}
+                        {optLabel}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -3319,6 +3378,9 @@ export const MeditationScreen = () => {
                 }}
               >
                 <TouchableOpacity
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: voiceGuideEnabled }}
+                  accessibilityLabel={voiceGuideEnabled ? voiceUi.pillOn : voiceUi.pillOff}
                   onPress={() => {
                     const next = !voiceGuideEnabled;
                     Haptics.selectionAsync();
@@ -3356,6 +3418,8 @@ export const MeditationScreen = () => {
 
                 {isSpeakingIntro && (
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={voiceUi.speakingBanner}
                     onPress={() => void clearVoiceIntro()}
                     style={{
                       maxWidth: '100%',
@@ -3374,6 +3438,9 @@ export const MeditationScreen = () => {
 
                 {scriptureAvailable && (
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: showActiveScripturePanel }}
+                    accessibilityLabel={scriptureUi.sectionTitle}
                     onPress={() => {
                       Haptics.selectionAsync();
                       setShowActiveScripturePanel((prev) => !prev);
@@ -3430,6 +3497,8 @@ export const MeditationScreen = () => {
 
                 {scriptureAvailable && scriptureId !== 'none' && !isScripturePausedInSession && liveScriptureProgress && (
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={isZh ? `听经 ${liveScriptureProgress.coveragePct}%/80%` : `${liveScriptureProgress.coveragePct}%/80%`}
                     onPress={() => setShowScriptureStatsModal(true)}
                     style={{
                       paddingHorizontal: rs(9),
@@ -3462,6 +3531,8 @@ export const MeditationScreen = () => {
 
                 {scriptureAvailable && scriptureId !== 'none' && !isScripturePausedInSession && (
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={scriptureUi.mokugyoTempoLabel}
                     onPress={() => {
                       Haptics.selectionAsync();
                       const idx = MOKUGYO_TEMPO_OPTIONS.findIndex((o) => o.id === mokugyoTempoRef.current);
@@ -3501,6 +3572,8 @@ export const MeditationScreen = () => {
                 )}
 
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={isZh ? '经文注音' : tx(language, "Reader")}
                   onPress={() => {
                     Haptics.selectionAsync();
                     const target =
@@ -3561,6 +3634,8 @@ export const MeditationScreen = () => {
                       {scriptureId !== 'none' && (
                         <>
                           <TouchableOpacity
+                            accessibilityRole="button"
+                            accessibilityLabel={`${scriptureUi.volumeLabel} ${Math.round(scriptureVolume * 100)}%`}
                             onPress={() => {
                               Haptics.selectionAsync();
                               const curIdx = SCRIPTURE_VOLUME_STEPS.findIndex(
@@ -3582,11 +3657,13 @@ export const MeditationScreen = () => {
                               borderColor: colors.border,
                             }}
                           >
-                            <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
+                            <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
                               {`${scriptureUi.volumeLabel} ${Math.round(scriptureVolume * 100)}%`}
                             </Text>
                           </TouchableOpacity>
                           <TouchableOpacity
+                            accessibilityRole="button"
+                            accessibilityLabel={formatScriptureRateLabel(scriptureRate)}
                             onPress={() => {
                               Haptics.selectionAsync();
                               const curRateIdx = SCRIPTURE_PLAYBACK_RATES.findIndex(
@@ -3608,13 +3685,15 @@ export const MeditationScreen = () => {
                               borderColor: colors.border,
                             }}
                           >
-                            <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
+                            <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
                               {formatScriptureRateLabel(scriptureRate)}
                             </Text>
                           </TouchableOpacity>
                           {(['previous', 'next'] as const).map((dir) => (
                             <TouchableOpacity
                               key={dir}
+                              accessibilityRole="button"
+                              accessibilityLabel={dir === 'previous' ? (isZh ? '上一经' : '⏮') : isZh ? '下一经' : '⏭'}
                               onPress={() => {
                                 Haptics.selectionAsync();
                                 void skipScriptureTrack(dir, (pct) => setScriptureDownloadPct(pct)).then(
@@ -3648,6 +3727,9 @@ export const MeditationScreen = () => {
                             </TouchableOpacity>
                           ))}
                           <TouchableOpacity
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: isScripturePausedInSession }}
+                            accessibilityLabel={isScripturePausedInSession ? scriptureUi.resumeBtnLabel : scriptureUi.muteBtnLabel}
                             onPress={async () => {
                               Haptics.selectionAsync();
                               const nextPaused = !isScripturePausedInSession;
@@ -3697,6 +3779,8 @@ export const MeditationScreen = () => {
                         </>
                       )}
                       <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel={scriptureUi.collapseBtnLabel}
                         onPress={() => {
                           Haptics.selectionAsync();
                           setShowActiveScripturePanel(false);
@@ -3735,15 +3819,19 @@ export const MeditationScreen = () => {
                     </View>
                   )}
 
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
+                  <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
                     {MEDITATION_SCRIPTURES.filter((item) => {
                       if (isZh || intlMeditationTrackIds.size === 0) return true;
                       return item.id === 'none' || item.id === 'all_mix' || intlMeditationTrackIds.has(item.id);
                     }).map((item) => {
                       const active = scriptureId === item.id;
+                      const label = getScriptureShortLabel(item, language);
                       return (
                         <TouchableOpacity
                           key={item.id}
+                          accessibilityRole="tab"
+                          accessibilityState={{ selected: active }}
+                          accessibilityLabel={label}
                           onPress={() => handleSelectScriptureInSession(item.id)}
                           style={{
                             paddingHorizontal: rs(10),
@@ -3762,7 +3850,7 @@ export const MeditationScreen = () => {
                               color: active ? colors.primary : colors.textSecondary,
                             }}
                           >
-                            {getScriptureShortLabel(item, language)}
+                            {label}
                           </Text>
                         </TouchableOpacity>
                       );
@@ -3788,12 +3876,16 @@ export const MeditationScreen = () => {
                       >
                         {scriptureUi.mokugyoTempoLabel}
                       </Text>
-                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
+                      <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
                         {MOKUGYO_TEMPO_OPTIONS.map((t) => {
                           const active = mokugyoTempo === t.id;
+                          const tempoLabel = getMokugyoTempoLabel(t, language);
                           return (
                             <TouchableOpacity
                               key={t.id}
+                              accessibilityRole="tab"
+                              accessibilityState={{ selected: active }}
+                              accessibilityLabel={tempoLabel}
                               onPress={() => {
                                 Haptics.selectionAsync();
                                 mokugyoTempoRef.current = t.id;
@@ -3867,6 +3959,9 @@ export const MeditationScreen = () => {
                         : tx(language, "Wooden fish chime at stages 2–4 (1/2/3)")}
                     </Text>
                     <TouchableOpacity
+                      accessibilityRole="switch"
+                      accessibilityState={{ checked: stageWoodenFishEnabled }}
+                      accessibilityLabel={isZh ? '阶梯切入自动敲木鱼（2/3/4阶段为1/2/3声）' : isEs ? 'Aviso con pez de madera (1/2/3 toques)' : tx(language, "Wooden fish chime at stages 2–4 (1/2/3)")}
                       onPress={() => {
                         const next = !stageWoodenFishEnabled;
                         Haptics.selectionAsync();

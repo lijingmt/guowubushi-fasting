@@ -800,6 +800,8 @@ export const MealsScreen: React.FC = () => {
             </Text>
             {yesterdayMeals.length > 0 && (
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? `🔁 一键复记昨日(${yesterdayMeals.length}项)` : txf(language, "🔁 Re-log Yesterday ({0})", yesterdayMeals.length)}
                 onPress={async () => {
                   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                   const nowStr = new Date().toTimeString().slice(0, 5);
@@ -832,6 +834,8 @@ export const MealsScreen: React.FC = () => {
               {favoriteMeals.map((fav) => (
                 <TouchableOpacity
                   key={fav.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={fav.name}
                   onPress={async () => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     await addMeal({
@@ -922,6 +926,8 @@ export const MealsScreen: React.FC = () => {
           </Text>
           <View style={{ flexDirection: 'row', gap: 6, flexShrink: 0 }}>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '扫码/营养表' : tx(language, "Barcode/OCR")}
               onPress={() => {
                 Haptics.selectionAsync();
                 setScanStatusText('');
@@ -940,7 +946,10 @@ export const MealsScreen: React.FC = () => {
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '拍餐盘' : isEs ? 'Foto' : tx(language, "Snap")}
               onPress={() => {
+                Haptics.selectionAsync();
                 setShowAddModal(true);
                 void pickMealPhoto('camera');
               }}
@@ -958,16 +967,20 @@ export const MealsScreen: React.FC = () => {
           </View>
         </View>
 
-        <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>
+        <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>
           {([
             { id: 'pre_fast_lunch', zh: '封斋正餐', en: 'Pre-Fast', es: 'Pre-Ayuno' },
             { id: 'gentle_refeed', zh: '温和复食', en: 'Refeed', es: 'Suave' },
             { id: 'light_snack', zh: '轻量加餐', en: 'Snack', es: 'Ligero' },
           ] as const).map((cat) => {
             const active = presetCategory === cat.id;
+            const catLabel = isZh ? cat.zh : isEs ? cat.es : tx(language, cat.en);
             return (
               <TouchableOpacity
                 key={cat.id}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={catLabel}
                 onPress={() => {
                   Haptics.selectionAsync();
                   setPresetCategory(cat.id);
@@ -983,7 +996,7 @@ export const MealsScreen: React.FC = () => {
                 }}
               >
                 <Text style={{ fontSize: 11.5, fontWeight: '700', color: active ? colors.primary : colors.textSecondary }}>
-                  {isZh ? cat.zh : isEs ? cat.es : tx(language, cat.en)}
+                  {catLabel}
                 </Text>
               </TouchableOpacity>
             );
@@ -995,6 +1008,8 @@ export const MealsScreen: React.FC = () => {
             {filteredPresets.map((preset) => (
               <TouchableOpacity
                 key={preset.id}
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? preset.nameZh : isEs ? preset.nameEs : tx(language, preset.nameEn)}
                 onPress={() => void handleQuickPresetAdd(preset)}
                 style={{
                   width: 152,
@@ -1159,6 +1174,8 @@ export const MealsScreen: React.FC = () => {
 
               <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={isZh ? '拍照记录' : isEs ? 'Cámara' : tx(language, "Camera")}
                   onPress={() => void pickMealPhoto('camera')}
                   style={{
                     flex: 1,
@@ -1175,6 +1192,8 @@ export const MealsScreen: React.FC = () => {
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={isZh ? '从相册选择' : isEs ? 'Galería' : tx(language, "Library")}
                   onPress={() => void pickMealPhoto('library')}
                   style={{
                     flex: 1,
@@ -1264,6 +1283,8 @@ export const MealsScreen: React.FC = () => {
                         {photoAnalysis.candidates.map((cand) => (
                           <TouchableOpacity
                             key={cand.id}
+                            accessibilityRole="button"
+                            accessibilityLabel={isZh ? cand.nameZh : isEs ? cand.nameEs : tx(language, cand.nameEn)}
                             onPress={() => {
                               Haptics.selectionAsync();
                               setMealName(isZh ? cand.nameZh : isEs ? cand.nameEs : tx(language, cand.nameEn));
@@ -1290,7 +1311,10 @@ export const MealsScreen: React.FC = () => {
                     </View>
                   )}
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={isZh ? '移除照片' : isEs ? 'Quitar foto' : tx(language, "Remove photo")}
                     onPress={() => {
+                      Haptics.selectionAsync();
                       setMealPhotoUri(undefined);
                       setPhotoAnalysis(null);
                     }}
@@ -1318,14 +1342,19 @@ export const MealsScreen: React.FC = () => {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
                 {MEAL_QUALITY_TAG_META.map((tag) => {
                   const active = selectedTags.includes(tag.id);
+                  const tagLabel = isZh ? tag.zh : isEs ? tag.es : tx(language, tag.en);
                   return (
                     <TouchableOpacity
                       key={tag.id}
-                      onPress={() =>
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: active }}
+                      accessibilityLabel={tagLabel}
+                      onPress={() => {
+                        Haptics.selectionAsync();
                         setSelectedTags((prev) =>
                           prev.includes(tag.id) ? prev.filter((id) => id !== tag.id) : [...prev, tag.id]
-                        )
-                      }
+                        );
+                      }}
                       style={{
                         paddingHorizontal: 10,
                         paddingVertical: 6,
@@ -1336,7 +1365,7 @@ export const MealsScreen: React.FC = () => {
                       }}
                     >
                       <Text style={{ fontSize: 12, fontWeight: '700', color: active ? colors.primary : colors.text }}>
-                        {tag.icon} {isZh ? tag.zh : isEs ? tag.es : tx(language, tag.en)}
+                        {tag.icon} {tagLabel}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -1353,6 +1382,8 @@ export const MealsScreen: React.FC = () => {
                   ([name, calories]) => (
                     <TouchableOpacity
                       key={name}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${name} ${calories}`}
                       style={[styles.quickAddChip, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
                       onPress={() => handleQuickAdd(name, calories)}
                     >

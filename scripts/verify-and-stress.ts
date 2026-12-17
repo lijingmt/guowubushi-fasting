@@ -8488,6 +8488,36 @@ async function main() {
     assert.ok(cantSrc.includes('accessibilityState={{ expanded }}'), 'CantongqiScreen 24h accordion missing expanded state');
   });
 
+  await runSection('148. Sprint 56: 100% App-Wide VoiceOver Coverage Across ALL Screens & Components', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    for (const dir of ['src/screens', 'src/components']) {
+      const fullDir = path.join(rootDir, dir);
+      const files = fs.readdirSync(fullDir).filter((f) => f.endsWith('.tsx'));
+      for (const file of files) {
+        const src = fs.readFileSync(path.join(fullDir, file), 'utf8');
+        const toCount = (src.match(/<TouchableOpacity\b/g) || []).length;
+        const roleCount = (src.match(/accessibilityRole=/g) || []).length;
+        if (toCount > 0) {
+          assert.ok(
+            roleCount >= toCount,
+            `${dir}/${file} has ${toCount} <TouchableOpacity> controls but only ${roleCount} accessibilityRole= annotations`
+          );
+        }
+      }
+    }
+
+    for (const rel of ['src/screens/MealsScreen.tsx', 'src/screens/MeditationScreen.tsx']) {
+      const src = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+      const toCount = (src.match(/<TouchableOpacity\b/g) || []).length;
+      const matches = src.match(/<TouchableOpacity\b[\s\S]{0,600}?accessibilityRole=/g) || [];
+      assert.strictEqual(
+        matches.length,
+        toCount,
+        `${rel} has ${toCount} <TouchableOpacity> blocks but only ${matches.length} carry an inline accessibilityRole=`
+      );
+    }
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
