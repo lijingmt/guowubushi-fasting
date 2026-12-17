@@ -1,5 +1,5 @@
 import type { BackupPayload, CravingEvent, DailyCheckIn, WellnessRecord } from '../types';
-import { addLocalDays, getLocalDateString } from './date';
+import { addLocalDays, getLocalDateString, isValidDateString } from './date';
 
 export interface BackupSummary {
   checkIns: number;
@@ -16,13 +16,6 @@ export type BackupParseResult =
   | { ok: true; payload: BackupPayload; summary: BackupSummary }
   | { ok: false; error: string };
 
-const sanitizeObjectArray = <T>(arr: unknown): T[] =>
-  Array.isArray(arr)
-    ? arr.filter((item): item is T => Boolean(item) && typeof item === 'object' && !Array.isArray(item))
-    : [];
-
-const sanitizeTypedArray = <T>(arr: T[] | undefined): T[] => sanitizeObjectArray<T>(arr);
-
 const FORBIDDEN_BACKUP_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 function stripProtoKeys<T>(value: T): T {
@@ -37,6 +30,15 @@ function stripProtoKeys<T>(value: T): T {
   }
   return clean as T;
 }
+
+const sanitizeObjectArray = <T>(arr: unknown): T[] =>
+  Array.isArray(arr)
+    ? arr
+        .filter((item): item is T => Boolean(item) && typeof item === 'object' && !Array.isArray(item))
+        .map((item) => stripProtoKeys(item))
+    : [];
+
+const sanitizeTypedArray = <T>(arr: T[] | undefined): T[] => sanitizeObjectArray<T>(arr);
 
 /**
  * Serializes local user records into a portable versioned JSON backup string.
@@ -187,15 +189,14 @@ export function computeWellnessSummary(
   today: string = getLocalDateString(),
   windowDays: 7 | 30 | 90 = 7
 ): WellnessSummary {
-  const safeToday = /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : getLocalDateString();
+  const safeToday = isValidDateString(today) ? today : getLocalDateString();
   const safeWindowDays: 7 | 30 | 90 = windowDays === 30 || windowDays === 90 ? windowDays : 7;
   const rawRecords = Array.isArray(records)
     ? records.filter(
         (r) =>
           Boolean(r) &&
           typeof r === 'object' &&
-          typeof r.date === 'string' &&
-          /^\d{4}-\d{2}-\d{2}$/.test(r.date) &&
+          isValidDateString(r.date) &&
           r.date <= safeToday
       )
     : [];

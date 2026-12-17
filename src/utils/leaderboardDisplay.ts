@@ -69,9 +69,10 @@ const EASTERN_AVATAR_PALETTE: ReadonlyArray<{ bgColor: string; textColor: string
 ];
 
 function hashUserId32(input: string): number {
+  const safe = typeof input === 'string' ? input : String(input ?? '');
   let h = 0x811c9dc5;
-  for (let i = 0; i < input.length; i++) {
-    h ^= input.charCodeAt(i);
+  for (let i = 0; i < safe.length; i++) {
+    h ^= safe.charCodeAt(i);
     h = Math.imul(h, 0x01000193);
   }
   // Murmur3 32-bit finalizer for strong bit avalanche across both halves
@@ -88,13 +89,14 @@ function hashUserId32(input: string): number {
  * preventing users who registered around the same day/week from colliding on prefix.
  */
 export function getUserShortTag(userId: string): string {
-  const cleaned = (userId || '').replace(/[^a-zA-Z0-9]/g, '');
+  const safe = typeof userId === 'string' ? userId : '';
+  const cleaned = safe.replace(/[^a-zA-Z0-9]/g, '');
   if (!cleaned) return '0000';
   return cleaned.slice(-4).toUpperCase().padStart(4, '0');
 }
 
 export function getUserHashTag(userId: string): string {
-  return hashUserId32(userId || 'anon')
+  return hashUserId32(typeof userId === 'string' && userId ? userId : 'anon')
     .toString(36)
     .toUpperCase()
     .slice(0, 4)
@@ -105,14 +107,15 @@ export function getUserHashTag(userId: string): string {
  * Map a userId to a deterministic, peaceful 1,024-space combinatorial callsign when no custom nickname is set.
  */
 export function getDeterministicCallsign(userId: string, language: Language): string {
-  const h = hashUserId32(userId || 'anon');
+  const h = hashUserId32(typeof userId === 'string' && userId ? userId : 'anon');
   const pIdx = (h >>> 16) % CALLSIGN_PREFIX_ZH.length;
   const sIdx = (h & 0xffff) % CALLSIGN_SUFFIX_ZH.length;
-  if (language === 'zh') {
-    return `${CALLSIGN_PREFIX_ZH[pIdx]}${CALLSIGN_SUFFIX_ZH[sIdx]}`;
-  }
-  if (language === 'zh-Hant') {
+  const rawLang = typeof language === 'string' ? language.trim() : '';
+  if (rawLang === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(rawLang)) {
     return `${CALLSIGN_PREFIX_ZH_HANT[pIdx]}${CALLSIGN_SUFFIX_ZH_HANT[sIdx]}`;
+  }
+  if (rawLang === 'zh' || /^zh(?:[-_]|$)/i.test(rawLang)) {
+    return `${CALLSIGN_PREFIX_ZH[pIdx]}${CALLSIGN_SUFFIX_ZH[sIdx]}`;
   }
   const adjEn = CALLSIGN_ADJ_EN[pIdx];
   const nounEn = CALLSIGN_NOUN_EN[sIdx];
@@ -174,7 +177,8 @@ const PLACEHOLDER_NICKNAMES = new Set([
 ]);
 
 export function stripInvisibleChars(raw: string | undefined | null): string {
-  return (raw || '').replace(/[\u200B-\u200D\u2060\uFEFF\u202A-\u202E\u2066-\u2069]/g, '').trim();
+  if (typeof raw !== 'string') return '';
+  return raw.replace(/[\u200B-\u200D\u2060\uFEFF\u202A-\u202E\u2066-\u2069]/g, '').trim();
 }
 
 export function normalizeNicknameForCompare(raw: string | undefined | null): string {
@@ -313,7 +317,9 @@ export function getAdjacentPractitionerPrefetchIds(
     if (idx < 0 || idx >= rows.length) continue;
     const uid = rows[idx]?.entry?.userId;
     if (!uid || uid === selfUserId) continue;
-    if (loadedMap?.[uid] || notFoundMap?.[uid]) continue;
+    const hasLoaded = Boolean(loadedMap && Object.prototype.hasOwnProperty.call(loadedMap, uid) && loadedMap[uid]);
+    const isNotFound = Boolean(notFoundMap && Object.prototype.hasOwnProperty.call(notFoundMap, uid) && notFoundMap[uid]);
+    if (hasLoaded || isNotFound) continue;
     if (!ids.includes(uid)) ids.push(uid);
   }
   return ids;
@@ -370,9 +376,11 @@ export function pickUniqueCallsignSuggestion(
   seed?: number,
 ): string {
   const taken = new Set<string>();
-  for (const name of existingNames) {
-    const clean = normalizeNicknameForCompare(name);
-    if (clean) taken.add(clean);
+  if (existingNames && typeof (existingNames as any)[Symbol.iterator] === 'function') {
+    for (const name of existingNames) {
+      const clean = normalizeNicknameForCompare(name);
+      if (clean) taken.add(clean);
+    }
   }
   const base =
     typeof seed === 'number' && Number.isFinite(seed)

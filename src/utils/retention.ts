@@ -16,7 +16,7 @@ import type {
   WeeklySummary,
 } from '../types';
 
-import { addLocalDays, getLocalDateString, getLocalWeekKey } from './date';
+import { addLocalDays, getLocalDateString, getLocalWeekKey, isValidDateString } from './date';
 import { tx } from '../i18n/uiPhrasebook';
 
 export const DEFAULT_RETENTION_STATE: RetentionState = {
@@ -64,32 +64,36 @@ export const normalizeRetentionState = (state?: Partial<RetentionState> | null):
     : [],
 });
 
-const isZh = (language: UserSettings['language']) => language === 'zh' || language === 'zh-Hant';
+const isHant = (language: UserSettings['language']) =>
+  language === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(String(language || ''));
+const isZh = (language: UserSettings['language']) =>
+  language === 'zh' || isHant(language) || /^zh(?:[-_]|$)/i.test(String(language || ''));
 
 const copy = (language: UserSettings['language']) => {
+  const hant = isHant(language);
   const zh = isZh(language);
   return {
-    checkinTitle: zh ? '完成过午不食打卡' : tx(language, 'Complete fasting check-in'),
-    checkinDesc: zh ? '守住今天的主线目标，连续天数会被保护。' : tx(language, 'Protect the main daily goal and your streak.'),
-    checkinAction: zh ? '去打卡' : tx(language, 'Check in'),
-    waterTitle: zh ? '饮水达标' : tx(language, 'Reach water goal'),
-    waterDesc: zh ? '少食日更要补足水分，目标按你的设置计算。' : tx(language, 'Hydrate well on light-eating days.'),
-    waterAction: zh ? '加饮水' : tx(language, 'Add water'),
-    mealTitle: zh ? '记录饮食' : tx(language, 'Log food'),
-    mealDesc: zh ? '记录早餐或午餐，减少晚间凭感觉补记。' : tx(language, 'Log breakfast or lunch for better awareness.'),
-    mealAction: zh ? '记一餐' : tx(language, 'Log meal'),
-    meditationTitle: zh ? '静心修行 3 分钟' : tx(language, 'Practice 3 mindful minutes'),
-    meditationDesc: zh ? '打坐、站桩、诵经或听经任一项都算。' : tx(language, 'Meditation, standing, chanting, or listening counts.'),
-    meditationAction: zh ? '去修行' : tx(language, 'Practice'),
-    fastingTitle: zh ? '开启一次禁食' : tx(language, 'Start a fasting session'),
-    fastingDesc: zh ? '短禁食也能形成节奏，开始即计入今日目标。' : tx(language, 'A short session helps keep the rhythm.'),
-    fastingAction: zh ? '开始禁食' : tx(language, 'Start'),
-    shareTitle: zh ? '分享今日卡片' : tx(language, 'Share today card'),
-    shareDesc: zh ? '把完成感外化，给自己一个公开承诺。' : tx(language, 'Turn progress into a visible commitment.'),
-    shareAction: zh ? '去分享' : tx(language, 'Share'),
-    friendTitle: zh ? '鼓励一位好友' : tx(language, 'Encourage a friend'),
-    friendDesc: zh ? '轻量互动能把单人打卡变成互相提醒。' : tx(language, 'Small social nudges help both sides return.'),
-    friendAction: zh ? '去鼓励' : tx(language, 'Encourage'),
+    checkinTitle: hant ? '完成過午不食打卡' : zh ? '完成过午不食打卡' : tx(language, 'Complete fasting check-in'),
+    checkinDesc: hant ? '守住今天的主線目標，連續天數會被保護。' : zh ? '守住今天的主线目标，连续天数会被保护。' : tx(language, 'Protect the main daily goal and your streak.'),
+    checkinAction: hant ? '去打卡' : zh ? '去打卡' : tx(language, 'Check in'),
+    waterTitle: hant ? '飲水達標' : zh ? '饮水达标' : tx(language, 'Reach water goal'),
+    waterDesc: hant ? '少食日更要補足水分，目標按你的設定計算。' : zh ? '少食日更要补足水分，目标按你的设置计算。' : tx(language, 'Hydrate well on light-eating days.'),
+    waterAction: hant ? '加飲水' : zh ? '加饮水' : tx(language, 'Add water'),
+    mealTitle: hant ? '記錄飲食' : zh ? '记录饮食' : tx(language, 'Log food'),
+    mealDesc: hant ? '記錄早餐或午餐，減少晚間憑感覺補記。' : zh ? '记录早餐或午餐，减少晚间凭感觉补记。' : tx(language, 'Log breakfast or lunch for better awareness.'),
+    mealAction: hant ? '記一餐' : zh ? '记一餐' : tx(language, 'Log meal'),
+    meditationTitle: hant ? '靜心修行 3 分鐘' : zh ? '静心修行 3 分钟' : tx(language, 'Practice 3 mindful minutes'),
+    meditationDesc: hant ? '打坐、站樁、誦經或聽經任一項都算。' : zh ? '打坐、站桩、诵经或听经任一项都算。' : tx(language, 'Meditation, standing, chanting, or listening counts.'),
+    meditationAction: hant ? '去修行' : zh ? '去修行' : tx(language, 'Practice'),
+    fastingTitle: hant ? '開啟一次禁食' : zh ? '开启一次禁食' : tx(language, 'Start a fasting session'),
+    fastingDesc: hant ? '短禁食也能形成節奏，開始即計入今日目標。' : zh ? '短禁食也能形成节奏，开始即计入今日目标。' : tx(language, 'A short session helps keep the rhythm.'),
+    fastingAction: hant ? '開始禁食' : zh ? '开始禁食' : tx(language, 'Start'),
+    shareTitle: hant ? '分享今日卡片' : zh ? '分享今日卡片' : tx(language, 'Share today card'),
+    shareDesc: hant ? '把完成感外化，給自己一個公開承諾。' : zh ? '把完成感外化，给自己一个公开承诺。' : tx(language, 'Turn progress into a visible commitment.'),
+    shareAction: hant ? '去分享' : zh ? '去分享' : tx(language, 'Share'),
+    friendTitle: hant ? '鼓勵一位好友' : zh ? '鼓励一位好友' : tx(language, 'Encourage a friend'),
+    friendDesc: hant ? '輕量互動能把單人打卡變成互相提醒。' : zh ? '轻量互动能把单人打卡变成互相提醒。' : tx(language, 'Small social nudges help both sides return.'),
+    friendAction: hant ? '去鼓勵' : zh ? '去鼓励' : tx(language, 'Encourage'),
     reward: zh ? '修行力' : tx(language, 'energy'),
   };
 };
@@ -144,10 +148,16 @@ export const buildDailyTasks = ({
     Number.isFinite(activeFasting.endTime)
       ? clamp((Date.now() - activeFasting.startTime) / Math.max(activeFasting.endTime - activeFasting.startTime, 1), 0, 1)
       : 0;
-  const shareCount = safePos(retentionState?.shareDates?.[date]);
-  const encouragedCount = Array.isArray(retentionState?.friendEncouragementsSent?.[date])
-    ? retentionState.friendEncouragementsSent[date].length
-    : 0;
+  const shareCount =
+    retentionState?.shareDates && Object.prototype.hasOwnProperty.call(retentionState.shareDates, date)
+      ? safePos(retentionState.shareDates[date])
+      : 0;
+  const encouragedList =
+    retentionState?.friendEncouragementsSent &&
+    Object.prototype.hasOwnProperty.call(retentionState.friendEncouragementsSent, date)
+      ? retentionState.friendEncouragementsSent[date]
+      : undefined;
+  const encouragedCount = Array.isArray(encouragedList) ? encouragedList.length : 0;
 
   return [
     {
@@ -269,8 +279,9 @@ export const calculateDailyRating = (tasks: DailyTask[], date = getDateString())
 };
 
 export const buildWeeklySummary = (input: Omit<DailyTaskInput, 'date'> & { endDate?: string }): WeeklySummary => {
-  const endDate = input.endDate || getDateString();
+  const endDate = typeof input.endDate === 'string' && isValidDateString(input.endDate) ? input.endDate : getDateString();
   const dates = Array.from({ length: 7 }, (_, index) => addDays(endDate, index - 6));
+  const dateSet = new Set(dates);
   const safeCheckIns = Array.isArray(input.checkInRecords) ? input.checkInRecords : [];
   const safePractices = Array.isArray(input.practiceRecords) ? input.practiceRecords : [];
   const safeWater = Array.isArray(input.waterRecords) ? input.waterRecords : [];
@@ -281,22 +292,24 @@ export const buildWeeklySummary = (input: Omit<DailyTaskInput, 'date'> & { endDa
   );
 
   const checkInDays = new Set(
-    safeCheckIns.filter((r) => r && dates.includes(r.date) && r.completed).map((r) => r.date),
+    safeCheckIns.filter((r) => r && dateSet.has(r.date) && r.completed).map((r) => r.date),
   ).size;
   const fastingDays = checkInDays;
   const meditationMinutes = safePractices
-    .filter((r) => r && dates.includes(r.date))
+    .filter((r) => r && dateSet.has(r.date))
     .reduce((sum, item) => sum + safePos(item.duration), 0);
-  const waterByDate = dates.map((date) =>
-    safeWater
-      .filter((r) => r && r.date === date)
-      .reduce((sum, item) => sum + safePos(item.amount), 0)
-  );
+  const waterMap = new Map<string, number>();
+  for (const r of safeWater) {
+    if (r && dateSet.has(r.date)) {
+      waterMap.set(r.date, (waterMap.get(r.date) || 0) + safePos(r.amount));
+    }
+  }
+  const waterByDate = dates.map((date) => waterMap.get(date) || 0);
   const waterMl = waterByDate.reduce((sum, amount) => sum + amount, 0);
   const waterGoal = safePos(input.settings?.dailyWaterGoal) || 2000;
   const waterGoalDays = waterByDate.filter((amount) => amount >= waterGoal).length;
-  const mealRecordDays = new Set(safeMeals.filter((r) => r && dates.includes(r.date)).map((r) => r.date)).size;
-  const fastingSessions = safeSessions.filter((session) => session && dates.includes(session.date) && session.status === 'completed').length;
+  const mealRecordDays = new Set(safeMeals.filter((r) => r && dateSet.has(r.date)).map((r) => r.date)).size;
+  const fastingSessions = safeSessions.filter((session) => session && dateSet.has(session.date) && session.status === 'completed').length;
   const perfectDays = ratings.filter((rating) => rating.stars >= 5).length;
   const averageStars = ratings.length > 0
     ? Math.round((ratings.reduce((sum, rating) => sum + rating.stars, 0) / ratings.length) * 10) / 10
@@ -328,6 +341,7 @@ export const buildWeeklySummary = (input: Omit<DailyTaskInput, 'date'> & { endDa
 };
 
 const growthTitles = ['初心', '入门', '持戒', '清心', '精进', '定力', '明净', '自在', '圆融', '不退'];
+const growthTitlesHant = ['初心', '入門', '持戒', '清心', '精進', '定力', '明淨', '自在', '圓融', '不退'];
 const growthTitlesEn = ['Beginner', 'Initiate', 'Steadfast', 'Clear', 'Diligent', 'Anchored', 'Radiant', 'Serene', 'Unified', 'Unshakable'];
 const growthTitlesEs = ['Inicio', 'Aprendiz', 'Firme', 'Claro', 'Constante', 'Sereno', 'Radiante', 'Pleno', 'Armonioso', 'Invicto'];
 const growthThresholds = [0, 80, 220, 500, 900, 1500, 2400, 3600, 5200, 7500];
@@ -339,12 +353,12 @@ export const buildGrowthProfile = (
   language: UserSettings['language'],
 ): GrowthProfile => {
   const lifetimeEnergy = Math.round(
-    safePos(retentionState.totalEnergy) +
-      safePos(stats.completedDays) * 10 +
-      safePos(stats.totalMeditationMinutes) * 0.4 +
-      safePos(stats.totalStandingMeditationMinutes) * 0.3 +
-      safePos(stats.totalSingleFastingSessions) * 12 +
-      safePos(stats.totalMerit) * 0.2
+    safePos(retentionState?.totalEnergy) +
+      safePos(stats?.completedDays) * 10 +
+      safePos(stats?.totalMeditationMinutes) * 0.4 +
+      safePos(stats?.totalStandingMeditationMinutes) * 0.3 +
+      safePos(stats?.totalSingleFastingSessions) * 12 +
+      safePos(stats?.totalMerit) * 0.2
   );
   let level = 1;
   for (let index = 0; index < growthThresholds.length; index += 1) {
@@ -358,6 +372,7 @@ export const buildGrowthProfile = (
     nextLevelEnergy > currentThreshold
       ? clamp((lifetimeEnergy - currentThreshold) / (nextLevelEnergy - currentThreshold), 0, 1)
       : 1;
+  const hant = isHant(language);
   const zh = isZh(language);
   const sentCount = Object.values(retentionState?.friendEncouragementsSent || {}).reduce(
     (sum, users) => sum + (Array.isArray(users) ? users.length : 0),
@@ -371,8 +386,8 @@ export const buildGrowthProfile = (
   const badges: GrowthBadge[] = [
     {
       id: 'streak7',
-      title: zh ? '七日火苗' : tx(language, '7-day flame'),
-      description: zh ? '连续完成 7 天过午不食。' : tx(language, 'Complete a 7-day fasting streak.'),
+      title: hant ? '七日火苗' : zh ? '七日火苗' : tx(language, '7-day flame'),
+      description: hant ? '連續完成 7 天過午不食。' : zh ? '连续完成 7 天过午不食。' : tx(language, 'Complete a 7-day fasting streak.'),
       icon: '🔥',
       unlocked: safeLongestStreak >= 7,
       progress: Math.min(safeLongestStreak, 7),
@@ -380,8 +395,8 @@ export const buildGrowthProfile = (
     },
     {
       id: 'streak30',
-      title: zh ? '月度不退' : tx(language, '30-day discipline'),
-      description: zh ? '最长连续达到 30 天。' : tx(language, 'Reach a 30-day streak.'),
+      title: hant ? '月度不退' : zh ? '月度不退' : tx(language, '30-day discipline'),
+      description: hant ? '最長連續達到 30 天。' : zh ? '最长连续达到 30 天。' : tx(language, 'Reach a 30-day streak.'),
       icon: '🏆',
       unlocked: safeLongestStreak >= 30,
       progress: Math.min(safeLongestStreak, 30),
@@ -389,8 +404,8 @@ export const buildGrowthProfile = (
     },
     {
       id: 'meditation120',
-      title: zh ? '静心两小时' : tx(language, '120 mindful minutes'),
-      description: zh ? '累计打坐或站桩 120 分钟。' : tx(language, 'Practice 120 total minutes.'),
+      title: hant ? '靜心兩小時' : zh ? '静心两小时' : tx(language, '120 mindful minutes'),
+      description: hant ? '累計打坐或站樁 120 分鐘。' : zh ? '累计打坐或站桩 120 分钟。' : tx(language, 'Practice 120 total minutes.'),
       icon: '🧘',
       unlocked: safeMindMinutes >= 120,
       progress: Math.min(safeMindMinutes, 120),
@@ -398,8 +413,8 @@ export const buildGrowthProfile = (
     },
     {
       id: 'water7',
-      title: zh ? '清水七日' : tx(language, 'Hydrated week'),
-      description: zh ? '近 7 天有 7 天饮水达标。' : tx(language, 'Reach the water goal for 7 days.'),
+      title: hant ? '清水七日' : zh ? '清水七日' : tx(language, 'Hydrated week'),
+      description: hant ? '近 7 天有 7 天飲水達標。' : zh ? '近 7 天有 7 天饮水达标。' : tx(language, 'Reach the water goal for 7 days.'),
       icon: '💧',
       unlocked: safeWaterGoalDays >= 7,
       progress: Math.min(safeWaterGoalDays, 7),
@@ -407,8 +422,8 @@ export const buildGrowthProfile = (
     },
     {
       id: 'social3',
-      title: zh ? '互相提醒' : tx(language, 'Social nudge'),
-      description: zh ? '累计鼓励好友 3 次。' : tx(language, 'Encourage friends 3 times.'),
+      title: hant ? '互相提醒' : zh ? '互相提醒' : tx(language, 'Social nudge'),
+      description: hant ? '累計鼓勵好友 3 次。' : zh ? '累计鼓励好友 3 次。' : tx(language, 'Encourage friends 3 times.'),
       icon: '🤝',
       unlocked: sentCount >= 3,
       progress: Math.min(sentCount, 3),
@@ -417,7 +432,9 @@ export const buildGrowthProfile = (
   ];
 
   const titleIdx = Math.min(level - 1, growthTitles.length - 1);
-  const resolvedTitle = zh
+  const resolvedTitle = hant
+    ? growthTitlesHant[titleIdx]
+    : zh
     ? growthTitles[titleIdx]
     : language === 'es'
     ? growthTitlesEs[titleIdx]
@@ -439,6 +456,7 @@ export const buildMilestoneRewards = (
   retentionState: RetentionState,
   language: UserSettings['language'],
 ): RetentionMilestone[] => {
+  const hant = isHant(language);
   const zh = isZh(language);
   const claimed = new Set(Array.isArray(retentionState?.claimedMilestones) ? retentionState.claimedMilestones : []);
   const safeLongestStreak = safePos(stats?.longestStreak);
@@ -473,8 +491,8 @@ export const buildMilestoneRewards = (
   return [
     make(
       'streak_3',
-      zh ? '三日成势' : tx(language, '3-day rhythm'),
-      zh ? '连续 3 天完成过午不食。' : tx(language, 'Complete a 3-day fasting streak.'),
+      hant ? '三日成勢' : zh ? '三日成势' : tx(language, '3-day rhythm'),
+      hant ? '連續 3 天完成過午不食。' : zh ? '连续 3 天完成过午不食。' : tx(language, 'Complete a 3-day fasting streak.'),
       '✨',
       safeLongestStreak,
       3,
@@ -483,8 +501,8 @@ export const buildMilestoneRewards = (
     ),
     make(
       'streak_7',
-      zh ? '七日稳住' : tx(language, '7-day steady'),
-      zh ? '连续 7 天完成过午不食。' : tx(language, 'Complete a 7-day streak.'),
+      hant ? '七日穩住' : zh ? '七日稳住' : tx(language, '7-day steady'),
+      hant ? '連續 7 天完成過午不食。' : zh ? '连续 7 天完成过午不食。' : tx(language, 'Complete a 7-day streak.'),
       '🔥',
       safeLongestStreak,
       7,
@@ -493,8 +511,8 @@ export const buildMilestoneRewards = (
     ),
     make(
       'streak_14',
-      zh ? '双周清醒' : tx(language, '14-day clarity'),
-      zh ? '连续 14 天完成过午不食。' : tx(language, 'Complete a 14-day streak.'),
+      hant ? '雙週清醒' : zh ? '双周清醒' : tx(language, '14-day clarity'),
+      hant ? '連續 14 天完成過午不食。' : zh ? '连续 14 天完成过午不食。' : tx(language, 'Complete a 14-day streak.'),
       '🌿',
       safeLongestStreak,
       14,
@@ -503,8 +521,8 @@ export const buildMilestoneRewards = (
     ),
     make(
       'streak_30',
-      zh ? '月度不退' : tx(language, '30-day discipline'),
-      zh ? '连续 30 天完成过午不食。' : tx(language, 'Complete a 30-day streak.'),
+      hant ? '月度不退' : zh ? '月度不退' : tx(language, '30-day discipline'),
+      hant ? '連續 30 天完成過午不食。' : zh ? '连续 30 天完成过午不食。' : tx(language, 'Complete a 30-day streak.'),
       '🏆',
       safeLongestStreak,
       30,
@@ -513,8 +531,8 @@ export const buildMilestoneRewards = (
     ),
     make(
       'meditation_120',
-      zh ? '静心两小时' : tx(language, '120 mindful minutes'),
-      zh ? '累计打坐和站桩达到 120 分钟。' : tx(language, 'Reach 120 mindful practice minutes.'),
+      hant ? '靜心兩小時' : zh ? '静心两小时' : tx(language, '120 mindful minutes'),
+      hant ? '累計打坐和站樁達到 120 分鐘。' : zh ? '累计打坐和站桩达到 120 分钟。' : tx(language, 'Reach 120 mindful practice minutes.'),
       '🧘',
       safeMindMinutes,
       120,
@@ -523,8 +541,8 @@ export const buildMilestoneRewards = (
     ),
     make(
       'weekly_5star_5',
-      zh ? '五星周节奏' : tx(language, 'Five-star week'),
-      zh ? '近 7 天拿到 5 个满星日。' : tx(language, 'Earn five perfect days in the last week.'),
+      hant ? '五星週節奏' : zh ? '五星周节奏' : tx(language, 'Five-star week'),
+      hant ? '近 7 天拿到 5 個滿星日。' : zh ? '近 7 天拿到 5 个满星日。' : tx(language, 'Earn five perfect days in the last week.'),
       '⭐',
       safePerfectDays,
       5,

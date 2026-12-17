@@ -30,6 +30,7 @@ import {
   DEFAULT_RETENTION_STATE,
   buildDailyTasks,
   buildGrowthProfile,
+  buildMilestoneRewards,
   buildWeeklySummary,
   calculateDailyRating,
   canRepairYesterday,
@@ -16096,6 +16097,140 @@ async function main() {
         twPoster.metaLine.includes('全站共聽') &&
         twPoster.footerLine.includes('過午不食')
     );
+  });
+
+  await runSection('300. Sprint 208 — Leaderboard Proto-Safety, Backup Array Sanitization, Stats Guards & Retention zh-Hant Parity', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    // 1) leaderboardDisplay proto-safety, non-string guards, & regional zh-Hant parity
+    const prefetchRows = buildLeaderboardDisplayRows(
+      [
+        { userId: 'toString', nickname: 'Alice', rank: 1, fastingDaysThisWeek: 5 } as any,
+        { userId: 'self_user', nickname: 'Self', rank: 2, fastingDaysThisWeek: 4 } as any,
+        { userId: 'constructor', nickname: 'Bob', rank: 3, fastingDaysThisWeek: 3 } as any,
+      ],
+      'en'
+    );
+    const prefetchIds = getAdjacentPractitionerPrefetchIds(prefetchRows, 1, 'self_user', {}, {});
+    assert.deepEqual(prefetchIds, ['toString', 'constructor']);
+    assert.equal(stripInvisibleChars(123 as any), '');
+    assert.equal(getUserShortTag(null as any), '0000');
+    assert.equal(
+      getDeterministicCallsign('u1', 'zh-TW' as any),
+      getDeterministicCallsign('u1', 'zh-Hant')
+    );
+    const suggested = pickUniqueCallsignSuggestion(null as any, 'zh-TW' as any, 42);
+    assert.ok(typeof suggested === 'string' && suggested.length > 0);
+
+    // 2) backup.ts nested proto-key stripping in arrays & calendar-strict wellness summary
+    const rawArrayPollutedJson = JSON.stringify({
+      schemaVersion: 1,
+      exportedAt: 1700000000000,
+      appVersion: '1.0.78',
+      data: {
+        checkInRecords: [
+          JSON.parse('{"id":"c1","date":"2026-12-17","completed":true,"brokeAfterNoon":false,"checkInTime":"12:00","__proto__":{"polluted":true},"constructor":"bad"}'),
+        ],
+        wellnessRecords: [
+          JSON.parse('{"id":"w1","date":"2026-12-17","energy":4,"hunger":3,"mood":5,"sleep":7.5,"timestamp":1700000000000,"__proto__":{"polluted":true},"prototype":"bad"}'),
+        ],
+      },
+    });
+    const parsedBackup = parseAndValidateBackupPayload(rawArrayPollutedJson);
+    assert.equal(parsedBackup.ok, true);
+    if (parsedBackup.ok) {
+      const c0 = parsedBackup.payload.data.checkInRecords?.[0] as any;
+      const w0 = parsedBackup.payload.data.wellnessRecords?.[0] as any;
+      assert.equal(Object.prototype.hasOwnProperty.call(c0, '__proto__'), false);
+      assert.equal(Object.prototype.hasOwnProperty.call(c0, 'constructor'), false);
+      assert.equal(Object.prototype.hasOwnProperty.call(w0, '__proto__'), false);
+      assert.equal(Object.prototype.hasOwnProperty.call(w0, 'prototype'), false);
+    }
+
+    const strictCalendarWellness = computeWellnessSummary(
+      [
+        { id: 'w_bad_cal', date: '2026-02-31', energy: 5, hunger: 5, mood: 5, sleep: 8, timestamp: 1700000000000 },
+        { id: 'w_ok', date: '2026-12-17', energy: 4, hunger: 2, mood: 4, sleep: 7.5, timestamp: 1700000000000 },
+      ],
+      [],
+      '2026-02-31'
+    );
+    assert.equal(strictCalendarWellness.totalRecords, 1);
+
+    // 3) stats.ts non-array weight progress guard & early-exit on large gap
+    assert.equal(computeTargetWeightProgress('not-an-array' as any, 65), null);
+    const gapStats = computeUserStats({
+      checkInRecords: [
+        { id: 'c_old', date: '2016-01-01', completed: true, brokeAfterNoon: false, checkInTime: 1700000000000 },
+      ],
+      weightRecords: [],
+      practiceRecords: [],
+      fastingStats: { totalSessions: 0, totalMinutes: 0, currentStreak: 0, longestStreak: 0 },
+      today: '2026-12-17',
+    });
+    assert.equal(gapStats.currentStreak, 0);
+    const statsSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/stats.ts'), 'utf8');
+    assert.ok(statsSrc.includes('if (missedBeforeToday > gracePeriod) break;'));
+
+    // 4) retention.ts null safety, prototype-key task lookup, & zh-Hant parity
+    const hantProfile = buildGrowthProfile(null as any, null as any, null as any, 'zh-Hant');
+    assert.equal(hantProfile.badges[0]?.description.includes('連續完成'), true);
+    assert.equal(hantProfile.badges[2]?.title, '靜心兩小時');
+
+    const protoTasks = buildDailyTasks({
+      date: 'toString',
+      language: 'zh-TW' as any,
+      settings: { dailyWaterGoal: 2000 } as any,
+      checkInRecords: [],
+      mealRecords: [],
+      waterRecords: [],
+      practiceRecords: [],
+      fastingSessions: [],
+      activeFasting: null,
+      retentionState: { ...DEFAULT_RETENTION_STATE },
+    });
+    assert.equal(protoTasks.find((t) => t.id === 'share')?.progress, 0);
+    assert.equal(protoTasks.find((t) => t.id === 'friendEncourage')?.progress, 0);
+    assert.equal(protoTasks.find((t) => t.id === 'checkin')?.title, '完成過午不食打卡');
+
+    const twMilestones = buildMilestoneRewards(
+      gapStats,
+      {
+        weekKey: '2026-W51',
+        startDate: '2026-12-11',
+        endDate: '2026-12-17',
+        checkInDays: 1,
+        fastingDays: 1,
+        meditationMinutes: 0,
+        waterMl: 0,
+        waterGoalDays: 0,
+        mealRecordDays: 0,
+        fastingSessions: 0,
+        perfectDays: 0,
+        averageStars: 0,
+        completionRate: 0,
+      },
+      { ...DEFAULT_RETENTION_STATE },
+      'zh-TW' as any
+    );
+    assert.equal(twMilestones.find((m) => m.id === 'streak_14')?.title, '雙週清醒');
+    assert.equal(twMilestones.find((m) => m.id === 'weekly_5star_5')?.title, '五星週節奏');
+
+    const weeklyFallback = buildWeeklySummary({
+      endDate: '2026-02-31',
+      language: 'en',
+      settings: { dailyWaterGoal: 2000 } as any,
+      checkInRecords: [{ id: 'c1', date: getLocalDateString(), completed: true, brokeAfterNoon: false, checkInTime: 1700000000000 }],
+      mealRecords: [],
+      waterRecords: [{ id: 'w1', date: getLocalDateString(), amount: 2200, time: '12:00' }],
+      practiceRecords: [],
+      fastingSessions: [],
+      activeFasting: null,
+      retentionState: { ...DEFAULT_RETENTION_STATE },
+    });
+    assert.equal(isValidDateString(weeklyFallback.endDate), true);
+    assert.equal(weeklyFallback.waterGoalDays, 1);
+    assert.equal(weeklyFallback.checkInDays, 1);
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

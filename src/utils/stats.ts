@@ -104,8 +104,11 @@ function computeStreakWithGrace(
     while (cursor > pastDates[0] && steps < 420) {
       if (!protectedDates.has(cursor)) {
         missedBeforeToday += 1;
+        if (missedBeforeToday > gracePeriod) break;
       }
-      cursor = addLocalDays(cursor, -1);
+      const nextCursor = addLocalDays(cursor, -1);
+      if (nextCursor === cursor) break;
+      cursor = nextCursor;
       steps += 1;
     }
   }
@@ -358,7 +361,7 @@ export function computeTargetWeightProgress(
     !targetWeightKg ||
     !Number.isFinite(targetWeightKg) ||
     targetWeightKg <= 20 ||
-    !weightRecords ||
+    !Array.isArray(weightRecords) ||
     weightRecords.length === 0
   ) {
     return null;
