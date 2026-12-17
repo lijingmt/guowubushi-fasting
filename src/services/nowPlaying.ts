@@ -25,12 +25,13 @@ export async function updateNowPlayingInfo(params: {
   if (Platform.OS !== 'ios' || !nativeModule?.updateNowPlaying) return;
   const safeDuration =
     Number.isFinite(params.durationSec) && params.durationSec > 0 ? params.durationSec : 0;
-  const safeElapsed =
+  const rawElapsed =
     Number.isFinite(params.elapsedSec) && params.elapsedSec >= 0 ? params.elapsedSec : 0;
+  const safeElapsed = safeDuration > 0 ? Math.min(safeDuration, rawElapsed) : rawElapsed;
   try {
     await nativeModule.updateNowPlaying(
-      params.title,
-      params.artist,
+      String(params.title || '').trim(),
+      String(params.artist || '').trim(),
       safeDuration,
       safeElapsed,
       params.isPlaying

@@ -14713,6 +14713,67 @@ async function main() {
     );
   });
 
+  await runSection('271. Sprint 179 — AudioCoordinator Stale-Unregister Ownership Fix, ClassicsHeat Prototype Guard, NowPlaying Scrubber Clamp & StoreReview Clock-Skew Guard', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    // 1. Runtime test: stale unregister cleanup must NOT clear active channel or remove newer handler
+    resetAudioCoordinatorForTest();
+    let hit1 = 0;
+    let hit2 = 0;
+    const unsub1 = registerAudioChannel('meditation', () => {
+      hit1 += 1;
+    });
+    const unsub2 = registerAudioChannel('meditation', () => {
+      hit2 += 1;
+    });
+    const claimedMed = await claimAudioChannel('meditation');
+    assert.equal(claimedMed, true);
+    unsub1();
+    assert.equal(
+      getActiveAudioChannel(),
+      'meditation',
+      'Stale unsub1() cleared activeChannel owned by newer handler'
+    );
+    const claimedListen = await claimAudioChannel('listening');
+    assert.equal(claimedListen, true);
+    assert.equal(hit1, 0, 'Replaced stale handler1 should not have been called');
+    assert.equal(hit2, 1, 'Current handler2 should have been interrupted');
+    assert.equal(getActiveAudioChannel(), 'listening');
+    unsub2();
+    resetAudioCoordinatorForTest();
+
+    // 2. Source assertions
+    const coordSrc = fs.readFileSync(path.join(repoRoot, 'src/services/audioCoordinator.ts'), 'utf8');
+    assert.ok(
+      coordSrc.includes('Array.from(registeredChannels.entries())') &&
+        /if\s*\(registeredChannels\.get\(channel\) === onInterrupt\)\s*\{\s*registeredChannels\.delete\(channel\);\s*if\s*\(activeChannel === channel\)/.test(
+          coordSrc
+        ),
+      'audioCoordinator.ts missing snapshot iteration or guarded activeChannel reset'
+    );
+
+    const heatSrc = fs.readFileSync(path.join(repoRoot, 'src/services/classicsHeatService.ts'), 'utf8');
+    assert.ok(
+      heatSrc.includes('FORBIDDEN_HEAT_KEYS') &&
+        heatSrc.includes("typeof AbortController !== 'undefined'") &&
+        heatSrc.includes('FORBIDDEN_HEAT_KEYS.has(cleanId)'),
+      'classicsHeatService.ts missing FORBIDDEN_HEAT_KEYS prototype guard or AbortController check'
+    );
+
+    const npSrc = fs.readFileSync(path.join(repoRoot, 'src/services/nowPlaying.ts'), 'utf8');
+    assert.ok(
+      npSrc.includes('Math.min(safeDuration, rawElapsed)') &&
+        npSrc.includes("String(params.title || '').trim()"),
+      'nowPlaying.ts missing duration upper clamp or title/artist sanitization'
+    );
+
+    const revSrc = fs.readFileSync(path.join(repoRoot, 'src/services/storeReview.ts'), 'utf8');
+    assert.ok(
+      revSrc.includes('now + 86400_000'),
+      'storeReview.ts missing future clock-skew timestamp upper bound'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

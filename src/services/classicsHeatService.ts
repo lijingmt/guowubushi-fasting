@@ -5,6 +5,7 @@ const CLASSICS_HEAT_ENDPOINT = 'https://partykit.guowubushi.net/party/classics-h
 const HEAT_CACHE_KEY = 'guowu_classics_heat_cache_v1';
 const LOCAL_PLAYS_KEY = 'guowu_classics_local_plays_v1';
 const VISITOR_ID_KEY = 'guowu_classics_visitor_id_v1';
+const FORBIDDEN_HEAT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 export interface ClassicsHeatSnapshot {
   counts: Record<string, number>;
@@ -53,6 +54,7 @@ function sanitizePositiveIntMap(raw: unknown): Record<string, number> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const out: Record<string, number> = {};
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (FORBIDDEN_HEAT_KEYS.has(k)) continue;
     if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
       out[k] = Math.floor(v);
     }
@@ -152,12 +154,12 @@ export async function fetchClassicsHeatSnapshot(): Promise<ClassicsHeatSnapshot>
       loadLocalMap(LOCAL_PLAYS_KEY),
     ]);
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
     try {
       const res = await fetch(`${CLASSICS_HEAT_ENDPOINT}?view=classics_heat`, {
         method: 'GET',
-        signal: controller.signal,
+        ...(controller ? { signal: controller.signal } : {}),
       });
       if (!res.ok) return localSnapshot;
       const json = (await res.json()) as Partial<ClassicsHeatSnapshot> & { status?: string };
@@ -180,7 +182,7 @@ export async function fetchClassicsHeatSnapshot(): Promise<ClassicsHeatSnapshot>
     } catch {
       return localSnapshot;
     } finally {
-      clearTimeout(timer);
+      if (timer) clearTimeout(timer);
     }
   })().finally(() => {
     inFlightHeatFetch = null;
@@ -193,7 +195,7 @@ export async function recordClassicPlayHeat(
   classicId: string
 ): Promise<{ plays: number; todayPlays: number }> {
   const cleanId = String(classicId || '').trim();
-  if (!cleanId) return { plays: 0, todayPlays: 0 };
+  if (!cleanId || FORBIDDEN_HEAT_KEYS.has(cleanId)) return { plays: 0, todayPlays: 0 };
 
   const nextLocalCount = await incrementLocalPlaySerialized(cleanId);
 
@@ -201,8 +203,8 @@ export async function recordClassicPlayHeat(
   let todayPlays = 1;
 
   const visitorId = await getOrCreateVisitorId();
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
   try {
     const res = await fetch(CLASSICS_HEAT_ENDPOINT, {
       method: 'POST',
@@ -212,7 +214,7 @@ export async function recordClassicPlayHeat(
         classicId: cleanId,
         visitorId,
       }),
-      signal: controller.signal,
+      ...(controller ? { signal: controller.signal } : {}),
     });
     if (res.ok) {
       const json = (await res.json()) as { ok?: boolean; plays?: number; todayPlays?: number };
@@ -229,7 +231,7 @@ export async function recordClassicPlayHeat(
   } catch {
     // Offline fallback already incremented localPlays optimistically
   } finally {
-    clearTimeout(timer);
+    if (timer) clearTimeout(timer);
   }
 
   return { plays, todayPlays };

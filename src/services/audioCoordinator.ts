@@ -19,9 +19,9 @@ export function registerAudioChannel(
   return () => {
     if (registeredChannels.get(channel) === onInterrupt) {
       registeredChannels.delete(channel);
-    }
-    if (activeChannel === channel) {
-      activeChannel = null;
+      if (activeChannel === channel) {
+        activeChannel = null;
+      }
     }
   };
 }
@@ -37,7 +37,7 @@ export async function claimAudioChannel(
   const myGen = ++claimGeneration;
   activeChannel = channel;
   const tasks: Array<Promise<void>> = [];
-  for (const [otherChannel, handler] of registeredChannels.entries()) {
+  for (const [otherChannel, handler] of Array.from(registeredChannels.entries())) {
     if (otherChannel === channel) continue;
     tasks.push(
       Promise.resolve()

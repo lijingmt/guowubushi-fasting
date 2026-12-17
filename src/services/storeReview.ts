@@ -33,10 +33,16 @@ export async function maybeRequestStoreReview(trigger: StoreReviewTrigger): Prom
     const parsed = raw ? JSON.parse(raw) : {};
     const meta: StoreReviewMeta = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
     const recent = Array.isArray(meta.promptTimestamps)
-      ? meta.promptTimestamps.filter((ts) => typeof ts === 'number' && Number.isFinite(ts) && now - ts < YEAR_MS)
+      ? meta.promptTimestamps.filter(
+          (ts) => typeof ts === 'number' && Number.isFinite(ts) && ts <= now + 86400_000 && now - ts < YEAR_MS
+        )
       : [];
     if (recent.length >= 3) return false;
-    if (typeof meta.lastPromptAt === 'number' && Number.isFinite(meta.lastPromptAt) && now - meta.lastPromptAt < COOLDOWN_MS) {
+    if (
+      typeof meta.lastPromptAt === 'number' && Number.isFinite(meta.lastPromptAt) &&
+      meta.lastPromptAt <= now + 86400_000 &&
+      now - meta.lastPromptAt < COOLDOWN_MS
+    ) {
       return false;
     }
 
