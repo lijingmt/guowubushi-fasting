@@ -48,7 +48,7 @@ import { buildLocalHealthAdvice } from '../utils/localHealthAdvisor';
 import { getHealthConnectStatus, openAndroidHealthConnect } from '../services/nativeHealth';
 import { vs, useResponsiveLayout } from '../theme/responsive';
 import { safeHexAlpha, THEME_SKINS } from '../theme/colors';
-import { FASTING_GOALS, FASTING_TIERS, PAUSE_REASONS } from '../utils/fastingRhythm';
+import { FASTING_GOALS, FASTING_TIERS, PAUSE_REASONS, toZhHantFastingRhythmText } from '../utils/fastingRhythm';
 import { getTeaSupporterBadge, isProSkin } from '../utils/proCatalog';
 import { parseAndValidateBackupPayload } from '../utils/backup';
 import { computePilgrimageProgress } from '../utils/pilgrimage';
@@ -228,6 +228,7 @@ export const SettingsScreen: React.FC = () => {
       langLower.startsWith('zh-hk') ||
       langLower.startsWith('zh-mo'));
   const isEs = langLower === 'es' || langLower.startsWith('es-');
+  const zhText = (s: string) => (isHant ? toZhHantFastingRhythmText(s) : s);
   const fmtSleep = (val?: number | null) =>
     typeof val === 'number' && Number.isFinite(val) ? val.toFixed(1) : '--';
 
@@ -796,14 +797,14 @@ export const SettingsScreen: React.FC = () => {
         <SettingItemRow
           colors={colors}
           label={isHant ? '當前目標' : isZh ? '当前目标' : isEs ? 'Objetivo Principal' : tx(language, "Main Goal")}
-          value={isZh ? currentGoal.titleZh : isEs ? currentGoal.titleEs : tx(language, currentGoal.titleEn)}
+          value={isZh ? zhText(currentGoal.titleZh) : isEs ? currentGoal.titleEs : tx(language, currentGoal.titleEn)}
           onPress={() => setShowGoalPicker(true)}
         />
         <SettingsDivider color={colors.divider} />
         <SettingItemRow
           colors={colors}
           label={isHant ? '過午階梯' : isZh ? '过午阶梯' : isEs ? 'Nivel de Ayuno' : tx(language, "Fasting Tier")}
-          value={isZh ? `${currentTier.nameZh} (${currentTier.windowZh})` : isEs ? `${currentTier.nameEs} (${currentTier.ratio})` : `${tx(language, currentTier.nameEn)} (${currentTier.ratio})`}
+          value={isZh ? `${zhText(currentTier.nameZh)} (${zhText(currentTier.windowZh)})` : isEs ? `${currentTier.nameEs} (${currentTier.ratio})` : `${tx(language, currentTier.nameEn)} (${currentTier.ratio})`}
           onPress={() => setShowTierPicker(true)}
         />
         <SettingsDivider color={colors.divider} />
@@ -987,7 +988,7 @@ export const SettingsScreen: React.FC = () => {
               value={`${
                 (() => {
                   const found = PAUSE_REASONS.find((r) => r.id === settings.pausePass?.reason);
-                  return found ? (isZh ? found.labelZh : tx(language, found.labelEn)) : settings.pausePass.reason;
+                  return found ? (isZh ? zhText(found.labelZh) : tx(language, found.labelEn)) : settings.pausePass.reason;
                 })()
               } (${settings.pausePass.startDate} ~ ${settings.pausePass.endDate}) · ${isHant ? '點此解除' : isZh ? '点此解除' : tx(language, "Tap to clear")}`}
               onPress={() => {
@@ -2526,7 +2527,7 @@ export const SettingsScreen: React.FC = () => {
             {(['beginner', 'intermediate', 'classic'] as FastingTier[]).map((tierId) => {
               const tier = FASTING_TIERS[tierId];
               const selected = (settings.fastingTier || 'classic') === tierId;
-              const tierTitle = isZh ? `${tier.nameZh} · ${tier.windowZh}` : `${tx(language, tier.nameEn)} · ${tier.ratio}`;
+              const tierTitle = isZh ? `${zhText(tier.nameZh)} · ${zhText(tier.windowZh)}` : `${tx(language, tier.nameEn)} · ${tier.ratio}`;
               return (
                 <TouchableOpacity
                   key={tierId}
@@ -2547,7 +2548,7 @@ export const SettingsScreen: React.FC = () => {
                       {tierTitle}
                     </Text>
                     <Text style={[styles.settingDesc, { color: colors.textLight }]}>
-                      {isZh ? tier.descZh : tx(language, tier.descEn)}
+                      {isZh ? zhText(tier.descZh) : tx(language, tier.descEn)}
                     </Text>
                   </View>
                   {selected && (
@@ -2593,7 +2594,7 @@ export const SettingsScreen: React.FC = () => {
             </Text>
             {FASTING_GOALS.map((goal) => {
               const selected = (settings.fastingGoal || 'mindful_discipline') === goal.id;
-              const goalTitle = isZh ? goal.titleZh : tx(language, goal.titleEn);
+              const goalTitle = isZh ? zhText(goal.titleZh) : tx(language, goal.titleEn);
               return (
                 <TouchableOpacity
                   key={goal.id}

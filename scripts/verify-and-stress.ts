@@ -23923,6 +23923,61 @@ async function main() {
     }
   );
 
+  await runSection(
+    '473. Sprint 381 — FastingRhythm & Multi-Screen Traditional Chinese (zh-Hant) Parity',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const sundialSrc = fs.readFileSync(path.join(repoRoot, 'src/components/SundialCompassCard.tsx'), 'utf8');
+      const timerSrc = fs.readFileSync(path.join(repoRoot, 'src/components/FastingTimerCard.tsx'), 'utf8');
+      const welcomeSrc = fs.readFileSync(path.join(repoRoot, 'src/components/WelcomeScreen.tsx'), 'utf8');
+      const settingsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/SettingsScreen.tsx'), 'utf8');
+      const mealsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MealsScreen.tsx'), 'utf8');
+      const {
+        CLEAN_FAST_DRINKS,
+        EXTENDED_FASTING_PROTOCOLS,
+        FASTING_GOALS,
+        FASTING_TIERS,
+        MEAL_QUALITY_TAG_META,
+        PAUSE_REASONS,
+        PHYSIOLOGICAL_STAGE_GUIDES,
+        computeMealQualityScore,
+        getSundialRhythmState,
+        toZhHantFastingRhythmText,
+      } = require('../src/utils/fastingRhythm');
+
+      const allPieces = [
+        ...Object.values(FASTING_TIERS).map((t: any) => `${t.nameZh} ${t.windowZh} ${t.descZh}`),
+        ...FASTING_GOALS.map((g: any) => `${g.titleZh} ${g.subtitleZh}`),
+        ...PAUSE_REASONS.map((r: any) => r.labelZh),
+        ...EXTENDED_FASTING_PROTOCOLS.map((p: any) => `${p.labelZh} ${p.descZh}`),
+        ...MEAL_QUALITY_TAG_META.map((m: any) => m.zh),
+        ...PHYSIOLOGICAL_STAGE_GUIDES.map((g: any) => `${g.titleZh} ${g.shortZh} ${g.detailZh} ${g.mechanismZh} ${g.signalsZh} ${g.tipZh}`),
+        ...CLEAN_FAST_DRINKS.map((d: any) => `${d.zh} ${d.noteZh}`),
+        ...[0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22].map(
+          (h) => getSundialRhythmState(new Date(2026, 11, 17, h, 0), 'classic').shichen.nameZh
+        ),
+        computeMealQualityScore(['protein', 'fiber']).labelZh,
+        computeMealQualityScore(['whole_food']).labelZh,
+        computeMealQualityScore(['sugar_refined', 'late_heavy']).labelZh,
+      ];
+      const allHant = allPieces.map((p) => toZhHantFastingRhythmText(p)).join(' ');
+
+      assert.ok(allHant.includes('丑時') && !allHant.includes('醜時'));
+      assert.ok(allHant.includes('系統') && !allHant.includes('係'));
+      assert.ok(allHant.includes('沖淡胃液') && allHant.includes('脈衝'));
+      assert.ok(allHant.includes('午後') && allHant.includes('修復') && allHant.includes('復食'));
+      assert.ok(
+        !/[与专严于云仅优会传体余倾养冲减刚剧动区员响后宁导尽岛复干并应开张强归态惯战护换摄断时昼显机极标气汤润渐温游满热焕状电盐离稳简纤纯线细经结统肠脉脏脑脚节荐补观认议记许调谢质轻过运进适释铁钟长门间阶静顺饥饮饱饿馋黄]/.test(
+          allHant
+        ),
+        'Simplified leak found in FastingRhythm zh-Hant output'
+      );
+      for (const src of [sundialSrc, timerSrc, welcomeSrc, settingsSrc, mealsSrc]) {
+        assert.ok(src.includes('const zhText = (s: string) => (isHant ? toZhHantFastingRhythmText(s) : s);'));
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

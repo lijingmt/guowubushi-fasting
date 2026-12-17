@@ -23,7 +23,7 @@ import { Card } from '../components/Card';
 import { SeasonalNutritionCard } from '../components/SeasonalNutritionCard';
 import { CALORIE_REFERENCES, CALORIE_REFERENCES_EN, CALORIE_REFERENCES_ES } from '../constants/achievements';
 import { getLocalDateString, isChineseLanguage } from '../utils/date';
-import { MEAL_QUALITY_TAG_META, computeMealQualityScore } from '../utils/fastingRhythm';
+import { MEAL_QUALITY_TAG_META, computeMealQualityScore, toZhHantFastingRhythmText } from '../utils/fastingRhythm';
 import {
   SATIETY_MEAL_PRESETS,
   computeMealSatietyScore,
@@ -80,6 +80,7 @@ export const MealsScreen: React.FC = () => {
       langLower.startsWith('zh-hk') ||
       langLower.startsWith('zh-mo'));
   const isEs = langLower === 'es' || langLower.startsWith('es-');
+  const zhText = (s: string) => (isHant ? toZhHantFastingRhythmText(s) : s);
   const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#2D6A4F';
   const insets = useSafeAreaInsets();
   const [showAddModal, setShowAddModal] = useState(false);
@@ -610,7 +611,7 @@ export const MealsScreen: React.FC = () => {
             }}
           >
             <Text style={{ fontSize: 11, fontWeight: '800', color: quality.color }}>
-              {isZh ? quality.labelZh : isEs ? quality.labelEs : tx(language, quality.labelEn)}
+              {isZh ? zhText(quality.labelZh) : isEs ? quality.labelEs : tx(language, quality.labelEn)}
             </Text>
           </View>
           {typeof meal.satietyScore === 'number' && (
@@ -1564,7 +1565,7 @@ export const MealsScreen: React.FC = () => {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
                 {MEAL_QUALITY_TAG_META.map((tag) => {
                   const active = selectedTags.includes(tag.id);
-                  const tagLabel = isZh ? tag.zh : isEs ? tag.es : tx(language, tag.en);
+                  const tagLabel = isZh ? zhText(tag.zh) : isEs ? tag.es : tx(language, tag.en);
                   return (
                     <TouchableOpacity
                       key={tag.id}

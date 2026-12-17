@@ -15,6 +15,7 @@ import {
   getEffectiveDaySchedule,
   getRecommendedTier,
   getSundialRhythmState,
+  toZhHantFastingRhythmText,
 } from '../utils/fastingRhythm';
 import { addLocalDays, formatClockHour, getLocalDateString, isChineseLanguage } from '../utils/date';
 import { getSolarTermInfo } from '../utils/solarTerm';
@@ -102,6 +103,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isChineseLanguage(language) || isHant;
   const isEs = langLower === 'es' || langLower.startsWith('es-');
+  const zhText = (s: string) => (isHant ? toZhHantFastingRhythmText(s) : s);
   const daySchedule = getEffectiveDaySchedule(now, settings);
   const currentTierId: FastingTier = Object.prototype.hasOwnProperty.call(FASTING_TIERS, daySchedule.tierId)
     ? daySchedule.tierId
@@ -232,7 +234,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
         <View style={styles.topRow}>
           <View style={[styles.shichenPill, { backgroundColor: colors.backgroundSecondary }]}>
             <Text style={[styles.shichenText, { color: colors.text }]} numberOfLines={1}>
-              {isZh ? `${rhythm.shichen.nameZh} · ${solarTerm.nameZh}` : `${tx(language, rhythm.shichen.nameEn)} · ${tx(language, solarTerm.nameEn)}`}
+              {isZh ? `${zhText(rhythm.shichen.nameZh)} · ${solarTerm.nameZh}` : `${tx(language, rhythm.shichen.nameEn)} · ${tx(language, solarTerm.nameEn)}`}
             </Text>
           </View>
           <TouchableOpacity
@@ -243,7 +245,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                 : daySchedule.status === 'rest'
                 ? isZh ? (isHant ? '彈性休養日' : '弹性休养日') : isEs ? 'Día Libre' : tx(language, "Rest Day ▾")
                 : isZh
-                ? `${rhythm.tier.nameZh} (${rhythm.tier.ratio})`
+                ? `${zhText(rhythm.tier.nameZh)} (${rhythm.tier.ratio})`
                 : `${rhythm.tier.ratio} · ${formatClockHour(rhythm.tier.cutoffHour, false)}`
             }
             style={[styles.tierPill, { backgroundColor: safeHexAlpha(colors.primary, '16'), borderColor: safeHexAlpha(colors.primary, '44') }]}
@@ -259,7 +261,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                 : daySchedule.status === 'rest'
                 ? isZh ? (isHant ? '彈性休養日 ▾' : '弹性休养日 ▾') : isEs ? 'Día Libre ▾' : tx(language, "Rest Day ▾")
                 : isZh
-                ? `${rhythm.tier.nameZh} (${rhythm.tier.ratio}) ▾`
+                ? `${zhText(rhythm.tier.nameZh)} (${rhythm.tier.ratio}) ▾`
                 : `${rhythm.tier.ratio} · ${formatClockHour(rhythm.tier.cutoffHour, false)} ▾`}
             </Text>
           </TouchableOpacity>
@@ -271,7 +273,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
               {daySchedule.status === 'paused'
                 ? isZh
                   ? (isHant
-                      ? `${pauseMeta?.icon || '🛡️'} 護航暫停中（${pauseMeta?.labelZh || '調養'} · 至 ${settings.pausePass?.endDate}）：連勝安全保留`
+                      ? `${pauseMeta?.icon || '🛡️'} 護航暫停中（${zhText(pauseMeta?.labelZh || '調養')} · 至 ${settings.pausePass?.endDate}）：連勝安全保留`
                       : `${pauseMeta?.icon || '🛡️'} 护航暂停中（${pauseMeta?.labelZh || '调养'} · 至 ${settings.pausePass?.endDate}）：连胜安全保留`)
                   : isEs
                   ? `Pausa Activa hasta ${settings.pausePass?.endDate} · Racha Protegida`
@@ -339,7 +341,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                     ? `quedan ${formatMinutesHm(rhythm.countdownMinutes, false)}`
                     : txf(language, "{0} left", formatMinutesHm(rhythm.countdownMinutes, false))
                   : isZh
-                  ? rhythm.stage.shortZh
+                  ? zhText(rhythm.stage.shortZh)
                   : tx(language, rhythm.stage.shortEn)}
               </Text>
             </View>
@@ -347,12 +349,12 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
 
           <View style={styles.infoCol}>
             <Text style={[styles.stageLabel, { color: colors.primary }]}>
-              {isZh ? `${isHant ? '當前節律' : '当前节律'} · ${rhythm.stage.titleZh}` : isEs ? `Fase · ${tx('es', rhythm.stage.titleEn)}` : txf(language, "Phase · {0}", tx(language, rhythm.stage.titleEn))}
+              {isZh ? `${isHant ? '當前節律' : '当前节律'} · ${zhText(rhythm.stage.titleZh)}` : isEs ? `Fase · ${tx('es', rhythm.stage.titleEn)}` : txf(language, "Phase · {0}", tx(language, rhythm.stage.titleEn))}
             </Text>
             <Text style={[styles.stageDetail, { color: colors.textSecondary }]} numberOfLines={3}>
               {rhythm.mode === 'eating'
                 ? isZh ? solarTerm.tipZh : tx(language, solarTerm.tipEn)
-                : isZh ? rhythm.stage.detailZh : tx(language, rhythm.stage.detailEn)}
+                : isZh ? zhText(rhythm.stage.detailZh) : tx(language, rhythm.stage.detailEn)}
             </Text>
 
             <View style={styles.actionsRow}>
@@ -565,7 +567,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                 <>
                   <Text style={[styles.modalSub, { color: colors.textSecondary }]}>
                     {isZh
-                      ? `${isHant ? '已完成' : '已完成'} ${stats.completedDays} ${isHant ? '天' : '天'} · ${isHant ? '推薦' : '推荐'}：${FASTING_TIERS[recommendedTier].nameZh}`
+                      ? `${isHant ? '已完成' : '已完成'} ${stats.completedDays} ${isHant ? '天' : '天'} · ${isHant ? '推薦' : '推荐'}：${zhText(FASTING_TIERS[recommendedTier].nameZh)}`
                       : isEs
                       ? `${stats.completedDays} días completados · Sugerido: ${FASTING_TIERS[recommendedTier].nameEs}`
                       : txf(language, "{0} days done · Recommended: {1}", stats.completedDays, tx(language, FASTING_TIERS[recommendedTier].nameEn))}
@@ -579,7 +581,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                         key={tierId}
                         accessibilityRole="radio"
                         accessibilityState={{ checked: selected }}
-                        accessibilityLabel={isZh ? tier.nameZh : isEs ? tier.nameEs : tx(language, tier.nameEn)}
+                        accessibilityLabel={isZh ? zhText(tier.nameZh) : isEs ? tier.nameEs : tx(language, tier.nameEn)}
                         style={[
                           styles.tierOption,
                           {
@@ -593,7 +595,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                       >
                         <View style={styles.tierOptionTop}>
                           <Text style={[styles.tierOptionTitle, { color: colors.text }]}>
-                            {isZh ? `${tier.nameZh} · ${tier.windowZh}` : isEs ? `${tier.nameEs} · ${tier.windowEs}` : `${tx(language, tier.nameEn)} · ${tx(language, tier.windowEn)}`}
+                            {isZh ? `${zhText(tier.nameZh)} · ${zhText(tier.windowZh)}` : isEs ? `${tier.nameEs} · ${tier.windowEs}` : `${tx(language, tier.nameEn)} · ${tx(language, tier.windowEn)}`}
                           </Text>
                           <View
                             style={[
@@ -607,7 +609,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                           </View>
                         </View>
                         <Text style={[styles.tierOptionDesc, { color: colors.textSecondary }]}>
-                          {isZh ? tier.descZh : isEs ? tier.descEs : tx(language, tier.descEn)}
+                          {isZh ? zhText(tier.descZh) : isEs ? tier.descEs : tx(language, tier.descEn)}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -788,7 +790,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                   <View accessibilityRole="tablist" style={styles.reasonWrap}>
                     {PAUSE_REASONS.map((r) => {
                       const active = pauseReason === r.id;
-                      const reasonLabel = isZh ? r.labelZh : isEs ? r.labelEs : tx(language, r.labelEn);
+                      const reasonLabel = isZh ? zhText(r.labelZh) : isEs ? r.labelEs : tx(language, r.labelEn);
                       return (
                         <TouchableOpacity
                           key={r.id}
@@ -945,7 +947,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                       key={g.id}
                       accessibilityRole="radio"
                       accessibilityState={{ checked: focused }}
-                      accessibilityLabel={isZh ? g.titleZh : isEs ? g.titleEs : tx(language, g.titleEn)}
+                      accessibilityLabel={isZh ? zhText(g.titleZh) : isEs ? g.titleEs : tx(language, g.titleEn)}
                       activeOpacity={0.85}
                       onPress={() => {
                         void Haptics.selectionAsync().catch(() => {});
@@ -961,20 +963,20 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                     >
                       <View style={styles.tierOptionTop}>
                         <Text style={[styles.tierOptionTitle, { color: colors.text }]}>
-                          {isZh ? g.titleZh : isEs ? g.titleEs : tx(language, g.titleEn)}
+                          {isZh ? zhText(g.titleZh) : isEs ? g.titleEs : tx(language, g.titleEn)}
                         </Text>
                         <View style={[styles.unlockTag, { backgroundColor: safeHexAlpha(colors.primary, '18') }]}>
                           <Text style={[styles.unlockTagText, { color: colors.primary }]}>{g.hoursLabel}</Text>
                         </View>
                       </View>
                       <Text style={[styles.tierOptionDesc, { color: colors.textSecondary, marginBottom: vs(4) }]}>
-                        {isZh ? g.mechanismZh : isEs ? g.mechanismEs : tx(language, g.mechanismEn)}
+                        {isZh ? zhText(g.mechanismZh) : isEs ? g.mechanismEs : tx(language, g.mechanismEn)}
                       </Text>
                       <Text style={[styles.tierOptionDesc, { color: colors.textLight }]}>
-                        • {isZh ? g.signalsZh : isEs ? g.signalsEs : tx(language, g.signalsEn)}
+                        • {isZh ? zhText(g.signalsZh) : isEs ? g.signalsEs : tx(language, g.signalsEn)}
                       </Text>
                       <Text style={[styles.tierOptionDesc, { color: colors.primary, fontWeight: '700', marginTop: vs(3) }]}>
-                        💡 {isZh ? g.tipZh : isEs ? g.tipEs : tx(language, g.tipEn)}
+                        💡 {isZh ? zhText(g.tipZh) : isEs ? g.tipEs : tx(language, g.tipEn)}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -1001,7 +1003,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                     >
                       <View style={styles.tierOptionTop}>
                         <Text style={[styles.tierOptionTitle, { color: colors.text }]}>
-                          {d.icon} {isZh ? d.zh : isEs ? d.es : tx(language, d.en)}
+                          {d.icon} {isZh ? zhText(d.zh) : isEs ? d.es : tx(language, d.en)}
                         </Text>
                         <View
                           style={[
@@ -1015,7 +1017,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                         </View>
                       </View>
                       <Text style={[styles.tierOptionDesc, { color: colors.textSecondary }]}>
-                        {isZh ? d.noteZh : isEs ? d.noteEs : tx(language, d.noteEn)}
+                        {isZh ? zhText(d.noteZh) : isEs ? d.noteEs : tx(language, d.noteEn)}
                       </Text>
                     </View>
                   ))}

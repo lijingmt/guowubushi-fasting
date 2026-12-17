@@ -15,7 +15,7 @@ import * as Haptics from 'expo-haptics';
 import Svg, { Path as SvgPath, Circle as SvgCircle, Line as SvgLine, Text as SvgText } from 'react-native-svg';
 import type { Language } from '../i18n/translations';
 import type { FastingGoal, FastingTier, OnboardingChallenge } from '../types';
-import { FASTING_GOALS, FASTING_TIERS } from '../utils/fastingRhythm';
+import { FASTING_GOALS, FASTING_TIERS, toZhHantFastingRhythmText } from '../utils/fastingRhythm';
 import { ONBOARDING_CHALLENGES, buildOnboardingBlueprint } from '../utils/onboardingBlueprint';
 import { ZenIcon } from './ZenIcon';
 import { tx, txf } from '../i18n/uiPhrasebook';
@@ -55,6 +55,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const isEs = langLower === 'es' || langLower.startsWith('es-');
+  const zhText = (s: string) => (isHant ? toZhHantFastingRhythmText(s) : s);
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [selectedGoal, setSelectedGoal] = useState<FastingGoal>('mindful_discipline');
   const [selectedTier, setSelectedTier] = useState<FastingTier>('intermediate');
@@ -351,7 +352,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             >
               {FASTING_GOALS.map((goal) => {
                 const active = selectedGoal === goal.id;
-                const goalLabel = isZh ? goal.titleZh : isEs ? goal.titleEs : tx(language, goal.titleEn);
+                const goalLabel = isZh ? zhText(goal.titleZh) : isEs ? goal.titleEs : tx(language, goal.titleEn);
                 return (
                   <TouchableOpacity
                     key={goal.id}
@@ -375,7 +376,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                         {goalLabel}
                       </Text>
                       <Text style={[styles.optionSub, { color: colors.textSecondary }]}>
-                        {isZh ? goal.subtitleZh : isEs ? goal.subtitleEs : tx(language, goal.subtitleEn)}
+                        {isZh ? zhText(goal.subtitleZh) : isEs ? goal.subtitleEs : tx(language, goal.subtitleEn)}
                       </Text>
                     </View>
                   </TouchableOpacity>
@@ -488,7 +489,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               {(['beginner', 'intermediate', 'classic'] as FastingTier[]).map((tierId) => {
                 const tier = FASTING_TIERS[tierId];
                 const active = selectedTier === tierId;
-                const tierLabel = isZh ? `${tier.nameZh} · ${tier.windowZh}` : isEs ? `${tier.nameEs} · ${tier.windowEs}` : `${tx(language, tier.nameEn)} · ${tx(language, tier.windowEn)}`;
+                const tierLabel = isZh ? `${zhText(tier.nameZh)} · ${zhText(tier.windowZh)}` : isEs ? `${tier.nameEs} · ${tier.windowEs}` : `${tx(language, tier.nameEn)} · ${tx(language, tier.windowEn)}`;
                 return (
                   <TouchableOpacity
                     key={tierId}
@@ -517,7 +518,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       </View>
                     </View>
                     <Text style={[styles.optionSub, { color: colors.textSecondary }]}>
-                      {isZh ? tier.descZh : isEs ? tier.descEs : tx(language, tier.descEn)}
+                      {isZh ? zhText(tier.descZh) : isEs ? tier.descEs : tx(language, tier.descEn)}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -597,7 +598,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             </Text>
             <Text style={[styles.stepSubtitle, { color: colors.textSecondary }]}>
               {isHant
-                ? `已為你配置：${FASTING_TIERS[selectedTier].nameZh} (${FASTING_TIERS[selectedTier].windowZh})`
+                ? `已為你配置：${zhText(FASTING_TIERS[selectedTier].nameZh)} (${zhText(FASTING_TIERS[selectedTier].windowZh)})`
                 : isZh
                 ? `已为你配置：${FASTING_TIERS[selectedTier].nameZh} (${FASTING_TIERS[selectedTier].windowZh})`
                 : isEs

@@ -11,7 +11,7 @@ import {
   getLastFastingDuration,
   saveLastFastingDuration,
 } from '../services/storage';
-import { EXTENDED_FASTING_PROTOCOLS, getPhysiologicalStage } from '../utils/fastingRhythm';
+import { EXTENDED_FASTING_PROTOCOLS, getPhysiologicalStage, toZhHantFastingRhythmText } from '../utils/fastingRhythm';
 import { PhysiologicalTimelineCard } from './PhysiologicalTimelineCard';
 import { RefeedRitualModal } from './RefeedRitualModal';
 import { formatFastTimestamp } from '../utils/fastingEdit';
@@ -1207,6 +1207,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const isEs = langLower === 'es' || langLower.startsWith('es-');
+  const zhText = (s: string) => (isHant ? toZhHantFastingRhythmText(s) : s);
   const [selectedHours, setSelectedHours] = useState(initialHours);
   const [warningAcknowledged, setWarningAcknowledged] = useState(false);
   const startingRef = useRef(false);
@@ -1340,7 +1341,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
                       onRequirePro(
                         isZh
                           ? (isHant
-                              ? `${proto.labelZh} 高階協議屬於全享 Pro 權益（14h / 16h / 18h 永久免費）`
+                              ? `${zhText(proto.labelZh)} 高階協議屬於全享 Pro 權益（14h / 16h / 18h 永久免費）`
                               : `${proto.labelZh} 高阶协议属于全享 Pro 权益（14h / 16h / 18h 永久免费）`)
                           : isEs
                           ? `El protocolo ${proto.labelEs} requiere NoonFast Pro (14h/16h/18h son gratis).`
@@ -1368,7 +1369,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
             if (!activeProto) return null;
             return (
               <Text style={{ fontSize: fs(12), color: colors.textSecondary, textAlign: 'center', marginBottom: vs(10) }}>
-                {isZh ? `${activeProto.labelZh} · ${activeProto.descZh}` : isEs ? `${activeProto.labelEs} · ${activeProto.descEs}` : `${tx(language, activeProto.labelEn)} · ${tx(language, activeProto.descEn)}`}
+                {isZh ? `${zhText(activeProto.labelZh)} · ${zhText(activeProto.descZh)}` : isEs ? `${activeProto.labelEs} · ${activeProto.descEs}` : `${tx(language, activeProto.labelEn)} · ${tx(language, activeProto.descEn)}`}
               </Text>
             );
           })()}

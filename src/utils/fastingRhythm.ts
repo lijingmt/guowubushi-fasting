@@ -908,3 +908,34 @@ export function computeMealQualityScore(tags?: readonly MealQualityTag[]): MealQ
     color: '#C0524C',
   };
 }
+
+const FASTING_RHYTHM_HANT_CHAR_MAP: Record<string, string> = {
+  '与': '與', '专': '專', '严': '嚴', '于': '於', '云': '雲', '仅': '僅', '优': '優', '会': '會',
+  '传': '傳', '体': '體', '余': '餘', '倾': '傾', '养': '養', '冲': '衝', '减': '減', '刚': '剛', '剧': '劇',
+  '动': '動', '区': '區', '员': '員', '响': '響', '后': '後', '宁': '寧', '导': '導', '尽': '盡', '岛': '島',
+  '复': '復', '干': '乾', '并': '並', '应': '應', '开': '開', '张': '張', '强': '強', '归': '歸', '态': '態',
+  '惯': '慣', '战': '戰', '护': '護', '换': '換', '摄': '攝', '断': '斷', '时': '時', '昼': '晝',
+  '显': '顯', '机': '機', '极': '極', '标': '標', '气': '氣', '汤': '湯', '润': '潤', '渐': '漸',
+  '温': '溫', '游': '遊', '满': '滿', '热': '熱', '焕': '煥', '状': '狀', '电': '電', '盐': '鹽',
+  '离': '離', '稳': '穩', '简': '簡', '纤': '纖', '纯': '純', '线': '線', '细': '細', '经': '經',
+  '结': '結', '统': '統', '肠': '腸', '脉': '脈', '脏': '臟', '脑': '腦', '脚': '腳', '节': '節',
+  '荐': '薦', '补': '補', '观': '觀', '认': '認', '议': '議', '记': '記', '许': '許', '调': '調',
+  '谢': '謝', '质': '質', '轻': '輕', '过': '過', '运': '運', '进': '進', '适': '適', '释': '釋',
+  '铁': '鐵', '钟': '鐘', '长': '長', '门': '門', '间': '間', '阶': '階', '静': '靜', '顺': '順',
+  '饥': '饑', '饮': '飲', '饱': '飽', '饿': '餓', '馋': '饞', '黄': '黃',
+};
+
+/**
+ * Converts FastingRhythm Simplified Chinese tiers, stages, goals, shichen labels,
+ * clean drinks, and meal scores into Traditional Chinese while preserving 丑時,
+ * 系統, and 沖淡.
+ */
+export function toZhHantFastingRhythmText(input: string): string {
+  if (!input) return input;
+  const text = input.includes('冲淡') ? input.split('冲淡').join('沖淡') : input;
+  let out = '';
+  for (const ch of text) {
+    out += FASTING_RHYTHM_HANT_CHAR_MAP[ch] ?? ch;
+  }
+  return out;
+}
