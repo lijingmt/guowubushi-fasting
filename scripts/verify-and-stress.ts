@@ -27244,6 +27244,109 @@ async function main() {
     }
   );
 
+  // 574. Global 100% Interactive A11y Label, Switch Dark-Mode & ActivityIndicator Color Invariant
+  await runSection(
+    '574. Global 100% Interactive A11y Label, Switch Dark-Mode & ActivityIndicator Color Invariant',
+    async () => {
+      const walkTsx = (dir: string): string[] => {
+        const out: string[] = [];
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) out.push(...walkTsx(full));
+          else if (full.endsWith('.tsx')) out.push(full);
+        }
+        return out;
+      };
+
+      const stripComments = (src: string): string =>
+        src
+          .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+          .replace(/\/\/[^\n]*/g, (m) => ' '.repeat(m.length));
+
+      const findOpeningTags = (src: string, tagName: string): Array<{ index: number; tag: string }> => {
+        const results: Array<{ index: number; tag: string }> = [];
+        const re = new RegExp(`<${tagName}\\b(?=[\\s/>])`, 'g');
+        let m: RegExpExecArray | null;
+        while ((m = re.exec(src))) {
+          let i = m.index + m[0].length;
+          let brace = 0;
+          let inStr: string | null = null;
+          while (i < src.length) {
+            const ch = src[i];
+            if (inStr) {
+              if (ch === '\\') {
+                i += 2;
+                continue;
+              }
+              if (ch === inStr) inStr = null;
+            } else {
+              if (ch === '"' || ch === '\'' || ch === '`') inStr = ch;
+              else if (ch === '{') brace++;
+              else if (ch === '}') brace = Math.max(0, brace - 1);
+              else if (ch === '>' && brace === 0) {
+                results.push({ index: m.index, tag: src.slice(m.index, i + 1) });
+                break;
+              }
+            }
+            i++;
+          }
+        }
+        return results;
+      };
+
+      let touchableCount = 0;
+      let pressableCount = 0;
+      let switchCount = 0;
+      let spinnerCount = 0;
+
+      for (const absPath of walkTsx(path.join(process.cwd(), 'src'))) {
+        const rel = path.relative(process.cwd(), absPath);
+        const src = stripComments(fs.readFileSync(absPath, 'utf8'));
+
+        for (const { index, tag } of findOpeningTags(src, 'TouchableOpacity')) {
+          touchableCount++;
+          const line = src.slice(0, index).split('\n').length;
+          assert.ok(
+            tag.includes('accessibilityLabel') || tag.includes('accessible={false}'),
+            `${rel}:${line} <TouchableOpacity> missing accessibilityLabel`
+          );
+        }
+
+        for (const { index, tag } of findOpeningTags(src, 'Pressable')) {
+          pressableCount++;
+          const line = src.slice(0, index).split('\n').length;
+          assert.ok(
+            tag.includes('accessibilityLabel') || tag.includes('accessible={false}'),
+            `${rel}:${line} <Pressable> missing accessibilityLabel`
+          );
+        }
+
+        for (const { index, tag } of findOpeningTags(src, 'Switch')) {
+          switchCount++;
+          const line = src.slice(0, index).split('\n').length;
+          for (const prop of ['accessibilityLabel', 'trackColor', 'thumbColor', 'ios_backgroundColor']) {
+            assert.ok(tag.includes(prop), `${rel}:${line} <Switch> missing ${prop}`);
+          }
+          assert.ok(
+            !/['"]#(?:ccc|767577)['"]/i.test(tag),
+            `${rel}:${line} <Switch> contains hardcoded off-track color`
+          );
+        }
+
+        for (const { index, tag } of findOpeningTags(src, 'ActivityIndicator')) {
+          spinnerCount++;
+          const line = src.slice(0, index).split('\n').length;
+          assert.ok(tag.includes('color='), `${rel}:${line} <ActivityIndicator> missing color`);
+        }
+      }
+
+      assert.ok(touchableCount >= 550, `Expected >= 550 <TouchableOpacity> checked, got ${touchableCount}`);
+      assert.ok(pressableCount >= 45, `Expected >= 45 <Pressable> checked, got ${pressableCount}`);
+      assert.ok(switchCount >= 17, `Expected >= 17 <Switch> checked, got ${switchCount}`);
+      assert.ok(spinnerCount >= 20, `Expected >= 20 <ActivityIndicator> checked, got ${spinnerCount}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
