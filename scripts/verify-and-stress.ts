@@ -23384,6 +23384,37 @@ async function main() {
     }
   );
 
+  await runSection(
+    '458. Sprint 366 — HeartLampPool, IncenseBurnTimer & WatchSync Action Sanitization',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const heartSrc = fs.readFileSync(path.join(repoRoot, 'src/components/HeartLampPool.tsx'), 'utf8');
+      const incenseSrc = fs.readFileSync(path.join(repoRoot, 'src/components/IncenseBurnTimer.tsx'), 'utf8');
+      const { parseWatchInboundAction } = require('../src/utils/watchSync');
+
+      assert.ok(
+        heartSrc.includes('<View style={{ flex: 1, minWidth: 0 }}>') &&
+          /gestureBtn:\s*\{[\s\S]*?flex:\s*1,\s*\n\s*minWidth:\s*0/.test(heartSrc)
+      );
+      assert.ok(
+        incenseSrc.includes('numberOfLines={2}') &&
+          incenseSrc.includes("textAlign: 'center'") &&
+          incenseSrc.includes('paddingHorizontal: rs(12)')
+      );
+      const parsed = parseWatchInboundAction(
+        JSON.stringify({
+          type: 'complete_meditation',
+          timestamp: 1700000000000,
+          actionId: '   ',
+          mode: `  ${'a'.repeat(80)}  `,
+        })
+      );
+      assert.ok(parsed);
+      assert.strictEqual(parsed.actionId, 'complete_meditation_1700000000000');
+      assert.strictEqual(parsed.mode?.length, 64);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

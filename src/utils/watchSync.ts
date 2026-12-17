@@ -139,11 +139,10 @@ export function parseWatchInboundAction(rawJson: string): WatchInboundAction | n
       return null;
     }
     const safeTimestamp = finiteOpt(parsed.timestamp) ?? Date.now();
+    const trimmedActionId = typeof parsed.actionId === 'string' ? parsed.actionId.trim().slice(0, 128) : '';
+    const trimmedMode = typeof parsed.mode === 'string' ? parsed.mode.trim().slice(0, 64) : '';
     return {
-      actionId:
-        typeof parsed.actionId === 'string' && parsed.actionId.length > 0
-          ? parsed.actionId
-          : `${parsed.type}_${safeTimestamp}`,
+      actionId: trimmedActionId || `${parsed.type}_${safeTimestamp}`,
       type: parsed.type as WatchActionType,
       timestamp: safeTimestamp,
       durationHours: boundedOpt(parsed.durationHours, 1, 168),
@@ -156,7 +155,7 @@ export function parseWatchInboundAction(rawJson: string): WatchInboundAction | n
       survived: typeof parsed.survived === 'boolean' ? parsed.survived : undefined,
       durationSec: boundedOpt(parsed.durationSec, 0, 86400),
       durationMinutes: boundedOpt(parsed.durationMinutes, 1, 720),
-      mode: typeof parsed.mode === 'string' ? parsed.mode : undefined,
+      mode: trimmedMode || undefined,
       hour:
         typeof parsed.hour === 'number' && Number.isFinite(parsed.hour)
           ? ((Math.floor(parsed.hour) % 24) + 24) % 24

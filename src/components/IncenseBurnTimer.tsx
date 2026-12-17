@@ -214,7 +214,18 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
         )}
       </View>
 
-      <Text style={{ fontSize: fs(12), fontWeight: '700', fontVariant: ['tabular-nums'], color: colors.textSecondary, marginTop: vs(2) }}>
+      <Text
+        numberOfLines={2}
+        style={{
+          fontSize: fs(12),
+          fontWeight: '700',
+          fontVariant: ['tabular-nums'],
+          color: colors.textSecondary,
+          marginTop: vs(2),
+          textAlign: 'center',
+          paddingHorizontal: rs(12),
+        }}
+      >
         {peekTime ? peekLabel : idleLabel}
       </Text>
     </TouchableOpacity>

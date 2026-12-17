@@ -228,7 +228,7 @@ export const HeartLampPool: React.FC = () => {
   return (
     <View style={[styles.container, { backgroundColor: '#162420', borderColor: '#2B3E37' }]}>
       <View style={styles.headerRow}>
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.title}>
             {isHant ? '無言同頻共修' : isZh ? '无言同频共修' : tx(language, "Silent Practice Pool")}
           </Text>
@@ -381,6 +381,7 @@ const styles = StyleSheet.create({
   },
   gestureBtn: {
     flex: 1,
+    minWidth: 0,
     backgroundColor: '#233630',
     borderWidth: 1,
     borderColor: '#355047',
