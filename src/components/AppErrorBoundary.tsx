@@ -68,8 +68,14 @@ export class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, App
 
     const lang: Language = this.props.language || 'en';
     const c: ErrorBoundaryColors = { ...DEFAULT_COLORS, ...(this.props.colors || {}) };
-    const isHant = lang === 'zh-Hant';
-    const isZh = lang === 'zh';
+    const langLower = String(lang || '').toLowerCase().replace(/_/g, '-');
+    const isHant =
+      langLower === 'zh-hant' ||
+      langLower.startsWith('zh-hant-') ||
+      langLower.startsWith('zh-tw') ||
+      langLower.startsWith('zh-hk') ||
+      langLower.startsWith('zh-mo');
+    const isZh = !isHant && (langLower === 'zh' || langLower.startsWith('zh-'));
 
     const title = isHant
       ? '頁面暫時遇到一點波動'

@@ -16997,6 +16997,42 @@ async function main() {
     );
   });
 
+  await runSection('314. Sprint 222 — Tabs & ErrorBoundary Regional BCP-47 + AudioGuide & Breathwork Post-Unmount Channel Release Symmetry', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const tabsSrc = fs.readFileSync(path.join(repoRoot, 'src/navigation/Tabs.tsx'), 'utf8');
+    assert.ok(
+      tabsSrc.includes("lower.startsWith('zh-tw')") &&
+        tabsSrc.includes('Object.prototype.hasOwnProperty.call(COMPACT_TAB_LABELS, base)') &&
+        tabsSrc.includes("isEs ? 'Ayuno'"),
+      'Tabs.tsx missing regional BCP-47 tab label resolution or regional es-* title'
+    );
+
+    const ebSrc = fs.readFileSync(path.join(repoRoot, 'src/components/AppErrorBoundary.tsx'), 'utf8');
+    assert.ok(
+      ebSrc.includes("langLower.startsWith('zh-tw')") && ebSrc.includes("langLower.startsWith('zh-')"),
+      'AppErrorBoundary.tsx missing regional zh-TW/zh-* fallback'
+    );
+
+    const guideSrc = fs.readFileSync(path.join(repoRoot, 'src/components/AudioGuideLibraryModal.tsx'), 'utf8');
+    assert.ok(
+      guideSrc.includes("langLower.startsWith('zh-tw')") &&
+        /if\s*\(!isMountedRef\.current\)\s*\{\s*releaseAudioChannel\('audio_guide'\);\s*return;\s*\}/.test(guideSrc) &&
+        /if\s*\(isMountedRef\.current\)\s*\{\s*await\s+playGuide\(selectedGuide\);/.test(guideSrc),
+      'AudioGuideLibraryModal.tsx missing regional zh-TW or post-unmount audio_guide channel release guards'
+    );
+
+    const breathSrc = fs.readFileSync(path.join(repoRoot, 'src/components/BreathworkNapModal.tsx'), 'utf8');
+    assert.ok(
+      breathSrc.includes("langLower.startsWith('zh-tw')") &&
+        breathSrc.includes('napSessionGenRef.current !== myGen || !isMountedRef.current') &&
+        /if\s*\(napSessionGenRef\.current\s*!==\s*myGen\s*\|\|\s*!isMountedRef\.current\)\s*\{\s*releaseAudioChannel\('breathwork'\);/.test(
+          breathSrc
+        ),
+      'BreathworkNapModal.tsx missing regional zh-TW or post-unmount breathwork channel release guards'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

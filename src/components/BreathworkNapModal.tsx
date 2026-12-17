@@ -59,9 +59,15 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
 }) => {
   const rl = useResponsiveLayout();
   const insets = useSafeAreaInsets();
-  const isZh = language === 'zh' || language === 'zh-Hant';
-  const isHant = language === 'zh-Hant';
-  const isEs = language === 'es';
+  const langLower = (language || '').toLowerCase().replace(/_/g, '-');
+  const isHant =
+    langLower === 'zh-hant' ||
+    langLower.startsWith('zh-hant-') ||
+    langLower.startsWith('zh-tw') ||
+    langLower.startsWith('zh-hk') ||
+    langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
 
   const [tab, setTab] = useState<BreathworkNapTab>(initialTab);
   const [protocolId, setProtocolId] = useState<BreathworkProtocolId>(initialProtocolId);
@@ -165,13 +171,13 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
       const isLast = idx === volumes.length - 1;
       const timeoutId = setTimeout(() => {
         void (async () => {
-          if (napSessionGenRef.current !== myGen) return;
+          if (napSessionGenRef.current !== myGen || !isMountedRef.current) return;
           try {
             const { sound } = await Audio.Sound.createAsync(
               require('../../assets/sounds/temple_bell.mp3'),
               { volume: vol, shouldPlay: true }
             );
-            if (napSessionGenRef.current !== myGen) {
+            if (napSessionGenRef.current !== myGen || !isMountedRef.current) {
               await sound.stopAsync().catch(() => {});
               await sound.unloadAsync().catch(() => {});
               return;
@@ -286,7 +292,10 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
       const myGen = ++napSessionGenRef.current;
       const stillOwner = await claimAudioChannel('breathwork');
       if (!stillOwner) return;
-      if (napSessionGenRef.current !== myGen || !isMountedRef.current) return;
+      if (napSessionGenRef.current !== myGen || !isMountedRef.current) {
+        releaseAudioChannel('breathwork');
+        return;
+      }
       setNapCompletedBanner(false);
       const schedule = buildNapWakeSchedule(napMinutes);
       const napEndAt = Date.now() + schedule.totalSeconds * 1000;
@@ -301,7 +310,10 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
             staysActiveInBackground: true,
             shouldDuckAndroid: true,
           });
-          if (napSessionGenRef.current !== myGen) return;
+          if (napSessionGenRef.current !== myGen || !isMountedRef.current) {
+            releaseAudioChannel('breathwork');
+            return;
+          }
           const { sound } = await Audio.Sound.createAsync(asset, {
             isLooping: true,
             volume: 0.42,
@@ -310,6 +322,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
           if (napSessionGenRef.current !== myGen || !isMountedRef.current) {
             await sound.stopAsync().catch(() => {});
             await sound.unloadAsync().catch(() => {});
+            releaseAudioChannel('breathwork');
             return;
           }
           ambientSoundRef.current = sound;
@@ -318,7 +331,10 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
         }
       }
 
-      if (napSessionGenRef.current !== myGen || !isMountedRef.current) return;
+      if (napSessionGenRef.current !== myGen || !isMountedRef.current) {
+        releaseAudioChannel('breathwork');
+        return;
+      }
       timerRef.current = setInterval(() => {
         const remaining = Math.max(0, Math.ceil((napEndAt - Date.now()) / 1000));
         if (isMountedRef.current) {

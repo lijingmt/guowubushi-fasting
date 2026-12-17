@@ -56,8 +56,14 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
 }) => {
   const rl = useResponsiveLayout();
   const insets = useSafeAreaInsets();
-  const isZh = language === 'zh' || language === 'zh-Hant';
-  const isHant = language === 'zh-Hant';
+  const langLower = (language || '').toLowerCase().replace(/_/g, '-');
+  const isHant =
+    langLower === 'zh-hant' ||
+    langLower.startsWith('zh-hant-') ||
+    langLower.startsWith('zh-tw') ||
+    langLower.startsWith('zh-hk') ||
+    langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const [category, setCategory] = useState<AudioGuideCategory>(initialCategory);
   const [selectedGuide, setSelectedGuide] = useState<ScriptureAudioGuide>(
     SCRIPTURE_AUDIO_GUIDES[0]
@@ -176,7 +182,12 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
     await unloadPlayer();
     const reqId = ++playRequestIdRef.current;
     const stillOwner = await claimAudioChannel('audio_guide');
-    if (!stillOwner || reqId !== playRequestIdRef.current) return;
+    if (!stillOwner) return;
+    if (!isMountedRef.current) {
+      releaseAudioChannel('audio_guide');
+      return;
+    }
+    if (reqId !== playRequestIdRef.current) return;
     if (isMountedRef.current) {
       setDownloadPct(5);
     }
@@ -278,6 +289,10 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
         releaseAudioChannel('audio_guide');
       } else {
         if (!(await claimAudioChannel('audio_guide'))) return;
+        if (!isMountedRef.current) {
+          releaseAudioChannel('audio_guide');
+          return;
+        }
         const currentSound = soundRef.current;
         if (!currentSound) return;
         if (currentSound !== initialSound) return;
@@ -287,7 +302,9 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
         await currentSound.playAsync();
       }
     } catch {
-      await playGuide(selectedGuide);
+      if (isMountedRef.current) {
+        await playGuide(selectedGuide);
+      }
     } finally {
       togglingPlayRef.current = false;
     }

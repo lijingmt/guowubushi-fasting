@@ -61,10 +61,31 @@ const COMPACT_TAB_LABELS: Record<Language, TabLabels> = {
   th: { home: 'วันนี้', meditation: 'สมาธิ', meals: 'อาหาร', alchemy: 'เต๋า', explore: 'เดินทาง', settings: 'ฉัน', back: '‹ กลับ' },
 };
 
-const getCompactTabLabels = (language: Language): TabLabels =>
-  Object.prototype.hasOwnProperty.call(COMPACT_TAB_LABELS, language)
-    ? COMPACT_TAB_LABELS[language]
-    : COMPACT_TAB_LABELS.en;
+const getCompactTabLabels = (language: Language): TabLabels => {
+  if (typeof language !== 'string') return COMPACT_TAB_LABELS.en;
+  const raw = language.trim();
+  if (Object.prototype.hasOwnProperty.call(COMPACT_TAB_LABELS, raw)) {
+    return COMPACT_TAB_LABELS[raw as Language];
+  }
+  const lower = raw.toLowerCase().replace(/_/g, '-');
+  if (
+    lower === 'zh-hant' ||
+    lower.startsWith('zh-hant-') ||
+    lower.startsWith('zh-tw') ||
+    lower.startsWith('zh-hk') ||
+    lower.startsWith('zh-mo')
+  ) {
+    return COMPACT_TAB_LABELS['zh-Hant'];
+  }
+  if (lower === 'zh' || lower.startsWith('zh-')) {
+    return COMPACT_TAB_LABELS.zh;
+  }
+  const base = lower.split('-')[0];
+  if (Object.prototype.hasOwnProperty.call(COMPACT_TAB_LABELS, base)) {
+    return COMPACT_TAB_LABELS[base as Language];
+  }
+  return COMPACT_TAB_LABELS.en;
+};
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TAB_LINKING: LinkingOptions<any> = {
@@ -308,8 +329,15 @@ const renderCustomStackHeader = (props: NativeStackHeaderProps) => <CustomStackH
 
 export const AppNavigator = () => {
   const { t, colors, isDarkMode, language } = useApp();
-  const isZh = language === 'zh' || language === 'zh-Hant';
-  const isHant = language === 'zh-Hant';
+  const langLower = (language || '').toLowerCase().replace(/_/g, '-');
+  const isHant =
+    langLower === 'zh-hant' ||
+    langLower.startsWith('zh-hant-') ||
+    langLower.startsWith('zh-tw') ||
+    langLower.startsWith('zh-hk') ||
+    langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
 
   const navigationTheme = useMemo(() => {
     const base = isDarkMode ? DarkTheme : DefaultTheme;
@@ -372,7 +400,7 @@ export const AppNavigator = () => {
         <Stack.Screen
           name="Leaderboard"
           component={LeaderboardScreen}
-          options={{ title: isZh ? '修行排行榜' : language === 'es' ? 'Clasificación' : tx(language, "Leaderboard") }}
+          options={{ title: isZh ? '修行排行榜' : isEs ? 'Clasificación' : tx(language, "Leaderboard") }}
         />
         <Stack.Screen
           name="Retention"
@@ -387,12 +415,12 @@ export const AppNavigator = () => {
         <Stack.Screen
           name="Fasting"
           component={FastingScreen}
-          options={{ title: isHant ? '單次輕斷食' : isZh ? '单次轻断食' : language === 'es' ? 'Ayuno' : tx(language, "Fasting Timer") }}
+          options={{ title: isHant ? '單次輕斷食' : isZh ? '单次轻断食' : isEs ? 'Ayuno' : tx(language, "Fasting Timer") }}
         />
         <Stack.Screen
           name="QiZheng"
           component={QiZhengScreen}
-          options={{ title: isZh ? '七政流注 · 24h' : language === 'es' ? 'Reloj Corporal 24h' : tx(language, "TCM Body Clock · 24h") }}
+          options={{ title: isZh ? '七政流注 · 24h' : isEs ? 'Reloj Corporal 24h' : tx(language, "TCM Body Clock · 24h") }}
         />
         <Stack.Screen
           name="CantongqiDetail"
