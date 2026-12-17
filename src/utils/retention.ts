@@ -31,6 +31,7 @@ export const DEFAULT_RETENTION_STATE: RetentionState = {
 };
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+const safePos = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
 
 export const getDateString = (date = new Date()): string => getLocalDateString(date);
 
@@ -38,15 +39,28 @@ export const addDays = (dateString: string, days: number): string => addLocalDay
 
 export const getWeekKey = (dateString = getDateString()): string => getLocalWeekKey(dateString);
 
+const isPlainRecord = (v: unknown): v is Record<string, any> =>
+  Boolean(v && typeof v === 'object' && !Array.isArray(v));
+
 export const normalizeRetentionState = (state?: Partial<RetentionState> | null): RetentionState => ({
   ...DEFAULT_RETENTION_STATE,
   ...state,
-  claimedDailyRewards: state?.claimedDailyRewards || {},
-  claimedMilestones: state?.claimedMilestones || [],
-  shareDates: state?.shareDates || {},
-  weeklyShareDates: state?.weeklyShareDates || {},
-  friendEncouragementsSent: state?.friendEncouragementsSent || {},
-  friendEncouragementsReceived: state?.friendEncouragementsReceived || [],
+  totalEnergy:
+    typeof state?.totalEnergy === 'number' && Number.isFinite(state.totalEnergy)
+      ? Math.max(0, state.totalEnergy)
+      : DEFAULT_RETENTION_STATE.totalEnergy,
+  repairCards:
+    typeof state?.repairCards === 'number' && Number.isFinite(state.repairCards)
+      ? Math.max(0, Math.floor(state.repairCards))
+      : DEFAULT_RETENTION_STATE.repairCards,
+  claimedDailyRewards: isPlainRecord(state?.claimedDailyRewards) ? state!.claimedDailyRewards : {},
+  claimedMilestones: Array.isArray(state?.claimedMilestones) ? state.claimedMilestones : [],
+  shareDates: isPlainRecord(state?.shareDates) ? state!.shareDates : {},
+  weeklyShareDates: isPlainRecord(state?.weeklyShareDates) ? state!.weeklyShareDates : {},
+  friendEncouragementsSent: isPlainRecord(state?.friendEncouragementsSent) ? state!.friendEncouragementsSent : {},
+  friendEncouragementsReceived: Array.isArray(state?.friendEncouragementsReceived)
+    ? state.friendEncouragementsReceived
+    : [],
 });
 
 const isZh = (language: UserSettings['language']) => language === 'zh' || language === 'zh-Hant';
@@ -109,11 +123,11 @@ export const buildDailyTasks = ({
   const checkIn = checkInRecords.find((r) => r.date === date);
   const waterMl = waterRecords
     .filter((r) => r.date === date)
-    .reduce((sum, item) => sum + item.amount, 0);
-  const waterGoal = settings.dailyWaterGoal || 2000;
+    .reduce((sum, item) => sum + safePos(item.amount), 0);
+  const waterGoal = safePos(settings.dailyWaterGoal) || 2000;
   const mealCount = mealRecords.filter((r) => r.date === date).length;
   const dayPractices = practiceRecords.filter((r) => r.date === date);
-  const practiceMinutes = dayPractices.reduce((sum, item) => sum + (item.duration || 0), 0);
+  const practiceMinutes = dayPractices.reduce((sum, item) => sum + safePos(item.duration), 0);
   const hasPractice = dayPractices.length > 0 || practiceMinutes >= 3;
   const dateSessions = fastingSessions.filter((session) => session.date === date);
   const hasFastingSession = dateSessions.some((session) => session.status === 'active' || session.status === 'completed');
@@ -121,8 +135,10 @@ export const buildDailyTasks = ({
     date === today && activeFasting
       ? clamp((Date.now() - activeFasting.startTime) / Math.max(activeFasting.endTime - activeFasting.startTime, 1), 0, 1)
       : 0;
-  const shareCount = retentionState.shareDates[date] || 0;
-  const encouragedCount = retentionState.friendEncouragementsSent[date]?.length || 0;
+  const shareCount = safePos(retentionState.shareDates[date]);
+  const encouragedCount = Array.isArray(retentionState.friendEncouragementsSent[date])
+    ? retentionState.friendEncouragementsSent[date].length
+    : 0;
 
   return [
     {
@@ -246,18 +262,20 @@ export const buildWeeklySummary = (input: Omit<DailyTaskInput, 'date'> & { endDa
     calculateDailyRating(buildDailyTasks({ ...input, date }), date)
   );
 
-  const checkInDays = input.checkInRecords.filter((r) => dates.includes(r.date) && r.completed).length;
+  const checkInDays = new Set(
+    input.checkInRecords.filter((r) => dates.includes(r.date) && r.completed).map((r) => r.date),
+  ).size;
   const fastingDays = checkInDays;
   const meditationMinutes = input.practiceRecords
     .filter((r) => dates.includes(r.date))
-    .reduce((sum, item) => sum + (item.duration || 0), 0);
+    .reduce((sum, item) => sum + safePos(item.duration), 0);
   const waterByDate = dates.map((date) =>
     input.waterRecords
       .filter((r) => r.date === date)
-      .reduce((sum, item) => sum + item.amount, 0)
+      .reduce((sum, item) => sum + safePos(item.amount), 0)
   );
   const waterMl = waterByDate.reduce((sum, amount) => sum + amount, 0);
-  const waterGoal = input.settings.dailyWaterGoal || 2000;
+  const waterGoal = safePos(input.settings.dailyWaterGoal) || 2000;
   const waterGoalDays = waterByDate.filter((amount) => amount >= waterGoal).length;
   const mealRecordDays = new Set(input.mealRecords.filter((r) => dates.includes(r.date)).map((r) => r.date)).size;
   const fastingSessions = input.fastingSessions.filter((session) => dates.includes(session.date) && session.status === 'completed').length;
@@ -300,12 +318,12 @@ export const buildGrowthProfile = (
   language: UserSettings['language'],
 ): GrowthProfile => {
   const lifetimeEnergy = Math.round(
-    retentionState.totalEnergy +
-      stats.completedDays * 10 +
-      stats.totalMeditationMinutes * 0.4 +
-      stats.totalStandingMeditationMinutes * 0.3 +
-      stats.totalSingleFastingSessions * 12 +
-      stats.totalMerit * 0.2
+    safePos(retentionState.totalEnergy) +
+      safePos(stats.completedDays) * 10 +
+      safePos(stats.totalMeditationMinutes) * 0.4 +
+      safePos(stats.totalStandingMeditationMinutes) * 0.3 +
+      safePos(stats.totalSingleFastingSessions) * 12 +
+      safePos(stats.totalMerit) * 0.2
   );
   let level = 1;
   for (let index = 0; index < growthThresholds.length; index += 1) {
@@ -320,7 +338,10 @@ export const buildGrowthProfile = (
       ? clamp((lifetimeEnergy - currentThreshold) / (nextLevelEnergy - currentThreshold), 0, 1)
       : 1;
   const zh = isZh(language);
-  const sentCount = Object.values(retentionState.friendEncouragementsSent).reduce((sum, users) => sum + users.length, 0);
+  const sentCount = Object.values(retentionState.friendEncouragementsSent).reduce(
+    (sum, users) => sum + (Array.isArray(users) ? users.length : 0),
+    0,
+  );
 
   const badges: GrowthBadge[] = [
     {

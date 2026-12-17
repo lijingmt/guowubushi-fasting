@@ -35,9 +35,9 @@ export interface SmartNotificationPlan {
 }
 
 function getLangKey(lang: string): 'zh' | 'en' | 'es' {
-  if (lang === 'en') return 'en';
+  if (lang === 'zh' || lang === 'zh-Hant') return 'zh';
   if (lang === 'es') return 'es';
-  return 'zh';
+  return 'en';
 }
 
 /**

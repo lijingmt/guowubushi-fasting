@@ -31,6 +31,7 @@ import {
   buildWeeklySummary,
   calculateDailyRating,
   canRepairYesterday,
+  normalizeRetentionState,
 } from '../src/utils/retention';
 import { calculatePeriodStats } from '../src/utils/leaderboardStats';
 import {
@@ -66,6 +67,7 @@ import {
   PHYSIOLOGICAL_STAGE_GUIDES,
   computeFastingMilestoneTriggers,
   computeMealQualityScore,
+  formatMinutesHm,
   getChineseShichen,
   getEffectiveDaySchedule,
   getPhysiologicalStage,
@@ -9166,6 +9168,97 @@ async function main() {
     assert.strictEqual(wSummary.avgSleep, 5);
     assert.strictEqual(wSummary.fastingDaySleepAvg, null);
     assert.strictEqual(wSummary.nonFastingDaySleepAvg, 5);
+  });
+
+  await runSection('164. Sprint 72: SmartNotification 15-Lang Non-CJK Guard, 11 AM Custom Cutoff & Retention NaN/Dedupe', () => {
+    const cjkRe = /[\u4e00-\u9fff]/;
+    for (const lang of ['ko', 'ja', 'fr', 'de', 'ar'] as const) {
+      const plan = planSmartNotifications({
+        enabled: true,
+        cravingGuardEnabled: true,
+        streakRescueEnabled: true,
+        language: lang,
+        cravingEvents: [],
+        todayCheckedIn: false,
+        currentStreak: 4,
+        pausePassesRemaining: 1,
+      });
+      assert.strictEqual(plan.schedule.length, 2, `Expected 2 notifications for ${lang}`);
+      for (const item of plan.schedule) {
+        assert.strictEqual(cjkRe.test(`${item.title} ${item.body}`), false, `SmartNotification leaked CJK for ${lang}`);
+      }
+    }
+
+    const zhPlan = planSmartNotifications({
+      enabled: true,
+      cravingGuardEnabled: true,
+      streakRescueEnabled: true,
+      language: 'zh-Hant',
+      cravingEvents: [],
+      todayCheckedIn: false,
+      currentStreak: 4,
+      pausePassesRemaining: 1,
+    });
+    assert.ok(cjkRe.test(zhPlan.schedule[0].title), 'zh-Hant SmartNotification should remain localized Chinese');
+
+    const esPlan = planSmartNotifications({
+      enabled: true,
+      cravingGuardEnabled: true,
+      streakRescueEnabled: true,
+      language: 'es',
+      cravingEvents: [],
+      todayCheckedIn: false,
+      currentStreak: 4,
+      pausePassesRemaining: 1,
+    });
+    assert.ok(esPlan.schedule[0].title.includes('Antojos'), 'Spanish SmartNotification should remain Spanish');
+
+    const rhythm11 = getSundialRhythmState(
+      new Date(2026, 11, 16, 10, 0, 0),
+      'classic',
+      null,
+      { cutoffHour: 11, fastingHours: 16 }
+    );
+    assert.strictEqual(rhythm11.tier.windowEn, 'Finish by 11:00 AM');
+    assert.strictEqual(formatMinutesHm(Number.NaN, false), '0h 00m');
+    assert.strictEqual(getChineseShichen(Number.NaN).index, 0);
+
+    const normalizedRet = normalizeRetentionState({
+      totalEnergy: Number.NaN,
+      repairCards: Number.POSITIVE_INFINITY,
+      claimedMilestones: 'bad' as unknown as string[],
+      friendEncouragementsSent: [] as unknown as Record<string, string[]>,
+    });
+    assert.strictEqual(normalizedRet.totalEnergy, 0);
+    assert.strictEqual(normalizedRet.repairCards, 1);
+    assert.deepStrictEqual(normalizedRet.claimedMilestones, []);
+    assert.deepStrictEqual(normalizedRet.friendEncouragementsSent, {});
+
+    const weekly = buildWeeklySummary({
+      language: 'en',
+      settings: { dailyWaterGoal: 2000 } as any,
+      checkInRecords: [
+        { id: 'c1', date: '2026-12-15', completed: true, brokeAfterNoon: false, checkInTime: 1 },
+        { id: 'c1d', date: '2026-12-15', completed: true, brokeAfterNoon: false, checkInTime: 2 },
+        { id: 'c2', date: '2026-12-16', completed: true, brokeAfterNoon: false, checkInTime: 3 },
+      ],
+      mealRecords: [],
+      waterRecords: [
+        { id: 'w1', date: '2026-12-16', amount: 500, time: '09:00' },
+        { id: 'w2', date: '2026-12-16', amount: Number.NaN, time: '10:00' },
+      ],
+      practiceRecords: [
+        { id: 'p1', date: '2026-12-16', type: 'meditation', duration: 15, timestamp: 1 },
+        { id: 'p2', date: '2026-12-16', type: 'meditation', duration: Number.NaN, timestamp: 2 },
+      ],
+      fastingSessions: [],
+      activeFasting: null,
+      retentionState: normalizedRet,
+      endDate: '2026-12-16',
+    });
+    assert.strictEqual(weekly.checkInDays, 2, 'Weekly checkInDays must deduplicate same-day records');
+    assert.strictEqual(weekly.waterMl, 500);
+    assert.strictEqual(weekly.meditationMinutes, 15);
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

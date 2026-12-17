@@ -259,7 +259,8 @@ const SHICHEN_LIST: ShichenInfo[] = [
  * Maps a 0-23 hour to its traditional Chinese 2-hour Shichen.
  */
 export function getChineseShichen(hour: number): ShichenInfo {
-  const normalized = ((Math.floor(hour) % 24) + 24) % 24;
+  const safeHour = Number.isFinite(hour) ? hour : 0;
+  const normalized = ((Math.floor(safeHour) % 24) + 24) % 24;
   if (normalized === 23 || normalized === 0) return SHICHEN_LIST[0];
   const idx = Math.floor((normalized + 1) / 2);
   return SHICHEN_LIST[idx] || SHICHEN_LIST[0];
@@ -306,7 +307,13 @@ export function getSundialRhythmState(
         eatingHours: 24 - customWindow!.fastingHours!,
         ratio: `${customWindow!.fastingHours!}:${24 - customWindow!.fastingHours!}`,
         windowZh: `${String(customWindow!.cutoffHour!).padStart(2, '0')}:00 止食`,
-        windowEn: `Finish by ${customWindow!.cutoffHour! > 12 ? `${customWindow!.cutoffHour! - 12}:00 PM` : '12:00 PM'}`,
+        windowEn: `Finish by ${
+          customWindow!.cutoffHour! > 12
+            ? `${customWindow!.cutoffHour! - 12}:00 PM`
+            : customWindow!.cutoffHour! === 12
+            ? '12:00 PM'
+            : `${customWindow!.cutoffHour!}:00 AM`
+        }`,
         windowEs: `Hasta las ${String(customWindow!.cutoffHour!).padStart(2, '0')}:00`,
       }
     : baseTier;
@@ -381,7 +388,7 @@ export function getRecommendedTier(completedDays: number): FastingTier {
 }
 
 export function formatMinutesHm(totalMinutes: number, zh: boolean): string {
-  const safe = Math.max(0, Math.floor(totalMinutes));
+  const safe = Number.isFinite(totalMinutes) ? Math.max(0, Math.floor(totalMinutes)) : 0;
   const h = Math.floor(safe / 60);
   const m = safe % 60;
   if (zh) {
