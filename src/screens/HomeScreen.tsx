@@ -708,12 +708,12 @@ export const HomeScreen: React.FC = () => {
                       borderRadius: rs(10),
                       borderWidth: 1,
                       borderColor: active ? p.badgeColor : colors.border,
-                      backgroundColor: active ? p.badgeColor + '18' : colors.backgroundSecondary,
+                      backgroundColor: active ? safeHexAlpha(p.badgeColor, '18') : colors.backgroundSecondary,
                       alignItems: 'center',
                     }}
                     onPress={() => {
                       void Haptics.selectionAsync().catch(() => {});
-                      void updateSettings({ athleteDayPhase: p.id });
+                      void updateSettings({ athleteDayPhase: p.id }).catch(() => {});
                     }}
                   >
                     <Text style={{ fontSize: fs(11), fontWeight: '700', color: active ? p.badgeColor : colors.text }} numberOfLines={1}>

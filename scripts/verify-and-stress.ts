@@ -17336,6 +17336,36 @@ async function main() {
     );
   });
 
+  await runSection('322. Sprint 230 — Global Zero Raw Hex-Alpha String-Concat Invariant Across Entire src/ Tree', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const srcRoot = path.join(repoRoot, 'src');
+    const offenders: string[] = [];
+    const walkSrc = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const fullPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walkSrc(fullPath);
+        } else if (entry.isFile() && /\.(ts|tsx)$/.test(entry.name)) {
+          const content = fs.readFileSync(fullPath, 'utf8');
+          const lines = content.split('\n');
+          lines.forEach((line, idx) => {
+            if (/\+\s*['"][0-9A-Fa-f]{2}['"]/.test(line)) {
+              offenders.push(`${path.relative(repoRoot, fullPath)}:${idx + 1}: ${line.trim()}`);
+            }
+          });
+        }
+      }
+    };
+    walkSrc(srcRoot);
+    assert.deepEqual(offenders, [], `Found raw hex-alpha string concatenations:\n${offenders.join('\n')}`);
+
+    const homeSrc = fs.readFileSync(path.join(srcRoot, 'screens/HomeScreen.tsx'), 'utf8');
+    assert.ok(
+      homeSrc.includes('updateSettings({ athleteDayPhase: p.id }).catch(() => {})'),
+      'HomeScreen.tsx missing catch guard on athleteDayPhase updateSettings'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

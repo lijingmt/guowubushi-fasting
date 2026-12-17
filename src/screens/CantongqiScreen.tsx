@@ -395,7 +395,7 @@ export const CantongqiScreen: React.FC = () => {
         {sectionTab === 'hourly' && (
           <>
             {/* 24小时实修主卡 */}
-            <Card style={[styles.heroCard, { borderColor: fireMeta.color + '55', borderWidth: 1.5 }]}>
+            <Card style={[styles.heroCard, { borderColor: safeHexAlpha(fireMeta.color, '55'), borderWidth: 1.5 }]}>
               <View style={styles.hourNavRow}>
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -421,7 +421,7 @@ export const CantongqiScreen: React.FC = () => {
                   style={[
                     styles.nowPill,
                     {
-                      backgroundColor: isNowHour ? fireMeta.color + '16' : colors.backgroundSecondary,
+                      backgroundColor: isNowHour ? safeHexAlpha(fireMeta.color, '16') : colors.backgroundSecondary,
                       borderColor: isNowHour ? fireMeta.color : colors.border,
                     },
                   ]}
@@ -452,7 +452,7 @@ export const CantongqiScreen: React.FC = () => {
               </View>
 
               <View style={styles.heroTop}>
-                <View style={[styles.hexBox, { backgroundColor: fireMeta.color + '16' }]}>
+                <View style={[styles.hexBox, { backgroundColor: safeHexAlpha(fireMeta.color, '16') }]}>
                   <Text style={[styles.hexSymbol, { color: fireMeta.color }]}>{slot.hexagramSymbol}</Text>
                   <Text style={[styles.yangCounter, { color: fireMeta.color }]}>
                     {isHant ? `${slot.yangLines}陽` : isZh ? `${slot.yangLines}阳` : `${slot.yangLines}Y`}
@@ -886,7 +886,7 @@ export const CantongqiScreen: React.FC = () => {
                       style={[
                         styles.cell12,
                         {
-                          backgroundColor: selected ? pMeta.color + '18' : colors.backgroundSecondary,
+                          backgroundColor: selected ? safeHexAlpha(pMeta.color, '18') : colors.backgroundSecondary,
                           borderColor: selected ? pMeta.color : nowHere ? colors.primary : 'transparent',
                           borderWidth: selected || nowHere ? 1.5 : 1,
                         },

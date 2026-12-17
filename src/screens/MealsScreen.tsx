@@ -590,7 +590,7 @@ export const MealsScreen: React.FC = () => {
               paddingHorizontal: 7,
               paddingVertical: 2,
               borderRadius: 6,
-              backgroundColor: quality.color + '1C',
+              backgroundColor: safeHexAlpha(quality.color, '1C'),
             }}
           >
             <Text style={{ fontSize: 11, fontWeight: '800', color: quality.color }}>

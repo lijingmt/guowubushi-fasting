@@ -1070,7 +1070,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
     const traditionMeta = TRADITION_LABELS[selectedSite.tradition];
     const localized = getLocalizedSacredSite(selectedSite, language);
     return (
-      <Card style={[styles.selectedCard, { borderColor: traditionMeta.color + '55' }]}>
+      <Card style={[styles.selectedCard, { borderColor: safeHexAlpha(traditionMeta.color, '55') }]}>
         <View style={styles.selectedTop}>
           <View style={[styles.siteSeal, { backgroundColor: traditionMeta.color }]}>
             <Text style={styles.siteSealText}>{traditionMeta.icon}</Text>

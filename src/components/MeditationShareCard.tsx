@@ -322,8 +322,8 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
               style={[
                 styles.rankChip,
                 {
-                  borderColor: palette.titleColor + '55',
-                  backgroundColor: palette.titleColor + '14',
+                  borderColor: safeHexAlpha(palette.titleColor, '55'),
+                  backgroundColor: safeHexAlpha(palette.titleColor, '14'),
                 },
               ]}
             >

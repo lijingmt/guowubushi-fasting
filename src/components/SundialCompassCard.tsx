@@ -474,8 +474,8 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
               paddingVertical: vs(8),
               borderRadius: rs(10),
               borderWidth: 1,
-              borderColor: qiZheng.luminary.color + '44',
-              backgroundColor: qiZheng.luminary.color + '12',
+              borderColor: safeHexAlpha(qiZheng.luminary.color, '44'),
+              backgroundColor: safeHexAlpha(qiZheng.luminary.color, '12'),
             }}
             onPress={() => {
               void Haptics.selectionAsync().catch(() => {});

@@ -1199,7 +1199,7 @@ export const SettingsScreen: React.FC = () => {
                     borderWidth: 1.5,
                     borderColor: active ? skin.swatchPrimary : colors.border,
                     backgroundColor: active
-                      ? (/^#[0-9A-Fa-f]{6}$/.test(skin.swatchPrimary) ? skin.swatchPrimary : primaryHex) + '1A'
+                      ? safeHexAlpha(skin.swatchPrimary, '1A', primaryHex)
                       : colors.backgroundSecondary,
                   }}
                 >

@@ -561,8 +561,8 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
                     style={[
                       styles.typePill,
                       {
-                        backgroundColor: safeHex(bucket.color) + '14',
-                        borderColor: safeHex(bucket.color) + '40',
+                        backgroundColor: safeHexAlpha(safeHex(bucket.color), '14'),
+                        borderColor: safeHexAlpha(safeHex(bucket.color), '40'),
                       },
                     ]}
                   >
@@ -630,7 +630,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
                       <View
                         style={[
                           styles.timelineTypeChip,
-                          { backgroundColor: safeHex(item.typeColor) + '16' },
+                          { backgroundColor: safeHexAlpha(safeHex(item.typeColor), '16') },
                         ]}
                       >
                         <Text style={[styles.timelineTypeText, { color: item.typeColor }]}>

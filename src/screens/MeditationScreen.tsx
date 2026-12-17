@@ -4146,7 +4146,7 @@ export const MeditationScreen = () => {
                     borderRadius: rs(14),
                     padding: rs(12),
                     borderWidth: 1,
-                    borderColor: (cantongqiFire?.color || colors.primary) + '36',
+                    borderColor: safeHexAlpha(cantongqiFire?.color || colors.primary, '36'),
                     marginBottom: vs(14),
                   }}
                 >
@@ -4215,7 +4215,7 @@ export const MeditationScreen = () => {
                             borderWidth: 1,
                             borderColor: current ? stageColor : 'transparent',
                             backgroundColor: current
-                              ? stageColor + '18'
+                              ? safeHexAlpha(stageColor, '18')
                               : done
                               ? safeHexAlpha(colors.success, '18', '#2E7D32')
                               : colors.card,
@@ -4272,7 +4272,7 @@ export const MeditationScreen = () => {
                       style={{
                         alignSelf: 'center',
                         marginTop: vs(10),
-                        backgroundColor: (cantongqiFire?.color || colors.primary) + '18',
+                        backgroundColor: safeHexAlpha(cantongqiFire?.color || colors.primary, '18'),
                         borderRadius: rs(999),
                         paddingHorizontal: rs(12),
                         paddingVertical: vs(5),
