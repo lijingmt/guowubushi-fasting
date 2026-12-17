@@ -102,11 +102,12 @@ export const StatsScreen: React.FC = () => {
   const isZh = isChineseLanguage(language);
   const langLower = (language || '').toLowerCase().replace(/_/g, '-');
   const isHant =
-    langLower === 'zh-hant' ||
-    langLower.startsWith('zh-hant-') ||
-    langLower.startsWith('zh-tw') ||
-    langLower.startsWith('zh-hk') ||
-    langLower.startsWith('zh-mo');
+    !langLower.startsWith('zh-hans') &&
+    (langLower === 'zh-hant' ||
+      langLower.startsWith('zh-hant-') ||
+      langLower.startsWith('zh-tw') ||
+      langLower.startsWith('zh-hk') ||
+      langLower.startsWith('zh-mo'));
   const isEs = langLower === 'es' || langLower.startsWith('es-');
   const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#2D6A4F';
   const useLb = settings.weightUnit === 'lb';

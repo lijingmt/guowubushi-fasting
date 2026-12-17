@@ -58,11 +58,12 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   const isZh = isChineseLanguage(language);
   const langLower = (language || '').toLowerCase().replace(/_/g, '-');
   const isHant =
-    langLower === 'zh-hant' ||
-    langLower.startsWith('zh-hant-') ||
-    langLower.startsWith('zh-tw') ||
-    langLower.startsWith('zh-hk') ||
-    langLower.startsWith('zh-mo');
+    !langLower.startsWith('zh-hans') &&
+    (langLower === 'zh-hant' ||
+      langLower.startsWith('zh-hant-') ||
+      langLower.startsWith('zh-tw') ||
+      langLower.startsWith('zh-hk') ||
+      langLower.startsWith('zh-mo'));
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
 

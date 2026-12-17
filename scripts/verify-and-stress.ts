@@ -23067,6 +23067,38 @@ async function main() {
     }
   );
 
+  await runSection(
+    '448. Sprint 356 — Strict zh-hans Script-Priority Guards Across All 16 Screen Modules',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const screenFiles = [
+        'HomeScreen.tsx',
+        'FastingScreen.tsx',
+        'MeditationScreen.tsx',
+        'BedtimeListeningScreen.tsx',
+        'MealsScreen.tsx',
+        'StatsScreen.tsx',
+        'HistoryScreen.tsx',
+        'SettingsScreen.tsx',
+        'FriendsScreen.tsx',
+        'FriendDetailScreen.tsx',
+        'LeaderboardScreen.tsx',
+        'RetentionScreen.tsx',
+        'JourneyScreen.tsx',
+        'QiZhengScreen.tsx',
+        'CantongqiScreen.tsx',
+        'TempleMapScreen.tsx',
+      ];
+      for (const file of screenFiles) {
+        const src = fs.readFileSync(path.join(repoRoot, 'src/screens', file), 'utf8');
+        assert.ok(
+          src.includes("!langLower.startsWith('zh-hans') &&"),
+          `Screen ${file} missing zh-hans script priority guard`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
