@@ -8070,6 +8070,38 @@ async function main() {
     assert.ok(nickFieldSrc.includes('resolvePractitionerName') && nickFieldSrc.includes('accessibilityRole="button"'), 'NicknameEditField missing resolved callsign or button a11y');
   });
 
+  await runSection('137. MeditationScreen iOS Modal-Swap Safety, Dark-Mode/i18n Leak Fixes & Core A11y', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const pb = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/i18n/uiPhrasebook.json'), 'utf8'));
+    for (const lang of ['ja', 'ko', 'fr', 'de', 'pt', 'ru', 'ar', 'it', 'hi', 'vi', 'th', 'es'] as const) {
+      const val = pb?.[lang]?.meditating;
+      assert.ok(typeof val === 'string' && val.trim().length > 0, `uiPhrasebook.${lang}.meditating missing`);
+      if (lang !== 'ja') {
+        assert.ok(!/[\u4e00-\u9fff]/.test(val), `uiPhrasebook.${lang}.meditating contains unexpected CJK: ${val}`);
+      }
+    }
+
+    const medSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    assert.ok(medSrc.includes('showsVerticalScrollIndicator={false}'), 'MeditationScreen ScrollView missing showsVerticalScrollIndicator={false}');
+    assert.ok(!medSrc.includes("o 耳根圆通"), 'MeditationScreen Spanish female safety description leaked CJK');
+    assert.ok(medSrc.includes("isDarkMode ? '#3A1925' : '#FFF2F5'"), 'MeditationScreen female safety card missing dark mode background');
+    assert.ok(!medSrc.includes(": 'meditating'}"), "MeditationScreen leaked untranslated 'meditating'");
+    assert.ok(medSrc.includes("tx(language, 'meditating')"), "MeditationScreen must localize 'meditating' via tx()");
+
+    // Verify zero synchronous setShowSoundPicker(false); openProStore( swaps
+    assert.ok(
+      !/setShowSoundPicker\(false\);\s*openProStore\(/.test(medSrc),
+      'MeditationScreen contains unsafe synchronous setShowSoundPicker(false) -> openProStore() swap'
+    );
+    const mixerModalSwaps = (medSrc.match(/scheduleModalSwap\(modalSwapTimerRef,\s*\(\)\s*=>\s*openProStore\(/g) || []).length;
+    assert.ok(mixerModalSwaps >= 3, `Expected >= 3 scheduleModalSwap openProStore guards in MeditationScreen, got ${mixerModalSwaps}`);
+
+    assert.ok(medSrc.includes('accessibilityRole="tablist"') && medSrc.includes('accessibilityRole="tab"') && medSrc.includes('accessibilityRole="radio"'), 'MeditationScreen missing tablist/tab/radio VoiceOver roles');
+    assert.ok(medSrc.includes('accessibilityState={{ expanded: showSocial }}'), 'MeditationScreen missing expanded a11y on social toggle');
+    assert.ok(medSrc.includes('marginBottom: Math.max(0, insets.bottom)'), 'MeditationScreen Dual Ambient Mixer modal missing safe-area insets.bottom');
+    assert.ok((medSrc.match(/fontVariant:\s*\['tabular-nums'\]/g) || []).length >= 3, 'MeditationScreen missing tabular-nums on statsValue/durationValue/timerValue');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

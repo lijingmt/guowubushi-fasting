@@ -1838,6 +1838,7 @@ export const MeditationScreen = () => {
     <ScrollView
       ref={scrollRef}
       style={[styles.container, { backgroundColor: colors.background }]}
+      showsVerticalScrollIndicator={false}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={[
@@ -1868,6 +1869,8 @@ export const MeditationScreen = () => {
         <View style={{ paddingHorizontal: rl.isDualColumn ? 0 : layout.contentPadding, marginBottom: rl.isCompactHeight ? vs(6) : vs(10) }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), marginBottom: vs(8) }}>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '4-0-8 呼吸动画' : tx(language, "🌬️ 4-0-8 Breath")}
               onPress={() => {
                 Haptics.selectionAsync();
                 setBreathworkInitialProtocol(settings.lifestyleMode === 'office' ? 'office_423' : 'dao_408');
@@ -1890,6 +1893,8 @@ export const MeditationScreen = () => {
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '免盘腿坐姿' : tx(language, "🪑 Chair Sit")}
               onPress={() => {
                 Haptics.selectionAsync();
                 setBreathworkInitialProtocol('office_423');
@@ -1912,6 +1917,8 @@ export const MeditationScreen = () => {
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '20分小憩' : tx(language, "🌙 Power Nap")}
               onPress={() => {
                 Haptics.selectionAsync();
                 setBreathworkInitialTab('nap');
@@ -1933,6 +1940,8 @@ export const MeditationScreen = () => {
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '免费导读' : tx(language, "🎧 Free Guides")}
               onPress={() => {
                 Haptics.selectionAsync();
                 setAudioGuideInitialTrackId(undefined);
@@ -1977,7 +1986,13 @@ export const MeditationScreen = () => {
                   </Text>
                 </View>
                 <TouchableOpacity
-                  onPress={() => setActiveConfigSheet('savePresetSheet')}
+                  accessibilityRole="button"
+                  accessibilityLabel={isZh ? '保存当前预设' : tx(language, "+ Save")}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setActiveConfigSheet('savePresetSheet');
+                  }}
                   style={{
                     paddingHorizontal: rs(9),
                     paddingVertical: vs(4),
@@ -1994,6 +2009,7 @@ export const MeditationScreen = () => {
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
+                accessibilityRole="tablist"
                 contentContainerStyle={{ gap: rs(8) }}
               >
                 {presets.map((preset) => {
@@ -2001,9 +2017,13 @@ export const MeditationScreen = () => {
                     activeMode === preset.mode &&
                     selectedDuration === preset.durationMin &&
                     scriptureId === preset.scriptureId;
+                  const presetLabel = getMeditationPresetLabel(preset, language);
                   return (
                     <TouchableOpacity
                       key={preset.id}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: isSelected }}
+                      accessibilityLabel={presetLabel}
                       onPress={() => applyPreset(preset)}
                       style={{
                         paddingHorizontal: rs(12),
@@ -2021,7 +2041,7 @@ export const MeditationScreen = () => {
                           color: isSelected ? colors.primary : colors.text,
                         }}
                       >
-                        {getMeditationPresetLabel(preset, language)}
+                        {presetLabel}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -2032,7 +2052,16 @@ export const MeditationScreen = () => {
             <View style={rl.isDualColumn ? { flex: 1, gap: vs(8) } : { gap: rl.isCompactHeight ? vs(7) : vs(10) }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8) }}>
                 <TouchableOpacity
-                  onPress={() => setActiveConfigSheet('modeSheet')}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    isZh
+                      ? getMeditationModeMeta(activeMode).titleZh.split('·')[0].trim()
+                      : tx(language, getMeditationModeMeta(activeMode).titleEn)
+                  }
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setActiveConfigSheet('modeSheet');
+                  }}
                   style={{
                     flex: 1,
                     minWidth: rs(92),
@@ -2056,7 +2085,18 @@ export const MeditationScreen = () => {
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  onPress={() => setActiveConfigSheet('scriptureSheet')}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    scriptureId === 'none'
+                      ? isZh
+                        ? '经文：关'
+                        : tx(language, "Sutra: Off")
+                      : `${getScriptureShortLabel(activeScriptureMeta, language)}${scriptureRate !== 1 ? ` · ${formatScriptureRateLabel(scriptureRate)}` : ''}`
+                  }
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setActiveConfigSheet('scriptureSheet');
+                  }}
                   style={{
                     flex: 1,
                     minWidth: rs(110),
@@ -2082,7 +2122,14 @@ export const MeditationScreen = () => {
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  onPress={() => setActiveConfigSheet('soundSheet')}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    backgroundSound === 'none' ? (isZh ? '声景与语音' : tx(language, "Sound/Voice")) : getSoundLabel(backgroundSound)
+                  }
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setActiveConfigSheet('soundSheet');
+                  }}
                   style={{
                     flex: 1,
                     minWidth: rs(96),
@@ -2106,6 +2153,18 @@ export const MeditationScreen = () => {
 
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: rs(8) }}>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: !focusStageMode }}
+                  accessibilityLabel={
+                    focusStageMode
+                      ? isZh
+                        ? '展开全部功法与详细混音参数'
+                        : tx(language, "Show full controls ▾")
+                      : isZh
+                      ? '收起至极简禅境视图'
+                      : tx(language, "Collapse to Focus Stage ▴")
+                  }
+                  hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
                   onPress={() => {
                     Haptics.selectionAsync();
                     setFocusStageMode((prev) => !prev);
@@ -2124,7 +2183,11 @@ export const MeditationScreen = () => {
                 </TouchableOpacity>
 
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={isZh ? '经文多音字注音' : tx(language, "Annotated Reader")}
+                  hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
                   onPress={() => {
+                    Haptics.selectionAsync();
                     const target =
                       activeMixTrackId ??
                       (scriptureId !== 'none' && scriptureId !== 'all_mix'
@@ -2146,6 +2209,12 @@ export const MeditationScreen = () => {
                 const covSummary = buildScriptureListeningSummary(scriptureListeningStats, language);
                 return (
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      isZh
+                        ? `经典听经覆盖 ${covSummary.coveredClassics}/${covSummary.totalClassics} 部`
+                        : txf(language, "Classics {0}/{1}", covSummary.coveredClassics, covSummary.totalClassics)
+                    }
                     onPress={() => {
                       Haptics.selectionAsync();
                       setShowScriptureStatsModal(true);
@@ -2190,6 +2259,8 @@ export const MeditationScreen = () => {
               {isZh && (
                 <>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel="18经典白话有声导读 & 枕边夜话"
                     onPress={() => {
                       Haptics.selectionAsync();
                       setAudioGuideInitialTrackId(
@@ -2220,6 +2291,8 @@ export const MeditationScreen = () => {
                   </TouchableOpacity>
 
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel="睡前听经馆"
                     onPress={() => {
                       Haptics.selectionAsync();
                       navigation.navigate('BedtimeListening');
@@ -2249,6 +2322,20 @@ export const MeditationScreen = () => {
 
               {sleepTimerState.active && (
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    isZh
+                      ? '睡前听经定时'
+                      : txf(
+                          language,
+                          "🌙 Sleep Timer · {0}",
+                          sleepTimerState.mode === 'end_of_pass'
+                            ? 'After current pass'
+                            : sleepTimerState.remainingMs !== null
+                            ? formatSleepCountdown(sleepTimerState.remainingMs)
+                            : ''
+                        )
+                  }
                   onPress={() => {
                     Haptics.selectionAsync();
                     setActiveConfigSheet('scriptureSheet');
@@ -2296,8 +2383,14 @@ export const MeditationScreen = () => {
         <View style={{ paddingHorizontal: layout.contentPadding, marginBottom: vs(8) }}>
           {settings.vitalityProfile === 'female_cycle' ? (
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={
+                settings.cyclePauseActive
+                  ? isZh ? '生理期温养暂停中（7日免费护航）' : isEs ? 'Descanso Menstrual Activo' : tx(language, "Period Rest Mode Active (7d Free)")
+                  : isZh ? '女性模式禁用炼精化气（生理安全保护）' : isEs ? 'Práctica Desactivada por Seguridad' : tx(language, "Female Cycle-Safe Sanctuary")
+              }
               style={{
-                backgroundColor: '#FFF2F5',
+                backgroundColor: isDarkMode ? '#3A1925' : '#FFF2F5',
                 borderRadius: rs(16),
                 padding: rs(14),
                 borderWidth: 1.5,
@@ -2333,16 +2426,16 @@ export const MeditationScreen = () => {
                       : tx(language, "⛔ SAFETY NOTICE · BREATH-HOLD DISABLED")}
                   </Text>
                 </View>
-                <Text style={{ fontSize: fs(15), fontWeight: '800', color: '#8E1F40' }}>
+                <Text style={{ fontSize: fs(15), fontWeight: '800', color: isDarkMode ? '#FFD1DF' : '#8E1F40' }}>
                   {settings.cyclePauseActive
                     ? isZh ? '生理期温养暂停中（7日免费护航）' : isEs ? 'Descanso Menstrual Activo' : tx(language, "Period Rest Mode Active (7d Free)")
                     : isZh ? '女性模式禁用炼精化气（生理安全保护）' : isEs ? 'Práctica Desactivada por Seguridad' : tx(language, "Female Cycle-Safe Sanctuary")}
                 </Text>
-                <Text style={{ fontSize: fs(12), color: '#6E233A', marginTop: vs(3), lineHeight: fs(17) }}>
+                <Text style={{ fontSize: fs(12), color: isDarkMode ? '#F2B8C9' : '#6E233A', marginTop: vs(3), lineHeight: fs(17) }}>
                   {isZh
                     ? '为保护盆底肌张力与 HPO 轴节律，女性已默认禁止炼精化气；可免费使用 7 日经期暂停、一念代万念或进阶「耳根圆通」。'
                     : isEs
-                    ? 'Protege suelo pélvico y hormonas. Usa la Pausa Menstrual gratis o 耳根圆通 abajo.'
+                    ? 'Protege suelo pélvico y hormonas. Usa la Pausa Menstrual gratis o Meditación Auditiva abajo.'
                     : tx(language, "Protects pelvic-floor & HPO rhythm. Use Free Period Rest, Still-Mind, or Ear-Organ meditation below.")}
                 </Text>
               </View>
@@ -2361,6 +2454,14 @@ export const MeditationScreen = () => {
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={
+                isZh
+                  ? '男性晨起炼精化气'
+                  : isEs
+                  ? 'Ritual Vital Masculino'
+                  : txf(language, "🌅 MALE URGE SURFING · {0}D STREAK", vitalityStats.currentStreak)
+              }
               style={{
                 backgroundColor: colors.card,
                 borderRadius: rs(16),
@@ -3903,6 +4004,9 @@ export const MeditationScreen = () => {
               )}
 
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '切换混音' : tx(language, "Mixer")}
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 style={{
                   backgroundColor: colors.backgroundSecondary,
                   borderRadius: rs(10),
@@ -3910,7 +4014,10 @@ export const MeditationScreen = () => {
                   paddingVertical: vs(7),
                   marginBottom: vs(14),
                 }}
-                onPress={() => setShowSoundPicker(true)}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setShowSoundPicker(true);
+                }}
               >
                 <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary }}>
                   🎧 {isZh ? '背景音' : isEs ? 'Fondo' : tx(language, "Sound")}: {getSoundLabel(backgroundSound)} · {isZh ? '切换混音' : isEs ? 'Cambiar' : tx(language, "Mixer")} ›
@@ -3951,6 +4058,9 @@ export const MeditationScreen = () => {
                     {modeMeta.icon} {isZh ? `当前模式：${modeMeta.titleZh}` : isEs ? `Modo: ${modeMeta.titleEs}` : txf(language, "Mode: {0}", modeMeta.titleEn)}
                   </Text>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={isZh ? '切回常规' : isEs ? 'Clásico' : tx(language, "Reset ✕")}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     onPress={() => {
                       Haptics.selectionAsync();
                       activeModeRef.current = 'standard';
@@ -3964,42 +4074,48 @@ export const MeditationScreen = () => {
                 </View>
               );
             })()}
-            <View style={styles.durationsGrid}>
-              {DURATIONS.map((duration) => (
-                <TouchableOpacity
-                  key={duration}
-                  style={[
-                    styles.durationCard,
-                    selectedDuration === duration
-                      ? { backgroundColor: colors.primary }
-                      : { backgroundColor: colors.card },
-                  ]}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    setSelectedDuration(duration);
-                    saveSettings(duration);
-                  }}
-                >
-                  <View style={styles.durationContent}>
-                    <Text
-                      style={[
-                        styles.durationValue,
-                        { color: selectedDuration === duration ? '#fff' : colors.text },
-                      ]}
-                    >
-                      {duration}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.durationLabel,
-                        { color: selectedDuration === duration ? '#fff' : colors.textSecondary },
-                      ]}
-                    >
-                      {(language === 'zh' || language === 'zh-Hant') ? '分钟' : 'm'}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-              ))}
+            <View accessibilityRole="tablist" style={styles.durationsGrid}>
+              {DURATIONS.map((duration) => {
+                const selected = selectedDuration === duration;
+                return (
+                  <TouchableOpacity
+                    key={duration}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={`${duration} ${getMinutesLabel()}`}
+                    style={[
+                      styles.durationCard,
+                      selected
+                        ? { backgroundColor: colors.primary }
+                        : { backgroundColor: colors.card },
+                    ]}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setSelectedDuration(duration);
+                      saveSettings(duration);
+                    }}
+                  >
+                    <View style={styles.durationContent}>
+                      <Text
+                        style={[
+                          styles.durationValue,
+                          { color: selected ? '#fff' : colors.text },
+                        ]}
+                      >
+                        {duration}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.durationLabel,
+                          { color: selected ? '#fff' : colors.textSecondary },
+                        ]}
+                      >
+                        {(language === 'zh' || language === 'zh-Hant') ? '分钟' : 'm'}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
 
             <TouchableOpacity
@@ -4047,11 +4163,17 @@ export const MeditationScreen = () => {
       {/* Social panel */}
       <View style={[styles.socialSection, { marginHorizontal: layout.contentPadding, marginTop: vs(12) }]}>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showSocial }}
+          accessibilityLabel={`${social.onlineCount} ${isZh ? '人打坐中' : language === 'es' ? 'meditando' : tx(language, 'meditating')}`}
           style={[styles.socialToggle, { backgroundColor: colors.card }]}
-          onPress={() => setShowSocial(!showSocial)}
+          onPress={() => {
+            Haptics.selectionAsync();
+            setShowSocial(!showSocial);
+          }}
         >
           <Text style={[styles.socialToggleText, { color: colors.text }]}>
-            👥 {social.onlineCount} {(language === 'zh' || language === 'zh-Hant') ? '人打坐中' : language === 'es' ? 'meditando' : 'meditating'}
+            👥 {social.onlineCount} {(language === 'zh' || language === 'zh-Hant') ? '人打坐中' : language === 'es' ? 'meditando' : tx(language, 'meditating')}
           </Text>
           <Text style={[styles.socialToggleArrow, { color: colors.textSecondary }]}>
             {showSocial ? '▼' : '▶'}
@@ -4068,6 +4190,8 @@ export const MeditationScreen = () => {
 
       {/* 分享按钮 */}
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={meditationShareCopy.bottomShareCta}
         style={[styles.shareButton, { backgroundColor: colors.primary }]}
         onPress={() => {
           Haptics.selectionAsync();
@@ -4086,6 +4210,13 @@ export const MeditationScreen = () => {
 
       {isBillingEnabled && (
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={
+            isZh
+              ? '静坐圆满，随喜奉茶'
+              : tx(language, "🪷 Mindful calm — buy the creator a cup of tea →")
+          }
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           onPress={() => {
             Haptics.selectionAsync();
             openProStore();
@@ -4111,7 +4242,7 @@ export const MeditationScreen = () => {
         onRequestClose={() => setShowSoundPicker(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: rs(360), maxHeight: '86%' }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: rs(360), maxHeight: '86%', marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isZh ? '🎧 双轨氛围混音台' : isEs ? '🎧 Mezclador Ambiental' : tx(language, "🎧 Dual Ambient Mixer")}
             </Text>
@@ -4122,44 +4253,51 @@ export const MeditationScreen = () => {
                 {!isLiteUnlocked ? ' (Lite 🔒)' : ''}
               </Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6), marginBottom: vs(12) }}>
-                {MIXER_PRESETS.map((preset) => (
-                  <TouchableOpacity
-                    key={preset.id}
-                    style={{
-                      paddingHorizontal: rs(10),
-                      paddingVertical: vs(6),
-                      borderRadius: rs(10),
-                      borderWidth: 1,
-                      borderColor: colors.primary + '55',
-                      backgroundColor: colors.primary + '14',
-                    }}
-                    onPress={() => {
-                      Haptics.selectionAsync();
-                      if (!isLiteUnlocked) {
-                        setShowSoundPicker(false);
-                        openProStore(
-                          isZh
-                            ? '白噪音双轨混音台与禅意预设属于雅致版 Lite / 全享 Pro 体验'
-                            : isEs
-                            ? 'Los preajustes duales requieren NoonFast Lite o Pro.'
-                            : tx(language, "Dual-track mixer presets require NoonFast Lite or Pro."),
-                          'lite'
-                        );
-                        return;
-                      }
-                      setBackgroundSound(preset.soundA);
-                      setSecondarySound(preset.soundB);
-                      setPrimaryVolume(preset.volA);
-                      setSecondaryVolume(preset.volB);
-                      void persistMixer({ soundA: preset.soundA, soundB: preset.soundB, volA: preset.volA, volB: preset.volB });
-                      syncLiveAudioIfRunning(preset.soundA, preset.soundB, preset.volA, preset.volB);
-                    }}
-                  >
-                    <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
-                      {isZh ? preset.zh : isEs ? preset.es : tx(language, preset.en)}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+                {MIXER_PRESETS.map((preset) => {
+                  const presetTitle = isZh ? preset.zh : isEs ? preset.es : tx(language, preset.en);
+                  return (
+                    <TouchableOpacity
+                      key={preset.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={presetTitle}
+                      style={{
+                        paddingHorizontal: rs(10),
+                        paddingVertical: vs(6),
+                        borderRadius: rs(10),
+                        borderWidth: 1,
+                        borderColor: colors.primary + '55',
+                        backgroundColor: colors.primary + '14',
+                      }}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        if (!isLiteUnlocked) {
+                          setShowSoundPicker(false);
+                          scheduleModalSwap(modalSwapTimerRef, () =>
+                            openProStore(
+                              isZh
+                                ? '白噪音双轨混音台与禅意预设属于雅致版 Lite / 全享 Pro 体验'
+                                : isEs
+                                ? 'Los preajustes duales requieren NoonFast Lite o Pro.'
+                                : tx(language, "Dual-track mixer presets require NoonFast Lite or Pro."),
+                              'lite'
+                            )
+                          );
+                          return;
+                        }
+                        setBackgroundSound(preset.soundA);
+                        setSecondarySound(preset.soundB);
+                        setPrimaryVolume(preset.volA);
+                        setSecondaryVolume(preset.volB);
+                        void persistMixer({ soundA: preset.soundA, soundB: preset.soundB, volA: preset.volA, volB: preset.volB });
+                        syncLiveAudioIfRunning(preset.soundA, preset.soundB, preset.volA, preset.volB);
+                      }}
+                    >
+                      <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
+                        {presetTitle}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </ScrollView>
 
               <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.text, marginBottom: vs(6) }}>
@@ -4169,6 +4307,9 @@ export const MeditationScreen = () => {
                 {VOLUME_STEPS.map((vol) => (
                   <TouchableOpacity
                     key={`va-${vol}`}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: primaryVolume === vol }}
+                    accessibilityLabel={`${Math.round(vol * 100)}%`}
                     style={{
                       flex: 1,
                       paddingVertical: vs(5),
@@ -4192,6 +4333,9 @@ export const MeditationScreen = () => {
               {(Object.keys(BACKGROUND_SOUNDS) as BackgroundSound[]).map((sound) => (
                 <TouchableOpacity
                   key={`a-${sound}`}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: backgroundSound === sound }}
+                  accessibilityLabel={getSoundLabel(sound)}
                   style={[
                     styles.soundOption,
                     { backgroundColor: colors.backgroundSecondary, padding: rs(11), marginBottom: vs(5) },
@@ -4221,6 +4365,9 @@ export const MeditationScreen = () => {
                 {VOLUME_STEPS.map((vol) => (
                   <TouchableOpacity
                     key={`vb-${vol}`}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: isLiteUnlocked && secondaryVolume === vol }}
+                    accessibilityLabel={`${Math.round(vol * 100)}%`}
                     style={{
                       flex: 1,
                       paddingVertical: vs(5),
@@ -4232,11 +4379,13 @@ export const MeditationScreen = () => {
                       Haptics.selectionAsync();
                       if (!isLiteUnlocked) {
                         setShowSoundPicker(false);
-                        openProStore(
-                          isZh
-                            ? '白噪音双轨叠加与独立音量调节属于雅致版 Lite / 全享 Pro'
-                            : tx(language, "Dual-track ambient sound mixer requires NoonFast Lite or Pro."),
-                          'lite'
+                        scheduleModalSwap(modalSwapTimerRef, () =>
+                          openProStore(
+                            isZh
+                              ? '白噪音双轨叠加与独立音量调节属于雅致版 Lite / 全享 Pro'
+                              : tx(language, "Dual-track ambient sound mixer requires NoonFast Lite or Pro."),
+                            'lite'
+                          )
                         );
                         return;
                       }
@@ -4254,6 +4403,9 @@ export const MeditationScreen = () => {
               {(Object.keys(BACKGROUND_SOUNDS) as BackgroundSound[]).map((sound) => (
                 <TouchableOpacity
                   key={`b-${sound}`}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: isLiteUnlocked && secondarySound === sound }}
+                  accessibilityLabel={getSoundLabel(sound)}
                   style={[
                     styles.soundOption,
                     { backgroundColor: colors.backgroundSecondary, padding: rs(11), marginBottom: vs(5) },
@@ -4263,13 +4415,15 @@ export const MeditationScreen = () => {
                     Haptics.selectionAsync();
                     if (!isLiteUnlocked && sound !== 'none') {
                       setShowSoundPicker(false);
-                      openProStore(
-                        isZh
-                          ? '白噪音双轨混音台（如雨声 + 虫鸣）属于雅致版 Lite / 全享 Pro'
-                          : isEs
-                          ? 'La segunda pista ambiental requiere NoonFast Lite o Pro.'
-                          : tx(language, "Dual-track ambient sound mixer requires NoonFast Lite or Pro."),
-                        'lite'
+                      scheduleModalSwap(modalSwapTimerRef, () =>
+                        openProStore(
+                          isZh
+                            ? '白噪音双轨混音台（如雨声 + 虫鸣）属于雅致版 Lite / 全享 Pro'
+                            : isEs
+                            ? 'La segunda pista ambiental requiere NoonFast Lite o Pro.'
+                            : tx(language, "Dual-track ambient sound mixer requires NoonFast Lite or Pro."),
+                          'lite'
+                        )
                       );
                       return;
                     }
@@ -4289,8 +4443,13 @@ export const MeditationScreen = () => {
             </ScrollView>
 
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '完成混音' : isEs ? 'Listo' : tx(language, "Done")}
               style={[styles.modalCloseButton, { backgroundColor: colors.primary }]}
-              onPress={() => setShowSoundPicker(false)}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setShowSoundPicker(false);
+              }}
             >
               <Text style={[styles.modalCloseButtonText, { color: '#FFFFFF' }]}>
                 {isZh ? '完成混音' : isEs ? 'Listo' : tx(language, "Done")}
@@ -4631,6 +4790,7 @@ const styles = StyleSheet.create({
   statsValue: {
     fontSize: fs(36),
     fontWeight: 'bold',
+    fontVariant: ['tabular-nums'],
   },
   statsLabel: {
     fontSize: fs(14),
@@ -4689,6 +4849,7 @@ const styles = StyleSheet.create({
   durationValue: {
     fontSize: fs(18),
     fontWeight: 'bold',
+    fontVariant: ['tabular-nums'],
   },
   durationLabel: {
     fontSize: fs(14),
