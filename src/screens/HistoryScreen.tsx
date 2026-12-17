@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Pressable, Modal, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
@@ -13,6 +13,8 @@ import { tx } from '../i18n/uiPhrasebook';
 
 type HistoryFilter = 'all' | 'checkins' | 'fasts';
 
+const INITIAL_CHECKIN_LIMIT = 60;
+
 const ZH_WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
 const EN_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const ES_WEEKDAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
@@ -25,6 +27,7 @@ export const HistoryScreen: React.FC = () => {
   const isHant = language === 'zh-Hant';
   const isEs = language === 'es';
   const [filter, setFilter] = useState<HistoryFilter>('all');
+  const [showAllCheckIns, setShowAllCheckIns] = useState(false);
   const [editingFast, setEditingFast] = useState<FastingSession | null>(null);
   const [editStartMs, setEditStartMs] = useState(0);
   const [editEndMs, setEditEndMs] = useState(0);
@@ -106,6 +109,9 @@ export const HistoryScreen: React.FC = () => {
 
   const showFasts = filter === 'all' || filter === 'fasts';
   const showCheckIns = filter === 'all' || filter === 'checkins';
+  const displayedRecords = showAllCheckIns
+    ? sortedRecords
+    : sortedRecords.slice(0, INITIAL_CHECKIN_LIMIT);
 
   return (
     <ScrollView
@@ -248,30 +254,59 @@ export const HistoryScreen: React.FC = () => {
               <Text style={[styles.emptyHint, { color: colors.textLight }]}>{t.startFirstDay}</Text>
             </Card>
           ) : (
-            sortedRecords.map((record) => (
-              <Card key={record.id} style={styles.recordCard}>
-                <View style={styles.recordHeader}>
-                  <Text style={[styles.recordDate, { color: colors.text }]}>
-                    {formatDate(record.date)}
-                  </Text>
-                  <View
-                    style={[
-                      styles.statusBadge,
-                      { backgroundColor: record.completed ? colors.success : colors.divider },
-                    ]}
-                  >
-                    <Text style={[styles.statusText, { color: record.completed ? '#fff' : colors.textSecondary }]}>
-                      {record.completed ? `✅ ${t.completed}` : `😔 ${t.notCompletedLabel}`}
+            <>
+              {displayedRecords.map((record) => (
+                <Card key={record.id} style={styles.recordCard}>
+                  <View style={styles.recordHeader}>
+                    <Text style={[styles.recordDate, { color: colors.text }]}>
+                      {formatDate(record.date)}
                     </Text>
+                    <View
+                      style={[
+                        styles.statusBadge,
+                        { backgroundColor: record.completed ? colors.success : colors.divider },
+                      ]}
+                    >
+                      <Text style={[styles.statusText, { color: record.completed ? '#fff' : colors.textSecondary }]}>
+                        {record.completed ? `✅ ${t.completed}` : `😔 ${t.notCompletedLabel}`}
+                      </Text>
+                    </View>
                   </View>
-                </View>
-                {record.notes && (
-                  <Text style={[styles.recordNotes, { color: colors.textSecondary }]}>
-                    {typeof record.notes === 'string' ? record.notes : JSON.stringify(record.notes)}
-                  </Text>
-                )}
-              </Card>
-            ))
+                  {record.notes && (
+                    <Text style={[styles.recordNotes, { color: colors.textSecondary }]}>
+                      {typeof record.notes === 'string' ? record.notes : JSON.stringify(record.notes)}
+                    </Text>
+                  )}
+                </Card>
+              ))}
+              {!showAllCheckIns && sortedRecords.length > INITIAL_CHECKIN_LIMIT && (() => {
+                const showAllLabel = `${isHant ? '顯示全部' : isZh ? '显示全部' : tx(language, 'Show All')} (${sortedRecords.length})`;
+                return (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={showAllLabel}
+                    onPress={() => {
+                      void Haptics.selectionAsync().catch(() => {});
+                      setShowAllCheckIns(true);
+                    }}
+                    style={{
+                      marginTop: 4,
+                      marginBottom: 8,
+                      paddingVertical: 11,
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      borderColor: safeHexAlpha(colors.primary, '44'),
+                      backgroundColor: safeHexAlpha(colors.primary, '12'),
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Text style={{ fontSize: 13.5, fontWeight: '700', color: colors.primary }}>
+                      {showAllLabel}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })()}
+            </>
           )}
         </>
       )}
@@ -284,6 +319,11 @@ export const HistoryScreen: React.FC = () => {
         onRequestClose={() => setEditingFast(null)}
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setEditingFast(null)}
+          />
           <View style={{ width: '100%', maxWidth: 350, borderRadius: 20, padding: 18, backgroundColor: colors.card }}>
             <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: 8 }}>
               {isHant ? '✏️ 修改歷史斷食起止時間' : isZh ? '✏️ 修改历史断食起止时间' : tx(language, "✏️ Edit Fast Window")}
@@ -312,7 +352,9 @@ export const HistoryScreen: React.FC = () => {
                   accessibilityLabel={`${isHant ? '調整開始時間' : isZh ? '调整开始时间' : tx(language, "Shift Start")} ${b.label}`}
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {});
-                    setEditStartMs((prev) => Math.min(editEndMs - 60000, prev + b.delta));
+                    setEditStartMs((prev) =>
+                      Math.max(editEndMs - 168 * 3600000, Math.min(editEndMs - 60000, prev + b.delta))
+                    );
                   }}
                   style={{
                     paddingHorizontal: 10,
@@ -380,7 +422,9 @@ export const HistoryScreen: React.FC = () => {
                   try {
                     const validated = validateEditedFastingWindow(editStartMs, editEndMs, Date.now());
                     await updateFastingSessionTimes(editingFast.id, validated.startTime, validated.endTime);
-                    setEditingFast(null);
+                    if (isMountedRef.current) {
+                      setEditingFast(null);
+                    }
                     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
                   } catch {
                     // keep modal open if update fails

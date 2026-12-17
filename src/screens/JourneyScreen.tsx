@@ -18,6 +18,15 @@ export const JourneyScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
   const [activeTab, setActiveTab] = useState<JourneyTab>('pilgrimage');
+  const [visitedTabs, setVisitedTabs] = useState<Record<JourneyTab, boolean>>({
+    pilgrimage: true,
+    leaderboard: false,
+    buddies: false,
+  });
+  const handleSelectTab = (tabId: JourneyTab) => {
+    setActiveTab(tabId);
+    setVisitedTabs((prev) => (prev[tabId] ? prev : { ...prev, [tabId]: true }));
+  };
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isHant = language === 'zh-Hant';
 
@@ -78,7 +87,7 @@ export const JourneyScreen: React.FC = () => {
                 ]}
                 onPress={() => {
                   void Haptics.selectionAsync().catch(() => {});
-                  setActiveTab(tab.id);
+                  handleSelectTab(tab.id);
                 }}
                 activeOpacity={0.8}
               >
@@ -100,9 +109,21 @@ export const JourneyScreen: React.FC = () => {
       </View>
 
       <View style={styles.content}>
-        {activeTab === 'pilgrimage' && <TempleMapScreen embedded />}
-        {activeTab === 'leaderboard' && <LeaderboardScreen embedded />}
-        {activeTab === 'buddies' && <FriendsScreen embedded />}
+        {visitedTabs.pilgrimage && (
+          <View style={[styles.tabPane, activeTab !== 'pilgrimage' && styles.tabPaneHidden]}>
+            <TempleMapScreen embedded />
+          </View>
+        )}
+        {visitedTabs.leaderboard && (
+          <View style={[styles.tabPane, activeTab !== 'leaderboard' && styles.tabPaneHidden]}>
+            <LeaderboardScreen embedded />
+          </View>
+        )}
+        {visitedTabs.buddies && (
+          <View style={[styles.tabPane, activeTab !== 'buddies' && styles.tabPaneHidden]}>
+            <FriendsScreen embedded />
+          </View>
+        )}
       </View>
     </View>
   );
@@ -111,6 +132,12 @@ export const JourneyScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  tabPane: {
+    flex: 1,
+  },
+  tabPaneHidden: {
+    display: 'none',
   },
   segmentWrapper: {
     paddingHorizontal: rs(16),

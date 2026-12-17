@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -11,6 +11,7 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
+import { safeHexAlpha as themeSafeHexAlpha } from '../theme/colors';
 import { isChineseLanguage } from '../utils/date';
 import {
   MERIDIAN_SLOTS,
@@ -32,15 +33,21 @@ export const QiZhengScreen: React.FC = () => {
   const [now, setNow] = useState(() => new Date());
   const [origin, setOrigin] = useState<QiZhengCycleOrigin>('sunrise_6');
   const [selectedHour, setSelectedHour] = useState<number>(() => new Date().getHours());
+  const userPinnedHourRef = useRef(false);
 
-  useForegroundInterval(() => setNow(new Date()), 30000);
+  useForegroundInterval(() => {
+    const nextNow = new Date();
+    setNow(nextNow);
+    if (!userPinnedHourRef.current) {
+      setSelectedHour(nextNow.getHours());
+    }
+  }, 30000);
 
   const currentHour = now.getHours();
   const schedule = useMemo(() => getQiZheng24HourSchedule(now, origin), [now, origin]);
   const selected = schedule[selectedHour] || schedule[0];
 
-  const safeHexAlpha = (hex: string, alpha: string, fallback = '#2D6A4F'): string =>
-    `${/^#[0-9A-Fa-f]{6}$/.test(hex) ? hex : fallback}${alpha}`;
+  const safeHexAlpha = themeSafeHexAlpha;
 
   const rawWidth = rl.isDualColumn ? rl.columnWidth : rl.effectiveContentWidth;
   const safeWidth = Number.isFinite(rawWidth) ? rawWidth : 340;
@@ -120,6 +127,7 @@ export const QiZhengScreen: React.FC = () => {
             style={[styles.nowBtn, { borderColor: colors.primary }]}
             onPress={() => {
               void Haptics.selectionAsync().catch(() => {});
+              userPinnedHourRef.current = false;
               setSelectedHour(currentHour);
             }}
           >
@@ -229,9 +237,11 @@ export const QiZhengScreen: React.FC = () => {
               key={`hit-${slot.hour}`}
               accessibilityRole="tab"
               accessibilityState={{ selected: slot.hour === selectedHour }}
-              accessibilityLabel={`${slot.hour}:00`}
+              accessibilityLabel={`${slot.hour}:00 · ${isZh ? slot.meridian.organShortZh : tx(language, slot.meridian.organShortEn)}`}
+              hitSlop={{ top: 5, bottom: 5, left: 5, right: 5 }}
               onPress={() => {
                 void Haptics.selectionAsync().catch(() => {});
+                userPinnedHourRef.current = true;
                 setSelectedHour(slot.hour);
               }}
               style={{
@@ -336,7 +346,7 @@ export const QiZhengScreen: React.FC = () => {
               key={`row-${slot.hour}`}
               accessibilityRole="radio"
               accessibilityState={{ checked: isSel }}
-              accessibilityLabel={`${slot.hour}:00`}
+              accessibilityLabel={`${slot.hour}:00 · ${isZh ? slot.meridian.organShortZh : tx(language, slot.meridian.organShortEn)}`}
               style={[
                 styles.timelineRow,
                 {
@@ -346,6 +356,7 @@ export const QiZhengScreen: React.FC = () => {
               ]}
               onPress={() => {
                 void Haptics.selectionAsync().catch(() => {});
+                userPinnedHourRef.current = true;
                 setSelectedHour(slot.hour);
               }}
             >

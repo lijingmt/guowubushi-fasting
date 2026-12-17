@@ -14035,6 +14035,36 @@ async function main() {
     );
   });
 
+  await runSection('259. Sprint 167 — JourneyScreen Lazy Tab-State Preservation, HistoryScreen Check-In Pagination & Modal Dismiss, QiZheng Live Hour Rollover', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const journeySrc = fs.readFileSync(path.join(repoRoot, 'src/screens/JourneyScreen.tsx'), 'utf8');
+    assert.ok(
+      journeySrc.includes('visitedTabs') &&
+        journeySrc.includes('tabPaneHidden') &&
+        journeySrc.includes("display: 'none'"),
+      'JourneyScreen.tsx missing lazy tab-state preservation'
+    );
+
+    const histSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/HistoryScreen.tsx'), 'utf8');
+    assert.ok(
+      histSrc.includes('INITIAL_CHECKIN_LIMIT') &&
+        histSrc.includes('showAllCheckIns') &&
+        histSrc.includes('StyleSheet.absoluteFill') &&
+        histSrc.includes('168 * 3600000') &&
+        histSrc.includes('if (isMountedRef.current)'),
+      'HistoryScreen.tsx missing check-in pagination, backdrop modal dismiss, 168h clamp, or mounted guard'
+    );
+
+    const qzSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/QiZhengScreen.tsx'), 'utf8');
+    assert.ok(
+      qzSrc.includes('themeSafeHexAlpha') &&
+        qzSrc.includes('userPinnedHourRef') &&
+        qzSrc.includes('hitSlop={{ top: 5, bottom: 5, left: 5, right: 5 }}'),
+      'QiZhengScreen.tsx missing themeSafeHexAlpha delegation, userPinnedHourRef rollover guard, or dial hitSlop'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
