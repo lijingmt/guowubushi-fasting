@@ -16484,6 +16484,135 @@ async function main() {
     );
   });
 
+  await runSection('305. Sprint 213 — PartyKit Offline-Socket Preservation, Calendar-Strict Stats/Buddy & usePartyKit/SocialContext Hardening', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    // 1) PartyKit offline message keeps connectionUsers bound while clearing onlineUsers
+    const room = new MockRoom();
+    const server = new FastingServer(room as any);
+    await server.onStart();
+
+    const connA = new MockConnection('conn_A');
+    const connB = new MockConnection('conn_B');
+    room.addConnection(connA);
+    room.addConnection(connB);
+
+    await server.onMessage(
+      JSON.stringify({
+        type: 'online',
+        payload: { id: 'user_a', nickname: 'Alice', activity: 'meditation', startedAt: Date.now() },
+      }),
+      connA as any
+    );
+    assert.ok(server.state.onlineUsers['user_a']);
+    assert.equal(server.state.connectionUsers['conn_A'], 'user_a');
+
+    await server.onMessage(JSON.stringify({ type: 'offline', userId: 'user_a' }), connA as any);
+    assert.equal(server.state.onlineUsers['user_a'], undefined);
+    assert.equal(server.state.connectionUsers['conn_A'], 'user_a');
+
+    await server.onMessage(
+      JSON.stringify({
+        type: 'friendRequest',
+        payload: { fromUserId: 'user_b', fromNickname: 'Bob', toUserId: 'user_a' },
+      }),
+      connB as any
+    );
+    assert.equal(connA.sent.some((m) => m.type === 'friendRequestReceived' && m.request?.fromUserId === 'user_b'), true);
+
+    // 2) Calendar-strict normalizeSharedStats, bidi practitionerTag & friendEncouragement, & lightBuddyLamp
+    const normalized = server.normalizeSharedStats({
+      userId: 'user_a',
+      nickname: 'Alice',
+      streak: 5,
+      totalMeditationMinutes: 120,
+      totalMerit: 50,
+      meditationSessionCount: 4,
+      longestMeditationSession: 30,
+      totalMeditationDays: 4,
+      practitionerTag: '少林\u202E居士',
+      practiceStartDate: '2026-02-31',
+      dailyCurve: [
+        { date: '2026-02-31', fasting: 1, meditation: 30 },
+        { date: '2026-12-17', fasting: 1, meditation: 30 },
+      ],
+      monthlyCurve: [
+        { month: '2026-00', fastingDays: 5, meditationMinutes: 50 },
+        { month: '2026-13', fastingDays: 5, meditationMinutes: 50 },
+        { month: '2026-12', fastingDays: 10, meditationMinutes: 200 },
+      ],
+    });
+    assert.equal(normalized?.practitionerTag, '少林居士');
+    assert.equal(normalized?.practiceStartDate, undefined);
+    assert.equal(normalized?.dailyCurve?.length, 1);
+    assert.equal(normalized?.monthlyCurve?.length, 1);
+
+    await server.onMessage(
+      JSON.stringify({
+        type: 'friendEncouragement',
+        payload: {
+          fromUserId: 'user_b',
+          fromNickname: 'Bob',
+          toUserId: 'user_a',
+          toNickname: 'Alice',
+          kind: 'cheer',
+          text: '加油\u202E同行',
+        },
+      }),
+      connB as any
+    );
+    const receivedEnc = connA.sent.find((m) => m.type === 'friendEncouragementReceived');
+    assert.equal(receivedEnc?.encouragement?.text, '加油同行');
+
+    // Accept friendship, start buddy challenge, verify invalid 2026-02-31 lightBuddyLamp is ignored
+    const pendingReq = connA.sent.find((m) => m.type === 'friendRequestReceived')?.request;
+    await server.onMessage(
+      JSON.stringify({
+        type: 'friendResponse',
+        payload: { requestId: pendingReq.id, fromUserId: 'user_b', toUserId: 'user_a', status: 'accepted' },
+      }),
+      connA as any
+    );
+    await server.onMessage(
+      JSON.stringify({
+        type: 'startBuddyChallenge',
+        payload: {
+          fromUserId: 'user_b',
+          fromNickname: 'Bob',
+          toUserId: 'user_a',
+          toNickname: 'Alice',
+          durationDays: 7,
+          startDate: '2026-12-17',
+        },
+      }),
+      connB as any
+    );
+    await server.onMessage(
+      JSON.stringify({
+        type: 'lightBuddyLamp',
+        payload: { userId: 'user_a', partnerUserId: 'user_b', date: '2026-02-31' },
+      }),
+      connA as any
+    );
+    const pairKey = server.getPairKey('user_a', 'user_b');
+    assert.deepEqual(server.state.buddyChallenges[pairKey]?.litDates['user_a'], []);
+
+    // 3) Static checks on usePartyKit.ts & SocialContext.tsx
+    const pkSrc = fs.readFileSync(path.join(repoRoot, 'src/hooks/usePartyKit.ts'), 'utf8');
+    assert.ok(
+      pkSrc.includes('FORBIDDEN_RECORD_KEYS') &&
+        pkSrc.includes('Object.prototype.hasOwnProperty.call(prev, updatedUid)') &&
+        pkSrc.includes('isPlainRecord(data.request)') &&
+        pkSrc.includes('isPlainRecord(data.gift)'),
+      'usePartyKit.ts missing prototype guard or incoming record payload validation'
+    );
+
+    const socialSrc = fs.readFileSync(path.join(repoRoot, 'src/context/SocialContext.tsx'), 'utf8');
+    const goOnlineMatches = socialSrc.match(/goOnline\s*=\s*useCallback\([\s\S]*?if\s*\(!userId\)\s*return;/);
+    const goOfflineMatches = socialSrc.match(/goOffline\s*=\s*useCallback\([\s\S]*?if\s*\(!userId\)\s*return;/);
+    assert.ok(goOnlineMatches && goOfflineMatches, 'SocialContext.tsx missing !userId guard in goOnline/goOffline');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

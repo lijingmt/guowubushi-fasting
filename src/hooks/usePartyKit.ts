@@ -32,6 +32,7 @@ const QUEUEABLE_MESSAGE_TYPES = new Set([
 const SINGLETON_QUEUE_TYPES = new Set(['updateNickname', 'publish', 'shareStats']);
 const MAX_CACHED_FRIEND_STATS = 160;
 const MAX_STATS_NOT_FOUND = 200;
+const FORBIDDEN_RECORD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 function setBoundedRecord<T>(
   prev: Record<string, T>,
@@ -39,6 +40,7 @@ function setBoundedRecord<T>(
   value: T,
   maxSize: number
 ): Record<string, T> {
+  if (!key || FORBIDDEN_RECORD_KEYS.has(key)) return prev;
   const next: Record<string, T> = { ...prev };
   if (Object.prototype.hasOwnProperty.call(next, key)) {
     delete next[key];
@@ -360,7 +362,9 @@ export function usePartyKit(): UsePartyKitReturn {
                   )
                 );
                 setFriendStatsMap((prev) => {
-                  const existing = prev[updatedUid];
+                  const existing = Object.prototype.hasOwnProperty.call(prev, updatedUid)
+                    ? prev[updatedUid]
+                    : undefined;
                   if (!existing) return prev;
                   return {
                     ...prev,
@@ -398,10 +402,15 @@ export function usePartyKit(): UsePartyKitReturn {
 
             case 'friendRequestReceived':
               // Only process if this request is for me
-              if (data.request && data.request.toUserId === userIdRef.current) {
+              if (
+                isPlainRecord(data.request) &&
+                typeof data.request.id === 'string' &&
+                data.request.toUserId === userIdRef.current
+              ) {
+                const incomingReq = data.request as unknown as FriendRequest;
                 setFriendRequests((prev) => {
-                  if (prev.find((r) => r.id === data.request.id)) return prev;
-                  return [...prev, data.request];
+                  if (prev.find((r) => r.id === incomingReq.id)) return prev;
+                  return [...prev, incomingReq];
                 });
               }
               break;
@@ -421,14 +430,16 @@ export function usePartyKit(): UsePartyKitReturn {
               break;
 
             case 'userStats':
-              if (data.stats && data.stats.userId) {
+              if (isPlainRecord(data.stats) && typeof data.stats.userId === 'string' && data.stats.userId) {
+                const statsPayload = data.stats as unknown as SharedStats;
+                const statsUid = statsPayload.userId;
                 setFriendStatsMap((prev) =>
-                  setBoundedRecord(prev, data.stats.userId, data.stats, MAX_CACHED_FRIEND_STATS)
+                  setBoundedRecord(prev, statsUid, statsPayload, MAX_CACHED_FRIEND_STATS)
                 );
                 setStatsNotFoundMap((prev) => {
-                  if (!prev[data.stats.userId]) return prev;
+                  if (!Object.prototype.hasOwnProperty.call(prev, statsUid) || !prev[statsUid]) return prev;
                   const next = { ...prev };
-                  delete next[data.stats.userId];
+                  delete next[statsUid];
                   return next;
                 });
               }
@@ -487,10 +498,11 @@ export function usePartyKit(): UsePartyKitReturn {
                 hasLiveEncouragementsRef.current = true;
                 setFriendEncouragements((prev) => {
                   const existingIds = new Set(prev.map((item) => item.id));
-                  const next = [
-                    ...data.encouragements.filter((item: FriendEncouragement) => !existingIds.has(item.id)),
-                    ...prev,
-                  ];
+                  const incomingValid = (data.encouragements as unknown[]).filter(
+                    (item): item is FriendEncouragement =>
+                      isPlainRecord(item) && typeof item.id === 'string' && !existingIds.has(item.id)
+                  );
+                  const next = [...incomingValid, ...prev];
                   return next
                     .sort((a, b) => (Number.isFinite(b.timestamp) ? b.timestamp : 0) - (Number.isFinite(a.timestamp) ? a.timestamp : 0))
                     .slice(0, 100);
@@ -523,10 +535,15 @@ export function usePartyKit(): UsePartyKitReturn {
               break;
 
             case 'repairCardGiftReceived':
-              if (data.gift && data.gift.toUserId === userIdRef.current) {
+              if (
+                isPlainRecord(data.gift) &&
+                typeof data.gift.id === 'string' &&
+                data.gift.toUserId === userIdRef.current
+              ) {
+                const incomingGift = data.gift as unknown as RepairCardGift;
                 setPendingRepairGifts((prev) => {
-                  if (prev.some((g) => g.id === data.gift.id)) return prev;
-                  return [...prev, data.gift];
+                  if (prev.some((g) => g.id === incomingGift.id)) return prev;
+                  return [...prev, incomingGift];
                 });
               }
               break;

@@ -244,10 +244,12 @@ export function SocialProvider({ children }: { children: ReactNode }) {
   }, [partykitDisconnect]);
 
   const goOnline = useCallback((activity: OnlineUser['activity']) => {
+    if (!userId) return;
     partykitSendOnline(userId, nickname, activity);
   }, [userId, nickname, partykitSendOnline]);
 
   const goOffline = useCallback(() => {
+    if (!userId) return;
     partykitSendOffline(userId);
   }, [userId, partykitSendOffline]);
 

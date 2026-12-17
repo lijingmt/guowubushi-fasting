@@ -213,6 +213,14 @@ export default class FastingServer implements Party.Server {
     return trimmed.length > 0 && trimmed.length <= 100 && !FastingServer.FORBIDDEN_KEYS.has(trimmed);
   }
 
+  isValidCalendarDate(value: unknown): value is string {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const [y, m, d] = value.split("-").map(Number);
+    if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() + 1 === m && dt.getUTCDate() === d;
+  }
+
   sanitizeNickname(value: unknown, fallback = ""): string {
     if (typeof value !== "string") return fallback;
     const cleaned = value
@@ -459,9 +467,10 @@ export default class FastingServer implements Party.Server {
           const userId = typeof data.userId === "string" ? data.userId.trim() : "";
           if (!this.isSafeId(userId) || !this.verifyBoundSender(sender, userId)) break;
 
-          delete this.state.onlineUsers[userId];
-          delete this.state.connectionUsers[sender.id];
-          this.scheduleOnlineBroadcast();
+          if (Object.prototype.hasOwnProperty.call(this.state.onlineUsers, userId)) {
+            delete this.state.onlineUsers[userId];
+            this.scheduleOnlineBroadcast();
+          }
           break;
         }
 
@@ -694,7 +703,14 @@ export default class FastingServer implements Party.Server {
             toUserId,
             toNickname: this.sanitizeNickname(data.payload.toNickname, "Anonymous"),
             kind,
-            text: typeof data.payload.text === "string" ? data.payload.text.substring(0, 100) : undefined,
+            text:
+              typeof data.payload.text === "string"
+                ? data.payload.text
+                    .replace(/[\u200B-\u200D\u2060\uFEFF\u202A-\u202E\u2066-\u2069]/g, "")
+                    .replace(/[\r\n\t]+/g, " ")
+                    .trim()
+                    .substring(0, 100) || undefined
+                : undefined,
             timestamp: Date.now(),
           };
 
@@ -774,10 +790,9 @@ export default class FastingServer implements Party.Server {
           if (!this.state.friendPairs[pairKey]) break;
 
           const durationDays: 7 | 21 = data.payload?.durationDays === 21 ? 21 : 7;
-          const startDate =
-            typeof data.payload?.startDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.payload.startDate)
-              ? data.payload.startDate
-              : new Date().toISOString().slice(0, 10);
+          const startDate = this.isValidCalendarDate(data.payload?.startDate)
+            ? data.payload.startDate
+            : new Date().toISOString().slice(0, 10);
           const fromNickname = this.sanitizeNickname(data.payload?.fromNickname);
           const toNickname = this.sanitizeNickname(data.payload?.toNickname);
 
@@ -807,7 +822,7 @@ export default class FastingServer implements Party.Server {
           const partnerUserId =
             typeof data.payload?.partnerUserId === "string" ? data.payload.partnerUserId.trim() : "";
           const date = typeof data.payload?.date === "string" ? data.payload.date.trim() : "";
-          if (!this.isSafeId(userId) || !this.isSafeId(partnerUserId) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) break;
+          if (!this.isSafeId(userId) || !this.isSafeId(partnerUserId) || !this.isValidCalendarDate(date)) break;
           if (!this.bindOrVerifySender(sender, userId)) break;
 
           const pairKey = this.getPairKey(userId, partnerUserId);
@@ -1299,14 +1314,13 @@ export default class FastingServer implements Party.Server {
     const raw = payload as Partial<SharedStats>;
     if (!this.isSafeId(raw.userId)) return null;
 
-    const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-    const MONTH_RE = /^\d{4}-\d{2}$/;
+    const MONTH_RE = /^\d{4}-(?:0[1-9]|1[0-2])$/;
 
     let dailyCurve: PracticeCurveDayPoint[] | undefined;
     if (Array.isArray(raw.dailyCurve)) {
       const dayMap = new Map<string, PracticeCurveDayPoint>();
       for (const item of raw.dailyCurve) {
-        if (!item || typeof item !== "object" || typeof item.date !== "string" || !DATE_RE.test(item.date)) continue;
+        if (!item || typeof item !== "object" || !this.isValidCalendarDate(item.date)) continue;
         dayMap.set(item.date, {
           date: item.date,
           fasting: item.fasting === 1 ? 1 : 0,
@@ -1339,13 +1353,12 @@ export default class FastingServer implements Party.Server {
     }
 
     const practitionerTag =
-      typeof raw.practitionerTag === "string" && raw.practitionerTag.trim()
-        ? raw.practitionerTag.trim().substring(0, 32)
+      typeof raw.practitionerTag === "string"
+        ? this.sanitizeNickname(raw.practitionerTag).substring(0, 32) || undefined
         : undefined;
-    const practiceStartDate =
-      typeof raw.practiceStartDate === "string" && DATE_RE.test(raw.practiceStartDate)
-        ? raw.practiceStartDate
-        : undefined;
+    const practiceStartDate = this.isValidCalendarDate(raw.practiceStartDate)
+      ? raw.practiceStartDate
+      : undefined;
 
     const now = Date.now();
     return {
@@ -1480,7 +1493,11 @@ export default class FastingServer implements Party.Server {
   }
 
   broadcastAll(message: string) {
-    this.room.broadcast(message);
+    try {
+      this.room.broadcast(message);
+    } catch {
+      // Ignore transient broadcast failures so deferred timers never crash the worker
+    }
   }
 
   getPairKey(userA: string, userB: string): string {
