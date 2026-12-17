@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   TextInput,
   Alert,
+  RefreshControl,
 } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { shareAsync } from 'expo-sharing';
@@ -22,11 +23,14 @@ import { Card } from '../components/Card';
 import { AchievementShareCard } from '../components/AchievementShareCard';
 import { MeditationAnalyticsCard } from '../components/MeditationAnalyticsCard';
 import { MeditationShareCard } from '../components/MeditationShareCard';
+import { PractitionerCurveChart } from '../components/PractitionerCurveChart';
 import { getSacredSiteById } from '../data/sacredSites';
 import {
   formatTempleAffiliationBadge,
   isValidTempleAffiliation,
 } from '../utils/templeAffiliation';
+import { buildPractitionerCurvePayload } from '../utils/practitionerCurve';
+import type { SharedStats } from '../types';
 import { ACHIEVEMENTS } from '../constants/achievements';
 import { getLocalDateString, isChineseLanguage, parseLocalDate } from '../utils/date';
 import { computeWellnessSummary } from '../utils/backup';
@@ -82,6 +86,7 @@ export const StatsScreen: React.FC = () => {
     proState,
     hungerRescueCount,
     healthMetrics,
+    refreshStats,
     syncAppleHealth,
     colors,
     isDarkMode,
@@ -111,6 +116,20 @@ export const StatsScreen: React.FC = () => {
   const [showWeeklyInsight, setShowWeeklyInsight] = useState(false);
   const [showScriptureStats, setShowScriptureStats] = useState(false);
   const [showTargetModal, setShowTargetModal] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    Haptics.selectionAsync();
+    try {
+      await refreshStats();
+      if (settings.appleHealthEnabled) {
+        await syncAppleHealth();
+      }
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const practitionerBadge = useMemo(() => {
     const aff = isValidTempleAffiliation(settings.templeAffiliation)
@@ -125,6 +144,46 @@ export const StatsScreen: React.FC = () => {
       : null;
     return formatTempleAffiliationBadge(aff, affSiteName, language);
   }, [settings.templeAffiliation, isZh, language]);
+
+  const myCurveSharedStats = useMemo<SharedStats>(() => {
+    const { dailyCurve, monthlyCurve, practiceStartDate } = buildPractitionerCurvePayload(
+      checkInRecords,
+      practiceRecords
+    );
+    const meditationRecords = practiceRecords.filter((r) => r.type === 'meditation');
+    const totalMeditationMinutes = meditationRecords.reduce((sum, r) => sum + (r.duration || 0), 0);
+    const meditationSessionCount = meditationRecords.length;
+    const longestMeditationSession = meditationRecords.reduce(
+      (max, r) => Math.max(max, r.duration || 0),
+      0
+    );
+    const totalMeditationDays = new Set(meditationRecords.map((r) => r.date)).size;
+
+    return {
+      userId: 'local-practitioner',
+      nickname: '',
+      streak: stats.currentStreak,
+      totalMeditationMinutes,
+      totalMerit: 0,
+      meditationSessionCount,
+      longestMeditationSession,
+      totalMeditationDays,
+      totalFastingDays: stats.completedDays,
+      longestStreak: stats.longestStreak,
+      practitionerTag: practitionerBadge || undefined,
+      practiceStartDate,
+      dailyCurve,
+      monthlyCurve,
+      updatedAt: Date.now(),
+    };
+  }, [
+    checkInRecords,
+    practiceRecords,
+    stats.currentStreak,
+    stats.completedDays,
+    stats.longestStreak,
+    practitionerBadge,
+  ]);
   const [showReportModal, setShowReportModal] = useState(false);
   const reportCardRef = useRef<View>(null);
   const [targetWeightInput, setTargetWeightInput] = useState('');
@@ -310,6 +369,14 @@ export const StatsScreen: React.FC = () => {
       showsVerticalScrollIndicator={false}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={handleRefresh}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
+        />
+      }
         contentContainerStyle={[
           styles.content,
           {
@@ -323,10 +390,19 @@ export const StatsScreen: React.FC = () => {
     >
       <Text style={[styles.title, { color: colors.text }]}>{t.statistics}</Text>
 
-      <View style={[styles.tabContainer, { backgroundColor: colors.card }]}>
+      <View
+        style={[styles.tabContainer, { backgroundColor: colors.card }]}
+        accessibilityRole="tablist"
+      >
         <TouchableOpacity
           style={[styles.tab, viewMode === 'overview' && [styles.tabActive, { backgroundColor: colors.primary }]]}
-          onPress={() => setViewMode('overview')}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: viewMode === 'overview' }}
+          accessibilityLabel={t.overview}
+          onPress={() => {
+            Haptics.selectionAsync();
+            setViewMode('overview');
+          }}
         >
           <Text
             style={[
@@ -340,7 +416,13 @@ export const StatsScreen: React.FC = () => {
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.tab, viewMode === 'weight' && [styles.tabActive, { backgroundColor: colors.primary }]]}
-          onPress={() => setViewMode('weight')}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: viewMode === 'weight' }}
+          accessibilityLabel={isZh ? '体重·围度' : t.weight}
+          onPress={() => {
+            Haptics.selectionAsync();
+            setViewMode('weight');
+          }}
         >
           <Text
             style={[
@@ -354,7 +436,13 @@ export const StatsScreen: React.FC = () => {
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.tab, viewMode === 'wellness' && [styles.tabActive, { backgroundColor: colors.primary }]]}
-          onPress={() => setViewMode('wellness')}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: viewMode === 'wellness' }}
+          accessibilityLabel={isZh ? '身心状态' : isEs ? 'Bienestar' : tx(language, "Wellness")}
+          onPress={() => {
+            Haptics.selectionAsync();
+            setViewMode('wellness');
+          }}
         >
           <Text
             style={[
@@ -368,7 +456,13 @@ export const StatsScreen: React.FC = () => {
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.tab, viewMode === 'achievements' && [styles.tabActive, { backgroundColor: colors.primary }]]}
-          onPress={() => setViewMode('achievements')}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: viewMode === 'achievements' }}
+          accessibilityLabel={t.achievements}
+          onPress={() => {
+            Haptics.selectionAsync();
+            setViewMode('achievements');
+          }}
         >
           <Text
             style={[
@@ -384,6 +478,13 @@ export const StatsScreen: React.FC = () => {
 
       {viewMode === 'overview' && (
         <>
+          <PractitionerCurveChart
+            sharedStats={myCurveSharedStats}
+            initialMetric="meditation"
+            language={language}
+            colors={colors}
+            containerStyle={{ marginBottom: 14 }}
+          />
           <View
             style={
               rl.isDualColumn

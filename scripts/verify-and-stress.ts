@@ -7466,6 +7466,72 @@ async function main() {
     }
   });
 
+  await runSection('120. StatsScreen Pull-to-Refresh, Tab A11y & Embedded Practice Curve', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const statsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/StatsScreen.tsx'), 'utf8');
+    assert.ok(statsSrc.includes('RefreshControl'), 'StatsScreen missing RefreshControl');
+    assert.ok(statsSrc.includes('refreshStats'), 'StatsScreen missing refreshStats call');
+    assert.ok(statsSrc.includes('<PractitionerCurveChart'), 'StatsScreen missing embedded PractitionerCurveChart');
+    assert.ok(statsSrc.includes('buildPractitionerCurvePayload'), 'StatsScreen missing buildPractitionerCurvePayload');
+    assert.ok(statsSrc.includes('accessibilityRole="tablist"'), 'StatsScreen missing tablist accessibilityRole');
+    const tabMatches = statsSrc.match(/accessibilityRole="tab"/g) || [];
+    assert.equal(tabMatches.length, 4, `Expected 4 accessible tabs in StatsScreen, got ${tabMatches.length}`);
+    const stateMatches = statsSrc.match(/accessibilityState=\{\{ selected: viewMode === '/g) || [];
+    assert.equal(stateMatches.length, 4, `Expected 4 tab accessibilityState bindings in StatsScreen, got ${stateMatches.length}`);
+
+    // Round-trip payload -> render series -> momentum check
+    const today = '2026-12-16';
+    const sampleCheckIns = Array.from({ length: 20 }, (_, i) => {
+      const dateStr = addLocalDays(today, -(19 - i));
+      const completed = i % 2 === 0 || i >= 13;
+      return {
+        id: `ci_${i}`,
+        date: dateStr,
+        completed,
+        brokeAfterNoon: !completed,
+        checkInTime: Date.now() - (19 - i) * 86_400_000,
+        timestamp: Date.now() - (19 - i) * 86_400_000,
+      };
+    });
+    const samplePractices = Array.from({ length: 16 }, (_, i) => ({
+      id: `p_${i}`,
+      type: 'meditation' as const,
+      date: addLocalDays(today, -(15 - i)),
+      duration: i >= 9 ? 30 : 15,
+      timestamp: Date.now() - (15 - i) * 86_400_000,
+    }));
+    const payload = buildPractitionerCurvePayload(sampleCheckIns, samplePractices, today);
+    assert.equal(payload.dailyCurve.length, 30, 'Expected 30-day curve in StatsScreen payload');
+    assert.ok(payload.monthlyCurve.length >= 1, 'Expected at least 1 monthly point in StatsScreen payload');
+
+    const series = buildPracticeCurveRenderSeries({
+      sharedStats: {
+        userId: 'local-practitioner',
+        nickname: '',
+        streak: 7,
+        totalMeditationMinutes: 300,
+        totalMerit: 0,
+        meditationSessionCount: 16,
+        longestMeditationSession: 30,
+        totalMeditationDays: 16,
+        totalFastingDays: 14,
+        longestStreak: 10,
+        practiceStartDate: payload.practiceStartDate,
+        dailyCurve: payload.dailyCurve,
+        monthlyCurve: payload.monthlyCurve,
+        updatedAt: Date.now(),
+      },
+      timeframe: '30d',
+      metric: 'meditation',
+      language: 'en',
+    });
+    assert.equal(series.points.length, 30);
+    assert.equal(series.hasRealCurve, true);
+    const momentum = computePracticeMomentum(series.points, 'meditation');
+    assert.equal(momentum.trend, 'up');
+    assert.ok(momentum.deltaPct !== null && momentum.deltaPct > 0);
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
