@@ -69,6 +69,8 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
 }) => {
   const [windowDays, setWindowDays] = useState<7 | 14>(14);
   const [selectedDayIdx, setSelectedDayIdx] = useState<number | null>(null);
+  const [chartWidth, setChartWidth] = useState<number>(CHART_WIDTH);
+  const chartHeight = Math.max(92, Math.round(vs(98)));
   const [todayKey, setTodayKey] = useState(() => getLocalDateString());
   useForegroundInterval(() => {
     const next = getLocalDateString();
@@ -124,7 +126,8 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
         const nextIdx = resolveCurveScrubIndex(
           evt.nativeEvent.locationX,
           chartWidthRef.current,
-          pointCountRef.current
+          pointCountRef.current,
+          12 / Math.max(120, chartWidthRef.current)
         );
         if (nextIdx < 0 || nextIdx === lastScrubIdxRef.current) return;
         lastScrubIdxRef.current = nextIdx;
@@ -135,7 +138,8 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
         const nextIdx = resolveCurveScrubIndex(
           evt.nativeEvent.locationX,
           chartWidthRef.current,
-          pointCountRef.current
+          pointCountRef.current,
+          12 / Math.max(120, chartWidthRef.current)
         );
         if (nextIdx < 0 || nextIdx === lastScrubIdxRef.current) return;
         lastScrubIdxRef.current = nextIdx;
@@ -158,8 +162,8 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
   const rankBadge = getMeditationRankBadge(summary.totalMinutes, language);
 
   const curve = useMemo(
-    () => buildSmoothCurvePaths(frequencySeries, CHART_WIDTH, CHART_HEIGHT, 12, 14, 22),
-    [frequencySeries]
+    () => buildSmoothCurvePaths(frequencySeries, chartWidth, chartHeight, 12, 14, 22),
+    [frequencySeries, chartWidth, chartHeight]
   );
 
   const inspectedIdx =
@@ -383,8 +387,8 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
         <View style={[styles.chartWrap, { position: 'relative' }]}>
           <Svg
             width="100%"
-            height={vs(98)}
-            viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+            height={chartHeight}
+            viewBox={`0 0 ${chartWidth} ${chartHeight}`}
           >
             <Defs>
               <SvgLinearGradient id={medCurveGradId} x1="0" y1="0" x2="0" y2="1">
@@ -398,7 +402,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
               <SvgLine
                 x1={12}
                 y1={curve.midY}
-                x2={CHART_WIDTH - 12}
+                x2={chartWidth - 12}
                 y2={curve.midY}
                 stroke={colors.divider}
                 strokeWidth={1}
@@ -409,7 +413,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
               <SvgLine
                 x1={12}
                 y1={curve.baselineY}
-                x2={CHART_WIDTH - 12}
+                x2={chartWidth - 12}
                 y2={curve.baselineY}
                 stroke={colors.border}
                 strokeWidth={1}
@@ -475,7 +479,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
             {firstTick && Number.isFinite(firstTick.x) ? (
               <SvgText
                 x={firstTick.x}
-                y={CHART_HEIGHT - 5}
+                y={chartHeight - 5}
                 fontSize="9"
                 textAnchor="start"
                 fill={colors.textLight}
@@ -486,7 +490,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
             {midTick && Number.isFinite(midTick.x) ? (
               <SvgText
                 x={midTick.x}
-                y={CHART_HEIGHT - 5}
+                y={chartHeight - 5}
                 fontSize="9"
                 textAnchor="middle"
                 fill={colors.textLight}
@@ -497,7 +501,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
             {lastTick && Number.isFinite(lastTick.x) ? (
               <SvgText
                 x={lastTick.x}
-                y={CHART_HEIGHT - 5}
+                y={chartHeight - 5}
                 fontSize="9.5"
                 fontWeight="700"
                 textAnchor="end"
@@ -512,8 +516,11 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
           <View
             style={StyleSheet.absoluteFillObject}
             onLayout={(e) => {
-              const w = e.nativeEvent.layout.width;
-              if (w > 0) chartWidthRef.current = w;
+              const w = Math.round(e.nativeEvent.layout.width);
+              if (w >= 120) {
+                chartWidthRef.current = w;
+                setChartWidth((prev) => (Math.abs(prev - w) >= 2 ? w : prev));
+              }
             }}
             accessible
             accessibilityRole="adjustable"

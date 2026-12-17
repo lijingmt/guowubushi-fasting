@@ -550,7 +550,8 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
               style={StyleSheet.absoluteFill}
               onPress={() => setShowBackfillModal(false)}
             />
-            <View style={{ width: '100%', maxWidth: Math.min(rl.modalMaxWidth, 500), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }}>
+            <View style={{ width: '100%', maxWidth: Math.min(rl.modalMaxWidth, 500), maxHeight: '84%', borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }}>
+              <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(10) }}>
                 {isZh ? (isHant ? '補錄已完成單次斷食' : '补录已完成单次断食') : tx(language, "Log Completed Fast")}
               </Text>
@@ -599,6 +600,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                     style={{
                       flex: 1,
                       paddingVertical: vs(9),
+                      paddingHorizontal: rs(6),
                       borderRadius: rs(10),
                       alignItems: 'center',
                       backgroundColor: backfillEndedHoursAgo === opt.ago ? colors.primary : colors.backgroundSecondary,
@@ -608,7 +610,12 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                       setBackfillEndedHoursAgo(opt.ago);
                     }}
                   >
-                    <Text style={{ fontSize: fs(12), fontWeight: '700', color: backfillEndedHoursAgo === opt.ago ? '#FFF' : colors.text }}>
+                    <Text
+                      style={{ fontSize: fs(12), fontWeight: '700', color: backfillEndedHoursAgo === opt.ago ? '#FFF' : colors.text }}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.82}
+                    >
                       {opt.label}
                     </Text>
                   </TouchableOpacity>
@@ -618,20 +625,25 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel={isZh ? '取消' : tx(language, "Cancel")}
-                  style={{ flex: 1, paddingVertical: vs(11), borderRadius: rs(12), backgroundColor: colors.divider, alignItems: 'center' }}
+                  style={{ flex: 1, paddingVertical: vs(11), paddingHorizontal: rs(8), borderRadius: rs(12), backgroundColor: colors.divider, alignItems: 'center' }}
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {});
                     setShowBackfillModal(false);
                   }}
                 >
-                  <Text style={{ fontSize: fs(14), fontWeight: '700', color: colors.text }}>
+                  <Text
+                    style={{ fontSize: fs(14), fontWeight: '700', color: colors.text }}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.82}
+                  >
                     {isZh ? '取消' : tx(language, "Cancel")}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel={isZh ? (isHant ? '確認補錄' : '确认补录') : tx(language, "Save")}
-                  style={{ flex: 1, paddingVertical: vs(11), borderRadius: rs(12), backgroundColor: colors.primary, alignItems: 'center' }}
+                  style={{ flex: 1, paddingVertical: vs(11), paddingHorizontal: rs(8), borderRadius: rs(12), backgroundColor: colors.primary, alignItems: 'center' }}
                   onPress={async () => {
                     if (busyRef.current) return;
                     busyRef.current = true;
@@ -655,11 +667,17 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                     }
                   }}
                 >
-                  <Text style={{ fontSize: fs(14), fontWeight: '700', color: '#FFF' }}>
+                  <Text
+                    style={{ fontSize: fs(14), fontWeight: '700', color: '#FFF' }}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.82}
+                  >
                     {isZh ? (isHant ? '確認補錄' : '确认补录') : tx(language, "Save")}
                   </Text>
                 </TouchableOpacity>
               </View>
+              </ScrollView>
             </View>
           </View>
         </Modal>

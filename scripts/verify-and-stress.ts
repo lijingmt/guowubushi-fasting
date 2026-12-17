@@ -22501,6 +22501,33 @@ async function main() {
     }
   );
 
+  await runSection(
+    '426. Sprint 334 — MeditationAnalyticsCard 1:1 Responsive Curve SVG & Dynamic Scrubber + FastingTimerCard Scrollable Backfill Modal',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const medCardSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/MeditationAnalyticsCard.tsx'),
+        'utf8'
+      );
+      const timerCardSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/FastingTimerCard.tsx'),
+        'utf8'
+      );
+
+      assert.ok(
+        medCardSrc.includes('buildSmoothCurvePaths(frequencySeries, chartWidth, chartHeight, 12, 14, 22)') &&
+          medCardSrc.includes('viewBox={`0 0 ${chartWidth} ${chartHeight}`}') &&
+          medCardSrc.includes('12 / Math.max(120, chartWidthRef.current)') &&
+          medCardSrc.includes('setChartWidth((prev) => (Math.abs(prev - w) >= 2 ? w : prev))')
+      );
+      assert.ok(
+        timerCardSrc.includes("maxHeight: '84%'") &&
+          timerCardSrc.includes('<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">') &&
+          (timerCardSrc.match(/adjustsFontSizeToFit[\s\S]{0,80}minimumFontScale=\{0\.82\}/g) || []).length >= 3
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
