@@ -97,7 +97,16 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
     };
   }, []);
 
-  useForegroundInterval(() => setNow(new Date()), 30000);
+  useForegroundInterval(() => {
+    const nextNow = new Date();
+    setNow((prev) =>
+      prev.getMinutes() === nextNow.getMinutes() &&
+      prev.getHours() === nextNow.getHours() &&
+      prev.getDate() === nextNow.getDate()
+        ? prev
+        : nextNow
+    );
+  }, 30000);
 
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));

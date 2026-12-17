@@ -26148,6 +26148,26 @@ async function main() {
     }
   );
 
+  // 542. Foreground Interval Bailout Shields (ShichenNavigatorCard, CantongqiScreen, SundialCompassCard)
+  await runSection(
+    '542. Foreground Interval Bailout Shields (ShichenNavigatorCard, CantongqiScreen, SundialCompassCard)',
+    async () => {
+      const shichenSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/ShichenNavigatorCard.tsx'), 'utf8');
+      const cqSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/CantongqiScreen.tsx'), 'utf8');
+      const sundialSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/SundialCompassCard.tsx'), 'utf8');
+
+      assert.ok(shichenSrc.includes('prev.getHours() === nextNow.getHours()'));
+      assert.ok(
+        cqSrc.includes('prev.getMinutes() === nextNow.getMinutes() &&') &&
+          cqSrc.includes('prev.getHours() === nextNow.getHours()')
+      );
+      assert.ok(
+        sundialSrc.includes('prev.getMinutes() === nextNow.getMinutes() &&') &&
+          sundialSrc.includes('prev.getHours() === nextNow.getHours()')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

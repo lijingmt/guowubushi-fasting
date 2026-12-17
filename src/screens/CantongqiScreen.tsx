@@ -120,7 +120,16 @@ export const CantongqiScreen: React.FC = () => {
     }
   }, []);
 
-  useForegroundInterval(() => setNow(new Date()), 30000);
+  useForegroundInterval(() => {
+    const nextNow = new Date();
+    setNow((prev) =>
+      prev.getMinutes() === nextNow.getMinutes() &&
+      prev.getHours() === nextNow.getHours() &&
+      prev.getDate() === nextNow.getDate()
+        ? prev
+        : nextNow
+    );
+  }, 30000);
 
   useEffect(() => {
     if (userPinnedHourRef.current) return;

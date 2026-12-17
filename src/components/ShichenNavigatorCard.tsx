@@ -35,7 +35,16 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = React.m
   const amberTextColor = isDarkMode ? '#FBBF24' : '#B45309';
 
   const [now, setNow] = useState(() => new Date());
-  useForegroundInterval(() => setNow(new Date()), 60000);
+  useForegroundInterval(() => {
+    const nextNow = new Date();
+    setNow((prev) =>
+      prev.getHours() === nextNow.getHours() &&
+      prev.getDate() === nextNow.getDate() &&
+      prev.getMonth() === nextNow.getMonth()
+        ? prev
+        : nextNow
+    );
+  }, 60000);
   const todayStr = getLocalDateString(now);
   const storageKey = `${SHICHEN_STORAGE_PREFIX}${todayStr}`;
 
