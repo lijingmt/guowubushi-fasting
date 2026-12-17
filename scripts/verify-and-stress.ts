@@ -247,7 +247,16 @@ import {
 } from '../src/utils/scriptureListeningStats';
 import { buildLocalHealthAdvice } from '../src/utils/localHealthAdvisor';
 import { SACRED_SITES, getSacredSiteRegionTitle } from '../src/data/sacredSites';
-import { BUILTIN_MEDITATION_PRESETS, getMeditationPresetLabel } from '../src/utils/meditationPresets';
+import {
+  BUILTIN_MEDITATION_PRESETS,
+  getMeditationPresetLabel,
+  localizeBackgroundSoundLabel,
+  localizeMixerPresetLabel,
+  localizeTimerVisualMode,
+  type MixerPresetId,
+  type PresetBackgroundSound,
+  type TimerVisualModeId,
+} from '../src/utils/meditationPresets';
 import {
   SCRIPTURE_DAILY_VERSES,
   estimateActiveParagraphIndex,
@@ -24666,8 +24675,16 @@ async function main() {
       assert.ok(medSrc.includes('const zhMode = (s: string) => (isHant ? toZhHantMeditationModeText(s) : s);'));
       assert.ok(medSrc.includes('zhMode(modeMeta.titleZh)'));
       assert.ok(medSrc.includes("isHant ? '調整 ›' :"));
-      assert.ok(medSrc.includes("zh: '⏱️ 数字禅钟'") || medSrc.includes("'⏱️ 數字禪鐘'"));
-      assert.ok(medSrc.includes("'⏱️ 數字禪鐘'"));
+      const presetsSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/utils/meditationPresets.ts'),
+        'utf8'
+      );
+      assert.ok(
+        medSrc.includes('localizeTimerVisualMode') ||
+          medSrc.includes("zh: '⏱️ 数字禅钟'") ||
+          medSrc.includes("'⏱️ 數字禪鐘'")
+      );
+      assert.ok(medSrc.includes("'⏱️ 數字禪鐘'") || presetsSrc.includes("'⏱️ 數字禪鐘'"));
       assert.ok(medSrc.includes('主音軌'));
     }
   );
@@ -35955,6 +35972,174 @@ async function main() {
       assert.ok(sundialSrc.includes('localizeCompactWeekday'), 'SundialCompassCard missing localizeCompactWeekday');
       assert.ok(sundialSrc.includes('localizeWeeklyRestShort'), 'SundialCompassCard missing localizeWeeklyRestShort');
       assert.strictEqual(sundialSrc.includes('tx(language, w.en)'), false, 'SundialCompassCard still calls tx(language, w.en)');
+    }
+  );
+
+  await runSection(
+    '701. Sprint 609 — Meditation Ambient Sounds, Mixer Presets, Timer Visual Modes & Built-In Presets 16-Locale Parity',
+    () => {
+      const locales16 = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const sounds: PresetBackgroundSound[] = ['none', 'insects', 'ocean', 'rain', 'birds'];
+      const mixerIds: MixerPresetId[] = ['rainy_temple', 'dawn_coast', 'pine_mist'];
+      const visualModes: TimerVisualModeId[] = ['digital', 'incense'];
+
+      const jaKanaRe = /[\u3040-\u30ff]/;
+      const hangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+      const ruRe = /[\u0400-\u04ff]/;
+
+      for (const loc of locales16) {
+        for (const s of sounds) {
+          for (const style of ['short_icon', 'poetic'] as const) {
+            const enVal = localizeBackgroundSoundLabel(s, 'en', style);
+            const val = localizeBackgroundSoundLabel(s, loc, style);
+            assert.ok(val.trim().length > 0, `empty sound ${loc}:${s}:${style}`);
+            if (loc !== 'en') {
+              assert.notStrictEqual(val, enVal, `${loc} sound ${s}:${style} fell back to EN`);
+            }
+            if (style === 'short_icon' && s !== 'none') {
+              assert.ok(
+                val.includes('🦗') || val.includes('🌊') || val.includes('🌧️') || val.includes('🐦'),
+                `missing icon in short_icon ${loc}:${s}: ${val}`
+              );
+            }
+            if (loc === 'ja') {
+              assert.ok(jaKanaRe.test(val), `ja sound ${s}:${style} missing Kana: ${val}`);
+            } else if (loc === 'ko') {
+              assert.ok(hangulRe.test(val) && !cjkRe.test(val), `ko sound ${s}:${style} invalid Hangul/CJK: ${val}`);
+            } else if (loc === 'ar') {
+              assert.ok(arRe.test(val), `ar sound ${s}:${style} missing Arabic: ${val}`);
+            } else if (loc === 'hi') {
+              assert.ok(hiRe.test(val), `hi sound ${s}:${style} missing Devanagari: ${val}`);
+            } else if (loc === 'th') {
+              assert.ok(thRe.test(val), `th sound ${s}:${style} missing Thai: ${val}`);
+            } else if (loc === 'ru') {
+              assert.ok(ruRe.test(val), `ru sound ${s}:${style} missing Cyrillic: ${val}`);
+            }
+          }
+        }
+
+        for (const mid of mixerIds) {
+          const enPreset = localizeMixerPresetLabel(mid, 'en');
+          const valPreset = localizeMixerPresetLabel(mid, loc);
+          assert.ok(valPreset.trim().length > 0, `empty mixer preset ${loc}:${mid}`);
+          if (loc !== 'en') {
+            assert.notStrictEqual(valPreset, enPreset, `${loc} mixer preset ${mid} fell back to EN`);
+          }
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(valPreset), `ja mixer preset ${mid} missing Kana: ${valPreset}`);
+          } else if (loc === 'ko') {
+            assert.ok(hangulRe.test(valPreset) && !cjkRe.test(valPreset), `ko mixer preset ${mid} invalid Hangul/CJK: ${valPreset}`);
+          } else if (loc === 'ar') {
+            assert.ok(arRe.test(valPreset), `ar mixer preset ${mid} missing Arabic: ${valPreset}`);
+          } else if (loc === 'hi') {
+            assert.ok(hiRe.test(valPreset), `hi mixer preset ${mid} missing Devanagari: ${valPreset}`);
+          } else if (loc === 'th') {
+            assert.ok(thRe.test(valPreset), `th mixer preset ${mid} missing Thai: ${valPreset}`);
+          } else if (loc === 'ru') {
+            assert.ok(ruRe.test(valPreset), `ru mixer preset ${mid} missing Cyrillic: ${valPreset}`);
+          }
+        }
+
+        for (const vid of visualModes) {
+          const enMode = localizeTimerVisualMode(vid, 'en');
+          const valMode = localizeTimerVisualMode(vid, loc);
+          assert.ok(valMode.trim().length > 0, `empty visual mode ${loc}:${vid}`);
+          assert.ok(valMode.includes(vid === 'digital' ? '⏱️' : '🕯️'), `missing icon for ${loc}:${vid}`);
+          if (loc !== 'en') {
+            assert.notStrictEqual(valMode, enMode, `${loc} visual mode ${vid} fell back to EN`);
+          }
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(valMode), `ja visual mode ${vid} missing Kana: ${valMode}`);
+          } else if (loc === 'ko') {
+            assert.ok(hangulRe.test(valMode) && !cjkRe.test(valMode), `ko visual mode ${vid} invalid Hangul/CJK: ${valMode}`);
+          } else if (loc === 'ar') {
+            assert.ok(arRe.test(valMode), `ar visual mode ${vid} missing Arabic: ${valMode}`);
+          } else if (loc === 'hi') {
+            assert.ok(hiRe.test(valMode), `hi visual mode ${vid} missing Devanagari: ${valMode}`);
+          } else if (loc === 'th') {
+            assert.ok(thRe.test(valMode), `th visual mode ${vid} missing Thai: ${valMode}`);
+          } else if (loc === 'ru') {
+            assert.ok(ruRe.test(valMode), `ru visual mode ${vid} missing Cyrillic: ${valMode}`);
+          }
+        }
+      }
+
+      // BCP-47 variant parity: zh-Hans-TW vs zh-TW
+      assert.strictEqual(localizeBackgroundSoundLabel('rain', 'zh-Hans-TW', 'short_icon'), '🌧️ 雨声');
+      assert.strictEqual(localizeBackgroundSoundLabel('rain', 'zh-TW', 'short_icon'), '🌧️ 雨聲');
+      assert.strictEqual(localizeBackgroundSoundLabel('rain', 'zh-Hans-TW', 'poetic'), '古刹细雨');
+      assert.strictEqual(localizeBackgroundSoundLabel('rain', 'zh-TW', 'poetic'), '古剎細雨');
+      assert.strictEqual(localizeTimerVisualMode('digital', 'zh-Hans-TW'), '⏱️ 数字禅钟');
+      assert.strictEqual(localizeTimerVisualMode('digital', 'zh-TW'), '⏱️ 數字禪鐘');
+      assert.strictEqual(localizeMixerPresetLabel('rainy_temple', 'zh-Hans-TW'), '雨夜古刹');
+      assert.strictEqual(localizeMixerPresetLabel('rainy_temple', 'zh-TW'), '雨夜古剎');
+
+      // Legacy in-ID alias matches id identically across sounds, mixer presets, visual modes & built-in presets
+      for (const s of sounds) {
+        assert.strictEqual(
+          localizeBackgroundSoundLabel(s, 'in-ID', 'short_icon'),
+          localizeBackgroundSoundLabel(s, 'id', 'short_icon')
+        );
+        assert.strictEqual(
+          localizeBackgroundSoundLabel(s, 'in-ID', 'poetic'),
+          localizeBackgroundSoundLabel(s, 'id', 'poetic')
+        );
+      }
+      for (const mid of mixerIds) {
+        assert.strictEqual(localizeMixerPresetLabel(mid, 'in-ID'), localizeMixerPresetLabel(mid, 'id'));
+      }
+      for (const vid of visualModes) {
+        assert.strictEqual(localizeTimerVisualMode(vid, 'in-ID'), localizeTimerVisualMode(vid, 'id'));
+      }
+      for (const preset of BUILTIN_MEDITATION_PRESETS) {
+        const idLabel = getMeditationPresetLabel(preset, 'id' as never);
+        const inIdLabel = getMeditationPresetLabel(preset, 'in-ID' as never);
+        const enLabel = getMeditationPresetLabel(preset, 'en');
+        assert.strictEqual(inIdLabel, idLabel, `in-ID preset label mismatch for ${preset.id}`);
+        assert.notStrictEqual(idLabel, enLabel, `id preset label fell back to EN for ${preset.id}`);
+      }
+
+      // Prototype pollution / invalid sound guard
+      assert.strictEqual(localizeBackgroundSoundLabel('__proto__' as PresetBackgroundSound, 'en'), 'None');
+
+      // Static wiring & preserved invariant checks on MeditationScreen & MeditationConfigSheets
+      const medSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/MeditationScreen.tsx'),
+        'utf8'
+      );
+      const sheetsSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/MeditationConfigSheets.tsx'),
+        'utf8'
+      );
+      assert.ok(medSrc.includes('localizeBackgroundSoundLabel'), 'MeditationScreen missing localizeBackgroundSoundLabel');
+      assert.ok(medSrc.includes('localizeMixerPresetLabel'), 'MeditationScreen missing localizeMixerPresetLabel');
+      assert.ok(medSrc.includes('localizeTimerVisualMode'), 'MeditationScreen missing localizeTimerVisualMode');
+      assert.ok(medSrc.includes('Object.prototype.hasOwnProperty.call(BACKGROUND_SOUNDS, sound)'), 'MeditationScreen broke BACKGROUND_SOUNDS hasOwnProperty invariant');
+      assert.strictEqual(medSrc.includes('tx(language, modeOpt.en)'), false, 'MeditationScreen still calls tx(language, modeOpt.en)');
+      assert.strictEqual(medSrc.includes('tx(language, preset.en)'), false, 'MeditationScreen still calls tx(language, preset.en)');
+      assert.ok(sheetsSrc.includes('localizeBackgroundSoundLabel'), 'MeditationConfigSheets missing localizeBackgroundSoundLabel');
+      assert.strictEqual(sheetsSrc.includes('tx(language, sc.en)'), false, 'MeditationConfigSheets still calls tx(language, sc.en)');
     }
   );
 

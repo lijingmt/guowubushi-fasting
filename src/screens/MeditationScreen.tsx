@@ -157,8 +157,12 @@ import { ScriptureReaderModal } from '../components/ScriptureReaderModal';
 import {
   getMeditationPresetLabel,
   loadMeditationPresets,
+  localizeBackgroundSoundLabel,
+  localizeMixerPresetLabel,
+  localizeTimerVisualMode,
   saveCustomMeditationPreset,
   type MeditationPreset,
+  type MixerPresetId,
 } from '../utils/meditationPresets';
 import {
   clearNowPlayingInfo,
@@ -208,7 +212,7 @@ const BACKGROUND_SOUNDS: Record<BackgroundSound, LocalizedSoundLabel> = {
 };
 
 const MIXER_PRESETS: Array<{
-  id: string;
+  id: MixerPresetId;
   zh: string;
   zhHant: string;
   en: string;
@@ -416,16 +420,10 @@ export const MeditationScreen: React.FC = React.memo(() => {
     };
   }, []);
   const getSoundLabel = (sound: BackgroundSound) => {
-    const entry = Object.prototype.hasOwnProperty.call(BACKGROUND_SOUNDS, sound)
-      ? BACKGROUND_SOUNDS[sound]
-      : BACKGROUND_SOUNDS.none;
-    if (Object.prototype.hasOwnProperty.call(entry, language)) {
-      return entry[language];
-    }
-    if (isHant) return entry['zh-Hant'];
-    if (isZh) return entry.zh;
-    if (isEs) return entry.es;
-    return entry.en;
+    const safeSound: BackgroundSound = Object.prototype.hasOwnProperty.call(BACKGROUND_SOUNDS, sound)
+      ? sound
+      : 'none';
+    return localizeBackgroundSoundLabel(safeSound, language, 'short_icon');
   };
 
   useEffect(() => {
@@ -4009,24 +4007,19 @@ export const MeditationScreen: React.FC = React.memo(() => {
                 <MeditationAnimation soundType={backgroundSound as 'rain' | 'ocean' | 'insects' | 'birds'} />
               )}
               <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(6) }}>
-                {(
-                  [
-                    { id: 'digital', zh: isHant ? '⏱️ 數字禪鐘' : '⏱️ 数字禅钟', en: '⏱️ Digital' },
-                    { id: 'incense', zh: '🕯️ 一炷沉香', en: '🕯️ Incense' },
-                  ] as const
-                ).map((modeOpt) => {
-                  const active = timerVisualMode === modeOpt.id;
-                  const optLabel = isZh ? modeOpt.zh : tx(language, modeOpt.en);
+                {(['digital', 'incense'] as const).map((modeId) => {
+                  const active = timerVisualMode === modeId;
+                  const optLabel = localizeTimerVisualMode(modeId, language);
                   return (
                     <TouchableOpacity
-                      key={modeOpt.id}
+                      key={modeId}
                       accessibilityRole="tab"
                       accessibilityState={{ selected: active }}
                       accessibilityLabel={optLabel}
                       onPress={() => {
                         void Haptics.selectionAsync().catch(() => {});
-                        setTimerVisualMode(modeOpt.id);
-                        void persistMixer({ timerVisualMode: modeOpt.id });
+                        setTimerVisualMode(modeId);
+                        void persistMixer({ timerVisualMode: modeId });
                       }}
                       style={{
                         paddingHorizontal: rs(10),
@@ -5092,7 +5085,7 @@ export const MeditationScreen: React.FC = React.memo(() => {
               </Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6), marginBottom: vs(12) }}>
                 {MIXER_PRESETS.map((preset) => {
-                  const presetTitle = isHant ? preset.zhHant : isZh ? preset.zh : isEs ? preset.es : tx(language, preset.en);
+                  const presetTitle = localizeMixerPresetLabel(preset.id, language);
                   return (
                     <TouchableOpacity
                       key={preset.id}

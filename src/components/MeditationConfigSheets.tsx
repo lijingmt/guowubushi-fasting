@@ -61,7 +61,10 @@ import {
   loadIntlClassicsForLanguage,
 } from '../services/intlClassicsSync';
 import { ALL_MODAL_ORIENTATIONS, clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
-import type { PresetBackgroundSound } from '../utils/meditationPresets';
+import {
+  localizeBackgroundSoundLabel,
+  type PresetBackgroundSound,
+} from '../utils/meditationPresets';
 import { ZenIcon } from './ZenIcon';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
@@ -909,7 +912,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = Rea
                 <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8) }}>
                   {SOUND_CHOICES.map((sc) => {
                     const active = backgroundSound === sc.id;
-                    const scLabel = isHant ? sc.zhHant : isZh ? sc.zh : isEs ? sc.es : tx(language, sc.en);
+                    const scLabel = localizeBackgroundSoundLabel(sc.id, language, 'poetic');
                     return (
                       <TouchableOpacity
                         key={sc.id}

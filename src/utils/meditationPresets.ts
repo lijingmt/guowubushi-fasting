@@ -90,10 +90,171 @@ export const BUILTIN_MEDITATION_PRESETS: readonly MeditationPreset[] = [
 
 const BUILTIN_PRESET_IDS = new Set(BUILTIN_MEDITATION_PRESETS.map((p) => p.id));
 
-export function getMeditationPresetLabel(preset: MeditationPreset, language: Language): string {
+const BUILTIN_PRESET_LABEL_ID: Record<string, string> = {
+  preset_morning_diamond: 'Pagi · Sutra Intan 30m',
+  preset_still_amitabha: 'Namo Amitabha · 15m',
+  preset_evening_qingjing: 'Malam · Sutra Qingjing 10m',
+};
+
+type MeditationPresetExtendedLocale =
+  | 'zh'
+  | 'zh-Hant'
+  | 'en'
+  | 'es'
+  | 'ja'
+  | 'ko'
+  | 'fr'
+  | 'de'
+  | 'pt'
+  | 'it'
+  | 'ru'
+  | 'ar'
+  | 'hi'
+  | 'th'
+  | 'vi'
+  | 'id';
+
+export type MixerPresetId = 'rainy_temple' | 'dawn_coast' | 'pine_mist';
+export type TimerVisualModeId = 'digital' | 'incense';
+
+export const BACKGROUND_SOUND_LABELS_I18N: Record<
+  MeditationPresetExtendedLocale,
+  Record<PresetBackgroundSound, string>
+> = {
+  zh: { none: '无', insects: '虫鸣', ocean: '海潮', rain: '雨声', birds: '鸟鸣' },
+  'zh-Hant': { none: '無', insects: '蟲鳴', ocean: '海潮', rain: '雨聲', birds: '鳥鳴' },
+  en: { none: 'None', insects: 'Insects', ocean: 'Ocean', rain: 'Rain', birds: 'Birds' },
+  es: { none: 'Ninguno', insects: 'Insectos', ocean: 'Océano', rain: 'Lluvia', birds: 'Pájaros' },
+  ja: { none: 'なし', insects: '虫の音', ocean: '波の音', rain: '雨の音', birds: '鳥の声' },
+  ko: { none: '없음', insects: '풀벌레', ocean: '파도', rain: '빗소리', birds: '새소리' },
+  fr: { none: 'Aucun', insects: 'Insectes', ocean: 'Océan', rain: 'Pluie', birds: 'Oiseaux' },
+  de: { none: 'Ohne', insects: 'Insekten', ocean: 'Meeresrauschen', rain: 'Regen', birds: 'Vögel' },
+  pt: { none: 'Nenhum', insects: 'Insetos', ocean: 'Oceano', rain: 'Chuva', birds: 'Pássaros' },
+  it: { none: 'Nessuno', insects: 'Insetti', ocean: 'Oceano', rain: 'Pioggia', birds: 'Uccelli' },
+  ru: { none: 'Нет', insects: 'Сверчки', ocean: 'Океан', rain: 'Дождь', birds: 'Птицы' },
+  ar: { none: 'بلا', insects: 'حشرات', ocean: 'المحيط', rain: 'المطر', birds: 'الطيور' },
+  hi: { none: 'कोई नहीं', insects: 'झींगुर', ocean: 'सागर', rain: 'वर्षा', birds: 'पक्षी' },
+  th: { none: 'ไม่มี', insects: 'เสียงแมลง', ocean: 'เสียงคลื่น', rain: 'เสียงฝน', birds: 'เสียงนก' },
+  vi: { none: 'Không', insects: 'Tiếng côn trùng', ocean: 'Sóng biển', rain: 'Tiếng mưa', birds: 'Tiếng chim' },
+  id: { none: 'Tanpa', insects: 'Serangga', ocean: 'Ombak', rain: 'Hujan', birds: 'Burung' },
+};
+
+const POETIC_ZH_SOUND_LABELS: Record<'zh' | 'zh-Hant', Record<PresetBackgroundSound, string>> = {
+  zh: { none: '无背景音', rain: '古刹细雨', ocean: '沧海潮声', insects: '夏夜虫鸣', birds: '空山鸟语' },
+  'zh-Hant': { none: '無背景音', rain: '古剎細雨', ocean: '滄海潮聲', insects: '夏夜蟲鳴', birds: '空山鳥語' },
+};
+
+const SOUND_ICONS: Record<PresetBackgroundSound, string> = {
+  none: '',
+  insects: '🦗 ',
+  ocean: '🌊 ',
+  rain: '🌧️ ',
+  birds: '🐦 ',
+};
+
+function resolveMeditationPresetLocale(language?: string): MeditationPresetExtendedLocale {
+  if (isTraditionalChineseLanguage(language)) return 'zh-Hant';
+  if (isChineseLanguage(language)) return 'zh';
+  if (isSpanishLanguage(language)) return 'es';
+  const base = String(language || 'en')
+    .trim()
+    .toLowerCase()
+    .replace(/_/g, '-')
+    .split('-')[0];
+  const norm = base === 'in' ? 'id' : base;
+  return Object.prototype.hasOwnProperty.call(BACKGROUND_SOUND_LABELS_I18N, norm)
+    ? (norm as MeditationPresetExtendedLocale)
+    : 'en';
+}
+
+/**
+ * Resolves an ambient nature sound label across all 16 locales in either
+ * compact icon style (MeditationScreen chips) or poetic label style (Config sheet).
+ */
+export function localizeBackgroundSoundLabel(
+  sound: PresetBackgroundSound,
+  language?: string,
+  style: 'short_icon' | 'poetic' = 'short_icon'
+): string {
+  const safeSound: PresetBackgroundSound = VALID_BACKGROUND_SOUNDS.has(sound) ? sound : 'none';
+  const loc = resolveMeditationPresetLocale(language);
+  if (style === 'poetic' && (loc === 'zh' || loc === 'zh-Hant')) {
+    return POETIC_ZH_SOUND_LABELS[loc][safeSound];
+  }
+  const base = BACKGROUND_SOUND_LABELS_I18N[loc]?.[safeSound] ?? BACKGROUND_SOUND_LABELS_I18N.en[safeSound];
+  return style === 'short_icon' ? `${SOUND_ICONS[safeSound]}${base}` : base;
+}
+
+export const MIXER_PRESET_I18N: Record<
+  MeditationPresetExtendedLocale,
+  Record<MixerPresetId, string>
+> = {
+  zh: { rainy_temple: '雨夜古刹', dawn_coast: '晨林听涛', pine_mist: '清幽山寺' },
+  'zh-Hant': { rainy_temple: '雨夜古剎', dawn_coast: '晨林聽濤', pine_mist: '清幽山寺' },
+  en: { rainy_temple: 'Rainy Temple', dawn_coast: 'Dawn Coast', pine_mist: 'Pine Mist' },
+  es: { rainy_temple: 'Templo Lluvia', dawn_coast: 'Costa Alba', pine_mist: 'Bruma Bosque' },
+  ja: { rainy_temple: '雨夜の古寺', dawn_coast: '朝凪の海辺', pine_mist: '霧の松林' },
+  ko: { rainy_temple: '비 오는 산사', dawn_coast: '새벽 해변', pine_mist: '안개 낀 솔숲' },
+  fr: { rainy_temple: 'Temple sous la pluie', dawn_coast: 'Côte à l’aube', pine_mist: 'Brume des pins' },
+  de: { rainy_temple: 'Regentempel', dawn_coast: 'Morgenküste', pine_mist: 'Kiefernnebel' },
+  pt: { rainy_temple: 'Templo na Chuva', dawn_coast: 'Costa ao Amanhecer', pine_mist: 'Névoa de Pinheiros' },
+  it: { rainy_temple: 'Tempio nella Pioggia', dawn_coast: 'Costa all’Alba', pine_mist: 'Foschia di Pini' },
+  ru: { rainy_temple: 'Храм в дождь', dawn_coast: 'Рассветный берег', pine_mist: 'Сосновый туман' },
+  ar: { rainy_temple: 'معبد المطر', dawn_coast: 'ساحل الفجر', pine_mist: 'ضباب الصنوبر' },
+  hi: { rainy_temple: 'वर्षा मंदिर', dawn_coast: 'भोर का तट', pine_mist: 'चीड़ की धुंध' },
+  th: { rainy_temple: 'วัดในสายฝน', dawn_coast: 'ชายฝั่งยามเช้า', pine_mist: 'หมอกป่าสน' },
+  vi: { rainy_temple: 'Chùa Đêm Mưa', dawn_coast: 'Biển Bình Minh', pine_mist: 'Sương Rừng Thông' },
+  id: { rainy_temple: 'Kuil Hujan', dawn_coast: 'Pantai Fajar', pine_mist: 'Kabut Pinus' },
+};
+
+/**
+ * Resolves a dual-track ambient soundscape mixer preset name across all 16 locales.
+ */
+export function localizeMixerPresetLabel(presetId: MixerPresetId, language?: string): string {
+  const loc = resolveMeditationPresetLocale(language);
+  return MIXER_PRESET_I18N[loc]?.[presetId] ?? MIXER_PRESET_I18N.en[presetId] ?? MIXER_PRESET_I18N.en.rainy_temple;
+}
+
+export const TIMER_VISUAL_MODE_I18N: Record<
+  MeditationPresetExtendedLocale,
+  Record<TimerVisualModeId, string>
+> = {
+  zh: { digital: '⏱️ 数字禅钟', incense: '🕯️ 一炷沉香' },
+  'zh-Hant': { digital: '⏱️ 數字禪鐘', incense: '🕯️ 一炷沉香' },
+  en: { digital: '⏱️ Digital', incense: '🕯️ Incense' },
+  es: { digital: '⏱️ Temporizador', incense: '🕯️ Incienso' },
+  ja: { digital: '⏱️ デジタル', incense: '🕯️ お香タイマー' },
+  ko: { digital: '⏱️ 디지털', incense: '🕯️ 향 타이머' },
+  fr: { digital: '⏱️ Numérique', incense: '🕯️ Encens' },
+  de: { digital: '⏱️ Zeitanzeige', incense: '🕯️ Räucherstab' },
+  pt: { digital: '⏱️ Cronômetro', incense: '🕯️ Incenso' },
+  it: { digital: '⏱️ Digitale', incense: '🕯️ Incenso' },
+  ru: { digital: '⏱️ Таймер', incense: '🕯️ Благовоние' },
+  ar: { digital: '⏱️ رقمي', incense: '🕯️ بخور' },
+  hi: { digital: '⏱️ डिजिटल', incense: '🕯️ धूपबत्ती' },
+  th: { digital: '⏱️ ดิจิทัล', incense: '🕯️ จุดธูป' },
+  vi: { digital: '⏱️ Đồng hồ số', incense: '🕯️ Đốt hương' },
+  id: { digital: '⏱️ Pengatur Waktu', incense: '🕯️ Dupa' },
+};
+
+/**
+ * Resolves the Meditation countdown visual mode tab label (Digital vs Incense) across all 16 locales.
+ */
+export function localizeTimerVisualMode(modeId: TimerVisualModeId, language?: string): string {
+  const loc = resolveMeditationPresetLocale(language);
+  return TIMER_VISUAL_MODE_I18N[loc]?.[modeId] ?? TIMER_VISUAL_MODE_I18N.en[modeId];
+}
+
+export function getMeditationPresetLabel(preset: MeditationPreset, language: Language | string): string {
   if (isTraditionalChineseLanguage(language)) return preset.nameZhHant || preset.nameZh;
   if (isChineseLanguage(language)) return preset.nameZh;
   if (isSpanishLanguage(language)) return preset.nameEs || preset.nameEn || preset.nameZh;
+  if (
+    resolveMeditationPresetLocale(language) === 'id' &&
+    Object.prototype.hasOwnProperty.call(BUILTIN_PRESET_LABEL_ID, preset.id)
+  ) {
+    return BUILTIN_PRESET_LABEL_ID[preset.id];
+  }
   return tx(language, preset.nameEn || preset.nameZh);
 }
 
