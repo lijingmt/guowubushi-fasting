@@ -424,15 +424,21 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
           quality: 1,
           result: 'tmpfile',
         });
-        if (uri && (await isAvailableAsync())) {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-          await shareAsync(uri, {
-            mimeType: 'image/png',
-            dialogTitle: labels.cardHeader,
-          });
-          return;
+        if (!isMountedRef.current) return;
+        if (uri) {
+          const sharingAvailable = await isAvailableAsync();
+          if (!isMountedRef.current) return;
+          if (sharingAvailable) {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+            await shareAsync(uri, {
+              mimeType: 'image/png',
+              dialogTitle: labels.cardHeader,
+            });
+            return;
+          }
         }
       }
+      if (!isMountedRef.current) return;
       const shareDisplayName = row.disambiguator
         ? `${row.baseName} ${row.disambiguator}`
         : row.baseName;
@@ -466,7 +472,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <View style={styles.backdrop}>
+      <View style={[styles.backdrop, rl.isNarrowCover && { paddingHorizontal: rs(8) }]}>
         <Pressable
           accessible={false}
           style={StyleSheet.absoluteFill}
@@ -475,6 +481,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
         <View
           style={[
             styles.card,
+            rl.isNarrowCover && { paddingHorizontal: rs(12) },
             {
               backgroundColor: colors.card,
               borderColor: colors.border,
@@ -672,37 +679,37 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                 {/* 4-cell KPI Strip */}
                 <View style={[styles.kpiStrip, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
                   <View style={styles.kpiCell}>
-                    <Text style={[styles.kpiVal, { color: colors.primary }]} numberOfLines={1}>
+                    <Text style={[styles.kpiVal, { color: colors.primary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                       🔥 {streakVal}
                     </Text>
-                    <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1}>
+                    <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                       {labels.streak} ({labels.daysUnit})
                     </Text>
                   </View>
                   <View style={[styles.kpiDivider, { backgroundColor: colors.border }]} />
                   <View style={styles.kpiCell}>
-                    <Text style={[styles.kpiVal, { color: isDarkMode ? '#EAB85E' : '#C68B33' }]} numberOfLines={1}>
+                    <Text style={[styles.kpiVal, { color: isDarkMode ? '#EAB85E' : '#C68B33' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                       {totalFasting}
                     </Text>
-                    <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1}>
+                    <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                       {labels.fastDays}
                     </Text>
                   </View>
                   <View style={[styles.kpiDivider, { backgroundColor: colors.border }]} />
                   <View style={styles.kpiCell}>
-                    <Text style={[styles.kpiVal, { color: colors.text }]} numberOfLines={1}>
+                    <Text style={[styles.kpiVal, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                       {medCompact}
                     </Text>
-                    <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1}>
+                    <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                       {labels.medTotal}
                     </Text>
                   </View>
                   <View style={[styles.kpiDivider, { backgroundColor: colors.border }]} />
                   <View style={styles.kpiCell}>
-                    <Text style={[styles.kpiVal, { color: colors.text }]} numberOfLines={1}>
+                    <Text style={[styles.kpiVal, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                       {longestVal > 0 ? longestCompact : resolvedStats || meritVal > 0 ? `✨ ${meritVal}` : '—'}
                     </Text>
-                    <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1}>
+                    <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                       {labels.longestMerit}
                     </Text>
                   </View>
@@ -777,6 +784,8 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                       { color: isCheered ? colors.primary : colors.text },
                     ]}
                     numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
                   >
                     {isCheered ? labels.cheered : labels.cheer}
                   </Text>
@@ -797,7 +806,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                         );
                       }}
                     >
-                      <Text style={styles.primaryActionText} numberOfLines={1}>
+                      <Text style={styles.primaryActionText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                         {labels.viewProfile}
                       </Text>
                     </TouchableOpacity>
@@ -814,7 +823,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                     ]}
                     onPress={handleAddFriend}
                   >
-                    <Text style={styles.primaryActionText} numberOfLines={1}>
+                    <Text style={styles.primaryActionText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                       {friendRequested ? labels.sent : labels.addFriend}
                     </Text>
                   </TouchableOpacity>

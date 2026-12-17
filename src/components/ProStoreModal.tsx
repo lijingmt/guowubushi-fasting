@@ -715,10 +715,10 @@ export const ProStoreModal: React.FC = () => {
                       activeOpacity={0.85}
                     >
                       <Text style={styles.teaIcon}>{tip.icon}</Text>
-                      <Text style={[styles.teaTitle, { color: colors.text }]}>
+                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={[styles.teaTitle, { color: colors.text }]}>
                         {tipTitle}
                       </Text>
-                      <Text style={[styles.teaPrice, { color: colors.warning }]}>
+                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={[styles.teaPrice, { color: colors.warning }]}>
                         {tipPrice}
                       </Text>
                     </TouchableOpacity>
@@ -738,9 +738,9 @@ export const ProStoreModal: React.FC = () => {
                         ? 'El pago se carga a tu cuenta de Google Play al confirmar. Se renueva automáticamente salvo cancelación previa en Google Play → Suscripciones. Sin compromiso vitalicio.'
                         : tx(language, "Payment is charged to your Google Play account. Subscriptions auto-renew unless cancelled before period end in Google Play → Payments & subscriptions. Unlocks selected local features for the current period only (no lifetime obligation).")
                       : isHant
-                      ? '自動續期說明：確認購買（或試用期滿後）將透過 Apple ID 帳戶扣款。訂閱結束前 24 小時內將自動續費；您可隨時前往 iPhone「設定 → Apple ID → 訂閱」管理或取消。本訂閱僅提供當前週期內本地進階功能使用權，不包含終身或永久雲端承諾。'
+                      ? '自動續期說明：確認購買（或試用期滿後）將透過 Apple ID 帳戶扣款。訂閱結束前 24 小時內將自動續費；您可隨時前往裝置「設定 → Apple ID → 訂閱」管理或取消。本訂閱僅提供當前週期內本地進階功能使用權，不包含終身或永久雲端承諾。'
                       : isZh
-                      ? '自动续期说明：确认购买（或试用期满后）将通过 Apple ID 账户扣款。订阅结束前 24 小时内将自动续费；您可随时前往 iPhone「设置 → Apple ID → 订阅」管理或取消。本订阅仅提供当前周期内本地进阶功能使用权，不包含终身或永久云端承诺。'
+                      ? '自动续期说明：确认购买（或试用期满后）将通过 Apple ID 账户扣款。订阅结束前 24 小时内将自动续费；您可随时前往设备「设置 → Apple ID → 订阅」管理或取消。本订阅仅提供当前周期内本地进阶功能使用权，不包含终身或永久云端承诺。'
                       : isEs
                       ? 'El pago se carga a tu Apple ID al confirmar. Se renueva automáticamente salvo cancelación 24h antes en Ajustes → Apple ID → Suscripciones. Sin compromiso vitalicio.'
                       : tx(language, "Payment is charged to your Apple ID account. Subscriptions auto-renew unless cancelled at least 24 hours before period end in iPhone Settings → Apple ID → Subscriptions. Billing unlocks selected features for the current period only (no lifetime obligation).")}

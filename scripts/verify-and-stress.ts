@@ -20774,6 +20774,49 @@ async function main() {
     }
   );
 
+  await runSection(
+    '384. Sprint 292 — PractitionerCard Mount-Safe Sharing & Narrow-Cover KPI Fit + ProStore iPad/Foldable Polish',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const cardSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/PractitionerCardModal.tsx'),
+        'utf8'
+      );
+      assert.match(
+        cardSrc,
+        /captureRef\([\s\S]*?if\s*\(!isMountedRef\.current\)\s*return;[\s\S]*?isAvailableAsync\(\)[\s\S]*?if\s*\(!isMountedRef\.current\)\s*return;/
+      );
+      const fitMatches = cardSrc.match(/adjustsFontSizeToFit/g) || [];
+      assert.ok(
+        fitMatches.length >= 8,
+        `Expected >= 8 adjustsFontSizeToFit across KPIs/footer in PractitionerCardModal, found ${fitMatches.length}`
+      );
+      assert.ok(cardSrc.includes('rl.isNarrowCover && { paddingHorizontal: rs(8) }'));
+      assert.ok(cardSrc.includes('rl.isNarrowCover && { paddingHorizontal: rs(12) }'));
+
+      const curveSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/PractitionerCurveChart.tsx'),
+        'utf8'
+      );
+      assert.match(curveSrc, /topRow:\s*\{[\s\S]*?flexWrap:\s*'wrap'/);
+
+      const storeSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/ProStoreModal.tsx'),
+        'utf8'
+      );
+      const storeFitMatches = storeSrc.match(/adjustsFontSizeToFit/g) || [];
+      assert.ok(
+        storeFitMatches.length >= 2,
+        `Expected >= 2 adjustsFontSizeToFit in ProStoreModal tea cards, found ${storeFitMatches.length}`
+      );
+      assert.ok(storeSrc.includes('前往裝置「設定 → Apple ID → 訂閱」'));
+      assert.ok(storeSrc.includes('前往设备「设置 → Apple ID → 订阅」'));
+      assert.ok(!storeSrc.includes('前往 iPhone「設定'));
+      assert.ok(!storeSrc.includes('前往 iPhone「设置'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
