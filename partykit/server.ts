@@ -322,7 +322,8 @@ export default class FastingServer implements Party.Server {
   async onConnect(connection: Party.Connection, _ctx: Party.ConnectionContext) {
     this.cleanupStaleOnlineUsers();
     this.ensureSilentRoomToday();
-    connection.send(
+    this.safeSend(
+      connection,
       JSON.stringify({
         type: "init",
         leaderboard: this.getLeaderboard("fasting", "weekly"),
@@ -394,11 +395,15 @@ export default class FastingServer implements Party.Server {
               ? data.payload.activity
               : "meditation";
 
+          const now = Date.now();
+          const rawStartedAt = this.toNumber(data.payload?.startedAt, now);
+          const clampedStartedAt = Math.min(now + MAX_FUTURE_SKEW_MS, rawStartedAt > 0 ? rawStartedAt : now);
+
           this.state.onlineUsers[userId] = {
             id: userId,
             nickname,
             activity,
-            startedAt: this.toNumber(data.payload?.startedAt, Date.now()),
+            startedAt: clampedStartedAt,
           };
           if (nickname) {
             this.state.userNicknames[userId] = nickname;
@@ -481,7 +486,8 @@ export default class FastingServer implements Party.Server {
           const stats = this.state.userStats[targetUserId];
           const lb = this.state.leaderboard[targetUserId];
           if (stats) {
-            sender.send(
+            this.safeSend(
+              sender,
               JSON.stringify({
                 type: "userStats",
                 stats: {
@@ -492,7 +498,8 @@ export default class FastingServer implements Party.Server {
               })
             );
           } else if (lb) {
-            sender.send(
+            this.safeSend(
+              sender,
               JSON.stringify({
                 type: "userStats",
                 stats: {
@@ -510,7 +517,7 @@ export default class FastingServer implements Party.Server {
               })
             );
           } else {
-            sender.send(JSON.stringify({ type: "userStatsNotFound", userId: targetUserId }));
+            this.safeSend(sender, JSON.stringify({ type: "userStatsNotFound", userId: targetUserId }));
           }
           break;
         }
@@ -556,19 +563,20 @@ export default class FastingServer implements Party.Server {
         }
 
         case "friendResponse": {
-          const toUserId = typeof data.payload?.toUserId === "string" ? data.payload.toUserId : "";
-          const fromUserId = typeof data.payload?.fromUserId === "string" ? data.payload.fromUserId : "";
-          const requestId = typeof data.payload?.requestId === "string" ? data.payload.requestId : "";
+          const toUserId = typeof data.payload?.toUserId === "string" ? data.payload.toUserId.trim() : "";
+          const fromUserId = typeof data.payload?.fromUserId === "string" ? data.payload.fromUserId.trim() : "";
+          const requestId = typeof data.payload?.requestId === "string" ? data.payload.requestId.trim() : "";
           if (!toUserId || !fromUserId || !requestId) break;
           if (!this.bindOrVerifySender(sender, toUserId)) break;
 
           const status: FriendRequest["status"] = data.payload?.status === "accepted" ? "accepted" : "rejected";
           const requests = this.state.pendingFriendRequests[toUserId] || [];
-          const found = requests.find((r) => r.id === requestId);
-          if (found) {
-            found.status = status;
-            await this.room.storage.put(`${FRIEND_REQUEST_KEY_PREFIX}${found.toUserId}:${found.id}`, found);
-          }
+          const found = requests.find(
+            (r) => r.id === requestId && r.fromUserId === fromUserId && r.status === "pending"
+          );
+          if (!found) break;
+          found.status = status;
+          await this.room.storage.put(`${FRIEND_REQUEST_KEY_PREFIX}${found.toUserId}:${found.id}`, found);
           if (status === "accepted") {
             const pairKey = this.getPairKey(fromUserId, toUserId);
             const pair: FriendPair = {
@@ -599,10 +607,13 @@ export default class FastingServer implements Party.Server {
         case "getFriends": {
           const userId = typeof data.userId === "string" ? data.userId : this.state.connectionUsers[sender.id];
           if (!userId || !this.bindOrVerifySender(sender, userId)) break;
-          sender.send(JSON.stringify({
-            type: "friendsList",
-            friends: this.getFriendsForUser(userId),
-          }));
+          this.safeSend(
+            sender,
+            JSON.stringify({
+              type: "friendsList",
+              friends: this.getFriendsForUser(userId),
+            })
+          );
           break;
         }
 
@@ -882,6 +893,12 @@ export default class FastingServer implements Party.Server {
           classicId?: string;
           visitorId?: string;
         };
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          return new Response(
+            JSON.stringify({ ok: false, error: "Invalid request body" }),
+            { status: 400, headers: corsHeaders }
+          );
+        }
         if (body?.action === "recordClassicPlay") {
           const classicId = typeof body.classicId === "string" ? body.classicId.trim() : "";
           const visitorId = typeof body.visitorId === "string" ? body.visitorId.trim() : "anon";
@@ -1015,10 +1032,18 @@ export default class FastingServer implements Party.Server {
     return !existing || existing === userId;
   }
 
+  safeSend(connection: Party.Connection, message: string) {
+    try {
+      connection.send(message);
+    } catch {
+      // Ignore closed/broken socket errors so sibling sockets continue receiving updates
+    }
+  }
+
   sendToUser(userId: string, message: string) {
     for (const connection of this.room.getConnections()) {
       if (this.state.connectionUsers[connection.id] === userId) {
-        connection.send(message);
+        this.safeSend(connection, message);
       }
     }
   }
@@ -1128,7 +1153,8 @@ export default class FastingServer implements Party.Server {
     pool.sort((a, b) => {
       if (b.scores.primary !== a.scores.primary) return b.scores.primary - a.scores.primary;
       if (b.scores.secondary !== a.scores.secondary) return b.scores.secondary - a.scores.secondary;
-      return b.entry.lastUpdate - a.entry.lastUpdate;
+      if (b.entry.lastUpdate !== a.entry.lastUpdate) return b.entry.lastUpdate - a.entry.lastUpdate;
+      return a.entry.userId.localeCompare(b.entry.userId);
     });
 
     return pool.slice(0, 100).map((item, index) => ({
@@ -1399,15 +1425,18 @@ export default class FastingServer implements Party.Server {
   sendPendingFriendRequests(connection: Party.Connection, userId: string) {
     const requests = (this.state.pendingFriendRequests[userId] || []).filter((r) => r.status === "pending");
     for (const request of requests) {
-      connection.send(JSON.stringify({ type: "friendRequestReceived", request }));
+      this.safeSend(connection, JSON.stringify({ type: "friendRequestReceived", request }));
     }
   }
 
   sendFriendEncouragementHistory(connection: Party.Connection, userId: string) {
-    connection.send(JSON.stringify({
-      type: "friendEncouragementHistory",
-      encouragements: this.state.friendEncouragements[userId] || [],
-    }));
+    this.safeSend(
+      connection,
+      JSON.stringify({
+        type: "friendEncouragementHistory",
+        encouragements: this.state.friendEncouragements[userId] || [],
+      })
+    );
   }
 
   getFriendsForUser(userId: string) {

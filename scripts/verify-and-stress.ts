@@ -11687,6 +11687,183 @@ async function main() {
     );
   });
 
+  await runSection('220. Sprint 128 — PartyKit Security/Resilience & Core Utils Hardening', async () => {
+    // 1) PartyKit runtime tests: forged friendResponse, broken socket isolation, online clock skew clamp, POST body validation
+    const room = new MockRoom();
+    const server = new FastingServer(room as any);
+    await server.onStart();
+
+    const attackerConn = new MockConnection('attacker_s128');
+    const victimBrokenConn = new MockConnection('victim_broken_s128');
+    const victimHealthyConn = new MockConnection('victim_healthy_s128');
+    room.addConnection(attackerConn);
+    room.addConnection(victimBrokenConn);
+    room.addConnection(victimHealthyConn);
+
+    // Bind victim_healthy and attacker
+    const farFuture = Date.now() + 365 * 24 * 60 * 60 * 1000;
+    await server.onMessage(
+      JSON.stringify({ type: 'online', payload: { id: 'attacker_u', nickname: 'Attacker', activity: 'meditation', startedAt: farFuture } }),
+      attackerConn as any
+    );
+    const attackerOnline = server.state.onlineUsers['attacker_u'];
+    assert.ok(attackerOnline, 'online user should be registered');
+    assert.ok(
+      attackerOnline.startedAt <= Date.now() + 5 * 60 * 1000 + 1000,
+      'Far-future startedAt must be clamped to MAX_FUTURE_SKEW_MS'
+    );
+
+    await server.onMessage(
+      JSON.stringify({ type: 'online', payload: { id: 'victim_u', nickname: 'Victim', activity: 'fasting', startedAt: Date.now() } }),
+      victimBrokenConn as any
+    );
+    await server.onMessage(
+      JSON.stringify({ type: 'online', payload: { id: 'victim_u', nickname: 'Victim', activity: 'fasting', startedAt: Date.now() } }),
+      victimHealthyConn as any
+    );
+
+    // Forged friendResponse without pending friendRequest must NOT create friendPairs
+    await server.onMessage(
+      JSON.stringify({
+        type: 'friendResponse',
+        payload: { requestId: 'forged_req_id', fromUserId: 'victim_u', toUserId: 'attacker_u', status: 'accepted' },
+      }),
+      attackerConn as any
+    );
+    assert.equal(
+      Object.keys(server.state.friendPairs).length,
+      0,
+      'Forged friendResponse without pending request must not create friendPairs'
+    );
+
+    // Make victimBrokenConn throw on send() and verify sendToUser still delivers to victimHealthyConn
+    victimHealthyConn.sent.length = 0;
+    (victimBrokenConn as any).send = () => {
+      throw new Error('Simulated closed WebSocket');
+    };
+    server.sendToUser('victim_u', JSON.stringify({ type: 'ping_s128', ok: true }));
+    assert.equal(
+      victimHealthyConn.sent.some((m) => m.type === 'ping_s128'),
+      true,
+      'sendToUser must isolate throwing socket and still deliver to healthy sibling socket'
+    );
+
+    // onRequest POST with null or [] JSON body must return HTTP 400
+    for (const badBody of ['null', '[]']) {
+      const req = new Request('https://example.com/party/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: badBody,
+      });
+      const res = await server.onRequest(req as any);
+      assert.equal(res.status, 400, `POST body ${badBody} must return 400`);
+    }
+
+    // 2) backup.ts runtime tests: array element sanitization, default appVersion 1.0.78, corrupt wellness records
+    const parsedBackup = parseAndValidateBackupPayload(
+      JSON.stringify({
+        schemaVersion: 1,
+        data: {
+          checkInRecords: [
+            null,
+            'bad_item',
+            ['nested_array'],
+            { id: 'c1', date: '2026-12-16', completed: true, brokeAfterNoon: false, checkInTime: 1 },
+          ],
+          weightRecords: [undefined, 42, { id: 'w1', date: '2026-12-16', weight: 65 }],
+        },
+      })
+    );
+    assert.equal(parsedBackup.ok, true);
+    if (parsedBackup.ok) {
+      assert.equal(parsedBackup.payload.appVersion, '1.0.78');
+      assert.equal(parsedBackup.payload.data.checkInRecords?.length, 1);
+      assert.equal(parsedBackup.payload.data.weightRecords?.length, 1);
+    }
+
+    const wellnessSummary = computeWellnessSummary(
+      [
+        { id: 'bad_w', date: undefined as any, energy: 4, hunger: 2, mood: 4, sleep: 7.5, waistCm: 80 } as any,
+        { id: 'ok_w1', date: '2026-12-10', energy: 4, hunger: 2, mood: 4, sleep: 7.5, waistCm: 81 },
+        { id: 'ok_w2', date: '2026-12-16', energy: 5, hunger: 1, mood: 5, sleep: 8.0, waistCm: 79 },
+      ],
+      [null as any, { id: 'c1', date: '2026-12-16', completed: true, brokeAfterNoon: false, checkInTime: 1 }],
+      '2026-12-16',
+      30
+    );
+    assert.equal(wellnessSummary.totalRecords, 2);
+    assert.equal(wellnessSummary.waistDeltaCm, 2.0);
+
+    // 3) stats.ts runtime tests: corrupt weight date & NaN fastingStats & invalid standing date
+    const weightProg = computeTargetWeightProgress(
+      [
+        { id: 'bad_wt', date: undefined as any, weight: 70 },
+        { id: 'wt1', date: '2026-12-01', weight: 72 },
+        { id: 'wt2', date: '2026-12-16', weight: 69 },
+      ],
+      66
+    );
+    assert.ok(weightProg);
+    assert.equal(weightProg?.startKg, 72);
+    assert.equal(weightProg?.currentKg, 69);
+
+    const safeStats = computeUserStats({
+      checkInRecords: [],
+      weightRecords: [],
+      practiceRecords: [
+        { id: 'p_bad', type: 'standing_meditation', date: 'bad-date', duration: 15, timestamp: 1 } as any,
+        { id: 'p_ok', type: 'standing_meditation', date: '2026-12-16', duration: 20, timestamp: 2 },
+      ],
+      fastingStats: {
+        totalSessions: Number.NaN,
+        totalMinutes: -10,
+        currentStreak: Number.POSITIVE_INFINITY,
+        longestStreak: -3,
+      },
+      today: '2026-12-16',
+    });
+    assert.equal(safeStats.totalStandingMeditationDays, 1);
+    assert.equal(safeStats.totalSingleFastingSessions, 0);
+    assert.equal(safeStats.totalSingleFastingMinutes, 0);
+    assert.equal(safeStats.currentSingleFastingStreak, 0);
+    assert.equal(safeStats.longestSingleFastingStreak, 0);
+
+    // 4) leaderboardStats.ts & remoteClassicsValidator.ts runtime tests
+    const periodEntry = calculatePeriodStats(
+      'u_s128',
+      'User128',
+      [
+        { id: 'c_bad', date: undefined as any, completed: true, brokeAfterNoon: false, checkInTime: 1 },
+        { id: 'c_ok', date: '2026-12-16', completed: true, brokeAfterNoon: false, checkInTime: 1 },
+      ],
+      [
+        { id: 'p_bad', type: 'meditation', date: 123 as any, duration: 20, timestamp: 1 },
+        { id: 'p_ok', type: 'meditation', date: '2026-12-16', duration: 30, timestamp: 2 },
+      ],
+      1,
+      new Date(2026, 11, 16, 12, 0, 0)
+    );
+    assert.equal(periodEntry.fastingDaysThisWeek, 1);
+    assert.equal(periodEntry.meditationMinutesThisWeek, 30);
+
+    assert.equal(sanitizeRemoteTrack(['not', 'an', 'object'], 'v1'), null);
+    assert.equal(
+      sanitizeRemoteTrack(
+        {
+          id: 'test_track',
+          pillar: 'confucian',
+          subType: 'classic',
+          titleZh: '测试',
+          filename: '..\\evil.m4a',
+          bytes: 20000,
+          durationSec: 60,
+        },
+        'v1'
+      ),
+      null
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

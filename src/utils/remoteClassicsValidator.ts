@@ -112,7 +112,7 @@ export function sanitizeRemoteTrack(
   raw: unknown,
   fallbackTag: string
 ): DynamicClassicEntry | null {
-  if (!raw || typeof raw !== 'object') return null;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
 
   const id = typeof r.id === 'string' ? r.id.trim() : '';
@@ -133,7 +133,7 @@ export function sanitizeRemoteTrack(
   const subtitleEn = typeof r.subtitleEn === 'string' && r.subtitleEn.trim() ? r.subtitleEn.trim() : titleEn;
 
   const filename = typeof r.filename === 'string' ? r.filename.trim() : '';
-  if (!filename.endsWith('.m4a') || filename.includes('/') || filename.includes('..')) return null;
+  if (!filename.endsWith('.m4a') || filename.includes('/') || filename.includes('\\') || filename.includes('..')) return null;
 
   const releaseTag =
     typeof r.releaseTag === 'string' && r.releaseTag.trim() ? r.releaseTag.trim() : fallbackTag;

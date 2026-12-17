@@ -4,6 +4,9 @@ import { getLocalDateString, getLocalWeekKey } from './date';
 const safePositiveDuration = (duration: unknown): number =>
   typeof duration === 'number' && Number.isFinite(duration) && duration > 0 ? duration : 0;
 
+const isValidDateStr = (d: unknown): d is string =>
+  typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
+
 export function calculatePeriodStats(
   userId: string,
   nickname: string,
@@ -13,6 +16,12 @@ export function calculatePeriodStats(
   now: Date = new Date(),
 ): LeaderboardEntry {
   const today = getLocalDateString(now);
+  const safeCheckIns = Array.isArray(checkInRecords)
+    ? checkInRecords.filter((r) => Boolean(r) && typeof r === 'object' && isValidDateStr(r.date))
+    : [];
+  const safePractices = Array.isArray(practiceRecords)
+    ? practiceRecords.filter((r) => Boolean(r) && typeof r === 'object' && isValidDateStr(r.date))
+    : [];
 
   // Week: Monday to Sunday (DST-safe via YYYY-MM-DD calendar arithmetic)
   const weekStartStr = getLocalWeekKey(today);
@@ -25,25 +34,25 @@ export function calculatePeriodStats(
 
   // Fasting days in each period (deduplicated by calendar date)
   const fastingDaysThisWeek = new Set(
-    checkInRecords
+    safeCheckIns
       .filter((r) => r.completed && r.date >= weekStartStr && r.date <= today)
       .map((r) => r.date),
   ).size;
 
   const fastingDaysThisMonth = new Set(
-    checkInRecords
+    safeCheckIns
       .filter((r) => r.completed && r.date >= monthStartStr && r.date <= today)
       .map((r) => r.date),
   ).size;
 
   const fastingDaysThisYear = new Set(
-    checkInRecords
+    safeCheckIns
       .filter((r) => r.completed && r.date >= yearStartStr && r.date <= today)
       .map((r) => r.date),
   ).size;
 
   // Meditation records in each period
-  const meditationRecords = practiceRecords.filter(
+  const meditationRecords = safePractices.filter(
     (r) => r.type === 'meditation'
   );
 

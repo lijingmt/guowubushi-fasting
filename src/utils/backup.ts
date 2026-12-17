@@ -16,12 +16,19 @@ export type BackupParseResult =
   | { ok: true; payload: BackupPayload; summary: BackupSummary }
   | { ok: false; error: string };
 
+const sanitizeObjectArray = <T>(arr: unknown): T[] =>
+  Array.isArray(arr)
+    ? arr.filter((item): item is T => Boolean(item) && typeof item === 'object' && !Array.isArray(item))
+    : [];
+
+const sanitizeTypedArray = <T>(arr: T[] | undefined): T[] => sanitizeObjectArray<T>(arr);
+
 /**
  * Serializes local user records into a portable versioned JSON backup string.
  */
 export function serializeBackupPayload(
   data: BackupPayload['data'],
-  appVersion: string = '1.0.38'
+  appVersion: string = '1.0.78'
 ): string {
   const payload: BackupPayload = {
     schemaVersion: 1,
@@ -88,19 +95,19 @@ export function parseAndValidateBackupPayload(rawJson: string): BackupParseResul
   const payload: BackupPayload = {
     schemaVersion: 1,
     exportedAt: typeof candidate.exportedAt === 'number' && Number.isFinite(candidate.exportedAt) ? candidate.exportedAt : Date.now(),
-    appVersion: typeof candidate.appVersion === 'string' ? candidate.appVersion.slice(0, 32) : '1.0.44',
+    appVersion: typeof candidate.appVersion === 'string' ? candidate.appVersion.slice(0, 32) : '1.0.78',
     data: {
       settings: d.settings,
-      checkInRecords: d.checkInRecords || [],
-      mealRecords: d.mealRecords || [],
-      weightRecords: d.weightRecords || [],
-      waterRecords: d.waterRecords || [],
-      practiceRecords: d.practiceRecords || [],
-      fastingSessions: d.fastingSessions || [],
+      checkInRecords: sanitizeTypedArray(d.checkInRecords),
+      mealRecords: sanitizeTypedArray(d.mealRecords),
+      weightRecords: sanitizeTypedArray(d.weightRecords),
+      waterRecords: sanitizeTypedArray(d.waterRecords),
+      practiceRecords: sanitizeTypedArray(d.practiceRecords),
+      fastingSessions: sanitizeTypedArray(d.fastingSessions),
       retentionState: d.retentionState,
-      sacredSiteCheckIns: d.sacredSiteCheckIns || [],
-      wellnessRecords: d.wellnessRecords || [],
-      cravingEvents: (d.cravingEvents || []) as CravingEvent[],
+      sacredSiteCheckIns: sanitizeTypedArray(d.sacredSiteCheckIns),
+      wellnessRecords: sanitizeTypedArray(d.wellnessRecords),
+      cravingEvents: sanitizeObjectArray<CravingEvent>(d.cravingEvents),
       hungerRescueCount:
         typeof d.hungerRescueCount === 'number' && Number.isFinite(d.hungerRescueCount)
           ? Math.max(0, Math.floor(d.hungerRescueCount))
@@ -157,7 +164,14 @@ export function computeWellnessSummary(
   today: string = getLocalDateString(),
   windowDays: 7 | 30 | 90 = 7
 ): WellnessSummary {
-  if (!records || records.length === 0) {
+  const safeRecords = Array.isArray(records)
+    ? records.filter((r) => Boolean(r) && typeof r === 'object' && typeof r.date === 'string' && r.date.length >= 8)
+    : [];
+  const safeCheckIns = Array.isArray(checkIns)
+    ? checkIns.filter((c) => Boolean(c) && typeof c === 'object' && typeof c.date === 'string')
+    : [];
+
+  if (safeRecords.length === 0) {
     return {
       totalRecords: 0,
       recent7DaysCount: 0,
@@ -178,12 +192,12 @@ export function computeWellnessSummary(
   }
 
   const cutoff7d = addLocalDays(today, -6);
-  const recent7 = records.filter((r) => r.date >= cutoff7d && r.date <= today);
+  const recent7 = safeRecords.filter((r) => r.date >= cutoff7d && r.date <= today);
   const cutoffWindow = addLocalDays(today, -(windowDays - 1));
-  const inWindow = records.filter((r) => r.date >= cutoffWindow && r.date <= today);
-  const sample = inWindow.length > 0 ? inWindow : records;
+  const inWindow = safeRecords.filter((r) => r.date >= cutoffWindow && r.date <= today);
+  const sample = inWindow.length > 0 ? inWindow : safeRecords;
 
-  const allWaistRecords = [...records]
+  const allWaistRecords = [...safeRecords]
     .filter((r) => typeof r.waistCm === 'number' && Number.isFinite(r.waistCm) && r.waistCm > 0)
     .sort((a, b) => a.date.localeCompare(b.date));
   const windowWaistRecords = [...sample]
@@ -200,12 +214,12 @@ export function computeWellnessSummary(
       ? Number((allWaistRecords[0].waistCm! - allWaistRecords[allWaistRecords.length - 1].waistCm!).toFixed(1))
       : null;
 
-  const completedDates = new Set(checkIns.filter((c) => c.completed).map((c) => c.date));
-  const fastingWellness = records.filter((r) => completedDates.has(r.date));
-  const nonFastingWellness = records.filter((r) => !completedDates.has(r.date));
+  const completedDates = new Set(safeCheckIns.filter((c) => c.completed).map((c) => c.date));
+  const fastingWellness = safeRecords.filter((r) => completedDates.has(r.date));
+  const nonFastingWellness = safeRecords.filter((r) => !completedDates.has(r.date));
 
   return {
-    totalRecords: records.length,
+    totalRecords: safeRecords.length,
     recent7DaysCount: recent7.length,
     windowDays,
     windowCount: inWindow.length,

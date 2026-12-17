@@ -196,7 +196,9 @@ export function computeUserStats({
   const meditationStreak = computeStreakWithGrace(meditationDatesDesc, today, 0);
 
   const standingRecords = practiceRecords.filter((r) => r.type === 'standing_meditation');
-  const totalStandingMeditationDays = new Set(standingRecords.map((r) => r.date)).size;
+  const totalStandingMeditationDays = new Set(
+    standingRecords.map((r) => r.date).filter(isValidDateString)
+  ).size;
   const totalStandingMeditationMinutes = standingRecords.reduce((sum, r) => sum + safePosNum(r.duration), 0);
 
   const totalMerit = practiceRecords.reduce((sum, r) => {
@@ -231,10 +233,10 @@ export function computeUserStats({
     totalStandingMeditationMinutes,
     totalStandingMeditationDays,
     totalMerit,
-    totalSingleFastingSessions: fastingStats.totalSessions,
-    totalSingleFastingMinutes: fastingStats.totalMinutes,
-    currentSingleFastingStreak: fastingStats.currentStreak,
-    longestSingleFastingStreak: fastingStats.longestStreak,
+    totalSingleFastingSessions: Math.floor(safePosNum(fastingStats.totalSessions)),
+    totalSingleFastingMinutes: safeFastingMinutes,
+    currentSingleFastingStreak: Math.floor(safePosNum(fastingStats.currentStreak)),
+    longestSingleFastingStreak: Math.floor(safePosNum(fastingStats.longestStreak)),
     fastingCaloriesSaved,
     fastingEstimatedWeightLoss,
   };
@@ -268,11 +270,13 @@ export function build30DayHeatmap(
   protectedDates: string[] = [],
   today: string = getLocalDateString()
 ): ThirtyDayHeatmap {
-  const completedSet = new Set(checkInRecords.filter((r) => r.completed).map((r) => r.date));
+  const safeCheckIns = Array.isArray(checkInRecords) ? checkInRecords : [];
+  const safeProtected = Array.isArray(protectedDates) ? protectedDates : [];
+  const completedSet = new Set(safeCheckIns.filter((r) => r && r.completed && isValidDateString(r.date)).map((r) => r.date));
   const loggedMissedSet = new Set(
-    checkInRecords.filter((r) => !r.completed && r.brokeAfterNoon).map((r) => r.date)
+    safeCheckIns.filter((r) => r && !r.completed && r.brokeAfterNoon && isValidDateString(r.date)).map((r) => r.date)
   );
-  const protectedSet = new Set(protectedDates.filter(isValidDateString));
+  const protectedSet = new Set(safeProtected.filter(isValidDateString));
 
   const cells: HeatmapDayCell[] = [];
   let completedCount = 0;
@@ -280,7 +284,7 @@ export function build30DayHeatmap(
 
   for (let i = 29; i >= 0; i--) {
     const dateStr = addLocalDays(today, -i);
-    const dayNum = Number(dateStr.slice(8, 10));
+    const dayNum = Number(dateStr.slice(8, 10)) || 1;
     const isToday = i === 0;
     let status: HeatmapDayCell['status'] = 'empty';
     if (completedSet.has(dateStr)) {
@@ -327,7 +331,7 @@ export function computeTargetWeightProgress(
     return null;
   }
   const sorted = [...weightRecords]
-    .filter((w) => typeof w.weight === 'number' && Number.isFinite(w.weight) && w.weight > 0)
+    .filter((w) => w && isValidDateString(w.date) && typeof w.weight === 'number' && Number.isFinite(w.weight) && w.weight > 0)
     .sort((a, b) => a.date.localeCompare(b.date));
   if (sorted.length === 0) {
     return null;
