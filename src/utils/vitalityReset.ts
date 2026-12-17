@@ -1,4 +1,10 @@
-import { addLocalDays, getLocalDateString } from './date';
+import {
+  addLocalDays,
+  getLocalDateString,
+  isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
+} from './date';
 
 export type VitalityProfile = 'classic_male' | 'female_cycle';
 
@@ -321,4 +327,73 @@ const VITALITY_HANT_REGEX = new RegExp(`[${Object.keys(VITALITY_HANT_CHAR_MAP).j
 export function toZhHantVitalityText(text: string): string {
   if (!text) return '';
   return text.replace(VITALITY_HANT_REGEX, (ch) => VITALITY_HANT_CHAR_MAP[ch] ?? ch);
+}
+
+type VitalityLocaleKey =
+  | 'zh'
+  | 'zh-Hant'
+  | 'en'
+  | 'es'
+  | 'ja'
+  | 'ko'
+  | 'fr'
+  | 'de'
+  | 'pt'
+  | 'it'
+  | 'ru'
+  | 'ar'
+  | 'hi'
+  | 'th'
+  | 'vi'
+  | 'id';
+
+export const VITALITY_PROFILE_TAB_I18N: Record<
+  VitalityLocaleKey,
+  Record<VitalityProfile, string>
+> = {
+  zh: { classic_male: '☯️ 男性专属 · 炼精化气', female_cycle: '🌸 女性护航 · 已禁用' },
+  'zh-Hant': { classic_male: '☯️ 男性專屬 · 煉精化氣', female_cycle: '🌸 女性護航 · 已禁用' },
+  en: { classic_male: '☯️ Male · Vitality', female_cycle: '🌸 Female · Disabled' },
+  es: { classic_male: '☯️ Masculino · Vitalidad', female_cycle: '🌸 Femenino · Desactivado' },
+  ja: { classic_male: '☯️ 男性向け・養生法', female_cycle: '🌸 女性ケア・停止中' },
+  ko: { classic_male: '☯️ 남성 전용 · 정기 수련', female_cycle: '🌸 여성 보호 · 비활성' },
+  fr: { classic_male: '☯️ Homme · Vitalité', female_cycle: '🌸 Femme · Désactivé' },
+  de: { classic_male: '☯️ Männer · Vitalität', female_cycle: '🌸 Frauen · Deaktiviert' },
+  pt: { classic_male: '☯️ Masculino · Vitalidade', female_cycle: '🌸 Feminino · Desativado' },
+  it: { classic_male: '☯️ Uomo · Vitalità', female_cycle: '🌸 Donna · Disattivato' },
+  ru: { classic_male: '☯️ Мужской · Энергия', female_cycle: '🌸 Женский · Отключено' },
+  ar: { classic_male: '☯️ للرجال · الحيوية', female_cycle: '🌸 للنساء · معطّل' },
+  hi: { classic_male: '☯️ पुरुष · ऊर्जा साधना', female_cycle: '🌸 महिला · निष्क्रिय' },
+  th: { classic_male: '☯️ ชาย · ฟื้นฟูพลัง', female_cycle: '🌸 หญิง · ปิดใช้งาน' },
+  vi: { classic_male: '☯️ Nam giới · Dưỡng khí', female_cycle: '🌸 Nữ giới · Đã tắt' },
+  id: { classic_male: '☯️ Pria · Vitalitas', female_cycle: '🌸 Wanita · Nonaktif' },
+};
+
+function resolveVitalityLocale(language?: string): VitalityLocaleKey {
+  if (isTraditionalChineseLanguage(language)) return 'zh-Hant';
+  if (isChineseLanguage(language)) return 'zh';
+  if (isSpanishLanguage(language)) return 'es';
+  const base = String(language || 'en')
+    .trim()
+    .toLowerCase()
+    .replace(/_/g, '-')
+    .split('-')[0];
+  const norm = base === 'in' ? 'id' : base;
+  return Object.prototype.hasOwnProperty.call(VITALITY_PROFILE_TAB_I18N, norm)
+    ? (norm as VitalityLocaleKey)
+    : 'en';
+}
+
+/**
+ * Resolves the Vitality Transmutation modal profile tab label across all 16 locales.
+ */
+export function localizeVitalityProfileTab(
+  profile: VitalityProfile,
+  language?: string
+): string {
+  const loc = resolveVitalityLocale(language);
+  const dict = VITALITY_PROFILE_TAB_I18N[loc] ?? VITALITY_PROFILE_TAB_I18N.en;
+  return Object.prototype.hasOwnProperty.call(dict, profile)
+    ? dict[profile]
+    : VITALITY_PROFILE_TAB_I18N.en.classic_male;
 }

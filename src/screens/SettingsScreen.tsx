@@ -50,7 +50,13 @@ import { buildLocalHealthAdvice } from '../utils/localHealthAdvisor';
 import { getHealthConnectStatus, openAndroidHealthConnect } from '../services/nativeHealth';
 import { vs, useResponsiveLayout } from '../theme/responsive';
 import { safeHexAlpha, THEME_SKINS } from '../theme/colors';
-import { FASTING_GOALS, FASTING_TIERS, PAUSE_REASONS, toZhHantFastingRhythmText } from '../utils/fastingRhythm';
+import {
+  FASTING_GOALS,
+  FASTING_TIERS,
+  PAUSE_REASONS,
+  localizeThirdTabMode,
+  toZhHantFastingRhythmText,
+} from '../utils/fastingRhythm';
 import { getTeaSupporterBadge, isProSkin, toZhHantProCatalogText } from '../utils/proCatalog';
 import { parseAndValidateBackupPayload } from '../utils/backup';
 import { computePilgrimageProgress } from '../utils/pilgrimage';
@@ -1790,14 +1796,14 @@ export const SettingsScreen: React.FC = React.memo(() => {
           >
             {(
               [
-                { id: 'auto', zh: '智能跟随', zhHant: '智能跟隨', en: 'Auto Persona' },
-                { id: 'cantongqi', zh: '丹道参同契', zhHant: '丹道參同契', en: 'Alchemy' },
-                { id: 'meals', zh: '饮食营养', zhHant: '飲食營養', en: 'Nutrition' },
+                { id: 'auto' },
+                { id: 'cantongqi' },
+                { id: 'meals' },
               ] as const
             ).map((opt) => {
               const currentMode = settings.thirdTabMode || 'auto';
               const active = currentMode === opt.id;
-              const optLabel = isHant ? opt.zhHant : isZh ? opt.zh : tx(language, opt.en);
+              const optLabel = localizeThirdTabMode(opt.id, language);
               return (
                 <TouchableOpacity
                   key={opt.id}

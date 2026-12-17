@@ -1590,3 +1590,41 @@ export function localizePostFastEnergy(
   const dict = POST_FAST_ENERGY_I18N[loc] ?? POST_FAST_ENERGY_I18N.en;
   return Object.prototype.hasOwnProperty.call(dict, score) ? dict[score] : dict[4];
 }
+
+export type ThirdTabModeId = 'auto' | 'cantongqi' | 'meals';
+
+export const THIRD_TAB_MODE_I18N: Record<
+  FastingRhythmExtendedLocale,
+  Record<ThirdTabModeId, string>
+> = {
+  zh: { auto: '智能跟随', cantongqi: '丹道参同契', meals: '饮食营养' },
+  'zh-Hant': { auto: '智能跟隨', cantongqi: '丹道參同契', meals: '飲食營養' },
+  en: { auto: 'Auto Persona', cantongqi: 'Alchemy', meals: 'Nutrition' },
+  es: { auto: 'Automático', cantongqi: 'Alquimia', meals: 'Nutrición' },
+  ja: { auto: '自動スタイル', cantongqi: '参同契の丹道', meals: '食事と栄養' },
+  ko: { auto: '자동 맞춤', cantongqi: '참동계 단도', meals: '식단 영양' },
+  fr: { auto: 'Profil auto', cantongqi: 'Alchimie', meals: 'Alimentation' },
+  de: { auto: 'Auto-Profil', cantongqi: 'Alchemie', meals: 'Ernährung' },
+  pt: { auto: 'Perfil Auto', cantongqi: 'Alquimia', meals: 'Nutrição' },
+  it: { auto: 'Profilo Auto', cantongqi: 'Alchimia', meals: 'Nutrizione' },
+  ru: { auto: 'Автопрофиль', cantongqi: 'Алхимия', meals: 'Питание' },
+  ar: { auto: 'تلقائي', cantongqi: 'الخيمياء', meals: 'التغذية' },
+  hi: { auto: 'स्वतः शैली', cantongqi: 'रसायन योग', meals: 'पोषण' },
+  th: { auto: 'ตามโหมดอัตโนมัติ', cantongqi: 'คัมภีร์ตันเต๋า', meals: 'โภชนาการ' },
+  vi: { auto: 'Tự động theo lối', cantongqi: 'Tham Đồng Khế', meals: 'Dinh dưỡng' },
+  id: { auto: 'Otomatis', cantongqi: 'Alkimia', meals: 'Nutrisi' },
+};
+
+/**
+ * Resolves the Settings third-tab mode selector pill label across all 16 locales.
+ */
+export function localizeThirdTabMode(
+  modeId: ThirdTabModeId,
+  language?: string
+): string {
+  const loc = resolveFastingRhythmLocale(language);
+  const dict = THIRD_TAB_MODE_I18N[loc] ?? THIRD_TAB_MODE_I18N.en;
+  return Object.prototype.hasOwnProperty.call(dict, modeId)
+    ? dict[modeId]
+    : THIRD_TAB_MODE_I18N.en.auto;
+}

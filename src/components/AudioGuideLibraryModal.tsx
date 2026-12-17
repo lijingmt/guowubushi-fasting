@@ -18,6 +18,7 @@ import type { ScriptureTrackId } from '../utils/meditationScriptures';
 import {
   SCRIPTURE_AUDIO_GUIDES,
   getAudioGuidesByCategory,
+  localizeAudioGuideCategoryTab,
   toZhHantAudioGuideText,
   type AudioGuideCategory,
   type ScriptureAudioGuide,
@@ -476,14 +477,12 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = Rea
           </View>
 
           <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(10) }}>
-            {(
-              [
-                { id: 'classic_guide' as const, zh: '📖 18部经典白话导读', zhHant: '📖 18部經典白話導讀', en: '📖 18 Classic Guides' },
-                { id: 'bedtime_zen' as const, zh: '🌌 东方枕边夜话 (4集)', zhHant: '🌌 東方枕邊夜話 (4集)', en: '🌌 Bedtime Zen (4)' },
-              ]
-            ).map((opt) => {
+            {([
+              { id: 'classic_guide' as const },
+              { id: 'bedtime_zen' as const },
+            ]).map((opt) => {
               const active = category === opt.id;
-              const optLabel = isHant ? opt.zhHant : isZh ? opt.zh : tx(language, opt.en);
+              const optLabel = localizeAudioGuideCategoryTab(opt.id, language);
               return (
                 <TouchableOpacity
                   key={opt.id}

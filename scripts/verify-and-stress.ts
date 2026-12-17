@@ -96,15 +96,19 @@ import {
   localizeMealQualityTag,
   localizePhysiologicalStageShort,
   localizePostFastEnergy,
+  localizeThirdTabMode,
   localizeWeeklyRestShort,
   type HydrationQuickAddType,
   type PostFastEnergyScore,
+  type ThirdTabModeId,
 } from '../src/utils/fastingRhythm';
 import {
   FEMALE_VITALITY_STAGES,
   getVitalityPhaseAt,
   computeVitalityStats,
   isVitalityResetAllowed,
+  localizeVitalityProfileTab,
+  type VitalityProfile,
 } from '../src/utils/vitalityReset';
 import {
   buildWatchSyncSnapshot,
@@ -331,6 +335,8 @@ import {
   SCRIPTURE_AUDIO_GUIDES,
   getAudioGuideForTrack,
   getAudioGuidesByCategory,
+  localizeAudioGuideCategoryTab,
+  type AudioGuideCategory,
 } from '../src/data/scriptureAudioGuides';
 import {
   CLASSIC_AUDIO_MIRROR_MANIFEST,
@@ -36671,6 +36677,107 @@ async function main() {
       assert.strictEqual(cqSrc.includes('tx(language, v.en)'), false, 'CantongqiScreen still calls tx(language, v.en)');
       assert.ok(cqBookSrc.includes('localizeCantongqiVolumeTab'), 'CantongqiBookModal missing localizeCantongqiVolumeTab');
       assert.strictEqual(cqBookSrc.includes('tx(language, v.en)'), false, 'CantongqiBookModal still calls tx(language, v.en)');
+    }
+  );
+
+  await runSection(
+    '706. Sprint 614 — Settings Third-Tab Selector, AudioGuide Category Tabs & Vitality Profile Tabs 16-Locale Parity',
+    () => {
+      const locales16 = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+
+      const thirdTabModes: ThirdTabModeId[] = ['auto', 'cantongqi', 'meals'];
+      const audioCats: AudioGuideCategory[] = ['classic_guide', 'bedtime_zen'];
+      const vitalityProfiles: VitalityProfile[] = ['classic_male', 'female_cycle'];
+
+      const jaKanaRe = /[\u3040-\u30ff]/;
+      const hangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+      const ruRe = /[\u0400-\u04ff]/;
+
+      const assertScript = (loc: string, val: string, ctx: string) => {
+        if (loc === 'ja') assert.ok(jaKanaRe.test(val), `${ctx} ja missing Kana: ${val}`);
+        else if (loc === 'ko') assert.ok(hangulRe.test(val) && !cjkRe.test(val), `${ctx} ko invalid Hangul/CJK: ${val}`);
+        else if (loc === 'ar') assert.ok(arRe.test(val), `${ctx} ar missing Arabic: ${val}`);
+        else if (loc === 'hi') assert.ok(hiRe.test(val), `${ctx} hi missing Devanagari: ${val}`);
+        else if (loc === 'th') assert.ok(thRe.test(val), `${ctx} th missing Thai: ${val}`);
+        else if (loc === 'ru') assert.ok(ruRe.test(val), `${ctx} ru missing Cyrillic: ${val}`);
+      };
+
+      for (const loc of locales16) {
+        for (const modeId of thirdTabModes) {
+          const val = localizeThirdTabMode(modeId, loc);
+          assert.ok(val.trim().length > 0, `empty thirdTabMode ${loc}:${modeId}`);
+          if (loc !== 'en') assert.notStrictEqual(val, localizeThirdTabMode(modeId, 'en'), `${loc} thirdTab ${modeId} fell back to EN`);
+          assertScript(loc, val, `thirdTab:${modeId}`);
+        }
+        for (const catId of audioCats) {
+          const val = localizeAudioGuideCategoryTab(catId, loc);
+          assert.ok(val.trim().length > 0, `empty audioCat ${loc}:${catId}`);
+          if (loc !== 'en') assert.notStrictEqual(val, localizeAudioGuideCategoryTab(catId, 'en'), `${loc} audioCat ${catId} fell back to EN`);
+          assertScript(loc, val, `audioCat:${catId}`);
+        }
+        for (const profId of vitalityProfiles) {
+          const val = localizeVitalityProfileTab(profId, loc);
+          assert.ok(val.trim().length > 0, `empty vitalityProfile ${loc}:${profId}`);
+          if (loc !== 'en') assert.notStrictEqual(val, localizeVitalityProfileTab(profId, 'en'), `${loc} profile ${profId} fell back to EN`);
+          assertScript(loc, val, `vitality:${profId}`);
+        }
+      }
+
+      // BCP-47 variant parity: zh-Hans-TW vs zh-TW
+      assert.strictEqual(localizeThirdTabMode('auto', 'zh-Hans-TW'), '智能跟随');
+      assert.strictEqual(localizeThirdTabMode('auto', 'zh-TW'), '智能跟隨');
+      assert.strictEqual(localizeAudioGuideCategoryTab('classic_guide', 'zh-Hans-TW'), '📖 18部经典白话导读');
+      assert.strictEqual(localizeAudioGuideCategoryTab('classic_guide', 'zh-TW'), '📖 18部經典白話導讀');
+      assert.strictEqual(localizeVitalityProfileTab('classic_male', 'zh-Hans-TW'), '☯️ 男性专属 · 炼精化气');
+      assert.strictEqual(localizeVitalityProfileTab('classic_male', 'zh-TW'), '☯️ 男性專屬 · 煉精化氣');
+
+      // Legacy in-ID alias matches id identically across all 3 helpers
+      for (const modeId of thirdTabModes) {
+        assert.strictEqual(localizeThirdTabMode(modeId, 'in-ID'), localizeThirdTabMode(modeId, 'id'));
+      }
+      for (const catId of audioCats) {
+        assert.strictEqual(localizeAudioGuideCategoryTab(catId, 'in-ID'), localizeAudioGuideCategoryTab(catId, 'id'));
+      }
+      for (const profId of vitalityProfiles) {
+        assert.strictEqual(localizeVitalityProfileTab(profId, 'in-ID'), localizeVitalityProfileTab(profId, 'id'));
+      }
+
+      // Prototype-pollution guards
+      assert.strictEqual(localizeThirdTabMode('__proto__' as ThirdTabModeId, 'en'), 'Auto Persona');
+      assert.strictEqual(localizeAudioGuideCategoryTab('__proto__' as AudioGuideCategory, 'en'), '📖 18 Classic Guides');
+      assert.strictEqual(localizeVitalityProfileTab('__proto__' as VitalityProfile, 'en'), '☯️ Male · Vitality');
+
+      // Static wiring checks on SettingsScreen, AudioGuideLibraryModal & VitalityTransmutationModal
+      const settingsSrc = fs.readFileSync(path.resolve(__dirname, '../src/screens/SettingsScreen.tsx'), 'utf8');
+      const guideSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/AudioGuideLibraryModal.tsx'), 'utf8');
+      const vitSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/VitalityTransmutationModal.tsx'), 'utf8');
+      assert.ok(settingsSrc.includes('localizeThirdTabMode'), 'SettingsScreen missing localizeThirdTabMode');
+      assert.strictEqual(settingsSrc.includes("en: 'Auto Persona'"), false, 'SettingsScreen still contains inline Auto Persona');
+      assert.ok(guideSrc.includes('localizeAudioGuideCategoryTab'), 'AudioGuideLibraryModal missing localizeAudioGuideCategoryTab');
+      assert.strictEqual(guideSrc.includes("en: '📖 18 Classic Guides'"), false, 'AudioGuideLibraryModal still contains inline Classic Guides');
+      assert.ok(vitSrc.includes('localizeVitalityProfileTab'), 'VitalityTransmutationModal missing localizeVitalityProfileTab');
+      assert.strictEqual(vitSrc.includes('tx(language, item.en)'), false, 'VitalityTransmutationModal still calls tx(language, item.en)');
     }
   );
 

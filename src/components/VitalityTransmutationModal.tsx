@@ -26,6 +26,7 @@ import {
 import {
   getVitalityPhaseAt,
   isVitalityResetAllowed,
+  localizeVitalityProfileTab,
   toZhHantVitalityText,
   VITALITY_INTENTIONS,
   VITALITY_STAGES,
@@ -409,11 +410,11 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
           <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
             <View accessibilityRole="tablist" style={styles.modeRow}>
               {([
-                { id: 'classic_male' as const, zhHant: '☯️ 男性專屬 · 煉精化氣', zh: '☯️ 男性专属 · 炼精化气', en: '☯️ Male · Vitality', es: '☯️ Masculino' },
-                { id: 'female_cycle' as const, zhHant: '🌸 女性護航 · 已禁用', zh: '🌸 女性护航 · 已禁用', en: '🌸 Female · Disabled', es: '🌸 Femenino' },
+                { id: 'classic_male' as const },
+                { id: 'female_cycle' as const },
               ]).map((item) => {
                 const active = profile === item.id;
-                const itemLabel = isHant ? item.zhHant : isZh ? item.zh : isEs ? item.es : tx(language, item.en);
+                const itemLabel = localizeVitalityProfileTab(item.id, language);
                 return (
                   <TouchableOpacity
                     key={item.id}

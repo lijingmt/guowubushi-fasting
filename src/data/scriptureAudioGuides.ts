@@ -1,4 +1,9 @@
 import type { ScriptureTrackId } from '../utils/meditationScriptures';
+import {
+  isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
+} from '../utils/date';
 
 export type AudioGuideCategory = 'classic_guide' | 'bedtime_zen';
 
@@ -460,4 +465,73 @@ export function toZhHantAudioGuideText(text: string): string {
   return guarded
     .replace(AUDIO_GUIDE_HANT_REGEX, (ch) => AUDIO_GUIDE_HANT_CHAR_MAP[ch] ?? ch)
     .replace(/__NAMU__/g, '南无');
+}
+
+type AudioGuideLocaleKey =
+  | 'zh'
+  | 'zh-Hant'
+  | 'en'
+  | 'es'
+  | 'ja'
+  | 'ko'
+  | 'fr'
+  | 'de'
+  | 'pt'
+  | 'it'
+  | 'ru'
+  | 'ar'
+  | 'hi'
+  | 'th'
+  | 'vi'
+  | 'id';
+
+export const AUDIO_GUIDE_CATEGORY_TAB_I18N: Record<
+  AudioGuideLocaleKey,
+  Record<AudioGuideCategory, string>
+> = {
+  zh: { classic_guide: '📖 18部经典白话导读', bedtime_zen: '🌌 东方枕边夜话 (4集)' },
+  'zh-Hant': { classic_guide: '📖 18部經典白話導讀', bedtime_zen: '🌌 東方枕邊夜話 (4集)' },
+  en: { classic_guide: '📖 18 Classic Guides', bedtime_zen: '🌌 Bedtime Zen (4)' },
+  es: { classic_guide: '📖 18 Guías Clásicas', bedtime_zen: '🌌 Zen Nocturno (4)' },
+  ja: { classic_guide: '📖 18の古典ガイド', bedtime_zen: '🌌 枕元の禅トーク (4)' },
+  ko: { classic_guide: '📖 18편 고전 해설', bedtime_zen: '🌌 잠들기 전 선화 (4)' },
+  fr: { classic_guide: '📖 18 Guides Classiques', bedtime_zen: '🌌 Zen du Soir (4)' },
+  de: { classic_guide: '📖 18 Klassik-Guides', bedtime_zen: '🌌 Abend-Zen (4)' },
+  pt: { classic_guide: '📖 18 Guias Clássicos', bedtime_zen: '🌌 Zen Noturno (4)' },
+  it: { classic_guide: '📖 18 Guide Classiche', bedtime_zen: '🌌 Zen della Sera (4)' },
+  ru: { classic_guide: '📖 18 бесед о классике', bedtime_zen: '🌌 Вечерний дзен (4)' },
+  ar: { classic_guide: '📖 18 شرحاً كلاسيكياً', bedtime_zen: '🌌 سكون المساء (4)' },
+  hi: { classic_guide: '📖 18 शास्त्र मार्गदर्शिका', bedtime_zen: '🌌 रात्रि शांत संवाद (4)' },
+  th: { classic_guide: '📖 18 บทนำคัมภีร์', bedtime_zen: '🌌 นิทานเซนก่อนนอน (4)' },
+  vi: { classic_guide: '📖 18 Bài Giảng Cổ Điển', bedtime_zen: '🌌 Đêm Thiền Dịu Êm (4)' },
+  id: { classic_guide: '📖 18 Panduan Klasik', bedtime_zen: '🌌 Zen Pengantar Tidur (4)' },
+};
+
+function resolveAudioGuideLocale(language?: string): AudioGuideLocaleKey {
+  if (isTraditionalChineseLanguage(language)) return 'zh-Hant';
+  if (isChineseLanguage(language)) return 'zh';
+  if (isSpanishLanguage(language)) return 'es';
+  const base = String(language || 'en')
+    .trim()
+    .toLowerCase()
+    .replace(/_/g, '-')
+    .split('-')[0];
+  const norm = base === 'in' ? 'id' : base;
+  return Object.prototype.hasOwnProperty.call(AUDIO_GUIDE_CATEGORY_TAB_I18N, norm)
+    ? (norm as AudioGuideLocaleKey)
+    : 'en';
+}
+
+/**
+ * Resolves the Audio Guide Library category tab label across all 16 locales.
+ */
+export function localizeAudioGuideCategoryTab(
+  category: AudioGuideCategory,
+  language?: string
+): string {
+  const loc = resolveAudioGuideLocale(language);
+  const dict = AUDIO_GUIDE_CATEGORY_TAB_I18N[loc] ?? AUDIO_GUIDE_CATEGORY_TAB_I18N.en;
+  return Object.prototype.hasOwnProperty.call(dict, category)
+    ? dict[category]
+    : AUDIO_GUIDE_CATEGORY_TAB_I18N.en.classic_guide;
 }
