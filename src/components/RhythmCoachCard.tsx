@@ -12,6 +12,8 @@ interface RhythmCoachCardProps {
 export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = ({ onAction }) => {
   const { colors, language, stats, wellnessRecords, cravingEvents, settings, vitalityStats, healthMetrics } = useApp();
 
+  const safePrimary = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#265947';
+
   const insight = useMemo(
     () =>
       buildDailyCoachInsight({
@@ -20,7 +22,10 @@ export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = ({ onAction }) =>
         cravingEvents,
         settings,
         healthMetrics,
-        vitalityTodayCount: Number.isFinite(vitalityStats?.todayCount) ? vitalityStats.todayCount : 0,
+        vitalityTodayCount:
+          Number.isFinite(vitalityStats?.todayCount) && (vitalityStats?.todayCount ?? 0) >= 0
+            ? Math.floor(vitalityStats?.todayCount ?? 0)
+            : 0,
         language,
       }),
     [stats, wellnessRecords, cravingEvents, settings, healthMetrics, vitalityStats?.todayCount, language]
@@ -32,12 +37,12 @@ export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = ({ onAction }) =>
         styles.card,
         {
           backgroundColor: colors.card,
-          borderColor: colors.primary + '36',
+          borderColor: safePrimary + '36',
         },
       ]}
     >
       <View style={styles.topRow}>
-        <View style={[styles.badgePill, { backgroundColor: colors.primary + '14' }]}>
+        <View style={[styles.badgePill, { backgroundColor: safePrimary + '14' }]}>
           <Text style={[styles.badgeText, { color: colors.primary }]}>
             {insight.icon} {insight.badge}
           </Text>
@@ -55,7 +60,7 @@ export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = ({ onAction }) =>
         accessibilityRole="button"
         accessibilityLabel={insight.actionLabel}
         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-        style={[styles.actionBtn, { borderColor: colors.primary + '55', backgroundColor: colors.primary + '10' }]}
+        style={[styles.actionBtn, { borderColor: safePrimary + '55', backgroundColor: safePrimary + '10' }]}
         onPress={() => {
           Haptics.selectionAsync().catch(() => {});
           onAction(insight.actionType);

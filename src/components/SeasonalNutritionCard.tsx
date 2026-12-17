@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext';
 import { getLocalDateString, isChineseLanguage } from '../utils/date';
 import { getSeasonalNutritionGuide } from '../utils/solarTerm';
 import { RefeedRitualModal } from './RefeedRitualModal';
+import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { fs, rs, vs } from '../theme/responsive';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
@@ -21,8 +22,18 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
   const isHant = language === 'zh-Hant';
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
+  const [, setDateBucket] = useState(() => getLocalDateString());
+  useForegroundInterval(() => {
+    const next = getLocalDateString();
+    setDateBucket((prev) => (prev === next ? prev : next));
+  }, 60000);
   const todayKey = getLocalDateString();
   const guide = useMemo(() => getSeasonalNutritionGuide(new Date()), [todayKey]);
+  const safeSeasonColor = /^#[0-9A-Fa-f]{6}$/.test(guide.solarTerm.seasonColor)
+    ? guide.solarTerm.seasonColor
+    : /^#[0-9A-Fa-f]{6}$/.test(colors.primary)
+    ? colors.primary
+    : '#265947';
   const targetFastHours =
     typeof settings?.customFastingHours === 'number' &&
     Number.isFinite(settings.customFastingHours) &&
@@ -46,8 +57,8 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
             ? `🥣 Nutrición Estacional`
             : txf(language, "🥣 {0} Nutrition", guide.solarTerm.nameEn)}
         </Text>
-        <View style={[styles.seasonPill, { backgroundColor: guide.solarTerm.seasonColor + '1C' }]}>
-          <Text style={[styles.seasonText, { color: guide.solarTerm.seasonColor }]}>
+        <View style={[styles.seasonPill, { backgroundColor: safeSeasonColor + '1C' }]}>
+          <Text style={[styles.seasonText, { color: safeSeasonColor }]}>
             {isZh ? guide.seasonZh : tx(language, guide.seasonEn)}
           </Text>
         </View>

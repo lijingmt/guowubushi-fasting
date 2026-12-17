@@ -51,25 +51,30 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
   const getSubtitle = (n: typeof inspectedNode) =>
     isZh ? n.subtitleZh : isEs ? n.subtitleEs : tx(language, n.subtitleEn);
 
+  const safeHoursToNext =
+    Number.isFinite(progress.hoursToNext) ? Math.max(0, Math.floor(progress.hoursToNext)) : 0;
+  const safeMinutesToNext =
+    Number.isFinite(progress.minutesToNext) ? Math.max(0, Math.floor(progress.minutesToNext)) : 0;
+
   const nextText = progress.nextNode
     ? isHant
       ? `距下一階段「${progress.nextNode.titleZh}」還剩 ${
-          progress.hoursToNext > 0 ? `${progress.hoursToNext}小時` : ''
-        }${progress.minutesToNext}分鐘`
+          safeHoursToNext > 0 ? `${safeHoursToNext}小時` : ''
+        }${safeMinutesToNext}分鐘`
       : isZh
       ? `距下一阶段「${progress.nextNode.titleZh}」还剩 ${
-          progress.hoursToNext > 0 ? `${progress.hoursToNext}小时` : ''
-        }${progress.minutesToNext}分钟`
+          safeHoursToNext > 0 ? `${safeHoursToNext}小时` : ''
+        }${safeMinutesToNext}分钟`
       : isEs
       ? `Siguiente hito (${progress.nextNode.titleEs}) en ${
-          progress.hoursToNext > 0 ? `${progress.hoursToNext}h ` : ''
-        }${progress.minutesToNext}m`
+          safeHoursToNext > 0 ? `${safeHoursToNext}h ` : ''
+        }${safeMinutesToNext}m`
       : txf(
           language,
           "Next milestone ({0}) in {1}{2}m",
           tx(language, progress.nextNode.titleEn),
-          progress.hoursToNext > 0 ? `${progress.hoursToNext}h ` : '',
-          progress.minutesToNext
+          safeHoursToNext > 0 ? `${safeHoursToNext}h ` : '',
+          safeMinutesToNext
         )
     : isHant
     ? `已達 16h 自噬深化窗口 · 今日目標 ${safeTargetHours}h`

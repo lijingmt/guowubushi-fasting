@@ -12757,6 +12757,84 @@ async function main() {
     );
   });
 
+  await runSection('233. Sprint 141 — Practice & Analytics Cards/Sheets Serialization, Validation, SVG/Hex & zh-Hant Hardening', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const compDir = path.join(repoRoot, 'src/components');
+
+    const cfgSrc = fs.readFileSync(path.join(compDir, 'MeditationConfigSheets.tsx'), 'utf8');
+    assert.ok(
+      cfgSrc.includes("zhHant: '古剎細雨'") &&
+      cfgSrc.includes('cachedTrackSet') &&
+      cfgSrc.includes('.slice(0, 28)') &&
+      cfgSrc.includes('accessibilityLabel={voiceUi.label}') &&
+      /getAudioCacheStats\(\)[\s\S]*\.catch/.test(cfgSrc) &&
+      !/\bsetTimeout\s*\(/.test(cfgSrc),
+      'MeditationConfigSheets.tsx missing zhHant sound labels, cachedTrackSet, preset length cap, Switch label, catch, or clean timer rule'
+    );
+
+    const wellSrc = fs.readFileSync(path.join(compDir, 'WellnessCard.tsx'), 'utf8');
+    assert.ok(
+      wellSrc.includes('validFormat') &&
+      wellSrc.includes("highHint: isHant ? '安穩'") &&
+      /handleSave[\s\S]*catch \{/.test(wellSrc),
+      'WellnessCard.tsx missing strict waist regex, zh-Hant mood hint, or handleSave catch'
+    );
+
+    const shichenSrc = fs.readFileSync(path.join(compDir, 'ShichenNavigatorCard.tsx'), 'utf8');
+    assert.ok(
+      shichenSrc.includes('isMountedRef.current') &&
+      shichenSrc.includes('setStatuses((prev)') &&
+      shichenSrc.includes('Promise.resolve(updateSettings'),
+      'ShichenNavigatorCard.tsx missing isMountedRef, functional setStatuses update, or guarded updateSettings'
+    );
+
+    const animSrc = fs.readFileSync(path.join(compDir, 'MeditationAnimation.tsx'), 'utf8');
+    assert.ok(
+      animSrc.includes('translateY.value = -50;') &&
+      animSrc.includes('safeWidth') &&
+      !animSrc.includes("pointerEvents: 'none'"),
+      'MeditationAnimation.tsx missing translateY reset, finite safeWidth clamp, or clean View pointerEvents style'
+    );
+
+    const analyticsSrc = fs.readFileSync(path.join(compDir, 'MeditationAnalyticsCard.tsx'), 'utf8');
+    assert.ok(
+      analyticsSrc.includes('const safeHex =') &&
+      analyticsSrc.includes('Number.isFinite(curve.midY)') &&
+      analyticsSrc.includes('Number.isFinite(pt.x)'),
+      'MeditationAnalyticsCard.tsx missing safeHex guard or finite SVG coordinate guards'
+    );
+
+    const resSrc = fs.readFileSync(path.join(compDir, 'MindBodyResonanceCard.tsx'), 'utf8');
+    assert.ok(
+      resSrc.includes('overallResonanceScore: clampScore(built.overallResonanceScore)'),
+      'MindBodyResonanceCard.tsx missing clampScore guard on overallResonanceScore'
+    );
+
+    const physSrc = fs.readFileSync(path.join(compDir, 'PhysiologicalTimelineCard.tsx'), 'utf8');
+    assert.ok(
+      physSrc.includes('safeHoursToNext') && physSrc.includes('safeMinutesToNext'),
+      'PhysiologicalTimelineCard.tsx missing finite countdown guards'
+    );
+
+    const seasSrc = fs.readFileSync(path.join(compDir, 'SeasonalNutritionCard.tsx'), 'utf8');
+    assert.ok(
+      seasSrc.includes('useForegroundInterval') && seasSrc.includes('safeSeasonColor'),
+      'SeasonalNutritionCard.tsx missing midnight date rollover hook or safeSeasonColor guard'
+    );
+
+    const coachSrc = fs.readFileSync(path.join(compDir, 'RhythmCoachCard.tsx'), 'utf8');
+    assert.ok(
+      coachSrc.includes('const safePrimary =') && coachSrc.includes('vitalityStats?.todayCount'),
+      'RhythmCoachCard.tsx missing safePrimary hex guard or non-negative vitalityTodayCount clamp'
+    );
+
+    const pickSrc = fs.readFileSync(path.join(compDir, 'ScriptureQuickPicker.tsx'), 'utf8');
+    assert.ok(
+      pickSrc.includes('persistScripturePrefsQueue') && pickSrc.includes('rawAccent'),
+      'ScriptureQuickPicker.tsx missing serialized persistScripturePrefsQueue or safe accent guard'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

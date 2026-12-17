@@ -60,9 +60,11 @@ export const WellnessCard: React.FC = () => {
     const trimmedWaist = waistText.trim();
     let validWaistCm: number | undefined;
     if (trimmedWaist.length > 0) {
-      const parsedInput = parseFloat(trimmedWaist.replace(',', '.'));
+      const normalizedWaist = trimmedWaist.replace(',', '.');
+      const validFormat = /^\d+(\.\d{1,2})?$/.test(normalizedWaist);
+      const parsedInput = validFormat ? parseFloat(normalizedWaist) : NaN;
       const waistCm = useInches ? Math.round(parsedInput * 2.54 * 10) / 10 : parsedInput;
-      if (!Number.isFinite(parsedInput) || waistCm < 40 || waistCm > 220) {
+      if (!validFormat || !Number.isFinite(parsedInput) || waistCm < 40 || waistCm > 220) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
         Alert.alert(
           isHant ? '數值無效' : isZh ? '数值无效' : tx(language, 'Invalid Value'),
@@ -102,6 +104,12 @@ export const WellnessCard: React.FC = () => {
           ? 'Consulta tus tendencias en Perfil → Estadísticas → Bienestar.'
           : tx(language, "View your trends under Me → Stats → Wellness.")
       );
+    } catch {
+      if (isMountedRef.current) {
+        Alert.alert(
+          isHant ? '保存失敗' : isZh ? '保存失败' : tx(language, 'Failed')
+        );
+      }
     } finally {
       savingRef.current = false;
       if (isMountedRef.current) {
@@ -140,7 +148,7 @@ export const WellnessCard: React.FC = () => {
       val: mood,
       set: setMood,
       lowHint: isZh ? '浮躁' : isEs ? 'Tenso' : tx(language, "Tense"),
-      highHint: isZh ? '安稳' : isEs ? 'Sereno' : tx(language, "Calm"),
+      highHint: isHant ? '安穩' : isZh ? '安稳' : isEs ? 'Sereno' : tx(language, "Calm"),
     },
     {
       key: 'hunger',
@@ -179,8 +187,8 @@ export const WellnessCard: React.FC = () => {
                 : isZh
                 ? `精力 ${clampRating(todayWellness.energy, 4)}/5 · 睡眠 ${clampRating(todayWellness.sleep, 4)}/5${typeof todayWellness.waistCm === 'number' && Number.isFinite(todayWellness.waistCm) ? ` · 腰围 ${todayWellness.waistCm}cm` : ''}`
                 : isEs
-                ? `Energía ${clampRating(todayWellness.energy, 4)}/5 · Sueño ${clampRating(todayWellness.sleep, 4)}/5${todayWellness.waistCm ? ` · ${formatWaistDisplay(todayWellness.waistCm)}` : ''}`
-                : txf(language, "Energy {0}/5 · Sleep {1}/5{2}", clampRating(todayWellness.energy, 4), clampRating(todayWellness.sleep, 4), todayWellness.waistCm ? ` · ${formatWaistDisplay(todayWellness.waistCm)}` : '')
+                ? `Energía ${clampRating(todayWellness.energy, 4)}/5 · Sueño ${clampRating(todayWellness.sleep, 4)}/5${typeof todayWellness.waistCm === 'number' && Number.isFinite(todayWellness.waistCm) ? ` · ${formatWaistDisplay(todayWellness.waistCm)}` : ''}`
+                : txf(language, "Energy {0}/5 · Sleep {1}/5{2}", clampRating(todayWellness.energy, 4), clampRating(todayWellness.sleep, 4), typeof todayWellness.waistCm === 'number' && Number.isFinite(todayWellness.waistCm) ? ` · ${formatWaistDisplay(todayWellness.waistCm)}` : '')
               : isHant
               ? '點此記錄今日精力、睡眠、飢餓與腰圍'
               : isZh

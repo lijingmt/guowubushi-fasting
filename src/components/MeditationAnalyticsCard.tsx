@@ -63,6 +63,8 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
   const [windowDays, setWindowDays] = useState<7 | 14>(14);
   const copy = getMeditationAnalyticsCopy(language);
   const safeNonNeg = (n: number): number => (Number.isFinite(n) && n >= 0 ? n : 0);
+  const safeHex = (hex: string): string => (/^#[0-9A-Fa-f]{6}$/.test(hex) ? hex : '#265947');
+  const primaryHex = safeHex(colors.primary);
 
   const analytics = useMemo(
     () =>
@@ -111,8 +113,8 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
             style={[
               styles.rankPill,
               {
-                borderColor: colors.primary + '55',
-                backgroundColor: colors.primary + '14',
+                borderColor: primaryHex + '55',
+                backgroundColor: primaryHex + '14',
               },
             ]}
           >
@@ -133,8 +135,8 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
           style={[
             styles.sharePill,
             {
-              borderColor: colors.primary + '55',
-              backgroundColor: colors.primary + '14',
+              borderColor: primaryHex + '55',
+              backgroundColor: primaryHex + '14',
             },
           ]}
         >
@@ -296,23 +298,27 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
             </Defs>
 
             {/* Horizontal subtle reference & baseline */}
-            <SvgLine
-              x1={12}
-              y1={curve.midY}
-              x2={CHART_WIDTH - 12}
-              y2={curve.midY}
-              stroke={colors.divider}
-              strokeWidth={1}
-              strokeDasharray="3 4"
-            />
-            <SvgLine
-              x1={12}
-              y1={curve.baselineY}
-              x2={CHART_WIDTH - 12}
-              y2={curve.baselineY}
-              stroke={colors.border}
-              strokeWidth={1}
-            />
+            {Number.isFinite(curve.midY) ? (
+              <SvgLine
+                x1={12}
+                y1={curve.midY}
+                x2={CHART_WIDTH - 12}
+                y2={curve.midY}
+                stroke={colors.divider}
+                strokeWidth={1}
+                strokeDasharray="3 4"
+              />
+            ) : null}
+            {Number.isFinite(curve.baselineY) ? (
+              <SvgLine
+                x1={12}
+                y1={curve.baselineY}
+                x2={CHART_WIDTH - 12}
+                y2={curve.baselineY}
+                stroke={colors.border}
+                strokeWidth={1}
+              />
+            ) : null}
 
             {/* Area fill & smooth Bezier stroke */}
             <SvgPath d={curve.areaPath} fill="url(#medInlineCurveGrad)" />
@@ -326,7 +332,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
 
             {/* Active day data nodes */}
             {curve.coords.map((pt, idx) =>
-              pt.minutes > 0 || pt.isToday ? (
+              (pt.minutes > 0 || pt.isToday) && Number.isFinite(pt.x) && Number.isFinite(pt.y) ? (
                 <SvgCircle
                   key={`pt-${idx}`}
                   cx={pt.x}
@@ -340,7 +346,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
             )}
 
             {/* Start / Mid / Today Axis Ticks */}
-            {firstTick ? (
+            {firstTick && Number.isFinite(firstTick.x) ? (
               <SvgText
                 x={firstTick.x}
                 y={CHART_HEIGHT - 5}
@@ -351,7 +357,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
                 {firstTick.shortLabel}
               </SvgText>
             ) : null}
-            {midTick ? (
+            {midTick && Number.isFinite(midTick.x) ? (
               <SvgText
                 x={midTick.x}
                 y={CHART_HEIGHT - 5}
@@ -362,7 +368,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
                 {midTick.shortLabel}
               </SvgText>
             ) : null}
-            {lastTick ? (
+            {lastTick && Number.isFinite(lastTick.x) ? (
               <SvgText
                 x={lastTick.x}
                 y={CHART_HEIGHT - 5}
@@ -425,8 +431,8 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
                     style={[
                       styles.typePill,
                       {
-                        backgroundColor: bucket.color + '14',
-                        borderColor: bucket.color + '40',
+                        backgroundColor: safeHex(bucket.color) + '14',
+                        borderColor: safeHex(bucket.color) + '40',
                       },
                     ]}
                   >
@@ -494,7 +500,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
                       <View
                         style={[
                           styles.timelineTypeChip,
-                          { backgroundColor: item.typeColor + '16' },
+                          { backgroundColor: safeHex(item.typeColor) + '16' },
                         ]}
                       >
                         <Text style={[styles.timelineTypeText, { color: item.typeColor }]}>

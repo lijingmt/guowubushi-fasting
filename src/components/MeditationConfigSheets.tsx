@@ -103,14 +103,15 @@ interface MeditationConfigSheetsProps {
 const SOUND_CHOICES: Array<{
   id: PresetBackgroundSound;
   zh: string;
+  zhHant: string;
   en: string;
   es: string;
 }> = [
-  { id: 'none', zh: '无背景音', en: 'None', es: 'Ninguno' },
-  { id: 'rain', zh: '古刹细雨', en: 'Rain', es: 'Lluvia' },
-  { id: 'ocean', zh: '沧海潮声', en: 'Ocean', es: 'Océano' },
-  { id: 'insects', zh: '夏夜虫鸣', en: 'Insects', es: 'Insectos' },
-  { id: 'birds', zh: '空山鸟语', en: 'Birds', es: 'Pájaros' },
+  { id: 'none', zh: '无背景音', zhHant: '無背景音', en: 'None', es: 'Ninguno' },
+  { id: 'rain', zh: '古刹细雨', zhHant: '古剎細雨', en: 'Rain', es: 'Lluvia' },
+  { id: 'ocean', zh: '沧海潮声', zhHant: '滄海潮聲', en: 'Ocean', es: 'Océano' },
+  { id: 'insects', zh: '夏夜虫鸣', zhHant: '夏夜蟲鳴', en: 'Insects', es: 'Insectos' },
+  { id: 'birds', zh: '空山鸟语', zhHant: '空山鳥語', en: 'Birds', es: 'Pájaros' },
 ];
 
 export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
@@ -174,11 +175,16 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
   useEffect(() => {
     let active = true;
     if (activeSheet === 'scriptureSheet') {
-      void getAudioCacheStats().then((stats) => {
-        if (active && isMountedRef.current) {
-          setCachedTracks(stats.cachedScriptureIds);
-        }
-      });
+      if (!downloadingAllRef.current) {
+        setDownloadAllProgress(null);
+      }
+      void getAudioCacheStats()
+        .then((stats) => {
+          if (active && isMountedRef.current) {
+            setCachedTracks(stats.cachedScriptureIds);
+          }
+        })
+        .catch(() => {});
     }
     if (activeSheet === 'savePresetSheet') {
       setPresetName('');
@@ -189,6 +195,8 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
   }, [activeSheet]);
 
   if (!activeSheet) return null;
+
+  const cachedTrackSet = new Set<ScriptureTrackId>(cachedTracks);
 
   const visibleTracks = MEDITATION_SCRIPTURES.filter((item) => {
     if (item.id === 'none' || item.id === 'all_mix') return false;
@@ -206,7 +214,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
 
   const handleSavePreset = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    onSavePreset(presetName.trim());
+    onSavePreset(presetName.trim().slice(0, 28));
     onClose();
   };
 
@@ -556,8 +564,9 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                     const active = scriptureId === item.id;
                     const isTrack = item.id !== 'none' && item.id !== 'all_mix';
                     const bundled = isScriptureBundled(item.id);
-                    const cached = isTrack && cachedTracks.includes(item.id as ScriptureTrackId);
-                    const sizeMb = isTrack ? SCRIPTURE_FILE_SIZES_MB[item.id as ScriptureTrackId] : null;
+                    const cached = isTrack && cachedTrackSet.has(item.id as ScriptureTrackId);
+                    const rawSizeMb = isTrack ? SCRIPTURE_FILE_SIZES_MB[item.id as ScriptureTrackId] : null;
+                    const sizeMb = typeof rawSizeMb === 'number' && Number.isFinite(rawSizeMb) ? rawSizeMb : 0;
                     const badgeText = !isTrack
                       ? null
                       : bundled || cached
@@ -815,7 +824,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                 <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8) }}>
                   {SOUND_CHOICES.map((sc) => {
                     const active = backgroundSound === sc.id;
-                    const scLabel = isZh ? sc.zh : isEs ? sc.es : tx(language, sc.en);
+                    const scLabel = isHant ? sc.zhHant : isZh ? sc.zh : isEs ? sc.es : tx(language, sc.en);
                     return (
                       <TouchableOpacity
                         key={sc.id}
@@ -848,6 +857,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                       {voiceUi.label}
                     </Text>
                     <Switch
+                      accessibilityLabel={voiceUi.label}
                       value={voiceGuideEnabled}
                       onValueChange={onToggleVoiceGuide}
                       trackColor={{ false: colors.divider, true: colors.primary }}
@@ -893,6 +903,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                       {isHant ? '呼吸觸覺震動節拍（閉眼可用）' : isZh ? '呼吸触觉震动节拍（闭眼可用）' : isEs ? 'Respiración háptica' : tx(language, "Haptic Breath Pace")}
                     </Text>
                     <Switch
+                      accessibilityLabel={isHant ? '呼吸觸覺震動節拍（閉眼可用）' : isZh ? '呼吸触觉震动节拍（闭眼可用）' : isEs ? 'Respiración háptica' : tx(language, "Haptic Breath Pace")}
                       value={hapticBreathEnabled}
                       onValueChange={onToggleHapticBreath}
                       trackColor={{ false: colors.divider, true: colors.primary }}

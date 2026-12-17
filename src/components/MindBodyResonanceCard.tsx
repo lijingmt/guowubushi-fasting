@@ -34,18 +34,20 @@ export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
   const clampScore = (n: number): number =>
     Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 0;
 
-  const report = useMemo(
-    () =>
-      buildMindBodyResonance({
-        fastingSessions,
-        practiceRecords,
-        checkInRecords,
-        wellnessRecords,
-        healthMetrics,
-        language,
-      }),
-    [fastingSessions, practiceRecords, checkInRecords, wellnessRecords, healthMetrics, language]
-  );
+  const report = useMemo(() => {
+    const built = buildMindBodyResonance({
+      fastingSessions,
+      practiceRecords,
+      checkInRecords,
+      wellnessRecords,
+      healthMetrics,
+      language,
+    });
+    return {
+      ...built,
+      overallResonanceScore: clampScore(built.overallResonanceScore),
+    };
+  }, [fastingSessions, practiceRecords, checkInRecords, wellnessRecords, healthMetrics, language]);
 
   const pillars = [
     { label: isHant ? '天 · 斷食' : isZh ? '天 · 断食' : tx(language, "Fast"), val: clampScore(report.heavenFastingScore), color: isDark ? '#5FD4A6' : '#265947' },
@@ -74,7 +76,7 @@ export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
             paddingHorizontal: rs(9),
             paddingVertical: vs(3),
             borderRadius: rs(999),
-            backgroundColor: colors.primary + '16',
+            backgroundColor: (/^#[0-9A-Fa-f]{6}$/.test(colors?.primary || '') ? colors.primary : '#265947') + '16',
           }}
         >
           <Text style={{ fontSize: fs(12), fontWeight: '900', color: colors.primary, fontVariant: ['tabular-nums'] }}>

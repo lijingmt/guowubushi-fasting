@@ -26,9 +26,10 @@ const RainDrop = ({ index, color, screenHeight }: { index: number; color?: strin
     const duration = 1000 + Math.random() * 500;
 
     const timer = setTimeout(() => {
+      translateY.value = -50;
       opacity.value = withTiming(1, { duration: 300 });
       translateY.value = withRepeat(
-        withTiming(screenHeight + 50, {
+        withTiming(Math.max(400, Number.isFinite(screenHeight) ? screenHeight : 800) + 50, {
           duration,
           easing: Easing.linear,
         }),
@@ -117,7 +118,8 @@ const OceanWave = ({ index, color }: { index: number; color?: string }) => {
 
 // 萤火虫动画组件（虫鸣）
 const Firefly = ({ index, screenWidth }: { index: number; screenWidth: number }) => {
-  const x = useSharedValue(Math.random() * screenWidth);
+  const safeWidth = Math.max(120, Number.isFinite(screenWidth) ? screenWidth : 375);
+  const x = useSharedValue(16 + Math.random() * (safeWidth - 32));
   const y = useSharedValue(100 + Math.random() * 200);
   const opacity = useSharedValue(0.3);
   const scale = useSharedValue(0.5);
@@ -129,8 +131,8 @@ const Firefly = ({ index, screenWidth }: { index: number; screenWidth: number })
     // 移动动画
     x.value = withRepeat(
       withSequence(
-        withTiming(Math.random() * screenWidth, { duration: moveDuration, easing: Easing.inOut(Easing.ease) }),
-        withTiming(Math.random() * screenWidth, { duration: moveDuration, easing: Easing.inOut(Easing.ease) })
+        withTiming(16 + Math.random() * (safeWidth - 32), { duration: moveDuration, easing: Easing.inOut(Easing.ease) }),
+        withTiming(16 + Math.random() * (safeWidth - 32), { duration: moveDuration, easing: Easing.inOut(Easing.ease) })
       ),
       -1,
       false
@@ -249,7 +251,6 @@ const styles = StyleSheet.create({
   container: {
     ...StyleSheet.absoluteFillObject,
     overflow: 'hidden',
-    pointerEvents: 'none',
   },
   rainDrop: {
     position: 'absolute',

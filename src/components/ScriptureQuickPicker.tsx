@@ -57,29 +57,35 @@ export async function loadPersistedScripturePrefs(): Promise<PersistedScriptureP
   }
 }
 
+let persistScripturePrefsQueue: Promise<void> = Promise.resolve();
+
 /**
  * Merges updated scripture / wooden-fish tempo choices into shared mixer preferences
  * without overwriting ambient sound or dialect settings.
  */
-export async function savePersistedScripturePrefs(patch: {
+export function savePersistedScripturePrefs(patch: {
   scriptureId?: ScriptureId;
   mokugyoTempo?: MokugyoTempoId;
 }): Promise<void> {
-  try {
-    const raw = await AsyncStorage.getItem(MEDITATION_MIXER_KEY);
-    const parsed = raw ? JSON.parse(raw) : {};
-    const existing = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
-    const next = {
-      ...existing,
-      ...(patch.scriptureId !== undefined ? { scriptureId: patch.scriptureId } : {}),
-      ...(patch.mokugyoTempo !== undefined
-        ? { scriptureMokugyoTempo: patch.mokugyoTempo }
-        : {}),
-    };
-    await AsyncStorage.setItem(MEDITATION_MIXER_KEY, JSON.stringify(next));
-  } catch {
-    // Ignore storage persistence errors
-  }
+  const nextOp = persistScripturePrefsQueue.then(async () => {
+    try {
+      const raw = await AsyncStorage.getItem(MEDITATION_MIXER_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      const existing = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+      const next = {
+        ...existing,
+        ...(patch.scriptureId !== undefined ? { scriptureId: patch.scriptureId } : {}),
+        ...(patch.mokugyoTempo !== undefined
+          ? { scriptureMokugyoTempo: patch.mokugyoTempo }
+          : {}),
+      };
+      await AsyncStorage.setItem(MEDITATION_MIXER_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage persistence errors
+    }
+  });
+  persistScripturePrefsQueue = nextOp.catch(() => {});
+  return nextOp;
 }
 
 interface ScriptureQuickPickerProps {
@@ -102,7 +108,12 @@ export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = ({
   accentColor,
 }) => {
   const { colors, language } = useApp();
-  const accent = accentColor || colors.primary;
+  const rawAccent = accentColor || colors.primary;
+  const accent = /^#[0-9A-Fa-f]{6}$/.test(rawAccent)
+    ? rawAccent
+    : /^#[0-9A-Fa-f]{6}$/.test(colors.primary)
+    ? colors.primary
+    : '#265947';
   const scriptureUi = getScriptureUiStrings(language);
   const activeMeta = getScriptureMeta(scriptureId);
 

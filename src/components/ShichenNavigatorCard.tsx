@@ -39,6 +39,14 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
   const [statuses, setStatuses] = useState<Partial<Record<ShichenSlotId, ShichenTodoStatus>>>({});
   const [showAllSlots, setShowAllSlots] = useState(false);
   const togglingReminderRef = useRef(false);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -62,15 +70,18 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
   }, [storageKey]);
 
   const persistStatuses = (next: Partial<Record<ShichenSlotId, ShichenTodoStatus>>) => {
-    setStatuses(next);
     void AsyncStorage.setItem(storageKey, JSON.stringify(next)).catch(() => {});
   };
 
   const toggleSlotStatus = (slotId: ShichenSlotId, target: 'done' | 'missed') => {
     Haptics.selectionAsync().catch(() => {});
-    const cur = statuses[slotId] || 'pending';
-    const nextVal: ShichenTodoStatus = cur === target ? 'pending' : target;
-    persistStatuses({ ...statuses, [slotId]: nextVal });
+    setStatuses((prev) => {
+      const cur = prev[slotId] || 'pending';
+      const nextVal: ShichenTodoStatus = cur === target ? 'pending' : target;
+      const next = { ...prev, [slotId]: nextVal };
+      persistStatuses(next);
+      return next;
+    });
   };
 
   const nowHour = now.getHours();
@@ -96,10 +107,10 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
   const handleToggleMode = (nextMode: LifestyleMode) => {
     if (nextMode === mode) return;
     Haptics.selectionAsync().catch(() => {});
-    void updateSettings({ lifestyleMode: nextMode });
+    Promise.resolve(updateSettings({ lifestyleMode: nextMode })).catch(() => {});
     if (notifEnabled) {
       const payloads = buildShichenNotificationPayloads(nextMode, language);
-      void syncShichenTodoNotifications(payloads, true, false);
+      void syncShichenTodoNotifications(payloads, true, false).catch(() => {});
     }
   };
 
@@ -111,12 +122,18 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
       const next = !notifEnabled;
       if (!next) {
         await syncShichenTodoNotifications([], false, false);
-        void updateSettings({ shichenTodoNotifications: false });
+        if (isMountedRef.current) {
+          Promise.resolve(updateSettings({ shichenTodoNotifications: false })).catch(() => {});
+        }
         return;
       }
       const payloads = buildShichenNotificationPayloads(mode, language);
       const ok = await syncShichenTodoNotifications(payloads, true, true);
-      void updateSettings({ shichenTodoNotifications: ok });
+      if (isMountedRef.current) {
+        Promise.resolve(updateSettings({ shichenTodoNotifications: ok })).catch(() => {});
+      }
+    } catch {
+      // Ignore notification permission / scheduling failures
     } finally {
       togglingReminderRef.current = false;
     }
