@@ -32,7 +32,10 @@ import { formatMeditationDurationParts } from '../utils/meditationShareFormat';
 import {
   checkNicknameAvailability,
   getAvatarVisual,
+  getUserHashTag,
+  getUserShortTag,
   isPlaceholderNickname,
+  normalizeNicknameForCompare,
   pickUniqueCallsignSuggestion,
   resolvePractitionerName,
   stripInvisibleChars,
@@ -241,12 +244,38 @@ export const SettingsScreen: React.FC = () => {
     const fastIdx = (lb?.fasting?.yearly || []).findIndex((e) => e.userId === uid);
     const rank = medIdx >= 0 ? medIdx + 1 : fastIdx >= 0 ? fastIdx + 1 : 0;
     const baseName = resolvePractitionerName(rawNickname, uid, language);
+    const myNorm = normalizeNicknameForCompare(baseName);
+    const seenOtherIds = new Set<string>();
+    const otherEntries = [
+      ...(lb?.meditation?.weekly || []),
+      ...(lb?.meditation?.monthly || []),
+      ...(lb?.meditation?.yearly || []),
+      ...(lb?.fasting?.weekly || []),
+      ...(lb?.fasting?.monthly || []),
+      ...(lb?.fasting?.yearly || []),
+    ].filter((e) => {
+      if (!e?.userId || e.userId === uid || seenOtherIds.has(e.userId)) return false;
+      seenOtherIds.add(e.userId);
+      return true;
+    });
+    const sameNameOthers = otherEntries.filter(
+      (e) =>
+        normalizeNicknameForCompare(resolvePractitionerName(e.nickname, e.userId, language)) ===
+        myNorm
+    );
+    const myShort = getUserShortTag(uid);
+    const hasShortCollision =
+      sameNameOthers.length > 0 && sameNameOthers.some((e) => getUserShortTag(e.userId) === myShort);
+    const disambiguator =
+      sameNameOthers.length > 0
+        ? `#${hasShortCollision ? getUserHashTag(uid) : myShort}`
+        : null;
     const visual = getAvatarVisual(uid, baseName);
     return {
       entry: { ...entry, rank },
       rank,
       baseName,
-      disambiguator: null,
+      disambiguator,
       isUnnamed: isPlaceholderNickname(rawNickname),
       avatarBg: visual.bgColor,
       avatarText: visual.textColor,
@@ -380,7 +409,7 @@ export const SettingsScreen: React.FC = () => {
   const handleSaveNicknameModal = () => {
     const trimmed = stripInvisibleChars(nicknameInput).replace(/[\u200B-\u200D\uFEFF]/g, '').trim().slice(0, 20);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    social.updateNickname(trimmed);
+    void Promise.resolve(social.updateNickname(trimmed)).catch(() => {});
     if (social.userId) {
       const updatedEntry = calculatePeriodStats(
         social.userId,
@@ -389,7 +418,7 @@ export const SettingsScreen: React.FC = () => {
         practiceRecords,
         stats.currentStreak,
       );
-      social.publishLeaderboardStats(updatedEntry);
+      void Promise.resolve(social.publishLeaderboardStats(updatedEntry)).catch(() => {});
     }
     setShowNicknameModal(false);
   };
@@ -2913,8 +2942,12 @@ export const SettingsScreen: React.FC = () => {
                 void Haptics.selectionAsync().catch(() => {});
                 const nextSeed = nicknameSeed + 101;
                 setNicknameSeed(nextSeed);
+                const currentDraft = nicknameInput.trim();
+                const excludePool = currentDraft
+                  ? [...existingLeaderboardNames, currentDraft]
+                  : existingLeaderboardNames;
                 const picked = pickUniqueCallsignSuggestion(
-                  existingLeaderboardNames,
+                  excludePool,
                   language,
                   nextSeed,
                 );

@@ -44,6 +44,7 @@ export const FastingScreen: React.FC = () => {
   const rl = useResponsiveLayout();
   const shareCardRef = useRef<View>(null);
   const sharingRef = useRef(false);
+  const refreshingRef = useRef(false);
   const isMountedRef = useRef(true);
   const shareTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showSharePreview, setShowSharePreview] = useState(false);
@@ -62,6 +63,8 @@ export const FastingScreen: React.FC = () => {
   }, []);
 
   const handleRefresh = async () => {
+    if (refreshingRef.current) return;
+    refreshingRef.current = true;
     setRefreshing(true);
     void Haptics.selectionAsync().catch(() => {});
     try {
@@ -69,6 +72,7 @@ export const FastingScreen: React.FC = () => {
     } catch {
       /* ignore transient refresh errors */
     } finally {
+      refreshingRef.current = false;
       if (isMountedRef.current) {
         setRefreshing(false);
       }
@@ -226,7 +230,7 @@ export const FastingScreen: React.FC = () => {
           }
         }, 'image/png');
       } catch (err) {
-        console.error('Failed to generate image:', err);
+        if (__DEV__) console.error('Failed to generate image:', err);
         alert(isHant ? '請截圖保存' : isZh ? '请截图保存' : tx(language, "Please take a screenshot to save"));
       }
     }

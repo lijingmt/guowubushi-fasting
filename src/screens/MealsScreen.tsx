@@ -114,6 +114,8 @@ export const MealsScreen: React.FC = () => {
   const undoDeleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const submittingMealRef = useRef(false);
   const scanBusyRef = useRef(false);
+  const refreshingRef = useRef(false);
+  const pickingPhotoRef = useRef(false);
   const photoAnalyzeSeqRef = useRef(0);
   const isMountedRef = useRef(true);
 
@@ -146,6 +148,8 @@ export const MealsScreen: React.FC = () => {
   }, []);
 
   const handleRefresh = async () => {
+    if (refreshingRef.current) return;
+    refreshingRef.current = true;
     setRefreshing(true);
     void Haptics.selectionAsync().catch(() => {});
     try {
@@ -153,6 +157,7 @@ export const MealsScreen: React.FC = () => {
     } catch {
       /* ignore transient errors */
     } finally {
+      refreshingRef.current = false;
       if (isMountedRef.current) {
         setRefreshing(false);
       }
@@ -161,7 +166,7 @@ export const MealsScreen: React.FC = () => {
 
   const handleRemoveMeal = (meal: MealRecord) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    removeMeal(meal.id);
+    void Promise.resolve(removeMeal(meal.id)).catch(() => {});
     setLastDeletedMeal(meal);
     if (undoDeleteTimerRef.current) {
       clearTimeout(undoDeleteTimerRef.current);
@@ -358,7 +363,7 @@ export const MealsScreen: React.FC = () => {
     const month = new Date().getMonth() + 1;
     const key = month >= 3 && month <= 5 ? 'spring' : month >= 6 && month <= 8 ? 'summer' : month >= 9 && month <= 11 ? 'autumn' : 'winter';
     return SEASONAL_REFEED_RECIPES.find((r) => r.seasonKey === key) || SEASONAL_REFEED_RECIPES[0];
-  }, []);
+  }, [todayKey]);
 
   const applyPhotoAnalysisResult = (analysis: MealPhotoAnalysisResult) => {
     const dish = analysis.primaryDish;
@@ -408,9 +413,12 @@ export const MealsScreen: React.FC = () => {
   );
 
   const pickMealPhoto = async (source: 'camera' | 'library') => {
+    if (pickingPhotoRef.current) return;
+    pickingPhotoRef.current = true;
     try {
       if (source === 'camera') {
         const perm = await ImagePicker.requestCameraPermissionsAsync();
+        if (!isMountedRef.current) return;
         if (!perm.granted) {
           Alert.alert(
             isHant ? '需要相機權限' : isZh ? '需要相机权限' : isEs ? 'Permiso de Cámara' : tx(language, "Camera Permission Needed"),
@@ -430,12 +438,14 @@ export const MealsScreen: React.FC = () => {
           allowsEditing: true,
           aspect: [4, 3],
         });
+        if (!isMountedRef.current) return;
         if (!res.canceled && res.assets?.[0]?.uri) {
           void Haptics.selectionAsync().catch(() => {});
           await runOnDeviceVisionForUri(res.assets[0].uri);
         }
       } else {
         const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!isMountedRef.current) return;
         if (!perm.granted) {
           Alert.alert(
             isHant ? '需要相冊權限' : isZh ? '需要相册权限' : isEs ? 'Permiso de Galería' : tx(language, "Photo Library Permission Needed"),
@@ -455,13 +465,16 @@ export const MealsScreen: React.FC = () => {
           allowsEditing: true,
           aspect: [4, 3],
         });
+        if (!isMountedRef.current) return;
         if (!res.canceled && res.assets?.[0]?.uri) {
           void Haptics.selectionAsync().catch(() => {});
           await runOnDeviceVisionForUri(res.assets[0].uri);
         }
       }
     } catch (error) {
-      console.warn('pickMealPhoto failed:', error);
+      if (__DEV__) console.warn('pickMealPhoto failed:', error);
+    } finally {
+      pickingPhotoRef.current = false;
     }
   };
 

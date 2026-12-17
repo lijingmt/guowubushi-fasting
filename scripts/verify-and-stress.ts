@@ -18173,6 +18173,57 @@ async function main() {
     }
   );
 
+  await runSection(
+    '337. Sprint 245 — SettingsScreen Distinct Callsign Roll & My-Card Disambiguator, MealsScreen Photo-Picker Lock/Unmount & Rollover, FastingScreen Refresh Lock',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const settingsSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/SettingsScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        settingsSrc.includes('getUserHashTag') &&
+          settingsSrc.includes('getUserShortTag') &&
+          settingsSrc.includes('normalizeNicknameForCompare') &&
+          settingsSrc.includes('sameNameOthers') &&
+          settingsSrc.includes('hasShortCollision') &&
+          settingsSrc.includes('const currentDraft = nicknameInput.trim();') &&
+          settingsSrc.includes('excludePool') &&
+          settingsSrc.includes('void Promise.resolve(social.updateNickname(trimmed)).catch(() => {});') &&
+          settingsSrc.includes(
+            'void Promise.resolve(social.publishLeaderboardStats(updatedEntry)).catch(() => {});'
+          ),
+        'SettingsScreen missing myCardRow disambiguator, distinct draft callsign roll, or social rejection guards'
+      );
+
+      const mealsSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/MealsScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        mealsSrc.includes('const refreshingRef = useRef(false);') &&
+          mealsSrc.includes('const pickingPhotoRef = useRef(false);') &&
+          mealsSrc.includes('void Promise.resolve(removeMeal(meal.id)).catch(() => {});') &&
+          /seasonalRefeedRecipe[\s\S]*\}, \[todayKey\]\);/.test(mealsSrc) &&
+          (mealsSrc.match(/if\s*\(!isMountedRef\.current\)\s*return;/g) || []).length >= 6 &&
+          mealsSrc.includes("if (__DEV__) console.warn('pickMealPhoto failed:', error);"),
+        'MealsScreen missing refresh/photo locks, removeMeal rejection guard, todayKey recipe deps, mount guards, or __DEV__ console guard'
+      );
+
+      const fastingSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/FastingScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        fastingSrc.includes('const refreshingRef = useRef(false);') &&
+          fastingSrc.includes('if (refreshingRef.current) return;\n    refreshingRef.current = true;') &&
+          fastingSrc.includes("if (__DEV__) console.error('Failed to generate image:', err);"),
+        'FastingScreen missing refresh lock or __DEV__ console guard'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
