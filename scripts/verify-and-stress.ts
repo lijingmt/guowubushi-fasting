@@ -31438,6 +31438,101 @@ async function main() {
     }
   );
 
+  // ── 652. Global 100% Live Responsive Viewport (Zero Stale Dimensions/layout.*), Bounded TextInput maxLength, Disabled/Switch A11y, Reduce-Motion Animated.loop & AppErrorBoundary Inset Guard ──
+  await runSection(
+    '652. Global 100% Live Responsive Viewport (Zero Stale Dimensions/layout.*), Bounded TextInput maxLength, Disabled/Switch A11y, Reduce-Motion Animated.loop & AppErrorBoundary Inset Guard',
+    async () => {
+      const root = process.cwd();
+      const walkTs = (dir: string, acc: string[] = []): string[] => {
+        if (!fs.existsSync(dir)) return acc;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walkTs(full, acc);
+          else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) acc.push(full);
+        }
+        return acc;
+      };
+
+      let textInputCount = 0;
+      let switchCount = 0;
+      let disabledCount = 0;
+      let animLoopFiles = 0;
+
+      for (const filePath of walkTs(path.join(root, 'src'))) {
+        const rel = path.relative(root, filePath);
+        const txt = fs.readFileSync(filePath, 'utf8');
+        const lines = txt.split('\n');
+
+        // 1. Live responsive invariant
+        if (rel !== 'src/theme/responsive.ts') {
+          assert.ok(
+            !txt.includes('Dimensions.get('),
+            `${rel} must use useResponsiveLayout() instead of Dimensions.get()`
+          );
+        }
+        if (!rel.startsWith('src/theme/')) {
+          assert.ok(
+            !/\b(layout\.(screenWidth|screenHeight|maxWidth|isLandscape)|deviceInfo\.)/.test(txt),
+            `${rel} must not use static layout.* or deviceInfo.* outside src/theme/`
+          );
+        }
+
+        // 2-4. TSX UI component invariants
+        if (filePath.endsWith('.tsx')) {
+          for (let i = 0; i < lines.length; i++) {
+            if (/<TextInput\b/.test(lines[i])) {
+              textInputCount++;
+              let end = i;
+              while (end < Math.min(lines.length - 1, i + 45) && !lines[end].includes('/>')) end++;
+              const block = lines.slice(i, end + 1).join('\n');
+              assert.ok(block.includes('maxLength'), `${rel}:${i + 1} <TextInput> missing maxLength`);
+            }
+            if (/<Switch\b/.test(lines[i])) {
+              switchCount++;
+              let end = i;
+              while (end < Math.min(lines.length - 1, i + 20) && !lines[end].includes('/>')) end++;
+              const block = lines.slice(i, end + 1).join('\n');
+              assert.ok(block.includes('accessibilityLabel'), `${rel}:${i + 1} <Switch> missing accessibilityLabel`);
+            }
+            if (/<(TouchableOpacity|Pressable)\b/.test(lines[i])) {
+              let end = i;
+              while (end < Math.min(lines.length - 1, i + 25) && !lines[end].includes('>')) end++;
+              const block = lines.slice(i, end + 1).join('\n');
+              if (/\bdisabled=\{/.test(block)) {
+                disabledCount++;
+                assert.ok(
+                  block.includes('accessibilityState'),
+                  `${rel}:${i + 1} disabled touchable missing accessibilityState`
+                );
+              }
+            }
+          }
+        }
+
+        // 5. Reduce-motion & cleanup on Animated.loop(
+        if (txt.includes('Animated.loop(')) {
+          animLoopFiles++;
+          assert.ok(
+            (/reduceMotion|isReduceMotionEnabled/i.test(txt)) && txt.includes('.stop()'),
+            `${rel} using Animated.loop() must honor reduceMotion and invoke .stop()`
+          );
+        }
+      }
+
+      assert.ok(textInputCount >= 20, `Expected >= 20 <TextInput> tags audited, got ${textInputCount}`);
+      assert.ok(switchCount >= 17, `Expected >= 17 <Switch> tags audited, got ${switchCount}`);
+      assert.ok(disabledCount >= 15, `Expected >= 15 disabled touchables audited, got ${disabledCount}`);
+      assert.ok(animLoopFiles >= 3, `Expected >= 3 Animated.loop files audited, got ${animLoopFiles}`);
+
+      // 6. AppErrorBoundary safe-inset padding guard
+      const ebSrc = fs.readFileSync(path.join(root, 'src/components/AppErrorBoundary.tsx'), 'utf8');
+      assert.ok(
+        ebSrc.includes('paddingTop: 56') && ebSrc.includes('paddingBottom: 40'),
+        'AppErrorBoundary.tsx must include safe top/bottom padding'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

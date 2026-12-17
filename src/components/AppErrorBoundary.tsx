@@ -101,7 +101,9 @@ export class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, App
           flexGrow: 1,
           justifyContent: 'center',
           alignItems: 'center',
-          padding: 24,
+          paddingTop: 56,
+          paddingBottom: 40,
+          paddingHorizontal: 24,
         }}
         showsVerticalScrollIndicator={false}
       >
