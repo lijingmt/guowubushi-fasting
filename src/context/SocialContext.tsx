@@ -162,6 +162,11 @@ export function SocialProvider({ children }: { children: ReactNode }) {
   const lastLeaderboardPublishRef = useRef('');
   const lastSharedStatsRef = useRef('');
   const processedEncouragementIdsRef = useRef<Set<string>>(new Set());
+  const giftingRepairRef = useRef(false);
+  const partykitConnectedRef = useRef(partykit.isConnected);
+  partykitConnectedRef.current = partykit.isConnected;
+  const receiveRepairCardGiftsRef = useRef(receiveRepairCardGifts);
+  receiveRepairCardGiftsRef.current = receiveRepairCardGifts;
 
   useEffect(() => {
     let active = true;
@@ -362,10 +367,20 @@ export function SocialProvider({ children }: { children: ReactNode }) {
 
   const giftRepairCard = useCallback(async (toUserId: string): Promise<boolean> => {
     if (!partykit.isConnected || !userId || !toUserId || toUserId === userId) return false;
-    const consumed = await consumeRepairCardForGift();
-    if (!consumed) return false;
-    partykitGiftRepairCard(userId, nickname, toUserId);
-    return true;
+    if (giftingRepairRef.current) return false;
+    giftingRepairRef.current = true;
+    try {
+      const consumed = await consumeRepairCardForGift();
+      if (!consumed) return false;
+      if (!partykitConnectedRef.current) {
+        await receiveRepairCardGiftsRef.current(1).catch(() => {});
+        return false;
+      }
+      partykitGiftRepairCard(userId, nickname, toUserId);
+      return true;
+    } finally {
+      giftingRepairRef.current = false;
+    }
   }, [partykit.isConnected, userId, nickname, partykitGiftRepairCard, consumeRepairCardForGift]);
 
   const processedGiftIdsRef = useRef<Set<string>>(new Set());

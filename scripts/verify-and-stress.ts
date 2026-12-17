@@ -22561,6 +22561,32 @@ async function main() {
     }
   );
 
+  await runSection(
+    '428. Sprint 336 — SocialContext Repair-Card Gift Mutex/Refund & usePartyKit Stale NotFound Cache Clear on getStats',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const socialSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/context/SocialContext.tsx'),
+        'utf8'
+      );
+      const pkSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/hooks/usePartyKit.ts'),
+        'utf8'
+      );
+
+      assert.ok(
+        socialSrc.includes('if (giftingRepairRef.current) return false;') &&
+          socialSrc.includes('await receiveRepairCardGiftsRef.current(1).catch(() => {});') &&
+          socialSrc.includes('finally {\n      giftingRepairRef.current = false;\n    }')
+      );
+      assert.ok(
+        pkSrc.includes('const getStats = useCallback((userId: string) => {') &&
+          pkSrc.includes('if (!userId) return;') &&
+          pkSrc.includes('delete next[userId];')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

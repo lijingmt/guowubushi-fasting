@@ -772,6 +772,13 @@ export function usePartyKit(): UsePartyKitReturn {
   }, [send]);
 
   const getStats = useCallback((userId: string) => {
+    if (!userId) return;
+    setStatsNotFoundMap((prev) => {
+      if (!Object.prototype.hasOwnProperty.call(prev, userId) || !prev[userId]) return prev;
+      const next: Record<string, boolean> = Object.assign(Object.create(null), prev);
+      delete next[userId];
+      return next;
+    });
     send({ type: 'getStats', userId });
   }, [send]);
 
