@@ -3,6 +3,7 @@ import {
   Alert,
   Linking,
   Modal,
+  Pressable,
   ScrollView,
   Share,
   StyleSheet,
@@ -1766,6 +1767,11 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
 
       <Modal visible={detailOpen} transparent statusBarTranslucent animationType="fade" onRequestClose={() => setDetailOpen(false)}>
         <View style={styles.detailOverlay}>
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setDetailOpen(false)}
+          />
           <View
             style={[
               styles.detailSheet,
@@ -1789,7 +1795,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                 <Text style={[styles.closeText, { color: colors.text }]}>×</Text>
               </TouchableOpacity>
             </View>
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               {renderSelectedSite()}
             </ScrollView>
           </View>

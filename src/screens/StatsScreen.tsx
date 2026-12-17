@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
+  Pressable,
   TouchableOpacity,
   Modal,
   Platform,
@@ -1489,6 +1490,11 @@ export const StatsScreen: React.FC = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 22 }}
         >
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowTargetModal(false)}
+          />
           <Card style={{ width: '100%', maxWidth: 360, padding: 18, marginBottom: Math.max(0, insets.bottom) }}>
             <Text style={[styles.chartTitle, { color: colors.text }]}>
               {isHant ? `設定目標體重 (${useLb ? 'lb' : 'kg'})` : isZh ? `设定目标体重 (${useLb ? 'lb' : 'kg'})` : isEs ? `Peso Objetivo (${useLb ? 'lb' : 'kg'})` : txf(language, "Set Target Weight ({0})", useLb ? 'lb' : 'kg')}
@@ -1498,6 +1504,9 @@ export const StatsScreen: React.FC = () => {
               onChangeText={setTargetWeightInput}
               keyboardType="decimal-pad"
               returnKeyType="done"
+              onSubmitEditing={() => {
+                void handleSaveTargetWeight();
+              }}
               placeholder={isZh ? '例如 60.0（留空清除）' : useLb ? 'e.g. 135.0' : 'e.g. 60.0'}
               placeholderTextColor={colors.textLight}
               accessibilityLabel={isHant ? `設定目標體重 (${useLb ? 'lb' : 'kg'})` : isZh ? `设定目标体重 (${useLb ? 'lb' : 'kg'})` : isEs ? `Peso Objetivo (${useLb ? 'lb' : 'kg'})` : txf(language, "Set Target Weight ({0})", useLb ? 'lb' : 'kg')}
@@ -1590,6 +1599,11 @@ export const StatsScreen: React.FC = () => {
         onRequestClose={() => setShowReportModal(false)}
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.58)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowReportModal(false)}
+          />
           <View style={{ width: '100%', maxWidth: 360, marginBottom: Math.max(0, insets.bottom) }}>
             <View
               ref={reportCardRef}

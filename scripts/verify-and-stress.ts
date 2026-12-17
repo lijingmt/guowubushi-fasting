@@ -14065,6 +14065,41 @@ async function main() {
     );
   });
 
+  await runSection('260. Sprint 168 — Tap-Outside Backdrop Dismiss Across 10 Core Screen Modals & Target-Weight Submit Ergonomics', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const expectedBackdropCounts: Array<[string, number]> = [
+      ['src/screens/LeaderboardScreen.tsx', 1],
+      ['src/screens/HomeScreen.tsx', 4],
+      ['src/screens/StatsScreen.tsx', 2],
+      ['src/screens/FastingScreen.tsx', 2],
+      ['src/screens/TempleMapScreen.tsx', 1],
+    ];
+    for (const [rel, expectedCount] of expectedBackdropCounts) {
+      const src = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+      const matches = src.match(/<Pressable\s+accessible=\{false\}\s+style=\{StyleSheet\.absoluteFill\}/g) || [];
+      assert.equal(
+        matches.length,
+        expectedCount,
+        `${rel} expected ${expectedCount} StyleSheet.absoluteFill backdrop Pressables, got ${matches.length}`
+      );
+    }
+
+    const homeSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/HomeScreen.tsx'), 'utf8');
+    assert.ok(
+      homeSrc.includes('onPress={() => setShowCalorieModal(false)}') &&
+        homeSrc.includes('onPress={() => setShowWaterModal(false)}') &&
+        homeSrc.includes('onPress={() => setShowSharePreview(false)}') &&
+        homeSrc.includes('onPress={() => setShowShareCardModal(false)}'),
+      'HomeScreen.tsx missing dedicated close handler on one of the 4 backdrops'
+    );
+
+    const statsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/StatsScreen.tsx'), 'utf8');
+    assert.ok(
+      /targetWeightInput[\s\S]*onSubmitEditing=\{\(\) => \{\s*void handleSaveTargetWeight\(\);\s*\}\}/.test(statsSrc),
+      'StatsScreen.tsx missing onSubmitEditing on targetWeightInput'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

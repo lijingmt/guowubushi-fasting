@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
-import { KeyboardAvoidingView, View, Text, StyleSheet, ScrollView, TouchableOpacity, Share, Alert, Modal, TextInput, Platform, RefreshControl } from 'react-native';
+import { KeyboardAvoidingView, Pressable, View, Text, StyleSheet, ScrollView, TouchableOpacity, Share, Alert, Modal, TextInput, Platform, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { StatCard } from '../components/StatCard';
@@ -1509,6 +1509,11 @@ export const HomeScreen: React.FC = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalOverlay}
         >
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowCalorieModal(false)}
+          />
           <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '設定每日卡路里目標' : isZh ? '设置每日卡路里目标' : tx(language, "Set Daily Calorie Goal")}
@@ -1573,6 +1578,11 @@ export const HomeScreen: React.FC = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalOverlay}
         >
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowWaterModal(false)}
+          />
           <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '設定每日飲水目標' : isZh ? '设置每日饮水目标' : tx(language, "Set Daily Water Goal")}
@@ -1634,6 +1644,11 @@ export const HomeScreen: React.FC = () => {
         onRequestClose={() => setShowSharePreview(false)}
       >
         <View style={styles.sharePreviewOverlay}>
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowSharePreview(false)}
+          />
           <View style={[styles.sharePreviewContent, { marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.sharePreviewTitle, { color: '#FFFFFF' }]}>
               {isZh ? '分享成就' : tx(language, "Share Achievement")}
@@ -1690,6 +1705,11 @@ export const HomeScreen: React.FC = () => {
         onRequestClose={() => setShowShareCardModal(false)}
       >
         <View style={styles.shareCardModalOverlay}>
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowShareCardModal(false)}
+          />
           <View style={[styles.shareCardModalContent, { marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={styles.shareCardModalTitle}>
               {isHant ? '每日節氣日簽' : isZh ? '每日节气日签' : tx(language, "Daily Zen Card")}

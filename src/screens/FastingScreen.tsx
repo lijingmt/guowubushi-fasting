@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform, Share } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, TouchableOpacity, Modal, Platform, Share } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { FastingTimerCard } from '../components/FastingTimerCard';
 import { HungerRescueModal } from '../components/HungerRescueModal';
@@ -366,6 +366,11 @@ export const FastingScreen: React.FC = () => {
         onRequestClose={() => setShowSharePreview(false)}
       >
         <View style={styles.sharePreviewOverlay}>
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowSharePreview(false)}
+          />
           <View style={[styles.sharePreviewContent, { marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.sharePreviewTitle, { color: '#FFFFFF' }]}>
               {(language === 'zh' || language === 'zh-Hant') ? '分享禁食成就' : language === 'es' ? 'Compartir Logro de Ayuno' : tx(language, "Share Fasting Achievement")}
@@ -498,6 +503,11 @@ export const FastingScreen: React.FC = () => {
         onRequestClose={() => setShowShareCardModal(false)}
       >
         <View style={styles.shareCardModalOverlay}>
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowShareCardModal(false)}
+          />
           <View style={[styles.shareCardModalContent, { marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.shareCardModalTitle, { color: '#FFFFFF' }]}>
               {isZh ? '分享禁食成就' : language === 'es' ? 'Compartir Logro de Ayuno' : tx(language, "Share Fasting Achievement")}

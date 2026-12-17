@@ -3,6 +3,7 @@ import {
   View,
   Text,
   FlatList,
+  Pressable,
   TouchableOpacity,
   StyleSheet,
   RefreshControl,
@@ -1192,6 +1193,11 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalBackdrop}
         >
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setNicknameModalVisible(false)}
+          />
           <View
             style={[
               styles.modalCard,
