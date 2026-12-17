@@ -390,7 +390,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                       void handleCatchDistraction(tag.id);
                     }}
                   >
-                    <Text numberOfLines={1} style={[styles.tagBtnText, { color: colors.text }]}>
+                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={[styles.tagBtnText, { color: colors.text }]}>
                       {tag.icon} {tagLabel}
                     </Text>
                   </TouchableOpacity>
@@ -465,7 +465,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                     }
                   }}
                 >
-                  <Text style={styles.primaryBtnText}>
+                  <Text style={styles.primaryBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                     {isSitting
                       ? isHant ? '⏸ 暫停靜守' : isZh ? '⏸ 暂停静守' : isEs ? '⏸ Pausar' : tx(language, "⏸ Pause")
                       : isHant ? '▶ 開始淨念靜定' : isZh ? '▶ 开始净念静定' : isEs ? '▶ Iniciar Quietud' : tx(language, "▶ Start Still Sit")}
@@ -511,7 +511,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                   {finishing ? (
                     <ActivityIndicator size="small" color={stillMindProgress.todayDone ? colors.success : colors.primary} />
                   ) : (
-                    <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: stillMindProgress.todayDone ? colors.success : colors.primary }}>
+                    <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: stillMindProgress.todayDone ? colors.success : colors.primary }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                       {stillMindProgress.todayDone
                         ? isHant ? '今日 ✓' : isZh ? '今日 ✓' : tx(language, "Done ✓")
                         : isHant ? '完成今日' : isZh ? '完成今日' : tx(language, "Finish")}
@@ -685,6 +685,7 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     borderRadius: rs(12),
+    paddingHorizontal: rs(8),
     paddingVertical: vs(11),
     alignItems: 'center',
   },
@@ -694,6 +695,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   doneBtn: {
+    flexShrink: 0,
     borderWidth: 1.5,
     borderRadius: rs(12),
     paddingHorizontal: rs(14),

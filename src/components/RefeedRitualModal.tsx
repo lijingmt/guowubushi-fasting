@@ -274,7 +274,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
             {logging ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
-              <Text style={styles.logBtnText}>{logBtnLabel}</Text>
+              <Text style={styles.logBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{logBtnLabel}</Text>
             )}
           </TouchableOpacity>
 
@@ -316,9 +316,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: rs(8),
     marginBottom: vs(10),
   },
   termBadge: {
+    flexShrink: 1,
+    minWidth: 0,
     borderRadius: rs(10),
     paddingHorizontal: rs(10),
     paddingVertical: vs(4),
@@ -328,6 +331,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   closeBtn: {
+    flexShrink: 0,
     width: rs(28),
     height: rs(28),
     alignItems: 'center',

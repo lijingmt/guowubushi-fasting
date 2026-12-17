@@ -21185,6 +21185,61 @@ async function main() {
     }
   );
 
+  await runSection(
+    '394. Sprint 302 — MeditationConfigSheets, StillMind7DayModal & RefeedRitualModal Narrow-Cover Hardening',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const sheetsSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/MeditationConfigSheets.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        sheetsSrc.includes("flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1, minWidth: 0")
+      );
+      assert.match(sheetsSrc, /doneBtn:\s*\{[\s\S]*?flexShrink:\s*0/);
+      assert.ok(
+        sheetsSrc.includes(
+          "flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: rs(6), marginBottom: vs(8)"
+        )
+      );
+      assert.ok(
+        sheetsSrc.includes(
+          "flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: rs(6), marginBottom: vs(6)"
+        )
+      );
+      assert.ok(
+        sheetsSrc.includes(
+          "flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: rs(6), marginTop: vs(4), marginBottom: vs(6)"
+        )
+      );
+
+      const stillSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/StillMind7DayModal.tsx'),
+        'utf8'
+      );
+      assert.match(stillSrc, /primaryBtn:\s*\{[\s\S]*?paddingHorizontal:\s*rs\(8\)/);
+      assert.match(stillSrc, /doneBtn:\s*\{[\s\S]*?flexShrink:\s*0/);
+      const stillFitMatches = stillSrc.match(/adjustsFontSizeToFit/g) || [];
+      assert.ok(
+        stillFitMatches.length >= 3,
+        `Expected >= 3 adjustsFontSizeToFit in StillMind7DayModal, found ${stillFitMatches.length}`
+      );
+
+      const refeedSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/RefeedRitualModal.tsx'),
+        'utf8'
+      );
+      assert.match(refeedSrc, /topRow:\s*\{[\s\S]*?gap:\s*rs\(8\)/);
+      assert.match(refeedSrc, /termBadge:\s*\{[\s\S]*?flexShrink:\s*1/);
+      assert.match(refeedSrc, /closeBtn:\s*\{[\s\S]*?flexShrink:\s*0/);
+      assert.match(
+        refeedSrc,
+        /styles\.logBtnText[\s\S]*?adjustsFontSizeToFit/
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -411,7 +411,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
           ]}
         >
           <View style={[styles.header, { borderBottomColor: colors.divider }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1, minWidth: 0 }}>
               <ZenIcon name={sheetIcon} size={20} color={colors.primary} />
               <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
                 {sheetTitle}
@@ -733,7 +733,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
 
                 {scriptureId !== 'none' && (
                   <View style={[styles.subPanel, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: vs(8) }}>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: rs(6), marginBottom: vs(8) }}>
                       <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
                         {scriptureUi.mokugyoTempoLabel}
                       </Text>
@@ -805,11 +805,11 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
 
                     <View style={{ height: 1, backgroundColor: safeHexAlpha(colors.border, '66', '#CCCCCC'), marginVertical: vs(10) }} />
 
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: vs(6) }}>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: rs(6), marginBottom: vs(6) }}>
                       <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
                         {isHant ? '誦經語速倍速' : isZh ? '诵经语速倍速' : isEs ? 'Velocidad' : tx(language, "Playback Speed")}
                       </Text>
-                      <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(6) }}>
+                      <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
                         {SCRIPTURE_PLAYBACK_RATES.map((rate) => {
                           const active = Math.abs(scriptureRate - rate) < 0.01;
                           const rateLabel = formatScriptureRateLabel(rate);
@@ -840,7 +840,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                       </View>
                     </View>
 
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: vs(4), marginBottom: vs(6) }}>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: rs(6), marginTop: vs(4), marginBottom: vs(6) }}>
                       <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
                         {isHant ? '🌙 睡前定時漸弱停止' : isZh ? '🌙 睡前定时渐弱停止' : isEs ? '🌙 Temporizador nocturno' : tx(language, "🌙 Sleep Fade-Out Timer")}
                       </Text>
@@ -1065,6 +1065,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   doneBtn: {
+    flexShrink: 0,
     paddingHorizontal: rs(12),
     paddingVertical: vs(5),
     borderRadius: rs(999),
