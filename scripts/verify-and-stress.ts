@@ -25148,6 +25148,43 @@ async function main() {
     }
   );
 
+  // 505. StatsScreen/CantongqiScreen/FastingScreen Stabilization & zh-Hans Script-Priority Parity
+  await runSection(
+    '505. StatsScreen/CantongqiScreen/FastingScreen Stabilization & zh-Hans Script-Priority Parity',
+    async () => {
+      const statsSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/StatsScreen.tsx'),
+        'utf8'
+      );
+      const cantSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/CantongqiScreen.tsx'),
+        'utf8'
+      );
+      const fastSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/FastingScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(statsSrc.includes('const ANALYTICS_CARD_CONTAINER_STYLE = { marginBottom: 16 } as const;'));
+      assert.ok(statsSrc.includes('onOpenShare={handleOpenMeditationShare}'));
+      assert.ok(statsSrc.includes('onClose={handleCloseMeditationShare}'));
+      assert.ok(statsSrc.includes('onClose={handleCloseWeeklyInsight}'));
+      assert.ok(statsSrc.includes('onClose={handleCloseScriptureStats}'));
+      assert.ok(cantSrc.includes('onSelectScripture={handleSelectScripture}'));
+      assert.ok(cantSrc.includes('onSelectTempo={handleSelectMokugyoTempo}'));
+      assert.ok(cantSrc.includes('onClose={handleCloseBookModal}'));
+      assert.ok(cantSrc.includes('onStartSitForShichen={handleStartSitForShichen}'));
+      assert.ok(fastSrc.includes('const handleCloseHungerRescue = useCallback('));
+      assert.ok(fastSrc.includes('onClose={handleCloseHungerRescue}'));
+
+      const { getMeditationShareCopy } = await import('../src/utils/meditationShareFormat');
+      const { getTempleAffiliationCopy } = await import('../src/utils/templeAffiliation');
+      assert.strictEqual(getMeditationShareCopy('zh-Hans-TW').modalTitle, '静坐禅录 · 分享雅笺');
+      assert.strictEqual(getMeditationShareCopy('zh-Hant').modalTitle, '靜坐禪錄 · 分享雅箋');
+      assert.strictEqual(getTempleAffiliationCopy('zh-Hans-TW' as any).clearBtn, '取消标注');
+      assert.strictEqual(getTempleAffiliationCopy('zh-Hant').clearBtn, '取消標注');
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

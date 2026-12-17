@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -71,6 +71,8 @@ function colorWithOpacity(color: string, opacity: number): string {
   }
   return `rgba(38, 89, 71, ${safeOpacity})`;
 }
+
+const ANALYTICS_CARD_CONTAINER_STYLE = { marginBottom: 16 } as const;
 
 export const StatsScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
@@ -188,6 +190,11 @@ export const StatsScreen: React.FC = () => {
       : null;
     return formatTempleAffiliationBadge(aff, affSiteName, language);
   }, [settings.templeAffiliation, language]);
+
+  const handleOpenMeditationShare = useCallback(() => setShowMeditationShare(true), []);
+  const handleCloseMeditationShare = useCallback(() => setShowMeditationShare(false), []);
+  const handleCloseWeeklyInsight = useCallback(() => setShowWeeklyInsight(false), []);
+  const handleCloseScriptureStats = useCallback(() => setShowScriptureStats(false), []);
 
   const myCurveSharedStats = useMemo<SharedStats>(() => {
     const { dailyCurve, monthlyCurve, practiceStartDate } = buildPractitionerCurvePayload(
@@ -985,9 +992,9 @@ export const StatsScreen: React.FC = () => {
             language={language}
             colors={colors}
             practitionerBadge={practitionerBadge}
-            onOpenShare={() => setShowMeditationShare(true)}
+            onOpenShare={handleOpenMeditationShare}
             onScrubChange={setIsScrubbingCurve}
-            containerStyle={{ marginBottom: 16 }}
+            containerStyle={ANALYTICS_CARD_CONTAINER_STYLE}
           />
         </>
       )}
@@ -1827,19 +1834,19 @@ export const StatsScreen: React.FC = () => {
             settings.posterStyle || (isDarkMode ? 'midnight_ink' : 'xuan_paper')
           }
           practitionerBadge={practitionerBadge}
-          onClose={() => setShowMeditationShare(false)}
+          onClose={handleCloseMeditationShare}
         />
       )}
       <WeeklyInsightReportModal
         visible={showWeeklyInsight}
-        onClose={() => setShowWeeklyInsight(false)}
+        onClose={handleCloseWeeklyInsight}
         report={weeklyInsight}
         colors={colors}
         language={language}
       />
       <ScriptureStatsModal
         visible={showScriptureStats}
-        onClose={() => setShowScriptureStats(false)}
+        onClose={handleCloseScriptureStats}
         statsMap={scriptureListeningStats}
         colors={colors}
         language={language}

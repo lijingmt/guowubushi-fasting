@@ -137,7 +137,7 @@ const INVISIBLE_STRIP_REGEX = /[\u200B-\u200D\u2060\uFEFF\u202A-\u202E\u2066-\u2
 
 const isHantLang = (lang: unknown): boolean => {
   const s = typeof lang === 'string' ? lang.trim() : '';
-  return s === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(s);
+  return !/^zh[-_]hans\b/i.test(s) && (s === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(s));
 };
 const isZhLang = (lang: unknown): boolean => {
   const s = typeof lang === 'string' ? lang.trim() : '';

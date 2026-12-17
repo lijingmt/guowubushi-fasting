@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { ActivityIndicator, View, Text, StyleSheet, ScrollView, Pressable, TouchableOpacity, Modal, Platform, Share, RefreshControl } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { FastingTimerCard } from '../components/FastingTimerCard';
@@ -60,6 +60,10 @@ export const FastingScreen: React.FC = () => {
         shareTimerRef.current = null;
       }
     };
+  }, []);
+
+  const handleCloseHungerRescue = useCallback(() => {
+    setShowHungerRescue(false);
   }, []);
 
   const handleRefresh = async () => {
@@ -780,7 +784,7 @@ export const FastingScreen: React.FC = () => {
 
       <HungerRescueModal
         visible={showHungerRescue}
-        onClose={() => setShowHungerRescue(false)}
+        onClose={handleCloseHungerRescue}
       />
     </View>
   );

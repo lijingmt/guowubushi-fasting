@@ -268,6 +268,27 @@ export const CantongqiScreen: React.FC = () => {
     return shichenIndex * 2 - 1;
   };
 
+  const launchSitForHourRef = useRef(launchSitForHour);
+  launchSitForHourRef.current = launchSitForHour;
+
+  const handleSelectScripture = useCallback((nextId: ScriptureId) => {
+    setScriptureId(nextId);
+    void savePersistedScripturePrefs({ scriptureId: nextId }).catch(() => {});
+  }, []);
+
+  const handleSelectMokugyoTempo = useCallback((nextTempo: MokugyoTempoId) => {
+    setMokugyoTempo(nextTempo);
+    void savePersistedScripturePrefs({ mokugyoTempo: nextTempo }).catch(() => {});
+  }, []);
+
+  const handleCloseBookModal = useCallback(() => {
+    setBookVisible(false);
+  }, []);
+
+  const handleStartSitForShichen = useCallback((shichenIdx: number) => {
+    launchSitForHourRef.current(defaultHourForShichen(shichenIdx));
+  }, []);
+
   const clockLabel = `${String(now.getHours()).padStart(2, '0')}:${String(
     now.getMinutes()
   ).padStart(2, '0')}`;
@@ -655,14 +676,8 @@ export const CantongqiScreen: React.FC = () => {
                 scriptureId={scriptureId}
                 mokugyoTempo={mokugyoTempo}
                 accentColor={fireMeta.color}
-                onSelectScripture={(nextId) => {
-                  setScriptureId(nextId);
-                  void savePersistedScripturePrefs({ scriptureId: nextId }).catch(() => {});
-                }}
-                onSelectTempo={(nextTempo) => {
-                  setMokugyoTempo(nextTempo);
-                  void savePersistedScripturePrefs({ mokugyoTempo: nextTempo }).catch(() => {});
-                }}
+                onSelectScripture={handleSelectScripture}
+                onSelectTempo={handleSelectMokugyoTempo}
               />
 
               <View style={{ gap: vs(8) }}>
@@ -1297,10 +1312,10 @@ export const CantongqiScreen: React.FC = () => {
 
       <CantongqiBookModal
         visible={bookVisible}
-        onClose={() => setBookVisible(false)}
+        onClose={handleCloseBookModal}
         initialChapterId={bookChapterId}
         highlightContextLabel={bookContextLabel}
-        onStartSitForShichen={(shichenIdx) => launchSitForHour(defaultHourForShichen(shichenIdx))}
+        onStartSitForShichen={handleStartSitForShichen}
       />
     </>
   );
