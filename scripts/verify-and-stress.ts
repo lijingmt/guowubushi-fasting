@@ -15522,6 +15522,53 @@ async function main() {
     );
   });
 
+  await runSection('291. Sprint 199 — Watch Workout Pause/Haptic/zh-Hant, WatchBridge Invalidate/Dedup, HealthKit Finite/Latest-Menstrual & Android Wear Hardening', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const workoutSrc = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWatch/MeditationWorkoutManager.swift'), 'utf8');
+    assert.ok(
+      workoutSrc.includes('@Published var intervalChimeMinutes: Int = 0') &&
+        workoutSrc.includes('self.workoutSession?.pause()') &&
+        workoutSrc.includes('self.sessionGeneration == finalizedGeneration') &&
+        workoutSrc.includes('禪修圓滿 · 收功'),
+      'MeditationWorkoutManager.swift missing free default interval, paused permission guard, haptic gen guard, or zh-Hant notification'
+    );
+
+    const watchBridgeSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuWatchBridge.swift'), 'utf8');
+    assert.ok(
+      watchBridgeSrc.includes('func clearBridge(') &&
+        watchBridgeSrc.includes('override func invalidate()') &&
+        watchBridgeSrc.includes('isSyncRequest'),
+      'GuowuWatchBridge.swift missing clearBridge, invalidate override, or sync_request dedup'
+    );
+
+    const healthSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuHealthKit.swift'), 'utf8');
+    assert.ok(
+      healthSrc.includes('hrs.isFinite && hrs >= 0 && hrs <= 24') &&
+        healthSrc.includes('latestWeightKg.isFinite') &&
+        /menstrualType[\s\S]*HKSampleSortIdentifierEndDate[\s\S]*sortDescriptors:\s*\[sort\]/.test(healthSrc),
+      'GuowuHealthKit.swift missing finite bounds or latest menstrual flow sort descriptor'
+    );
+
+    const wearModSrc = fs.readFileSync(
+      path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuWatchBridgeModule.kt'),
+      'utf8'
+    );
+    assert.ok(
+      wearModSrc.includes('isSyncRequest') && wearModSrc.includes('"\\"sync_request\\""'),
+      'GuowuWatchBridgeModule.kt missing sync_request queue dedup'
+    );
+
+    const wearListenerSrc = fs.readFileSync(
+      path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuWearListenerService.kt'),
+      'utf8'
+    );
+    assert.ok(
+      (wearListenerSrc.match(/catch \(_: Throwable\)/g) || []).length >= 2,
+      'GuowuWearListenerService.kt missing Throwable guards on both callbacks'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

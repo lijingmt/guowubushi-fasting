@@ -16,7 +16,7 @@ class GuowuWearListenerService : WearableListenerService() {
           GuowuWatchBridgeModule.dispatchInboundAction(applicationContext, json)
         }
       }
-    } catch (_: Exception) {
+    } catch (_: Throwable) {
     }
   }
 
@@ -34,7 +34,7 @@ class GuowuWearListenerService : WearableListenerService() {
           }
         }
       }
-    } catch (_: Exception) {
+    } catch (_: Throwable) {
     }
   }
 }

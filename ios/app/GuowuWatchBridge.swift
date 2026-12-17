@@ -22,6 +22,15 @@ final class GuowuWatchSessionManager: NSObject, WCSessionDelegate {
     queueLock.unlock()
   }
 
+  func clearBridge(_ bridge: GuowuWatchBridge) {
+    queueLock.lock()
+    if self.bridge === bridge {
+      self.bridge = nil
+      self.hasListeners = false
+    }
+    queueLock.unlock()
+  }
+
   func setHasListeners(_ listening: Bool) {
     queueLock.lock()
     self.hasListeners = listening
@@ -84,7 +93,8 @@ final class GuowuWatchSessionManager: NSObject, WCSessionDelegate {
   }
 
   private func handleInboundDictionary(_ payload: [String: Any]) {
-    if let type = payload["type"] as? String, type == "sync_request" {
+    let isSyncRequest = (payload["type"] as? String) == "sync_request"
+    if isSyncRequest {
       if let cached = UserDefaults.standard.string(forKey: cachedStateKey) {
         pushState(cached)
       }
@@ -108,6 +118,10 @@ final class GuowuWatchSessionManager: NSObject, WCSessionDelegate {
     }
 
     var pending = UserDefaults.standard.stringArray(forKey: pendingActionsKey) ?? []
+    if isSyncRequest && pending.contains(where: { $0.contains("\"sync_request\"") }) {
+      queueLock.unlock()
+      return
+    }
     pending.append(jsonString)
     if pending.count > 60 {
       pending = Array(pending.suffix(60))
@@ -182,6 +196,11 @@ final class GuowuWatchBridge: RCTEventEmitter {
 
   override func stopObserving() {
     GuowuWatchSessionManager.shared.setHasListeners(false)
+  }
+
+  override func invalidate() {
+    GuowuWatchSessionManager.shared.clearBridge(self)
+    super.invalidate()
   }
 
   func emitActionJson(_ jsonString: String) {

@@ -305,7 +305,9 @@ final class GuowuHealthKit: NSObject {
         var localSleepByDate: [String: Double] = [:]
         for (dayKey, secs) in secondsMap {
           let hrs = ((secs / 3600.0) * 10).rounded() / 10
-          localSleepByDate[dayKey] = hrs
+          if hrs.isFinite && hrs >= 0 && hrs <= 24 {
+            localSleepByDate[dayKey] = hrs
+          }
         }
         var localLastNight: Double?
         if let todaySleep = localSleepByDate[todayKey] {
@@ -328,7 +330,8 @@ final class GuowuHealthKit: NSObject {
       let now = Date()
       let start5d = Calendar.current.date(byAdding: .day, value: -5, to: now) ?? now.addingTimeInterval(-5 * 86400)
       let predicate = HKQuery.predicateForSamples(withStart: start5d, end: now, options: .strictStartDate)
-      let query = HKSampleQuery(sampleType: menstrualType, predicate: predicate, limit: 1, sortDescriptors: nil) { _, samples, _ in
+      let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
+      let query = HKSampleQuery(sampleType: menstrualType, predicate: predicate, limit: 1, sortDescriptors: [sort]) { _, samples, _ in
         if let first = samples?.first as? HKCategorySample {
           let detected: Bool
           if #available(iOS 18.0, *) {
@@ -351,14 +354,14 @@ final class GuowuHealthKit: NSObject {
         "sleepByDate": sleepByDate,
         "recentMenstrualFlowDetected": recentMenstrualFlowDetected,
       ]
-      if let latestWeightKg { result["latestWeightKg"] = latestWeightKg }
-      if let bodyFatPct { result["bodyFatPct"] = bodyFatPct }
-      if let todaySteps { result["todaySteps"] = todaySteps }
-      if let activeCaloriesKcal { result["activeCaloriesKcal"] = activeCaloriesKcal }
-      if let restingHeartRateBpm { result["restingHeartRateBpm"] = restingHeartRateBpm }
-      if let hrvMs { result["hrvMs"] = hrvMs }
-      if let mindfulMinutes7d { result["mindfulMinutes7d"] = mindfulMinutes7d }
-      if let lastNightSleepHours { result["lastNightSleepHours"] = lastNightSleepHours }
+      if let latestWeightKg, latestWeightKg.isFinite, latestWeightKg > 0 { result["latestWeightKg"] = latestWeightKg }
+      if let bodyFatPct, bodyFatPct.isFinite, bodyFatPct >= 0, bodyFatPct <= 100 { result["bodyFatPct"] = bodyFatPct }
+      if let todaySteps, todaySteps.isFinite, todaySteps >= 0 { result["todaySteps"] = todaySteps }
+      if let activeCaloriesKcal, activeCaloriesKcal.isFinite, activeCaloriesKcal >= 0 { result["activeCaloriesKcal"] = activeCaloriesKcal }
+      if let restingHeartRateBpm, restingHeartRateBpm.isFinite, restingHeartRateBpm > 0 { result["restingHeartRateBpm"] = restingHeartRateBpm }
+      if let hrvMs, hrvMs.isFinite, hrvMs >= 0 { result["hrvMs"] = hrvMs }
+      if let mindfulMinutes7d, mindfulMinutes7d.isFinite, mindfulMinutes7d >= 0 { result["mindfulMinutes7d"] = mindfulMinutes7d }
+      if let lastNightSleepHours, lastNightSleepHours.isFinite, lastNightSleepHours >= 0, lastNightSleepHours <= 24 { result["lastNightSleepHours"] = lastNightSleepHours }
       stateLock.unlock()
       resolve(result)
     }

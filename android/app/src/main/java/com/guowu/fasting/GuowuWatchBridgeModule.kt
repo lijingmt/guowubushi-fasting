@@ -64,9 +64,11 @@ class GuowuWatchBridgeModule(
     }
 
     fun dispatchInboundAction(context: Context, jsonString: String) {
+      var isSyncRequest = false
       try {
         val obj = JSONObject(jsonString)
         if (obj.optString("type") == "sync_request") {
+          isSyncRequest = true
           val cached = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(KEY_LAST_STATE, null)
           if (!cached.isNullOrEmpty()) {
@@ -100,6 +102,13 @@ class GuowuWatchBridgeModule(
           JSONArray(raw)
         } catch (_: Throwable) {
           JSONArray()
+        }
+        if (isSyncRequest) {
+          for (i in 0 until arr.length()) {
+            if (arr.optString(i, "").contains("\"sync_request\"")) {
+              return
+            }
+          }
         }
         arr.put(jsonString)
         val trimmed = JSONArray()

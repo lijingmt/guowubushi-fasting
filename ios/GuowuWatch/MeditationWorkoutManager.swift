@@ -25,7 +25,7 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
   @Published var activeHour: Int = Calendar.current.component(.hour, from: Date())
   @Published var targetDurationSec: Int = 900
   @Published var elapsedSec: Int = 0
-  @Published var intervalChimeMinutes: Int = 30 // 0, 15, 30
+  @Published var intervalChimeMinutes: Int = 0 // 0, 15, 30
   @Published var activeSound: WatchAmbientSound = WatchAudioManager.savedSound
   @Published var currentHeartRate: Int? = nil
   @Published var startHeartRate: Int? = nil
@@ -121,7 +121,11 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
       requestPermissionsIfNeeded { [weak self] in
         guard let self, self.isActive, self.sessionGeneration == expectedGeneration else { return }
         self.startWorkoutKeepAlive(startDate: now)
-        self.scheduleCompletionNotification(afterSeconds: TimeInterval(max(1, totalSec - seedElapsed)), isZh: isZh)
+        if self.isPaused {
+          self.workoutSession?.pause()
+        } else {
+          self.scheduleCompletionNotification(afterSeconds: TimeInterval(max(1, self.remainingSec)), isZh: isZh)
+        }
       }
     }
 
@@ -223,7 +227,8 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
 
     if completedFully {
       WKInterfaceDevice.current().play(.notification)
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.85) {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.85) { [weak self] in
+        guard let self, self.sessionGeneration == finalizedGeneration else { return }
         WKInterfaceDevice.current().play(.success)
       }
     } else if actualMinutes > 0 {
@@ -325,9 +330,10 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
   private func scheduleCompletionNotification(afterSeconds: TimeInterval, isZh: Bool) {
     UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [notificationId])
     guard afterSeconds > 5 else { return }
+    let isHant = WatchSessionManager.shared.state.language.lowercased().contains("hant")
     let content = UNMutableNotificationContent()
-    content.title = isZh ? "禅修圆满 · 收功" : "Meditation Complete"
-    content.body = isZh ? "功德圆满，缓缓睁眼、掌心捂面微搓收功。" : "Rest in calm awareness and open your eyes slowly."
+    content.title = isZh ? (isHant ? "禪修圓滿 · 收功" : "禅修圆满 · 收功") : "Meditation Complete"
+    content.body = isZh ? (isHant ? "功德圓滿，緩緩睜眼、掌心捂面微搓收功。" : "功德圆满，缓缓睁眼、掌心捂面微搓收功。") : "Rest in calm awareness and open your eyes slowly."
     content.sound = .default
     let trigger = UNTimeIntervalNotificationTrigger(timeInterval: afterSeconds, repeats: false)
     let req = UNNotificationRequest(identifier: notificationId, content: content, trigger: trigger)
