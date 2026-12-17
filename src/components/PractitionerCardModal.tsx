@@ -145,6 +145,40 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     !resolvedStats &&
     !social.statsNotFoundMap[userId];
 
+  const myCompareStats: SharedStats | null = useMemo(() => {
+    if (!visible || isMe) return null;
+    const localCurve = buildPractitionerCurvePayload(checkInRecords, practiceRecords);
+    return {
+      userId: social.userId || 'local-practitioner',
+      nickname: '',
+      streak: stats.currentStreak,
+      totalMeditationMinutes: stats.totalMeditationMinutes,
+      totalMerit: stats.totalMerit,
+      meditationSessionCount: stats.meditationSessionCount,
+      longestMeditationSession: stats.longestMeditationSession,
+      totalMeditationDays: stats.totalMeditationDays,
+      totalFastingDays: stats.completedDays,
+      longestStreak: stats.longestStreak,
+      practiceStartDate: localCurve.practiceStartDate,
+      dailyCurve: localCurve.dailyCurve,
+      monthlyCurve: localCurve.monthlyCurve,
+    };
+  }, [
+    visible,
+    isMe,
+    checkInRecords,
+    practiceRecords,
+    social.userId,
+    stats.currentStreak,
+    stats.totalMeditationMinutes,
+    stats.totalMerit,
+    stats.meditationSessionCount,
+    stats.longestMeditationSession,
+    stats.totalMeditationDays,
+    stats.completedDays,
+    stats.longestStreak,
+  ]);
+
   const onlineUser = useMemo(
     () => (userId ? social.onlineUsers.find((u) => u.id === userId) || null : null),
     [userId, social.onlineUsers]
@@ -467,6 +501,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
             <PractitionerCurveChart
               entry={entry}
               sharedStats={resolvedStats}
+              compareStats={!isMe ? myCompareStats : null}
               initialMetric={initialMetric}
               language={language}
               colors={colors}

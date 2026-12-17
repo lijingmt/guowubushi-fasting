@@ -20,6 +20,7 @@ import Svg, {
 } from 'react-native-svg';
 import type { LeaderboardEntry, SharedStats } from '../types';
 import {
+  alignCompareCurveValues,
   buildBezierCurveGeometry,
   buildPracticeCurveRenderSeries,
   computePracticeMomentum,
@@ -34,6 +35,7 @@ import { fs, rs, vs } from '../theme/responsive';
 interface PractitionerCurveChartProps {
   entry?: LeaderboardEntry | null;
   sharedStats?: SharedStats | null;
+  compareStats?: SharedStats | null;
   initialMetric?: PracticeCurveMetric;
   language: string;
   colors: any;
@@ -43,10 +45,12 @@ interface PractitionerCurveChartProps {
 
 const CHART_WIDTH = 292;
 const CHART_HEIGHT = 118;
+const COMPARE_COLOR = '#4A7BD0';
 
 export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
   entry,
   sharedStats,
+  compareStats = null,
   initialMetric = 'meditation',
   language,
   colors,
@@ -59,6 +63,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
   const [timeframe, setTimeframe] = useState<PracticeCurveTimeframe>('30d');
   const [metric, setMetric] = useState<PracticeCurveMetric>(initialMetric);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [showCompare, setShowCompare] = useState(false);
   const chartWidthRef = useRef<number>(CHART_WIDTH);
   const pointCountRef = useRef<number>(0);
   const lastScrubIdxRef = useRef<number>(-1);
@@ -134,9 +139,44 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
   const activePoint = activeIdx >= 0 ? series.points[activeIdx] : null;
 
   const values = useMemo(() => series.points.map((p) => p.value), [series.points]);
+
+  const compareSeries = useMemo(
+    () =>
+      compareStats && series.hasRealCurve
+        ? buildPracticeCurveRenderSeries({
+            sharedStats: compareStats,
+            timeframe,
+            metric,
+            language,
+          })
+        : null,
+    [compareStats, series.hasRealCurve, timeframe, metric, language]
+  );
+
+  const compareValues = useMemo(
+    () => (compareSeries ? alignCompareCurveValues(series.points, compareSeries.points) : []),
+    [series.points, compareSeries]
+  );
+
+  const canCompare = compareValues.length === series.points.length && compareValues.length > 0;
+  const isComparing = showCompare && canCompare;
+
+  const sharedScaleMax = useMemo(() => {
+    if (!isComparing) return undefined;
+    return Math.max(1, ...values, ...compareValues);
+  }, [isComparing, values, compareValues]);
+
   const geometry = useMemo(
-    () => buildBezierCurveGeometry(values, CHART_WIDTH, CHART_HEIGHT, 12, 16, 18),
-    [values]
+    () => buildBezierCurveGeometry(values, CHART_WIDTH, CHART_HEIGHT, 12, 16, 18, sharedScaleMax),
+    [values, sharedScaleMax]
+  );
+
+  const compareGeometry = useMemo(
+    () =>
+      isComparing
+        ? buildBezierCurveGeometry(compareValues, CHART_WIDTH, CHART_HEIGHT, 12, 16, 18, sharedScaleMax)
+        : null,
+    [isComparing, compareValues, sharedScaleMax]
   );
 
   const labels = useMemo(
@@ -152,6 +192,8 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
       rateLabel: isHant ? '達成率' : isZh ? '达成率' : tx(language, 'Rate'),
       rising: isHant ? '升溫' : isZh ? '升温' : tx(language, 'Rising'),
       steady: isZh ? '持平' : tx(language, 'Steady'),
+      vsMe: isHant ? '對比我' : isZh ? '对比我' : tx(language, 'vs Me'),
+      meShort: isZh ? '我' : tx(language, 'Me'),
       daysUnit: isZh ? '天' : tx(language, 'days'),
       monthsUnit: isHant ? '個月' : isZh ? '个月' : tx(language, 'months'),
       fastDone: isHant ? '過午守持' : isZh ? '过午已守' : tx(language, 'Fast Done'),
@@ -382,6 +424,14 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                 ? `${labels.cumDays} ${activePoint.value} ${labels.daysUnit}`
                 : `${activePoint.value} ${labels.daysUnit}`}
             </Text>
+            {isComparing && activeIdx >= 0 ? (
+              <Text style={[styles.inspectorCompare, { color: COMPARE_COLOR }]} numberOfLines={1}>
+                · {labels.meShort}{' '}
+                {metric === 'meditation'
+                  ? formatMeditationDurationParts(compareValues[activeIdx] || 0, language).compact
+                  : `${compareValues[activeIdx] || 0} ${labels.daysUnit}`}
+              </Text>
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -443,6 +493,31 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                   strokeOpacity="0.65"
                   strokeWidth="1.2"
                 />
+              ) : null}
+
+              {/* Secondary comparison dashed curve ("vs Me") rendered behind primary */}
+              {isComparing && compareGeometry ? (
+                <>
+                  <SvgPath
+                    d={compareGeometry.linePath}
+                    fill="none"
+                    stroke={COMPARE_COLOR}
+                    strokeWidth="1.8"
+                    strokeDasharray="4,3"
+                    strokeOpacity="0.85"
+                    strokeLinecap="round"
+                  />
+                  {activeIdx >= 0 && compareGeometry.coords[activeIdx] ? (
+                    <SvgCircle
+                      cx={compareGeometry.coords[activeIdx].x}
+                      cy={compareGeometry.coords[activeIdx].y}
+                      r={3.2}
+                      fill={colors.card}
+                      stroke={COMPARE_COLOR}
+                      strokeWidth={1.6}
+                    />
+                  ) : null}
+                </>
               ) : null}
 
               {/* Gradient fill & Smooth curve */}
@@ -583,6 +658,35 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
             ? labels.daysUnit
             : ''}
         </Text>
+        {canCompare && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={labels.vsMe}
+            accessibilityState={{ selected: isComparing }}
+            hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setShowCompare((prev) => !prev);
+            }}
+            style={[
+              styles.compareBtn,
+              {
+                backgroundColor: isComparing ? COMPARE_COLOR + '1F' : colors.card,
+                borderColor: isComparing ? COMPARE_COLOR : colors.border,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.compareBtnText,
+                { color: isComparing ? COMPARE_COLOR : colors.textSecondary },
+              ]}
+              numberOfLines={1}
+            >
+              ⚖️ {labels.vsMe}
+            </Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       {series.isPeriodFallback && (
@@ -669,6 +773,10 @@ const styles = StyleSheet.create({
     fontSize: fs(11.5),
     fontWeight: '800',
   },
+  inspectorCompare: {
+    fontSize: fs(11),
+    fontWeight: '700',
+  },
   emptyBox: {
     height: vs(108),
     justifyContent: 'center',
@@ -741,10 +849,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: rs(6),
     marginTop: vs(8),
   },
   footerStat: {
     fontSize: fs(11.5),
+  },
+  compareBtn: {
+    paddingHorizontal: rs(8),
+    paddingVertical: vs(3),
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  compareBtnText: {
+    fontSize: fs(10.5),
+    fontWeight: '700',
   },
   legacyHint: {
     fontSize: fs(10.5),

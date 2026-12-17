@@ -46,6 +46,7 @@ import {
   resolvePractitionerName,
 } from '../src/utils/leaderboardDisplay';
 import {
+  alignCompareCurveValues,
   buildBezierCurveGeometry,
   buildPractitionerCurvePayload,
   buildPracticeCurveRenderSeries,
@@ -7775,6 +7776,71 @@ async function main() {
       assert.ok(typeof val === 'string' && val.trim().length > 0, `Missing Breath in ${lang}`);
       if (lang !== 'ja') {
         assert.ok(!cjkRe.test(val), `Unexpected CJK character in Breath for ${lang}: ${val}`);
+      }
+    }
+  });
+
+  await runSection('127. Interactive "vs Me" Dashed Curve Comparison & Shared-Scale Geometry', () => {
+    const mkPlot = (pairs: Array<[string, number]>) =>
+      pairs.map(([key, value]) => ({
+        key,
+        shortLabel: key,
+        fullLabel: key,
+        value,
+        meditationMinutes: value,
+      }));
+
+    const primary = mkPlot([
+      ['2026-12-10', 10],
+      ['2026-12-11', 30],
+      ['2026-12-12', 60],
+    ]);
+    const secondary = mkPlot([
+      ['2026-12-09', 99],
+      ['2026-12-10', 20],
+      ['2026-12-12', 30],
+    ]);
+    assert.deepEqual(alignCompareCurveValues(primary, secondary), [20, 0, 30]);
+    assert.deepEqual(alignCompareCurveValues(primary, mkPlot([['2026-12-10', 0]])), []);
+    assert.deepEqual(alignCompareCurveValues([], secondary), []);
+
+    // Verify scaleMax puts y(30) at midY when scaleMax=60 instead of top (padTop=16)
+    const unscaled = buildBezierCurveGeometry([10, 20, 30], 292, 118, 12, 16, 18);
+    const scaled = buildBezierCurveGeometry([10, 20, 30], 292, 118, 12, 16, 18, 60);
+    assert.equal(unscaled.coords[2].y, 16);
+    assert.equal(scaled.coords[2].y, scaled.midY);
+
+    const perfPrimary = mkPlot(Array.from({ length: 30 }, (_, i) => [`2026-11-${String(i + 1).padStart(2, '0')}`, (i + 1) * 2]));
+    const perfCompare = mkPlot(Array.from({ length: 30 }, (_, i) => [`2026-11-${String(i + 1).padStart(2, '0')}`, 20 + (i % 5) * 5]));
+    const t0 = performance.now();
+    let checksum = 0;
+    for (let i = 0; i < 5000; i++) {
+      const aligned = alignCompareCurveValues(perfPrimary, perfCompare);
+      checksum += buildBezierCurveGeometry(aligned, 292, 118, 12, 16, 18, 100).coords.length;
+    }
+    const elapsedMs = performance.now() - t0;
+    assert.ok(checksum === 5000 * 30 && elapsedMs < 150, `vs Me align+bezier 5k calls took ${elapsedMs.toFixed(2)}ms`);
+
+    const rootDir = path.resolve(__dirname, '..');
+    const chartSrc = fs.readFileSync(path.join(rootDir, 'src/components/PractitionerCurveChart.tsx'), 'utf8');
+    assert.ok(chartSrc.includes('compareStats'), 'PractitionerCurveChart missing compareStats prop');
+    assert.ok(chartSrc.includes('alignCompareCurveValues'), 'PractitionerCurveChart missing alignCompareCurveValues');
+    assert.ok(chartSrc.includes('strokeDasharray="4,3"'), 'PractitionerCurveChart missing dashed compare path');
+
+    const cardSrc = fs.readFileSync(path.join(rootDir, 'src/components/PractitionerCardModal.tsx'), 'utf8');
+    assert.ok(cardSrc.includes('compareStats='), 'PractitionerCardModal missing compareStats wiring');
+    const friendSrc = fs.readFileSync(path.join(rootDir, 'src/screens/FriendDetailScreen.tsx'), 'utf8');
+    assert.ok(friendSrc.includes('compareStats='), 'FriendDetailScreen missing compareStats wiring');
+
+    const phrasebook = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/i18n/uiPhrasebook.json'), 'utf8'));
+    const cjkRe = /[\u4e00-\u9fff]/;
+    for (const key of ['vs Me', 'Me']) {
+      for (const [lang, dict] of Object.entries(phrasebook)) {
+        const val = (dict as Record<string, string>)[key];
+        assert.ok(typeof val === 'string' && val.trim().length > 0, `Missing ${key} in ${lang}`);
+        if (lang !== 'ja') {
+          assert.ok(!cjkRe.test(val), `Unexpected CJK character in ${key} for ${lang}: ${val}`);
+        }
       }
     }
   });

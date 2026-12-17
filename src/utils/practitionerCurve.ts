@@ -332,6 +332,7 @@ export function buildBezierCurveGeometry(
   padX = 14,
   padTop = 16,
   padBottom = 22,
+  scaleMax?: number,
 ): BezierCurveGeometry {
   const baselineY = Math.max(padTop + 10, height - padBottom);
   const midY = (padTop + baselineY) / 2;
@@ -342,7 +343,11 @@ export function buildBezierCurveGeometry(
     return { linePath, areaPath, baselineY, midY, coords: [] };
   }
 
-  const maxVal = Math.max(1, ...values);
+  const maxVal = Math.max(
+    1,
+    scaleMax && Number.isFinite(scaleMax) ? scaleMax : 0,
+    ...values,
+  );
   const usableW = Math.max(10, width - padX * 2);
   const usableH = Math.max(10, baselineY - padTop);
 
@@ -386,6 +391,23 @@ export function buildBezierCurveGeometry(
   const areaPath = `${linePath} L ${last.x.toFixed(1)} ${baselineY.toFixed(1)} L ${first.x.toFixed(1)} ${baselineY.toFixed(1)} Z`;
 
   return { linePath, areaPath, baselineY, midY, coords };
+}
+
+/**
+ * Aligns a secondary practitioner's series values to match the primary practitioner's keys.
+ * Returns [] if either series is empty or all aligned comparison values are 0.
+ */
+export function alignCompareCurveValues(
+  primaryPoints: readonly PracticeCurvePlotPoint[],
+  comparePoints: readonly PracticeCurvePlotPoint[],
+): number[] {
+  if (primaryPoints.length === 0 || comparePoints.length === 0) return [];
+  const byKey = new Map<string, number>();
+  for (const pt of comparePoints) {
+    byKey.set(pt.key, Number.isFinite(pt.value) && pt.value > 0 ? pt.value : 0);
+  }
+  const aligned = primaryPoints.map((pt) => byKey.get(pt.key) ?? 0);
+  return aligned.some((v) => v > 0) ? aligned : [];
 }
 
 /**

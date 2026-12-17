@@ -19,6 +19,8 @@ import { rs, vs, fs } from '../theme/responsive';
 import { tx } from '../i18n/uiPhrasebook';
 import { getAvatarVisual, resolvePractitionerName } from '../utils/leaderboardDisplay';
 import { formatMeditationDurationParts, getMeditationRankBadge } from '../utils/meditationShareFormat';
+import { buildPractitionerCurvePayload } from '../utils/practitionerCurve';
+import type { SharedStats } from '../types';
 
 interface Props {
   route: {
@@ -31,7 +33,7 @@ interface Props {
 
 export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const { userId: friendId, nickname } = route.params;
-  const { colors, t, language } = useApp();
+  const { colors, t, language, checkInRecords, practiceRecords, stats: myAppStats } = useApp();
   const {
     getFriendStats,
     friendStatsMap,
@@ -69,6 +71,25 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   );
   const isOnline = Boolean(onlineUser);
   const isLoadingRemote = !stats && !statsNotFoundMap[friendId];
+
+  const myCompareStats = useMemo<SharedStats>(() => {
+    const localCurve = buildPractitionerCurvePayload(checkInRecords, practiceRecords);
+    return {
+      userId: 'local-practitioner',
+      nickname: '',
+      streak: myAppStats.currentStreak,
+      totalMeditationMinutes: myAppStats.totalMeditationMinutes,
+      totalMerit: myAppStats.totalMerit,
+      meditationSessionCount: myAppStats.meditationSessionCount,
+      longestMeditationSession: myAppStats.longestMeditationSession,
+      totalMeditationDays: myAppStats.totalMeditationDays,
+      totalFastingDays: myAppStats.completedDays,
+      longestStreak: myAppStats.longestStreak,
+      practiceStartDate: localCurve.practiceStartDate,
+      dailyCurve: localCurve.dailyCurve,
+      monthlyCurve: localCurve.monthlyCurve,
+    };
+  }, [checkInRecords, practiceRecords, myAppStats]);
 
   const lbEntry = useMemo(
     () =>
@@ -244,6 +265,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
       <PractitionerCurveChart
         entry={lbEntry}
         sharedStats={stats}
+        compareStats={myCompareStats}
         isLoadingRemote={isLoadingRemote}
         language={language}
         colors={colors}
