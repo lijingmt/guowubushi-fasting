@@ -31369,6 +31369,32 @@ async function main() {
     }
   );
 
+  // ── 650. Tabs.tsx Memoized stackScreenOptions, nowPlaying.ts Safe Unsubscribe & iap.ts StoreKit Product Numeric Sanitization ──
+  await runSection(
+    '650. Tabs.tsx Memoized stackScreenOptions, nowPlaying.ts Safe Unsubscribe & iap.ts StoreKit Product Numeric Sanitization',
+    async () => {
+      const root = process.cwd();
+      const tabsSrc = fs.readFileSync(path.join(root, 'src/navigation/Tabs.tsx'), 'utf8');
+      assert.ok(
+        tabsSrc.includes('const stackScreenOptions = useMemo(') &&
+          tabsSrc.includes('screenOptions={stackScreenOptions}'),
+        'src/navigation/Tabs.tsx missing memoized stackScreenOptions'
+      );
+
+      const npSrc = fs.readFileSync(path.join(root, 'src/services/nowPlaying.ts'), 'utf8');
+      assert.ok(
+        /return\s*\(\)\s*=>\s*\{\s*try\s*\{\s*sub\.remove\(\);\s*\}\s*catch/.test(npSrc),
+        'src/services/nowPlaying.ts missing try/catch around sub.remove()'
+      );
+
+      const iapSrc = fs.readFileSync(path.join(root, 'src/services/iap.ts'), 'utf8');
+      assert.ok(
+        iapSrc.includes('Number.isFinite(item.price)') && iapSrc.includes('Number.isFinite(item.trialDays)'),
+        'src/services/iap.ts fetchStoreKitProducts() missing finite price/trialDays sanitization'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -66,7 +66,11 @@ export function subscribeNowPlayingCommands(
         }
       }
     );
-    return () => sub.remove();
+    return () => {
+      try {
+        sub.remove();
+      } catch {}
+    };
   } catch {
     return () => {};
   }

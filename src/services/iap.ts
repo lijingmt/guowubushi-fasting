@@ -222,7 +222,16 @@ export async function fetchStoreKitProducts(): Promise<StoreKitProductInfo[]> {
   try {
     const items = await mod.fetchProducts([...ALL_IAP_PRODUCT_IDS]);
     return Array.isArray(items)
-      ? items.filter((item) => Boolean(item) && typeof item === 'object' && typeof item.id === 'string' && item.id.length > 0)
+      ? items
+          .filter((item) => Boolean(item) && typeof item === 'object' && typeof item.id === 'string' && item.id.length > 0)
+          .map((item) => ({
+            ...item,
+            price: typeof item.price === 'number' && Number.isFinite(item.price) && item.price >= 0 ? item.price : 0,
+            trialDays:
+              typeof item.trialDays === 'number' && Number.isFinite(item.trialDays) && item.trialDays > 0
+                ? Math.floor(item.trialDays)
+                : 0,
+          }))
       : [];
   } catch {
     return [];

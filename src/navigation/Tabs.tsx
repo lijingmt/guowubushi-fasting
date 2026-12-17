@@ -410,17 +410,20 @@ export const AppNavigator = () => {
     };
   }, [isDarkMode, colors.primary, colors.background, colors.card, colors.text, colors.border, colors.error]);
 
+  const stackScreenOptions = useMemo(
+    () => ({
+      headerShown: true,
+      gestureEnabled: true,
+      fullScreenGestureEnabled: true,
+      header: renderCustomStackHeader,
+      contentStyle: { backgroundColor: colors.background },
+    }),
+    [colors.background]
+  );
+
   return (
     <NavigationContainer linking={TAB_LINKING} theme={navigationTheme}>
-      <Stack.Navigator
-        screenOptions={{
-          headerShown: true,
-          gestureEnabled: true,
-          fullScreenGestureEnabled: true,
-          header: renderCustomStackHeader,
-          contentStyle: { backgroundColor: colors.background },
-        }}
-      >
+      <Stack.Navigator screenOptions={stackScreenOptions}>
         <Stack.Screen
           name="Main"
           component={TabNavigator}
