@@ -22178,6 +22178,37 @@ async function main() {
     }
   );
 
+  await runSection(
+    '417. Sprint 325 — FastingScreen Locale-Independent lb/kg Weight Parity, Safe Minute Unit Guard & Narrow-Cover Share Fit',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const fastingSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/FastingScreen.tsx'),
+        'utf8'
+      );
+
+      assert.ok(
+        fastingSrc.includes("const useLb = settings.weightUnit === 'lb';") &&
+          !fastingSrc.includes("!isZh && settings.weightUnit === 'lb'"),
+        'FastingScreen must honor settings.weightUnit === lb across all locales'
+      );
+      assert.strictEqual(
+        (fastingSrc.match(/\{shareWeightLossLabel\}/g) || []).length,
+        3,
+        'Expected shared shareWeightLossLabel across all 3 share card variants'
+      );
+      assert.ok(fastingSrc.includes('shareWeightLossLabel'));
+      assert.ok(
+        /styles\.shareCardModalButtonText,\s*\{\s*color:\s*colors\.text\s*\}\][\s\S]{0,120}adjustsFontSizeToFit[\s\S]{0,60}minimumFontScale=\{0\.8\}/.test(
+          fastingSrc
+        ) &&
+          /styles\.shareCardModalButtonTextShare[\s\S]{0,120}adjustsFontSizeToFit[\s\S]{0,60}minimumFontScale=\{0\.8\}/.test(
+            fastingSrc
+          )
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

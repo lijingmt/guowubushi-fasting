@@ -26,7 +26,7 @@ export const FastingScreen: React.FC = () => {
   const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const isEs = langLower === 'es' || langLower.startsWith('es-');
-  const useLb = !isZh && settings.weightUnit === 'lb';
+  const useLb = settings.weightUnit === 'lb';
   const safeSessions = safeNonNegInt(stats.totalSingleFastingSessions);
   const safeTotalMinutes = safeNonNegInt(stats.totalSingleFastingMinutes);
   const safeStreak = safeNonNegInt(stats.currentSingleFastingStreak);
@@ -92,6 +92,17 @@ export const FastingScreen: React.FC = () => {
   const getCaloriesSavedLabel = () => (isHant ? '節省卡路里' : isZh ? '节省卡路里' : tx(language, 'Calories Saved'));
   const getWeightLossLabel = () => (isHant ? '預計減重' : isZh ? '预计减重' : tx(language, 'Est. Weight Loss'));
   const getWeightUnitLabel = () => (useLb ? 'lb' : isZh ? '公斤' : 'kg');
+  const shareWeightLossLabel = useLb
+    ? isHant
+      ? '減重磅'
+      : isZh
+      ? '减重磅'
+      : tx(language, 'lb Loss')
+    : isHant
+    ? '減重公斤'
+    : isZh
+    ? '减重公斤'
+    : tx(language, 'kg Loss');
 
   const formatMinutes = (minutes: number): string => {
     const mins = Number.isFinite(minutes) ? Math.max(0, Math.floor(minutes)) : 0;
@@ -320,7 +331,7 @@ export const FastingScreen: React.FC = () => {
             style={[styles.shareButton, { backgroundColor: colors.primary }]}
             onPress={handleShare}
           >
-            <Text style={styles.shareButtonText}>
+            <Text style={styles.shareButtonText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
               📱 {isZh ? '分享禁食成就' : isEs ? 'Compartir Logro' : tx(language, "Share Achievement")}
             </Text>
           </TouchableOpacity>
@@ -463,7 +474,7 @@ export const FastingScreen: React.FC = () => {
                     <View style={styles.shareMainStatItem}>
                       <Text style={styles.shareMainStatValue}>{displayedWeightLoss}</Text>
                       <Text style={styles.shareMainStatLabel}>
-                        {useLb ? tx(language, 'lb Loss') : isHant ? '減重公斤' : isZh ? '减重公斤' : tx(language, 'kg Loss')}
+                        {shareWeightLossLabel}
                       </Text>
                     </View>
                   </View>
@@ -598,7 +609,7 @@ export const FastingScreen: React.FC = () => {
                   <View style={styles.shareMainStatItem}>
                     <Text style={styles.shareMainStatValue}>{displayedWeightLoss}</Text>
                     <Text style={styles.shareMainStatLabel}>
-                      {useLb ? tx(language, 'lb Loss') : isHant ? '減重公斤' : isZh ? '减重公斤' : tx(language, 'kg Loss')}
+                      {shareWeightLossLabel}
                     </Text>
                   </View>
                 </View>
@@ -643,7 +654,12 @@ export const FastingScreen: React.FC = () => {
                   setShowShareCardModal(false);
                 }}
               >
-                <Text style={[styles.shareCardModalButtonText, { color: colors.text }]}>
+                <Text
+                  style={[styles.shareCardModalButtonText, { color: colors.text }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                >
                   {isZh ? '取消' : tx(language, "Cancel")}
                 </Text>
               </TouchableOpacity>
@@ -661,7 +677,12 @@ export const FastingScreen: React.FC = () => {
                 {sharing ? (
                   <ActivityIndicator size="small" color="#FFF" />
                 ) : (
-                  <Text style={styles.shareCardModalButtonTextShare}>
+                  <Text
+                    style={styles.shareCardModalButtonTextShare}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
+                  >
                     📤 {isZh ? '分享' : tx(language, "Share")}
                   </Text>
                 )}
@@ -722,7 +743,7 @@ export const FastingScreen: React.FC = () => {
               <View style={styles.shareMainStatItem}>
                 <Text style={styles.shareMainStatValue}>{displayedWeightLoss}</Text>
                 <Text style={styles.shareMainStatLabel}>
-                  {useLb ? tx(language, 'lb Loss') : isHant ? '減重公斤' : isZh ? '减重公斤' : tx(language, 'kg Loss')}
+                  {shareWeightLossLabel}
                 </Text>
               </View>
             </View>
