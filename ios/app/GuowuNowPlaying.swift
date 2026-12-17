@@ -222,16 +222,18 @@ final class GuowuNowPlaying: RCTEventEmitter {
       let safeDuration = (durationSec.isFinite && durationSec > 0) ? durationSec : 0.0
       let rawElapsed = (elapsedSec.isFinite && elapsedSec >= 0) ? elapsedSec : 0.0
       let safeElapsed = safeDuration > 0 ? min(rawElapsed, safeDuration) : rawElapsed
-      let hasHan = title.range(of: "\\p{Han}", options: .regularExpression) != nil
-      let isHant = isTraditionalChineseTrack(title: title, artist: artist)
+      let safeTitle = String(title.prefix(200))
+      let safeArtist = String(artist.prefix(160))
+      let hasHan = safeTitle.range(of: "\\p{Han}", options: .regularExpression) != nil
+      let isHant = isTraditionalChineseTrack(title: safeTitle, artist: safeArtist)
       let albumTitle = hasHan ? (isHant ? "過午不食 · 聽經藏經閣" : "过午不食 · 听经藏经阁") : "NoonFast · Eastern Wisdom"
       var info: [String: Any] = [
-        MPMediaItemPropertyTitle: title,
-        MPMediaItemPropertyArtist: artist,
+        MPMediaItemPropertyTitle: safeTitle,
+        MPMediaItemPropertyArtist: safeArtist,
         MPMediaItemPropertyAlbumTitle: albumTitle,
         MPNowPlayingInfoPropertyElapsedPlaybackTime: safeElapsed,
         MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
-        MPMediaItemPropertyArtwork: self.artworkForTrack(title: title, artist: artist),
+        MPMediaItemPropertyArtwork: self.artworkForTrack(title: safeTitle, artist: safeArtist),
       ]
       if safeDuration > 0 {
         info[MPMediaItemPropertyPlaybackDuration] = safeDuration
@@ -247,7 +249,9 @@ final class GuowuNowPlaying: RCTEventEmitter {
     _ resolve: @escaping RCTPromiseResolveBlock,
     rejecter reject: @escaping RCTPromiseRejectBlock
   ) {
-    DispatchQueue.main.async {
+    DispatchQueue.main.async { [weak self] in
+      self?.cachedArtworkKey = nil
+      self?.cachedArtwork = nil
       MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
       MPNowPlayingInfoCenter.default().playbackState = .stopped
       let center = MPRemoteCommandCenter.shared()

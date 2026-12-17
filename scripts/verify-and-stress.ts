@@ -31915,6 +31915,38 @@ async function main() {
     }
   );
 
+  // ── 661. iOS CloudSync 5MB Decompression/JSON Write Guards & NowPlaying Artwork Cache Release / Metadata Bounds ──
+  await runSection(
+    '661. iOS CloudSync 5MB Decompression/JSON Write Guards & NowPlaying Artwork Cache Release / Metadata Bounds',
+    async () => {
+      const root = process.cwd();
+      const cloudSrc = fs.readFileSync(path.join(root, 'ios/app/GuowuCloudSync.swift'), 'utf8');
+      assert.ok(cloudSrc.includes('maxUncompressedBytes = 5_000_000'), 'GuowuCloudSync missing 5MB cap');
+      assert.ok(
+        cloudSrc.includes('JSONSerialization.jsonObject(with: rawData)') && cloudSrc.includes('"invalid_json"'),
+        'GuowuCloudSync saveBackup missing JSONSerialization validation'
+      );
+      assert.ok(
+        cloudSrc.includes('compressed.count <= maxKvsBytes') &&
+          cloudSrc.includes('decompressed.count <= maxUncompressedBytes') &&
+          cloudSrc.includes('plain.utf8.count <= maxUncompressedBytes'),
+        'GuowuCloudSync loadBackup missing decompression / plaintext bounds'
+      );
+
+      const npSrc = fs.readFileSync(path.join(root, 'ios/app/GuowuNowPlaying.swift'), 'utf8');
+      assert.ok(
+        npSrc.includes('String(title.prefix(200))') && npSrc.includes('String(artist.prefix(160))'),
+        'GuowuNowPlaying missing title/artist length clamping'
+      );
+      assert.ok(
+        /func clearNowPlaying[\s\S]*\[weak self\][\s\S]*self\?\.cachedArtworkKey = nil[\s\S]*self\?\.cachedArtwork = nil/.test(
+          npSrc
+        ),
+        'GuowuNowPlaying clearNowPlaying must release cachedArtwork under [weak self]'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

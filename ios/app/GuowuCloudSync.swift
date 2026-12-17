@@ -5,6 +5,7 @@ final class GuowuCloudSync: NSObject {
   private let dataKey = "guowu_backup_v1"
   private let timestampKey = "guowu_backup_ts_v1"
   private let maxKvsBytes = 900_000
+  private let maxUncompressedBytes = 5_000_000
 
   @objc static func requiresMainQueueSetup() -> Bool {
     false
@@ -42,6 +43,14 @@ final class GuowuCloudSync: NSObject {
       resolve(["success": false])
       return
     }
+    guard rawData.count <= maxUncompressedBytes else {
+      resolve(["success": false, "reason": "quota_exceeded"])
+      return
+    }
+    guard (try? JSONSerialization.jsonObject(with: rawData)) != nil else {
+      resolve(["success": false, "reason": "invalid_json"])
+      return
+    }
     let store = NSUbiquitousKeyValueStore.default
     let nowMs = Date().timeIntervalSince1970 * 1000.0
     if let compressed = try? (rawData as NSData).compressed(using: .lzfse) as Data {
@@ -76,7 +85,10 @@ final class GuowuCloudSync: NSObject {
     let lastSyncedAt: Any = (ts.isFinite && ts > 0) ? ts : NSNull()
 
     if let compressed = store.data(forKey: dataKey),
+       !compressed.isEmpty,
+       compressed.count <= maxKvsBytes,
        let decompressed = try? (compressed as NSData).decompressed(using: .lzfse) as Data,
+       decompressed.count <= maxUncompressedBytes,
        let jsonString = String(data: decompressed, encoding: .utf8) {
       resolve([
         "found": true,
@@ -86,7 +98,9 @@ final class GuowuCloudSync: NSObject {
       return
     }
 
-    if let plain = store.string(forKey: dataKey), !plain.isEmpty {
+    if let plain = store.string(forKey: dataKey),
+       !plain.isEmpty,
+       plain.utf8.count <= maxUncompressedBytes {
       resolve([
         "found": true,
         "jsonString": plain,
