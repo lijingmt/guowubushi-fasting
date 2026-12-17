@@ -6,7 +6,7 @@ import type {
   WeightRecord,
   WellnessRecord,
 } from '../types';
-import { analyzeCravingTide } from './cravingTide';
+import { analyzeCravingTide, toZhHantCravingTideText } from './cravingTide';
 import { diffLocalDays, isValidDateString } from './date';
 
 export interface PersonalInsightCard {
@@ -298,4 +298,98 @@ export function generatePersonalInsights(input: {
     plateauDetected,
     plateauDays,
   };
+}
+
+const PERSONAL_INSIGHTS_HANT_CHAR_MAP: Record<string, string> = {
+  与: '與',
+  于: '於',
+  会: '會',
+  体: '體',
+  养: '養',
+  冲: '衝',
+  准: '準',
+  几: '幾',
+  动: '動',
+  势: '勢',
+  单: '單',
+  发: '發',
+  变: '變',
+  后: '後',
+  启: '啟',
+  周: '週',
+  复: '復',
+  实: '實',
+  对: '對',
+  导: '導',
+  将: '將',
+  并: '並',
+  归: '歸',
+  当: '當',
+  录: '錄',
+  护: '護',
+  换: '換',
+  斋: '齋',
+  断: '斷',
+  时: '時',
+  机: '機',
+  条: '條',
+  标: '標',
+  档: '檔',
+  欲: '慾',
+  温: '溫',
+  点: '點',
+  盘: '盤',
+  称: '稱',
+  稳: '穩',
+  线: '線',
+  结: '結',
+  统: '統',
+  继: '繼',
+  续: '續',
+  胜: '勝',
+  节: '節',
+  虑: '慮',
+  计: '計',
+  议: '議',
+  记: '記',
+  评: '評',
+  谢: '謝',
+  质: '質',
+  贯: '貫',
+  趋: '趨',
+  踪: '蹤',
+  轻: '輕',
+  达: '達',
+  过: '過',
+  这: '這',
+  连: '連',
+  选: '選',
+  里: '裡',
+  钟: '鐘',
+  锁: '鎖',
+  键: '鍵',
+  长: '長',
+  间: '間',
+  静: '靜',
+  顺: '順',
+  预: '預',
+  饮: '飲',
+  饿: '餓',
+  馋: '饞',
+  鱼: '魚',
+};
+
+const PERSONAL_INSIGHTS_HANT_REGEX = new RegExp(
+  `[${Object.keys(PERSONAL_INSIGHTS_HANT_CHAR_MAP).join('')}]`,
+  'g'
+);
+
+/**
+ * Converts Personal Rhythm Insights Chinese copy to Traditional Chinese while preserving 平台 / 系統 / 累計 / 丑時.
+ */
+export function toZhHantPersonalInsightsText(text: string): string {
+  if (!text) return '';
+  return toZhHantCravingTideText(
+    text.replace(PERSONAL_INSIGHTS_HANT_REGEX, (ch) => PERSONAL_INSIGHTS_HANT_CHAR_MAP[ch] ?? ch)
+  );
 }

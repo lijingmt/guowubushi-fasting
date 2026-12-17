@@ -24406,6 +24406,80 @@ async function main() {
     }
   );
 
+  // 484. PersonalInsights & StatsScreen zh-Hant parity
+  await runSection(
+    '484. PersonalInsights & StatsScreen zh-Hant parity (all 4 cards + plateau/craving/streak guards)',
+    async () => {
+      const {
+        generatePersonalInsights,
+        toZhHantPersonalInsightsText,
+      } = require('../src/utils/personalInsights');
+      const statsSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/StatsScreen.tsx'),
+        'utf8'
+      );
+
+      const reports = [
+        generatePersonalInsights({ checkInRecords: [], today: '2026-12-17' }),
+        generatePersonalInsights({
+          today: '2026-12-17',
+          currentStreak: 12,
+          pausePassesUsed: 2,
+          checkInRecords: [
+            { date: '2026-12-15', checked: true },
+            { date: '2026-12-16', checked: true },
+            { date: '2026-12-17', checked: true },
+          ],
+          wellnessRecords: [
+            { date: '2026-12-15', energy: 5, sleepQuality: 4 },
+            { date: '2026-12-16', energy: 4, sleepQuality: 5 },
+            { date: '2026-12-17', energy: 5, sleepQuality: 5 },
+          ],
+          cravingEvents: [
+            { id: 'c1', timestamp: 1, date: '2026-12-16', hour: 2, trigger: 'stress', survived: true },
+            { id: 'c2', timestamp: 2, date: '2026-12-17', hour: 2, trigger: 'stress', survived: true },
+          ],
+          weightRecords: [
+            { date: '2026-12-03', weight: 70.0 },
+            { date: '2026-12-10', weight: 70.1 },
+            { date: '2026-12-17', weight: 70.0 },
+          ],
+          fastingSessions: [
+            { id: 'f1', status: 'completed' },
+            { id: 'f2', status: 'completed' },
+            { id: 'f3', status: 'completed' },
+          ],
+        }),
+        generatePersonalInsights({
+          today: '2026-12-17',
+          weightUnit: 'lb',
+          weightRecords: [
+            { date: '2026-12-01', weight: 72 },
+            { date: '2026-12-17', weight: 70 },
+          ],
+        }),
+      ];
+
+      const allHant = reports
+        .flatMap((r) => r.insights.flatMap((c: any) => [c.badgeZh, c.headlineZh, c.actionZh]))
+        .map((s) => toZhHantPersonalInsightsText(s))
+        .join(' ');
+
+      assert.ok(allHant.includes('平台破局') && allHant.includes('系統') && allHant.includes('累計守戒'));
+      assert.ok(allHant.includes('丑時') && !allHant.includes('醜'));
+      assert.ok(
+        !/[与于会体养冲准几动势单发变后启周复实对导将并归当录护换斋断时机条标档欲温点盘称稳线结统继续胜节虑计议记评谢质贯趋踪轻达过这连选里钟锁键长间静顺预饮饿馋鱼压习惯绪触诱绘页现]/.test(
+          allHant
+        ),
+        'Simplified leak found in PersonalInsights zh-Hant output'
+      );
+      assert.ok(statsSrc.includes('const zhInsight = (s: string) => (isHant ? toZhHantPersonalInsightsText(s) : s);'));
+      assert.ok(statsSrc.includes('zhInsight(insight.badgeZh)'));
+      assert.ok(statsSrc.includes('zhInsight(insight.headlineZh)'));
+      assert.ok(statsSrc.includes('zhInsight(insight.actionZh)'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -41,7 +41,7 @@ import { analyzeCravingTide, toZhHantCravingTideText } from '../utils/cravingTid
 import { isProWellnessWindow } from '../utils/proCatalog';
 import { getProtectedDates } from '../utils/fastingRhythm';
 import { build30DayHeatmap, computeTargetWeightProgress } from '../utils/stats';
-import { generatePersonalInsights } from '../utils/personalInsights';
+import { generatePersonalInsights, toZhHantPersonalInsightsText } from '../utils/personalInsights';
 import { buildWeeklyInsightReport } from '../utils/weeklyInsightReport';
 import { WeeklyInsightReportModal } from '../components/WeeklyInsightReportModal';
 import { ScriptureStatsModal } from '../components/ScriptureStatsModal';
@@ -110,6 +110,7 @@ export const StatsScreen: React.FC = () => {
       langLower.startsWith('zh-mo'));
   const isEs = langLower === 'es' || langLower.startsWith('es-');
   const zhCraving = (s: string) => (isHant ? toZhHantCravingTideText(s) : s);
+  const zhInsight = (s: string) => (isHant ? toZhHantPersonalInsightsText(s) : s);
   const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#2D6A4F';
   const useLb = settings.weightUnit === 'lb';
   const useInches = !isZh && useLb;
@@ -774,7 +775,7 @@ export const StatsScreen: React.FC = () => {
                 >
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                     <Text style={{ flex: 1, flexShrink: 1, fontSize: 12, fontWeight: '800', minWidth: 0, color: colors.primary }} numberOfLines={1}>
-                      {insight.icon} {isZh ? insight.badgeZh : isEs ? insight.badgeEs : tx(language, insight.badgeEn)}
+                      {insight.icon} {isZh ? zhInsight(insight.badgeZh) : isEs ? insight.badgeEs : tx(language, insight.badgeEn)}
                     </Text>
                     <View style={{ flexShrink: 0, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: colors.card }}>
                       <Text style={{ fontSize: 11, fontWeight: '800', color: colors.text }} numberOfLines={1}>
@@ -810,10 +811,10 @@ export const StatsScreen: React.FC = () => {
                   ) : (
                     <>
                       <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.text, lineHeight: 18 }}>
-                        {isZh ? insight.headlineZh : isEs ? insight.headlineEs : tx(language, insight.headlineEn)}
+                        {isZh ? zhInsight(insight.headlineZh) : isEs ? insight.headlineEs : tx(language, insight.headlineEn)}
                       </Text>
                       <Text style={{ fontSize: 11.5, color: colors.textSecondary, marginTop: 3, lineHeight: 16 }}>
-                        💡 {isZh ? insight.actionZh : isEs ? insight.actionEs : tx(language, insight.actionEn)}
+                        💡 {isZh ? zhInsight(insight.actionZh) : isEs ? insight.actionEs : tx(language, insight.actionEn)}
                       </Text>
                     </>
                   )}
