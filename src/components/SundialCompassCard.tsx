@@ -145,6 +145,8 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
         customFastingHours: undefined,
       });
       if (isMountedRef.current) setShowTierModal(false);
+    } catch {
+      /* ignore storage errors */
     } finally {
       updatingRef.current = false;
     }
@@ -161,6 +163,8 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
       const nextVal = order[(order.indexOf(current) + 1) % order.length];
       const nextWeekly: WeeklySchedule = { ...(settings.weeklySchedule || {}), [weekday]: nextVal };
       await updateSettings({ weeklySchedule: nextWeekly });
+    } catch {
+      /* ignore storage errors */
     } finally {
       updatingRef.current = false;
     }
@@ -190,6 +194,8 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
         pausePass: { active: true, reason: pauseReason, startDate: today, endDate },
       });
       await recordPausePassUsage();
+    } catch {
+      /* ignore storage errors */
     } finally {
       updatingRef.current = false;
     }
@@ -201,6 +207,8 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
     void Haptics.selectionAsync().catch(() => {});
     try {
       await updateSettings({ pausePass: null });
+    } catch {
+      /* ignore storage errors */
     } finally {
       updatingRef.current = false;
     }

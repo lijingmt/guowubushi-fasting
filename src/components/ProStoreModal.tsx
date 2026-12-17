@@ -122,9 +122,17 @@ export const ProStoreModal: React.FC = () => {
       ? String(Math.round(rawNum / 12))
       : (rawNum / 12).toFixed(isZh ? 1 : 2);
     if (suffixSym) {
-      return isZh ? `约 ${monthly} ${suffixSym}/月` : txf(language, "≈ {0}{1}/mo", '', `${monthly} ${suffixSym}`);
+      return isHant
+        ? `約 ${monthly} ${suffixSym}/月`
+        : isZh
+        ? `约 ${monthly} ${suffixSym}/月`
+        : txf(language, "≈ {0}{1}/mo", '', `${monthly} ${suffixSym}`);
     }
-    return isZh ? `约 ${sym}${monthly}/月` : txf(language, "≈ {0}{1}/mo", sym, monthly);
+    return isHant
+      ? `約 ${sym}${monthly}/月`
+      : isZh
+      ? `约 ${sym}${monthly}/月`
+      : txf(language, "≈ {0}{1}/mo", sym, monthly);
   };
 
   const supporterBadge = getTeaSupporterBadge(proState.teaTipsCount);
@@ -201,6 +209,8 @@ export const ProStoreModal: React.FC = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     try {
       await purchaseProProduct(selectedPlanId);
+    } catch {
+      /* handled inside AppContext */
     } finally {
       actionBusyRef.current = false;
     }
@@ -212,6 +222,8 @@ export const ProStoreModal: React.FC = () => {
     void Haptics.selectionAsync().catch(() => {});
     try {
       await purchaseProProduct(tipId);
+    } catch {
+      /* handled inside AppContext */
     } finally {
       actionBusyRef.current = false;
     }
@@ -223,10 +235,14 @@ export const ProStoreModal: React.FC = () => {
     void Haptics.selectionAsync().catch(() => {});
     try {
       await restoreProPurchases();
+    } catch {
+      /* handled inside AppContext */
     } finally {
       actionBusyRef.current = false;
     }
   };
+
+  if (!proStoreVisible && !teaThankYouProductId) return null;
 
   return (
     <>

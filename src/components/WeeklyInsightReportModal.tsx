@@ -51,6 +51,8 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
     };
   }, []);
 
+  if (!visible) return null;
+
   const isHant = language === 'zh-Hant';
   const isZh = language === 'zh' || isHant;
   const isEs = language === 'es';
@@ -90,6 +92,7 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
         format: 'png',
         quality: 0.95,
       });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       if (await isAvailableAsync()) {
         await shareAsync(uri, {
           mimeType: 'image/png',
@@ -141,9 +144,9 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
               style={[styles.posterBox, { backgroundColor: '#FAF7F0', borderColor: '#D6CEBA' }]}
             >
               <View style={styles.posterTop}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), flex: 1, minWidth: 0 }}>
                   <ZenIcon name="lotus" size={18} color="#265947" />
-                  <Text style={styles.brandText}>
+                  <Text style={styles.brandText} numberOfLines={1}>
                     {isHant
                       ? '過午不食 · 週度身心洞察'
                       : isZh
@@ -326,6 +329,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: rs(8),
     marginBottom: vs(12),
   },
   brandText: {

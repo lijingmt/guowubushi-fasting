@@ -7,6 +7,7 @@ import {
   type PhysiologicalNodeId,
 } from '../utils/physiologicalTimeline';
 import { fs, rs, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface PhysiologicalTimelineCardProps {
@@ -105,7 +106,7 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
             ? `🧬 Ritmo Metabólico (${safeElapsedHours.toFixed(1)}h)`
             : txf(language, "🧬 Body Stage Timeline ({0}h)", safeElapsedHours.toFixed(1))}
         </Text>
-        <View style={[styles.pctBadge, { backgroundColor: primaryHex + '1C' }]}>
+        <View style={[styles.pctBadge, { backgroundColor: safeHexAlpha(primaryHex, '1C') }]}>
           <Text style={[styles.pctBadgeText, { color: colors.primary }]} numberOfLines={1}>
             {safePct}%
           </Text>
@@ -117,14 +118,18 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
       </Text>
 
       {/* 5-node interactive progress track */}
-      <View style={styles.trackWrapper}>
+      <View
+        accessibilityRole="progressbar"
+        accessibilityValue={{ min: 0, max: 100, now: safePct }}
+        style={styles.trackWrapper}
+      >
         <View style={[styles.trackLineBg, { backgroundColor: colors.border }]} />
         <View
           style={[
             styles.trackLineFill,
             {
               backgroundColor: colors.primary,
-              width: `${Math.max(6, safePct)}%`,
+              width: `${Math.max(4, Math.round(safePct * 0.84))}%`,
             },
           ]}
         />
@@ -243,6 +248,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     flex: 1,
     flexShrink: 1,
+    minWidth: 0,
     fontSize: fs(13),
     fontWeight: '800',
   },
@@ -326,6 +332,7 @@ const styles = StyleSheet.create({
   detailTitle: {
     flex: 1,
     flexShrink: 1,
+    minWidth: 0,
     fontSize: fs(12.5),
     fontWeight: '800',
   },

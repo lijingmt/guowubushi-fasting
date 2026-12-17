@@ -15072,6 +15072,46 @@ async function main() {
     );
   });
 
+  await runSection('279. Sprint 187 — ProStoreModal zh-Hant/Rejection-Safety/Hidden-Skip, WeeklyInsightReport Narrow-Layout/Haptic, SundialCompass Catch Guards & PhysiologicalTimeline Proportional Track', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const proSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ProStoreModal.tsx'), 'utf8');
+    assert.ok(
+      proSrc.includes('`約 ${monthly}') &&
+        proSrc.includes('`約 ${sym}${monthly}/月`') &&
+        proSrc.includes('if (!proStoreVisible && !teaThankYouProductId) return null;') &&
+        /handleSubscribe[\s\S]*catch\s*\{[\s\S]*handleTeaTip[\s\S]*catch\s*\{[\s\S]*handleRestore[\s\S]*catch\s*\{/.test(
+          proSrc
+        ),
+      'ProStoreModal.tsx missing zh-Hant monthly copy, hidden skip, or catch guards on subscribe/tea/restore'
+    );
+
+    const weeklySrc = fs.readFileSync(path.join(repoRoot, 'src/components/WeeklyInsightReportModal.tsx'), 'utf8');
+    assert.ok(
+      weeklySrc.includes('if (!visible) return null;') &&
+        /captureRef\([\s\S]*Haptics\.notificationAsync\(Haptics\.NotificationFeedbackType\.Success\)/.test(weeklySrc) &&
+        /posterTop[\s\S]*minWidth:\s*0[\s\S]*numberOfLines=\{1\}/.test(weeklySrc),
+      'WeeklyInsightReportModal.tsx missing hidden skip, capture success haptic, or narrow posterTop header guards'
+    );
+
+    const sundialSrc = fs.readFileSync(path.join(repoRoot, 'src/components/SundialCompassCard.tsx'), 'utf8');
+    assert.ok(
+      /handleSelectTier[\s\S]*catch\s*\{[\s\S]*cycleWeekday[\s\S]*catch\s*\{[\s\S]*activatePause[\s\S]*catch\s*\{[\s\S]*cancelPause[\s\S]*catch\s*\{/.test(
+        sundialSrc
+      ),
+      'SundialCompassCard.tsx missing catch guards on settings/pause handlers'
+    );
+
+    const timelineSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PhysiologicalTimelineCard.tsx'), 'utf8');
+    assert.ok(
+      timelineSrc.includes("safeHexAlpha(primaryHex, '1C')") &&
+        timelineSrc.includes('Math.round(safePct * 0.84)') &&
+        timelineSrc.includes('accessibilityRole="progressbar"') &&
+        timelineSrc.includes('accessibilityValue={{ min: 0, max: 100, now: safePct }}'),
+      'PhysiologicalTimelineCard.tsx missing safeHexAlpha badge, proportional 0.84 track fill, or progressbar a11y'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
