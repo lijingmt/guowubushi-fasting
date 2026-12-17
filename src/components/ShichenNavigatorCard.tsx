@@ -148,7 +148,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = React.m
     Promise.resolve(updateSettings({ lifestyleMode: nextMode })).catch(() => {});
     if (notifEnabled) {
       const payloads = buildShichenNotificationPayloads(nextMode, language);
-      void syncShichenTodoNotifications(payloads, true, false).catch(() => {});
+      void syncShichenTodoNotifications(payloads, true, false, language).catch(() => {});
     }
   };
 
@@ -159,14 +159,14 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = React.m
       Haptics.selectionAsync().catch(() => {});
       const next = !notifEnabled;
       if (!next) {
-        await syncShichenTodoNotifications([], false, false);
+        await syncShichenTodoNotifications([], false, false, language);
         if (isMountedRef.current) {
           Promise.resolve(updateSettings({ shichenTodoNotifications: false })).catch(() => {});
         }
         return;
       }
       const payloads = buildShichenNotificationPayloads(mode, language);
-      const ok = await syncShichenTodoNotifications(payloads, true, true);
+      const ok = await syncShichenTodoNotifications(payloads, true, true, language);
       if (isMountedRef.current) {
         Promise.resolve(updateSettings({ shichenTodoNotifications: ok })).catch(() => {});
       }

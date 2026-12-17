@@ -30766,6 +30766,49 @@ async function main() {
     }
   );
 
+  // 638. Shichen Android Channel Language Propagation & PartyKit WebSocket Binary Pre-Decode / Array Guard
+  await runSection(
+    '638. Shichen Android Channel Language Propagation & PartyKit WebSocket Binary Pre-Decode / Array Guard',
+    async () => {
+      const root = process.cwd();
+      const walkTsx = (dir: string, acc: string[] = []): string[] => {
+        if (!fs.existsSync(dir)) return acc;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walkTsx(full, acc);
+          else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) acc.push(full);
+        }
+        return acc;
+      };
+
+      let callCount = 0;
+      for (const filePath of [...walkTsx(path.join(root, 'src/components')), ...walkTsx(path.join(root, 'src/screens'))]) {
+        const rel = path.relative(root, filePath);
+        const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+        lines.forEach((line, idx) => {
+          const m = line.match(/syncShichenTodoNotifications\(([^)]+)\)/);
+          if (!m) return;
+          callCount++;
+          const args = m[1].split(',').map((a) => a.trim());
+          assert.ok(
+            args.length >= 4 && args[3] === 'language',
+            `${rel}:${idx + 1} syncShichenTodoNotifications must pass language as 4th argument`
+          );
+        });
+      }
+      assert.ok(callCount >= 3, `Expected >= 3 syncShichenTodoNotifications UI calls, got ${callCount}`);
+
+      const serverSrc = fs.readFileSync(path.join(root, 'partykit/server.ts'), 'utf8');
+      const byteIdx = serverSrc.indexOf('message.byteLength > MAX_WS_MESSAGE_CHARS * 4');
+      const decodeIdx = serverSrc.indexOf('new TextDecoder().decode(message)');
+      assert.ok(byteIdx > 0 && decodeIdx > 0 && byteIdx < decodeIdx, 'partykit/server.ts missing pre-decode byteLength guard');
+      assert.ok(
+        serverSrc.includes('if (!data || typeof data !== "object" || Array.isArray(data)) return;'),
+        'partykit/server.ts missing Array.isArray(data) JSON guard in onMessage'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

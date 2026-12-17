@@ -385,10 +385,11 @@ export default class FastingServer implements Party.Server {
 
   async onMessage(message: string | ArrayBuffer, sender: Party.Connection) {
     try {
+      if (typeof message !== "string" && message.byteLength > MAX_WS_MESSAGE_CHARS * 4) return;
       const rawMsg = typeof message === "string" ? message : new TextDecoder().decode(message);
       if (rawMsg.length > MAX_WS_MESSAGE_CHARS) return;
       const data = JSON.parse(rawMsg);
-      if (!data || typeof data !== "object") return;
+      if (!data || typeof data !== "object" || Array.isArray(data)) return;
 
       switch (data.type) {
         case "publish": {
