@@ -55,6 +55,23 @@ export interface WatchConnectionStatus {
   isReachable: boolean;
 }
 
+const VALID_WATCH_ACTION_TYPES = new Set<WatchActionType>([
+  'start_fasting',
+  'complete_fasting',
+  'cancel_fasting',
+  'daily_checkin',
+  'add_water',
+  'record_craving',
+  'complete_meditation',
+  'sync_request',
+]);
+
+const safeRound = (v: unknown, min = 0, fallback = 0): number =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.round(v)) : fallback;
+
+const finiteOpt = (v: unknown): number | undefined =>
+  typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+
 export function buildWatchSyncSnapshot(params: {
   tier: FastingTier;
   cutoffHour?: number;
@@ -70,13 +87,24 @@ export function buildWatchSyncSnapshot(params: {
   now?: Date;
 }): WatchSyncSnapshot {
   const now = params.now || new Date();
-  const rhythm = getSundialRhythmState(now, params.tier, params.activeFasting);
+  const hasCustomCutoff =
+    typeof params.cutoffHour === 'number' &&
+    Number.isFinite(params.cutoffHour) &&
+    params.cutoffHour >= 11 &&
+    params.cutoffHour <= 20;
+  const customWindow = hasCustomCutoff
+    ? {
+        cutoffHour: params.cutoffHour!,
+        fastingHours: Math.max(12, Math.min(23, 24 - Math.max(4, params.cutoffHour! - 7))),
+      }
+    : undefined;
+  const rhythm = getSundialRhythmState(now, params.tier, params.activeFasting, customWindow);
   const shichen = getChineseShichen(now.getHours());
 
   return {
     updatedAt: now.getTime(),
     mode: rhythm.mode,
-    cutoffHour: params.cutoffHour ?? rhythm.tier.cutoffHour,
+    cutoffHour: hasCustomCutoff ? params.cutoffHour! : rhythm.tier.cutoffHour,
     fastStartEpochMs: params.activeFasting ? params.activeFasting.startTime : null,
     fastEndEpochMs: params.activeFasting ? params.activeFasting.endTime : null,
     targetDurationHours: params.activeFasting ? params.activeFasting.durationHours : 16,
@@ -84,12 +112,12 @@ export function buildWatchSyncSnapshot(params: {
     stageTitleEn: rhythm.stage.titleEn,
     shichenZh: shichen.nameZh,
     shichenEn: shichen.nameEn,
-    currentStreak: Math.max(0, Math.round(params.currentStreak)),
+    currentStreak: safeRound(params.currentStreak, 0, 0),
     hasCheckedToday: Boolean(params.hasCheckedToday),
-    todayWaterMl: Math.max(0, Math.round(params.todayWaterMl)),
-    dailyWaterGoalMl: Math.max(500, Math.round(params.dailyWaterGoalMl ?? 1800)),
-    todayMeditationMinutes: Math.max(0, Math.round(params.todayMeditationMinutes)),
-    todayCravingSurvivedCount: Math.max(0, Math.round(params.todayCravingSurvivedCount)),
+    todayWaterMl: safeRound(params.todayWaterMl, 0, 0),
+    dailyWaterGoalMl: safeRound(params.dailyWaterGoalMl, 500, 1800),
+    todayMeditationMinutes: safeRound(params.todayMeditationMinutes, 0, 0),
+    todayCravingSurvivedCount: safeRound(params.todayCravingSurvivedCount, 0, 0),
     language: params.language || 'zh',
     subscriptionTier: params.subscriptionTier || 'free',
   };
@@ -97,24 +125,29 @@ export function buildWatchSyncSnapshot(params: {
 
 export function parseWatchInboundAction(rawJson: string): WatchInboundAction | null {
   try {
-    const parsed = JSON.parse(rawJson) as Partial<WatchInboundAction>;
-    if (!parsed || typeof parsed.type !== 'string') return null;
+    const rawParsed = JSON.parse(rawJson) as unknown;
+    if (!rawParsed || typeof rawParsed !== 'object' || Array.isArray(rawParsed)) return null;
+    const parsed = rawParsed as Partial<WatchInboundAction>;
+    if (typeof parsed.type !== 'string' || !VALID_WATCH_ACTION_TYPES.has(parsed.type as WatchActionType)) {
+      return null;
+    }
+    const safeTimestamp = finiteOpt(parsed.timestamp) ?? Date.now();
     return {
       actionId:
         typeof parsed.actionId === 'string' && parsed.actionId.length > 0
           ? parsed.actionId
-          : `${parsed.type}_${parsed.timestamp || Date.now()}`,
+          : `${parsed.type}_${safeTimestamp}`,
       type: parsed.type as WatchActionType,
-      timestamp: typeof parsed.timestamp === 'number' ? parsed.timestamp : Date.now(),
-      durationHours: typeof parsed.durationHours === 'number' ? parsed.durationHours : undefined,
+      timestamp: safeTimestamp,
+      durationHours: finiteOpt(parsed.durationHours),
       completed: typeof parsed.completed === 'boolean' ? parsed.completed : undefined,
-      amountMl: typeof parsed.amountMl === 'number' ? parsed.amountMl : undefined,
+      amountMl: finiteOpt(parsed.amountMl),
       drinkType: parsed.drinkType,
       survived: typeof parsed.survived === 'boolean' ? parsed.survived : undefined,
-      durationSec: typeof parsed.durationSec === 'number' ? parsed.durationSec : undefined,
-      durationMinutes: typeof parsed.durationMinutes === 'number' ? parsed.durationMinutes : undefined,
+      durationSec: finiteOpt(parsed.durationSec),
+      durationMinutes: finiteOpt(parsed.durationMinutes),
       mode: typeof parsed.mode === 'string' ? parsed.mode : undefined,
-      hour: typeof parsed.hour === 'number' ? parsed.hour : undefined,
+      hour: finiteOpt(parsed.hour),
       savedToHealthOnWatch: typeof parsed.savedToHealthOnWatch === 'boolean' ? parsed.savedToHealthOnWatch : undefined,
     };
   } catch {

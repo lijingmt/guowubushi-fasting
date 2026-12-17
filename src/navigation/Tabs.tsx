@@ -268,7 +268,7 @@ const CustomStackHeader: React.FC<NativeStackHeaderProps> = ({
                 alignItems: 'flex-start',
               }}
             >
-              <Text style={{ fontSize: 16, fontWeight: '600', color: colors.primary }}>
+              <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '600', color: colors.primary }}>
                 {backLabel}
               </Text>
             </TouchableOpacity>
@@ -276,6 +276,7 @@ const CustomStackHeader: React.FC<NativeStackHeaderProps> = ({
         </View>
 
         <Text
+          accessibilityRole="header"
           numberOfLines={1}
           style={{
             flex: 1,
@@ -337,6 +338,7 @@ export const AppNavigator = () => {
         <Stack.Screen
           name="FriendDetail"
           component={FriendDetailScreen as any}
+          options={{ title: t.friendsTitle || 'Friends' }}
         />
         <Stack.Screen
           name="Leaderboard"

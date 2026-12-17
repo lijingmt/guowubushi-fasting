@@ -46,11 +46,25 @@ export async function saveWidgetSnapshot(params: {
   dailyWaterGoalMl?: number;
   language?: string;
   themeSkin?: ThemeSkinId;
+  customWindow?: { cutoffHour?: number; fastingHours?: number };
 }): Promise<WidgetSnapshot> {
   const now = new Date();
-  const state = getSundialRhythmState(now, params.tier, params.activeFasting);
+  const state = getSundialRhythmState(now, params.tier, params.activeFasting, params.customWindow);
   const shichen = getChineseShichen(now.getHours());
   const solarTerm = getSolarTermInfo(now);
+
+  const safeStreak =
+    typeof params.currentStreak === 'number' && Number.isFinite(params.currentStreak)
+      ? Math.max(0, Math.round(params.currentStreak))
+      : 0;
+  const safeWater =
+    typeof params.todayWaterMl === 'number' && Number.isFinite(params.todayWaterMl)
+      ? Math.max(0, Math.round(params.todayWaterMl))
+      : params.todayWaterMl;
+  const safeWaterGoal =
+    typeof params.dailyWaterGoalMl === 'number' && Number.isFinite(params.dailyWaterGoalMl)
+      ? Math.max(500, Math.round(params.dailyWaterGoalMl))
+      : params.dailyWaterGoalMl;
 
   const snapshot: WidgetSnapshot = {
     updatedAt: Date.now(),
@@ -72,10 +86,10 @@ export async function saveWidgetSnapshot(params: {
     fastStartEpochMs: params.activeFasting ? params.activeFasting.startTime : null,
     fastEndEpochMs: params.activeFasting ? params.activeFasting.endTime : null,
     targetDurationHours: params.activeFasting ? params.activeFasting.durationHours : 16,
-    currentStreak: params.currentStreak,
+    currentStreak: safeStreak,
     hasCheckedToday: params.hasCheckedToday,
-    todayWaterMl: params.todayWaterMl,
-    dailyWaterGoalMl: params.dailyWaterGoalMl,
+    todayWaterMl: safeWater,
+    dailyWaterGoalMl: safeWaterGoal,
     language: params.language || 'zh',
     themeSkin: params.themeSkin || 'bamboo',
   };
@@ -88,7 +102,11 @@ export async function saveWidgetSnapshot(params: {
 export async function getWidgetSnapshot(): Promise<WidgetSnapshot | null> {
   try {
     const raw = await AsyncStorage.getItem(WIDGET_SNAPSHOT_KEY);
-    return raw ? (JSON.parse(raw) as WidgetSnapshot) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as WidgetSnapshot)
+      : null;
   } catch {
     return null;
   }

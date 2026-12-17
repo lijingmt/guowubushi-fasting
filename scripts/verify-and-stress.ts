@@ -9573,6 +9573,53 @@ async function main() {
     assert.strictEqual(tide.buckets[11].count, 1, 'Fractional shichenIndex must fall back to hour-derived integer bucket');
   });
 
+  await runSection('173. Sprint 81: Watch/Widget Custom Cutoff & Action Validation + Stack Header A11y/Wrapping', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const watchSnap = buildWatchSyncSnapshot({
+      tier: 'classic',
+      cutoffHour: 16,
+      activeFasting: null,
+      currentStreak: Number.NaN,
+      hasCheckedToday: false,
+      todayWaterMl: Number.POSITIVE_INFINITY,
+      dailyWaterGoalMl: Number.NaN,
+      todayMeditationMinutes: -10,
+      todayCravingSurvivedCount: Number.NaN,
+      now: new Date(2026, 11, 16, 14, 30, 0),
+    });
+    assert.strictEqual(watchSnap.mode, 'eating', 'Custom 16:00 cutoff must treat 14:30 as eating mode even with classic fallback tier');
+    assert.strictEqual(watchSnap.cutoffHour, 16);
+    assert.strictEqual(watchSnap.currentStreak, 0);
+    assert.strictEqual(watchSnap.todayWaterMl, 0);
+    assert.strictEqual(watchSnap.dailyWaterGoalMl, 1800);
+    assert.strictEqual(watchSnap.todayMeditationMinutes, 0);
+
+    assert.strictEqual(
+      parseWatchInboundAction(JSON.stringify({ type: 'rm_rf', actionId: 'bad' })),
+      null,
+      'Unknown watch action types must be rejected'
+    );
+    const waterAction = parseWatchInboundAction(
+      JSON.stringify({ type: 'add_water', amountMl: 250, hour: Number.NaN })
+    );
+    assert.ok(waterAction && waterAction.type === 'add_water' && waterAction.amountMl === 250);
+
+    const widgetSnapSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/widgetSnapshot.ts'), 'utf8');
+    assert.ok(
+      widgetSnapSrc.includes('params.customWindow') && widgetSnapSrc.includes('!Array.isArray(parsed)'),
+      'widgetSnapshot.ts missing customWindow passthrough or array-safe getWidgetSnapshot'
+    );
+
+    const tabsSrc = fs.readFileSync(path.join(repoRoot, 'src/navigation/Tabs.tsx'), 'utf8');
+    assert.ok(
+      tabsSrc.includes('accessibilityRole="header"') &&
+      tabsSrc.includes('<Text numberOfLines={1} style={{ fontSize: 16') &&
+      tabsSrc.includes("name=\"FriendDetail\"\n          component={FriendDetailScreen as any}\n          options={{ title: t.friendsTitle || 'Friends' }}"),
+      'Tabs.tsx missing CustomStackHeader header role, single-line back label, or FriendDetail fallback title'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
