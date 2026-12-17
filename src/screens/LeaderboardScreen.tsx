@@ -20,6 +20,7 @@ import { useApp } from '../context/AppContext';
 import { useSocial } from '../context/SocialContext';
 import { rs, vs, fs, responsiveSize, useResponsiveLayout } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
+import type { Colors } from '../theme/colors';
 import { calculatePeriodStats } from '../utils/leaderboardStats';
 import { tx, txf } from '../i18n/uiPhrasebook';
 import {
@@ -62,7 +63,7 @@ interface LeaderboardRowItemProps {
   addAsFriendLabel: string;
   requestSentLabel: string;
   streakUnitLabel: string;
-  colors: any;
+  colors: Colors;
   onAddFriend: (entry: LeaderboardEntry) => void;
   onViewFriend: (entry: LeaderboardEntry, displayName: string) => void;
   onSelectPractitioner: (row: LeaderboardDisplayRow) => void;

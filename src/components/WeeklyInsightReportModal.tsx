@@ -21,13 +21,14 @@ import { ZenIcon } from './ZenIcon';
 import { formatMeditationDurationParts } from '../utils/meditationShareFormat';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
+import type { Colors } from '../theme/colors';
 import { tx } from '../i18n/uiPhrasebook';
 
 interface WeeklyInsightReportModalProps {
   visible: boolean;
   onClose: () => void;
   report: WeeklyInsightReport;
-  colors: any;
+  colors: Colors;
   language: Language;
 }
 

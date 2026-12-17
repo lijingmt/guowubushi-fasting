@@ -29124,6 +29124,58 @@ async function main() {
     }
   );
 
+  // 609. Strict Theme Colors Prop Typing Across All Screens & Components (Zero colors: any)
+  await runSection(
+    '609. Strict Theme Colors Prop Typing Across All Screens & Components (Zero colors: any)',
+    async () => {
+      const root = process.cwd();
+      const uiFiles: string[] = [];
+      const walkUi = (dir: string) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const fullPath = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            walkUi(fullPath);
+          } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
+            uiFiles.push(fullPath);
+          }
+        }
+      };
+      walkUi(path.join(root, 'src/screens'));
+      walkUi(path.join(root, 'src/components'));
+
+      assert.ok(uiFiles.length >= 55, `Expected >= 55 UI files, got ${uiFiles.length}`);
+      for (const filePath of uiFiles) {
+        const rel = path.relative(root, filePath);
+        const content = fs.readFileSync(filePath, 'utf8');
+        assert.ok(!/\bcolors\s*:\s*any\b/.test(content), `${rel} must not contain 'colors: any'`);
+      }
+
+      const upgraded = [
+        'src/components/AudioGuideLibraryModal.tsx',
+        'src/components/BreathworkNapModal.tsx',
+        'src/components/FastingTimerCard.tsx',
+        'src/components/IncenseBurnTimer.tsx',
+        'src/components/MeditationAnalyticsCard.tsx',
+        'src/components/MeditationConfigSheets.tsx',
+        'src/components/MeditationShareCard.tsx',
+        'src/components/MindBodyResonanceCard.tsx',
+        'src/components/PractitionerCurveChart.tsx',
+        'src/components/ScriptureReaderModal.tsx',
+        'src/components/ScriptureStatsModal.tsx',
+        'src/components/WeeklyInsightReportModal.tsx',
+        'src/components/WelcomeScreen.tsx',
+        'src/screens/LeaderboardScreen.tsx',
+        'src/components/AchievementShareCard.tsx',
+        'src/components/ListeningPosterModal.tsx',
+        'src/components/ScriptureVerseSealModal.tsx',
+      ];
+      for (const rel of upgraded) {
+        const content = fs.readFileSync(path.join(root, rel), 'utf8');
+        assert.ok(content.includes('Colors') && content.includes("'../theme/colors'"), `${rel} must import Colors from ../theme/colors`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

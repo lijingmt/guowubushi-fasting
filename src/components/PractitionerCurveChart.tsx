@@ -32,6 +32,7 @@ import { formatMeditationDurationParts } from '../utils/meditationShareFormat';
 import { tx } from '../i18n/uiPhrasebook';
 import { fs, rs, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
+import type { Colors } from '../theme/colors';
 
 interface PractitionerCurveChartProps {
   entry?: LeaderboardEntry | null;
@@ -39,7 +40,7 @@ interface PractitionerCurveChartProps {
   compareStats?: SharedStats | null;
   initialMetric?: PracticeCurveMetric;
   language: string;
-  colors: any;
+  colors: Colors;
   isLoadingRemote?: boolean;
   containerStyle?: StyleProp<ViewStyle>;
   onScrubChange?: (scrubbing: boolean) => void;

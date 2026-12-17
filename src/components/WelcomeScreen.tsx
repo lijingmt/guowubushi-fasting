@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
+import type { Colors } from '../theme/colors';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
@@ -37,7 +38,7 @@ interface WelcomeScreenProps {
   onComplete?: (prefs: OnboardingResult) => Promise<void> | void;
   showTrialOffer?: boolean;
   onRequestTrial?: () => void;
-  colors: any;
+  colors: Colors;
   language: Language;
 }
 

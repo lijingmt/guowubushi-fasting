@@ -43,6 +43,7 @@ import {
 } from '../utils/meditationShareFormat';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
+import type { Colors } from '../theme/colors';
 import { getLocalDateString } from '../utils/date';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { tx, txf } from '../i18n/uiPhrasebook';
@@ -59,7 +60,7 @@ interface MeditationShareCardProps {
   sessionCount: number;
   longestSession: number;
   language: string;
-  colors: any;
+  colors: Colors;
   onClose: () => void;
   practiceRecords?: PracticeRecord[];
   todayMinutes?: number;

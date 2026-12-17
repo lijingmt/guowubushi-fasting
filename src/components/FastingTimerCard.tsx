@@ -3,6 +3,7 @@ import { AppState, View, Text, StyleSheet, Pressable, TouchableOpacity, Modal, A
 import { useApp } from '../context/AppContext';
 import { responsiveSize, fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
+import type { Colors } from '../theme/colors';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -20,7 +21,7 @@ import type { Language } from '../i18n/translations';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface FastingTimerCardProps {
-  colors: any;
+  colors: Colors;
   language: Language;
 }
 
@@ -952,7 +953,7 @@ interface FastingDisclaimerModalProps {
   visible: boolean;
   onClose: () => void;
   onAgree: () => void;
-  colors: any;
+  colors: Colors;
   language: Language;
 }
 
@@ -1234,7 +1235,7 @@ const DisclaimerCheckbox = React.memo<{
   checked: boolean;
   onPress: () => void;
   text: string;
-  colors: any;
+  colors: Colors;
 }>(({ checked, onPress, text, colors }) => (
   <TouchableOpacity
     accessibilityRole="checkbox"
@@ -1254,7 +1255,7 @@ interface FastingSetupModalProps {
   visible: boolean;
   onClose: () => void;
   onStart: (hours: number) => void | Promise<void>;
-  colors: any;
+  colors: Colors;
   language: Language;
   initialHours?: number;
   isProUnlocked: boolean;

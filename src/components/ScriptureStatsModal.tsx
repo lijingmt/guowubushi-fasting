@@ -16,6 +16,7 @@ import { isAvailableAsync, shareAsync } from 'expo-sharing';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { safeHexAlpha } from '../theme/colors';
+import type { Colors } from '../theme/colors';
 import type { Language } from '../i18n/translations';
 import {
   ALL_SCRIPTURE_TRACK_IDS,
@@ -47,7 +48,7 @@ interface ScriptureStatsModalProps {
   visible: boolean;
   onClose: () => void;
   statsMap: ScriptureListeningStatsMap;
-  colors: any;
+  colors: Colors;
   language: Language;
   onSelectScripture?: (id: ScriptureTrackId) => void;
   onStartLiturgy?: (items: LiturgyItem[]) => void;

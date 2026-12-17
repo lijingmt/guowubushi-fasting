@@ -33,6 +33,7 @@ import { getLocalDateString } from '../utils/date';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { fs, rs, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
+import type { Colors } from '../theme/colors';
 
 interface MeditationAnalyticsCardProps {
   practiceRecords: PracticeRecord[];
@@ -40,7 +41,7 @@ interface MeditationAnalyticsCardProps {
   sessionCount: number;
   longestSession: number;
   language: string;
-  colors: any;
+  colors: Colors;
   practitionerBadge?: string | null;
   onOpenShare: () => void;
   onScrubChange?: (scrubbing: boolean) => void;

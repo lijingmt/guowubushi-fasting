@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ALL_MODAL_ORIENTATIONS } from '../utils/modalTransition';
+import type { Colors } from '../theme/colors';
 import {
   ActivityIndicator,
   Alert,
@@ -32,7 +33,7 @@ interface ScriptureVerseSealModalProps {
   trackId: ScriptureTrackId | null;
   completedCount?: number;
   onClose: () => void;
-  colors: any;
+  colors: Colors;
   language: Language;
 }
 

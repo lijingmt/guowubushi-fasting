@@ -6,6 +6,7 @@ import { captureRef } from 'react-native-view-shot';
 import { Paths, File } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
 import { responsiveSize, fs, rs, vs } from '../theme/responsive';
+import type { Colors } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface AchievementShareCardProps {
@@ -18,7 +19,7 @@ interface AchievementShareCardProps {
   };
   unlockedAchievements: string[];
   language: string;
-  colors: any;
+  colors: Colors;
 }
 
 const safeNum = (v: number) => (Number.isFinite(v) && v >= 0 ? Math.round(v) : 0);

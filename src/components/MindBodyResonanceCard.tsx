@@ -6,6 +6,7 @@ import type { LocalHealthSignalSnapshot } from '../utils/localHealthAdvisor';
 import { buildMindBodyResonance } from '../utils/mindBodyResonance';
 import { fs, rs, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
+import type { Colors } from '../theme/colors';
 import { tx } from '../i18n/uiPhrasebook';
 
 interface MindBodyResonanceCardProps {
@@ -14,7 +15,7 @@ interface MindBodyResonanceCardProps {
   checkInRecords: readonly DailyCheckIn[];
   wellnessRecords: readonly WellnessRecord[];
   healthMetrics?: LocalHealthSignalSnapshot | null;
-  colors: any;
+  colors: Colors;
   language: Language;
   isDarkMode?: boolean;
 }

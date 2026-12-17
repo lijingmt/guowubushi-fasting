@@ -26,6 +26,7 @@ import {
 } from '../utils/breathworkStudio';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
+import type { Colors } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import {
@@ -44,7 +45,7 @@ interface BreathworkNapModalProps {
   initialProtocolId?: BreathworkProtocolId;
   onClose: () => void;
   onCompleteSession?: (minutes: number) => void;
-  colors: any;
+  colors: Colors;
   language: Language;
 }
 

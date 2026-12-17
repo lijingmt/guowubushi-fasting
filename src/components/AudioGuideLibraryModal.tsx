@@ -39,6 +39,7 @@ import {
 import { formatMeditationDurationParts } from '../utils/meditationShareFormat';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
+import type { Colors } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface AudioGuideLibraryModalProps {
@@ -47,7 +48,7 @@ interface AudioGuideLibraryModalProps {
   initialTrackId?: ScriptureTrackId;
   onClose: () => void;
   onOpenOriginalScripture?: (trackId: ScriptureTrackId) => void;
-  colors: any;
+  colors: Colors;
   language: Language;
 }
 

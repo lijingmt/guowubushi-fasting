@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { fs, rs, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
+import type { Colors } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 import { useReduceMotion } from '../hooks/useReduceMotion';
 
@@ -12,7 +13,7 @@ interface IncenseBurnTimerProps {
   totalSeconds: number;
   timeLeft: number;
   isRunning: boolean;
-  colors: any;
+  colors: Colors;
   isZh: boolean;
 }
 

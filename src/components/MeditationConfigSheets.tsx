@@ -65,6 +65,7 @@ import type { PresetBackgroundSound } from '../utils/meditationPresets';
 import { ZenIcon } from './ZenIcon';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
+import type { Colors } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 export type ActiveConfigSheet =
@@ -77,7 +78,7 @@ export type ActiveConfigSheet =
 interface MeditationConfigSheetsProps {
   activeSheet: ActiveConfigSheet;
   onClose: () => void;
-  colors: any;
+  colors: Colors;
   isDarkMode?: boolean;
   language: Language;
   activeMode: MeditationModeId;

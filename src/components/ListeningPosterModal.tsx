@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ALL_MODAL_ORIENTATIONS } from '../utils/modalTransition';
+import type { Colors } from '../theme/colors';
 import {
   ActivityIndicator,
   Alert,
@@ -29,7 +30,7 @@ interface ListeningPosterModalProps {
   verseText: string;
   plays: number;
   positionMs: number;
-  colors: any;
+  colors: Colors;
   isZh?: boolean;
 }
 

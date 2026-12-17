@@ -35,6 +35,7 @@ import {
 } from '../utils/meditationScriptures';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
+import type { Colors } from '../theme/colors';
 import { ZenIcon } from './ZenIcon';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
@@ -48,7 +49,7 @@ interface ScriptureReaderModalProps {
   onSeekParagraphRatio?: (ratio: number) => void;
   onOpenVerseSeal?: (trackId: ScriptureTrackId) => void;
   onOpenAudioGuide?: (trackId: ScriptureTrackId) => void;
-  colors: any;
+  colors: Colors;
   language: Language;
 }
 
