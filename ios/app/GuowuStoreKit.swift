@@ -86,12 +86,14 @@ final class GuowuStoreKit: NSObject {
               }
             }
 
+            let rawPrice = NSDecimalNumber(decimal: p.price).doubleValue
+            let safePrice = rawPrice.isFinite ? rawPrice : 0.0
             return [
               "id": p.id,
               "displayName": p.displayName,
               "description": p.description,
               "displayPrice": p.displayPrice,
-              "price": NSDecimalNumber(decimal: p.price).doubleValue,
+              "price": safePrice,
               "type": typeStr,
               "hasFreeTrial": hasFreeTrial,
               "trialDays": trialDays,
@@ -129,7 +131,10 @@ final class GuowuStoreKit: NSObject {
           switch verification {
           case .verified(let transaction):
             await transaction.finish()
-            let expVal: Any = transaction.expirationDate.map { $0.timeIntervalSince1970 * 1000.0 } ?? NSNull()
+            let expVal: Any = transaction.expirationDate.flatMap { d -> Double? in
+              let ms = d.timeIntervalSince1970 * 1000.0
+              return ms.isFinite ? ms : nil
+            } ?? NSNull()
             resolve([
               "status": "purchased",
               "productId": transaction.productID,
@@ -170,7 +175,7 @@ final class GuowuStoreKit: NSObject {
       activeProductSet.insert(transaction.productID)
       if let exp = transaction.expirationDate {
         let ms = exp.timeIntervalSince1970 * 1000.0
-        if ms.isFinite && (maxExpirationMs == nil || ms > maxExpirationMs!) {
+        if ms.isFinite && (maxExpirationMs.map { ms > $0 } ?? true) {
           maxExpirationMs = ms
         }
       }
@@ -191,13 +196,27 @@ final class GuowuStoreKit: NSObject {
     ]
   }
 
+  private static func freeEntitlementFallback() -> [String: Any] {
+    [
+      "tier": "free",
+      "isLite": false,
+      "isPro": false,
+      "activeProductIds": [],
+      "expiresAtMs": NSNull(),
+    ]
+  }
+
   @objc(getCurrentEntitlements:rejecter:)
   func getCurrentEntitlements(
     _ resolve: @escaping RCTPromiseResolveBlock,
     rejecter reject: @escaping RCTPromiseRejectBlock
   ) {
-    Task {
-      let summary = await scanEntitlements()
+    Task { [weak self] in
+      guard let self = self else {
+        resolve(Self.freeEntitlementFallback())
+        return
+      }
+      let summary = await self.scanEntitlements()
       resolve(summary)
     }
   }
@@ -207,10 +226,14 @@ final class GuowuStoreKit: NSObject {
     _ resolve: @escaping RCTPromiseResolveBlock,
     rejecter reject: @escaping RCTPromiseRejectBlock
   ) {
-    Task {
+    Task { [weak self] in
+      guard let self = self else {
+        resolve(Self.freeEntitlementFallback())
+        return
+      }
       do {
         try await AppStore.sync()
-        let summary = await scanEntitlements()
+        let summary = await self.scanEntitlements()
         resolve(summary)
       } catch {
         reject("STOREKIT_RESTORE_ERROR", error.localizedDescription, error)

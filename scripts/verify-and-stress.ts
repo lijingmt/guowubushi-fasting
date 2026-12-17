@@ -30689,6 +30689,25 @@ async function main() {
     }
   );
 
+  // 636. iOS StoreKit 2 Bridge Zero Force-Unwrap, Finite Bridge Double & Weak-Self Task Invariant (GuowuStoreKit.swift)
+  await runSection(
+    '636. iOS StoreKit 2 Bridge Zero Force-Unwrap, Finite Bridge Double & Weak-Self Task Invariant (GuowuStoreKit.swift)',
+    async () => {
+      const root = process.cwd();
+      const src = fs.readFileSync(path.join(root, 'ios/app/GuowuStoreKit.swift'), 'utf8');
+      assert.ok(!src.includes('maxExpirationMs!'), 'GuowuStoreKit.swift must not force-unwrap maxExpirationMs!');
+      assert.ok(!src.includes('as!'), 'GuowuStoreKit.swift must not use force cast as!');
+      assert.ok(!src.includes('try!'), 'GuowuStoreKit.swift must not use force try!');
+      assert.ok(src.includes('safePrice = rawPrice.isFinite ? rawPrice : 0.0'), 'GuowuStoreKit.swift missing finite price guard');
+      assert.ok(
+        src.includes('transaction.expirationDate.flatMap') && src.includes('ms.isFinite'),
+        'GuowuStoreKit.swift missing finite expirationDate guard'
+      );
+      const weakTaskCount = (src.match(/Task\s*\{\s*\[weak self\] in/g) || []).length;
+      assert.ok(weakTaskCount >= 2, `Expected >= 2 Task { [weak self] in blocks, got ${weakTaskCount}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
