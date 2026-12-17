@@ -27581,6 +27581,51 @@ async function main() {
     }
   );
 
+  // 580. SettingsScreen Modals & 100% App-Wide Modal accessibilityViewIsModal Focus-Trap Invariant
+  await runSection(
+    '580. SettingsScreen Modals & 100% App-Wide Modal accessibilityViewIsModal Focus-Trap Invariant',
+    async () => {
+      const walkTsx = (dir: string): string[] => {
+        const out: string[] = [];
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) out.push(...walkTsx(full));
+          else if (full.endsWith('.tsx')) out.push(full);
+        }
+        return out;
+      };
+      const stripComments = (src: string): string =>
+        src
+          .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+          .replace(/\/\/[^\n]*/g, (m) => ' '.repeat(m.length));
+
+      let totalModals = 0;
+      let settingsModals = 0;
+
+      for (const absPath of walkTsx(path.join(process.cwd(), 'src'))) {
+        const rel = path.relative(process.cwd(), absPath);
+        const clean = stripComments(fs.readFileSync(absPath, 'utf8'));
+        const modalBlocks = clean.match(/<Modal\b[\s\S]*?<\/Modal>/g) ?? [];
+        for (let idx = 0; idx < modalBlocks.length; idx++) {
+          totalModals++;
+          if (rel === 'src/screens/SettingsScreen.tsx') settingsModals++;
+          assert.ok(
+            modalBlocks[idx].includes('accessibilityViewIsModal'),
+            `${rel} Modal #${idx + 1} missing accessibilityViewIsModal focus trap`
+          );
+        }
+      }
+
+      assert.ok(settingsModals >= 10, `Expected >= 10 SettingsScreen <Modal> blocks, got ${settingsModals}`);
+      assert.ok(totalModals >= 51, `Expected >= 51 app-wide <Modal> blocks checked, got ${totalModals}`);
+      const welcomeSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/WelcomeScreen.tsx'), 'utf8');
+      assert.ok(
+        welcomeSrc.includes('accessibilityViewIsModal'),
+        'WelcomeScreen overlay missing accessibilityViewIsModal'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

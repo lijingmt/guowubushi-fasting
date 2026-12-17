@@ -1975,6 +1975,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
         onRequestClose={() => setShowTimePicker(false)}
       >
         <KeyboardAvoidingView
+          accessibilityViewIsModal
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
@@ -2063,7 +2064,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowLanguagePicker(false)}
       >
-        <View style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+        <View accessibilityViewIsModal style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
@@ -2127,7 +2128,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowThemePicker(false)}
       >
-        <View style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+        <View accessibilityViewIsModal style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
@@ -2215,7 +2216,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowWeightUnitPicker(false)}
       >
-        <View style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+        <View accessibilityViewIsModal style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
@@ -2291,6 +2292,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
         onRequestClose={() => setShowAffiliationModal(false)}
       >
         <KeyboardAvoidingView
+          accessibilityViewIsModal
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
@@ -2590,7 +2592,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowTierPicker(false)}
       >
-        <View style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+        <View accessibilityViewIsModal style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
@@ -2661,7 +2663,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowGoalPicker(false)}
       >
-        <View style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+        <View accessibilityViewIsModal style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
@@ -2730,6 +2732,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
         onRequestClose={() => setShowImportModal(false)}
       >
         <KeyboardAvoidingView
+          accessibilityViewIsModal
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
@@ -2887,6 +2890,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
         onRequestClose={() => setShowLocalHealthModal(false)}
       >
         <KeyboardAvoidingView
+          accessibilityViewIsModal
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
@@ -3079,6 +3083,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
         onRequestClose={() => setShowNicknameModal(false)}
       >
         <KeyboardAvoidingView
+          accessibilityViewIsModal
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
