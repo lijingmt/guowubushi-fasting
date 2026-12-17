@@ -416,6 +416,8 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
   remoteTextsRef.current = remoteTexts;
   const isZhRef = useRef<boolean>(isZh);
   isZhRef.current = isZh;
+  const isHantRef = useRef<boolean>(isHant);
+  isHantRef.current = isHant;
   const languageRef = useRef<string>(language);
   languageRef.current = language;
   const togglePlayPauseRef = useRef<() => Promise<void>>(async () => {});
@@ -1782,6 +1784,8 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
             title: trackTitle,
             artist: currentLine
               ? `♪ ${currentLine}`
+              : isHantRef.current
+              ? `過午不食 · ${allClassicsRef.current.length}集立體聲藏經閣`
               : isZhRef.current
               ? `过午不食 · ${allClassicsRef.current.length}集立体声藏经阁`
               : 'NoonFast Classics',

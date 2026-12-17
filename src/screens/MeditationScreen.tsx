@@ -1567,7 +1567,7 @@ export const MeditationScreen: React.FC = React.memo(() => {
       // 同步锁屏灵动岛（iOS Live Activity）与锁屏播放器控制（Now Playing）
       const activeScriptureTitleZh =
         scriptureIdRef.current !== 'none'
-          ? getScriptureShortLabel(getScriptureMeta(scriptureIdRef.current), 'zh')
+          ? getScriptureShortLabel(getScriptureMeta(scriptureIdRef.current), isHant ? 'zh-Hant' : 'zh')
           : zhMode(modeMeta.titleZh);
       const activeScriptureTitleEn =
         scriptureIdRef.current !== 'none'
@@ -2056,7 +2056,9 @@ export const MeditationScreen: React.FC = React.memo(() => {
   const handleSavePreset = async (customName: string) => {
     const modeLabel = zhMode(getMeditationModeMeta(activeMode).titleZh);
     const scLabel =
-      scriptureId === 'none' ? '' : `·${getScriptureShortLabel(getScriptureMeta(scriptureId), 'zh')}`;
+      scriptureId === 'none'
+        ? ''
+        : `·${getScriptureShortLabel(getScriptureMeta(scriptureId), isHant ? 'zh-Hant' : 'zh')}`;
     const fallbackZh = `${modeLabel}${scLabel} ${selectedDuration}分`;
     const nameZh = customName || fallbackZh;
     const next = await saveCustomMeditationPreset({

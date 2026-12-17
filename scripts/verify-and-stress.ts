@@ -28748,6 +28748,30 @@ async function main() {
     }
   );
 
+  // 599. Lock-Screen Now Playing / Live Activity & Custom Preset zh-Hant Parity
+  await runSection(
+    '599. Lock-Screen Now Playing / Live Activity & Custom Preset zh-Hant Parity',
+    async () => {
+      const root = process.cwd();
+      const medSrc = fs.readFileSync(path.join(root, 'src/screens/MeditationScreen.tsx'), 'utf8');
+      assert.ok(
+        medSrc.includes("getScriptureShortLabel(getScriptureMeta(scriptureIdRef.current), isHant ? 'zh-Hant' : 'zh')") &&
+        medSrc.includes("getScriptureShortLabel(getScriptureMeta(scriptureId), isHant ? 'zh-Hant' : 'zh')") &&
+        !medSrc.includes("getScriptureShortLabel(getScriptureMeta(scriptureIdRef.current), 'zh')") &&
+        !medSrc.includes("getScriptureShortLabel(getScriptureMeta(scriptureId), 'zh')"),
+        'MeditationScreen.tsx must pass zh-Hant-aware locale to getScriptureShortLabel for Live Activity & presets'
+      );
+
+      const listenSrc = fs.readFileSync(path.join(root, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+      assert.ok(
+        listenSrc.includes('const isHantRef = useRef<boolean>(isHant);') &&
+        listenSrc.includes('isHantRef.current') &&
+        listenSrc.includes('過午不食 · ${allClassicsRef.current.length}集立體聲藏經閣'),
+        'BedtimeListeningScreen.tsx missing isHantRef or Traditional Chinese Lock-Screen Now Playing fallback'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
