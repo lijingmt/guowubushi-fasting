@@ -16,6 +16,7 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
   ]
 
   private let storageKey = "guowu_watch_local_state_v1"
+  private static let maxIncomingPayloadBytes = 65_536
 
   @Published var state: WatchState
   @Published var isPhoneReachable: Bool = false
@@ -46,6 +47,10 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
     super.init()
   }
 
+  deinit {
+    transactionListenerTask?.cancel()
+  }
+
   func activate() {
     refreshStoreKitEntitlements(syncAppleID: false)
     if transactionListenerTask == nil {
@@ -62,8 +67,8 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
     let session = WCSession.default
     session.delegate = self
     session.activate()
-    DispatchQueue.main.async {
-      self.isPhoneReachable = session.isReachable
+    DispatchQueue.main.async { [weak self] in
+      self?.isPhoneReachable = session.isReachable
     }
     if session.activationState == .activated,
        let jsonString = session.receivedApplicationContext["stateJson"] as? String {
@@ -275,11 +280,13 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
   }
 
   private func applyIncomingStateJson(_ jsonString: String) {
-    guard let data = jsonString.data(using: .utf8),
+    guard jsonString.utf8.count <= Self.maxIncomingPayloadBytes,
+          let data = jsonString.data(using: .utf8),
           let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
       return
     }
-    DispatchQueue.main.async {
+    DispatchQueue.main.async { [weak self] in
+      guard let self = self else { return }
       var next = self.state
       let today = WatchState.todayString()
       if next.lastDayString != today {
@@ -316,19 +323,19 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
         }
       }
 
-      if let stZh = dict["stageTitleZh"] as? String { next.stageTitleZh = stZh }
-      if let stEn = dict["stageTitleEn"] as? String { next.stageTitleEn = stEn }
-      if let scZh = dict["shichenZh"] as? String { next.shichenZh = scZh }
-      if let scEn = dict["shichenEn"] as? String { next.shichenEn = scEn }
+      if let stZh = dict["stageTitleZh"] as? String { next.stageTitleZh = String(stZh.prefix(80)) }
+      if let stEn = dict["stageTitleEn"] as? String { next.stageTitleEn = String(stEn.prefix(80)) }
+      if let scZh = dict["shichenZh"] as? String { next.shichenZh = String(scZh.prefix(40)) }
+      if let scEn = dict["shichenEn"] as? String { next.shichenEn = String(scEn.prefix(40)) }
       if !isStaleSnapshot {
-        if let streak = dict["currentStreak"] as? Int { next.currentStreak = max(0, streak) }
+        if let streak = dict["currentStreak"] as? Int { next.currentStreak = min(10_000, max(0, streak)) }
         if let checked = dict["hasCheckedToday"] as? Bool { next.hasCheckedToday = checked }
       }
-      if let water = dict["todayWaterMl"] as? Int { next.todayWaterMl = max(max(0, water), next.todayWaterMl) }
-      if let waterGoal = dict["dailyWaterGoalMl"] as? Int { next.dailyWaterGoalMl = max(500, waterGoal) }
-      if let medMin = dict["todayMeditationMinutes"] as? Int { next.todayMeditationMinutes = max(max(0, medMin), next.todayMeditationMinutes) }
-      if let craving = dict["todayCravingSurvivedCount"] as? Int { next.todayCravingSurvivedCount = max(max(0, craving), next.todayCravingSurvivedCount) }
-      if let lang = dict["language"] as? String { next.language = lang }
+      if let water = dict["todayWaterMl"] as? Int { next.todayWaterMl = min(20_000, max(max(0, water), next.todayWaterMl)) }
+      if let waterGoal = dict["dailyWaterGoalMl"] as? Int { next.dailyWaterGoalMl = min(10_000, max(500, waterGoal)) }
+      if let medMin = dict["todayMeditationMinutes"] as? Int { next.todayMeditationMinutes = min(1_440, max(max(0, medMin), next.todayMeditationMinutes)) }
+      if let craving = dict["todayCravingSurvivedCount"] as? Int { next.todayCravingSurvivedCount = min(500, max(max(0, craving), next.todayCravingSurvivedCount)) }
+      if let lang = dict["language"] as? String { next.language = String(lang.prefix(16)) }
       if let tier = dict["subscriptionTier"] as? String,
          tier == "free" || tier == "lite" || tier == "pro" {
         self.phoneSyncedTier = tier
@@ -347,8 +354,8 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
 
   // MARK: - WCSessionDelegate
   func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
-    DispatchQueue.main.async {
-      self.isPhoneReachable = session.isReachable
+    DispatchQueue.main.async { [weak self] in
+      self?.isPhoneReachable = session.isReachable
     }
     if activationState == .activated {
       outboundLock.lock()
@@ -365,13 +372,19 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
   }
 
   func sessionReachabilityDidChange(_ session: WCSession) {
-    DispatchQueue.main.async {
-      self.isPhoneReachable = session.isReachable
+    DispatchQueue.main.async { [weak self] in
+      self?.isPhoneReachable = session.isReachable
     }
   }
 
   func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
     if let jsonString = applicationContext["stateJson"] as? String {
+      applyIncomingStateJson(jsonString)
+    }
+  }
+
+  func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+    if let jsonString = userInfo["stateJson"] as? String {
       applyIncomingStateJson(jsonString)
     }
   }

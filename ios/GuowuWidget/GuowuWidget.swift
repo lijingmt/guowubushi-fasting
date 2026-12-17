@@ -153,6 +153,7 @@ struct GuowuProvider: TimelineProvider {
   private func loadSnapshot() -> GuowuWidgetSnapshot {
     guard let defaults = UserDefaults(suiteName: appGroupId),
           let raw = defaults.string(forKey: snapshotKey),
+          raw.utf8.count <= 65_536,
           let data = raw.data(using: .utf8),
           let parsed = try? JSONDecoder().decode(GuowuWidgetSnapshot.self, from: data) else {
       return defaultSnapshot()

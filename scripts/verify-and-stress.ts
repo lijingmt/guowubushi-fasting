@@ -32001,6 +32001,42 @@ async function main() {
     }
   );
 
+  // ── 663. Apple Watch WatchSessionManager deinit/didReceiveUserInfo/64KB/Bounds & iOS Widget 64KB Snapshot Guard ──
+  await runSection(
+    '663. Apple Watch WatchSessionManager deinit/didReceiveUserInfo/64KB/Bounds & iOS Widget 64KB Snapshot Guard',
+    async () => {
+      const root = process.cwd();
+      const watchSrc = fs.readFileSync(path.join(root, 'ios/GuowuWatch/WatchSessionManager.swift'), 'utf8');
+      assert.ok(watchSrc.includes('maxIncomingPayloadBytes = 65_536'), 'WatchSessionManager missing 64KB cap');
+      assert.ok(
+        watchSrc.includes('jsonString.utf8.count <= Self.maxIncomingPayloadBytes'),
+        'WatchSessionManager missing utf8 byte cap check'
+      );
+      assert.ok(
+        /deinit\s*\{\s*transactionListenerTask\?\.cancel\(\)\s*\}/.test(watchSrc),
+        'WatchSessionManager missing deinit transactionListenerTask cancellation'
+      );
+      assert.ok(
+        watchSrc.includes('didReceiveUserInfo userInfo:'),
+        'WatchSessionManager missing didReceiveUserInfo handler'
+      );
+      assert.ok(
+        (watchSrc.match(/DispatchQueue\.main\.async\s*\{\s*\[weak self\]/g) || []).length >= 4,
+        'WatchSessionManager missing [weak self] on DispatchQueue.main.async closures'
+      );
+      assert.ok(
+        watchSrc.includes('min(20_000,') && watchSrc.includes('min(1_440,'),
+        'WatchSessionManager missing upper numeric clamps'
+      );
+
+      const widgetSrc = fs.readFileSync(path.join(root, 'ios/GuowuWidget/GuowuWidget.swift'), 'utf8');
+      assert.ok(
+        /private func loadSnapshot\(\)[\s\S]{0,240}raw\.utf8\.count <= 65_536/.test(widgetSrc),
+        'GuowuWidget.swift loadSnapshot missing 64KB size guard'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
