@@ -12412,6 +12412,52 @@ async function main() {
     );
   });
 
+  await runSection('228. Sprint 136 — Native Android Kotlin Modules Concurrency, Leak & Crash Hardening', () => {
+    const androidMain = path.resolve(__dirname, '../android/app/src/main/java/com/guowu/fasting');
+
+    const billingSrc = fs.readFileSync(path.join(androidMain, 'GuowuPlayBillingModule.kt'), 'utf8');
+    assert.ok(
+      billingSrc.includes('private var invalidated = false') &&
+      billingSrc.includes('trimmed.startsWith("P")') &&
+      billingSrc.includes('if (offer == null)'),
+      'GuowuPlayBillingModule.kt missing invalidated guard, ISO-8601 P-prefix check, or SUBS null offer check'
+    );
+
+    const hcSrc = fs.readFileSync(path.join(androidMain, 'GuowuHealthConnectModule.kt'), 'utf8');
+    assert.ok(
+      hcSrc.includes('RejectedExecutionException') && hcSrc.includes('hrs.isFinite()'),
+      'GuowuHealthConnectModule.kt missing RejectedExecutionException catch or finite double guards'
+    );
+
+    const visionSrc = fs.readFileSync(path.join(androidMain, 'GuowuMealVisionModule.kt'), 'utf8');
+    assert.ok(
+      visionSrc.includes('RejectedExecutionException') &&
+      visionSrc.includes('if (uriString.isBlank()) return null') &&
+      visionSrc.includes('!bitmap.isRecycled'),
+      'GuowuMealVisionModule.kt missing RejectedExecutionException catch, blank URI check, or finally bitmap recycle'
+    );
+
+    const speechSrc = fs.readFileSync(path.join(androidMain, 'GuowuSoftSpeechModule.kt'), 'utf8');
+    assert.ok(
+      speechSrc.includes('if (text.isBlank())') && speechSrc.includes('synchronized(this) {\n            val engine = tts'),
+      'GuowuSoftSpeechModule.kt missing blank-text guard or synchronized dispatchSpeech engine lookup'
+    );
+
+    const watchSrc = fs.readFileSync(path.join(androidMain, 'GuowuWatchBridgeModule.kt'), 'utf8');
+    assert.ok(
+      watchSrc.includes('synchronized(queueLock) {\n      listenerCount') &&
+      watchSrc.includes('addOnCanceledListener') &&
+      watchSrc.includes('AtomicBoolean'),
+      'GuowuWatchBridgeModule.kt missing synchronized listenerCount or AtomicBoolean canceled listener'
+    );
+
+    const widgetSrc = fs.readFileSync(path.join(androidMain, 'GuowuAndroidWidgetModule.kt'), 'utf8');
+    assert.ok(
+      widgetSrc.includes('if (snapshotJson.isBlank())'),
+      'GuowuAndroidWidgetModule.kt missing blank snapshotJson guard'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

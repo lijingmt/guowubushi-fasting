@@ -48,6 +48,7 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
   @Volatile private var billingClient: BillingClient? = null
   @Volatile private var pendingPurchasePromise: Promise? = null
   @Volatile private var pendingPurchaseProductId: String? = null
+  @Volatile private var invalidated = false
 
   private fun swapPendingPurchasePromise(
     nextPromise: Promise?,
@@ -140,7 +141,9 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
   private fun parseIsoTrialDays(isoPeriod: String?): Int {
     if (isoPeriod.isNullOrBlank()) return 0
     val trimmed = isoPeriod.trim().uppercase()
+    if (!trimmed.startsWith("P")) return 0
     val num = trimmed.drop(1).dropLast(1).toIntOrNull() ?: return 0
+    if (num <= 0) return 0
     return when {
       trimmed.endsWith("D") -> num
       trimmed.endsWith("W") -> num * 7
@@ -215,7 +218,7 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
       return
     }
     ensureConnected { ready ->
-      if (!ready) {
+      if (!ready || invalidated) {
         promise.resolve(Arguments.createArray())
         return@ensureConnected
       }
@@ -302,7 +305,7 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
   @ReactMethod
   fun purchase(productId: String, promise: Promise) {
     val (enabled, _) = resolveBillingChannel()
-    if (!enabled) {
+    if (!enabled || productId.isBlank() || invalidated) {
       val map = Arguments.createMap().apply {
         putString("status", "unavailable")
         putString("productId", productId)
@@ -365,9 +368,14 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
           var existingSubToken: String? = null
           if (details.productType == BillingClient.ProductType.SUBS) {
             val offer = pickBestSubOffer(details)
-            if (offer != null) {
-              pdParamsBuilder.setOfferToken(offer.offerToken)
+            if (offer == null) {
+              promise.resolve(Arguments.createMap().apply {
+                putString("status", "unavailable")
+                putString("productId", productId)
+              })
+              return@Thread
             }
+            pdParamsBuilder.setOfferToken(offer.offerToken)
             val activeSubs = querySubPurchasesSync(client).filter {
               it.purchaseState == Purchase.PurchaseState.PURCHASED
             }
@@ -578,7 +586,7 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
     }
 
     ensureConnected { ready ->
-      if (!ready) {
+      if (!ready || invalidated) {
         promise.resolve(Arguments.createMap().apply {
           putString("tier", "free")
           putBoolean("isLite", false)
@@ -605,6 +613,7 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
   }
 
   override fun invalidate() {
+    invalidated = true
     val (pending, pendingPid) = takePendingPurchasePromise()
     pending?.resolve(Arguments.createMap().apply {
       putString("status", "cancelled")

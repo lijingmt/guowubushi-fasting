@@ -21,6 +21,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
 import kotlin.math.max
 
@@ -42,76 +43,85 @@ class GuowuMealVisionModule(reactContext: ReactApplicationContext) :
             promise.reject("E_MODULE_INVALIDATED", "MealVision module invalidated")
             return
         }
-        executor.execute {
-            try {
-                val bitmap = decodeSampledBitmap(uriString, 96, 96)
-                if (bitmap == null) {
-                    promise.reject("E_IMAGE_LOAD", "Unable to decode meal image from URI")
-                    return@execute
-                }
+        try {
+            executor.execute {
+                var bitmap: Bitmap? = null
+                var scaled: Bitmap? = null
+                try {
+                    bitmap = decodeSampledBitmap(uriString, 96, 96)
+                    if (bitmap == null) {
+                        promise.reject("E_IMAGE_LOAD", "Unable to decode meal image from URI")
+                        return@execute
+                    }
 
-                val scaled = Bitmap.createScaledBitmap(bitmap, 48, 48, true)
-                if (scaled != bitmap) {
-                    bitmap.recycle()
-                }
+                    scaled = Bitmap.createScaledBitmap(bitmap, 48, 48, true)
+                    val width = scaled.width
+                    val height = scaled.height
+                    val totalPixels = max(1, width * height)
+                    val pixels = IntArray(totalPixels)
+                    scaled.getPixels(pixels, 0, width, 0, 0, width, height)
 
-                val width = scaled.width
-                val height = scaled.height
-                val totalPixels = max(1, width * height)
-                val pixels = IntArray(totalPixels)
-                scaled.getPixels(pixels, 0, width, 0, 0, width, height)
-                scaled.recycle()
+                    var greenCount = 0
+                    var warmProteinCount = 0
+                    var goldenCarbCount = 0
+                    var brothLightCount = 0
+                    var brightnessSum = 0.0
+                    var saturationSum = 0.0
 
-                var greenCount = 0
-                var warmProteinCount = 0
-                var goldenCarbCount = 0
-                var brothLightCount = 0
-                var brightnessSum = 0.0
-                var saturationSum = 0.0
+                    val hsv = FloatArray(3)
+                    for (px in pixels) {
+                        Color.colorToHSV(px, hsv)
+                        val h = hsv[0] // 0..360
+                        val s = hsv[1] // 0..1
+                        val v = hsv[2] // 0..1
 
-                val hsv = FloatArray(3)
-                for (px in pixels) {
-                    Color.colorToHSV(px, hsv)
-                    val h = hsv[0] // 0..360
-                    val s = hsv[1] // 0..1
-                    val v = hsv[2] // 0..1
+                        brightnessSum += v
+                        saturationSum += s
 
-                    brightnessSum += v
-                    saturationSum += s
+                        if (h in 65f..165f && s >= 0.2f) {
+                            greenCount += 1
+                        } else if (((h in 0f..32f) || (h >= 335f)) && s >= 0.22f && v in 0.18f..0.85f) {
+                            warmProteinCount += 1
+                        } else if (h in 32f..65f && s >= 0.22f && v >= 0.35f) {
+                            goldenCarbCount += 1
+                        } else if (s < 0.2f && v >= 0.62f) {
+                            brothLightCount += 1
+                        }
+                    }
 
-                    if (h in 65f..165f && s >= 0.2f) {
-                        greenCount += 1
-                    } else if (((h in 0f..32f) || (h >= 335f)) && s >= 0.22f && v in 0.18f..0.85f) {
-                        warmProteinCount += 1
-                    } else if (h in 32f..65f && s >= 0.22f && v >= 0.35f) {
-                        goldenCarbCount += 1
-                    } else if (s < 0.2f && v >= 0.62f) {
-                        brothLightCount += 1
+                    val colorProfile = Arguments.createMap().apply {
+                        putDouble("greenRatio", greenCount.toDouble() / totalPixels)
+                        putDouble("warmProteinRatio", warmProteinCount.toDouble() / totalPixels)
+                        putDouble("goldenCarbRatio", goldenCarbCount.toDouble() / totalPixels)
+                        putDouble("brothLightRatio", brothLightCount.toDouble() / totalPixels)
+                        putDouble("avgBrightness", brightnessSum / totalPixels)
+                        putDouble("avgSaturation", saturationSum / totalPixels)
+                    }
+
+                    val result = Arguments.createMap().apply {
+                        putString("engine", "android_hsv")
+                        putArray("labels", Arguments.createArray())
+                        putMap("colorProfile", colorProfile)
+                    }
+                    promise.resolve(result)
+                } catch (e: Exception) {
+                    promise.reject("E_VISION_FAILED", e.message ?: "Failed to analyze meal image", e)
+                } finally {
+                    if (scaled != null && scaled != bitmap && !scaled.isRecycled) {
+                        scaled.recycle()
+                    }
+                    if (bitmap != null && !bitmap.isRecycled) {
+                        bitmap.recycle()
                     }
                 }
-
-                val colorProfile = Arguments.createMap().apply {
-                    putDouble("greenRatio", greenCount.toDouble() / totalPixels)
-                    putDouble("warmProteinRatio", warmProteinCount.toDouble() / totalPixels)
-                    putDouble("goldenCarbRatio", goldenCarbCount.toDouble() / totalPixels)
-                    putDouble("brothLightRatio", brothLightCount.toDouble() / totalPixels)
-                    putDouble("avgBrightness", brightnessSum / totalPixels)
-                    putDouble("avgSaturation", saturationSum / totalPixels)
-                }
-
-                val result = Arguments.createMap().apply {
-                    putString("engine", "android_hsv")
-                    putArray("labels", Arguments.createArray())
-                    putMap("colorProfile", colorProfile)
-                }
-                promise.resolve(result)
-            } catch (e: Exception) {
-                promise.reject("E_VISION_FAILED", e.message ?: "Failed to analyze meal image", e)
             }
+        } catch (_: RejectedExecutionException) {
+            promise.reject("E_MODULE_INVALIDATED", "MealVision module invalidated")
         }
     }
 
     private fun openStream(uriString: String): InputStream? {
+        if (uriString.isBlank()) return null
         return when {
             uriString.startsWith("content://") ->
                 reactApplicationContext.contentResolver.openInputStream(Uri.parse(uriString))
@@ -158,62 +168,66 @@ class GuowuMealVisionModule(reactContext: ReactApplicationContext) :
             promise.reject("E_MODULE_INVALIDATED", "MealVision module invalidated")
             return
         }
-        executor.execute {
-            var bitmap: Bitmap? = null
-            var barcodeScanner: com.google.mlkit.vision.barcode.BarcodeScanner? = null
-            var textRecognizer: com.google.mlkit.vision.text.TextRecognizer? = null
-            try {
-                bitmap = decodeSampledBitmap(uriString, 1280, 1280)
-                if (bitmap == null) {
-                    promise.reject("E_IMAGE_LOAD", "Unable to decode food label photo")
-                    return@execute
-                }
-                val image = InputImage.fromBitmap(bitmap, 0)
-                barcodeScanner = BarcodeScanning.getClient()
-                textRecognizer = TextRecognition.getClient(
-                    ChineseTextRecognizerOptions.Builder().build()
-                )
-
-                val barcodesArr = Arguments.createArray()
-                val qrArr = Arguments.createArray()
-                var recognizedText = ""
-
+        try {
+            executor.execute {
+                var bitmap: Bitmap? = null
+                var barcodeScanner: com.google.mlkit.vision.barcode.BarcodeScanner? = null
+                var textRecognizer: com.google.mlkit.vision.text.TextRecognizer? = null
                 try {
-                    val detectedBarcodes = Tasks.await(barcodeScanner.process(image), 10, TimeUnit.SECONDS)
-                    for (code in detectedBarcodes) {
-                        val value = code.rawValue?.trim() ?: continue
-                        if (value.isEmpty()) continue
-                        if (code.format == com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE) {
-                            qrArr.pushString(value)
-                        } else {
-                            barcodesArr.pushString(value)
-                        }
+                    bitmap = decodeSampledBitmap(uriString, 1280, 1280)
+                    if (bitmap == null) {
+                        promise.reject("E_IMAGE_LOAD", "Unable to decode food label photo")
+                        return@execute
                     }
-                } catch (_: Exception) {
-                    // Non-fatal barcode scan error
-                }
+                    val image = InputImage.fromBitmap(bitmap, 0)
+                    barcodeScanner = BarcodeScanning.getClient()
+                    textRecognizer = TextRecognition.getClient(
+                        ChineseTextRecognizerOptions.Builder().build()
+                    )
 
-                try {
-                    val visionText = Tasks.await(textRecognizer.process(image), 10, TimeUnit.SECONDS)
-                    recognizedText = visionText.text ?: ""
-                } catch (_: Exception) {
-                    // Non-fatal OCR error
-                }
+                    val barcodesArr = Arguments.createArray()
+                    val qrArr = Arguments.createArray()
+                    var recognizedText = ""
 
-                val result = Arguments.createMap().apply {
-                    putString("engine", "android_mlkit")
-                    putArray("barcodes", barcodesArr)
-                    putArray("qrPayloads", qrArr)
-                    putString("recognizedText", recognizedText)
+                    try {
+                        val detectedBarcodes = Tasks.await(barcodeScanner.process(image), 10, TimeUnit.SECONDS)
+                        for (code in detectedBarcodes) {
+                            val value = code.rawValue?.trim() ?: continue
+                            if (value.isEmpty()) continue
+                            if (code.format == com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE) {
+                                qrArr.pushString(value)
+                            } else {
+                                barcodesArr.pushString(value)
+                            }
+                        }
+                    } catch (_: Exception) {
+                        // Non-fatal barcode scan error
+                    }
+
+                    try {
+                        val visionText = Tasks.await(textRecognizer.process(image), 10, TimeUnit.SECONDS)
+                        recognizedText = visionText.text ?: ""
+                    } catch (_: Exception) {
+                        // Non-fatal OCR error
+                    }
+
+                    val result = Arguments.createMap().apply {
+                        putString("engine", "android_mlkit")
+                        putArray("barcodes", barcodesArr)
+                        putArray("qrPayloads", qrArr)
+                        putString("recognizedText", recognizedText)
+                    }
+                    promise.resolve(result)
+                } catch (e: Exception) {
+                    promise.reject("E_SCAN_FAILED", e.message ?: "Failed to scan food photo", e)
+                } finally {
+                    bitmap?.recycle()
+                    try { barcodeScanner?.close() } catch (_: Exception) {}
+                    try { textRecognizer?.close() } catch (_: Exception) {}
                 }
-                promise.resolve(result)
-            } catch (e: Exception) {
-                promise.reject("E_SCAN_FAILED", e.message ?: "Failed to scan food photo", e)
-            } finally {
-                bitmap?.recycle()
-                try { barcodeScanner?.close() } catch (_: Exception) {}
-                try { textRecognizer?.close() } catch (_: Exception) {}
             }
+        } catch (_: RejectedExecutionException) {
+            promise.reject("E_MODULE_INVALIDATED", "MealVision module invalidated")
         }
     }
 

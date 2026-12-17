@@ -92,6 +92,10 @@ class GuowuSoftSpeechModule(reactContext: ReactApplicationContext) :
         pitch: Double,
         promise: Promise
     ) {
+        if (text.isBlank()) {
+            promise.resolve(false)
+            return
+        }
         val safeVolume = if (volume.isFinite()) volume.toFloat().coerceIn(0.05f, 1.0f) else 0.7f
         val safeRate = if (rateMultiplier.isFinite()) rateMultiplier.toFloat().coerceIn(0.5f, 1.3f) else 0.9f
         val safePitch = if (pitch.isFinite()) pitch.toFloat().coerceIn(0.75f, 1.25f) else 1.0f
@@ -128,31 +132,38 @@ class GuowuSoftSpeechModule(reactContext: ReactApplicationContext) :
     }
 
     private fun dispatchSpeech(req: SpeechRequest) {
-        val engine = tts ?: run {
-            req.promise.resolve(false)
-            return
-        }
         synchronized(this) {
+            val engine = tts
+            if (engine == null) {
+                req.promise.resolve(false)
+                return
+            }
             pendingUtteranceId = null
             pendingPromise?.resolve(false)
             pendingPromise = req.promise
             val uttId = UUID.randomUUID().toString()
             pendingUtteranceId = uttId
 
-            val targetLocale = Locale.forLanguageTag(req.locale)
-            val langResult = engine.setLanguage(targetLocale)
-            if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
-                engine.language = Locale.US
-            }
-            engine.setSpeechRate(req.rate)
-            engine.setPitch(req.pitch)
+            try {
+                val targetLocale = Locale.forLanguageTag(req.locale)
+                val langResult = engine.setLanguage(targetLocale)
+                if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    engine.language = Locale.US
+                }
+                engine.setSpeechRate(req.rate)
+                engine.setPitch(req.pitch)
 
-            val params = Bundle().apply {
-                putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, req.volume)
-                putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, uttId)
-            }
-            val speakStatus = engine.speak(req.text, TextToSpeech.QUEUE_FLUSH, params, uttId)
-            if (speakStatus == TextToSpeech.ERROR) {
+                val params = Bundle().apply {
+                    putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, req.volume)
+                    putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, uttId)
+                }
+                val speakStatus = engine.speak(req.text, TextToSpeech.QUEUE_FLUSH, params, uttId)
+                if (speakStatus == TextToSpeech.ERROR) {
+                    pendingUtteranceId = null
+                    pendingPromise = null
+                    req.promise.resolve(false)
+                }
+            } catch (_: Exception) {
                 pendingUtteranceId = null
                 pendingPromise = null
                 req.promise.resolve(false)

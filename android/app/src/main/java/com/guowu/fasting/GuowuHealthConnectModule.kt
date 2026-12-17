@@ -30,6 +30,7 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
 
 class GuowuHealthConnectModule(
@@ -109,55 +110,67 @@ class GuowuHealthConnectModule(
 
     @ReactMethod
     fun syncLatestMetrics(promise: Promise) {
-        if (executor.isShutdown) {
+        val resolveUnavailable = {
             val emptyOut = Arguments.createMap()
             emptyOut.putBoolean("available", false)
             emptyOut.putBoolean("authorized", false)
             emptyOut.putMap("sleepByDate", Arguments.createMap())
             promise.resolve(emptyOut)
+        }
+        if (executor.isShutdown) {
+            resolveUnavailable()
             return
         }
-        executor.execute {
-            val available = isHealthConnectProviderInstalled()
-            val sleepByDate = Arguments.createMap()
-            val out = Arguments.createMap()
-            out.putBoolean("available", available)
+        try {
+            executor.execute {
+                val available = isHealthConnectProviderInstalled()
+                val sleepByDate = Arguments.createMap()
+                val out = Arguments.createMap()
+                out.putBoolean("available", available)
 
-            if (Build.VERSION.SDK_INT < 34) {
-                out.putBoolean("authorized", false)
-                out.putMap("sleepByDate", sleepByDate)
-                promise.resolve(out)
-                return@execute
-            }
+                if (Build.VERSION.SDK_INT < 34) {
+                    out.putBoolean("authorized", false)
+                    out.putMap("sleepByDate", sleepByDate)
+                    promise.resolve(out)
+                    return@execute
+                }
 
-            try {
-                val result = Api34HealthConnectReader.readAll(reactContext, callbackExecutor)
-                out.putBoolean("authorized", result.authorized)
-                if (result.latestWeightKg != null) {
-                    out.putDouble("latestWeightKg", Math.round(result.latestWeightKg * 10.0) / 10.0)
+                try {
+                    val result = Api34HealthConnectReader.readAll(reactContext, callbackExecutor)
+                    out.putBoolean("authorized", result.authorized)
+                    val w = result.latestWeightKg
+                    if (w != null && w.isFinite() && w > 0.0) {
+                        out.putDouble("latestWeightKg", Math.round(w * 10.0) / 10.0)
+                    }
+                    val sleepHrs = result.lastNightSleepHours
+                    if (sleepHrs != null && sleepHrs.isFinite() && sleepHrs > 0.0) {
+                        out.putDouble("lastNightSleepHours", sleepHrs)
+                    }
+                    if (result.todaySteps != null) {
+                        out.putDouble("todaySteps", result.todaySteps.toDouble())
+                    }
+                    if (result.restingHeartRateBpm != null) {
+                        out.putDouble("restingHeartRateBpm", result.restingHeartRateBpm.toDouble())
+                    }
+                    val hrv = result.hrvMs
+                    if (hrv != null && hrv.isFinite() && hrv > 0.0) {
+                        out.putDouble("hrvMs", hrv)
+                    }
+                    for ((dateKey, hrs) in result.sleepByDate) {
+                        if (hrs.isFinite() && hrs > 0.0) {
+                            sleepByDate.putDouble(dateKey, Math.round(hrs * 10.0) / 10.0)
+                        }
+                    }
+                    out.putMap("sleepByDate", sleepByDate)
+                    promise.resolve(out)
+                } catch (_: Exception) {
+                    out.putBoolean("authorized", false)
+                    out.putMap("sleepByDate", sleepByDate)
+                    promise.resolve(out)
                 }
-                if (result.lastNightSleepHours != null) {
-                    out.putDouble("lastNightSleepHours", result.lastNightSleepHours)
-                }
-                if (result.todaySteps != null) {
-                    out.putDouble("todaySteps", result.todaySteps.toDouble())
-                }
-                if (result.restingHeartRateBpm != null) {
-                    out.putDouble("restingHeartRateBpm", result.restingHeartRateBpm.toDouble())
-                }
-                if (result.hrvMs != null) {
-                    out.putDouble("hrvMs", result.hrvMs.toDouble())
-                }
-                for ((dateKey, hrs) in result.sleepByDate) {
-                    sleepByDate.putDouble(dateKey, Math.round(hrs * 10.0) / 10.0)
-                }
-                out.putMap("sleepByDate", sleepByDate)
-                promise.resolve(out)
-            } catch (_: Exception) {
-                out.putBoolean("authorized", false)
-                out.putMap("sleepByDate", sleepByDate)
-                promise.resolve(out)
             }
+        } catch (_: RejectedExecutionException) {
+            resolveUnavailable()
         }
     }
 

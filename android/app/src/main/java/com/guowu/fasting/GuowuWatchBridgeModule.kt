@@ -14,6 +14,7 @@ import com.google.android.gms.wearable.Wearable
 import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.charset.StandardCharsets
+import java.util.concurrent.atomic.AtomicBoolean
 
 class GuowuWatchBridgeModule(
   private val reactContext: ReactApplicationContext
@@ -75,8 +76,10 @@ class GuowuWatchBridgeModule(
       } catch (_: Throwable) {
       }
 
-      val mod = activeModule
-      if (mod != null && listenerCount > 0 && mod.reactContext.hasActiveReactInstance()) {
+      val (mod, hasListeners) = synchronized(queueLock) {
+        activeModule to (listenerCount > 0)
+      }
+      if (mod != null && hasListeners && mod.reactContext.hasActiveReactInstance()) {
         try {
           val params = Arguments.createMap().apply {
             putString("json", jsonString)
@@ -121,25 +124,31 @@ class GuowuWatchBridgeModule(
 
   override fun initialize() {
     super.initialize()
-    activeModule = this
+    synchronized(queueLock) {
+      activeModule = this
+    }
   }
 
   override fun invalidate() {
-    if (activeModule === this) {
+    synchronized(queueLock) { if (activeModule === this) {
       activeModule = null
       listenerCount = 0
-    }
+    } }
     super.invalidate()
   }
 
   @ReactMethod
   fun addListener(eventName: String) {
-    listenerCount += 1
+    synchronized(queueLock) {
+      listenerCount += 1
+    }
   }
 
   @ReactMethod
   fun removeListeners(count: Int) {
-    listenerCount = maxOf(0, listenerCount - count)
+    synchronized(queueLock) {
+      listenerCount = maxOf(0, listenerCount - count)
+    }
   }
 
   @ReactMethod
@@ -180,23 +189,27 @@ class GuowuWatchBridgeModule(
       return
     }
     try {
+      val settled = AtomicBoolean(false)
+      val resolveOnce: (Boolean, Boolean, Boolean, Boolean) -> Unit = { supported, paired, installed, reachable ->
+        if (settled.compareAndSet(false, true)) {
+          promise.resolve(Arguments.createMap().apply {
+            putBoolean("isSupported", supported)
+            putBoolean("isPaired", paired)
+            putBoolean("isWatchAppInstalled", installed)
+            putBoolean("isReachable", reachable)
+          })
+        }
+      }
       Wearable.getNodeClient(ctx).connectedNodes
         .addOnSuccessListener { nodes ->
           val hasNode = nodes.isNotEmpty()
-          promise.resolve(Arguments.createMap().apply {
-            putBoolean("isSupported", true)
-            putBoolean("isPaired", hasNode)
-            putBoolean("isWatchAppInstalled", hasNode)
-            putBoolean("isReachable", nodes.any { it.isNearby })
-          })
+          resolveOnce(true, hasNode, hasNode, nodes.any { it.isNearby })
         }
         .addOnFailureListener {
-          promise.resolve(Arguments.createMap().apply {
-            putBoolean("isSupported", true)
-            putBoolean("isPaired", false)
-            putBoolean("isWatchAppInstalled", false)
-            putBoolean("isReachable", false)
-          })
+          resolveOnce(true, false, false, false)
+        }
+        .addOnCanceledListener {
+          resolveOnce(true, false, false, false)
         }
     } catch (_: Throwable) {
       promise.resolve(Arguments.createMap().apply {
