@@ -35,12 +35,23 @@ export interface SmartNotificationPlan {
 }
 
 function getLangKey(lang: string): 'zh' | 'zh-Hant' | 'en' | 'es' {
-  const lower = typeof lang === 'string' ? lang.toLowerCase() : '';
-  if (lower === 'zh-hant' || lower.includes('hant') || lower.includes('-tw') || lower.includes('-hk') || lower.includes('-mo')) {
-    return 'zh-Hant';
+  const norm = typeof lang === 'string' ? lang.trim().toLowerCase().replace(/_/g, '-') : '';
+  if (norm === 'zh' || norm.startsWith('zh-')) {
+    if (
+      norm === 'zh-hant' ||
+      norm.startsWith('zh-hant-') ||
+      norm === 'zh-tw' ||
+      norm.startsWith('zh-tw-') ||
+      norm === 'zh-hk' ||
+      norm.startsWith('zh-hk-') ||
+      norm === 'zh-mo' ||
+      norm.startsWith('zh-mo-')
+    ) {
+      return 'zh-Hant';
+    }
+    return 'zh';
   }
-  if (lower === 'zh' || lower.startsWith('zh-') || lower.startsWith('zh_')) return 'zh';
-  if (lower === 'es' || lower.startsWith('es-') || lower.startsWith('es_')) return 'es';
+  if (norm === 'es' || norm.startsWith('es-')) return 'es';
   return 'en';
 }
 
@@ -79,10 +90,11 @@ export function planSmartNotifications(input: SmartNotificationInput): SmartNoti
     }
   }
 
-  // 1. Personal Craving Peak Guard (15 min before detected peak or 20:45 default)
+  // 1. Personal Craving Peak Guard (15 min before detected peak, clamped out of 23:00-06:59 sleep hours)
   if (input.cravingGuardEnabled !== false) {
     const targetHour = peakCravingHour !== null ? peakCravingHour : 21;
-    const totalMinutes = (targetHour * 60 - 15 + 1440) % 1440;
+    const notifTargetHour = targetHour >= 23 || targetHour < 7 ? 22 : targetHour;
+    const totalMinutes = (notifTargetHour * 60 - 15 + 1440) % 1440;
     const schedHour = Math.floor(totalMinutes / 60);
     const schedMinute = totalMinutes % 60;
 

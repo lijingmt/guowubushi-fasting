@@ -321,7 +321,13 @@ export const buildWeeklySummary = (input: Omit<DailyTaskInput, 'date'> & { endDa
     ? Math.round((ratings.reduce((sum, rating) => sum + rating.stars, 0) / ratings.length) * 10) / 10
     : 0;
   const best = ratings.reduce<DailyRating | null>((current, rating) => {
-    if (!current || rating.stars > current.stars) return rating;
+    if (
+      !current ||
+      rating.stars > current.stars ||
+      (rating.stars === current.stars && rating.progress > current.progress)
+    ) {
+      return rating;
+    }
     return current;
   }, null);
 
@@ -561,8 +567,8 @@ export const buildMilestoneRewards = (
 export const canRepairYesterday = (checkInRecords: DailyCheckIn[]): { canRepair: boolean; date: string } => {
   const date = addDays(getDateString(), -1);
   const safeCheckIns = Array.isArray(checkInRecords) ? checkInRecords : [];
-  const record = safeCheckIns.find((item) => item && item.date === date);
-  return { canRepair: !record?.completed, date };
+  const hasCompleted = safeCheckIns.some((item) => Boolean(item && item.date === date && item.completed));
+  return { canRepair: !hasCompleted, date };
 };
 
 export const countPerfectRewardDays = (retentionState: RetentionState): number =>

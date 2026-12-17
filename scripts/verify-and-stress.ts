@@ -21745,6 +21745,82 @@ async function main() {
     }
   );
 
+  await runSection(
+    '408. Sprint 316 — Smart Notification Sleep-Hour Quiet Guard & BCP-47 Locale + Duplicate-Safe Repair Card & Best-Day Tie-Break',
+    () => {
+      const enHkPlan = planSmartNotifications({
+        enabled: true,
+        language: 'en-HK',
+        cravingEvents: [],
+        todayCheckedIn: false,
+        currentStreak: 3,
+        pausePassesRemaining: 1,
+      });
+      assert.strictEqual(enHkPlan.schedule.length, 2);
+      assert.strictEqual(
+        /[\u4e00-\u9fff]/.test(`${enHkPlan.schedule[0].title} ${enHkPlan.schedule[0].body} ${enHkPlan.schedule[1].title}`),
+        false
+      );
+
+      const zhTwPlan = planSmartNotifications({
+        enabled: true,
+        language: 'zh_TW',
+        cravingEvents: [],
+        todayCheckedIn: true,
+        currentStreak: 3,
+        pausePassesRemaining: 1,
+      });
+      assert.ok(zhTwPlan.schedule[0].title.includes('晚間') || zhTwPlan.schedule[0].title.includes('防護'));
+
+      const sleepPeakPlan = planSmartNotifications({
+        enabled: true,
+        language: 'en',
+        cravingEvents: [
+          { id: 's1', date: '2026-12-16', hour: 3, shichenIndex: 2, trigger: 'habit', survived: true, durationSec: 60, timestamp: 1 },
+          { id: 's2', date: '2026-12-17', hour: 3, shichenIndex: 2, trigger: 'habit', survived: true, durationSec: 60, timestamp: 2 },
+        ],
+        todayCheckedIn: true,
+        currentStreak: 3,
+        pausePassesRemaining: 0,
+      });
+      assert.strictEqual(sleepPeakPlan.peakCravingHour, 3);
+      assert.strictEqual(sleepPeakPlan.schedule[0].hour, 21);
+      assert.strictEqual(sleepPeakPlan.schedule[0].minute, 45);
+
+      const yest = addLocalDays(getLocalDateString(), -1);
+      const dupRepair = canRepairYesterday([
+        { id: 'y1', date: yest, completed: false, brokeAfterNoon: false, checkInTime: 1 },
+        { id: 'y2', date: yest, completed: true, brokeAfterNoon: false, checkInTime: 2 },
+      ]);
+      assert.strictEqual(dupRepair.canRepair, false);
+
+      const tiedSummary = buildWeeklySummary({
+        endDate: '2026-12-17',
+        language: 'zh',
+        settings: {
+          reminderTime: '21:00',
+          dailyCalorieGoal: 2000,
+          dailyWaterGoal: 2000,
+          enableNotifications: true,
+          weightUnit: 'kg',
+          theme: 'auto',
+          language: 'zh',
+        },
+        checkInRecords: [],
+        mealRecords: [
+          { id: 'm1', date: '2026-12-12', time: '11:30', name: 'Lunch', calories: 500, type: 'lunch' },
+          { id: 'm2', date: '2026-12-16', time: '11:30', name: 'Lunch', calories: 500, type: 'lunch' },
+        ],
+        waterRecords: [{ id: 'w1', date: '2026-12-16', amount: 1000, time: '10:00' }],
+        practiceRecords: [],
+        fastingSessions: [],
+        activeFasting: null,
+        retentionState: DEFAULT_RETENTION_STATE,
+      });
+      assert.strictEqual(tiedSummary.bestDay, '2026-12-16');
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
