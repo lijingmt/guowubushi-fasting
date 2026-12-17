@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ALL_MODAL_ORIENTATIONS } from '../utils/modalTransition';
 import {
   ActivityIndicator,
   Modal,
@@ -149,7 +150,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = React.memo(
   if (!visible) return null;
 
   return (
-    <Modal visible={visible} transparent statusBarTranslucent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent statusBarTranslucent animationType="slide" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={onClose}>
       <View style={styles.overlay}>
         <Pressable
           accessible={false}

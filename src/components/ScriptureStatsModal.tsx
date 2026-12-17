@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ALL_MODAL_ORIENTATIONS } from '../utils/modalTransition';
 import {
   ActivityIndicator,
   Modal,
@@ -184,7 +185,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = React.mem
   if (!visible) return null;
 
   return (
-    <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent statusBarTranslucent animationType="fade" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={onClose}>
       <View style={styles.overlay}>
         <Pressable
           accessible={false}

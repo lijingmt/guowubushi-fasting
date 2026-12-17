@@ -25217,6 +25217,38 @@ async function main() {
     }
   );
 
+  // 507. Component Modals Batch 2 ALL_MODAL_ORIENTATIONS Parity
+  await runSection(
+    '507. Component Modals Batch 2 ALL_MODAL_ORIENTATIONS Parity',
+    async () => {
+      const batch2 = [
+        { file: 'CheckInCard.tsx', count: 2 },
+        { file: 'FastingTimerCard.tsx', count: 4 },
+        { file: 'ProStoreModal.tsx', count: 2 },
+        { file: 'RefeedRitualModal.tsx', count: 1 },
+        { file: 'ScriptureReaderModal.tsx', count: 1 },
+        { file: 'ScriptureStatsModal.tsx', count: 1 },
+        { file: 'ScriptureVerseSealModal.tsx', count: 1 },
+        { file: 'StillMind7DayModal.tsx', count: 1 },
+        { file: 'SundialCompassCard.tsx', count: 2 },
+        { file: 'VitalityTransmutationModal.tsx', count: 1 },
+        { file: 'WeeklyInsightReportModal.tsx', count: 1 },
+      ];
+      for (const item of batch2) {
+        const src = fs.readFileSync(
+          path.join(process.cwd(), 'src/components', item.file),
+          'utf8'
+        );
+        const matches = src.match(/supportedOrientations=\{ALL_MODAL_ORIENTATIONS\}/g) || [];
+        assert.strictEqual(
+          matches.length,
+          item.count,
+          `${item.file} expected ${item.count} supportedOrientations={ALL_MODAL_ORIENTATIONS}, got ${matches.length}`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

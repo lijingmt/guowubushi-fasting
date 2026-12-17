@@ -24,7 +24,7 @@ import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
-import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
+import { ALL_MODAL_ORIENTATIONS, clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 
 interface SundialCompassCardProps {
   onOpenFastingTimer: () => void;
@@ -522,6 +522,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
         transparent
         statusBarTranslucent
         animationType="fade"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowTierModal(false)}
       >
         <View style={styles.modalOverlay}>
@@ -898,6 +899,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
         transparent
         statusBarTranslucent
         animationType="fade"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowStageModal(false)}
       >
         <View style={styles.modalOverlay}>

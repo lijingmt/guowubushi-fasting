@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
-import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
+import { ALL_MODAL_ORIENTATIONS, clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 import { addLocalDays, getLocalDateString, isChineseLanguage } from '../utils/date';
 import {
   VITALITY_MEDITATION_STAGES,
@@ -312,7 +312,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
   if (!visible) return null;
 
   return (
-    <Modal visible={visible} transparent statusBarTranslucent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent statusBarTranslucent animationType="slide" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={onClose}>
       <View style={styles.overlay}>
         <Pressable
           accessible={false}

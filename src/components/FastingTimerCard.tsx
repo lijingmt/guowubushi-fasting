@@ -15,7 +15,7 @@ import { EXTENDED_FASTING_PROTOCOLS, getPhysiologicalStage, toZhHantFastingRhyth
 import { PhysiologicalTimelineCard } from './PhysiologicalTimelineCard';
 import { RefeedRitualModal } from './RefeedRitualModal';
 import { formatFastTimestamp } from '../utils/fastingEdit';
-import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
+import { ALL_MODAL_ORIENTATIONS, clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 import type { Language } from '../i18n/translations';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
@@ -542,6 +542,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
           transparent
           statusBarTranslucent
           animationType="fade"
+          supportedOrientations={ALL_MODAL_ORIENTATIONS}
           onRequestClose={() => setShowBackfillModal(false)}
         >
           <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: rs(20) }}>
@@ -689,6 +690,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
           transparent
           statusBarTranslucent
           animationType="fade"
+          supportedOrientations={ALL_MODAL_ORIENTATIONS}
           onRequestClose={() => setShowEditActiveModal(false)}
         >
           <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: rs(20) }}>
@@ -1031,6 +1033,7 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
       transparent
       statusBarTranslucent
       animationType="slide"
+      supportedOrientations={ALL_MODAL_ORIENTATIONS}
       onRequestClose={onClose}
     >
       <View style={styles.modalOverlay}>
@@ -1307,6 +1310,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
       transparent
       statusBarTranslucent
       animationType="fade"
+      supportedOrientations={ALL_MODAL_ORIENTATIONS}
       onRequestClose={handleClose}
     >
       <View style={styles.modalOverlay}>

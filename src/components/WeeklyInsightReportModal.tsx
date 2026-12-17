@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { ALL_MODAL_ORIENTATIONS } from '../utils/modalTransition';
 import {
   ActivityIndicator,
   Modal,
@@ -129,7 +130,7 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
   };
 
   return (
-    <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent statusBarTranslucent animationType="fade" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={onClose}>
       <View style={styles.overlay}>
         <Pressable
           accessible={false}

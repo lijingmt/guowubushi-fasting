@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { ALL_MODAL_ORIENTATIONS } from '../utils/modalTransition';
 import {
   ActivityIndicator,
   Linking,
@@ -269,6 +270,7 @@ export const ProStoreModal: React.FC = React.memo(() => {
           transparent
           statusBarTranslucent
           animationType="slide"
+          supportedOrientations={ALL_MODAL_ORIENTATIONS}
           onRequestClose={() => { if (!proBusy) closeProStore(); }}
         >
         <View style={styles.overlay}>
@@ -798,6 +800,7 @@ export const ProStoreModal: React.FC = React.memo(() => {
           transparent
           statusBarTranslucent
           animationType="fade"
+          supportedOrientations={ALL_MODAL_ORIENTATIONS}
           onRequestClose={dismissTeaThankYou}
         >
           <View style={styles.overlay}>

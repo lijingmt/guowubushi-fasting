@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { ALL_MODAL_ORIENTATIONS } from '../utils/modalTransition';
 import { View, Text, StyleSheet, Pressable, TouchableOpacity, Modal, TextInput, Switch, ScrollView, Dimensions, Animated, KeyboardAvoidingView, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
@@ -640,6 +641,7 @@ export const CheckInCard: React.FC = React.memo(() => {
         transparent
         statusBarTranslucent
         animationType={modalMode === 'weightPicker' ? 'slide' : 'fade'}
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => {
           if (modalMode === 'weightPicker') {
             setModalMode('checkIn');
@@ -1205,6 +1207,7 @@ export const CheckInCard: React.FC = React.memo(() => {
           transparent
           statusBarTranslucent
           animationType="fade"
+          supportedOrientations={ALL_MODAL_ORIENTATIONS}
           onRequestClose={() => {}}
         >
           <View style={styles.unfreezeOverlay}>
