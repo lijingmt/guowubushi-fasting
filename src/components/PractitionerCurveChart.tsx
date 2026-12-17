@@ -95,6 +95,14 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
     return series.points.length - 1;
   }, [series.points]);
 
+  const peakIdx = useMemo(() => {
+    if (series.points.length === 0 || series.peakValue <= 0) return -1;
+    for (let i = series.points.length - 1; i >= 0; i--) {
+      if (series.points[i].value === series.peakValue) return i;
+    }
+    return -1;
+  }, [series.points, series.peakValue]);
+
   useEffect(() => {
     lastScrubIdxRef.current = -1;
     setSelectedIndex(null);
@@ -531,13 +539,25 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                 strokeLinejoin="round"
               />
 
-              {/* Active dot & subtle sparse markers */}
+              {/* Active dot, peak marker & subtle sparse markers */}
               {geometry.coords.map((pt, idx) => {
                 const isSelected = idx === activeIdx;
+                const isPeak = idx === peakIdx && peakIdx >= 0;
                 const showSparse = series.points.length <= 12 && pt.value > 0;
-                if (!isSelected && !showSparse) return null;
+                if (!isSelected && !isPeak && !showSparse) return null;
                 return (
                   <React.Fragment key={`${series.points[idx]?.key}_${idx}`}>
+                    {isPeak && (
+                      <SvgCircle
+                        cx={pt.x}
+                        cy={pt.y}
+                        r={isSelected ? 7.5 : 5.2}
+                        fill="none"
+                        stroke="#E0A84E"
+                        strokeOpacity={isSelected ? 0.9 : 0.72}
+                        strokeWidth={1.4}
+                      />
+                    )}
                     {isSelected && (
                       <SvgCircle
                         cx={pt.x}
@@ -550,10 +570,10 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                     <SvgCircle
                       cx={pt.x}
                       cy={pt.y}
-                      r={isSelected ? 4 : 2.5}
-                      fill={isSelected ? strokeColor : colors.card}
-                      stroke={strokeColor}
-                      strokeWidth={isSelected ? 1.5 : 1.5}
+                      r={isSelected ? 4 : isPeak ? 3.2 : 2.5}
+                      fill={isSelected ? strokeColor : isPeak ? '#E0A84E' : colors.card}
+                      stroke={isPeak && !isSelected ? '#E0A84E' : strokeColor}
+                      strokeWidth={1.5}
                     />
                   </React.Fragment>
                 );
@@ -609,12 +629,15 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                   </Text>
                 )}
               </View>
-              <View style={styles.dotStrip}>
+              <View accessibilityRole="tablist" style={styles.dotStrip}>
                 {series.points.map((pt, idx) => {
                   const isSel = idx === activeIdx;
                   return (
                     <TouchableOpacity
                       key={`dot_${pt.key}`}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: isSel }}
+                      accessibilityLabel={`${pt.fullLabel} ${pt.fastingDone ? labels.fastDone : labels.noFast}`}
                       onPress={() => {
                         Haptics.selectionAsync();
                         setSelectedIndex(idx);
@@ -637,11 +660,35 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
         </View>
       )}
 
-      {/* Summary Footer + Legacy Upgrade Hint */}
+      {/* Summary Footer + Jump-to-Peak + Legacy Upgrade Hint */}
       <View style={styles.footerRow}>
-        <Text style={[styles.footerStat, { color: colors.textSecondary }]}>
-          {labels.peak}: <Text style={{ color: strokeColor, fontWeight: '700' }}>{formatMetricValue(series.peakValue, metric)}</Text>
-        </Text>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityState={{ selected: peakIdx >= 0 && activeIdx === peakIdx, disabled: peakIdx < 0 }}
+          accessibilityLabel={`${labels.peak}: ${formatMetricValue(series.peakValue, metric)}`}
+          hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+          disabled={peakIdx < 0}
+          onPress={() => {
+            if (peakIdx < 0) return;
+            Haptics.selectionAsync();
+            setSelectedIndex(peakIdx);
+          }}
+          style={
+            peakIdx >= 0 && activeIdx === peakIdx
+              ? {
+                  backgroundColor: strokeColor + '16',
+                  borderRadius: rs(6),
+                  paddingHorizontal: rs(5),
+                  paddingVertical: vs(1),
+                }
+              : { paddingHorizontal: rs(2), paddingVertical: vs(1) }
+          }
+        >
+          <Text style={[styles.footerStat, { color: colors.textSecondary }]}>
+            {peakIdx >= 0 ? '★ ' : ''}
+            {labels.peak}: <Text style={{ color: strokeColor, fontWeight: '700' }}>{formatMetricValue(series.peakValue, metric)}</Text>
+          </Text>
+        </TouchableOpacity>
         {consistencySummary && (
           <Text style={[styles.footerStat, { color: colors.textSecondary }]}>
             <Text style={{ color: colors.text, fontWeight: '700' }}>{consistencySummary}</Text>
@@ -731,6 +778,7 @@ const styles = StyleSheet.create({
   momentumText: {
     fontSize: fs(10.5),
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   segmented: {
     flexDirection: 'row',
@@ -768,14 +816,17 @@ const styles = StyleSheet.create({
   inspectorDate: {
     fontSize: fs(11),
     fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   inspectorVal: {
     fontSize: fs(11.5),
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   inspectorCompare: {
     fontSize: fs(11),
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   emptyBox: {
     height: vs(108),
@@ -813,6 +864,7 @@ const styles = StyleSheet.create({
   xAxisLabel: {
     fontSize: fs(10),
     fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
   rhythmSection: {
     marginTop: vs(8),
@@ -855,6 +907,7 @@ const styles = StyleSheet.create({
   },
   footerStat: {
     fontSize: fs(11.5),
+    fontVariant: ['tabular-nums'],
   },
   compareBtn: {
     paddingHorizontal: rs(8),

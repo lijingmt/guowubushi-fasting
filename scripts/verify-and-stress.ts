@@ -8518,6 +8518,33 @@ async function main() {
     }
   });
 
+  await runSection('149. Sprint 57: PractitionerCurveChart Interactive Peak Marker/Jump + PractitionerCardModal Busy Share & Dark-Mode Polish', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const curveSrc = fs.readFileSync(path.join(rootDir, 'src/components/PractitionerCurveChart.tsx'), 'utf8');
+    assert.ok(
+      curveSrc.includes('const peakIdx = useMemo(') &&
+      curveSrc.includes('stroke="#E0A84E"') &&
+      curveSrc.includes('setSelectedIndex(peakIdx)'),
+      'PractitionerCurveChart missing peakIdx computation, SVG peak gold marker, or tap-to-jump Peak CTA'
+    );
+    assert.ok(
+      curveSrc.includes('accessibilityRole="tablist"') &&
+      curveSrc.includes('accessibilityRole="tab"'),
+      'PractitionerCurveChart missing tablist/tab VoiceOver roles on rhythm strip'
+    );
+    const curveTabCount = (curveSrc.match(/fontVariant:\s*\['tabular-nums'\]/g) || []).length;
+    assert.ok(curveTabCount >= 5, `Expected >= 5 tabular-nums styles in PractitionerCurveChart, got ${curveTabCount}`);
+
+    const cardSrc = fs.readFileSync(path.join(rootDir, 'src/components/PractitionerCardModal.tsx'), 'utf8');
+    assert.ok(
+      cardSrc.includes('ActivityIndicator') &&
+      cardSrc.includes('accessibilityState={{ busy: sharing, disabled: sharing }}') &&
+      cardSrc.includes("isDarkMode ? '#4ADE80' : '#16A34A'") &&
+      cardSrc.includes("fontVariant: ['tabular-nums']"),
+      'PractitionerCardModal missing share ActivityIndicator, busy state, dark-mode online badge, or tabular-nums'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

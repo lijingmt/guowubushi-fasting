@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Modal,
   Platform,
   Pressable,
@@ -62,7 +63,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
   onOpenFriendDetail,
 }) => {
   const insets = useSafeAreaInsets();
-  const { language, colors, stats, settings, checkInRecords, practiceRecords, t } = useApp();
+  const { language, colors, isDarkMode, stats, settings, checkInRecords, practiceRecords, t } = useApp();
   const social = useSocial();
 
   const [cheered, setCheered] = useState(false);
@@ -381,18 +382,26 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={labels.shareCard}
+                accessibilityState={{ busy: sharing, disabled: sharing }}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 disabled={sharing}
                 onPress={handleShareCard}
                 style={[styles.topIconBtn, { backgroundColor: colors.primary + '16' }]}
               >
-                <Text style={[styles.topIconText, { color: colors.primary }]}>📤</Text>
+                {sharing ? (
+                  <ActivityIndicator size="small" color={colors.primary} />
+                ) : (
+                  <Text style={[styles.topIconText, { color: colors.primary }]}>📤</Text>
+                )}
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={labels.close}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                onPress={onClose}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  onClose();
+                }}
                 style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
               >
                 <Text style={[styles.closeBtnText, { color: colors.textSecondary }]}>✕</Text>
@@ -443,7 +452,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                   </View>
                   {isOnline && (
                     <View style={styles.onlinePill}>
-                      <Text style={styles.onlinePillText}>{liveActivityLabel}</Text>
+                      <Text style={[styles.onlinePillText, { color: isDarkMode ? '#4ADE80' : '#16A34A' }]}>{liveActivityLabel}</Text>
                     </View>
                   )}
                 </View>
@@ -519,7 +528,10 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                   accessibilityRole="button"
                   accessibilityLabel={labels.editNickname}
                   style={[styles.primaryActionBtn, { backgroundColor: colors.primary }]}
-                  onPress={onEditMyNickname}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    onEditMyNickname();
+                  }}
                 >
                   <Text style={styles.primaryActionText}>{labels.editNickname}</Text>
                 </TouchableOpacity>
@@ -798,6 +810,7 @@ const styles = StyleSheet.create({
   kpiVal: {
     fontSize: fs(14),
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   kpiLbl: {
     fontSize: fs(10),
