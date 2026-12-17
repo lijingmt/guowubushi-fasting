@@ -1,7 +1,13 @@
 import React, { useMemo } from 'react';
 import { Text, View, Platform, TouchableOpacity, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { DarkTheme, DefaultTheme, NavigationContainer, type LinkingOptions } from '@react-navigation/native';
+import {
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+  type LinkingOptions,
+  type NavigatorScreenParams,
+} from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackHeaderProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -30,8 +36,45 @@ import { responsiveSize, fs, vs, rs, layout, responsive, useResponsiveLayout } f
 import type { Language } from '../i18n/translations';
 import { tx } from '../i18n/uiPhrasebook';
 
-const Tab = createBottomTabNavigator();
-const Stack = createNativeStackNavigator();
+export type RootTabParamList = {
+  Home: undefined;
+  Meditation:
+    | {
+        launchMode?: string;
+        durationMin?: number;
+        autoStart?: boolean;
+        launchToken?: number;
+        shichenIndex?: number;
+        hour?: number;
+        recommendedSound?: string;
+        scriptureId?: string;
+        mokugyoTempo?: string;
+      }
+    | undefined;
+  Listening: undefined;
+  Cantongqi: undefined;
+  Explore: undefined;
+  Settings: undefined;
+};
+
+export type RootStackParamList = {
+  Main: NavigatorScreenParams<RootTabParamList> | undefined;
+  Stats: undefined;
+  History: undefined;
+  Meals: undefined;
+  Friends: undefined;
+  FriendDetail: { userId: string; nickname: string };
+  Leaderboard: undefined;
+  Retention: undefined;
+  TempleMapDetail: undefined;
+  Fasting: undefined;
+  QiZheng: undefined;
+  CantongqiDetail: undefined;
+  BedtimeListening: undefined;
+};
+
+const Tab = createBottomTabNavigator<RootTabParamList>();
+const Stack = createNativeStackNavigator<RootStackParamList>();
 
 interface TabLabels {
   home: string;
@@ -90,8 +133,7 @@ const getCompactTabLabels = (language: Language): TabLabels => {
   return COMPACT_TAB_LABELS.en;
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const TAB_LINKING: LinkingOptions<any> = {
+const TAB_LINKING: LinkingOptions<RootStackParamList> = {
   prefixes: ['com.guowu.fasting://', 'exp+guowubushifasting://'],
   config: {
     screens: {
@@ -436,7 +478,7 @@ export const AppNavigator = () => {
         />
         <Stack.Screen
           name="FriendDetail"
-          component={FriendDetailScreen as any}
+          component={FriendDetailScreen}
           options={{ title: t.friendsTitle || 'Friends' }}
         />
         <Stack.Screen
@@ -446,12 +488,12 @@ export const AppNavigator = () => {
         />
         <Stack.Screen
           name="Retention"
-          component={RetentionScreen as any}
+          component={RetentionScreen}
           options={{ title: isZh ? '今日修行' : tx(language, "Daily Practice") }}
         />
         <Stack.Screen
           name="TempleMapDetail"
-          component={TempleMapScreen as any}
+          component={TempleMapScreen}
           options={{ title: isHant ? '聖地行腳' : isZh ? '圣地行脚' : tx(language, "Pilgrimage Map") }}
         />
         <Stack.Screen

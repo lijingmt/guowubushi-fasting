@@ -9629,7 +9629,7 @@ async function main() {
     assert.ok(
       tabsSrc.includes('accessibilityRole="header"') &&
       tabsSrc.includes('<Text numberOfLines={1} style={{ fontSize: 16') &&
-      tabsSrc.includes("name=\"FriendDetail\"\n          component={FriendDetailScreen as any}\n          options={{ title: t.friendsTitle || 'Friends' }}"),
+      tabsSrc.includes("name=\"FriendDetail\"\n          component={FriendDetailScreen}\n          options={{ title: t.friendsTitle || 'Friends' }}"),
       'Tabs.tsx missing CustomStackHeader header role, single-line back label, or FriendDetail fallback title'
     );
   });
@@ -29060,6 +29060,32 @@ async function main() {
         assert.ok(!/\bas\s+any\b/.test(content), `${rel} must not contain 'as any'`);
         assert.ok(!content.includes('@ts-ignore'), `${rel} must not contain '@ts-ignore'`);
         assert.ok(!content.includes('@ts-expect-error'), `${rel} must not contain '@ts-expect-error'`);
+      }
+    }
+  );
+
+  // 607. Strongly Typed Tabs.tsx Navigation Param Lists (Zero as-any & Typed LinkingOptions<RootStackParamList>)
+  await runSection(
+    '607. Strongly Typed Tabs.tsx Navigation Param Lists (Zero as-any & Typed LinkingOptions<RootStackParamList>)',
+    async () => {
+      const root = process.cwd();
+      const tabsSrc = fs.readFileSync(path.join(root, 'src/navigation/Tabs.tsx'), 'utf8');
+      assert.ok(!/\bas\s+any\b/.test(tabsSrc), "src/navigation/Tabs.tsx must not contain 'as any'");
+      assert.ok(!tabsSrc.includes('@ts-ignore'), "src/navigation/Tabs.tsx must not contain '@ts-ignore'");
+      assert.ok(!tabsSrc.includes('@ts-expect-error'), "src/navigation/Tabs.tsx must not contain '@ts-expect-error'");
+      assert.ok(!tabsSrc.includes('LinkingOptions<any>'), 'src/navigation/Tabs.tsx must not use LinkingOptions<any>');
+
+      for (const token of [
+        'export type RootTabParamList =',
+        'export type RootStackParamList =',
+        'createBottomTabNavigator<RootTabParamList>()',
+        'createNativeStackNavigator<RootStackParamList>()',
+        'TAB_LINKING: LinkingOptions<RootStackParamList>',
+        'component={FriendDetailScreen}',
+        'component={RetentionScreen}',
+        'component={TempleMapScreen}',
+      ]) {
+        assert.ok(tabsSrc.includes(token), `src/navigation/Tabs.tsx missing expected typed navigation token: ${token}`);
       }
     }
   );
