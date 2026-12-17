@@ -7845,6 +7845,27 @@ async function main() {
     }
   });
 
+  await runSection('128. ProStoreModal Safe-Area/A11y Polish & OnlineMeditators 15-Lang Sub-Minute Guard', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const proSrc = fs.readFileSync(path.join(rootDir, 'src/components/ProStoreModal.tsx'), 'utf8');
+    assert.ok(proSrc.includes('useSafeAreaInsets'), 'ProStoreModal missing useSafeAreaInsets');
+    assert.ok(proSrc.includes('insets.bottom'), 'ProStoreModal missing insets.bottom clearance');
+    assert.ok(proSrc.includes('accessibilityRole="tablist"'), 'ProStoreModal missing tablist accessibilityRole');
+    assert.ok(proSrc.includes('accessibilityRole="tab"'), 'ProStoreModal missing tab accessibilityRole');
+    assert.ok(proSrc.includes('accessibilityRole="link"'), 'ProStoreModal missing link accessibilityRole');
+    assert.ok(
+      proSrc.includes('accessibilityState={{ busy: proBusy, disabled: proBusy }}'),
+      'ProStoreModal missing busy/disabled accessibilityState'
+    );
+
+    const onlineSrc = fs.readFileSync(path.join(rootDir, 'src/components/OnlineMeditatorsList.tsx'), 'utf8');
+    assert.ok(!onlineSrc.includes("'< 1m'"), 'OnlineMeditatorsList still contains hardcoded < 1m string');
+    assert.ok(
+      onlineSrc.includes('formatMeditationDurationParts(1, language).compact'),
+      'OnlineMeditatorsList missing 15-lang formatMeditationDurationParts(1, language).compact'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

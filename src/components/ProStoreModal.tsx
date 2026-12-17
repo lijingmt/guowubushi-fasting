@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { isChineseLanguage } from '../utils/date';
 import {
@@ -52,6 +53,7 @@ export const ProStoreModal: React.FC = () => {
     restoreProPurchases,
   } = useApp();
 
+  const insets = useSafeAreaInsets();
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
   const [activeTierTab, setActiveTierTab] = useState<PaidTier>('pro');
@@ -197,7 +199,11 @@ export const ProStoreModal: React.FC = () => {
           <View
             style={[
               styles.sheet,
-              { backgroundColor: colors.card, borderColor: colors.border },
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+                paddingBottom: Math.max(vs(16), insets.bottom + vs(8)),
+              },
             ]}
           >
             <View style={styles.headerRow}>
@@ -209,8 +215,13 @@ export const ProStoreModal: React.FC = () => {
                   : tx(language, "NoonFast Lite & Pro")}
               </Text>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
                 style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
-                onPress={closeProStore}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  closeProStore();
+                }}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
                 <Text style={[styles.closeText, { color: colors.text }]}>✕</Text>
@@ -304,6 +315,7 @@ export const ProStoreModal: React.FC = () => {
                     <>
                       {/* 分层切换：雅致版 Lite vs 全享版 Pro */}
                       <View
+                        accessibilityRole="tablist"
                         style={[
                           styles.tierSwitcher,
                           { backgroundColor: colors.backgroundSecondary, borderColor: colors.border },
@@ -311,9 +323,20 @@ export const ProStoreModal: React.FC = () => {
                       >
                         {(['lite', 'pro'] as const).map((tierKey) => {
                           const selected = activeTierTab === tierKey;
+                          const tierA11yLabel =
+                            tierKey === 'lite'
+                              ? isZh
+                                ? '雅致版 Lite'
+                                : tx(language, '🎋 Lite')
+                              : isZh
+                              ? '全享版 Pro'
+                              : tx(language, '🪷 Pro · Full');
                           return (
                             <TouchableOpacity
                               key={tierKey}
+                              accessibilityRole="tab"
+                              accessibilityState={{ selected }}
+                              accessibilityLabel={tierA11yLabel}
                               style={[
                                 styles.tierTabBtn,
                                 selected && { backgroundColor: colors.primary },
@@ -355,6 +378,8 @@ export const ProStoreModal: React.FC = () => {
                             return (
                               <TouchableOpacity
                                 key={planId}
+                                accessibilityRole="radio"
+                                accessibilityState={{ selected }}
                                 style={[
                                   styles.planCard,
                                   {
@@ -464,6 +489,8 @@ export const ProStoreModal: React.FC = () => {
 
                   {!alreadyOwnsDisplayedTier && (
                     <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityState={{ busy: proBusy, disabled: proBusy }}
                       style={[styles.subscribeBtn, { backgroundColor: colors.primary }]}
                       onPress={handleSubscribe}
                       disabled={proBusy}
@@ -488,6 +515,9 @@ export const ProStoreModal: React.FC = () => {
                   )}
 
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityState={{ busy: proBusy, disabled: proBusy }}
+                    hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
                     style={styles.restoreBtn}
                     onPress={handleRestore}
                     disabled={proBusy}
@@ -527,6 +557,8 @@ export const ProStoreModal: React.FC = () => {
                 {TEA_TIP_FALLBACKS.map((tip) => (
                   <TouchableOpacity
                     key={tip.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: proBusy }}
                     style={[
                       styles.teaCard,
                       { backgroundColor: colors.backgroundSecondary, borderColor: colors.border },
@@ -562,13 +594,21 @@ export const ProStoreModal: React.FC = () => {
                       : tx(language, "Payment is charged to your Apple ID account. Subscriptions auto-renew unless cancelled at least 24 hours before period end in iPhone Settings → Apple ID → Subscriptions. Billing unlocks selected features for the current period only (no lifetime obligation).")}
                   </Text>
                   <View style={styles.legalLinksRow}>
-                    <TouchableOpacity onPress={() => { void Linking.openURL(PRIVACY_POLICY_URL).catch(() => {}); }}>
+                    <TouchableOpacity
+                      accessibilityRole="link"
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      onPress={() => { void Linking.openURL(PRIVACY_POLICY_URL).catch(() => {}); }}
+                    >
                       <Text style={[styles.legalLink, { color: colors.primary }]}>
                         {isZh ? '《隐私政策》' : isEs ? 'Privacidad' : tx(language, "Privacy Policy")}
                       </Text>
                     </TouchableOpacity>
                     <Text style={{ color: colors.textLight }}> · </Text>
-                    <TouchableOpacity onPress={() => { void Linking.openURL(APPLE_EULA_URL).catch(() => {}); }}>
+                    <TouchableOpacity
+                      accessibilityRole="link"
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      onPress={() => { void Linking.openURL(APPLE_EULA_URL).catch(() => {}); }}
+                    >
                       <Text style={[styles.legalLink, { color: colors.primary }]}>
                         {isZh ? '《使用条款 (EULA)》' : isEs ? 'Términos (EULA)' : tx(language, "Terms (EULA)")}
                       </Text>
@@ -608,8 +648,12 @@ export const ProStoreModal: React.FC = () => {
                 : tx(language, "Your kindness helps keep NoonFast ad-free and open. Your Supporter Seal is now lit in Settings.")}
             </Text>
             <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.subscribeBtn, { backgroundColor: colors.primary, width: '100%' }]}
-              onPress={dismissTeaThankYou}
+              onPress={() => {
+                Haptics.selectionAsync();
+                dismissTeaThankYou();
+              }}
             >
               <Text style={styles.subscribeBtnText}>
                 {isZh ? '收下谢意' : isEs ? 'Con gusto' : tx(language, "With Gratitude")}

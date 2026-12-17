@@ -108,10 +108,9 @@ export const OnlineMeditatorsList: React.FC = () => {
     [leaderboardData, userId, getFriendStats]
   );
 
-  const isZh = language === 'zh' || language === 'zh-Hant';
   const getElapsedTime = (startedAt: number) => {
     const minutes = Math.max(0, Math.floor((Date.now() - startedAt) / 60000));
-    if (minutes < 1) return isZh ? '<1分' : '< 1m';
+    if (minutes < 1) return `<${formatMeditationDurationParts(1, language).compact}`;
     return formatMeditationDurationParts(minutes, language).compact;
   };
 
