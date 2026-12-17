@@ -20,6 +20,7 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.ReadableArray
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -140,7 +141,7 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
 
   private fun parseIsoTrialDays(isoPeriod: String?): Int {
     if (isoPeriod.isNullOrBlank()) return 0
-    val trimmed = isoPeriod.trim().uppercase()
+    val trimmed = isoPeriod.trim().uppercase(Locale.ROOT)
     if (!trimmed.startsWith("P")) return 0
     val num = trimmed.drop(1).dropLast(1).toIntOrNull() ?: return 0
     if (num <= 0) return 0

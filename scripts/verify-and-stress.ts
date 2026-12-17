@@ -30529,6 +30529,71 @@ async function main() {
     }
   );
 
+  // 632. Global 100% Android Kotlin Locale-Safe Case Folding (Locale.ROOT) & Wear OS Gregorian todayString() Invariant
+  await runSection(
+    '632. Global 100% Android Kotlin Locale-Safe Case Folding (Locale.ROOT) & Wear OS Gregorian todayString() Invariant',
+    async () => {
+      const root = process.cwd();
+      const walkKt = (dir: string, acc: string[] = []): string[] => {
+        if (!fs.existsSync(dir)) return acc;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walkKt(full, acc);
+          else if (entry.isFile() && entry.name.endsWith('.kt')) acc.push(full);
+        }
+        return acc;
+      };
+
+      const ktFiles = [
+        ...walkKt(path.join(root, 'android/app/src/main/java')),
+        ...walkKt(path.join(root, 'android/wear/src/main/java')),
+      ];
+      assert.ok(ktFiles.length >= 24, `Expected >= 24 Android/Wear Kotlin files, got ${ktFiles.length}`);
+
+      for (const filePath of ktFiles) {
+        const rel = path.relative(root, filePath);
+        const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+        lines.forEach((line, idx) => {
+          if (line.trim().startsWith('//')) return;
+          assert.ok(
+            !/\.(?:uppercase|lowercase|toUpperCase|toLowerCase)\(\)/.test(line),
+            `${rel}:${idx + 1} uses bare locale-sensitive case conversion without Locale: ${line.trim()}`
+          );
+        });
+      }
+
+      const billingSrc = fs.readFileSync(
+        path.join(root, 'android/app/src/main/java/com/guowu/fasting/GuowuPlayBillingModule.kt'),
+        'utf8'
+      );
+      assert.ok(
+        billingSrc.includes('isoPeriod.trim().uppercase(Locale.ROOT)'),
+        'GuowuPlayBillingModule.kt missing Locale.ROOT in parseIsoTrialDays'
+      );
+
+      const appSrc = fs.readFileSync(
+        path.join(root, 'android/app/src/main/java/com/guowu/fasting/MainApplication.kt'),
+        'utf8'
+      );
+      assert.ok(
+        appSrc.includes('REACT_NATIVE_RELEASE_LEVEL.uppercase(Locale.ROOT)'),
+        'MainApplication.kt missing Locale.ROOT on REACT_NATIVE_RELEASE_LEVEL'
+      );
+
+      const wearModels = fs.readFileSync(
+        path.join(root, 'android/wear/src/main/java/com/guowu/fasting/wear/WearModels.kt'),
+        'utf8'
+      );
+      assert.ok(
+        wearModels.includes('import java.util.GregorianCalendar'),
+        'WearModels.kt missing GregorianCalendar import'
+      );
+      const todayMatch = wearModels.match(/fun todayString\(\): String \{[\s\S]*?\n    \}/);
+      assert.ok(todayMatch && todayMatch[0].includes('GregorianCalendar()'), 'WearModels.kt todayString() must use GregorianCalendar()');
+      assert.ok(!todayMatch[0].includes('Calendar.getInstance()'), 'WearModels.kt todayString() must not use Calendar.getInstance()');
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

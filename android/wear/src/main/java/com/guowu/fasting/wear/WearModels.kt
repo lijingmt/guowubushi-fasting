@@ -4,6 +4,7 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
+import java.util.GregorianCalendar
 import java.util.Locale
 
 data class CantongqiWearHour(
@@ -404,7 +405,7 @@ data class WearWatchState(
 
   companion object {
     fun todayString(): String {
-      val cal = Calendar.getInstance()
+      val cal = GregorianCalendar()
       return String.format(
         Locale.US,
         "%04d-%02d-%02d",

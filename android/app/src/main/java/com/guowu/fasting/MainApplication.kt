@@ -2,6 +2,7 @@ package com.guowu.fasting
 
 import android.app.Application
 import android.content.res.Configuration
+import java.util.Locale
 
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
@@ -47,7 +48,7 @@ class MainApplication : Application(), ReactApplication {
   override fun onCreate() {
     super.onCreate()
     DefaultNewArchitectureEntryPoint.releaseLevel = try {
-      ReleaseLevel.valueOf(BuildConfig.REACT_NATIVE_RELEASE_LEVEL.uppercase())
+      ReleaseLevel.valueOf(BuildConfig.REACT_NATIVE_RELEASE_LEVEL.uppercase(Locale.ROOT))
     } catch (e: IllegalArgumentException) {
       ReleaseLevel.STABLE
     }
