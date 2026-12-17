@@ -243,21 +243,23 @@ export function computeWellnessSummary(
   const inWindow = safeRecords.filter((r) => r.date >= cutoffWindow && r.date <= safeToday);
   const sample = inWindow.length > 0 ? inWindow : safeRecords;
 
+  const isValidWaistRecord = (r: WellnessRecord): r is WellnessRecord & { waistCm: number } =>
+    typeof r.waistCm === 'number' && Number.isFinite(r.waistCm) && r.waistCm >= 30 && r.waistCm <= 250;
   const allWaistRecords = [...safeRecords]
-    .filter((r) => typeof r.waistCm === 'number' && Number.isFinite(r.waistCm) && r.waistCm >= 30 && r.waistCm <= 250)
+    .filter(isValidWaistRecord)
     .sort((a, b) => a.date.localeCompare(b.date));
   const windowWaistRecords = [...sample]
-    .filter((r) => typeof r.waistCm === 'number' && Number.isFinite(r.waistCm) && r.waistCm >= 30 && r.waistCm <= 250)
+    .filter(isValidWaistRecord)
     .sort((a, b) => a.date.localeCompare(b.date));
   const waistSeries = windowWaistRecords.map((r) => ({
     date: r.date,
-    waistCm: Number(r.waistCm!.toFixed(1)),
+    waistCm: Number(r.waistCm.toFixed(1)),
   }));
   const latestWaistCm =
-    allWaistRecords.length > 0 ? Number(allWaistRecords[allWaistRecords.length - 1].waistCm!.toFixed(1)) : null;
+    allWaistRecords.length > 0 ? Number(allWaistRecords[allWaistRecords.length - 1].waistCm.toFixed(1)) : null;
   const waistDeltaCm =
     allWaistRecords.length >= 2
-      ? Number((allWaistRecords[0].waistCm! - allWaistRecords[allWaistRecords.length - 1].waistCm!).toFixed(1))
+      ? Number((allWaistRecords[0].waistCm - allWaistRecords[allWaistRecords.length - 1].waistCm).toFixed(1))
       : null;
 
   const completedDates = new Set(safeCheckIns.filter((c) => c.completed).map((c) => c.date));

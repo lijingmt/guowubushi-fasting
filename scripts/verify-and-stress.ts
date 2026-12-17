@@ -31660,6 +31660,87 @@ async function main() {
     }
   );
 
+  // ── 656. Global 100% Zero Non-Null Assertions Across src/utils/ & src/services/ + Curated Catalog (2,200+ Entries) & Native Release Security Suite ──
+  await runSection(
+    '656. Global 100% Zero Non-Null Assertions Across src/utils/ & src/services/ + Curated Catalog (2,200+ Entries) & Native Release Security Suite',
+    async () => {
+      const root = process.cwd();
+      for (const relDir of ['src/utils', 'src/services']) {
+        const dirPath = path.join(root, relDir);
+        const files = fs.readdirSync(dirPath).filter((f) => f.endsWith('.ts'));
+        for (const file of files) {
+          const raw = fs.readFileSync(path.join(dirPath, file), 'utf8');
+          const stripped = raw
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .replace(/\/\/.*$/gm, '')
+            .replace(/(['"`])(?:\\.|(?!\1).)*\1/g, '""');
+          for (const line of stripped.split('\n')) {
+            assert.ok(
+              !/[a-zA-Z0-9_)\]]!\s*[.(\[,;\n)]/.test(line),
+              `${relDir}/${file} contains forbidden TypeScript non-null assertion (!): ${line.trim()}`
+            );
+          }
+        }
+      }
+
+      const { CLASSICS_950_CATALOG } = await import('../src/data/classics950Catalog');
+      const { INTL_CORE_CLASSICS_FALLBACK } = await import('../src/data/intlClassicsCatalog');
+      const { SCRIPTURE_AUDIO_GUIDES } = await import('../src/data/scriptureAudioGuides');
+      const { SACRED_SITES } = await import('../src/data/sacredSites');
+      const { MEDITATION_SCRIPTURES } = await import('../src/utils/meditationScriptures');
+      const { SOLAR_TERMS } = await import('../src/utils/solarTerm');
+
+      assert.ok(CLASSICS_950_CATALOG.length >= 1900, `Expected >= 1900 classics, got ${CLASSICS_950_CATALOG.length}`);
+      const classicIds = new Set<string>();
+      for (const c of CLASSICS_950_CATALOG) {
+        assert.ok(c.id && !classicIds.has(c.id), `Duplicate classic id: ${c.id}`);
+        classicIds.add(c.id);
+        assert.ok(c.filename && !c.filename.includes('..') && !c.filename.includes('/'), `Unsafe classic filename: ${c.filename}`);
+        assert.ok(c.durationSec > 0 && Boolean(c.titleZh) && Boolean(c.titleEn), `Incomplete classic metadata: ${c.id}`);
+      }
+
+      assert.ok(SCRIPTURE_AUDIO_GUIDES.length >= 20);
+      const guideIds = new Set<string>();
+      for (const g of SCRIPTURE_AUDIO_GUIDES) {
+        assert.ok(g.id && !guideIds.has(g.id), `Duplicate guide id: ${g.id}`);
+        guideIds.add(g.id);
+        assert.ok(g.cdnFile && !g.cdnFile.includes('..') && !g.cdnFile.includes('/'), `Unsafe guide file: ${g.cdnFile}`);
+        assert.ok(Boolean(g.titleZh) && Boolean(g.titleEn) && Boolean(g.durationLabel), `Incomplete guide metadata: ${g.id}`);
+      }
+
+      assert.ok(SACRED_SITES.length >= 170);
+      const siteIds = new Set<string>();
+      for (const s of SACRED_SITES) {
+        assert.ok(s.id && !siteIds.has(s.id), `Duplicate sacred site id: ${s.id}`);
+        siteIds.add(s.id);
+        assert.ok(
+          Number.isFinite(s.latitude) && s.latitude >= -90 && s.latitude <= 90 &&
+            Number.isFinite(s.longitude) && s.longitude >= -180 && s.longitude <= 180,
+          `Invalid sacred site coords: ${s.id}`
+        );
+        assert.ok(!s.sourceUrl || !s.sourceUrl.startsWith('http://'), `Insecure http:// sourceUrl on ${s.id}`);
+      }
+
+      assert.ok(MEDITATION_SCRIPTURES.length >= 18);
+      assert.equal(new Set(MEDITATION_SCRIPTURES.map((m) => m.id)).size, MEDITATION_SCRIPTURES.length);
+      assert.ok(INTL_CORE_CLASSICS_FALLBACK.length >= 6);
+      assert.equal(new Set(INTL_CORE_CLASSICS_FALLBACK.map((m) => m.id)).size, INTL_CORE_CLASSICS_FALLBACK.length);
+      assert.equal(SOLAR_TERMS.length, 24);
+
+      const pkgJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')) as { version: string };
+      const appJson = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8')) as { expo: { version: string } };
+      assert.equal(pkgJson.version, appJson.expo.version, 'package.json & app.json expo.version mismatch');
+
+      const plist = fs.readFileSync(path.join(root, 'ios/app/Info.plist'), 'utf8');
+      assert.ok(!/NSAllowsArbitraryLoads[\s\S]{0,40}<true\/>/.test(plist), 'Info.plist must not enable NSAllowsArbitraryLoads');
+      for (const manifestRel of ['android/app/src/main/AndroidManifest.xml', 'android/wear/src/main/AndroidManifest.xml']) {
+        const mf = fs.readFileSync(path.join(root, manifestRel), 'utf8');
+        assert.ok(!mf.includes('usesCleartextTraffic="true"'), `${manifestRel} must not enable cleartext traffic`);
+        assert.ok(!mf.includes('debuggable="true"'), `${manifestRel} must not enable debuggable="true"`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

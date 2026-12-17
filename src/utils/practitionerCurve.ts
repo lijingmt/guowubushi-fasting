@@ -187,8 +187,9 @@ export function buildPracticeCurveRenderSeries({
   const isZh = rawLang === 'zh' || isHant || /^zh(?:[-_]|$)/i.test(rawLang);
 
   const dailyMap = new Map<string, PracticeCurveDayPoint>();
-  if (Array.isArray(sharedStats?.dailyCurve)) {
-    for (const d of sharedStats!.dailyCurve) {
+  const rawDailyCurve = sharedStats?.dailyCurve;
+  if (Array.isArray(rawDailyCurve)) {
+    for (const d of rawDailyCurve) {
       if (!d || !isValidDateString(d.date)) continue;
       const prev = dailyMap.get(d.date);
       if (!prev) {
@@ -209,8 +210,9 @@ export function buildPracticeCurveRenderSeries({
   const daily = Array.from(dailyMap.values()).sort((a, b) => a.date.localeCompare(b.date));
 
   const monthlyMap = new Map<string, PracticeCurveMonthPoint>();
-  if (Array.isArray(sharedStats?.monthlyCurve)) {
-    for (const m of sharedStats!.monthlyCurve) {
+  const rawMonthlyCurve = sharedStats?.monthlyCurve;
+  if (Array.isArray(rawMonthlyCurve)) {
+    for (const m of rawMonthlyCurve) {
       if (!m || !VALID_MONTH_RE.test(m.month)) continue;
       const prev = monthlyMap.get(m.month);
       if (!prev) {

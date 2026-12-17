@@ -93,17 +93,20 @@ export function buildWatchSyncSnapshot(params: {
   now?: Date;
 }): WatchSyncSnapshot {
   const now = params.now || new Date();
-  const hasCustomCutoff =
+  const validCutoff =
     typeof params.cutoffHour === 'number' &&
     Number.isFinite(params.cutoffHour) &&
     params.cutoffHour >= 11 &&
-    params.cutoffHour <= 20;
-  const customWindow = hasCustomCutoff
-    ? {
-        cutoffHour: params.cutoffHour!,
-        fastingHours: Math.max(12, Math.min(23, 24 - Math.max(4, params.cutoffHour! - 7))),
-      }
-    : undefined;
+    params.cutoffHour <= 20
+      ? params.cutoffHour
+      : null;
+  const customWindow =
+    validCutoff !== null
+      ? {
+          cutoffHour: validCutoff,
+          fastingHours: Math.max(12, Math.min(23, 24 - Math.max(4, validCutoff - 7))),
+        }
+      : undefined;
   const rhythm = getSundialRhythmState(now, params.tier, params.activeFasting, customWindow);
   const shichen = getChineseShichen(now.getHours());
   const lang = params.language || 'zh';
@@ -112,7 +115,7 @@ export function buildWatchSyncSnapshot(params: {
   return {
     updatedAt: now.getTime(),
     mode: rhythm.mode,
-    cutoffHour: hasCustomCutoff ? params.cutoffHour! : rhythm.tier.cutoffHour,
+    cutoffHour: validCutoff !== null ? validCutoff : rhythm.tier.cutoffHour,
     fastStartEpochMs: finiteOpt(params.activeFasting?.startTime) ?? null,
     fastEndEpochMs: finiteOpt(params.activeFasting?.endTime) ?? null,
     targetDurationHours: params.activeFasting

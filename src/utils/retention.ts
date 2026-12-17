@@ -51,26 +51,32 @@ export const getWeekKey = (dateString = getDateString()): string => getLocalWeek
 const isPlainRecord = (v: unknown): v is Record<string, any> =>
   Boolean(v && typeof v === 'object' && !Array.isArray(v));
 
-export const normalizeRetentionState = (state?: Partial<RetentionState> | null): RetentionState => ({
-  ...DEFAULT_RETENTION_STATE,
-  ...state,
-  totalEnergy:
-    typeof state?.totalEnergy === 'number' && Number.isFinite(state.totalEnergy)
-      ? Math.max(0, state.totalEnergy)
-      : DEFAULT_RETENTION_STATE.totalEnergy,
-  repairCards:
-    typeof state?.repairCards === 'number' && Number.isFinite(state.repairCards)
-      ? Math.max(0, Math.floor(state.repairCards))
-      : DEFAULT_RETENTION_STATE.repairCards,
-  claimedDailyRewards: isPlainRecord(state?.claimedDailyRewards) ? state!.claimedDailyRewards : {},
-  claimedMilestones: Array.isArray(state?.claimedMilestones) ? state.claimedMilestones : [],
-  shareDates: isPlainRecord(state?.shareDates) ? state!.shareDates : {},
-  weeklyShareDates: isPlainRecord(state?.weeklyShareDates) ? state!.weeklyShareDates : {},
-  friendEncouragementsSent: isPlainRecord(state?.friendEncouragementsSent) ? state!.friendEncouragementsSent : {},
-  friendEncouragementsReceived: Array.isArray(state?.friendEncouragementsReceived)
-    ? state.friendEncouragementsReceived
-    : [],
-});
+export const normalizeRetentionState = (state?: Partial<RetentionState> | null): RetentionState => {
+  const rawClaimed = state?.claimedDailyRewards;
+  const rawShareDates = state?.shareDates;
+  const rawWeeklyShareDates = state?.weeklyShareDates;
+  const rawFriendEncouragements = state?.friendEncouragementsSent;
+  return {
+    ...DEFAULT_RETENTION_STATE,
+    ...state,
+    totalEnergy:
+      typeof state?.totalEnergy === 'number' && Number.isFinite(state.totalEnergy)
+        ? Math.max(0, state.totalEnergy)
+        : DEFAULT_RETENTION_STATE.totalEnergy,
+    repairCards:
+      typeof state?.repairCards === 'number' && Number.isFinite(state.repairCards)
+        ? Math.max(0, Math.floor(state.repairCards))
+        : DEFAULT_RETENTION_STATE.repairCards,
+    claimedDailyRewards: isPlainRecord(rawClaimed) ? rawClaimed : {},
+    claimedMilestones: Array.isArray(state?.claimedMilestones) ? state.claimedMilestones : [],
+    shareDates: isPlainRecord(rawShareDates) ? rawShareDates : {},
+    weeklyShareDates: isPlainRecord(rawWeeklyShareDates) ? rawWeeklyShareDates : {},
+    friendEncouragementsSent: isPlainRecord(rawFriendEncouragements) ? rawFriendEncouragements : {},
+    friendEncouragementsReceived: Array.isArray(state?.friendEncouragementsReceived)
+      ? state.friendEncouragementsReceived
+      : [],
+  };
+};
 
 const isHant = (language: UserSettings['language']) => isTraditionalChineseLanguage(language);
 const isZh = (language: UserSettings['language']) => isChineseLanguage(language);

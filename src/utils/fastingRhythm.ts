@@ -300,29 +300,28 @@ export function getSundialRhythmState(
     typeof rawCutoff === 'number' && Number.isFinite(rawCutoff) ? Math.round(rawCutoff) : undefined;
   const customFasting =
     typeof rawFasting === 'number' && Number.isFinite(rawFasting) ? Math.round(rawFasting) : undefined;
-  const hasCustom =
+  const tier: FastingTierMeta =
     customCutoff !== undefined &&
     customCutoff >= 11 &&
     customCutoff <= 20 &&
     customFasting !== undefined &&
     customFasting >= 12 &&
-    customFasting <= 23;
-  const tier: FastingTierMeta = hasCustom
-    ? {
-        ...baseTier,
-        cutoffHour: customCutoff!,
-        fastingHours: customFasting!,
-        eatingHours: 24 - customFasting!,
-        ratio: `${customFasting!}:${24 - customFasting!}`,
-        windowZh: `${String(customCutoff!).padStart(2, '0')}:00 止食`,
-        windowEn: `Finish by ${
-          customCutoff! > 12
-            ? `${customCutoff! - 12}:00 PM`
-            : customCutoff! === 12
-            ? '12:00 PM'
-            : `${customCutoff!}:00 AM`
-        }`,
-        windowEs: `Hasta las ${String(customCutoff!).padStart(2, '0')}:00`,
+    customFasting <= 23
+      ? {
+          ...baseTier,
+          cutoffHour: customCutoff,
+          fastingHours: customFasting,
+          eatingHours: 24 - customFasting,
+          ratio: `${customFasting}:${24 - customFasting}`,
+          windowZh: `${String(customCutoff).padStart(2, '0')}:00 止食`,
+          windowEn: `Finish by ${
+            customCutoff > 12
+              ? `${customCutoff - 12}:00 PM`
+              : customCutoff === 12
+              ? '12:00 PM'
+              : `${customCutoff}:00 AM`
+          }`,
+          windowEs: `Hasta las ${String(customCutoff).padStart(2, '0')}:00`,
       }
     : baseTier;
   const shichen = getChineseShichen(safeNow.getHours());
@@ -529,12 +528,14 @@ export function getProtectedDates(
   const safeLookback = Number.isFinite(lookbackDays) ? Math.max(1, Math.min(730, Math.floor(lookbackDays))) : 400;
   const startBoundary = addLocalDays(safeRefToday, -safeLookback);
 
+  const pauseUntil = settings.cyclePauseUntilDate;
   if (
     settings.cyclePauseActive &&
-    isValidDateString(settings.cyclePauseUntilDate || '')
+    pauseUntil &&
+    isValidDateString(pauseUntil)
   ) {
-    const cap = settings.cyclePauseUntilDate! > safeRefToday ? safeRefToday : settings.cyclePauseUntilDate!;
-    let cur = addLocalDays(settings.cyclePauseUntilDate!, -6);
+    const cap = pauseUntil > safeRefToday ? safeRefToday : pauseUntil;
+    let cur = addLocalDays(pauseUntil, -6);
     if (cur < startBoundary) cur = startBoundary;
     let guard = 0;
     while (cur <= cap && guard < 14) {
