@@ -18322,6 +18322,61 @@ async function main() {
     }
   );
 
+  await runSection(
+    '340. Sprint 248 — CheckInCard 15-Language Restraint Edit Preservation, FastingTimerCard Cancel Confirmation & Global Zero Unguarded Console Logging',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const checkInSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/CheckInCard.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        checkInSrc.includes("notesStr.split('\\n').some((line) => line.trim().startsWith('🙏'))") &&
+          checkInSrc.includes("notesLower.includes('禁慾')") &&
+          checkInSrc.includes("notesLower.includes('煉丹')") &&
+          checkInSrc.includes('if (typeof weightInKg === \'number\' && Number.isFinite(weightInKg) && weightInKg > 0)') &&
+          checkInSrc.includes('(Number.isFinite(r.amount) && r.amount > 0 ? r.amount : 0)'),
+        'CheckInCard missing 15-language restraint preservation or finite weight/water guards'
+      );
+
+      const timerSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/FastingTimerCard.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        timerSrc.includes('const performCancel = async () =>') &&
+          timerSrc.includes('void performCancel();') &&
+          /style:\s*'destructive'/.test(timerSrc) &&
+          timerSrc.includes('const elapsedHrs = Number.isFinite(activeFasting.startTime)'),
+        'FastingTimerCard missing destructive cancel confirmation Alert or finite elapsedHrs guard'
+      );
+
+      const unguardedConsole: string[] = [];
+      const scanConsole = (relDir: string) => {
+        const dirPath = path.join(repoRoot, relDir);
+        for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+          const full = path.join(dirPath, entry.name);
+          if (entry.isDirectory()) {
+            scanConsole(path.join(relDir, entry.name));
+          } else if (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) {
+            const lines = fs.readFileSync(full, 'utf8').split('\n');
+            for (let i = 0; i < lines.length; i += 1) {
+              const trimmed = lines[i].trim();
+              if (/^(?:\/\/|\/\*|\*)/.test(trimmed)) continue;
+              if (!/\bconsole\.(log|warn|error)\s*\(/.test(lines[i])) continue;
+              const contextWindow = lines.slice(Math.max(0, i - 3), i + 1).join('\n');
+              if (contextWindow.includes('__DEV__')) continue;
+              unguardedConsole.push(`${path.relative(repoRoot, full)}:${i + 1}`);
+            }
+          }
+        }
+      };
+      scanConsole('src');
+      assert.deepStrictEqual(unguardedConsole, []);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

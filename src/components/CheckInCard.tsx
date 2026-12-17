@@ -363,9 +363,16 @@ export const CheckInCard: React.FC = () => {
         setNotes(userNotes);
 
         const notesLower = notesStr.toLowerCase();
-        const hasAbstinence = notesLower.includes('炼丹') || notesLower.includes('禁欲') ||
-                            notesLower.includes('abstinence') || notesLower.includes('mindful restraint') ||
-                            notesLower.includes('abstinencia') || notesLower.includes('autocontrol consciente');
+        const hasAbstinence =
+          notesStr.split('\n').some((line) => line.trim().startsWith('🙏')) ||
+          notesLower.includes('炼丹') ||
+          notesLower.includes('煉丹') ||
+          notesLower.includes('禁欲') ||
+          notesLower.includes('禁慾') ||
+          notesLower.includes('abstinence') ||
+          notesLower.includes('mindful restraint') ||
+          notesLower.includes('abstinencia') ||
+          notesLower.includes('autocontrol consciente');
         setIsAbstinence(hasAbstinence);
       }
     }
@@ -397,18 +404,22 @@ export const CheckInCard: React.FC = () => {
     const todayWeightRecord = weightRecords.find(r => r.date === today);
     if (todayWeightRecord) {
       const weightInKg = todayWeightRecord.weight;
-      setLastWeightKg(weightInKg);
-      const displayWeight = weightUnit === 'lb' ? kgToLb(weightInKg) : weightInKg;
-      setWeight(displayWeight.toString());
-      setTempWeight(displayWeight);
-    } else {
-      const lastWeightRec = weightRecords.length > 0 ? weightRecords[weightRecords.length - 1] : null;
-      if (lastWeightRec) {
-        const weightInKg = lastWeightRec.weight;
+      if (typeof weightInKg === 'number' && Number.isFinite(weightInKg) && weightInKg > 0) {
         setLastWeightKg(weightInKg);
         const displayWeight = weightUnit === 'lb' ? kgToLb(weightInKg) : weightInKg;
         setWeight(displayWeight.toString());
         setTempWeight(displayWeight);
+      }
+    } else {
+      const lastWeightRec = weightRecords.length > 0 ? weightRecords[weightRecords.length - 1] : null;
+      if (lastWeightRec) {
+        const weightInKg = lastWeightRec.weight;
+        if (typeof weightInKg === 'number' && Number.isFinite(weightInKg) && weightInKg > 0) {
+          setLastWeightKg(weightInKg);
+          const displayWeight = weightUnit === 'lb' ? kgToLb(weightInKg) : weightInKg;
+          setWeight(displayWeight.toString());
+          setTempWeight(displayWeight);
+        }
       }
     }
 
@@ -437,7 +448,7 @@ export const CheckInCard: React.FC = () => {
       if (selectedWater) {
         const todayWaterTotal = waterRecords
           .filter(r => r.date === today)
-          .reduce((sum, r) => sum + r.amount, 0);
+          .reduce((sum, r) => sum + (Number.isFinite(r.amount) && r.amount > 0 ? r.amount : 0), 0);
         if (selectedWater > todayWaterTotal) {
           await addWater(selectedWater - todayWaterTotal);
         }

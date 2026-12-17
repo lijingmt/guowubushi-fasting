@@ -191,7 +191,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
     }
   };
 
-  const handleCancel = async () => {
+  const performCancel = async () => {
     if (busyRef.current) return;
     busyRef.current = true;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
@@ -202,6 +202,37 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
     } finally {
       busyRef.current = false;
     }
+  };
+
+  const handleCancel = () => {
+    if (busyRef.current) return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    const durationDisplay =
+      activeFasting && Number.isFinite(activeFasting.durationHours)
+        ? activeFasting.durationHours
+        : lastFastingDuration;
+    Alert.alert(
+      isHant
+        ? '結束本次禁食？'
+        : isZh
+        ? '结束本次禁食？'
+        : `${tx(language, 'Cancel')} · ${getFastingLabel()}`,
+      isHant
+        ? '取消後將清除本次正在進行的禁食計時。'
+        : isZh
+        ? '取消后将清除本次正在进行的禁食计时。'
+        : `${tx(language, 'Fasting...')} (${durationDisplay}${getHoursLabel()})`,
+      [
+        { text: t.cancel, style: 'cancel' },
+        {
+          text: isHant ? '確定' : isZh ? '确定' : tx(language, 'OK'),
+          style: 'destructive',
+          onPress: () => {
+            void performCancel();
+          },
+        },
+      ]
+    );
   };
 
   const formatTime = (value: number) => {
@@ -417,7 +448,9 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
         {activeFasting && (
           <>
             {(() => {
-              const elapsedHrs = Math.max(0, (Date.now() - activeFasting.startTime) / (1000 * 60 * 60));
+              const elapsedHrs = Number.isFinite(activeFasting.startTime)
+                ? Math.max(0, (Date.now() - activeFasting.startTime) / (1000 * 60 * 60))
+                : 0;
               return (
                 <>
                   <PhysiologicalTimelineCard
