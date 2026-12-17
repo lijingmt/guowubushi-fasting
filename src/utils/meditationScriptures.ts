@@ -897,6 +897,21 @@ export function getMokugyoTempoMeta(id: MokugyoTempoId): MokugyoTempoOption {
   return MOKUGYO_TEMPO_OPTIONS.find((item) => item.id === id) || MOKUGYO_TEMPO_OPTIONS[3];
 }
 
+const MOKUGYO_TEMPO_I18N: Record<string, Record<MokugyoTempoId, string>> = {
+  ja: { off: 'オフ', slow: '50 ゆっくり', medium: '75 穏やか', normal: '100 標準', brisk: '125 軽快', fast: '150 速め' },
+  ko: { off: '끄기', slow: '50 느리게', medium: '75 부드럽게', normal: '100 표준', brisk: '125 경쾌', fast: '150 빠르게' },
+  fr: { off: 'Arrêt', slow: '50 Lent', medium: '75 Doux', normal: '100 Std', brisk: '125 Vif', fast: '150 Rapide' },
+  de: { off: 'Aus', slow: '50 Langsam', medium: '75 Sanft', normal: '100 Standard', brisk: '125 Flott', fast: '150 Schnell' },
+  pt: { off: 'Desl.', slow: '50 Lento', medium: '75 Suave', normal: '100 Padrão', brisk: '125 Ágil', fast: '150 Rápido' },
+  it: { off: 'Spento', slow: '50 Lento', medium: '75 Mite', normal: '100 Std', brisk: '125 Vivace', fast: '150 Rapido' },
+  ru: { off: 'Выкл', slow: '50 Медл.', medium: '75 Мягко', normal: '100 Станд.', brisk: '125 Бодро', fast: '150 Быстро' },
+  ar: { off: 'إيقاف', slow: '50 بطيء', medium: '75 هادئ', normal: '100 قياسي', brisk: '125 نشيط', fast: '150 سريع' },
+  hi: { off: 'बंद', slow: '50 धीमा', medium: '75 सौम्य', normal: '100 मानक', brisk: '125 स्फूर्त', fast: '150 तेज़' },
+  th: { off: 'ปิด', slow: '50 ช้า', medium: '75 นุ่มนวล', normal: '100 มาตรฐาน', brisk: '125 กระฉับ', fast: '150 เร็ว' },
+  vi: { off: 'Tắt', slow: '50 Chậm', medium: '75 Dịu', normal: '100 Chuẩn', brisk: '125 Nhanh vừa', fast: '150 Nhanh' },
+  id: { off: 'Mati', slow: '50 Lambat', medium: '75 Lembut', normal: '100 Standar', brisk: '125 Sigap', fast: '150 Cepat' },
+};
+
 export function getMokugyoTempoLabel(
   item: MokugyoTempoOption,
   language: Language
@@ -905,7 +920,15 @@ export function getMokugyoTempoLabel(
   if (isTraditionalChineseLanguage(lang)) return item.labelZhHant;
   if (isChineseLanguage(lang)) return item.labelZh;
   if (isSpanishLanguage(lang)) return item.labelEs;
-  return item.labelEn;
+  const rawBase =
+    typeof language === 'string'
+      ? language.trim().toLowerCase().replace(/_/g, '-').split('-')[0]
+      : '';
+  const i18nKey = rawBase === 'in' ? 'id' : rawBase;
+  const localizedMap = Object.prototype.hasOwnProperty.call(MOKUGYO_TEMPO_I18N, i18nKey)
+    ? MOKUGYO_TEMPO_I18N[i18nKey]
+    : undefined;
+  return localizedMap?.[item.id] ?? item.labelEn;
 }
 
 /**
@@ -969,6 +992,21 @@ export function getScriptureSleepTimerDurationMs(id: ScriptureSleepTimerId): num
   return SCRIPTURE_SLEEP_TIMER_OPTIONS.find((item) => item.id === id)?.durationMs ?? null;
 }
 
+const SLEEP_TIMER_I18N: Record<string, Record<ScriptureSleepTimerId, string>> = {
+  ja: { off: 'オフ', end_of_pass: '1周で終了', '15m': '15分', '30m': '30分', '45m': '45分', '60m': '60分' },
+  ko: { off: '끄기', end_of_pass: '1회 후 종료', '15m': '15분', '30m': '30분', '45m': '45분', '60m': '60분' },
+  fr: { off: 'Arrêt', end_of_pass: '1 cycle', '15m': '15 min', '30m': '30 min', '45m': '45 min', '60m': '60 min' },
+  de: { off: 'Aus', end_of_pass: '1 Durchgang', '15m': '15 Min', '30m': '30 Min', '45m': '45 Min', '60m': '60 Min' },
+  pt: { off: 'Desl.', end_of_pass: '1 ciclo', '15m': '15 min', '30m': '30 min', '45m': '45 min', '60m': '60 min' },
+  it: { off: 'Spento', end_of_pass: '1 ciclo', '15m': '15 min', '30m': '30 min', '45m': '45 min', '60m': '60 min' },
+  ru: { off: 'Выкл', end_of_pass: '1 повтор', '15m': '15 мин', '30m': '30 мин', '45m': '45 мин', '60m': '60 мин' },
+  ar: { off: 'إيقاف', end_of_pass: 'دورة واحدة', '15m': '15 د', '30m': '30 د', '45m': '45 د', '60m': '60 د' },
+  hi: { off: 'बंद', end_of_pass: '1 पाठ', '15m': '15 मि', '30m': '30 मि', '45m': '45 मि', '60m': '60 मि' },
+  th: { off: 'ปิด', end_of_pass: 'จบ 1 รอบ', '15m': '15 น.', '30m': '30 น.', '45m': '45 น.', '60m': '60 น.' },
+  vi: { off: 'Tắt', end_of_pass: 'Hết 1 lượt', '15m': '15 phút', '30m': '30 phút', '45m': '45 phút', '60m': '60 phút' },
+  id: { off: 'Mati', end_of_pass: '1 putaran', '15m': '15 mnt', '30m': '30 mnt', '45m': '45 mnt', '60m': '60 mnt' },
+};
+
 export function getScriptureSleepTimerLabel(
   id: ScriptureSleepTimerId,
   language: Language
@@ -979,7 +1017,15 @@ export function getScriptureSleepTimerLabel(
   if (isTraditionalChineseLanguage(lang)) return item.labelZhHant;
   if (isChineseLanguage(lang)) return item.labelZh;
   if (isSpanishLanguage(lang)) return item.labelEs;
-  return item.labelEn;
+  const rawBase =
+    typeof language === 'string'
+      ? language.trim().toLowerCase().replace(/_/g, '-').split('-')[0]
+      : '';
+  const i18nKey = rawBase === 'in' ? 'id' : rawBase;
+  const localizedMap = Object.prototype.hasOwnProperty.call(SLEEP_TIMER_I18N, i18nKey)
+    ? SLEEP_TIMER_I18N[i18nKey]
+    : undefined;
+  return localizedMap?.[item.id] ?? item.labelEn;
 }
 
 export function formatSleepCountdown(remainingMs: number): string {

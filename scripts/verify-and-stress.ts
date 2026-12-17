@@ -32822,6 +32822,75 @@ async function main() {
     }
   );
 
+  // ── 676. Full 15-Language Mokugyo Tempo & Scripture Sleep Timer Labels (All 6 Tempos x 6 Timers x 16 Locales) ──
+  await runSection(
+    '676. Full 15-Language Mokugyo Tempo & Scripture Sleep Timer Labels (All 6 Tempos x 6 Timers x 16 Locales)',
+    async () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ];
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const jaKanaRe = /[ぁ-んァ-ン]/;
+
+      for (const opt of MOKUGYO_TEMPO_OPTIONS) {
+        const enLabel = getMokugyoTempoLabel(opt, 'en');
+        for (const loc of locales) {
+          const label = getMokugyoTempoLabel(opt, loc as never);
+          assert.ok(label.trim().length > 0, `${loc} mokugyo ${opt.id} empty`);
+          if (loc !== 'en' && (opt.id === 'off' || opt.id === 'slow' || opt.id === 'fast')) {
+            assert.notEqual(label, enLabel, `${loc} mokugyo ${opt.id} leaked EN: ${label}`);
+          }
+          if (loc === 'ja' && (opt.id === 'off' || opt.id === 'slow')) {
+            assert.ok(jaKanaRe.test(label), `ja mokugyo ${opt.id} missing kana: ${label}`);
+          } else if (loc !== 'zh' && loc !== 'zh-Hant' && loc !== 'ja') {
+            assert.strictEqual(cjkRe.test(label), false, `${loc} mokugyo ${opt.id} leaked CJK: ${label}`);
+          }
+        }
+        assert.strictEqual(
+          getMokugyoTempoLabel(opt, 'in-ID' as never),
+          getMokugyoTempoLabel(opt, 'id' as never),
+          `in-ID mokugyo mismatch for ${opt.id}`
+        );
+      }
+
+      for (const timer of SCRIPTURE_SLEEP_TIMER_OPTIONS) {
+        const enTimer = getScriptureSleepTimerLabel(timer.id, 'en');
+        for (const loc of locales) {
+          const label = getScriptureSleepTimerLabel(timer.id, loc as never);
+          assert.ok(label.trim().length > 0, `${loc} sleep timer ${timer.id} empty`);
+          if (loc !== 'en' && (timer.id === 'off' || timer.id === 'end_of_pass')) {
+            assert.notEqual(label, enTimer, `${loc} sleep timer ${timer.id} leaked EN: ${label}`);
+          }
+          if (loc === 'ja' && (timer.id === 'off' || timer.id === 'end_of_pass')) {
+            assert.ok(jaKanaRe.test(label), `ja sleep timer ${timer.id} missing kana: ${label}`);
+          } else if (loc !== 'zh' && loc !== 'zh-Hant' && loc !== 'ja') {
+            assert.strictEqual(cjkRe.test(label), false, `${loc} sleep timer ${timer.id} leaked CJK: ${label}`);
+          }
+        }
+        assert.strictEqual(
+          getScriptureSleepTimerLabel(timer.id, 'in-ID' as never),
+          getScriptureSleepTimerLabel(timer.id, 'id' as never),
+          `in-ID sleep timer mismatch for ${timer.id}`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
