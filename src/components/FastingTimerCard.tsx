@@ -24,7 +24,7 @@ interface FastingTimerCardProps {
   language: Language;
 }
 
-export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, language }) => {
+export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ colors, language }) => {
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
   const {
@@ -883,7 +883,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
       />
     </>
   );
-};
+});
 
 // 免责声明弹窗
 interface FastingDisclaimerModalProps {

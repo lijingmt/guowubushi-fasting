@@ -11,7 +11,7 @@ const SCORE_LEVELS = [1, 2, 3, 4, 5];
 /**
  * 今日身心体感（精力 / 饥饿 / 心情 / 睡眠）+ 腰围快速打点卡
  */
-export const WellnessCard: React.FC = () => {
+export const WellnessCard: React.FC = React.memo(() => {
   const rl = useResponsiveLayout();
   const { colors, language, settings, todayWellness, saveDailyWellness } = useApp();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
@@ -321,7 +321,7 @@ export const WellnessCard: React.FC = () => {
       )}
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   card: {

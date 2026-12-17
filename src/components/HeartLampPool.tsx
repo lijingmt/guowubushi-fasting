@@ -43,7 +43,7 @@ function getNextCollectiveSession(now: Date): { zh: string; zhHant: string; en: 
 /**
  * 「星火心灯」无言同频共修池：无自由文本输入，仅有「合十」「点心灯」「敲磬」三种轻触善意手势（含真实磬音与水波涟漪动效）
  */
-export const HeartLampPool: React.FC = () => {
+export const HeartLampPool: React.FC = React.memo(() => {
   const { language } = useApp();
   const {
     onlineUsers,
@@ -332,7 +332,7 @@ export const HeartLampPool: React.FC = () => {
       )}
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {

@@ -24962,6 +24962,23 @@ async function main() {
     }
   );
 
+  // 497. Core Interactive Cards React.memo Optimization
+  await runSection(
+    '497. Core Interactive Cards React.memo Optimization (CheckIn/FastingTimer/HeartLamp/Wellness)',
+    async () => {
+      const readComp = (name: string) =>
+        fs.readFileSync(path.join(process.cwd(), 'src/components', name), 'utf8');
+      assert.ok(readComp('CheckInCard.tsx').includes('export const CheckInCard: React.FC = React.memo('));
+      assert.ok(
+        readComp('FastingTimerCard.tsx').includes(
+          'export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo('
+        )
+      );
+      assert.ok(readComp('HeartLampPool.tsx').includes('export const HeartLampPool: React.FC = React.memo('));
+      assert.ok(readComp('WellnessCard.tsx').includes('export const WellnessCard: React.FC = React.memo('));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

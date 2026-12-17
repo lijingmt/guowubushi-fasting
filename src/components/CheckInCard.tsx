@@ -40,7 +40,7 @@ const WEIGHT_LB_MAX = 264; // ~120kg
 const kgToLb = (kg: number) => Math.round(kg * 2.20462);
 const lbToKg = (lb: number) => Math.round(lb / 2.20462);
 
-export const CheckInCard: React.FC = () => {
+export const CheckInCard: React.FC = React.memo(() => {
   const {
     t,
     hasCheckedToday,
@@ -1276,7 +1276,7 @@ export const CheckInCard: React.FC = () => {
       )}
     </>
   );
-};
+});
 
 // 创建响应式样式
 const createResponsiveStyles = () => {
