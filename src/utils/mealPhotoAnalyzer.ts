@@ -2,6 +2,7 @@ import type { MealQualityTag, MealRecord } from '../types';
 import {
   SATIETY_MEAL_PRESETS,
   computeMealSatietyScore,
+  toZhHantMealSatietyText,
   type SatietyMealPreset,
 } from './mealSatiety';
 
@@ -468,4 +469,45 @@ export function classifyMealFromVisionSignals(params: {
     candidates,
     rawLabels: labels.slice(0, 6),
   };
+}
+
+const MEAL_PHOTO_HANT_CHAR_MAP: Record<string, string> = {
+  叶: '葉',
+  坚: '堅',
+  复: '復',
+  时: '時',
+  汤: '湯',
+  泽: '澤',
+  浅: '淺',
+  测: '測',
+  浓: '濃',
+  温: '溫',
+  点: '點',
+  热: '熱',
+  盘: '盤',
+  类: '類',
+  纤: '纖',
+  绿: '綠',
+  荐: '薦',
+  荞: '蕎',
+  谷: '穀',
+  轻: '輕',
+  间: '間',
+  面: '麵',
+  饮: '飲',
+  鱼: '魚',
+  鲜: '鮮',
+  麦: '麥',
+};
+
+const MEAL_PHOTO_HANT_REGEX = new RegExp(`[${Object.keys(MEAL_PHOTO_HANT_CHAR_MAP).join('')}]`, 'g');
+
+/**
+ * Converts meal photo analysis labels, dish names & tags cleanly into Traditional Chinese.
+ */
+export function toZhHantMealPhotoText(text: string): string {
+  if (!text) return '';
+  return toZhHantMealSatietyText(
+    text.replace(MEAL_PHOTO_HANT_REGEX, (ch) => MEAL_PHOTO_HANT_CHAR_MAP[ch] ?? ch)
+  );
 }

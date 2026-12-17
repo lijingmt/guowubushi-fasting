@@ -42,7 +42,7 @@ import {
   toggleFavoriteMeal,
   type FavoriteMealItem,
 } from '../utils/foodBarcodeAndOcr';
-import type { MealPhotoAnalysisResult } from '../utils/mealPhotoAnalyzer';
+import { toZhHantMealPhotoText, type MealPhotoAnalysisResult } from '../utils/mealPhotoAnalyzer';
 import {
   REFEED_FOOD_LIBRARY,
   SEASONAL_REFEED_RECIPES,
@@ -85,6 +85,7 @@ export const MealsScreen: React.FC = () => {
   const zhText = (s: string) => (isHant ? toZhHantFastingRhythmText(s) : s);
   const zhSatiety = (s: string) => (isHant ? toZhHantMealSatietyText(s) : s);
   const zhRefeed = (s: string) => (isHant ? toZhHantRefeedFoodText(s) : s);
+  const zhMealPhoto = (s: string) => (isHant ? toZhHantMealPhotoText(s) : s);
   const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#2D6A4F';
   const insets = useSafeAreaInsets();
   const [showAddModal, setShowAddModal] = useState(false);
@@ -375,7 +376,7 @@ export const MealsScreen: React.FC = () => {
 
   const applyPhotoAnalysisResult = (analysis: MealPhotoAnalysisResult) => {
     const dish = analysis.primaryDish;
-    setMealName(isZh ? dish.nameZh : isEs ? dish.nameEs : tx(language, dish.nameEn));
+    setMealName(isZh ? zhMealPhoto(dish.nameZh) : isEs ? dish.nameEs : tx(language, dish.nameEn));
     setMealCalories(String(dish.calories));
     setMealProtein(String(dish.proteinGrams));
     setMealType(dish.mealType);
@@ -1479,17 +1480,23 @@ export const MealsScreen: React.FC = () => {
                       <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }}>
                         🧠{' '}
                         {photoAnalysis.engine === 'apple_vision'
-                          ? isZh
+                          ? isHant
+                            ? 'Apple Vision 離線識圖（零上傳）'
+                            : isZh
                             ? 'Apple Vision 离线识图（零上传）'
                             : isEs
                             ? 'Apple Vision Local (Sin Nube)'
                             : tx(language, "Apple Vision On-Device (Private)")
                           : photoAnalysis.engine === 'android_hsv'
-                          ? isZh
+                          ? isHant
+                            ? '本機色彩與營養結構估算（離線）'
+                            : isZh
                             ? '本机色彩与营养结构估算（离线）'
                             : isEs
                             ? 'Estimación Visual Local (Sin Nube)'
                             : tx(language, "On-Device Visual Color Analysis")
+                          : isHant
+                          ? '本機時段智能匹配'
                           : isZh
                           ? '本机时段智能匹配'
                           : isEs
@@ -1498,7 +1505,7 @@ export const MealsScreen: React.FC = () => {
                       </Text>
                       <Text style={{ fontSize: 11, color: colors.textSecondary, marginTop: 3 }}>
                         {(isZh
-                          ? photoAnalysis.detectedTagsZh
+                          ? photoAnalysis.detectedTagsZh.map(zhMealPhoto)
                           : isEs
                           ? photoAnalysis.detectedTagsEs
                           : photoAnalysis.detectedTagsEn.map((s) => tx(language, s))
@@ -1509,10 +1516,10 @@ export const MealsScreen: React.FC = () => {
                           <TouchableOpacity
                             key={cand.id}
                             accessibilityRole="button"
-                            accessibilityLabel={isZh ? cand.nameZh : isEs ? cand.nameEs : tx(language, cand.nameEn)}
+                            accessibilityLabel={isZh ? zhMealPhoto(cand.nameZh) : isEs ? cand.nameEs : tx(language, cand.nameEn)}
                             onPress={() => {
                               void Haptics.selectionAsync().catch(() => {});
-                              setMealName(isZh ? cand.nameZh : isEs ? cand.nameEs : tx(language, cand.nameEn));
+                              setMealName(isZh ? zhMealPhoto(cand.nameZh) : isEs ? cand.nameEs : tx(language, cand.nameEn));
                               setMealCalories(String(cand.calories));
                               setMealProtein(String(cand.proteinGrams));
                               setMealType(cand.mealType);
@@ -1528,7 +1535,7 @@ export const MealsScreen: React.FC = () => {
                             }}
                           >
                             <Text style={{ fontSize: 11, fontWeight: '700', color: colors.text }}>
-                              {cand.icon} {isZh ? cand.nameZh : isEs ? cand.nameEs : tx(language, cand.nameEn)}
+                              {cand.icon} {isZh ? zhMealPhoto(cand.nameZh) : isEs ? cand.nameEs : tx(language, cand.nameEn)}
                             </Text>
                           </TouchableOpacity>
                         ))}

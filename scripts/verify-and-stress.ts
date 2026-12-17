@@ -24299,6 +24299,69 @@ async function main() {
     }
   );
 
+  // 482. MealPhotoAnalyzer & MealsScreen zh-Hant parity
+  await runSection(
+    '482. MealPhotoAnalyzer & MealsScreen zh-Hant parity (photo dish/tag conversion + Satiety composition)',
+    async () => {
+      const {
+        classifyMealFromVisionSignals,
+        toZhHantMealPhotoText,
+      } = require('../src/utils/mealPhotoAnalyzer');
+      const mealsSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/MealsScreen.tsx'),
+        'utf8'
+      );
+
+      const results = [
+        classifyMealFromVisionSignals({
+          engine: 'apple_vision',
+          labels: [
+            { identifier: 'salad', confidence: 0.92 },
+            { identifier: 'salmon', confidence: 0.86 },
+            { identifier: 'noodles', confidence: 0.8 },
+          ],
+          hourOfDay: 7,
+        }),
+        classifyMealFromVisionSignals({
+          engine: 'android_hsv',
+          colorProfile: {
+            greenRatio: 0.35,
+            warmProteinRatio: 0.25,
+            goldenCarbRatio: 0.2,
+            brothLightRatio: 0.2,
+            avgBrightness: 0.72,
+            avgSaturation: 0.65,
+          },
+          hourOfDay: 12,
+        }),
+        classifyMealFromVisionSignals({
+          engine: 'smart_preset',
+          labels: [{ identifier: 'cake', confidence: 0.9 }],
+          hourOfDay: 10,
+        }),
+      ];
+      const allHant = results
+        .flatMap((r) => [
+          r.primaryDish.nameZh,
+          ...r.detectedTagsZh,
+          ...r.candidates.map((c: any) => c.nameZh),
+        ])
+        .map((s) => toZhHantMealPhotoText(s))
+        .join(' ');
+
+      assert.ok(allHant.includes('麵食/蕎麥') && allHant.includes('富含綠葉時蔬'));
+      assert.ok(allHant.includes('海鮮/深海魚') || allHant.includes('溫熱湯粥'));
+      assert.ok(
+        !/[叶坚复时汤泽浅测浓温点热盘类纤绿荐荞谷轻间面饮鱼鲜麦优兰笋粮无杂浆]/.test(allHant),
+        'Simplified leak found in MealPhotoAnalyzer zh-Hant output'
+      );
+      assert.ok(mealsSrc.includes('const zhMealPhoto = (s: string) => (isHant ? toZhHantMealPhotoText(s) : s);'));
+      assert.ok(mealsSrc.includes('zhMealPhoto(dish.nameZh)'));
+      assert.ok(mealsSrc.includes('photoAnalysis.detectedTagsZh.map(zhMealPhoto)'));
+      assert.ok(mealsSrc.includes('zhMealPhoto(cand.nameZh)'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
