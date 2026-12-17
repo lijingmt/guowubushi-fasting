@@ -135,7 +135,7 @@ export function deriveAutoCheckInState(params: {
   const existingStandingMin = finitePos(existingCheckIn?.standingMeditationMinutes);
   const standingMeditationMinutes =
     recordedStandingSum > 0
-      ? recordedStandingSum
+      ? Math.max(recordedStandingSum, existingStandingMin)
       : existingStandingMin > 0
       ? existingStandingMin
       : null;
@@ -221,15 +221,16 @@ export function mergeAutoPracticeIntoNotes(
   patch: DailyCheckInPracticePatch,
   language: Language
 ): string | undefined {
-  const lines = existingNotes
-    ? existingNotes
-        .split('\n')
-        .map((line) => line.trimEnd())
-        .filter((line) => line.trim().length > 0)
-    : [];
+  const lines =
+    typeof existingNotes === 'string' && existingNotes.length > 0
+      ? existingNotes
+          .split('\n')
+          .map((line) => line.trimEnd())
+          .filter((line) => line.trim().length > 0)
+      : [];
 
   if (patch.meditation) {
-    const mins = Math.max(1, patch.meditationMinutes || 5);
+    const mins = Math.max(1, Math.round(finitePos(patch.meditationMinutes) || 5));
     const nextMedLine = formatMeditationSummaryLine(
       patch.meditationType || 'cross_leg',
       mins,
@@ -243,9 +244,10 @@ export function mergeAutoPracticeIntoNotes(
     }
   }
 
-  if (patch.standingMeditation && (patch.standingMeditationMinutes || 0) > 0) {
+  const standMins = Math.round(finitePos(patch.standingMeditationMinutes));
+  if (patch.standingMeditation && standMins > 0) {
     const nextStandLine = formatStandingSummaryLine(
-      patch.standingMeditationMinutes!,
+      standMins,
       language
     );
     const standIdx = lines.findIndex((line) => line.startsWith('🧍'));

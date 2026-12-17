@@ -102,7 +102,7 @@ export function analyzeCravingTide(events: CravingEvent[]): CravingTideAnalysis 
       if (ev.survived) bucket.survivedCount += 1;
     }
     if (ev.survived) survivedCount += 1;
-    if (ev.trigger && triggerCounts[ev.trigger] !== undefined) {
+    if (typeof ev.trigger === 'string' && Object.prototype.hasOwnProperty.call(triggerCounts, ev.trigger)) {
       triggerCounts[ev.trigger] += 1;
     }
   }

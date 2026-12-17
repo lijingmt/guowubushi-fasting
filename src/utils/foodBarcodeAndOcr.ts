@@ -106,14 +106,14 @@ export function parseChineseNutritionLabelText(
   };
 
   let calories: number | null = null;
-  const kcalMatch = normalized.match(/(?:能量|热量|Energy|Calories)[^\d]{0,16}(\d+(?:\.\d+)?)\s*kcal/i);
+  const kcalMatch = normalized.match(/(?:能量|热量|熱量|Energy|Calories)[^\d]{0,16}(\d+(?:\.\d+)?)\s*kcal/i);
   if (kcalMatch) {
     const parsed = parseFloat(kcalMatch[1]);
     if (Number.isFinite(parsed) && parsed >= 0) {
       calories = Math.min(5000, Math.round(parsed));
     }
   } else {
-    const kjMatch = normalized.match(/(?:能量|热量|Energy)[^\d]{0,16}(\d+(?:\.\d+)?)\s*k[jJ]/);
+    const kjMatch = normalized.match(/(?:能量|热量|熱量|Energy)[^\d]{0,16}(\d+(?:\.\d+)?)\s*k[jJ]/);
     if (kjMatch) {
       const parsedKj = parseFloat(kjMatch[1]);
       if (Number.isFinite(parsedKj) && parsedKj >= 0) {
@@ -122,10 +122,10 @@ export function parseChineseNutritionLabelText(
     }
   }
 
-  const proteinMatch = normalized.match(/(?:蛋白质|蛋白|Protein)[^\d]{0,16}(\d+(?:\.\d+)?)\s*g/i);
+  const proteinMatch = normalized.match(/(?:蛋白质|蛋白質|蛋白|Protein)[^\d]{0,16}(\d+(?:\.\d+)?)\s*g/i);
   const carbsMatch = normalized.match(/(?:碳水化合物|碳水|Carbohydrate|Carbs)[^\d]{0,16}(\d+(?:\.\d+)?)\s*g/i);
   const fatMatch = normalized.match(/(?:脂肪|Fat)[^\d]{0,16}(\d+(?:\.\d+)?)\s*g/i);
-  const sodiumMatch = normalized.match(/(?:钠|Sodium)[^\d]{0,16}(\d+(?:\.\d+)?)\s*mg/i);
+  const sodiumMatch = normalized.match(/(?:钠|鈉|Sodium)[^\d]{0,16}(\d+(?:\.\d+)?)\s*mg/i);
 
   const proteinGrams = safeOcrRound(proteinMatch, 200) ?? 0;
   const carbsGrams = safeOcrRound(carbsMatch, 500);
@@ -240,7 +240,7 @@ export function buildYesterdayMealsToCopy(
   if (!Array.isArray(allMeals) || typeof todayDateStr !== 'string') return [];
   const [y, m, d] = todayDateStr.split('-').map((n) => parseInt(n, 10));
   if (!y || !m || !d) return [];
-  const dt = new Date(y, m - 1, d);
+  const dt = new Date(y, m - 1, d, 12, 0, 0, 0);
   dt.setDate(dt.getDate() - 1);
   const yStr = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(
     dt.getDate()
@@ -248,17 +248,26 @@ export function buildYesterdayMealsToCopy(
   return allMeals.filter((meal) => Boolean(meal) && meal.date === yStr);
 }
 
+const isSafeKey = (key: string): boolean =>
+  typeof key === 'string' &&
+  key.length > 0 &&
+  key !== '__proto__' &&
+  key !== 'constructor' &&
+  key !== 'prototype';
+
 export async function loadLocalBarcodeEntry(
   barcode: string
 ): Promise<ParsedNutritionResult | null> {
+  if (!isSafeKey(barcode)) return null;
   try {
     const raw = await AsyncStorage.getItem(LOCAL_BARCODE_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     const map = parsed as Record<string, ParsedNutritionResult>;
+    if (!Object.prototype.hasOwnProperty.call(map, barcode)) return null;
     const hit = map[barcode];
-    return hit ? { ...hit, barcode, source: 'local_cache' } : null;
+    return hit && typeof hit === 'object' ? { ...hit, barcode, source: 'local_cache' } : null;
   } catch {
     return null;
   }
@@ -268,7 +277,7 @@ export async function saveLocalBarcodeEntry(
   barcode: string,
   entry: ParsedNutritionResult
 ): Promise<void> {
-  if (!barcode) return;
+  if (!isSafeKey(barcode) || !entry || typeof entry !== 'object') return;
   try {
     const raw = await AsyncStorage.getItem(LOCAL_BARCODE_CACHE_KEY);
     const parsed = raw ? JSON.parse(raw) : {};
@@ -310,18 +319,27 @@ export async function toggleFavoriteMeal(
   current: readonly FavoriteMealItem[],
   candidate: Omit<FavoriteMealItem, 'id' | 'savedAt'>
 ): Promise<FavoriteMealItem[]> {
-  const cleanName = candidate.name.trim().toLowerCase();
-  const existingIdx = current.findIndex((f) => f.name.trim().toLowerCase() === cleanName);
+  const safeCurrent = Array.isArray(current) ? current : [];
+  const trimmedName = typeof candidate?.name === 'string' ? candidate.name.trim() : '';
+  if (!trimmedName) return [...safeCurrent];
+  const cleanName = trimmedName.toLowerCase();
+  const safeCalories =
+    typeof candidate.calories === 'number' && Number.isFinite(candidate.calories) && candidate.calories >= 0
+      ? Math.round(candidate.calories)
+      : 0;
+  const existingIdx = safeCurrent.findIndex((f) => f && typeof f.name === 'string' && f.name.trim().toLowerCase() === cleanName);
   const next =
     existingIdx >= 0
-      ? current.filter((_, i) => i !== existingIdx)
+      ? safeCurrent.filter((_, i) => i !== existingIdx)
       : [
           {
             ...candidate,
+            name: trimmedName,
+            calories: safeCalories,
             id: `fav_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             savedAt: Date.now(),
           },
-          ...current,
+          ...safeCurrent,
         ].slice(0, 40);
   try {
     await AsyncStorage.setItem(FAVORITE_MEALS_KEY, JSON.stringify(next));

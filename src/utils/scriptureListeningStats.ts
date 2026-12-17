@@ -195,7 +195,20 @@ export function applyScripturePassResult(
   nowMs: number = Date.now()
 ): ScriptureListeningStatsMap {
   const safePrev = prev && typeof prev === 'object' && !Array.isArray(prev) ? prev : {};
-  const existing = safePrev[event.trackId] || {
+  const trackIdKey: string | undefined = event?.trackId;
+  if (
+    !event ||
+    typeof trackIdKey !== 'string' ||
+    trackIdKey === '__proto__' ||
+    trackIdKey === 'constructor' ||
+    trackIdKey === 'prototype'
+  ) {
+    return safePrev;
+  }
+  const existing = Object.prototype.hasOwnProperty.call(safePrev, event.trackId)
+    ? safePrev[event.trackId]
+    : undefined;
+  const baseStat = existing || {
     trackId: event.trackId,
     completedCount: 0,
     totalListenedSeconds: 0,
@@ -207,14 +220,18 @@ export function applyScripturePassResult(
   const safeNow = Number.isFinite(nowMs) ? nowMs : Date.now();
   const safeEventSeconds = Math.round(safeNonNeg(event.listenedSeconds));
   const safeEventPct = safePct(event.coveragePct);
+  const prevLastCompleted =
+    typeof baseStat.lastCompletedAt === 'number' && Number.isFinite(baseStat.lastCompletedAt)
+      ? baseStat.lastCompletedAt
+      : undefined;
   const nextStat: ScriptureTrackStat = {
     trackId: event.trackId,
-    completedCount: safeNonNeg(existing.completedCount) + completedIncrement,
-    totalListenedSeconds: safeNonNeg(existing.totalListenedSeconds) + safeEventSeconds,
-    bestCoveragePct: Math.max(safePct(existing.bestCoveragePct), safeEventPct),
+    completedCount: safeNonNeg(baseStat.completedCount) + completedIncrement,
+    totalListenedSeconds: safeNonNeg(baseStat.totalListenedSeconds) + safeEventSeconds,
+    bestCoveragePct: Math.max(safePct(baseStat.bestCoveragePct), safeEventPct),
     lastCoveragePct: safeEventPct,
     lastListenedAt: safeNow,
-    lastCompletedAt: event.completed ? safeNow : existing.lastCompletedAt,
+    lastCompletedAt: event.completed ? safeNow : prevLastCompleted,
   };
 
   return {

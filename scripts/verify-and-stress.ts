@@ -15774,6 +15774,70 @@ async function main() {
     assert.equal(xuanStyle?.nameZhHant, '素雅宣紙');
   });
 
+  await runSection('295. Sprint 203 — CheckIn Standing-Max/Finite Notes, zh-Hant Nutrition OCR, Prototype-Safe Craving/Scripture Stats & O(log N) Reader', () => {
+    const autoStanding = deriveAutoCheckInState({
+      today: '2026-12-17',
+      practiceRecords: [
+        { id: 'st1', date: '2026-12-17', timestamp: 1700000000000, type: 'standing_meditation', duration: 15, merit: 0 },
+      ],
+      waterRecords: [],
+      existingCheckIn: {
+        id: 'chk1',
+        date: '2026-12-17',
+        completed: true,
+        brokeAfterNoon: false,
+        checkInTime: 1700000000000,
+        standingMeditation: true,
+        standingMeditationMinutes: 30,
+      },
+    });
+    assert.equal(autoStanding.standingMeditationMinutes, 30);
+
+    const safeNotes = mergeAutoPracticeIntoNotes(
+      undefined,
+      {
+        meditation: true,
+        meditationMinutes: Number.POSITIVE_INFINITY,
+        standingMeditation: true,
+        standingMeditationMinutes: Number.POSITIVE_INFINITY,
+      },
+      'zh'
+    );
+    assert.ok(safeNotes && !safeNotes.includes('Infinity') && !safeNotes.includes('NaN'));
+
+    const hantOcr = parseChineseNutritionLabelText(
+      '營養標示\n熱量 280千卡\n蛋白質 14克\n碳水化合物 30克\n鈉 420毫克'
+    );
+    assert.ok(hantOcr);
+    assert.equal(hantOcr?.calories, 280);
+    assert.equal(hantOcr?.proteinGrams, 14);
+    assert.equal(hantOcr?.sodiumMg, 420);
+
+    const badTriggerTide = analyzeCravingTide([
+      { trigger: 'toString' as any, hour: 21, survived: true } as any,
+    ]);
+    assert.equal(badTriggerTide.totalEvents, 1);
+    assert.ok(badTriggerTide.dominantTrigger && typeof badTriggerTide.dominantTrigger.id === 'string');
+
+    const safeMap = applyScripturePassResult(
+      {},
+      { trackId: 'constructor' as any, completed: true, coveragePct: 100, listenedSeconds: 60 }
+    );
+    assert.equal(Object.prototype.hasOwnProperty.call(safeMap, 'constructor'), false);
+
+    const syntheticLines = Array.from({ length: 500 }, (_, i) => ({
+      index: i,
+      text: `Line ${i}`,
+      startRatio: i / 500,
+      endRatio: (i + 1) / 500,
+    }));
+    assert.equal(getActiveTimedLineIndex(syntheticLines, 0, 500000), 0);
+    assert.equal(getActiveTimedLineIndex(syntheticLines, 125000, 500000), 125);
+    assert.equal(getActiveTimedLineIndex(syntheticLines, 250000, 500000), 250);
+    assert.equal(getActiveTimedLineIndex(syntheticLines, 375000, 500000), 375);
+    assert.equal(getActiveTimedLineIndex(syntheticLines, 499500, 500000), 499);
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
