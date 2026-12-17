@@ -26698,6 +26698,30 @@ async function main() {
     }
   );
 
+  // 561. Dynamic Type Bounds on Core Fasting & Meditation Countdowns
+  await runSection(
+    '561. Dynamic Type Bounds on Core Fasting & Meditation Countdowns',
+    async () => {
+      const fastingCardSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/FastingTimerCard.tsx'), 'utf8');
+      const medSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/MeditationScreen.tsx'), 'utf8');
+      const incenseSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/IncenseBurnTimer.tsx'), 'utf8');
+
+      assert.ok(
+        (fastingCardSrc.match(/maxFontSizeMultiplier=\{1\.2\}/g) || []).length >= 5 &&
+          (fastingCardSrc.match(/maxFontSizeMultiplier=\{1\.25\}/g) || []).length >= 3,
+        'FastingTimerCard missing Dynamic Type bounds on countdown digits or units'
+      );
+      assert.ok(
+        medSrc.includes('styles.timerValue') && medSrc.includes('maxFontSizeMultiplier={1.2}'),
+        'MeditationScreen missing Dynamic Type bound on timerValue'
+      );
+      assert.ok(
+        incenseSrc.includes('maxFontSizeMultiplier={1.25}'),
+        'IncenseBurnTimer missing maxFontSizeMultiplier={1.25}'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

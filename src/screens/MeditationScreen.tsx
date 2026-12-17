@@ -4000,7 +4000,7 @@ export const MeditationScreen: React.FC = React.memo(() => {
                   isZh={isZh}
                 />
               ) : (
-                <Text style={[styles.timerValue, { color: colors.primary }]}>{formatTime(timeLeft)}</Text>
+                <Text style={[styles.timerValue, { color: colors.primary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.2}>{formatTime(timeLeft)}</Text>
               )}
               <Text style={[styles.timerLabel, { color: colors.textSecondary, marginBottom: vs(8) }]}>
                 {getMeditatingLabel()}

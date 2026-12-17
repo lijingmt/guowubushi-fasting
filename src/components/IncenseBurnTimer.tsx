@@ -216,6 +216,7 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = React.memo(({
 
       <Text
         numberOfLines={2}
+        maxFontSizeMultiplier={1.25}
         style={{
           fontSize: fs(12),
           fontWeight: '700',

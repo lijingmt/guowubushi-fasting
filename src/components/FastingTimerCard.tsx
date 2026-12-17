@@ -386,18 +386,18 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
         {activeFasting ? (
           <View style={styles.timerContainer}>
             <View style={styles.timeSection}>
-              <Text style={[styles.timeValue, { color: colors.primary }]}>{formatTime(timeLeft.hours)}</Text>
-              <Text style={[styles.timeLabel, { color: colors.textSecondary }]}>{getHoursLabel()}</Text>
+              <Text style={[styles.timeValue, { color: colors.primary }]} maxFontSizeMultiplier={1.2}>{formatTime(timeLeft.hours)}</Text>
+              <Text style={[styles.timeLabel, { color: colors.textSecondary }]} maxFontSizeMultiplier={1.25}>{getHoursLabel()}</Text>
             </View>
-            <Text style={[styles.timeSeparator, { color: colors.text }]}>:</Text>
+            <Text style={[styles.timeSeparator, { color: colors.text }]} maxFontSizeMultiplier={1.2}>:</Text>
             <View style={styles.timeSection}>
-              <Text style={[styles.timeValue, { color: colors.primary }]}>{formatTime(timeLeft.minutes)}</Text>
-              <Text style={[styles.timeLabel, { color: colors.textSecondary }]}>{getMinutesLabel()}</Text>
+              <Text style={[styles.timeValue, { color: colors.primary }]} maxFontSizeMultiplier={1.2}>{formatTime(timeLeft.minutes)}</Text>
+              <Text style={[styles.timeLabel, { color: colors.textSecondary }]} maxFontSizeMultiplier={1.25}>{getMinutesLabel()}</Text>
             </View>
-            <Text style={[styles.timeSeparator, { color: colors.text }]}>:</Text>
+            <Text style={[styles.timeSeparator, { color: colors.text }]} maxFontSizeMultiplier={1.2}>:</Text>
             <View style={styles.timeSection}>
-              <Text style={[styles.timeValue, { color: colors.primary }]}>{formatTime(timeLeft.seconds)}</Text>
-              <Text style={[styles.timeLabel, { color: colors.textSecondary }]}>{getSecondsLabel()}</Text>
+              <Text style={[styles.timeValue, { color: colors.primary }]} maxFontSizeMultiplier={1.2}>{formatTime(timeLeft.seconds)}</Text>
+              <Text style={[styles.timeLabel, { color: colors.textSecondary }]} maxFontSizeMultiplier={1.25}>{getSecondsLabel()}</Text>
             </View>
           </View>
         ) : (
