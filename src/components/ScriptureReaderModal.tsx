@@ -236,7 +236,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
         rl.isDualColumn && { marginHorizontal: 0, marginTop: 0, marginBottom: vs(10) },
       ]}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1, flexShrink: 1, minWidth: 120 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1, flexShrink: 1, minWidth: 0 }}>
         <ZenIcon name="subtitle" size={16} color={colors.primary} />
         <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.text, flexShrink: 1 }}>
           {isHant
@@ -526,11 +526,12 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
               paddingHorizontal: rl.horizontalPadding,
               paddingBottom: rl.isCompactHeight ? vs(6) : vs(10),
             },
+            rl.isNarrowCover && { flexWrap: 'wrap', rowGap: vs(6) },
           ]}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1, flexShrink: 1, minWidth: 120 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1, flexShrink: 1, minWidth: rl.isNarrowCover ? '100%' : 0 }}>
             <ZenIcon name="scroll" size={20} color={colors.primary} />
-            <View style={{ flex: 1, flexShrink: 1 }}>
+            <View style={{ flex: 1, flexShrink: 1, minWidth: 0 }}>
               <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
                 {isZh ? doc.titleZh : `${doc.titleZh} · ${tx(language, doc.titleEn)}`}
               </Text>
@@ -539,7 +540,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
               </Text>
             </View>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', flexShrink: 0, gap: rs(6) }}>
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityState={{ selected: readerTab === 'notes' }}
@@ -551,13 +552,19 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
               }}
               style={[
                 styles.closeBtn,
+                rl.isNarrowCover && { paddingHorizontal: rs(9) },
                 {
                   backgroundColor: readerTab === 'notes' ? '#A93226' : colors.backgroundSecondary,
                   borderColor: readerTab === 'notes' ? '#A93226' : colors.border,
                 },
               ]}
             >
-              <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: readerTab === 'notes' ? '#FFF' : colors.text }}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                style={{ fontSize: fs(11.5), fontWeight: '700', color: readerTab === 'notes' ? '#FFF' : colors.text }}
+              >
                 {isZh ? `朱批(${verseNotes.length})` : txf(language, "Notes({0})", verseNotes.length)}
               </Text>
             </TouchableOpacity>
@@ -570,9 +577,14 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                   Haptics.selectionAsync().catch(() => {});
                   onOpenAudioGuide(trackId);
                 }}
-                style={[styles.closeBtn, { backgroundColor: safeHexAlpha(colors.primary, '14'), borderColor: colors.primary }]}
+                style={[styles.closeBtn, rl.isNarrowCover && { paddingHorizontal: rs(9) }, { backgroundColor: safeHexAlpha(colors.primary, '14'), borderColor: colors.primary }]}
               >
-                <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}
+                >
                   {isHant ? '🎧 導讀' : isZh ? '🎧 导读' : tx(language, "🎧 Guide")}
                 </Text>
               </TouchableOpacity>
@@ -586,9 +598,14 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                   Haptics.selectionAsync().catch(() => {});
                   onOpenVerseSeal(trackId);
                 }}
-                style={[styles.closeBtn, { backgroundColor: safeHexAlpha(colors.primary, '16'), borderColor: colors.primary }]}
+                style={[styles.closeBtn, rl.isNarrowCover && { paddingHorizontal: rs(9) }, { backgroundColor: safeHexAlpha(colors.primary, '16'), borderColor: colors.primary }]}
               >
-                <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}
+                >
                   {isZh ? '一偈' : tx(language, "Insight")}
                 </Text>
               </TouchableOpacity>
@@ -601,9 +618,14 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                 Haptics.selectionAsync().catch(() => {});
                 onClose();
               }}
-              style={[styles.closeBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+              style={[styles.closeBtn, rl.isNarrowCover && { paddingHorizontal: rs(9) }, { backgroundColor: colors.card, borderColor: colors.border }]}
             >
-              <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.text }}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                style={{ fontSize: fs(13), fontWeight: '700', color: colors.text }}
+              >
                 {isHant ? '關閉' : isZh ? '关闭' : tx(language, "Close")}
               </Text>
             </TouchableOpacity>

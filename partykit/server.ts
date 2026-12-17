@@ -1519,9 +1519,10 @@ export default class FastingServer implements Party.Server {
 
   cleanupStaleOnlineUsers() {
     const now = Date.now();
+    const activeUserIds = new Set(Object.values(this.state.connectionUsers));
     let changed = false;
     for (const [userId, user] of Object.entries(this.state.onlineUsers)) {
-      if (now - user.startedAt > ONLINE_STALE_MS && !this.hasActiveConnectionForUser(userId)) {
+      if (now - user.startedAt > ONLINE_STALE_MS && !activeUserIds.has(userId)) {
         delete this.state.onlineUsers[userId];
         changed = true;
       }

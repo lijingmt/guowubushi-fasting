@@ -22587,6 +22587,32 @@ async function main() {
     }
   );
 
+  await runSection(
+    '429. Sprint 337 — PartyKit O(N) Stale Online Cleanup & ScriptureReaderModal Narrow-Cover Header Wrap/Fit',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const pkServerSrc = fs.readFileSync(
+        path.join(repoRoot, 'partykit/server.ts'),
+        'utf8'
+      );
+      const srSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/ScriptureReaderModal.tsx'),
+        'utf8'
+      );
+
+      assert.ok(
+        pkServerSrc.includes('const activeUserIds = new Set(Object.values(this.state.connectionUsers));') &&
+          pkServerSrc.includes('!activeUserIds.has(userId)')
+      );
+      assert.ok(
+        srSrc.includes("rl.isNarrowCover && { flexWrap: 'wrap', rowGap: vs(6) }") &&
+          srSrc.includes("minWidth: rl.isNarrowCover ? '100%' : 0") &&
+          srSrc.includes('adjustsFontSizeToFit') &&
+          srSrc.includes('flexShrink: 1, minWidth: 0')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
