@@ -78,14 +78,18 @@ export function createScriptureVow(
   statsMap: ScriptureListeningStatsMap | null | undefined,
   nowMs: number = Date.now()
 ): ScriptureVow {
-  const rawBase = statsMap?.[trackId]?.completedCount;
+  const rawBase =
+    statsMap && typeof trackId === 'string' && Object.prototype.hasOwnProperty.call(statsMap, trackId)
+      ? statsMap[trackId]?.completedCount
+      : 0;
   const baselineCount =
     typeof rawBase === 'number' && Number.isFinite(rawBase) && rawBase >= 0 ? Math.floor(rawBase) : 0;
+  const safeTarget: 7 | 21 | 108 = targetPasses === 21 ? 21 : targetPasses === 108 ? 108 : 7;
   const safeNow = Number.isFinite(nowMs) ? nowMs : Date.now();
   return {
-    id: `vow_${trackId}_${targetPasses}_${safeNow}`,
+    id: `vow_${trackId}_${safeTarget}_${safeNow}`,
     trackId,
-    targetPasses,
+    targetPasses: safeTarget,
     baselineCount,
     createdAt: safeNow,
   };
@@ -95,7 +99,10 @@ export function computeVowProgress(
   vow: ScriptureVow,
   statsMap: ScriptureListeningStatsMap | null | undefined
 ): VowProgressSnapshot {
-  const rawTotal = vow?.trackId ? statsMap?.[vow.trackId]?.completedCount : 0;
+  const rawTotal =
+    vow?.trackId && statsMap && Object.prototype.hasOwnProperty.call(statsMap, vow.trackId)
+      ? statsMap[vow.trackId]?.completedCount
+      : 0;
   const currentTotal =
     typeof rawTotal === 'number' && Number.isFinite(rawTotal) && rawTotal >= 0 ? Math.floor(rawTotal) : 0;
   const baselineCount =

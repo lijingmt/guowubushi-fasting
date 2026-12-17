@@ -161,8 +161,9 @@ export function getCourseLessonForProgress(
     Math.min(FOURTEEN_DAY_LESSONS.length - 1, Math.max(safeCompleted, safeStreak))
   );
   const lesson = FOURTEEN_DAY_LESSONS[idx];
-  const isHant = language === 'zh-Hant';
-  const isZh = language === 'zh' || isHant;
+  const rawLang = typeof language === 'string' ? language.trim() : '';
+  const isHant = rawLang === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(rawLang);
+  const isZh = rawLang === 'zh' || isHant || /^zh(?:[-_]|$)/i.test(rawLang);
   return {
     lesson,
     totalDays: FOURTEEN_DAY_LESSONS.length,

@@ -16613,6 +16613,54 @@ async function main() {
     assert.ok(goOnlineMatches && goOfflineMatches, 'SocialContext.tsx missing !userId guard in goOnline/goOffline');
   });
 
+  await runSection('306. Sprint 214 — MeditationVoiceScript Proto/Regional Fix, TempleAffiliation Sanitization, ScriptureLiturgy Guards & Breathwork/Course Parity', async () => {
+    // 1) meditationVoiceScript.ts: prototype-key safety, regional zh-TW parity, array guard
+    assert.equal(getVoiceGuideUiStrings('toString' as any).testBtn, 'Test');
+    assert.equal(getVoiceGuideUiStrings('zh-TW' as any).testBtn, '試聽');
+    assert.equal(
+      getMeditationVoiceClipUrl({ mode: 'standard', stageIndex: 0, language: 'constructor' as any }).includes('/en/'),
+      true
+    );
+    assert.equal(resolveVoiceAssetLanguageKey('zh-TW' as any), 'zh-Hant');
+    assert.equal(pickBestVoiceFromList('bad' as any, 'en-US'), undefined);
+
+    // 2) templeAffiliation.ts: empty/bidi-only siteDisplayName rejection & regional zh-TW/es-MX parity
+    assert.equal(
+      formatTempleAffiliationBadge({ role: 'resident', siteId: 's1', updatedAt: 1 }, '  \u200B  ', 'en'),
+      null
+    );
+    assert.equal(
+      formatTempleAffiliationBadge({ role: 'resident', siteId: 's1', updatedAt: 1 }, '靈隱寺', 'zh-TW' as any)?.includes('本寺歸屬修行人'),
+      true
+    );
+    assert.equal(
+      getTempleAffiliationCopy('zh-TW' as any).sectionTitle,
+      '🧘 寺院修行人身份標注'
+    );
+    assert.equal(
+      formatTempleAffiliationBadge({ role: 'resident', siteId: 's1', updatedAt: 1 }, 'Shaolin', 'es-MX' as any)?.includes('Residente del Templo'),
+      true
+    );
+
+    // 3) scriptureLiturgy.ts: proto-key lookup & invalid targetPasses clamp
+    const vowSafe = createScriptureVow('toString' as any, Number.NaN as any, {});
+    assert.equal(vowSafe.targetPasses, 7);
+    assert.equal(vowSafe.baselineCount, 0);
+    const progSafe = computeVowProgress(
+      { id: 'v', trackId: 'constructor' as any, targetPasses: 7, baselineCount: 0, createdAt: 1 },
+      {}
+    );
+    assert.equal(progSafe.completed, 0);
+
+    // 4) breathworkStudio.ts & fourteenDayCourse.ts: regional zh-TW/es-MX parity
+    assert.equal(computeBreathVisualStep(0, 'dao_408', 'zh-TW' as any).label.includes('緩緩吸氣'), true);
+    assert.equal(computeBreathVisualStep(0, 'dao_408', 'es-MX' as any).label.includes('Inhala'), true);
+    assert.equal(
+      getCourseLessonForProgress(1, 1, 'zen', 'zh-TW' as any).badgeText.includes('14日過午定慧課'),
+      true
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

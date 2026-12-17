@@ -135,6 +135,19 @@ export const CUSTOM_STATUS_PRESETS: readonly CustomStatusPreset[] = [
 
 const INVISIBLE_STRIP_REGEX = /[\u200B-\u200D\u2060\uFEFF\u202A-\u202E\u2066-\u2069]/g;
 
+const isHantLang = (lang: unknown): boolean => {
+  const s = typeof lang === 'string' ? lang.trim() : '';
+  return s === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(s);
+};
+const isZhLang = (lang: unknown): boolean => {
+  const s = typeof lang === 'string' ? lang.trim() : '';
+  return s === 'zh' || isHantLang(s) || /^zh(?:[-_]|$)/i.test(s);
+};
+const isEsLang = (lang: unknown): boolean => {
+  const s = typeof lang === 'string' ? lang.trim() : '';
+  return s === 'es' || /^es[-_]/i.test(s);
+};
+
 export function normalizeDharmaTitle(raw?: string): string | undefined {
   if (typeof raw !== 'string') return undefined;
   const cleaned = raw.replace(INVISIBLE_STRIP_REGEX, '').trim().replace(/\s+/g, ' ');
@@ -179,16 +192,19 @@ export function formatTempleAffiliationBadge(
 ): string | null {
   if (!isValidTempleAffiliation(affiliation)) return null;
   const title = normalizeDharmaTitle(affiliation.dharmaTitle);
+  const hant = isHantLang(language);
+  const zh = isZhLang(language);
+  const es = isEsLang(language);
 
   if (affiliation.role === 'home_lay') {
     const meta = getTempleAffiliationRoleMeta('home_lay');
-    if (language === 'zh-Hant') {
+    if (hant) {
       return `${meta.icon} ${meta.labelZhHant}${title ? `（${title}）` : ''}`;
     }
-    if (language === 'zh') {
+    if (zh) {
       return `${meta.icon} ${meta.labelZh}${title ? `（${title}）` : ''}`;
     }
-    if (language === 'es') {
+    if (es) {
       return `${meta.icon} ${meta.labelEs}${title ? ` (${title})` : ''}`;
     }
     return `${meta.icon} ${meta.labelEn}${title ? ` (${title})` : ''}`;
@@ -197,23 +213,25 @@ export function formatTempleAffiliationBadge(
   if (affiliation.role === 'custom') {
     const status = normalizeCustomStatus(affiliation.customStatus);
     if (!status) return null;
-    const isZhLoc = language === 'zh' || language === 'zh-Hant';
-    return `✍️ ${status}${title ? (isZhLoc ? `（${title}）` : ` (${title})`) : ''}`;
+    return `✍️ ${status}${title ? (zh ? `（${title}）` : ` (${title})`) : ''}`;
   }
 
-  if (!siteDisplayName) return null;
+  const cleanSite = typeof siteDisplayName === 'string'
+    ? siteDisplayName.replace(INVISIBLE_STRIP_REGEX, '').trim()
+    : '';
+  if (!cleanSite) return null;
   const meta = getTempleAffiliationRoleMeta(affiliation.role);
 
-  if (language === 'zh-Hant') {
-    return `${meta.icon} ${siteDisplayName} · ${meta.labelZhHant}${title ? `（${title}）` : ''}`;
+  if (hant) {
+    return `${meta.icon} ${cleanSite} · ${meta.labelZhHant}${title ? `（${title}）` : ''}`;
   }
-  if (language === 'zh') {
-    return `${meta.icon} ${siteDisplayName} · ${meta.labelZh}${title ? `（${title}）` : ''}`;
+  if (zh) {
+    return `${meta.icon} ${cleanSite} · ${meta.labelZh}${title ? `（${title}）` : ''}`;
   }
-  if (language === 'es') {
-    return `${meta.icon} ${siteDisplayName} · ${meta.labelEs}${title ? ` (${title})` : ''}`;
+  if (es) {
+    return `${meta.icon} ${cleanSite} · ${meta.labelEs}${title ? ` (${title})` : ''}`;
   }
-  return `${meta.icon} ${siteDisplayName} · ${meta.labelEn}${title ? ` (${title})` : ''}`;
+  return `${meta.icon} ${cleanSite} · ${meta.labelEn}${title ? ` (${title})` : ''}`;
 }
 
 export interface TempleAffiliationCopy {
@@ -236,7 +254,7 @@ export interface TempleAffiliationCopy {
 }
 
 export function getTempleAffiliationCopy(language: Language): TempleAffiliationCopy {
-  if (language === 'zh-Hant') {
+  if (isHantLang(language)) {
     return {
       sectionTitle: '🧘 寺院修行人身份標注',
       sectionHint: '若您為本寺常住/修行人或行腳掛單和尚，可於下方點選歸屬或掛單此寺（再次點擊取消）',
@@ -256,7 +274,7 @@ export function getTempleAffiliationCopy(language: Language): TempleAffiliationC
       modalTitle: '修行身份與狀態設定',
     };
   }
-  if (language === 'zh') {
+  if (isZhLang(language)) {
     return {
       sectionTitle: '🧘 寺院修行人身份标注',
       sectionHint: '若您为本寺常住/修行人或行脚挂单和尚，可在下方点击归属或挂单此寺（再次点击可取消）',
@@ -276,7 +294,7 @@ export function getTempleAffiliationCopy(language: Language): TempleAffiliationC
       modalTitle: '修行身份与状态设置',
     };
   }
-  if (language === 'es') {
+  if (isEsLang(language)) {
     return {
       sectionTitle: '🧘 Afiliación de Practicante en el Templo',
       sectionHint: 'Marca este templo como tu residencia habitual o estancia temporal como monje huésped.',

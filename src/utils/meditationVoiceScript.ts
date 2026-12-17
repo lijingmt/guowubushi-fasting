@@ -20,6 +20,21 @@ export const LANGUAGE_TO_BCP47: Record<Language, string> = {
   th: 'th-TH',
 };
 
+function resolveVoiceLanguage(language: unknown): Language {
+  const raw = typeof language === 'string' ? language.trim() : '';
+  if (!raw) return 'en';
+  if (Object.prototype.hasOwnProperty.call(LANGUAGE_TO_BCP47, raw)) {
+    return raw as Language;
+  }
+  if (/^zh[-_](?:hant|tw|hk|mo)\b/i.test(raw)) return 'zh-Hant';
+  if (/^zh(?:[-_]|$)/i.test(raw)) return 'zh';
+  const base = raw.toLowerCase().split(/[-_]/)[0];
+  if (Object.prototype.hasOwnProperty.call(LANGUAGE_TO_BCP47, base)) {
+    return base as Language;
+  }
+  return 'en';
+}
+
 export interface SpeechVoiceCandidate {
   identifier: string;
   name?: string;
@@ -34,7 +49,7 @@ export function pickBestVoiceFromList(
   voices: SpeechVoiceCandidate[],
   bcp47Locale: string
 ): string | undefined {
-  if (!voices || voices.length === 0 || !bcp47Locale || typeof bcp47Locale !== 'string') {
+  if (!Array.isArray(voices) || voices.length === 0 || !bcp47Locale || typeof bcp47Locale !== 'string') {
     return undefined;
   }
   const targetLower = bcp47Locale.replace(/_/g, '-').toLowerCase();
@@ -238,7 +253,7 @@ const VOICE_UI_BY_LANG: Record<Language, VoiceGuideUiStrings> = {
 };
 
 export function getVoiceGuideUiStrings(language: Language): VoiceGuideUiStrings {
-  return VOICE_UI_BY_LANG[language] || VOICE_UI_BY_LANG.en;
+  return VOICE_UI_BY_LANG[resolveVoiceLanguage(language)];
 }
 
 export type ChineseVoiceDialect =
@@ -276,19 +291,20 @@ export const CHINESE_VOICE_DIALECTS: readonly ChineseVoiceDialectOption[] = [
 ];
 
 export function getDefaultChineseVoiceDialect(language: Language): ChineseVoiceDialect {
-  return language === 'zh-Hant' ? 'taiwan' : 'mandarin';
+  return resolveVoiceLanguage(language) === 'zh-Hant' ? 'taiwan' : 'mandarin';
 }
 
 export function resolveVoiceAssetLanguageKey(
   language: Language,
   dialect?: ChineseVoiceDialect
 ): string {
-  if (language === 'zh' || language === 'zh-Hant') {
-    const resolvedId = dialect ?? getDefaultChineseVoiceDialect(language);
+  const safeLang = resolveVoiceLanguage(language);
+  if (safeLang === 'zh' || safeLang === 'zh-Hant') {
+    const resolvedId = dialect ?? getDefaultChineseVoiceDialect(safeLang);
     const hit = CHINESE_VOICE_DIALECTS.find((d) => d.id === resolvedId);
     if (hit) return hit.assetKeyPrefix;
   }
-  return language;
+  return safeLang;
 }
 
 export const VOICE_CDN_BASE_URL = 'https://guowubushi.net/voice/v1';
@@ -328,7 +344,7 @@ export function getMeditationVoiceClipUrl(params: {
   language: Language;
   cantongqiHour?: number;
 }): string {
-  const safeLang: Language = LANGUAGE_TO_BCP47[params.language] ? params.language : 'en';
+  const safeLang = resolveVoiceLanguage(params.language);
   const key = getMeditationVoiceClipKey({ ...params, language: safeLang });
   return `${VOICE_CDN_BASE_URL}/${safeLang}/${key}.mp3`;
 }
@@ -460,7 +476,8 @@ export function buildMeditationVoiceIntro(params: {
   cantongqiHour?: number;
   stageWoodenFishEnabled?: boolean;
 }): { text: string; bcp47Locale: string; clipKey: string; clipUrl: string } {
-  const bcp47Locale = LANGUAGE_TO_BCP47[params.language] || 'en-US';
+  const safeLang = resolveVoiceLanguage(params.language);
+  const bcp47Locale = LANGUAGE_TO_BCP47[safeLang];
   const modeMeta = getMeditationModeMeta(params.mode);
   const hour =
     typeof params.cantongqiHour === 'number' && Number.isFinite(params.cantongqiHour)
@@ -469,18 +486,18 @@ export function buildMeditationVoiceIntro(params: {
   const clipKey = getMeditationVoiceClipKey({
     mode: params.mode,
     stageIndex: 0,
-    language: params.language,
+    language: safeLang,
     cantongqiHour: hour,
   });
   const clipUrl = getMeditationVoiceClipUrl({
     mode: params.mode,
     stageIndex: 0,
-    language: params.language,
+    language: safeLang,
     cantongqiHour: hour,
   });
 
-  if (params.language !== 'zh' && params.language !== 'zh-Hant' && params.language !== 'en' && params.language !== 'es') {
-    const langFns = OTHER_LANG_INTROS[params.language];
+  if (safeLang !== 'zh' && safeLang !== 'zh-Hant' && safeLang !== 'en' && safeLang !== 'es') {
+    const langFns = OTHER_LANG_INTROS[safeLang];
     if (langFns) {
       const fn = langFns[params.mode] || langFns.standard;
       return { text: fn(), bcp47Locale, clipKey, clipUrl };
@@ -490,12 +507,12 @@ export function buildMeditationVoiceIntro(params: {
   if (params.mode === 'cantongqi_alchemy') {
     const entry = getCantongqiHourEntry(hour);
     const o = entry.outline;
-    if (params.language === 'zh' || params.language === 'zh-Hant') {
+    if (safeLang === 'zh' || safeLang === 'zh-Hant') {
       const step0 = o.stepsZh[0] || '';
       const text = `第一阶段，${step0}。双盘打坐要点：${o.postureZh}。呼吸要点：${o.breathDetailZh}。请盘腿双盘打坐，轻闭双眼，安心入定。`;
       return { text, bcp47Locale, clipKey, clipUrl };
     }
-    if (params.language === 'es') {
+    if (safeLang === 'es') {
       const step0 = o.stepsEs[0] || '';
       const text = `Etapa uno: ${step0}. Postura de loto completo: ${o.postureEs}. Respiración: ${o.breathDetailEs}. Siéntate con piernas cruzadas en loto completo, cierra los ojos suavemente y descansa en calma.`;
       return { text, bcp47Locale, clipKey, clipUrl };
@@ -507,11 +524,11 @@ export function buildMeditationVoiceIntro(params: {
 
   if (modeMeta.stages.length >= 1) {
     const s1 = modeMeta.stages[0];
-    if (params.language === 'zh' || params.language === 'zh-Hant') {
+    if (safeLang === 'zh' || safeLang === 'zh-Hant') {
       const text = `第一阶段，${s1.titleZh}。${s1.guidanceZh}`;
       return { text, bcp47Locale, clipKey, clipUrl };
     }
-    if (params.language === 'es') {
+    if (safeLang === 'es') {
       const text = `Etapa uno: ${s1.titleEs}. ${s1.guidanceEs}`;
       return { text, bcp47Locale, clipKey, clipUrl };
     }
@@ -520,7 +537,7 @@ export function buildMeditationVoiceIntro(params: {
   }
 
   // Standard cross-legged lotus meditation
-  if (params.language === 'zh' || params.language === 'zh-Hant') {
+  if (safeLang === 'zh' || safeLang === 'zh-Hant') {
     return {
       text: '现在开始盘腿打坐。请双盘打坐、端身正坐，双肩自然下沉，轻闭双眼，放下杂念，把注意力温柔地带回此刻一呼一吸之间。',
       bcp47Locale,
@@ -528,7 +545,7 @@ export function buildMeditationVoiceIntro(params: {
       clipUrl,
     };
   }
-  if (params.language === 'es') {
+  if (safeLang === 'es') {
     return {
       text: 'Comenzamos la meditación con piernas cruzadas en postura de loto completo. Mantén la espalda erguida y relajada, cierra los ojos suavemente y descansa tu atención en cada respiración.',
       bcp47Locale,
@@ -751,28 +768,29 @@ export function buildStageTransitionVoiceCue(params: {
   const idx = Math.floor(params.stageIndex);
   if (idx < 1 || idx > 3) return null;
 
-  const bcp47Locale = LANGUAGE_TO_BCP47[params.language] || 'en-US';
+  const safeLang = resolveVoiceLanguage(params.language);
+  const bcp47Locale = LANGUAGE_TO_BCP47[safeLang];
   const stageNum = idx + 1;
   const clipKey = getMeditationVoiceClipKey({
     mode: params.mode,
     stageIndex: idx,
-    language: params.language,
+    language: safeLang,
     cantongqiHour: params.cantongqiHour,
   });
   const clipUrl = getMeditationVoiceClipUrl({
     mode: params.mode,
     stageIndex: idx,
-    language: params.language,
+    language: safeLang,
     cantongqiHour: params.cantongqiHour,
   });
 
   if (
-    params.language !== 'zh' &&
-    params.language !== 'zh-Hant' &&
-    params.language !== 'en' &&
-    params.language !== 'es'
+    safeLang !== 'zh' &&
+    safeLang !== 'zh-Hant' &&
+    safeLang !== 'en' &&
+    safeLang !== 'es'
   ) {
-    const modeCues = OTHER_LANG_STAGE_CUES[params.language]?.[params.mode];
+    const modeCues = OTHER_LANG_STAGE_CUES[safeLang]?.[params.mode];
     const cue = modeCues?.[idx - 1];
     return cue ? { text: cue, bcp47Locale, clipKey, clipUrl } : null;
   }
@@ -784,7 +802,7 @@ export function buildStageTransitionVoiceCue(params: {
         : 12;
     const entry = getCantongqiHourEntry(hour);
     const o = entry.outline;
-    if (params.language === 'zh' || params.language === 'zh-Hant') {
+    if (safeLang === 'zh' || safeLang === 'zh-Hant') {
       return {
         text: `进入第${stageNum}阶段。${o.stepsZh[idx] || o.stepsZh[0] || ''}`,
         bcp47Locale,
@@ -792,7 +810,7 @@ export function buildStageTransitionVoiceCue(params: {
         clipUrl,
       };
     }
-    if (params.language === 'es') {
+    if (safeLang === 'es') {
       return {
         text: `Etapa ${stageNum}. ${o.stepsEs[idx] || o.stepsEs[0] || ''}`,
         bcp47Locale,
@@ -812,7 +830,7 @@ export function buildStageTransitionVoiceCue(params: {
   const stage = modeMeta.stages[idx];
   if (!stage) return null;
 
-  if (params.language === 'zh' || params.language === 'zh-Hant') {
+  if (safeLang === 'zh' || safeLang === 'zh-Hant') {
     return {
       text: `进入第${stageNum}阶段，${stage.titleZh}。${stage.guidanceZh}`,
       bcp47Locale,
@@ -820,7 +838,7 @@ export function buildStageTransitionVoiceCue(params: {
       clipUrl,
     };
   }
-  if (params.language === 'es') {
+  if (safeLang === 'es') {
     return {
       text: `Etapa ${stageNum}: ${stage.titleEs}. ${stage.guidanceEs}`,
       bcp47Locale,

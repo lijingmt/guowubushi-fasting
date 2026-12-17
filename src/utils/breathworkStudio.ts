@@ -124,9 +124,10 @@ export function computeBreathVisualStep(
   const cycle = proto.inhaleSec + proto.holdInSec + proto.exhaleSec + proto.holdOutSec;
   const safeElapsed = Number.isFinite(elapsedSec) ? Math.max(0, Math.floor(elapsedSec)) : 0;
   const s = safeElapsed % Math.max(1, cycle);
-  const isHant = language === 'zh-Hant';
-  const isZh = language === 'zh' || isHant;
-  const isEs = language === 'es';
+  const rawLang = typeof language === 'string' ? language.trim() : '';
+  const isHant = rawLang === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(rawLang);
+  const isZh = rawLang === 'zh' || isHant || /^zh(?:[-_]|$)/i.test(rawLang);
+  const isEs = rawLang === 'es' || /^es[-_]/i.test(rawLang);
   const safeInhale = Math.max(1, proto.inhaleSec);
   const safeExhale = Math.max(1, proto.exhaleSec);
 
