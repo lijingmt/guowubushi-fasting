@@ -48,6 +48,7 @@ const inFlightIntlDownloads = new Map<string, Promise<string | null>>();
 const inFlightIntlProgress = new Map<string, Set<(pct: number) => void>>();
 const cachedDownloadedIntlFiles = new Set<string>();
 const refreshedIntlLangs = new Set<IntlClassicLanguage>();
+const inFlightBgRefreshes = new Map<IntlClassicLanguage, Promise<void>>();
 
 function isPlainStringMap(val: unknown): val is Record<string, string> {
   return Boolean(val && typeof val === 'object' && !Array.isArray(val));
@@ -68,7 +69,7 @@ function sanitizeTextMap(val: unknown): Record<string, string> {
 }
 
 async function writeJsonAtomic(filePath: string, data: unknown): Promise<void> {
-  const tmpPath = `${filePath}.tmp`;
+  const tmpPath = `${filePath}.${Date.now()}.${Math.random().toString(36).slice(2, 6)}.tmp`;
   try {
     await FileSystem.deleteAsync(tmpPath, { idempotent: true });
     await FileSystem.writeAsStringAsync(tmpPath, JSON.stringify(data));
@@ -106,7 +107,7 @@ async function readCachedIntlClassics(lang: IntlClassicLanguage): Promise<Loaded
 async function fetchAndCacheRemoteIntl(
   lang: IntlClassicLanguage,
   existingTexts?: Record<string, string>
-): Promise<LoadedIntlClassics | null> {
+): Promise<(LoadedIntlClassics & { textsFetched: boolean }) | null> {
   const [remoteManifest, remoteTexts] = await Promise.all([
     fetchJsonWithTimeout<{ tracks?: IntlClassicTrack[] }>(
       `${INTL_RELEASE_BASE}/intl-manifest-${lang}.json`
@@ -136,7 +137,7 @@ async function fetchAndCacheRemoteIntl(
       await writeJsonAtomic(textsCacheFile, mergedTexts);
     }
   }
-  return { lang, tracks: cleanedTracks, texts: mergedTexts };
+  return { lang, tracks: cleanedTracks, texts: mergedTexts, textsFetched: hasRemoteTexts };
 }
 
 async function ensureIntlDir(): Promise<void> {
@@ -202,12 +203,16 @@ export async function loadIntlClassicsForLanguage(
     // while refreshing remote manifest/texts once per session in the background.
     const cached = await readCachedIntlClassics(lang);
     if (cached) {
-      if (!refreshedIntlLangs.has(lang)) {
-        void fetchAndCacheRemoteIntl(lang, cached.texts)
+      if (!refreshedIntlLangs.has(lang) && !inFlightBgRefreshes.has(lang)) {
+        const bgJob = fetchAndCacheRemoteIntl(lang, cached.texts)
           .then((res) => {
-            if (res) refreshedIntlLangs.add(lang);
+            if (res?.textsFetched) refreshedIntlLangs.add(lang);
           })
-          .catch(() => {});
+          .catch(() => {})
+          .finally(() => {
+            inFlightBgRefreshes.delete(lang);
+          });
+        inFlightBgRefreshes.set(lang, bgJob);
       }
       return cached;
     }
@@ -215,8 +220,10 @@ export async function loadIntlClassicsForLanguage(
     // 2. Cold cache: fetch remote language-specific manifest & texts in parallel
     const remote = await fetchAndCacheRemoteIntl(lang);
     if (remote) {
-      refreshedIntlLangs.add(lang);
-      return remote;
+      if (remote.textsFetched) {
+        refreshedIntlLangs.add(lang);
+      }
+      return { lang: remote.lang, tracks: remote.tracks, texts: remote.texts };
     }
 
     // 3. Fallback to English release manifest if language manifest isn't published yet

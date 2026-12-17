@@ -16435,7 +16435,7 @@ async function main() {
         intlSrc.includes('async function writeJsonAtomic') &&
         intlSrc.includes('await FileSystem.moveAsync({ from: tmpPath, to: filePath })') &&
         intlSrc.includes('if (!url || !url.startsWith(TRUSTED_RELEASE_PREFIX)) return null;') &&
-        intlSrc.includes('if (res) refreshedIntlLangs.add(lang);'),
+        intlSrc.includes('if (res?.textsFetched) refreshedIntlLangs.add(lang);'),
       'intlClassicsSync.ts missing proto-safe map, atomic JSON write, trusted prefix check, or conditional refresh mark'
     );
 
@@ -21291,6 +21291,39 @@ async function main() {
       );
       assert.match(vitalitySrc, /headerRow:\s*\{[\s\S]*?gap:\s*rs\(8\)/);
       assert.match(vitalitySrc, /closeBtn:\s*\{[\s\S]*?flexShrink:\s*0/);
+    }
+  );
+
+  await runSection(
+    '396. Sprint 304 — Self-Healing Remote Classics Volume Sync & Deduplicated Intl Background Refresh',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const remoteSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/remoteClassicsRegistry.ts'),
+        'utf8'
+      );
+      assert.ok(remoteSrc.includes('`${fullPath}.${Date.now()}.'));
+      assert.ok(remoteSrc.includes('const failedVolTags = new Set<string>();'));
+      assert.ok(remoteSrc.includes('failedVolTags.add(vol.tag);'));
+      assert.ok(
+        remoteSrc.includes("updatedAt: prevUpdatedMap.get(v.tag) ?? ''")
+      );
+      assert.ok(
+        remoteSrc.includes('await writeJsonFile(INDEX_CACHE_FILE, indexToPersist);')
+      );
+
+      const intlSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/intlClassicsSync.ts'),
+        'utf8'
+      );
+      assert.ok(intlSrc.includes('`${filePath}.${Date.now()}.'));
+      assert.ok(
+        intlSrc.includes('const inFlightBgRefreshes = new Map<IntlClassicLanguage, Promise<void>>();')
+      );
+      assert.ok(intlSrc.includes('textsFetched: hasRemoteTexts'));
+      assert.ok(intlSrc.includes('if (res?.textsFetched) refreshedIntlLangs.add(lang);'));
+      assert.ok(intlSrc.includes('if (remote.textsFetched) {'));
     }
   );
 

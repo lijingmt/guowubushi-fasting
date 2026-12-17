@@ -89,7 +89,7 @@ async function readJsonFile<T>(filename: string): Promise<T | null> {
 async function writeJsonFile(filename: string, data: unknown): Promise<void> {
   if (!REGISTRY_DIR || Platform.OS === 'web') return;
   const fullPath = `${REGISTRY_DIR}${filename}`;
-  const tmpPath = `${fullPath}.tmp`;
+  const tmpPath = `${fullPath}.${Date.now()}.${Math.random().toString(36).slice(2, 6)}.tmp`;
   try {
     await ensureRegistryDir();
     await FileSystem.deleteAsync(tmpPath, { idempotent: true });
@@ -193,6 +193,7 @@ async function runSyncRemoteClassicsRegistry(): Promise<
   const nextTexts: Record<string, string> = Object.create(null);
   const seenIds = new Set<string>();
   let volumeCount = 0;
+  const failedVolTags = new Set<string>();
 
   for (const vol of remoteIndex.volumes) {
     if (!vol || !vol.tag || !isTrustedArchiveUrl(vol.manifestUrl)) continue;
@@ -214,6 +215,8 @@ async function runSyncRemoteClassicsRegistry(): Promise<
         manifestJson = fetched;
         await writeJsonFile(manifestFile, fetched);
         anyUpdated = true;
+      } else {
+        failedVolTags.add(vol.tag);
       }
     }
 
@@ -241,6 +244,8 @@ async function runSyncRemoteClassicsRegistry(): Promise<
             volTexts = fetchedTexts;
             await writeJsonFile(textsFile, fetchedTexts);
             anyUpdated = true;
+          } else {
+            failedVolTags.add(vol.tag);
           }
         }
         if (volTexts && typeof volTexts === 'object' && !Array.isArray(volTexts)) {
@@ -255,7 +260,18 @@ async function runSyncRemoteClassicsRegistry(): Promise<
     }
   }
 
-  await writeJsonFile(INDEX_CACHE_FILE, remoteIndex);
+  const indexToPersist: RemoteMasterRegistry =
+    failedVolTags.size === 0
+      ? remoteIndex
+      : {
+          ...remoteIndex,
+          volumes: remoteIndex.volumes.map((v) =>
+            v?.tag && failedVolTags.has(v.tag)
+              ? { ...v, updatedAt: prevUpdatedMap.get(v.tag) ?? '' }
+              : v
+          ),
+        };
+  await writeJsonFile(INDEX_CACHE_FILE, indexToPersist);
   return {
     tracks: nextTracks,
     texts: nextTexts,
