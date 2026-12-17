@@ -77,6 +77,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
     recordVitalityReset,
   } = useApp();
   const insets = useSafeAreaInsets();
+  const isHant = language === 'zh-Hant';
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
   const profile: VitalityProfile = settings.vitalityProfile || 'classic_male';
@@ -94,8 +95,22 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
   const [selectedIntention, setSelectedIntention] = useState<VitalityIntentionId>('deep_work');
   const [scriptureId, setScriptureId] = useState<ScriptureId>(DEFAULT_SCRIPTURE_ID);
   const [mokugyoTempo, setMokugyoTempo] = useState<MokugyoTempoId>(DEFAULT_MOKUGYO_TEMPO);
+  const [sealing, setSealing] = useState(false);
   const lastPhaseRef = useRef<string>('');
   const orbAnim = useRef(new Animated.Value(0)).current;
+  const orbAnimRef = useRef<Animated.CompositeAnimation | null>(null);
+  const sealingRef = useRef(false);
+  const completedRef = useRef(false);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      orbAnimRef.current?.stop();
+      orbAnimRef.current = null;
+    };
+  }, []);
 
   const snapshot = useMemo(
     () => getVitalityPhaseAt(elapsedSec, durationSec, profile),
@@ -105,42 +120,60 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
   const activeStages = VITALITY_STAGES;
 
   useEffect(() => {
+    let active = true;
     if (!visible) {
       setIsRunning(false);
       setElapsedSec(0);
       setStep('session');
+      setSealing(false);
+      sealingRef.current = false;
+      completedRef.current = false;
       lastPhaseRef.current = '';
+      orbAnimRef.current?.stop();
+      orbAnimRef.current = null;
       orbAnim.setValue(0);
     } else {
       setIsRunning(false);
       setElapsedSec(0);
       setStep(initialStep === 'seal' ? 'seal' : 'session');
+      setSealing(false);
+      sealingRef.current = false;
+      completedRef.current = false;
       void loadPersistedScripturePrefs().then((prefs) => {
+        if (!active || !isMountedRef.current) return;
         setScriptureId(prefs.scriptureId);
         setMokugyoTempo(prefs.mokugyoTempo);
       });
     }
+    return () => {
+      active = false;
+    };
   }, [visible, initialStep, orbAnim]);
 
   useEffect(() => {
     if (!visible || !isRunning || step !== 'session') return;
     const interval = setInterval(() => {
-      setElapsedSec((prev) => {
-        const next = prev + 1;
-        if (next >= durationSec) {
-          setIsRunning(false);
-          setStep('seal');
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          return durationSec;
-        }
-        return next;
-      });
+      setElapsedSec((prev) => Math.min(durationSec, prev + 1));
     }, 1000);
     return () => clearInterval(interval);
   }, [visible, isRunning, step, durationSec]);
 
   useEffect(() => {
-    if (!isRunning || step !== 'session') return;
+    if (!visible || !isRunning || step !== 'session') return;
+    if (elapsedSec >= durationSec && !completedRef.current) {
+      completedRef.current = true;
+      setIsRunning(false);
+      setStep('seal');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    }
+  }, [visible, isRunning, step, elapsedSec, durationSec]);
+
+  useEffect(() => {
+    if (!isRunning || step !== 'session') {
+      orbAnimRef.current?.stop();
+      orbAnimRef.current = null;
+      return;
+    }
     const phase = snapshot.breathPhase;
     if (lastPhaseRef.current !== phase) {
       lastPhaseRef.current = phase;
@@ -150,14 +183,21 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
           : phase === 'hold'
           ? Haptics.ImpactFeedbackStyle.Medium
           : Haptics.ImpactFeedbackStyle.Soft
-      );
-      Animated.timing(orbAnim, {
+      ).catch(() => {});
+      orbAnimRef.current?.stop();
+      const anim = Animated.timing(orbAnim, {
         toValue: phase === 'exhale' ? 0 : 1,
         duration: phase === 'inhale' ? 3800 : phase === 'hold' ? 3800 : 7600,
         easing: Easing.inOut(Easing.sin),
         useNativeDriver: true,
-      }).start();
+      });
+      orbAnimRef.current = anim;
+      anim.start();
     }
+    return () => {
+      orbAnimRef.current?.stop();
+      orbAnimRef.current = null;
+    };
   }, [isRunning, step, snapshot.breathPhase, orbAnim]);
 
   const orbScale = orbAnim.interpolate({
@@ -166,8 +206,9 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
   });
 
   const formatMMSS = (sec: number) => {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
+    const safe = Number.isFinite(sec) && sec >= 0 ? Math.floor(sec) : 0;
+    const m = Math.floor(safe / 60);
+    const s = safe % 60;
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
@@ -183,10 +224,12 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
   useEffect(() => () => clearModalSwapTimer(modalSwapTimerRef), []);
 
   const handleSelectDuration = (secs: 180 | 300) => {
-    Haptics.selectionAsync();
+    Haptics.selectionAsync().catch(() => {});
     if (secs === 300 && isBillingEnabled && !isProUnlocked) {
       onClose();
-      const proMsg = isZh
+      const proMsg = isHant
+        ? '5 分鐘深度煉精化氣引導與長期轉化連續天數歸屬全享 Pro'
+        : isZh
         ? '5 分钟深度炼精化气引导与长期转化连续天数归属全享 Pro'
         : isEs
         ? 'La sesión profunda de 5 min requiere NoonFast Pro.'
@@ -194,30 +237,43 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
       scheduleModalSwap(modalSwapTimerRef, () => openProStore(proMsg, 'pro'));
       return;
     }
+    completedRef.current = false;
     setIsRunning(false);
     setElapsedSec(0);
     setDurationSec(secs);
   };
 
   const handleFinishEarly = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     setIsRunning(false);
     setStep('seal');
   };
 
   const handleSealIntention = async () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    const recordedDuration =
-      completedDurationSec && completedDurationSec >= 30
-        ? completedDurationSec
-        : elapsedSec >= 30
-        ? elapsedSec
-        : durationSec;
-    await recordVitalityReset({
-      durationSec: recordedDuration,
-      intention: selectedIntention,
-    });
-    setStep('done');
+    if (sealingRef.current) return;
+    sealingRef.current = true;
+    setSealing(true);
+    try {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      const recordedDuration =
+        typeof completedDurationSec === 'number' && Number.isFinite(completedDurationSec) && completedDurationSec >= 30
+          ? completedDurationSec
+          : elapsedSec >= 30
+          ? elapsedSec
+          : durationSec;
+      await recordVitalityReset({
+        durationSec: recordedDuration,
+        intention: selectedIntention,
+      });
+      if (isMountedRef.current) {
+        setStep('done');
+      }
+    } finally {
+      sealingRef.current = false;
+      if (isMountedRef.current) {
+        setSealing(false);
+      }
+    }
   };
 
   return (
@@ -268,7 +324,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
               onPress={() => {
-                Haptics.selectionAsync();
+                Haptics.selectionAsync().catch(() => {});
                 onClose();
               }}
             >
@@ -298,7 +354,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                       },
                     ]}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      Haptics.selectionAsync().catch(() => {});
                       setIsRunning(false);
                       setElapsedSec(0);
                       void updateSettings({ vitalityProfile: item.id });
@@ -366,7 +422,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     },
                   ]}
                   onPress={() => {
-                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
                     if (isCyclePaused) {
                       void updateSettings({ cyclePauseActive: false, cyclePauseUntilDate: undefined });
                     } else {
@@ -388,7 +444,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     accessibilityRole="button"
                     style={[styles.primaryBtn, { backgroundColor: colors.success, width: '100%', marginBottom: vs(8) }]}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      Haptics.selectionAsync().catch(() => {});
                       onOpenStillMind();
                     }}
                   >
@@ -402,7 +458,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     accessibilityRole="button"
                     style={[styles.secondaryBtn, { borderColor: colors.primary, width: '100%' }]}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      Haptics.selectionAsync().catch(() => {});
                       onStartEarOrgan();
                     }}
                   >
@@ -449,7 +505,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                   <View accessibilityRole="tablist" style={[styles.modeRow, { flexWrap: 'wrap', gap: rs(6) }]}>
                     {VITALITY_SEATED_DURATIONS_MIN.map((mins) => {
                       const active = seatedDurationMin === mins;
-                      const durLabel = formatMeditationDurationLabel(mins, isZh ? 'zh' : isEs ? 'es' : 'en');
+                      const durLabel = formatMeditationDurationLabel(mins, language);
                       return (
                         <TouchableOpacity
                           key={mins}
@@ -466,7 +522,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                             },
                           ]}
                           onPress={() => {
-                            Haptics.selectionAsync();
+                            Haptics.selectionAsync().catch(() => {});
                             setSeatedDurationMin(mins);
                           }}
                         >
@@ -518,7 +574,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     accessibilityRole="button"
                     style={[styles.primaryBtn, { backgroundColor: colors.primary, marginTop: vs(4) }]}
                     onPress={() => {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
                       onStartMeditation(seatedDurationMin, { scriptureId, mokugyoTempo });
                     }}
                   >
@@ -526,9 +582,11 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                       {(() => {
                         const durLabel = formatMeditationDurationLabel(
                           seatedDurationMin,
-                          isZh ? 'zh' : isEs ? 'es' : 'en'
+                          language
                         );
-                        return isZh
+                        return isHant
+                          ? `🧘 開始煉精化氣打坐（${durLabel} · 含音樂引導）`
+                          : isZh
                           ? `🧘 开始炼精化气打坐（${durLabel} · 含音乐引导）`
                           : isEs
                           ? `🧘 Iniciar Meditación Vital (${durLabel})`
@@ -660,7 +718,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                       accessibilityRole="button"
                       style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
                       onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
                         setIsRunning((prev) => !prev);
                       }}
                     >
@@ -713,7 +771,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                           },
                         ]}
                         onPress={() => {
-                          Haptics.selectionAsync();
+                          Haptics.selectionAsync().catch(() => {});
                           setSelectedIntention(item.id);
                         }}
                       >
@@ -732,11 +790,15 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                 </View>
                 <TouchableOpacity
                   accessibilityRole="button"
-                  style={[styles.primaryBtn, { backgroundColor: colors.primary, marginTop: vs(12) }]}
-                  onPress={handleSealIntention}
+                  accessibilityState={{ busy: sealing, disabled: sealing }}
+                  disabled={sealing}
+                  style={[styles.primaryBtn, { backgroundColor: colors.primary, marginTop: vs(12), opacity: sealing ? 0.78 : 1 }]}
+                  onPress={() => {
+                    void handleSealIntention();
+                  }}
                 >
                   <Text style={styles.primaryBtnText}>
-                    {isZh ? '✓ 归元定志 · 记录今日转化' : isEs ? '✓ Guardar Ritual' : tx(language, "✓ Seal Focus & Log Session")}
+                    {isHant ? '✓ 歸元定志 · 記錄今日轉化' : isZh ? '✓ 归元定志 · 记录今日转化' : isEs ? '✓ Guardar Ritual' : tx(language, "✓ Seal Focus & Log Session")}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -757,7 +819,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                   accessibilityRole="button"
                   style={[styles.primaryBtn, { backgroundColor: colors.primary, width: '100%' }]}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    Haptics.selectionAsync().catch(() => {});
                     onClose();
                   }}
                 >

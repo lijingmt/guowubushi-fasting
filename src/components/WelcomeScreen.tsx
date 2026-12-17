@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -58,12 +58,23 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   const [selectedChallenge, setSelectedChallenge] = useState<OnboardingChallenge>('late_cravings');
   const [agreed, setAgreed] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const isMountedRef = useRef(true);
 
-  const isZh = language === 'zh' || language === 'zh-Hant';
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const isHant = language === 'zh-Hant';
+  const isZh = language === 'zh' || isHant;
   const isEs = language === 'es';
 
   const handleGoalSelect = (goalId: FastingGoal) => {
-    Haptics.selectionAsync();
+    Haptics.selectionAsync().catch(() => {});
     setSelectedGoal(goalId);
     const meta = FASTING_GOALS.find((g) => g.id === goalId);
     if (meta) {
@@ -73,31 +84,41 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   };
 
   const persistOnboardingAndFinish = async (openTrialAfter: boolean) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    const goalMeta = FASTING_GOALS.find((g) => g.id === selectedGoal);
-    const isEastern = selectedPersona === 'eastern_zen';
-    await AsyncStorage.setItem(TERMS_AGREED_KEY, 'true');
-    if (onComplete) {
-      await onComplete({
-        fastingGoal: selectedGoal,
-        fastingTier: selectedTier,
-        traditionalMode: isEastern || Boolean(goalMeta?.traditionalMode),
-        onboardingPersona: selectedPersona,
-        homeFocusMode: !isEastern,
-        autoCloudSync: true,
-        onboardingChallenge: selectedChallenge,
-      });
-    }
-    onDismiss();
-    if (openTrialAfter && onRequestTrial) {
-      onRequestTrial();
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+      const goalMeta = FASTING_GOALS.find((g) => g.id === selectedGoal);
+      const isEastern = selectedPersona === 'eastern_zen';
+      await AsyncStorage.setItem(TERMS_AGREED_KEY, 'true');
+      if (onComplete) {
+        await onComplete({
+          fastingGoal: selectedGoal,
+          fastingTier: selectedTier,
+          traditionalMode: isEastern || Boolean(goalMeta?.traditionalMode),
+          onboardingPersona: selectedPersona,
+          homeFocusMode: !isEastern,
+          autoCloudSync: true,
+          onboardingChallenge: selectedChallenge,
+        });
+      }
+      onDismiss();
+      if (openTrialAfter && onRequestTrial) {
+        onRequestTrial();
+      }
+    } finally {
+      submittingRef.current = false;
+      if (isMountedRef.current) {
+        setSubmitting(false);
+      }
     }
   };
 
   const handleGetStarted = async () => {
     if (!agreed) return;
     if (step === 3) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       setStep(4);
       return;
     }
@@ -171,6 +192,41 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             color: colors.text,
             content:
               'Your fasting, meal, water, and weight records remain locally on your device. Optional leaderboard and buddy features sync anonymously.',
+          },
+        ],
+      };
+    }
+    if (isHant) {
+      return {
+        appName: '過午不食',
+        agreeText: '我已閱讀並同意',
+        termsLink: '《用戶服務條款》',
+        getStarted: '開啟今日節律',
+        termsTitle: '用戶服務條款與健康聲明',
+        terms: [
+          {
+            title: '⚠️ 健康免責聲明',
+            color: colors.warning,
+            content:
+              '本應用僅供生活節律與資訊參考，不構成醫療建議或診療意見。開始輕斷食前請評估自身狀況並建議諮詢醫生，尤其是未滿 18 歲、孕期或哺乳期、糖尿病、低血糖、心臟疾病、飲食失調或正在服用處方藥物人群。',
+          },
+          {
+            title: '🚨 身體不適立即停止',
+            color: colors.error,
+            content:
+              '若出現頭暈、昏厥、胸痛、心慌、劇烈頭痛、極度乏力或噁心等不適症狀，請立即停止禁食並正常進食，症狀持續請及時就醫。',
+          },
+          {
+            title: '⚖️ 責任限制',
+            color: colors.textSecondary,
+            content:
+              '本應用及其創作者不對因使用本應用導致的任何傷害、健康問題或損害承擔責任。請結合自身健康狀況理性使用，使用風險由您自行承擔。',
+          },
+          {
+            title: '🔒 隱私與數據安全',
+            color: colors.text,
+            content:
+              '您的打卡、飲食、飲水與體重數據僅保存在本機設備；排行榜與結伴共修採用匿名 ID 同步，絕不出售任何個人資訊。',
           },
         ],
       };
@@ -342,7 +398,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     accessibilityState={{ selected: active }}
                     accessibilityLabel={styleLabel}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      Haptics.selectionAsync().catch(() => {});
                       setSelectedPersona(p.id);
                     }}
                     style={{
@@ -373,7 +429,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               accessibilityLabel={isZh ? '下一步：选择断食阶梯' : isEs ? 'Siguiente: Elegir Ritmo' : tx(language, "Next: Pick Rhythm")}
               style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
                 setStep(2);
               }}
             >
@@ -416,7 +472,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       },
                     ]}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      Haptics.selectionAsync().catch(() => {});
                       setSelectedTier(tierId);
                     }}
                     activeOpacity={0.85}
@@ -459,7 +515,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       backgroundColor: active ? colors.primary + '16' : colors.card,
                     }}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      Haptics.selectionAsync().catch(() => {});
                       setSelectedChallenge(item.id);
                     }}
                     activeOpacity={0.85}
@@ -478,7 +534,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 accessibilityLabel={isZh ? '上一步' : isEs ? 'Atrás' : tx(language, "Back")}
                 style={[styles.backBtn, { backgroundColor: colors.divider }]}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  Haptics.selectionAsync().catch(() => {});
                   setStep(1);
                 }}
               >
@@ -491,7 +547,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 accessibilityLabel={isZh ? '下一步：安全确认' : isEs ? 'Siguiente: Seguridad' : tx(language, "Next: Terms")}
                 style={[styles.nextBtn, { backgroundColor: colors.primary }]}
                 onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
                   setStep(3);
                 }}
               >
@@ -513,7 +569,13 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 ? `已为你配置：${FASTING_TIERS[selectedTier].nameZh} (${FASTING_TIERS[selectedTier].windowZh})`
                 : isEs
                 ? `Elegido: ${FASTING_TIERS[selectedTier].nameEs} · ${FASTING_TIERS[selectedTier].windowEs} (${FASTING_TIERS[selectedTier].ratio})`
-                : txf(language, "Selected: {0} · {1} ({2})", FASTING_TIERS[selectedTier].nameEn, FASTING_TIERS[selectedTier].windowEn, FASTING_TIERS[selectedTier].ratio)}
+                : txf(
+                    language,
+                    "Selected: {0} · {1} ({2})",
+                    tx(language, FASTING_TIERS[selectedTier].nameEn),
+                    tx(language, FASTING_TIERS[selectedTier].windowEn),
+                    FASTING_TIERS[selectedTier].ratio
+                  )}
             </Text>
 
             <View style={[styles.summaryBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -532,7 +594,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               accessibilityLabel={`${termsCopy.agreeText}${termsCopy.termsLink}`}
               style={styles.checkboxRow}
               onPress={() => {
-                Haptics.selectionAsync();
+                Haptics.selectionAsync().catch(() => {});
                 setAgreed(!agreed);
               }}
               activeOpacity={0.7}
@@ -562,7 +624,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 accessibilityLabel={isZh ? '上一步' : isEs ? 'Atrás' : tx(language, "Back")}
                 style={[styles.backBtn, { backgroundColor: colors.divider }]}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  Haptics.selectionAsync().catch(() => {});
                   setStep(2);
                 }}
               >
@@ -575,7 +637,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 accessibilityState={{ disabled: !agreed }}
                 accessibilityLabel={isZh ? '生成专属 28 天蓝图' : isEs ? 'Ver Plan de 28 Días' : tx(language, "Build 28-Day Blueprint")}
                 style={[styles.nextBtn, { backgroundColor: agreed ? colors.primary : colors.divider }]}
-                onPress={handleGetStarted}
+                onPress={() => {
+                  void handleGetStarted();
+                }}
                 disabled={!agreed}
               >
                 <Text style={styles.primaryBtnText}>
@@ -604,6 +668,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           const pathD = coords
             .map((c, idx) => `${idx === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
             .join(' ');
+          const curveSummaryLabel = `${isZh ? '📈 28 天身体适应度与轻松度曲线' : isEs ? '📈 Curva de Adaptación (4 Semanas)' : tx(language, "📈 4-Week Adaptation Curve")}: ${pts.map((p) => `${p.readinessPct}%`).join(' → ')}`;
 
           return (
             <>
@@ -615,7 +680,11 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               </Text>
 
               {/* 4-Week Adaptation Curve */}
-              <View style={[styles.summaryBox, { backgroundColor: colors.card, borderColor: colors.border, alignItems: 'center' }]}>
+              <View
+                accessible
+                accessibilityLabel={curveSummaryLabel}
+                style={[styles.summaryBox, { backgroundColor: colors.card, borderColor: colors.border, alignItems: 'center' }]}
+              >
                 <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.text, alignSelf: 'flex-start', marginBottom: vs(6) }}>
                   {isZh ? '📈 28 天身体适应度与轻松度曲线' : isEs ? '📈 Curva de Adaptación (4 Semanas)' : tx(language, "📈 4-Week Adaptation Curve")}
                 </Text>
@@ -667,9 +736,13 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
               <TouchableOpacity
                 accessibilityRole="button"
+                accessibilityState={{ busy: submitting, disabled: submitting }}
                 accessibilityLabel={isZh ? '开启我的 28 天节律之旅（免费）' : isEs ? 'Iniciar Plan Gratis (28 Días)' : tx(language, "Start My Free 28-Day Plan")}
-                style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
-                onPress={() => persistOnboardingAndFinish(false)}
+                style={[styles.primaryBtn, { backgroundColor: colors.primary, opacity: submitting ? 0.78 : 1 }]}
+                disabled={submitting}
+                onPress={() => {
+                  void persistOnboardingAndFinish(false);
+                }}
               >
                 <Text style={styles.primaryBtnText}>
                   {isZh ? '开启我的 28 天节律之旅（免费）' : isEs ? 'Iniciar Plan Gratis (28 Días)' : tx(language, "Start My Free 28-Day Plan")}
@@ -679,9 +752,13 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               {showTrialOffer && (
                 <TouchableOpacity
                   accessibilityRole="button"
+                  accessibilityState={{ busy: submitting, disabled: submitting }}
                   accessibilityLabel={isZh ? '免费领 7 天 Pro 体验' : isEs ? 'Prueba Pro 7 días gratis' : tx(language, "🎁 Claim Optional 7-Day Free Pro Trial ›")}
                   style={styles.skipTrialBtn}
-                  onPress={() => persistOnboardingAndFinish(true)}
+                  disabled={submitting}
+                  onPress={() => {
+                    void persistOnboardingAndFinish(true);
+                  }}
                 >
                   <Text style={[styles.skipTrialText, { color: colors.primary }]}>
                     {isZh ? '🎁 免费领 7 天 Pro 体验（全皮肤·深度洞察·无广告）›' : isEs ? '🎁 Prueba Pro 7 días gratis ›' : tx(language, "🎁 Claim Optional 7-Day Free Pro Trial ›")}
@@ -710,7 +787,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               accessibilityLabel={isZh ? '关闭' : isEs ? 'Cerrar' : tx(language, "Close")}
               style={[styles.modalCloseButton, { backgroundColor: colors.primary }]}
               onPress={() => {
-                Haptics.selectionAsync();
+                Haptics.selectionAsync().catch(() => {});
                 setShowTerms(false);
               }}
             >

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   ScrollView,
@@ -41,38 +41,61 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
   } = useApp();
 
   const insets = useSafeAreaInsets();
+  const isHant = language === 'zh-Hant';
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
   const [selectedDay, setSelectedDay] = useState<number>(stillMindProgress.currentDay || 1);
   const [sitMinutes, setSitMinutes] = useState<5 | 10 | 15>(5);
   const [secondsLeft, setSecondsLeft] = useState(300);
   const [isSitting, setIsSitting] = useState(false);
+  const [finishing, setFinishing] = useState(false);
   const [lastReleaseCue, setLastReleaseCue] = useState<string | null>(null);
 
+  const wasVisibleRef = useRef(false);
+  const completedSitRef = useRef(false);
+  const finishingRef = useRef(false);
+  const isMountedRef = useRef(true);
+
   useEffect(() => {
-    if (visible) {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const justOpened = visible && !wasVisibleRef.current;
+    wasVisibleRef.current = visible;
+    if (!visible) {
+      setIsSitting(false);
+      return;
+    }
+    if (justOpened) {
       setSelectedDay(stillMindProgress.currentDay || 1);
       setIsSitting(false);
       setSecondsLeft(sitMinutes * 60);
       setLastReleaseCue(null);
+      completedSitRef.current = false;
+      finishingRef.current = false;
+      setFinishing(false);
     }
   }, [visible, stillMindProgress.currentDay, sitMinutes]);
 
   useEffect(() => {
     if (!visible || !isSitting) return;
     const timer = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setIsSitting(false);
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          void completeStillMindPractice(sitMinutes);
-          return 0;
-        }
-        return prev - 1;
-      });
+      setSecondsLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => clearInterval(timer);
-  }, [visible, isSitting, sitMinutes, completeStillMindPractice]);
+  }, [visible, isSitting]);
+
+  useEffect(() => {
+    if (!visible || !isSitting || secondsLeft > 0 || completedSitRef.current) return;
+    completedSitRef.current = true;
+    setIsSitting(false);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    void completeStillMindPractice(sitMinutes);
+  }, [visible, isSitting, secondsLeft, sitMinutes, completeStillMindPractice]);
 
   const curriculumDay = useMemo(
     () =>
@@ -82,7 +105,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
   );
 
   const handleCatchDistraction = async (tag: DistractionTag) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     const meta = DISTRACTION_TAGS.find((m) => m.id === tag);
     if (meta) {
       setLastReleaseCue(isZh ? meta.releaseZh : isEs ? meta.releaseEs : tx(language, meta.releaseEn));
@@ -91,8 +114,9 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
   };
 
   const formatTimer = (sec: number) => {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
+    const safe = Number.isFinite(sec) && sec >= 0 ? Math.floor(sec) : 0;
+    const m = Math.floor(safe / 60);
+    const s = safe % 60;
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
@@ -112,17 +136,27 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
           <View style={styles.headerRow}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.eyebrow, { color: colors.primary }]}>
-                {isZh
+                {isHant
+                  ? `🪷 核心心法 · 一念代萬念 · 永久免費 · 連貫 ${stillMindProgress.consecutiveDays}/7 天`
+                  : isZh
                   ? `🪷 核心心法 · 一念代万念 · 永久免费 · 连贯 ${stillMindProgress.consecutiveDays}/7 天`
                   : isEs
                   ? `🪷 ANCLA ÚNICA · 100% GRATIS · RACHA ${stillMindProgress.consecutiveDays}/7 DÍAS`
                   : txf(language, "🪷 ONE ANCHOR · 100% FREE · {0}/7D", stillMindProgress.consecutiveDays)}
               </Text>
               <Text style={[styles.title, { color: colors.text }]}>
-                {isZh ? '7 日「一念代万念 · 一念不生」' : isEs ? 'Reto 7D · Un Pensamiento Puro' : tx(language, "7-Day Still-Mind · One Anchor")}
+                {isHant
+                  ? '7 日「一念代萬念 · 一念不生」'
+                  : isZh
+                  ? '7 日「一念代万念 · 一念不生」'
+                  : isEs
+                  ? 'Reto 7D · Un Pensamiento Puro'
+                  : tx(language, "7-Day Still-Mind · One Anchor")}
               </Text>
               <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: vs(2), lineHeight: fs(16) }}>
-                {isZh
+                {isHant
+                  ? '心法：不壓制、不對抗，貪嗔癡慢疑來時，以一句「阿彌陀佛」取代萬千妄念。'
+                  : isZh
                   ? '心法：不压制、不对抗，贪嗔痴慢疑来时，以一句「阿弥陀佛」取代万千妄念。'
                   : isEs
                   ? 'Principio: no luches contra el impulso; sustituye mil distracciones con un ancla serena.'
@@ -131,11 +165,11 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
             </View>
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+              accessibilityLabel={isHant ? '關閉' : isZh ? '关闭' : tx(language, 'Close')}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
               onPress={() => {
-                Haptics.selectionAsync();
+                Haptics.selectionAsync().catch(() => {});
                 onClose();
               }}
             >
@@ -166,7 +200,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                       },
                     ]}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      Haptics.selectionAsync().catch(() => {});
                       setSelectedDay(d.day);
                     }}
                   >
@@ -225,7 +259,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                       },
                     ]}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      Haptics.selectionAsync().catch(() => {});
                       void updateStillMindAnchor(a.id);
                     }}
                   >
@@ -256,9 +290,11 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                   },
                 ]}
                 onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
                   setLastReleaseCue(
-                    isZh
+                    isHant
+                      ? '「阿彌陀佛」—— 一句清淨佛號，妄念當下化空。'
+                      : isZh
                       ? '「阿弥陀佛」—— 一句清净佛号，妄念当下化空。'
                       : isEs
                       ? '"Namo Amitabha" — un solo pensamiento sereno reemplaza la distracción.'
@@ -268,10 +304,12 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                 }}
               >
                 <Text style={[styles.chantBtnTitle, { color: colors.primary }]}>
-                  {isZh ? '🙏 默念一声「阿弥陀佛」转念' : isEs ? '🙏 Recitar "Namo Amitabha"' : tx(language, "🙏 Recite \"Namo Amitabha\"")}
+                  {isHant ? '🙏 默念一聲「阿彌陀佛」轉念' : isZh ? '🙏 默念一声「阿弥陀佛」转念' : isEs ? '🙏 Recitar "Namo Amitabha"' : tx(language, "🙏 Recite \"Namo Amitabha\"")}
                 </Text>
                 <Text style={[styles.chantBtnSub, { color: colors.textSecondary }]}>
-                  {isZh
+                  {isHant
+                    ? `今日已念 ${stillMindProgress.todayChants} 聲 · 以此一念代萬念（貪嗔癡慢疑起時即點）`
+                    : isZh
                     ? `今日已念 ${stillMindProgress.todayChants} 声 · 以此一念代万念（贪嗔痴慢疑起时即点）`
                     : isEs
                     ? `Hoy: ${stillMindProgress.todayChants} veces · Sustituye cualquier impulso`
@@ -281,7 +319,9 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
             )}
 
             <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
-              {isZh
+              {isHant
+                ? `⚡ 貪嗔癡慢疑來襲 → 念阿彌陀佛化念（今日 ${stillMindProgress.todayCaught} 次）`
+                : isZh
                 ? `⚡ 贪嗔痴慢疑来袭 → 念阿弥陀佛化念（今日 ${stillMindProgress.todayCaught} 次）`
                 : isEs
                 ? `⚡ Toca al notar impulso → "Namo Amitabha" (Hoy: ${stillMindProgress.todayCaught})`
@@ -302,7 +342,9 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                         borderColor: colors.border,
                       },
                     ]}
-                    onPress={() => handleCatchDistraction(tag.id)}
+                    onPress={() => {
+                      void handleCatchDistraction(tag.id);
+                    }}
                   >
                     <Text numberOfLines={1} style={[styles.tagBtnText, { color: colors.text }]}>
                       {tag.icon} {tagLabel}
@@ -338,7 +380,8 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                         },
                       ]}
                       onPress={() => {
-                        Haptics.selectionAsync();
+                        Haptics.selectionAsync().catch(() => {});
+                        completedSitRef.current = false;
                         setIsSitting(false);
                         setSitMinutes(m);
                         setSecondsLeft(m * 60);
@@ -355,32 +398,59 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
               <View style={{ flexDirection: 'row', gap: rs(8), marginTop: vs(8) }}>
                 <TouchableOpacity
                   accessibilityRole="button"
+                  accessibilityLabel={
+                    isSitting
+                      ? isHant ? '⏸ 暫停靜守' : isZh ? '⏸ 暂停静守' : isEs ? '⏸ Pausar' : tx(language, "⏸ Pause")
+                      : isHant ? '▶ 開始淨念靜定' : isZh ? '▶ 开始净念静定' : isEs ? '▶ Iniciar Quietud' : tx(language, "▶ Start Still Sit")
+                  }
                   style={[styles.primaryBtn, { backgroundColor: colors.primary, flex: 1 }]}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    Haptics.selectionAsync().catch(() => {});
+                    if (!isSitting && secondsLeft <= 0) {
+                      completedSitRef.current = false;
+                      setSecondsLeft(sitMinutes * 60);
+                    }
                     setIsSitting((prev) => !prev);
                   }}
                 >
                   <Text style={styles.primaryBtnText}>
                     {isSitting
-                      ? isZh ? '⏸ 暂停静守' : isEs ? '⏸ Pausar' : tx(language, "⏸ Pause")
-                      : isZh ? '▶ 开始净念静定' : isEs ? '▶ Iniciar Quietud' : tx(language, "▶ Start Still Sit")}
+                      ? isHant ? '⏸ 暫停靜守' : isZh ? '⏸ 暂停静守' : isEs ? '⏸ Pausar' : tx(language, "⏸ Pause")
+                      : isHant ? '▶ 開始淨念靜定' : isZh ? '▶ 开始净念静定' : isEs ? '▶ Iniciar Quietud' : tx(language, "▶ Start Still Sit")}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityState={{ selected: stillMindProgress.todayDone }}
+                  accessibilityLabel={
+                    stillMindProgress.todayDone
+                      ? isHant ? '今日 ✓' : isZh ? '今日 ✓' : tx(language, "Done ✓")
+                      : isHant ? '完成今日' : isZh ? '完成今日' : tx(language, "Finish")
+                  }
+                  accessibilityState={{ selected: stillMindProgress.todayDone, busy: finishing, disabled: finishing }}
+                  disabled={finishing}
                   style={[
                     styles.doneBtn,
                     {
                       borderColor: colors.primary,
                       backgroundColor: stillMindProgress.todayDone ? colors.success + '18' : 'transparent',
+                      opacity: finishing ? 0.7 : 1,
                     },
                   ]}
                   onPress={async () => {
-                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                    setIsSitting(false);
-                    await completeStillMindPractice(sitMinutes);
+                    if (finishingRef.current) return;
+                    finishingRef.current = true;
+                    setFinishing(true);
+                    try {
+                      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                      completedSitRef.current = true;
+                      setIsSitting(false);
+                      await completeStillMindPractice(sitMinutes);
+                    } finally {
+                      finishingRef.current = false;
+                      if (isMountedRef.current) {
+                        setFinishing(false);
+                      }
+                    }
                   }}
                 >
                   <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: stillMindProgress.todayDone ? colors.success : colors.primary }}>

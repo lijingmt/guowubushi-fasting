@@ -10977,6 +10977,49 @@ async function main() {
     );
   });
 
+  await runSection('200. Sprint 108: Harden WelcomeScreen, VitalityTransmutationModal, StillMind7DayModal & ScriptureStatsModal', () => {
+    const repoRoot = process.cwd();
+
+    const welcomeSrc = fs.readFileSync(path.join(repoRoot, 'src/components/WelcomeScreen.tsx'), 'utf8');
+    assert.ok(
+      welcomeSrc.includes('submittingRef') &&
+      welcomeSrc.includes('isHant') &&
+      welcomeSrc.includes('tx(language, FASTING_TIERS[selectedTier].nameEn)') &&
+      welcomeSrc.includes('accessibilityLabel={curveSummaryLabel}'),
+      'WelcomeScreen.tsx missing submittingRef double-submit guard, zh-Hant terms, translated Step 3 tier summary, or curve VoiceOver summary'
+    );
+
+    const vitSrc = fs.readFileSync(path.join(repoRoot, 'src/components/VitalityTransmutationModal.tsx'), 'utf8');
+    assert.ok(
+      vitSrc.includes('orbAnimRef') &&
+      vitSrc.includes('completedRef') &&
+      vitSrc.includes('sealingRef') &&
+      vitSrc.includes('formatMeditationDurationLabel(mins, language)') &&
+      !vitSrc.includes('if (next >= durationSec) {\n          setIsRunning(false)'),
+      'VitalityTransmutationModal.tsx missing orbAnimRef cleanup, completedRef/sealingRef guards, or pure setElapsedSec updater'
+    );
+
+    const stillSrc = fs.readFileSync(path.join(repoRoot, 'src/components/StillMind7DayModal.tsx'), 'utf8');
+    assert.ok(
+      stillSrc.includes('wasVisibleRef') &&
+      stillSrc.includes('completedSitRef') &&
+      stillSrc.includes('finishingRef') &&
+      stillSrc.includes('if (!visible || !isSitting || secondsLeft > 0 || completedSitRef.current) return') &&
+      stillSrc.includes('7 日「一念代萬念 · 一念不生」'),
+      'StillMind7DayModal.tsx missing rising-edge visible reset, pure timer effect, finishingRef, or zh-Hant parity'
+    );
+
+    const statsSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ScriptureStatsModal.tsx'), 'utf8');
+    assert.ok(
+      statsSrc.includes('LITURGY_VOWS_TAB_LABELS') &&
+      statsSrc.includes('sharingRef') &&
+      statsSrc.includes('safeVowPct') &&
+      statsSrc.includes('Share.share(') &&
+      !statsSrc.includes('tx(language, pt.en)'),
+      'ScriptureStatsModal.tsx missing 15-lang LITURGY_VOWS_TAB_LABELS, sharingRef, safeVowPct, or Share.share fallback'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
