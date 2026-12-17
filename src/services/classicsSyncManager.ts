@@ -63,16 +63,22 @@ async function ensureSyncDir(): Promise<void> {
   }
 }
 
+const safeBytes = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
+
 export function getCloudClassicPath(filename: string): string {
-  if (!CLASSICS_SYNC_DIR) return '';
+  if (!CLASSICS_SYNC_DIR || !filename || filename.includes('..') || filename.includes('/') || filename.includes('\\')) {
+    return '';
+  }
   return `${CLASSICS_SYNC_DIR}${filename}`;
 }
 
 export async function isCloudClassicDownloaded(filename: string): Promise<boolean> {
   if (Platform.OS === 'web' || !CLASSICS_SYNC_DIR || !filename) return false;
+  const fullPath = getCloudClassicPath(filename);
+  if (!fullPath) return false;
   if (downloadedCacheSet.has(filename)) return true;
   try {
-    const info = await FileSystem.getInfoAsync(getCloudClassicPath(filename));
+    const info = await FileSystem.getInfoAsync(fullPath);
     if (info.exists && typeof info.size === 'number' && info.size >= 30720) {
       downloadedCacheSet.add(filename);
       downloadedBytesMap.set(filename, info.size);
@@ -86,7 +92,8 @@ export async function isCloudClassicDownloaded(filename: string): Promise<boolea
 
 export async function getCloudClassicLocalUri(filename: string): Promise<string | null> {
   if (await isCloudClassicDownloaded(filename)) {
-    return getCloudClassicPath(filename);
+    const fullPath = getCloudClassicPath(filename);
+    return fullPath || null;
   }
   return null;
 }
@@ -170,12 +177,12 @@ export function computeClassicsSyncSummaryFromSet(
   for (const item of catalog) {
     if (item.bundled) {
       bundledCount += 1;
-      bundledBytes += item.bytes;
+      bundledBytes += safeBytes(item.bytes);
     } else {
       cloudTotal += 1;
       if (downloadedSet.has(item.filename)) {
         cloudDownloaded += 1;
-        cloudBytes += downloadedBytesMap.get(item.filename) ?? item.bytes;
+        cloudBytes += safeBytes(downloadedBytesMap.get(item.filename) ?? item.bytes);
       }
     }
   }
@@ -270,12 +277,13 @@ export async function downloadSingleClassic(
     const active = inFlightClassicProgress.get(item.filename);
     if (!active) return;
     for (const cb of active) {
-      cb(pct);
+      try { cb(pct); } catch {}
     }
   };
 
   await ensureSyncDir();
   const dest = getCloudClassicPath(item.filename);
+  if (!dest) return null;
   const tmp = `${dest}.tmp`;
   const candidateUrls = [
     getClassicCloudUrl(item),
@@ -406,7 +414,7 @@ export async function startBackgroundClassicsSync({
       if (myGen !== activeSyncGeneration) break;
       if (uri) {
         downloaded += 1;
-        cloudBytes += next.bytes;
+        cloudBytes += safeBytes(next.bytes);
         onUpdate({
           phase: 'syncing',
           networkType,

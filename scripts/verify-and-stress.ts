@@ -11541,6 +11541,64 @@ async function main() {
     );
   });
 
+  await runSection('217. Sprint 125: Harden Core Services (intlClassicsSync, classicsSyncManager, classicsHeatService, iap, foodScanner, storeReview & watchBridge)', () => {
+    const repoRoot = process.cwd();
+
+    const intlSrc = fs.readFileSync(path.join(repoRoot, 'src/services/intlClassicsSync.ts'), 'utf8');
+    assert.ok(
+      intlSrc.includes('isSafeFilename') &&
+      intlSrc.includes('sanitizeIntlTracks') &&
+      intlSrc.includes('Promise.all([') &&
+      intlSrc.includes('try { cb(pct); } catch {}'),
+      'intlClassicsSync.ts missing path traversal guard, sanitizeIntlTracks, parallel fetch, or isolated progress fan-out'
+    );
+
+    const syncSrc = fs.readFileSync(path.join(repoRoot, 'src/services/classicsSyncManager.ts'), 'utf8');
+    assert.ok(
+      syncSrc.includes("filename.includes('..')") &&
+      syncSrc.includes('const safeBytes =') &&
+      syncSrc.includes('try { cb(pct); } catch {}'),
+      'classicsSyncManager.ts missing path traversal guard, safeBytes, or isolated progress fan-out'
+    );
+
+    const heatSrc = fs.readFileSync(path.join(repoRoot, 'src/services/classicsHeatService.ts'), 'utf8');
+    assert.ok(
+      heatSrc.includes('inFlightHeatFetch') &&
+      heatSrc.includes('localPlayWriteChain') &&
+      heatSrc.includes('sanitizePositiveIntMap'),
+      'classicsHeatService.ts missing inFlightHeatFetch dedupe, localPlayWriteChain serialization, or sanitizePositiveIntMap'
+    );
+
+    const iapSrc = fs.readFileSync(path.join(repoRoot, 'src/services/iap.ts'), 'utf8');
+    assert.ok(
+      iapSrc.includes('safePositiveMs') &&
+      iapSrc.includes('inFlightEntitlementSync') &&
+      iapSrc.includes("'Google Play Billing unavailable'"),
+      'iap.ts missing safePositiveMs, inFlightEntitlementSync dedupe, or Android unavailable message'
+    );
+
+    const foodSrc = fs.readFileSync(path.join(repoRoot, 'src/services/foodScanner.ts'), 'utf8');
+    assert.ok(
+      foodSrc.includes('inFlightBarcodeLookups') &&
+      foodSrc.includes('clean.length < 6 || clean.length > 18'),
+      'foodScanner.ts missing inFlightBarcodeLookups dedupe or barcode length validation'
+    );
+
+    const reviewSrc = fs.readFileSync(path.join(repoRoot, 'src/services/storeReview.ts'), 'utf8');
+    assert.ok(
+      reviewSrc.includes('reviewPromptInFlight') &&
+      reviewSrc.includes("typeof meta.lastPromptAt === 'number' && Number.isFinite(meta.lastPromptAt)"),
+      'storeReview.ts missing reviewPromptInFlight lock or finite lastPromptAt check'
+    );
+
+    const watchSrc = fs.readFileSync(path.join(repoRoot, 'src/services/watchBridge.ts'), 'utf8');
+    assert.ok(
+      watchSrc.includes('new NativeEventEmitter') &&
+      watchSrc.includes('try { onAction(action); } catch'),
+      'watchBridge.ts missing NativeEventEmitter try/catch or isolated onAction listener'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

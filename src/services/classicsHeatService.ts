@@ -49,22 +49,46 @@ async function getOrCreateVisitorId(): Promise<string> {
   }
 }
 
+function sanitizePositiveIntMap(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+      out[k] = Math.floor(v);
+    }
+  }
+  return out;
+}
+
 async function loadLocalMap(key: string): Promise<Record<string, number>> {
   try {
     const raw = await AsyncStorage.getItem(key);
     if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    if (!parsed || typeof parsed !== 'object') return {};
-    const out: Record<string, number> = {};
-    for (const [k, v] of Object.entries(parsed)) {
-      if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
-        out[k] = Math.floor(v);
-      }
-    }
-    return out;
+    return sanitizePositiveIntMap(JSON.parse(raw));
   } catch {
     return {};
   }
+}
+
+let inFlightHeatFetch: Promise<ClassicsHeatSnapshot> | null = null;
+let localPlayWriteChain: Promise<void> = Promise.resolve();
+
+function incrementLocalPlaySerialized(classicId: string, minCount?: number): Promise<number> {
+  const run = async (): Promise<number> => {
+    const localPlays = await loadLocalMap(LOCAL_PLAYS_KEY);
+    const current = localPlays[classicId] || 0;
+    const nextCount = typeof minCount === 'number' && Number.isFinite(minCount)
+      ? Math.max(current, Math.floor(minCount))
+      : current + 1;
+    if (nextCount !== current) {
+      localPlays[classicId] = nextCount;
+      await AsyncStorage.setItem(LOCAL_PLAYS_KEY, JSON.stringify(localPlays)).catch(() => {});
+    }
+    return nextCount;
+  };
+  const task = localPlayWriteChain.then(run, run);
+  localPlayWriteChain = task.then(() => undefined, () => undefined);
+  return task;
 }
 
 function mergeMaxCounts(
@@ -100,14 +124,10 @@ async function loadCachedHeatSnapshot(): Promise<ClassicsHeatSnapshot> {
     if (cacheRaw) {
       const parsed = JSON.parse(cacheRaw) as Partial<ClassicsHeatSnapshot>;
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        if (parsed.counts && typeof parsed.counts === 'object' && !Array.isArray(parsed.counts)) {
-          cachedCounts = parsed.counts;
-        }
-        if (parsed.todayCounts && typeof parsed.todayCounts === 'object' && !Array.isArray(parsed.todayCounts)) {
-          cachedTodayCounts = parsed.todayCounts;
-        }
-        if (typeof parsed.todayTotalPlays === 'number' && Number.isFinite(parsed.todayTotalPlays)) {
-          todayTotalPlays = parsed.todayTotalPlays;
+        cachedCounts = sanitizePositiveIntMap(parsed.counts);
+        cachedTodayCounts = sanitizePositiveIntMap(parsed.todayCounts);
+        if (typeof parsed.todayTotalPlays === 'number' && Number.isFinite(parsed.todayTotalPlays) && parsed.todayTotalPlays > 0) {
+          todayTotalPlays = Math.floor(parsed.todayTotalPlays);
         }
       }
     }
@@ -124,63 +144,58 @@ async function loadCachedHeatSnapshot(): Promise<ClassicsHeatSnapshot> {
 }
 
 export async function fetchClassicsHeatSnapshot(): Promise<ClassicsHeatSnapshot> {
-  const [localSnapshot, localPlays] = await Promise.all([
-    loadCachedHeatSnapshot(),
-    loadLocalMap(LOCAL_PLAYS_KEY),
-  ]);
+  if (inFlightHeatFetch) return inFlightHeatFetch;
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
-  try {
-    const res = await fetch(`${CLASSICS_HEAT_ENDPOINT}?view=classics_heat`, {
-      method: 'GET',
-      signal: controller.signal,
-    });
-    if (!res.ok) return localSnapshot;
-    const json = (await res.json()) as Partial<ClassicsHeatSnapshot> & { status?: string };
-    if (!json || typeof json !== 'object') return localSnapshot;
+  inFlightHeatFetch = (async () => {
+    const [localSnapshot, localPlays] = await Promise.all([
+      loadCachedHeatSnapshot(),
+      loadLocalMap(LOCAL_PLAYS_KEY),
+    ]);
 
-    const remoteCounts: Record<string, number> = {};
-    if (json.counts && typeof json.counts === 'object') {
-      for (const [id, val] of Object.entries(json.counts)) {
-        if (typeof val === 'number' && Number.isFinite(val) && val > 0) {
-          remoteCounts[id] = Math.floor(val);
-        }
-      }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const res = await fetch(`${CLASSICS_HEAT_ENDPOINT}?view=classics_heat`, {
+        method: 'GET',
+        signal: controller.signal,
+      });
+      if (!res.ok) return localSnapshot;
+      const json = (await res.json()) as Partial<ClassicsHeatSnapshot> & { status?: string };
+      if (!json || typeof json !== 'object') return localSnapshot;
+
+      const remoteCounts = sanitizePositiveIntMap(json.counts);
+      const remoteTodayCounts = sanitizePositiveIntMap(json.todayCounts);
+
+      const mergedCounts = mergeMaxCounts(remoteCounts, localPlays);
+      const rawTotal = typeof json.totalPlays === 'number' && Number.isFinite(json.totalPlays) && json.totalPlays > 0 ? Math.floor(json.totalPlays) : 0;
+      const rawToday = typeof json.todayTotalPlays === 'number' && Number.isFinite(json.todayTotalPlays) && json.todayTotalPlays > 0 ? Math.floor(json.todayTotalPlays) : 0;
+      const merged: ClassicsHeatSnapshot = {
+        counts: mergedCounts,
+        todayCounts: remoteTodayCounts,
+        totalPlays: Math.max(sumCounts(mergedCounts), rawTotal),
+        todayTotalPlays: Math.max(sumCounts(remoteTodayCounts), rawToday),
+      };
+      void AsyncStorage.setItem(HEAT_CACHE_KEY, JSON.stringify(merged)).catch(() => {});
+      return merged;
+    } catch {
+      return localSnapshot;
+    } finally {
+      clearTimeout(timer);
     }
+  })().finally(() => {
+    inFlightHeatFetch = null;
+  });
 
-    const remoteTodayCounts: Record<string, number> = {};
-    if (json.todayCounts && typeof json.todayCounts === 'object') {
-      for (const [id, val] of Object.entries(json.todayCounts)) {
-        if (typeof val === 'number' && Number.isFinite(val) && val > 0) {
-          remoteTodayCounts[id] = Math.floor(val);
-        }
-      }
-    }
-
-    const mergedCounts = mergeMaxCounts(remoteCounts, localPlays);
-    const merged: ClassicsHeatSnapshot = {
-      counts: mergedCounts,
-      todayCounts: remoteTodayCounts,
-      totalPlays: Math.max(sumCounts(mergedCounts), Number(json.totalPlays) || 0),
-      todayTotalPlays: Math.max(sumCounts(remoteTodayCounts), Number(json.todayTotalPlays) || 0),
-    };
-    void AsyncStorage.setItem(HEAT_CACHE_KEY, JSON.stringify(merged)).catch(() => {});
-    return merged;
-  } catch {
-    return localSnapshot;
-  } finally {
-    clearTimeout(timer);
-  }
+  return inFlightHeatFetch;
 }
 
 export async function recordClassicPlayHeat(
   classicId: string
 ): Promise<{ plays: number; todayPlays: number }> {
-  const localPlays = await loadLocalMap(LOCAL_PLAYS_KEY);
-  const nextLocalCount = (localPlays[classicId] || 0) + 1;
-  localPlays[classicId] = nextLocalCount;
-  void AsyncStorage.setItem(LOCAL_PLAYS_KEY, JSON.stringify(localPlays)).catch(() => {});
+  const cleanId = String(classicId || '').trim();
+  if (!cleanId) return { plays: 0, todayPlays: 0 };
+
+  const nextLocalCount = await incrementLocalPlaySerialized(cleanId);
 
   let plays = nextLocalCount;
   let todayPlays = 1;
@@ -194,7 +209,7 @@ export async function recordClassicPlayHeat(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: 'recordClassicPlay',
-        classicId,
+        classicId: cleanId,
         visitorId,
       }),
       signal: controller.signal,
@@ -202,9 +217,10 @@ export async function recordClassicPlayHeat(
     if (res.ok) {
       const json = (await res.json()) as { ok?: boolean; plays?: number; todayPlays?: number };
       if (json?.ok && typeof json.plays === 'number' && Number.isFinite(json.plays)) {
-        plays = Math.max(nextLocalCount, Math.floor(json.plays));
-        localPlays[classicId] = plays;
-        void AsyncStorage.setItem(LOCAL_PLAYS_KEY, JSON.stringify(localPlays)).catch(() => {});
+        const serverPlays = Math.floor(json.plays);
+        if (serverPlays > nextLocalCount) {
+          plays = await incrementLocalPlaySerialized(cleanId, serverPlays);
+        }
       }
       if (typeof json?.todayPlays === 'number' && Number.isFinite(json.todayPlays)) {
         todayPlays = Math.max(1, Math.floor(json.todayPlays));

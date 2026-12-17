@@ -12,12 +12,15 @@ interface StoreReviewMeta {
   promptTimestamps?: number[];
 }
 
+let reviewPromptInFlight = false;
+
 /**
  * Triggers native SKStoreReviewController on iOS at joyful milestones with strict 90d cooldown
  * and <= 3 prompts/year cap; skips during screenshot capture runs.
  */
 export async function maybeRequestStoreReview(trigger: StoreReviewTrigger): Promise<boolean> {
-  if (Platform.OS !== 'ios') return false;
+  if (Platform.OS !== 'ios' || reviewPromptInFlight) return false;
+  reviewPromptInFlight = true;
   try {
     const shotRoute = await AsyncStorage.getItem('@guowu_screenshot_route');
     if (shotRoute) return false;
@@ -33,7 +36,9 @@ export async function maybeRequestStoreReview(trigger: StoreReviewTrigger): Prom
       ? meta.promptTimestamps.filter((ts) => typeof ts === 'number' && Number.isFinite(ts) && now - ts < YEAR_MS)
       : [];
     if (recent.length >= 3) return false;
-    if (meta.lastPromptAt && now - meta.lastPromptAt < COOLDOWN_MS) return false;
+    if (typeof meta.lastPromptAt === 'number' && Number.isFinite(meta.lastPromptAt) && now - meta.lastPromptAt < COOLDOWN_MS) {
+      return false;
+    }
 
     const invoked = Boolean(await mod.requestReview());
     if (invoked) {
@@ -49,5 +54,7 @@ export async function maybeRequestStoreReview(trigger: StoreReviewTrigger): Prom
     return invoked;
   } catch {
     return false;
+  } finally {
+    reviewPromptInFlight = false;
   }
 }

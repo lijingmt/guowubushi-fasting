@@ -30,42 +30,54 @@ export interface FoodPhotoScanOutcome {
 }
 
 const OFF_USER_AGENT = 'NoonFast-GuowuBushi/1.0.78 (https://guowubushi.net)';
+const inFlightBarcodeLookups = new Map<string, Promise<ParsedNutritionResult | null>>();
 
 export async function lookupFoodByBarcode(
   barcode: string,
   isZh = true
 ): Promise<ParsedNutritionResult | null> {
   const clean = String(barcode || '').replace(/\D+/g, '');
-  if (!clean) return null;
+  if (!clean || clean.length < 6 || clean.length > 18) return null;
 
   const cached = await loadLocalBarcodeEntry(clean);
   if (cached) return cached;
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 8000);
-  try {
-    const resp = await fetch(
-      `https://world.openfoodfacts.org/api/v0/product/${encodeURIComponent(clean)}.json`,
-      {
-        headers: {
-          Accept: 'application/json',
-          'User-Agent': OFF_USER_AGENT,
-        },
-        signal: controller.signal,
+  const reqKey = `${clean}:${isZh ? 'zh' : 'en'}`;
+  const existing = inFlightBarcodeLookups.get(reqKey);
+  if (existing) return existing;
+
+  const job = (async (): Promise<ParsedNutritionResult | null> => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
+    try {
+      const resp = await fetch(
+        `https://world.openfoodfacts.org/api/v0/product/${encodeURIComponent(clean)}.json`,
+        {
+          headers: {
+            Accept: 'application/json',
+            'User-Agent': OFF_USER_AGENT,
+          },
+          signal: controller.signal,
+        }
+      );
+      if (!resp.ok) return null;
+      const json = await resp.json();
+      const parsed = parseOpenFoodFactsProduct(json, clean, isZh);
+      if (parsed) {
+        await saveLocalBarcodeEntry(clean, parsed);
       }
-    );
-    if (!resp.ok) return null;
-    const json = await resp.json();
-    const parsed = parseOpenFoodFactsProduct(json, clean, isZh);
-    if (parsed) {
-      await saveLocalBarcodeEntry(clean, parsed);
+      return parsed;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timeoutId);
     }
-    return parsed;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timeoutId);
-  }
+  })().finally(() => {
+    inFlightBarcodeLookups.delete(reqKey);
+  });
+
+  inFlightBarcodeLookups.set(reqKey, job);
+  return job;
 }
 
 export async function scanFoodPhotoForBarcodeOrLabel(

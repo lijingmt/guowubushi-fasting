@@ -83,13 +83,19 @@ export function subscribeWatchActions(
   onAction: (action: WatchInboundAction) => void
 ): () => void {
   if (!isWatchSupportedPlatform() || !nativeModule) return () => {};
-  const emitter = new NativeEventEmitter(
-    nativeModule as unknown as ConstructorParameters<typeof NativeEventEmitter>[0]
-  );
-  const sub = emitter.addListener('GuowuWatchAction', (event: { json?: string }) => {
-    if (typeof event?.json !== 'string') return;
-    const action = parseWatchInboundAction(event.json);
-    if (action) onAction(action);
-  });
-  return () => sub.remove();
+  try {
+    const emitter = new NativeEventEmitter(
+      nativeModule as unknown as ConstructorParameters<typeof NativeEventEmitter>[0]
+    );
+    const sub = emitter.addListener('GuowuWatchAction', (event: { json?: string }) => {
+      if (typeof event?.json !== 'string') return;
+      const action = parseWatchInboundAction(event.json);
+      if (action) {
+        try { onAction(action); } catch {}
+      }
+    });
+    return () => sub.remove();
+  } catch {
+    return () => {};
+  }
 }

@@ -119,6 +119,11 @@ export async function detectNativeBillingSupport(): Promise<{
   return { enabled: false, channel: 'direct_free' };
 }
 
+const safePositiveMs = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;
+
+let inFlightEntitlementSync: Promise<ProEntitlementState> | null = null;
+
 export async function loadProState(): Promise<ProEntitlementState> {
   try {
     const raw = await AsyncStorage.getItem(PRO_STATE_KEY);
@@ -128,7 +133,9 @@ export async function loadProState(): Promise<ProEntitlementState> {
       return DEFAULT_PRO_STATE;
     }
     const parsed = rawParsed as Partial<ProEntitlementState>;
-    const activeIds = Array.isArray(parsed.activeProductIds) ? parsed.activeProductIds : [];
+    const activeIds = Array.isArray(parsed.activeProductIds)
+      ? parsed.activeProductIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+      : [];
     const tier: SubscriptionTier =
       parsed.tier === 'pro' || parsed.tier === 'lite' || parsed.tier === 'free'
         ? parsed.tier
@@ -141,6 +148,12 @@ export async function loadProState(): Promise<ProEntitlementState> {
       tier,
       isPro: tier === 'pro',
       activeProductIds: activeIds,
+      expiresAtMs: safePositiveMs(parsed.expiresAtMs),
+      lastCheckedAt: safePositiveMs(parsed.lastCheckedAt),
+      pausePassMonthlyCount:
+        typeof parsed.pausePassMonthlyCount === 'number' && Number.isFinite(parsed.pausePassMonthlyCount)
+          ? Math.max(0, Math.floor(parsed.pausePassMonthlyCount))
+          : undefined,
       teaTipsCount:
         typeof parsed.teaTipsCount === 'number' && Number.isFinite(parsed.teaTipsCount)
           ? Math.max(0, Math.floor(parsed.teaTipsCount))
@@ -171,32 +184,50 @@ export async function fetchStoreKitProducts(): Promise<StoreKitProductInfo[]> {
 }
 
 export async function syncNativeEntitlements(
-  current?: ProEntitlementState
+  current?: ProEntitlementState,
+  forceRefresh = false
 ): Promise<ProEntitlementState> {
-  const base = current || (await loadProState());
-  const mod = getNativeStoreKit();
-  if (!mod) {
-    return base;
+  if (!current && !forceRefresh && inFlightEntitlementSync) {
+    return inFlightEntitlementSync;
   }
-  try {
-    const summary = await mod.getCurrentEntitlements();
-    const activeIds = Array.isArray(summary?.activeProductIds) ? summary.activeProductIds : [];
-    const derivedTier = resolveSubscriptionTier(activeIds);
-    const tier: SubscriptionTier =
-      summary?.tier === 'pro' || summary?.tier === 'lite' ? summary.tier : derivedTier;
-    const next: ProEntitlementState = {
-      ...base,
-      tier,
-      isPro: tier === 'pro',
-      activeProductIds: activeIds,
-      expiresAtMs: typeof summary?.expiresAtMs === 'number' ? summary.expiresAtMs : null,
-      lastCheckedAt: Date.now(),
-    };
-    await saveProState(next);
-    return next;
-  } catch {
-    return base;
+
+  const run = async (): Promise<ProEntitlementState> => {
+    const base = current || (await loadProState());
+    const mod = getNativeStoreKit();
+    if (!mod) {
+      return base;
+    }
+    try {
+      const summary = await mod.getCurrentEntitlements();
+      const activeIds = Array.isArray(summary?.activeProductIds)
+        ? summary.activeProductIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+        : [];
+      const derivedTier = resolveSubscriptionTier(activeIds);
+      const tier: SubscriptionTier =
+        summary?.tier === 'pro' || summary?.tier === 'lite' ? summary.tier : derivedTier;
+      const next: ProEntitlementState = {
+        ...base,
+        tier,
+        isPro: tier === 'pro',
+        activeProductIds: activeIds,
+        expiresAtMs: safePositiveMs(summary?.expiresAtMs),
+        lastCheckedAt: Date.now(),
+      };
+      await saveProState(next);
+      return next;
+    } catch {
+      return base;
+    }
+  };
+
+  if (current || forceRefresh) {
+    return run();
   }
+
+  inFlightEntitlementSync = run().finally(() => {
+    inFlightEntitlementSync = null;
+  });
+  return inFlightEntitlementSync;
 }
 
 export async function restoreNativePurchases(
@@ -205,11 +236,17 @@ export async function restoreNativePurchases(
   const base = current || (await loadProState());
   const mod = getNativeStoreKit();
   if (!mod) {
-    return { state: base, ok: false, error: 'StoreKit unavailable' };
+    return {
+      state: base,
+      ok: false,
+      error: Platform.OS === 'android' ? 'Google Play Billing unavailable' : 'StoreKit unavailable',
+    };
   }
   try {
     const summary = await mod.restorePurchases();
-    const activeIds = Array.isArray(summary?.activeProductIds) ? summary.activeProductIds : [];
+    const activeIds = Array.isArray(summary?.activeProductIds)
+      ? summary.activeProductIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+      : [];
     const derivedTier = resolveSubscriptionTier(activeIds);
     const tier: SubscriptionTier =
       summary?.tier === 'pro' || summary?.tier === 'lite' ? summary.tier : derivedTier;
@@ -218,7 +255,7 @@ export async function restoreNativePurchases(
       tier,
       isPro: tier === 'pro',
       activeProductIds: activeIds,
-      expiresAtMs: typeof summary?.expiresAtMs === 'number' ? summary.expiresAtMs : null,
+      expiresAtMs: safePositiveMs(summary?.expiresAtMs),
       lastCheckedAt: Date.now(),
     };
     await saveProState(next);
@@ -269,12 +306,11 @@ export async function purchaseNativeProduct(
       tier: derivedTier,
       isPro: derivedTier === 'pro',
       activeProductIds: nextIds,
-      expiresAtMs:
-        typeof result.expirationDateMs === 'number' ? result.expirationDateMs : base.expiresAtMs,
+      expiresAtMs: safePositiveMs(result.expirationDateMs) ?? base.expiresAtMs,
       lastCheckedAt: Date.now(),
     };
     await saveProState(optimistic);
-    const refreshed = await syncNativeEntitlements(optimistic);
+    const refreshed = await syncNativeEntitlements(optimistic, true);
     const finalState = mergeVerifiedPurchaseWithSync(optimistic, refreshed);
     if (finalState === optimistic) {
       await saveProState(finalState);

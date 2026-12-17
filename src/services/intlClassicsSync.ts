@@ -16,6 +16,25 @@ const INTL_DIR =
 
 const FETCH_TIMEOUT_MS = 18_000;
 const DOWNLOAD_TIMEOUT_MS = 25_000;
+const TRUSTED_RELEASE_PREFIX = 'https://github.com/lijingmt/guowubushi-fasting/releases/download/';
+
+function isSafeFilename(name: string): boolean {
+  return Boolean(name) && !name.includes('/') && !name.includes('\\') && !name.includes('..');
+}
+
+function sanitizeIntlTracks(tracks: unknown): IntlClassicTrack[] {
+  if (!Array.isArray(tracks)) return [];
+  return tracks.filter(
+    (t): t is IntlClassicTrack =>
+      Boolean(t) &&
+      typeof t === 'object' &&
+      typeof (t as IntlClassicTrack).id === 'string' &&
+      typeof (t as IntlClassicTrack).filename === 'string' &&
+      isSafeFilename((t as IntlClassicTrack).filename) &&
+      typeof (t as IntlClassicTrack).cloudUrl === 'string' &&
+      (t as IntlClassicTrack).cloudUrl.startsWith(TRUSTED_RELEASE_PREFIX)
+  );
+}
 
 export interface LoadedIntlClassics {
   lang: IntlClassicLanguage;
@@ -89,22 +108,17 @@ export async function loadIntlClassicsForLanguage(
     const textsCacheFile = INTL_DIR ? `${INTL_DIR}texts-${lang}.json` : '';
 
     // 1. Try remote language-specific manifest first, fallback to en manifest, then local cache
-    const remoteManifest = await fetchJsonWithTimeout<{ tracks?: IntlClassicTrack[] }>(
-      `${INTL_RELEASE_BASE}/intl-manifest-${lang}.json`
-    );
-    const remoteTexts = await fetchJsonWithTimeout<Record<string, string>>(
-      `${INTL_RELEASE_BASE}/intl-texts-${lang}.json`
-    );
+    const [remoteManifest, remoteTexts] = await Promise.all([
+      fetchJsonWithTimeout<{ tracks?: IntlClassicTrack[] }>(
+        `${INTL_RELEASE_BASE}/intl-manifest-${lang}.json`
+      ),
+      fetchJsonWithTimeout<Record<string, string>>(
+        `${INTL_RELEASE_BASE}/intl-texts-${lang}.json`
+      ),
+    ]);
 
     if (remoteManifest?.tracks?.length) {
-      const cleanedTracks = remoteManifest.tracks.filter(
-        (t) =>
-          t &&
-          typeof t.id === 'string' &&
-          typeof t.filename === 'string' &&
-          typeof t.cloudUrl === 'string' &&
-          t.cloudUrl.startsWith('https://github.com/lijingmt/guowubushi-fasting/releases/download/')
-      );
+      const cleanedTracks = sanitizeIntlTracks(remoteManifest.tracks);
       if (cleanedTracks.length > 0) {
         const mergedTexts: Record<string, string> = { ...(remoteTexts || {}) };
         if (INTL_DIR) {
@@ -120,14 +134,15 @@ export async function loadIntlClassicsForLanguage(
       try {
         const mRaw = await FileSystem.readAsStringAsync(manifestCacheFile);
         const mJson = JSON.parse(mRaw) as { tracks?: IntlClassicTrack[] };
-        if (mJson?.tracks?.length) {
+        const cachedTracks = sanitizeIntlTracks(mJson?.tracks);
+        if (cachedTracks.length > 0) {
           let tJson: Record<string, string> = {};
           try {
             tJson = JSON.parse(await FileSystem.readAsStringAsync(textsCacheFile));
           } catch {
             tJson = {};
           }
-          return { lang, tracks: mJson.tracks, texts: tJson };
+          return { lang, tracks: cachedTracks, texts: tJson };
         }
       } catch {
         // Ignore missing cache
@@ -136,16 +151,19 @@ export async function loadIntlClassicsForLanguage(
 
     // 3. Fallback to English release manifest if language manifest isn't published yet
     if (lang !== 'en') {
-      const enManifest = await fetchJsonWithTimeout<{ tracks?: IntlClassicTrack[] }>(
-        `${INTL_RELEASE_BASE}/intl-manifest-en.json`
-      );
-      const enTexts = await fetchJsonWithTimeout<Record<string, string>>(
-        `${INTL_RELEASE_BASE}/intl-texts-en.json`
-      );
-      if (enManifest?.tracks?.length) {
+      const [enManifest, enTexts] = await Promise.all([
+        fetchJsonWithTimeout<{ tracks?: IntlClassicTrack[] }>(
+          `${INTL_RELEASE_BASE}/intl-manifest-en.json`
+        ),
+        fetchJsonWithTimeout<Record<string, string>>(
+          `${INTL_RELEASE_BASE}/intl-texts-en.json`
+        ),
+      ]);
+      const enTracks = sanitizeIntlTracks(enManifest?.tracks);
+      if (enTracks.length > 0) {
         return {
           lang: 'en',
-          tracks: enManifest.tracks,
+          tracks: enTracks,
           texts: enTexts || {},
         };
       }
@@ -185,6 +203,9 @@ export async function getOrDownloadIntlClassicUri(
   if (Platform.OS === 'web' || !INTL_DIR) {
     return track.cloudUrl;
   }
+  if (!isSafeFilename(track.filename)) {
+    return null;
+  }
   await ensureIntlDir();
   const dest = `${INTL_DIR}${track.filename}`;
   const existingInfo = await FileSystem.getInfoAsync(dest).catch(() => null);
@@ -222,7 +243,7 @@ export async function getOrDownloadIntlClassicUri(
     const active = inFlightIntlProgress.get(track.filename);
     if (!active) return;
     for (const cb of active) {
-      cb(pct);
+      try { cb(pct); } catch {}
     }
   };
 
