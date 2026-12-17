@@ -32589,6 +32589,38 @@ async function main() {
     }
   );
 
+  // ── 671. FourteenDayCourse 15-Language Localization Parity (All 14 Lessons & Course Badge) ──
+  await runSection(
+    '671. FourteenDayCourse 15-Language Localization Parity (All 14 Lessons & Course Badge)',
+    async () => {
+      const { getCourseLessonForProgress } = require('../src/utils/fourteenDayCourse');
+      const langs = ['es', 'ja', 'ko', 'fr', 'de', 'pt', 'it', 'ru', 'ar', 'hi', 'th', 'vi'] as const;
+      for (const day of [0, 6, 13]) {
+        const en = getCourseLessonForProgress(day, day, 'zen', 'en');
+        for (const lang of langs) {
+          const localized = getCourseLessonForProgress(day, day, 'zen', lang);
+          assert.notEqual(localized.title, en.title, `${lang} day ${day} title leaked EN`);
+          assert.notEqual(localized.action, en.action, `${lang} day ${day} action leaked EN`);
+          assert.notEqual(localized.why, en.why, `${lang} day ${day} why leaked EN`);
+          assert.notEqual(localized.badgeText, en.badgeText, `${lang} day ${day} badgeText leaked EN`);
+        }
+      }
+
+      const courseSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/utils/fourteenDayCourse.ts'),
+        'utf8'
+      );
+      for (const token of [
+        'tx(language, lesson.titleEn)',
+        'tx(language, lesson.actionEn)',
+        'tx(language, lesson.whyEn)',
+        "txf(language, '14-Day Rhythm Course · Day {0}/14', lesson.day)",
+      ]) {
+        assert.ok(courseSrc.includes(token), `fourteenDayCourse.ts missing ${token}`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

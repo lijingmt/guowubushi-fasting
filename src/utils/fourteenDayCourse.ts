@@ -1,4 +1,5 @@
 import type { Language } from '../i18n/translations';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 export type CoursePersonaMode = 'zen' | 'secular';
 
@@ -188,9 +189,9 @@ export function getCourseLessonForProgress(
   return {
     lesson,
     totalDays: FOURTEEN_DAY_LESSONS.length,
-    title: isHant ? toZhHantCourseText(lesson.titleZh) : isZh ? lesson.titleZh : lesson.titleEn,
-    action: isHant ? toZhHantCourseText(lesson.actionZh) : isZh ? lesson.actionZh : lesson.actionEn,
-    why: isHant ? toZhHantCourseText(lesson.whyZh) : isZh ? lesson.whyZh : lesson.whyEn,
+    title: isHant ? toZhHantCourseText(lesson.titleZh) : isZh ? lesson.titleZh : tx(language, lesson.titleEn),
+    action: isHant ? toZhHantCourseText(lesson.actionZh) : isZh ? lesson.actionZh : tx(language, lesson.actionEn),
+    why: isHant ? toZhHantCourseText(lesson.whyZh) : isZh ? lesson.whyZh : tx(language, lesson.whyEn),
     badgeText: isHant
       ? persona === 'secular'
         ? `14天代謝穩態課 · 第 ${lesson.day}/14 課`
@@ -199,6 +200,6 @@ export function getCourseLessonForProgress(
       ? persona === 'secular'
         ? `14天代谢稳态课 · 第 ${lesson.day}/14 课`
         : `14日过午定慧课 · 第 ${lesson.day}/14 课`
-      : `14-Day Rhythm Course · Day ${lesson.day}/14`,
+      : txf(language, '14-Day Rhythm Course · Day {0}/14', lesson.day),
   };
 }
