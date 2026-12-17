@@ -12,7 +12,12 @@ import type {
   BuddyChallenge,
   RepairCardGift,
 } from '../types';
-import { getLocalDateString } from '../utils/date';
+import {
+  getLocalDateString,
+  isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
+} from '../utils/date';
 import { usePartyKit } from '../hooks/usePartyKit';
 import {
   getOrCreateUserId,
@@ -426,7 +431,7 @@ export function SocialProvider({ children }: { children: ReactNode }) {
     let practitionerTag: string | undefined;
     if (isValidTempleAffiliation(settings.templeAffiliation)) {
       const aff = settings.templeAffiliation;
-      const isZhLoc = settings.language === 'zh' || settings.language === 'zh-Hant';
+      const isZhLoc = isChineseLanguage(settings.language);
       const site = aff.siteId ? getSacredSiteById(aff.siteId) || null : null;
       const siteName = site ? (isZhLoc ? site.name : site.localName || site.name) : null;
       const badge = formatTempleAffiliationBadge(aff, siteName, settings.language);
@@ -434,14 +439,13 @@ export function SocialProvider({ children }: { children: ReactNode }) {
         practitionerTag = badge.slice(0, 32);
       } else {
         const meta = getTempleAffiliationRoleMeta(aff.role);
-        const fallbackLabel =
-          settings.language === 'zh-Hant'
-            ? meta.shortZhHant
-            : settings.language === 'zh'
-            ? meta.shortZh
-            : settings.language === 'es'
-            ? meta.shortEs
-            : meta.shortEn;
+        const fallbackLabel = isTraditionalChineseLanguage(settings.language)
+          ? meta.shortZhHant
+          : isZhLoc
+          ? meta.shortZh
+          : isSpanishLanguage(settings.language)
+          ? meta.shortEs
+          : meta.shortEn;
         practitionerTag = `${meta.icon} ${fallbackLabel}`.slice(0, 32);
       }
     }

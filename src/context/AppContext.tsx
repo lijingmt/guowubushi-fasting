@@ -46,7 +46,12 @@ import {
 } from '../utils/stillMindChallenge';
 import Constants from 'expo-constants';
 import { DEFAULT_SETTINGS } from '../constants/achievements';
-import { getLocalDateString, isChineseLanguage } from '../utils/date';
+import {
+  getLocalDateString,
+  isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
+} from '../utils/date';
 import { resolveDeviceLocale, type DeviceLocaleInput } from '../utils/locale';
 import {
   FASTING_TIERS,
@@ -870,7 +875,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const hours = Number.isFinite(rawH) ? Math.max(0, Math.min(23, Math.floor(rawH))) : 19;
       const minutes = Number.isFinite(rawM) ? Math.max(0, Math.min(59, Math.floor(rawM))) : 0;
       const isZh = isChineseLanguage(language);
-      const isHant = language === 'zh-Hant';
+      const isHant = isTraditionalChineseLanguage(language);
+      const isEs = isSpanishLanguage(language);
 
       // 根据宽限期和今日任务状态决定通知内容
       const isInGracePeriod = stats.streakInGracePeriod;
@@ -879,7 +885,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           // 宽限期状态的特殊消息
           if (isZh) {
             return '今天过午不食完成了吗？火苗已冰冻！赶快打卡，击碎冰冻火苗！';
-          } else if (language === 'es') {
+          } else if (isEs) {
             return '¿Completaste el ayuno de hoy? ¡La llama está congelada! ¡Regístrate ahora para romper el hielo!';
           }
           return 'Did you complete your fasting today? Flame is frozen! Check in now to break the ice!';
@@ -888,23 +894,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         const nextTask = pendingTasks[0];
         if (dailyRating.stars >= 5) {
           if (isZh) return `今天已满星，连续${stats.currentStreak}天。睡前看一眼周总结，保持节奏。`;
-          if (language === 'es') return `Hoy ya tienes 5 estrellas. Revisa tu resumen semanal y mantén el ritmo.`;
+          if (isEs) return `Hoy ya tienes 5 estrellas. Revisa tu resumen semanal y mantén el ritmo.`;
           return `Today is already 5-star. Review your weekly summary and keep the rhythm.`;
         }
         if (dailyRating.stars > 0 && nextTask) {
           if (isZh) return `今日${dailyRating.stars}星，还差「${nextTask.title}」就更稳了。`;
-          if (language === 'es') return `Hoy tienes ${dailyRating.stars} estrellas. Completa: ${nextTask.title}.`;
+          if (isEs) return `Hoy tienes ${dailyRating.stars} estrellas. Completa: ${nextTask.title}.`;
           return `You have ${dailyRating.stars} stars today. Next: ${nextTask.title}.`;
         }
         if (stats.currentStreak >= 6) {
           if (isZh) return `连续${stats.currentStreak}天了，今天补上主线打卡，不要让节奏断掉。`;
-          if (language === 'es') return `Llevas ${stats.currentStreak} días. Completa el check-in principal.`;
+          if (isEs) return `Llevas ${stats.currentStreak} días. Completa el check-in principal.`;
           return `${stats.currentStreak}-day streak. Complete the main check-in today.`;
         }
         // 正常消息
         if (isZh) {
           return '今天过午不食完成了吗？先完成主线打卡，再补一个小目标。';
-        } else if (language === 'es') {
+        } else if (isEs) {
           return '¿Completaste el ayuno de hoy? ¡Regístrate ahora!';
         }
         return 'Did you complete your fasting today? Check in now!';
@@ -1048,8 +1054,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (milestones.length === 0) return;
 
     const isZh = isChineseLanguage(language);
-    const isHant = language === 'zh-Hant';
-    const isEs = language === 'es';
+    const isHant = isTraditionalChineseLanguage(language);
+    const isEs = isSpanishLanguage(language);
     const scheduledIds: string[] = [];
     for (const m of milestones) {
       try {
@@ -1523,15 +1529,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           const identifier = await Notifications.scheduleNotificationAsync({
             content: {
               title:
-                language === 'zh-Hant'
+                isTraditionalChineseLanguage(language)
                   ? '🎉 禁食結束！'
-                  : language === 'zh'
+                  : isChineseLanguage(language)
                   ? '🎉 禁食结束！'
                   : tx(language, 'Fasting Complete!'),
               body:
-                language === 'zh-Hant'
+                isTraditionalChineseLanguage(language)
                   ? `恭喜！你已完成${safeDurationHours}小時禁食`
-                  : language === 'zh'
+                  : isChineseLanguage(language)
                   ? `恭喜！你已完成${safeDurationHours}小时禁食`
                   : txf(language, "Congratulations! You've completed {0} hours of fasting", safeDurationHours),
               sound: 'default',
@@ -1611,15 +1617,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           await Notifications.scheduleNotificationAsync({
             content: {
               title:
-                language === 'zh-Hant'
+                isTraditionalChineseLanguage(language)
                   ? '🎉 禁食結束！'
-                  : language === 'zh'
+                  : isChineseLanguage(language)
                   ? '🎉 禁食结束！'
                   : tx(language, 'Fasting Complete!'),
               body:
-                language === 'zh-Hant'
+                isTraditionalChineseLanguage(language)
                   ? `恭喜！你已完成${activeFasting.durationHours}小時禁食`
-                  : language === 'zh'
+                  : isChineseLanguage(language)
                   ? `恭喜！你已完成${activeFasting.durationHours}小时禁食`
                   : txf(language, "Congratulations! You've completed {0} hours of fasting", activeFasting.durationHours),
               sound: true,
@@ -1705,15 +1711,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             const identifier = await Notifications.scheduleNotificationAsync({
               content: {
                 title:
-                  language === 'zh-Hant'
+                  isTraditionalChineseLanguage(language)
                     ? '🎉 禁食結束！'
-                    : language === 'zh'
+                    : isChineseLanguage(language)
                     ? '🎉 禁食结束！'
                     : tx(language, 'Fasting Complete!'),
                 body:
-                  language === 'zh-Hant'
+                  isTraditionalChineseLanguage(language)
                     ? `恭喜！你已完成${targetHours}小時禁食`
-                    : language === 'zh'
+                    : isChineseLanguage(language)
                     ? `恭喜！你已完成${targetHours}小时禁食`
                     : txf(language, "Congratulations! You've completed {0} hours of fasting", targetHours),
                 sound: 'default',
@@ -2018,7 +2024,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const isZh = isChineseLanguage(language);
     const json = await exportBackupJson();
     const res = await pushBackupToICloud(json);
-    const isHant = language === 'zh-Hant';
+    const isHant = isTraditionalChineseLanguage(language);
     if (res.success) {
       const nextStatus: CloudSyncStatus = {
         available: true,
@@ -2047,7 +2053,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const restoreFromICloud = async (): Promise<{ success: boolean; message: string }> => {
     const isZh = isChineseLanguage(language);
-    const isHant = language === 'zh-Hant';
+    const isHant = isTraditionalChineseLanguage(language);
     const pulled = await pullBackupFromICloud();
     if (!pulled.found || !pulled.jsonString) {
       return {
@@ -2074,7 +2080,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     rawJson: string
   ): Promise<{ success: boolean; message: string; summary?: BackupSummary }> => {
     const isZh = isChineseLanguage(language);
-    const isHant = language === 'zh-Hant';
+    const isHant = isTraditionalChineseLanguage(language);
     const parsed = parseAndValidateBackupPayload(rawJson);
     if (!parsed.ok) {
       return {
@@ -2116,7 +2122,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const claimDailyReward = async (): Promise<DailyRewardResult> => {
-    const isHant = language === 'zh-Hant';
+    const isHant = isTraditionalChineseLanguage(language);
     const isZh = isChineseLanguage(language);
     if (retentionActionLockRef.current) {
       return {
@@ -2202,7 +2208,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const useStreakRepairCard = async (): Promise<{ success: boolean; message: string }> => {
-    const isHant = language === 'zh-Hant';
+    const isHant = isTraditionalChineseLanguage(language);
     const isZh = isChineseLanguage(language);
     if (retentionActionLockRef.current) {
       return {
@@ -2274,7 +2280,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const claimMilestoneReward = async (milestoneId: string): Promise<{ success: boolean; message: string }> => {
-    const isHant = language === 'zh-Hant';
+    const isHant = isTraditionalChineseLanguage(language);
     const isZh = isChineseLanguage(language);
     if (retentionActionLockRef.current) {
       return {
@@ -2861,7 +2867,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         })
       ) {
         const isZh = isChineseLanguage(language);
-        const isHant = language === 'zh-Hant';
+        const isHant = isTraditionalChineseLanguage(language);
         Alert.alert(
           isHant ? '發現 iCloud 修行雲備份' : isZh ? '发现 iCloud 修行云备份' : tx(language, 'iCloud Backup Found'),
           isHant

@@ -100,6 +100,33 @@ export function isChineseLanguage(lang?: string): boolean {
 }
 
 /**
+ * Checks whether the active UI language is Traditional Chinese (including zh-TW / zh-HK / zh-MO / zh-Hant-*).
+ */
+export function isTraditionalChineseLanguage(lang?: string): boolean {
+  if (typeof lang !== 'string') return false;
+  const normalized = lang.trim().toLowerCase().replace(/_/g, '-');
+  return (
+    normalized === 'zh-hant' ||
+    normalized.startsWith('zh-hant-') ||
+    normalized === 'zh-tw' ||
+    normalized.startsWith('zh-tw-') ||
+    normalized === 'zh-hk' ||
+    normalized.startsWith('zh-hk-') ||
+    normalized === 'zh-mo' ||
+    normalized.startsWith('zh-mo-')
+  );
+}
+
+/**
+ * Checks whether the active UI language is Spanish (including regional es-* tags like es-MX, es-AR).
+ */
+export function isSpanishLanguage(lang?: string): boolean {
+  if (typeof lang !== 'string') return false;
+  const normalized = lang.trim().toLowerCase().replace(/_/g, '-');
+  return normalized === 'es' || normalized.startsWith('es-');
+}
+
+/**
  * Formats an integer 0..23 clock hour into 24h ("18:00") for Chinese or 12h AM/PM ("6:00 PM" / "6 PM") for English.
  */
 export function formatClockHour(hour: number, isZh: boolean, compact = false): string {

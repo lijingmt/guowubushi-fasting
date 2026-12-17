@@ -1,4 +1,9 @@
 import type { Language } from '../i18n/translations';
+import {
+  isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
+} from './date';
 import type {
   DailyCheckIn,
   MeditationType,
@@ -179,9 +184,9 @@ function formatMeditationSummaryLine(
   minutes: number,
   language: Language
 ): string {
-  const isHant = language === 'zh-Hant';
-  const isZh = language === 'zh' || isHant;
-  if (language === 'es') {
+  const isHant = isTraditionalChineseLanguage(language);
+  const isZh = isChineseLanguage(language);
+  if (isSpanishLanguage(language)) {
     const label = type === 'single_leg' ? 'Medio loto' : 'Loto completo';
     return `🧘 Meditación (${label}) ${minutes}min`;
   }
@@ -196,23 +201,23 @@ function formatMeditationSummaryLine(
 }
 
 function formatChantingSummaryLine(language: Language): string {
-  if (language === 'es') return '📿 Mantra / Canto (+10 pts Zen)';
-  if (language === 'zh-Hant') return '📿 誦經 (+10功德)';
-  if (language === 'zh') return '📿 诵经 (+10功德)';
+  if (isSpanishLanguage(language)) return '📿 Mantra / Canto (+10 pts Zen)';
+  if (isTraditionalChineseLanguage(language)) return '📿 誦經 (+10功德)';
+  if (isChineseLanguage(language)) return '📿 诵经 (+10功德)';
   return '📿 Mantra / Chanting (+10 Zen pts)';
 }
 
 function formatListeningSummaryLine(language: Language): string {
-  if (language === 'es') return '🎧 Audio de Sabiduría (+5 pts Zen)';
-  if (language === 'zh-Hant') return '🎧 聽經 (+5功德)';
-  if (language === 'zh') return '🎧 听经 (+5功德)';
+  if (isSpanishLanguage(language)) return '🎧 Audio de Sabiduría (+5 pts Zen)';
+  if (isTraditionalChineseLanguage(language)) return '🎧 聽經 (+5功德)';
+  if (isChineseLanguage(language)) return '🎧 听经 (+5功德)';
   return '🎧 Wisdom Audio (+5 Zen pts)';
 }
 
 function formatStandingSummaryLine(minutes: number, language: Language): string {
-  if (language === 'es') return `🧍 Qigong de Pie ${minutes}min`;
-  if (language === 'zh-Hant') return `🧍 站樁 ${minutes}分鐘`;
-  if (language === 'zh') return `🧍 站桩 ${minutes}分钟`;
+  if (isSpanishLanguage(language)) return `🧍 Qigong de Pie ${minutes}min`;
+  if (isTraditionalChineseLanguage(language)) return `🧍 站樁 ${minutes}分鐘`;
+  if (isChineseLanguage(language)) return `🧍 站桩 ${minutes}分钟`;
   return `🧍 Standing Qigong ${minutes}min`;
 }
 

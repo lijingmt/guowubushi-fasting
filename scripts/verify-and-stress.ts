@@ -9,6 +9,8 @@ import {
   getLocalDateString,
   getLocalWeekKey,
   isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
   isValidDateString,
   parseLocalDate,
 } from '../src/utils/date';
@@ -17511,6 +17513,56 @@ async function main() {
       [],
       `Found inline exact language === 'zh-Hant'/'es' equality checks:\n${offenders.join('\n')}`
     );
+  });
+
+  await runSection("327. Sprint 235 — Canonical BCP-47 Helpers & Regional Parity in AppContext / SocialContext / checkInAutoSync / meditationAnalytics", async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    for (const tag of ['zh-Hant', 'zh-Hant-TW', 'zh_Hant_HK', 'zh-TW', 'zh-HK', 'zh-MO', 'ZH-tw']) {
+      assert.equal(isTraditionalChineseLanguage(tag), true, `Expected isTraditionalChineseLanguage(${tag}) === true`);
+    }
+    for (const tag of ['zh', 'zh-CN', 'zh-Hans', 'zh-SG', 'en', 'es', '', undefined]) {
+      assert.equal(isTraditionalChineseLanguage(tag), false, `Expected isTraditionalChineseLanguage(${String(tag)}) === false`);
+    }
+
+    for (const tag of ['es', 'es-MX', 'es_AR', 'ES-419']) {
+      assert.equal(isSpanishLanguage(tag), true, `Expected isSpanishLanguage(${tag}) === true`);
+    }
+    for (const tag of ['en', 'zh', 'et', 'esperanto', '', undefined]) {
+      assert.equal(isSpanishLanguage(tag), false, `Expected isSpanishLanguage(${String(tag)}) === false`);
+    }
+
+    assert.equal(getMeditationTypeMeta('cantongqi_alchemy', 'zh-TW').label, '參同契順時');
+    assert.equal(getMeditationAnalyticsCopy('zh-HK').cardTitle, '靜坐分析與行程');
+    assert.equal(getMeditationAnalyticsCopy('zh-CN').cardTitle, '静坐分析与行程');
+
+    const twNotes = mergeAutoPracticeIntoNotes(
+      undefined,
+      { meditation: true, meditationType: 'single_leg', meditationMinutes: 20, scriptureChanting: true },
+      'zh-TW' as any
+    );
+    assert.ok(twNotes && twNotes.includes('單盤') && twNotes.includes('誦經'), `Unexpected zh-TW notes: ${twNotes}`);
+
+    const mxNotes = mergeAutoPracticeIntoNotes(
+      undefined,
+      { meditation: true, meditationType: 'single_leg', meditationMinutes: 20, scriptureChanting: true },
+      'es-MX' as any
+    );
+    assert.ok(mxNotes && mxNotes.includes('Medio loto') && mxNotes.includes('Mantra / Canto'), `Unexpected es-MX notes: ${mxNotes}`);
+
+    for (const rel of [
+      'src/context/AppContext.tsx',
+      'src/context/SocialContext.tsx',
+      'src/utils/checkInAutoSync.ts',
+      'src/utils/meditationAnalytics.ts',
+    ]) {
+      const content = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+      assert.equal(
+        /language\s*===\s*['"](?:zh-Hant|es)['"]/.test(content),
+        false,
+        `${rel} still contains inline exact language === 'zh-Hant' or 'es'`
+      );
+    }
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

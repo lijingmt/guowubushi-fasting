@@ -1,7 +1,12 @@
 import type { Language } from '../i18n/translations';
 import { tx, txf } from '../i18n/uiPhrasebook';
 import type { PracticeRecord } from '../types';
-import { addLocalDays, getLocalDateString } from './date';
+import {
+  addLocalDays,
+  getLocalDateString,
+  isChineseLanguage,
+  isTraditionalChineseLanguage,
+} from './date';
 import {
   computeAverageMeditationMinutes,
   formatMeditationDurationParts,
@@ -148,8 +153,8 @@ export function getMeditationTypeMeta(
   key: MeditationTypeKey,
   language: Language | string = 'zh'
 ): MeditationTypeMeta {
-  const isZhHant = language === 'zh-Hant';
-  const isZh = language === 'zh' || isZhHant;
+  const isZhHant = isTraditionalChineseLanguage(language);
+  const isZh = isChineseLanguage(language);
 
   switch (key) {
     case 'cantongqi_alchemy':
@@ -199,11 +204,11 @@ function formatItineraryDateLabel(
   language: Language | string
 ): string {
   if (dateStr === todayStr) {
-    if (language === 'zh' || language === 'zh-Hant') return '今日';
+    if (isChineseLanguage(language)) return '今日';
     return tx(language, 'Today');
   }
   if (dateStr === yesterdayStr) {
-    if (language === 'zh' || language === 'zh-Hant') return '昨日';
+    if (isChineseLanguage(language)) return '昨日';
     return tx(language, 'Yesterday');
   }
   return dateStr.length >= 10 ? `${dateStr.slice(5, 7)}/${dateStr.slice(8, 10)}` : dateStr;
@@ -215,10 +220,10 @@ function formatItineraryTimeLabel(timestamp: number, language: Language | string
   if (Number.isNaN(dt.getTime())) return '--:--';
   const hh = String(dt.getHours()).padStart(2, '0');
   const mm = String(dt.getMinutes()).padStart(2, '0');
-  if (language === 'zh-Hant') {
+  if (isTraditionalChineseLanguage(language)) {
     return `${hh}:${mm} · ${getShichenName(dt.getHours(), true)}`;
   }
-  if (language === 'zh') {
+  if (isChineseLanguage(language)) {
     return `${hh}:${mm} · ${getShichenName(dt.getHours(), false)}`;
   }
   return `${hh}:${mm}`;
@@ -502,7 +507,7 @@ export function buildSmoothCurvePaths(
 export function getMeditationAnalyticsCopy(
   language: Language | string
 ): MeditationAnalyticsCopy {
-  if (language === 'zh-Hant') {
+  if (isTraditionalChineseLanguage(language)) {
     return {
       cardTitle: '靜坐分析與行程',
       sharePill: '分享禪卡',
@@ -526,7 +531,7 @@ export function getMeditationAnalyticsCopy(
       sessionsUnit: '次',
     };
   }
-  if (language === 'zh') {
+  if (isChineseLanguage(language)) {
     return {
       cardTitle: '静坐分析与行程',
       sharePill: '分享禅卡',
