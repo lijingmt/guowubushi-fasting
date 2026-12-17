@@ -515,22 +515,24 @@ export const ProStoreModal: React.FC = () => {
                               >
                                 {badge ? (
                                   <View style={[styles.planBadge, { backgroundColor: colors.primary }]}>
-                                    <Text style={styles.planBadgeText}>{badge}</Text>
+                                    <Text style={styles.planBadgeText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                                      {badge}
+                                    </Text>
                                   </View>
                                 ) : (
                                   <View style={{ height: vs(18) }} />
                                 )}
-                                <Text style={[styles.planTitle, { color: colors.text }]}>
+                                <Text style={[styles.planTitle, { color: colors.text }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>
                                   {planTitle}
                                 </Text>
-                                <Text style={[styles.planPrice, { color: colors.primary }]}>
+                                <Text style={[styles.planPrice, { color: colors.primary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                                   {planPrice}
                                 </Text>
-                                <Text style={[styles.planSub, { color: colors.textSecondary }]}>
+                                <Text style={[styles.planSub, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                                   {isZh ? fb.periodLabelZh : isEs ? fb.periodLabelEs : (fb.periodLabelEn ? tx(language, fb.periodLabelEn) : '')}
                                 </Text>
                                 {getMonthlyEquivalentText(planId) ? (
-                                  <Text style={[styles.planMonthlyHint, { color: colors.primary }]}>
+                                  <Text style={[styles.planMonthlyHint, { color: colors.primary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                                     {getMonthlyEquivalentText(planId)}
                                   </Text>
                                 ) : null}
@@ -644,7 +646,12 @@ export const ProStoreModal: React.FC = () => {
                         {proBusy ? (
                           <ActivityIndicator color="#FFFFFF" />
                         ) : (
-                          <Text style={styles.subscribeBtnText}>
+                          <Text
+                            style={styles.subscribeBtnText}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.8}
+                          >
                             {subscribeCta}
                           </Text>
                         )}
@@ -861,13 +868,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: rs(8),
     marginBottom: vs(10),
   },
   headerTitle: {
+    flex: 1,
+    flexShrink: 1,
     fontSize: fs(17.5),
     fontWeight: '800',
   },
   closeBtn: {
+    flexShrink: 0,
     width: rs(30),
     height: rs(30),
     borderRadius: rs(15),

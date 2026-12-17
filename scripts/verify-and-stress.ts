@@ -22445,6 +22445,33 @@ async function main() {
     }
   );
 
+  await runSection(
+    '424. Sprint 332 — ProStoreModal PlanCard/Header/CTA Shrink & QiZhengScreen Detail/Timeline minWidth Guards',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const proSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/ProStoreModal.tsx'),
+        'utf8'
+      );
+      const qizhengSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/QiZhengScreen.tsx'),
+        'utf8'
+      );
+
+      assert.ok(
+        proSrc.includes('headerRow: {\n    flexDirection: \'row\',\n    alignItems: \'center\',\n    justifyContent: \'space-between\',\n    gap: rs(8),') &&
+          proSrc.includes('headerTitle: {\n    flex: 1,\n    flexShrink: 1,') &&
+          proSrc.includes('closeBtn: {\n    flexShrink: 0,') &&
+          proSrc.includes('style={styles.subscribeBtnText}\n                            numberOfLines={1}\n                            adjustsFontSizeToFit\n                            minimumFontScale={0.8}') &&
+          (proSrc.match(/adjustsFontSizeToFit\s+minimumFontScale=\{0\.78\}/g) || []).length >= 2
+      );
+      assert.ok(
+        qizhengSrc.includes('<View style={{ flex: 1, minWidth: 0 }}>') &&
+          qizhengSrc.includes('timelineCenter: {\n    flex: 1,\n    minWidth: 0,')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

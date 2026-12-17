@@ -290,8 +290,8 @@ export const QiZhengScreen: React.FC = () => {
             <View style={[styles.glyphBadge, { backgroundColor: selected.luminary.color }]}>
               <Text style={styles.glyphBadgeText}>{selected.luminary.glyph}</Text>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.detailTitle, { color: colors.text }]}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[styles.detailTitle, { color: colors.text }]} numberOfLines={2}>
                 {isZh ? `${selected.hourLabel} · ${selected.luminary.nameZh}` : `${tx(language, selected.hourLabelEn)} · ${tx(language, selected.luminary.nameEn)}`}
               </Text>
               <Text style={[styles.detailSub, { color: colors.textSecondary }]}>
@@ -621,6 +621,7 @@ const styles = StyleSheet.create({
   },
   timelineCenter: {
     flex: 1,
+    minWidth: 0,
   },
   timelineLuminary: {
     fontSize: fs(12.5),
