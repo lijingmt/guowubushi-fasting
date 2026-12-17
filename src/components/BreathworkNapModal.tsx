@@ -22,7 +22,9 @@ import {
   buildNapWakeSchedule,
   computeBreathVisualStep,
   localizeBeginnerPostureGuide,
+  localizeBreathworkModalTab,
   localizeBreathworkProtocol,
+  localizeNapAmbient,
   toZhHantBreathworkText,
   type BreathworkProtocolId,
 } from '../utils/breathworkStudio';
@@ -512,25 +514,19 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(
           </View>
 
           <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(6), marginBottom: vs(12) }}>
-            {(
-              [
-                { id: 'breathwork' as const, zh: '🌬️ 呼吸动画', zhHant: '🌬️ 呼吸動畫', en: '🌬️ Breathe' },
-                { id: 'posture' as const, zh: '🪑 免盘腿坐姿', zhHant: '🪑 免盤腿坐姿', en: '🪑 Posture' },
-                { id: 'nap' as const, zh: '🌙 午休小憩', zhHant: '🌙 午休小憩', en: '🌙 Nap' },
-              ]
-            ).map((opt) => {
-              const active = tab === opt.id;
-              const optLabel = isHant ? opt.zhHant : isZh ? opt.zh : tx(language, opt.en);
+            {(['breathwork', 'posture', 'nap'] as const).map((tabId) => {
+              const active = tab === tabId;
+              const optLabel = localizeBreathworkModalTab(tabId, language);
               return (
                 <TouchableOpacity
-                  key={opt.id}
+                  key={tabId}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: active }}
                   accessibilityLabel={optLabel}
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {});
                     stopAllAudioAndTimers();
-                    setTab(opt.id);
+                    setTab(tabId);
                   }}
                   style={{
                     flex: 1,
@@ -863,7 +859,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(
                 <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8) }}>
                   {AMBIENT_OPTIONS.map((opt) => {
                     const active = napAmbient === opt.id;
-                    const optLabel = isHant ? opt.zhHant : isZh ? opt.zh : tx(language, opt.en);
+                    const optLabel = localizeNapAmbient(opt.id, language);
                     return (
                       <TouchableOpacity
                         key={opt.id}

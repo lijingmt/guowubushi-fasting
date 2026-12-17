@@ -1024,3 +1024,75 @@ export function localizeBreathworkProtocol(
   if (loc === 'en') return { title: proto.titleEn, subtitle: proto.subtitleEn };
   return BREATHWORK_PROTOCOL_I18N[loc]?.[proto.id] ?? { title: proto.titleEn, subtitle: proto.subtitleEn };
 }
+
+export type BreathworkModalTabId = 'breathwork' | 'posture' | 'nap';
+export type NapAmbientId = 'rain' | 'ocean' | 'insects' | 'none';
+
+export const BREATHWORK_MODAL_TAB_I18N: Record<
+  BreathworkExtendedLocale,
+  Record<BreathworkModalTabId, string>
+> = {
+  zh: { breathwork: '🌬️ 呼吸动画', posture: '🪑 免盘腿坐姿', nap: '🌙 午休小憩' },
+  'zh-Hant': { breathwork: '🌬️ 呼吸動畫', posture: '🪑 免盤腿坐姿', nap: '🌙 午休小憩' },
+  en: { breathwork: '🌬️ Breathe', posture: '🪑 Posture', nap: '🌙 Nap' },
+  es: { breathwork: '🌬️ Respirar', posture: '🪑 Postura', nap: '🌙 Siesta' },
+  ja: { breathwork: '🌬️ 呼吸ガイド', posture: '🪑 やさしい姿勢', nap: '🌙 ひと休み' },
+  ko: { breathwork: '🌬️ 호흡 가이드', posture: '🪑 편안한 자세', nap: '🌙 짧은 낮잠' },
+  fr: { breathwork: '🌬️ Respirer', posture: '🪑 Assise', nap: '🌙 Sieste' },
+  de: { breathwork: '🌬️ Atmen', posture: '🪑 Haltung', nap: '🌙 Kurzschlaf' },
+  pt: { breathwork: '🌬️ Respirar', posture: '🪑 Postura', nap: '🌙 Soneca' },
+  it: { breathwork: '🌬️ Respira', posture: '🪑 Postura', nap: '🌙 Riposino' },
+  ru: { breathwork: '🌬️ Дыхание', posture: '🪑 Поза', nap: '🌙 Дрёма' },
+  ar: { breathwork: '🌬️ التنفس', posture: '🪑 الجلسة', nap: '🌙 قيلولة' },
+  hi: { breathwork: '🌬️ श्वास', posture: '🪑 आसन', nap: '🌙 झपकी' },
+  th: { breathwork: '🌬️ ลมหายใจ', posture: '🪑 ท่านั่ง', nap: '🌙 งีบพัก' },
+  vi: { breathwork: '🌬️ Hơi thở', posture: '🪑 Tư thế', nap: '🌙 Nghỉ trưa' },
+  id: { breathwork: '🌬️ Napas', posture: '🪑 Postur', nap: '🌙 Tidur Siang' },
+};
+
+/**
+ * Resolves a Breathwork & Nap Modal top tab label across all 16 locales.
+ */
+export function localizeBreathworkModalTab(
+  tabId: BreathworkModalTabId,
+  language?: string
+): string {
+  const loc = resolveBreathworkExtendedLocale(language);
+  const dict = BREATHWORK_MODAL_TAB_I18N[loc] ?? BREATHWORK_MODAL_TAB_I18N.en;
+  return Object.prototype.hasOwnProperty.call(dict, tabId)
+    ? dict[tabId]
+    : BREATHWORK_MODAL_TAB_I18N.en.breathwork;
+}
+
+export const NAP_AMBIENT_I18N: Record<
+  BreathworkExtendedLocale,
+  Record<NapAmbientId, string>
+> = {
+  zh: { rain: '🌧️ 微雨', ocean: '🌊 海浪', insects: '🦗 夏虫', none: '🤫 静音' },
+  'zh-Hant': { rain: '🌧️ 微雨', ocean: '🌊 海浪', insects: '🦗 夏蟲', none: '🤫 靜音' },
+  en: { rain: '🌧️ Rain', ocean: '🌊 Ocean', insects: '🦗 Night', none: '🤫 Silent' },
+  es: { rain: '🌧️ Lluvia', ocean: '🌊 Océano', insects: '🦗 Noche', none: '🤫 Silencio' },
+  ja: { rain: '🌧️ 雨の音', ocean: '🌊 波の音', insects: '🦗 虫の音', none: '🤫 サイレント' },
+  ko: { rain: '🌧️ 빗소리', ocean: '🌊 파도', insects: '🦗 밤벌레', none: '🤫 무음' },
+  fr: { rain: '🌧️ Pluie', ocean: '🌊 Océan', insects: '🦗 Nuit', none: '🤫 Silence' },
+  de: { rain: '🌧️ Regen', ocean: '🌊 Wellen', insects: '🦗 Nacht', none: '🤫 Stille' },
+  pt: { rain: '🌧️ Chuva', ocean: '🌊 Oceano', insects: '🦗 Noite', none: '🤫 Silêncio' },
+  it: { rain: '🌧️ Pioggia', ocean: '🌊 Oceano', insects: '🦗 Notte', none: '🤫 Silenzio' },
+  ru: { rain: '🌧️ Дождь', ocean: '🌊 Волны', insects: '🦗 Ночь', none: '🤫 Тишина' },
+  ar: { rain: '🌧️ مطر', ocean: '🌊 محيط', insects: '🦗 ليل', none: '🤫 صامت' },
+  hi: { rain: '🌧️ वर्षा', ocean: '🌊 लहरें', insects: '🦗 रात्रि', none: '🤫 मौन' },
+  th: { rain: '🌧️ เสียงฝน', ocean: '🌊 เสียงคลื่น', insects: '🦗 ยามค่ำ', none: '🤫 เงียบสงบ' },
+  vi: { rain: '🌧️ Tiếng mưa', ocean: '🌊 Sóng biển', insects: '🦗 Đêm hè', none: '🤫 Yên tĩnh' },
+  id: { rain: '🌧️ Hujan', ocean: '🌊 Ombak', insects: '🦗 Malam', none: '🤫 Hening' },
+};
+
+/**
+ * Resolves a Power Nap ambient sound chip label across all 16 locales.
+ */
+export function localizeNapAmbient(ambientId: NapAmbientId, language?: string): string {
+  const loc = resolveBreathworkExtendedLocale(language);
+  const dict = NAP_AMBIENT_I18N[loc] ?? NAP_AMBIENT_I18N.en;
+  return Object.prototype.hasOwnProperty.call(dict, ambientId)
+    ? dict[ambientId]
+    : NAP_AMBIENT_I18N.en.none;
+}

@@ -754,3 +754,39 @@ export function localizeDistractionTag(
   if (loc === 'en') return { label: tag.en, release: tag.releaseEn };
   return DISTRACTION_TAG_I18N[loc]?.[tag.id] ?? { label: tag.en, release: tag.releaseEn };
 }
+
+export const STILL_MIND_ANCHOR_I18N: Record<
+  StillMindExtendedLocale,
+  Record<StillMindAnchor, string>
+> = {
+  zh: { pure_anchor: '🙏 念阿弥陀佛', breath_count: '🌬️ 数息观住', mental_noting: '🏷️ 念起标记' },
+  'zh-Hant': { pure_anchor: '🙏 念阿彌陀佛', breath_count: '🌬️ 數息觀住', mental_noting: '🏷️ 念起標記' },
+  en: { pure_anchor: '🙏 Namo Amitabha', breath_count: '🌬️ Breath Count', mental_noting: '🏷️ Mental Noting' },
+  es: { pure_anchor: '🙏 Recitar Amitabha', breath_count: '🌬️ Contar Respiro', mental_noting: '🏷️ Etiquetar' },
+  ja: { pure_anchor: '🙏 念仏・あみだ', breath_count: '🌬️ 数息観の呼吸', mental_noting: '🏷️ ラベリング' },
+  ko: { pure_anchor: '🙏 나무아미타불', breath_count: '🌬️ 호흡 세기', mental_noting: '🏷️ 생각 알아차림' },
+  fr: { pure_anchor: '🙏 Mantra Amitabha', breath_count: '🌬️ Compte souffle', mental_noting: '🏷️ Observation' },
+  de: { pure_anchor: '🙏 Amitabha-Ruf', breath_count: '🌬️ Atem zählen', mental_noting: '🏷️ Wahrnehmen' },
+  pt: { pure_anchor: '🙏 Mantra Amitabha', breath_count: '🌬️ Contar Sopro', mental_noting: '🏷️ Observar' },
+  it: { pure_anchor: '🙏 Mantra Amitabha', breath_count: '🌬️ Conta Respiro', mental_noting: '🏷️ Osservazione' },
+  ru: { pure_anchor: '🙏 Намо Амитабха', breath_count: '🌬️ Счёт дыхания', mental_noting: '🏷️ Отметка мыслей' },
+  ar: { pure_anchor: '🙏 ذكر أميتابها', breath_count: '🌬️ عدّ الأنفاس', mental_noting: '🏷️ ملاحظة الفكر' },
+  hi: { pure_anchor: '🙏 नमो अमिताभ', breath_count: '🌬️ श्वास गणना', mental_noting: '🏷️ विचार बोध' },
+  th: { pure_anchor: '🙏 นะโม อมิตาภะ', breath_count: '🌬️ นับลมหายใจ', mental_noting: '🏷️ กำหนดรู้' },
+  vi: { pure_anchor: '🙏 Nam Mô A Di Đà', breath_count: '🌬️ Đếm hơi thở', mental_noting: '🏷️ Ghi nhận niệm' },
+  id: { pure_anchor: '🙏 Lantun Amitabha', breath_count: '🌬️ Hitung Napas', mental_noting: '🏷️ Amati Pikiran' },
+};
+
+/**
+ * Resolves a 7-Day Still-Mind Focus Anchor chip label across all 16 locales.
+ */
+export function localizeStillMindAnchor(
+  anchor: StillMindAnchor,
+  language?: string
+): string {
+  const loc = resolveStillMindLocale(language);
+  const dict = STILL_MIND_ANCHOR_I18N[loc] ?? STILL_MIND_ANCHOR_I18N.en;
+  return Object.prototype.hasOwnProperty.call(dict, anchor)
+    ? dict[anchor]
+    : STILL_MIND_ANCHOR_I18N.en.pure_anchor;
+}

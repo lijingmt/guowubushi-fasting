@@ -20,6 +20,7 @@ import {
   DISTRACTION_TAGS,
   SEVEN_DAY_STILL_MIND_CURRICULUM,
   localizeDistractionTag,
+  localizeStillMindAnchor,
   toZhHantStillMindText,
   type DistractionTag,
   type StillMindAnchor,
@@ -287,12 +288,12 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = React.memo(
             </Text>
             <View accessibilityRole="tablist" style={styles.anchorRow}>
               {([
-                { id: 'pure_anchor' as StillMindAnchor, zhHant: '🙏 念阿彌陀佛', zh: '🙏 念阿弥陀佛', en: '🙏 Namo Amitabha', es: '🙏 Namo Amitabha' },
-                { id: 'breath_count' as StillMindAnchor, zhHant: '🌬️ 數息觀住', zh: '🌬️ 数息观住', en: '🌬️ Breath Count', es: '🌬️ Contar Respiro' },
-                { id: 'mental_noting' as StillMindAnchor, zhHant: '🏷️ 念起標記', zh: '🏷️ 念起标记', en: '🏷️ Mental Noting', es: '🏷️ Etiquetar' },
+                { id: 'pure_anchor' as StillMindAnchor },
+                { id: 'breath_count' as StillMindAnchor },
+                { id: 'mental_noting' as StillMindAnchor },
               ]).map((a) => {
                 const active = stillMindState.anchor === a.id;
-                const anchorLabel = isHant ? a.zhHant : isZh ? a.zh : isEs ? a.es : tx(language, a.en);
+                const anchorLabel = localizeStillMindAnchor(a.id, language);
                 return (
                   <TouchableOpacity
                     key={a.id}

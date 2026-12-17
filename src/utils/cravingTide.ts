@@ -425,3 +425,50 @@ export function localizeCravingTideInsight(
     : copy.triggers.physical;
   return copy.peakInsight(analysis.peakSharePct, peakLabel, triggerLabel);
 }
+
+export type HungerRescueModeId = 'zen2m' | 'wave15m';
+
+type CravingFullLocaleKey = 'zh' | 'zh-Hant' | 'en' | 'es' | CravingExtendedLocaleKey;
+
+export const HUNGER_RESCUE_MODE_I18N: Record<
+  CravingFullLocaleKey,
+  Record<HungerRescueModeId, string>
+> = {
+  zh: { zen2m: '⚡ 2分钟·化饿为禅速渡', wave15m: '🕯 15分钟·深渡抗饿波' },
+  'zh-Hant': { zen2m: '⚡ 2分鐘·化餓為禪速渡', wave15m: '🕯 15分鐘·深渡抗餓波' },
+  en: { zen2m: '⚡ 2m Zen Alchemist', wave15m: '🕯 15m Deep Wave' },
+  es: { zen2m: '⚡ 2m Alquimia Zen', wave15m: '🕯 15m Ola Profunda' },
+  ja: { zen2m: '⚡ 2分・空腹リセット', wave15m: '🕯 15分・深い波に乗る' },
+  ko: { zen2m: '⚡ 2분·선 호흡 전환', wave15m: '🕯 15분·깊은 파도 타기' },
+  fr: { zen2m: '⚡ 2m Calme Express', wave15m: '🕯 15m Vague Profonde' },
+  de: { zen2m: '⚡ 2m Zen-Fokus', wave15m: '🕯 15m Tiefe Welle' },
+  pt: { zen2m: '⚡ 2m Alquimia Zen', wave15m: '🕯 15m Onda Profunda' },
+  it: { zen2m: '⚡ 2m Alchimia Zen', wave15m: '🕯 15m Onda Profonda' },
+  ru: { zen2m: '⚡ 2м Дзен-фокус', wave15m: '🕯 15м Глубокая волна' },
+  ar: { zen2m: '⚡ دقيقتان·سكون فوري', wave15m: '🕯 15د·عبور الموجة' },
+  hi: { zen2m: '⚡ 2मि·त्वरित शांत मन', wave15m: '🕯 15मि·गहरी तरंग' },
+  th: { zen2m: '⚡ 2 นาที·สงบไว', wave15m: '🕯 15 นาที·ผ่านคลื่นหิว' },
+  vi: { zen2m: '⚡ 2p Thiền Chuyển Hóa', wave15m: '🕯 15p Vượt Sóng Sâu' },
+  id: { zen2m: '⚡ 2m Reset Zen', wave15m: '🕯 15m Gelombang Dalam' },
+};
+
+/**
+ * Resolves a Hunger Rescue Modal mode tab label across all 16 locales.
+ */
+export function localizeHungerRescueMode(
+  modeId: HungerRescueModeId,
+  language?: string
+): string {
+  let loc: CravingFullLocaleKey = 'en';
+  if (isTraditionalChineseLanguage(language)) loc = 'zh-Hant';
+  else if (isChineseLanguage(language)) loc = 'zh';
+  else if (isSpanishLanguage(language)) loc = 'es';
+  else {
+    const ext = resolveCravingExtendedLocale(language ?? 'en');
+    if (ext) loc = ext;
+  }
+  const dict = HUNGER_RESCUE_MODE_I18N[loc] ?? HUNGER_RESCUE_MODE_I18N.en;
+  return Object.prototype.hasOwnProperty.call(dict, modeId)
+    ? dict[modeId]
+    : HUNGER_RESCUE_MODE_I18N.en.zen2m;
+}

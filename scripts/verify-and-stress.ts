@@ -192,6 +192,8 @@ import {
   SEVEN_DAY_STILL_MIND_CURRICULUM,
   computeStillMindProgress,
   localizeDistractionTag,
+  localizeStillMindAnchor,
+  type StillMindAnchor,
   type StillMindState,
 } from '../src/utils/stillMindChallenge';
 import { buildDailyCoachInsight } from '../src/utils/rhythmCoach';
@@ -308,7 +310,11 @@ import {
   buildNapWakeSchedule,
   computeBreathVisualStep,
   localizeBeginnerPostureGuide,
+  localizeBreathworkModalTab,
   localizeBreathworkProtocol,
+  localizeNapAmbient,
+  type BreathworkModalTabId,
+  type NapAmbientId,
 } from '../src/utils/breathworkStudio';
 import {
   SHICHEN_TODO_SLOTS,
@@ -385,6 +391,8 @@ import {
   analyzeCravingTide,
   localizeCravingTideInsight,
   localizeCravingTrigger,
+  localizeHungerRescueMode,
+  type HungerRescueModeId,
 } from '../src/utils/cravingTide';
 import { computeResponsiveLayout } from '../src/utils/responsiveLayout';
 import {
@@ -36419,6 +36427,120 @@ async function main() {
       assert.strictEqual(statsSrc.includes('t[achievement.titleKey'), false, 'StatsScreen still renders raw achievement.titleKey fallback');
       assert.strictEqual(statsSrc.includes('t[achievement.descriptionKey'), false, 'StatsScreen still renders raw achievement.descriptionKey fallback');
       assert.ok(shareCardSrc.includes('localizeAchievementCopy'), 'AchievementShareCard missing localizeAchievementCopy');
+    }
+  );
+
+  await runSection(
+    '704. Sprint 612 — BreathworkNapModal, StillMind7DayModal & HungerRescueModal Tabs/Chips 16-Locale Parity',
+    () => {
+      const locales16 = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+
+      const tabs: BreathworkModalTabId[] = ['breathwork', 'posture', 'nap'];
+      const ambients: NapAmbientId[] = ['rain', 'ocean', 'insects', 'none'];
+      const anchors: StillMindAnchor[] = ['pure_anchor', 'breath_count', 'mental_noting'];
+      const rescueModes: HungerRescueModeId[] = ['zen2m', 'wave15m'];
+
+      const jaKanaRe = /[\u3040-\u30ff]/;
+      const hangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+      const ruRe = /[\u0400-\u04ff]/;
+
+      const assertScript = (loc: string, val: string, ctx: string) => {
+        if (loc === 'ja') assert.ok(jaKanaRe.test(val), `${ctx} ja missing Kana: ${val}`);
+        else if (loc === 'ko') assert.ok(hangulRe.test(val) && !cjkRe.test(val), `${ctx} ko invalid Hangul/CJK: ${val}`);
+        else if (loc === 'ar') assert.ok(arRe.test(val), `${ctx} ar missing Arabic: ${val}`);
+        else if (loc === 'hi') assert.ok(hiRe.test(val), `${ctx} hi missing Devanagari: ${val}`);
+        else if (loc === 'th') assert.ok(thRe.test(val), `${ctx} th missing Thai: ${val}`);
+        else if (loc === 'ru') assert.ok(ruRe.test(val), `${ctx} ru missing Cyrillic: ${val}`);
+      };
+
+      for (const loc of locales16) {
+        for (const tabId of tabs) {
+          const val = localizeBreathworkModalTab(tabId, loc);
+          assert.ok(val.trim().length > 0, `empty breathwork tab ${loc}:${tabId}`);
+          if (loc !== 'en') assert.notStrictEqual(val, localizeBreathworkModalTab(tabId, 'en'), `${loc} tab ${tabId} fell back to EN`);
+          assertScript(loc, val, `tab:${tabId}`);
+        }
+        for (const ambId of ambients) {
+          const val = localizeNapAmbient(ambId, loc);
+          assert.ok(val.trim().length > 0, `empty nap ambient ${loc}:${ambId}`);
+          if (loc !== 'en') assert.notStrictEqual(val, localizeNapAmbient(ambId, 'en'), `${loc} ambient ${ambId} fell back to EN`);
+          assertScript(loc, val, `ambient:${ambId}`);
+        }
+        for (const ancId of anchors) {
+          const val = localizeStillMindAnchor(ancId, loc);
+          assert.ok(val.trim().length > 0, `empty still-mind anchor ${loc}:${ancId}`);
+          if (loc !== 'en') assert.notStrictEqual(val, localizeStillMindAnchor(ancId, 'en'), `${loc} anchor ${ancId} fell back to EN`);
+          assertScript(loc, val, `anchor:${ancId}`);
+        }
+        for (const modeId of rescueModes) {
+          const val = localizeHungerRescueMode(modeId, loc);
+          assert.ok(val.trim().length > 0, `empty rescue mode ${loc}:${modeId}`);
+          if (loc !== 'en') assert.notStrictEqual(val, localizeHungerRescueMode(modeId, 'en'), `${loc} mode ${modeId} fell back to EN`);
+          assertScript(loc, val, `rescue:${modeId}`);
+        }
+      }
+
+      // BCP-47 variant parity: zh-Hans-TW vs zh-TW
+      assert.strictEqual(localizeBreathworkModalTab('breathwork', 'zh-Hans-TW'), '🌬️ 呼吸动画');
+      assert.strictEqual(localizeBreathworkModalTab('breathwork', 'zh-TW'), '🌬️ 呼吸動畫');
+      assert.strictEqual(localizeNapAmbient('insects', 'zh-Hans-TW'), '🦗 夏虫');
+      assert.strictEqual(localizeNapAmbient('insects', 'zh-TW'), '🦗 夏蟲');
+      assert.strictEqual(localizeStillMindAnchor('breath_count', 'zh-Hans-TW'), '🌬️ 数息观住');
+      assert.strictEqual(localizeStillMindAnchor('breath_count', 'zh-TW'), '🌬️ 數息觀住');
+      assert.strictEqual(localizeHungerRescueMode('zen2m', 'zh-Hans-TW'), '⚡ 2分钟·化饿为禅速渡');
+      assert.strictEqual(localizeHungerRescueMode('zen2m', 'zh-TW'), '⚡ 2分鐘·化餓為禪速渡');
+
+      // Legacy in-ID alias matches id identically across all 4 helpers
+      for (const tabId of tabs) {
+        assert.strictEqual(localizeBreathworkModalTab(tabId, 'in-ID'), localizeBreathworkModalTab(tabId, 'id'));
+      }
+      for (const ambId of ambients) {
+        assert.strictEqual(localizeNapAmbient(ambId, 'in-ID'), localizeNapAmbient(ambId, 'id'));
+      }
+      for (const ancId of anchors) {
+        assert.strictEqual(localizeStillMindAnchor(ancId, 'in-ID'), localizeStillMindAnchor(ancId, 'id'));
+      }
+      for (const modeId of rescueModes) {
+        assert.strictEqual(localizeHungerRescueMode(modeId, 'in-ID'), localizeHungerRescueMode(modeId, 'id'));
+      }
+
+      // Prototype-pollution guards
+      assert.strictEqual(localizeBreathworkModalTab('__proto__' as BreathworkModalTabId, 'en'), '🌬️ Breathe');
+      assert.strictEqual(localizeNapAmbient('__proto__' as NapAmbientId, 'en'), '🤫 Silent');
+      assert.strictEqual(localizeStillMindAnchor('__proto__' as StillMindAnchor, 'en'), '🙏 Namo Amitabha');
+      assert.strictEqual(localizeHungerRescueMode('__proto__' as HungerRescueModeId, 'en'), '⚡ 2m Zen Alchemist');
+
+      // Static wiring checks on the 3 modals
+      const bnSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/BreathworkNapModal.tsx'), 'utf8');
+      const smSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/StillMind7DayModal.tsx'), 'utf8');
+      const hrSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/HungerRescueModal.tsx'), 'utf8');
+      assert.ok(bnSrc.includes('localizeBreathworkModalTab') && bnSrc.includes('localizeNapAmbient'));
+      assert.strictEqual(bnSrc.includes('tx(language, opt.en)'), false, 'BreathworkNapModal still calls tx(language, opt.en)');
+      assert.ok(smSrc.includes('localizeStillMindAnchor'));
+      assert.strictEqual(smSrc.includes('tx(language, a.en)'), false, 'StillMind7DayModal still calls tx(language, a.en)');
+      assert.ok(hrSrc.includes('localizeHungerRescueMode'));
+      assert.strictEqual(hrSrc.includes('tx(language, m.en)'), false, 'HungerRescueModal still calls tx(language, m.en)');
     }
   );
 

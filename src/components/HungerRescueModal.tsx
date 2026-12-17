@@ -19,6 +19,7 @@ import { isChineseLanguage } from '../utils/date';
 import {
   CRAVING_TRIGGERS,
   localizeCravingTrigger,
+  localizeHungerRescueMode,
   toZhHantCravingTideText,
 } from '../utils/cravingTide';
 import type { CravingTrigger } from '../types';
@@ -461,21 +462,18 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = React.memo(({
           </View>
 
           <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(8), width: '100%', marginTop: vs(8) }}>
-            {([
-              { id: 'zen2m' as const, zh: '⚡ 2分钟·化饿为禅速渡', zhHant: '⚡ 2分鐘·化餓為禪速渡', en: '⚡ 2m Zen Alchemist' },
-              { id: 'wave15m' as const, zh: '🕯 15分钟·深渡抗饿波', zhHant: '🕯 15分鐘·深渡抗餓波', en: '🕯 15m Deep Wave' },
-            ]).map((m) => {
-              const active = rescueMode === m.id;
-              const modeLabel = isHant ? m.zhHant : isZh ? m.zh : tx(language, m.en);
+            {(['zen2m', 'wave15m'] as const).map((modeId) => {
+              const active = rescueMode === modeId;
+              const modeLabel = localizeHungerRescueMode(modeId, language);
               return (
                 <TouchableOpacity
-                  key={m.id}
+                  key={modeId}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: active }}
                   accessibilityLabel={modeLabel}
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {});
-                    setRescueMode(m.id);
+                    setRescueMode(modeId);
                   }}
                   style={{
                     flex: 1,
