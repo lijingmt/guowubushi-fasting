@@ -2642,7 +2642,11 @@
     "Deleted {0}": "{0} を削除しました",
     "Breath": "呼吸",
     "vs Me": "自分と比較",
-    "Me": "自分"
+    "Me": "自分",
+    "Off": "オフ",
+    "Playing": "再生中",
+    "Caching {0}%": "キャッシュ {0}%",
+    "🌙 Sleep timer: {0} min left": "🌙 スリープタイマー残り {0}分"
   },
   "ko": {
     "OK": "확인",
@@ -5287,7 +5291,11 @@
     "Deleted {0}": "{0} 삭제됨",
     "Breath": "호흡",
     "vs Me": "나와 비교",
-    "Me": "나"
+    "Me": "나",
+    "Off": "끄기",
+    "Playing": "재생 중",
+    "Caching {0}%": "캐싱 {0}%",
+    "🌙 Sleep timer: {0} min left": "🌙 취침 타이머 {0}분 남음"
   },
   "fr": {
     "OK": "OK",
@@ -7932,7 +7940,11 @@
     "Deleted {0}": "{0} supprimé",
     "Breath": "Souffle",
     "vs Me": "vs Moi",
-    "Me": "Moi"
+    "Me": "Moi",
+    "Off": "Désact.",
+    "Playing": "En lecture",
+    "Caching {0}%": "Cache {0}%",
+    "🌙 Sleep timer: {0} min left": "🌙 Minuteur : {0} min restantes"
   },
   "de": {
     "OK": "OK",
@@ -10577,7 +10589,11 @@
     "Deleted {0}": "{0} gelöscht",
     "Breath": "Atem",
     "vs Me": "vs. Ich",
-    "Me": "Ich"
+    "Me": "Ich",
+    "Off": "Aus",
+    "Playing": "Läuft",
+    "Caching {0}%": "Cache {0}%",
+    "🌙 Sleep timer: {0} min left": "🌙 Sleep-Timer: noch {0} Min."
   },
   "pt": {
     "OK": "OK",
@@ -13222,7 +13238,11 @@
     "Deleted {0}": "{0} removido",
     "Breath": "Respirar",
     "vs Me": "vs. Eu",
-    "Me": "Eu"
+    "Me": "Eu",
+    "Off": "Desl.",
+    "Playing": "Tocando",
+    "Caching {0}%": "Cache {0}%",
+    "🌙 Sleep timer: {0} min left": "🌙 Temporizador: {0} min restantes"
   },
   "ru": {
     "OK": "ОК",
@@ -15867,7 +15887,11 @@
     "Deleted {0}": "Удалено: {0}",
     "Breath": "Дыхание",
     "vs Me": "vs Я",
-    "Me": "Я"
+    "Me": "Я",
+    "Off": "Выкл",
+    "Playing": "Играет",
+    "Caching {0}%": "Кэш {0}%",
+    "🌙 Sleep timer: {0} min left": "🌙 Таймер сна: осталось {0} мин"
   },
   "ar": {
     "OK": "موافق",
@@ -18512,7 +18536,11 @@
     "Deleted {0}": "تم حذف {0}",
     "Breath": "تنفّس",
     "vs Me": "مقارنة بي",
-    "Me": "أنا"
+    "Me": "أنا",
+    "Off": "إيقاف",
+    "Playing": "قيد التشغيل",
+    "Caching {0}%": "تخزين {0}%",
+    "🌙 Sleep timer: {0} min left": "🌙 مؤقت النوم: متبقي {0} د"
   },
   "it": {
     "OK": "OK",
@@ -21157,7 +21185,11 @@
     "Deleted {0}": "{0} eliminato",
     "Breath": "Respiro",
     "vs Me": "vs Me",
-    "Me": "Io"
+    "Me": "Io",
+    "Off": "Off",
+    "Playing": "In riproduzione",
+    "Caching {0}%": "Cache {0}%",
+    "🌙 Sleep timer: {0} min left": "🌙 Timer sonno: {0} min rimasti"
   },
   "hi": {
     "OK": "ठीक है",
@@ -23802,7 +23834,11 @@
     "Deleted {0}": "{0} हटाया गया",
     "Breath": "श्वास",
     "vs Me": "मुझसे तुलना",
-    "Me": "मैं"
+    "Me": "मैं",
+    "Off": "बंद",
+    "Playing": "चल रहा है",
+    "Caching {0}%": "कैश {0}%",
+    "🌙 Sleep timer: {0} min left": "🌙 स्लीप टाइमर: {0} मिनट शेष"
   },
   "vi": {
     "OK": "Đồng ý",
@@ -26447,7 +26483,11 @@
     "Deleted {0}": "Đã xóa {0}",
     "Breath": "Hơi thở",
     "vs Me": "So với tôi",
-    "Me": "Tôi"
+    "Me": "Tôi",
+    "Off": "Tắt",
+    "Playing": "Đang phát",
+    "Caching {0}%": "Đệm {0}%",
+    "🌙 Sleep timer: {0} min left": "🌙 Hẹn giờ ngủ: còn {0} phút"
   },
   "th": {
     "OK": "ตกลง",
@@ -29092,7 +29132,11 @@
     "Deleted {0}": "ลบ {0} แล้ว",
     "Breath": "หายใจ",
     "vs Me": "เทียบกับฉัน",
-    "Me": "ฉัน"
+    "Me": "ฉัน",
+    "Off": "ปิด",
+    "Playing": "กำลังเล่น",
+    "Caching {0}%": "แคช {0}%",
+    "🌙 Sleep timer: {0} min left": "🌙 ตั้งเวลาปิด: เหลือ {0} นาที"
   },
   "es": {
     "OK": "Aceptar",
@@ -31737,6 +31781,10 @@
     "Deleted {0}": "Eliminado: {0}",
     "Breath": "Respirar",
     "vs Me": "vs Yo",
-    "Me": "Yo"
+    "Me": "Yo",
+    "Off": "No",
+    "Playing": "Reproduciendo",
+    "Caching {0}%": "Caché {0}%",
+    "🌙 Sleep timer: {0} min left": "🌙 Temporizador: {0} min restantes"
   }
 }

@@ -7866,6 +7866,37 @@ async function main() {
     );
   });
 
+  await runSection('129. AudioGuideLibraryModal 15-Lang Zero-CJK-Leak, ±15s Seek, Safe-Area & A11y Polish', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const src = fs.readFileSync(path.join(rootDir, 'src/components/AudioGuideLibraryModal.tsx'), 'utf8');
+    assert.ok(src.includes('useSafeAreaInsets') && src.includes('insets.bottom'), 'AudioGuideLibraryModal missing safe-area bottom insets');
+    assert.ok(src.includes('seekByMs') && src.includes('-15s') && src.includes('+15s'), 'AudioGuideLibraryModal missing ±15s seek controls');
+    assert.ok(src.includes('accessibilityRole="tablist"') && src.includes('accessibilityRole="tab"'), 'AudioGuideLibraryModal missing tablist/tab accessibility');
+    assert.ok(src.includes('formatMeditationDurationParts'), 'AudioGuideLibraryModal missing formatMeditationDurationParts');
+    assert.ok(
+      src.includes("tx(language, 'Off')") &&
+        src.includes("tx(language, 'Playing')") &&
+        src.includes("txf(language, 'Caching {0}%'") &&
+        src.includes("txf(language, '🌙 Sleep timer: {0} min left'"),
+      'AudioGuideLibraryModal missing 15-lang localization for Off/Playing/Caching/Sleep timer'
+    );
+
+    const phrasebook = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/i18n/uiPhrasebook.json'), 'utf8'));
+    const cjkRe = /[\u4e00-\u9fff]/;
+    for (const key of ['Off', 'Playing', 'Caching {0}%', '🌙 Sleep timer: {0} min left']) {
+      for (const [lang, dict] of Object.entries(phrasebook)) {
+        const val = (dict as Record<string, string>)[key];
+        assert.ok(typeof val === 'string' && val.trim().length > 0, `Missing ${key} in ${lang}`);
+        if (key.includes('{0}')) {
+          assert.ok(val.includes('{0}'), `Missing {0} placeholder in ${key} for ${lang}`);
+        }
+        if (lang !== 'ja') {
+          assert.ok(!cjkRe.test(val), `Unexpected CJK character in ${key} for ${lang}: ${val}`);
+        }
+      }
+    }
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

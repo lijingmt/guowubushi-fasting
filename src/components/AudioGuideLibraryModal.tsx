@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Audio } from 'expo-av';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Language } from '../i18n/translations';
 import type { ScriptureTrackId } from '../utils/meditationScriptures';
 import {
@@ -24,8 +25,9 @@ import {
   registerAudioChannel,
   releaseAudioChannel,
 } from '../services/audioCoordinator';
+import { formatMeditationDurationParts } from '../utils/meditationShareFormat';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
-import { tx } from '../i18n/uiPhrasebook';
+import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface AudioGuideLibraryModalProps {
   visible: boolean;
@@ -50,6 +52,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
   language,
 }) => {
   const rl = useResponsiveLayout();
+  const insets = useSafeAreaInsets();
   const isZh = language === 'zh' || language === 'zh-Hant';
   const [category, setCategory] = useState<AudioGuideCategory>(initialCategory);
   const [selectedGuide, setSelectedGuide] = useState<ScriptureAudioGuide>(
@@ -195,6 +198,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
   };
 
   const togglePlayPause = async () => {
+    Haptics.selectionAsync();
     if (!soundRef.current) {
       await playGuide(selectedGuide);
       return;
@@ -217,6 +221,21 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
     }
   };
 
+  const seekByMs = async (deltaMs: number) => {
+    if (!soundRef.current) return;
+    Haptics.selectionAsync();
+    try {
+      const status = await soundRef.current.getStatusAsync();
+      if (!status.isLoaded) return;
+      const maxPos = status.durationMillis || durationMs || Number.MAX_SAFE_INTEGER;
+      const nextPos = Math.max(0, Math.min(maxPos, (status.positionMillis || 0) + deltaMs));
+      await soundRef.current.setPositionAsync(nextPos);
+      setPositionMs(nextPos);
+    } catch {
+      // Ignore transient seek errors
+    }
+  };
+
   const formatMs = (ms: number) => {
     const totalSec = Math.max(0, Math.floor(ms / 1000));
     const m = Math.floor(totalSec / 60);
@@ -236,6 +255,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
             borderTopLeftRadius: rs(24),
             borderTopRightRadius: rs(24),
             padding: rs(18),
+            paddingBottom: Math.max(rs(18), insets.bottom + vs(10)),
           }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: vs(6) }}>
@@ -248,7 +268,13 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
               </Text>
             </View>
             <TouchableOpacity
-              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              onPress={() => {
+                Haptics.selectionAsync();
+                onClose();
+              }}
               style={{
                 paddingHorizontal: rs(10),
                 paddingVertical: vs(5),
@@ -262,7 +288,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
             </TouchableOpacity>
           </View>
 
-          <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(10) }}>
+          <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(10) }}>
             {(
               [
                 { id: 'classic_guide' as const, zh: '📖 18部经典白话导读', en: '📖 18 Classic Guides' },
@@ -270,9 +296,13 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
               ]
             ).map((opt) => {
               const active = category === opt.id;
+              const optLabel = isZh ? opt.zh : tx(language, opt.en);
               return (
                 <TouchableOpacity
                   key={opt.id}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={optLabel}
                   onPress={() => {
                     Haptics.selectionAsync();
                     setCategory(opt.id);
@@ -292,7 +322,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                   }}
                 >
                   <Text style={{ fontSize: fs(12), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
-                    {isZh ? opt.zh : tx(language, opt.en)}
+                    {optLabel}
                   </Text>
                 </TouchableOpacity>
               );
@@ -321,6 +351,8 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
               </View>
               <View style={{ flexDirection: 'row', gap: rs(6), alignItems: 'center' }}>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={isZh ? '传经分享' : tx(language, '📤 Share')}
                   onPress={() => {
                     Haptics.selectionAsync();
                     const bundled = getBundledGuideAsset(selectedGuide.cdnFile) ?? undefined;
@@ -345,6 +377,8 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={isPlaying ? (isZh ? '暂停' : tx(language, '⏸ Pause')) : isZh ? '收听' : tx(language, '▶ Play')}
                   onPress={() => void togglePlayPause()}
                   style={{
                     paddingHorizontal: rs(14),
@@ -365,14 +399,55 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
             </View>
 
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: rs(6) }}>
-              <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
-                {`${formatMs(positionMs)} / ${durationMs > 0 ? formatMs(durationMs) : selectedGuide.durationLabel}${downloadPct !== null ? ` · 缓存 ${downloadPct}%` : ''}`}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
+                <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
+                  {`${formatMs(positionMs)} / ${durationMs > 0 ? formatMs(durationMs) : selectedGuide.durationLabel}${
+                    downloadPct !== null
+                      ? ` · ${isZh ? `缓存 ${downloadPct}%` : txf(language, 'Caching {0}%', downloadPct)}`
+                      : ''
+                  }`}
+                </Text>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="-15s"
+                  disabled={!durationMs}
+                  hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+                  onPress={() => void seekByMs(-15000)}
+                  style={{
+                    paddingHorizontal: rs(6),
+                    paddingVertical: vs(2),
+                    borderRadius: rs(6),
+                    backgroundColor: colors.card,
+                    opacity: durationMs > 0 ? 1 : 0.4,
+                  }}
+                >
+                  <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.primary }}>-15s</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="+15s"
+                  disabled={!durationMs}
+                  hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+                  onPress={() => void seekByMs(15000)}
+                  style={{
+                    paddingHorizontal: rs(6),
+                    paddingVertical: vs(2),
+                    borderRadius: rs(6),
+                    backgroundColor: colors.card,
+                    opacity: durationMs > 0 ? 1 : 0.4,
+                  }}
+                >
+                  <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.primary }}>+15s</Text>
+                </TouchableOpacity>
+              </View>
               <View style={{ flexDirection: 'row', gap: rs(4) }}>
                 {RATES.map((r) => (
                   <TouchableOpacity
                     key={r}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: rate === r }}
                     onPress={async () => {
+                      Haptics.selectionAsync();
                       setRate(r);
                       if (soundRef.current) {
                         await soundRef.current.setRateAsync(r, true).catch(() => {});
@@ -393,7 +468,12 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                 {SLEEP_MINUTES.map((m) => (
                   <TouchableOpacity
                     key={`s_${m}`}
-                    onPress={() => startSleepCountdown(m)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: sleepMin === m }}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      startSleepCountdown(m);
+                    }}
                     style={{
                       paddingHorizontal: rs(7),
                       paddingVertical: vs(3),
@@ -402,7 +482,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                     }}
                   >
                     <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: sleepMin === m ? colors.primary : colors.textSecondary }}>
-                      {m === 0 ? '定关' : `${m}m`}
+                      {m === 0 ? (isZh ? '定关' : tx(language, 'Off')) : formatMeditationDurationParts(m, language).compact}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -410,7 +490,9 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
             </View>
             {sleepRemSec !== null && (
               <Text style={{ fontSize: fs(11), color: colors.primary, fontWeight: '600' }}>
-                {`🌙 睡前渐弱定时剩余 ${Math.ceil(sleepRemSec / 60)} 分钟`}
+                {isZh
+                  ? `🌙 睡前渐弱定时剩余 ${Math.ceil(sleepRemSec / 60)} 分钟`
+                  : txf(language, '🌙 Sleep timer: {0} min left', Math.ceil(sleepRemSec / 60))}
               </Text>
             )}
             {loadError && (
@@ -435,13 +517,25 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                 </Text>
                 <View style={{ flexDirection: 'row', gap: rs(8) }}>
                   {selectedGuide.trackId && onOpenOriginalScripture && (
-                    <TouchableOpacity onPress={() => onOpenOriginalScripture(selectedGuide.trackId!)}>
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        onOpenOriginalScripture(selectedGuide.trackId!);
+                      }}
+                    >
                       <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
                         {isZh ? '看原经注音 ›' : tx(language, "Read Original ›")}
                       </Text>
                     </TouchableOpacity>
                   )}
-                  <TouchableOpacity onPress={() => setShowTranscript((p) => !p)}>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setShowTranscript((p) => !p);
+                    }}
+                  >
                     <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.textSecondary }}>
                       {showTranscript ? (isZh ? '收起讲稿 ▴' : tx(language, "Hide ▴")) : isZh ? '展开讲稿 ▾' : tx(language, "Script ▾")}
                     </Text>
@@ -471,6 +565,8 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
               return (
                 <TouchableOpacity
                   key={g.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
                   onPress={() => {
                     Haptics.selectionAsync();
                     void playGuide(g);
@@ -497,7 +593,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                   </View>
                   <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>
                     <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
-                      {active && isPlaying ? '♪ 播放中' : `▶ ${g.durationLabel}`}
+                      {active && isPlaying ? (isZh ? '♪ 播放中' : `♪ ${tx(language, 'Playing')}`) : `▶ ${g.durationLabel}`}
                     </Text>
                     <Text style={{ fontSize: fs(10), color: colors.success || '#2E7D32', fontWeight: '700' }}>
                       {isZh ? '免费' : tx(language, "Free")}
