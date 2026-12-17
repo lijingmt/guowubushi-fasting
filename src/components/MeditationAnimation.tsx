@@ -15,8 +15,12 @@ interface MeditationAnimationProps {
   color?: string;
 }
 
+const RAIN_INDICES = Array.from({ length: 20 }, (_, i) => i);
+const WAVE_INDICES = Array.from({ length: 5 }, (_, i) => i);
+const FIREFLY_INDICES = Array.from({ length: 15 }, (_, i) => i);
+
 // 雨滴动画组件
-const RainDrop = ({ index, color, screenHeight }: { index: number; color?: string; screenHeight: number }) => {
+const RainDrop = React.memo(({ index, color, screenHeight }: { index: number; color?: string; screenHeight: number }) => {
   const translateY = useSharedValue(-50);
   const opacity = useSharedValue(0);
   const dropHeight = useMemo(() => 20 + Math.random() * 15, []);
@@ -64,10 +68,10 @@ const RainDrop = ({ index, color, screenHeight }: { index: number; color?: strin
       ]}
     />
   );
-};
+});
 
 // 海浪动画组件
-const OceanWave = ({ index, color }: { index: number; color?: string }) => {
+const OceanWave = React.memo(({ index, color }: { index: number; color?: string }) => {
   const translateY = useSharedValue(0);
   const scale = useSharedValue(1);
 
@@ -114,10 +118,10 @@ const OceanWave = ({ index, color }: { index: number; color?: string }) => {
       ]}
     />
   );
-};
+});
 
 // 萤火虫动画组件（虫鸣）
-const Firefly = ({ index, screenWidth }: { index: number; screenWidth: number }) => {
+const Firefly = React.memo(({ index, screenWidth }: { index: number; screenWidth: number }) => {
   const safeWidth = Math.max(120, Number.isFinite(screenWidth) ? screenWidth : 375);
   const x = useSharedValue(16 + Math.random() * (safeWidth - 32));
   const y = useSharedValue(100 + Math.random() * 200);
@@ -187,7 +191,7 @@ const Firefly = ({ index, screenWidth }: { index: number; screenWidth: number })
       ]}
     />
   );
-};
+});
 
 export const MeditationAnimation: React.FC<MeditationAnimationProps> = React.memo(({ soundType, color }) => {
   const { width, height } = useWindowDimensions();
@@ -202,7 +206,7 @@ export const MeditationAnimation: React.FC<MeditationAnimationProps> = React.mem
         importantForAccessibility="no-hide-descendants"
         style={styles.container}
       >
-        {Array.from({ length: 20 }).map((_, i) => (
+        {RAIN_INDICES.map((i) => (
           <RainDrop key={i} index={i} color={color} screenHeight={safeHeight} />
         ))}
       </View>
@@ -217,7 +221,7 @@ export const MeditationAnimation: React.FC<MeditationAnimationProps> = React.mem
         importantForAccessibility="no-hide-descendants"
         style={styles.container}
       >
-        {Array.from({ length: 5 }).map((_, i) => (
+        {WAVE_INDICES.map((i) => (
           <OceanWave key={i} index={i} color={color} />
         ))}
       </View>
@@ -232,7 +236,7 @@ export const MeditationAnimation: React.FC<MeditationAnimationProps> = React.mem
         importantForAccessibility="no-hide-descendants"
         style={styles.container}
       >
-        {Array.from({ length: 15 }).map((_, i) => (
+        {FIREFLY_INDICES.map((i) => (
           <Firefly key={i} index={i} screenWidth={safeWidth} />
         ))}
       </View>

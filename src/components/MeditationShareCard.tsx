@@ -115,9 +115,12 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = React.mem
     setPosterStyle(initialPosterStyle);
   }, [initialPosterStyle]);
 
-  const palette = POSTER_STYLES.find((p) => p.id === posterStyle) || POSTER_STYLES[0];
-  const copy = getMeditationShareCopy(language);
-  const analyticsCopy = getMeditationAnalyticsCopy(language);
+  const palette = useMemo(
+    () => POSTER_STYLES.find((p) => p.id === posterStyle) || POSTER_STYLES[0],
+    [posterStyle]
+  );
+  const copy = useMemo(() => getMeditationShareCopy(language), [language]);
+  const analyticsCopy = useMemo(() => getMeditationAnalyticsCopy(language), [language]);
 
   const analytics = useMemo(
     () =>

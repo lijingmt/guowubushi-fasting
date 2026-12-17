@@ -26034,6 +26034,28 @@ async function main() {
     }
   );
 
+  // 537. MeditationShareCard Memoization & MeditationAnimation Particle Optimization
+  await runSection(
+    '537. MeditationShareCard Memoization & MeditationAnimation Particle Optimization',
+    async () => {
+      const shareSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/MeditationShareCard.tsx'), 'utf8');
+      const animSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/MeditationAnimation.tsx'), 'utf8');
+      const statsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/StatsScreen.tsx'), 'utf8');
+      const medSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/MeditationScreen.tsx'), 'utf8');
+
+      assert.ok(shareSrc.includes('const copy = useMemo(() => getMeditationShareCopy(language), [language]);'));
+      assert.ok(shareSrc.includes('const analyticsCopy = useMemo(() => getMeditationAnalyticsCopy(language), [language]);'));
+      assert.ok(statsSrc.includes('{showMeditationShare && (') && medSrc.includes('{showShareModal && ('));
+
+      assert.ok(animSrc.includes('const RAIN_INDICES = Array.from('));
+      assert.ok(animSrc.includes('const WAVE_INDICES = Array.from('));
+      assert.ok(animSrc.includes('const FIREFLY_INDICES = Array.from('));
+      assert.ok(animSrc.includes('const RainDrop = React.memo('));
+      assert.ok(animSrc.includes('const OceanWave = React.memo('));
+      assert.ok(animSrc.includes('const Firefly = React.memo('));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
