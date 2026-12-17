@@ -20482,6 +20482,26 @@ async function main() {
     }
   );
 
+  await runSection(
+    '377. Sprint 285 — Wide-Canvas Alignment Across MealsScreen, FastingScreen & SettingsScreen',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      for (const relPath of [
+        'src/screens/MealsScreen.tsx',
+        'src/screens/FastingScreen.tsx',
+        'src/screens/SettingsScreen.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(repoRoot, relPath), 'utf8');
+        assert.ok(
+          src.includes('rl.isDualColumn') &&
+            src.includes('rl.contentMaxWidth') &&
+            src.includes('rl.horizontalPadding'),
+          `${relPath} missing wide-canvas rl.isDualColumn + rl.contentMaxWidth + rl.horizontalPadding alignment`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

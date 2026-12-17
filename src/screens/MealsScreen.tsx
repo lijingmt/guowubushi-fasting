@@ -707,7 +707,7 @@ export const MealsScreen: React.FC = () => {
       contentContainerStyle={[
         styles.content,
         {
-          maxWidth: rl.singleColumnMaxWidth,
+          maxWidth: rl.isDualColumn ? Math.min(rl.contentMaxWidth, 860) : rl.singleColumnMaxWidth,
           width: '100%',
           alignSelf: 'center',
           paddingHorizontal: rl.horizontalPadding,
