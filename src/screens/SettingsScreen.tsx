@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -81,6 +81,60 @@ const LANGUAGE_LIST = [
   { code: 'th', name: 'Thai', nativeName: 'ไทย' },
 ];
 
+const parseReminderTime = (raw?: string): { hour: string; minute: string } => {
+  const parts = typeof raw === 'string' ? raw.split(':') : [];
+  const rawH = Number.parseInt(parts[0] ?? '', 10);
+  const rawM = Number.parseInt(parts[1] ?? '', 10);
+  const h = Number.isFinite(rawH) ? Math.min(23, Math.max(0, rawH)) : 20;
+  const m = Number.isFinite(rawM) ? Math.min(59, Math.max(0, rawM)) : 0;
+  return {
+    hour: String(h).padStart(2, '0'),
+    minute: String(m).padStart(2, '0'),
+  };
+};
+
+interface SettingItemRowProps {
+  label: string;
+  value?: string;
+  onPress?: () => void;
+  rightElement?: React.ReactNode;
+  colors: { text: string; textLight: string };
+}
+
+const SettingItemRow = React.memo<SettingItemRowProps>(({ label, value, onPress, rightElement, colors }) => (
+  <TouchableOpacity
+    style={styles.settingItem}
+    accessibilityRole={onPress ? 'button' : undefined}
+    accessibilityLabel={value ? `${label}, ${value}` : label}
+    onPress={() => {
+      if (!onPress) return;
+      void Haptics.selectionAsync().catch(() => {});
+      onPress();
+    }}
+    disabled={!onPress}
+  >
+    <Text style={[styles.settingLabel, { color: colors.text, flexShrink: 1 }]} numberOfLines={2}>
+      {label}
+    </Text>
+    {value && (
+      <Text
+        numberOfLines={2}
+        style={[styles.settingValue, { color: colors.textLight, flex: 1, textAlign: 'right' }]}
+      >
+        {value}
+      </Text>
+    )}
+    {rightElement}
+    {onPress && !rightElement && (
+      <Text style={[styles.settingValue, { color: colors.textLight }]}>›</Text>
+    )}
+  </TouchableOpacity>
+));
+
+const SettingsDivider = React.memo<{ color: string }>(({ color }) => (
+  <View style={[styles.divider, { backgroundColor: color }]} />
+));
+
 export const SettingsScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
   const {
@@ -113,8 +167,10 @@ export const SettingsScreen: React.FC = () => {
     requestOnboardingRerun,
   } = useApp();
   const social = useSocial();
+  const initialTime = parseReminderTime(settings.reminderTime);
   const [showTimePicker, setShowTimePicker] = useState(false);
-  const [tempTime, setTempTime] = useState(settings.reminderTime);
+  const [tempHourInput, setTempHourInput] = useState(initialTime.hour);
+  const [tempMinuteInput, setTempMinuteInput] = useState(initialTime.minute);
   const [showLanguagePicker, setShowLanguagePicker] = useState(false);
   const [showThemePicker, setShowThemePicker] = useState(false);
   const [showWeightUnitPicker, setShowWeightUnitPicker] = useState(false);
@@ -136,9 +192,17 @@ export const SettingsScreen: React.FC = () => {
   const [nicknameInput, setNicknameInput] = useState('');
   const [nicknameSeed, setNicknameSeed] = useState(() => Date.now());
 
+  const backupBusyRef = useRef(false);
+  const cloudSyncBusyRef = useRef(false);
+  const sharingRef = useRef(false);
+  const togglingNotifRef = useRef(false);
+  const savingLocalHealthRef = useRef(false);
+  const savingAffiliationRef = useRef(false);
+
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
   const isZh = isChineseLanguage(language);
+  const isHant = language === 'zh-Hant';
   const isEs = language === 'es';
   const fmtSleep = (val?: number | null) =>
     typeof val === 'number' && Number.isFinite(val) ? val.toFixed(1) : '--';
@@ -225,70 +289,137 @@ export const SettingsScreen: React.FC = () => {
     [nicknameInput, social.userId, allLeaderboardEntries, language],
   );
 
+  const localAdvice = useMemo(
+    () => buildLocalHealthAdvice(healthMetrics, language),
+    [healthMetrics, language]
+  );
+
+  const affiliationView = useMemo(() => {
+    const affCopy = getTempleAffiliationCopy(language);
+    const aff = isValidTempleAffiliation(settings.templeAffiliation)
+      ? settings.templeAffiliation
+      : null;
+    const affSite = aff?.siteId ? getSacredSiteById(aff.siteId) || null : null;
+    const affSiteName = affSite
+      ? isZh
+        ? affSite.name
+        : affSite.localName || affSite.name
+      : null;
+    const affBadge = formatTempleAffiliationBadge(aff, affSiteName, language);
+    return { affCopy, aff, affBadge };
+  }, [language, settings.templeAffiliation, isZh]);
+
+  const importValidation = useMemo(
+    () => (importJsonText.trim() ? parseAndValidateBackupPayload(importJsonText) : null),
+    [importJsonText]
+  );
+
+  const formattedLastSync = useMemo(() => {
+    if (!cloudSyncStatus.lastSyncedAt) return null;
+    const ts = new Date(cloudSyncStatus.lastSyncedAt);
+    return Number.isFinite(ts.getTime()) ? ts.toLocaleString() : null;
+  }, [cloudSyncStatus.lastSyncedAt]);
+
   const handleToggleNotifications = async (value: boolean) => {
-    if (value) {
-      const { status } = await Notifications.requestPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert(t.permissionNeeded, t.notificationPermissionNeeded);
-        return;
+    if (togglingNotifRef.current) return;
+    togglingNotifRef.current = true;
+    try {
+      if (value) {
+        const { status } = await Notifications.requestPermissionsAsync();
+        if (status !== 'granted') {
+          Alert.alert(t.permissionNeeded, t.notificationPermissionNeeded);
+          return;
+        }
       }
+      await updateSettings({ enableNotifications: value });
+    } catch {
+      // Ignore permission request failure
+    } finally {
+      togglingNotifRef.current = false;
     }
-    await updateSettings({ enableNotifications: value });
   };
 
   const handleSaveTime = () => {
-    updateSettings({ reminderTime: tempTime });
+    const rawH = Number.parseInt(tempHourInput, 10);
+    const rawM = Number.parseInt(tempMinuteInput, 10);
+    const clampedH = Number.isFinite(rawH) ? Math.min(23, Math.max(0, rawH)) : 20;
+    const clampedM = Number.isFinite(rawM) ? Math.min(59, Math.max(0, rawM)) : 0;
+    const formatted = `${String(clampedH).padStart(2, '0')}:${String(clampedM).padStart(2, '0')}`;
+    void updateSettings({ reminderTime: formatted });
     setShowTimePicker(false);
   };
 
   const handleShareApp = async () => {
-    const appUrl = 'https://apps.apple.com/app/id6762360504';
-    const shareMessage = (language === 'zh' || language === 'zh-Hant')
-      ? `我正在使用"过午不食"app来追踪禁食习惯，推荐你也试试！\n${appUrl}`
-      : language === 'es'
-      ? `Estoy usando la app "NoonFast · Ayuno Circadiano" para seguir mis hábitos de ayuno. ¡Te la recomiendo!\n${appUrl}`
-      : txf(language, "I'm practicing Circadian Zen Fasting with NoonFast — mindful fasting meets Eastern rhythm!\n{0}", appUrl);
+    const shareStoreUrl =
+      Platform.OS === 'ios'
+        ? 'https://apps.apple.com/app/id6762360504'
+        : 'https://guowubushi.net';
+    const shareMessage = isHant
+      ? `我正在使用「過午不食」App 追蹤禁食與靜心習慣，推薦你也試試！\n${shareStoreUrl}`
+      : isZh
+      ? `我正在使用"过午不食"app来追踪禁食习惯，推荐你也试试！\n${shareStoreUrl}`
+      : isEs
+      ? `Estoy usando la app "NoonFast · Ayuno Circadiano" para seguir mis hábitos de ayuno. ¡Te la recomiendo!\n${shareStoreUrl}`
+      : txf(language, "I'm practicing Circadian Zen Fasting with NoonFast — mindful fasting meets Eastern rhythm!\n{0}", shareStoreUrl);
 
     const copyAndAlert = async () => {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      await Clipboard.setStringAsync(appUrl);
-      const copyMsg = (language === 'zh' || language === 'zh-Hant') ? '链接已复制到剪贴板' : language === 'es' ? 'Enlace copiado' : tx(language, "Link copied to clipboard");
-      const openWeChatMsg = (language === 'zh' || language === 'zh-Hant')
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      try {
+        await Clipboard.setStringAsync(shareStoreUrl);
+      } catch {
+        // Ignore clipboard failure
+      }
+      const copyMsg = isHant
+        ? '連結已複製到剪貼板'
+        : isZh
+        ? '链接已复制到剪贴板'
+        : isEs
+        ? 'Enlace copiado'
+        : tx(language, "Link copied to clipboard");
+      const openWeChatMsg = isHant
+        ? '\n\n請貼上連結分享給朋友或同修'
+        : isZh
         ? '\n\n请打开微信，粘贴链接发送给朋友'
-        : language === 'es'
+        : isEs
         ? '\n\nPega el enlace en WhatsApp, Mensajes o cualquier app para compartir.'
         : tx(language, "\n\nPaste the link in Messages, WhatsApp, or any app to share.");
       Alert.alert(copyMsg, openWeChatMsg);
     };
 
-    // Show options
     Alert.alert(
-      (language === 'zh' || language === 'zh-Hant') ? '分享应用' : language === 'es' ? 'Compartir App' : tx(language, "Share App"),
-      (language === 'zh' || language === 'zh-Hant')
+      isHant ? '分享應用' : isZh ? '分享应用' : isEs ? 'Compartir App' : tx(language, "Share App"),
+      isHant
+        ? '選擇分享方式'
+        : isZh
         ? '选择分享方式'
-        : language === 'es'
+        : isEs
         ? 'Elige cómo compartir'
         : tx(language, "Choose how to share"),
       [
         {
-          text: (language === 'zh' || language === 'zh-Hant') ? '复制链接' : language === 'es' ? 'Copiar enlace' : tx(language, "Copy Link"),
-          onPress: copyAndAlert,
+          text: isHant ? '複製連結' : isZh ? '复制链接' : isEs ? 'Copiar enlace' : tx(language, "Copy Link"),
+          onPress: () => {
+            void copyAndAlert();
+          },
         },
         {
-          text: (language === 'zh' || language === 'zh-Hant') ? '系统分享' : language === 'es' ? 'Compartir' : tx(language, "Share"),
+          text: isHant ? '系統分享' : isZh ? '系统分享' : isEs ? 'Compartir' : tx(language, "Share"),
           onPress: async () => {
+            if (sharingRef.current) return;
+            sharingRef.current = true;
             try {
               await Share.share({
                 message: shareMessage,
-                url: appUrl,
               });
-            } catch (error) {
+            } catch {
               await copyAndAlert();
+            } finally {
+              sharingRef.current = false;
             }
           },
         },
         {
-          text: (language === 'zh' || language === 'zh-Hant') ? '取消' : language === 'es' ? 'Cancelar' : tx(language, "Cancel"),
+          text: isHant ? '取消' : isZh ? '取消' : isEs ? 'Cancelar' : tx(language, "Cancel"),
           style: 'cancel',
         },
       ]
@@ -363,48 +494,6 @@ export const SettingsScreen: React.FC = () => {
     Alert.alert('🗑️ 数据已清除', '所有打卡数据已删除！');
   };
 
-  const SettingItem = ({
-    label,
-    value,
-    onPress,
-    rightElement,
-  }: {
-    label: string;
-    value?: string;
-    onPress?: () => void;
-    rightElement?: React.ReactNode;
-  }) => (
-    <TouchableOpacity
-      style={styles.settingItem}
-      accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={value ? `${label}, ${value}` : label}
-      onPress={() => {
-        if (!onPress) return;
-        Haptics.selectionAsync();
-        onPress();
-      }}
-      disabled={!onPress}
-    >
-      <Text style={[styles.settingLabel, { color: colors.text, flexShrink: 1 }]} numberOfLines={2}>
-        {label}
-      </Text>
-      {value && (
-        <Text
-          numberOfLines={2}
-          style={[styles.settingValue, { color: colors.textLight, flex: 1, textAlign: 'right' }]}
-        >
-          {value}
-        </Text>
-      )}
-      {rightElement}
-      {onPress && !rightElement && (
-        <Text style={[styles.settingValue, { color: colors.textLight }]}>›</Text>
-      )}
-    </TouchableOpacity>
-  );
-
-  const Divider = () => <View style={[styles.divider, { backgroundColor: colors.divider }]} />;
-
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.background }}
@@ -423,17 +512,19 @@ export const SettingsScreen: React.FC = () => {
         },
       ]}
     >
-      <Text style={[styles.title, { color: colors.text }]}>{isZh ? '我的修行档案' : t.settings}</Text>
+      <Text style={[styles.title, { color: colors.text }]}>
+        {isHant ? '我的修行檔案' : isZh ? '我的修行档案' : t.settings}
+      </Text>
 
       {/* 个人档案概览卡片 */}
       <Card style={{ marginBottom: 14 }}>
         <TouchableOpacity
           style={styles.profileHeader}
           accessibilityRole="button"
-          accessibilityLabel={`${myCardRow.baseName} · ${isZh ? '名片与修行曲线' : tx(language, 'Tap to view card')}`}
+          accessibilityLabel={`${myCardRow.baseName} · ${isHant ? '名片與修行曲線' : isZh ? '名片与修行曲线' : tx(language, 'Tap to view card')}`}
           activeOpacity={0.75}
           onPress={() => {
-            Haptics.selectionAsync();
+            void Haptics.selectionAsync().catch(() => {});
             setShowMyCardModal(true);
           }}
         >
@@ -463,7 +554,9 @@ export const SettingsScreen: React.FC = () => {
               )}
             </View>
             <Text style={[styles.profileMeta, { color: colors.textSecondary }]}>
-              {isZh
+              {isHant
+                ? `${growthProfile.title} · 連勝 ${stats.currentStreak} 天 · 行腳 ${pilgrimage.totalKm} km`
+                : isZh
                 ? `${growthProfile.title} · 连胜 ${stats.currentStreak} 天 · 行脚 ${pilgrimage.totalKm} km`
                 : txf(language, "Lv.{0} · {1}d streak · {2} km", growthProfile.level, stats.currentStreak, pilgrimage.totalKm)}
             </Text>
@@ -486,24 +579,30 @@ export const SettingsScreen: React.FC = () => {
         <View style={styles.profileStatsRow}>
           <View style={[styles.profileMiniTile, { backgroundColor: colors.backgroundSecondary }]}>
             <Text style={[styles.profileMiniVal, { color: colors.primary }]}>{retentionState.repairCards}</Text>
-            <Text style={[styles.profileMiniLbl, { color: colors.textSecondary }]}>{isZh ? '护航补签卡' : tx(language, "Repair Cards")}</Text>
+            <Text style={[styles.profileMiniLbl, { color: colors.textSecondary }]}>
+              {isHant ? '護航補簽卡' : isZh ? '护航补签卡' : tx(language, "Repair Cards")}
+            </Text>
           </View>
           <View style={[styles.profileMiniTile, { backgroundColor: colors.backgroundSecondary }]}>
             <Text style={[styles.profileMiniVal, { color: colors.error }]}>{pilgrimage.unlockedStamps.length}</Text>
-            <Text style={[styles.profileMiniLbl, { color: colors.textSecondary }]}>{isZh ? '已获印章' : tx(language, "Stamps")}</Text>
+            <Text style={[styles.profileMiniLbl, { color: colors.textSecondary }]}>
+              {isHant ? '已獲印章' : isZh ? '已获印章' : tx(language, "Stamps")}
+            </Text>
           </View>
           <View style={[styles.profileMiniTile, { backgroundColor: colors.backgroundSecondary }]}>
             <Text style={[styles.profileMiniVal, { color: colors.warning }]}>
               {formatMeditationDurationParts(stats.totalMeditationMinutes, language).compact}
             </Text>
-            <Text style={[styles.profileMiniLbl, { color: colors.textSecondary }]}>{isZh ? '累计静坐' : tx(language, "Zen Min")}</Text>
+            <Text style={[styles.profileMiniLbl, { color: colors.textSecondary }]}>
+              {isHant ? '累計靜坐' : isZh ? '累计静坐' : tx(language, "Zen Min")}
+            </Text>
           </View>
         </View>
         <View style={styles.quickNavGrid}>
           {[
-            { label: isZh ? '📊 统计' : tx(language, "📊 Stats"), route: 'Stats' },
-            { label: isZh ? '📅 历史' : tx(language, "📅 History"), route: 'History' },
-            { label: isZh ? '🍽️ 饮食' : tx(language, "🍽️ Meals"), route: 'Meals' },
+            { label: isHant ? '📊 統計' : isZh ? '📊 统计' : tx(language, "📊 Stats"), route: 'Stats' },
+            { label: isHant ? '📅 歷史' : isZh ? '📅 历史' : tx(language, "📅 History"), route: 'History' },
+            { label: isHant ? '🍽️ 飲食' : isZh ? '🍽️ 饮食' : tx(language, "🍽️ Meals"), route: 'Meals' },
             { label: isZh ? '✨ 今日修行' : tx(language, "✨ Practice"), route: 'Retention' },
           ].map((item) => (
             <TouchableOpacity
@@ -512,7 +611,7 @@ export const SettingsScreen: React.FC = () => {
               accessibilityLabel={item.label}
               style={[styles.quickNavBtn, { backgroundColor: colors.backgroundSecondary }]}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 navigation.navigate(item.route);
               }}
             >
@@ -525,37 +624,39 @@ export const SettingsScreen: React.FC = () => {
       {isBillingEnabled && (
         <>
           <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-            {isZh ? '清修会员与随喜奉茶' : isEs ? 'Membresía NoonFast y Té' : tx(language, "NoonFast Membership & Tea")}
+            {isHant ? '清修會員與隨喜奉茶' : isZh ? '清修会员与随喜奉茶' : isEs ? 'Membresía NoonFast y Té' : tx(language, "NoonFast Membership & Tea")}
           </Text>
           <Card>
-            <SettingItem
+            <SettingItemRow
+              colors={colors}
               label={
                 isProUnlocked
-                  ? isZh ? '🪷 禅境全享 Pro 生效中' : isEs ? '🪷 NoonFast Pro Activo' : tx(language, "🪷 NoonFast Pro Active")
+                  ? isHant ? '🪷 禪境全享 Pro 生效中' : isZh ? '🪷 禅境全享 Pro 生效中' : isEs ? '🪷 NoonFast Pro Activo' : tx(language, "🪷 NoonFast Pro Active")
                   : isLiteUnlocked
-                  ? isZh ? '🎋 雅致清修 Lite 生效中' : isEs ? '🎋 NoonFast Lite Activo' : tx(language, "🎋 NoonFast Lite Active")
-                  : isZh ? '🪷 清修会员 · 雅致 / 全享 Pro' : isEs ? '🪷 Membresía Lite y Pro' : tx(language, "🪷 NoonFast Lite & Pro Plans")
+                  ? isHant ? '🎋 雅緻清修 Lite 生效中' : isZh ? '🎋 雅致清修 Lite 生效中' : isEs ? '🎋 NoonFast Lite Activo' : tx(language, "🎋 NoonFast Lite Active")
+                  : isHant ? '🪷 清修會員 · 雅緻 / 全享 Pro' : isZh ? '🪷 清修会员 · 雅致 / 全享 Pro' : isEs ? '🪷 Membresía Lite y Pro' : tx(language, "🪷 NoonFast Lite & Pro Plans")
               }
               value={
                 subscriptionTier === 'pro'
-                  ? isZh ? '管理与茶礼' : tx(language, "Manage")
+                  ? isHant ? '管理與茶禮' : isZh ? '管理与茶礼' : tx(language, "Manage")
                   : subscriptionTier === 'lite'
-                  ? isZh ? '升级全享 Pro' : tx(language, "Upgrade Pro")
-                  : isZh ? '雅致 / 全享 · 7天试用' : tx(language, "Lite · Pro")
+                  ? isHant ? '升級全享 Pro' : isZh ? '升级全享 Pro' : tx(language, "Upgrade Pro")
+                  : isHant ? '雅緻 / 全享 · 7天試用' : isZh ? '雅致 / 全享 · 7天试用' : tx(language, "Lite · Pro")
               }
               onPress={() => openProStore(undefined, isLiteUnlocked ? 'pro' : 'pro')}
             />
-            <Divider />
-            <SettingItem
-              label={isZh ? '🍵 随喜奉茶 · 支持独立开发' : isEs ? '🍵 Invitar un Té al Autor' : tx(language, "🍵 Voluntary Tea Tip")}
-              value={proState.teaTipsCount > 0 ? `×${proState.teaTipsCount}` : isZh ? '不锁功能' : tx(language, "Optional")}
+            <SettingsDivider color={colors.divider} />
+            <SettingItemRow
+              colors={colors}
+              label={isHant ? '🍵 隨喜奉茶 · 支持獨立開發' : isZh ? '🍵 随喜奉茶 · 支持独立开发' : isEs ? '🍵 Invitar un Té al Autor' : tx(language, "🍵 Voluntary Tea Tip")}
+              value={proState.teaTipsCount > 0 ? `×${proState.teaTipsCount}` : isHant ? '不鎖功能' : isZh ? '不锁功能' : tx(language, "Optional")}
               onPress={() => openProStore()}
             />
-            <Divider />
-            <SettingItem
-              label={isZh ? '🔄 恢复购买' : isEs ? '🔄 Restaurar Compras' : tx(language, "🔄 Restore Purchases")}
+            <SettingsDivider color={colors.divider} />
+            <SettingItemRow
+              colors={colors}
+              label={isHant ? '🔄 恢復購買' : isZh ? '🔄 恢复购买' : isEs ? '🔄 Restaurar Compras' : tx(language, "🔄 Restore Purchases")}
               onPress={() => {
-                Haptics.selectionAsync();
                 void restoreProPurchases();
               }}
             />
@@ -565,28 +666,32 @@ export const SettingsScreen: React.FC = () => {
 
       {/* 节律与模式 */}
       <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-        {isZh ? '节律与模式' : isEs ? 'Ritmo y Modo' : tx(language, "Rhythm & Mode")}
+        {isHant ? '節律與模式' : isZh ? '节律与模式' : isEs ? 'Ritmo y Modo' : tx(language, "Rhythm & Mode")}
       </Text>
       <Card>
-        <SettingItem
-          label={isZh ? '当前目标' : isEs ? 'Objetivo Principal' : tx(language, "Main Goal")}
+        <SettingItemRow
+          colors={colors}
+          label={isHant ? '當前目標' : isZh ? '当前目标' : isEs ? 'Objetivo Principal' : tx(language, "Main Goal")}
           value={isZh ? currentGoal.titleZh : isEs ? currentGoal.titleEs : tx(language, currentGoal.titleEn)}
           onPress={() => setShowGoalPicker(true)}
         />
-        <Divider />
-        <SettingItem
-          label={isZh ? '过午阶梯' : isEs ? 'Nivel de Ayuno' : tx(language, "Fasting Tier")}
+        <SettingsDivider color={colors.divider} />
+        <SettingItemRow
+          colors={colors}
+          label={isHant ? '過午階梯' : isZh ? '过午阶梯' : isEs ? 'Nivel de Ayuno' : tx(language, "Fasting Tier")}
           value={isZh ? `${currentTier.nameZh} (${currentTier.windowZh})` : isEs ? `${currentTier.nameEs} (${currentTier.ratio})` : `${tx(language, currentTier.nameEn)} (${currentTier.ratio})`}
           onPress={() => setShowTierPicker(true)}
         />
-        <Divider />
+        <SettingsDivider color={colors.divider} />
         <View style={styles.settingItem}>
           <View style={{ flex: 1, paddingRight: 12 }}>
             <Text style={[styles.settingLabel, { color: colors.text }]}>
-              {isZh ? '🏠 首页极简专注视图' : isEs ? '🏠 Vista Enfocada de Inicio' : tx(language, "🏠 Home Focus Mode")}
+              {isHant ? '🏠 首頁極簡專注視圖' : isZh ? '🏠 首页极简专注视图' : isEs ? '🏠 Vista Enfocada de Inicio' : tx(language, "🏠 Home Focus Mode")}
             </Text>
             <Text style={[styles.settingDesc, { color: colors.textLight }]}>
-              {isZh
+              {isHant
+                ? '首屏僅突出時鐘羅盤、4鍵快記與打卡，折疊次要統計卡片'
+                : isZh
                 ? '首屏仅突出时钟罗盘、4键快记与打卡，折叠次要统计卡片'
                 : isEs
                 ? 'Muestra reloj, acciones rápidas y registro al frente; colapsa tarjetas extra'
@@ -595,22 +700,25 @@ export const SettingsScreen: React.FC = () => {
           </View>
           <Switch
             value={settings.homeFocusMode !== false}
+            accessibilityLabel={isHant ? '首頁極簡專注視圖' : isZh ? '首页极简专注视图' : tx(language, "🏠 Home Focus Mode")}
             onValueChange={(val) => {
-              Haptics.selectionAsync();
+              void Haptics.selectionAsync().catch(() => {});
               void updateSettings({ homeFocusMode: val });
             }}
             trackColor={{ false: '#ccc', true: colors.primary }}
             thumbColor="#fff"
           />
         </View>
-        <Divider />
+        <SettingsDivider color={colors.divider} />
         <View style={styles.settingItem}>
           <View style={{ flex: 1, paddingRight: 12 }}>
             <Text style={[styles.settingLabel, { color: colors.text }]}>
-              {isZh ? '传统过午修行风格' : isEs ? 'Estilo Tradicional NoonFast' : tx(language, "Traditional Practice Style")}
+              {isHant ? '傳統過午修行風格' : isZh ? '传统过午修行风格' : isEs ? 'Estilo Tradicional NoonFast' : tx(language, "Traditional Practice Style")}
             </Text>
             <Text style={[styles.settingDesc, { color: colors.textLight }]}>
-              {isZh
+              {isHant
+                ? '開啟後突出傳統典籍與清修稱謂，關閉則偏向現代輕斷食'
+                : isZh
                 ? '开启后突出传统典籍与清修称谓，关闭则偏向现代轻断食'
                 : isEs
                 ? 'Destaca términos orientales clásicos o usa un tono moderno de bienestar'
@@ -619,19 +727,25 @@ export const SettingsScreen: React.FC = () => {
           </View>
           <Switch
             value={Boolean(settings.traditionalMode)}
-            onValueChange={(val) => updateSettings({ traditionalMode: val })}
+            accessibilityLabel={isHant ? '傳統過午修行風格' : isZh ? '传统过午修行风格' : tx(language, "Traditional Practice Style")}
+            onValueChange={(val) => {
+              void Haptics.selectionAsync().catch(() => {});
+              void updateSettings({ traditionalMode: val });
+            }}
             trackColor={{ false: '#ccc', true: colors.primary }}
             thumbColor="#fff"
           />
         </View>
-        <Divider />
+        <SettingsDivider color={colors.divider} />
         <View style={styles.settingItem}>
           <View style={{ flex: 1, paddingRight: 12 }}>
             <Text style={[styles.settingLabel, { color: colors.text }]}>
-              {isZh ? '🏆 职业运动员专业模式' : isEs ? '🏆 Modo Atleta Pro' : tx(language, "🏆 Pro Athlete Rhythm Mode")}
+              {isHant ? '🏆 職業運動員專業模式' : isZh ? '🏆 职业运动员专业模式' : isEs ? '🏆 Modo Atleta Pro' : tx(language, "🏆 Pro Athlete Rhythm Mode")}
             </Text>
             <Text style={[styles.settingDesc, { color: colors.textLight }]}>
-              {isZh
+              {isHant
+                ? '適配訓練日 / 賽前蓄能 / 比賽日 / 賽後 HRV 修復節律（免費開啟）'
+                : isZh
                 ? '适配训练日 / 赛前蓄能 / 比赛日 / 赛后 HRV 修复节律（免费开启）'
                 : isEs
                 ? 'Fases de Entreno, Pre-Juego, Partido y Recuperación HRV (Gratis)'
@@ -640,8 +754,9 @@ export const SettingsScreen: React.FC = () => {
           </View>
           <Switch
             value={Boolean(settings.athleteMode)}
+            accessibilityLabel={isHant ? '職業運動員專業模式' : isZh ? '职业运动员专业模式' : tx(language, "🏆 Pro Athlete Rhythm Mode")}
             onValueChange={(val) => {
-              Haptics.selectionAsync();
+              void Haptics.selectionAsync().catch(() => {});
               void updateSettings({
                 athleteMode: val,
                 athleteDayPhase: settings.athleteDayPhase || 'training',
@@ -651,14 +766,18 @@ export const SettingsScreen: React.FC = () => {
             thumbColor="#fff"
           />
         </View>
-        <Divider />
+        <SettingsDivider color={colors.divider} />
         <View style={styles.settingItem}>
           <View style={{ flex: 1, paddingRight: 12 }}>
             <Text style={[styles.settingLabel, { color: colors.text }]}>
-              {isZh ? '⚖️ 生理节律安全模式' : isEs ? '⚖️ Perfil Fisiológico' : tx(language, "⚖️ Physiology Mode")}
+              {isHant ? '⚖️ 生理節律安全模式' : isZh ? '⚖️ 生理节律安全模式' : isEs ? '⚖️ Perfil Fisiológico' : tx(language, "⚖️ Physiology Mode")}
             </Text>
             <Text style={[styles.settingDesc, { color: colors.textLight }]}>
-              {isZh
+              {isHant
+                ? (settings.vitalityProfile === 'female_cycle'
+                    ? '女性護航模式：⛔ 已禁止「煉精化氣」，提供免費 7 天經期暫停與耳根圓通打坐'
+                    : '男性節律模式：開放「晨起煉精化氣打坐」與職業運動員封訓輔助（女性請開啟此項）')
+                : isZh
                 ? (settings.vitalityProfile === 'female_cycle'
                     ? '女性护航模式：⛔ 已禁止「炼精化气」，提供免费 7 天经期暂停与耳根圆通打坐'
                     : '男性节律模式：开放「晨起炼精化气打坐」与职业运动员封训辅助（女性请开启此项）')
@@ -673,20 +792,25 @@ export const SettingsScreen: React.FC = () => {
           </View>
           <Switch
             value={settings.vitalityProfile === 'female_cycle'}
+            accessibilityLabel={isHant ? '生理節律安全模式' : isZh ? '生理节律安全模式' : tx(language, "⚖️ Physiology Mode")}
             onValueChange={(isFemale) => {
-              Haptics.selectionAsync();
+              void Haptics.selectionAsync().catch(() => {});
               void updateSettings({
                 vitalityProfile: isFemale ? 'female_cycle' : 'classic_male',
                 ...(isFemale ? {} : { cyclePauseActive: false, cyclePauseUntilDate: undefined }),
               });
               if (isFemale) {
                 Alert.alert(
-                  isZh
+                  isHant
+                    ? '已開啟女性生理安全護航'
+                    : isZh
                     ? '已开启女性生理安全护航'
                     : isEs
                     ? 'Modo Femenino Seguro Activado'
                     : tx(language, "Female Safety Mode Enabled"),
-                  isZh
+                  isHant
+                    ? '為保護盆底肌與經期節律，已自動禁止「煉精化氣」功能；您仍可免費使用 7 日生理期暫停、7 日一念代萬念與進階「耳根圓通」打坐。'
+                    : isZh
                     ? '为保护盆底肌与经期节律，已自动禁止「炼精化气」功能；您仍可免费使用 7 日生理期暂停、7 日一念代万念与进阶「耳根圆通」打坐。'
                     : isEs
                     ? 'Por seguridad del suelo pélvico y equilibrio hormonal, la práctica masculina se ha desactivado automáticamente. Puedes usar gratis la Pausa Menstrual, Mente Serena y Meditación Auditiva.'
@@ -698,14 +822,16 @@ export const SettingsScreen: React.FC = () => {
             thumbColor="#fff"
           />
         </View>
-        <Divider />
+        <SettingsDivider color={colors.divider} />
         <View style={styles.settingItem}>
           <View style={{ flex: 1, paddingRight: 12 }}>
             <Text style={[styles.settingLabel, { color: colors.text }]}>
-              {isZh ? '🩸 女性生理期温养暂停（免费）' : isEs ? '🩸 Pausa Menstrual (Gratis)' : tx(language, "🩸 Period Rest Mode (Free)")}
+              {isHant ? '🩸 女性生理期溫養暫停（免費）' : isZh ? '🩸 女性生理期温养暂停（免费）' : isEs ? '🩸 Pausa Menstrual (Gratis)' : tx(language, "🩸 Period Rest Mode (Free)")}
             </Text>
             <Text style={[styles.settingDesc, { color: colors.textLight }]}>
-              {isZh
+              {isHant
+                ? '經期一鍵暫停煉精化氣與嚴格斷食，自動保留連勝 7 天（不扣暫停券）'
+                : isZh
                 ? '经期一键暂停炼精化气与严格断食，自动保留连胜 7 天（不扣暂停券）'
                 : isEs
                 ? 'Pausa gratuita de 7 días con protección de racha y sin respiración intensa'
@@ -714,8 +840,9 @@ export const SettingsScreen: React.FC = () => {
           </View>
           <Switch
             value={Boolean(settings.cyclePauseActive)}
+            accessibilityLabel={isHant ? '女性生理期溫養暫停' : isZh ? '女性生理期温养暂停（免费）' : tx(language, "🩸 Period Rest Mode (Free)")}
             onValueChange={(val) => {
-              Haptics.selectionAsync();
+              void Haptics.selectionAsync().catch(() => {});
               const today = getLocalDateString();
               void updateSettings({
                 cyclePauseActive: val,
@@ -729,23 +856,24 @@ export const SettingsScreen: React.FC = () => {
         </View>
         {settings.pausePass && (
           <>
-            <Divider />
-            <SettingItem
-              label={isZh ? '🛡️ 护航暂停券生效中' : tx(language, "🛡️ Active Pause Pass")}
+            <SettingsDivider color={colors.divider} />
+            <SettingItemRow
+              colors={colors}
+              label={isHant ? '🛡️ 護航暫停券生效中' : isZh ? '🛡️ 护航暂停券生效中' : tx(language, "🛡️ Active Pause Pass")}
               value={`${
                 (() => {
                   const found = PAUSE_REASONS.find((r) => r.id === settings.pausePass?.reason);
                   return found ? (isZh ? found.labelZh : tx(language, found.labelEn)) : settings.pausePass.reason;
                 })()
-              } (${settings.pausePass.startDate} ~ ${settings.pausePass.endDate}) · ${isZh ? '点此解除' : tx(language, "Tap to clear")}`}
+              } (${settings.pausePass.startDate} ~ ${settings.pausePass.endDate}) · ${isHant ? '點此解除' : isZh ? '点此解除' : tx(language, "Tap to clear")}`}
               onPress={() => {
                 Alert.alert(
-                  isZh ? '提前结束护航暂停？' : tx(language, "End Pause Pass Early?"),
-                  isZh ? '解除后将恢复正常节律判定，已保护天数继续保留连胜。' : tx(language, "Resume regular schedule while keeping protected streak days."),
+                  isHant ? '提前結束護航暫停？' : isZh ? '提前结束护航暂停？' : tx(language, "End Pause Pass Early?"),
+                  isHant ? '解除後將恢復正常節律判定，已保護天數繼續保留連勝。' : isZh ? '解除后将恢复正常节律判定，已保护天数继续保留连胜。' : tx(language, "Resume regular schedule while keeping protected streak days."),
                   [
                     { text: t.cancel, style: 'cancel' },
                     {
-                      text: isZh ? '确认解除' : tx(language, "Clear"),
+                      text: isHant ? '確認解除' : isZh ? '确认解除' : tx(language, "Clear"),
                       onPress: () => updateSettings({ pausePass: null }),
                     },
                   ]
@@ -763,6 +891,7 @@ export const SettingsScreen: React.FC = () => {
           <Text style={[styles.settingLabel, { color: colors.text }]}>{t.enableDailyReminder}</Text>
           <Switch
             value={settings.enableNotifications}
+            accessibilityLabel={t.enableDailyReminder}
             onValueChange={handleToggleNotifications}
             trackColor={{ false: '#ccc', true: colors.primary }}
             thumbColor="#fff"
@@ -770,23 +899,28 @@ export const SettingsScreen: React.FC = () => {
         </View>
         {settings.enableNotifications && (
           <>
-            <Divider />
-            <SettingItem
+            <SettingsDivider color={colors.divider} />
+            <SettingItemRow
+              colors={colors}
               label={t.notificationTime}
-              value={tempTime}
+              value={settings.reminderTime || '20:00'}
               onPress={() => {
-                setTempTime(settings.reminderTime);
+                const parsed = parseReminderTime(settings.reminderTime);
+                setTempHourInput(parsed.hour);
+                setTempMinuteInput(parsed.minute);
                 setShowTimePicker(true);
               }}
             />
-            <Divider />
+            <SettingsDivider color={colors.divider} />
             <View style={styles.settingItem}>
               <View style={{ flex: 1, paddingRight: 12 }}>
                 <Text style={[styles.settingLabel, { color: colors.text }]}>
-                  {isZh ? '🌊 欲念高峰前 15 分钟防护' : isEs ? '🌊 Guardia 15m Pre-Antojo' : tx(language, "🌊 15m Pre-Craving Guard")}
+                  {isHant ? '🌊 欲念高峰前 15 分鐘防護' : isZh ? '🌊 欲念高峰前 15 分钟防护' : isEs ? '🌊 Guardia 15m Pre-Antojo' : tx(language, "🌊 15m Pre-Craving Guard")}
                 </Text>
                 <Text style={[styles.settingDesc, { color: colors.textLight }]}>
-                  {isZh
+                  {isHant
+                    ? '按歷史嘴饞高發時辰（預設 20:45）發送溫和喝水呼吸提示'
+                    : isZh
                     ? '按历史嘴馋高发时辰（默认 20:45）发送温和喝水呼吸提示'
                     : isEs
                     ? 'Aviso suave 15 min antes de tu franja crítica de antojo'
@@ -795,8 +929,9 @@ export const SettingsScreen: React.FC = () => {
               </View>
               <Switch
                 value={settings.smartNotifications?.cravingGuard !== false}
+                accessibilityLabel={isHant ? '欲念高峰前 15 分鐘防護' : isZh ? '欲念高峰前 15 分钟防护' : tx(language, "🌊 15m Pre-Craving Guard")}
                 onValueChange={(val) => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   void updateSettings({
                     smartNotifications: {
                       ...(settings.smartNotifications || {}),
@@ -808,14 +943,16 @@ export const SettingsScreen: React.FC = () => {
                 thumbColor="#fff"
               />
             </View>
-            <Divider />
+            <SettingsDivider color={colors.divider} />
             <View style={styles.settingItem}>
               <View style={{ flex: 1, paddingRight: 12 }}>
                 <Text style={[styles.settingLabel, { color: colors.text }]}>
-                  {isZh ? '🛡️ 晚间连胜守护提醒' : isEs ? '🛡️ Rescate Nocturno de Racha' : tx(language, "🛡️ Evening Streak Rescue")}
+                  {isHant ? '🛡️ 晚間連勝守護提醒' : isZh ? '🛡️ 晚间连胜守护提醒' : isEs ? '🛡️ Rescate Nocturno de Racha' : tx(language, "🛡️ Evening Streak Rescue")}
                 </Text>
                 <Text style={[styles.settingDesc, { color: colors.textLight }]}>
-                  {isZh
+                  {isHant
+                    ? '21:30 尚未打卡時溫馨提示完成記錄或使用連勝豁免券'
+                    : isZh
                     ? '21:30 尚未打卡时温馨提示完成记录或使用连胜豁免券'
                     : isEs
                     ? 'Aviso a las 21:30 si falta tu registro para no perder tu racha'
@@ -824,8 +961,9 @@ export const SettingsScreen: React.FC = () => {
               </View>
               <Switch
                 value={settings.smartNotifications?.streakRescue !== false}
+                accessibilityLabel={isHant ? '晚間連勝守護提醒' : isZh ? '晚间连胜守护提醒' : tx(language, "🛡️ Evening Streak Rescue")}
                 onValueChange={(val) => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   void updateSettings({
                     smartNotifications: {
                       ...(settings.smartNotifications || {}),
@@ -843,38 +981,43 @@ export const SettingsScreen: React.FC = () => {
 
       {/* 数据记录 */}
       <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-        {(language === 'zh' || language === 'zh-Hant') ? '数据记录' : language === 'es' ? 'Registros' : tx(language, "Records")}
+        {isHant ? '數據記錄' : isZh ? '数据记录' : isEs ? 'Registros' : tx(language, "Records")}
       </Text>
       <Card>
-        <SettingItem
-          label={(language === 'zh' || language === 'zh-Hant') ? '📊 统计数据' : language === 'es' ? '📊 Estadísticas' : tx(language, "📊 Statistics")}
+        <SettingItemRow
+          colors={colors}
+          label={isHant ? '📊 統計數據' : isZh ? '📊 统计数据' : isEs ? '📊 Estadísticas' : tx(language, "📊 Statistics")}
           onPress={() => navigation.navigate('Stats')}
         />
-        <Divider />
-        <SettingItem
-          label={(language === 'zh' || language === 'zh-Hant') ? '📅 打卡历史' : language === 'es' ? '📅 Historial' : tx(language, "📅 History")}
+        <SettingsDivider color={colors.divider} />
+        <SettingItemRow
+          colors={colors}
+          label={isHant ? '📅 打卡歷史' : isZh ? '📅 打卡历史' : isEs ? '📅 Historial' : tx(language, "📅 History")}
           onPress={() => navigation.navigate('History')}
         />
-        <Divider />
-        <SettingItem
-          label={(language === 'zh' || language === 'zh-Hant') ? '🍽️ 饮食记录' : language === 'es' ? '🍽️ Comidas' : tx(language, "🍽️ Meals")}
+        <SettingsDivider color={colors.divider} />
+        <SettingItemRow
+          colors={colors}
+          label={isHant ? '🍽️ 飲食記錄' : isZh ? '🍽️ 饮食记录' : isEs ? '🍽️ Comidas' : tx(language, "🍽️ Meals")}
           onPress={() => navigation.navigate('Meals')}
         />
-        <Divider />
-        <SettingItem
-          label={isZh ? '🪐 七政流注 · 24h 经络盘' : isEs ? '🧭 Reloj Corporal MTC · 24h' : tx(language, "🧭 TCM Body Clock · 24h")}
-          value={isZh ? '七政值时 · 旺相 · 脏腑' : isEs ? 'Circadiano · Elementos · Meridianos' : tx(language, "Circadian · Five Elements · Meridians")}
+        <SettingsDivider color={colors.divider} />
+        <SettingItemRow
+          colors={colors}
+          label={isHant ? '🪐 七政流注 · 24h 經絡盤' : isZh ? '🪐 七政流注 · 24h 经络盘' : isEs ? '🧭 Reloj Corporal MTC · 24h' : tx(language, "🧭 TCM Body Clock · 24h")}
+          value={isHant ? '七政值時 · 旺相 · 臟腑' : isZh ? '七政值时 · 旺相 · 脏腑' : isEs ? 'Circadiano · Elementos · Meridianos' : tx(language, "Circadian · Five Elements · Meridians")}
           onPress={() => navigation.navigate('QiZheng')}
         />
       </Card>
 
       {/* Social / Community */}
       <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-        {(language === 'zh' || language === 'zh-Hant') ? '同修社区' : language === 'es' ? 'Comunidad' : tx(language, "Community")}
+        {isHant ? '同修社區' : isZh ? '同修社区' : isEs ? 'Comunidad' : tx(language, "Community")}
       </Text>
       <Card>
-        <SettingItem
-          label={(language === 'zh' || language === 'zh-Hant') ? '法号/昵称' : tx(language, "Nickname")}
+        <SettingItemRow
+          colors={colors}
+          label={isHant ? '法號/暱稱' : isZh ? '法号/昵称' : tx(language, "Nickname")}
           value={social.nickname?.trim() ? social.nickname.trim() : `${myCardRow.baseName} (${tx(language, 'Not set')})`}
           onPress={() => {
             setNicknameInput(social.nickname || '');
@@ -882,17 +1025,18 @@ export const SettingsScreen: React.FC = () => {
             setShowNicknameModal(true);
           }}
         />
-        <Divider />
-        <SettingItem
-          label={(language === 'zh' || language === 'zh-Hant') ? '👥 同修好友' : tx(language, "👥 Friends")}
+        <SettingsDivider color={colors.divider} />
+        <SettingItemRow
+          colors={colors}
+          label={isZh ? '👥 同修好友' : tx(language, "👥 Friends")}
           value={social.friends.length > 0 ? `${social.friends.length}` : undefined}
           onPress={() => navigation.navigate('Friends')}
         />
-        <Divider />
+        <SettingsDivider color={colors.divider} />
         <View style={styles.settingItem}>
           <View>
             <Text style={[styles.settingLabel, { color: colors.text }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '我的同修码' : tx(language, "Friend Code")}
+              {isHant ? '我的同修碼' : isZh ? '我的同修码' : tx(language, "Friend Code")}
             </Text>
             <Text style={[styles.settingDesc, { color: colors.textLight, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' }]}>
               {social.userId}
@@ -900,16 +1044,21 @@ export const SettingsScreen: React.FC = () => {
           </View>
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '复制' : tx(language, "Copy")}
+            accessibilityLabel={isHant ? '複製' : isZh ? '复制' : tx(language, "Copy")}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             onPress={async () => {
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-              await Clipboard.setStringAsync(social.userId);
-              Alert.alert((language === 'zh' || language === 'zh-Hant') ? '已复制' : tx(language, "Copied!"));
+              if (!social.userId) return;
+              void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+              try {
+                await Clipboard.setStringAsync(social.userId);
+                Alert.alert(isHant ? '已複製' : isZh ? '已复制' : tx(language, "Copied!"));
+              } catch {
+                // Ignore clipboard failure
+              }
             }}
           >
             <Text style={[styles.settingValue, { color: colors.primary }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '复制' : tx(language, "Copy")}
+              {isHant ? '複製' : isZh ? '复制' : tx(language, "Copy")}
             </Text>
           </TouchableOpacity>
         </View>
@@ -918,15 +1067,17 @@ export const SettingsScreen: React.FC = () => {
       {/* 通用设置 */}
       <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t.generalSettings}</Text>
       <Card>
-        <SettingItem
+        <SettingItemRow
+          colors={colors}
           label={t.language}
           value={LANGUAGE_LIST.find(l => l.code === settings.language)?.nativeName || settings.language}
           onPress={() => {
             setShowLanguagePicker(true);
           }}
         />
-        <Divider />
-        <SettingItem
+        <SettingsDivider color={colors.divider} />
+        <SettingItemRow
+          colors={colors}
           label={t.theme}
           value={
             settings.theme === 'light'
@@ -939,18 +1090,19 @@ export const SettingsScreen: React.FC = () => {
             setShowThemePicker(true);
           }}
         />
-        <Divider />
-        <SettingItem
+        <SettingsDivider color={colors.divider} />
+        <SettingItemRow
+          colors={colors}
           label={t.weightUnit}
           value={settings.weightUnit === 'kg' ? t.kg : t.lb}
           onPress={() => {
             setShowWeightUnitPicker(true);
           }}
         />
-        <Divider />
+        <SettingsDivider color={colors.divider} />
         <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
           <Text style={[styles.settingLabel, { color: colors.text, marginBottom: 8 }]}>
-            {isZh ? '🎨 东方美学皮肤' : isEs ? '🎨 Tema Oriental' : tx(language, "🎨 Eastern Aesthetic Skin")}
+            {isHant ? '🎨 東方美學皮膚' : isZh ? '🎨 东方美学皮肤' : isEs ? '🎨 Tema Oriental' : tx(language, "🎨 Eastern Aesthetic Skin")}
           </Text>
           <ScrollView
             horizontal
@@ -969,14 +1121,16 @@ export const SettingsScreen: React.FC = () => {
                   accessibilityState={{ selected: active, disabled: locked }}
                   accessibilityLabel={skinLabel}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     if (locked) {
                       openProStore(
-                        isZh
+                        isHant
+                          ? `「${skin.nameZh}」屬於雅緻版 Lite / 全享 Pro 東方美學皮膚`
+                          : isZh
                           ? `「${skin.nameZh}」属于雅致版 Lite / 全享 Pro 东方美学皮肤`
                           : isEs
                           ? `El tema "${skin.nameEs}" requiere NoonFast Lite o Pro.`
-                          : txf(language, "\"{0}\" is included in NoonFast Lite & Pro.", skin.nameEn),
+                          : txf(language, "\"{0}\" is included in NoonFast Lite & Pro.", tx(language, skin.nameEn)),
                         'lite'
                       );
                       return;
@@ -1006,7 +1160,7 @@ export const SettingsScreen: React.FC = () => {
                     }}
                   />
                   <Text style={{ fontSize: 12, fontWeight: '700', color: active ? colors.primary : colors.text }}>
-                    {isZh ? skin.nameZh : isEs ? skin.nameEs : tx(language, skin.nameEn)}
+                    {skinLabel}
                     {locked ? ' 🔒' : ''}
                   </Text>
                 </TouchableOpacity>
@@ -1019,44 +1173,62 @@ export const SettingsScreen: React.FC = () => {
       {Platform.OS === 'ios' && (
         <>
           <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-            {isZh ? 'Apple 生态联动' : isEs ? 'Ecosistema Apple' : tx(language, "Apple Ecosystem Sync")}
+            {isHant ? 'Apple 生態聯動' : isZh ? 'Apple 生态联动' : isEs ? 'Ecosistema Apple' : tx(language, "Apple Ecosystem Sync")}
           </Text>
           <Card>
-            <SettingItem
+            <SettingItemRow
+              colors={colors}
               label={isZh ? '❤️ Apple Health 健康同步' : isEs ? '❤️ Apple Health' : tx(language, "❤️ Apple Health Sync")}
               value={
                 healthMetrics?.authorized
-                  ? isZh
+                  ? isHant
+                    ? `已連接 · 睡眠 ${fmtSleep(healthMetrics.lastNightSleepHours)}h`
+                    : isZh
                     ? `已连接 · 睡眠 ${fmtSleep(healthMetrics.lastNightSleepHours)}h`
                     : txf(language, "Connected · {0}h", fmtSleep(healthMetrics.lastNightSleepHours))
+                  : isHant
+                  ? '點擊授權讀取'
                   : isZh
                   ? '点击授权读取'
                   : tx(language, "Tap to connect")
               }
               onPress={async () => {
-                Haptics.selectionAsync();
-                const res = await syncAppleHealth();
-                Alert.alert(
-                  isZh ? 'Apple Health（仅本机分析）' : tx(language, "Apple Health (On-Device Only)"),
-                  res.authorized
-                    ? isZh
-                      ? `已安全同步至本机：\n• 昨夜睡眠：${fmtSleep(res.lastNightSleepHours)}h\n• 静息心率：${res.restingHeartRateBpm ?? '--'} bpm\n• HRV：${res.hrvMs ?? '--'} ms\n• 步数/活动消耗：${res.todaySteps ?? '--'} 步 / ${res.activeCaloriesKcal ?? '--'} kcal\n\n🔒 所有健康指标仅在设备本地计算建议，绝不上传任何云端。`
-                      : txf(language, "Synced locally:\nSleep: {0}h · RHR: {1} bpm · HRV: {2} ms · Steps: {3}\n\n100% processed locally on your device — never uploaded.", fmtSleep(res.lastNightSleepHours), res.restingHeartRateBpm ?? '--', res.hrvMs ?? '--', res.todaySteps ?? '--')
-                    : isZh
-                    ? '未能获取健康权限，可在 iPhone「健康」中开启授权，或直接用下方本机隐私记录入口。'
-                    : tx(language, "Health access not granted. Enable in Apple Health or use the local quick log below.")
-                );
+                if (cloudSyncBusyRef.current) return;
+                cloudSyncBusyRef.current = true;
+                try {
+                  const res = await syncAppleHealth();
+                  Alert.alert(
+                    isHant ? 'Apple Health（僅本機分析）' : isZh ? 'Apple Health（仅本机分析）' : tx(language, "Apple Health (On-Device Only)"),
+                    res.authorized
+                      ? isHant
+                        ? `已安全同步至本機：\n• 昨夜睡眠：${fmtSleep(res.lastNightSleepHours)}h\n• 靜息心率：${res.restingHeartRateBpm ?? '--'} bpm\n• HRV：${res.hrvMs ?? '--'} ms\n• 步數/活動消耗：${res.todaySteps ?? '--'} 步 / ${res.activeCaloriesKcal ?? '--'} kcal\n\n🔒 所有健康指標僅在裝置本地計算建議，絕不上傳任何雲端。`
+                        : isZh
+                        ? `已安全同步至本机：\n• 昨夜睡眠：${fmtSleep(res.lastNightSleepHours)}h\n• 静息心率：${res.restingHeartRateBpm ?? '--'} bpm\n• HRV：${res.hrvMs ?? '--'} ms\n• 步数/活动消耗：${res.todaySteps ?? '--'} 步 / ${res.activeCaloriesKcal ?? '--'} kcal\n\n🔒 所有健康指标仅在设备本地计算建议，绝不上传任何云端。`
+                        : txf(language, "Synced locally:\nSleep: {0}h · RHR: {1} bpm · HRV: {2} ms · Steps: {3}\n\n100% processed locally on your device — never uploaded.", fmtSleep(res.lastNightSleepHours), res.restingHeartRateBpm ?? '--', res.hrvMs ?? '--', res.todaySteps ?? '--')
+                      : isHant
+                      ? '未能取得健康權限，可在 iPhone「健康」中開啟授權，或直接用下方本機隱私記錄入口。'
+                      : isZh
+                      ? '未能获取健康权限，可在 iPhone「健康」中开启授权，或直接用下方本机隐私记录入口。'
+                      : tx(language, "Health access not granted. Enable in Apple Health or use the local quick log below.")
+                  );
+                } catch {
+                  // Ignore HealthKit read failure
+                } finally {
+                  cloudSyncBusyRef.current = false;
+                }
               }}
             />
-            <Divider />
+            <SettingsDivider color={colors.divider} />
             <View style={{ paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flex: 1, paddingRight: 10 }}>
                 <Text style={[styles.settingLabel, { color: colors.text }]}>
-                  {isZh ? '☁️ iCloud 私有自动备份' : isEs ? '☁️ Copia en iCloud' : tx(language, "☁️ iCloud Auto Backup")}
+                  {isHant ? '☁️ iCloud 私有自動備份' : isZh ? '☁️ iCloud 私有自动备份' : isEs ? '☁️ Copia en iCloud' : tx(language, "☁️ iCloud Auto Backup")}
                 </Text>
                 <Text style={[styles.settingDesc, { color: colors.textSecondary, marginTop: 2 }]}>
-                  {cloudSyncStatus.lastSyncedAt
-                    ? `${isZh ? '上次同步：' : tx(language, "Last synced: ")}${new Date(cloudSyncStatus.lastSyncedAt).toLocaleString()}`
+                  {formattedLastSync
+                    ? `${isHant ? '上次同步：' : isZh ? '上次同步：' : tx(language, "Last synced: ")}${formattedLastSync}`
+                    : isHant
+                    ? '靜默同步打卡與打坐記錄，換機一鍵恢復'
                     : isZh
                     ? '静默同步打卡与打坐记录，换机一键恢复'
                     : tx(language, "Private iCloud sync across your iPhones")}
@@ -1064,8 +1236,9 @@ export const SettingsScreen: React.FC = () => {
               </View>
               <Switch
                 value={settings.autoCloudSync !== false && settings.iCloudAutoSync !== false}
+                accessibilityLabel={isHant ? 'iCloud 私有自動備份' : isZh ? 'iCloud 私有自动备份' : tx(language, "☁️ iCloud Auto Backup")}
                 onValueChange={(val) => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   void updateSettings({ autoCloudSync: val, iCloudAutoSync: val });
                   if (val) {
                     void syncToICloud();
@@ -1075,46 +1248,66 @@ export const SettingsScreen: React.FC = () => {
                 thumbColor={settings.autoCloudSync !== false && settings.iCloudAutoSync !== false ? colors.primary : colors.textLight}
               />
             </View>
-            <Divider />
-            <SettingItem
+            <SettingsDivider color={colors.divider} />
+            <SettingItemRow
+              colors={colors}
               label={
                 (isZh ? '⬆️ 立即同步至 iCloud' : isEs ? '⬆️ Sincronizar a iCloud' : tx(language, "⬆️ Sync to iCloud Now")) +
                 (!isProUnlocked ? ' (Pro 🔒)' : '')
               }
               onPress={async () => {
-                Haptics.selectionAsync();
                 if (!isProUnlocked) {
                   openProStore(
-                    isZh
+                    isHant
+                      ? 'iCloud 私有同步屬於全享 Pro 權益（本地 JSON 備份永久免費）'
+                      : isZh
                       ? 'iCloud 私有同步属于全享 Pro 权益（本地 JSON 备份永久免费）'
                       : tx(language, "iCloud sync requires NoonFast Pro (local JSON backup stays free)."),
                     'pro'
                   );
                   return;
                 }
-                const res = await syncToICloud();
-                Alert.alert('iCloud', res.message);
+                if (cloudSyncBusyRef.current) return;
+                cloudSyncBusyRef.current = true;
+                try {
+                  const res = await syncToICloud();
+                  Alert.alert('iCloud', res.message);
+                } catch (e) {
+                  Alert.alert('iCloud', e instanceof Error ? e.message : String(e));
+                } finally {
+                  cloudSyncBusyRef.current = false;
+                }
               }}
             />
-            <Divider />
-            <SettingItem
+            <SettingsDivider color={colors.divider} />
+            <SettingItemRow
+              colors={colors}
               label={
-                (isZh ? '⬇️ 从 iCloud 恢复备份' : isEs ? '⬇️ Restaurar de iCloud' : tx(language, "⬇️ Restore from iCloud")) +
+                (isHant ? '⬇️ 從 iCloud 恢復備份' : isZh ? '⬇️ 从 iCloud 恢复备份' : isEs ? '⬇️ Restaurar de iCloud' : tx(language, "⬇️ Restore from iCloud")) +
                 (!isProUnlocked ? ' (Pro 🔒)' : '')
               }
               onPress={async () => {
-                Haptics.selectionAsync();
                 if (!isProUnlocked) {
                   openProStore(
-                    isZh
+                    isHant
+                      ? '從 iCloud 恢復備份屬於全享 Pro 權益'
+                      : isZh
                       ? '从 iCloud 恢复备份属于全享 Pro 权益'
                       : tx(language, "iCloud restore requires NoonFast Pro."),
                     'pro'
                   );
                   return;
                 }
-                const res = await restoreFromICloud();
-                Alert.alert('iCloud', res.message);
+                if (cloudSyncBusyRef.current) return;
+                cloudSyncBusyRef.current = true;
+                try {
+                  const res = await restoreFromICloud();
+                  Alert.alert('iCloud', res.message);
+                } catch (e) {
+                  Alert.alert('iCloud', e instanceof Error ? e.message : String(e));
+                } finally {
+                  cloudSyncBusyRef.current = false;
+                }
               }}
             />
           </Card>
@@ -1122,147 +1315,158 @@ export const SettingsScreen: React.FC = () => {
       )}
 
       {/* 100% 本机隐私健康个性化（绝不上云） */}
-      {(() => {
-        const localAdvice = buildLocalHealthAdvice(healthMetrics, language);
-        return (
-          <>
-            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-              {isZh ? '隐私优先 · 本机健康辅助决策' : isEs ? 'Salud Local (Cero Nube)' : tx(language, "Privacy-First Local Health Coaching")}
+      <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+        {isHant ? '隱私優先 · 本機健康輔助決策' : isZh ? '隐私优先 · 本机健康辅助决策' : isEs ? 'Salud Local (Cero Nube)' : tx(language, "Privacy-First Local Health Coaching")}
+      </Text>
+      <Card>
+        <View style={{ padding: 14, gap: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary, flex: 1 }}>
+              {localAdvice.privacyBadge}
             </Text>
-            <Card>
-              <View style={{ padding: 14, gap: 8 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary, flex: 1 }}>
-                    {localAdvice.privacyBadge}
-                  </Text>
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    accessibilityLabel={isZh ? '本机录入 / 更新' : tx(language, "Local Input")}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    onPress={() => {
-                      Haptics.selectionAsync();
-                      setLhSleepInput(
-                        healthMetrics?.lastNightSleepHours != null ? String(healthMetrics.lastNightSleepHours) : ''
-                      );
-                      setLhRhrInput(
-                        healthMetrics?.restingHeartRateBpm != null ? String(healthMetrics.restingHeartRateBpm) : ''
-                      );
-                      setLhHrvInput(healthMetrics?.hrvMs != null ? String(healthMetrics.hrvMs) : '');
-                      setLhStepsInput(
-                        healthMetrics?.todaySteps != null ? String(healthMetrics.todaySteps) : ''
-                      );
-                      setShowLocalHealthModal(true);
-                    }}
-                    style={{
-                      paddingHorizontal: 10,
-                      paddingVertical: 5,
-                      borderRadius: 10,
-                      backgroundColor: colors.primary + '16',
-                    }}
-                  >
-                    <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.primary }}>
-                      {isZh ? '本机录入 / 更新' : tx(language, "Local Input")}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isHant ? '本機錄入 / 更新' : isZh ? '本机录入 / 更新' : tx(language, "Local Input")}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={() => {
+                void Haptics.selectionAsync().catch(() => {});
+                setLhSleepInput(
+                  healthMetrics?.lastNightSleepHours != null ? String(healthMetrics.lastNightSleepHours) : ''
+                );
+                setLhRhrInput(
+                  healthMetrics?.restingHeartRateBpm != null ? String(healthMetrics.restingHeartRateBpm) : ''
+                );
+                setLhHrvInput(healthMetrics?.hrvMs != null ? String(healthMetrics.hrvMs) : '');
+                setLhStepsInput(
+                  healthMetrics?.todaySteps != null ? String(healthMetrics.todaySteps) : ''
+                );
+                setShowLocalHealthModal(true);
+              }}
+              style={{
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                borderRadius: 10,
+                backgroundColor: colors.primary + '16',
+              }}
+            >
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.primary }}>
+                {isHant ? '本機錄入 / 更新' : isZh ? '本机录入 / 更新' : tx(language, "Local Input")}
+              </Text>
+            </TouchableOpacity>
+          </View>
 
-                <Text style={{ fontSize: 13.5, fontWeight: '800', color: colors.text }}>
-                  {localAdvice.headline}
-                </Text>
-                {localAdvice.signalPills.length > 0 && (
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                    {localAdvice.signalPills.map((sp) => (
-                      <View
-                        key={sp.id}
-                        style={{
-                          paddingHorizontal: 8,
-                          paddingVertical: 4,
-                          borderRadius: 8,
-                          backgroundColor: colors.backgroundSecondary,
-                          borderWidth: 1,
-                          borderColor: colors.border,
-                        }}
-                      >
-                        <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary }}>
-                          {`${sp.label} ${sp.value}`}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-                )}
-                <Text style={{ fontSize: 12, color: colors.textSecondary, lineHeight: 18 }}>
-                  {`${localAdvice.fastingTip}\n${localAdvice.meditationTip}`}
-                </Text>
-                {Platform.OS === 'android' && (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      isZh
-                        ? 'Android Health Connect 本机健康联动'
-                        : isEs
-                        ? 'Android Health Connect (Local)'
-                        : tx(language, "❤️ Android Health Connect Local Sync")
-                    }
-                    onPress={async () => {
-                      Haptics.selectionAsync();
-                      const status = await getHealthConnectStatus();
-                      if (!status.available) {
-                        Alert.alert(
-                          isZh ? 'Android Health Connect（仅本机）' : tx(language, "Android Health Connect (Local)"),
-                          isZh
-                            ? '当前设备尚未启用 Health Connect 服务，您可继续使用上方「本机录入 / 更新」记录睡眠与心率，所有数据均严格保存在本机，绝不上云。'
-                            : tx(language, "Health Connect is not installed on this device yet. Use Local Input above—all health metrics remain 100% on-device.")
-                        );
-                        return;
-                      }
-                      const res = await syncAppleHealth();
-                      if (res.authorized) {
-                        Alert.alert(
-                          isZh ? 'Health Connect 已在本机读取' : tx(language, "Health Connect Synced Locally"),
-                          isZh
-                            ? `已安全读取至本机：\n• 睡眠：${fmtSleep(res.lastNightSleepHours)}h\n• 步数：${res.todaySteps ?? '--'}\n• 静息心率：${res.restingHeartRateBpm ?? '--'} bpm · HRV：${res.hrvMs ?? '--'} ms\n\n🔒 全部健康数据仅在本机离线分析，绝不上云。`
-                            : txf(language, "Synced locally on-device:\nSleep: {0}h · Steps: {1} · RHR: {2} bpm", fmtSleep(res.lastNightSleepHours), res.todaySteps ?? '--', res.restingHeartRateBpm ?? '--')
-                        );
-                        return;
-                      }
-                      await openAndroidHealthConnect();
-                    }}
-                    style={{
-                      marginTop: 4,
-                      paddingHorizontal: 12,
-                      paddingVertical: 8,
-                      borderRadius: 10,
-                      borderWidth: 1,
-                      borderColor: colors.primary + '40',
-                      backgroundColor: colors.primary + '10',
-                      alignSelf: 'flex-start',
-                    }}
-                  >
-                    <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
-                      {isZh
-                        ? '❤️ Android Health Connect 本机健康联动'
-                        : isEs
-                        ? '❤️ Android Health Connect (Local)'
-                        : tx(language, "❤️ Android Health Connect Local Sync")}
-                    </Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            </Card>
-          </>
-        );
-      })()}
+          <Text style={{ fontSize: 13.5, fontWeight: '800', color: colors.text }}>
+            {localAdvice.headline}
+          </Text>
+          {localAdvice.signalPills.length > 0 && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {localAdvice.signalPills.map((sp) => (
+                <View
+                  key={sp.id}
+                  style={{
+                    paddingHorizontal: 8,
+                    paddingVertical: 4,
+                    borderRadius: 8,
+                    backgroundColor: colors.backgroundSecondary,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary }}>
+                    {`${sp.label} ${sp.value}`}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          )}
+          <Text style={{ fontSize: 12, color: colors.textSecondary, lineHeight: 18 }}>
+            {`${localAdvice.fastingTip}\n${localAdvice.meditationTip}`}
+          </Text>
+          {Platform.OS === 'android' && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={
+                isHant
+                  ? 'Android Health Connect 本機健康聯動'
+                  : isZh
+                  ? 'Android Health Connect 本机健康联动'
+                  : isEs
+                  ? 'Android Health Connect (Local)'
+                  : tx(language, "❤️ Android Health Connect Local Sync")
+              }
+              onPress={async () => {
+                void Haptics.selectionAsync().catch(() => {});
+                if (cloudSyncBusyRef.current) return;
+                cloudSyncBusyRef.current = true;
+                try {
+                  const status = await getHealthConnectStatus();
+                  if (!status.available) {
+                    Alert.alert(
+                      isHant ? 'Android Health Connect（僅本機）' : isZh ? 'Android Health Connect（仅本机）' : tx(language, "Android Health Connect (Local)"),
+                      isHant
+                        ? '目前裝置尚未啟用 Health Connect 服務，您可繼續使用上方「本機錄入 / 更新」記錄睡眠與心率，所有數據均嚴格儲存在本機，絕不上雲。'
+                        : isZh
+                        ? '当前设备尚未启用 Health Connect 服务，您可继续使用上方「本机录入 / 更新」记录睡眠与心率，所有数据均严格保存在本机，绝不上云。'
+                        : tx(language, "Health Connect is not installed on this device yet. Use Local Input above—all health metrics remain 100% on-device.")
+                    );
+                    return;
+                  }
+                  const res = await syncAppleHealth();
+                  if (res.authorized) {
+                    Alert.alert(
+                      isHant ? 'Health Connect 已在本機讀取' : isZh ? 'Health Connect 已在本机读取' : tx(language, "Health Connect Synced Locally"),
+                      isHant
+                        ? `已安全讀取至本機：\n• 睡眠：${fmtSleep(res.lastNightSleepHours)}h\n• 步數：${res.todaySteps ?? '--'}\n• 靜息心率：${res.restingHeartRateBpm ?? '--'} bpm · HRV：${res.hrvMs ?? '--'} ms\n\n🔒 全部健康數據僅在本機離線分析，絕不上雲。`
+                        : isZh
+                        ? `已安全读取至本机：\n• 睡眠：${fmtSleep(res.lastNightSleepHours)}h\n• 步数：${res.todaySteps ?? '--'}\n• 静息心率：${res.restingHeartRateBpm ?? '--'} bpm · HRV：${res.hrvMs ?? '--'} ms\n\n🔒 全部健康数据仅在本机离线分析，绝不上云。`
+                        : txf(language, "Synced locally on-device:\nSleep: {0}h · Steps: {1} · RHR: {2} bpm", fmtSleep(res.lastNightSleepHours), res.todaySteps ?? '--', res.restingHeartRateBpm ?? '--')
+                    );
+                    return;
+                  }
+                  await openAndroidHealthConnect();
+                } catch {
+                  // Ignore Health Connect read failure
+                } finally {
+                  cloudSyncBusyRef.current = false;
+                }
+              }}
+              style={{
+                marginTop: 4,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: colors.primary + '40',
+                backgroundColor: colors.primary + '10',
+                alignSelf: 'flex-start',
+              }}
+            >
+              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
+                {isHant
+                  ? '❤️ Android Health Connect 本機健康聯動'
+                  : isZh
+                  ? '❤️ Android Health Connect 本机健康联动'
+                  : isEs
+                  ? '❤️ Android Health Connect (Local)'
+                  : tx(language, "❤️ Android Health Connect Local Sync")}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </Card>
 
       {/* 已上线亮点 & 永久免费承诺 */}
       <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-        {isZh ? '清净修行体验' : isEs ? 'Experiencia Consciente' : tx(language, "Mindful Experience")}
+        {isHant ? '清淨修行體驗' : isZh ? '清净修行体验' : isEs ? 'Experiencia Consciente' : tx(language, "Mindful Experience")}
       </Text>
       <Card>
         <Text style={[styles.settingLabel, { color: colors.primary, fontWeight: '700', marginBottom: 6 }]}>
-          {isZh ? '零广告 · 本地隐私优先 · 核心永久免费' : isEs ? 'Cero Anuncios · Privacidad Local · Núcleo Gratis' : tx(language, "Zero Ads · Local Privacy First · Core Always Free")}
+          {isHant ? '零廣告 · 本地隱私優先 · 核心永久免費' : isZh ? '零广告 · 本地隐私优先 · 核心永久免费' : isEs ? 'Cero Anuncios · Privacidad Local · Núcleo Gratis' : tx(language, "Zero Ads · Local Privacy First · Core Always Free")}
         </Text>
         <Text style={[styles.settingDesc, { color: colors.textSecondary, lineHeight: 19 }]}>
-          {isZh
+          {isHant
+            ? '支援東方美學 4 套皮膚、雙軌白噪音混音、閉眼觸覺觀息、節氣日籤、十二時辰欲念潮汐分析，以及 iOS 桌面小工具/靈動島與 Apple Health / iCloud 同步。'
+            : isZh
             ? '支持东方美学 4 套皮肤、双轨白噪音混音、闭眼触觉观息、节气日签、十二时辰欲念潮汐分析，以及 iOS 桌面小组件/灵动岛与 Apple Health / iCloud 同步。'
             : isEs
             ? 'Incluye 4 temas orientales, mezclador dual, respiración táctil, marea de antojos y sincronización con Apple Health, iCloud y Widgets.'
@@ -1272,18 +1476,20 @@ export const SettingsScreen: React.FC = () => {
 
       {/* 本地备份与迁移 */}
       <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-        {isZh ? '数据备份与恢复' : isEs ? 'Copia de Seguridad y Restauración' : tx(language, "Backup & Restore")}
+        {isHant ? '數據備份與恢復' : isZh ? '数据备份与恢复' : isEs ? 'Copia de Seguridad y Restauración' : tx(language, "Backup & Restore")}
       </Text>
       <Card>
-        <SettingItem
-          label={isZh ? '📤 导出并分享 JSON 备份' : tx(language, "📤 Export & Share JSON Backup")}
-          value={isBackupBusy ? (isZh ? '处理中…' : tx(language, "Working…")) : (isZh ? '文件+剪贴板' : tx(language, "File + Clipboard"))}
+        <SettingItemRow
+          colors={colors}
+          label={isHant ? '📤 匯出並分享 JSON 備份' : isZh ? '📤 导出并分享 JSON 备份' : tx(language, "📤 Export & Share JSON Backup")}
+          value={isBackupBusy ? (isHant ? '處理中…' : isZh ? '处理中…' : tx(language, "Working…")) : (isHant ? '檔案+剪貼板' : isZh ? '文件+剪贴板' : tx(language, "File + Clipboard"))}
           onPress={async () => {
-            if (isBackupBusy) return;
+            if (backupBusyRef.current) return;
+            backupBusyRef.current = true;
             setIsBackupBusy(true);
             try {
               const json = await exportBackupJson();
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
               await Clipboard.setStringAsync(json);
               const fileName = `guowubushi-backup-${getLocalDateString()}.json`;
               const backupFile = new File(Paths.cache, fileName);
@@ -1292,60 +1498,69 @@ export const SettingsScreen: React.FC = () => {
               if (await isSharingAvailableAsync()) {
                 await shareAsync(backupFile.uri, {
                   mimeType: 'application/json',
-                  dialogTitle: isZh ? '保存或分享过午不食备份' : tx(language, "Save or Share Fasting Backup"),
+                  dialogTitle: isHant ? '儲存或分享過午不食備份' : isZh ? '保存或分享过午不食备份' : tx(language, "Save or Share Fasting Backup"),
                 });
               } else {
                 await Share.share({ message: json, title: fileName });
               }
             } catch (e) {
-              Alert.alert(isZh ? '导出失败' : tx(language, "Export Failed"), e instanceof Error ? e.message : String(e));
+              Alert.alert(isHant ? '匯出失敗' : isZh ? '导出失败' : tx(language, "Export Failed"), e instanceof Error ? e.message : String(e));
             } finally {
+              backupBusyRef.current = false;
               setIsBackupBusy(false);
             }
           }}
         />
-        <Divider />
-        <SettingItem
-          label={isZh ? '📋 仅复制备份 JSON 到剪贴板' : tx(language, "📋 Copy Backup JSON")}
+        <SettingsDivider color={colors.divider} />
+        <SettingItemRow
+          colors={colors}
+          label={isHant ? '📋 僅複製備份 JSON 到剪貼板' : isZh ? '📋 仅复制备份 JSON 到剪贴板' : tx(language, "📋 Copy Backup JSON")}
           onPress={async () => {
+            if (backupBusyRef.current) return;
+            backupBusyRef.current = true;
             try {
               const json = await exportBackupJson();
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
               await Clipboard.setStringAsync(json);
               Alert.alert(
-                isZh ? '已复制备份' : tx(language, "Backup Copied"),
-                isZh ? `共 ${json.length} 字符，可粘贴到备忘录或换机恢复。` : txf(language, "Copied {0} chars to clipboard.", json.length)
+                isHant ? '已複製備份' : isZh ? '已复制备份' : tx(language, "Backup Copied"),
+                isHant ? `共 ${json.length} 字元，可貼上到備忘錄或換機恢復。` : isZh ? `共 ${json.length} 字符，可粘贴到备忘录或换机恢复。` : txf(language, "Copied {0} chars to clipboard.", json.length)
               );
             } catch (e) {
-              Alert.alert(isZh ? '复制失败' : tx(language, "Copy Failed"), e instanceof Error ? e.message : String(e));
+              Alert.alert(isHant ? '複製失敗' : isZh ? '复制失败' : tx(language, "Copy Failed"), e instanceof Error ? e.message : String(e));
+            } finally {
+              backupBusyRef.current = false;
             }
           }}
         />
-        <Divider />
-        <SettingItem
-          label={isZh ? '📥 从 JSON 恢复数据' : tx(language, "📥 Restore from JSON")}
-          value={isZh ? '严格校验覆盖本地记录' : tx(language, "Validate & restore")}
+        <SettingsDivider color={colors.divider} />
+        <SettingItemRow
+          colors={colors}
+          label={isHant ? '📥 從 JSON 恢復數據' : isZh ? '📥 从 JSON 恢复数据' : tx(language, "📥 Restore from JSON")}
+          value={isHant ? '嚴格校驗覆蓋本地記錄' : isZh ? '严格校验覆盖本地记录' : tx(language, "Validate & restore")}
           onPress={() => {
             setImportJsonText('');
             setShowImportModal(true);
           }}
         />
-        <Divider />
-        <SettingItem
-          label={isZh ? '🪷 重新运行个性化引导' : isEs ? '🪷 Reconfigurar Guía Inicial' : tx(language, "🪷 Re-run Personalization Onboarding")}
-          value={settings.onboardingPersona === 'eastern_zen' ? (isZh ? '东方禅修风' : tx(language, "Eastern Zen")) : (isZh ? '现代极简风' : tx(language, "Clean Circadian"))}
+        <SettingsDivider color={colors.divider} />
+        <SettingItemRow
+          colors={colors}
+          label={isHant ? '🪷 重新運行個人化引導' : isZh ? '🪷 重新运行个性化引导' : isEs ? '🪷 Reconfigurar Guía Inicial' : tx(language, "🪷 Re-run Personalization Onboarding")}
+          value={settings.onboardingPersona === 'eastern_zen' ? (isHant ? '東方禪修風' : isZh ? '东方禅修风' : tx(language, "Eastern Zen")) : (isHant ? '現代極簡風' : isZh ? '现代极简风' : tx(language, "Clean Circadian"))}
           onPress={() => {
-            Haptics.selectionAsync();
             requestOnboardingRerun();
           }}
         />
-        <Divider />
+        <SettingsDivider color={colors.divider} />
         <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}>
           <Text style={[styles.settingLabel, { color: colors.text }]}>
-            {isZh ? '🧭 底部第 3 页签切换模式' : isEs ? '🧭 Pestaña 3 Dinámica' : tx(language, "🧭 Dynamic 3rd Tab Mode")}
+            {isHant ? '🧭 底部第 3 頁籤切換模式' : isZh ? '🧭 底部第 3 页签切换模式' : isEs ? '🧭 Pestaña 3 Dinámica' : tx(language, "🧭 Dynamic 3rd Tab Mode")}
           </Text>
           <Text style={[styles.settingDesc, { color: colors.textSecondary }]}>
-            {isZh
+            {isHant
+              ? '自動按個人化定位展示「飲食營養」或「參同契丹道」，也可手動鎖定（中文版底部已常駐獨立「聽經」頁籤）'
+              : isZh
               ? '自动按个性化定位展示「饮食营养」或「参同契丹道」，也可手动锁定（中文版底部已常驻独立「听经」页签）'
               : tx(language, "Follows your persona automatically, or lock Nutrition or Alchemy")}
           </Text>
@@ -1355,14 +1570,14 @@ export const SettingsScreen: React.FC = () => {
           >
             {(
               [
-                { id: 'auto', zh: '智能跟随', en: 'Auto Persona' },
-                { id: 'cantongqi', zh: '丹道参同契', en: 'Alchemy' },
-                { id: 'meals', zh: '饮食营养', en: 'Nutrition' },
+                { id: 'auto', zh: '智能跟随', zhHant: '智能跟隨', en: 'Auto Persona' },
+                { id: 'cantongqi', zh: '丹道参同契', zhHant: '丹道參同契', en: 'Alchemy' },
+                { id: 'meals', zh: '饮食营养', zhHant: '飲食營養', en: 'Nutrition' },
               ] as const
             ).map((opt) => {
               const currentMode = settings.thirdTabMode || 'auto';
               const active = currentMode === opt.id;
-              const optLabel = isZh ? opt.zh : tx(language, opt.en);
+              const optLabel = isHant ? opt.zhHant : isZh ? opt.zh : tx(language, opt.en);
               return (
                 <TouchableOpacity
                   key={opt.id}
@@ -1370,7 +1585,7 @@ export const SettingsScreen: React.FC = () => {
                   accessibilityState={{ selected: active }}
                   accessibilityLabel={optLabel}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     void updateSettings({ thirdTabMode: opt.id });
                   }}
                   style={{
@@ -1389,7 +1604,7 @@ export const SettingsScreen: React.FC = () => {
                       color: active ? colors.primary : colors.textSecondary,
                     }}
                   >
-                    {isZh ? opt.zh : tx(language, opt.en)}
+                    {optLabel}
                   </Text>
                 </TouchableOpacity>
               );
@@ -1401,75 +1616,65 @@ export const SettingsScreen: React.FC = () => {
       {/* 关于 */}
       <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t.about}</Text>
       <Card>
-        {(() => {
-          const affCopy = getTempleAffiliationCopy(language);
-          const aff = isValidTempleAffiliation(settings.templeAffiliation)
-            ? settings.templeAffiliation
-            : null;
-          const affSite = aff?.siteId ? getSacredSiteById(aff.siteId) || null : null;
-          const affSiteName = affSite
-            ? isZh
-              ? affSite.name
-              : affSite.localName || affSite.name
-            : null;
-          const affBadge = formatTempleAffiliationBadge(aff, affSiteName, language);
-          return (
-            <>
-              <SettingItem
-                label={affCopy.settingsLabel}
-                value={affBadge || affCopy.unsetLabel}
-                onPress={() => {
-                  setAffCustomInput(aff?.customStatus || '');
-                  setAffDharmaInput(aff?.dharmaTitle || '');
-                  setShowAffiliationModal(true);
-                }}
-              />
-              <Divider />
-              <SettingItem
-                label={isZh ? '🪪 我的修行名片与曲线' : tx(language, 'My Practitioner Card')}
-                value={`${myCardRow.baseName} · 📈`}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  setShowMyCardModal(true);
-                }}
-              />
-              <Divider />
-            </>
-          );
-        })()}
-        <SettingItem
-          label={(language === 'zh' || language === 'zh-Hant') ? '分享应用' : language === 'es' ? 'Compartir App' : tx(language, "Share App")}
+        <SettingItemRow
+          colors={colors}
+          label={affiliationView.affCopy.settingsLabel}
+          value={affiliationView.affBadge || affiliationView.affCopy.unsetLabel}
+          onPress={() => {
+            setAffCustomInput(affiliationView.aff?.customStatus || '');
+            setAffDharmaInput(affiliationView.aff?.dharmaTitle || '');
+            setShowAffiliationModal(true);
+          }}
+        />
+        <SettingsDivider color={colors.divider} />
+        <SettingItemRow
+          colors={colors}
+          label={isHant ? '🪪 我的修行名片與曲線' : isZh ? '🪪 我的修行名片与曲线' : tx(language, 'My Practitioner Card')}
+          value={`${myCardRow.baseName} · 📈`}
+          onPress={() => {
+            setShowMyCardModal(true);
+          }}
+        />
+        <SettingsDivider color={colors.divider} />
+        <SettingItemRow
+          colors={colors}
+          label={isHant ? '分享應用' : isZh ? '分享应用' : isEs ? 'Compartir App' : tx(language, "Share App")}
           onPress={handleShareApp}
           rightElement={<Text style={{ fontSize: 20 }}>📤</Text>}
         />
-        <SettingItem label={t.version} value={Constants.expoConfig?.version || '1.0.78'} />
-        <SettingItem
-          label={(language === 'zh' || language === 'zh-Hant') ? '隐私政策' : tx(language, "Privacy Policy")}
+        <SettingItemRow colors={colors} label={t.version} value={Constants.expoConfig?.version || '1.0.78'} />
+        <SettingItemRow
+          colors={colors}
+          label={isHant ? '隱私政策' : isZh ? '隐私政策' : tx(language, "Privacy Policy")}
           onPress={() => {
             void Linking.openURL('https://github.com/lijingmt/guowubushi-fasting/blob/main/PRIVACY_POLICY.md').catch(() => {});
           }}
         />
         {isZh && (
-          <SettingItem
-            label={'📜 原创与版权声明'}
-            value={'《过午不食》原创 · 公版古籍'}
+          <SettingItemRow
+            colors={colors}
+            label={isHant ? '📜 原創與版權聲明' : '📜 原创与版权声明'}
+            value={isHant ? '《過午不食》原創 · 公版古籍' : '《过午不食》原创 · 公版古籍'}
             onPress={() => {
               Alert.alert(
-                '《过午不食》原创与版权声明',
-                '本应用「听经藏经阁」所涉经典原典均取材自全球公有领域古代典籍；全部导读文稿、古汉语多音字校音及立体声音频均由《过午不食》原创制作并享有完整版权，永久免费开放。'
+                isHant ? '《過午不食》原創與版權聲明' : '《过午不食》原创与版权声明',
+                isHant
+                  ? '本應用「聽經藏經閣」所涉經典原典均取材自全球公有領域古代典籍；全部導讀文稿、古漢語多音字校音及立體聲音頻均由《過午不食》原創製作並享有完整版權，永久免費開放。'
+                  : '本应用「听经藏经阁」所涉经典原典均取材自全球公有领域古代典籍；全部导读文稿、古汉语多音字校音及立体声音频均由《过午不食》原创制作并享有完整版权，永久免费开放。'
               );
             }}
           />
         )}
-        <Divider />
-        <SettingItem
-          label={(language === 'zh' || language === 'zh-Hant') ? '👋 重置欢迎页' : tx(language, "👋 Reset Welcome")}
-          value={(language === 'zh' || language === 'zh-Hant') ? '重新显示用户协议' : tx(language, "Show welcome screen again")}
+        <SettingsDivider color={colors.divider} />
+        <SettingItemRow
+          colors={colors}
+          label={isHant ? '👋 重置歡迎頁' : isZh ? '👋 重置欢迎页' : tx(language, "👋 Reset Welcome")}
+          value={isHant ? '重新顯示用戶協議' : isZh ? '重新显示用户协议' : tx(language, "Show welcome screen again")}
           onPress={async () => {
             await AsyncStorage.removeItem('@guowu_terms_agreed');
             Alert.alert(
-              (language === 'zh' || language === 'zh-Hant') ? '已重置' : tx(language, "Reset Complete"),
-              (language === 'zh' || language === 'zh-Hant') ? '下次启动将显示欢迎页面' : tx(language, "Welcome screen will show on next launch")
+              isHant ? '已重置' : isZh ? '已重置' : tx(language, "Reset Complete"),
+              isHant ? '下次啟動將顯示歡迎頁面' : isZh ? '下次启动将显示欢迎页面' : tx(language, "Welcome screen will show on next launch")
             );
           }}
         />
@@ -1482,38 +1687,43 @@ export const SettingsScreen: React.FC = () => {
             🧪 开发者测试
           </Text>
           <Card>
-            <SettingItem
+            <SettingItemRow
+              colors={colors}
               label="🧊 冰冻火苗"
               value="今天和昨天都没打卡"
               onPress={mockFrozenFlame}
             />
-            <Divider />
-            <SettingItem
+            <SettingsDivider color={colors.divider} />
+            <SettingItemRow
+              colors={colors}
               label="🛡️ 宽限期恢复"
               value="昨天没打卡，今天打卡"
               onPress={mockGracePeriod}
             />
-            <Divider />
-            <SettingItem
+            <SettingsDivider color={colors.divider} />
+            <SettingItemRow
+              colors={colors}
               label="💔 连胜中断"
               value="连续两天未打卡"
               onPress={mockStreakBroken}
             />
-            <Divider />
-            <SettingItem
+            <SettingsDivider color={colors.divider} />
+            <SettingItemRow
+              colors={colors}
               label="🗑️ 清除数据"
               value="删除所有打卡记录"
               onPress={clearMockData}
             />
-            <Divider />
-            <SettingItem
-              label={(language === 'zh' || language === 'zh-Hant') ? '👋 重置欢迎页' : tx(language, "👋 Reset Welcome")}
-              value={(language === 'zh' || language === 'zh-Hant') ? '重新显示用户协议' : tx(language, "Show welcome screen again")}
+            <SettingsDivider color={colors.divider} />
+            <SettingItemRow
+              colors={colors}
+              label={isHant ? '👋 重置歡迎頁' : isZh ? '👋 重置欢迎页' : tx(language, "👋 Reset Welcome")}
+              value={isHant ? '重新顯示用戶協議' : isZh ? '重新显示用户协议' : tx(language, "Show welcome screen again")}
               onPress={async () => {
                 await AsyncStorage.removeItem('@guowu_terms_agreed');
                 Alert.alert(
-                  (language === 'zh' || language === 'zh-Hant') ? '已重置' : tx(language, "Reset Complete"),
-                  (language === 'zh' || language === 'zh-Hant') ? '下次启动将显示欢迎页面' : tx(language, "Welcome screen will show on next launch")
+                  isHant ? '已重置' : isZh ? '已重置' : tx(language, "Reset Complete"),
+                  isHant ? '下次啟動將顯示歡迎頁面' : isZh ? '下次启动将显示欢迎页面' : tx(language, "Welcome screen will show on next launch")
                 );
               }}
             />
@@ -1524,9 +1734,11 @@ export const SettingsScreen: React.FC = () => {
       {/* App 图标说明 */}
       <View style={styles.iconAttribution}>
         <Text style={[styles.iconAttributionText, { color: colors.textLight }]}>
-          {(language === 'zh' || language === 'zh-Hant')
+          {isHant
+            ? 'App 圖示由 AI 原創設計 (2026年4月16日)'
+            : isZh
             ? 'App图标由AI原创设计 (2026年4月16日)'
-            : language === 'es'
+            : isEs
             ? 'Icono de la App diseñado originalmente por IA (16 de abril de 2026)'
             : tx(language, "App icon originally designed by AI (April 16, 2026)")}
         </Text>
@@ -1550,15 +1762,9 @@ export const SettingsScreen: React.FC = () => {
             <View style={styles.timeInputContainer}>
               <TextInput
                 style={[styles.timeInput, { color: colors.text, borderColor: colors.primary }]}
-                value={tempTime.split(':')[0]}
-                onChangeText={(text) => {
-                  const mins = tempTime.split(':')[1];
-                  setTempTime(
-                    `${Math.min(23, Math.max(0, parseInt(text) || 0))
-                      .toString()
-                      .padStart(2, '0')}:${mins}`
-                  );
-                }}
+                accessibilityLabel={isHant ? '提醒小時' : isZh ? '提醒小时' : t.setReminderTime}
+                value={tempHourInput}
+                onChangeText={(text) => setTempHourInput(text.replace(/\D/g, '').slice(0, 2))}
                 keyboardType="numeric"
                 maxLength={2}
                 returnKeyType="done"
@@ -1566,15 +1772,9 @@ export const SettingsScreen: React.FC = () => {
               <Text style={[styles.timeSeparator, { color: colors.textSecondary }]}>:</Text>
               <TextInput
                 style={[styles.timeInput, { color: colors.text, borderColor: colors.primary }]}
-                value={tempTime.split(':')[1]}
-                onChangeText={(text) => {
-                  const hrs = tempTime.split(':')[0];
-                  setTempTime(
-                    `${hrs}:${Math.min(59, Math.max(0, parseInt(text) || 0))
-                      .toString()
-                      .padStart(2, '0')}`
-                  );
-                }}
+                accessibilityLabel={isHant ? '提醒分鐘' : isZh ? '提醒分钟' : t.setReminderTime}
+                value={tempMinuteInput}
+                onChangeText={(text) => setTempMinuteInput(text.replace(/\D/g, '').slice(0, 2))}
                 keyboardType="numeric"
                 maxLength={2}
                 returnKeyType="done"
@@ -1587,7 +1787,7 @@ export const SettingsScreen: React.FC = () => {
                 accessibilityLabel={t.cancel}
                 style={[styles.modalButton, styles.modalButtonCancel, { backgroundColor: colors.divider }]}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   setShowTimePicker(false);
                 }}
               >
@@ -1598,7 +1798,7 @@ export const SettingsScreen: React.FC = () => {
                 accessibilityLabel={t.ok}
                 style={[styles.modalButton, styles.modalButtonConfirm, { backgroundColor: colors.primary }]}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   handleSaveTime();
                 }}
               >
@@ -1632,7 +1832,7 @@ export const SettingsScreen: React.FC = () => {
                     accessibilityLabel={lang.nativeName}
                     style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
                     onPress={async () => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       await updateSettings({ language: lang.code as any, languageManuallySelected: true });
                       setShowLanguagePicker(false);
                     }}
@@ -1653,7 +1853,7 @@ export const SettingsScreen: React.FC = () => {
               accessibilityLabel={t.cancel}
               style={[styles.modalButton, styles.modalButtonCancel, { backgroundColor: colors.divider }]}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setShowLanguagePicker(false);
               }}
             >
@@ -1681,7 +1881,7 @@ export const SettingsScreen: React.FC = () => {
               accessibilityLabel={t.themeLightFull}
               style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
               onPress={async () => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 await updateSettings({ theme: 'light' });
                 setShowThemePicker(false);
               }}
@@ -1696,7 +1896,7 @@ export const SettingsScreen: React.FC = () => {
               accessibilityLabel={t.themeDarkFull}
               style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
               onPress={async () => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 await updateSettings({ theme: 'dark' });
                 setShowThemePicker(false);
               }}
@@ -1711,7 +1911,7 @@ export const SettingsScreen: React.FC = () => {
               accessibilityLabel={t.themeAutoFull}
               style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
               onPress={async () => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 await updateSettings({ theme: 'auto' });
                 setShowThemePicker(false);
               }}
@@ -1725,7 +1925,7 @@ export const SettingsScreen: React.FC = () => {
               accessibilityLabel={t.cancel}
               style={[styles.modalButton, styles.modalButtonCancel, { backgroundColor: colors.divider }]}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setShowThemePicker(false);
               }}
             >
@@ -1753,8 +1953,8 @@ export const SettingsScreen: React.FC = () => {
               accessibilityLabel={t.kg}
               style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
               onPress={() => {
-                Haptics.selectionAsync();
-                updateSettings({ weightUnit: 'kg' });
+                void Haptics.selectionAsync().catch(() => {});
+                void updateSettings({ weightUnit: 'kg' });
                 setShowWeightUnitPicker(false);
               }}
             >
@@ -1772,8 +1972,8 @@ export const SettingsScreen: React.FC = () => {
               accessibilityLabel={t.lb}
               style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
               onPress={() => {
-                Haptics.selectionAsync();
-                updateSettings({ weightUnit: 'lb' });
+                void Haptics.selectionAsync().catch(() => {});
+                void updateSettings({ weightUnit: 'lb' });
                 setShowWeightUnitPicker(false);
               }}
             >
@@ -1790,7 +1990,7 @@ export const SettingsScreen: React.FC = () => {
               accessibilityLabel={t.cancel}
               style={[styles.cancelButton, { backgroundColor: colors.divider }]}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setShowWeightUnitPicker(false);
               }}
             >
@@ -1814,10 +2014,8 @@ export const SettingsScreen: React.FC = () => {
         >
           <View style={[styles.modalContentLarge, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             {(() => {
-              const affCopy = getTempleAffiliationCopy(language);
-              const aff = isValidTempleAffiliation(settings.templeAffiliation)
-                ? settings.templeAffiliation
-                : null;
+              const { affCopy, aff } = affiliationView;
+              const canSaveCustomAff = Boolean(normalizeCustomStatus(affCustomInput));
               return (
                 <>
                   <Text style={[styles.modalTitle, { color: colors.text }]}>
@@ -1834,18 +2032,24 @@ export const SettingsScreen: React.FC = () => {
                       },
                     ]}
                     onPress={async () => {
-                      Haptics.selectionAsync();
-                      await updateSettings({
-                        templeAffiliation:
-                          aff?.role === 'home_lay'
-                            ? null
-                            : {
-                                role: 'home_lay',
-                                dharmaTitle: normalizeDharmaTitle(affDharmaInput),
-                                updatedAt: Date.now(),
-                              },
-                      });
-                      setShowAffiliationModal(false);
+                      if (savingAffiliationRef.current) return;
+                      savingAffiliationRef.current = true;
+                      void Haptics.selectionAsync().catch(() => {});
+                      try {
+                        await updateSettings({
+                          templeAffiliation:
+                            aff?.role === 'home_lay'
+                              ? null
+                              : {
+                                  role: 'home_lay',
+                                  dharmaTitle: normalizeDharmaTitle(affDharmaInput),
+                                  updatedAt: Date.now(),
+                                },
+                        });
+                        setShowAffiliationModal(false);
+                      } finally {
+                        savingAffiliationRef.current = false;
+                      }
                     }}
                   >
                     <Text
@@ -1895,7 +2099,7 @@ export const SettingsScreen: React.FC = () => {
                               : colors.backgroundSecondary,
                           }}
                           onPress={() => {
-                            Haptics.selectionAsync();
+                            void Haptics.selectionAsync().catch(() => {});
                             setAffCustomInput(presetText);
                           }}
                         >
@@ -1966,24 +2170,31 @@ export const SettingsScreen: React.FC = () => {
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     <TouchableOpacity
                       accessibilityRole="button"
+                      accessibilityState={{ disabled: !canSaveCustomAff }}
                       accessibilityLabel={affCopy.saveCustomBtn}
+                      disabled={!canSaveCustomAff}
                       style={[
                         styles.cancelButton,
-                        { flex: 1, backgroundColor: colors.primary },
+                        { flex: 1, backgroundColor: colors.primary, opacity: canSaveCustomAff ? 1 : 0.45 },
                       ]}
                       onPress={async () => {
                         const cleaned = normalizeCustomStatus(affCustomInput);
-                        if (!cleaned) return;
-                        Haptics.selectionAsync();
-                        await updateSettings({
-                          templeAffiliation: {
-                            role: 'custom',
-                            customStatus: cleaned,
-                            dharmaTitle: normalizeDharmaTitle(affDharmaInput),
-                            updatedAt: Date.now(),
-                          },
-                        });
-                        setShowAffiliationModal(false);
+                        if (!cleaned || savingAffiliationRef.current) return;
+                        savingAffiliationRef.current = true;
+                        void Haptics.selectionAsync().catch(() => {});
+                        try {
+                          await updateSettings({
+                            templeAffiliation: {
+                              role: 'custom',
+                              customStatus: cleaned,
+                              dharmaTitle: normalizeDharmaTitle(affDharmaInput),
+                              updatedAt: Date.now(),
+                            },
+                          });
+                          setShowAffiliationModal(false);
+                        } finally {
+                          savingAffiliationRef.current = false;
+                        }
                       }}
                     >
                       <Text style={[styles.cancelButtonText, { color: '#FFFFFF' }]}>
@@ -1999,9 +2210,15 @@ export const SettingsScreen: React.FC = () => {
                           { paddingHorizontal: 14, backgroundColor: colors.divider },
                         ]}
                         onPress={async () => {
-                          Haptics.selectionAsync();
-                          await updateSettings({ templeAffiliation: null });
-                          setShowAffiliationModal(false);
+                          if (savingAffiliationRef.current) return;
+                          savingAffiliationRef.current = true;
+                          void Haptics.selectionAsync().catch(() => {});
+                          try {
+                            await updateSettings({ templeAffiliation: null });
+                            setShowAffiliationModal(false);
+                          } finally {
+                            savingAffiliationRef.current = false;
+                          }
                         }}
                       >
                         <Text style={[styles.cancelButtonText, { color: colors.text }]}>
@@ -2017,7 +2234,7 @@ export const SettingsScreen: React.FC = () => {
                         { paddingHorizontal: 14, backgroundColor: colors.divider },
                       ]}
                       onPress={() => {
-                        Haptics.selectionAsync();
+                        void Haptics.selectionAsync().catch(() => {});
                         setShowAffiliationModal(false);
                       }}
                     >
@@ -2044,7 +2261,7 @@ export const SettingsScreen: React.FC = () => {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContentLarge, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
-              {isZh ? '选择过午阶梯' : tx(language, "Choose Fasting Tier")}
+              {isHant ? '選擇過午階梯' : isZh ? '选择过午阶梯' : tx(language, "Choose Fasting Tier")}
             </Text>
             {(['beginner', 'intermediate', 'classic'] as FastingTier[]).map((tierId) => {
               const tier = FASTING_TIERS[tierId];
@@ -2058,7 +2275,7 @@ export const SettingsScreen: React.FC = () => {
                   accessibilityLabel={tierTitle}
                   style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
                   onPress={async () => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     await updateSettings({ fastingTier: tierId });
                     setShowTierPicker(false);
                   }}
@@ -2082,7 +2299,7 @@ export const SettingsScreen: React.FC = () => {
               accessibilityLabel={t.cancel}
               style={[styles.cancelButton, { backgroundColor: colors.divider }]}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setShowTierPicker(false);
               }}
             >
@@ -2103,7 +2320,7 @@ export const SettingsScreen: React.FC = () => {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContentLarge, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
-              {isZh ? '选择当前目标' : tx(language, "Select Goal")}
+              {isHant ? '選擇當前目標' : isZh ? '选择当前目标' : tx(language, "Select Goal")}
             </Text>
             {FASTING_GOALS.map((goal) => {
               const selected = (settings.fastingGoal || 'mindful_discipline') === goal.id;
@@ -2116,7 +2333,7 @@ export const SettingsScreen: React.FC = () => {
                   accessibilityLabel={goalTitle}
                   style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
                   onPress={async () => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     await updateSettings({
                       fastingGoal: goal.id as FastingGoal,
                       traditionalMode: goal.traditionalMode,
@@ -2138,7 +2355,7 @@ export const SettingsScreen: React.FC = () => {
               accessibilityLabel={t.cancel}
               style={[styles.cancelButton, { backgroundColor: colors.divider }]}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setShowGoalPicker(false);
               }}
             >
@@ -2162,20 +2379,24 @@ export const SettingsScreen: React.FC = () => {
         >
           <View style={[styles.modalContentLarge, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
-              {isZh ? '📥 从 JSON 恢复备份' : tx(language, "📥 Restore from Backup JSON")}
+              {isHant ? '📥 從 JSON 恢復備份' : isZh ? '📥 从 JSON 恢复备份' : tx(language, "📥 Restore from Backup JSON")}
             </Text>
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={isZh ? '从剪贴板粘贴 JSON' : tx(language, "📋 Paste from Clipboard")}
+              accessibilityLabel={isHant ? '從剪貼板貼上 JSON' : isZh ? '从剪贴板粘贴 JSON' : tx(language, "📋 Paste from Clipboard")}
               style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
               onPress={async () => {
-                Haptics.selectionAsync();
-                const clip = await Clipboard.getStringAsync();
-                setImportJsonText(clip || '');
+                void Haptics.selectionAsync().catch(() => {});
+                try {
+                  const clip = await Clipboard.getStringAsync();
+                  setImportJsonText(clip || '');
+                } catch {
+                  // Ignore clipboard failure
+                }
               }}
             >
               <Text style={[styles.optionText, { color: colors.primary, fontWeight: '600' }]}>
-                {isZh ? '📋 从剪贴板粘贴 JSON' : tx(language, "📋 Paste from Clipboard")}
+                {isHant ? '📋 從剪貼板貼上 JSON' : isZh ? '📋 从剪贴板粘贴 JSON' : tx(language, "📋 Paste from Clipboard")}
               </Text>
             </TouchableOpacity>
             <TextInput
@@ -2193,34 +2414,32 @@ export const SettingsScreen: React.FC = () => {
                 marginBottom: 10,
               }}
               multiline
-              placeholder={isZh ? '在此粘贴导出的 JSON 备份文本...' : tx(language, "Paste exported backup JSON here...")}
+              placeholder={isHant ? '在此貼上匯出的 JSON 備份文字...' : isZh ? '在此粘贴导出的 JSON 备份文本...' : tx(language, "Paste exported backup JSON here...")}
               placeholderTextColor={colors.textLight}
               value={importJsonText}
               onChangeText={setImportJsonText}
             />
-            {(() => {
-              if (!importJsonText.trim()) return null;
-              const check = parseAndValidateBackupPayload(importJsonText);
-              return (
-                <Text
-                  style={{
-                    fontSize: 12,
-                    marginBottom: 10,
-                    color: check.ok ? colors.success : '#D9534F',
-                  }}
-                >
-                  {check.ok
-                    ? isZh
-                      ? `✓ 校验通过：打卡 ${check.summary.checkIns} 天 · 断食 ${check.summary.fastingSessions} 次 · 饮食 ${check.summary.meals} · 体感 ${check.summary.wellnessRecords}`
-                      : txf(language, "✓ Valid: {0} check-ins, {1} fasts, {2} wellness", check.summary.checkIns, check.summary.fastingSessions, check.summary.wellnessRecords)
-                    : `✕ ${check.error}`}
-                </Text>
-              );
-            })()}
+            {importValidation && (
+              <Text
+                style={{
+                  fontSize: 12,
+                  marginBottom: 10,
+                  color: importValidation.ok ? colors.success : '#D9534F',
+                }}
+              >
+                {importValidation.ok
+                  ? isHant
+                    ? `✓ 校驗通過：打卡 ${importValidation.summary.checkIns} 天 · 斷食 ${importValidation.summary.fastingSessions} 次 · 飲食 ${importValidation.summary.meals} · 體感 ${importValidation.summary.wellnessRecords}`
+                    : isZh
+                    ? `✓ 校验通过：打卡 ${importValidation.summary.checkIns} 天 · 断食 ${importValidation.summary.fastingSessions} 次 · 饮食 ${importValidation.summary.meals} · 体感 ${importValidation.summary.wellnessRecords}`
+                    : txf(language, "✓ Valid: {0} check-ins, {1} fasts, {2} wellness", importValidation.summary.checkIns, importValidation.summary.fastingSessions, importValidation.summary.wellnessRecords)
+                  : `✕ ${importValidation.error}`}
+              </Text>
+            )}
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityState={{ busy: isBackupBusy, disabled: isBackupBusy }}
-              accessibilityLabel={isZh ? '确认校验并覆盖恢复' : tx(language, "Validate & Restore Now")}
+              accessibilityLabel={isHant ? '確認校驗並覆蓋恢復' : isZh ? '确认校验并覆盖恢复' : tx(language, "Validate & Restore Now")}
               style={[
                 styles.optionButton,
                 {
@@ -2231,17 +2450,19 @@ export const SettingsScreen: React.FC = () => {
               ]}
               disabled={isBackupBusy}
               onPress={async () => {
-                Haptics.selectionAsync();
+                if (backupBusyRef.current) return;
+                void Haptics.selectionAsync().catch(() => {});
                 const check = parseAndValidateBackupPayload(importJsonText);
                 if (!check.ok) {
-                  Alert.alert(isZh ? '备份格式无效' : tx(language, "Invalid Backup"), check.error);
+                  Alert.alert(isHant ? '備份格式無效' : isZh ? '备份格式无效' : tx(language, "Invalid Backup"), check.error);
                   return;
                 }
+                backupBusyRef.current = true;
                 setIsBackupBusy(true);
                 try {
                   const res = await importBackupJson(importJsonText);
                   Alert.alert(
-                    res.success ? (isZh ? '恢复成功' : tx(language, "Restored")) : (isZh ? '恢复失败' : tx(language, "Failed")),
+                    res.success ? (isHant ? '恢復成功' : isZh ? '恢复成功' : tx(language, "Restored")) : (isHant ? '恢復失敗' : isZh ? '恢复失败' : tx(language, "Failed")),
                     res.message
                   );
                   if (res.success) {
@@ -2249,12 +2470,13 @@ export const SettingsScreen: React.FC = () => {
                     setImportJsonText('');
                   }
                 } finally {
+                  backupBusyRef.current = false;
                   setIsBackupBusy(false);
                 }
               }}
             >
               <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>
-                {isZh ? '确认校验并覆盖恢复' : tx(language, "Validate & Restore Now")}
+                {isHant ? '確認校驗並覆蓋恢復' : isZh ? '确认校验并覆盖恢复' : tx(language, "Validate & Restore Now")}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -2262,7 +2484,7 @@ export const SettingsScreen: React.FC = () => {
               accessibilityLabel={t.cancel}
               style={[styles.cancelButton, { backgroundColor: colors.divider }]}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setShowImportModal(false);
               }}
             >
@@ -2285,10 +2507,12 @@ export const SettingsScreen: React.FC = () => {
         >
           <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
-              {isZh ? '🔒 本机健康指标录入（绝不上传云端）' : tx(language, "🔒 On-Device Health Log (Zero Cloud)")}
+              {isHant ? '🔒 本機健康指標錄入（絕不上傳雲端）' : isZh ? '🔒 本机健康指标录入（绝不上传云端）' : tx(language, "🔒 On-Device Health Log (Zero Cloud)")}
             </Text>
             <Text style={{ fontSize: 12, color: colors.textSecondary, marginBottom: 10 }}>
-              {isZh
+              {isHant
+                ? '僅保存在手機本地，用來在「今日禪意節律教練」為您動態調節斷食窗與推薦經文。'
+                : isZh
                 ? '仅保存在手机本地，用来在「今日禅意节律教练」为您动态调节断食窗与推荐经文。'
                 : tx(language, "Stored strictly locally on-device to tailor your daily fasting & meditation tips.")}
             </Text>
@@ -2297,7 +2521,7 @@ export const SettingsScreen: React.FC = () => {
               onChangeText={setLhSleepInput}
               keyboardType="decimal-pad"
               returnKeyType="done"
-              placeholder={isZh ? '昨夜睡眠时长（小时，如 7.5）' : tx(language, "Sleep hours (e.g. 7.5)")}
+              placeholder={isHant ? '昨夜睡眠時長（小時，如 7.5）' : isZh ? '昨夜睡眠时长（小时，如 7.5）' : tx(language, "Sleep hours (e.g. 7.5)")}
               placeholderTextColor={colors.textLight}
               style={{
                 borderWidth: 1,
@@ -2314,7 +2538,7 @@ export const SettingsScreen: React.FC = () => {
               onChangeText={setLhRhrInput}
               keyboardType="number-pad"
               returnKeyType="done"
-              placeholder={isZh ? '静息心率 RHR（bpm，如 62）' : tx(language, "Resting HR (bpm, e.g. 62)")}
+              placeholder={isHant ? '靜息心率 RHR（bpm，如 62）' : isZh ? '静息心率 RHR（bpm，如 62）' : tx(language, "Resting HR (bpm, e.g. 62)")}
               placeholderTextColor={colors.textLight}
               style={{
                 borderWidth: 1,
@@ -2331,7 +2555,7 @@ export const SettingsScreen: React.FC = () => {
               onChangeText={setLhHrvInput}
               keyboardType="number-pad"
               returnKeyType="done"
-              placeholder={isZh ? '心率变异性 HRV（ms，如 55）' : tx(language, "HRV SDNN (ms, e.g. 55)")}
+              placeholder={isHant ? '心率變異性 HRV（ms，如 55）' : isZh ? '心率变异性 HRV（ms，如 55）' : tx(language, "HRV SDNN (ms, e.g. 55)")}
               placeholderTextColor={colors.textLight}
               style={{
                 borderWidth: 1,
@@ -2348,7 +2572,7 @@ export const SettingsScreen: React.FC = () => {
               onChangeText={setLhStepsInput}
               keyboardType="number-pad"
               returnKeyType="done"
-              placeholder={isZh ? '今日步数（如 8500）' : tx(language, "Today steps (e.g. 8500)")}
+              placeholder={isHant ? '今日步數（如 8500）' : isZh ? '今日步数（如 8500）' : tx(language, "Today steps (e.g. 8500)")}
               placeholderTextColor={colors.textLight}
               style={{
                 borderWidth: 1,
@@ -2362,27 +2586,33 @@ export const SettingsScreen: React.FC = () => {
             />
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={isZh ? '保存至本机并刷新教练洞察' : tx(language, "Save Locally")}
+              accessibilityLabel={isHant ? '儲存至本機並刷新教練洞察' : isZh ? '保存至本机并刷新教练洞察' : tx(language, "Save Locally")}
               style={[styles.optionButton, { backgroundColor: colors.primary, justifyContent: 'center' }]}
               onPress={async () => {
-                Haptics.selectionAsync();
-                const parseOpt = (v: string, minVal: number, maxVal: number, roundInt = false) => {
-                  const n = parseFloat(v.trim().replace(',', '.'));
-                  if (!Number.isFinite(n) || n <= 0) return null;
-                  const clamped = Math.max(minVal, Math.min(maxVal, n));
-                  return roundInt ? Math.round(clamped) : Number(clamped.toFixed(1));
-                };
-                await updateLocalHealthMetrics({
-                  lastNightSleepHours: parseOpt(lhSleepInput, 0.5, 24),
-                  restingHeartRateBpm: parseOpt(lhRhrInput, 25, 220, true),
-                  hrvMs: parseOpt(lhHrvInput, 1, 300, true),
-                  todaySteps: parseOpt(lhStepsInput, 1, 200000, true),
-                });
-                setShowLocalHealthModal(false);
+                if (savingLocalHealthRef.current) return;
+                savingLocalHealthRef.current = true;
+                void Haptics.selectionAsync().catch(() => {});
+                try {
+                  const parseOpt = (v: string, minVal: number, maxVal: number, roundInt = false) => {
+                    const n = parseFloat(v.trim().replace(',', '.'));
+                    if (!Number.isFinite(n) || n <= 0) return null;
+                    const clamped = Math.max(minVal, Math.min(maxVal, n));
+                    return roundInt ? Math.round(clamped) : Number(clamped.toFixed(1));
+                  };
+                  await updateLocalHealthMetrics({
+                    lastNightSleepHours: parseOpt(lhSleepInput, 0.5, 24),
+                    restingHeartRateBpm: parseOpt(lhRhrInput, 25, 220, true),
+                    hrvMs: parseOpt(lhHrvInput, 1, 300, true),
+                    todaySteps: parseOpt(lhStepsInput, 1, 200000, true),
+                  });
+                  setShowLocalHealthModal(false);
+                } finally {
+                  savingLocalHealthRef.current = false;
+                }
               }}
             >
               <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 15 }}>
-                {isZh ? '保存至本机并刷新教练洞察' : tx(language, "Save Locally")}
+                {isHant ? '儲存至本機並刷新教練洞察' : isZh ? '保存至本机并刷新教练洞察' : tx(language, "Save Locally")}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -2390,7 +2620,7 @@ export const SettingsScreen: React.FC = () => {
               accessibilityLabel={t.cancel}
               style={[styles.cancelButton, { backgroundColor: colors.divider }]}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setShowLocalHealthModal(false);
               }}
             >
@@ -2419,7 +2649,7 @@ export const SettingsScreen: React.FC = () => {
             ]}
           >
             <Text style={[styles.modalTitle, { color: colors.text }]}>
-              {isZh ? '设置修行法号 / 昵称' : tx(language, 'Edit Nickname')}
+              {isHant ? '設置修行法號 / 暱稱' : isZh ? '设置修行法号 / 昵称' : tx(language, 'Edit Nickname')}
             </Text>
             <TextInput
               value={nicknameInput}
@@ -2454,15 +2684,15 @@ export const SettingsScreen: React.FC = () => {
                 }}
               >
                 {nicknameAvailability.status === 'available'
-                  ? `✓ ${isZh ? '该法号可用' : tx(language, 'Name available')}`
+                  ? `✓ ${isHant ? '該法號可用' : isZh ? '该法号可用' : tx(language, 'Name available')}`
                   : nicknameAvailability.status === 'placeholder'
-                  ? `⚠ ${isZh ? '通用占位名将自动分配唯一雅号' : tx(language, 'Generic placeholder name')}`
-                  : `⚠ ${isZh ? `排行榜已有 ${nicknameAvailability.takenByCount} 位道友使用此名（将附尾标区分）` : tx(language, 'Already used on leaderboard')}`}
+                  ? `⚠ ${isHant ? '通用佔位名將自動分配唯一雅號' : isZh ? '通用占位名将自动分配唯一雅号' : tx(language, 'Generic placeholder name')}`
+                  : `⚠ ${isHant ? `排行榜已有 ${nicknameAvailability.takenByCount} 位道友使用此名（將附尾標區分）` : isZh ? `排行榜已有 ${nicknameAvailability.takenByCount} 位道友使用此名（将附尾标区分）` : tx(language, 'Already used on leaderboard')}`}
               </Text>
             )}
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={isZh ? '随机生成不重名雅号' : tx(language, 'Random Name')}
+              accessibilityLabel={isHant ? '隨機生成不重名雅號' : isZh ? '随机生成不重名雅号' : tx(language, 'Random Name')}
               style={[
                 styles.optionButton,
                 {
@@ -2474,7 +2704,7 @@ export const SettingsScreen: React.FC = () => {
                 },
               ]}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 const nextSeed = nicknameSeed + 101;
                 setNicknameSeed(nextSeed);
                 const picked = pickUniqueCallsignSuggestion(
@@ -2486,7 +2716,7 @@ export const SettingsScreen: React.FC = () => {
               }}
             >
               <Text style={[styles.optionText, { color: colors.primary, fontWeight: '700' }]}>
-                🎲 {isZh ? '随机不重名雅号' : tx(language, 'Random Name')}
+                🎲 {isHant ? '隨機不重名雅號' : isZh ? '随机不重名雅号' : tx(language, 'Random Name')}
               </Text>
             </TouchableOpacity>
             <View style={styles.modalButtons}>
@@ -2495,7 +2725,7 @@ export const SettingsScreen: React.FC = () => {
                 accessibilityLabel={t.cancel}
                 style={[styles.modalButton, styles.modalButtonCancel, { backgroundColor: colors.divider }]}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   setShowNicknameModal(false);
                 }}
               >
@@ -2503,11 +2733,11 @@ export const SettingsScreen: React.FC = () => {
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={isZh ? '保存' : tx(language, 'Save')}
+                accessibilityLabel={isHant ? '儲存' : isZh ? '保存' : tx(language, 'Save')}
                 style={[styles.modalButton, styles.modalButtonConfirm, { backgroundColor: colors.primary }]}
                 onPress={() => {
                   const trimmed = nicknameInput.trim();
-                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
                   social.updateNickname(trimmed);
                   if (social.userId) {
                     const updatedEntry = calculatePeriodStats(
@@ -2523,7 +2753,7 @@ export const SettingsScreen: React.FC = () => {
                 }}
               >
                 <Text style={[styles.modalButtonText, { color: '#fff' }]}>
-                  {isZh ? '保存' : tx(language, 'Save')}
+                  {isHant ? '儲存' : isZh ? '保存' : tx(language, 'Save')}
                 </Text>
               </TouchableOpacity>
             </View>

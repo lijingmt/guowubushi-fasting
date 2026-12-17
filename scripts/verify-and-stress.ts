@@ -11279,6 +11279,27 @@ async function main() {
     );
   });
 
+  await runSection('209. Sprint 117: Harden SettingsScreen (reminder time inputs, concurrency locks, platform share URL, memoized rows & zh-Hant parity)', () => {
+    const repoRoot = process.cwd();
+    const settingsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/SettingsScreen.tsx'), 'utf8');
+    assert.ok(
+      settingsSrc.includes('parseReminderTime') &&
+      settingsSrc.includes('tempHourInput') &&
+      settingsSrc.includes('tempMinuteInput') &&
+      settingsSrc.includes('backupBusyRef') &&
+      settingsSrc.includes('cloudSyncBusyRef') &&
+      settingsSrc.includes('sharingRef') &&
+      settingsSrc.includes('togglingNotifRef') &&
+      settingsSrc.includes('https://guowubushi.net') &&
+      settingsSrc.includes('shareStoreUrl') &&
+      settingsSrc.includes('React.memo') &&
+      settingsSrc.includes('tx(language, skin.nameEn)') &&
+      settingsSrc.includes("'我的修行檔案'") &&
+      settingsSrc.includes('.catch(() => {})'),
+      'SettingsScreen.tsx missing parseReminderTime, tempHourInput/tempMinuteInput, concurrency refs, platform-compliant shareStoreUrl, React.memo rows, skin.nameEn i18n, zh-Hant parity, or haptic catch'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
