@@ -19987,6 +19987,61 @@ async function main() {
     }
   );
 
+  await runSection(
+    '367. Sprint 275 — Multilingual Meditation Scripture Titles/Subtitles Parity & Accurate Intl Offline Cache Count',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const {
+        MEDITATION_SCRIPTURES,
+        getScriptureUiStrings,
+      } = require('../src/utils/meditationScriptures');
+
+      const staleSectionTitleRe =
+        /Chinese|Chino|中国語|중국어|chinois|Chinesisch|Chinês|китай|الصينية|cinese|चीनी|tiếng Trung|ภาษาจีน/i;
+      const intlLangs = ['en', 'es', 'ja', 'ko', 'fr', 'de', 'pt', 'ru', 'ar', 'it', 'hi', 'vi', 'th'] as const;
+      for (const lang of intlLangs) {
+        const ui = getScriptureUiStrings(lang);
+        assert.equal(
+          staleSectionTitleRe.test(ui.sectionTitle),
+          false,
+          `Locale ${lang} sectionTitle still contains stale Chinese-only label: ${ui.sectionTitle}`
+        );
+      }
+
+      for (const item of MEDITATION_SCRIPTURES) {
+        assert.equal(
+          /Chinese|chino/i.test(item.subtitleEn),
+          false,
+          `MEDITATION_SCRIPTURES[${item.id}].subtitleEn still mentions Chinese: ${item.subtitleEn}`
+        );
+        assert.equal(
+          /Chinese|chino/i.test(item.subtitleEs),
+          false,
+          `MEDITATION_SCRIPTURES[${item.id}].subtitleEs still mentions chino: ${item.subtitleEs}`
+        );
+      }
+
+      const cfgSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/MeditationConfigSheets.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        cfgSrc.includes('const expectedCount = targetTracks.length || totalTracksCount;') &&
+          cfgSrc.includes('expectedCount > 0 && refreshedIds.length >= expectedCount'),
+        'MeditationConfigSheets.tsx missing accurate partial vs complete intl offline cache check'
+      );
+
+      const bareHaptics = cfgSrc
+        .split(/\r?\n/)
+        .filter((line) => /\bHaptics\.\w+Async\(/.test(line) && !/\bvoid\s+Haptics\./.test(line));
+      assert.equal(
+        bareHaptics.length,
+        0,
+        `MeditationConfigSheets.tsx has bare Haptics calls without void:\n${bareHaptics.join('\n')}`
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

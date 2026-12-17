@@ -197,8 +197,8 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
     shortEs: 'Mezclar ∞',
     subtitleZh: '十八部佛道经典与圣号随机不间断联播 · 可调木鱼无限循环',
     subtitleZhHant: '十八部佛道經典與聖號隨機不間斷聯播 · 可調木魚無限循環',
-    subtitleEn: 'All 18 Buddhist & Daoist classics shuffled in endless loop · adjustable mokugyo (Chinese audio)',
-    subtitleEs: 'Los 18 textos budistas y taoístas en bucle infinito · mokugyo ajustable (audio chino)',
+    subtitleEn: 'All 18 Buddhist & Daoist classics shuffled in endless loop · adjustable mokugyo',
+    subtitleEs: 'Los 18 textos budistas y taoístas en bucle infinito · mokugyo ajustable',
     assetFile: null,
   },
   {
@@ -242,8 +242,8 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
     shortEs: 'Corazón',
     subtitleZh: '玄奘译 268 字全文 · 可调木鱼节拍无限循环',
     subtitleZhHant: '玄奘譯 268 字全文 · 可調木魚節拍無限循環',
-    subtitleEn: 'Heart Sutra (268-char Chinese chant · adjustable mokugyo ∞)',
-    subtitleEs: 'Sutra del Corazón (canto en chino · mokugyo ajustable ∞)',
+    subtitleEn: 'Heart Sutra (classic chant · adjustable mokugyo ∞)',
+    subtitleEs: 'Sutra del Corazón (canto clásico · mokugyo ajustable ∞)',
     assetFile: 'heart_sutra.mp3',
   },
   {
@@ -272,8 +272,8 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
     shortEs: 'Qingjing',
     subtitleZh: '正统道藏全文 · 澄心遣欲 · 可调木鱼节拍无限循环',
     subtitleZhHant: '正統道藏全文 · 澄心遣欲 · 可調木魚節拍無限循環',
-    subtitleEn: 'Qingjing Jing (Taoist Chinese chant · adjustable mokugyo ∞)',
-    subtitleEs: 'Qingjing Jing (canto taoísta chino · mokugyo ajustable ∞)',
+    subtitleEn: 'Qingjing Jing (Daoist classic chant · adjustable mokugyo ∞)',
+    subtitleEs: 'Qingjing Jing (canto taoísta clásico · mokugyo ajustable ∞)',
     assetFile: 'qingjing_jing.mp3',
   },
   {
@@ -287,8 +287,8 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
     shortEs: 'Amitabha',
     subtitleZh: '鸠摩罗什译全文 · 安详净念 · 可调木鱼节拍无限循环',
     subtitleZhHant: '鳩摩羅什譯全文 · 安詳淨念 · 可調木魚節拍無限循環',
-    subtitleEn: 'Amitabha Sutra (Chinese chant · adjustable mokugyo ∞)',
-    subtitleEs: 'Sutra de Amitabha (canto chino · mokugyo ajustable ∞)',
+    subtitleEn: 'Amitabha Sutra (classic chant · adjustable mokugyo ∞)',
+    subtitleEs: 'Sutra de Amitabha (canto clásico · mokugyo ajustable ∞)',
     assetFile: 'amitabha_sutra.mp3',
   },
   {
@@ -302,8 +302,8 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
     shortEs: 'Pumenpin',
     subtitleZh: '法华经第二十五品全文 · 慈悲可调木鱼无限循环',
     subtitleZhHant: '法華經第二十五品全文 · 慈悲可調木魚無限循環',
-    subtitleEn: 'Guanyin Pumenpin (Lotus Sutra Ch.25 Chinese chant · adjustable mokugyo ∞)',
-    subtitleEs: 'Guanyin Pumenpin (Loto Cap.25 chino · mokugyo ajustable ∞)',
+    subtitleEn: 'Guanyin Pumenpin (Lotus Sutra Ch.25 · adjustable mokugyo ∞)',
+    subtitleEs: 'Guanyin Pumenpin (Loto Cap.25 · mokugyo ajustable ∞)',
     assetFile: 'pumenpin.mp3',
   },
   {
@@ -348,7 +348,7 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
     subtitleZh: '三祖僧璨大师 584 字全文 · 至道无难唯嫌拣择',
     subtitleZhHant: '三祖僧璨大師 584 字全文 · 至道無難唯嫌揀擇',
     subtitleEn: 'Faith in Mind (3rd Zen Patriarch Sengcan · adjustable mokugyo ∞)',
-    subtitleEs: 'Fe en la Mente (Sengcan · canto Zen en chino · bucle ∞)',
+    subtitleEs: 'Fe en la Mente (Sengcan · canto Zen · bucle ∞)',
     assetFile: 'xinxin_ming.mp3',
   },
   {
@@ -422,8 +422,8 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
     shortEs: 'Cantongqi',
     subtitleZh: '万古丹经王 · 魏伯阳二十四章核心古文诵读 ∞',
     subtitleZhHant: '萬古丹經王 · 魏伯陽二十四章核心古文誦讀 ∞',
-    subtitleEn: 'Cantongqi (Seal of the Unity of the Three · Classic Chinese Chant ∞)',
-    subtitleEs: 'Cantongqi (Clásico Alquímico Taoísta · bucle chino ∞)',
+    subtitleEn: 'Cantongqi (Seal of the Unity of the Three · Classic Chant ∞)',
+    subtitleEs: 'Cantongqi (Clásico Alquímico Taoísta · bucle ∞)',
     assetFile: 'cantongqi_classic.mp3',
   },
   {
@@ -452,8 +452,8 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
     shortEs: 'Tao Te Ching',
     subtitleZh: '先秦五千言全文 · 沉静可调木鱼节拍无限循环',
     subtitleZhHant: '先秦五千言全文 · 沉靜可調木魚節拍無限循環',
-    subtitleEn: 'Tao Te Ching 81 Ch. (Chinese chant · adjustable mokugyo ∞)',
-    subtitleEs: 'Tao Te Ching 81 Cap. (canto chino · mokugyo ajustable ∞)',
+    subtitleEn: 'Tao Te Ching 81 Ch. (classic chant · adjustable mokugyo ∞)',
+    subtitleEs: 'Tao Te Ching 81 Cap. (canto clásico · mokugyo ajustable ∞)',
     assetFile: 'daode_jing.mp3',
   },
   {
@@ -467,8 +467,8 @@ export const MEDITATION_SCRIPTURES: readonly MeditationScriptureOption[] = [
     shortEs: 'Diamante',
     subtitleZh: '鸠摩罗什译三十二分全文 · 可调木鱼节拍无限循环',
     subtitleZhHant: '鳩摩羅什譯三十二分全文 · 可調木魚節拍無限循環',
-    subtitleEn: 'Diamond Sutra 32 Sec. (Chinese chant · adjustable mokugyo ∞)',
-    subtitleEs: 'Sutra del Diamante 32 Sec. (canto chino · mokugyo ajustable ∞)',
+    subtitleEn: 'Diamond Sutra 32 Sec. (classic chant · adjustable mokugyo ∞)',
+    subtitleEs: 'Sutra del Diamante 32 Sec. (canto clásico · mokugyo ajustable ∞)',
     assetFile: 'diamond_sutra.mp3',
   },
 ];
@@ -533,7 +533,7 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     collapseBtnLabel: '收起',
   },
   en: {
-    sectionTitle: '📜 Scripture Chanting Loop (Chinese Audio)',
+    sectionTitle: '📜 Scripture Chanting Loop ∞',
     chineseOnlyNotice: 'Audio note: Chanted only in Classical / Traditional Chinese with adjustable mokugyo beat.',
     defaultOffLabel: 'Off by default',
     volumeLabel: 'Vol',
@@ -552,7 +552,7 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     collapseBtnLabel: 'Done',
   },
   es: {
-    sectionTitle: '📜 Cantos Clásicos (Audio en Chino ∞)',
+    sectionTitle: '📜 Cantos Clásicos ∞',
     chineseOnlyNotice: 'Nota: Los cantos son únicamente en chino clásico/tradicional con pez de madera ajustable.',
     defaultOffLabel: 'Apagado por defecto',
     volumeLabel: 'Vol',
@@ -571,7 +571,7 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     collapseBtnLabel: 'Listo',
   },
   ja: {
-    sectionTitle: '📜 経典読誦ループ（中国語音声のみ）',
+    sectionTitle: '📜 経典読誦ループ ∞',
     chineseOnlyNotice: 'ご注意：経典読誦は中国語（繁体字/古典中国語）音声のみ＋木魚リズム調整可です。',
     defaultOffLabel: '初期設定はオフ',
     volumeLabel: '音量',
@@ -590,7 +590,7 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     collapseBtnLabel: '閉じる',
   },
   ko: {
-    sectionTitle: '📜 경전 독송 반복 (중국어 음성 전용)',
+    sectionTitle: '📜 경전 독송 반복 ∞',
     chineseOnlyNotice: '안내: 경전 낭송 오디오는 중국어(고전/번체)로만 제공되며 목탁 속도를 조절할 수 있습니다.',
     defaultOffLabel: '기본 꺼짐',
     volumeLabel: '음량',
@@ -609,7 +609,7 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     collapseBtnLabel: '닫기',
   },
   fr: {
-    sectionTitle: '📜 Récitation de Sutras (Audio chinois ∞)',
+    sectionTitle: '📜 Récitation de Sutras ∞',
     chineseOnlyNotice: 'Remarque : Récitation uniquement en chinois classique/traditionnel avec tempo mokugyo réglable.',
     defaultOffLabel: 'Désactivé par défaut',
     volumeLabel: 'Vol',
@@ -628,7 +628,7 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     collapseBtnLabel: 'Fermer',
   },
   de: {
-    sectionTitle: '📜 Sutren-Rezitation (Nur Chinesisch ∞)',
+    sectionTitle: '📜 Sutren-Rezitation ∞',
     chineseOnlyNotice: 'Hinweis: Die Rezitation erfolgt ausschließlich auf Chinesisch (klassisch/traditionell) mit einstellbarem Tempo.',
     defaultOffLabel: 'Standardmäßig aus',
     volumeLabel: 'Lautst.',
@@ -647,7 +647,7 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     collapseBtnLabel: 'Fertig',
   },
   pt: {
-    sectionTitle: '📜 Recitação de Sutras (Áudio em Chinês ∞)',
+    sectionTitle: '📜 Recitação de Sutras ∞',
     chineseOnlyNotice: 'Aviso: Os cantos estão disponíveis apenas em chinês clássico/tradicional com mokugyo ajustável.',
     defaultOffLabel: 'Desativado por padrão',
     volumeLabel: 'Vol',
@@ -666,7 +666,7 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     collapseBtnLabel: 'Fechar',
   },
   ru: {
-    sectionTitle: '📜 Чтение сутр (только китайский аудио ∞)',
+    sectionTitle: '📜 Чтение сутр ∞',
     chineseOnlyNotice: 'Примечание: Чтение сутр доступно только на китайском языке с настраиваемым ритмом мокугё.',
     defaultOffLabel: 'По умолч. выкл',
     volumeLabel: 'Громк.',
@@ -685,7 +685,7 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     collapseBtnLabel: 'Готово',
   },
   ar: {
-    sectionTitle: '📜 تلاوة النصوص الكلاسيكية (بالصينية فقط ∞)',
+    sectionTitle: '📜 تلاوة النصوص الكلاسيكية ∞',
     chineseOnlyNotice: 'ملاحظة: التلاوة الصوتية باللغة الصينية الكلاسيكية/التقليدية فقط مع إيقاع قابل للتعديل.',
     defaultOffLabel: 'إيقاف افتراضياً',
     volumeLabel: 'الصوت',
@@ -704,7 +704,7 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     collapseBtnLabel: 'إغلاق',
   },
   it: {
-    sectionTitle: '📜 Recitazione Sutra (Solo audio cinese ∞)',
+    sectionTitle: '📜 Recitazione Sutra ∞',
     chineseOnlyNotice: 'Nota: I canti sono esclusivamente in cinese classico/tradizionale con tempo mokugyo regolabile.',
     defaultOffLabel: 'Disattivato di base',
     volumeLabel: 'Vol',
@@ -723,7 +723,7 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     collapseBtnLabel: 'Chiudi',
   },
   hi: {
-    sectionTitle: '📜 शास्त्रीय सूत्र पाठ (केवल चीनी ऑडियो ∞)',
+    sectionTitle: '📜 शास्त्रीय सूत्र पाठ ∞',
     chineseOnlyNotice: 'नोट: सूत्र पाठ केवल शास्त्रीय/पारंपरिक चीनी ऑडियो और समायोज्य लकड़ी की ताल में उपलब्ध है।',
     defaultOffLabel: 'डिफ़ॉल्ट रूप से बंद',
     volumeLabel: 'आवाज़',
@@ -742,7 +742,7 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     collapseBtnLabel: 'बंद करें',
   },
   vi: {
-    sectionTitle: '📜 Tụng Kinh Cổ Điển (Chỉ âm thanh tiếng Trung ∞)',
+    sectionTitle: '📜 Tụng Kinh Cổ Điển ∞',
     chineseOnlyNotice: 'Lưu ý: Kinh văn chỉ có âm thanh tụng bằng tiếng Trung cổ điển/phồn thể với nhịp mõ tùy chỉnh.',
     defaultOffLabel: 'Mặc định tắt',
     volumeLabel: 'Âm lượng',
@@ -761,7 +761,7 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
     collapseBtnLabel: 'Xong',
   },
   th: {
-    sectionTitle: '📜 เสียงสวดพระสูตร (เฉพาะภาษาจีน ∞)',
+    sectionTitle: '📜 เสียงสวดพระสูตร ∞',
     chineseOnlyNotice: 'หมายเหตุ: เสียงสวดมีเฉพาะภาษาจีนโบราณ/ตัวเต็ม พร้อมปรับจังหวะเคาะไม้ได้',
     defaultOffLabel: 'ปิดเป็นค่าเริ่มต้น',
     volumeLabel: 'เสียง',

@@ -250,7 +250,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
     : 0;
 
   const handleSavePreset = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     onSavePreset(presetName.trim().slice(0, 28));
     onClose();
   };
@@ -258,7 +258,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
   const handleDownloadAllOffline = async () => {
     if (downloadingAllRef.current || downloadingAll) return;
     downloadingAllRef.current = true;
-    Haptics.selectionAsync().catch(() => {});
+    void Haptics.selectionAsync().catch(() => {});
     setDownloadingAll(true);
     setDownloadAllProgress(
       isHant ? '準備下載...' : isZh ? '准备下载...' : tx(language, "Downloading...")
@@ -291,9 +291,12 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
             refreshedIds.push(track.id as ScriptureTrackId);
           }
         }
+        const expectedCount = targetTracks.length || totalTracksCount;
         setCachedTracks(refreshedIds);
         setDownloadAllProgress(
-          txf(language, "✓ All {0} scriptures cached offline", targetTracks.length || totalTracksCount)
+          expectedCount > 0 && refreshedIds.length >= expectedCount
+            ? txf(language, "✓ All {0} scriptures cached offline", refreshedIds.length)
+            : txf(language, "Caching {0}/{1}...", refreshedIds.length, expectedCount)
         );
       } else {
         const count = await downloadAllScripturesForOffline((done, total) => {
@@ -419,7 +422,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
               accessibilityLabel={isHant ? '完成' : isZh ? '完成' : isEs ? 'Listo' : tx(language, 'Done')}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               onPress={() => {
-                Haptics.selectionAsync().catch(() => {});
+                void Haptics.selectionAsync().catch(() => {});
                 onClose();
               }}
               style={[styles.doneBtn, { backgroundColor: safeHexAlpha(colors.primary, '16') }]}
@@ -459,7 +462,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                       accessibilityState={{ checked: active }}
                       accessibilityLabel={`${title} · ${sub}`}
                       onPress={() => {
-                        Haptics.selectionAsync().catch(() => {});
+                        void Haptics.selectionAsync().catch(() => {});
                         onSelectMode(m.id);
                         onClose();
                       }}
@@ -520,7 +523,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                     accessibilityRole="button"
                     accessibilityLabel={isHant ? '多音字注音原文' : isZh ? '多音字注音原文' : tx(language, 'Annotated Text')}
                     onPress={() => {
-                      Haptics.selectionAsync().catch(() => {});
+                      void Haptics.selectionAsync().catch(() => {});
                       onClose();
                       scheduleModalSwap(readerSwapTimerRef, () => onOpenReader(readerTargetTrack), 150);
                     }}
@@ -590,7 +593,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                         accessibilityState={{ selected: active }}
                         accessibilityLabel={tab.label}
                         onPress={() => {
-                          Haptics.selectionAsync().catch(() => {});
+                          void Haptics.selectionAsync().catch(() => {});
                           setTraditionFilter(tab.id);
                         }}
                         style={{
@@ -661,7 +664,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                         accessibilityState={{ checked: active }}
                         accessibilityLabel={getScriptureShortLabel(item, language)}
                         onPress={() => {
-                          Haptics.selectionAsync().catch(() => {});
+                          void Haptics.selectionAsync().catch(() => {});
                           onSelectScripture(item.id);
                         }}
                         style={[
@@ -709,7 +712,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                             accessibilityLabel={isHant ? '多音字注音原文' : isZh ? '多音字注音原文' : tx(language, 'Annotated Text')}
                             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                             onPress={() => {
-                              Haptics.selectionAsync().catch(() => {});
+                              void Haptics.selectionAsync().catch(() => {});
                               onClose();
                               scheduleModalSwap(
                                 readerSwapTimerRef,
@@ -739,7 +742,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                           accessibilityRole="button"
                           accessibilityLabel={`${scriptureUi.volumeLabel} ${safeVolumePct}%`}
                           onPress={() => {
-                            Haptics.selectionAsync().catch(() => {});
+                            void Haptics.selectionAsync().catch(() => {});
                             onCycleScriptureVolume();
                           }}
                           style={[styles.miniPill, { backgroundColor: colors.card, borderColor: colors.border }]}
@@ -753,7 +756,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                           accessibilityState={{ selected: isPreviewingScripture }}
                           accessibilityLabel={isPreviewingScripture ? scriptureUi.stopLabel : scriptureUi.previewLabel}
                           onPress={() => {
-                            Haptics.selectionAsync().catch(() => {});
+                            void Haptics.selectionAsync().catch(() => {});
                             onTogglePreviewScripture();
                           }}
                           style={[
@@ -781,7 +784,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                             accessibilityState={{ selected: active }}
                             accessibilityLabel={tempoLabel}
                             onPress={() => {
-                              Haptics.selectionAsync().catch(() => {});
+                              void Haptics.selectionAsync().catch(() => {});
                               onSelectMokugyoTempo(opt.id);
                             }}
                             style={[
@@ -817,7 +820,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                               accessibilityState={{ selected: active }}
                               accessibilityLabel={rateLabel}
                               onPress={() => {
-                                Haptics.selectionAsync().catch(() => {});
+                                void Haptics.selectionAsync().catch(() => {});
                                 onSelectScriptureRate(rate);
                               }}
                               style={[
@@ -866,7 +869,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                             accessibilityState={{ selected: active }}
                             accessibilityLabel={timerLabel}
                             onPress={() => {
-                              Haptics.selectionAsync().catch(() => {});
+                              void Haptics.selectionAsync().catch(() => {});
                               onSelectSleepTimer(opt.id);
                             }}
                             style={[
@@ -905,7 +908,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                         accessibilityState={{ selected: active }}
                         accessibilityLabel={scLabel}
                         onPress={() => {
-                          Haptics.selectionAsync().catch(() => {});
+                          void Haptics.selectionAsync().catch(() => {});
                           onSelectBackgroundSound(sc.id);
                         }}
                         style={[
@@ -949,7 +952,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                             accessibilityState={{ selected: active }}
                             accessibilityLabel={dialectLabel}
                             onPress={() => {
-                              Haptics.selectionAsync().catch(() => {});
+                              void Haptics.selectionAsync().catch(() => {});
                               onSelectVoiceDialect(d.id);
                             }}
                             style={[
