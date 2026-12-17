@@ -652,7 +652,10 @@ export const CheckInCard: React.FC = React.memo(() => {
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={modalMode === 'weightPicker' ? styles.pickerOverlay : styles.modalOverlay}
+          style={[
+            modalMode === 'weightPicker' ? styles.pickerOverlay : styles.modalOverlay,
+            { paddingLeft: insets.left, paddingRight: insets.right },
+          ]}
         >
           <Pressable
             accessible={false}
@@ -1210,7 +1213,7 @@ export const CheckInCard: React.FC = React.memo(() => {
           supportedOrientations={ALL_MODAL_ORIENTATIONS}
           onRequestClose={() => {}}
         >
-          <View style={styles.unfreezeOverlay}>
+          <View style={[styles.unfreezeOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
             {/* Ice Block Stage */}
             {unfreezeStage === 'ice' && (
               <Animated.View

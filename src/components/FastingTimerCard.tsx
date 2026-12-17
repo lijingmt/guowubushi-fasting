@@ -545,7 +545,17 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
           supportedOrientations={ALL_MODAL_ORIENTATIONS}
           onRequestClose={() => setShowBackfillModal(false)}
         >
-          <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: rs(20) }}>
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: 'rgba(17,23,21,0.58)',
+              justifyContent: 'center',
+              alignItems: 'center',
+              padding: rs(20),
+              paddingLeft: Math.max(rs(20), insets.left),
+              paddingRight: Math.max(rs(20), insets.right),
+            }}
+          >
             <Pressable
               accessible={false}
               style={StyleSheet.absoluteFill}
@@ -693,7 +703,17 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
           supportedOrientations={ALL_MODAL_ORIENTATIONS}
           onRequestClose={() => setShowEditActiveModal(false)}
         >
-          <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: rs(20) }}>
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: 'rgba(17,23,21,0.58)',
+              justifyContent: 'center',
+              alignItems: 'center',
+              padding: rs(20),
+              paddingLeft: Math.max(rs(20), insets.left),
+              paddingRight: Math.max(rs(20), insets.right),
+            }}
+          >
             <Pressable
               accessible={false}
               style={StyleSheet.absoluteFill}
@@ -1036,7 +1056,15 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
       supportedOrientations={ALL_MODAL_ORIENTATIONS}
       onRequestClose={onClose}
     >
-      <View style={styles.modalOverlay}>
+      <View
+        style={[
+          styles.modalOverlay,
+          {
+            paddingLeft: Math.max(rs(20), insets.left),
+            paddingRight: Math.max(rs(20), insets.right),
+          },
+        ]}
+      >
         <Pressable
           accessible={false}
           style={StyleSheet.absoluteFill}
@@ -1313,7 +1341,15 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
       supportedOrientations={ALL_MODAL_ORIENTATIONS}
       onRequestClose={handleClose}
     >
-      <View style={styles.modalOverlay}>
+      <View
+        style={[
+          styles.modalOverlay,
+          {
+            paddingLeft: Math.max(rs(20), insets.left),
+            paddingRight: Math.max(rs(20), insets.right),
+          },
+        ]}
+      >
         <Pressable
           accessible={false}
           style={StyleSheet.absoluteFill}

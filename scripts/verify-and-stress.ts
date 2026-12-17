@@ -25525,6 +25525,29 @@ async function main() {
     }
   );
 
+  // 518. 100% Component Modal Landscape Safe-Area Insets Invariant (All 19 Modal Components)
+  await runSection(
+    '518. 100% Component Modal Landscape Safe-Area Insets Invariant (All 19 Modal Components)',
+    async () => {
+      const compDir = path.join(process.cwd(), 'src/components');
+      const modalComps = fs
+        .readdirSync(compDir)
+        .filter((f) => f.endsWith('.tsx'))
+        .sort()
+        .filter((f) => /<Modal\b/.test(fs.readFileSync(path.join(compDir, f), 'utf8')));
+      const missing: string[] = [];
+      for (const f of modalComps) {
+        const src = fs.readFileSync(path.join(compDir, f), 'utf8');
+        if (!src.includes('insets.left') || !src.includes('insets.right')) {
+          missing.push(f);
+        }
+      }
+      assert.strictEqual(modalComps.length, 19, `Expected 19 modal components, found ${modalComps.length}`);
+      assert.deepStrictEqual(missing, [], `Modal components missing insets.left/right: ${missing.join(', ')}`);
+      console.log(`   -> Verified landscape insets.left/right across all ${modalComps.length} modal components`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

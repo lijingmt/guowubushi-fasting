@@ -525,7 +525,15 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowTierModal(false)}
       >
-        <View style={styles.modalOverlay}>
+        <View
+          style={[
+            styles.modalOverlay,
+            {
+              paddingLeft: Math.max(rs(18), insets.left),
+              paddingRight: Math.max(rs(18), insets.right),
+            },
+          ]}
+        >
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
@@ -902,7 +910,15 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowStageModal(false)}
       >
-        <View style={styles.modalOverlay}>
+        <View
+          style={[
+            styles.modalOverlay,
+            {
+              paddingLeft: Math.max(rs(18), insets.left),
+              paddingRight: Math.max(rs(18), insets.right),
+            },
+          ]}
+        >
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
