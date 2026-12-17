@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
@@ -22,6 +22,7 @@ import { getQiZhengHourSnapshot } from '../utils/qizheng';
 import { fs, rs, vs } from '../theme/responsive';
 import { tx, txf } from '../i18n/uiPhrasebook';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
+import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 
 interface SundialCompassCardProps {
   onOpenFastingTimer: () => void;
@@ -80,6 +81,9 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
   const [selectedStageId, setSelectedStageId] = useState<PhysiologicalStageId>('digestion');
   const [pauseDays, setPauseDays] = useState<1 | 3 | 7>(1);
   const [pauseReason, setPauseReason] = useState<PauseReason>('social');
+  const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => clearModalSwapTimer(modalSwapTimerRef), []);
 
   useForegroundInterval(() => setNow(new Date()), 30000);
 
@@ -134,14 +138,12 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
     if (!canActivatePausePassThisMonth) {
       Haptics.selectionAsync();
       setShowTierModal(false);
-      openProStore(
-        isZh
-          ? '本月免费护航暂停券已使用 1 次，升级全享 Pro 可每月不限次数守护连胜'
-          : isEs
-          ? 'Ya usaste tu pase de pausa gratis de este mes. Mejora a NoonFast Pro para tener pases ilimitados.'
-          : tx(language, "You used your 1 free Pause Pass this month. Upgrade to NoonFast Pro for unlimited monthly passes."),
-        'pro'
-      );
+      const msg = isZh
+        ? '本月免费护航暂停券已使用 1 次，升级全享 Pro 可每月不限次数守护连胜'
+        : isEs
+        ? 'Ya usaste tu pase de pausa gratis de este mes. Mejora a NoonFast Pro para tener pases ilimitados.'
+        : tx(language, "You used your 1 free Pause Pass this month. Upgrade to NoonFast Pro for unlimited monthly passes.");
+      scheduleModalSwap(modalSwapTimerRef, () => openProStore(msg, 'pro'));
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -536,6 +538,8 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                     </Text>
                     <View style={{ flexDirection: 'row', gap: rs(8) }}>
                       <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel={`${isZh ? '止食' : isEs ? 'Fin' : tx(language, "Cutoff")}: ${formatClockHour(settings.customCutoffHour ?? FASTING_TIERS[currentTierId].cutoffHour, isZh, false)}`}
                         style={{
                           flex: 1,
                           paddingVertical: vs(7),
@@ -549,14 +553,12 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                           Haptics.selectionAsync();
                           if (!isProUnlocked) {
                             setShowTierModal(false);
-                            openProStore(
-                              isZh
-                                ? '自定义每日止食时刻与任意断食窗口属于全享 Pro 权益'
-                                : isEs
-                                ? 'La ventana diaria personalizada requiere NoonFast Pro.'
-                                : tx(language, "Custom daily cutoff & fasting window require NoonFast Pro."),
-                              'pro'
-                            );
+                            const msg = isZh
+                              ? '自定义每日止食时刻与任意断食窗口属于全享 Pro 权益'
+                              : isEs
+                              ? 'La ventana diaria personalizada requiere NoonFast Pro.'
+                              : tx(language, "Custom daily cutoff & fasting window require NoonFast Pro.");
+                            scheduleModalSwap(modalSwapTimerRef, () => openProStore(msg, 'pro'));
                             return;
                           }
                           const cur = settings.customCutoffHour ?? FASTING_TIERS[currentTierId].cutoffHour;
@@ -573,6 +575,8 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                         </Text>
                       </TouchableOpacity>
                       <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel={`${isZh ? '时长' : isEs ? 'Meta' : tx(language, "Fast")}: ${settings.customFastingHours ?? FASTING_TIERS[currentTierId].fastingHours}h`}
                         style={{
                           flex: 1,
                           paddingVertical: vs(7),
@@ -586,14 +590,12 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                           Haptics.selectionAsync();
                           if (!isProUnlocked) {
                             setShowTierModal(false);
-                            openProStore(
-                              isZh
-                                ? '自定义每日止食时刻与任意断食窗口属于全享 Pro 权益'
-                                : isEs
-                                ? 'La ventana diaria personalizada requiere NoonFast Pro.'
-                                : tx(language, "Custom daily cutoff & fasting window require NoonFast Pro."),
-                              'pro'
-                            );
+                            const msg = isZh
+                              ? '自定义每日止食时刻与任意断食窗口属于全享 Pro 权益'
+                              : isEs
+                              ? 'La ventana diaria personalizada requiere NoonFast Pro.'
+                              : tx(language, "Custom daily cutoff & fasting window require NoonFast Pro.");
+                            scheduleModalSwap(modalSwapTimerRef, () => openProStore(msg, 'pro'));
                             return;
                           }
                           const curLen = settings.customFastingHours ?? FASTING_TIERS[currentTierId].fastingHours;

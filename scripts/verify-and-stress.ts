@@ -8221,6 +8221,40 @@ async function main() {
     assert.ok(mealsTabCount >= 4, `Expected >= 4 tabular-nums styles in MealsScreen, got ${mealsTabCount}`);
   });
 
+  await runSection('142. SundialCompassCard iOS Modal-Swap Safety + WelcomeScreen & ShichenNavigator A11y/Safe-Area', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const sundialSrc = fs.readFileSync(path.join(rootDir, 'src/components/SundialCompassCard.tsx'), 'utf8');
+    assert.ok(
+      !/setShowTierModal\(false\);\s*openProStore\(/.test(sundialSrc),
+      'SundialCompassCard contains unsafe synchronous setShowTierModal(false) -> openProStore() swap'
+    );
+    const sundialSwaps = (sundialSrc.match(/scheduleModalSwap\(modalSwapTimerRef,\s*\(\)\s*=>\s*openProStore\(/g) || []).length;
+    assert.ok(sundialSwaps >= 3, `Expected >= 3 scheduleModalSwap openProStore guards in SundialCompassCard, got ${sundialSwaps}`);
+    assert.ok(sundialSrc.includes('clearModalSwapTimer(modalSwapTimerRef)'), 'SundialCompassCard missing clearModalSwapTimer cleanup');
+
+    const welcomeSrc = fs.readFileSync(path.join(rootDir, 'src/components/WelcomeScreen.tsx'), 'utf8');
+    assert.ok(welcomeSrc.includes('useSafeAreaInsets') && welcomeSrc.includes('insets.top') && welcomeSrc.includes('insets.bottom'), 'WelcomeScreen missing safe-area insets');
+    assert.ok(
+      welcomeSrc.includes('accessibilityRole="radio"') &&
+      welcomeSrc.includes('accessibilityRole="tablist"') &&
+      welcomeSrc.includes('accessibilityRole="tab"') &&
+      welcomeSrc.includes('accessibilityRole="checkbox"') &&
+      welcomeSrc.includes('accessibilityRole="button"'),
+      'WelcomeScreen missing radio/tablist/tab/checkbox/button VoiceOver roles'
+    );
+    assert.ok(welcomeSrc.includes("fontVariant: ['tabular-nums']"), 'WelcomeScreen missing tabular-nums on schedule slot time');
+
+    const shichenSrc = fs.readFileSync(path.join(rootDir, 'src/components/ShichenNavigatorCard.tsx'), 'utf8');
+    assert.ok(
+      shichenSrc.includes('accessibilityRole="tablist"') &&
+      shichenSrc.includes('accessibilityRole="tab"') &&
+      shichenSrc.includes('accessibilityRole="switch"') &&
+      shichenSrc.includes('accessibilityState={{ expanded: showAllSlots }}'),
+      'ShichenNavigatorCard missing tablist/tab/switch or expanded a11y'
+    );
+    assert.ok(shichenSrc.includes("fontVariant: ['tabular-nums']"), 'ShichenNavigatorCard missing tabular-nums on timeLabel');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

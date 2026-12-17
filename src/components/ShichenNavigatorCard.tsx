@@ -132,6 +132,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
         </Text>
 
         <View
+          accessibilityRole="tablist"
           style={{
             flexDirection: 'row',
             backgroundColor: colors.backgroundSecondary,
@@ -148,9 +149,13 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
             ] as const
           ).map((opt) => {
             const active = mode === opt.id;
+            const optLabel = isZh ? opt.zh : isEs ? opt.es : tx(language, opt.en);
             return (
               <TouchableOpacity
                 key={opt.id}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={optLabel}
                 onPress={() => handleToggleMode(opt.id)}
                 style={{
                   paddingHorizontal: rs(8),
@@ -167,7 +172,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
                     color: active ? '#FFF' : colors.textSecondary,
                   }}
                 >
-                  {isZh ? opt.zh : isEs ? opt.es : tx(language, opt.en)}
+                  {optLabel}
                 </Text>
               </TouchableOpacity>
             );
@@ -175,6 +180,10 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
         </View>
 
         <TouchableOpacity
+          accessibilityRole="switch"
+          accessibilityState={{ checked: notifEnabled }}
+          accessibilityLabel={isZh ? '时辰提醒开关' : tx(language, '🧭 Shichen To-Do Nav')}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           onPress={() => {
             void handleToggleReminder();
           }}
@@ -254,12 +263,15 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
               }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(6) }}>
-                <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: item.isCurrent ? colors.primary : colors.textSecondary }}>
+                <Text style={{ fontSize: fs(10.5), fontWeight: '700', fontVariant: ['tabular-nums'], color: item.isCurrent ? colors.primary : colors.textSecondary }}>
                   {item.timeLabel}
                   {item.isCurrent ? (isZh ? ' · 当前' : tx(language, " · Now")) : ''}
                   {item.isRerouted ? (isZh ? ' · 新路线' : tx(language, " · Rerouted")) : ''}
                 </Text>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={item.actionLabel}
+                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   onPress={() => {
                     Haptics.selectionAsync();
                     onLaunchAction(item.actionType);
@@ -291,6 +303,9 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
 
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityState={{ checked: isDone }}
+                  accessibilityLabel={isDone ? (isZh ? '已做到' : tx(language, "✅ Done")) : isZh ? '按要求做了' : tx(language, "✅ Did It")}
                   onPress={() => toggleSlotStatus(item.id, 'done')}
                   style={{
                     paddingHorizontal: rs(9),
@@ -307,6 +322,9 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
                 </TouchableOpacity>
 
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityState={{ checked: isMissed }}
+                  accessibilityLabel={isMissed ? (isZh ? '已偏航重算' : tx(language, "⏭ Rerouted")) : isZh ? '没做到' : tx(language, "⏭ Missed")}
                   onPress={() => toggleSlotStatus(item.id, 'missed')}
                   style={{
                     paddingHorizontal: rs(9),
@@ -328,6 +346,14 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
       </View>
 
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityState={{ expanded: showAllSlots }}
+        accessibilityLabel={
+          showAllSlots
+            ? isZh ? '收起，仅看当前重点' : tx(language, "Show Current Focus Only ▴")
+            : isZh ? `展开全天 ${plan.items.length} 个时辰计划` : txf(language, "View All {0} Shichen Steps ▾", plan.items.length)
+        }
+        hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
         onPress={() => {
           Haptics.selectionAsync();
           setShowAllSlots((prev) => !prev);

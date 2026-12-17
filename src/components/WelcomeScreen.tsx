@@ -7,6 +7,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import Svg, { Path as SvgPath, Circle as SvgCircle, Line as SvgLine, Text as SvgText } from 'react-native-svg';
@@ -47,6 +48,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   language,
 }) => {
   const rl = useResponsiveLayout();
+  const insets = useSafeAreaInsets();
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [selectedGoal, setSelectedGoal] = useState<FastingGoal>('mindful_discipline');
   const [selectedTier, setSelectedTier] = useState<FastingTier>('intermediate');
@@ -220,7 +222,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             width: '100%',
             alignSelf: 'center',
             paddingHorizontal: rl.horizontalPadding,
-            ...(rl.isCompactHeight ? { paddingVertical: vs(12) } : {}),
+            paddingTop: Math.max(insets.top + vs(10), rl.isCompactHeight ? vs(12) : vs(22)),
+            paddingBottom: Math.max(vs(24), insets.bottom + vs(14)),
           },
         ]}
         showsVerticalScrollIndicator={false}
@@ -272,9 +275,13 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             >
               {FASTING_GOALS.map((goal) => {
                 const active = selectedGoal === goal.id;
+                const goalLabel = isZh ? goal.titleZh : isEs ? goal.titleEs : tx(language, goal.titleEn);
                 return (
                   <TouchableOpacity
                     key={goal.id}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={goalLabel}
                     style={[
                       styles.optionCard,
                       rl.isDualColumn && { width: rl.columnWidth },
@@ -289,7 +296,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     <Text style={styles.optionIcon}>{goal.icon}</Text>
                     <View style={styles.optionBody}>
                       <Text style={[styles.optionTitle, { color: colors.text }]}>
-                        {isZh ? goal.titleZh : isEs ? goal.titleEs : tx(language, goal.titleEn)}
+                        {goalLabel}
                       </Text>
                       <Text style={[styles.optionSub, { color: colors.textSecondary }]}>
                         {isZh ? goal.subtitleZh : isEs ? goal.subtitleEs : tx(language, goal.subtitleEn)}
@@ -303,7 +310,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary, alignSelf: 'flex-start', marginBottom: vs(8) }}>
               {isZh ? '偏好界面与修行风格' : isEs ? 'Estilo de Interfaz' : tx(language, "Preferred Style")}
             </Text>
-            <View style={{ flexDirection: 'row', gap: rl.isDualColumn ? rl.hingeGutter : rs(8), width: '100%', marginBottom: vs(14) }}>
+            <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rl.isDualColumn ? rl.hingeGutter : rs(8), width: '100%', marginBottom: vs(14) }}>
               {([
                 {
                   id: 'eastern_zen' as const,
@@ -327,9 +334,13 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 },
               ]).map((p) => {
                 const active = selectedPersona === p.id;
+                const styleLabel = isZh ? p.zh : isEs ? p.es : tx(language, p.en);
                 return (
                   <TouchableOpacity
                     key={p.id}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={styleLabel}
                     onPress={() => {
                       Haptics.selectionAsync();
                       setSelectedPersona(p.id);
@@ -346,7 +357,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), marginBottom: vs(4) }}>
                       <ZenIcon name={p.icon} size={16} color={active ? colors.primary : colors.textSecondary} />
                       <Text style={{ fontSize: fs(13), fontWeight: '800', color: active ? colors.primary : colors.text }}>
-                        {isZh ? p.zh : isEs ? p.es : tx(language, p.en)}
+                        {styleLabel}
                       </Text>
                     </View>
                     <Text style={{ fontSize: fs(11), color: colors.textSecondary, lineHeight: fs(15) }}>
@@ -358,6 +369,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             </View>
 
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '下一步：选择断食阶梯' : isEs ? 'Siguiente: Elegir Ritmo' : tx(language, "Next: Pick Rhythm")}
               style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -388,9 +401,13 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               {(['beginner', 'intermediate', 'classic'] as FastingTier[]).map((tierId) => {
                 const tier = FASTING_TIERS[tierId];
                 const active = selectedTier === tierId;
+                const tierLabel = isZh ? `${tier.nameZh} · ${tier.windowZh}` : isEs ? `${tier.nameEs} · ${tier.windowEs}` : `${tx(language, tier.nameEn)} · ${tx(language, tier.windowEn)}`;
                 return (
                   <TouchableOpacity
                     key={tierId}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={tierLabel}
                     style={[
                       styles.tierCard,
                       {
@@ -406,7 +423,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   >
                     <View style={styles.tierHeader}>
                       <Text style={[styles.optionTitle, { color: colors.text }]}>
-                        {isZh ? `${tier.nameZh} · ${tier.windowZh}` : isEs ? `${tier.nameEs} · ${tier.windowEs}` : `${tx(language, tier.nameEn)} · ${tx(language, tier.windowEn)}`}
+                        {tierLabel}
                       </Text>
                       <View style={[styles.ratioBadge, { backgroundColor: colors.primary + '20' }]}>
                         <Text style={[styles.ratioText, { color: colors.primary }]}>{tier.ratio}</Text>
@@ -426,9 +443,13 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), width: '100%', marginBottom: vs(14) }}>
               {ONBOARDING_CHALLENGES.map((item) => {
                 const active = selectedChallenge === item.id;
+                const hurdleLabel = isZh ? item.titleZh : isEs ? item.titleEs : tx(language, item.titleEn);
                 return (
                   <TouchableOpacity
                     key={item.id}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={hurdleLabel}
                     style={{
                       width: '48%',
                       padding: rs(10),
@@ -444,7 +465,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     activeOpacity={0.85}
                   >
                     <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: active ? colors.primary : colors.text }} numberOfLines={1}>
-                      {item.icon} {isZh ? item.titleZh : isEs ? item.titleEs : tx(language, item.titleEn)}
+                      {item.icon} {hurdleLabel}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -453,14 +474,21 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
             <View style={styles.navRow}>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '上一步' : isEs ? 'Atrás' : tx(language, "Back")}
                 style={[styles.backBtn, { backgroundColor: colors.divider }]}
-                onPress={() => setStep(1)}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setStep(1);
+                }}
               >
                 <Text style={[styles.backBtnText, { color: colors.text }]}>
                   {isZh ? '上一步' : isEs ? 'Atrás' : tx(language, "Back")}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '下一步：安全确认' : isEs ? 'Siguiente: Seguridad' : tx(language, "Next: Terms")}
                 style={[styles.nextBtn, { backgroundColor: colors.primary }]}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -499,6 +527,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             </View>
 
             <TouchableOpacity
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: agreed }}
+              accessibilityLabel={`${termsCopy.agreeText}${termsCopy.termsLink}`}
               style={styles.checkboxRow}
               onPress={() => {
                 Haptics.selectionAsync();
@@ -527,14 +558,22 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
             <View style={styles.navRow}>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '上一步' : isEs ? 'Atrás' : tx(language, "Back")}
                 style={[styles.backBtn, { backgroundColor: colors.divider }]}
-                onPress={() => setStep(2)}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setStep(2);
+                }}
               >
                 <Text style={[styles.backBtnText, { color: colors.text }]}>
                   {isZh ? '上一步' : isEs ? 'Atrás' : tx(language, "Back")}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !agreed }}
+                accessibilityLabel={isZh ? '生成专属 28 天蓝图' : isEs ? 'Ver Plan de 28 Días' : tx(language, "Build 28-Day Blueprint")}
                 style={[styles.nextBtn, { backgroundColor: agreed ? colors.primary : colors.divider }]}
                 onPress={handleGetStarted}
                 disabled={!agreed}
@@ -604,7 +643,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 </Text>
                 {blueprint.dailySchedule.map((slot) => (
                   <View key={slot.time} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: vs(6), gap: rs(8) }}>
-                    <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary, width: rs(44) }}>{slot.time}</Text>
+                    <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary, width: rs(44), fontVariant: ['tabular-nums'] }}>{slot.time}</Text>
                     <Text style={{ fontSize: fs(13) }}>{slot.icon}</Text>
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
@@ -627,6 +666,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               </View>
 
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '开启我的 28 天节律之旅（免费）' : isEs ? 'Iniciar Plan Gratis (28 Días)' : tx(language, "Start My Free 28-Day Plan")}
                 style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
                 onPress={() => persistOnboardingAndFinish(false)}
               >
@@ -637,6 +678,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
               {showTrialOffer && (
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={isZh ? '免费领 7 天 Pro 体验' : isEs ? 'Prueba Pro 7 días gratis' : tx(language, "🎁 Claim Optional 7-Day Free Pro Trial ›")}
                   style={styles.skipTrialBtn}
                   onPress={() => persistOnboardingAndFinish(true)}
                 >
@@ -652,7 +695,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
       {showTerms && (
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>{termsCopy.termsTitle}</Text>
             <ScrollView style={styles.modalScroll} showsVerticalScrollIndicator={false}>
               {termsCopy.terms.map((section) => (
@@ -663,8 +706,13 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               ))}
             </ScrollView>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '关闭' : isEs ? 'Cerrar' : tx(language, "Close")}
               style={[styles.modalCloseButton, { backgroundColor: colors.primary }]}
-              onPress={() => setShowTerms(false)}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setShowTerms(false);
+              }}
             >
               <Text style={styles.modalCloseButtonText}>{isZh ? '关闭' : isEs ? 'Cerrar' : tx(language, "Close")}</Text>
             </TouchableOpacity>
