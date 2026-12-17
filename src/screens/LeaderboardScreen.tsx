@@ -163,7 +163,9 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
         </View>
 
         <View style={styles.valueContainer}>
-          <Text style={[styles.valueText, { color: colors.text }]}>{valueLabel}</Text>
+          <Text style={[styles.valueText, { color: colors.text }]} numberOfLines={1}>
+            {valueLabel}
+          </Text>
           {!isNarrowCover && (
             <View style={[styles.curvePill, { backgroundColor: safeHexAlpha(primaryHex, '14') }]}>
               <Text style={[styles.curveChevron, { color: colors.primary }]}>📈 ›</Text>
@@ -178,10 +180,19 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
                 accessibilityRole="button"
                 accessibilityLabel={`${friendStatsLabel} ${fullDisplayName}`}
                 hitSlop={ACTION_HIT_SLOP}
-                style={[styles.actionButton, { backgroundColor: safeHexAlpha(primaryHex, '20') }]}
+                style={[
+                  styles.actionButton,
+                  isNarrowCover && { paddingHorizontal: rs(7) },
+                  { backgroundColor: safeHexAlpha(primaryHex, '20') },
+                ]}
                 onPress={() => onViewFriend(entry, fullDisplayName)}
               >
-                <Text style={[styles.actionText, { color: colors.primary }]}>
+                <Text
+                  style={[styles.actionText, { color: colors.primary }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                >
                   {friendStatsLabel}
                 </Text>
               </TouchableOpacity>
@@ -194,6 +205,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
                 hitSlop={ACTION_HIT_SLOP}
                 style={[
                   styles.actionButton,
+                  isNarrowCover && { paddingHorizontal: rs(7) },
                   { backgroundColor: isRequestSent ? colors.backgroundSecondary : safeHexAlpha(successHex, '20', '#2E7D32') },
                 ]}
                 onPress={() => onAddFriend(entry)}
@@ -203,6 +215,9 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
                     styles.actionText,
                     { color: isRequestSent ? colors.textSecondary : colors.success },
                   ]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
                 >
                   {isRequestSent ? '✓' : addAsFriendLabel}
                 </Text>
@@ -564,6 +579,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
 
   const prefetchNeighborCurves = useCallback(
     (index: number) => {
+      if (!social.isConnected) return;
       const neighborIds = getAdjacentPractitionerPrefetchIds(
         filteredRows,
         index,
@@ -598,7 +614,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       const isNotFound =
         Object.prototype.hasOwnProperty.call(social.statsNotFoundMap, targetUid) &&
         Boolean(social.statsNotFoundMap[targetUid]);
-      if (targetUid && targetUid !== social.userId && !hasStats && !isNotFound) {
+      if (social.isConnected && targetUid && targetUid !== social.userId && !hasStats && !isNotFound) {
         social.getFriendStats(targetUid);
       }
       const idx = filteredRows.findIndex((r) => r.entry.userId === targetUid);
@@ -623,7 +639,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       const isNotFound =
         Object.prototype.hasOwnProperty.call(social.statsNotFoundMap, nextUid) &&
         Boolean(social.statsNotFoundMap[nextUid]);
-      if (nextUid && nextUid !== social.userId && !hasStats && !isNotFound) {
+      if (social.isConnected && nextUid && nextUid !== social.userId && !hasStats && !isNotFound) {
         social.getFriendStats(nextUid);
       }
       prefetchNeighborCurves(nextIdx);
@@ -876,7 +892,10 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
               </Text>
               {social.friendRequests.map((req) => (
                 <View key={req.id} style={styles.friendRequestRow}>
-                  <Text style={[styles.friendRequestName, { color: colors.text }]}>
+                  <Text
+                    style={[styles.friendRequestName, { color: colors.text, marginRight: rs(8) }]}
+                    numberOfLines={1}
+                  >
                     {resolvePractitionerName(req.fromNickname, req.fromUserId, language)}
                   </Text>
                   <View style={styles.friendRequestButtons}>
@@ -890,7 +909,9 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                         void Promise.resolve(social.respondToFriendRequest(req.id, req.fromUserId, true)).catch(() => {});
                       }}
                     >
-                      <Text style={styles.friendRequestBtnText}>{t.accept}</Text>
+                      <Text style={styles.friendRequestBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                        {t.accept}
+                      </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       accessibilityRole="button"
@@ -902,7 +923,9 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                         void Promise.resolve(social.respondToFriendRequest(req.id, req.fromUserId, false)).catch(() => {});
                       }}
                     >
-                      <Text style={styles.friendRequestBtnText}>{t.reject}</Text>
+                      <Text style={styles.friendRequestBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                        {t.reject}
+                      </Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -1056,7 +1079,13 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         ]}
       >
         <View style={styles.myProfileRow}>
-          <View style={[styles.myAvatarCircle, { backgroundColor: myProfileDisplay.visual.bgColor }]}>
+          <View
+            style={[
+              styles.myAvatarCircle,
+              rl.isNarrowCover && { width: rs(32), height: rs(32), borderRadius: rs(16), marginRight: rs(8) },
+              { backgroundColor: myProfileDisplay.visual.bgColor },
+            ]}
+          >
             <Text style={[styles.myAvatarInitial, { color: myProfileDisplay.visual.textColor }]}>
               {myProfileDisplay.visual.initial}
             </Text>
@@ -1083,7 +1112,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                 </View>
               )}
             </View>
-            <Text style={[styles.myRankSubLabel, { color: colors.textSecondary }]}>
+            <Text style={[styles.myRankSubLabel, { color: colors.textSecondary }]} numberOfLines={1}>
               {t.yourRank}:{' '}
               <Text style={{ color: myDisplayRow ? colors.primary : colors.textSecondary, fontWeight: '700' }}>
                 {myDisplayRow ? `#${myDisplayRow.rank}` : t.notRanked}
@@ -1092,13 +1121,14 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
               {myTopPercent !== null ? ` · ${ui.topPct(myTopPercent)}` : ''}
             </Text>
           </View>
-          <View style={styles.myProfileActions}>
+          <View style={[styles.myProfileActions, rl.isNarrowCover && { maxWidth: '46%', flexShrink: 1 }]}>
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel={myProfileDisplay.hasCustomNickname ? ui.editNickname : ui.setNickname}
               hitSlop={ACTION_HIT_SLOP}
               style={[
                 styles.nicknamePillBtn,
+                rl.isNarrowCover && { paddingHorizontal: rs(7), flexShrink: 1 },
                 {
                   backgroundColor: myProfileDisplay.hasCustomNickname
                     ? colors.backgroundSecondary
@@ -1111,6 +1141,9 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
               onPress={openNicknameModal}
             >
               <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
                 style={[
                   styles.nicknamePillText,
                   {
@@ -1129,10 +1162,16 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                 accessibilityRole="button"
                 accessibilityLabel={ui.jumpToMe}
                 hitSlop={ACTION_HIT_SLOP}
-                style={[styles.jumpPillBtn, { backgroundColor: colors.primary }]}
+                style={[
+                  styles.jumpPillBtn,
+                  rl.isNarrowCover && { paddingHorizontal: rs(7), flexShrink: 1 },
+                  { backgroundColor: colors.primary },
+                ]}
                 onPress={handleJumpToMe}
               >
-                <Text style={styles.jumpPillText}>↓ {ui.jumpToMe}</Text>
+                <Text style={styles.jumpPillText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                  ↓ {ui.jumpToMe}
+                </Text>
               </TouchableOpacity>
             )}
           </View>

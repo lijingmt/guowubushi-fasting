@@ -22002,6 +22002,57 @@ async function main() {
     }
   );
 
+  await runSection(
+    '413. Sprint 321 — Wear OS Target Fasting Hours Parity, Online/Leaderboard Offline Prefetch Guard & Narrow-Cover Leaderboard Fit',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      // 1) Wear OS MainWatchActivity targetDurationHours parity with watchOS
+      const wearMainSrc = fs.readFileSync(
+        path.join(repoRoot, 'android/wear/src/main/java/com/guowu/fasting/wear/MainWatchActivity.kt'),
+        'utf8'
+      );
+      assert.ok(wearMainSrc.includes('private fun resolveStartFastHours(state: WearWatchState): Int'));
+      assert.ok(wearMainSrc.includes('Math.round(state.targetDurationHours).toInt().coerceIn(12, 48)'));
+      assert.ok(wearMainSrc.includes('WearSyncManager.startFasting(this@MainWatchActivity, startHours.toDouble())'));
+      assert.ok(wearMainSrc.includes('if (zh) "开启 ${startHours}h 过午" else "Start ${startHours}h Fast"'));
+      assert.ok(!wearMainSrc.includes('startFasting(this@MainWatchActivity, 16.0)'));
+
+      // 2) OnlineMeditatorsList offline prefetch guard, activity-aware initialMetric & Show All fit
+      const onlineSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/OnlineMeditatorsList.tsx'),
+        'utf8'
+      );
+      assert.ok(onlineSrc.includes('selectedOnlineActivity'));
+      assert.ok(
+        /prefetchNeighborCurves[\s\S]{0,120}if \(!isConnected\) return;/.test(onlineSrc),
+        'OnlineMeditatorsList prefetchNeighborCurves must guard !isConnected'
+      );
+      assert.ok(onlineSrc.includes('if (isConnected && targetUid && targetUid !== userId && !hasStats && !isNotFound)'));
+      assert.ok(onlineSrc.includes('if (isConnected && nextUid && nextUid !== userId && !hasStats && !isNotFound)'));
+      assert.ok(
+        /selectedOnlineActivity === 'fasting'\s*\?\s*'fasting'\s*:\s*selectedOnlineActivity === 'meditation'\s*\?\s*'meditation'/.test(
+          onlineSrc
+        )
+      );
+      assert.ok(/adjustsFontSizeToFit[\s\S]{0,120}styles\.showAllText/.test(onlineSrc));
+
+      // 3) LeaderboardScreen offline curve prefetch guard & narrow-cover fit
+      const lbSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/LeaderboardScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        /prefetchNeighborCurves[\s\S]{0,120}if \(!social\.isConnected\) return;/.test(lbSrc),
+        'LeaderboardScreen prefetchNeighborCurves must guard !social.isConnected'
+      );
+      assert.ok(lbSrc.includes('if (social.isConnected && targetUid && targetUid !== social.userId && !hasStats && !isNotFound)'));
+      assert.ok(lbSrc.includes('if (social.isConnected && nextUid && nextUid !== social.userId && !hasStats && !isNotFound)'));
+      assert.ok(lbSrc.includes('styles.friendRequestBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}'));
+      assert.ok(lbSrc.includes("rl.isNarrowCover && { maxWidth: '46%', flexShrink: 1 }"));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

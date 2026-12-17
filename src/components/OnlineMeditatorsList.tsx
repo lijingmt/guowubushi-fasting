@@ -35,6 +35,7 @@ export const OnlineMeditatorsList: React.FC = () => {
   const { colors, t, language, isDarkMode } = useApp();
   const {
     userId,
+    isConnected,
     friends,
     onlineUsers,
     getFriendStats,
@@ -188,6 +189,7 @@ export const OnlineMeditatorsList: React.FC = () => {
 
   const prefetchNeighborCurves = useCallback(
     (centerIdx: number) => {
+      if (!isConnected) return;
       const uids = getAdjacentPractitionerPrefetchIds(
         cardRows,
         centerIdx,
@@ -199,7 +201,7 @@ export const OnlineMeditatorsList: React.FC = () => {
         getFriendStats(uid);
       }
     },
-    [cardRows, userId, friendStatsMap, statsNotFoundMap, getFriendStats]
+    [cardRows, userId, isConnected, friendStatsMap, statsNotFoundMap, getFriendStats]
   );
 
   const selectedCardIndex = useMemo(
@@ -213,6 +215,14 @@ export const OnlineMeditatorsList: React.FC = () => {
   const activeSelectedRow =
     selectedCardIndex >= 0 ? cardRows[selectedCardIndex] : selectedRow;
 
+  const selectedOnlineActivity = useMemo(
+    () =>
+      activeSelectedRow
+        ? resolvedRows.find((r) => r.user.id === activeSelectedRow.entry.userId)?.user.activity
+        : undefined,
+    [activeSelectedRow, resolvedRows]
+  );
+
   const handleSelectOnlineUser = useCallback(
     (idx: number) => {
       const row = cardRows[idx];
@@ -225,14 +235,14 @@ export const OnlineMeditatorsList: React.FC = () => {
       const isNotFound =
         Object.prototype.hasOwnProperty.call(statsNotFoundMap, targetUid) &&
         Boolean(statsNotFoundMap[targetUid]);
-      if (targetUid && targetUid !== userId && !hasStats && !isNotFound) {
+      if (isConnected && targetUid && targetUid !== userId && !hasStats && !isNotFound) {
         getFriendStats(targetUid);
       }
       setSelectedRow(row);
       setCardVisible(true);
       prefetchNeighborCurves(idx);
     },
-    [cardRows, userId, friendStatsMap, statsNotFoundMap, getFriendStats, prefetchNeighborCurves]
+    [cardRows, userId, isConnected, friendStatsMap, statsNotFoundMap, getFriendStats, prefetchNeighborCurves]
   );
 
   const handleStepCard = useCallback(
@@ -249,12 +259,12 @@ export const OnlineMeditatorsList: React.FC = () => {
       const isNotFound =
         Object.prototype.hasOwnProperty.call(statsNotFoundMap, nextUid) &&
         Boolean(statsNotFoundMap[nextUid]);
-      if (nextUid && nextUid !== userId && !hasStats && !isNotFound) {
+      if (isConnected && nextUid && nextUid !== userId && !hasStats && !isNotFound) {
         getFriendStats(nextUid);
       }
       prefetchNeighborCurves(nextIdx);
     },
-    [selectedCardIndex, cardRows, userId, friendStatsMap, statsNotFoundMap, getFriendStats, prefetchNeighborCurves]
+    [selectedCardIndex, cardRows, userId, isConnected, friendStatsMap, statsNotFoundMap, getFriendStats, prefetchNeighborCurves]
   );
 
   const getElapsedTime = (startedAt: number) => {
@@ -363,7 +373,12 @@ export const OnlineMeditatorsList: React.FC = () => {
                   },
                 ]}
               >
-                <Text style={[styles.showAllText, { color: colors.primary }]}>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  style={[styles.showAllText, { color: colors.primary }]}
+                >
                   {showAllLabel}
                 </Text>
               </TouchableOpacity>
@@ -376,7 +391,11 @@ export const OnlineMeditatorsList: React.FC = () => {
         visible={cardVisible}
         row={activeSelectedRow}
         initialMetric={
-          activeSelectedRow?.entry.fastingDaysThisYear && !activeSelectedRow?.entry.meditationMinutesThisYear
+          selectedOnlineActivity === 'fasting'
+            ? 'fasting'
+            : selectedOnlineActivity === 'meditation'
+            ? 'meditation'
+            : activeSelectedRow?.entry.fastingDaysThisYear && !activeSelectedRow?.entry.meditationMinutesThisYear
             ? 'fasting'
             : 'meditation'
         }

@@ -330,7 +330,8 @@ class MainWatchActivity : FragmentActivity() {
               .setNeutralButton(if (zh) "继续" else "Keep", null)
               .show()
           } else {
-            WearSyncManager.startFasting(this@MainWatchActivity, 16.0)
+            val startHours = resolveStartFastHours(st)
+            WearSyncManager.startFasting(this@MainWatchActivity, startHours.toDouble())
           }
         }
       }
@@ -392,11 +393,12 @@ class MainWatchActivity : FragmentActivity() {
       countdownText?.text = WearTimeFormatter.hms(phase.remainingSec)
       stageText?.text = if (zh) phase.stageZh else phase.stageEn
 
+      val startHours = resolveStartFastHours(st)
       primaryFastBtn?.apply {
         text = if (st.isManualFastActive) {
           if (zh) "结束今日过午" else "Complete Fast"
         } else {
-          if (zh) "开启 16h 过午" else "Start 16h Fast"
+          if (zh) "开启 ${startHours}h 过午" else "Start ${startHours}h Fast"
         }
         background = roundedBg(ringArgb, 18)
       }
@@ -820,6 +822,13 @@ class MainWatchActivity : FragmentActivity() {
     cornerRadius = dp(radiusDp).toFloat()
     setColor(argb)
   }
+
+  private fun resolveStartFastHours(state: WearWatchState): Int =
+    if (state.targetDurationHours.isFinite() && state.targetDurationHours > 0.0) {
+      Math.round(state.targetDurationHours).toInt().coerceIn(12, 48)
+    } else {
+      16
+    }
 
   private fun dp(value: Int): Int =
     TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
