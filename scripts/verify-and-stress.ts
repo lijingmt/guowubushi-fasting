@@ -12495,7 +12495,7 @@ async function main() {
     assert.ok(
       audioSrc.includes('deactivationWorkItem') &&
       audioSrc.includes('isPaused') &&
-      audioSrc.includes('size.intValue > 1024') &&
+      audioSrc.includes('size.intValue >= 16384') &&
       audioSrc.includes('error == nil'),
       'WatchAudioManager.swift missing deactivationWorkItem, isPaused, size.intValue > 1024, or error == nil check'
     );
@@ -15355,7 +15355,7 @@ async function main() {
       /func toggleMute\(\)[\s\S]*ambientPlayer == nil[\s\S]*playRemoteCachedScripture\(currentSound/.test(
         watchAudioSrc
       ) &&
-        /do \{\s*try FileManager\.default\.moveItem\(at: tmpURL, to: localURL\)\s*startLocalPlayer\(localURL\)\s*\}/.test(
+        /do \{\s*try FileManager\.default\.moveItem\(at: tmpURL, to: localURL\)\s*startLocalPlayer\(localURL(?:,\s*false)?\)\s*\}/.test(
           watchAudioSrc
         ),
       'ios/GuowuWatch/WatchAudioManager.swift missing unmute remote-chant recovery or guarded moveItem'
@@ -21324,6 +21324,31 @@ async function main() {
       assert.ok(intlSrc.includes('textsFetched: hasRemoteTexts'));
       assert.ok(intlSrc.includes('if (res?.textsFetched) refreshedIntlLangs.add(lang);'));
       assert.ok(intlSrc.includes('if (remote.textsFetched) {'));
+    }
+  );
+
+  await runSection(
+    '397. Sprint 305 — WatchAudioManager Captive-Portal/Corrupt Self-Healing & Bump-Version Settings Sync',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const watchAudioSrc = fs.readFileSync(
+        path.join(repoRoot, 'ios/GuowuWatch/WatchAudioManager.swift'),
+        'utf8'
+      );
+      assert.ok(watchAudioSrc.includes('text/html') && watchAudioSrc.includes('application/json'));
+      assert.ok(watchAudioSrc.includes('size.intValue >= 16384'));
+      assert.ok(watchAudioSrc.includes('startLocalPlayer(localURL, false)'));
+      assert.ok(watchAudioSrc.includes('startRemoteDownload?()'));
+
+      const bumpSrc = fs.readFileSync(
+        path.join(repoRoot, 'scripts/bump-version.js'),
+        'utf8'
+      );
+      assert.ok(
+        bumpSrc.includes("src/screens/SettingsScreen.tsx") &&
+          bumpSrc.includes("Constants\\.expoConfig\\?\\.version")
+      );
     }
   );
 

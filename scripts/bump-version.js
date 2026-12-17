@@ -113,6 +113,15 @@ if (fs.existsSync(path.join(root, foodScannerPath))) {
   writeText(foodScannerPath, foodScanner);
 }
 
+const settingsScreenPath = 'src/screens/SettingsScreen.tsx';
+if (fs.existsSync(path.join(root, settingsScreenPath))) {
+  const settingsScreen = readText(settingsScreenPath).replace(
+    /(Constants\.expoConfig\?\.version\s*\|\|\s*')([0-9]+\.[0-9]+\.[0-9]+)(')/,
+    `$1${version}$3`
+  );
+  writeText(settingsScreenPath, settingsScreen);
+}
+
 if (bumpType) {
   console.log(`Version bumped ${currentVersion} -> ${version}`);
   console.log(`Android versionCode ${currentAndroidVersionCode} -> ${androidVersionCode}`);

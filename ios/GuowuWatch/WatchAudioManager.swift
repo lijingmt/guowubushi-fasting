@@ -149,7 +149,11 @@ final class WatchAudioManager: NSObject, ObservableObject {
     }
   }
 
-  private func playRemoteCachedScripture(_ sound: WatchAmbientSound, expectedGeneration: UInt64) {
+  private func playRemoteCachedScripture(
+    _ sound: WatchAmbientSound,
+    expectedGeneration: UInt64,
+    allowCorruptRetry: Bool = true
+  ) {
     guard let cacheName = sound.remoteCacheFileName,
           let urlStr = sound.remoteURLString,
           let remoteURL = URL(string: urlStr),
@@ -157,7 +161,9 @@ final class WatchAudioManager: NSObject, ObservableObject {
       return
     }
     let localURL = cacheDir.appendingPathComponent(cacheName)
-    let startLocalPlayer: (URL) -> Void = { [weak self] fileURL in
+    var startRemoteDownload: (() -> Void)?
+
+    let startLocalPlayer: (URL, Bool) -> Void = { [weak self] fileURL, retryOnFailure in
       DispatchQueue.main.async {
         guard let self,
               self.isSessionPlaying,
@@ -177,36 +183,56 @@ final class WatchAudioManager: NSObject, ObservableObject {
           self.ambientPlayer = player
         } else {
           try? FileManager.default.removeItem(at: fileURL)
+          if retryOnFailure {
+            startRemoteDownload?()
+          }
         }
       }
     }
-    if FileManager.default.fileExists(atPath: localURL.path) {
-      startLocalPlayer(localURL)
-      return
-    }
-    let task = URLSession.shared.downloadTask(with: remoteURL) { [weak self] tmpURL, response, error in
-      DispatchQueue.main.async {
-        if let self, self.sessionGeneration == expectedGeneration {
-          self.activeDownloadTask = nil
-        }
-      }
-      guard error == nil,
-            let http = response as? HTTPURLResponse,
-            (200...299).contains(http.statusCode),
-            let tmpURL,
-            let attrs = try? FileManager.default.attributesOfItem(atPath: tmpURL.path),
-            let size = attrs[.size] as? NSNumber,
-            size.intValue > 1024 else {
+
+    startRemoteDownload = { [weak self] in
+      guard let self,
+            self.isSessionPlaying,
+            self.sessionGeneration == expectedGeneration,
+            self.currentSound == .amitabhaChant,
+            !self.isMuted else {
         return
       }
-      try? FileManager.default.removeItem(at: localURL)
-      do {
-        try FileManager.default.moveItem(at: tmpURL, to: localURL)
-        startLocalPlayer(localURL)
-      } catch {}
+      let task = URLSession.shared.downloadTask(with: remoteURL) { [weak self] tmpURL, response, error in
+        DispatchQueue.main.async {
+          if let self, self.sessionGeneration == expectedGeneration {
+            self.activeDownloadTask = nil
+          }
+        }
+        guard error == nil,
+              let http = response as? HTTPURLResponse,
+              (200...299).contains(http.statusCode) else {
+          return
+        }
+        let contentType = (http.value(forHTTPHeaderField: "Content-Type") ?? "").lowercased()
+        let forbiddenTypes = ["text/html", "text/plain", "application/json", "application/xml", "text/xml"]
+        guard !forbiddenTypes.contains(where: { contentType.hasPrefix($0) }),
+              let tmpURL,
+              let attrs = try? FileManager.default.attributesOfItem(atPath: tmpURL.path),
+              let size = attrs[.size] as? NSNumber,
+              size.intValue >= 16384 else {
+          return
+        }
+        try? FileManager.default.removeItem(at: localURL)
+        do {
+          try FileManager.default.moveItem(at: tmpURL, to: localURL)
+          startLocalPlayer(localURL, false)
+        } catch {}
+      }
+      self.activeDownloadTask = task
+      task.resume()
     }
-    activeDownloadTask = task
-    task.resume()
+
+    if FileManager.default.fileExists(atPath: localURL.path) {
+      startLocalPlayer(localURL, allowCorruptRetry)
+      return
+    }
+    startRemoteDownload?()
   }
 
   func pauseAmbient() {
