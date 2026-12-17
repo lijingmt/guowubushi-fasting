@@ -97,9 +97,10 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
 
   useForegroundInterval(() => setNow(new Date()), 30000);
 
-  const isZh = isChineseLanguage(language);
-  const isHant = language === 'zh-Hant';
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isChineseLanguage(language) || isHant;
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const daySchedule = getEffectiveDaySchedule(now, settings);
   const currentTierId: FastingTier = Object.prototype.hasOwnProperty.call(FASTING_TIERS, daySchedule.tierId)
     ? daySchedule.tierId
@@ -158,7 +159,10 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
     void Haptics.selectionAsync().catch(() => {});
     try {
       const baseTier: FastingTier = settings.fastingTier || 'classic';
-      const current = settings.weeklySchedule?.[weekday] || baseTier;
+      const current =
+        settings.weeklySchedule && Object.prototype.hasOwnProperty.call(settings.weeklySchedule, weekday)
+          ? settings.weeklySchedule[weekday] || baseTier
+          : baseTier;
       const order: (FastingTier | 'rest')[] = ['classic', 'intermediate', 'beginner', 'rest'];
       const nextVal = order[(order.indexOf(current) + 1) % order.length];
       const nextWeekly: WeeklySchedule = { ...(settings.weeklySchedule || {}), [weekday]: nextVal };

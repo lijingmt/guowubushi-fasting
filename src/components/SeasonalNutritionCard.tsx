@@ -20,9 +20,10 @@ interface SeasonalNutritionCardProps {
 export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ compact = false }) => {
   const { colors, language, settings } = useApp();
   const [showRefeed, setShowRefeed] = useState(false);
-  const isHant = language === 'zh-Hant';
-  const isZh = isChineseLanguage(language);
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isChineseLanguage(language) || isHant;
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const [, setDateBucket] = useState(() => getLocalDateString());
   useForegroundInterval(() => {
     const next = getLocalDateString();
@@ -44,8 +45,12 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
       ? settings.customFastingHours
       : 16;
 
-  const combos = isZh ? guide.mealCombosZh : guide.mealCombosEn.map((s) => tx(language, s));
-  const drinks = isZh ? guide.afternoonDrinksZh : guide.afternoonDrinksEn.map((s) => tx(language, s));
+  const combos = isZh
+    ? (Array.isArray(guide.mealCombosZh) ? guide.mealCombosZh : [])
+    : (Array.isArray(guide.mealCombosEn) ? guide.mealCombosEn : []).map((s) => tx(language, s));
+  const drinks = isZh
+    ? (Array.isArray(guide.afternoonDrinksZh) ? guide.afternoonDrinksZh : [])
+    : (Array.isArray(guide.afternoonDrinksEn) ? guide.afternoonDrinksEn : []).map((s) => tx(language, s));
 
   return (
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>

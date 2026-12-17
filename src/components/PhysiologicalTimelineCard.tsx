@@ -24,9 +24,10 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
   targetDurationHours = 16,
 }) => {
   const { colors, language } = useApp();
-  const isHant = language === 'zh-Hant';
-  const isZh = language === 'zh' || isHant;
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#265947';
 
   const safeElapsedHours = Number.isFinite(elapsedHours) && elapsedHours >= 0 ? elapsedHours : 0;

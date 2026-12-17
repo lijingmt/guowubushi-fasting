@@ -13,9 +13,10 @@ const SCORE_LEVELS = [1, 2, 3, 4, 5];
  */
 export const WellnessCard: React.FC = () => {
   const { colors, language, settings, todayWellness, saveDailyWellness } = useApp();
-  const isHant = language === 'zh-Hant';
-  const isZh = isChineseLanguage(language);
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isChineseLanguage(language) || isHant;
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const useInches = !isZh && settings.weightUnit === 'lb';
   const clampRating = (v: unknown, fallback: number): number =>
     typeof v === 'number' && Number.isFinite(v) ? Math.max(1, Math.min(5, Math.round(v))) : fallback;

@@ -24,9 +24,10 @@ interface ShichenNavigatorCardProps {
 
 export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLaunchAction }) => {
   const { colors, language, settings, updateSettings, isDarkMode } = useApp();
-  const isHant = language === 'zh-Hant';
-  const isZh = isChineseLanguage(language);
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isChineseLanguage(language) || isHant;
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const amberTextColor = isDarkMode ? '#FBBF24' : '#B45309';
 
   const [now, setNow] = useState(() => new Date());
@@ -54,7 +55,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
     setStatuses({});
     AsyncStorage.getItem(storageKey)
       .then((raw) => {
-        if (!mounted || !raw) return;
+        if (!mounted || !isMountedRef.current || !raw) return;
         try {
           const parsed = JSON.parse(raw) as Partial<Record<ShichenSlotId, ShichenTodoStatus>>;
           if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
@@ -77,7 +78,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
   const toggleSlotStatus = (slotId: ShichenSlotId, target: 'done' | 'missed') => {
     Haptics.selectionAsync().catch(() => {});
     setStatuses((prev) => {
-      const cur = prev[slotId] || 'pending';
+      const cur = Object.prototype.hasOwnProperty.call(prev, slotId) ? prev[slotId] || 'pending' : 'pending';
       const nextVal: ShichenTodoStatus = cur === target ? 'pending' : target;
       const next = { ...prev, [slotId]: nextVal };
       persistStatuses(next);

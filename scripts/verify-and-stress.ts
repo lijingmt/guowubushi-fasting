@@ -17244,6 +17244,51 @@ async function main() {
     );
   });
 
+  await runSection('320. Sprint 228 — Dashboard Cards (Sundial, Timeline, ShichenNav, SeasonalNutrition, MindBodyResonance & Wellness) Regional BCP-47 & Proto/Mount Safety', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const sundialSrc = fs.readFileSync(path.join(repoRoot, 'src/components/SundialCompassCard.tsx'), 'utf8');
+    assert.ok(
+      sundialSrc.includes("langLower.startsWith('zh-tw')") &&
+        sundialSrc.includes('Object.prototype.hasOwnProperty.call(settings.weeklySchedule, weekday)'),
+      'SundialCompassCard.tsx missing regional zh-TW or prototype-safe weeklySchedule lookup'
+    );
+
+    const timelineSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PhysiologicalTimelineCard.tsx'), 'utf8');
+    assert.ok(
+      timelineSrc.includes("langLower.startsWith('zh-tw')"),
+      'PhysiologicalTimelineCard.tsx missing regional zh-TW detection'
+    );
+
+    const shichenSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ShichenNavigatorCard.tsx'), 'utf8');
+    assert.ok(
+      shichenSrc.includes("langLower.startsWith('zh-tw')") &&
+        shichenSrc.includes('if (!mounted || !isMountedRef.current || !raw) return;') &&
+        shichenSrc.includes('Object.prototype.hasOwnProperty.call(prev, slotId)'),
+      'ShichenNavigatorCard.tsx missing regional zh-TW, mounted hydration guard, or prototype-safe toggleSlotStatus'
+    );
+
+    const nutSrc = fs.readFileSync(path.join(repoRoot, 'src/components/SeasonalNutritionCard.tsx'), 'utf8');
+    assert.ok(
+      nutSrc.includes("langLower.startsWith('zh-tw')") &&
+        nutSrc.includes('Array.isArray(guide.mealCombosZh)') &&
+        nutSrc.includes('Array.isArray(guide.afternoonDrinksZh)'),
+      'SeasonalNutritionCard.tsx missing regional zh-TW or array fallback guards'
+    );
+
+    const mbrSrc = fs.readFileSync(path.join(repoRoot, 'src/components/MindBodyResonanceCard.tsx'), 'utf8');
+    assert.ok(
+      mbrSrc.includes("langLower.startsWith('zh-tw')"),
+      'MindBodyResonanceCard.tsx missing regional zh-TW detection'
+    );
+
+    const wellSrc = fs.readFileSync(path.join(repoRoot, 'src/components/WellnessCard.tsx'), 'utf8');
+    assert.ok(
+      wellSrc.includes("langLower.startsWith('zh-tw')"),
+      'WellnessCard.tsx missing regional zh-TW detection'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
