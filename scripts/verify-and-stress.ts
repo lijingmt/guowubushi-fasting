@@ -26668,6 +26668,36 @@ async function main() {
     }
   );
 
+  // 560. Fixed-Geometry Chrome Dynamic Type Resilience Invariant
+  await runSection(
+    '560. Fixed-Geometry Chrome Dynamic Type Resilience Invariant',
+    async () => {
+      const bedtimeSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+      const lbSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+
+      assert.ok(
+        (bedtimeSrc.match(/maxFontSizeMultiplier=\{1\.25\}/g) || []).length >= 5,
+        'BedtimeListeningScreen mini-player missing >= 5 maxFontSizeMultiplier={1.25}'
+      );
+      assert.ok(
+        (lbSrc.match(/maxFontSizeMultiplier=\{1\.25\}/g) || []).length >= 4,
+        'LeaderboardScreen missing >= 4 maxFontSizeMultiplier={1.25}'
+      );
+
+      for (const rel of [
+        'src/navigation/Tabs.tsx',
+        'src/components/SundialCompassCard.tsx',
+        'src/components/StatCard.tsx',
+        'src/screens/JourneyScreen.tsx',
+        'src/screens/BedtimeListeningScreen.tsx',
+        'src/screens/LeaderboardScreen.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+        assert.ok(src.includes('maxFontSizeMultiplier={'), `${rel} missing maxFontSizeMultiplier guard`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

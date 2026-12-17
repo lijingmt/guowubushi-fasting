@@ -3097,7 +3097,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
             style={{ flex: 1, gap: 2 }}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(5) }}>
-              <Text numberOfLines={1} style={{ fontSize: fs(13), fontWeight: '800', color: colors.text, flexShrink: 1 }}>
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.25} style={{ fontSize: fs(13), fontWeight: '800', color: colors.text, flexShrink: 1 }}>
                 {isZh ? selectedItem.titleZh : selectedItem.titleEn}
               </Text>
               <View
@@ -3108,7 +3108,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
                   backgroundColor: safeHexAlpha(colors.primary, '1A'),
                 }}
               >
-                <Text style={{ fontSize: fs(9.5), fontWeight: '800', color: colors.primary, fontVariant: ['tabular-nums'] }}>
+                <Text maxFontSizeMultiplier={1.25} style={{ fontSize: fs(9.5), fontWeight: '800', color: colors.primary, fontVariant: ['tabular-nums'] }}>
                   {`${rate}x`}
                 </Text>
               </View>
@@ -3121,13 +3121,13 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
                     backgroundColor: colors.backgroundSecondary,
                   }}
                 >
-                  <Text style={{ fontSize: fs(9.5), fontWeight: '700', color: colors.textSecondary }}>
+                  <Text maxFontSizeMultiplier={1.25} style={{ fontSize: fs(9.5), fontWeight: '700', color: colors.textSecondary }}>
                     {activeAmbientConfig.shortIcon}
                   </Text>
                 </View>
               )}
             </View>
-            <Text numberOfLines={1} style={{ fontSize: fs(11), color: colors.primary, fontWeight: '600' }}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.25} style={{ fontSize: fs(11), color: colors.primary, fontWeight: '600' }}>
               {`♪ ${liveLineText}`}
             </Text>
           </TouchableOpacity>
@@ -3149,7 +3149,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
             {loadingPct !== null ? (
               <ActivityIndicator size="small" color="#FFF" />
             ) : (
-              <Text style={{ fontSize: fs(14), fontWeight: '800', color: '#FFF' }}>
+              <Text maxFontSizeMultiplier={1.25} style={{ fontSize: fs(14), fontWeight: '800', color: '#FFF' }}>
                 {isPlaying ? '⏸' : '▶'}
               </Text>
             )}

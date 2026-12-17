@@ -863,7 +863,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = React.memo(({
                   <View style={[styles.podiumOnlineDot, { borderColor: colors.card, backgroundColor: onlineDotColor }]} />
                 )}
               </View>
-              <Text style={[styles.podiumName, { color: colors.text }]} numberOfLines={1}>
+              <Text style={[styles.podiumName, { color: colors.text }]} numberOfLines={1} maxFontSizeMultiplier={1.25}>
                 {row.baseName}
               </Text>
               {row.disambiguator ? (
@@ -873,7 +873,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = React.memo(({
               ) : (
                 <View style={styles.podiumTagSpacer} />
               )}
-              <Text style={[styles.podiumValue, { color: colors.primary }]} numberOfLines={1}>
+              <Text style={[styles.podiumValue, { color: colors.primary }]} numberOfLines={1} maxFontSizeMultiplier={1.25}>
                 {valueStr}
               </Text>
               <Text
@@ -989,6 +989,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = React.memo(({
                   }}
                 >
                   <Text
+                    maxFontSizeMultiplier={1.25}
                     style={[
                       styles.tabText,
                       { color: selected ? colors.primary : colors.textSecondary },
@@ -1025,6 +1026,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = React.memo(({
                   }}
                 >
                   <Text
+                    maxFontSizeMultiplier={1.25}
                     style={[
                       styles.categoryTabText,
                       { color: selected ? colors.primary : colors.textSecondary },
