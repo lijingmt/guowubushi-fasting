@@ -146,7 +146,13 @@ class GuowuSoftSpeechModule(reactContext: ReactApplicationContext) :
 
             try {
                 val targetLocale = Locale.forLanguageTag(req.locale)
-                val langResult = engine.setLanguage(targetLocale)
+                var langResult = engine.setLanguage(targetLocale)
+                if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    val baseLang = targetLocale.language
+                    if (!baseLang.isNullOrBlank()) {
+                        langResult = engine.setLanguage(Locale(baseLang))
+                    }
+                }
                 if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
                     engine.language = Locale.US
                 }
@@ -179,8 +185,11 @@ class GuowuSoftSpeechModule(reactContext: ReactApplicationContext) :
             pendingUtteranceId = null
             pendingPromise?.resolve(false)
             pendingPromise = null
-            tts?.stop()
-            tts?.shutdown()
+            try {
+                tts?.stop()
+                tts?.shutdown()
+            } catch (_: Exception) {
+            }
             tts = null
             ttsReady = false
         }

@@ -17,7 +17,7 @@ final class GuowuCloudSync: NSObject {
   ) {
     let store = NSUbiquitousKeyValueStore.default
     store.synchronize()
-    let hasBackup = store.data(forKey: dataKey) != nil || store.string(forKey: dataKey) != nil
+    let hasBackup = (store.data(forKey: dataKey)?.isEmpty == false) || (store.string(forKey: dataKey)?.isEmpty == false)
     let ts = store.double(forKey: timestampKey)
     let lastSyncedAt: Any = (ts.isFinite && ts > 0) ? ts : NSNull()
     let available = FileManager.default.ubiquityIdentityToken != nil

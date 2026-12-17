@@ -109,9 +109,10 @@ final class GuowuWidgetBridge: NSObject {
           await extra.end(nil, dismissalPolicy: .immediate)
         }
 
+        let isHant = language.lowercased().contains("hant")
         let expectedLabel = mode == "meditation"
-          ? (language.hasPrefix("zh") ? "禅修打坐" : "Zen Meditation")
-          : (language.hasPrefix("zh") ? "过午轻断食" : "NoonFast")
+          ? (isHant ? "禪修打坐" : (language.hasPrefix("zh") ? "禅修打坐" : "Zen Meditation"))
+          : (isHant ? "過午輕斷食" : (language.hasPrefix("zh") ? "过午轻断食" : "NoonFast"))
 
         if let existing = nonListening.first {
           if existing.content.state.mode == mode && existing.attributes.sessionLabel == expectedLabel {
@@ -197,10 +198,17 @@ final class GuowuWidgetBridge: NSObject {
           await extra.end(nil, dismissalPolicy: .immediate)
         }
 
+        let isHant = language.lowercased().contains("hant")
+        let expectedLabel = isHant ? "聽經藏經閣" : (language.hasPrefix("zh") ? "听经藏经阁" : "NoonFast Audio")
+
         if let existing = listeningActivities.first {
-          await existing.update(content)
-          resolve(true)
-          return
+          if existing.attributes.sessionLabel == expectedLabel {
+            await existing.update(content)
+            resolve(true)
+            return
+          } else {
+            await existing.end(nil, dismissalPolicy: .immediate)
+          }
         }
 
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
@@ -209,9 +217,8 @@ final class GuowuWidgetBridge: NSObject {
         }
 
         do {
-          let label = language.hasPrefix("zh") ? "听经藏经阁" : "NoonFast Audio"
           _ = try Activity.request(
-            attributes: GuowuFastingAttributes(sessionLabel: label),
+            attributes: GuowuFastingAttributes(sessionLabel: expectedLabel),
             content: content,
             pushType: nil
           )

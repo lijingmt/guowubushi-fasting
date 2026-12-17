@@ -20,7 +20,10 @@ class GuowuFastingWidgetProvider : AppWidgetProvider() {
         appWidgetIds: IntArray
     ) {
         for (appWidgetId in appWidgetIds) {
-            updateWidget(context, appWidgetManager, appWidgetId)
+            try {
+                updateWidget(context, appWidgetManager, appWidgetId)
+            } catch (_: Throwable) {
+            }
         }
     }
 
@@ -44,7 +47,7 @@ class GuowuFastingWidgetProvider : AppWidgetProvider() {
 
         private fun localizedStrings(lang: String): Array<String> {
             val isZh = lang.startsWith("zh")
-            val isHant = lang.contains("hant") || lang.contains("tw") || lang.contains("hk")
+            val isHant = lang.contains("hant") || lang.contains("tw") || lang.contains("hk") || lang.contains("mo")
             return when {
                 isHant -> arrayOf("過午不食 · 隨順身心", "輕觸打開今日齋戒與飲水記錄", "今日飲水", "齋戒中", "齋戒進行中", "進食視窗", "已斷食", "目標", "清淡溫食，細嚼八分飽", "餘", "天")
                 isZh -> arrayOf("过午不食 · 随顺身心", "轻触打开今日斋戒与饮水记录", "今日饮水", "斋戒中", "斋戒进行中", "进食窗口", "已断食", "目标", "清淡温食，注意节制八分饱", "余", "天")

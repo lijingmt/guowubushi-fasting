@@ -15401,6 +15401,48 @@ async function main() {
     );
   });
 
+  await runSection('288. Sprint 196 — Native iOS Live Activity zh-Hant/iCloud hasBackup & Android SoftSpeech Base-Locale Fallback/Widget Receiver Safety', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const widgetBridgeSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuWidgetBridge.swift'), 'utf8');
+    assert.ok(
+      widgetBridgeSrc.includes('"禪修打坐"') &&
+        widgetBridgeSrc.includes('"過午輕斷食"') &&
+        widgetBridgeSrc.includes('"聽經藏經閣"') &&
+        widgetBridgeSrc.includes('existing.attributes.sessionLabel == expectedLabel'),
+      'ios/app/GuowuWidgetBridge.swift missing zh-Hant Live Activity labels or sessionLabel switch guard'
+    );
+
+    const cloudSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuCloudSync.swift'), 'utf8');
+    assert.ok(
+      cloudSrc.includes('store.data(forKey: dataKey)?.isEmpty == false') &&
+        cloudSrc.includes('store.string(forKey: dataKey)?.isEmpty == false'),
+      'ios/app/GuowuCloudSync.swift missing non-empty hasBackup check'
+    );
+
+    const speechSrc = fs.readFileSync(
+      path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuSoftSpeechModule.kt'),
+      'utf8'
+    );
+    assert.ok(
+      speechSrc.includes('engine.setLanguage(Locale(baseLang))') &&
+        /override fun invalidate\(\)[\s\S]*try\s*\{\s*tts\?\.stop\(\)\s*tts\?\.shutdown\(\)/.test(speechSrc),
+      'GuowuSoftSpeechModule.kt missing base-language TTS fallback or guarded invalidate shutdown'
+    );
+
+    const widgetKt = fs.readFileSync(
+      path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuFastingWidgetProvider.kt'),
+      'utf8'
+    );
+    assert.ok(
+      widgetKt.includes('lang.contains("mo")') &&
+        /override fun onUpdate\([\s\S]*?try\s*\{\s*updateWidget\(context, appWidgetManager, appWidgetId\)/.test(
+          widgetKt
+        ),
+      'GuowuFastingWidgetProvider.kt missing zh-MO detection or onUpdate try/catch guard'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
