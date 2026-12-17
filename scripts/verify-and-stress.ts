@@ -13733,6 +13733,34 @@ async function main() {
     }
   });
 
+  await runSection('252. Sprint 160 — OnlineMeditatorsList Zero Nested FlatList & Paged Cards + Leaderboard Combined Name/#Tag Search', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const omSrc = fs.readFileSync(path.join(repoRoot, 'src/components/OnlineMeditatorsList.tsx'), 'utf8');
+    assert.ok(
+      !omSrc.includes('FlatList') &&
+      omSrc.includes('getAdjacentPractitionerPrefetchIds') &&
+      omSrc.includes('handleStepCard') &&
+      omSrc.includes('activeSelectedRow') &&
+      omSrc.includes('sentRequestIds') &&
+      omSrc.includes('positionLabel=') &&
+      omSrc.includes('onPrev={') &&
+      omSrc.includes('onNext={') &&
+      omSrc.includes('onFriendRequestSent='),
+      'OnlineMeditatorsList.tsx missing zero-FlatList render, card paging, prefetch, or request-sent sync'
+    );
+
+    const lbSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+    assert.ok(
+      lbSrc.includes('getUserShortTag') &&
+      lbSrc.includes('getUserHashTag') &&
+      lbSrc.includes('combinedMatch') &&
+      lbSrc.includes('strippedTagQuery') &&
+      lbSrc.includes('getUserShortTag(row.entry.userId)'),
+      'LeaderboardScreen.tsx missing combined name+#tag search or #shortTag/#hashTag lookup'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

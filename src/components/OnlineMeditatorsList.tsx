@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, Platform, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { useSocial } from '../context/SocialContext';
@@ -8,6 +8,7 @@ import { Card } from './Card';
 import { PractitionerCardModal } from './PractitionerCardModal';
 import { rs, vs, fs } from '../theme/responsive';
 import {
+  getAdjacentPractitionerPrefetchIds,
   getAvatarVisual,
   getUserHashTag,
   getUserShortTag,
@@ -27,11 +28,20 @@ const ACTIVITY_ICON: Record<OnlineUser['activity'], string> = {
 
 export const OnlineMeditatorsList: React.FC = () => {
   const { colors, t, language, isDarkMode } = useApp();
-  const { userId, friends, onlineUsers, getFriendStats, leaderboardData } = useSocial();
+  const {
+    userId,
+    friends,
+    onlineUsers,
+    getFriendStats,
+    friendStatsMap,
+    statsNotFoundMap,
+    leaderboardData,
+  } = useSocial();
   const navigation = useNavigation<any>();
 
   const [selectedRow, setSelectedRow] = useState<LeaderboardDisplayRow | null>(null);
   const [cardVisible, setCardVisible] = useState(false);
+  const [sentRequestIds, setSentRequestIds] = useState<Record<string, boolean>>({});
   const [, setMinuteTick] = useState(0);
 
   const friendIdSet = useMemo(() => new Set(friends.map((f) => f.userId)), [friends]);
@@ -89,51 +99,115 @@ export const OnlineMeditatorsList: React.FC = () => {
     return () => clearInterval(tid);
   }, [resolvedRows.length]);
 
-  const handleSelectOnlineUser = useCallback(
-    (item: (typeof resolvedRows)[number]) => {
-      void Haptics.selectionAsync().catch(() => {});
-      const medYearly = leaderboardData?.meditation?.yearly || [];
-      const fastYearly = leaderboardData?.fasting?.yearly || [];
-      const medIdx = medYearly.findIndex((e) => e.userId === item.user.id);
-      const fastIdx = fastYearly.findIndex((e) => e.userId === item.user.id);
-
-      const matchedEntry: LeaderboardEntry | undefined =
-        medIdx >= 0 ? medYearly[medIdx] : fastIdx >= 0 ? fastYearly[fastIdx] : undefined;
-      const resolvedRank = medIdx >= 0 ? medIdx + 1 : fastIdx >= 0 ? fastIdx + 1 : 0;
-
-      const entry: LeaderboardEntry = matchedEntry || {
-        userId: item.user.id,
-        nickname: (item.user.nickname || '').trim(),
-        lastUpdate: item.user.startedAt || Date.now(),
-        currentStreak: 0,
-        fastingDaysThisWeek: 0,
-        fastingDaysThisMonth: 0,
-        fastingDaysThisYear: 0,
-        meditationMinutesThisWeek: 0,
-        meditationMinutesThisMonth: 0,
-        meditationMinutesThisYear: 0,
-        meditationDaysThisMonth: 0,
-        meditationDaysThisYear: 0,
-        sessionCountThisWeek: 0,
-      };
-
-      if (item.user.id !== userId) {
-        getFriendStats(item.user.id);
+  const { medYearlyMap, fastYearlyMap } = useMemo(() => {
+    const medYearly = leaderboardData?.meditation?.yearly || [];
+    const fastYearly = leaderboardData?.fasting?.yearly || [];
+    const medMap = new Map<string, { entry: LeaderboardEntry; rank: number }>();
+    const fastMap = new Map<string, { entry: LeaderboardEntry; rank: number }>();
+    medYearly.forEach((e, idx) => {
+      if (e?.userId && !medMap.has(e.userId)) {
+        medMap.set(e.userId, { entry: e, rank: idx + 1 });
       }
+    });
+    fastYearly.forEach((e, idx) => {
+      if (e?.userId && !fastMap.has(e.userId)) {
+        fastMap.set(e.userId, { entry: e, rank: idx + 1 });
+      }
+    });
+    return { medYearlyMap: medMap, fastYearlyMap: fastMap };
+  }, [leaderboardData]);
 
-      setSelectedRow({
-        entry,
-        rank: resolvedRank,
-        baseName: item.baseName,
-        disambiguator: item.disambiguator,
-        isUnnamed: item.isUnnamed,
-        avatarBg: item.visual.bgColor,
-        avatarText: item.visual.textColor,
-        avatarInitial: item.visual.initial,
-      });
-      setCardVisible(true);
+  const cardRows = useMemo<LeaderboardDisplayRow[]>(
+    () =>
+      resolvedRows.map((item) => {
+        const medMatch = medYearlyMap.get(item.user.id);
+        const fastMatch = fastYearlyMap.get(item.user.id);
+        const matched = medMatch || fastMatch;
+        const entry: LeaderboardEntry = matched?.entry || {
+          userId: item.user.id,
+          nickname: (item.user.nickname || '').trim(),
+          lastUpdate: item.user.startedAt || Date.now(),
+          currentStreak: 0,
+          fastingDaysThisWeek: 0,
+          fastingDaysThisMonth: 0,
+          fastingDaysThisYear: 0,
+          meditationMinutesThisWeek: 0,
+          meditationMinutesThisMonth: 0,
+          meditationMinutesThisYear: 0,
+          meditationDaysThisMonth: 0,
+          meditationDaysThisYear: 0,
+          sessionCountThisWeek: 0,
+        };
+        return {
+          entry,
+          rank: matched?.rank || 0,
+          baseName: item.baseName,
+          disambiguator: item.disambiguator,
+          isUnnamed: item.isUnnamed,
+          avatarBg: item.visual.bgColor,
+          avatarText: item.visual.textColor,
+          avatarInitial: item.visual.initial,
+        };
+      }),
+    [resolvedRows, medYearlyMap, fastYearlyMap]
+  );
+
+  const prefetchNeighborCurves = useCallback(
+    (centerIdx: number) => {
+      const uids = getAdjacentPractitionerPrefetchIds(
+        cardRows,
+        centerIdx,
+        userId,
+        friendStatsMap,
+        statsNotFoundMap
+      );
+      for (const uid of uids) {
+        getFriendStats(uid);
+      }
     },
-    [leaderboardData, userId, getFriendStats]
+    [cardRows, userId, friendStatsMap, statsNotFoundMap, getFriendStats]
+  );
+
+  const selectedCardIndex = useMemo(
+    () =>
+      selectedRow
+        ? cardRows.findIndex((r) => r.entry.userId === selectedRow.entry.userId)
+        : -1,
+    [selectedRow, cardRows]
+  );
+
+  const activeSelectedRow =
+    selectedCardIndex >= 0 ? cardRows[selectedCardIndex] : selectedRow;
+
+  const handleSelectOnlineUser = useCallback(
+    (idx: number) => {
+      const row = cardRows[idx];
+      if (!row) return;
+      void Haptics.selectionAsync().catch(() => {});
+      if (row.entry.userId !== userId) {
+        getFriendStats(row.entry.userId);
+      }
+      setSelectedRow(row);
+      setCardVisible(true);
+      prefetchNeighborCurves(idx);
+    },
+    [cardRows, userId, getFriendStats, prefetchNeighborCurves]
+  );
+
+  const handleStepCard = useCallback(
+    (delta: -1 | 1) => {
+      if (selectedCardIndex < 0) return;
+      const nextIdx = selectedCardIndex + delta;
+      if (nextIdx < 0 || nextIdx >= cardRows.length) return;
+      const nextRow = cardRows[nextIdx];
+      setSelectedRow(nextRow);
+      const nextUid = nextRow.entry.userId;
+      if (nextUid && nextUid !== userId && !friendStatsMap[nextUid] && !statsNotFoundMap[nextUid]) {
+        getFriendStats(nextUid);
+      }
+      prefetchNeighborCurves(nextIdx);
+    },
+    [selectedCardIndex, cardRows, userId, friendStatsMap, statsNotFoundMap, getFriendStats, prefetchNeighborCurves]
   );
 
   const getElapsedTime = (startedAt: number) => {
@@ -155,18 +229,14 @@ export const OnlineMeditatorsList: React.FC = () => {
           {t.noOnlineUsers}
         </Text>
       ) : (
-        <FlatList
-          data={resolvedRows}
-          keyExtractor={(item) => item.user.id}
-          removeClippedSubviews={Platform.OS === 'android'}
-          initialNumToRender={10}
-          maxToRenderPerBatch={10}
-          renderItem={({ item }) => (
+        <View>
+          {resolvedRows.map((item, idx) => (
             <TouchableOpacity
+              key={item.user.id}
               activeOpacity={0.78}
               accessibilityRole="button"
               accessibilityLabel={`${item.baseName}${item.disambiguator ? ` ${item.disambiguator}` : ''}`}
-              onPress={() => handleSelectOnlineUser(item)}
+              onPress={() => handleSelectOnlineUser(idx)}
               style={styles.userRow}
             >
               <View style={styles.avatarWrap}>
@@ -203,24 +273,36 @@ export const OnlineMeditatorsList: React.FC = () => {
               </Text>
               <Text style={[styles.curveHint, { color: colors.primary }]}>📈</Text>
             </TouchableOpacity>
-          )}
-          scrollEnabled={false}
-        />
+          ))}
+        </View>
       )}
 
       <PractitionerCardModal
         visible={cardVisible}
-        row={selectedRow}
+        row={activeSelectedRow}
         initialMetric={
-          selectedRow?.entry.fastingDaysThisYear && !selectedRow?.entry.meditationMinutesThisYear
+          activeSelectedRow?.entry.fastingDaysThisYear && !activeSelectedRow?.entry.meditationMinutesThisYear
             ? 'fasting'
             : 'meditation'
         }
-        isFriend={Boolean(selectedRow && friendIdSet.has(selectedRow.entry.userId))}
+        isFriend={Boolean(activeSelectedRow && friendIdSet.has(activeSelectedRow.entry.userId))}
+        isRequestSent={Boolean(activeSelectedRow && sentRequestIds[activeSelectedRow.entry.userId])}
+        hasPrev={selectedCardIndex > 0}
+        hasNext={selectedCardIndex >= 0 && selectedCardIndex < cardRows.length - 1}
+        positionLabel={
+          selectedCardIndex >= 0 && cardRows.length > 1
+            ? `${selectedCardIndex + 1}/${cardRows.length}`
+            : undefined
+        }
+        onPrev={() => handleStepCard(-1)}
+        onNext={() => handleStepCard(1)}
         onClose={() => setCardVisible(false)}
         onOpenFriendDetail={(uid, displayName) => {
           navigation.navigate('FriendDetail', { userId: uid, nickname: displayName });
         }}
+        onFriendRequestSent={(uid) =>
+          setSentRequestIds((prev) => ({ ...prev, [uid]: true }))
+        }
       />
     </Card>
   );

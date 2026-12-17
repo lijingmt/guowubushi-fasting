@@ -25,6 +25,8 @@ import {
   checkNicknameAvailability,
   getAdjacentPractitionerPrefetchIds,
   getAvatarVisual,
+  getUserHashTag,
+  getUserShortTag,
   isPlaceholderNickname,
   normalizeNicknameForCompare,
   pickUniqueCallsignSuggestion,
@@ -367,13 +369,24 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
 
   const filteredRows = useMemo(() => {
     if (!isSearching) return scopedRows;
+    const strippedTagQuery = normalizedQuery.replace(/^#/, '');
     return scopedRows.filter((row) => {
       const nameMatch = normalizeNicknameForCompare(row.baseName).includes(normalizedQuery);
-      const tagMatch = row.disambiguator
-        ? row.disambiguator.toLowerCase().includes(normalizedQuery)
+      const combinedMatch = row.disambiguator
+        ? normalizeNicknameForCompare(`${row.baseName} ${row.disambiguator}`).includes(normalizedQuery)
         : false;
+      const shortTag = `#${getUserShortTag(row.entry.userId)}`.toLowerCase();
+      const hashTag = `#${getUserHashTag(row.entry.userId)}`.toLowerCase();
+      const disambigLower = (row.disambiguator || '').toLowerCase();
+      const tagMatch =
+        (row.disambiguator ? disambigLower.includes(normalizedQuery) : false) ||
+        shortTag.includes(normalizedQuery) ||
+        hashTag.includes(normalizedQuery) ||
+        (strippedTagQuery.length >= 2 &&
+          (shortTag.slice(1).includes(strippedTagQuery) ||
+            hashTag.slice(1).includes(strippedTagQuery)));
       const rawNickMatch = normalizeNicknameForCompare(row.entry.nickname || '').includes(normalizedQuery);
-      return nameMatch || tagMatch || rawNickMatch;
+      return nameMatch || combinedMatch || tagMatch || rawNickMatch;
     });
   }, [scopedRows, isSearching, normalizedQuery]);
 
