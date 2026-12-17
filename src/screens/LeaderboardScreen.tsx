@@ -19,6 +19,7 @@ import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { useSocial } from '../context/SocialContext';
 import { rs, vs, fs, responsiveSize } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { calculatePeriodStats } from '../utils/leaderboardStats';
 import { tx, txf } from '../i18n/uiPhrasebook';
 import {
@@ -100,7 +101,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
         style={[
           styles.row,
           {
-            backgroundColor: isMe ? primaryHex + '14' : colors.card,
+            backgroundColor: isMe ? safeHexAlpha(primaryHex, '14') : colors.card,
             borderColor: isMe ? colors.primary : colors.border,
             borderLeftWidth: isMe || isFriend || rank <= 10 ? 3 : 1,
             borderLeftColor:
@@ -139,7 +140,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
               </View>
             )}
             {isMe && (
-              <View style={[styles.meBadge, { backgroundColor: primaryHex + '20' }]}>
+              <View style={[styles.meBadge, { backgroundColor: safeHexAlpha(primaryHex, '20') }]}>
                 <Text style={[styles.meLabel, { color: colors.primary }]}>{youLabel}</Text>
               </View>
             )}
@@ -153,7 +154,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
 
         <View style={styles.valueContainer}>
           <Text style={[styles.valueText, { color: colors.text }]}>{valueLabel}</Text>
-          <View style={[styles.curvePill, { backgroundColor: primaryHex + '14' }]}>
+          <View style={[styles.curvePill, { backgroundColor: safeHexAlpha(primaryHex, '14') }]}>
             <Text style={[styles.curveChevron, { color: colors.primary }]}>📈 ›</Text>
           </View>
         </View>
@@ -165,7 +166,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
                 accessibilityRole="button"
                 accessibilityLabel={`${friendStatsLabel} ${baseName}`}
                 hitSlop={ACTION_HIT_SLOP}
-                style={[styles.actionButton, { backgroundColor: primaryHex + '20' }]}
+                style={[styles.actionButton, { backgroundColor: safeHexAlpha(primaryHex, '20') }]}
                 onPress={() => onViewFriend(entry, baseName)}
               >
                 <Text style={[styles.actionText, { color: colors.primary }]}>
@@ -181,7 +182,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
                 hitSlop={ACTION_HIT_SLOP}
                 style={[
                   styles.actionButton,
-                  { backgroundColor: isRequestSent ? colors.backgroundSecondary : successHex + '20' },
+                  { backgroundColor: isRequestSent ? colors.backgroundSecondary : safeHexAlpha(successHex, '20', '#2E7D32') },
                 ]}
                 onPress={() => onAddFriend(entry)}
               >
@@ -1405,6 +1406,7 @@ const styles = StyleSheet.create({
   },
   myProfileInfo: {
     flex: 1,
+    minWidth: 0,
     marginRight: rs(8),
   },
   myProfileName: {
@@ -1419,6 +1421,7 @@ const styles = StyleSheet.create({
   myProfileActions: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
     gap: rs(6),
   },
   nicknamePillBtn: {
@@ -1511,6 +1514,7 @@ const styles = StyleSheet.create({
   podiumTag: {
     fontSize: fs(10),
     marginTop: vs(1),
+    fontVariant: ['tabular-nums'],
   },
   podiumTagSpacer: {
     height: vs(13),
@@ -1579,6 +1583,7 @@ const styles = StyleSheet.create({
   },
   nameContainer: {
     flex: 1,
+    minWidth: 0,
     justifyContent: 'center',
     marginRight: rs(6),
   },
@@ -1590,22 +1595,26 @@ const styles = StyleSheet.create({
     fontSize: fs(14),
     fontWeight: '600',
     flexShrink: 1,
+    minWidth: 0,
   },
   tagPill: {
     marginLeft: rs(5),
     paddingHorizontal: rs(5),
     paddingVertical: vs(1),
     borderRadius: 6,
+    flexShrink: 0,
   },
   tagPillText: {
     fontSize: fs(10),
     fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   meBadge: {
     marginLeft: rs(6),
     paddingHorizontal: rs(6),
     paddingVertical: vs(1),
     borderRadius: 6,
+    flexShrink: 0,
   },
   meLabel: {
     fontSize: fs(10),
@@ -1619,6 +1628,7 @@ const styles = StyleSheet.create({
   valueContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
     gap: rs(4),
     marginRight: rs(6),
   },

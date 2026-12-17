@@ -15286,6 +15286,35 @@ async function main() {
     );
   });
 
+  await runSection('285. Sprint 193 — LeaderboardScreen Narrow Duplicate-Tag Overflow/Hex Polish & FastingScreen Pull-to-Refresh + Share Busy Spinner', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const lbSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+    assert.ok(
+      lbSrc.includes("import { safeHexAlpha } from '../theme/colors'") &&
+        lbSrc.includes("safeHexAlpha(primaryHex, '14')") &&
+        lbSrc.includes("safeHexAlpha(successHex, '20', '#2E7D32')") &&
+        /myProfileInfo:[\s\S]*minWidth:\s*0/.test(lbSrc) &&
+        /myProfileActions:[\s\S]*flexShrink:\s*0/.test(lbSrc) &&
+        /podiumTag:[\s\S]*fontVariant:\s*\['tabular-nums'\]/.test(lbSrc) &&
+        /nameContainer:[\s\S]*minWidth:\s*0[\s\S]*nameText:[\s\S]*minWidth:\s*0[\s\S]*tagPill:[\s\S]*flexShrink:\s*0[\s\S]*tagPillText:[\s\S]*fontVariant:\s*\['tabular-nums'\][\s\S]*meBadge:[\s\S]*flexShrink:\s*0[\s\S]*valueContainer:[\s\S]*flexShrink:\s*0/.test(
+          lbSrc
+        ),
+      'LeaderboardScreen.tsx missing safeHexAlpha row styling or duplicate-tag narrow-viewport overflow/tabular-nums guards'
+    );
+
+    const fastSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FastingScreen.tsx'), 'utf8');
+    assert.ok(
+      fastSrc.includes('<RefreshControl') &&
+        /handleRefresh[\s\S]*catch\s*\{[\s\S]*isMountedRef\.current[\s\S]*setRefreshing\(false\)/.test(fastSrc) &&
+        fastSrc.includes('ActivityIndicator') &&
+        fastSrc.includes('accessibilityState={{ busy: sharing, disabled: sharing }}') &&
+        /captureRef\([\s\S]*NotificationFeedbackType\.Success/.test(fastSrc) &&
+        fastSrc.includes('flex: 1, minWidth: 0, paddingRight: 10'),
+      'FastingScreen.tsx missing RefreshControl pull-to-refresh, ActivityIndicator share spinner, capture haptic, or banner minWidth: 0'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

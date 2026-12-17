@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, TouchableOpacity, Modal, Platform, Share } from 'react-native';
+import { ActivityIndicator, View, Text, StyleSheet, ScrollView, Pressable, TouchableOpacity, Modal, Platform, Share, RefreshControl } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { FastingTimerCard } from '../components/FastingTimerCard';
 import { HungerRescueModal } from '../components/HungerRescueModal';
@@ -20,7 +20,7 @@ const safeNonNegInt = (v: unknown) =>
   typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : 0;
 
 export const FastingScreen: React.FC = () => {
-  const { colors, language, settings, stats } = useApp();
+  const { colors, language, settings, stats, refreshStats } = useApp();
   const insets = useSafeAreaInsets();
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isHant = language === 'zh-Hant';
@@ -45,6 +45,8 @@ export const FastingScreen: React.FC = () => {
   const isMountedRef = useRef(true);
   const shareTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showSharePreview, setShowSharePreview] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -56,6 +58,20 @@ export const FastingScreen: React.FC = () => {
       }
     };
   }, []);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    void Haptics.selectionAsync().catch(() => {});
+    try {
+      await refreshStats();
+    } catch {
+      /* ignore transient refresh errors */
+    } finally {
+      if (isMountedRef.current) {
+        setRefreshing(false);
+      }
+    }
+  };
   const [showShareCardModal, setShowShareCardModal] = useState(false);
   const [showHungerRescue, setShowHungerRescue] = useState(false);
 
@@ -95,6 +111,7 @@ export const FastingScreen: React.FC = () => {
   const handleNativeShare = async () => {
     if (sharingRef.current) return;
     sharingRef.current = true;
+    setSharing(true);
     const fallbackMessage = isHant
       ? `我已經完成${safeSessions}次禁食，累計${safeTotalMinutes}分鐘！`
       : isZh
@@ -116,6 +133,9 @@ export const FastingScreen: React.FC = () => {
         quality: 1,
         result: 'tmpfile',
       });
+      if (uri) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      }
 
       const sharingAvailable = uri ? await isAvailableAsync() : false;
       if (uri && sharingAvailable) {
@@ -140,6 +160,9 @@ export const FastingScreen: React.FC = () => {
       }
     } finally {
       sharingRef.current = false;
+      if (isMountedRef.current) {
+        setSharing(false);
+      }
     }
   };
 
@@ -211,6 +234,14 @@ export const FastingScreen: React.FC = () => {
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.background }}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
         contentContainerStyle={[
           styles.content,
           {
@@ -256,7 +287,7 @@ export const FastingScreen: React.FC = () => {
             setShowHungerRescue(true);
           }}
         >
-          <View style={{ flex: 1, paddingRight: 10 }}>
+          <View style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
             <Text style={{ fontSize: 15, fontWeight: '700', color: '#F5EFE6' }}>
               {isHant ? '🌊 此刻想吃東西？開啟抗餓衝浪' : isZh ? '🌊 此刻想吃东西？开启抗饿冲浪' : tx(language, "🌊 Craving Wave? Start 15m Rescue")}
             </Text>
@@ -607,15 +638,21 @@ export const FastingScreen: React.FC = () => {
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={isZh ? '分享' : tx(language, "Share")}
+                accessibilityState={{ busy: sharing, disabled: sharing }}
+                disabled={sharing}
                 style={[styles.shareCardModalButton, styles.shareCardModalButtonShare, { backgroundColor: colors.primary }]}
                 onPress={() => {
                   void Haptics.selectionAsync().catch(() => {});
                   void handleNativeShare();
                 }}
               >
-                <Text style={styles.shareCardModalButtonTextShare}>
-                  📤 {isZh ? '分享' : tx(language, "Share")}
-                </Text>
+                {sharing ? (
+                  <ActivityIndicator size="small" color="#FFF" />
+                ) : (
+                  <Text style={styles.shareCardModalButtonTextShare}>
+                    📤 {isZh ? '分享' : tx(language, "Share")}
+                  </Text>
+                )}
               </TouchableOpacity>
             </View>
           </View>
