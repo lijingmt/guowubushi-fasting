@@ -23,6 +23,9 @@ import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { tx, txf } from '../i18n/uiPhrasebook';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
 
+const INNER_CLOCK_LABELS = ['12a', '2a', '4a', '6a', '8a', '10a', '12p', '2p', '4p', '6p', '8p', '10p'] as const;
+const angleForHour = (h: number) => ((h / 24) * 2 * Math.PI) - Math.PI / 2;
+
 export const QiZhengScreen: React.FC = () => {
   const { colors, language } = useApp();
   const insets = useSafeAreaInsets();
@@ -40,7 +43,13 @@ export const QiZhengScreen: React.FC = () => {
 
   useForegroundInterval(() => {
     const nextNow = new Date();
-    setNow(nextNow);
+    setNow((prev) =>
+      prev.getHours() === nextNow.getHours() &&
+      prev.getDate() === nextNow.getDate() &&
+      prev.getMonth() === nextNow.getMonth()
+        ? prev
+        : nextNow
+    );
     if (!userPinnedHourRef.current) {
       setSelectedHour(nextNow.getHours());
     }
@@ -66,12 +75,9 @@ export const QiZhengScreen: React.FC = () => {
   const innerR = dialSize * 0.27;
   const centerR = dialSize * 0.165;
 
-  const angleForHour = (h: number) => ((h / 24) * 2 * Math.PI) - Math.PI / 2;
   const selectedAngle = angleForHour(selected.hour);
   const handX = cx + Math.cos(selectedAngle) * (outerR - 14);
   const handY = cy + Math.sin(selectedAngle) * (outerR - 14);
-
-  const innerClockLabels = ['12a', '2a', '4a', '6a', '8a', '10a', '12p', '2p', '4p', '6p', '8p', '10p'];
 
   const dialColumn = (
     <Card style={styles.dialCard}>
@@ -180,7 +186,7 @@ export const QiZhengScreen: React.FC = () => {
                   fill={isSlotActive ? colors.primary : colors.textLight}
                   textAnchor="middle"
                 >
-                  {isZh ? slot.branchZh : innerClockLabels[idx]}
+                  {isZh ? slot.branchZh : INNER_CLOCK_LABELS[idx]}
                 </SvgText>
               </G>
             );

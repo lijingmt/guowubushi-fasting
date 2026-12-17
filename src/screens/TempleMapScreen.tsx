@@ -1853,7 +1853,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo(({ e
   );
 });
 
-const InfoTile = ({
+const InfoTile = React.memo(({
   label,
   value,
   colors,
@@ -1866,7 +1866,7 @@ const InfoTile = ({
     <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>{label}</Text>
     <Text style={[styles.infoValue, { color: colors.text }]}>{value}</Text>
   </View>
-);
+));
 
 const styles = StyleSheet.create({
   container: {

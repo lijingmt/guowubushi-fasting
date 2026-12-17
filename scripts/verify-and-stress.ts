@@ -26068,6 +26068,22 @@ async function main() {
     }
   );
 
+  // 539. Screen Sub-Component React.memo & QiZhengScreen Hourly Dial Bailout
+  await runSection(
+    '539. Screen Sub-Component React.memo & QiZhengScreen Hourly Dial Bailout',
+    async () => {
+      const retSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/RetentionScreen.tsx'), 'utf8');
+      const mapSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/TempleMapScreen.tsx'), 'utf8');
+      const qzSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/QiZhengScreen.tsx'), 'utf8');
+
+      assert.ok(retSrc.includes('const SummaryItem = React.memo('));
+      assert.ok(mapSrc.includes('const InfoTile = React.memo('));
+      assert.ok(qzSrc.includes('const INNER_CLOCK_LABELS ='));
+      assert.ok(qzSrc.includes('prev.getHours() === nextNow.getHours()'));
+      assert.ok(qzSrc.includes('const angleForHour ='));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

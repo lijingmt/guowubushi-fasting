@@ -454,11 +454,13 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
-const SummaryItem = ({ label, value, color, labelColor }: { label: string; value: string; color: string; labelColor: string }) => (
-  <View style={styles.summaryItem}>
-    <Text style={[styles.summaryValue, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>{value}</Text>
-    <Text style={[styles.summaryLabel, { color: labelColor }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>{label}</Text>
-  </View>
+const SummaryItem = React.memo(
+  ({ label, value, color, labelColor }: { label: string; value: string; color: string; labelColor: string }) => (
+    <View style={styles.summaryItem}>
+      <Text style={[styles.summaryValue, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>{value}</Text>
+      <Text style={[styles.summaryLabel, { color: labelColor }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>{label}</Text>
+    </View>
+  )
 );
 
 const styles = StyleSheet.create({
