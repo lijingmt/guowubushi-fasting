@@ -26531,6 +26531,33 @@ async function main() {
     }
   );
 
+  // 554. 100% App-Wide <TextInput> Dark-Mode Keyboard Appearance & Selection Color Invariant
+  await runSection(
+    '554. 100% App-Wide <TextInput> Dark-Mode Keyboard Appearance & Selection Color Invariant',
+    async () => {
+      const walkTsx = (dir: string): string[] => {
+        const out: string[] = [];
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) out.push(...walkTsx(full));
+          else if (full.endsWith('.tsx')) out.push(full);
+        }
+        return out;
+      };
+      let totalTextInputs = 0;
+      for (const absPath of walkTsx(path.join(process.cwd(), 'src'))) {
+        const rel = path.relative(process.cwd(), absPath);
+        const src = fs.readFileSync(absPath, 'utf8');
+        for (const m of src.matchAll(/<TextInput[\s\S]*?\/>/g)) {
+          totalTextInputs += 1;
+          assert.ok(m[0].includes('keyboardAppearance='), `${rel} <TextInput> missing keyboardAppearance`);
+          assert.ok(m[0].includes('selectionColor='), `${rel} <TextInput> missing selectionColor`);
+        }
+      }
+      assert.ok(totalTextInputs >= 34, `Expected >= 34 <TextInput> instances, got ${totalTextInputs}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
