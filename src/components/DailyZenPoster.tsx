@@ -61,8 +61,8 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = React.memo(({
     <View style={[styles.paper, { backgroundColor: palette.paperBg }]}>
       <View style={[styles.innerFrame, { borderColor: palette.border, backgroundColor: palette.innerBg }]}>
         <View style={styles.headerRow}>
-          <View>
-            <Text style={[styles.brandTitle, { color: palette.titleColor }]}>
+          <View style={{ flex: 1, minWidth: 0, marginRight: rs(8) }}>
+            <Text numberOfLines={1} style={[styles.brandTitle, { color: palette.titleColor }]}>
               {isZh ? (isHant ? '過午不食 · 日簽' : '过午不食 · 日签') : isEs ? 'NoonFast · Nota Zen' : tx(language, "NoonFast · Daily Zen Note")}
             </Text>
             <Text style={[styles.dateText, { color: palette.mutedColor }]}>{dateStr}</Text>

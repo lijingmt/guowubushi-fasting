@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Text, View, Platform, TouchableOpacity, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { NavigationContainer, type LinkingOptions } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackHeaderProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -88,6 +88,10 @@ const TAB_LINKING: LinkingOptions<any> = {
       Leaderboard: 'leaderboard',
       Retention: 'retention',
       Fasting: 'fasting',
+      QiZheng: 'qizheng',
+      TempleMapDetail: 'temple-map',
+      CantongqiDetail: 'cantongqi-detail',
+      BedtimeListening: 'bedtime-listening',
     },
   },
 };
@@ -300,19 +304,38 @@ const CustomStackHeader: React.FC<NativeStackHeaderProps> = ({
   );
 };
 
+const renderCustomStackHeader = (props: NativeStackHeaderProps) => <CustomStackHeader {...props} />;
+
 export const AppNavigator = () => {
-  const { t, colors, language } = useApp();
+  const { t, colors, isDarkMode, language } = useApp();
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isHant = language === 'zh-Hant';
 
+  const navigationTheme = useMemo(() => {
+    const base = isDarkMode ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      dark: isDarkMode,
+      colors: {
+        ...base.colors,
+        primary: colors.primary,
+        background: colors.background,
+        card: colors.card,
+        text: colors.text,
+        border: colors.border,
+        notification: colors.error || '#E53935',
+      },
+    };
+  }, [isDarkMode, colors.primary, colors.background, colors.card, colors.text, colors.border, colors.error]);
+
   return (
-    <NavigationContainer linking={TAB_LINKING}>
+    <NavigationContainer linking={TAB_LINKING} theme={navigationTheme}>
       <Stack.Navigator
         screenOptions={{
           headerShown: true,
           gestureEnabled: true,
           fullScreenGestureEnabled: true,
-          header: (props) => <CustomStackHeader {...props} />,
+          header: renderCustomStackHeader,
           contentStyle: { backgroundColor: colors.background },
         }}
       >

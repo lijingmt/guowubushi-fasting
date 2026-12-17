@@ -14837,6 +14837,39 @@ async function main() {
     );
   });
 
+  await runSection('273. Sprint 181 — Flash-Free Dark NavigationTheme, Complete Deep-Link Map, Stable Stack Header, AchievementShareCard Dedupe/Spinner & DailyZenPoster Header Guard', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const tabsSrc = fs.readFileSync(path.join(repoRoot, 'src/navigation/Tabs.tsx'), 'utf8');
+    assert.ok(
+      tabsSrc.includes('DarkTheme') &&
+        tabsSrc.includes('DefaultTheme') &&
+        tabsSrc.includes('theme={navigationTheme}') &&
+        tabsSrc.includes('renderCustomStackHeader') &&
+        tabsSrc.includes("QiZheng: 'qizheng'") &&
+        tabsSrc.includes("TempleMapDetail: 'temple-map'") &&
+        tabsSrc.includes("CantongqiDetail: 'cantongqi-detail'") &&
+        tabsSrc.includes("BedtimeListening: 'bedtime-listening'"),
+      'Tabs.tsx missing flash-free navigationTheme, stable header renderer, or complete deep-link route map'
+    );
+
+    const achSrc = fs.readFileSync(path.join(repoRoot, 'src/components/AchievementShareCard.tsx'), 'utf8');
+    assert.ok(
+      achSrc.includes('safeNum(stats.totalCaloriesSaved)') &&
+        achSrc.includes('safeAchievements') &&
+        achSrc.includes('ActivityIndicator') &&
+        achSrc.includes('Haptics.selectionAsync().catch(() => {})'),
+      'AchievementShareCard.tsx missing safeNum(totalCaloriesSaved), deduplicated achievements, ActivityIndicator, or haptic selection cue'
+    );
+
+    const posterSrc = fs.readFileSync(path.join(repoRoot, 'src/components/DailyZenPoster.tsx'), 'utf8');
+    assert.ok(
+      posterSrc.includes('minWidth: 0') &&
+        /<Text numberOfLines=\{1\} style=\{\[styles\.brandTitle/.test(posterSrc),
+      'DailyZenPoster.tsx missing multi-language brandTitle shrink/single-line overflow guard'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Platform, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { captureRef } from 'react-native-view-shot';
 import { Paths, File } from 'expo-file-system';
@@ -63,6 +64,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
   const safeCompleted = safeNum(stats.totalCompletedDays);
   const safeMealsSkipped = safeNum(stats.totalMealsSkipped);
   const safeLongestStreak = safeNum(stats.longestAbstinenceStreak);
+  const safeAchievements = Array.from(new Set(Array.isArray(unlockedAchievements) ? unlockedAchievements : []));
 
   const getAchievementTitle = (key: string): string => {
     const titles: Record<string, { zh: string; zhHant: string; en: string }> = {
@@ -94,6 +96,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
   const shareAchievement = async () => {
     if (sharingRef.current) return;
     sharingRef.current = true;
+    void Haptics.selectionAsync().catch(() => {});
     setIsSharing(true);
     try {
       const uri = await captureRef(viewRef, {
@@ -178,7 +181,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
           <View style={styles.statDivider} />
           <View style={styles.mainStatItem}>
             <Text style={styles.mainStatValue}>
-              {(Number.isFinite(stats.totalCaloriesSaved) ? stats.totalCaloriesSaved : 0).toLocaleString()}
+              {safeNum(stats.totalCaloriesSaved).toLocaleString()}
             </Text>
             <Text style={styles.mainStatLabel}>
               {isZh ? (isHant ? '節省卡路里' : '节省卡路里') : tx(language, 'kcal Saved')}
@@ -203,17 +206,17 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
         </View>
 
         {/* Achievements */}
-        {unlockedAchievements.length > 0 && (
+        {safeAchievements.length > 0 && (
           <View style={styles.achievementsContainer}>
             <Text style={styles.achievementsTitle}>
               {isZh
-                ? (isHant ? `已解鎖 ${unlockedAchievements.length} 個成就` : `已解锁 ${unlockedAchievements.length} 个成就`)
+                ? (isHant ? `已解鎖 ${safeAchievements.length} 個成就` : `已解锁 ${safeAchievements.length} 个成就`)
                 : language === 'es'
-                ? `${unlockedAchievements.length} logros`
-                : txf(language, "{0} Achievements Unlocked", unlockedAchievements.length)}
+                ? `${safeAchievements.length} logros`
+                : txf(language, "{0} Achievements Unlocked", safeAchievements.length)}
             </Text>
             <View style={styles.achievementsGrid}>
-              {unlockedAchievements.slice(0, 6).map((key) => (
+              {safeAchievements.slice(0, 6).map((key) => (
                 <View key={key} style={styles.achievementBadge}>
                   <Text style={styles.achievementEmoji}>{getAchievementEmoji(key)}</Text>
                 </View>
@@ -263,10 +266,16 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
           accessibilityLabel={shareLabel}
           accessibilityState={{ disabled: isSharing, busy: isSharing }}
           disabled={isSharing}
-          style={isSharing ? { opacity: 0.6 } : undefined}
+          style={[
+            styles.shareButtonPill,
+            isSharing ? { opacity: 0.65 } : undefined,
+          ]}
           onPress={shareAchievement}
           activeOpacity={0.8}
         >
+          {isSharing ? (
+            <ActivityIndicator size="small" color="#FF6B6B" />
+          ) : null}
           <Text style={styles.shareButton}>
             {isZh
               ? '📤 分享成就'
@@ -457,13 +466,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 20,
   },
-  shareButton: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#FF6B6B',
+  shareButtonPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
     backgroundColor: 'rgba(255, 107, 107, 0.1)',
     paddingHorizontal: 30,
     paddingVertical: 12,
     borderRadius: 25,
+  },
+  shareButton: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#FF6B6B',
   },
 });
