@@ -31947,6 +31947,60 @@ async function main() {
     }
   );
 
+  // ── 662. GuowuSoftSpeech Post-Invalidate Zombie-TTS Guard & Length Clamp + Global Android/Wear OS Zero Raw Thread & Executor-Shutdown Invariant ──
+  await runSection(
+    '662. GuowuSoftSpeech Post-Invalidate Zombie-TTS Guard & Length Clamp + Global Android/Wear OS Zero Raw Thread & Executor-Shutdown Invariant',
+    async () => {
+      const root = process.cwd();
+      const speechPath = path.join(root, 'android/app/src/main/java/com/guowu/fasting/GuowuSoftSpeechModule.kt');
+      const speechSrc = fs.readFileSync(speechPath, 'utf8');
+      assert.ok(speechSrc.includes('private var invalidated = false'), 'GuowuSoftSpeech missing invalidated guard');
+      assert.ok(speechSrc.includes('TextToSpeech.getMaxSpeechInputLength()'), 'GuowuSoftSpeech missing max input clamp');
+      assert.ok(
+        speechSrc.includes('if (!invalidated && status == TextToSpeech.SUCCESS && engine != null)'),
+        'GuowuSoftSpeech onInit must skip engine setup after invalidate()'
+      );
+      assert.ok(
+        /private fun ensureEngine\(\): Boolean \{\s*if \(invalidated\) return false/.test(speechSrc),
+        'GuowuSoftSpeech ensureEngine() must return false when invalidated'
+      );
+      assert.ok(
+        (speechSrc.match(/catch \([^)]*: Throwable\)/g) || []).length >= 5,
+        'GuowuSoftSpeech expected >= 5 Throwable catch blocks'
+      );
+
+      const walkKt = (dir: string, acc: string[] = []): string[] => {
+        if (!fs.existsSync(dir)) return acc;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walkKt(full, acc);
+          else if (entry.isFile() && entry.name.endsWith('.kt')) acc.push(full);
+        }
+        return acc;
+      };
+      const ktFiles = [
+        ...walkKt(path.join(root, 'android/app/src/main/java')),
+        ...walkKt(path.join(root, 'android/wear/src/main/java')),
+      ];
+      assert.ok(ktFiles.length >= 15, `Expected >= 15 Kotlin files audited, got ${ktFiles.length}`);
+
+      let executorFiles = 0;
+      for (const ktPath of ktFiles) {
+        const rel = path.relative(root, ktPath);
+        const src = fs.readFileSync(ktPath, 'utf8');
+        assert.ok(!/\bThread\s*\{/.test(src), `${rel} contains forbidden unmanaged raw Thread spawn`);
+        if (src.includes('Executors.')) {
+          executorFiles++;
+          assert.ok(
+            src.includes('override fun invalidate()') && src.includes('.shutdownNow()'),
+            `${rel} creates an ExecutorService without override fun invalidate() + shutdownNow()`
+          );
+        }
+      }
+      assert.ok(executorFiles >= 3, `Expected >= 3 Android modules with bounded Executors, got ${executorFiles}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

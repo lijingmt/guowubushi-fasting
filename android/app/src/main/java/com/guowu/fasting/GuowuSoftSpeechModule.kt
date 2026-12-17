@@ -18,6 +18,14 @@ class GuowuSoftSpeechModule(reactContext: ReactApplicationContext) :
     private var pendingPromise: Promise? = null
     private var pendingUtteranceId: String? = null
     private var queuedRequest: SpeechRequest? = null
+    @Volatile private var invalidated = false
+
+    private fun resolveSafely(promise: Promise?, value: Boolean) {
+        try {
+            promise?.resolve(value)
+        } catch (_: Throwable) {
+        }
+    }
 
     private data class SpeechRequest(
         val text: String,
@@ -34,7 +42,7 @@ class GuowuSoftSpeechModule(reactContext: ReactApplicationContext) :
         var nextReq: SpeechRequest? = null
         synchronized(this) {
             val engine = tts
-            if (status == TextToSpeech.SUCCESS && engine != null) {
+            if (!invalidated && status == TextToSpeech.SUCCESS && engine != null) {
                 ttsReady = true
                 engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) {}
@@ -61,10 +69,10 @@ class GuowuSoftSpeechModule(reactContext: ReactApplicationContext) :
                 ttsReady = false
                 try {
                     engine?.shutdown()
-                } catch (_: Exception) {
+                } catch (_: Throwable) {
                 }
                 tts = null
-                queuedRequest?.promise?.resolve(false)
+                resolveSafely(queuedRequest?.promise, false)
                 queuedRequest = null
             }
         }
@@ -72,16 +80,19 @@ class GuowuSoftSpeechModule(reactContext: ReactApplicationContext) :
     }
 
     private fun resolvePendingIfMatches(utteranceId: String?) {
+        var resolved: Promise? = null
         synchronized(this) {
             if (utteranceId != null && utteranceId == pendingUtteranceId) {
                 pendingUtteranceId = null
-                pendingPromise?.resolve(true)
+                resolved = pendingPromise
                 pendingPromise = null
             }
         }
+        resolveSafely(resolved, true)
     }
 
     private fun ensureEngine(): Boolean {
+        if (invalidated) return false
         if (tts == null) {
             ttsReady = false
             tts = try {
@@ -106,11 +117,21 @@ class GuowuSoftSpeechModule(reactContext: ReactApplicationContext) :
             promise.resolve(false)
             return
         }
+        if (invalidated) {
+            resolveSafely(promise, false)
+            return
+        }
+        val maxLen = try {
+            TextToSpeech.getMaxSpeechInputLength().coerceIn(500, 3900)
+        } catch (_: Throwable) {
+            3900
+        }
+        val boundedText = text.trim().take(maxLen)
         val safeVolume = if (volume.isFinite()) volume.toFloat().coerceIn(0.05f, 1.0f) else 0.7f
         val safeRate = if (rateMultiplier.isFinite()) rateMultiplier.toFloat().coerceIn(0.5f, 1.3f) else 0.9f
         val safePitch = if (pitch.isFinite()) pitch.toFloat().coerceIn(0.75f, 1.25f) else 1.0f
         val req = SpeechRequest(
-            text = text,
+            text = boundedText,
             locale = locale,
             volume = safeVolume,
             rate = safeRate,
@@ -119,11 +140,11 @@ class GuowuSoftSpeechModule(reactContext: ReactApplicationContext) :
         )
         synchronized(this) {
             if (!ensureEngine()) {
-                promise.resolve(false)
+                resolveSafely(promise, false)
                 return
             }
             if (!ttsReady) {
-                queuedRequest?.promise?.resolve(false)
+                resolveSafely(queuedRequest?.promise, false)
                 queuedRequest = req
                 return
             }
@@ -134,28 +155,28 @@ class GuowuSoftSpeechModule(reactContext: ReactApplicationContext) :
     @ReactMethod
     fun stop(promise: Promise) {
         synchronized(this) {
-            queuedRequest?.promise?.resolve(false)
+            resolveSafely(queuedRequest?.promise, false)
             queuedRequest = null
             pendingUtteranceId = null
-            pendingPromise?.resolve(true)
+            resolveSafely(pendingPromise, true)
             pendingPromise = null
             try {
                 tts?.stop()
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
             }
         }
-        promise.resolve(true)
+        resolveSafely(promise, true)
     }
 
     private fun dispatchSpeech(req: SpeechRequest) {
         synchronized(this) {
             val engine = tts
-            if (engine == null) {
-                req.promise.resolve(false)
+            if (invalidated || engine == null) {
+                resolveSafely(req.promise, false)
                 return
             }
             pendingUtteranceId = null
-            pendingPromise?.resolve(false)
+            resolveSafely(pendingPromise, false)
             pendingPromise = req.promise
             val uttId = UUID.randomUUID().toString()
             pendingUtteranceId = uttId
@@ -184,28 +205,29 @@ class GuowuSoftSpeechModule(reactContext: ReactApplicationContext) :
                 if (speakStatus == TextToSpeech.ERROR) {
                     pendingUtteranceId = null
                     pendingPromise = null
-                    req.promise.resolve(false)
+                    resolveSafely(req.promise, false)
                 }
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
                 pendingUtteranceId = null
                 pendingPromise = null
-                req.promise.resolve(false)
+                resolveSafely(req.promise, false)
             }
         }
     }
 
     override fun invalidate() {
         super.invalidate()
+        invalidated = true
         synchronized(this) {
-            queuedRequest?.promise?.resolve(false)
+            try { queuedRequest?.promise?.resolve(false) } catch (_: Throwable) {}
             queuedRequest = null
             pendingUtteranceId = null
-            pendingPromise?.resolve(false)
+            try { pendingPromise?.resolve(false) } catch (_: Throwable) {}
             pendingPromise = null
             try {
                 tts?.stop()
                 tts?.shutdown()
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
             }
             tts = null
             ttsReady = false
