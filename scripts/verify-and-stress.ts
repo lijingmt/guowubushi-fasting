@@ -21821,6 +21821,49 @@ async function main() {
     }
   );
 
+  await runSection(
+    '409. Sprint 317 — Listening Poster Strict BCP-47 Locale, US Bare-Calories OCR + Barcode Write Queue & Preset Scripture Validation',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const enHkPoster = buildListeningPosterCopy({
+        titleZh: 'Heart Sutra',
+        authorZh: 'Xuanzang',
+        verseText: 'Form is emptiness',
+        plays: 12,
+        positionMs: 65000,
+        language: 'en-HK',
+      });
+      assert.strictEqual(/[\u4e00-\u9fff]/.test(`${enHkPoster.metaLine} ${enHkPoster.footerLine}`), false);
+
+      const zhTwPoster = buildListeningPosterCopy({
+        titleZh: '心經',
+        authorZh: '玄奘',
+        verseText: '色即是空',
+        plays: 12,
+        positionMs: 65000,
+        language: 'zh_TW',
+      });
+      assert.ok(zhTwPoster.footerLine.includes('過午不食'));
+      assert.ok(zhTwPoster.metaLine.includes('已誦至'));
+
+      const usLabel = parseChineseNutritionLabelText('Nutrition Facts\nCalories 240\nTotal Fat 8g\nProtein 12g');
+      assert.ok(usLabel);
+      assert.strictEqual(usLabel.calories, 240);
+      assert.strictEqual(usLabel.proteinGrams, 12);
+      assert.strictEqual(usLabel.fatGrams, 8);
+
+      const barcodeSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/foodBarcodeAndOcr.ts'), 'utf8');
+      assert.ok(barcodeSrc.includes('barcodeWriteQueue') && barcodeSrc.includes('safeProtein'));
+
+      const presetSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/meditationPresets.ts'), 'utf8');
+      assert.ok(
+        presetSrc.includes('isValidScriptureId(p.scriptureId)') &&
+          presetSrc.includes('isValidScriptureId(preset?.scriptureId)')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -165,16 +165,23 @@ export function buildListeningPosterCopy(params: {
   metaLine: string;
   footerLine: string;
 } {
-  const langLower = typeof params?.language === 'string' ? params.language.toLowerCase() : '';
-  const isHant =
-    langLower === 'zh-hant' ||
-    langLower.includes('hant') ||
-    langLower.includes('-tw') ||
-    langLower.includes('-hk') ||
-    langLower.includes('-mo');
-  const isZh = langLower
-    ? langLower === 'zh' || langLower.startsWith('zh-') || langLower.startsWith('zh_')
+  const langNorm =
+    typeof params?.language === 'string'
+      ? params.language.trim().toLowerCase().replace(/_/g, '-')
+      : '';
+  const isZh = langNorm
+    ? langNorm === 'zh' || langNorm.startsWith('zh-')
     : params?.isZh !== false;
+  const isHant =
+    isZh &&
+    (langNorm === 'zh-hant' ||
+      langNorm.startsWith('zh-hant-') ||
+      langNorm === 'zh-tw' ||
+      langNorm.startsWith('zh-tw-') ||
+      langNorm === 'zh-hk' ||
+      langNorm.startsWith('zh-hk-') ||
+      langNorm === 'zh-mo' ||
+      langNorm.startsWith('zh-mo-'));
   const safeTitle = typeof params?.titleZh === 'string' ? params.titleZh : '';
   const safeAuthor = typeof params?.authorZh === 'string' ? params.authorZh : '';
   const safeVerseText = typeof params?.verseText === 'string' ? params.verseText : '';

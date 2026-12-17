@@ -7,7 +7,11 @@ import {
   isTraditionalChineseLanguage,
 } from './date';
 import type { MeditationModeId } from './meditationModes';
-import type { MokugyoTempoId, ScriptureId } from './meditationScriptures';
+import {
+  isValidScriptureId,
+  type MokugyoTempoId,
+  type ScriptureId,
+} from './meditationScriptures';
 
 export type PresetBackgroundSound = 'none' | 'insects' | 'ocean' | 'rain' | 'birds';
 
@@ -120,6 +124,7 @@ export async function loadMeditationPresets(): Promise<MeditationPreset[]> {
       custom.push({
         ...p,
         mode: VALID_MODES.has(p.mode) ? p.mode : 'standard',
+        scriptureId: isValidScriptureId(p.scriptureId) ? p.scriptureId : 'none',
         mokugyoTempo: VALID_TEMPOS.has(p.mokugyoTempo) ? p.mokugyoTempo : 'normal',
         nameEn: typeof p.nameEn === 'string' && p.nameEn ? p.nameEn : p.nameZh,
         nameEs: typeof p.nameEs === 'string' && p.nameEs ? p.nameEs : p.nameZh,
@@ -159,6 +164,7 @@ export function saveCustomMeditationPreset(
     const nextItem: MeditationPreset = {
       ...preset,
       mode: VALID_MODES.has(preset?.mode) ? preset.mode : 'standard',
+      scriptureId: isValidScriptureId(preset?.scriptureId) ? preset.scriptureId : 'none',
       mokugyoTempo: VALID_TEMPOS.has(preset?.mokugyoTempo) ? preset.mokugyoTempo : 'normal',
       nameZh: safeNameZh,
       nameEn: rawEn || safeNameZh,

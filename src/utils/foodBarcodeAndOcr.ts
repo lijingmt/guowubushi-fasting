@@ -119,6 +119,14 @@ export function parseChineseNutritionLabelText(
       if (Number.isFinite(parsedKj) && parsedKj >= 0) {
         calories = Math.min(5000, Math.round(parsedKj / 4.184));
       }
+    } else {
+      const bareCalMatch = normalized.match(/\bCalories\s*[:：]?\s*(\d+(?:\.\d+)?)\b(?!\s*k[jJ])/i);
+      if (bareCalMatch) {
+        const parsedCal = parseFloat(bareCalMatch[1]);
+        if (Number.isFinite(parsedCal) && parsedCal >= 0) {
+          calories = Math.min(5000, Math.round(parsedCal));
+        }
+      }
     }
   }
 
@@ -273,41 +281,48 @@ export async function loadLocalBarcodeEntry(
   }
 }
 
-export async function saveLocalBarcodeEntry(
+let barcodeWriteQueue: Promise<void> = Promise.resolve();
+
+export function saveLocalBarcodeEntry(
   barcode: string,
   entry: ParsedNutritionResult
 ): Promise<void> {
-  if (!isSafeKey(barcode) || !entry || typeof entry !== 'object') return;
-  try {
-    const raw = await AsyncStorage.getItem(LOCAL_BARCODE_CACHE_KEY);
-    let parsed: unknown = null;
-    if (raw) {
-      try {
-        parsed = JSON.parse(raw);
-      } catch {
-        parsed = null;
-      }
-    }
-    const map: Record<string, ParsedNutritionResult> = Object.create(null);
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
-        if (isSafeKey(k) && v && typeof v === 'object') {
-          map[k] = v as ParsedNutritionResult;
+  if (!isSafeKey(barcode) || !entry || typeof entry !== 'object') return Promise.resolve();
+  const run = async () => {
+    try {
+      const raw = await AsyncStorage.getItem(LOCAL_BARCODE_CACHE_KEY);
+      let parsed: unknown = null;
+      if (raw) {
+        try {
+          parsed = JSON.parse(raw);
+        } catch {
+          parsed = null;
         }
       }
-    }
-    map[barcode] = { ...entry, barcode };
-    const keys = Object.keys(map);
-    if (keys.length > MAX_BARCODE_CACHE_ENTRIES) {
-      const overflow = keys.length - MAX_BARCODE_CACHE_ENTRIES;
-      for (const oldKey of keys.slice(0, overflow)) {
-        delete map[oldKey];
+      const map: Record<string, ParsedNutritionResult> = Object.create(null);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+          if (isSafeKey(k) && v && typeof v === 'object') {
+            map[k] = v as ParsedNutritionResult;
+          }
+        }
       }
+      map[barcode] = { ...entry, barcode };
+      const keys = Object.keys(map);
+      if (keys.length > MAX_BARCODE_CACHE_ENTRIES) {
+        const overflow = keys.length - MAX_BARCODE_CACHE_ENTRIES;
+        for (const oldKey of keys.slice(0, overflow)) {
+          delete map[oldKey];
+        }
+      }
+      await AsyncStorage.setItem(LOCAL_BARCODE_CACHE_KEY, JSON.stringify(map));
+    } catch {
+      // Non-fatal storage error
     }
-    await AsyncStorage.setItem(LOCAL_BARCODE_CACHE_KEY, JSON.stringify(map));
-  } catch {
-    // Non-fatal storage error
-  }
+  };
+  const task = barcodeWriteQueue.then(run, run);
+  barcodeWriteQueue = task.then(() => undefined, () => undefined);
+  return task;
 }
 
 export async function loadFavoriteMeals(): Promise<FavoriteMealItem[]> {
@@ -338,6 +353,11 @@ export async function toggleFavoriteMeal(
     typeof candidate.calories === 'number' && Number.isFinite(candidate.calories) && candidate.calories >= 0
       ? Math.round(candidate.calories)
       : 0;
+  const safeProtein =
+    typeof candidate.proteinGrams === 'number' && Number.isFinite(candidate.proteinGrams) && candidate.proteinGrams >= 0
+      ? Math.min(300, Math.round(candidate.proteinGrams))
+      : undefined;
+  const safeTags = Array.isArray(candidate.qualityTags) ? candidate.qualityTags : [];
   const existingIdx = safeCurrent.findIndex((f) => f && typeof f.name === 'string' && f.name.trim().toLowerCase() === cleanName);
   const next =
     existingIdx >= 0
@@ -347,6 +367,8 @@ export async function toggleFavoriteMeal(
             ...candidate,
             name: trimmedName,
             calories: safeCalories,
+            proteinGrams: safeProtein,
+            qualityTags: safeTags,
             id: `fav_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             savedAt: Date.now(),
           },
