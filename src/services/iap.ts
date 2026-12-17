@@ -146,13 +146,15 @@ export async function loadProState(): Promise<ProEntitlementState> {
         ? 'pro'
         : resolveSubscriptionTier(activeIds);
     return {
-      ...DEFAULT_PRO_STATE,
-      ...parsed,
       tier,
       isPro: tier === 'pro',
       activeProductIds: activeIds,
       expiresAtMs: safePositiveMs(parsed.expiresAtMs),
       lastCheckedAt: safePositiveMs(parsed.lastCheckedAt),
+      pausePassUsageMonth:
+        typeof parsed.pausePassUsageMonth === 'string' && /^\d{4}-\d{2}$/.test(parsed.pausePassUsageMonth)
+          ? parsed.pausePassUsageMonth
+          : undefined,
       pausePassMonthlyCount:
         typeof parsed.pausePassMonthlyCount === 'number' && Number.isFinite(parsed.pausePassMonthlyCount)
           ? Math.max(0, Math.floor(parsed.pausePassMonthlyCount))

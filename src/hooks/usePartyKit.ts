@@ -195,8 +195,12 @@ export function usePartyKit(): UsePartyKitReturn {
   const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([]);
   const [leaderboardData, setLeaderboardData] = useState<LeaderboardData>(emptyLeaderboard);
   const [friendEncouragements, setFriendEncouragements] = useState<FriendEncouragement[]>([]);
-  const [friendStatsMap, setFriendStatsMap] = useState<Record<string, SharedStats>>({});
-  const [statsNotFoundMap, setStatsNotFoundMap] = useState<Record<string, boolean>>({});
+  const [friendStatsMap, setFriendStatsMap] = useState<Record<string, SharedStats>>(() =>
+    Object.create(null)
+  );
+  const [statsNotFoundMap, setStatsNotFoundMap] = useState<Record<string, boolean>>(() =>
+    Object.create(null)
+  );
   const [remoteFriends, setRemoteFriends] = useState<Friend[]>([]);
   const [totalParticipants, setTotalParticipants] = useState(0);
   const [silentRoomCounts, setSilentRoomCounts] = useState<SilentRoomCounts>({ bow: 0, lamp: 0, bell: 0 });
@@ -224,7 +228,16 @@ export function usePartyKit(): UsePartyKitReturn {
         if (cachedEncouragements && !hasLiveEncouragementsRef.current) {
           const parsedEnc = JSON.parse(cachedEncouragements);
           if (Array.isArray(parsedEnc) && isMountedRef.current && !hasLiveEncouragementsRef.current) {
-            setFriendEncouragements(parsedEnc);
+            const validEnc = parsedEnc.filter(
+              (e): e is FriendEncouragement =>
+                Boolean(
+                  e &&
+                    typeof e === 'object' &&
+                    typeof e.id === 'string' &&
+                    typeof e.fromUserId === 'string'
+                )
+            );
+            setFriendEncouragements(validEnc);
           }
         }
       } catch (e) { /* ignore */ }
@@ -278,7 +291,7 @@ export function usePartyKit(): UsePartyKitReturn {
         debugLog('[PartyKit] Connected');
         setIsConnected(true);
         reconnectDelayRef.current = 1000;
-        setStatsNotFoundMap({});
+        setStatsNotFoundMap(Object.create(null));
 
         // Restore online status on reconnect
         const online = pendingOnlineRef.current || lastOnlineRef.current;

@@ -280,11 +280,22 @@ export async function saveLocalBarcodeEntry(
   if (!isSafeKey(barcode) || !entry || typeof entry !== 'object') return;
   try {
     const raw = await AsyncStorage.getItem(LOCAL_BARCODE_CACHE_KEY);
-    const parsed = raw ? JSON.parse(raw) : {};
-    const map: Record<string, ParsedNutritionResult> =
-      parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-        ? (parsed as Record<string, ParsedNutritionResult>)
-        : {};
+    let parsed: unknown = null;
+    if (raw) {
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        parsed = null;
+      }
+    }
+    const map: Record<string, ParsedNutritionResult> = Object.create(null);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+        if (isSafeKey(k) && v && typeof v === 'object') {
+          map[k] = v as ParsedNutritionResult;
+        }
+      }
+    }
     map[barcode] = { ...entry, barcode };
     const keys = Object.keys(map);
     if (keys.length > MAX_BARCODE_CACHE_ENTRIES) {

@@ -8820,7 +8820,8 @@ async function main() {
       pkSrc.includes('isIntentionalCloseRef') &&
       pkSrc.includes('pendingQueueRef') &&
       pkSrc.includes('if (wsRef.current !== ws) return;') &&
-      pkSrc.includes('setStatsNotFoundMap({})'),
+      (pkSrc.includes('setStatsNotFoundMap({})') ||
+        pkSrc.includes('setStatsNotFoundMap(Object.create(null))')),
       'usePartyKit.ts missing closeSocketSilently, lifecycle refs, stale-socket guard, offline send queue, or statsNotFound reset'
     );
 
@@ -18910,6 +18911,48 @@ async function main() {
         (widgetSrc.match(/Boolean\(params\.active\)/g) || []).length >= 2 &&
           widgetSrc.includes('Boolean(params.isPlaying)'),
         'widgetBridge.ts missing Boolean coercions on Live Activity parameters'
+      );
+    }
+  );
+
+  await runSection(
+    '351. Sprint 259 — Self-Healing Barcode Cache, Null-Proto PartyKit Stats/Cache Validation & Strict IAP Pro-State Hydration',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const foodSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/utils/foodBarcodeAndOcr.ts'),
+        'utf8'
+      );
+      assert.ok(
+        /saveLocalBarcodeEntry[\s\S]{0,900}try\s*\{\s*parsed\s*=\s*JSON\.parse\(raw\);[\s\S]{0,600}isSafeKey\(k\)/.test(
+          foodSrc
+        ) &&
+          foodSrc.includes('const map: Record<string, ParsedNutritionResult> = Object.create(null);'),
+        'foodBarcodeAndOcr.ts missing self-healing barcode JSON parse or null-proto safe map copy'
+      );
+
+      const pkSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/hooks/usePartyKit.ts'),
+        'utf8'
+      );
+      assert.ok(
+        /useState<Record<string, SharedStats>>\(\(\)\s*=>\s*Object\.create\(null\)\s*\)/.test(
+          pkSrc
+        ) &&
+          /useState<Record<string, boolean>>\(\(\)\s*=>\s*Object\.create\(null\)\s*\)/.test(
+            pkSrc
+          ) &&
+          pkSrc.includes('setStatsNotFoundMap(Object.create(null));') &&
+          pkSrc.includes('const validEnc = parsedEnc.filter('),
+        'usePartyKit.ts missing null-proto stats maps or cachedEncouragements item validation'
+      );
+
+      const iapSrc = fs.readFileSync(path.join(repoRoot, 'src/services/iap.ts'), 'utf8');
+      assert.ok(
+        !/loadProState[\s\S]{0,1200}\.\.\.parsed/.test(iapSrc) &&
+          iapSrc.includes('/^\\d{4}-\\d{2}$/.test(parsed.pausePassUsageMonth)'),
+        'iap.ts still spreads raw ...parsed or lacks pausePassUsageMonth YYYY-MM validation'
       );
     }
   );
