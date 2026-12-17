@@ -38,37 +38,52 @@ export function resolveDeviceLocale(
     return { language: 'en', weightUnit: 'lb' };
   }
 
-  const code = typeof primary.languageCode === 'string' ? primary.languageCode.trim().toLowerCase() : '';
-  const tag = typeof primary.languageTag === 'string' ? primary.languageTag.trim().toLowerCase() : '';
-  const script =
-    typeof primary.languageScriptCode === 'string' ? primary.languageScriptCode.trim().toLowerCase() : '';
-  const region = typeof primary.regionCode === 'string' ? primary.regionCode.trim().toUpperCase() : '';
-  const ms =
-    typeof primary.measurementSystem === 'string' ? primary.measurementSystem.trim().toLowerCase() : '';
+  const primaryRegion =
+    typeof primary.regionCode === 'string' ? primary.regionCode.trim().toUpperCase() : '';
+  const primaryMs =
+    typeof primary.measurementSystem === 'string'
+      ? primary.measurementSystem.trim().toLowerCase()
+      : '';
+  const weightUnit: 'kg' | 'lb' = primaryMs === 'us' || primaryRegion === 'US' ? 'lb' : 'kg';
 
   let language: Language = 'en';
+  for (const item of locales || []) {
+    if (!item || typeof item !== 'object') continue;
+    const code = typeof item.languageCode === 'string' ? item.languageCode.trim().toLowerCase() : '';
+    const tag = typeof item.languageTag === 'string' ? item.languageTag.trim().toLowerCase() : '';
+    const script =
+      typeof item.languageScriptCode === 'string' ? item.languageScriptCode.trim().toLowerCase() : '';
+    const region = typeof item.regionCode === 'string' ? item.regionCode.trim().toUpperCase() : '';
 
-  if (code === 'zh' || code.startsWith('zh') || tag.startsWith('zh')) {
-    const isTraditional =
-      script === 'hant' ||
-      tag.includes('hant') ||
-      TRADITIONAL_CHINESE_REGIONS.has(region) ||
-      tag.includes('-tw') ||
-      tag.includes('-hk') ||
-      tag.includes('-mo') ||
-      tag.includes('_tw') ||
-      tag.includes('_hk') ||
-      tag.includes('_mo');
-    language = isTraditional ? 'zh-Hant' : 'zh';
-  } else {
+    if (code === 'zh' || code.startsWith('zh') || tag.startsWith('zh')) {
+      const isTraditional =
+        script === 'hant' ||
+        tag.includes('hant') ||
+        TRADITIONAL_CHINESE_REGIONS.has(region) ||
+        tag.includes('-tw') ||
+        tag.includes('-hk') ||
+        tag.includes('-mo') ||
+        tag.includes('_tw') ||
+        tag.includes('_hk') ||
+        tag.includes('_mo');
+      language = isTraditional ? 'zh-Hant' : 'zh';
+      break;
+    }
+
     const baseTag = tag.split(/[-_]/)[0];
-    const lookup = SUPPORTED_LANGUAGE_CODES[code] || SUPPORTED_LANGUAGE_CODES[baseTag];
+    const resolvedFromCode = Object.prototype.hasOwnProperty.call(SUPPORTED_LANGUAGE_CODES, code)
+      ? SUPPORTED_LANGUAGE_CODES[code]
+      : undefined;
+    const resolvedFromTag = Object.prototype.hasOwnProperty.call(SUPPORTED_LANGUAGE_CODES, baseTag)
+      ? SUPPORTED_LANGUAGE_CODES[baseTag]
+      : undefined;
+    const lookup = resolvedFromCode || resolvedFromTag;
     if (lookup) {
       language = lookup;
+      break;
     }
   }
 
-  const weightUnit: 'kg' | 'lb' = ms === 'us' || region === 'US' ? 'lb' : 'kg';
   return { language, weightUnit };
 }
 
@@ -79,13 +94,20 @@ export function pickLocalized<T>(
   language: string,
   copy: { zh: T; zhHant?: T; en: T; es?: T }
 ): T {
-  if (language === 'zh-Hant') {
+  const lower = typeof language === 'string' ? language.toLowerCase() : '';
+  if (
+    lower === 'zh-hant' ||
+    lower.includes('hant') ||
+    lower.includes('-tw') ||
+    lower.includes('-hk') ||
+    lower.includes('-mo')
+  ) {
     return copy.zhHant ?? copy.zh;
   }
-  if (language === 'zh') {
+  if (lower === 'zh' || lower.startsWith('zh-') || lower.startsWith('zh_')) {
     return copy.zh;
   }
-  if (language === 'es') {
+  if (lower === 'es' || lower.startsWith('es-') || lower.startsWith('es_')) {
     return copy.es ?? copy.en;
   }
   return copy.en;

@@ -28,7 +28,7 @@ export function buildMindBodyResonance(params: {
   healthMetrics?: LocalHealthSignalSnapshot | null;
   language?: Language;
 }): MindBodyResonanceReport {
-  const lang = params.language || 'zh';
+  const lang = params?.language || 'zh';
   const isHant = lang === 'zh-Hant';
   const isZh = lang === 'zh' || isHant;
   const isEs = lang === 'es';
@@ -36,10 +36,10 @@ export function buildMindBodyResonance(params: {
   const clampScore = (val: number): number =>
     Number.isFinite(val) ? Math.max(0, Math.min(100, Math.round(val))) : 0;
 
-  const fastingSessions = Array.isArray(params.fastingSessions) ? params.fastingSessions : [];
-  const practiceRecords = Array.isArray(params.practiceRecords) ? params.practiceRecords : [];
-  const checkInRecords = Array.isArray(params.checkInRecords) ? params.checkInRecords : [];
-  const wellnessRecords = Array.isArray(params.wellnessRecords) ? params.wellnessRecords : [];
+  const fastingSessions = Array.isArray(params?.fastingSessions) ? params.fastingSessions : [];
+  const practiceRecords = Array.isArray(params?.practiceRecords) ? params.practiceRecords : [];
+  const checkInRecords = Array.isArray(params?.checkInRecords) ? params.checkInRecords : [];
+  const wellnessRecords = Array.isArray(params?.wellnessRecords) ? params.wellnessRecords : [];
 
   const recentFasts = fastingSessions.filter((s) => Boolean(s) && s.status === 'completed').slice(-21);
   const completedCheckIns = checkInRecords
@@ -50,23 +50,34 @@ export function buildMindBodyResonance(params: {
       .filter((p) => Boolean(p) && p.type === 'meditation' && typeof p.date === 'string')
       .map((p) => p.date)
   );
-  const checkInDates = new Set(completedCheckIns.map((c) => c.date));
+  const fastingDates = new Set<string>(completedCheckIns.map((c) => c.date));
+  for (const s of recentFasts) {
+    if (typeof s.date === 'string' && s.date.length > 0) {
+      fastingDates.add(s.date);
+    }
+  }
   const syncedDates = new Set(
-    Array.from(mindfulDays).filter((d) => checkInDates.has(d))
+    Array.from(mindfulDays).filter((d) => fastingDates.has(d))
   );
 
   const heavenFastingScore = clampScore(
-    (Math.max(recentFasts.length, checkInDates.size) / 14) * 75 + 25
+    (Math.max(recentFasts.length, fastingDates.size) / 14) * 75 + 25
   );
   const humanMindScore = clampScore(
     (mindfulDays.size / 14) * 72 + 24
   );
 
-  const sleepByDate: Record<string, number> = {};
+  const sleepByDate = new Map<string, number>();
   for (const w of wellnessRecords) {
-    if (w && typeof w.date === 'string' && typeof w.sleep === 'number' && Number.isFinite(w.sleep)) {
+    if (
+      w &&
+      typeof w.date === 'string' &&
+      w.date.length > 0 &&
+      typeof w.sleep === 'number' &&
+      Number.isFinite(w.sleep)
+    ) {
       const clampedSleep = Math.max(0, Math.min(10, w.sleep));
-      sleepByDate[w.date] = 5.5 + clampedSleep * 0.6;
+      sleepByDate.set(w.date, 5.5 + clampedSleep * 0.6);
     }
   }
 
@@ -75,8 +86,7 @@ export function buildMindBodyResonance(params: {
   let syncedCount = 0;
   let baselineSum = 0;
   let baselineCount = 0;
-  const dateHours = Object.entries(sleepByDate);
-  for (const [d, hrs] of dateHours) {
+  for (const [d, hrs] of sleepByDate.entries()) {
     if (syncedDates.has(d)) {
       syncedSum += hrs;
       syncedCount += 1;
@@ -92,11 +102,11 @@ export function buildMindBodyResonance(params: {
   const sleepDeltaHours = rawDelta !== null && Number.isFinite(rawDelta) ? rawDelta : null;
 
   let bodyBase = 72;
-  const lastSleep = params.healthMetrics?.lastNightSleepHours;
+  const lastSleep = params?.healthMetrics?.lastNightSleepHours;
   if (typeof lastSleep === 'number' && Number.isFinite(lastSleep) && lastSleep > 0) {
     bodyBase += lastSleep >= 7 ? 12 : -8;
   }
-  const hrvMs = params.healthMetrics?.hrvMs;
+  const hrvMs = params?.healthMetrics?.hrvMs;
   if (typeof hrvMs === 'number' && Number.isFinite(hrvMs) && hrvMs > 0) {
     bodyBase += hrvMs >= 50 ? 10 : -6;
   }

@@ -24,6 +24,13 @@ export interface MeditationPreset {
 const PRESETS_STORAGE_KEY = '@guowu_meditation_presets_v1';
 const MAX_CUSTOM_PRESETS = 6;
 const VALID_BACKGROUND_SOUNDS = new Set<PresetBackgroundSound>(['none', 'insects', 'ocean', 'rain', 'birds']);
+const VALID_MODES = new Set<MeditationModeId>([
+  'standard',
+  'vitality_transmutation',
+  'ear_organ_perfect',
+  'cantongqi_alchemy',
+]);
+const VALID_TEMPOS = new Set<MokugyoTempoId>(['off', 'slow', 'medium', 'normal', 'brisk', 'fast']);
 let presetWriteQueue: Promise<unknown> = Promise.resolve();
 let presetIdSeq = 0;
 
@@ -72,6 +79,8 @@ export const BUILTIN_MEDITATION_PRESETS: readonly MeditationPreset[] = [
   },
 ];
 
+const BUILTIN_PRESET_IDS = new Set(BUILTIN_MEDITATION_PRESETS.map((p) => p.id));
+
 export function getMeditationPresetLabel(preset: MeditationPreset, language: Language): string {
   if (language === 'zh-Hant') return preset.nameZhHant || preset.nameZh;
   if (language === 'zh') return preset.nameZh;
@@ -85,29 +94,37 @@ export async function loadMeditationPresets(): Promise<MeditationPreset[]> {
     if (!raw) return [...BUILTIN_MEDITATION_PRESETS];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [...BUILTIN_MEDITATION_PRESETS];
-    const custom = parsed
-      .filter(
-        (p): p is MeditationPreset =>
-          Boolean(
-            p &&
-              typeof p.id === 'string' &&
-              typeof p.nameZh === 'string' &&
-              typeof p.durationMin === 'number' &&
-              Number.isFinite(p.durationMin) &&
-              p.durationMin > 0 &&
-              p.durationMin <= 720 &&
-              !p.isBuiltIn
-          )
-      )
-      .map((p) => ({
+    const seenIds = new Set<string>(BUILTIN_PRESET_IDS);
+    const custom: MeditationPreset[] = [];
+    for (const p of parsed) {
+      if (
+        !p ||
+        typeof p.id !== 'string' ||
+        !p.id ||
+        seenIds.has(p.id) ||
+        typeof p.nameZh !== 'string' ||
+        typeof p.durationMin !== 'number' ||
+        !Number.isFinite(p.durationMin) ||
+        p.durationMin <= 0 ||
+        p.durationMin > 720 ||
+        p.isBuiltIn
+      ) {
+        continue;
+      }
+      seenIds.add(p.id);
+      custom.push({
         ...p,
+        mode: VALID_MODES.has(p.mode) ? p.mode : 'standard',
+        mokugyoTempo: VALID_TEMPOS.has(p.mokugyoTempo) ? p.mokugyoTempo : 'normal',
         nameEn: typeof p.nameEn === 'string' && p.nameEn ? p.nameEn : p.nameZh,
         nameEs: typeof p.nameEs === 'string' && p.nameEs ? p.nameEs : p.nameZh,
         durationMin: Math.max(1, Math.min(720, Math.round(p.durationMin))),
         backgroundSound: VALID_BACKGROUND_SOUNDS.has(p.backgroundSound) ? p.backgroundSound : 'none',
         voiceGuideEnabled: Boolean(p.voiceGuideEnabled),
-      }));
-    return [...BUILTIN_MEDITATION_PRESETS, ...custom.slice(0, MAX_CUSTOM_PRESETS)];
+      });
+      if (custom.length >= MAX_CUSTOM_PRESETS) break;
+    }
+    return [...BUILTIN_MEDITATION_PRESETS, ...custom];
   } catch {
     return [...BUILTIN_MEDITATION_PRESETS];
   }
@@ -128,16 +145,20 @@ export function saveCustomMeditationPreset(
     const existing = await loadMeditationPresets();
     const customOnly = existing.filter((p) => !p.isBuiltIn);
     const safeDurationMin =
-      typeof preset.durationMin === 'number' && Number.isFinite(preset.durationMin) && preset.durationMin > 0
+      typeof preset?.durationMin === 'number' && Number.isFinite(preset.durationMin) && preset.durationMin > 0
         ? Math.max(1, Math.min(720, Math.round(preset.durationMin)))
         : 15;
-    const safeNameZh = (preset.nameZh || preset.nameEn || 'Preset').trim().slice(0, 28) || 'Preset';
+    const rawZh = typeof preset?.nameZh === 'string' ? preset.nameZh : '';
+    const rawEn = typeof preset?.nameEn === 'string' ? preset.nameEn : '';
+    const safeNameZh = (rawZh || rawEn || 'Preset').trim().slice(0, 28) || 'Preset';
     const nextItem: MeditationPreset = {
       ...preset,
+      mode: VALID_MODES.has(preset?.mode) ? preset.mode : 'standard',
+      mokugyoTempo: VALID_TEMPOS.has(preset?.mokugyoTempo) ? preset.mokugyoTempo : 'normal',
       nameZh: safeNameZh,
-      nameEn: preset.nameEn || safeNameZh,
-      nameEs: preset.nameEs || preset.nameEn || safeNameZh,
-      backgroundSound: VALID_BACKGROUND_SOUNDS.has(preset.backgroundSound) ? preset.backgroundSound : 'none',
+      nameEn: rawEn || safeNameZh,
+      nameEs: (typeof preset?.nameEs === 'string' && preset.nameEs) || rawEn || safeNameZh,
+      backgroundSound: VALID_BACKGROUND_SOUNDS.has(preset?.backgroundSound) ? preset.backgroundSound : 'none',
       durationMin: safeDurationMin,
       id: `custom_preset_${Date.now()}_${++presetIdSeq}`,
       isBuiltIn: false,

@@ -15967,6 +15967,58 @@ async function main() {
     );
   });
 
+  await runSection('298. Sprint 206 — Multi-Locale Fallback & Prototype-Safe Locale/Breath, Resonance Map & FastingSession Pairing, Presets Dedup & CloudSync Guards', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    assert.deepEqual(
+      resolveDeviceLocale([{ languageCode: 'toString', languageTag: 'constructor' }]),
+      { language: 'en', weightUnit: 'kg' }
+    );
+    assert.deepEqual(
+      resolveDeviceLocale([
+        { languageCode: 'pl', languageTag: 'pl-PL', regionCode: 'PL' },
+        { languageCode: 'zh', languageTag: 'zh-Hant-TW', regionCode: 'TW' },
+      ]),
+      { language: 'zh-Hant', weightUnit: 'kg' }
+    );
+    assert.equal(pickLocalized('zh-TW', { zh: '简体', zhHant: '繁體', en: 'EN' }), '繁體');
+    assert.equal(pickLocalized('es-MX', { zh: '简体', en: 'EN', es: 'ES' }), 'ES');
+
+    const fallbackCue = getBreathHapticCue(2, 'toString' as any);
+    assert.equal(fallbackCue.cycleLength, 14);
+    assert.ok(!fallbackCue.labelEn.includes('NaN'));
+
+    const sessionPaired = buildMindBodyResonance({
+      fastingSessions: [
+        {
+          id: 'fs1',
+          startTime: 1700000000000,
+          endTime: 1700057600000,
+          durationHours: 16,
+          status: 'completed',
+          date: '2026-12-17',
+        },
+      ],
+      practiceRecords: [
+        { id: 'pr1', date: '2026-12-17', type: 'meditation', duration: 15, merit: 0, timestamp: 1700000000000 },
+      ],
+      checkInRecords: [],
+      wellnessRecords: [{ date: '__proto__', sleep: 8 } as any],
+      language: 'zh-Hant',
+    });
+    assert.equal(sessionPaired.syncedPracticeDays, 1);
+
+    const presetsSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/meditationPresets.ts'), 'utf8');
+    assert.ok(
+      presetsSrc.includes('BUILTIN_PRESET_IDS') &&
+        presetsSrc.includes('seenIds.has(p.id)') &&
+        presetsSrc.includes('VALID_MODES.has('),
+      'meditationPresets.ts missing BUILTIN_PRESET_IDS collision check, dedup, or VALID_MODES guard'
+    );
+
+    assert.equal(shouldTriggerAutoCloudSync(null as any), false);
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
