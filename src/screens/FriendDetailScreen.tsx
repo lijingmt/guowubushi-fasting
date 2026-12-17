@@ -14,12 +14,18 @@ import { useNavigation } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { useSocial } from '../context/SocialContext';
 import { useApp } from '../context/AppContext';
+import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { Card } from '../components/Card';
 import { PractitionerCurveChart } from '../components/PractitionerCurveChart';
 import { rs, vs, fs } from '../theme/responsive';
 import { tx } from '../i18n/uiPhrasebook';
 import { getLocalDateString } from '../utils/date';
-import { getAvatarVisual, resolvePractitionerName } from '../utils/leaderboardDisplay';
+import {
+  getAvatarVisual,
+  getUserShortTag,
+  normalizeNicknameForCompare,
+  resolvePractitionerName,
+} from '../utils/leaderboardDisplay';
 import { formatMeditationDurationParts, getMeditationRankBadge } from '../utils/meditationShareFormat';
 import { buildPractitionerCurvePayload } from '../utils/practitionerCurve';
 import type { SharedStats } from '../types';
@@ -39,9 +45,15 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const onlineDotColor = isDarkMode ? '#4ADE80' : '#16A34A';
   const onlinePillBg = isDarkMode ? 'rgba(74, 222, 128, 0.16)' : '#2E7D321F';
   const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#2D6A4F';
-  const today = getLocalDateString();
+  const [today, setToday] = useState(() => getLocalDateString());
+  useForegroundInterval(() => {
+    const current = getLocalDateString();
+    setToday((prev) => (prev === current ? prev : current));
+  }, 60000);
   const {
     isConnected,
+    connect,
+    friends,
     getFriendStats,
     friendStatsMap,
     statsNotFoundMap,
@@ -53,6 +65,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshNonce, setRefreshNonce] = useState(0);
   const [cheered, setCheered] = useState(false);
   const [isScrubbingCurve, setIsScrubbingCurve] = useState(false);
   const [remoteTimedOut, setRemoteTimedOut] = useState(false);
@@ -87,11 +100,26 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const displayName = resolvePractitionerName(liveNickname, friendId, language);
   const avatarVisual = getAvatarVisual(friendId, displayName);
 
+  const disambiguatorTag = useMemo(() => {
+    if (!friendId) return null;
+    const myNorm = normalizeNicknameForCompare(displayName);
+    const dupCount = (friends || []).filter((f) => {
+      if (!f?.userId) return false;
+      const resolved = resolvePractitionerName(f.nickname, f.userId, language);
+      return normalizeNicknameForCompare(resolved) === myNorm;
+    }).length;
+    return dupCount > 1 ? `#${getUserShortTag(friendId)}` : null;
+  }, [friendId, displayName, friends, language]);
+
   useEffect(() => {
     if (displayName) {
-      navigation.setOptions({ title: displayName });
+      if (disambiguatorTag) {
+        navigation.setOptions({ title: `${displayName} ${disambiguatorTag}` });
+      } else {
+        navigation.setOptions({ title: displayName });
+      }
     }
-  }, [navigation, displayName]);
+  }, [navigation, displayName, disambiguatorTag]);
 
   const onlineUser = useMemo(
     () => onlineUsers.find((u) => u.id === friendId) || null,
@@ -109,7 +137,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
       }
     }, 3500);
     return () => clearTimeout(timer);
-  }, [friendId, stats, statsNotFoundMap, isConnected]);
+  }, [friendId, stats, statsNotFoundMap, isConnected, refreshNonce]);
 
   const isLoadingRemote =
     Boolean(friendId) &&
@@ -143,25 +171,19 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
     onlineUser?.activity === 'meditation'
       ? isZh
         ? '🧘 正在打坐'
-        : language === 'en'
-        ? '🧘 Meditating now'
-        : tx(language, 'Meditating now')
+        : `🧘 ${tx(language, 'Meditating now')}`
       : onlineUser?.activity === 'fasting'
       ? isHant
         ? '🌙 正在過午'
         : isZh
         ? '🌙 正在过午'
-        : language === 'en'
-        ? '🌙 Fasting now'
-        : tx(language, 'Fasting now')
+        : `🌙 ${tx(language, 'Fasting now')}`
       : onlineUser?.activity === 'checkin'
       ? isHant
         ? '✅ 剛剛打卡'
         : isZh
         ? '✅ 刚刚打卡'
-        : language === 'en'
-        ? '✅ Practicing now'
-        : tx(language, 'Practicing now')
+        : `✅ ${tx(language, 'Practicing now')}`
       : `● ${isHant ? '正在共修' : isZh ? '正在共修' : tx(language, 'Online Now')}`;
 
   const medStageBadge = stats ? getMeditationRankBadge(stats.totalMeditationMinutes, language) : null;
@@ -177,8 +199,12 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const onRefresh = useCallback(() => {
     if (!friendId) return;
     setRemoteTimedOut(false);
+    setRefreshNonce((n) => n + 1);
     setRefreshing(true);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    if (!isConnected) {
+      connect();
+    }
     getFriendStats(friendId);
     if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     refreshTimerRef.current = setTimeout(() => {
@@ -187,7 +213,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
         setRefreshing(false);
       }
     }, 700);
-  }, [friendId, getFriendStats]);
+  }, [friendId, getFriendStats, isConnected, connect]);
 
   const handleRemove = () => {
     if (!friendId) return;
@@ -270,9 +296,18 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
           {isOnline && <View style={[styles.avatarOnlineDot, { borderColor: colors.background, backgroundColor: onlineDotColor }]} />}
         </View>
         <View style={styles.profileMeta}>
-          <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
-            {displayName}
-          </Text>
+          <View style={styles.titleRow}>
+            <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+              {displayName}
+            </Text>
+            {disambiguatorTag ? (
+              <View style={[styles.tagPill, { backgroundColor: colors.backgroundSecondary }]}>
+                <Text style={[styles.tagPillText, { color: colors.textSecondary }]}>
+                  {disambiguatorTag}
+                </Text>
+              </View>
+            ) : null}
+          </View>
           {(medStageBadge || isOnline) && (
             <View style={styles.badgesRow}>
               {medStageBadge && (
@@ -461,11 +496,28 @@ const styles = StyleSheet.create({
   },
   profileMeta: {
     flex: 1,
+    minWidth: 0,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rs(6),
+    marginBottom: vs(2),
   },
   title: {
     fontSize: fs(22),
     fontWeight: 'bold',
-    marginBottom: vs(2),
+    flexShrink: 1,
+  },
+  tagPill: {
+    borderRadius: rs(6),
+    paddingHorizontal: rs(6),
+    paddingVertical: vs(2),
+  },
+  tagPillText: {
+    fontSize: fs(11),
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   subtitle: {
     fontSize: fs(13),

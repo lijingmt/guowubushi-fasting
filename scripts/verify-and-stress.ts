@@ -14905,6 +14905,31 @@ async function main() {
     );
   });
 
+  await runSection('275. Sprint 183 — FriendDetail Refresh Timeout Re-Arming, Offline Reconnect & Duplicate #Tag + PractitionerCard 15-Lang Live Activity & Dark Badge', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const fdSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FriendDetailScreen.tsx'), 'utf8');
+    assert.ok(
+      fdSrc.includes('refreshNonce') &&
+        fdSrc.includes('if (!isConnected)') &&
+        fdSrc.includes('connect()') &&
+        fdSrc.includes('useForegroundInterval') &&
+        fdSrc.includes('disambiguatorTag') &&
+        fdSrc.includes('getUserShortTag(friendId)') &&
+        fdSrc.includes("`🧘 ${tx(language, 'Meditating now')}`"),
+      'FriendDetailScreen.tsx missing refreshNonce timeout re-arm, offline reconnect, midnight rollover, duplicate #tag, or 15-lang activity emoji'
+    );
+
+    const cardSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCardModal.tsx'), 'utf8');
+    assert.ok(
+      cardSrc.includes("`🧘 ${tx(language, 'Meditating now')}`") &&
+        cardSrc.includes("`🌙 ${tx(language, 'Fasting now')}`") &&
+        cardSrc.includes("`✅ ${tx(language, 'Practicing now')}`") &&
+        cardSrc.includes("rgba(74, 222, 128, 0.16)"),
+      'PractitionerCardModal.tsx missing unified 15-lang live activity emojis or dark-mode onlinePill background'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

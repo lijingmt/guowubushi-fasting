@@ -255,9 +255,9 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     () => ({
       cardHeader: isHant ? '修行人名片' : isZh ? '修行人名片' : tx(language, 'Practitioner Card'),
       onlineNow: isHant ? '正在共修' : isZh ? '正在共修' : tx(language, 'Online Now'),
-      onlineMeditating: isHant ? '🧘 正在打坐' : isZh ? '🧘 正在打坐' : language === 'en' ? '🧘 Meditating now' : tx(language, 'Meditating now'),
-      onlineFasting: isHant ? '🌙 正在過午' : isZh ? '🌙 正在过午' : language === 'en' ? '🌙 Fasting now' : tx(language, 'Fasting now'),
-      onlineCheckin: isHant ? '✅ 剛剛打卡' : isZh ? '✅ 刚刚打卡' : language === 'en' ? '✅ Practicing now' : tx(language, 'Practicing now'),
+      onlineMeditating: isHant ? '🧘 正在打坐' : isZh ? '🧘 正在打坐' : `🧘 ${tx(language, 'Meditating now')}`,
+      onlineFasting: isHant ? '🌙 正在過午' : isZh ? '🌙 正在过午' : `🌙 ${tx(language, 'Fasting now')}`,
+      onlineCheckin: isHant ? '✅ 剛剛打卡' : isZh ? '✅ 刚刚打卡' : `✅ ${tx(language, 'Practicing now')}`,
       rank: isHant ? '排行' : isZh ? '排行' : tx(language, 'Rank'),
       since: isHant ? '啟程' : isZh ? '始于' : tx(language, 'Since'),
       streak: isHant ? '連勝' : isZh ? '连胜' : tx(language, 'Streak'),
@@ -551,7 +551,12 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                     </Text>
                   </View>
                   {isOnline && (
-                    <View style={styles.onlinePill}>
+                    <View
+                      style={[
+                        styles.onlinePill,
+                        { backgroundColor: isDarkMode ? 'rgba(74, 222, 128, 0.16)' : '#2E7D321F' },
+                      ]}
+                    >
                       <Text style={[styles.onlinePillText, { color: isDarkMode ? '#4ADE80' : '#16A34A' }]}>{liveActivityLabel}</Text>
                     </View>
                   )}
