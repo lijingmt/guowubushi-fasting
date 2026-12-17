@@ -2652,7 +2652,10 @@
     "Already used on leaderboard": "ランキングで既に使われています",
     "Generic placeholder name": "汎用名のため、固有の呼び名が表示されます",
     "Tap to view card": "タップで修行カード",
-    "meditating": "瞑想中"
+    "meditating": "瞑想中",
+    "Visit": "参拝",
+    "Lamp offering": "献灯",
+    "Syncretic": "三教合一"
   },
   "ko": {
     "OK": "확인",
@@ -5307,7 +5310,10 @@
     "Already used on leaderboard": "순위에 이미 사용 중인 이름입니다",
     "Generic placeholder name": "일반 별칭이므로 고유 호칭이 표시됩니다",
     "Tap to view card": "눌러서 수행 카드 보기",
-    "meditating": "명상 중"
+    "meditating": "명상 중",
+    "Visit": "참배",
+    "Lamp offering": "헌등",
+    "Syncretic": "삼교 합일"
   },
   "fr": {
     "OK": "OK",
@@ -7962,7 +7968,10 @@
     "Already used on leaderboard": "Déjà utilisé dans le classement",
     "Generic placeholder name": "Nom générique : un nom unique sera affiché",
     "Tap to view card": "Voir ma carte",
-    "meditating": "en méditation"
+    "meditating": "en méditation",
+    "Visit": "Visite",
+    "Lamp offering": "Offrande de lampe",
+    "Syncretic": "Syncrétique"
   },
   "de": {
     "OK": "OK",
@@ -10617,7 +10626,10 @@
     "Already used on leaderboard": "Bereits in der Rangliste vergeben",
     "Generic placeholder name": "Allgemeiner Name: Ein eindeutiger Rufname wird angezeigt",
     "Tap to view card": "Karte ansehen",
-    "meditating": "meditieren"
+    "meditating": "meditieren",
+    "Visit": "Besuch",
+    "Lamp offering": "Lichteropfer",
+    "Syncretic": "Synkretistisch"
   },
   "pt": {
     "OK": "OK",
@@ -13272,7 +13284,10 @@
     "Already used on leaderboard": "Já em uso no ranking",
     "Generic placeholder name": "Nome genérico: será exibido um apelido único",
     "Tap to view card": "Ver cartão",
-    "meditating": "meditando"
+    "meditating": "meditando",
+    "Visit": "Visita",
+    "Lamp offering": "Oferta de luz",
+    "Syncretic": "Sincrético"
   },
   "ru": {
     "OK": "ОК",
@@ -15927,7 +15942,10 @@
     "Already used on leaderboard": "Уже занято в рейтинге",
     "Generic placeholder name": "Общее имя: будет показан уникальный псевдоним",
     "Tap to view card": "Открыть карточку",
-    "meditating": "медитируют"
+    "meditating": "медитируют",
+    "Visit": "Визит",
+    "Lamp offering": "Подношение лампады",
+    "Syncretic": "Синкретический"
   },
   "ar": {
     "OK": "موافق",
@@ -18582,7 +18600,10 @@
     "Already used on leaderboard": "مستخدم بالفعل في لوحة الصدارة",
     "Generic placeholder name": "اسم عام: سيتم عرض لقب فريد",
     "Tap to view card": "عرض البطاقة",
-    "meditating": "يتأملون"
+    "meditating": "يتأملون",
+    "Visit": "زيارة",
+    "Lamp offering": "إضاءة مصباح",
+    "Syncretic": "توفيقي"
   },
   "it": {
     "OK": "OK",
@@ -21237,7 +21258,10 @@
     "Already used on leaderboard": "Già usato in classifica",
     "Generic placeholder name": "Nome generico: verrà mostrato un nome unico",
     "Tap to view card": "Vedi scheda",
-    "meditating": "in meditazione"
+    "meditating": "in meditazione",
+    "Visit": "Visita",
+    "Lamp offering": "Offerta della lampada",
+    "Syncretic": "Sincretico"
   },
   "hi": {
     "OK": "ठीक है",
@@ -23892,7 +23916,10 @@
     "Already used on leaderboard": "लीडरबोर्ड पर पहले से उपयोग में है",
     "Generic placeholder name": "सामान्य नाम: अद्वितीय नाम दिखाया जाएगा",
     "Tap to view card": "कार्ड देखें",
-    "meditating": "ध्यान में"
+    "meditating": "ध्यान में",
+    "Visit": "दर्शन",
+    "Lamp offering": "दीप दान",
+    "Syncretic": "समन्वित"
   },
   "vi": {
     "OK": "Đồng ý",
@@ -26547,7 +26574,10 @@
     "Already used on leaderboard": "Đã có người dùng trên bảng xếp hạng",
     "Generic placeholder name": "Tên chung chung: sẽ hiển thị biệt danh riêng",
     "Tap to view card": "Xem thẻ tu tập",
-    "meditating": "đang thiền"
+    "meditating": "đang thiền",
+    "Visit": "Viếng thăm",
+    "Lamp offering": "Cúng đèn",
+    "Syncretic": "Tam giáo hợp nhất"
   },
   "th": {
     "OK": "ตกลง",
@@ -29202,7 +29232,10 @@
     "Already used on leaderboard": "มีผู้ใช้ชื่อนี้ในอันดับแล้ว",
     "Generic placeholder name": "ชื่อทั่วไป: ระบบจะแสดงฉายาเฉพาะตัว",
     "Tap to view card": "แตะเพื่อดูการ์ด",
-    "meditating": "กำลังทำสมาธิ"
+    "meditating": "กำลังทำสมาธิ",
+    "Visit": "เยี่ยมชม",
+    "Lamp offering": "ถวายประทีป",
+    "Syncretic": "ผสานสามศาสนา"
   },
   "es": {
     "OK": "Aceptar",
@@ -31857,6 +31890,9 @@
     "Already used on leaderboard": "Ya está en uso en el ranking",
     "Generic placeholder name": "Nombre genérico: se mostrará un alias único",
     "Tap to view card": "Ver mi ficha",
-    "meditating": "meditando"
+    "meditating": "meditando",
+    "Visit": "Visita",
+    "Lamp offering": "Ofrenda de luz",
+    "Syncretic": "Sincrético"
   }
 }

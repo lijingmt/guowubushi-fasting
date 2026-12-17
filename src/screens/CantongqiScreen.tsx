@@ -51,7 +51,7 @@ type CantongqiSectionTab = 'hourly' | 'schedule24' | 'library';
 type ScheduleFilter = 'all' | 'recommended' | 'sleep_priority' | 'shichen12';
 
 export const CantongqiScreen: React.FC = () => {
-  const { colors, language, settings } = useApp();
+  const { colors, isDarkMode, language, settings } = useApp();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
@@ -161,21 +161,21 @@ export const CantongqiScreen: React.FC = () => {
   const getSuitabilityBadge = (s: CantongqiSitSuitability) => {
     if (s === 'recommended') {
       return {
-        bg: '#FEF3C7',
-        fg: '#92400E',
+        bg: isDarkMode ? '#4A3410' : '#FEF3C7',
+        fg: isDarkMode ? '#FCD34D' : '#92400E',
         label: isZh ? '⭐ 宜静坐' : isEs ? '⭐ Ideal Meditar' : tx(language, "⭐ Prime Sit"),
       };
     }
     if (s === 'sleep_priority') {
       return {
-        bg: '#E0E7FF',
-        fg: '#3730A3',
+        bg: isDarkMode ? '#1E2654' : '#E0E7FF',
+        fg: isDarkMode ? '#C7D2FE' : '#3730A3',
         label: isZh ? '🌙 深睡优先' : isEs ? '🌙 Prioridad Sueño' : tx(language, "🌙 Sleep Priority"),
       };
     }
     return {
-      bg: '#E0F2FE',
-      fg: '#075985',
+      bg: isDarkMode ? '#10344A' : '#E0F2FE',
+      fg: isDarkMode ? '#7DD3FC' : '#075985',
       label: isZh ? '🌿 宜轻调' : isEs ? '🌿 Pausa Suave' : tx(language, "🌿 Light Reset"),
     };
   };
@@ -284,9 +284,15 @@ export const CantongqiScreen: React.FC = () => {
             Haptics.selectionAsync();
             setSectionTab('library');
           }}
-          style={styles.topDisclaimerBanner}
+          style={[
+            styles.topDisclaimerBanner,
+            {
+              backgroundColor: isDarkMode ? '#3A1925' : '#FFF4F6',
+              borderColor: isDarkMode ? '#A84B63' : '#E59AA8',
+            },
+          ]}
         >
-          <Text style={styles.topDisclaimerText}>
+          <Text style={[styles.topDisclaimerText, { color: isDarkMode ? '#FFD1DF' : '#8D243C' }]}>
             {isZh
               ? CANTONGQI_DISCLAIMER.shortZh
               : isEs
@@ -296,16 +302,23 @@ export const CantongqiScreen: React.FC = () => {
         </TouchableOpacity>
 
         {/* 独立三段导航：此时纲要 | 24时总表 | 原典与心法 */}
-        <View style={[styles.sectionTabBar, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View
+          accessibilityRole="tablist"
+          style={[styles.sectionTabBar, { backgroundColor: colors.card, borderColor: colors.border }]}
+        >
           {([
             { id: 'hourly' as const, zh: '🕰️ 此时纲要', en: '🕰️ Now & Outline', es: '🕰️ Ahora' },
             { id: 'schedule24' as const, zh: '📋 24时总表', en: '📋 24h Schedule', es: '📋 Tabla 24h' },
             { id: 'library' as const, zh: '📜 原典心法', en: '📜 Book & Laws', es: '📜 Libro y Leyes' },
           ]).map((tab) => {
             const active = sectionTab === tab.id;
+            const tabLabel = isZh ? tab.zh : isEs ? tab.es : tx(language, tab.en);
             return (
               <TouchableOpacity
                 key={tab.id}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={tabLabel}
                 style={[styles.sectionTabBtn, active && { backgroundColor: colors.primary }]}
                 onPress={() => {
                   Haptics.selectionAsync();
@@ -318,7 +331,7 @@ export const CantongqiScreen: React.FC = () => {
                   minimumFontScale={0.75}
                   style={[styles.sectionTabText, { color: active ? '#FFFFFF' : colors.textSecondary }]}
                 >
-                  {isZh ? tab.zh : isEs ? tab.es : tx(language, tab.en)}
+                  {tabLabel}
                 </Text>
               </TouchableOpacity>
             );
@@ -331,6 +344,9 @@ export const CantongqiScreen: React.FC = () => {
             <Card style={[styles.heroCard, { borderColor: fireMeta.color + '55', borderWidth: 1.5 }]}>
               <View style={styles.hourNavRow}>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="-1h"
+                  hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                   style={[styles.hourNavBtn, { backgroundColor: colors.backgroundSecondary }]}
                   onPress={() => {
                     Haptics.selectionAsync();
@@ -341,6 +357,13 @@ export const CantongqiScreen: React.FC = () => {
                 </TouchableOpacity>
 
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    isNowHour
+                      ? `${clockLabel} · ${isZh ? '此刻' : isEs ? 'Ahora' : tx(language, "Now")} (${hourEntry.timeRange})`
+                      : `${hourEntry.timeRange} · ${isZh ? '回此刻' : isEs ? 'Volver' : tx(language, "Now")}`
+                  }
+                  hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                   style={[
                     styles.nowPill,
                     {
@@ -353,7 +376,7 @@ export const CantongqiScreen: React.FC = () => {
                     selectHour(currentHour);
                   }}
                 >
-                  <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: fireMeta.color }}>
+                  <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: fireMeta.color, fontVariant: ['tabular-nums'] }}>
                     {isNowHour
                       ? `${clockLabel} · ${isZh ? '此刻' : isEs ? 'Ahora' : tx(language, "Now")} (${hourEntry.timeRange})`
                       : `${hourEntry.timeRange} · ${isZh ? '回此刻' : isEs ? 'Volver' : tx(language, "Now")}`}
@@ -361,6 +384,9 @@ export const CantongqiScreen: React.FC = () => {
                 </TouchableOpacity>
 
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="+1h"
+                  hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                   style={[styles.hourNavBtn, { backgroundColor: colors.backgroundSecondary }]}
                   onPress={() => {
                     Haptics.selectionAsync();
@@ -404,19 +430,37 @@ export const CantongqiScreen: React.FC = () => {
 
               {/* 心火(离) × 肾水(坎) 实时两药对照 */}
               <View style={styles.paramGrid}>
-                <View style={[styles.paramItem, { backgroundColor: '#FFF5EF', borderColor: '#F2C5AA', borderWidth: 1 }]}>
-                  <Text style={[styles.paramLbl, { color: '#B34D1B' }]}>
+                <View
+                  style={[
+                    styles.paramItem,
+                    {
+                      backgroundColor: isDarkMode ? '#382115' : '#FFF5EF',
+                      borderColor: isDarkMode ? '#8C4B2C' : '#F2C5AA',
+                      borderWidth: 1,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.paramLbl, { color: isDarkMode ? '#FDBA8C' : '#B34D1B' }]}>
                     {isZh ? '🔥 心火（离 · 神）' : isEs ? '🔥 Fuego Cardíaco' : tx(language, "🔥 Heart-Fire (Li)")}
                   </Text>
-                  <Text style={[styles.paramVal, { color: '#5A2A12' }]}>
+                  <Text style={[styles.paramVal, { color: isDarkMode ? '#FDE4D3' : '#5A2A12' }]}>
                     {isZh ? hourEntry.heartFireZh : isEs ? hourEntry.heartFireEs : tx(language, hourEntry.heartFireEn)}
                   </Text>
                 </View>
-                <View style={[styles.paramItem, { backgroundColor: '#EFF7FC', borderColor: '#B8D8ED', borderWidth: 1 }]}>
-                  <Text style={[styles.paramLbl, { color: '#1F618D' }]}>
+                <View
+                  style={[
+                    styles.paramItem,
+                    {
+                      backgroundColor: isDarkMode ? '#132B3A' : '#EFF7FC',
+                      borderColor: isDarkMode ? '#2E6282' : '#B8D8ED',
+                      borderWidth: 1,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.paramLbl, { color: isDarkMode ? '#7DD3FC' : '#1F618D' }]}>
                     {isZh ? '💧 肾水（坎 · 精）' : isEs ? '💧 Agua Renal' : tx(language, "💧 Kidney-Water (Kan)")}
                   </Text>
-                  <Text style={[styles.paramVal, { color: '#163D57' }]}>
+                  <Text style={[styles.paramVal, { color: isDarkMode ? '#D6F0FD' : '#163D57' }]}>
                     {isZh ? hourEntry.kidneyWaterZh : isEs ? hourEntry.kidneyWaterEs : tx(language, hourEntry.kidneyWaterEn)}
                   </Text>
                 </View>
@@ -475,8 +519,8 @@ export const CantongqiScreen: React.FC = () => {
                   ))}
                 </View>
 
-                <View style={styles.tabooBox}>
-                  <Text style={styles.tabooText}>
+                <View style={[styles.tabooBox, { backgroundColor: isDarkMode ? '#3A1925' : '#FFF1F3' }]}>
+                  <Text style={[styles.tabooText, { color: isDarkMode ? '#FFD1DF' : '#9C254A' }]}>
                     🚫 {isZh ? '本小时禁忌：' : isEs ? 'Evitar ahora: ' : tx(language, "Hour Caution: ")}
                     {isZh ? hourEntry.outline.tabooZh : isEs ? hourEntry.outline.tabooEs : tx(language, hourEntry.outline.tabooEn)}
                   </Text>
@@ -484,8 +528,16 @@ export const CantongqiScreen: React.FC = () => {
               </View>
 
               {isFemaleSafe && (
-                <View style={styles.femaleSafeBox}>
-                  <Text style={styles.femaleSafeText}>
+                <View
+                  style={[
+                    styles.femaleSafeBox,
+                    {
+                      backgroundColor: isDarkMode ? '#3A1925' : '#FFF1F5',
+                      borderColor: isDarkMode ? '#A84B63' : '#E8A5BC',
+                    },
+                  ]}
+                >
+                  <Text style={[styles.femaleSafeText, { color: isDarkMode ? '#FFD1DF' : '#9C254A' }]}>
                     🌸 {isZh ? slot.femaleGentleNoteZh : isEs ? slot.femaleGentleNoteEs : tx(language, slot.femaleGentleNoteEn)}
                   </Text>
                 </View>
@@ -499,12 +551,16 @@ export const CantongqiScreen: React.FC = () => {
                   ? `⏱️ Duración (hasta 3h):`
                   : tx(language, "⏱️ Sit Duration (up to 3h):")}
               </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6), marginBottom: vs(10) }}>
+              <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6), marginBottom: vs(10) }}>
                 {CANTONGQI_SIT_DURATIONS_MIN.map((mins) => {
                   const active = selectedSitMin === mins;
+                  const durLabel = formatMeditationDurationLabel(mins, langKey);
                   return (
                     <TouchableOpacity
                       key={`ctq-${mins}`}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: active }}
+                      accessibilityLabel={durLabel}
                       style={{
                         paddingHorizontal: rs(10),
                         paddingVertical: vs(5),
@@ -518,8 +574,8 @@ export const CantongqiScreen: React.FC = () => {
                         setSelectedSitMin(mins);
                       }}
                     >
-                      <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: active ? '#FFFFFF' : colors.text }}>
-                        {formatMeditationDurationLabel(mins, langKey)}
+                      <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: active ? '#FFFFFF' : colors.text, fontVariant: ['tabular-nums'] }}>
+                        {durLabel}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -542,6 +598,14 @@ export const CantongqiScreen: React.FC = () => {
 
               <View style={{ gap: vs(8) }}>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    isZh
+                      ? `按 ${hourEntry.timeRange} 纲要静坐`
+                      : isEs
+                      ? `Iniciar Guía ${hourEntry.timeRange}`
+                      : txf(language, "🧘 Start {0} Sit ({1})", hourEntry.timeRange, formatMeditationDurationLabel(selectedSitMin, 'en'))
+                  }
                   style={[styles.ctaButton, { backgroundColor: fireMeta.color }]}
                   activeOpacity={0.88}
                   onPress={() => launchSitForHour(hourEntry.hour, selectedSitMin)}
@@ -557,6 +621,8 @@ export const CantongqiScreen: React.FC = () => {
 
                 <View style={{ flexDirection: 'row', gap: rs(8) }}>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={isZh ? primaryChapter.titleZh : isEs ? primaryChapter.titleEs : tx(language, primaryChapter.titleEn)}
                     style={[
                       styles.bookJumpBtn,
                       { flex: 1, borderColor: colors.primary, backgroundColor: colors.primary + '12' },
@@ -573,6 +639,8 @@ export const CantongqiScreen: React.FC = () => {
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={isZh ? '延展心法' : isEs ? 'Más' : tx(language, "Deepen ›")}
                     style={[
                       styles.bookJumpBtn,
                       { borderColor: colors.border, backgroundColor: colors.backgroundSecondary, paddingHorizontal: rs(10) },
@@ -627,6 +695,8 @@ export const CantongqiScreen: React.FC = () => {
                       ]}
                     >
                       <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel={isZh ? anchor.titleZh : isEs ? anchor.titleEs : tx(language, anchor.titleEn)}
                         style={{ flex: 1 }}
                         activeOpacity={0.8}
                         onPress={() => {
@@ -646,6 +716,10 @@ export const CantongqiScreen: React.FC = () => {
                       </TouchableOpacity>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
                         <TouchableOpacity
+                          accessibilityRole="checkbox"
+                          accessibilityState={{ checked: done }}
+                          accessibilityLabel={isZh ? anchor.titleZh : isEs ? anchor.titleEs : tx(language, anchor.titleEn)}
+                          hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                           style={[
                             styles.checkBtn,
                             {
@@ -653,13 +727,19 @@ export const CantongqiScreen: React.FC = () => {
                               borderColor: done ? colors.success : colors.border,
                             },
                           ]}
-                          onPress={() => void toggleAnchorDone(anchor.id)}
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            void toggleAnchorDone(anchor.id);
+                          }}
                         >
                           <Text style={{ fontSize: fs(12), fontWeight: '800', color: done ? '#FFF' : colors.textSecondary }}>
                             {done ? '✓' : '○'}
                           </Text>
                         </TouchableOpacity>
                         <TouchableOpacity
+                          accessibilityRole="button"
+                          accessibilityLabel={isZh ? '静坐' : isEs ? 'Ir' : tx(language, "Sit")}
+                          hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
                           style={[styles.miniSitBtn, { backgroundColor: colors.primary }]}
                           onPress={() => launchSitForHour(defaultHourForShichen(anchor.defaultShichenIndex))}
                         >
@@ -689,7 +769,7 @@ export const CantongqiScreen: React.FC = () => {
                 : tx(language, "Expand any hour for full posture, breath timing, 4-step sit outline, caution, and classical passage.")}
             </Text>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6), marginBottom: vs(10) }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ gap: rs(6), marginBottom: vs(10) }}>
               {([
                 { id: 'all' as const, zh: '全部 24h', en: 'All 24h', es: 'Todas 24h' },
                 { id: 'recommended' as const, zh: '⭐ 宜静坐 (8h)', en: '⭐ Prime Sits', es: '⭐ Ideales' },
@@ -697,9 +777,13 @@ export const CantongqiScreen: React.FC = () => {
                 { id: 'shichen12' as const, zh: '☯️ 12 时辰卦盘', en: '☯️ 12-Shichen Grid', es: '☯️ 12 Horarios' },
               ]).map((f) => {
                 const active = scheduleFilter === f.id;
+                const fLabel = isZh ? f.zh : isEs ? f.es : tx(language, f.en);
                 return (
                   <TouchableOpacity
                     key={f.id}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={fLabel}
                     style={[
                       styles.filterPill,
                       {
@@ -713,7 +797,7 @@ export const CantongqiScreen: React.FC = () => {
                     }}
                   >
                     <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: active ? '#FFF' : colors.textSecondary }}>
-                      {isZh ? f.zh : isEs ? f.es : tx(language, f.en)}
+                      {fLabel}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -849,7 +933,7 @@ export const CantongqiScreen: React.FC = () => {
                               </Text>
                             ))}
                           </View>
-                          <Text style={styles.tabooText}>
+                          <Text style={[styles.tabooText, { color: isDarkMode ? '#FFD1DF' : '#9C254A' }]}>
                             🚫 {isZh ? entry.outline.tabooZh : isEs ? entry.outline.tabooEs : tx(language, entry.outline.tabooEn)}
                           </Text>
 
@@ -997,7 +1081,7 @@ export const CantongqiScreen: React.FC = () => {
               <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: vs(6) }]}>
                 {isZh ? '📚 《周易参同契》25 篇全目录（免费直达）' : isEs ? '📚 Índice Completo (25 Pasajes)' : tx(language, "📚 Full 25-Chapter Index (Free)")}
               </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6), marginBottom: vs(10) }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ gap: rs(6), marginBottom: vs(10) }}>
                 {([
                   { id: 'all' as const, zh: '全部 (25)', en: 'All (25)', es: 'Todo (25)' },
                   { id: 'upper' as const, zh: '上篇·易理', en: 'Upper', es: 'Superior' },
@@ -1005,9 +1089,13 @@ export const CantongqiScreen: React.FC = () => {
                   { id: 'lower' as const, zh: '下篇·水火鼎器', en: 'Lower', es: 'Inferior' },
                 ]).map((v) => {
                   const active = volumeFilter === v.id;
+                  const volLabel = isZh ? v.zh : isEs ? v.es : tx(language, v.en);
                   return (
                     <TouchableOpacity
                       key={v.id}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: active }}
+                      accessibilityLabel={volLabel}
                       style={[
                         styles.filterPill,
                         {
@@ -1021,7 +1109,7 @@ export const CantongqiScreen: React.FC = () => {
                       }}
                     >
                       <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: active ? '#FFF' : colors.textSecondary }}>
-                        {isZh ? v.zh : isEs ? v.es : tx(language, v.en)}
+                        {volLabel}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -1055,11 +1143,20 @@ export const CantongqiScreen: React.FC = () => {
             </Card>
 
             {/* 完整健康、修持与文化研读免责声明 */}
-            <Card style={[styles.disclaimerCard, { borderColor: '#E59AA8', borderWidth: 1 }]}>
-              <Text style={[styles.disclaimerTitle, { color: '#8D243C' }]}>
+            <Card
+              style={[
+                styles.disclaimerCard,
+                {
+                  backgroundColor: isDarkMode ? '#3A1925' : '#FFF7F8',
+                  borderColor: isDarkMode ? '#A84B63' : '#E59AA8',
+                  borderWidth: 1,
+                },
+              ]}
+            >
+              <Text style={[styles.disclaimerTitle, { color: isDarkMode ? '#FFD1DF' : '#8D243C' }]}>
                 {isZh ? '🛡️ 重要健康、修持与免责声明' : isEs ? '🛡️ Descargo de Responsabilidad' : tx(language, "🛡️ Health, Practice & Study Disclaimer")}
               </Text>
-              <Text style={[styles.disclaimerBody, { color: colors.textSecondary }]}>
+              <Text style={[styles.disclaimerBody, { color: isDarkMode ? '#F4C6D4' : colors.textSecondary }]}>
                 {isZh
                   ? CANTONGQI_DISCLAIMER.fullZh
                   : isEs
@@ -1176,6 +1273,7 @@ const styles = StyleSheet.create({
   hourNavBtnText: {
     fontSize: fs(11),
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   nowPill: {
     flex: 1,
@@ -1205,6 +1303,7 @@ const styles = StyleSheet.create({
   yangCounter: {
     fontSize: fs(10.5),
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   badgePill: {
     borderRadius: rs(6),

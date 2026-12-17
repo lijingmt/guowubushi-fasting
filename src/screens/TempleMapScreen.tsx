@@ -379,14 +379,27 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
     noRecords: isZh ? '还没有寺观打卡' : isEs ? 'Aún no hay visitas registradas' : tx(language, "No temple check-ins yet"),
   };
 
+  const getRiteLabel = (rite: string) => {
+    const entry = SACRED_RITE_LABELS[rite];
+    if (!entry) return rite;
+    return isZh ? entry.zh : tx(language, entry.en);
+  };
+
+  const getTraditionLabel = (tr: SacredTradition) => {
+    const entry = TRADITION_LABELS[tr];
+    return isZh ? entry.zh : tx(language, entry.en);
+  };
+
   const handleSelectSite = (site: SacredSite) => {
+    Haptics.selectionAsync();
     setSelectedId(site.id);
     setDetailOpen(true);
   };
 
   const handleCheckIn = async () => {
     if (!selectedSite) return;
-    const label = SACRED_RITE_LABELS[selectedRite][isZh ? 'zh' : 'en'];
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const label = getRiteLabel(selectedRite);
     const record: SacredSiteCheckIn = {
       id: `${selectedSite.id}-${today}`,
       siteId: selectedSite.id,
@@ -407,10 +420,9 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
 
   const handleShare = async () => {
     if (!selectedSite) return;
-    const label = todaySiteCheckIn
-      ? SACRED_RITE_LABELS[todaySiteCheckIn.rite][isZh ? 'zh' : 'en']
-      : SACRED_RITE_LABELS[selectedRite][isZh ? 'zh' : 'en'];
-    const traditionLabel = TRADITION_LABELS[selectedSite.tradition][isZh ? 'zh' : 'en'];
+    Haptics.selectionAsync();
+    const label = getRiteLabel(todaySiteCheckIn ? todaySiteCheckIn.rite : selectedRite);
+    const traditionLabel = getTraditionLabel(selectedSite.tradition);
     const message = isZh
       ? `我在「过午不食」地图打卡了${traditionLabel}道场「${selectedSite.name}」：${label}。\n${selectedSite.city} · ${selectedSite.address}\n愿今日清净、节制、向善。`
       : txf(language, "I checked in at {0} on NoonFast: {1}.\n{2} · {3}\nA quiet moment for discipline and kindness.", selectedSite.localName || selectedSite.name, label, selectedSite.city, selectedSite.address);
@@ -850,15 +862,25 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
             ]}
           >
             <TouchableOpacity
+              accessibilityRole="button"
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               style={styles.zoomStepButton}
-              onPress={() => applyZoom(mapZoom <= 2 ? 1 : mapZoom / 1.8)}
+              onPress={() => {
+                Haptics.selectionAsync();
+                applyZoom(mapZoom <= 2 ? 1 : mapZoom / 1.8);
+              }}
               accessibilityLabel={isZh ? '缩小地图' : tx(language, "Zoom out")}
             >
               <Text style={[styles.zoomStepText, { color: isDarkTheme ? '#E8F0F5' : '#24303A' }]}>−</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               style={styles.zoomResetButton}
-              onPress={() => applyZoom(1)}
+              onPress={() => {
+                Haptics.selectionAsync();
+                applyZoom(1);
+              }}
               accessibilityLabel={isZh ? '重置为1x全局视图' : tx(language, "Reset to 1x world view")}
             >
               <Text style={[styles.zoomBadgeText, { color: isDarkTheme ? '#E8F0F5' : '#24303A' }]}>
@@ -866,8 +888,13 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               style={styles.zoomStepButton}
-              onPress={() => applyZoom(mapZoom < 1.5 ? 2.5 : mapZoom * 1.8)}
+              onPress={() => {
+                Haptics.selectionAsync();
+                applyZoom(mapZoom < 1.5 ? 2.5 : mapZoom * 1.8);
+              }}
               accessibilityLabel={isZh ? '放大地图' : tx(language, "Zoom in")}
             >
               <Text style={[styles.zoomStepText, { color: isDarkTheme ? '#E8F0F5' : '#24303A' }]}>+</Text>
@@ -882,7 +909,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               <View key={item} style={styles.legendItem}>
                 <View style={[styles.legendDot, { backgroundColor: meta.color }]} />
                 <Text style={[styles.legendText, { color: colors.textSecondary }]}>
-                  {meta[isZh ? 'zh' : 'en']}
+                  {getTraditionLabel(item)}
                 </Text>
               </View>
             );
@@ -919,32 +946,53 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
           </TouchableOpacity>
         )}
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
-        {(['all', 'china', 'global'] as MapRegionFilter[]).map((item) => (
-          <TouchableOpacity
-            key={item}
-            style={[
-              styles.filterChip,
-              { borderColor: colors.border, backgroundColor: item === region ? colors.primary : colors.backgroundSecondary },
-            ]}
-            onPress={() => setRegion(item)}
-          >
-            <Text style={[styles.filterChipText, { color: item === region ? '#FFFFFF' : colors.text }]}>
-              {item === 'all' ? copy.world : item === 'china' ? copy.china : copy.global}
-            </Text>
-          </TouchableOpacity>
-        ))}
-        {(['all', 'buddhist', 'taoist', 'mixed'] as FilterTradition[]).map((item) => {
-          const active = item === tradition;
-          const label = item === 'all' ? copy.all : isZh ? TRADITION_LABELS[item].zh : tx(language, TRADITION_LABELS[item].en);
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        accessibilityRole="tablist"
+        contentContainerStyle={styles.filterRow}
+      >
+        {(['all', 'china', 'global'] as MapRegionFilter[]).map((item) => {
+          const rLabel = item === 'all' ? copy.world : item === 'china' ? copy.china : copy.global;
+          const active = item === region;
           return (
             <TouchableOpacity
               key={item}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={rLabel}
+              style={[
+                styles.filterChip,
+                { borderColor: colors.border, backgroundColor: active ? colors.primary : colors.backgroundSecondary },
+              ]}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setRegion(item);
+              }}
+            >
+              <Text style={[styles.filterChipText, { color: active ? '#FFFFFF' : colors.text }]}>
+                {rLabel}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+        {(['all', 'buddhist', 'taoist', 'mixed'] as FilterTradition[]).map((item) => {
+          const active = item === tradition;
+          const label = item === 'all' ? copy.all : getTraditionLabel(item);
+          return (
+            <TouchableOpacity
+              key={item}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={label}
               style={[
                 styles.filterChip,
                 { borderColor: colors.border, backgroundColor: active ? '#2F4858' : colors.backgroundSecondary },
               ]}
-              onPress={() => setTradition(item)}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setTradition(item);
+              }}
             >
               <Text style={[styles.filterChipText, { color: active ? '#FFFFFF' : colors.text }]}>{label}</Text>
             </TouchableOpacity>
@@ -1025,8 +1073,14 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
             />
             {affiliation?.siteId === selectedSite.id && (
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={affiliationCopy.saveTitleBtn}
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 style={[styles.saveTitleBtn, { backgroundColor: colors.primary + '16', borderColor: colors.primary + '44' }]}
-                onPress={() => handleSaveDharmaTitleForSite(selectedSite)}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  handleSaveDharmaTitleForSite(selectedSite);
+                }}
               >
                 <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
                   {affiliationCopy.saveTitleBtn}
@@ -1056,6 +1110,9 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               return (
                 <TouchableOpacity
                   key={roleMeta.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={btnLabel}
                   style={[
                     styles.affiliationRoleBtn,
                     {
@@ -1063,7 +1120,10 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                       borderColor: active ? '#C68B33' : colors.border,
                     },
                   ]}
-                  onPress={() => handleToggleAffiliation(selectedSite, roleMeta.id)}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    handleToggleAffiliation(selectedSite, roleMeta.id);
+                  }}
                 >
                   <Text
                     style={[
@@ -1082,12 +1142,16 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
 
         <Text style={[styles.etiquette, { color: colors.textSecondary }]}>{localized.etiquette}</Text>
 
-        <View style={styles.riteRow}>
+        <View accessibilityRole="tablist" style={styles.riteRow}>
           {RITE_OPTIONS.map((rite) => {
             const active = selectedRite === rite;
+            const rLabel = getRiteLabel(rite);
             return (
               <TouchableOpacity
                 key={rite}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={rLabel}
                 style={[
                   styles.riteChip,
                   {
@@ -1095,10 +1159,13 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                     borderColor: active ? traditionMeta.color : colors.border,
                   },
                 ]}
-                onPress={() => setSelectedRite(rite)}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setSelectedRite(rite);
+                }}
               >
                 <Text style={[styles.riteText, { color: active ? '#FFFFFF' : colors.text }]}>
-                  {SACRED_RITE_LABELS[rite][isZh ? 'zh' : 'en']}
+                  {rLabel}
                 </Text>
               </TouchableOpacity>
             );
@@ -1106,26 +1173,63 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
         </View>
 
         <View style={styles.actionRow}>
-          <TouchableOpacity style={[styles.primaryButton, { backgroundColor: traditionMeta.color }]} onPress={handleCheckIn}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={todaySiteCheckIn ? copy.todayDone : copy.checkIn}
+            style={[styles.primaryButton, { backgroundColor: traditionMeta.color }]}
+            onPress={handleCheckIn}
+          >
             <Text style={styles.primaryButtonText}>{todaySiteCheckIn ? copy.todayDone : copy.checkIn}</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.secondaryButton, { borderColor: colors.border }]} onPress={handleShare}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={copy.share}
+            style={[styles.secondaryButton, { borderColor: colors.border }]}
+            onPress={handleShare}
+          >
             <Text style={[styles.secondaryButtonText, { color: colors.text }]}>{copy.share}</Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.linkRow}>
           {selectedSite.contact?.phone && (
-            <TouchableOpacity style={styles.inlineLink} onPress={() => openUrl(`tel:${selectedSite.contact?.phone}`)}>
+            <TouchableOpacity
+              accessibilityRole="link"
+              accessibilityLabel={copy.contact}
+              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+              style={styles.inlineLink}
+              onPress={() => {
+                Haptics.selectionAsync();
+                void openUrl(`tel:${selectedSite.contact?.phone}`);
+              }}
+            >
               <Text style={[styles.inlineLinkText, { color: colors.primary }]}>{copy.contact}</Text>
             </TouchableOpacity>
           )}
           {selectedSite.contact?.website && (
-            <TouchableOpacity style={styles.inlineLink} onPress={() => openUrl(selectedSite.contact?.website)}>
+            <TouchableOpacity
+              accessibilityRole="link"
+              accessibilityLabel={isZh ? '官网' : tx(language, "Website")}
+              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+              style={styles.inlineLink}
+              onPress={() => {
+                Haptics.selectionAsync();
+                void openUrl(selectedSite.contact?.website);
+              }}
+            >
               <Text style={[styles.inlineLinkText, { color: colors.primary }]}>{isZh ? '官网' : tx(language, "Website")}</Text>
             </TouchableOpacity>
           )}
-          <TouchableOpacity style={styles.inlineLink} onPress={() => openUrl(selectedSite.sourceUrl)}>
+          <TouchableOpacity
+            accessibilityRole="link"
+            accessibilityLabel={copy.source}
+            hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+            style={styles.inlineLink}
+            onPress={() => {
+              Haptics.selectionAsync();
+              void openUrl(selectedSite.sourceUrl);
+            }}
+          >
             <Text style={[styles.inlineLinkText, { color: colors.primary }]}>{copy.source}</Text>
           </TouchableOpacity>
         </View>
@@ -1141,6 +1245,8 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
     return (
       <TouchableOpacity
         key={site.id}
+        accessibilityRole="button"
+        accessibilityLabel={getSiteDisplayName(site)}
         style={[
           styles.siteCard,
           {
@@ -1206,7 +1312,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                 <View style={styles.recordBody}>
                   <Text style={[styles.recordTitle, { color: colors.text }]}>{getSiteDisplayName(site)}</Text>
                   <Text style={[styles.recordMeta, { color: colors.textSecondary }]}>
-                    {SACRED_RITE_LABELS[record.rite][isZh ? 'zh' : 'en']} · {site.city}
+                    {getRiteLabel(record.rite)} · {site.city}
                   </Text>
                 </View>
               </View>
@@ -1577,7 +1683,12 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
 
       <Modal visible={detailOpen} transparent statusBarTranslucent animationType="fade" onRequestClose={() => setDetailOpen(false)}>
         <View style={styles.detailOverlay}>
-          <View style={[styles.detailSheet, { backgroundColor: colors.card }]}>
+          <View
+            style={[
+              styles.detailSheet,
+              { backgroundColor: colors.card, paddingBottom: Math.max(vs(16), insets.bottom + vs(8)) },
+            ]}
+          >
             <View style={styles.detailHeader}>
               <Text style={[styles.detailTitle, { color: colors.text }]}>
                 {selectedSite ? getSiteDisplayName(selectedSite) : ''}
@@ -1586,7 +1697,10 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                 accessibilityRole="button"
                 accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                onPress={() => setDetailOpen(false)}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setDetailOpen(false);
+                }}
                 style={styles.closeButton}
               >
                 <Text style={[styles.closeText, { color: colors.text }]}>×</Text>
@@ -1759,6 +1873,7 @@ const styles = StyleSheet.create({
     color: '#24303A',
     fontSize: fs(11),
     fontWeight: '900',
+    fontVariant: ['tabular-nums'],
   },
   mapLegend: {
     flexDirection: 'row',

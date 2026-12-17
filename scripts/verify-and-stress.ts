@@ -8127,6 +8127,55 @@ async function main() {
     assert.ok((fastSrc.match(/accessibilityRole="button"/g) || []).length >= 5, 'FastingScreen missing button VoiceOver roles on share modal controls');
   });
 
+  await runSection('139. CantongqiScreen Dark-Mode Contrast & A11y + TempleMapScreen 15-Lang Rite/Legend Parity', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const pb = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/i18n/uiPhrasebook.json'), 'utf8'));
+    for (const key of ['Visit', 'Lamp offering', 'Syncretic'] as const) {
+      for (const lang of ['ja', 'ko', 'fr', 'de', 'pt', 'ru', 'ar', 'it', 'hi', 'vi', 'th', 'es'] as const) {
+        const val = pb?.[lang]?.[key];
+        assert.ok(typeof val === 'string' && val.trim().length > 0, `uiPhrasebook.${lang}.${key} missing`);
+        if (lang !== 'ja') {
+          assert.ok(!/[\u4e00-\u9fff]/.test(val), `uiPhrasebook.${lang}.${key} contains unexpected CJK: ${val}`);
+        }
+      }
+    }
+
+    const ctqSrc = fs.readFileSync(path.join(rootDir, 'src/screens/CantongqiScreen.tsx'), 'utf8');
+    assert.ok(ctqSrc.includes('isDarkMode'), 'CantongqiScreen must read isDarkMode from useApp()');
+    assert.ok(
+      ctqSrc.includes("isDarkMode ? '#4A3410' : '#FEF3C7'") &&
+      ctqSrc.includes("isDarkMode ? '#3A1925' : '#FFF4F6'") &&
+      ctqSrc.includes("isDarkMode ? '#382115' : '#FFF5EF'") &&
+      ctqSrc.includes("isDarkMode ? '#132B3A' : '#EFF7FC'") &&
+      ctqSrc.includes("isDarkMode ? '#3A1925' : '#FFF1F3'") &&
+      ctqSrc.includes("isDarkMode ? '#3A1925' : '#FFF1F5'") &&
+      ctqSrc.includes("isDarkMode ? '#3A1925' : '#FFF7F8'"),
+      'CantongqiScreen missing dark-mode conditional surfaces for badges/banners/cards'
+    );
+    assert.ok(
+      ctqSrc.includes('accessibilityRole="tablist"') &&
+      ctqSrc.includes('accessibilityRole="tab"') &&
+      ctqSrc.includes('accessibilityRole="checkbox"') &&
+      ctqSrc.includes('accessibilityRole="button"'),
+      'CantongqiScreen missing tablist/tab/checkbox/button VoiceOver roles'
+    );
+    assert.ok((ctqSrc.match(/fontVariant:\s*\['tabular-nums'\]/g) || []).length >= 3, 'CantongqiScreen missing tabular-nums alignment');
+
+    const mapSrc = fs.readFileSync(path.join(rootDir, 'src/screens/TempleMapScreen.tsx'), 'utf8');
+    assert.ok(!/SACRED_RITE_LABELS\[[^\]]+\]\[isZh/.test(mapSrc), 'TempleMapScreen still accesses raw SACRED_RITE_LABELS[rite][zh|en]');
+    assert.ok(!/meta\[isZh\s*\?\s*'zh'\s*:\s*'en'\]/.test(mapSrc), 'TempleMapScreen still accesses raw TRADITION_LABELS meta[zh|en]');
+    assert.ok(mapSrc.includes('getRiteLabel') && mapSrc.includes('getTraditionLabel'), 'TempleMapScreen missing 15-lang getRiteLabel/getTraditionLabel helpers');
+    assert.ok(mapSrc.includes('paddingBottom: Math.max(vs(16), insets.bottom + vs(8))'), 'TempleMapScreen detailSheet missing insets.bottom padding');
+    assert.ok(
+      mapSrc.includes('accessibilityRole="tablist"') &&
+      mapSrc.includes('accessibilityRole="tab"') &&
+      mapSrc.includes('accessibilityRole="link"') &&
+      mapSrc.includes('accessibilityRole="button"'),
+      'TempleMapScreen missing tablist/tab/link/button VoiceOver roles'
+    );
+    assert.ok(mapSrc.includes("fontVariant: ['tabular-nums']"), 'TempleMapScreen zoomBadgeText missing tabular-nums');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
