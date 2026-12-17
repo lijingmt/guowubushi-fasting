@@ -41,11 +41,13 @@ export function buildMindBodyResonance(params: {
   const checkInRecords = Array.isArray(params.checkInRecords) ? params.checkInRecords : [];
   const wellnessRecords = Array.isArray(params.wellnessRecords) ? params.wellnessRecords : [];
 
-  const recentFasts = fastingSessions.filter((s) => s.status === 'completed').slice(-21);
-  const completedCheckIns = checkInRecords.filter((c) => c.completed).slice(-21);
+  const recentFasts = fastingSessions.filter((s) => Boolean(s) && s.status === 'completed').slice(-21);
+  const completedCheckIns = checkInRecords
+    .filter((c) => Boolean(c) && c.completed && typeof c.date === 'string')
+    .slice(-21);
   const mindfulDays = new Set(
     practiceRecords
-      .filter((p) => p.type === 'meditation')
+      .filter((p) => Boolean(p) && p.type === 'meditation' && typeof p.date === 'string')
       .map((p) => p.date)
   );
   const checkInDates = new Set(completedCheckIns.map((c) => c.date));

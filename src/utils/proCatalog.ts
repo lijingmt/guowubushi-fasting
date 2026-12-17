@@ -183,6 +183,7 @@ export const TEA_TIP_FALLBACKS: ProductCatalogFallback[] = [
 export const FREE_MONTHLY_PAUSE_PASS_LIMIT = 1;
 
 export function resolveSubscriptionTier(activeProductIds: readonly string[]): SubscriptionTier {
+  if (!Array.isArray(activeProductIds)) return 'free';
   if (activeProductIds.some((id) => (PRO_SUBSCRIPTION_IDS as readonly string[]).includes(id))) {
     return 'pro';
   }
@@ -235,8 +236,9 @@ export function resolveEffectivePosterStyle(
 }
 
 export function getCurrentYearMonth(date: Date = new Date()): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const safeDate = date instanceof Date && Number.isFinite(date.getTime()) ? date : new Date();
+  const y = safeDate.getFullYear();
+  const m = String(safeDate.getMonth() + 1).padStart(2, '0');
   return `${y}-${m}`;
 }
 
@@ -249,7 +251,11 @@ export function canUsePausePassThisMonth(params: {
   if (params.isProUnlocked) return true;
   const currentMonth = getCurrentYearMonth(params.now);
   if (params.usageMonth !== currentMonth) return true;
-  return (params.monthlyCount || 0) < FREE_MONTHLY_PAUSE_PASS_LIMIT;
+  const usedCount =
+    typeof params.monthlyCount === 'number' && Number.isFinite(params.monthlyCount) && params.monthlyCount > 0
+      ? Math.floor(params.monthlyCount)
+      : 0;
+  return usedCount < FREE_MONTHLY_PAUSE_PASS_LIMIT;
 }
 
 export function getTeaSupporterBadge(
@@ -277,7 +283,9 @@ export function getTeaSupporterBadge(
 export function mergeVerifiedPurchaseWithSync<
   T extends { tier: SubscriptionTier; isPro: boolean; activeProductIds: string[] }
 >(optimistic: T, synced: T): T {
-  if (synced.activeProductIds.length === 0 && optimistic.activeProductIds.length > 0) {
+  const syncedIds = Array.isArray(synced?.activeProductIds) ? synced.activeProductIds : [];
+  const optIds = Array.isArray(optimistic?.activeProductIds) ? optimistic.activeProductIds : [];
+  if (syncedIds.length === 0 && optIds.length > 0) {
     return optimistic;
   }
   return synced;

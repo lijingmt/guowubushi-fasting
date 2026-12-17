@@ -33,16 +33,18 @@ const TRADITIONAL_CHINESE_REGIONS = new Set(['TW', 'HK', 'MO']);
 export function resolveDeviceLocale(
   locales?: readonly DeviceLocaleInput[] | null
 ): { language: Language; weightUnit: 'kg' | 'lb' } {
-  const primary = locales && locales.length > 0 ? locales[0] : null;
-  if (!primary) {
+  const primary = Array.isArray(locales) && locales.length > 0 ? locales[0] : null;
+  if (!primary || typeof primary !== 'object') {
     return { language: 'en', weightUnit: 'lb' };
   }
 
-  const code = (primary.languageCode || '').trim().toLowerCase();
-  const tag = (primary.languageTag || '').trim().toLowerCase();
-  const script = (primary.languageScriptCode || '').trim().toLowerCase();
-  const region = (primary.regionCode || '').trim().toUpperCase();
-  const ms = (primary.measurementSystem || '').trim().toLowerCase();
+  const code = typeof primary.languageCode === 'string' ? primary.languageCode.trim().toLowerCase() : '';
+  const tag = typeof primary.languageTag === 'string' ? primary.languageTag.trim().toLowerCase() : '';
+  const script =
+    typeof primary.languageScriptCode === 'string' ? primary.languageScriptCode.trim().toLowerCase() : '';
+  const region = typeof primary.regionCode === 'string' ? primary.regionCode.trim().toUpperCase() : '';
+  const ms =
+    typeof primary.measurementSystem === 'string' ? primary.measurementSystem.trim().toLowerCase() : '';
 
   let language: Language = 'en';
 
@@ -75,9 +77,12 @@ export function resolveDeviceLocale(
  */
 export function pickLocalized<T>(
   language: string,
-  copy: { zh: T; en: T; es?: T }
+  copy: { zh: T; zhHant?: T; en: T; es?: T }
 ): T {
-  if (language === 'zh' || language === 'zh-Hant') {
+  if (language === 'zh-Hant') {
+    return copy.zhHant ?? copy.zh;
+  }
+  if (language === 'zh') {
     return copy.zh;
   }
   if (language === 'es') {

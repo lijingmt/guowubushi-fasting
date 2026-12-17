@@ -24,7 +24,7 @@ import {
   releaseAudioChannel,
   resetAudioCoordinatorForTest,
 } from '../src/services/audioCoordinator';
-import { resolveDeviceLocale } from '../src/utils/locale';
+import { pickLocalized, resolveDeviceLocale } from '../src/utils/locale';
 import {
   DEFAULT_RETENTION_STATE,
   buildDailyTasks,
@@ -210,7 +210,7 @@ import {
 } from '../src/utils/templeAffiliation';
 import { getLocalizedSacredSite } from '../src/utils/sacredSiteLocale';
 import { SOLAR_TERMS, getSeasonalNutritionGuide, getSolarTermInfo } from '../src/utils/solarTerm';
-import { PILGRIMAGE_ROUTES, calculatePilgrimageKm, computePilgrimageProgress } from '../src/utils/pilgrimage';
+import { PILGRIMAGE_ROUTES, calculatePilgrimageKm, computePilgrimageProgress, getStampById } from '../src/utils/pilgrimage';
 import {
   SCRIPTURE_COMPLETION_THRESHOLD,
   advancePassTracker,
@@ -307,6 +307,7 @@ import {
   TEA_TIP_FALLBACKS,
   TEA_TIP_IDS,
   canUsePausePassThisMonth,
+  getCurrentYearMonth,
   getTeaSupporterBadge,
   hasTierAccess,
   isProPosterStyle,
@@ -12269,6 +12270,54 @@ async function main() {
     );
     assert.equal(healthHant.signalPills.length, 0);
     assert.ok(healthHant.privacyBadge.includes('僅存本機'), 'zh-Hant health advice must use Traditional Chinese');
+  });
+
+  await runSection('225. Sprint 133 — RhythmCoach, ProCatalog, Locale, Pilgrimage & MindBodyResonance Hardening', () => {
+    // 1) rhythmCoach.ts runtime test: NaN Date, missing-date wellness, unrecognized fastingTier, NaN stats
+    const coach = buildDailyCoachInsight({
+      stats: { completedDays: Number.NaN, currentStreak: Number.POSITIVE_INFINITY },
+      wellnessRecords: [{ id: 'bw', date: undefined as any, energy: 4, hunger: 2, mood: 4, sleep: 4, timestamp: 1 }],
+      cravingEvents: [],
+      settings: { fastingTier: 'unknown_tier' as any },
+      vitalityTodayCount: Number.NaN,
+      now: new Date(Number.NaN),
+      language: 'en',
+    });
+    assert.ok(!coach.title.includes('NaN') && !coach.body.includes('NaN'), 'rhythmCoach must not emit NaN');
+
+    // 2) proCatalog.ts runtime tests
+    assert.equal(resolveSubscriptionTier(null as any), 'free');
+    const ym = getCurrentYearMonth(new Date(Number.NaN));
+    assert.ok(/^\d{4}-\d{2}$/.test(ym) && !ym.includes('NaN'), 'getCurrentYearMonth must handle Invalid Date');
+    assert.equal(
+      canUsePausePassThisMonth({ isProUnlocked: false, usageMonth: ym, monthlyCount: Number.NaN }),
+      true
+    );
+    assert.equal(
+      canUsePausePassThisMonth({ isProUnlocked: false, usageMonth: ym, monthlyCount: -3 }),
+      true
+    );
+    const merged = mergeVerifiedPurchaseWithSync(
+      { tier: 'pro', isPro: true, activeProductIds: ['com.guowu.fasting.pro.yearly'] },
+      { tier: 'free', isPro: false, activeProductIds: null as any }
+    );
+    assert.equal(merged.tier, 'pro');
+
+    // 3) locale.ts runtime tests
+    const badLoc = resolveDeviceLocale([{ languageCode: 123 as any, languageTag: null }]);
+    assert.deepEqual(badLoc, { language: 'en', weightUnit: 'kg' });
+    assert.equal(pickLocalized('zh-Hant', { zh: '简体', zhHant: '繁體', en: 'EN' }), '繁體');
+
+    // 4) pilgrimage.ts & mindBodyResonance.ts runtime tests
+    assert.equal(getStampById(123 as any), undefined);
+    const resReport = buildMindBodyResonance({
+      fastingSessions: [null as any],
+      practiceRecords: [null as any, { id: 'p1', type: 'meditation', date: undefined as any, duration: 10, timestamp: 1 }],
+      checkInRecords: [null as any],
+      wellnessRecords: [null as any],
+      language: 'en',
+    });
+    assert.ok(Number.isFinite(resReport.overallResonanceScore));
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

@@ -124,7 +124,9 @@ export function computePilgrimageProgress(
   stats: Pick<UserStats, 'completedDays' | 'totalMeditationMinutes' | 'totalSingleFastingSessions'>,
   routeId: string = PILGRIMAGE_ROUTES[0].id
 ): PilgrimageProgress {
-  const route = PILGRIMAGE_ROUTES.find((r) => r.id === routeId) || PILGRIMAGE_ROUTES[0];
+  const route =
+    (typeof routeId === 'string' && PILGRIMAGE_ROUTES.find((r) => r.id === routeId)) ||
+    PILGRIMAGE_ROUTES[0];
   const totalKm = calculatePilgrimageKm(stats);
 
   const stops: ResolvedPilgrimageStop[] = route.stops.map((stop) => {
@@ -170,7 +172,7 @@ export function computePilgrimageProgress(
 }
 
 export function getStampById(stampId?: string): PilgrimageStopDef | undefined {
-  if (!stampId) return undefined;
+  if (typeof stampId !== 'string' || !stampId) return undefined;
   for (const r of PILGRIMAGE_ROUTES) {
     const found = r.stops.find((s) => s.stampId === stampId);
     if (found) return found;

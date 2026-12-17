@@ -1,6 +1,6 @@
 import type { Language } from '../i18n/translations';
 import { tx, txf } from '../i18n/uiPhrasebook';
-import type { CravingEvent, DailyCheckIn, UserSettings, UserStats, WellnessRecord } from '../types';
+import type { CravingEvent, DailyCheckIn, FastingTier, UserSettings, UserStats, WellnessRecord } from '../types';
 import { analyzeCravingTide } from './cravingTide';
 import { getAthletePhaseMeta } from './athleteRhythm';
 import { getLocalDateString, isChineseLanguage } from './date';
@@ -71,8 +71,21 @@ export function buildDailyCoachInsight({
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
 
-  const currentHour = now.getHours();
-  const todayStr = getLocalDateString(now);
+  const safeNow = now instanceof Date && Number.isFinite(now.getTime()) ? now : new Date();
+  const currentHour = safeNow.getHours();
+  const todayStr = getLocalDateString(safeNow);
+  const safeCompletedDays =
+    typeof stats?.completedDays === 'number' && Number.isFinite(stats.completedDays) && stats.completedDays > 0
+      ? Math.floor(stats.completedDays)
+      : 0;
+  const safeCurrentStreak =
+    typeof stats?.currentStreak === 'number' && Number.isFinite(stats.currentStreak) && stats.currentStreak > 0
+      ? Math.floor(stats.currentStreak)
+      : 0;
+  const safeVitalityTodayCount =
+    typeof vitalityTodayCount === 'number' && Number.isFinite(vitalityTodayCount) && vitalityTodayCount > 0
+      ? Math.floor(vitalityTodayCount)
+      : 0;
 
   // -1. Menstrual Cycle Free Sanctuary guard (disables morning vitality reset & strict fasting stress)
   if (
@@ -113,7 +126,7 @@ export function buildDailyCoachInsight({
     isVitalityResetAllowed(settings.vitalityProfile) &&
     currentHour >= 5 &&
     currentHour <= 10 &&
-    vitalityTodayCount === 0
+    safeVitalityTodayCount === 0
   ) {
     return {
       id: 'vitality_reset',
@@ -129,11 +142,13 @@ export function buildDailyCoachInsight({
       actionType: 'vitality_reset',
     };
   }
-  const daySchedule = getEffectiveDaySchedule(now, settings);
-  const solarTerm = getSolarTermInfo(now);
+  const daySchedule = getEffectiveDaySchedule(safeNow, settings);
+  const solarTerm = getSolarTermInfo(safeNow);
   const cravingTide = analyzeCravingTide(cravingEvents);
   const localHealthAdvice = buildLocalHealthAdvice(healthMetrics, language);
-  const recentWellness = [...wellnessRecords]
+  const safeWellness = Array.isArray(wellnessRecords) ? wellnessRecords : [];
+  const recentWellness = [...safeWellness]
+    .filter((r) => Boolean(r) && typeof r.date === 'string' && r.date.length >= 8)
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(-3);
   const finiteEnergies = recentWellness.map((r) => r.energy).filter((v) => typeof v === 'number' && Number.isFinite(v));
@@ -199,8 +214,9 @@ export function buildDailyCoachInsight({
   }
 
   // 3. Tier progression suggestion when user unlocked a higher tier
-  const curTier = settings.fastingTier || 'beginner';
-  const recTier = getRecommendedTier(stats.completedDays);
+  const curTier: FastingTier =
+    settings?.fastingTier && FASTING_TIERS[settings.fastingTier] ? settings.fastingTier : 'beginner';
+  const recTier = getRecommendedTier(safeCompletedDays);
   const rank: Record<string, number> = { beginner: 0, intermediate: 1, classic: 2 };
   if (rank[recTier] > rank[curTier]) {
     const targetMeta = FASTING_TIERS[recTier];
@@ -209,11 +225,11 @@ export function buildDailyCoachInsight({
       icon: '⛰️',
       badge: isZh ? '节律教练 · 进阶提示' : tx(language, 'Rhythm Coach · Level Up'),
       title: isZh
-        ? `已稳步达成 ${stats.completedDays} 天，可挑战「${targetMeta.nameZh} (${targetMeta.ratio})」`
+        ? `已稳步达成 ${safeCompletedDays} 天，可挑战「${targetMeta.nameZh} (${targetMeta.ratio})」`
         : txf(
             language,
             '{0} days steady — ready for {1} ({2})',
-            stats.completedDays,
+            safeCompletedDays,
             isEs ? targetMeta.nameEs : targetMeta.nameEn,
             targetMeta.ratio,
           ),
@@ -246,8 +262,8 @@ export function buildDailyCoachInsight({
             isEs ? FASTING_TIERS[curTier].windowEs : FASTING_TIERS[curTier].windowEn,
           )
       : isZh
-      ? `晚间净腹安神 · 稳守 ${stats.currentStreak} 天连胜`
-      : txf(language, 'Evening stillness · Protecting your {0}-day streak', stats.currentStreak),
+      ? `晚间净腹安神 · 稳守 ${safeCurrentStreak} 天连胜`
+      : txf(language, 'Evening stillness · Protecting your {0}-day streak', safeCurrentStreak),
     body: isZh
       ? morningWindow
         ? `${solarTerm.tipZh} 进食窗优先保证优质蛋白与膳食纤维，下午更不易馋饿。`
