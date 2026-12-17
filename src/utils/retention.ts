@@ -30,7 +30,8 @@ export const DEFAULT_RETENTION_STATE: RetentionState = {
   friendEncouragementsReceived: [],
 };
 
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+const clamp = (value: number, min: number, max: number) =>
+  Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min;
 const safePos = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
 
 export const getDateString = (date = new Date()): string => getLocalDateString(date);
@@ -120,23 +121,31 @@ export const buildDailyTasks = ({
 }: DailyTaskInput): DailyTask[] => {
   const c = copy(language);
   const today = getDateString();
-  const checkIn = checkInRecords.find((r) => r.date === date);
-  const waterMl = waterRecords
-    .filter((r) => r.date === date)
+  const safeCheckIns = Array.isArray(checkInRecords) ? checkInRecords : [];
+  const safeWater = Array.isArray(waterRecords) ? waterRecords : [];
+  const safeMeals = Array.isArray(mealRecords) ? mealRecords : [];
+  const safePractices = Array.isArray(practiceRecords) ? practiceRecords : [];
+  const safeSessions = Array.isArray(fastingSessions) ? fastingSessions : [];
+  const checkIn = safeCheckIns.find((r) => r && r.date === date);
+  const waterMl = safeWater
+    .filter((r) => r && r.date === date)
     .reduce((sum, item) => sum + safePos(item.amount), 0);
-  const waterGoal = safePos(settings.dailyWaterGoal) || 2000;
-  const mealCount = mealRecords.filter((r) => r.date === date).length;
-  const dayPractices = practiceRecords.filter((r) => r.date === date);
+  const waterGoal = safePos(settings?.dailyWaterGoal) || 2000;
+  const mealCount = safeMeals.filter((r) => r && r.date === date).length;
+  const dayPractices = safePractices.filter((r) => r && r.date === date);
   const practiceMinutes = dayPractices.reduce((sum, item) => sum + safePos(item.duration), 0);
   const hasPractice = dayPractices.length > 0 || practiceMinutes >= 3;
-  const dateSessions = fastingSessions.filter((session) => session.date === date);
+  const dateSessions = safeSessions.filter((session) => session && session.date === date);
   const hasFastingSession = dateSessions.some((session) => session.status === 'active' || session.status === 'completed');
   const activeFastingProgress =
-    date === today && activeFasting
+    date === today &&
+    activeFasting &&
+    Number.isFinite(activeFasting.startTime) &&
+    Number.isFinite(activeFasting.endTime)
       ? clamp((Date.now() - activeFasting.startTime) / Math.max(activeFasting.endTime - activeFasting.startTime, 1), 0, 1)
       : 0;
-  const shareCount = safePos(retentionState.shareDates[date]);
-  const encouragedCount = Array.isArray(retentionState.friendEncouragementsSent[date])
+  const shareCount = safePos(retentionState?.shareDates?.[date]);
+  const encouragedCount = Array.isArray(retentionState?.friendEncouragementsSent?.[date])
     ? retentionState.friendEncouragementsSent[date].length
     : 0;
 
@@ -236,12 +245,16 @@ export const buildDailyTasks = ({
 };
 
 export const calculateDailyRating = (tasks: DailyTask[], date = getDateString()): DailyRating => {
-  const totalWeight = tasks.reduce((sum, task) => sum + task.weight, 0);
-  const completedWeight = tasks.reduce((sum, task) => {
-    const ratio = task.goal > 0 ? clamp(task.progress / task.goal, 0, 1) : 0;
-    return sum + task.weight * ratio;
+  const safeTasks = Array.isArray(tasks) ? tasks : [];
+  const totalWeight = safeTasks.reduce((sum, task) => sum + safePos(task?.weight), 0);
+  const completedWeight = safeTasks.reduce((sum, task) => {
+    const w = safePos(task?.weight);
+    const goal = safePos(task?.goal);
+    const prog = safePos(task?.progress);
+    const ratio = goal > 0 ? clamp(prog / goal, 0, 1) : 0;
+    return sum + w * ratio;
   }, 0);
-  const progress = totalWeight > 0 ? completedWeight / totalWeight : 0;
+  const progress = totalWeight > 0 ? clamp(completedWeight / totalWeight, 0, 1) : 0;
   const stars = completedWeight <= 0 ? 0 : Math.min(5, Math.max(1, 1 + Math.floor(progress * 4)));
 
   return {
@@ -249,8 +262,8 @@ export const calculateDailyRating = (tasks: DailyTask[], date = getDateString())
     stars,
     completedWeight: Math.round(completedWeight),
     totalWeight,
-    completedCount: tasks.filter((task) => task.completed).length,
-    taskCount: tasks.length,
+    completedCount: safeTasks.filter((task) => Boolean(task?.completed)).length,
+    taskCount: safeTasks.length,
     progress,
   };
 };
@@ -258,27 +271,32 @@ export const calculateDailyRating = (tasks: DailyTask[], date = getDateString())
 export const buildWeeklySummary = (input: Omit<DailyTaskInput, 'date'> & { endDate?: string }): WeeklySummary => {
   const endDate = input.endDate || getDateString();
   const dates = Array.from({ length: 7 }, (_, index) => addDays(endDate, index - 6));
+  const safeCheckIns = Array.isArray(input.checkInRecords) ? input.checkInRecords : [];
+  const safePractices = Array.isArray(input.practiceRecords) ? input.practiceRecords : [];
+  const safeWater = Array.isArray(input.waterRecords) ? input.waterRecords : [];
+  const safeMeals = Array.isArray(input.mealRecords) ? input.mealRecords : [];
+  const safeSessions = Array.isArray(input.fastingSessions) ? input.fastingSessions : [];
   const ratings = dates.map((date) =>
     calculateDailyRating(buildDailyTasks({ ...input, date }), date)
   );
 
   const checkInDays = new Set(
-    input.checkInRecords.filter((r) => dates.includes(r.date) && r.completed).map((r) => r.date),
+    safeCheckIns.filter((r) => r && dates.includes(r.date) && r.completed).map((r) => r.date),
   ).size;
   const fastingDays = checkInDays;
-  const meditationMinutes = input.practiceRecords
-    .filter((r) => dates.includes(r.date))
+  const meditationMinutes = safePractices
+    .filter((r) => r && dates.includes(r.date))
     .reduce((sum, item) => sum + safePos(item.duration), 0);
   const waterByDate = dates.map((date) =>
-    input.waterRecords
-      .filter((r) => r.date === date)
+    safeWater
+      .filter((r) => r && r.date === date)
       .reduce((sum, item) => sum + safePos(item.amount), 0)
   );
   const waterMl = waterByDate.reduce((sum, amount) => sum + amount, 0);
-  const waterGoal = safePos(input.settings.dailyWaterGoal) || 2000;
+  const waterGoal = safePos(input.settings?.dailyWaterGoal) || 2000;
   const waterGoalDays = waterByDate.filter((amount) => amount >= waterGoal).length;
-  const mealRecordDays = new Set(input.mealRecords.filter((r) => dates.includes(r.date)).map((r) => r.date)).size;
-  const fastingSessions = input.fastingSessions.filter((session) => dates.includes(session.date) && session.status === 'completed').length;
+  const mealRecordDays = new Set(safeMeals.filter((r) => r && dates.includes(r.date)).map((r) => r.date)).size;
+  const fastingSessions = safeSessions.filter((session) => session && dates.includes(session.date) && session.status === 'completed').length;
   const perfectDays = ratings.filter((rating) => rating.stars >= 5).length;
   const averageStars = ratings.length > 0
     ? Math.round((ratings.reduce((sum, rating) => sum + rating.stars, 0) / ratings.length) * 10) / 10
@@ -301,7 +319,10 @@ export const buildWeeklySummary = (input: Omit<DailyTaskInput, 'date'> & { endDa
     fastingSessions,
     perfectDays,
     averageStars,
-    completionRate: Math.round((ratings.reduce((sum, rating) => sum + rating.progress, 0) / ratings.length) * 100),
+    completionRate:
+      ratings.length > 0
+        ? Math.round((ratings.reduce((sum, rating) => sum + rating.progress, 0) / ratings.length) * 100)
+        : 0,
     bestDay: best?.date,
   };
 };
@@ -338,10 +359,14 @@ export const buildGrowthProfile = (
       ? clamp((lifetimeEnergy - currentThreshold) / (nextLevelEnergy - currentThreshold), 0, 1)
       : 1;
   const zh = isZh(language);
-  const sentCount = Object.values(retentionState.friendEncouragementsSent).reduce(
+  const sentCount = Object.values(retentionState?.friendEncouragementsSent || {}).reduce(
     (sum, users) => sum + (Array.isArray(users) ? users.length : 0),
     0,
   );
+  const safeLongestStreak = safePos(stats?.longestStreak);
+  const safeMindMinutes =
+    safePos(stats?.totalMeditationMinutes) + safePos(stats?.totalStandingMeditationMinutes);
+  const safeWaterGoalDays = safePos(weeklySummary?.waterGoalDays);
 
   const badges: GrowthBadge[] = [
     {
@@ -349,8 +374,8 @@ export const buildGrowthProfile = (
       title: zh ? '七日火苗' : tx(language, '7-day flame'),
       description: zh ? '连续完成 7 天过午不食。' : tx(language, 'Complete a 7-day fasting streak.'),
       icon: '🔥',
-      unlocked: stats.longestStreak >= 7,
-      progress: Math.min(stats.longestStreak, 7),
+      unlocked: safeLongestStreak >= 7,
+      progress: Math.min(safeLongestStreak, 7),
       goal: 7,
     },
     {
@@ -358,8 +383,8 @@ export const buildGrowthProfile = (
       title: zh ? '月度不退' : tx(language, '30-day discipline'),
       description: zh ? '最长连续达到 30 天。' : tx(language, 'Reach a 30-day streak.'),
       icon: '🏆',
-      unlocked: stats.longestStreak >= 30,
-      progress: Math.min(stats.longestStreak, 30),
+      unlocked: safeLongestStreak >= 30,
+      progress: Math.min(safeLongestStreak, 30),
       goal: 30,
     },
     {
@@ -367,8 +392,8 @@ export const buildGrowthProfile = (
       title: zh ? '静心两小时' : tx(language, '120 mindful minutes'),
       description: zh ? '累计打坐或站桩 120 分钟。' : tx(language, 'Practice 120 total minutes.'),
       icon: '🧘',
-      unlocked: stats.totalMeditationMinutes + stats.totalStandingMeditationMinutes >= 120,
-      progress: Math.min(stats.totalMeditationMinutes + stats.totalStandingMeditationMinutes, 120),
+      unlocked: safeMindMinutes >= 120,
+      progress: Math.min(safeMindMinutes, 120),
       goal: 120,
     },
     {
@@ -376,8 +401,8 @@ export const buildGrowthProfile = (
       title: zh ? '清水七日' : tx(language, 'Hydrated week'),
       description: zh ? '近 7 天有 7 天饮水达标。' : tx(language, 'Reach the water goal for 7 days.'),
       icon: '💧',
-      unlocked: weeklySummary.waterGoalDays >= 7,
-      progress: Math.min(weeklySummary.waterGoalDays, 7),
+      unlocked: safeWaterGoalDays >= 7,
+      progress: Math.min(safeWaterGoalDays, 7),
       goal: 7,
     },
     {
@@ -401,7 +426,7 @@ export const buildGrowthProfile = (
     level,
     title: resolvedTitle,
     lifetimeEnergy,
-    availableEnergy: retentionState.totalEnergy,
+    availableEnergy: safePos(retentionState?.totalEnergy),
     nextLevelEnergy,
     progressToNextLevel,
     badges,
@@ -415,7 +440,11 @@ export const buildMilestoneRewards = (
   language: UserSettings['language'],
 ): RetentionMilestone[] => {
   const zh = isZh(language);
-  const claimed = new Set(retentionState.claimedMilestones);
+  const claimed = new Set(Array.isArray(retentionState?.claimedMilestones) ? retentionState.claimedMilestones : []);
+  const safeLongestStreak = safePos(stats?.longestStreak);
+  const safeMindMinutes =
+    safePos(stats?.totalMeditationMinutes) + safePos(stats?.totalStandingMeditationMinutes);
+  const safePerfectDays = safePos(weeklySummary?.perfectDays);
   const make = (
     id: string,
     title: string,
@@ -425,18 +454,21 @@ export const buildMilestoneRewards = (
     goal: number,
     rewardEnergy: number,
     rewardRepairCards: number,
-  ): RetentionMilestone => ({
-    id,
-    title,
-    description,
-    icon,
-    progress: Math.min(progress, goal),
-    goal,
-    reached: progress >= goal,
-    claimed: claimed.has(id),
-    rewardEnergy,
-    rewardRepairCards,
-  });
+  ): RetentionMilestone => {
+    const safeProgress = safePos(progress);
+    return {
+      id,
+      title,
+      description,
+      icon,
+      progress: Math.min(safeProgress, goal),
+      goal,
+      reached: safeProgress >= goal,
+      claimed: claimed.has(id),
+      rewardEnergy,
+      rewardRepairCards,
+    };
+  };
 
   return [
     make(
@@ -444,7 +476,7 @@ export const buildMilestoneRewards = (
       zh ? '三日成势' : tx(language, '3-day rhythm'),
       zh ? '连续 3 天完成过午不食。' : tx(language, 'Complete a 3-day fasting streak.'),
       '✨',
-      stats.longestStreak,
+      safeLongestStreak,
       3,
       30,
       1,
@@ -454,7 +486,7 @@ export const buildMilestoneRewards = (
       zh ? '七日稳住' : tx(language, '7-day steady'),
       zh ? '连续 7 天完成过午不食。' : tx(language, 'Complete a 7-day streak.'),
       '🔥',
-      stats.longestStreak,
+      safeLongestStreak,
       7,
       80,
       1,
@@ -464,7 +496,7 @@ export const buildMilestoneRewards = (
       zh ? '双周清醒' : tx(language, '14-day clarity'),
       zh ? '连续 14 天完成过午不食。' : tx(language, 'Complete a 14-day streak.'),
       '🌿',
-      stats.longestStreak,
+      safeLongestStreak,
       14,
       140,
       1,
@@ -474,7 +506,7 @@ export const buildMilestoneRewards = (
       zh ? '月度不退' : tx(language, '30-day discipline'),
       zh ? '连续 30 天完成过午不食。' : tx(language, 'Complete a 30-day streak.'),
       '🏆',
-      stats.longestStreak,
+      safeLongestStreak,
       30,
       360,
       2,
@@ -484,7 +516,7 @@ export const buildMilestoneRewards = (
       zh ? '静心两小时' : tx(language, '120 mindful minutes'),
       zh ? '累计打坐和站桩达到 120 分钟。' : tx(language, 'Reach 120 mindful practice minutes.'),
       '🧘',
-      stats.totalMeditationMinutes + stats.totalStandingMeditationMinutes,
+      safeMindMinutes,
       120,
       120,
       0,
@@ -494,7 +526,7 @@ export const buildMilestoneRewards = (
       zh ? '五星周节奏' : tx(language, 'Five-star week'),
       zh ? '近 7 天拿到 5 个满星日。' : tx(language, 'Earn five perfect days in the last week.'),
       '⭐',
-      weeklySummary.perfectDays,
+      safePerfectDays,
       5,
       160,
       1,
@@ -504,9 +536,14 @@ export const buildMilestoneRewards = (
 
 export const canRepairYesterday = (checkInRecords: DailyCheckIn[]): { canRepair: boolean; date: string } => {
   const date = addDays(getDateString(), -1);
-  const record = checkInRecords.find((item) => item.date === date);
+  const safeCheckIns = Array.isArray(checkInRecords) ? checkInRecords : [];
+  const record = safeCheckIns.find((item) => item && item.date === date);
   return { canRepair: !record?.completed, date };
 };
 
 export const countPerfectRewardDays = (retentionState: RetentionState): number =>
-  Object.values(retentionState.claimedDailyRewards).filter((stars) => stars >= 5).length;
+  isPlainRecord(retentionState?.claimedDailyRewards)
+    ? Object.values(retentionState.claimedDailyRewards).filter(
+        (stars) => typeof stars === 'number' && Number.isFinite(stars) && stars >= 5
+      ).length
+    : 0;

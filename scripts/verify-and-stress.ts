@@ -12016,6 +12016,126 @@ async function main() {
     assert.equal(/^\d{4}-\d{2}-\d{2}$/.test(addLocalDays(undefined as any, 1)), true);
   });
 
+  await runSection('222. Sprint 130 — Food OCR/OFF, Meal Vision, SmartNotification zh-Hant/NaN & Retention Clamp Hardening', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    // 1) foodBarcodeAndOcr.ts runtime & source tests
+    const hugeDigits = '9'.repeat(400);
+    const ocrResult = parseChineseNutritionLabelText(
+      `热量 250 kcal 蛋白质 12 g 碳水化合物 ${hugeDigits} g 脂肪 ${hugeDigits} g 钠 ${hugeDigits} mg`
+    );
+    assert.ok(ocrResult);
+    assert.ok(ocrResult?.carbsGrams === undefined || (Number.isFinite(ocrResult.carbsGrams) && ocrResult.carbsGrams <= 500));
+    assert.ok(ocrResult?.fatGrams === undefined || (Number.isFinite(ocrResult.fatGrams) && ocrResult.fatGrams <= 300));
+    assert.ok(ocrResult?.sodiumMg === undefined || (Number.isFinite(ocrResult.sodiumMg) && ocrResult.sodiumMg <= 20000));
+
+    const offStr = parseOpenFoodFactsProduct(
+      {
+        status: 1,
+        product: {
+          product_name: 'String Nutrient Test',
+          nutriments: {
+            'energy-kcal_100g': '999999',
+            proteins_100g: '12.6',
+            fat_100g: '-5',
+          },
+        },
+      },
+      '6901234567890',
+      true
+    );
+    assert.ok(offStr);
+    assert.equal(offStr?.calories, 5000);
+    assert.equal(offStr?.proteinGrams, 13);
+    assert.equal(offStr?.fatGrams, undefined);
+
+    assert.deepEqual(extractBarcodeCandidates(null as any), { barcodes: [], qrTexts: [] });
+    const foodSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/foodBarcodeAndOcr.ts'), 'utf8');
+    assert.ok(foodSrc.includes('MAX_BARCODE_CACHE_ENTRIES'), 'foodBarcodeAndOcr.ts missing cache eviction cap');
+
+    // 2) mealPhotoAnalyzer.ts runtime test: invalid negative-confidence labels use time-context fallback (hour=8 -> breakfast)
+    const visionFallback = classifyMealFromVisionSignals({
+      labels: [
+        null as any,
+        { identifier: 'salmon', confidence: -0.9 },
+        { identifier: 'steak', confidence: Number.NaN },
+      ],
+      hourOfDay: 8,
+    });
+    assert.equal(visionFallback.engine, 'smart_preset');
+    assert.equal(visionFallback.primaryDish.mealType, 'breakfast');
+
+    // 3) smartNotificationPlanner.ts runtime tests: zh-Hant localization + NaN/negative streak/passes guard
+    const hantPlan = planSmartNotifications({
+      enabled: true,
+      cravingGuardEnabled: true,
+      streakRescueEnabled: true,
+      language: 'zh-Hant',
+      cravingEvents: [],
+      todayCheckedIn: false,
+      currentStreak: 5,
+      pausePassesRemaining: 1,
+    });
+    assert.equal(hantPlan.schedule.length, 2);
+    assert.ok(hantPlan.schedule[0].title.includes('晚間饞意防護提醒'));
+    assert.ok(hantPlan.schedule[1].title.includes('連勝紀錄'));
+
+    const nanNotifPlan = planSmartNotifications({
+      enabled: true,
+      cravingGuardEnabled: false,
+      streakRescueEnabled: true,
+      language: 'en',
+      cravingEvents: [],
+      todayCheckedIn: false,
+      currentStreak: Number.NaN,
+      pausePassesRemaining: -2,
+    });
+    assert.equal(nanNotifPlan.schedule.length, 0);
+
+    // 4) retention.ts runtime tests: NaN activeFasting timestamps & NaN stats remain finite
+    const today = getLocalDateString();
+    const tasks = buildDailyTasks({
+      date: today,
+      language: 'en',
+      settings: { dailyWaterGoal: 2000 } as any,
+      checkInRecords: [],
+      mealRecords: [],
+      waterRecords: [],
+      practiceRecords: [],
+      fastingSessions: [],
+      activeFasting: { startTime: Number.NaN, endTime: Number.NaN, durationHours: 16, sessionId: 'sess_nan' },
+      retentionState: DEFAULT_RETENTION_STATE,
+    });
+    const rating = calculateDailyRating(tasks, today);
+    assert.ok(Number.isFinite(rating.progress) && Number.isFinite(rating.stars));
+    const weekly = buildWeeklySummary({
+      language: 'en',
+      settings: { dailyWaterGoal: 2000 } as any,
+      checkInRecords: [],
+      mealRecords: [],
+      waterRecords: [],
+      practiceRecords: [],
+      fastingSessions: [],
+      activeFasting: null,
+      retentionState: DEFAULT_RETENTION_STATE,
+      endDate: today,
+    });
+    const profile = buildGrowthProfile(
+      {
+        completedDays: Number.NaN,
+        longestStreak: Number.NaN,
+        totalMeditationMinutes: Number.NaN,
+        totalStandingMeditationMinutes: Number.NaN,
+        totalSingleFastingSessions: Number.NaN,
+        totalMerit: Number.NaN,
+      } as any,
+      { ...DEFAULT_RETENTION_STATE, totalEnergy: Number.NaN },
+      weekly,
+      'en'
+    );
+    assert.ok(Number.isFinite(profile.level) && profile.badges.every((b) => Number.isFinite(b.progress)));
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

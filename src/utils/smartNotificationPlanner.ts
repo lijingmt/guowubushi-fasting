@@ -34,8 +34,9 @@ export interface SmartNotificationPlan {
   peakCravingHour: number | null;
 }
 
-function getLangKey(lang: string): 'zh' | 'en' | 'es' {
-  if (lang === 'zh' || lang === 'zh-Hant') return 'zh';
+function getLangKey(lang: string): 'zh' | 'zh-Hant' | 'en' | 'es' {
+  if (lang === 'zh-Hant') return 'zh-Hant';
+  if (lang === 'zh') return 'zh';
   if (lang === 'es') return 'es';
   return 'en';
 }
@@ -54,11 +55,19 @@ export function planSmartNotifications(input: SmartNotificationInput): SmartNoti
   }
 
   const lang = getLangKey(input.language);
+  const safeStreak =
+    typeof input.currentStreak === 'number' && Number.isFinite(input.currentStreak) && input.currentStreak > 0
+      ? Math.floor(input.currentStreak)
+      : 0;
+  const safePasses =
+    typeof input.pausePassesRemaining === 'number' && Number.isFinite(input.pausePassesRemaining) && input.pausePassesRemaining > 0
+      ? Math.floor(input.pausePassesRemaining)
+      : 0;
   const schedule: PlannedSmartNotification[] = [];
   const cancelIds: string[] = [];
 
   let peakCravingHour: number | null = null;
-  if (input.cravingEvents && input.cravingEvents.length >= 2) {
+  if (Array.isArray(input.cravingEvents) && input.cravingEvents.length >= 2) {
     const analysis = analyzeCravingTide(input.cravingEvents);
     if (analysis.peakBucket) {
       const idx = analysis.peakBucket.shichenIndex;
@@ -82,6 +91,13 @@ export function planSmartNotifications(input: SmartNotificationInput): SmartNoti
           peakCravingHour !== null
             ? `你的历史记录显示 ${hourStr} 前后最易嘴馋。先喝半杯温水，试试 3 分钟呼吸抗饿。`
             : '夜色渐深最易假性饥饿。先喝几口温水或淡茶，多数馋意会在 12 分钟内退潮。',
+      },
+      'zh-Hant': {
+        title: peakCravingHour !== null ? '🌊 欲念高發時段預警' : '🍵 晚間饞意防護提醒',
+        body:
+          peakCravingHour !== null
+            ? `你的歷史紀錄顯示 ${hourStr} 前後最易嘴饞。先喝半杯溫水，試試 3 分鐘呼吸抗餓。`
+            : '夜色漸深最易假性飢餓。先喝幾口溫水或淡茶，多數饞意會在 12 分鐘內退潮。',
       },
       en: {
         title: peakCravingHour !== null ? '🌊 Peak Craving Window Ahead' : '🍵 Evening Craving Guard',
@@ -115,29 +131,36 @@ export function planSmartNotifications(input: SmartNotificationInput): SmartNoti
   if (
     input.streakRescueEnabled !== false &&
     !input.todayCheckedIn &&
-    (input.currentStreak >= 1 || input.pausePassesRemaining > 0)
+    (safeStreak >= 1 || safePasses > 0)
   ) {
-    const streakLabel = input.currentStreak;
+    const streakLabel = safeStreak;
     const copy = {
       zh: {
         title: streakLabel >= 3 ? `🛡️ 守护 ${streakLabel} 天连胜记录` : '🪷 今日尚未完成打卡',
         body:
-          input.pausePassesRemaining > 0
-            ? `睡前花 3 秒完成今日打卡；若今晚破戒了，还可用「豁免券」护住连胜（剩余 ${input.pausePassesRemaining} 张）。`
+          safePasses > 0
+            ? `睡前花 3 秒完成今日打卡；若今晚破戒了，还可用「豁免券」护住连胜（剩余 ${safePasses} 张）。`
             : `别让 ${Math.max(1, streakLabel)} 天坚持轻易中断，打开首页顺手点一下今日记录。`,
+      },
+      'zh-Hant': {
+        title: streakLabel >= 3 ? `🛡️ 守護 ${streakLabel} 天連勝紀錄` : '🪷 今日尚未完成打卡',
+        body:
+          safePasses > 0
+            ? `睡前花 3 秒完成今日打卡；若今晚破戒了，還可用「豁免券」護住連勝（剩餘 ${safePasses} 張）。`
+            : `別讓 ${Math.max(1, streakLabel)} 天堅持輕易中斷，打開首頁順手點一下今日紀錄。`,
       },
       en: {
         title: streakLabel >= 3 ? `🛡️ Protect Your ${streakLabel}-Day Streak` : '🪷 Quick Evening Check-In',
         body:
-          input.pausePassesRemaining > 0
-            ? `Take 3 seconds to log today, or apply a Pause Pass (${input.pausePassesRemaining} left) to shield your streak.`
+          safePasses > 0
+            ? `Take 3 seconds to log today, or apply a Pause Pass (${safePasses} left) to shield your streak.`
             : `Keep your ${Math.max(1, streakLabel)}-day rhythm intact with a quick 1-tap evening check-in.`,
       },
       es: {
         title: streakLabel >= 3 ? `🛡️ Protege tu Racha de ${streakLabel} Días` : '🪷 Registro Rápido Nocturno',
         body:
-          input.pausePassesRemaining > 0
-            ? `Toma 3 segundos para registrar hoy o usa un Pase de Pausa (${input.pausePassesRemaining} disp.).`
+          safePasses > 0
+            ? `Toma 3 segundos para registrar hoy o usa un Pase de Pausa (${safePasses} disp.).`
             : `Mantén tu racha de ${Math.max(1, streakLabel)} días con un toque antes de dormir.`,
       },
     }[lang];

@@ -339,8 +339,8 @@ export function classifyMealFromVisionSignals(params: {
     typeof params.hourOfDay === 'number' && Number.isFinite(params.hourOfDay)
       ? Math.max(0, Math.min(23, Math.floor(params.hourOfDay)))
       : 12;
-  const labels = (params.labels || []).filter(
-    (l) => typeof l.identifier === 'string' && Number.isFinite(l.confidence)
+  const labels = (Array.isArray(params.labels) ? params.labels : []).filter(
+    (l) => Boolean(l) && typeof l.identifier === 'string' && Number.isFinite(l.confidence) && l.confidence > 0
   );
   const engine: VisionEngineType = params.engine || (labels.length > 0 ? 'apple_vision' : params.colorProfile ? 'android_hsv' : 'smart_preset');
 
@@ -353,11 +353,12 @@ export function classifyMealFromVisionSignals(params: {
 
   for (const label of labels) {
     const token = label.identifier.toLowerCase();
+    const conf = Math.min(1, label.confidence);
     for (const rule of VISION_LABEL_RULES) {
       const matched = rule.keywords.some((kw) => token.includes(kw));
       if (!matched) continue;
 
-      const contribution = label.confidence * rule.weight;
+      const contribution = conf * rule.weight;
       presetScores.set(rule.presetId, (presetScores.get(rule.presetId) || 0) + contribution);
 
       if (!tagsZh.includes(rule.tagZh)) {
@@ -417,7 +418,7 @@ export function classifyMealFromVisionSignals(params: {
   const finalProtein = topRuleDish ? topRuleDish.proteinGrams : topPreset.proteinGrams;
   const finalMealType = topRuleDish
     ? topRuleDish.mealType
-    : params.labels && params.labels.length > 0
+    : labels.length > 0
     ? topPreset.mealType
     : getTimeContextMealType(hourOfDay);
 

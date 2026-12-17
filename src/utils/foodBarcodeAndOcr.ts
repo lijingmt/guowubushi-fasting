@@ -3,6 +3,7 @@ import type { MealQualityTag, MealRecord } from '../types';
 
 const LOCAL_BARCODE_CACHE_KEY = '@guowu_local_barcode_cache_v1';
 const FAVORITE_MEALS_KEY = '@guowu_favorite_meals_v1';
+const MAX_BARCODE_CACHE_ENTRIES = 200;
 
 export interface ParsedNutritionResult {
   name: string;
@@ -37,6 +38,7 @@ export function extractBarcodeCandidates(rawPayloads: readonly string[]): {
 } {
   const barcodes: string[] = [];
   const qrTexts: string[] = [];
+  if (!Array.isArray(rawPayloads)) return { barcodes, qrTexts };
   const seenBarcodes = new Set<string>();
   const seenQr = new Set<string>();
 
@@ -96,14 +98,27 @@ export function parseChineseNutritionLabelText(
 
   if (!normalized.trim()) return null;
 
+  const safeOcrRound = (match: RegExpMatchArray | null, max: number): number | undefined => {
+    if (!match) return undefined;
+    const n = parseFloat(match[1]);
+    if (!Number.isFinite(n) || n < 0) return undefined;
+    return Math.min(max, Math.round(n));
+  };
+
   let calories: number | null = null;
   const kcalMatch = normalized.match(/(?:能量|热量|Energy|Calories)[^\d]{0,16}(\d+(?:\.\d+)?)\s*kcal/i);
   if (kcalMatch) {
-    calories = Math.round(parseFloat(kcalMatch[1]));
+    const parsed = parseFloat(kcalMatch[1]);
+    if (Number.isFinite(parsed) && parsed >= 0) {
+      calories = Math.min(5000, Math.round(parsed));
+    }
   } else {
     const kjMatch = normalized.match(/(?:能量|热量|Energy)[^\d]{0,16}(\d+(?:\.\d+)?)\s*k[jJ]/);
     if (kjMatch) {
-      calories = Math.round(parseFloat(kjMatch[1]) / 4.184);
+      const parsedKj = parseFloat(kjMatch[1]);
+      if (Number.isFinite(parsedKj) && parsedKj >= 0) {
+        calories = Math.min(5000, Math.round(parsedKj / 4.184));
+      }
     }
   }
 
@@ -112,23 +127,24 @@ export function parseChineseNutritionLabelText(
   const fatMatch = normalized.match(/(?:脂肪|Fat)[^\d]{0,16}(\d+(?:\.\d+)?)\s*g/i);
   const sodiumMatch = normalized.match(/(?:钠|Sodium)[^\d]{0,16}(\d+(?:\.\d+)?)\s*mg/i);
 
-  const proteinGrams = proteinMatch ? Math.round(parseFloat(proteinMatch[1])) : 0;
-  const carbsGrams = carbsMatch ? Math.round(parseFloat(carbsMatch[1])) : undefined;
-  const fatGrams = fatMatch ? Math.round(parseFloat(fatMatch[1])) : undefined;
-  const sodiumMg = sodiumMatch ? Math.round(parseFloat(sodiumMatch[1])) : undefined;
+  const proteinGrams = safeOcrRound(proteinMatch, 200) ?? 0;
+  const carbsGrams = safeOcrRound(carbsMatch, 500);
+  const fatGrams = safeOcrRound(fatMatch, 300);
+  const sodiumMg = safeOcrRound(sodiumMatch, 20000);
 
   if (calories === null && !proteinMatch && !carbsMatch && !fatMatch) {
     return null;
   }
 
-  const estimatedCalories =
+  const rawEstimatedCalories =
     calories !== null
       ? calories
       : Math.round(proteinGrams * 4 + (carbsGrams || 0) * 4 + (fatGrams || 0) * 9);
+  const estimatedCalories = Math.max(0, Math.min(3000, Number.isFinite(rawEstimatedCalories) ? rawEstimatedCalories : 0));
 
   return {
     name: fallbackName,
-    calories: Math.max(0, Math.min(3000, estimatedCalories)),
+    calories: estimatedCalories,
     proteinGrams: Math.max(0, Math.min(200, proteinGrams)),
     carbsGrams,
     fatGrams,
@@ -146,12 +162,18 @@ export function parseOpenFoodFactsProduct(
   barcode: string,
   isZh: boolean = true
 ): ParsedNutritionResult | null {
-  if (!payload || payload.status !== 1 || !payload.product) return null;
+  if (!payload || payload.status !== 1 || !payload.product || typeof payload.product !== 'object') return null;
   const p = payload.product;
-  const n = p.nutriments || {};
+  const n = p.nutriments && typeof p.nutriments === 'object' ? p.nutriments : {};
 
-  const finiteVal = (v: unknown): number | null =>
-    typeof v === 'number' && Number.isFinite(v) ? v : null;
+  const finiteVal = (v: unknown): number | null => {
+    if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? v : null;
+    if (typeof v === 'string' && v.trim() !== '') {
+      const parsed = Number(v.trim());
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+    }
+    return null;
+  };
 
   const rawName = isZh
     ? p.product_name_zh ||
@@ -186,15 +208,13 @@ export function parseOpenFoodFactsProduct(
   const rawFat = finiteVal(n.fat_100g);
   const rawSodium = finiteVal(n.sodium_100g);
 
-  const protein = rawProtein !== null ? Math.max(0, Math.round(rawProtein)) : 0;
-  const carbs = rawCarbs !== null ? Math.max(0, Math.round(rawCarbs)) : undefined;
-  const fat = rawFat !== null ? Math.max(0, Math.round(rawFat)) : undefined;
-  const sodium = rawSodium !== null ? Math.max(0, Math.round(rawSodium * 1000)) : undefined;
+  const protein = rawProtein !== null ? Math.min(300, Math.max(0, Math.round(rawProtein))) : 0;
+  const carbs = rawCarbs !== null ? Math.min(500, Math.max(0, Math.round(rawCarbs))) : undefined;
+  const fat = rawFat !== null ? Math.min(300, Math.max(0, Math.round(rawFat))) : undefined;
+  const sodium = rawSodium !== null ? Math.min(20000, Math.max(0, Math.round(rawSodium * 1000))) : undefined;
 
-  const roundedKcal = Math.max(
-    0,
-    Math.round(kcal ?? protein * 4 + (carbs || 0) * 4 + (fat || 0) * 9)
-  );
+  const rawKcal = Math.round(kcal ?? protein * 4 + (carbs || 0) * 4 + (fat || 0) * 9);
+  const roundedKcal = Math.min(5000, Math.max(0, Number.isFinite(rawKcal) ? rawKcal : 0));
 
   return {
     name,
@@ -217,6 +237,7 @@ export function buildYesterdayMealsToCopy(
   allMeals: readonly MealRecord[],
   todayDateStr: string
 ): MealRecord[] {
+  if (!Array.isArray(allMeals) || typeof todayDateStr !== 'string') return [];
   const [y, m, d] = todayDateStr.split('-').map((n) => parseInt(n, 10));
   if (!y || !m || !d) return [];
   const dt = new Date(y, m - 1, d);
@@ -224,7 +245,7 @@ export function buildYesterdayMealsToCopy(
   const yStr = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(
     dt.getDate()
   ).padStart(2, '0')}`;
-  return allMeals.filter((meal) => meal.date === yStr);
+  return allMeals.filter((meal) => Boolean(meal) && meal.date === yStr);
 }
 
 export async function loadLocalBarcodeEntry(
@@ -256,6 +277,13 @@ export async function saveLocalBarcodeEntry(
         ? (parsed as Record<string, ParsedNutritionResult>)
         : {};
     map[barcode] = { ...entry, barcode };
+    const keys = Object.keys(map);
+    if (keys.length > MAX_BARCODE_CACHE_ENTRIES) {
+      const overflow = keys.length - MAX_BARCODE_CACHE_ENTRIES;
+      for (const oldKey of keys.slice(0, overflow)) {
+        delete map[oldKey];
+      }
+    }
     await AsyncStorage.setItem(LOCAL_BARCODE_CACHE_KEY, JSON.stringify(map));
   } catch {
     // Non-fatal storage error
@@ -267,7 +295,12 @@ export async function loadFavoriteMeals(): Promise<FavoriteMealItem[]> {
     const raw = await AsyncStorage.getItem(FAVORITE_MEALS_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as FavoriteMealItem[]) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter(
+          (item): item is FavoriteMealItem =>
+            Boolean(item) && typeof item === 'object' && typeof item.name === 'string' && item.name.trim().length > 0
+        )
+      : [];
   } catch {
     return [];
   }
