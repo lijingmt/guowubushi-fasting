@@ -143,11 +143,18 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
       })();
     } else {
       void stopScripturePlayback();
+      if (!rainSoundRef.current) {
+        releaseAudioChannel('hunger_rescue');
+      }
     }
 
     const timer = setInterval(() => {
       const nextRem = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
       setSecondsLeft(nextRem);
+      if (nextRem <= 0) {
+        clearInterval(timer);
+        return;
+      }
       setBreathTick((prev) => {
         const nextTick = prev + 1;
         if (hapticBreathRef.current) {
@@ -240,7 +247,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
         require('../../assets/sounds/temple_bell.mp3'),
         { shouldPlay: true, volume: 0.5 }
       );
-      if (audioGenRef.current !== myGen) {
+      if (audioGenRef.current !== myGen || !isMountedRef.current) {
         await sound.stopAsync().catch(() => {});
         await sound.unloadAsync().catch(() => {});
         return;
@@ -251,6 +258,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
           if (bellSoundRef.current === sound) {
             bellSoundRef.current = null;
           }
+          sound.setOnPlaybackStatusUpdate(null);
           void sound.unloadAsync().catch(() => {});
         }
       });

@@ -77,6 +77,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
   const [napCompletedBanner, setNapCompletedBanner] = useState(false);
 
   const orbScale = useRef(new Animated.Value(0.75)).current;
+  const orbAnimRef = useRef<Animated.CompositeAnimation | null>(null);
   const ambientSoundRef = useRef<Audio.Sound | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const chimeTimeoutsRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
@@ -207,20 +208,28 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
   );
 
   useEffect(() => {
+    orbAnimRef.current?.stop();
     if (!breathRunning) {
-      Animated.timing(orbScale, {
+      const resetAnim = Animated.timing(orbScale, {
         toValue: 0.78,
         duration: 450,
         useNativeDriver: true,
-      }).start();
-      return;
+      });
+      orbAnimRef.current = resetAnim;
+      resetAnim.start();
+      return () => {
+        orbAnimRef.current?.stop();
+        orbAnimRef.current = null;
+      };
     }
-    Animated.timing(orbScale, {
+    const phaseAnim = Animated.timing(orbScale, {
       toValue: visualStep.orbScale,
       duration: 920,
       easing: Easing.inOut(Easing.sin),
       useNativeDriver: true,
-    }).start();
+    });
+    orbAnimRef.current = phaseAnim;
+    phaseAnim.start();
 
     if (hapticOn && visualStep.haptic) {
       if (visualStep.haptic === 'light') {
@@ -231,6 +240,10 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => {});
       }
     }
+    return () => {
+      orbAnimRef.current?.stop();
+      orbAnimRef.current = null;
+    };
   }, [breathRunning, visualStep.orbScale, visualStep.haptic, hapticOn]);
 
   const startBreathwork = () => {

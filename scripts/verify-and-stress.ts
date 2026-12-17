@@ -14930,6 +14930,34 @@ async function main() {
     );
   });
 
+  await runSection('276. Sprint 184 — AudioGuide Play Lock & Replay-from-Zero, HungerRescue Post-Timer Haptic Cutoff & BreathworkNap orbAnimRef Cleanup', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const guideSrc = fs.readFileSync(path.join(repoRoot, 'src/components/AudioGuideLibraryModal.tsx'), 'utf8');
+    assert.ok(
+      guideSrc.includes('togglingPlayRef') &&
+        guideSrc.includes('setPositionAsync(0)') &&
+        guideSrc.includes('const s = soundRef.current;'),
+      'AudioGuideLibraryModal.tsx missing togglingPlayRef lock, replay-from-zero, or local sound snapshot in seekByMs'
+    );
+
+    const hungerSrc = fs.readFileSync(path.join(repoRoot, 'src/components/HungerRescueModal.tsx'), 'utf8');
+    assert.ok(
+      /if\s*\(nextRem\s*<=\s*0\)\s*\{\s*clearInterval\(timer\);/.test(hungerSrc) &&
+        hungerSrc.includes('audioGenRef.current !== myGen || !isMountedRef.current') &&
+        hungerSrc.includes('sound.setOnPlaybackStatusUpdate(null)'),
+      'HungerRescueModal.tsx missing post-countdown haptic interval cutoff or bell listener cleanup'
+    );
+
+    const breathSrc = fs.readFileSync(path.join(repoRoot, 'src/components/BreathworkNapModal.tsx'), 'utf8');
+    assert.ok(
+      breathSrc.includes('orbAnimRef') &&
+        breathSrc.includes('orbAnimRef.current?.stop()') &&
+        breathSrc.includes('orbAnimRef.current = null'),
+      'BreathworkNapModal.tsx missing orbAnimRef stop/cleanup lifecycle'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

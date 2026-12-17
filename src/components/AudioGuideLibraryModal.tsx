@@ -76,6 +76,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
   const sleepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const unloadRef = useRef<() => Promise<void>>(async () => {});
   const playRequestIdRef = useRef(0);
+  const togglingPlayRef = useRef(false);
   const sharingRef = useRef(false);
   const isMountedRef = useRef(true);
   const rateRef = useRef<0.8 | 1.0 | 1.25>(rate);
@@ -258,41 +259,51 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
   };
 
   const togglePlayPause = async () => {
+    if (togglingPlayRef.current) return;
+    togglingPlayRef.current = true;
     void Haptics.selectionAsync().catch(() => {});
-    if (!soundRef.current) {
-      await playGuide(selectedGuide);
-      return;
-    }
     try {
-      const status = await soundRef.current.getStatusAsync();
+      const initialSound = soundRef.current;
+      if (!initialSound) {
+        await playGuide(selectedGuide);
+        return;
+      }
+      const status = await initialSound.getStatusAsync();
       if (!status.isLoaded) {
         await playGuide(selectedGuide);
         return;
       }
       if (status.isPlaying) {
-        await soundRef.current.pauseAsync();
+        await initialSound.pauseAsync();
         releaseAudioChannel('audio_guide');
       } else {
         if (!(await claimAudioChannel('audio_guide'))) return;
         const currentSound = soundRef.current;
         if (!currentSound) return;
+        if (currentSound !== initialSound) return;
+        if (status.durationMillis && status.positionMillis >= status.durationMillis - 300) {
+          await currentSound.setPositionAsync(0);
+        }
         await currentSound.playAsync();
       }
     } catch {
       await playGuide(selectedGuide);
+    } finally {
+      togglingPlayRef.current = false;
     }
   };
 
   const seekByMs = async (deltaMs: number) => {
-    if (!soundRef.current) return;
+    const s = soundRef.current;
+    if (!s) return;
     void Haptics.selectionAsync().catch(() => {});
     try {
-      const status = await soundRef.current.getStatusAsync();
-      if (!status.isLoaded) return;
+      const status = await s.getStatusAsync();
+      if (!status.isLoaded || soundRef.current !== s) return;
       const maxPos = status.durationMillis || durationMs || Number.MAX_SAFE_INTEGER;
       const nextPos = Math.max(0, Math.min(maxPos, (status.positionMillis || 0) + deltaMs));
-      await soundRef.current.setPositionAsync(nextPos);
-      if (isMountedRef.current) {
+      await s.setPositionAsync(nextPos);
+      if (isMountedRef.current && soundRef.current === s) {
         setPositionMs(nextPos);
       }
     } catch {
