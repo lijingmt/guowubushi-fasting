@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   View,
   Text,
   StyleSheet,
@@ -356,6 +357,9 @@ export const SettingsScreen: React.FC = () => {
   };
 
   const reminderMinuteInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
+  const lhRhrInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
+  const lhHrvInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
+  const lhStepsInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
 
   const handleSaveTime = () => {
     const rawH = Number.parseInt(tempHourInput, 10);
@@ -2166,6 +2170,8 @@ export const SettingsScreen: React.FC = () => {
                         if (isMountedRef.current) {
                           setShowAffiliationModal(false);
                         }
+                      } catch {
+                        /* ignore storage errors */
                       } finally {
                         savingAffiliationRef.current = false;
                       }
@@ -2315,6 +2321,8 @@ export const SettingsScreen: React.FC = () => {
                           if (isMountedRef.current) {
                             setShowAffiliationModal(false);
                           }
+                        } catch {
+                          /* ignore storage errors */
                         } finally {
                           savingAffiliationRef.current = false;
                         }
@@ -2341,6 +2349,8 @@ export const SettingsScreen: React.FC = () => {
                             if (isMountedRef.current) {
                               setShowAffiliationModal(false);
                             }
+                          } catch {
+                            /* ignore storage errors */
                           } finally {
                             savingAffiliationRef.current = false;
                           }
@@ -2617,6 +2627,8 @@ export const SettingsScreen: React.FC = () => {
                     setShowImportModal(false);
                     setImportJsonText('');
                   }
+                } catch {
+                  /* ignore storage errors */
                 } finally {
                   backupBusyRef.current = false;
                   if (isMountedRef.current) {
@@ -2625,9 +2637,13 @@ export const SettingsScreen: React.FC = () => {
                 }
               }}
             >
-              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>
-                {isHant ? '確認校驗並覆蓋恢復' : isZh ? '确认校验并覆盖恢复' : tx(language, "Validate & Restore Now")}
-              </Text>
+              {isBackupBusy ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>
+                  {isHant ? '確認校驗並覆蓋恢復' : isZh ? '确认校验并覆盖恢复' : tx(language, "Validate & Restore Now")}
+                </Text>
+              )}
             </TouchableOpacity>
             <TouchableOpacity
               accessibilityRole="button"
@@ -2675,7 +2691,9 @@ export const SettingsScreen: React.FC = () => {
               value={lhSleepInput}
               onChangeText={setLhSleepInput}
               keyboardType="decimal-pad"
-              returnKeyType="done"
+              returnKeyType="next"
+              blurOnSubmit={false}
+              onSubmitEditing={() => lhRhrInputRef.current?.focus()}
               placeholder={isHant ? '昨夜睡眠時長（小時，如 7.5）' : isZh ? '昨夜睡眠时长（小时，如 7.5）' : tx(language, "Sleep hours (e.g. 7.5)")}
               placeholderTextColor={colors.textLight}
               accessibilityLabel={isHant ? '昨夜睡眠時長' : isZh ? '昨夜睡眠时长' : tx(language, "Sleep hours (e.g. 7.5)")}
@@ -2690,10 +2708,13 @@ export const SettingsScreen: React.FC = () => {
               }}
             />
             <TextInput
+              ref={lhRhrInputRef}
               value={lhRhrInput}
               onChangeText={setLhRhrInput}
               keyboardType="number-pad"
-              returnKeyType="done"
+              returnKeyType="next"
+              blurOnSubmit={false}
+              onSubmitEditing={() => lhHrvInputRef.current?.focus()}
               placeholder={isHant ? '靜息心率 RHR（bpm，如 62）' : isZh ? '静息心率 RHR（bpm，如 62）' : tx(language, "Resting HR (bpm, e.g. 62)")}
               placeholderTextColor={colors.textLight}
               accessibilityLabel={isHant ? '靜息心率 RHR' : isZh ? '静息心率 RHR' : tx(language, "Resting HR (bpm, e.g. 62)")}
@@ -2708,10 +2729,13 @@ export const SettingsScreen: React.FC = () => {
               }}
             />
             <TextInput
+              ref={lhHrvInputRef}
               value={lhHrvInput}
               onChangeText={setLhHrvInput}
               keyboardType="number-pad"
-              returnKeyType="done"
+              returnKeyType="next"
+              blurOnSubmit={false}
+              onSubmitEditing={() => lhStepsInputRef.current?.focus()}
               placeholder={isHant ? '心率變異性 HRV（ms，如 55）' : isZh ? '心率变异性 HRV（ms，如 55）' : tx(language, "HRV SDNN (ms, e.g. 55)")}
               placeholderTextColor={colors.textLight}
               accessibilityLabel={isHant ? '心率變異性 HRV' : isZh ? '心率变异性 HRV' : tx(language, "HRV SDNN (ms, e.g. 55)")}
@@ -2726,6 +2750,7 @@ export const SettingsScreen: React.FC = () => {
               }}
             />
             <TextInput
+              ref={lhStepsInputRef}
               value={lhStepsInput}
               onChangeText={setLhStepsInput}
               keyboardType="number-pad"
@@ -2767,6 +2792,8 @@ export const SettingsScreen: React.FC = () => {
                   if (isMountedRef.current) {
                     setShowLocalHealthModal(false);
                   }
+                } catch {
+                  /* ignore storage errors */
                 } finally {
                   savingLocalHealthRef.current = false;
                 }

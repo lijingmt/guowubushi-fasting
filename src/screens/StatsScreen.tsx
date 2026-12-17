@@ -48,6 +48,7 @@ import { MindBodyResonanceCard } from '../components/MindBodyResonanceCard';
 import { buildScriptureListeningSummary } from '../utils/scriptureListeningStats';
 import { ZenIcon } from '../components/ZenIcon';
 import { useResponsiveLayout } from '../theme/responsive';
+import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
@@ -128,9 +129,15 @@ export const StatsScreen: React.FC = () => {
   const [showTargetModal, setShowTargetModal] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [isScrubbingCurve, setIsScrubbingCurve] = useState(false);
+  const [todayKey, setTodayKey] = useState(() => getLocalDateString());
   const savingTargetRef = useRef(false);
   const sharingReportRef = useRef(false);
   const isMountedRef = useRef(true);
+
+  useForegroundInterval(() => {
+    const next = getLocalDateString();
+    setTodayKey((prev) => (prev === next ? prev : next));
+  }, 60000);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -147,6 +154,8 @@ export const StatsScreen: React.FC = () => {
       if (settings.appleHealthEnabled) {
         await syncAppleHealth();
       }
+    } catch {
+      /* ignore transient refresh errors */
     } finally {
       if (isMountedRef.current) {
         setRefreshing(false);
@@ -240,7 +249,7 @@ export const StatsScreen: React.FC = () => {
     }
 
     return { labels: days, data: completed };
-  }, [checkInRecords, t.weekdayShort]);
+  }, [checkInRecords, t.weekdayShort, todayKey]);
 
   // 准备体重变化数据（按用户单位换算）
   const weightData = useMemo(() => {
@@ -259,10 +268,9 @@ export const StatsScreen: React.FC = () => {
     };
   }, [weightRecords, useLb]);
   const heatmap30 = useMemo(() => {
-    const today = getLocalDateString();
-    const protectedDates = getProtectedDates(settings, today, 45);
-    return build30DayHeatmap(checkInRecords, protectedDates, today);
-  }, [checkInRecords, settings]);
+    const protectedDates = getProtectedDates(settings, todayKey, 45);
+    return build30DayHeatmap(checkInRecords, protectedDates, todayKey);
+  }, [checkInRecords, settings, todayKey]);
   const targetWeightProgress = useMemo(
     () => computeTargetWeightProgress(weightRecords, settings.targetWeightKg),
     [weightRecords, settings.targetWeightKg]
@@ -308,6 +316,8 @@ export const StatsScreen: React.FC = () => {
       if (isMountedRef.current) {
         setShowTargetModal(false);
       }
+    } catch {
+      /* ignore storage errors */
     } finally {
       savingTargetRef.current = false;
     }
@@ -1707,20 +1717,23 @@ export const StatsScreen: React.FC = () => {
                       return;
                     }
                     const uri = await captureRef(reportCardRef, { format: 'png', quality: 1 });
+                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
                     const canShare = uri ? await isAvailableAsync() : false;
                     if (uri && canShare) {
                       await shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png' });
-                    } else {
+                    } else if (isMountedRef.current) {
                       Alert.alert(
-                        'Share',
+                        isZh ? '分享' : tx(language, 'Share'),
                         isHant ? '目前無法匯出圖片，請直接截圖分享' : isZh ? '当前无法导出图片，请直接截图分享' : tx(language, "Please take a screenshot to share.")
                       );
                     }
                   } catch {
-                    Alert.alert(
-                      'Share',
-                      isHant ? '目前無法匯出圖片，請直接截圖分享' : isZh ? '当前无法导出图片，请直接截图分享' : tx(language, "Please take a screenshot to share.")
-                    );
+                    if (isMountedRef.current) {
+                      Alert.alert(
+                        isZh ? '分享' : tx(language, 'Share'),
+                        isHant ? '目前無法匯出圖片，請直接截圖分享' : isZh ? '当前无法导出图片，请直接截图分享' : tx(language, "Please take a screenshot to share.")
+                      );
+                    }
                   } finally {
                     sharingReportRef.current = false;
                   }

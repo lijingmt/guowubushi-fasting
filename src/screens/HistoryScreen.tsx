@@ -47,6 +47,8 @@ export const HistoryScreen: React.FC = () => {
     void Haptics.selectionAsync().catch(() => {});
     try {
       await refreshStats();
+    } catch {
+      /* ignore transient refresh errors */
     } finally {
       if (isMountedRef.current) {
         setRefreshing(false);

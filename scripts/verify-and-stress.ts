@@ -15190,6 +15190,46 @@ async function main() {
     );
   });
 
+  await runSection('282. Sprint 190 — SettingsScreen Health Focus Chain/Spinner/Catch Guards, StatsScreen Midnight Rollover/Localized Share Alerts & HistoryScreen Refresh Catch', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const settingsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/SettingsScreen.tsx'), 'utf8');
+    const settingsCatchCount = (
+      settingsSrc.match(/\}\s*catch\s*\{\s*\/\* ignore storage errors \*\/\s*\}\s*finally\s*\{/g) || []
+    ).length;
+    assert.ok(
+      settingsSrc.includes('ActivityIndicator') &&
+        settingsSrc.includes('isBackupBusy ? (') &&
+        settingsSrc.includes('lhRhrInputRef = useRef<React.ElementRef<typeof TextInput>>(null)') &&
+        settingsSrc.includes('lhHrvInputRef = useRef<React.ElementRef<typeof TextInput>>(null)') &&
+        settingsSrc.includes('lhStepsInputRef = useRef<React.ElementRef<typeof TextInput>>(null)') &&
+        settingsSrc.includes('onSubmitEditing={() => lhRhrInputRef.current?.focus()}') &&
+        settingsSrc.includes('onSubmitEditing={() => lhHrvInputRef.current?.focus()}') &&
+        settingsSrc.includes('onSubmitEditing={() => lhStepsInputRef.current?.focus()}') &&
+        settingsCatchCount >= 5,
+      `SettingsScreen.tsx missing ActivityIndicator, Local Health focus chain, or >=5 storage catch guards (${settingsCatchCount})`
+    );
+
+    const statsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/StatsScreen.tsx'), 'utf8');
+    assert.ok(
+      statsSrc.includes('useForegroundInterval') &&
+        statsSrc.includes('todayKey') &&
+        statsSrc.includes('[checkInRecords, t.weekdayShort, todayKey]') &&
+        statsSrc.includes('[checkInRecords, settings, todayKey]') &&
+        /handleRefresh[\s\S]*catch\s*\{[\s\S]*handleSaveTargetWeight[\s\S]*catch\s*\{/.test(statsSrc) &&
+        /captureRef\([\s\S]*NotificationFeedbackType\.Success[\s\S]*isMountedRef\.current[\s\S]*tx\(language,\s*'Share'\)/.test(
+          statsSrc
+        ),
+      'StatsScreen.tsx missing midnight todayKey rollover, catch guards, capture haptic, or localized mounted share Alert'
+    );
+
+    const historySrc = fs.readFileSync(path.join(repoRoot, 'src/screens/HistoryScreen.tsx'), 'utf8');
+    assert.ok(
+      /handleRefresh[\s\S]*catch\s*\{/.test(historySrc),
+      'HistoryScreen.tsx missing catch guard in handleRefresh'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
