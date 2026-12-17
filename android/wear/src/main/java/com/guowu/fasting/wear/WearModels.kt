@@ -265,8 +265,17 @@ data class WearWatchState(
 ) {
   val isZh: Boolean
     get() {
-      val l = language.lowercase(Locale.US)
-      return l == "zh" || l == "zh-hans" || l == "zh-hant"
+      val l = language.trim().lowercase(Locale.US).replace('_', '-')
+      return l == "zh" || l.startsWith("zh-")
+    }
+
+  val isHant: Boolean
+    get() {
+      val l = language.trim().lowercase(Locale.US).replace('_', '-')
+      return l == "zh-hant" || l.startsWith("zh-hant-") ||
+        l == "zh-tw" || l.startsWith("zh-tw-") ||
+        l == "zh-hk" || l.startsWith("zh-hk-") ||
+        l == "zh-mo" || l.startsWith("zh-mo-")
     }
 
   val isLiteUnlocked: Boolean

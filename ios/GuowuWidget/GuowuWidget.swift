@@ -178,12 +178,26 @@ struct GuowuFastingWidgetView: View {
     colorScheme == .dark
   }
 
+  private var normalizedLanguage: String {
+    (entry.snapshot.language ?? "")
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+      .lowercased()
+      .replacingOccurrences(of: "_", with: "-")
+  }
+
   private var isZh: Bool {
-    (entry.snapshot.language ?? "").hasPrefix("zh")
+    normalizedLanguage == "zh" || normalizedLanguage.hasPrefix("zh-")
   }
 
   private var isHant: Bool {
-    (entry.snapshot.language ?? "").lowercased().contains("hant")
+    normalizedLanguage == "zh-hant"
+      || normalizedLanguage.hasPrefix("zh-hant-")
+      || normalizedLanguage == "zh-tw"
+      || normalizedLanguage.hasPrefix("zh-tw-")
+      || normalizedLanguage == "zh-hk"
+      || normalizedLanguage.hasPrefix("zh-hk-")
+      || normalizedLanguage == "zh-mo"
+      || normalizedLanguage.hasPrefix("zh-mo-")
   }
 
   private var isFasting: Bool {

@@ -23,14 +23,31 @@ struct GuowuFastingLiveActivity: Widget {
     return max(1, min(72, Int(hours.rounded())))
   }
 
+  private func isChineseLang(_ raw: String) -> Bool {
+    let norm = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().replacingOccurrences(of: "_", with: "-")
+    return norm == "zh" || norm.hasPrefix("zh-")
+  }
+
+  private func isTraditionalChineseLang(_ raw: String) -> Bool {
+    let norm = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().replacingOccurrences(of: "_", with: "-")
+    return norm == "zh-hant"
+      || norm.hasPrefix("zh-hant-")
+      || norm == "zh-tw"
+      || norm.hasPrefix("zh-tw-")
+      || norm == "zh-hk"
+      || norm.hasPrefix("zh-hk-")
+      || norm == "zh-mo"
+      || norm.hasPrefix("zh-mo-")
+  }
+
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: GuowuFastingAttributes.self) { context in
       let startDate = safeDate(ms: context.state.startTimeMs)
       let endDate = safeDate(ms: context.state.endTimeMs)
       let validRange = hasValidInterval(startMs: context.state.startTimeMs, endMs: context.state.endTimeMs)
       let safeHours = safeTargetHoursInt(context.state.targetHours)
-      let isZh = context.state.language.hasPrefix("zh")
-      let isHant = context.state.language.lowercased().contains("hant")
+      let isZh = isChineseLang(context.state.language)
+      let isHant = isTraditionalChineseLang(context.state.language)
       let isMeditation = context.state.mode == "meditation"
       let isListening = context.state.mode == "listening"
       let playingNow = context.state.isPlaying != false
@@ -167,8 +184,8 @@ struct GuowuFastingLiveActivity: Widget {
       let endDate = safeDate(ms: context.state.endTimeMs)
       let validRange = hasValidInterval(startMs: context.state.startTimeMs, endMs: context.state.endTimeMs)
       let safeHours = safeTargetHoursInt(context.state.targetHours)
-      let isZh = context.state.language.hasPrefix("zh")
-      let isHant = context.state.language.lowercased().contains("hant")
+      let isZh = isChineseLang(context.state.language)
+      let isHant = isTraditionalChineseLang(context.state.language)
       let isMeditation = context.state.mode == "meditation"
       let isListening = context.state.mode == "listening"
       let playingNow = context.state.isPlaying != false

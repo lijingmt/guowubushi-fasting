@@ -2,11 +2,15 @@ import SwiftUI
 import WidgetKit
 
 private func isTraditionalChineseLocale() -> Bool {
-  let lang = Locale.preferredLanguages.first?.lowercased() ?? ""
+  let lang = (Locale.preferredLanguages.first ?? "")
+    .trimmingCharacters(in: .whitespacesAndNewlines)
+    .lowercased()
+    .replacingOccurrences(of: "_", with: "-")
+  guard lang == "zh" || lang.hasPrefix("zh-") else { return false }
   return lang.contains("hant")
-    || lang.contains("-tw") || lang.contains("_tw")
-    || lang.contains("-hk") || lang.contains("_hk")
-    || lang.contains("-mo") || lang.contains("_mo")
+    || lang.contains("-tw")
+    || lang.contains("-hk")
+    || lang.contains("-mo")
 }
 
 struct GuowuWatchTimelineEntry: TimelineEntry {

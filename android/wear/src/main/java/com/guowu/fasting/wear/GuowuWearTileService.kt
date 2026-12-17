@@ -20,11 +20,13 @@ class GuowuWearTileService : TileService() {
   override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
     val st = WearSyncManager.getState(this)
     val zh = st.isZh
+    val hant = st.isHant
     val cal = Calendar.getInstance()
     val hour = cal.get(Calendar.HOUR_OF_DAY)
     val shichen = if (zh) WearChineseTime.shichenZh(hour) else WearChineseTime.shichenEn(hour)
     val hex = WearChineseTime.hexagramShort(hour)
     val symbol = WearChineseTime.hexagramSymbol(hour)
+    val headerLine = if (zh) "$symbol $shichen · $hex" else "$symbol $shichen · NoonFast"
     val phase = st.currentPhase()
     val safeRemSec = maxOf(0, phase.remainingSec)
     val remHours = safeRemSec / 3600
@@ -46,7 +48,9 @@ class GuowuWearTileService : TileService() {
       .build()
 
     val accentColor = if (phase.isFasting) 0xFF45B68C.toInt() else 0xFFE8B84B.toInt()
-    val statusLine = if (zh) {
+    val statusLine = if (hant) {
+      if (phase.isFasting) "過午修行中 · 餘 $remText" else "進食視窗 · 餘 $remText"
+    } else if (zh) {
       if (phase.isFasting) "过午修行中 · 余 $remText" else "进食窗口 · 余 $remText"
     } else {
       if (phase.isFasting) "Fasting · $remText" else "Eating · $remText"
@@ -57,7 +61,7 @@ class GuowuWearTileService : TileService() {
       .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
       .addContent(
         LayoutElementBuilders.Text.Builder()
-          .setText("$symbol $shichen · $hex")
+          .setText(headerLine)
           .setFontStyle(
             LayoutElementBuilders.FontStyle.Builder()
               .setSize(DimensionBuilders.sp(15f))
@@ -103,7 +107,7 @@ class GuowuWearTileService : TileService() {
           )
           .addContent(
             LayoutElementBuilders.Text.Builder()
-              .setText(if (zh) "打开过午 / 起坐" else "Open / Meditate")
+              .setText(if (hant) "打開過午 / 起坐" else if (zh) "打开过午 / 起坐" else "Open / Meditate")
               .setFontStyle(
                 LayoutElementBuilders.FontStyle.Builder()
                   .setSize(DimensionBuilders.sp(12f))

@@ -15457,7 +15457,8 @@ async function main() {
       'utf8'
     );
     assert.ok(
-      liveActivity.includes('let isHant = context.state.language.lowercased().contains("hant")') &&
+      (liveActivity.includes('let isHant = isTraditionalChineseLang(context.state.language)') ||
+        liveActivity.includes('let isHant = context.state.language.lowercased().contains("hant")')) &&
         liveActivity.includes('打坐倒計時') &&
         liveActivity.includes('目標 \\(safeHours)h') &&
         liveActivity.includes('觀息入定') &&
@@ -17848,6 +17849,60 @@ async function main() {
         pkSrc.includes('setBuddyChallenges((prev) =>') &&
         pkSrc.includes('setRecentSilentGestures((prev) =>'),
       'usePartyKit.ts missing idempotent connect guard, prototype-safe setBoundedRecord, or full nicknameUpdate propagation'
+    );
+  });
+
+  await runSection('332. Sprint 240 — Native iOS/Watch/Android/WearOS Regional BCP-47 Parity, Locale Guard & Zero Wear OS Tile CJK Leak', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const iosWidget = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWidget/GuowuWidget.swift'), 'utf8');
+    assert.ok(
+      iosWidget.includes('normalizedLanguage == "zh-tw"') &&
+        iosWidget.includes('normalizedLanguage.hasPrefix("zh-mo-")'),
+      'GuowuWidget.swift missing case-normalized regional BCP-47 detection'
+    );
+
+    const liveAct = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWidget/GuowuLiveActivity.swift'), 'utf8');
+    assert.ok(
+      liveAct.includes('private func isChineseLang(_ raw: String)') &&
+        liveAct.includes('private func isTraditionalChineseLang(_ raw: String)') &&
+        liveAct.includes('norm == "zh-tw"'),
+      'GuowuLiveActivity.swift missing case-normalized regional BCP-47 helpers'
+    );
+
+    const watchWidgets = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWatchWidgets/GuowuWatchWidgets.swift'), 'utf8');
+    assert.ok(
+      watchWidgets.includes('guard lang == "zh" || lang.hasPrefix("zh-") else { return false }'),
+      'GuowuWatchWidgets.swift missing zh-prefix guard on isTraditionalChineseLocale'
+    );
+
+    const androidWidget = fs.readFileSync(
+      path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuFastingWidgetProvider.kt'),
+      'utf8'
+    );
+    assert.ok(
+      androidWidget.includes('val isHant = isZh && ('),
+      'GuowuFastingWidgetProvider.kt missing isZh guard on isHant'
+    );
+
+    const wearModels = fs.readFileSync(
+      path.join(repoRoot, 'android/wear/src/main/java/com/guowu/fasting/wear/WearModels.kt'),
+      'utf8'
+    );
+    assert.ok(
+      wearModels.includes('l.startsWith("zh-")') && wearModels.includes('val isHant: Boolean'),
+      'WearModels.kt missing regional BCP-47 isZh or isHant'
+    );
+
+    const wearTile = fs.readFileSync(
+      path.join(repoRoot, 'android/wear/src/main/java/com/guowu/fasting/wear/GuowuWearTileService.kt'),
+      'utf8'
+    );
+    assert.ok(
+      wearTile.includes('val headerLine = if (zh) "$symbol $shichen · $hex" else "$symbol $shichen · NoonFast"') &&
+        wearTile.includes('"過午修行中 · 餘 $remText"') &&
+        wearTile.includes('"打開過午 / 起坐"'),
+      'GuowuWearTileService.kt missing non-Chinese hexagram CJK leak fix or zh-Hant strings'
     );
   });
 
