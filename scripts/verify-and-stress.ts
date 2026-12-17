@@ -132,6 +132,7 @@ import {
   getDailyAnchorForShichen,
   getFirePhaseMeta,
   getLunarNaJiaInfo,
+  localizeCantongqiStage,
 } from '../src/utils/cantongqi';
 import {
   CANTONGQI_BOOK_CHAPTERS,
@@ -35121,6 +35122,110 @@ async function main() {
       );
       assert.ok(templeSrc.includes('localizeCustomStatusPreset'), 'TempleMapScreen missing localizeCustomStatusPreset');
       assert.ok(settingsSrc.includes('localizeCustomStatusPreset'), 'SettingsScreen missing localizeCustomStatusPreset');
+    }
+  );
+
+  await runSection(
+    '695. Sprint 603 — Cantongqi Guided Meditation Stages 16-Locale Parity & Active Session zh-Hant Parity',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const jaKanaRe = /[\u3040-\u30ff]/;
+      const koHangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+      const ruRe = /[\u0400-\u04ff]/;
+      const hantLeakRe = /[进阳气轻竖归静关敛迹时纲]/;
+      const frankenMarkers = ['Align Spine', 'Advance Yang', 'Rest at ', 'Solar Bathing', 'Cool & Collect', 'Deep Rest at '];
+
+      assert.strictEqual(CANTONGQI_SLOTS.length, 12);
+
+      for (const loc of locales) {
+        for (const slot of CANTONGQI_SLOTS) {
+          for (const st of slot.stages) {
+            const copy = localizeCantongqiStage(slot, st, loc);
+            assert.ok(copy.short.trim().length > 0, `${loc} slot ${slot.shichenIndex} stage ${st.id} short empty`);
+            assert.ok(copy.title.trim().length > 0, `${loc} slot ${slot.shichenIndex} stage ${st.id} title empty`);
+            assert.ok(copy.guidance.trim().length > 0, `${loc} slot ${slot.shichenIndex} stage ${st.id} guidance empty`);
+
+            const combined = `${copy.short} ${copy.title} ${copy.guidance}`;
+            if (loc !== 'en') {
+              assert.notStrictEqual(copy.short, st.shortEn, `${loc} slot ${slot.shichenIndex} ${st.id} short fell back to EN`);
+              assert.notStrictEqual(copy.title, st.titleEn, `${loc} slot ${slot.shichenIndex} ${st.id} title fell back to EN`);
+              assert.notStrictEqual(copy.guidance, st.guidanceEn, `${loc} slot ${slot.shichenIndex} ${st.id} guidance fell back to EN`);
+              for (const marker of frankenMarkers) {
+                assert.strictEqual(
+                  combined.includes(marker),
+                  false,
+                  `${loc} slot ${slot.shichenIndex} ${st.id} Franken-English marker "${marker}": ${combined}`
+                );
+              }
+            }
+
+            if (loc === 'zh-Hant') {
+              assert.strictEqual(hantLeakRe.test(combined), false, `zh-Hant ${slot.shichenIndex} ${st.id} simplified leak: ${combined}`);
+            } else if (loc === 'ja') {
+              assert.ok(jaKanaRe.test(copy.short), `ja ${slot.shichenIndex} ${st.id} short missing kana: ${copy.short}`);
+              assert.ok(jaKanaRe.test(copy.title), `ja ${slot.shichenIndex} ${st.id} title missing kana: ${copy.title}`);
+              assert.ok(jaKanaRe.test(copy.guidance), `ja ${slot.shichenIndex} ${st.id} guidance missing kana: ${copy.guidance}`);
+            } else if (loc === 'ko') {
+              assert.ok(koHangulRe.test(copy.short) && !cjkRe.test(combined), `ko ${slot.shichenIndex} ${st.id} invalid script: ${combined}`);
+            } else if (loc === 'ar') {
+              assert.ok(arRe.test(copy.short) && arRe.test(copy.title) && arRe.test(copy.guidance), `ar ${slot.shichenIndex} ${st.id} missing Arabic`);
+            } else if (loc === 'hi') {
+              assert.ok(hiRe.test(copy.short) && hiRe.test(copy.title) && hiRe.test(copy.guidance), `hi ${slot.shichenIndex} ${st.id} missing Devanagari`);
+            } else if (loc === 'th') {
+              assert.ok(thRe.test(copy.short) && thRe.test(copy.title) && thRe.test(copy.guidance), `th ${slot.shichenIndex} ${st.id} missing Thai`);
+            } else if (loc === 'ru') {
+              assert.ok(ruRe.test(copy.short) && ruRe.test(copy.title) && ruRe.test(copy.guidance), `ru ${slot.shichenIndex} ${st.id} missing Cyrillic`);
+            }
+          }
+        }
+      }
+
+      // BCP-47 variant parity: zh-Hans-TW stays Simplified while zh-TW uses Traditional
+      const slot0 = CANTONGQI_SLOTS[0];
+      const slot10 = CANTONGQI_SLOTS[10];
+      assert.strictEqual(localizeCantongqiStage(slot10, slot10.stages[0], 'zh-Hans-TW').short, '收神敛迹');
+      assert.strictEqual(localizeCantongqiStage(slot10, slot10.stages[0], 'zh-TW').short, '收神斂跡');
+      assert.ok(localizeCantongqiStage(slot0, slot0.stages[1], 'zh-Hans-TW').title.includes('进阳火'));
+      assert.ok(localizeCantongqiStage(slot0, slot0.stages[1], 'zh-TW').title.includes('進陽火'));
+
+      // Legacy in-ID alias matches id identically across all 48 stages
+      for (const slot of CANTONGQI_SLOTS) {
+        for (const st of slot.stages) {
+          assert.deepStrictEqual(
+            localizeCantongqiStage(slot, st, 'in-ID'),
+            localizeCantongqiStage(slot, st, 'id'),
+            `in-ID slot ${slot.shichenIndex} stage ${st.id} mismatch`
+          );
+        }
+      }
+
+      const medSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/MeditationScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(medSrc.includes('localizeCantongqiStage'), 'MeditationScreen missing localizeCantongqiStage');
+      assert.ok(medSrc.includes('toZhHantCantongqiText'), 'MeditationScreen missing toZhHantCantongqiText');
     }
   );
 

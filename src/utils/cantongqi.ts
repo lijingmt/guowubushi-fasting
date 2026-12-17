@@ -1,4 +1,5 @@
 import type { Language } from '../i18n/translations';
+import { tx } from '../i18n/uiPhrasebook';
 import {
   isChineseLanguage,
   isSpanishLanguage,
@@ -2892,6 +2893,937 @@ export function localizeCantongqiDisclaimer(
   return {
     short: CANTONGQI_DISCLAIMER.shortEn,
     full: CANTONGQI_DISCLAIMER.fullEn,
+  };
+}
+
+export type CantongqiStageId =
+  | 'zhun_settle'
+  | 'advance_breath'
+  | 'nurture_core'
+  | 'seal_yang'
+  | 'bath_stop'
+  | 'bath_wash'
+  | 'bath_center'
+  | 'bath_close'
+  | 'yin_collect'
+  | 'retreat_exhale'
+  | 'yin_hide'
+  | 'seal_night';
+
+interface CantongqiStageTemplateVars {
+  branch: string;
+  hexagram: string;
+  breath: string;
+  focus: string;
+  action: string;
+}
+
+interface CantongqiStageTemplate {
+  short: string;
+  title: (v: CantongqiStageTemplateVars) => string;
+  guidance: (v: CantongqiStageTemplateVars) => string;
+}
+
+const CANTONGQI_SLOT_ID_META: Record<number, CantongqiStageTemplateVars> = {
+  0: {
+    branch: 'Zi (23.00–01.00)',
+    hexagram: 'Kembali (Fu · 1 Yang)',
+    breath: 'Napas lembut 4-2-6 · Jaga percikan awal',
+    focus: 'Kehangatan perut bawah (duduk atau berbaring)',
+    action: 'Jika sudah tidur, tidur nyenyak adalah alkimia tertinggi. Jika masih terjaga, duduk lembut 10 menit dengan napas halus lalu tidur.',
+  },
+  1: {
+    branch: 'Chou (01.00–03.00)',
+    hexagram: 'Mendekat (Lin · 2 Yang)',
+    breath: 'Napas perut lambat 4-0-6',
+    focus: 'Berat tubuh menyeluruh & rusuk rileks',
+    action: 'Waktu untuk tidur lelap; jika terbangun sebentar, duduk tenang 5 menit dengan hembusan lembut agar pikiran mereda dan kembali tidur.',
+  },
+  2: {
+    branch: 'Yin (03.00–05.00)',
+    hexagram: 'Damai (Tai · 3 Yang)',
+    breath: 'Napas hidung jernih 4-2-6',
+    focus: 'Tengah dada lapang & udara segar',
+    action: 'Latihan bangun pagi tradisional: saat bangun sebelum fajar, luangkan 15 menit hening membuka dada dan menata niat jernih.',
+  },
+  3: {
+    branch: 'Mao (05.00–07.00)',
+    hexagram: 'Kuasa Agung (Dazhuang · 4 Yang)',
+    breath: 'Napas alami tanpa paksa · Hentikan kendali',
+    focus: 'Keberadaan tubuh seimbang tanpa paksa',
+    action: 'Gerbang Pembasuhan Pagi Cantongqi: minum air hangat setelah bangun, lalu duduk 10 menit tanpa memaksa napas agar hari dimulai tenang.',
+  },
+  4: {
+    branch: 'Chen (07.00–09.00)',
+    hexagram: 'Terobosan (Guai · 5 Yang)',
+    breath: 'Napas hidung jernih 4-1-5',
+    focus: 'Kehangatan ulu hati & fokus utama hari ini',
+    action: 'Luangkan 5 menit fokus sebelum sarapan atau kerja mendalam untuk menenangkan pencernaan dan mengunci prioritas utama hari ini.',
+  },
+  5: {
+    branch: 'Si (09.00–11.00)',
+    hexagram: 'Langit Kreatif (Qian · 6 Yang)',
+    breath: 'Napas terukur 4-2-6 · Tidak tergesa',
+    focus: 'Kejernihan dahi lembut tanpa tegang',
+    action: 'Pada puncak energi siang (6 Yang), jeda 5 menit agar semangat tinggi tetap tenang, tidak gelisah atau terlalu panas.',
+  },
+  6: {
+    branch: 'Wu (11.00–13.00)',
+    hexagram: 'Berjumpa (Gou · 1 Yin)',
+    breath: 'Hembusan sejuk 4-0-8 · Tenangkan api hati',
+    focus: 'Pusat dada lembut dan sejuk',
+    action: 'Titik balik harian dari maju ke surut! Selaras dengan NoonFast: duduk 10 menit saat puasa sore dimulai untuk menyejukkan hati dan perut.',
+  },
+  7: {
+    branch: 'Wei (13.00–15.00)',
+    hexagram: 'Mundur (Dun · 2 Yin)',
+    breath: 'Hembusan halus 4-0-7 · Melangkah mundur tenang',
+    focus: 'Punggung atas rileks & perut membumi',
+    action: 'Cocok saat rasa ingin makan atau lelah sore muncul: tarik perhatian ke dalam selama 10 menit dan amati dorongan berlalu seperti hujan.',
+  },
+  8: {
+    branch: 'Shen (15.00–17.00)',
+    hexagram: 'Terhenti (Pi · 3 Yin)',
+    breath: 'Napas halus 4-0-7 · Hidrasi & lepas kaku',
+    focus: 'Punggung bawah hangat & aliran lancar',
+    action: 'Minum segelas penuh air putih lebih dulu, lalu duduk 10 menit untuk melepaskan kaku punggung bawah dan kejenuhan sore.',
+  },
+  9: {
+    branch: 'You (17.00–19.00)',
+    hexagram: 'Perenungan (Guan · 4 Yin)',
+    breath: 'Napas alami tanpa upaya · Pengamatan murni',
+    focus: 'Kesadaran lapang & transisi senja yang tenang',
+    action: 'Gerbang Pembasuhan Kedua: sebelum beralih ke malam, luangkan 15 menit tenang membasuh sisa stres kerja hari ini.',
+  },
+  10: {
+    branch: 'Xu (19.00–21.00)',
+    hexagram: 'Terbelah (Bo · 5 Yin)',
+    breath: 'Hembusan lambat 4-0-8 · Kupas bising pikiran',
+    focus: 'Perut hangat & kaki membumi tenang',
+    action: 'Penutupan Meng petang hari: kupas perlahan pikiran larut malam dan selera makan selama 15 menit sebelum beristirahat.',
+  },
+  11: {
+    branch: 'Hai (21.00–23.00)',
+    hexagram: 'Bumi Yin Murni (Kun · 0 Yang)',
+    breath: 'Napas selembut bulu 4-0-8 · Siap tidur',
+    focus: 'Ditemani bumi · Pelepasan total',
+    action: 'Akhir siklus 24 jam: duduk atau berbaring 10 menit melepas rahang, kelopak mata, dan anggota tubuh, lalu padamkan lampu.',
+  },
+};
+
+export const CANTONGQI_STAGE_TEMPLATES_I18N: Record<
+  CantongqiDisclaimerLocaleKey,
+  Record<CantongqiStageId, CantongqiStageTemplate>
+> = {
+  ja: {
+    zhun_settle: {
+      short: '静かに整える',
+      title: (v) => `姿勢を整える · ${v.hexagram}`,
+      guidance: (v) => `${v.branch}は背筋をやさしく伸ばし、肩の力を抜いて、感覚を無理に追わずそっと目を閉じます。`,
+    },
+    advance_breath: {
+      short: '温かな呼吸',
+      title: (v) => `陽気を育む · ${v.breath}`,
+      guidance: (v) => `とろ火を保つように穏やかな鼻呼吸を続けましょう：${v.action}`,
+    },
+    nurture_core: {
+      short: 'やさしく育む',
+      title: (v) => `${v.focus}に安住する`,
+      guidance: (v) => `「${v.focus}」に力みのない軽やかな意識を置きます。頑張りすぎず、散乱もさせずに保ちます。`,
+    },
+    seal_yang: {
+      short: '安らぎを保つ',
+      title: () => '締めくくって次の一歩へ',
+      guidance: () => '終わりの鐘が鳴ったら、両手で顔を包んでぬくもりを感じ、澄んだ活力を次の行動へつなげましょう。',
+    },
+    bath_stop: {
+      short: 'ひと休みする',
+      title: (v) => `卯酉の沐浴 · ${v.hexagram}`,
+      guidance: (v) => `『参同契』において${v.branch}は陰陽が交わる沐浴の節。呼吸を操る意識をすべて手放します。`,
+    },
+    bath_wash: {
+      short: '心を清める',
+      title: (v) => `心を洗い流す · ${v.breath}`,
+      guidance: (v) => `自然な水流や波音に耳を傾け、呼吸に任せましょう：${v.action}`,
+    },
+    bath_center: {
+      short: 'バランスの均衡',
+      title: (v) => `${v.focus}の中庸に戻る`,
+      guidance: (v) => `澄んだ泉水のように、眠気にも焦りにも傾かず、「${v.focus}」に静かに落ち着きます。`,
+    },
+    bath_close: {
+      short: 'おだやかに完了',
+      title: () => '調和して新たに整う',
+      guidance: () => '鐘が鳴ったら焦らず二度深呼吸し、心の均衡を保ったままゆっくり目を開きましょう。',
+    },
+    yin_collect: {
+      short: '心を収める',
+      title: (v) => `静かに収める · ${v.hexagram}`,
+      guidance: (v) => `${v.branch}は外の陽気が退き始める時。仕事や画面から意識を離し、静寂の中へ戻ります。`,
+    },
+    retreat_exhale: {
+      short: '涼しく吐く',
+      title: (v) => `退陰符 · ${v.breath}`,
+      guidance: (v) => `深く吸うことよりも長い吐息を大切にし、残った緊張を下へ溶かします：${v.action}`,
+    },
+    yin_hide: {
+      short: '深い休息',
+      title: (v) => `${v.focus}で深く休む`,
+      guidance: (v) => `明日の計画や考えごとを手放し、「${v.focus}」にゆったり委ねて副交感神経の回復を深めます。`,
+    },
+    seal_night: {
+      short: '静けさを刻む',
+      title: () => '静寂のうちに納める',
+      guidance: () => '鐘の音が静けさに溶けたら、下腹に掌をそっと添えて三呼吸し、そのまま深い安らぎを保ちます。',
+    },
+  },
+  ko: {
+    zhun_settle: {
+      short: '자리 잡기',
+      title: (v) => `자세 정돈 · ${v.hexagram}`,
+      guidance: (v) => `${v.branch}에는 척추를 부드럽게 세우고 어깨 힘을 뺀 뒤 어떤 감각도 억지로 추구하지 않고 눈을 살포시 감습니다.`,
+    },
+    advance_breath: {
+      short: '온화한 호흡',
+      title: (v) => `양화 불 지피기 · ${v.breath}`,
+      guidance: (v) => `은은한 불씨를 지키듯 고른 코호흡을 이어 갑니다: ${v.action}`,
+    },
+    nurture_core: {
+      short: '고요히 기르기',
+      title: (v) => `${v.focus}에 머물기`,
+      guidance: (v) => `‘${v.focus}’에 힘 주지 않은 가벼운 알아차림을 둡니다. 애쓰지도 흩어지지도 마세요.`,
+    },
+    seal_yang: {
+      short: '평온 이어가기',
+      title: () => '마무리하고 나아가기',
+      guidance: () => '마침 종이 울리면 양손을 비벼 얼굴을 감싸고, 고요하고 맑은 활력을 다음 일상으로 가져가세요.',
+    },
+    bath_stop: {
+      short: '힘 빼기',
+      title: (v) => `일월 목욕 · ${v.hexagram}`,
+      guidance: (v) => `참동계에서 ${v.branch}는 빛과 어둠이 균형을 이루는 목욕의 관문입니다. 호흡 조절을 완전히 내려놓으세요.`,
+    },
+    bath_wash: {
+      short: '마음 씻기',
+      title: (v) => `부드러운 씻음 · ${v.breath}`,
+      guidance: (v) => `물결과 파도 소리에 귀를 기울이며 호흡이 저절로 흐르게 둡니다: ${v.action}`,
+    },
+    bath_center: {
+      short: '균형 맞추기',
+      title: (v) => `${v.focus}에 중심 잡기`,
+      guidance: (v) => `맑은 샘물처럼 졸음에도 조급함에도 치우치지 않고 ‘${v.focus}’ 안에 가볍게 머뭅니다.`,
+    },
+    bath_close: {
+      short: '마무리 완료',
+      title: () => '균형과 새로움으로 마감',
+      guidance: () => '종소리가 울리면 여유롭게 두 번 숨을 쉰 뒤 균형을 유지하며 천천히 눈을 뜹니다.',
+    },
+    yin_collect: {
+      short: '마음 거두기',
+      title: (v) => `기운 거두기 · ${v.hexagram}`,
+      guidance: (v) => `${v.branch}에는 바깥 활동의 기운이 가라앉습니다. 할 일과 화면에서 마음을 거두어 고요함으로 들어갑니다.`,
+    },
+    retreat_exhale: {
+      short: '서늘히 내쉬기',
+      title: (v) => `퇴음부 · ${v.breath}`,
+      guidance: (v) => `깊이 들이쉬기보다 긴 날숨에 집중해 남은 긴장을 아래로 녹여 냅니다: ${v.action}`,
+    },
+    yin_hide: {
+      short: '깊은 휴식',
+      title: (v) => `${v.focus}에서 깊은 안식`,
+      guidance: (v) => `계획과 곱씹기를 내려놓고 ‘${v.focus}’에 부드럽게 기대어 부교감신경의 회복을 깊게 합니다.`,
+    },
+    seal_night: {
+      short: '고요 봉인',
+      title: () => '평온 속에 단정히 갈무리',
+      guidance: () => '종소리가 고요 속으로 잦아들면 아랫배 위에 손을 가볍게 얹고 세 번 숨 쉰 뒤 평온을 이어갑니다.',
+    },
+  },
+  fr: {
+    zhun_settle: {
+      short: 'Poser le corps',
+      title: (v) => `Aligner la posture · ${v.hexagram}`,
+      guidance: (v) => `À ${v.branch}, redressez doucement la colonne, relâchez les épaules et fermez les yeux sans rien forcer.`,
+    },
+    advance_breath: {
+      short: 'Souffle doux',
+      title: (v) => `Nourrir le Yang · ${v.breath}`,
+      guidance: (v) => `Adoptez une respiration nasale douce comme une veilleuse calme : ${v.action}`,
+    },
+    nurture_core: {
+      short: 'Nourrir',
+      title: (v) => `Reposer en ${v.focus}`,
+      guidance: (v) => `Gardez une attention légère et sans effort sur « ${v.focus} », sans tension ni distraction.`,
+    },
+    seal_yang: {
+      short: 'Garder la paix',
+      title: () => 'Sceller et avancer',
+      guidance: () => 'Au son de la cloche, réchauffez le visage de vos paumes et emportez cette vitalité calme vers la suite.',
+    },
+    bath_stop: {
+      short: 'Lâcher prise',
+      title: (v) => `Bain solaire · ${v.hexagram}`,
+      guidance: (v) => `Dans le Cantongqi, ${v.branch} est une pause sacrée d’équilibre entre lumière et ombre. Relâchez tout contrôle du souffle.`,
+    },
+    bath_wash: {
+      short: 'Clarifier',
+      title: (v) => `Rinçage doux · ${v.breath}`,
+      guidance: (v) => `Écoutez l’eau ou les vagues pendant que la respiration coule d’elle-même : ${v.action}`,
+    },
+    bath_center: {
+      short: 'Équilibre',
+      title: (v) => `Se centrer sur ${v.focus}`,
+      guidance: (v) => `Comme une eau de source claire — ni somnolente ni agitée — reposez doucement dans « ${v.focus} ».`,
+    },
+    bath_close: {
+      short: 'Accompli',
+      title: () => 'Équilibré et renouvelé',
+      guidance: () => 'À la cloche finale, prenez deux respirations paisibles puis ouvrez lentement les yeux en préservant cet équilibre.',
+    },
+    yin_collect: {
+      short: 'Recueillir',
+      title: (v) => `Calme et recueil · ${v.hexagram}`,
+      guidance: (v) => `À ${v.branch}, l’élan extérieur redescend. Retirez votre esprit des tâches et des écrans vers le silence.`,
+    },
+    retreat_exhale: {
+      short: 'Longue expire',
+      title: (v) => `Retrait Yin · ${v.breath}`,
+      guidance: (v) => `Privilégiez des expirations lentes aux grandes inspirations, laissant la tension fondre vers le bas : ${v.action}`,
+    },
+    yin_hide: {
+      short: 'Calme profond',
+      title: (v) => `Repos profond en ${v.focus}`,
+      guidance: (v) => `Laissez la rumination et la planification. Reposez dans « ${v.focus} » pour approfondir la récupération.`,
+    },
+    seal_night: {
+      short: 'Sceller la nuit',
+      title: () => 'Scellé dans la paix',
+      guidance: () => 'Alors que la cloche s’éteint dans le silence, posez les paumes sur le bas-ventre trois souffles durant.',
+    },
+  },
+  de: {
+    zhun_settle: {
+      short: 'Ankommen',
+      title: (v) => `Wirbelsäule aufrichten · ${v.hexagram}`,
+      guidance: (v) => `Zu ${v.branch} richte die Wirbelsäule sanft auf, lass die Schultern sinken und schließe die Augen ohne Druck.`,
+    },
+    advance_breath: {
+      short: 'Sanfter Atem',
+      title: (v) => `Yang stärken · ${v.breath}`,
+      guidance: (v) => `Atme weich und gleichmäßig durch die Nase wie eine ruhige Flamme: ${v.action}`,
+    },
+    nurture_core: {
+      short: 'Nähren',
+      title: (v) => `Ruhen in ${v.focus}`,
+      guidance: (v) => `Halte eine leichte, mühelose Aufmerksamkeit auf „${v.focus}“ — ohne Anstrengung und ohne Abschweifen.`,
+    },
+    seal_yang: {
+      short: 'Ruhe bewahren',
+      title: () => 'Abschließen & weitergehen',
+      guidance: () => 'Wenn die Glocke klingt, wärme dein Gesicht sanft mit den Händen und nimm ruhige Klarheit mit in die nächste Aufgabe.',
+    },
+    bath_stop: {
+      short: 'Innehalten',
+      title: (v) => `Sonnenbad-Tor · ${v.hexagram}`,
+      guidance: (v) => `Im Cantongqi ist ${v.branch} eine heilige Ruhepause zwischen Hell und Dunkel. Lass jede Atemkontrolle los.`,
+    },
+    bath_wash: {
+      short: 'Geist klären',
+      title: (v) => `Sanfte Klärung · ${v.breath}`,
+      guidance: (v) => `Lausche dem Wasser oder den Wellen, während dein Atem von selbst fließt: ${v.action}`,
+    },
+    bath_center: {
+      short: 'Ausgleich',
+      title: (v) => `Zentriert in ${v.focus}`,
+      guidance: (v) => `Wie klares Quellwasser — weder müde noch unruhig — ruhe leicht in „${v.focus}“.`,
+    },
+    bath_close: {
+      short: 'Vollendet',
+      title: () => 'Ausgeglichen & erneuert',
+      guidance: () => 'Nimm beim Glockenton zwei ruhige Atemzüge und öffne langsam die Augen im Gleichgewicht.',
+    },
+    yin_collect: {
+      short: 'Sammeln',
+      title: (v) => `Kühlen & Sammeln · ${v.hexagram}`,
+      guidance: (v) => `Zu ${v.branch} klingt äußere Unruhe ab. Zieh den Geist von Aufgaben und Bildschirmen in die Stille zurück.`,
+    },
+    retreat_exhale: {
+      short: 'Kühl ausatmen',
+      title: (v) => `Yin-Rückzug · ${v.breath}`,
+      guidance: (v) => `Betone langes Ausatmen statt tiefes Einatmen und lass Restspannung nach unten abfließen: ${v.action}`,
+    },
+    yin_hide: {
+      short: 'Tiefe Ruhe',
+      title: (v) => `Tiefe Ruhe in ${v.focus}`,
+      guidance: (v) => `Lass Planen und Grübeln los. Ruhe weich in „${v.focus}“, damit tiefe Erholung einsetzen kann.`,
+    },
+    seal_night: {
+      short: 'Stille bewahren',
+      title: () => 'In Frieden versiegelt',
+      guidance: () => 'Wenn der Klang verebbt, lege die Hände drei Atemzüge sanft auf den Unterbauch und bewahre den Frieden.',
+    },
+  },
+  pt: {
+    zhun_settle: {
+      short: 'Acomodar',
+      title: (v) => `Alinhar Coluna · ${v.hexagram}`,
+      guidance: (v) => `Em ${v.branch}, alinhe a coluna suavemente, solte os ombros e feche os olhos sem forçar nenhuma sensação.`,
+    },
+    advance_breath: {
+      short: 'Sopro morno',
+      title: (v) => `Avançar Yang · ${v.breath}`,
+      guidance: (v) => `Mantenha uma respiração nasal calma e estável como chama branda: ${v.action}`,
+    },
+    nurture_core: {
+      short: 'Cultivar',
+      title: (v) => `Repousar em ${v.focus}`,
+      guidance: (v) => `Pouse uma atenção leve e sem esforço em «${v.focus}», sem tensão nem dispersão.`,
+    },
+    seal_yang: {
+      short: 'Levar calma',
+      title: () => 'Selar e prosseguir',
+      guidance: () => 'Ao soar o sino, aqueça o rosto com as palmas e leve essa serenidade para a próxima atividade.',
+    },
+    bath_stop: {
+      short: 'Pausar esforço',
+      title: (v) => `Banho Solar · ${v.hexagram}`,
+      guidance: (v) => `No Cantongqi, ${v.branch} é uma pausa sagrada entre luz e sombra. Solte todo controle da respiração.`,
+    },
+    bath_wash: {
+      short: 'Lavar a mente',
+      title: (v) => `Enxágue suave · ${v.breath}`,
+      guidance: (v) => `Ouça a água ou as ondas enquanto o ar flui sozinho: ${v.action}`,
+    },
+    bath_center: {
+      short: 'Equilíbrio',
+      title: (v) => `Centrar em ${v.focus}`,
+      guidance: (v) => `Como água límpida de nascente — nem sonolento nem agitado — descanse suavemente em «${v.focus}».`,
+    },
+    bath_close: {
+      short: 'Concluído',
+      title: () => 'Equilibrado e renovado',
+      guidance: () => 'Ao toque do sino, respire fundo duas vezes com calma e abra os olhos devagar mantendo o equilíbrio.',
+    },
+    yin_collect: {
+      short: 'Recolher',
+      title: (v) => `Esfriar e recolher · ${v.hexagram}`,
+      guidance: (v) => `Em ${v.branch}, a energia externa desacelera. Retire a atenção de tarefas e telas rumo à quietude.`,
+    },
+    retreat_exhale: {
+      short: 'Expirar lento',
+      title: (v) => `Recuo Yin · ${v.breath}`,
+      guidance: (v) => `Priorize expirações longas em vez de inspirações fundas, deixando a tensão dissolver para baixo: ${v.action}`,
+    },
+    yin_hide: {
+      short: 'Repouso fundo',
+      title: (v) => `Repouso fundo em ${v.focus}`,
+      guidance: (v) => `Solte planos e ruminações. Descanse com doçura em «${v.focus}» para aprofundar a recuperação.`,
+    },
+    seal_night: {
+      short: 'Selar silêncio',
+      title: () => 'Vaso selado em paz',
+      guidance: () => 'Quando o sino silenciar, apoie as palmas sobre o baixo-ventre por três respirações e leve a paz adiante.',
+    },
+  },
+  it: {
+    zhun_settle: {
+      short: 'Sistemarsi',
+      title: (v) => `Allinea la schiena · ${v.hexagram}`,
+      guidance: (v) => `In ${v.branch}, distendi dolcemente la colonna, lascia scendere le spalle e chiudi gli occhi senza forzare.`,
+    },
+    advance_breath: {
+      short: 'Respiro caldo',
+      title: (v) => `Nutrire lo Yang · ${v.breath}`,
+      guidance: (v) => `Respira dal naso in modo lieve e costante come una fiamma tranquilla: ${v.action}`,
+    },
+    nurture_core: {
+      short: 'Nutrire',
+      title: (v) => `Riposa in ${v.focus}`,
+      guidance: (v) => `Posa un’attenzione leggera e naturale su «${v.focus}», senza sforzo né distrazione.`,
+    },
+    seal_yang: {
+      short: 'Portare calma',
+      title: () => 'Sigilla e riparti',
+      guidance: () => 'Al suono della campana, scalda il viso con le mani e porta questa calma lucida nella tua prossima azione.',
+    },
+    bath_stop: {
+      short: 'Sostare',
+      title: (v) => `Bagno Solare · ${v.hexagram}`,
+      guidance: (v) => `Nel Cantongqi, ${v.branch} è una pausa sacra di passaggio tra luce e buio. Lascia ogni controllo del respiro.`,
+    },
+    bath_wash: {
+      short: 'Lavare mente',
+      title: (v) => `Risciacquo dolce · ${v.breath}`,
+      guidance: (v) => `Ascolta l’acqua o le onde mentre il respiro scorre da sé: ${v.action}`,
+    },
+    bath_center: {
+      short: 'Equilibrio',
+      title: (v) => `Centrarsi in ${v.focus}`,
+      guidance: (v) => `Come acqua limpida di sorgente — né assonnato né agitato — riposa con naturalezza in «${v.focus}».`,
+    },
+    bath_close: {
+      short: 'Concluso',
+      title: () => 'Equilibrato e rinnovato',
+      guidance: () => 'Al suono finale fai due respiri calmi e riapri gli occhi piano custodendo l’equilibrio.',
+    },
+    yin_collect: {
+      short: 'Raccogliere',
+      title: (v) => `Rinfrescare e raccogliere · ${v.hexagram}`,
+      guidance: (v) => `In ${v.branch}, la spinta esterna rallenta. Ritira la mente da impegni e schermi verso la quiete.`,
+    },
+    retreat_exhale: {
+      short: 'Espiro lento',
+      title: (v) => `Ritiro Yin · ${v.breath}`,
+      guidance: (v) => `Privilegia espirazioni lente anziché inspirazioni profonde, sciogliendo la tensione verso il basso: ${v.action}`,
+    },
+    yin_hide: {
+      short: 'Riposo fondo',
+      title: (v) => `Riposo profondo in ${v.focus}`,
+      guidance: (v) => `Lascia piani e pensieri circolari. Riposa dolcemente in «${v.focus}» per favorire il recupero notturno.`,
+    },
+    seal_night: {
+      short: 'Sigilla pace',
+      title: () => 'Custodito nella pace',
+      guidance: () => 'Mentre la campana sfuma nel silenzio, posa le mani sul basso ventre per tre respiri lenti.',
+    },
+  },
+  ru: {
+    zhun_settle: {
+      short: 'Устроиться',
+      title: (v) => `Выровнять спину · ${v.hexagram}`,
+      guidance: (v) => `В час ${v.branch} мягко вытяните позвоночник, опустите плечи и спокойно закройте глаза без напряжения.`,
+    },
+    advance_breath: {
+      short: 'Тёплый вдох',
+      title: (v) => `Питание Ян · ${v.breath}`,
+      guidance: (v) => `Дышите ровно и мягко через нос, словно бережёте тихий огонёк: ${v.action}`,
+    },
+    nurture_core: {
+      short: 'Питание',
+      title: (v) => `Покой в точке: ${v.focus}`,
+      guidance: (v) => `Удерживайте лёгкое, свободное от усилий внимание в области «${v.focus}» — без зажима и рассеянности.`,
+    },
+    seal_yang: {
+      short: 'Сохранить покой',
+      title: () => 'Завершить и идти дальше',
+      guidance: () => 'После финального колокола согрейте лицо ладонями и перенесите ровную ясность в следующее дело.',
+    },
+    bath_stop: {
+      short: 'Отпустить',
+      title: (v) => `Солнечное омовение · ${v.hexagram}`,
+      guidance: (v) => `В «Цаньтунци» ${v.branch} — это священная пауза равновесия между светом и тьмой. Отпустите любой контроль дыхания.`,
+    },
+    bath_wash: {
+      short: 'Очистить ум',
+      title: (v) => `Мягкое очищение · ${v.breath}`,
+      guidance: (v) => `Слушайте течение воды или волны, позволяя дыханию идти само собой: ${v.action}`,
+    },
+    bath_center: {
+      short: 'Равновесие',
+      title: (v) => `Центр в точке: ${v.focus}`,
+      guidance: (v) => `Как чистый родник — без сонливости и суеты — спокойно покойтесь в области «${v.focus}».`,
+    },
+    bath_close: {
+      short: 'Завершено',
+      title: () => 'Уравновешенность и обновление',
+      guidance: () => 'Когда прозвучит колокол, сделайте два неспешных вдоха и медленно откройте глаза, сохраняя равновесие.',
+    },
+    yin_collect: {
+      short: 'Собраться',
+      title: (v) => `Остывание и сбор · ${v.hexagram}`,
+      guidance: (v) => `В час ${v.branch} внешняя активность стихает. Отведите внимание от дел и экранов в тишину.`,
+    },
+    retreat_exhale: {
+      short: 'Долгий выдох',
+      title: (v) => `Отступление Инь · ${v.breath}`,
+      guidance: (v) => `Делайте ставку на плавный выдох, а не глубокий вдох, отпуская остаточное напряжение вниз: ${v.action}`,
+    },
+    yin_hide: {
+      short: 'Глубокий покой',
+      title: (v) => `Глубокий покой: ${v.focus}`,
+      guidance: (v) => `Отпустите планы и навязчивые мысли. Мягко отдохните в области «${v.focus}» для ночного восстановления.`,
+    },
+    seal_night: {
+      short: 'Закрепить мир',
+      title: () => 'Запечатано в покое',
+      guidance: () => 'Когда звон растает в тишине, положите ладони на низ живота на три спокойных вдоха.',
+    },
+  },
+  ar: {
+    zhun_settle: {
+      short: 'استقرار',
+      title: (v) => `استقامة الظهر · ${v.hexagram}`,
+      guidance: (v) => `في وقت ${v.branch}، استقم بظهرك برفق، أرخِ كتفيك وأغمض عينيك دون تكلف أو شد.`,
+    },
+    advance_breath: {
+      short: 'تنفس دافئ',
+      title: (v) => `تغذية اليانغ · ${v.breath}`,
+      guidance: (v) => `تنفس من الأنف بهدوء وثبات كشعلة لطيفة: ${v.action}`,
+    },
+    nurture_core: {
+      short: 'رعاية',
+      title: (v) => `السكون في ${v.focus}`,
+      guidance: (v) => `أبقِ انتباهك خفيفًا بلا جهد على «${v.focus}» دون توتر أو شرود.`,
+    },
+    seal_yang: {
+      short: 'حفظ السكينة',
+      title: () => 'الختم والمضي قدمًا',
+      guidance: () => 'عند جرس الختام، دفّئ وجهك براحتيك واحمل هذا الصفاء المتزن إلى مهمتك التالية.',
+    },
+    bath_stop: {
+      short: 'توقف برفق',
+      title: (v) => `بوابة التطهير · ${v.hexagram}`,
+      guidance: (v) => `في كتاب تسانتونغتشي، يمثل ${v.branch} وقفة توازن بين النور والظلام. دع أي تحكم بالتنفس.`,
+    },
+    bath_wash: {
+      short: 'صفاء الذهن',
+      title: (v) => `شطف لطيف · ${v.breath}`,
+      guidance: (v) => `أنصت إلى خرير الماء أو الموج بينما ينساب نفسك تلقائيًا: ${v.action}`,
+    },
+    bath_center: {
+      short: 'توازن',
+      title: (v) => `التمركز في ${v.focus}`,
+      guidance: (v) => `كماء نبع صافٍ — بلا نعاس ولا اضطراب — استرح بلطف في «${v.focus}».`,
+    },
+    bath_close: {
+      short: 'اكتمل',
+      title: () => 'توازن وتجدد',
+      guidance: () => 'عند رنين الجرس، خذ نفسين هادئين وافتح عينيك ببطء محافظًا على توازنك.',
+    },
+    yin_collect: {
+      short: 'تجميع الوعي',
+      title: (v) => `تهدئة وجمع · ${v.hexagram}`,
+      guidance: (v) => `في وقت ${v.branch} تهدأ الطاقة الخارجية. اسحب انتباهك من الشاشات والمهام إلى السكون.`,
+    },
+    retreat_exhale: {
+      short: 'زفير هادئ',
+      title: (v) => `انسحاب الين · ${v.breath}`,
+      guidance: (v) => `ركّز على الزفير البطيء بدل الشهيق العميق، ودع التوتر المتبقي يذوب للأسفل: ${v.action}`,
+    },
+    yin_hide: {
+      short: 'راحة عميقة',
+      title: (v) => `راحة عميقة في ${v.focus}`,
+      guidance: (v) => `دع التخطيط والاجترار، واسترح برفق في «${v.focus}» ليتعمق التعافي الليلي.`,
+    },
+    seal_night: {
+      short: 'ختم السكون',
+      title: () => 'مختوم بالسلام',
+      guidance: () => 'مع تلاشي الجرس في الصمت، ضع راحتيك برفق على أسفل البطن لثلاثة أنفاس هادئة.',
+    },
+  },
+  hi: {
+    zhun_settle: {
+      short: 'स्थिर हों',
+      title: (v) => `मेरुदंड सीधा करें · ${v.hexagram}`,
+      guidance: (v) => `${v.branch} में रीढ़ को कोमलता से सीधा करें, कंधे ढीले छोड़ें और बिना किसी दबाव के आँखें बंद करें।`,
+    },
+    advance_breath: {
+      short: 'सौम्य श्वास',
+      title: (v) => `यांग संवर्धन · ${v.breath}`,
+      guidance: (v) => `एक धीमे दीपक की लौ की तरह नाक से सहज और स्थिर श्वास लें: ${v.action}`,
+    },
+    nurture_core: {
+      short: 'पोषण',
+      title: (v) => `${v.focus} में विश्राम`,
+      guidance: (v) => `«${v.focus}» पर हल्का, सहज ध्यान टिकाएँ — न तनाव करें और न ही भटकें।`,
+    },
+    seal_yang: {
+      short: 'शांति संजोएँ',
+      title: () => 'समापन और आगे बढ़ें',
+      guidance: () => 'अंतिम घंटी बजने पर हथेलियों से चेहरे को हल्की गर्माहट दें और यह शांत ऊर्जा अगले कार्य में ले जाएँ।',
+    },
+    bath_stop: {
+      short: 'प्रयास रोकें',
+      title: (v) => `सूर्य स्नान द्वार · ${v.hexagram}`,
+      guidance: (v) => `कांटोंगकी में ${v.branch} दिन और रात के संतुलन का पावन विराम है। श्वास पर सारा नियंत्रण छोड़ दें।`,
+    },
+    bath_wash: {
+      short: 'मन शुद्ध करें',
+      title: (v) => `कोमल प्रक्षालन · ${v.breath}`,
+      guidance: (v) => `प्राकृतिक जल या समुद्र की लहरों को सुनें और श्वास को स्वतः बहने दें: ${v.action}`,
+    },
+    bath_center: {
+      short: 'संतुलन',
+      title: (v) => `${v.focus} में केंद्रित हों`,
+      guidance: (v) => `स्वच्छ झरने के जल की तरह — न आलस्य न बेचैनी — «${v.focus}» में सहज ठहरें।`,
+    },
+    bath_close: {
+      short: 'पूर्ण',
+      title: () => 'संतुलित और तरोताज़ा',
+      guidance: () => 'घंटी बजने पर दो शांत साँसें लें और संतुलन बनाए रखते हुए धीरे-धीरे आँखें खोलें।',
+    },
+    yin_collect: {
+      short: 'समेटें',
+      title: (v) => `शीतल व संकलित · ${v.hexagram}`,
+      guidance: (v) => `${v.branch} में बाहरी ऊर्जा शांत होती है। कार्यों और स्क्रीन से ध्यान हटाकर नीरव शांति में आएँ।`,
+    },
+    retreat_exhale: {
+      short: 'धीमा प्रश्वास',
+      title: (v) => `यिन विश्राम · ${v.breath}`,
+      guidance: (v) => `गहरे श्वास की बजाय धीमे प्रश्वास को प्रमुखता दें ताकि बचा हुआ तनाव नीचे घुल जाए: ${v.action}`,
+    },
+    yin_hide: {
+      short: 'गहन विश्राम',
+      title: (v) => `${v.focus} में गहन विश्राम`,
+      guidance: (v) => `योजना और चिंतन छोड़ दें। रात्रिकालीन विश्राम गहरा करने के लिए «${v.focus}» में आराम करें।`,
+    },
+    seal_night: {
+      short: 'शांति मुहर',
+      title: () => 'शांति में सुरक्षित समापन',
+      guidance: () => 'जैसे ही घंटी मौन में विलीन हो, तीन साँसों के लिए निचले पेट पर हथेलियाँ हल्के से टिकाएँ।',
+    },
+  },
+  th: {
+    zhun_settle: {
+      short: 'จัดท่าสงบ',
+      title: (v) => `ตั้งแนวกระดูกสันหลัง · ${v.hexagram}`,
+      guidance: (v) => `ในยาม ${v.branch} ยืดสันหลังอย่างนุ่มนวล ปล่อยไหล่ลง และหลับตาเบา ๆ โดยไม่ฝืนความรู้สึกใด ๆ`,
+    },
+    advance_breath: {
+      short: 'ลมหายใจอุ่น',
+      title: (v) => `หนุนพลังหยาง · ${v.breath}`,
+      guidance: (v) => `หายใจทางจมูกอย่างนุ่มนวลสม่ำเสมอราวประคองเปลวไฟอ่อน ๆ: ${v.action}`,
+    },
+    nurture_core: {
+      short: 'หล่อเลี้ยง',
+      title: (v) => `พักใจที่ ${v.focus}`,
+      guidance: (v) => `วางสติอย่างแผ่วเบาไร้ความพยายามไว้ที่ «${v.focus}» ไม่เร่งรัดและไม่เหม่อลอย`,
+    },
+    seal_yang: {
+      short: 'รักษาความสงบ',
+      title: () => 'ปิดสมาธิและก้าวต่อ',
+      guidance: () => 'เมื่อเสียงระฆังจบลง ประกบฝ่ามืออุ่นบนใบหน้า แล้วนำพลังความสงบมั่นคงไปใช้ในภารกิจถัดไป',
+    },
+    bath_stop: {
+      short: 'พักการควบคุม',
+      title: (v) => `ทวารชะล้าง · ${v.hexagram}`,
+      guidance: (v) => `ในคัมภีร์ซานถงชี่ ${v.branch} คือช่วงพักสมดุลระหว่างกลางวันและกลางคืน จงปล่อยวางการบังคับลมหายใจทั้งหมด`,
+    },
+    bath_wash: {
+      short: 'ชำระจิต',
+      title: (v) => `ชะล้างแผ่วเบา · ${v.breath}`,
+      guidance: (v) => `ฟังเสียงสายน้ำหรือคลื่นทะเล พร้อมปล่อยให้ลมหายใจไหลไปเอง: ${v.action}`,
+    },
+    bath_center: {
+      short: 'สมดุล',
+      title: (v) => `ตั้งศูนย์กลางที่ ${v.focus}`,
+      guidance: (v) => `ดั่งน้ำพุใส ไม่ง่วงซึมและไม่เร่งร้อน พักใจเบา ๆ อยู่ที่ «${v.focus}»`,
+    },
+    bath_close: {
+      short: 'สมบูรณ์',
+      title: () => 'สมดุลและสดชื่นอีกครั้ง',
+      guidance: () => 'เมื่อได้ยินเสียงระฆัง หายใจสบาย ๆ สองรอบ แล้วค่อย ๆ ลืมตาขึ้นอย่างคงสมดุล',
+    },
+    yin_collect: {
+      short: 'สำรวมจิต',
+      title: (v) => `ผ่อนเย็นและรวมจิต · ${v.hexagram}`,
+      guidance: (v) => `ในยาม ${v.branch} พลังภายนอกเริ่มคลายลง ถอนความสนใจจากงานและหน้าจอเข้าสู่ความเงียบสงบ`,
+    },
+    retreat_exhale: {
+      short: 'ผ่อนลมยาว',
+      title: (v) => `ถอยพลังหยิน · ${v.breath}`,
+      guidance: (v) => `เน้นการผ่อนลมหายใจออกช้า ๆ มากกว่าการสูดเข้าลึก เพื่อสลายความตึงลงสู่ด้านล่าง: ${v.action}`,
+    },
+    yin_hide: {
+      short: 'พักผ่อนลึก',
+      title: (v) => `พักลึกที่ ${v.focus}`,
+      guidance: (v) => `วางการวางแผนและความกังวลลง พักอย่างอ่อนโยนที่ «${v.focus}» เพื่อฟื้นฟูระบบประสาทอย่างล้ำลึก`,
+    },
+    seal_night: {
+      short: 'ผนึกความนิ่ง',
+      title: () => 'ปิดท้ายอย่างสงบสุข',
+      guidance: () => 'เมื่อเสียงระฆังจางหายไปในความเงียบ วางฝ่ามือเบา ๆ บนท้องน้อยสามรอบลมหายใจแล้วพกความสงบติดตัวไป',
+    },
+  },
+  vi: {
+    zhun_settle: {
+      short: 'An tọa',
+      title: (v) => `Chỉnh cột sống · ${v.hexagram}`,
+      guidance: (v) => `Vào giờ ${v.branch}, nhẹ nhàng giữ thẳng cột sống, thả lỏng hai vai và khép mắt êm ái, không gượng ép.`,
+    },
+    advance_breath: {
+      short: 'Hơi thở ấm',
+      title: (v) => `Tiến dương hỏa · ${v.breath}`,
+      guidance: (v) => `Giữ hơi thở mũi êm đều như ngọn đèn nhỏ dịu dàng: ${v.action}`,
+    },
+    nurture_core: {
+      short: 'Ôn dưỡng',
+      title: (v) => `An trú tại ${v.focus}`,
+      guidance: (v) => `Đặt sự chú tâm nhẹ nhàng, không gắng sức vào «${v.focus}» — không căng thẳng cũng chẳng buông trôi.`,
+    },
+    seal_yang: {
+      short: 'Giữ định tĩnh',
+      title: () => 'Thu công và bước tiếp',
+      guidance: () => 'Khi chuông kết thúc vang lên, áp hai bàn tay ấm lên mặt rồi mang theo sinh lực điềm tĩnh vào việc tiếp theo.',
+    },
+    bath_stop: {
+      short: 'Ngưng gồng',
+      title: (v) => `Mộc dục giao thời · ${v.hexagram}`,
+      guidance: (v) => `Trong Tham Đồng Khế, ${v.branch} là điểm dừng cân bằng giữa sáng và tối. Hãy buông hoàn toàn việc điều khiển hơi thở.`,
+    },
+    bath_wash: {
+      short: 'Tẩy trần tâm',
+      title: (v) => `Rửa tâm dịu nhẹ · ${v.breath}`,
+      guidance: (v) => `Lắng nghe tiếng suối hay sóng biển để hơi thở tự nhiên ra vào: ${v.action}`,
+    },
+    bath_center: {
+      short: 'Quân bình',
+      title: (v) => `An trung tại ${v.focus}`,
+      guidance: (v) => `Như làn nước suối trong — chẳng hôn trầm cũng chẳng vội vàng — nhẹ nhàng nghỉ ngơi nơi «${v.focus}».`,
+    },
+    bath_close: {
+      short: 'Viên mãn',
+      title: () => 'Cân bằng & tươi mới',
+      guidance: () => 'Khi tiếng chuông ngân lên, thở chậm hai nhịp rồi mở mắt thật nhẹ để giữ trọn sự quân bình.',
+    },
+    yin_collect: {
+      short: 'Thu liễm',
+      title: (v) => `Làm dịu & thu tâm · ${v.hexagram}`,
+      guidance: (v) => `Vào giờ ${v.branch}, năng lượng bên ngoài lắng xuống. Rút tâm khỏi công việc và màn hình về chốn tĩnh lặng.`,
+    },
+    retreat_exhale: {
+      short: 'Thở ra chậm',
+      title: (v) => `Thoái âm phù · ${v.breath}`,
+      guidance: (v) => `Chú trọng thở ra chậm rãi thay vì hít sâu, để mọi căng thẳng tan dần xuống dưới: ${v.action}`,
+    },
+    yin_hide: {
+      short: 'Nghỉ sâu',
+      title: (v) => `Nghỉ sâu tại ${v.focus}`,
+      guidance: (v) => `Buông mọi toan tính và lo âu, an nghỉ êm ái tại «${v.focus}» để phục hồi sâu hơn.`,
+    },
+    seal_night: {
+      short: 'Khóa tĩnh lặng',
+      title: () => 'An nhiên thu công',
+      guidance: () => 'Khi tiếng chuông tan vào thinh không, đặt nhẹ lòng bàn tay lên bụng dưới ba nhịp thở và giữ trọn bình an.',
+    },
+  },
+  id: {
+    zhun_settle: {
+      short: 'Tenangkan Diri',
+      title: (v) => `Luruskan Tulang Belakang · ${v.hexagram}`,
+      guidance: (v) => `Pada ${v.branch}, luruskan tulang belakang lembut, turunkan bahu, dan pejamkan mata tanpa memaksakan sensasi apa pun.`,
+    },
+    advance_breath: {
+      short: 'Napas Hangat',
+      title: (v) => `Majukan Yang · ${v.breath}`,
+      guidance: (v) => `Gunakan napas hidung yang lembut dan stabil bagai nyala api kecil: ${v.action}`,
+    },
+    nurture_core: {
+      short: 'Rawat Inti',
+      title: (v) => `Beristirahat di ${v.focus}`,
+      guidance: (v) => `Sandarkan perhatian ringan tanpa upaya pada "${v.focus}" — tanpa menegang dan tanpa melamun.`,
+    },
+    seal_yang: {
+      short: 'Bawa Ketenangan',
+      title: () => 'Tutup & Melangkah Maju',
+      guidance: () => 'Saat bel penutup berbunyi, hangatkan wajah dengan telapak tangan dan bawa vitalitas tenang ke aktivitas berikutnya.',
+    },
+    bath_stop: {
+      short: 'Hentikan Upaya',
+      title: (v) => `Pembasuhan Surya · ${v.hexagram}`,
+      guidance: (v) => `Dalam Cantongqi, ${v.branch} adalah jeda sakral keseimbangan antara terang dan gelap. Lepaskan seluruh kendali napas.`,
+    },
+    bath_wash: {
+      short: 'Basuh Batin',
+      title: (v) => `Bilasan Lembut · ${v.breath}`,
+      guidance: (v) => `Dengarkan suara air alami atau ombak laut sembari napas mengalir sendiri: ${v.action}`,
+    },
+    bath_center: {
+      short: 'Seimbang',
+      title: (v) => `Pusatkan di ${v.focus}`,
+      guidance: (v) => `Bagai mata air jernih — tidak mengantuk dan tidak gelisah — beristirahatlah ringan di "${v.focus}".`,
+    },
+    bath_close: {
+      short: 'Selesai',
+      title: () => 'Seimbang & Segar Kembali',
+      guidance: () => 'Saat bel berbunyi, tarik dua napas tenang lalu buka mata perlahan sambil menjaga keseimbangan.',
+    },
+    yin_collect: {
+      short: 'Kumpulkan Jiwa',
+      title: (v) => `Sejukkan & Kumpulkan · ${v.hexagram}`,
+      guidance: (v) => `Pada ${v.branch}, energi luar mereda. Tarik perhatian dari pekerjaan dan layar menuju keheningan.`,
+    },
+    retreat_exhale: {
+      short: 'Hembusan Sejuk',
+      title: (v) => `Surut Yin · ${v.breath}`,
+      guidance: (v) => `Utamakan hembusan lambat daripada tarikan dalam agar sisa ketegangan meleleh ke bawah: ${v.action}`,
+    },
+    yin_hide: {
+      short: 'Istirahat Dalam',
+      title: (v) => `Istirahat Dalam di ${v.focus}`,
+      guidance: (v) => `Lepaskan rencana dan pikiran berulang. Beristirahatlah lembut di "${v.focus}" agar pemulihan malam semakin dalam.`,
+    },
+    seal_night: {
+      short: 'Segel Hening',
+      title: () => 'Tertutup dalam Kedamaian',
+      guidance: () => 'Saat bel memudar ke dalam sunyi, tempelkan telapak tangan di perut bawah selama tiga tarikan napas tenang.',
+    },
+  },
+};
+
+/**
+ * Resolves a Cantongqi Shichen guided-meditation stage (`short`, `title`, and `guidance`)
+ * across all 16 locales without dynamic English tx() leakage or Simplified zh-Hant leaks.
+ */
+export function localizeCantongqiStage(
+  slot: CantongqiSlot,
+  stage: MeditationGuideStage,
+  language: Language | string
+): { short: string; title: string; guidance: string } {
+  if (isTraditionalChineseLanguage(language)) {
+    return {
+      short: toZhHantCantongqiText(stage.shortZh),
+      title: toZhHantCantongqiText(stage.titleZh),
+      guidance: toZhHantCantongqiText(stage.guidanceZh),
+    };
+  }
+  if (isChineseLanguage(language)) {
+    return {
+      short: stage.shortZh,
+      title: stage.titleZh,
+      guidance: stage.guidanceZh,
+    };
+  }
+  if (isSpanishLanguage(language)) {
+    return {
+      short: stage.shortEs,
+      title: stage.titleEs,
+      guidance: stage.guidanceEs,
+    };
+  }
+  const base = String(language || 'en')
+    .trim()
+    .toLowerCase()
+    .replace(/_/g, '-')
+    .split('-')[0];
+  const key = base === 'in' ? 'id' : base;
+  if (Object.prototype.hasOwnProperty.call(CANTONGQI_STAGE_TEMPLATES_I18N, key)) {
+    const locTemplates = CANTONGQI_STAGE_TEMPLATES_I18N[key as CantongqiDisclaimerLocaleKey];
+    const tpl = Object.prototype.hasOwnProperty.call(locTemplates, stage.id)
+      ? locTemplates[stage.id as CantongqiStageId]
+      : undefined;
+    if (tpl) {
+      const vars: CantongqiStageTemplateVars =
+        key === 'id'
+          ? CANTONGQI_SLOT_ID_META[slot.shichenIndex] ?? CANTONGQI_SLOT_ID_META[0]
+          : {
+              branch: tx(language, slot.branchEn),
+              hexagram: tx(language, slot.hexagramEn),
+              breath: tx(language, slot.breathEn),
+              focus: tx(language, slot.focusPointEn),
+              action: tx(language, slot.practiceSummaryEn),
+            };
+      return {
+        short: tpl.short,
+        title: tpl.title(vars),
+        guidance: tpl.guidance(vars),
+      };
+    }
+  }
+  return {
+    short: stage.shortEn,
+    title: stage.titleEn,
+    guidance: stage.guidanceEn,
   };
 }
 

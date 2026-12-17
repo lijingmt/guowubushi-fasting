@@ -59,6 +59,8 @@ import {
   getCantongqiStageAt,
   getDailyAnchorForShichen,
   getFirePhaseMeta,
+  localizeCantongqiStage,
+  toZhHantCantongqiText,
 } from '../utils/cantongqi';
 import {
   CHINESE_VOICE_DIALECTS,
@@ -256,6 +258,7 @@ export const MeditationScreen: React.FC = React.memo(() => {
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const isEs = langLower === 'es' || langLower.startsWith('es-');
   const zhMode = (s: string) => (isHant ? toZhHantMeditationModeText(s) : s);
+  const zhCantongqi = (s: string) => (isHant ? toZhHantCantongqiText(s) : s);
   const safeHexAlpha = themeSafeHexAlpha;
   const [selectedDuration, setSelectedDuration] = useState(15);
   const [earOrganDurationMin, setEarOrganDurationMin] = useState<number>(30);
@@ -3974,7 +3977,7 @@ export const MeditationScreen: React.FC = React.memo(() => {
               ? isZh ? `🔆 停息凝神 · ${breathSnap.breathSecondsLeft}s` : isEs ? `🔆 Mantén · ${breathSnap.breathSecondsLeft}s` : txf(language, "🔆 Hold · {0}s", breathSnap.breathSecondsLeft)
               : isHant ? `🍃 長呼降躁 · ${breathSnap.breathSecondsLeft}s` : isZh ? `🍃 长呼降躁 · ${breathSnap.breathSecondsLeft}s` : isEs ? `🍃 Exhala · ${breathSnap.breathSecondsLeft}s` : txf(language, "🍃 Slow Exhale · {0}s", breathSnap.breathSecondsLeft)
             : cantongqiHourEntry
-            ? `${cantongqiFire?.icon || '☯️'} ${isZh ? cantongqiHourEntry.outline.breathDetailZh : isEs ? cantongqiHourEntry.outline.breathDetailEs : tx(language, cantongqiHourEntry.outline.breathDetailEn)}`
+            ? `${cantongqiFire?.icon || '☯️'} ${isZh ? zhCantongqi(cantongqiHourEntry.outline.breathDetailZh) : isEs ? cantongqiHourEntry.outline.breathDetailEs : tx(language, cantongqiHourEntry.outline.breathDetailEn)}`
             : null;
 
           return (
@@ -3993,7 +3996,7 @@ export const MeditationScreen: React.FC = React.memo(() => {
                 <Text style={{ fontSize: fs(12), fontWeight: '800', color: cantongqiFire?.color || colors.primary }}>
                   {cantongqiSlot && cantongqiHourEntry && cantongqiFire
                     ? isZh
-                      ? `☯️ ${cantongqiHourEntry.timeRange} · ${cantongqiHourEntry.keLabelZh.split('（')[0]} · ${cantongqiSlot.hexagramSymbol}${cantongqiSlot.hexagramZh}`
+                      ? `☯️ ${cantongqiHourEntry.timeRange} · ${zhCantongqi(cantongqiHourEntry.keLabelZh.split('（')[0])} · ${cantongqiSlot.hexagramSymbol}${zhCantongqi(cantongqiSlot.hexagramZh)}`
                       : isEs
                       ? `☯️ ${cantongqiHourEntry.timeRange} · ${cantongqiSlot.branchEs} · ${cantongqiSlot.hexagramSymbol}`
                       : `☯️ ${cantongqiHourEntry.timeRange} · ${tx(language, cantongqiHourEntry.keLabelEn)} · ${cantongqiSlot.hexagramSymbol}`
@@ -4733,7 +4736,13 @@ export const MeditationScreen: React.FC = React.memo(() => {
                               color: current ? stageColor : colors.textSecondary,
                             }}
                           >
-                            {isZh ? (isCantongqi ? st.shortZh : zhMode(st.shortZh)) : isEs ? st.shortEs : tx(language, st.shortEn)}
+                            {isCantongqi && cantongqiSlot
+                              ? localizeCantongqiStage(cantongqiSlot, st, language).short
+                              : isZh
+                              ? zhMode(st.shortZh)
+                              : isEs
+                              ? st.shortEs
+                              : tx(language, st.shortEn)}
                           </Text>
                         </View>
                       );
@@ -4744,31 +4753,50 @@ export const MeditationScreen: React.FC = React.memo(() => {
                     <>
                       <Text style={{ fontSize: fs(14), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(4) }}>
                         {isZh
-                          ? `📋 本小时第 ${cantongqiHourStepSnap.stepIndex + 1}/4 步纲要`
+                          ? zhCantongqi(`📋 本小时第 ${cantongqiHourStepSnap.stepIndex + 1}/4 步纲要`)
                           : isEs
                           ? `📋 Paso Horario ${cantongqiHourStepSnap.stepIndex + 1}/4`
                           : txf(language, "📋 Hourly Step {0}/4", cantongqiHourStepSnap.stepIndex + 1)}
                       </Text>
                       <Text style={{ fontSize: fs(13), fontWeight: '700', lineHeight: fs(19), color: colors.text, textAlign: 'center', marginBottom: vs(6) }}>
-                        {isZh ? cantongqiHourStepSnap.stepZh : isEs ? cantongqiHourStepSnap.stepEs : tx(language, cantongqiHourStepSnap.stepEn)}
+                        {isZh ? zhCantongqi(cantongqiHourStepSnap.stepZh) : isEs ? cantongqiHourStepSnap.stepEs : tx(language, cantongqiHourStepSnap.stepEn)}
                       </Text>
                       <Text style={{ fontSize: fs(11.5), lineHeight: fs(17), color: colors.textSecondary, textAlign: 'center' }}>
-                        🪑 {isZh ? cantongqiHourEntry.outline.postureZh : isEs ? cantongqiHourEntry.outline.postureEs : tx(language, cantongqiHourEntry.outline.postureEn)}
+                        🪑 {isZh ? zhCantongqi(cantongqiHourEntry.outline.postureZh) : isEs ? cantongqiHourEntry.outline.postureEs : tx(language, cantongqiHourEntry.outline.postureEn)}
                       </Text>
                       <Text style={{ fontSize: fs(11), lineHeight: fs(16), color: '#B03A62', textAlign: 'center', marginTop: vs(4), fontWeight: '700' }}>
-                        🚫 {isZh ? cantongqiHourEntry.outline.tabooZh : isEs ? cantongqiHourEntry.outline.tabooEs : tx(language, cantongqiHourEntry.outline.tabooEn)}
+                        🚫 {isZh ? zhCantongqi(cantongqiHourEntry.outline.tabooZh) : isEs ? cantongqiHourEntry.outline.tabooEs : tx(language, cantongqiHourEntry.outline.tabooEn)}
                       </Text>
                     </>
-                  ) : (
-                    <>
-                      <Text style={{ fontSize: fs(14), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(4) }}>
-                        {guideSnap.stage.icon} {isZh ? (isCantongqi ? guideSnap.stage.titleZh : zhMode(guideSnap.stage.titleZh)) : isEs ? guideSnap.stage.titleEs : tx(language, guideSnap.stage.titleEn)}
-                      </Text>
-                      <Text style={{ fontSize: fs(12.5), lineHeight: fs(18.5), color: colors.textSecondary, textAlign: 'center' }}>
-                        {isZh ? (isCantongqi ? guideSnap.stage.guidanceZh : zhMode(guideSnap.stage.guidanceZh)) : isEs ? guideSnap.stage.guidanceEs : tx(language, guideSnap.stage.guidanceEn)}
-                      </Text>
-                    </>
-                  )}
+                  ) : (() => {
+                    const cantongqiStageCopy =
+                      isCantongqi && cantongqiSlot
+                        ? localizeCantongqiStage(cantongqiSlot, guideSnap.stage, language)
+                        : null;
+                    return (
+                      <>
+                        <Text style={{ fontSize: fs(14), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(4) }}>
+                          {guideSnap.stage.icon}{' '}
+                          {cantongqiStageCopy
+                            ? cantongqiStageCopy.title
+                            : isZh
+                            ? zhMode(guideSnap.stage.titleZh)
+                            : isEs
+                            ? guideSnap.stage.titleEs
+                            : tx(language, guideSnap.stage.titleEn)}
+                        </Text>
+                        <Text style={{ fontSize: fs(12.5), lineHeight: fs(18.5), color: colors.textSecondary, textAlign: 'center' }}>
+                          {cantongqiStageCopy
+                            ? cantongqiStageCopy.guidance
+                            : isZh
+                            ? zhMode(guideSnap.stage.guidanceZh)
+                            : isEs
+                            ? guideSnap.stage.guidanceEs
+                            : tx(language, guideSnap.stage.guidanceEn)}
+                        </Text>
+                      </>
+                    );
+                  })()}
 
                   {breathCueText && (
                     <View
