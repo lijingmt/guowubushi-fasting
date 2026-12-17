@@ -333,10 +333,33 @@ export const SHICHEN_TODO_SLOTS: readonly ShichenSlotBlueprint[] = [
   },
 ] as const;
 
+const SHICHEN_HANT_CHAR_MAP: Record<string, string> = {
+  为: '為', 养: '養', 减: '減', 动: '動', 卖: '賣', 压: '壓', 发: '發', 后: '後', 听: '聽', 启: '啟',
+  复: '復', 宽: '寬', 对: '對', 应: '應', 开: '開', 当: '當', 态: '態', 惫: '憊', 护: '護', 损: '損',
+  敛: '斂', 时: '時', 松: '鬆', 极: '極', 气: '氣', 浊: '濁', 温: '溫', 点: '點', 盘: '盤', 纠: '糾',
+  纳: '納', 练: '練', 经: '經', 结: '結', 缓: '緩', 肾: '腎', 获: '獲', 补: '補', 观: '觀', 计: '計',
+  记: '記', 误: '誤', 诱: '誘', 调: '調', 谐: '諧', 质: '質', 轻: '輕', 转: '轉', 这: '這', 进: '進',
+  随: '隨', 静: '靜', 项: '項', 顺: '順', 饭: '飯', 饮: '飲', 饿: '餓', 馋: '饞', 齐: '齊', 钟: '鐘',
+  长: '長', 闭: '閉', 间: '間', 阳: '陽', 阴: '陰',
+};
+
+function toZhHantShichenText(input: string): string {
+  return input.replace(/[^\u0000-\u00ff]/g, (ch) => SHICHEN_HANT_CHAR_MAP[ch] ?? ch);
+}
+
 function pickLang(language: Language, zh: string, en: string, es: string): string {
   const raw = typeof language === 'string' ? language.trim() : '';
-  if (raw === 'zh' || raw === 'zh-Hant' || /^zh(?:[-_]|$)/i.test(raw)) return zh;
-  if (raw === 'es' || /^es[-_]/i.test(raw)) return es;
+  const lower = raw.toLowerCase().replace(/_/g, '-');
+  const isHant =
+    !lower.startsWith('zh-hans') &&
+    (lower === 'zh-hant' ||
+      lower.startsWith('zh-hant-') ||
+      lower.startsWith('zh-tw') ||
+      lower.startsWith('zh-hk') ||
+      lower.startsWith('zh-mo'));
+  if (isHant) return toZhHantShichenText(zh);
+  if (lower === 'zh' || lower.startsWith('zh-')) return zh;
+  if (lower === 'es' || lower.startsWith('es-')) return es;
   return tx(language, en);
 }
 

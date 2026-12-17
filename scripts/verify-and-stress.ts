@@ -23558,6 +23558,42 @@ async function main() {
     }
   );
 
+  await runSection(
+    '462. Sprint 370 — ShichenNavigator Traditional Chinese (zh-Hant) & Script-Priority (zh-Hans-TW) Parity',
+    () => {
+      const { buildShichenNavigationPlan, buildShichenNotificationPayloads } = require('../src/utils/shichenNavigator');
+
+      const hantPlan = buildShichenNavigationPlan({
+        mode: 'office',
+        statuses: { mao_chen: 'missed', wu_noon: 'pending', shen_water: 'done' },
+        nowHour: 12,
+        language: 'zh-Hant',
+      });
+      assert.ok(hantPlan.rerouteHeadline && hantPlan.rerouteHeadline.includes('早段偏航重算'));
+      assert.ok(hantPlan.benefitSummary.headline.includes('今日已獲益'));
+      const notifHant = buildShichenNotificationPayloads('leisure', 'zh-Hant');
+      const allHantText = [
+        ...hantPlan.items.flatMap((i: any) => [i.timeLabel, i.title, i.subtitle, i.actionLabel, i.rerouteReason || '']),
+        hantPlan.benefitSummary.headline,
+        ...notifHant.flatMap((n: any) => [n.title, n.body]),
+      ].join(' ');
+      assert.ok(
+        !/[为养减动卖压发后听启复宽对应开当态惫护损敛时松极气浊温点盘纠纳练经结缓肾获补观计记误诱调谐质轻转这进随静项顺饭饮饿馋齐钟长闭间阳阴]/.test(
+          allHantText
+        ),
+        `Simplified leak in zh-Hant ShichenNavigator: ${allHantText}`
+      );
+
+      const hansTwPlan = buildShichenNavigationPlan({
+        mode: 'office',
+        statuses: { mao_chen: 'missed', wu_noon: 'pending' },
+        nowHour: 12,
+        language: 'zh-Hans-TW',
+      });
+      assert.ok(hansTwPlan.items[1].title.includes('停食顺延 30 分钟'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
