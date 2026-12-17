@@ -10106,6 +10106,159 @@ async function main() {
     );
   });
 
+  await runSection('183. Sprint 91: Harden PartyKit Production Server (removeUser Broadcast, Eviction Cleanup, Future-Clock Clamp, Visual-Clone Prune & Cheer Throttle)', async () => {
+    const room = new MockRoom();
+    const server = new FastingServer(room as any);
+    await server.onStart();
+
+    const connA = new MockConnection('cA');
+    const connB = new MockConnection('cB');
+    const connC = new MockConnection('cC');
+    room.addConnection(connA);
+    room.addConnection(connB);
+    room.addConnection(connC);
+    await server.onConnect(connA as any, {} as any);
+    await server.onConnect(connB as any, {} as any);
+    await server.onConnect(connC as any, {} as any);
+
+    // 1. Primitive JSON payload ("null") must not throw
+    await server.onMessage('null', connA as any);
+
+    // 2. Future-clock timestamp clamping
+    const futureEntry = server.normalizeLeaderboardEntry({
+      userId: 'uFuture',
+      nickname: 'ClockHacker',
+      lastUpdate: Date.now() + 365 * 86400_000,
+      fastingDaysThisWeek: 5,
+    });
+    assert.ok(futureEntry && futureEntry.lastUpdate <= Date.now() + 5 * 60 * 1000 + 1000);
+
+    const futureStats = server.normalizeSharedStats({
+      userId: 'uFuture',
+      nickname: 'ClockHacker',
+      updatedAt: Date.now() + 365 * 86400_000,
+    });
+    assert.ok(futureStats && (futureStats.updatedAt || 0) <= Date.now() + 5 * 60 * 1000 + 1000);
+
+    // 3. Visual-clone burst prune ("清风居士", "清风 居士", "清风\u200B居士")
+    const now = Date.now();
+    server.state.leaderboard = {
+      clone1: {
+        userId: 'clone1',
+        nickname: '清风居士',
+        lastUpdate: now - 2000,
+        currentStreak: 9,
+        fastingDaysThisWeek: 4,
+        fastingDaysThisMonth: 9,
+        fastingDaysThisYear: 9,
+        meditationMinutesThisWeek: 30,
+        meditationMinutesThisMonth: 30,
+        meditationMinutesThisYear: 30,
+        meditationDaysThisMonth: 2,
+        meditationDaysThisYear: 2,
+        sessionCountThisWeek: 2,
+      },
+      clone2: {
+        userId: 'clone2',
+        nickname: '清风 居士',
+        lastUpdate: now - 1000,
+        currentStreak: 9,
+        fastingDaysThisWeek: 4,
+        fastingDaysThisMonth: 9,
+        fastingDaysThisYear: 9,
+        meditationMinutesThisWeek: 30,
+        meditationMinutesThisMonth: 30,
+        meditationMinutesThisYear: 30,
+        meditationDaysThisMonth: 2,
+        meditationDaysThisYear: 2,
+        sessionCountThisWeek: 2,
+      },
+      clone3: {
+        userId: 'clone3',
+        nickname: '清风\u200B居士',
+        lastUpdate: now,
+        currentStreak: 9,
+        fastingDaysThisWeek: 4,
+        fastingDaysThisMonth: 9,
+        fastingDaysThisYear: 9,
+        meditationMinutesThisWeek: 30,
+        meditationMinutesThisMonth: 30,
+        meditationMinutesThisYear: 30,
+        meditationDaysThisMonth: 2,
+        meditationDaysThisYear: 2,
+        sessionCountThisWeek: 2,
+      },
+    };
+    const pruned = await server.pruneDemoAndBurstClones();
+    assert.strictEqual(pruned, 2);
+    assert.strictEqual(Object.keys(server.state.leaderboard).length, 1);
+
+    // 4. friendEncouragement per-(connection, recipient) burst cooldown
+    await server.onMessage(
+      JSON.stringify({
+        type: 'friendEncouragement',
+        payload: { fromUserId: 'uA', fromNickname: 'A', toUserId: 'uB', toNickname: 'B', kind: 'cheer' },
+      }),
+      connA as any
+    );
+    await server.onMessage(
+      JSON.stringify({
+        type: 'friendEncouragement',
+        payload: { fromUserId: 'uA', fromNickname: 'A', toUserId: 'uB', toNickname: 'B', kind: 'cheer' },
+      }),
+      connA as any
+    );
+    await server.onMessage(
+      JSON.stringify({
+        type: 'friendEncouragement',
+        payload: { fromUserId: 'uA', fromNickname: 'A', toUserId: 'uC', toNickname: 'C', kind: 'cheer' },
+      }),
+      connA as any
+    );
+    assert.strictEqual((server.state.friendEncouragements['uB'] || []).length, 1);
+    assert.strictEqual((server.state.friendEncouragements['uC'] || []).length, 1);
+
+    // 5. removeUser schedules leaderboard broadcast
+    await server.onMessage(
+      JSON.stringify({
+        type: 'publish',
+        payload: { userId: 'uA', nickname: 'A', fastingDaysThisWeek: 3, currentStreak: 3 },
+      }),
+      connA as any
+    );
+    server.flushPendingBroadcasts();
+    connC.sent.length = 0;
+    await server.onMessage(JSON.stringify({ type: 'removeUser', userId: 'uA' }), connA as any);
+    server.flushPendingBroadcasts();
+    assert.ok(
+      connC.sent.some(
+        (m) =>
+          m.type === 'leaderboardUpdate' &&
+          !m.entries.some((e: { userId: string }) => e.userId === 'uA')
+      ),
+      'removeUser must broadcast updated leaderboard omitting removed user'
+    );
+
+    // 6. friendRequest eviction deletes storage keys
+    for (let i = 0; i < 60; i += 1) {
+      const fromId = `reqSender_${i}`;
+      const c = new MockConnection(`cReq_${i}`);
+      room.addConnection(c);
+      await server.onMessage(
+        JSON.stringify({
+          type: 'friendRequest',
+          payload: { fromUserId: fromId, fromNickname: `S${i}`, toUserId: 'uTarget' },
+        }),
+        c as any
+      );
+    }
+    const storedMap = await room.storage.list();
+    const storedReqKeys = Array.from(storedMap.keys()).filter((k) =>
+      k.startsWith('friendRequest:uTarget:')
+    );
+    assert.strictEqual(storedReqKeys.length, 50);
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

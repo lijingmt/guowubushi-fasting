@@ -159,6 +159,8 @@ const MAX_SILENT_EVENTS = 20;
 const MAX_REPAIR_GIFTS_PER_USER = 20;
 const MAX_PENDING_FRIEND_REQUESTS = 50;
 const SILENT_GESTURE_COOLDOWN_MS = 1000;
+const ENCOURAGEMENT_COOLDOWN_MS = 1000;
+const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
 const ONLINE_STALE_MS = 5 * 60 * 1000;
 const LEADERBOARD_BROADCAST_DELAY_MS = 1000;
 const ONLINE_BROADCAST_DELAY_MS = 500;
@@ -189,6 +191,7 @@ export default class FastingServer implements Party.Server {
   private onlineBroadcastTimer: ReturnType<typeof setTimeout> | null = null;
   private silentRoomBroadcastTimer: ReturnType<typeof setTimeout> | null = null;
   private connectionLastGestureAt: Record<string, number> = {};
+  private connectionLastEncouragementAt: Record<string, number> = {};
   private classicPlayThrottle: Record<string, number> = {};
 
   constructor(readonly room: Party.Room) {}
@@ -317,6 +320,7 @@ export default class FastingServer implements Party.Server {
   }
 
   async onConnect(connection: Party.Connection, _ctx: Party.ConnectionContext) {
+    this.cleanupStaleOnlineUsers();
     this.ensureSilentRoomToday();
     connection.send(
       JSON.stringify({
@@ -334,6 +338,7 @@ export default class FastingServer implements Party.Server {
   async onMessage(message: string | ArrayBuffer, sender: Party.Connection) {
     try {
       const data = JSON.parse(typeof message === "string" ? message : new TextDecoder().decode(message));
+      if (!data || typeof data !== "object") return;
 
       switch (data.type) {
         case "publish": {
@@ -374,6 +379,7 @@ export default class FastingServer implements Party.Server {
           }
           delete this.state.leaderboard[targetUserId];
           await this.room.storage.delete(`${LEADERBOARD_KEY_PREFIX}${targetUserId}`);
+          this.scheduleLeaderboardBroadcast();
           break;
         }
 
@@ -536,7 +542,10 @@ export default class FastingServer implements Party.Server {
           list.push(req);
           if (list.length > MAX_PENDING_FRIEND_REQUESTS) {
             const resolvedIdx = list.findIndex((r) => r.status !== "pending");
-            list.splice(resolvedIdx >= 0 ? resolvedIdx : 0, 1);
+            const [evicted] = list.splice(resolvedIdx >= 0 ? resolvedIdx : 0, 1);
+            if (evicted) {
+              await this.room.storage.delete(`${FRIEND_REQUEST_KEY_PREFIX}${evicted.toUserId}:${evicted.id}`);
+            }
           }
           if (req.fromNickname) {
             this.state.userNicknames[req.fromUserId] = req.fromNickname;
@@ -602,6 +611,25 @@ export default class FastingServer implements Party.Server {
           const toUserId = typeof data.payload?.toUserId === "string" ? data.payload.toUserId.trim() : "";
           if (!fromUserId || !toUserId || fromUserId === toUserId) break;
           if (!this.bindOrVerifySender(sender, fromUserId)) break;
+
+          const now = Date.now();
+          const encKey = `${sender.id}:${toUserId}`;
+          const lastEncAt = this.connectionLastEncouragementAt[encKey] || 0;
+          if (now - lastEncAt < ENCOURAGEMENT_COOLDOWN_MS) {
+            break;
+          }
+          const encKeys = Object.keys(this.connectionLastEncouragementAt);
+          if (encKeys.length >= MAX_CLASSIC_THROTTLE_KEYS) {
+            for (const k of encKeys) {
+              if (now - this.connectionLastEncouragementAt[k] >= ENCOURAGEMENT_COOLDOWN_MS) {
+                delete this.connectionLastEncouragementAt[k];
+              }
+            }
+            if (Object.keys(this.connectionLastEncouragementAt).length >= MAX_CLASSIC_THROTTLE_KEYS) {
+              this.connectionLastEncouragementAt = {};
+            }
+          }
+          this.connectionLastEncouragementAt[encKey] = now;
 
           const kind: FriendEncouragement["kind"] = ["like", "cheer", "streak"].includes(data.payload.kind)
             ? data.payload.kind
@@ -793,6 +821,12 @@ export default class FastingServer implements Party.Server {
     const userId = this.state.connectionUsers[connection.id];
     delete this.state.connectionUsers[connection.id];
     delete this.connectionLastGestureAt[connection.id];
+    const encPrefix = `${connection.id}:`;
+    for (const k of Object.keys(this.connectionLastEncouragementAt)) {
+      if (k.startsWith(encPrefix)) {
+        delete this.connectionLastEncouragementAt[k];
+      }
+    }
     if (userId && !this.hasActiveConnectionForUser(userId)) {
       delete this.state.onlineUsers[userId];
     }
@@ -1028,7 +1062,7 @@ export default class FastingServer implements Party.Server {
       const nick = (entry.nickname || "").trim();
       if (!nick) continue;
       const sig = [
-        nick.toLowerCase(),
+        nick.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF\s]+/g, "").toLowerCase(),
         entry.fastingDaysThisWeek,
         entry.fastingDaysThisMonth,
         entry.fastingDaysThisYear,
@@ -1133,10 +1167,11 @@ export default class FastingServer implements Party.Server {
     const raw = payload as Partial<LeaderboardEntry>;
     if (!raw.userId || typeof raw.userId !== "string" || !raw.userId.trim()) return null;
 
+    const now = Date.now();
     return {
       userId: raw.userId.trim().substring(0, 100),
       nickname: typeof raw.nickname === "string" ? raw.nickname.trim().substring(0, 40) : "",
-      lastUpdate: this.toNumber(raw.lastUpdate, Date.now()),
+      lastUpdate: Math.min(now + MAX_FUTURE_SKEW_MS, this.toNumber(raw.lastUpdate, now)),
       currentStreak: this.clampNumber(raw.currentStreak, 36500),
       fastingDaysThisWeek: this.clampNumber(raw.fastingDaysThisWeek, 7),
       fastingDaysThisMonth: this.clampNumber(raw.fastingDaysThisMonth, 31),
@@ -1203,6 +1238,7 @@ export default class FastingServer implements Party.Server {
         ? raw.practiceStartDate
         : undefined;
 
+    const now = Date.now();
     return {
       userId: raw.userId.trim().substring(0, 100),
       nickname: typeof raw.nickname === "string" ? raw.nickname.trim().substring(0, 40) : "",
@@ -1220,7 +1256,7 @@ export default class FastingServer implements Party.Server {
       practiceStartDate,
       dailyCurve,
       monthlyCurve,
-      updatedAt: this.toNumber(raw.updatedAt, Date.now()),
+      updatedAt: Math.min(now + MAX_FUTURE_SKEW_MS, this.toNumber(raw.updatedAt, now)),
     };
   }
 
