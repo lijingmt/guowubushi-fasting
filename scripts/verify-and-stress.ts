@@ -30898,6 +30898,38 @@ async function main() {
     }
   );
 
+  // 641. PartyKit Unified Leak-Proof scheduleReconnect() & BreathworkNapModal Timer Clear-Before-Overwrite Guard
+  await runSection(
+    '641. PartyKit Unified Leak-Proof scheduleReconnect() & BreathworkNapModal Timer Clear-Before-Overwrite Guard',
+    async () => {
+      const root = process.cwd();
+      const pkSrc = fs.readFileSync(path.join(root, 'src/hooks/usePartyKit.ts'), 'utf8');
+      assert.ok(pkSrc.includes('const scheduleReconnect = () => {'), 'usePartyKit.ts missing scheduleReconnect() helper');
+      assert.ok(
+        pkSrc.includes('clearReconnect();\n      const delay = reconnectDelayRef.current;'),
+        'usePartyKit.ts scheduleReconnect() must clearReconnect() before scheduling'
+      );
+      const callCount = (pkSrc.match(/\bscheduleReconnect\(\);/g) || []).length;
+      assert.ok(callCount >= 3, `Expected >= 3 scheduleReconnect() calls in usePartyKit.ts, got ${callCount}`);
+      const rawSetCount = (pkSrc.match(/reconnectTimerRef\.current\s*=\s*setTimeout\(/g) || []).length;
+      assert.equal(rawSetCount, 1, `Expected exactly 1 reconnectTimerRef setTimeout inside scheduleReconnect(), got ${rawSetCount}`);
+
+      const breathSrc = fs.readFileSync(path.join(root, 'src/components/BreathworkNapModal.tsx'), 'utf8');
+      const lines = breathSrc.split('\n');
+      let guardedCount = 0;
+      for (let i = 0; i < lines.length; i++) {
+        if (!lines[i].includes('timerRef.current = setInterval(')) continue;
+        guardedCount++;
+        const prev = lines.slice(Math.max(0, i - 6), i).join('\n');
+        assert.ok(
+          prev.includes('clearInterval(timerRef.current)'),
+          `BreathworkNapModal.tsx:${i + 1} timerRef.current = setInterval missing clearInterval guard`
+        );
+      }
+      assert.ok(guardedCount >= 2, `Expected >= 2 timerRef.current = setInterval sites in BreathworkNapModal.tsx, got ${guardedCount}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

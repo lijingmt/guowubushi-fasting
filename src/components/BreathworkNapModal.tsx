@@ -291,6 +291,10 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(
     const startedAt = Date.now();
     setBreathElapsedSec(0);
     setBreathRunning(true);
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
     timerRef.current = setInterval(() => {
       if (!isMountedRef.current) {
         if (timerRef.current) {
@@ -393,6 +397,10 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(
         }
         releaseAudioChannel('breathwork', claimGen);
         return;
+      }
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
       }
       timerRef.current = setInterval(() => {
         const remaining = Math.max(0, Math.ceil((napEndAt - Date.now()) / 1000));

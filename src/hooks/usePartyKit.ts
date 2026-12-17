@@ -288,6 +288,33 @@ export function usePartyKit(): UsePartyKitReturn {
     clearReconnect();
     clearConnectTimeout();
 
+    const scheduleReconnect = () => {
+      if (
+        !isMountedRef.current ||
+        isBackgroundRef.current ||
+        isIntentionalCloseRef.current ||
+        !userIdRef.current
+      ) {
+        return;
+      }
+      clearReconnect();
+      const delay = reconnectDelayRef.current;
+      const jitteredDelay = Math.round(delay * (0.85 + Math.random() * 0.3));
+      reconnectTimerRef.current = setTimeout(() => {
+        reconnectTimerRef.current = null;
+        if (
+          !isMountedRef.current ||
+          isBackgroundRef.current ||
+          isIntentionalCloseRef.current ||
+          !userIdRef.current
+        ) {
+          return;
+        }
+        reconnectDelayRef.current = Math.min(delay * 2, 30000);
+        connect(userIdRef.current, '');
+      }, jitteredDelay);
+    };
+
     if (wsRef.current) {
       closeSocketSilently(wsRef.current);
       wsRef.current = null;
@@ -305,28 +332,7 @@ export function usePartyKit(): UsePartyKitReturn {
           if (isMountedRef.current) {
             setIsConnected(false);
           }
-          if (
-            isMountedRef.current &&
-            !isBackgroundRef.current &&
-            !isIntentionalCloseRef.current &&
-            userIdRef.current
-          ) {
-            const delay = reconnectDelayRef.current;
-            const jitteredDelay = Math.round(delay * (0.85 + Math.random() * 0.3));
-            reconnectTimerRef.current = setTimeout(() => {
-              reconnectTimerRef.current = null;
-              if (
-                !isMountedRef.current ||
-                isBackgroundRef.current ||
-                isIntentionalCloseRef.current ||
-                !userIdRef.current
-              ) {
-                return;
-              }
-              reconnectDelayRef.current = Math.min(delay * 2, 30000);
-              connect(userIdRef.current, '');
-            }, jitteredDelay);
-          }
+          scheduleReconnect();
         }
       }, CONNECT_TIMEOUT_MS);
 
@@ -649,28 +655,7 @@ export function usePartyKit(): UsePartyKitReturn {
           setIsConnected(false);
         }
 
-        if (
-          isMountedRef.current &&
-          !isBackgroundRef.current &&
-          !isIntentionalCloseRef.current &&
-          userIdRef.current
-        ) {
-          const delay = reconnectDelayRef.current;
-          const jitteredDelay = Math.round(delay * (0.85 + Math.random() * 0.3));
-          reconnectTimerRef.current = setTimeout(() => {
-            reconnectTimerRef.current = null;
-            if (
-              !isMountedRef.current ||
-              isBackgroundRef.current ||
-              isIntentionalCloseRef.current ||
-              !userIdRef.current
-            ) {
-              return;
-            }
-            reconnectDelayRef.current = Math.min(delay * 2, 30000);
-            connect(userIdRef.current, '');
-          }, jitteredDelay);
-        }
+        scheduleReconnect();
       };
 
       ws.onerror = () => {
@@ -679,28 +664,7 @@ export function usePartyKit(): UsePartyKitReturn {
     } catch (err) {
       if (__DEV__) console.error('[PartyKit] Connection error:', err);
       wsRef.current = null;
-      if (
-        isMountedRef.current &&
-        !isBackgroundRef.current &&
-        !isIntentionalCloseRef.current &&
-        userIdRef.current
-      ) {
-        const delay = reconnectDelayRef.current;
-        const jitteredDelay = Math.round(delay * (0.85 + Math.random() * 0.3));
-        reconnectTimerRef.current = setTimeout(() => {
-          reconnectTimerRef.current = null;
-          if (
-            !isMountedRef.current ||
-            isBackgroundRef.current ||
-            isIntentionalCloseRef.current ||
-            !userIdRef.current
-          ) {
-            return;
-          }
-          reconnectDelayRef.current = Math.min(delay * 2, 30000);
-          connect(userIdRef.current, '');
-        }, jitteredDelay);
-      }
+      scheduleReconnect();
     }
   }, [clearConnectTimeout, clearReconnect, saveLeaderboardCache]);
 
