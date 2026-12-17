@@ -126,8 +126,9 @@ export const HomeScreen: React.FC = () => {
   };
 
   const handleSaveCalorieGoal = async () => {
-    const newGoal = parseInt(calorieInput, 10);
-    if (newGoal && newGoal >= 500 && newGoal <= 10000) {
+    const parsed = Number(calorieInput.trim());
+    const newGoal = Number.isInteger(parsed) ? parsed : Number.NaN;
+    if (Number.isFinite(newGoal) && newGoal >= 500 && newGoal <= 10000) {
       await updateSettings({ dailyCalorieGoal: newGoal });
       setShowCalorieModal(false);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -146,8 +147,9 @@ export const HomeScreen: React.FC = () => {
   };
 
   const handleSaveWaterGoal = async () => {
-    const newGoal = parseInt(waterInput, 10);
-    if (newGoal && newGoal >= 500 && newGoal <= 3000) {
+    const parsed = Number(waterInput.trim());
+    const newGoal = Number.isInteger(parsed) ? parsed : Number.NaN;
+    if (Number.isFinite(newGoal) && newGoal >= 500 && newGoal <= 3000) {
       await updateSettings({ dailyWaterGoal: newGoal });
       setShowWaterModal(false);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -552,7 +554,10 @@ export const HomeScreen: React.FC = () => {
       {/* Live Physiological Milestone Pill */}
       {(() => {
         if (activeFasting) {
-          const elapsedHrs = Math.max(0, (Date.now() - activeFasting.startTime) / (1000 * 60 * 60));
+          const rawElapsedHrs = Number.isFinite(activeFasting.startTime)
+            ? (Date.now() - activeFasting.startTime) / (1000 * 60 * 60)
+            : 0;
+          const elapsedHrs = Number.isFinite(rawElapsedHrs) ? Math.max(0, rawElapsedHrs) : 0;
           const progress = getPhysiologicalTimelineProgress(elapsedHrs);
           return (
             <TouchableOpacity

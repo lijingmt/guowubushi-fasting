@@ -22,9 +22,12 @@ export const FastingScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const isZh = language === 'zh' || language === 'zh-Hant';
   const useLb = !isZh && settings.weightUnit === 'lb';
+  const safeWeightLossKg = Number.isFinite(stats.fastingEstimatedWeightLoss)
+    ? Math.max(0, stats.fastingEstimatedWeightLoss)
+    : 0;
   const displayedWeightLoss = useLb
-    ? Number((stats.fastingEstimatedWeightLoss * 2.20462).toFixed(2))
-    : stats.fastingEstimatedWeightLoss;
+    ? Number((safeWeightLossKg * 2.20462).toFixed(2))
+    : Number(safeWeightLossKg.toFixed(2));
   const rl = useResponsiveLayout();
   const shareCardRef = useRef<View>(null);
   const [showSharePreview, setShowSharePreview] = useState(false);
@@ -44,7 +47,7 @@ export const FastingScreen: React.FC = () => {
   const getWeightUnitLabel = () => (useLb ? 'lb' : isZh ? '公斤' : 'kg');
 
   const formatMinutes = (minutes: number): string => {
-    const mins = Math.floor(minutes);
+    const mins = Number.isFinite(minutes) ? Math.max(0, Math.floor(minutes)) : 0;
     if (mins >= 60) {
       return formatMeditationDurationParts(mins, language).compact;
     }

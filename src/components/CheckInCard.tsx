@@ -362,14 +362,15 @@ export const CheckInCard: React.FC = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     const today = getLocalDateString();
 
-    if (weight && parseFloat(weight) > 0) {
-      let weightInKg = parseFloat(weight);
-      if (weightUnit === 'lb') {
-        weightInKg = lbToKg(weightInKg);
+    const parsedWeight = parseFloat(weight.trim().replace(',', '.'));
+    if (Number.isFinite(parsedWeight) && parsedWeight > 0) {
+      let weightInKg = weightUnit === 'lb' ? lbToKg(parsedWeight) : parsedWeight;
+      if (Number.isFinite(weightInKg) && weightInKg >= 20 && weightInKg <= 350) {
+        weightInKg = Number(weightInKg.toFixed(1));
+        await addWeight(weightInKg);
+        await saveLastWeight(weightInKg);
+        setLastWeightKg(weightInKg);
       }
-      await addWeight(weightInKg);
-      await saveLastWeight(weightInKg);
-      setLastWeightKg(weightInKg);
     }
 
     if (selectedWater) {
@@ -604,8 +605,15 @@ export const CheckInCard: React.FC = () => {
                     style={[styles.weightSection, { backgroundColor: colors.backgroundSecondary }]}
                     onPress={() => {
                       // Use current weight value or last valid weight
-                      const currentWeight = weight && !isNaN(parseFloat(weight)) ? parseFloat(weight) :
-                                         (lastWeightKg !== null ? (weightUnit === 'lb' ? kgToLb(lastWeightKg) : lastWeightKg) : weightMin);
+                      const parsedCurrent = parseFloat(weight.trim().replace(',', '.'));
+                      const currentWeight =
+                        Number.isFinite(parsedCurrent) && parsedCurrent > 0
+                          ? parsedCurrent
+                          : lastWeightKg !== null && Number.isFinite(lastWeightKg)
+                          ? weightUnit === 'lb'
+                            ? kgToLb(lastWeightKg)
+                            : lastWeightKg
+                          : weightMin;
                       setTempWeight(Math.round(currentWeight));
                       setModalMode('weightPicker');
                     }}

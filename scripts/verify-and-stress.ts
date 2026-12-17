@@ -10568,6 +10568,40 @@ async function main() {
     );
   });
 
+  await runSection('192. Sprint 100: Harden ProStoreModal Suffix-Currency, CheckInCard Weight Bounds, HomeScreen & FastingScreen', () => {
+    const repoRoot = process.cwd();
+
+    const proModalSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ProStoreModal.tsx'), 'utf8');
+    assert.ok(
+      proModalSrc.includes('suffixSym') &&
+      proModalSrc.includes('isZeroDecimalCurrency') &&
+      proModalSrc.includes('Number.isFinite(live.price)'),
+      'ProStoreModal.tsx missing suffix currency detection, zero-decimal handling, or finite price check'
+    );
+
+    const checkInSrc = fs.readFileSync(path.join(repoRoot, 'src/components/CheckInCard.tsx'), 'utf8');
+    assert.ok(
+      checkInSrc.includes("weight.trim().replace(',', '.')") &&
+      checkInSrc.includes('weightInKg >= 20 && weightInKg <= 350') &&
+      checkInSrc.includes('Number.isFinite(parsedWeight)'),
+      'CheckInCard.tsx missing comma decimal parsing or 20..350kg weight bounds'
+    );
+
+    const homeSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/HomeScreen.tsx'), 'utf8');
+    assert.ok(
+      homeSrc.includes('Number.isInteger(parsed)') &&
+      homeSrc.includes('rawElapsedHrs'),
+      'HomeScreen.tsx missing strict integer goal check or finite rawElapsedHrs guard'
+    );
+
+    const fastingSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FastingScreen.tsx'), 'utf8');
+    assert.ok(
+      fastingSrc.includes('safeWeightLossKg') &&
+      fastingSrc.includes('Number.isFinite(minutes)'),
+      'FastingScreen.tsx missing safeWeightLossKg or finite formatMinutes guard'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

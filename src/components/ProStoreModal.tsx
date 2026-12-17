@@ -104,15 +104,22 @@ export const ProStoreModal: React.FC = () => {
     const fb = ALL_SUBSCRIPTION_FALLBACKS[planId];
     const fallbackNum = fb ? (isZh ? 198 : 29.99) : 0;
     const rawNum =
-      typeof live?.price === 'number' && live.price > 0
+      typeof live?.price === 'number' && Number.isFinite(live.price) && live.price > 0
         ? live.price
         : planId === PRO_YEARLY_ID
         ? isZh ? 398 : 59.99
         : fallbackNum;
-    const monthly = (rawNum / 12).toFixed(isZh ? 1 : 2);
-    const priceStr = getPriceText(planId);
-    const symMatch = priceStr.match(/^[^\d.,\s]+/);
-    const sym = symMatch ? symMatch[0] : isZh ? '¥' : '$';
+    const priceStr = getPriceText(planId).trim();
+    const prefixSym = priceStr.match(/^[^\d.,\s]+/)?.[0] || '';
+    const suffixSym = !prefixSym ? priceStr.match(/[^\d.,\s]+$/)?.[0] || '' : '';
+    const sym = prefixSym || suffixSym || (isZh ? '¥' : '$');
+    const isZeroDecimalCurrency = rawNum >= 1000 && !/[.,]\d{2}\b/.test(priceStr);
+    const monthly = isZeroDecimalCurrency
+      ? String(Math.round(rawNum / 12))
+      : (rawNum / 12).toFixed(isZh ? 1 : 2);
+    if (suffixSym) {
+      return isZh ? `约 ${monthly} ${suffixSym}/月` : txf(language, "≈ {0}{1}/mo", '', `${monthly} ${suffixSym}`);
+    }
     return isZh ? `约 ${sym}${monthly}/月` : txf(language, "≈ {0}{1}/mo", sym, monthly);
   };
 
