@@ -35,6 +35,7 @@ import {
 import { buildPractitionerCurvePayload } from '../utils/practitionerCurve';
 import type { SharedStats } from '../types';
 import { ACHIEVEMENTS } from '../constants/achievements';
+import { localizeAchievementCopy } from '../utils/achievementLocale';
 import { getLocalDateString, isChineseLanguage, parseLocalDate } from '../utils/date';
 import { computeWellnessSummary } from '../utils/backup';
 import {
@@ -1538,6 +1539,7 @@ export const StatsScreen: React.FC = React.memo(() => {
 
           {ACHIEVEMENTS.map((achievement) => {
             const isUnlocked = achievement.condition(stats);
+            const achCopy = localizeAchievementCopy(achievement.id, language);
             return (
               <Card
                 key={achievement.id}
@@ -1559,7 +1561,7 @@ export const StatsScreen: React.FC = React.memo(() => {
                       !isUnlocked && { color: colors.textLight },
                     ]}
                   >
-                    {t[achievement.titleKey as keyof typeof t] || achievement.titleKey}
+                    {achCopy.title}
                   </Text>
                   <Text
                     style={[
@@ -1568,7 +1570,7 @@ export const StatsScreen: React.FC = React.memo(() => {
                       !isUnlocked && { color: colors.textLight },
                     ]}
                   >
-                    {t[achievement.descriptionKey as keyof typeof t] || achievement.descriptionKey}
+                    {achCopy.description}
                   </Text>
                 </View>
                 {isUnlocked && (

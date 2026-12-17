@@ -16,10 +16,12 @@ import {
 } from '../src/utils/date';
 import { computeUserStats, isAbstinenceCompleted, build30DayHeatmap, computeTargetWeightProgress } from '../src/utils/stats';
 import {
+  ACHIEVEMENTS,
   CALORIE_REFERENCES_EN,
   CALORIE_REFERENCES_ES,
   getLocalizedCalorieReferences,
 } from '../src/constants/achievements';
+import { localizeAchievementCopy } from '../src/utils/achievementLocale';
 import { getTranslations, translations } from '../src/i18n/translations';
 import { tx, txf } from '../src/i18n/uiPhrasebook';
 import uiPhrasebookJson from '../src/i18n/uiPhrasebook.json';
@@ -36288,6 +36290,135 @@ async function main() {
       assert.strictEqual(mealsSrc.includes('tx(language, cat.en)'), false, 'MealsScreen still calls tx(language, cat.en)');
       assert.ok(timerSrc.includes('localizePostFastEnergy'), 'FastingTimerCard missing localizePostFastEnergy');
       assert.strictEqual(timerSrc.includes('tx(language, opt.en)'), false, 'FastingTimerCard still calls tx(language, opt.en)');
+    }
+  );
+
+  await runSection(
+    '703. Sprint 611 — All 30 Achievements & Legacy Share Badges 16-Locale Parity (Zero Raw titleKey/ID Leak)',
+    () => {
+      assert.strictEqual(ACHIEVEMENTS.length, 30, 'expected 30 ACHIEVEMENTS definitions');
+      const locales16 = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const legacyKeys = [
+        'first_day',
+        'streak_3',
+        'streak_7',
+        'streak_14',
+        'streak_30',
+        'streak_100',
+        'calories_1000',
+        'calories_5000',
+        'calories_10000',
+        'perfect_week',
+        'perfect_month',
+        'total_100',
+      ] as const;
+      const allIds = [...ACHIEVEMENTS.map((a) => a.id), ...legacyKeys];
+
+      const jaKanaRe = /[\u3040-\u30ff]/;
+      const hangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+      const ruRe = /[\u0400-\u04ff]/;
+
+      for (const loc of locales16) {
+        const isChinese = loc === 'zh' || loc === 'zh-Hant';
+        for (const id of allIds) {
+          const copy = localizeAchievementCopy(id, loc);
+          const enCopy = localizeAchievementCopy(id, 'en');
+
+          assert.ok(copy.title.trim().length > 0, `empty title ${loc}:${id}`);
+          assert.ok(copy.description.trim().length > 0, `empty description ${loc}:${id}`);
+          assert.ok(copy.icon.trim().length > 0, `empty icon ${loc}:${id}`);
+          assert.notStrictEqual(copy.title, id, `title leaked raw ID ${loc}:${id}`);
+          assert.strictEqual(copy.title.startsWith('achievement_'), false, `title leaked titleKey ${loc}:${id}`);
+          assert.strictEqual(copy.description.startsWith('achievement_'), false, `desc leaked descriptionKey ${loc}:${id}`);
+
+          if (!isChinese) {
+            assert.strictEqual(copy.title.includes('Guowu'), false, `${loc}:${id} title contains Guowu brand`);
+            assert.strictEqual(copy.description.includes('Guowu'), false, `${loc}:${id} desc contains Guowu brand`);
+          }
+          if (loc !== 'en') {
+            assert.notStrictEqual(copy.title, enCopy.title, `${loc}:${id} title fell back to EN`);
+            assert.notStrictEqual(copy.description, enCopy.description, `${loc}:${id} desc fell back to EN`);
+          }
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(copy.title), `ja:${id} title missing Kana: ${copy.title}`);
+            assert.ok(jaKanaRe.test(copy.description), `ja:${id} desc missing Kana: ${copy.description}`);
+          } else if (loc === 'ko') {
+            assert.ok(hangulRe.test(copy.title) && !cjkRe.test(copy.title), `ko:${id} title invalid Hangul/CJK: ${copy.title}`);
+            assert.ok(hangulRe.test(copy.description) && !cjkRe.test(copy.description), `ko:${id} desc invalid Hangul/CJK: ${copy.description}`);
+          } else if (loc === 'ar') {
+            assert.ok(arRe.test(copy.title) && arRe.test(copy.description), `ar:${id} missing Arabic`);
+          } else if (loc === 'hi') {
+            assert.ok(hiRe.test(copy.title) && hiRe.test(copy.description), `hi:${id} missing Devanagari`);
+          } else if (loc === 'th') {
+            assert.ok(thRe.test(copy.title) && thRe.test(copy.description), `th:${id} missing Thai`);
+          } else if (loc === 'ru') {
+            assert.ok(ruRe.test(copy.title) && ruRe.test(copy.description), `ru:${id} missing Cyrillic`);
+          }
+        }
+        // Verify icons match ACHIEVEMENTS definitions for all 30 achievements
+        for (const a of ACHIEVEMENTS) {
+          assert.strictEqual(localizeAchievementCopy(a.id, loc).icon, a.icon, `icon mismatch ${loc}:${a.id}`);
+        }
+      }
+
+      // BCP-47 variant parity: zh-Hans-TW vs zh-TW
+      assert.strictEqual(localizeAchievementCopy('three_days', 'zh-Hans-TW').title, '三日连胜');
+      assert.strictEqual(localizeAchievementCopy('three_days', 'zh-TW').title, '三日連勝');
+      assert.strictEqual(localizeAchievementCopy('calorie_saver_10k', 'zh-Hans-TW').title, '节卡万千');
+      assert.strictEqual(localizeAchievementCopy('calorie_saver_10k', 'zh-TW').title, '節卡萬千');
+      assert.strictEqual(localizeAchievementCopy('meditation_first', 'zh-Hans-TW').title, '初次静坐');
+      assert.strictEqual(localizeAchievementCopy('meditation_first', 'zh-TW').title, '初次靜坐');
+
+      // Legacy in-ID alias matches id identically across all 42 keys
+      for (const id of allIds) {
+        assert.deepStrictEqual(
+          localizeAchievementCopy(id, 'in-ID'),
+          localizeAchievementCopy(id, 'id'),
+          `in-ID mismatch for ${id}`
+        );
+      }
+
+      // Prototype-pollution / unknown ID guard
+      assert.deepStrictEqual(localizeAchievementCopy('__proto__', 'en'), {
+        title: '__proto__',
+        description: '',
+        icon: '🏅',
+      });
+
+      // Static wiring checks on StatsScreen & AchievementShareCard
+      const statsSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/StatsScreen.tsx'),
+        'utf8'
+      );
+      const shareCardSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/AchievementShareCard.tsx'),
+        'utf8'
+      );
+      assert.ok(statsSrc.includes('localizeAchievementCopy'), 'StatsScreen missing localizeAchievementCopy');
+      assert.strictEqual(statsSrc.includes('t[achievement.titleKey'), false, 'StatsScreen still renders raw achievement.titleKey fallback');
+      assert.strictEqual(statsSrc.includes('t[achievement.descriptionKey'), false, 'StatsScreen still renders raw achievement.descriptionKey fallback');
+      assert.ok(shareCardSrc.includes('localizeAchievementCopy'), 'AchievementShareCard missing localizeAchievementCopy');
     }
   );
 

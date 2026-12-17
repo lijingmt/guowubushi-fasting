@@ -8,6 +8,7 @@ import { shareAsync } from 'expo-sharing';
 import { responsiveSize, fs, rs, vs } from '../theme/responsive';
 import type { Colors } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
+import { localizeAchievementCopy } from '../utils/achievementLocale';
 
 interface AchievementShareCardProps {
   stats: {
@@ -59,7 +60,9 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = React.m
       perfect_month: '🎯',
       total_100: '🌈',
     };
-    return Object.prototype.hasOwnProperty.call(emojiMap, key) ? emojiMap[key] : '🏅';
+    return Object.prototype.hasOwnProperty.call(emojiMap, key)
+      ? emojiMap[key]
+      : localizeAchievementCopy(key, language).icon;
   };
 
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
@@ -73,6 +76,10 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = React.m
   const safeAchievements = Array.from(new Set(Array.isArray(unlockedAchievements) ? unlockedAchievements : []));
 
   const getAchievementTitle = (key: string): string => {
+    const localized = localizeAchievementCopy(key, language);
+    if (localized.description) {
+      return localized.title;
+    }
     const titles: Record<string, { zh: string; zhHant: string; en: string }> = {
       first_day: { zh: '初次打卡', zhHant: '初次打卡', en: 'First Day' },
       streak_3: { zh: '连续3天', zhHant: '連續3天', en: '3 Day Streak' },
