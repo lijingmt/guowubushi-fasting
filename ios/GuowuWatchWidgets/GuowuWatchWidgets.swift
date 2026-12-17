@@ -1,6 +1,14 @@
 import SwiftUI
 import WidgetKit
 
+private func isTraditionalChineseLocale() -> Bool {
+  let lang = Locale.preferredLanguages.first?.lowercased() ?? ""
+  return lang.contains("hant")
+    || lang.contains("-tw") || lang.contains("_tw")
+    || lang.contains("-hk") || lang.contains("_hk")
+    || lang.contains("-mo") || lang.contains("_mo")
+}
+
 struct GuowuWatchTimelineEntry: TimelineEntry {
   let date: Date
   let shichenZh: String
@@ -56,8 +64,24 @@ struct GuowuWatchProvider: TimelineProvider {
       ("戌时", "戌", "Xu", "剥卦", "䷖", "安神入静", "Quiet Mind"),
       ("亥时", "亥", "Hai", "坤卦", "䷁", "归坤深眠", "Deep Sleep"),
     ]
+    let shichensHant = [
+      ("子時", "子", "Zi", "復卦", "䷗", "一陽初動", "First Yang"),
+      ("丑時", "丑", "Chou", "臨卦", "䷒", "深睡養陰", "Deep Rest"),
+      ("寅時", "寅", "Yin", "泰卦", "䷊", "卯前舒氣", "Dawn Breath"),
+      ("卯時", "卯", "Mao", "大壯", "䷡", "沐浴調息", "Morning Calm"),
+      ("辰時", "辰", "Chen", "夬卦", "䷪", "溫養升清", "Rise & Nourish"),
+      ("巳時", "巳", "Si", "乾卦", "䷀", "純陽正餐", "Noon Meal"),
+      ("午時", "午", "Wu", "姤卦", "䷫", "過午界限", "Noon Cutoff"),
+      ("未時", "未", "Wei", "遁卦", "䷠", "降火斂神", "Settle Qi"),
+      ("申時", "申", "Shen", "否卦", "䷋", "靜坐良時", "Prime Zen Sit"),
+      ("酉時", "酉", "You", "觀卦", "䷓", "晚浴放空", "Evening Calm"),
+      ("戌時", "戌", "Xu", "剝卦", "䷖", "安神入靜", "Quiet Mind"),
+      ("亥時", "亥", "Hai", "坤卦", "䷁", "歸坤深眠", "Deep Sleep"),
+    ]
+    let isHant = isTraditionalChineseLocale()
+    let table = isHant ? shichensHant : shichens
     let idx = (hour == 23 || hour == 0) ? 0 : (hour + 1) / 2
-    let item = shichens[min(11, max(0, idx))]
+    let item = table[min(11, max(0, idx))]
 
     let cutoff = 13
     let eatStart = 5
@@ -119,6 +143,10 @@ struct GuowuWatchWidgetEntryView: View {
     Locale.preferredLanguages.first?.lowercased().hasPrefix("zh") ?? true
   }
 
+  private var isHant: Bool {
+    isTraditionalChineseLocale()
+  }
+
   private var accent: Color {
     entry.isFasting
       ? Color(red: 0.27, green: 0.78, blue: 0.58)
@@ -145,7 +173,7 @@ struct GuowuWatchWidgetEntryView: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
           isZh
-            ? "\(entry.shichenZh)，\(entry.hexagramZh)，\(entry.isFasting ? "过午修行中，余 \(entry.remainingText)" : "进食期，\(entry.remainingText)")"
+            ? "\(entry.shichenZh)，\(entry.hexagramZh)，\(entry.isFasting ? (isHant ? "過午修行中，餘" : "过午修行中，余") + " \(entry.remainingText)" : (isHant ? "進食期" : "进食期") + "，\(entry.remainingText)")"
             : "\(entry.shichenEn), \(entry.fireCueEn), \(entry.isFasting ? "fasting \(entry.remainingText) remaining" : "eating window \(entry.remainingText)")"
         )
 
@@ -161,25 +189,25 @@ struct GuowuWatchWidgetEntryView: View {
             .font(.caption2)
             .foregroundColor(.secondary)
           Text(isZh
-            ? (entry.isFasting ? "过午修行中 · 余 \(entry.remainingText)" : "进食期 · \(entry.remainingText)")
+            ? (entry.isFasting ? "\(isHant ? "過午修行中" : "过午修行中") · \(isHant ? "餘" : "余") \(entry.remainingText)" : "\(isHant ? "進食期" : "进食期") · \(entry.remainingText)")
             : (entry.isFasting ? "Fasting · \(entry.remainingText)" : "Eating · \(entry.remainingText)"))
             .font(.caption2.monospacedDigit())
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
           isZh
-            ? "\(entry.shichenZh)，\(entry.hexagramZh)，\(entry.fireCueZh)，\(entry.isFasting ? "过午修行中，余 \(entry.remainingText)" : "进食期，\(entry.remainingText)")"
+            ? "\(entry.shichenZh)，\(entry.hexagramZh)，\(entry.fireCueZh)，\(entry.isFasting ? (isHant ? "過午修行中，餘" : "过午修行中，余") + " \(entry.remainingText)" : (isHant ? "進食期" : "进食期") + "，\(entry.remainingText)")"
             : "\(entry.shichenEn), \(entry.fireCueEn), \(entry.isFasting ? "Fasting \(entry.remainingText)" : "Eating \(entry.remainingText)")"
         )
 
       case .accessoryInline:
         Text(isZh
-          ? "\(entry.shichenZh)·\(entry.hexagramZh) \(entry.isFasting ? "断食中" : "进食")"
+          ? "\(entry.shichenZh)·\(entry.hexagramZh) \(entry.isFasting ? (isHant ? "斷食中" : "断食中") : (isHant ? "進食" : "进食"))"
           : "\(entry.shichenEn) · \(entry.isFasting ? "Fasting" : "Eating") \(entry.remainingText)")
           .monospacedDigit()
           .accessibilityLabel(
             isZh
-              ? "\(entry.shichenZh)，\(entry.hexagramZh)，\(entry.isFasting ? "过午断食中" : "进食期")"
+              ? "\(entry.shichenZh)，\(entry.hexagramZh)，\(entry.isFasting ? (isHant ? "過午斷食中" : "过午断食中") : (isHant ? "進食期" : "进食期"))"
               : "\(entry.shichenEn), \(entry.isFasting ? "Fasting" : "Eating") \(entry.remainingText)"
           )
 
@@ -196,7 +224,7 @@ struct GuowuWatchWidgetEntryView: View {
           .accessibilityElement(children: .combine)
           .accessibilityLabel(
             isZh
-              ? "\(entry.shichenZh)，\(entry.hexagramZh)，\(entry.isFasting ? "余" : "") \(entry.remainingText)"
+              ? "\(entry.shichenZh)，\(entry.hexagramZh)，\(entry.isFasting ? (isHant ? "餘" : "余") : "") \(entry.remainingText)"
               : "\(entry.shichenEn), \(entry.isFasting ? "fasting" : "eating") \(entry.remainingText)"
           )
 

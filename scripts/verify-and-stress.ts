@@ -15484,6 +15484,44 @@ async function main() {
     );
   });
 
+  await runSection('290. Sprint 198 — Apple Watch Free-User Meditation Setup Fix, Stale Phone-Sync Guard, Active Progress/Pause Safety & Complication zh-Hant Parity', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const setupSrc = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWatch/MeditationSetupView.swift'), 'utf8');
+    assert.ok(
+      setupSrc.includes('@State private var intervalChimeMinutes: Int = 0') &&
+        setupSrc.includes('let startHour = Calendar.current.component(.hour, from: Date())') &&
+        setupSrc.includes('.accessibilityAddTraits(selected ? .isSelected : [])'),
+      'MeditationSetupView.swift missing default intervalChimeMinutes = 0, fresh startHour, or selected accessibility trait'
+    );
+
+    const sessionSrc = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWatch/WatchSessionManager.swift'), 'utf8');
+    assert.ok(
+      sessionSrc.includes('min(72, max(1, durationHours))') &&
+        sessionSrc.includes('let isStaleSnapshot =') &&
+        sessionSrc.includes('if !isStaleSnapshot'),
+      'WatchSessionManager.swift missing safeHours upper clamp or isStaleSnapshot guard'
+    );
+
+    const activeSrc = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWatch/ActiveMeditationView.swift'), 'utf8');
+    assert.ok(
+      activeSrc.includes('let safeProgress = workoutManager.progress.isFinite') &&
+        activeSrc.includes('rawOffset.isFinite') &&
+        activeSrc.includes('if isPaused && pausedAt == nil'),
+      'ActiveMeditationView.swift missing safeProgress, rawOffset.isFinite, or paused onAppear guard'
+    );
+
+    const watchWidgetsSrc = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWatchWidgets/GuowuWatchWidgets.swift'), 'utf8');
+    assert.ok(
+      watchWidgetsSrc.includes('isTraditionalChineseLocale') &&
+        watchWidgetsSrc.includes('過午界限') &&
+        watchWidgetsSrc.includes('靜坐良時') &&
+        watchWidgetsSrc.includes('過午修行中') &&
+        watchWidgetsSrc.includes('過午斷食中'),
+      'GuowuWatchWidgets.swift missing zh-Hant complication localization'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

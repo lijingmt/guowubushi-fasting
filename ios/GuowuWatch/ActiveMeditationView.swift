@@ -26,6 +26,7 @@ struct ActiveMeditationView: View {
     let outline = CantongqiWatchCatalog.outline(forHour: workoutManager.activeHour)
     let stages = outline.steps(zh)
     let stageIdx = stages.isEmpty ? 0 : min(stages.count - 1, max(0, workoutManager.currentStageIndex))
+    let safeProgress = workoutManager.progress.isFinite ? min(1.0, max(0.0, workoutManager.progress)) : 0.0
 
     ZStack {
       Color.black.ignoresSafeArea()
@@ -56,11 +57,11 @@ struct ActiveMeditationView: View {
         .padding(4)
 
       Circle()
-        .trim(from: 0, to: CGFloat(workoutManager.progress))
+        .trim(from: 0, to: CGFloat(safeProgress))
         .stroke(accent, style: StrokeStyle(lineWidth: isLuminanceReduced ? 4 : 6, lineCap: .round))
         .rotationEffect(.degrees(-90))
         .padding(4)
-        .animation(.linear(duration: 0.4), value: workoutManager.progress)
+        .animation(.linear(duration: 0.4), value: safeProgress)
 
       VStack(spacing: 5) {
         // Top stage indicator (tap in Cantongqi mode to toggle scripture backdrop)
@@ -271,7 +272,8 @@ struct CantongqiScrollingBackdrop: View {
         let livePauseDelta = pausedAt.map { max(0, timeline.date.timeIntervalSince($0)) } ?? 0
         let elapsed = max(0, timeline.date.timeIntervalSince(anchorDate) - accumulatedPause - livePauseDelta)
         let cycle = max(140, blockHeight + 18)
-        let offsetY = -CGFloat((elapsed * 14.0).truncatingRemainder(dividingBy: Double(cycle)))
+        let rawOffset = (elapsed * 14.0).truncatingRemainder(dividingBy: Double(cycle))
+        let offsetY = rawOffset.isFinite ? -CGFloat(rawOffset) : 0
 
         VStack(alignment: .center, spacing: 18) {
           scriptureBlock
@@ -286,6 +288,7 @@ struct CantongqiScrollingBackdrop: View {
         .padding(.horizontal, 14)
         .offset(y: offsetY)
       }
+      .onAppear { if isPaused && pausedAt == nil { pausedAt = Date() } }
       .onChange(of: isPaused) { paused in
         let now = Date()
         if paused {

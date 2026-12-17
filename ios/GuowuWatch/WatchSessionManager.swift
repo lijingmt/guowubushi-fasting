@@ -83,7 +83,7 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
 
   func startFasting(durationHours: Double = 16) {
     ensureTodayBucket()
-    let safeHours = (durationHours.isFinite && durationHours > 0) ? durationHours : 16
+    let safeHours = (durationHours.isFinite && durationHours > 0) ? min(72, max(1, durationHours)) : 16
     let nowMs = Date().timeIntervalSince1970 * 1000
     state.mode = "fasting"
     state.fastStartEpochMs = nowMs
@@ -268,31 +268,40 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
         next.lastDayString = today
       }
 
-      if let updatedAt = dict["updatedAt"] as? Double, updatedAt.isFinite { next.updatedAt = updatedAt }
-      if let mode = dict["mode"] as? String, (mode == "fasting" || mode == "eating") { next.mode = mode }
+      let incomingUpdatedAt = (dict["updatedAt"] as? Double).flatMap { $0.isFinite ? $0 : nil }
+      let isStaleSnapshot = incomingUpdatedAt.map { ($0 + 1500) < next.updatedAt } ?? false
+
+      if !isStaleSnapshot {
+        if let updatedAt = incomingUpdatedAt { next.updatedAt = updatedAt }
+        if let mode = dict["mode"] as? String, (mode == "fasting" || mode == "eating") { next.mode = mode }
+      }
       if let cutoff = dict["cutoffHour"] as? Int { next.cutoffHour = min(23, max(0, cutoff)) }
       if let targetHours = dict["targetDurationHours"] as? Double, targetHours.isFinite, targetHours > 0 {
         next.targetDurationHours = targetHours
       }
 
-      if dict["fastStartEpochMs"] is NSNull {
-        next.fastStartEpochMs = nil
-      } else if let startMs = dict["fastStartEpochMs"] as? Double, startMs.isFinite, startMs > 0 {
-        next.fastStartEpochMs = startMs
-      }
+      if !isStaleSnapshot {
+        if dict["fastStartEpochMs"] is NSNull {
+          next.fastStartEpochMs = nil
+        } else if let startMs = dict["fastStartEpochMs"] as? Double, startMs.isFinite, startMs > 0 {
+          next.fastStartEpochMs = startMs
+        }
 
-      if dict["fastEndEpochMs"] is NSNull {
-        next.fastEndEpochMs = nil
-      } else if let endMs = dict["fastEndEpochMs"] as? Double, endMs.isFinite, endMs > 0 {
-        next.fastEndEpochMs = endMs
+        if dict["fastEndEpochMs"] is NSNull {
+          next.fastEndEpochMs = nil
+        } else if let endMs = dict["fastEndEpochMs"] as? Double, endMs.isFinite, endMs > 0 {
+          next.fastEndEpochMs = endMs
+        }
       }
 
       if let stZh = dict["stageTitleZh"] as? String { next.stageTitleZh = stZh }
       if let stEn = dict["stageTitleEn"] as? String { next.stageTitleEn = stEn }
       if let scZh = dict["shichenZh"] as? String { next.shichenZh = scZh }
       if let scEn = dict["shichenEn"] as? String { next.shichenEn = scEn }
-      if let streak = dict["currentStreak"] as? Int { next.currentStreak = max(0, streak) }
-      if let checked = dict["hasCheckedToday"] as? Bool { next.hasCheckedToday = checked }
+      if !isStaleSnapshot {
+        if let streak = dict["currentStreak"] as? Int { next.currentStreak = max(0, streak) }
+        if let checked = dict["hasCheckedToday"] as? Bool { next.hasCheckedToday = checked }
+      }
       if let water = dict["todayWaterMl"] as? Int { next.todayWaterMl = max(max(0, water), next.todayWaterMl) }
       if let waterGoal = dict["dailyWaterGoalMl"] as? Int { next.dailyWaterGoalMl = max(500, waterGoal) }
       if let medMin = dict["todayMeditationMinutes"] as? Int { next.todayMeditationMinutes = max(max(0, medMin), next.todayMeditationMinutes) }

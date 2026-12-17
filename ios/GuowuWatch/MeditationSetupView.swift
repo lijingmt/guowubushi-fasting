@@ -7,7 +7,7 @@ struct MeditationSetupView: View {
 
   @State private var selectedMode: WatchMeditationMode = .cantongqi
   @State private var durationIndex: Double = 2 // 15 min default
-  @State private var intervalChimeMinutes: Int = 30
+  @State private var intervalChimeMinutes: Int = 0
   @State private var showLiteSheet: Bool = false
   @AppStorage(WatchAudioManager.savedSoundDefaultsKey) private var savedSoundRaw: String = WatchAmbientSound.rain.rawValue
 
@@ -85,6 +85,7 @@ struct MeditationSetupView: View {
               .cornerRadius(10)
             }
             .buttonStyle(.plain)
+            .accessibilityAddTraits(selected ? .isSelected : [])
           }
         }
 
@@ -181,6 +182,7 @@ struct MeditationSetupView: View {
                 : (zh ? "途中轻震: 每\(intervalChimeMinutes)分" : "Tap: Every \(intervalChimeMinutes)m")
             )
             .font(.system(size: 11, weight: .medium))
+            .monospacedDigit()
             Spacer()
             if intervalLocked {
               Image(systemName: "lock.fill")
@@ -233,10 +235,11 @@ struct MeditationSetupView: View {
             showLiteSheet = true
             return
           }
+          let startHour = Calendar.current.component(.hour, from: Date())
           workoutManager.startMeditation(
             mode: selectedMode,
             durationMinutes: selectedDuration,
-            hour: currentHour,
+            hour: startHour,
             intervalMinutes: intervalChimeMinutes,
             sound: selectedSound,
             isZh: zh
