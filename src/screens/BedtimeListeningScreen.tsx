@@ -991,6 +991,7 @@ export const BedtimeListeningScreen: React.FC = () => {
     const myGen = await stopWoodenFish();
     if (woodenFishGenRef.current !== myGen) return;
     if (!isPlayingRef.current || !woodenFishOnRef.current) return;
+    if (getActiveAudioChannel() !== 'listening') return;
     const tempoOpt =
       LISTENING_MOKUGYO_TEMPOS.find((o) => o.id === woodenFishTempoRef.current) ||
       LISTENING_MOKUGYO_TEMPOS[2];
@@ -1012,6 +1013,11 @@ export const BedtimeListeningScreen: React.FC = () => {
           await sound.unloadAsync().catch(() => {});
           return;
         }
+        if (getActiveAudioChannel() !== 'listening') {
+          await sound.stopAsync().catch(() => {});
+          await sound.unloadAsync().catch(() => {});
+          return;
+        }
         woodenFishSoundRef.current = sound;
       } else {
         const { sound } = await Audio.Sound.createAsync(ZEN_AMBIENT_ASSETS.wooden_fish, {
@@ -1024,11 +1030,16 @@ export const BedtimeListeningScreen: React.FC = () => {
           await sound.unloadAsync().catch(() => {});
           return;
         }
+        if (getActiveAudioChannel() !== 'listening') {
+          await sound.stopAsync().catch(() => {});
+          await sound.unloadAsync().catch(() => {});
+          return;
+        }
         woodenFishSoundRef.current = sound;
         const beatMs = Math.max(350, Math.round(60000 / Math.max(30, tempoOpt.bpm || 100)));
         woodenFishIntervalRef.current = setInterval(() => {
           const s = woodenFishSoundRef.current;
-          if (!s || !isPlayingRef.current || !woodenFishOnRef.current) return;
+          if (!s || !isPlayingRef.current || !woodenFishOnRef.current || getActiveAudioChannel() !== 'listening') return;
           void s
             .setVolumeAsync(0.18 * ambientVolumeScaleRef.current)
             .then(() => s.replayAsync())
@@ -1156,6 +1167,7 @@ export const BedtimeListeningScreen: React.FC = () => {
     const myGen = await stopAmbient();
     if (ambientGenRef.current !== myGen) return;
     if (mode === 'none' || !isPlayingRef.current) return;
+    if (getActiveAudioChannel() !== 'listening') return;
 
     const cfg = ZEN_AMBIENT_MODES.find((m) => m.id === mode);
     if (!cfg || cfg.kind === 'none') return;
@@ -1179,6 +1191,11 @@ export const BedtimeListeningScreen: React.FC = () => {
           await sound.unloadAsync().catch(() => {});
           return;
         }
+        if (getActiveAudioChannel() !== 'listening') {
+          await sound.stopAsync().catch(() => {});
+          await sound.unloadAsync().catch(() => {});
+          return;
+        }
         ambientSoundRef.current = sound;
       } else {
         const { sound } = await Audio.Sound.createAsync(asset, {
@@ -1191,11 +1208,16 @@ export const BedtimeListeningScreen: React.FC = () => {
           await sound.unloadAsync().catch(() => {});
           return;
         }
+        if (getActiveAudioChannel() !== 'listening') {
+          await sound.stopAsync().catch(() => {});
+          await sound.unloadAsync().catch(() => {});
+          return;
+        }
         ambientSoundRef.current = sound;
         const intervalMs = cfg.intervalMs || 2200;
         ambientIntervalRef.current = setInterval(() => {
           const s = ambientSoundRef.current;
-          if (!s || !isPlayingRef.current || ambientModeRef.current !== mode) return;
+          if (!s || !isPlayingRef.current || ambientModeRef.current !== mode || getActiveAudioChannel() !== 'listening') return;
           void s
             .setVolumeAsync(cfg.volume * ambientVolumeScaleRef.current)
             .then(() => s.replayAsync())
@@ -1222,7 +1244,7 @@ export const BedtimeListeningScreen: React.FC = () => {
     ambientModeRef.current = nextMode;
     ambientVolumeScaleRef.current = 1;
     void AsyncStorage.setItem(AMBIENT_MODE_KEY, nextMode).catch(() => {});
-    if (nextMode !== 'none' && isPlayingRef.current) {
+    if (nextMode !== 'none' && isPlayingRef.current && getActiveAudioChannel() === 'listening') {
       await startAmbientEffect(nextMode);
     } else {
       await stopAmbient();
@@ -1775,14 +1797,25 @@ export const BedtimeListeningScreen: React.FC = () => {
             if (status.isLoaded && !status.isPlaying) {
               void sound
                 .setPositionAsync(0)
-                .then(() => sound.playAsync())
+                .then(() => {
+                  if (
+                    reqId !== playRequestIdRef.current ||
+                    !singleLoopRef.current ||
+                    getActiveAudioChannel() !== 'listening' ||
+                    mainSoundRef.current !== sound ||
+                    !mountedRef.current
+                  ) {
+                    return;
+                  }
+                  return sound.playAsync();
+                })
                 .catch(() => {});
             }
           } else {
             const curList = filteredItemsRef.current.length > 0 ? filteredItemsRef.current : allClassicsRef.current;
             const curIdx = curList.findIndex((i) => i.id === item.id);
             const next = curList.length > 0 ? curList[(curIdx + 1 + curList.length) % curList.length] : undefined;
-            if (next && next.id !== item.id) {
+            if (next && next.id !== item.id && getActiveAudioChannel() === 'listening') {
               void playItem(next, undefined, true);
             } else {
               isPlayingRef.current = false;
@@ -1897,13 +1930,15 @@ export const BedtimeListeningScreen: React.FC = () => {
     const dur = durationMs > 0 ? durationMs : selectedItem.durationSec * 1000;
     if (!Number.isFinite(dur) || dur <= 0) return;
     void Haptics.selectionAsync().catch(() => {});
-    const targetMs = Math.round(dur * ratio);
+    const targetMs = Math.max(0, Math.min(Math.max(0, dur - 500), Math.round(dur * ratio)));
     readerAutoFollowPausedRef.current = false;
     setReaderAutoFollowPaused(false);
     lastScrolledLineRef.current = -1;
-    if (mainSoundRef.current) {
+    const sound = mainSoundRef.current;
+    if (sound) {
       try {
-        await mainSoundRef.current.setPositionAsync(targetMs);
+        await sound.setPositionAsync(targetMs);
+        if (mainSoundRef.current !== sound) return;
         lastUiPosUpdateRef.current = targetMs;
         if (mountedRef.current) {
           setPositionMs(targetMs);
@@ -1918,7 +1953,7 @@ export const BedtimeListeningScreen: React.FC = () => {
   };
 
   const stepTrack = (dir: 1 | -1) => {
-    const list = filteredItems.length > 0 ? filteredItems : allClassics;
+    const list = filteredItemsRef.current.length > 0 ? filteredItemsRef.current : allClassicsRef.current;
     if (list.length === 0) return;
     const idx = list.findIndex((i) => i.id === selectedItem.id);
     const nextIdx = idx < 0 ? 0 : (idx + dir + list.length) % list.length;

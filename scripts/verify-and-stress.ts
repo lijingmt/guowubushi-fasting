@@ -22343,6 +22343,43 @@ async function main() {
     }
   );
 
+  await runSection(
+    '422. Sprint 330 — BedtimeListening Audio-Channel Preemption & Single-Loop/Seek Guards + Meditation Wooden-Fish Generation Guard',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const listeningSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/BedtimeListeningScreen.tsx'),
+        'utf8'
+      );
+      const meditationSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/MeditationScreen.tsx'),
+        'utf8'
+      );
+
+      assert.ok(
+        listeningSrc.includes(
+          "if (!isPlayingRef.current || !woodenFishOnRef.current) return;\n    if (getActiveAudioChannel() !== 'listening') return;"
+        ) &&
+          listeningSrc.includes(
+            "if (mode === 'none' || !isPlayingRef.current) return;\n    if (getActiveAudioChannel() !== 'listening') return;"
+          ) &&
+          listeningSrc.includes(
+            "if (nextMode !== 'none' && isPlayingRef.current && getActiveAudioChannel() === 'listening')"
+          )
+      );
+      assert.ok(
+        listeningSrc.includes("getActiveAudioChannel() !== 'listening' ||\n                    mainSoundRef.current !== sound") &&
+          listeningSrc.includes('Math.max(0, Math.min(Math.max(0, dur - 500), Math.round(dur * ratio)))') &&
+          listeningSrc.includes('const list = filteredItemsRef.current.length > 0 ? filteredItemsRef.current : allClassicsRef.current;')
+      );
+      assert.ok(
+        meditationSrc.includes('woodenFishGenRef = useRef(0);') &&
+          meditationSrc.includes('const myFishGen = ++woodenFishGenRef.current;') &&
+          meditationSrc.includes('woodenFishGenRef.current !== myFishGen ||')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

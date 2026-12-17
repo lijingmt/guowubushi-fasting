@@ -324,6 +324,7 @@ export const MeditationScreen = () => {
   const bellSoundRef = useRef<Audio.Sound | null>(null);
   const bellSoundGenRef = useRef(0);
   const woodenFishSoundRef = useRef<Audio.Sound | null>(null);
+  const woodenFishGenRef = useRef(0);
   const stageCueTimeoutsRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const stageWoodenFishEnabledRef = useRef<boolean>(true);
   const voiceGuideEnabledRef = useRef<boolean>(true);
@@ -655,6 +656,7 @@ export const MeditationScreen = () => {
 
   // 停止并释放 4 阶段木鱼提示音与定时队列
   const clearWoodenFishCues = async () => {
+    woodenFishGenRef.current += 1;
     for (const tid of stageCueTimeoutsRef.current) {
       clearTimeout(tid);
     }
@@ -675,19 +677,38 @@ export const MeditationScreen = () => {
   // 播放柔和空腔木鱼声（支持连敲 1 / 2 / 3 声用于阶段转换提示与试听）
   const playWoodenFishStrikes = async (strikes: number) => {
     if (!Number.isFinite(strikes) || strikes <= 0) return;
+    if (!isMountedRef.current || !canPlayMeditationBell()) return;
     const count = Math.min(3, Math.floor(strikes));
     try {
       await clearWoodenFishCues();
+      const myFishGen = ++woodenFishGenRef.current;
+      if (!isMountedRef.current || !canPlayMeditationBell()) return;
       const { sound } = await Audio.Sound.createAsync(
         require('../../assets/sounds/wooden_fish.mp3'),
         { shouldPlay: true, volume: 0.42 }
       );
+      if (
+        woodenFishGenRef.current !== myFishGen ||
+        !isMountedRef.current ||
+        !canPlayMeditationBell()
+      ) {
+        await sound.stopAsync().catch(() => {});
+        await sound.unloadAsync().catch(() => {});
+        return;
+      }
       woodenFishSoundRef.current = sound;
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => {});
 
       for (let i = 1; i < count; i += 1) {
         const tid = setTimeout(() => {
-          if (woodenFishSoundRef.current !== sound) return;
+          if (
+            woodenFishGenRef.current !== myFishGen ||
+            woodenFishSoundRef.current !== sound ||
+            !isMountedRef.current ||
+            !canPlayMeditationBell()
+          ) {
+            return;
+          }
           void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => {});
           void sound.setPositionAsync(0).then(() => sound.playAsync()).catch(() => {});
         }, i * 520);
