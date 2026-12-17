@@ -34,6 +34,7 @@ import {
   createScriptureVow,
   loadScriptureVows,
   saveScriptureVows,
+  toZhHantScriptureLiturgyText,
   type LiturgyItem,
   type ScriptureVow,
 } from '../utils/scriptureLiturgy';
@@ -307,7 +308,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                   >
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: rs(8) }}>
                       <Text style={{ fontSize: fs(13.5), fontWeight: '800', color: colors.text, flex: 1 }}>
-                        {isZh ? lit.nameZh : tx(language, lit.nameEn)}
+                        {isZh ? (isHant ? toZhHantScriptureLiturgyText(lit.nameZh) : lit.nameZh) : tx(language, lit.nameEn)}
                       </Text>
                       {onStartLiturgy && (
                         <TouchableOpacity
@@ -332,7 +333,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                       )}
                     </View>
                     <Text style={{ fontSize: fs(11.5), color: colors.textSecondary }}>
-                      {isZh ? lit.subtitleZh : tx(language, lit.subtitleEn)}
+                      {isZh ? (isHant ? toZhHantScriptureLiturgyText(lit.subtitleZh) : lit.subtitleZh) : tx(language, lit.subtitleEn)}
                     </Text>
                   </View>
                 ))}

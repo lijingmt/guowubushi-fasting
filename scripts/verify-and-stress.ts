@@ -24511,6 +24511,51 @@ async function main() {
     }
   );
 
+  // 486. ScriptureLiturgy, FoodBarcodeAndOcr, ScriptureStatsModal & MealsScreen zh-Hant parity
+  await runSection(
+    '486. ScriptureLiturgy, FoodBarcodeAndOcr, ScriptureStatsModal & MealsScreen zh-Hant parity',
+    async () => {
+      const {
+        PRESET_LITURGIES,
+        toZhHantScriptureLiturgyText,
+      } = require('../src/utils/scriptureLiturgy');
+      const {
+        parseChineseNutritionLabelText,
+        toZhHantFoodOcrText,
+      } = require('../src/utils/foodBarcodeAndOcr');
+      const statsModalSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/components/ScriptureStatsModal.tsx'),
+        'utf8'
+      );
+      const mealsSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/MealsScreen.tsx'),
+        'utf8'
+      );
+
+      const litHant = PRESET_LITURGIES.flatMap((l: any) => [l.nameZh, l.subtitleZh])
+        .map((s: string) => toZhHantScriptureLiturgyText(s))
+        .join(' ');
+      assert.ok(litHant.includes('南无阿彌陀佛') && !litHant.includes('南無'));
+      assert.ok(litHant.includes('晨課定慧播單') && litHant.includes('觀世音聖號') && litHant.includes('金剛經'));
+      assert.ok(
+        !/[刚单号圣弥经观课过铭静]/.test(litHant),
+        'Simplified leak found in ScriptureLiturgy zh-Hant output'
+      );
+
+      const ocrParsed = parseChineseNutritionLabelText('能量 418 千焦 蛋白质 12g');
+      const ocrHant = [ocrParsed?.name || '', '包装食品 (6901234)', '营养成分表识别餐食']
+        .map((s) => toZhHantFoodOcrText(s))
+        .join(' ');
+      assert.ok(ocrHant.includes('包裝食品（營養表識別）') && ocrHant.includes('營養成分表識別餐食'));
+      assert.ok(!/[别养营装识]/.test(ocrHant), 'Simplified leak found in FoodOCR zh-Hant output');
+
+      assert.ok(statsModalSrc.includes('toZhHantScriptureLiturgyText(lit.nameZh)'));
+      assert.ok(statsModalSrc.includes('toZhHantScriptureLiturgyText(lit.subtitleZh)'));
+      assert.ok(mealsSrc.includes('toZhHantFoodOcrText(outcome.matched.name)'));
+      assert.ok(mealsSrc.includes('toZhHantFoodOcrText(ocrFallback.name)'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

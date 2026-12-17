@@ -381,3 +381,21 @@ export async function toggleFavoriteMeal(
   }
   return next;
 }
+
+const FOOD_OCR_HANT_CHAR_MAP: Record<string, string> = {
+  别: '別',
+  养: '養',
+  营: '營',
+  装: '裝',
+  识: '識',
+};
+
+const FOOD_OCR_HANT_REGEX = new RegExp(`[${Object.keys(FOOD_OCR_HANT_CHAR_MAP).join('')}]`, 'g');
+
+/**
+ * Converts Chinese barcode/OCR fallback food names into Traditional Chinese cleanly.
+ */
+export function toZhHantFoodOcrText(text: string): string {
+  if (!text) return '';
+  return text.replace(FOOD_OCR_HANT_REGEX, (ch) => FOOD_OCR_HANT_CHAR_MAP[ch] ?? ch);
+}

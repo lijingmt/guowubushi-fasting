@@ -161,3 +161,33 @@ export function saveScriptureVows(vows: readonly ScriptureVow[]): Promise<void> 
   scriptureVowsWriteQueue = op.catch(() => {});
   return op;
 }
+
+const SCRIPTURE_LITURGY_HANT_CHAR_MAP: Record<string, string> = {
+  刚: '剛',
+  单: '單',
+  号: '號',
+  圣: '聖',
+  弥: '彌',
+  经: '經',
+  观: '觀',
+  课: '課',
+  过: '過',
+  铭: '銘',
+  静: '靜',
+};
+
+const SCRIPTURE_LITURGY_HANT_REGEX = new RegExp(
+  `[${Object.keys(SCRIPTURE_LITURGY_HANT_CHAR_MAP).join('')}]`,
+  'g'
+);
+
+/**
+ * Converts liturgy playlist titles & track summaries to Traditional Chinese while preserving 南无.
+ */
+export function toZhHantScriptureLiturgyText(text: string): string {
+  if (!text) return '';
+  return text.replace(
+    SCRIPTURE_LITURGY_HANT_REGEX,
+    (ch) => SCRIPTURE_LITURGY_HANT_CHAR_MAP[ch] ?? ch
+  );
+}

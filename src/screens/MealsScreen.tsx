@@ -40,6 +40,7 @@ import {
   parseChineseNutritionLabelText,
   saveLocalBarcodeEntry,
   toggleFavoriteMeal,
+  toZhHantFoodOcrText,
   type FavoriteMealItem,
 } from '../utils/foodBarcodeAndOcr';
 import { toZhHantMealPhotoText, type MealPhotoAnalysisResult } from '../utils/mealPhotoAnalyzer';
@@ -256,7 +257,7 @@ export const MealsScreen: React.FC = () => {
         setScanDraftBarcode(outcome.barcodes[0]);
       }
       if (outcome.matched) {
-        setScanDraftName(outcome.matched.name);
+        setScanDraftName(isHant ? toZhHantFoodOcrText(outcome.matched.name) : outcome.matched.name);
         setScanDraftKcal(String(outcome.matched.calories));
         setScanDraftProtein(String(outcome.matched.proteinGrams));
         setScanDraftTags(outcome.matched.qualityTags);
@@ -302,7 +303,7 @@ export const MealsScreen: React.FC = () => {
         );
         const ocrFallback = parseChineseNutritionLabelText(outcome.recognizedText);
         if (ocrFallback) {
-          setScanDraftName(ocrFallback.name);
+          setScanDraftName(isHant ? toZhHantFoodOcrText(ocrFallback.name) : ocrFallback.name);
           setScanDraftKcal(String(ocrFallback.calories));
           setScanDraftProtein(String(ocrFallback.proteinGrams));
           setScanDraftTags(ocrFallback.qualityTags);
