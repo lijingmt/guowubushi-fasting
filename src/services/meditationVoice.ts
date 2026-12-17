@@ -66,7 +66,7 @@ async function stopActiveVoiceAudio(): Promise<void> {
 export async function prefetchMeditationVoiceClips(
   items: Array<{ clipKey: string; language: string; clipUrl: string }>
 ): Promise<void> {
-  if (Platform.OS === 'web' || !items || items.length === 0) return;
+  if (Platform.OS === 'web' || !Array.isArray(items) || items.length === 0) return;
   const remoteQueue = items.filter(
     (item) =>
       item.clipKey &&
@@ -130,8 +130,11 @@ export async function speakMeditationOutline(params: {
   await stopVoiceOutputsOnly();
   if (seq !== voicePlaybackSeq) return;
 
+  let startFired = false;
   let doneFired = false;
   const safeOnStart = () => {
+    if (startFired || seq !== voicePlaybackSeq) return;
+    startFired = true;
     try { params.onStart?.(); } catch {}
   };
   const tryDoneOnce = (fn: () => void) => {

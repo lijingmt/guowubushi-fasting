@@ -71,10 +71,19 @@ export async function claimAudioChannel(
 /**
  * Release active ownership when `channel` stops cleanly on its own.
  */
-export function releaseAudioChannel(channel: AudioChannelId): void {
-  if (activeChannel === channel) {
-    activeChannel = null;
+export function releaseAudioChannel(
+  channel: AudioChannelId,
+  expectedGeneration?: number
+): void {
+  if (activeChannel !== channel) return;
+  if (
+    typeof expectedGeneration === 'number' &&
+    Number.isFinite(expectedGeneration) &&
+    expectedGeneration !== claimGeneration
+  ) {
+    return;
   }
+  activeChannel = null;
 }
 
 export function getActiveAudioChannel(): AudioChannelId | null {

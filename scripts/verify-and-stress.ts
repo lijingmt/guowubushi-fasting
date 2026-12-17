@@ -17670,6 +17670,61 @@ async function main() {
     );
   });
 
+  await runSection('330. Sprint 238 — Audio Mutex Generation Release, Multilingual Track Identity, Auto-Stop & Seek Race Guards, Voice Single-Start', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    resetAudioCoordinatorForTest();
+    try {
+      registerAudioChannel('meditation', () => {});
+      registerAudioChannel('listening', () => {});
+      assert.equal(await claimAudioChannel('meditation'), true);
+      const gen1 = getAudioClaimGeneration();
+      assert.equal(await claimAudioChannel('meditation'), true);
+      const gen2 = getAudioClaimGeneration();
+      assert.notEqual(gen2, gen1);
+
+      releaseAudioChannel('meditation', gen1);
+      assert.equal(
+        getActiveAudioChannel(),
+        'meditation',
+        'Stale releaseAudioChannel(gen1) must NOT clear newer claim gen2'
+      );
+
+      releaseAudioChannel('meditation', gen2);
+      assert.equal(
+        getActiveAudioChannel(),
+        null,
+        'Matching releaseAudioChannel(gen2) must release active channel'
+      );
+    } finally {
+      resetAudioCoordinatorForTest();
+    }
+
+    const scSrc = fs.readFileSync(path.join(repoRoot, 'src/services/meditationScriptureAudio.ts'), 'utf8');
+    assert.ok(
+      scSrc.includes('function stopForAutoComplete(') &&
+        scSrc.includes('if (scripturePlaybackSeq === expectedSeq)') &&
+        scSrc.includes('resolvedTrackId: matchedTrackId') &&
+        scSrc.includes('const effectiveTrackId = resolved.resolvedTrackId;') &&
+        scSrc.includes('if (startSeq !== scripturePlaybackSeq || activeScriptureSound !== targetSound) return;'),
+      'meditationScriptureAudio.ts missing stopForAutoComplete, resolvedTrackId propagation, or seekScriptureByRatio race guard'
+    );
+
+    const voiceSrc = fs.readFileSync(path.join(repoRoot, 'src/services/meditationVoice.ts'), 'utf8');
+    assert.ok(
+      voiceSrc.includes('if (startFired || seq !== voicePlaybackSeq) return;') &&
+        voiceSrc.includes('!Array.isArray(items)'),
+      'meditationVoice.ts missing single-fire safeOnStart guard or Array.isArray prefetch guard'
+    );
+
+    const medSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    assert.ok(
+      medSrc.includes("if (!isMountedRef.current || !isTimerRunningRef.current) {") &&
+        medSrc.includes("if (!isMountedRef.current || (!isTimerRunningRef.current && !isPreviewingScriptureRef.current)) {"),
+      'MeditationScreen.tsx missing post-await mount/running guards in resume or NowPlaying handlers'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

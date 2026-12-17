@@ -445,14 +445,18 @@ export const MeditationScreen = () => {
         void startScripturePlayback(
           scriptureIdRef.current,
           scriptureVolumeRef.current,
-          (trackId) => setActiveMixTrackId(trackId),
+          (trackId) => {
+            if (isMountedRef.current) setActiveMixTrackId(trackId);
+          },
           {
             mokugyoTempo: mokugyoTempoRef.current,
             playbackRate: scriptureRateRef.current,
-            onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+            onDownloadProgress: (pct) => {
+              if (isMountedRef.current) setScriptureDownloadPct(pct);
+            },
             language,
           }
-        );
+        ).catch(() => {});
       }
       return;
     }
@@ -1082,12 +1086,14 @@ export const MeditationScreen = () => {
         if (!isTimerRunningRef.current && !isPreviewingScriptureRef.current) return;
         void (async () => {
           if (!(await claimAudioChannel('meditation'))) return;
-          if (!isTimerRunningRef.current && !isPreviewingScriptureRef.current) {
+          if (!isMountedRef.current || (!isTimerRunningRef.current && !isPreviewingScriptureRef.current)) {
             releaseAudioChannel('meditation');
             return;
           }
-          const switchedTrack = await skipScriptureTrack(cmd, (pct) => setScriptureDownloadPct(pct));
-          if (!switchedTrack) {
+          const switchedTrack = await skipScriptureTrack(cmd, (pct) => {
+            if (isMountedRef.current) setScriptureDownloadPct(pct);
+          });
+          if (!isMountedRef.current || !switchedTrack) {
             if (!isTimerRunningRef.current) releaseAudioChannel('meditation');
             return;
           }
@@ -1120,7 +1126,7 @@ export const MeditationScreen = () => {
       } else if (cmd === 'play' || (cmd === 'toggle' && isScripturePausedInSessionRef.current)) {
         void (async () => {
           if (!(await claimAudioChannel('meditation'))) return;
-          if (!isTimerRunningRef.current && !isPreviewingScriptureRef.current) {
+          if (!isMountedRef.current || (!isTimerRunningRef.current && !isPreviewingScriptureRef.current)) {
             releaseAudioChannel('meditation');
             return;
           }
@@ -1128,14 +1134,18 @@ export const MeditationScreen = () => {
           void startScripturePlayback(
             scriptureIdRef.current,
             scriptureVolumeRef.current,
-            (trackId) => setActiveMixTrackId(trackId),
+            (trackId) => {
+              if (isMountedRef.current) setActiveMixTrackId(trackId);
+            },
             {
               mokugyoTempo: mokugyoTempoRef.current,
               playbackRate: scriptureRateRef.current,
-              onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+              onDownloadProgress: (pct) => {
+                if (isMountedRef.current) setScriptureDownloadPct(pct);
+              },
               language: languageRef.current,
             }
-          );
+          ).catch(() => {});
         })();
       } else if (cmd === 'toggle') {
         if (isTimerRunningRef.current) {
@@ -3961,19 +3971,29 @@ export const MeditationScreen = () => {
                                 void stopScripturePlayback();
                               } else {
                                 if (!(await claimAudioChannel('meditation'))) return;
+                                if (!isMountedRef.current || !isTimerRunningRef.current) {
+                                  releaseAudioChannel('meditation');
+                                  return;
+                                }
                                 if (isSpeakingIntro) {
                                   await clearVoiceIntro();
+                                  if (!isMountedRef.current || !isTimerRunningRef.current) {
+                                    releaseAudioChannel('meditation');
+                                    return;
+                                  }
                                 }
                                 void startScripturePlayback(
                                   scriptureIdRef.current,
                                   scriptureVolumeRef.current,
-                                  (trackId) => setActiveMixTrackId(trackId),
+                                  (trackId) => {
+                                    if (isMountedRef.current) setActiveMixTrackId(trackId);
+                                  },
                                   {
                                     mokugyoTempo: mokugyoTempoRef.current,
                                     playbackRate: scriptureRateRef.current,
                                     language: languageRef.current,
                                   }
-                                );
+                                ).catch(() => {});
                                 void recordTodayScriptureListeningOnce(scriptureIdRef.current);
                               }
                             }}

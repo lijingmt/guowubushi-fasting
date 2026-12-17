@@ -249,6 +249,15 @@ function resetSleepTimerState(): void {
   emitSleepTimerState();
 }
 
+function stopForAutoComplete(autoStop: (() => void) | null): void {
+  const expectedSeq = scripturePlaybackSeq + 1;
+  void stopScripturePlayback().finally(() => {
+    if (scripturePlaybackSeq === expectedSeq) {
+      safeCall(autoStop);
+    }
+  });
+}
+
 export function setScriptureSleepTimer(mode: ScriptureSleepTimerId): void {
   clearSleepTimerIntervalOnly();
   sleepTimerMode = mode;
@@ -283,10 +292,7 @@ export function setScriptureSleepTimer(mode: ScriptureSleepTimerId): void {
     const remaining = sleepDeadlineMs - Date.now();
     if (remaining <= 0) {
       resetSleepTimerState();
-      const autoStop = activeSleepAutoStopListener;
-      void stopScripturePlayback().finally(() => {
-        safeCall(autoStop);
-      });
+      stopForAutoComplete(activeSleepAutoStopListener);
       return;
     }
     if (remaining <= SLEEP_FADE_WINDOW_MS && !pausedForVoice && activeScriptureSound) {
@@ -365,10 +371,7 @@ function attachCoverageMonitor(sound: Audio.Sound, trackId: ScriptureTrackId, se
               }
             );
           } else {
-            const autoStop = activeSleepAutoStopListener;
-            void stopScripturePlayback().finally(() => {
-              safeCall(autoStop);
-            });
+            stopForAutoComplete(activeSleepAutoStopListener);
           }
           return;
         }
@@ -376,10 +379,7 @@ function attachCoverageMonitor(sound: Audio.Sound, trackId: ScriptureTrackId, se
       if (sleepTimerMode === 'end_of_pass') {
         activePassTracker = null;
         resetSleepTimerState();
-        const autoStop = activeSleepAutoStopListener;
-        void stopScripturePlayback().finally(() => {
-          safeCall(autoStop);
-        });
+        stopForAutoComplete(activeSleepAutoStopListener);
       }
     }
   });
@@ -434,7 +434,7 @@ async function resolveScriptureSoundSource(
   trackId: ScriptureTrackId,
   onDownloadProgress?: (pct: number) => void,
   language: Language = currentScriptureLanguage
-): Promise<number | { uri: string } | null> {
+): Promise<{ source: number | { uri: string }; resolvedTrackId: ScriptureTrackId } | null> {
   if (!isChineseLocale(language)) {
     const intlMap = await loadNativeIntlMapForLang(language);
     if (intlMap.size > 0) {
@@ -451,16 +451,24 @@ async function resolveScriptureSoundSource(
         Array.from(intlMap.values())[0];
       if (!matched) return null;
       const intlUri = await getOrDownloadIntlClassicUri(matched, onDownloadProgress);
-      return intlUri ? { uri: intlUri } : null;
+      if (!intlUri) return null;
+      const matchedTrackId = (
+        ALL_SCRIPTURE_TRACK_IDS.includes(matched.id as ScriptureTrackId)
+          ? matched.id
+          : resolvedId !== 'none' && resolvedId !== 'all_mix'
+          ? resolvedId
+          : trackId
+      ) as ScriptureTrackId;
+      return { source: { uri: intlUri }, resolvedTrackId: matchedTrackId };
     }
     return null;
   }
   const bundled = getBundledScriptureAsset(trackId);
   if (bundled != null) {
-    return bundled;
+    return { source: bundled, resolvedTrackId: trackId };
   }
   const cachedUri = await getCachedOrDownloadScriptureUri(trackId, onDownloadProgress);
-  return cachedUri ? { uri: cachedUri } : null;
+  return cachedUri ? { source: { uri: cachedUri }, resolvedTrackId: trackId } : null;
 }
 
 function runGentleFadeIn(seq: number): void {
@@ -605,12 +613,14 @@ async function playNextMixTrack(
     let nextTrack = forcedTrack;
     let source: number | { uri: string } | null = null;
     if (forcedTrack) {
-      source = await resolveScriptureSoundSource(
+      const resolved = await resolveScriptureSoundSource(
         forcedTrack,
         onDownloadProgress,
         currentScriptureLanguage
       );
-      if (!source || seq !== scripturePlaybackSeq) return false;
+      if (!resolved || seq !== scripturePlaybackSeq) return false;
+      nextTrack = resolved.resolvedTrackId;
+      source = resolved.source;
     } else {
       const maxAttempts = 3;
       for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
@@ -628,8 +638,8 @@ async function playNextMixTrack(
         );
         if (seq !== scripturePlaybackSeq) return false;
         if (resolved) {
-          nextTrack = candidate;
-          source = resolved;
+          nextTrack = resolved.resolvedTrackId;
+          source = resolved.source;
           break;
         }
       }
@@ -702,10 +712,7 @@ async function playNextMixTrack(
         flushCurrentPassTracker();
         if (sleepTimerMode === 'end_of_pass') {
           resetSleepTimerState();
-          const autoStop = activeSleepAutoStopListener;
-          void stopScripturePlayback().finally(() => {
-            safeCall(autoStop);
-          });
+          stopForAutoComplete(activeSleepAutoStopListener);
           return;
         }
         void playNextMixTrack(seq, onDownloadProgress);
@@ -785,14 +792,15 @@ export async function startScripturePlayback(
   if (id === 'all_mix') {
     voiceStarted = await playNextMixTrack(seq, options?.onDownloadProgress);
   } else {
-    const source = await resolveScriptureSoundSource(
+    const resolved = await resolveScriptureSoundSource(
       id,
       options?.onDownloadProgress,
       currentScriptureLanguage
     );
-    if (source && seq === scripturePlaybackSeq) {
+    if (resolved && seq === scripturePlaybackSeq) {
+      const effectiveTrackId = resolved.resolvedTrackId;
       try {
-        const { sound } = await Audio.Sound.createAsync(source, {
+        const { sound } = await Audio.Sound.createAsync(resolved.source, {
           shouldPlay: !pausedForVoice,
           isLooping: true,
           rate: currentPlaybackRate,
@@ -806,11 +814,11 @@ export async function startScripturePlayback(
         if (pausedForVoice) {
           await sound.pauseAsync().catch(() => {});
         }
-        lastPlayedTrack = id;
-        currentActiveTrackId = id;
+        lastPlayedTrack = effectiveTrackId;
+        currentActiveTrackId = effectiveTrackId;
         activeScriptureSound = sound;
-        safeInvoke(activeTrackListener, id);
-        attachCoverageMonitor(sound, id, seq);
+        safeInvoke(activeTrackListener, effectiveTrackId);
+        attachCoverageMonitor(sound, effectiveTrackId, seq);
         voiceStarted = true;
         if (!pausedForVoice) {
           runGentleFadeIn(seq);
@@ -1024,13 +1032,16 @@ export async function setScriptureDucked(ducked: boolean): Promise<void> {
 }
 
 export async function seekScriptureByRatio(ratio: number): Promise<void> {
-  if (!activeScriptureSound || !Number.isFinite(ratio)) return;
+  const targetSound = activeScriptureSound;
+  if (!targetSound || !Number.isFinite(ratio)) return;
+  const startSeq = scripturePlaybackSeq;
   try {
-    const status = await activeScriptureSound.getStatusAsync();
+    const status = await targetSound.getStatusAsync();
+    if (startSeq !== scripturePlaybackSeq || activeScriptureSound !== targetSound) return;
     if (!status.isLoaded || !status.durationMillis || status.durationMillis <= 0) return;
     const clamped = Math.max(0, Math.min(0.96, ratio));
     const targetMs = Math.round(status.durationMillis * clamped);
-    await activeScriptureSound.setPositionAsync(targetMs);
+    await targetSound.setPositionAsync(targetMs);
   } catch {
     // Ignore transient seek failures
   }
