@@ -442,6 +442,7 @@ const styles = StyleSheet.create({
   avatarWrap: {
     position: 'relative',
     marginRight: rs(8),
+    flexShrink: 0,
   },
   avatarBadge: {
     width: rs(26),
@@ -484,6 +485,7 @@ const styles = StyleSheet.create({
   activityEmoji: {
     fontSize: fs(12),
     marginRight: rs(5),
+    flexShrink: 0,
   },
   elapsed: {
     fontSize: fs(11),
@@ -493,6 +495,7 @@ const styles = StyleSheet.create({
   },
   curveHint: {
     fontSize: fs(11),
+    flexShrink: 0,
   },
   showAllBtn: {
     marginTop: vs(8),

@@ -104,6 +104,7 @@ const styles = StyleSheet.create({
     marginBottom: vs(8),
   },
   badgePill: {
+    maxWidth: '100%',
     borderRadius: rs(999),
     paddingHorizontal: rs(10),
     paddingVertical: vs(4),
@@ -125,6 +126,7 @@ const styles = StyleSheet.create({
   },
   actionBtn: {
     alignSelf: 'flex-start',
+    maxWidth: '100%',
     borderRadius: rs(10),
     borderWidth: 1,
     paddingHorizontal: rs(12),

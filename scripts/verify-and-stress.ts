@@ -23356,6 +23356,34 @@ async function main() {
     }
   );
 
+  await runSection(
+    '457. Sprint 365 — FriendListItem, RhythmCoachCard, ScriptureQuickPicker & OnlineMeditatorsList Narrow-Cover Fit',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const friendItemSrc = fs.readFileSync(path.join(repoRoot, 'src/components/FriendListItem.tsx'), 'utf8');
+      const coachSrc = fs.readFileSync(path.join(repoRoot, 'src/components/RhythmCoachCard.tsx'), 'utf8');
+      const pickerSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ScriptureQuickPicker.tsx'), 'utf8');
+      const onlineSrc = fs.readFileSync(path.join(repoRoot, 'src/components/OnlineMeditatorsList.tsx'), 'utf8');
+
+      assert.ok(
+        /info:\s*\{[\s\S]*?flex:\s*1,\s*\n\s*minWidth:\s*0/.test(friendItemSrc) &&
+          /avatarWrap:\s*\{[\s\S]*?flexShrink:\s*0/.test(friendItemSrc) &&
+          /curveHint:\s*\{[\s\S]*?flexShrink:\s*0/.test(friendItemSrc) &&
+          friendItemSrc.includes('numberOfLines={1}\n          style={[styles.status')
+      );
+      assert.ok(
+        /badgePill:\s*\{[\s\S]*?maxWidth:\s*'100%'/.test(coachSrc) &&
+          /actionBtn:\s*\{[\s\S]*?maxWidth:\s*'100%'/.test(coachSrc)
+      );
+      assert.ok((pickerSrc.match(/maxWidth:\s*'100%'/g) || []).length >= 2);
+      assert.ok(
+        /avatarWrap:\s*\{[\s\S]*?flexShrink:\s*0/.test(onlineSrc) &&
+          /activityEmoji:\s*\{[\s\S]*?flexShrink:\s*0/.test(onlineSrc) &&
+          /curveHint:\s*\{[\s\S]*?flexShrink:\s*0/.test(onlineSrc)
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

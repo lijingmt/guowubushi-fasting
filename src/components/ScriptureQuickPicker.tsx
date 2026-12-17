@@ -225,6 +225,7 @@ export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = ({
                 onSelectScripture(item.id);
               }}
               style={{
+                maxWidth: '100%',
                 paddingHorizontal: rs(9),
                 paddingVertical: vs(4),
                 borderRadius: rs(999),
@@ -283,6 +284,7 @@ export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = ({
                     onSelectTempo(t.id);
                   }}
                   style={{
+                    maxWidth: '100%',
                     paddingHorizontal: rs(8),
                     paddingVertical: vs(4),
                     borderRadius: rs(999),

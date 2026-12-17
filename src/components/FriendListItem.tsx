@@ -61,7 +61,10 @@ export const FriendListItem: React.FC<Props> = React.memo(({ userId, nickname, d
         <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
           {fullDisplayName}
         </Text>
-        <Text style={[styles.status, { color: isOnline ? (isDarkMode ? '#4ADE80' : '#16A34A') : colors.textSecondary }]}>
+        <Text
+          numberOfLines={1}
+          style={[styles.status, { color: isOnline ? (isDarkMode ? '#4ADE80' : '#16A34A') : colors.textSecondary }]}
+        >
           {isOnline ? t.onlineStatus : t.offlineStatus}
         </Text>
       </View>
@@ -87,6 +90,7 @@ const styles = StyleSheet.create({
   avatarWrap: {
     position: 'relative',
     marginRight: rs(12),
+    flexShrink: 0,
   },
   avatar: {
     width: rs(40),
@@ -111,6 +115,7 @@ const styles = StyleSheet.create({
   },
   info: {
     flex: 1,
+    minWidth: 0,
     marginRight: rs(8),
   },
   name: {
@@ -124,5 +129,6 @@ const styles = StyleSheet.create({
   curveHint: {
     fontSize: fs(13),
     fontWeight: '700',
+    flexShrink: 0,
   },
 });
