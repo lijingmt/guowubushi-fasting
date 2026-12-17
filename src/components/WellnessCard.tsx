@@ -242,6 +242,7 @@ export const WellnessCard: React.FC = React.memo(() => {
                       accessibilityRole="tab"
                       accessibilityState={{ selected: active }}
                       accessibilityLabel={`${r.label} ${num}/5`}
+                      hitSlop={{ top: 8, bottom: 8, left: 3, right: 3 }}
                       style={[
                         styles.scoreBtn,
                         rl.isNarrowCover && { width: rs(26), height: rs(26) },

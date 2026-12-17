@@ -30436,6 +30436,99 @@ async function main() {
     }
   );
 
+  // 631. Global 100% Small Touch Target (<= 42x42pt) Apple HIG hitSlop Ergonomics Invariant
+  await runSection(
+    '631. Global 100% Small Touch Target (<= 42x42pt) Apple HIG hitSlop Ergonomics Invariant',
+    async () => {
+      const root = process.cwd();
+      const walkTsx = (dir: string, acc: string[] = []): string[] => {
+        if (!fs.existsSync(dir)) return acc;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walkTsx(full, acc);
+          else if (entry.isFile() && entry.name.endsWith('.tsx')) acc.push(full);
+        }
+        return acc;
+      };
+
+      const uiFiles = [
+        ...walkTsx(path.join(root, 'src/screens')),
+        ...walkTsx(path.join(root, 'src/components')),
+      ];
+      assert.ok(uiFiles.length >= 45, `Expected >= 45 UI .tsx files, got ${uiFiles.length}`);
+
+      let smallTargetCount = 0;
+      for (const filePath of uiFiles) {
+        const rel = path.relative(root, filePath);
+        const src = fs.readFileSync(filePath, 'utf8');
+        const smallRules = new Set<string>();
+        const styleBlockRe = /\b([a-zA-Z0-9_]+)\s*:\s*\{([^{}]*)\}/g;
+        let sm: RegExpExecArray | null;
+        while ((sm = styleBlockRe.exec(src))) {
+          const body = sm[2];
+          const wm = body.match(/\bwidth\s*:\s*(?:rs\()?(\d+)\)?/);
+          const hm = body.match(/\bheight\s*:\s*(?:rs\(|vs\()?(\d+)\)?/);
+          if (wm && hm) {
+            const w = parseInt(wm[1], 10);
+            const h = parseInt(hm[1], 10);
+            if (w >= 14 && w <= 42 && h >= 14 && h <= 42) {
+              smallRules.add(sm[1]);
+            }
+          }
+        }
+
+        const tagRe = /<(?:TouchableOpacity|Pressable)(?=\s)/g;
+        let m: RegExpExecArray | null;
+        while ((m = tagRe.exec(src))) {
+          const lineStart = src.lastIndexOf('\n', m.index) + 1;
+          if (/^\s*\/\//.test(src.slice(lineStart, m.index))) continue;
+          let i = m.index + (src.startsWith('<TouchableOpacity', m.index) ? 17 : 10);
+          let depth = 0;
+          let inStr: string | null = null;
+          while (i < src.length) {
+            const ch = src[i];
+            if (inStr) {
+              if (ch === '\\') {
+                i += 2;
+                continue;
+              }
+              if (ch === inStr) inStr = null;
+            } else {
+              if (ch === '"' || ch === "'" || ch === '`') inStr = ch;
+              else if (ch === '{') depth++;
+              else if (ch === '}') depth = Math.max(0, depth - 1);
+              else if (ch === '>' && depth === 0) break;
+            }
+            i++;
+          }
+          const tag = src.slice(m.index, i + 1);
+          const line = src.slice(0, m.index).split('\n').length;
+          const refs = [...tag.matchAll(/styles\.([a-zA-Z0-9_]+)/g)].map((r) => r[1]);
+          const hasSmallRule = refs.some((r) => smallRules.has(r));
+          const iwm = tag.match(/\bwidth\s*:\s*(?:rs\()?(\d+)\)?/);
+          const ihm = tag.match(/\bheight\s*:\s*(?:rs\(|vs\()?(\d+)\)?/);
+          const hasSmallInline = Boolean(
+            iwm &&
+              ihm &&
+              parseInt(iwm[1], 10) >= 14 &&
+              parseInt(iwm[1], 10) <= 42 &&
+              parseInt(ihm[1], 10) >= 14 &&
+              parseInt(ihm[1], 10) <= 42
+          );
+          if (hasSmallRule || hasSmallInline) {
+            smallTargetCount++;
+            assert.ok(tag.includes('hitSlop'), `${rel}:${line} small touch target (<= 42x42pt) missing hitSlop`);
+          }
+        }
+      }
+
+      assert.ok(
+        smallTargetCount >= 10,
+        `Expected >= 10 small touch targets audited across UI files, got ${smallTargetCount}`
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

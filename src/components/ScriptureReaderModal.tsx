@@ -280,6 +280,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = React.m
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
               accessibilityLabel={sizeLabel}
+              hitSlop={{ top: 9, bottom: 9, left: 4, right: 4 }}
               onPress={() => {
                 Haptics.selectionAsync().catch(() => {});
                 setFontScale(sz);
