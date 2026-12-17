@@ -74,6 +74,7 @@ export const CheckInCard: React.FC = () => {
   const [selectedWater, setSelectedWater] = useState<number | null>(null);
   const [showTraditionalOptions, setShowTraditionalOptions] = useState(Boolean(settings.traditionalMode));
   const isZh = isChineseLanguage(language);
+  const isHant = language === 'zh-Hant';
   const revealTraditional = Boolean(settings.traditionalMode) || showTraditionalOptions;
   const todayDateStr = getLocalDateString();
   const autoState = useMemo(
@@ -95,6 +96,13 @@ export const CheckInCard: React.FC = () => {
   const iceOpacity = useRef(new Animated.Value(0)).current;
   const fireScale = useRef(new Animated.Value(0)).current;
   const fireOpacity = useRef(new Animated.Value(0)).current;
+  const mountedRef = useRef(true);
+  const submittingRef = useRef(false);
+  const unfreezeAnimRef = useRef<Animated.CompositeAnimation | null>(null);
+  const weightScrollRef = useRef<any>(null);
+  const weightScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const weightUnitRef = useRef(weightUnit);
+  weightUnitRef.current = weightUnit;
 
   // Shards animation values (8 pieces flying outward)
   const shardTranslations = useRef(
@@ -110,20 +118,53 @@ export const CheckInCard: React.FC = () => {
     })
   ).current;
 
+  // Unmount cleanup
+  useEffect(() => {
+    return () => {
+      mountedRef.current = false;
+      unfreezeAnimRef.current?.stop();
+      if (weightScrollTimerRef.current) {
+        clearTimeout(weightScrollTimerRef.current);
+        weightScrollTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  // Scroll wheel picker to active tempWeight when opened
+  useEffect(() => {
+    if (showModal && modalMode === 'weightPicker') {
+      if (weightScrollTimerRef.current) clearTimeout(weightScrollTimerRef.current);
+      const targetIndex = Math.max(0, Math.min(weightMax - weightMin, Math.round(tempWeight) - weightMin));
+      weightScrollTimerRef.current = setTimeout(() => {
+        weightScrollTimerRef.current = null;
+        weightScrollRef.current?.scrollTo?.({ y: targetIndex * rs(50), animated: false });
+      }, 30);
+      return () => {
+        if (weightScrollTimerRef.current) {
+          clearTimeout(weightScrollTimerRef.current);
+          weightScrollTimerRef.current = null;
+        }
+      };
+    }
+  }, [showModal, modalMode, weightMin, weightMax]);
+
   // Load last weight on mount
   useEffect(() => {
-    loadLastWeight();
+    void loadLastWeight();
   }, []);
 
   const loadLastWeight = async () => {
-    const lastWeight = await getLastWeight();
-    if (lastWeight) {
-      setLastWeightKg(lastWeight);
-      // Convert to current unit
-      const displayWeight = weightUnit === 'lb' ? kgToLb(lastWeight) : lastWeight;
-      setWeight(displayWeight.toString());
-      setTempWeight(displayWeight);
-    }
+    try {
+      const lastWeight = await getLastWeight();
+      if (!mountedRef.current) return;
+      if (lastWeight && Number.isFinite(lastWeight) && lastWeight > 0) {
+        setLastWeightKg(lastWeight);
+        // Convert to current unit
+        const displayWeight = weightUnitRef.current === 'lb' ? kgToLb(lastWeight) : lastWeight;
+        setWeight(displayWeight.toString());
+        setTempWeight(displayWeight);
+      }
+    } catch {}
   };
 
   // Update displayed weight when unit changes
@@ -154,33 +195,33 @@ export const CheckInCard: React.FC = () => {
   ];
 
   const getAbstinenceNote = () => {
-    if (isChineseLanguage(language)) return '🙏 禁欲完成';
+    if (isChineseLanguage(language)) return isHant ? '🙏 禁慾完成' : '🙏 禁欲完成';
     return tx(language, '🙏 Mindful Restraint Completed');
   };
 
   const getWaterNote = (waterText: string) => {
-    if (isChineseLanguage(language)) return `💧 饮水 ${waterText}`;
+    if (isChineseLanguage(language)) return `💧 ${isHant ? '飲水' : '饮水'} ${waterText}`;
     return txf(language, '💧 Water {0}', waterText);
   };
 
   const getMeditationNote = () => {
     const typeLabel = meditationType === 'cross_leg' ? t.meditationCrossLeg : t.meditationSingleLeg;
-    if (isChineseLanguage(language)) return `🧘 打坐(${typeLabel}) ${selectedMeditationTime}分钟`;
+    if (isChineseLanguage(language)) return `🧘 打坐(${typeLabel}) ${selectedMeditationTime}${isHant ? '分鐘' : '分钟'}`;
     return txf(language, '🧘 Meditation ({0}) {1}min', typeLabel, selectedMeditationTime ?? 0);
   };
 
   const getStandingNote = () => {
-    if (isChineseLanguage(language)) return `🧍 站桩 ${selectedStandingTime}分钟`;
+    if (isChineseLanguage(language)) return `🧍 ${isHant ? '站樁' : '站桩'} ${selectedStandingTime}${isHant ? '分鐘' : '分钟'}`;
     return txf(language, '🧍 Standing Qigong {0}min', selectedStandingTime ?? 0);
   };
 
   const getChantingNote = () => {
-    if (isChineseLanguage(language)) return '📿 诵经 (+10功德)';
+    if (isChineseLanguage(language)) return isHant ? '📿 誦經 (+10功德)' : '📿 诵经 (+10功德)';
     return tx(language, '📿 Mantra / Chanting (+10 Zen pts)');
   };
 
   const getListeningNote = () => {
-    if (isChineseLanguage(language)) return '🎧 听经 (+5功德)';
+    if (isChineseLanguage(language)) return isHant ? '🎧 聽經 (+5功德)' : '🎧 听经 (+5功德)';
     return tx(language, '🎧 Wisdom Audio (+5 Zen pts)');
   };
 
@@ -200,6 +241,7 @@ export const CheckInCard: React.FC = () => {
   };
 
   const startUnfreezeAnimation = () => {
+    unfreezeAnimRef.current?.stop();
     setShowUnfreezeAnimation(true);
     setUnfreezeStage('ice');
 
@@ -237,7 +279,9 @@ export const CheckInCard: React.FC = () => {
       Animated.timing(iceOpacity, { toValue: 0, duration: 50, useNativeDriver: true }),
     ]);
 
-    fullAnimation.start(() => {
+    unfreezeAnimRef.current = fullAnimation;
+    fullAnimation.start(({ finished }) => {
+      if (!finished || !mountedRef.current) return;
       // Stage 3: SHATTER! - Animate shards
       setUnfreezeStage('shattering');
 
@@ -256,7 +300,10 @@ export const CheckInCard: React.FC = () => {
         ]);
       });
 
-      Animated.parallel(shardAnimations).start(() => {
+      const shardParallel = Animated.parallel(shardAnimations);
+      unfreezeAnimRef.current = shardParallel;
+      shardParallel.start(({ finished: shardsFinished }) => {
+        if (!shardsFinished || !mountedRef.current) return;
         // Stage 4: Fire appears
         setUnfreezeStage('fire');
         const fireAppearAnimation = Animated.sequence([
@@ -267,7 +314,9 @@ export const CheckInCard: React.FC = () => {
           Animated.timing(fireOpacity, { toValue: 0, duration: 250, useNativeDriver: true }),
         ]);
 
-        fireAppearAnimation.start(() => {
+        unfreezeAnimRef.current = fireAppearAnimation;
+        fireAppearAnimation.start(({ finished: fireFinished }) => {
+          if (!fireFinished || !mountedRef.current) return;
           setShowUnfreezeAnimation(false);
         });
       });
@@ -355,104 +404,111 @@ export const CheckInCard: React.FC = () => {
     }
 
     setShowModal(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
   };
 
   const handleCheckIn = async (completed: boolean) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    const today = getLocalDateString();
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+    try {
+      const today = getLocalDateString();
 
-    const parsedWeight = parseFloat(weight.trim().replace(',', '.'));
-    if (Number.isFinite(parsedWeight) && parsedWeight > 0) {
-      let weightInKg = weightUnit === 'lb' ? lbToKg(parsedWeight) : parsedWeight;
-      if (Number.isFinite(weightInKg) && weightInKg >= 20 && weightInKg <= 350) {
-        weightInKg = Number(weightInKg.toFixed(1));
-        await addWeight(weightInKg);
-        await saveLastWeight(weightInKg);
-        setLastWeightKg(weightInKg);
+      const parsedWeight = parseFloat(weight.trim().replace(',', '.'));
+      if (Number.isFinite(parsedWeight) && parsedWeight > 0) {
+        let weightInKg = weightUnit === 'lb' ? lbToKg(parsedWeight) : parsedWeight;
+        if (Number.isFinite(weightInKg) && weightInKg >= 20 && weightInKg <= 350) {
+          weightInKg = Number(weightInKg.toFixed(1));
+          await addWeight(weightInKg);
+          await saveLastWeight(weightInKg);
+          if (mountedRef.current) setLastWeightKg(weightInKg);
+        }
       }
-    }
 
-    if (selectedWater) {
-      const todayWaterTotal = waterRecords
-        .filter(r => r.date === today)
-        .reduce((sum, r) => sum + r.amount, 0);
-      if (selectedWater > todayWaterTotal) {
-        await addWater(selectedWater - todayWaterTotal);
+      if (selectedWater) {
+        const todayWaterTotal = waterRecords
+          .filter(r => r.date === today)
+          .reduce((sum, r) => sum + r.amount, 0);
+        if (selectedWater > todayWaterTotal) {
+          await addWater(selectedWater - todayWaterTotal);
+        }
       }
-    }
 
-    // Add only missing practice deltas so rich MeditationScreen/StillMind logs (mode/scriptureId) are never wiped or double-counted
-    const additions = computeMissingPracticeAdditions({
-      today,
-      existingPractices: practiceRecords,
-      desired: {
+      // Add only missing practice deltas so rich MeditationScreen/StillMind logs (mode/scriptureId) are never wiped or double-counted
+      const additions = computeMissingPracticeAdditions({
+        today,
+        existingPractices: practiceRecords,
+        desired: {
+          meditation: isMeditation,
+          meditationMinutes: selectedMeditationTime,
+          standingMeditation: isStandingMeditation,
+          standingMeditationMinutes: selectedStandingTime,
+          scriptureChanting: isScriptureChanting,
+          scriptureListening: isScriptureListening,
+        },
+      });
+      if (additions.addMeditationDeltaMinutes > 0) {
+        await addPractice('meditation', additions.addMeditationDeltaMinutes, meditationType);
+      }
+      if (additions.addStandingDeltaMinutes > 0) {
+        await addPractice('standing_meditation', additions.addStandingDeltaMinutes);
+      }
+      if (additions.addChanting) {
+        await addPractice('scripture_chanting');
+      }
+      if (additions.addListening) {
+        await addPractice('scripture_listening');
+      }
+
+      let finalNotes = notes;
+      if (isAbstinence) {
+        finalNotes = finalNotes ? `${finalNotes}\n${getAbstinenceNote()}` : getAbstinenceNote();
+      }
+      if (selectedWater) {
+        const waterText = selectedWater >= 2500 ? '>2000ml' : `${selectedWater}ml`;
+        finalNotes = finalNotes ? `${finalNotes}\n${getWaterNote(waterText)}` : getWaterNote(waterText);
+      }
+      if (isMeditation && selectedMeditationTime) {
+        finalNotes = finalNotes ? `${finalNotes}\n${getMeditationNote()}` : getMeditationNote();
+      }
+      if (isStandingMeditation && selectedStandingTime) {
+        finalNotes = finalNotes ? `${finalNotes}\n${getStandingNote()}` : getStandingNote();
+      }
+      if (isScriptureChanting) {
+        finalNotes = finalNotes ? `${finalNotes}\n${getChantingNote()}` : getChantingNote();
+      }
+      if (isScriptureListening) {
+        finalNotes = finalNotes ? `${finalNotes}\n${getListeningNote()}` : getListeningNote();
+      }
+
+      const practicePatch: DailyCheckInPracticePatch = {
         meditation: isMeditation,
-        meditationMinutes: selectedMeditationTime,
+        meditationType: isMeditation ? meditationType : undefined,
+        meditationMinutes: isMeditation ? (selectedMeditationTime || undefined) : undefined,
         standingMeditation: isStandingMeditation,
-        standingMeditationMinutes: selectedStandingTime,
+        standingMeditationMinutes: isStandingMeditation ? (selectedStandingTime || undefined) : undefined,
         scriptureChanting: isScriptureChanting,
         scriptureListening: isScriptureListening,
-      },
-    });
-    if (additions.addMeditationDeltaMinutes > 0) {
-      await addPractice('meditation', additions.addMeditationDeltaMinutes, meditationType);
-    }
-    if (additions.addStandingDeltaMinutes > 0) {
-      await addPractice('standing_meditation', additions.addStandingDeltaMinutes);
-    }
-    if (additions.addChanting) {
-      await addPractice('scripture_chanting');
-    }
-    if (additions.addListening) {
-      await addPractice('scripture_listening');
-    }
+      };
 
-    let finalNotes = notes;
-    if (isAbstinence) {
-      finalNotes = finalNotes ? `${finalNotes}\n${getAbstinenceNote()}` : getAbstinenceNote();
-    }
-    if (selectedWater) {
-      const waterText = selectedWater >= 2500 ? '>2000ml' : `${selectedWater}ml`;
-      finalNotes = finalNotes ? `${finalNotes}\n${getWaterNote(waterText)}` : getWaterNote(waterText);
-    }
-    if (isMeditation && selectedMeditationTime) {
-      finalNotes = finalNotes ? `${finalNotes}\n${getMeditationNote()}` : getMeditationNote();
-    }
-    if (isStandingMeditation && selectedStandingTime) {
-      finalNotes = finalNotes ? `${finalNotes}\n${getStandingNote()}` : getStandingNote();
-    }
-    if (isScriptureChanting) {
-      finalNotes = finalNotes ? `${finalNotes}\n${getChantingNote()}` : getChantingNote();
-    }
-    if (isScriptureListening) {
-      finalNotes = finalNotes ? `${finalNotes}\n${getListeningNote()}` : getListeningNote();
-    }
+      await dailyCheckIn(completed, finalNotes || undefined, practicePatch);
+      if (!mountedRef.current) return;
 
-    const practicePatch: DailyCheckInPracticePatch = {
-      meditation: isMeditation,
-      meditationType: isMeditation ? meditationType : undefined,
-      meditationMinutes: isMeditation ? (selectedMeditationTime || undefined) : undefined,
-      standingMeditation: isStandingMeditation,
-      standingMeditationMinutes: isStandingMeditation ? (selectedStandingTime || undefined) : undefined,
-      scriptureChanting: isScriptureChanting,
-      scriptureListening: isScriptureListening,
-    };
+      // Check if user was in frozen state and just completed check-in
+      const wasFrozen = stats.streakInGracePeriod && completed && !hasCheckedToday;
+      if (wasFrozen) {
+        startUnfreezeAnimation();
+      }
 
-    await dailyCheckIn(completed, finalNotes || undefined, practicePatch);
-
-    // Check if user was in frozen state and just completed check-in
-    const wasFrozen = stats.streakInGracePeriod && completed && !hasCheckedToday;
-    if (wasFrozen) {
-      startUnfreezeAnimation();
+      resetForm();
+      setShowModal(false);
+    } finally {
+      submittingRef.current = false;
     }
-
-    resetForm();
-    setShowModal(false);
   };
 
   // 响应式样式
-  const styles = createResponsiveStyles();
+  const styles = useMemo(() => createResponsiveStyles(), []);
 
   // 渲染主内容（根据是否已打卡）
   const renderMainContent = () => {
@@ -489,7 +545,7 @@ export const CheckInCard: React.FC = () => {
             accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '修改打卡' : language === 'es' ? 'Editar registro' : tx(language, 'Edit Check-in')}
             style={[styles.editCheckInButton, { backgroundColor: colors.card, borderColor: colors.border }]}
             onPress={() => {
-              Haptics.selectionAsync();
+              void Haptics.selectionAsync().catch(() => {});
               openCheckInModal();
             }}
             activeOpacity={0.7}
@@ -505,14 +561,14 @@ export const CheckInCard: React.FC = () => {
     const autoPreviewParts: string[] = [];
     if (autoState.meditation) {
       autoPreviewParts.push(
-        isZh ? `打坐 ${autoState.meditationMinutes || 5}分钟` : txf(language, "Meditation {0}m", autoState.meditationMinutes || 5)
+        isZh ? `打坐 ${autoState.meditationMinutes || 5}${isHant ? '分鐘' : '分钟'}` : txf(language, "Meditation {0}m", autoState.meditationMinutes || 5)
       );
     }
     if (autoState.scriptureChanting) {
-      autoPreviewParts.push(isZh ? '诵经' : language === 'es' ? 'Canto' : tx(language, "Chanting"));
+      autoPreviewParts.push(isZh ? (isHant ? '誦經' : '诵经') : language === 'es' ? 'Canto' : tx(language, "Chanting"));
     }
     if (autoState.scriptureListening) {
-      autoPreviewParts.push(isZh ? '听经' : language === 'es' ? 'Sutra' : tx(language, "Scripture"));
+      autoPreviewParts.push(isZh ? (isHant ? '聽經' : '听经') : language === 'es' ? 'Sutra' : tx(language, "Scripture"));
     }
 
     return (
@@ -542,7 +598,7 @@ export const CheckInCard: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: '#FFFFFF' }}>
-                {`✓ ${isZh ? '已自动记录：' : language === 'es' ? 'Auto-marcado: ' : tx(language, "Auto-logged: ")}${autoPreviewParts.join(' · ')}`}
+                {`✓ ${isZh ? (isHant ? '已自動記錄：' : '已自动记录：') : language === 'es' ? 'Auto-marcado: ' : tx(language, "Auto-logged: ")}${autoPreviewParts.join(' · ')}`}
               </Text>
             </View>
           )}
@@ -636,6 +692,7 @@ export const CheckInCard: React.FC = () => {
                   <View style={styles.abstinenceRow}>
                     <Text style={[styles.abstinenceLabel, { color: colors.text }]}>🙏 {t.todaysAbstinence}</Text>
                     <Switch
+                      accessibilityLabel={t.todaysAbstinence}
                       value={isAbstinence}
                       onValueChange={setIsAbstinence}
                       trackColor={{ false: colors.divider, true: colors.primary }}
@@ -664,7 +721,7 @@ export const CheckInCard: React.FC = () => {
                         },
                       ]}
                       onPress={() => {
-                        Haptics.selectionAsync();
+                        void Haptics.selectionAsync().catch(() => {});
                         setSelectedWater(selectedWater === option.value ? null : option.value);
                       }}
                     >
@@ -698,13 +755,13 @@ export const CheckInCard: React.FC = () => {
                 >
                   <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.success }}>
                     {isZh
-                      ? `✨ 已根据今日修行（${[
+                      ? `${isHant ? '✨ 已根據今日修行（' : '✨ 已根据今日修行（'}${[
                           autoState.autoSources.includes('meditation') ? '打坐' : null,
                           autoState.autoSources.includes('still_mind') ? '7日一念不起' : null,
-                          autoState.autoSources.includes('scripture_listening') ? '听经' : null,
+                          autoState.autoSources.includes('scripture_listening') ? (isHant ? '聽經' : '听经') : null,
                         ]
                           .filter(Boolean)
-                          .join(' / ') || '修行记录'}）自动勾选`
+                          .join(' / ') || (isHant ? '修行記錄' : '修行记录')}${isHant ? '）自動勾選' : '）自动勾选'}`
                       : language === 'es'
                       ? '✨ Prácticas del día auto-marcadas automáticamente'
                       : tx(language, "✨ Auto-checked from your meditation / Still-Mind / scripture practice today")}
@@ -717,6 +774,7 @@ export const CheckInCard: React.FC = () => {
                 <View style={styles.practiceHeaderRow}>
                   <Text style={[styles.practiceLabel, { color: colors.text }]}>🧘 {t.meditation}</Text>
                   <Switch
+                    accessibilityLabel={t.meditation}
                     value={isMeditation}
                     onValueChange={setIsMeditation}
                     trackColor={{ false: colors.divider, true: colors.info }}
@@ -742,7 +800,7 @@ export const CheckInCard: React.FC = () => {
                             },
                           ]}
                           onPress={() => {
-                            Haptics.selectionAsync();
+                            void Haptics.selectionAsync().catch(() => {});
                             setMeditationType('cross_leg');
                           }}
                         >
@@ -769,7 +827,7 @@ export const CheckInCard: React.FC = () => {
                             },
                           ]}
                           onPress={() => {
-                            Haptics.selectionAsync();
+                            void Haptics.selectionAsync().catch(() => {});
                             setMeditationType('single_leg');
                           }}
                         >
@@ -801,7 +859,7 @@ export const CheckInCard: React.FC = () => {
                                 { backgroundColor: colors.info + '1F', borderColor: colors.info },
                               ]}
                               onPress={() => {
-                                Haptics.selectionAsync();
+                                void Haptics.selectionAsync().catch(() => {});
                                 setSelectedMeditationTime(null);
                               }}
                             >
@@ -831,7 +889,7 @@ export const CheckInCard: React.FC = () => {
                               },
                             ]}
                             onPress={() => {
-                              Haptics.selectionAsync();
+                              void Haptics.selectionAsync().catch(() => {});
                               setSelectedMeditationTime(selectedMeditationTime === option.value ? null : option.value);
                             }}
                           >
@@ -857,6 +915,7 @@ export const CheckInCard: React.FC = () => {
                 <View style={styles.practiceHeaderRow}>
                   <Text style={[styles.practiceLabel, { color: colors.text }]}>🧍 {t.standingMeditation}</Text>
                   <Switch
+                    accessibilityLabel={t.standingMeditation}
                     value={isStandingMeditation}
                     onValueChange={setIsStandingMeditation}
                     trackColor={{ false: colors.divider, true: colors.warning }}
@@ -882,7 +941,7 @@ export const CheckInCard: React.FC = () => {
                             },
                           ]}
                           onPress={() => {
-                            Haptics.selectionAsync();
+                            void Haptics.selectionAsync().catch(() => {});
                             setSelectedStandingTime(selectedStandingTime === option.value ? null : option.value);
                           }}
                         >
@@ -902,12 +961,17 @@ export const CheckInCard: React.FC = () => {
                 )}
               </View>
 
-              {!settings.traditionalMode && (
+              {!settings.traditionalMode && (() => {
+                const tradToggleLabel = showTraditionalOptions
+                  ? isZh ? (isHant ? '收起傳統修行項 ▴' : '收起传统修行项 ▴') : tx(language, "Hide Traditional Items ▴")
+                  : isZh ? (isHant ? '展開傳統修行項（禁慾 / 誦經 / 聽經）▾' : '展开传统修行项（禁欲 / 诵经 / 听经）▾') : tx(language, "More Traditional Practice Items ▾");
+                return (
                 <TouchableOpacity
                   accessibilityRole="button"
+                  accessibilityLabel={tradToggleLabel}
                   accessibilityState={{ expanded: showTraditionalOptions }}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     setShowTraditionalOptions(!showTraditionalOptions);
                   }}
                   style={{
@@ -920,12 +984,11 @@ export const CheckInCard: React.FC = () => {
                   }}
                 >
                   <Text style={{ fontSize: fs(12), fontWeight: '600', color: colors.primary }}>
-                    {showTraditionalOptions
-                      ? isZh ? '收起传统修行项 ▴' : tx(language, "Hide Traditional Items ▴")
-                      : isZh ? '展开传统修行项（禁欲 / 诵经 / 听经）▾' : tx(language, "More Traditional Practice Items ▾")}
+                    {tradToggleLabel}
                   </Text>
                 </TouchableOpacity>
-              )}
+                );
+              })()}
 
               {/* 诵经 Scripture Chanting */}
               {revealTraditional && (
@@ -933,6 +996,7 @@ export const CheckInCard: React.FC = () => {
                   <View style={styles.practiceHeaderRow}>
                     <Text style={[styles.practiceLabel, { color: colors.text }]}>📿 {t.scriptureChanting}</Text>
                     <Switch
+                      accessibilityLabel={t.scriptureChanting}
                       value={isScriptureChanting}
                       onValueChange={setIsScriptureChanting}
                       trackColor={{ false: colors.divider, true: colors.primary }}
@@ -951,6 +1015,7 @@ export const CheckInCard: React.FC = () => {
                   <View style={styles.practiceHeaderRow}>
                     <Text style={[styles.practiceLabel, { color: colors.text }]}>🎧 {t.scriptureListening}</Text>
                     <Switch
+                      accessibilityLabel={t.scriptureListening}
                       value={isScriptureListening}
                       onValueChange={setIsScriptureListening}
                       trackColor={{ false: colors.divider, true: colors.success }}
@@ -964,6 +1029,7 @@ export const CheckInCard: React.FC = () => {
               )}
 
               <TextInput
+                accessibilityLabel={t.addNote}
                 style={[styles.notesInput, { color: colors.text, backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
                 placeholder={t.addNote}
                 placeholderTextColor={colors.textLight}
@@ -976,15 +1042,17 @@ export const CheckInCard: React.FC = () => {
               <View style={styles.buttonRow}>
                 <TouchableOpacity
                   accessibilityRole="button"
+                  accessibilityLabel={t.notCompleted}
                   style={[styles.modalButton, styles.noButton, { backgroundColor: colors.divider }]}
-                  onPress={() => handleCheckIn(false)}
+                  onPress={() => void handleCheckIn(false)}
                 >
                   <Text style={[styles.noButtonText, { color: colors.text }]}>{t.notCompleted} 😔</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
+                  accessibilityLabel={t.completed}
                   style={[styles.modalButton, styles.yesButton, { backgroundColor: colors.success }]}
-                  onPress={() => handleCheckIn(true)}
+                  onPress={() => void handleCheckIn(true)}
                 >
                   <Text style={styles.yesButtonText}>{t.completed} 🔥</Text>
                 </TouchableOpacity>
@@ -992,10 +1060,11 @@ export const CheckInCard: React.FC = () => {
 
               <TouchableOpacity
                 accessibilityRole="button"
+                accessibilityLabel={t.cancel}
                 hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
                 style={styles.cancelButton}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   resetForm();
                   setShowModal(false);
                 }}
@@ -1013,7 +1082,7 @@ export const CheckInCard: React.FC = () => {
                     accessibilityLabel={t.cancel}
                     hitSlop={{ top: 10, bottom: 10, left: 12, right: 12 }}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       setModalMode('checkIn');
                     }}
                   >
@@ -1025,7 +1094,7 @@ export const CheckInCard: React.FC = () => {
                     accessibilityLabel={t.ok}
                     hitSlop={{ top: 10, bottom: 10, left: 12, right: 12 }}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       setWeight(tempWeight.toString());
                       setModalMode('checkIn');
                     }}
@@ -1038,6 +1107,7 @@ export const CheckInCard: React.FC = () => {
                   <View style={[styles.wheelPickerHighlight, { borderColor: colors.divider }]} />
 
                   <GestureScrollView
+                    ref={weightScrollRef}
                     style={styles.wheelPickerScroll}
                     contentContainerStyle={styles.wheelPickerContent}
                     showsVerticalScrollIndicator={false}
@@ -1064,8 +1134,9 @@ export const CheckInCard: React.FC = () => {
                           accessibilityLabel={`${value} ${weightUnit === 'lb' ? 'lb' : t.kg}`}
                           style={styles.wheelPickerItem}
                           onPress={() => {
-                            Haptics.selectionAsync();
+                            void Haptics.selectionAsync().catch(() => {});
                             setTempWeight(value);
+                            weightScrollRef.current?.scrollTo?.({ y: i * rs(50), animated: true });
                           }}
                         >
                           <Text style={[
@@ -1110,7 +1181,7 @@ export const CheckInCard: React.FC = () => {
             >
               <Animated.Text style={styles.unfreezeEmoji}>🧊</Animated.Text>
               <Animated.Text style={styles.unfreezeText}>
-                {isChineseLanguage(language) ? '冰块击碎...' : tx(language, 'Breaking...')}
+                {isChineseLanguage(language) ? (isHant ? '冰塊擊碎...' : '冰块击碎...') : tx(language, 'Breaking...')}
               </Animated.Text>
             </Animated.View>
           )}
@@ -1156,7 +1227,7 @@ export const CheckInCard: React.FC = () => {
             >
               <Animated.Text style={styles.unfreezeEmoji}>🔥</Animated.Text>
               <Animated.Text style={styles.unfreezeText}>
-                {isChineseLanguage(language) ? '火苗恢复！' : tx(language, 'Fire Restored!')}
+                {isChineseLanguage(language) ? (isHant ? '火苗恢復！' : '火苗恢复！') : tx(language, 'Fire Restored!')}
               </Animated.Text>
             </Animated.View>
           )}

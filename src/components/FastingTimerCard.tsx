@@ -60,23 +60,36 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
   const [initialized, setInitialized] = useState(false);
   const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const completingFastKeyRef = useRef<string | null>(null);
+  const mountedRef = useRef(true);
+  const busyRef = useRef(false);
 
-  useEffect(() => () => clearModalSwapTimer(modalSwapTimerRef), []);
+  useEffect(() => {
+    return () => {
+      mountedRef.current = false;
+      clearModalSwapTimer(modalSwapTimerRef);
+    };
+  }, []);
 
   // 加载免责声明同意状态和上次禁食时长
   useEffect(() => {
-    loadDisclaimerStatus();
-    loadLastDuration();
+    void loadDisclaimerStatus();
+    void loadLastDuration();
   }, []);
 
   const loadDisclaimerStatus = async () => {
-    const agreed = await getFastingDisclaimerAgreed();
-    setDisclaimerAgreed(agreed);
+    try {
+      const agreed = await getFastingDisclaimerAgreed();
+      if (mountedRef.current) setDisclaimerAgreed(Boolean(agreed));
+    } catch {}
   };
 
   const loadLastDuration = async () => {
-    const duration = await getLastFastingDuration();
-    setLastFastingDuration(duration);
+    try {
+      const duration = await getLastFastingDuration();
+      if (mountedRef.current && Number.isFinite(duration) && duration >= 14) {
+        setLastFastingDuration(duration);
+      }
+    } catch {}
   };
 
   // 更新倒计时
@@ -143,7 +156,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
         ? (Date.now() - activeFasting.startTime) / (1000 * 60 * 60)
         : (activeFasting.durationHours || 16);
       const completedHours = Number.isFinite(rawHours) ? Math.max(1, rawHours) : 16;
-      completeFastingSession();
+      void Promise.resolve(completeFastingSession()).catch(() => {});
       setInitialized(false);
       setShowPostFastMood(true);
       if (completedHours >= 8) {
@@ -154,19 +167,32 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
   }, [timeLeft, activeFasting, initialized]);
 
   const handleStartPress = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    // 检查是否已同意免责声明
-    const agreed = await getFastingDisclaimerAgreed();
-    if (agreed) {
-      setShowSetupModal(true);
-    } else {
-      setShowDisclaimerModal(true);
+    if (busyRef.current) return;
+    busyRef.current = true;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    try {
+      // 检查是否已同意免责声明
+      const agreed = await getFastingDisclaimerAgreed();
+      if (!mountedRef.current) return;
+      if (agreed) {
+        setShowSetupModal(true);
+      } else {
+        setShowDisclaimerModal(true);
+      }
+    } finally {
+      busyRef.current = false;
     }
   };
 
   const handleCancel = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    await cancelFastingSession();
+    if (busyRef.current) return;
+    busyRef.current = true;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    try {
+      await cancelFastingSession();
+    } finally {
+      busyRef.current = false;
+    }
   };
 
   const formatTime = (value: number) => {
@@ -210,14 +236,21 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
   };
 
   const handleTest5Sec = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    // 检查是否已同意免责声明
-    const agreed = await getFastingDisclaimerAgreed();
-    if (agreed) {
-      await startFastingSession(lastFastingDuration);
-    } else {
-      setPendingQuickStart(true);
-      setShowDisclaimerModal(true);
+    if (busyRef.current) return;
+    busyRef.current = true;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    try {
+      // 检查是否已同意免责声明
+      const agreed = await getFastingDisclaimerAgreed();
+      if (!mountedRef.current) return;
+      if (agreed) {
+        await startFastingSession(lastFastingDuration);
+      } else {
+        setPendingQuickStart(true);
+        setShowDisclaimerModal(true);
+      }
+    } finally {
+      busyRef.current = false;
     }
   };
 
@@ -266,13 +299,21 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
             </TouchableOpacity>
             <TouchableOpacity
               accessibilityRole="button"
+              accessibilityLabel={
+                isZh
+                  ? `${isHant ? '快速開始' : '快速开始'} ${lastFastingDuration}${isHant ? '小時' : '小时'}`
+                  : isEs
+                  ? `Inicio Rápido ${lastFastingDuration}h`
+                  : txf(language, "Quick Start {0}h", lastFastingDuration)
+              }
               style={[styles.testButton, { backgroundColor: colors.success }]}
               onPress={handleTest5Sec}
             >
-              <Text style={styles.testButtonText}>⚡ {(language === 'zh' || language === 'zh-Hant') ? `快速开始 ${lastFastingDuration}小时` : language === 'es' ? `Inicio Rápido ${lastFastingDuration}h` : txf(language, "Quick Start {0}h", lastFastingDuration)}</Text>
+              <Text style={styles.testButtonText}>⚡ {isZh ? `${isHant ? '快速開始' : '快速开始'} ${lastFastingDuration}${isHant ? '小時' : '小时'}` : isEs ? `Inicio Rápido ${lastFastingDuration}h` : txf(language, "Quick Start {0}h", lastFastingDuration)}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               accessibilityRole="button"
+              accessibilityLabel={isZh ? (isHant ? '📝 忘了打開計時？補錄已完成斷食' : '📝 忘了打开计时？补录已完成断食') : tx(language, "📝 Forgot timer? Log past fast")}
               style={{
                 marginTop: vs(8),
                 paddingVertical: vs(9),
@@ -282,12 +323,12 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                 alignItems: 'center',
               }}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setShowBackfillModal(true);
               }}
             >
               <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary }}>
-                {(language === 'zh' || language === 'zh-Hant') ? '📝 忘了打开计时？补录已完成断食' : tx(language, "📝 Forgot timer? Log past fast")}
+                {isZh ? (isHant ? '📝 忘了打開計時？補錄已完成斷食' : '📝 忘了打开计时？补录已完成断食') : tx(language, "📝 Forgot timer? Log past fast")}
               </Text>
             </TouchableOpacity>
             {showPostFastMood && (
@@ -302,21 +343,24 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                 }}
               >
                 <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text, marginBottom: vs(6) }}>
-                  {language === 'zh' || language === 'zh-Hant'
-                    ? '🪷 断食刚结束！一键记录此刻体感：'
-                    : language === 'es'
+                  {isZh
+                    ? (isHant ? '🪷 斷食剛結束！一鍵記錄此刻體感：' : '🪷 断食刚结束！一键记录此刻体感：')
+                    : isEs
                     ? '🪷 Ayuno completado. ¿Cómo te sientes?'
                     : tx(language, "🪷 Fast complete! Tap your post-fast energy:")}
                 </Text>
                 <View style={{ flexDirection: 'row', gap: rs(6) }}>
                   {[
-                    { score: 5, emoji: '✨', zh: '神清气爽', en: 'Energized', es: 'Con Energía' },
-                    { score: 4, emoji: '😌', zh: '平稳舒适', en: 'Steady', es: 'Estable' },
-                    { score: 2, emoji: '🥱', zh: '略感疲乏', en: 'Tired', es: 'Cansado' },
-                  ].map((opt) => (
+                    { score: 5, emoji: '✨', zh: '神清气爽', zhHant: '神清氣爽', en: 'Energized', es: 'Con Energía' },
+                    { score: 4, emoji: '😌', zh: '平稳舒适', zhHant: '平穩舒適', en: 'Steady', es: 'Estable' },
+                    { score: 2, emoji: '🥱', zh: '略感疲乏', zhHant: '略感疲乏', en: 'Tired', es: 'Cansado' },
+                  ].map((opt) => {
+                    const optLabel = isZh ? (isHant ? opt.zhHant : opt.zh) : isEs ? opt.es : tx(language, opt.en);
+                    return (
                     <TouchableOpacity
                       key={opt.score}
                       accessibilityRole="button"
+                      accessibilityLabel={`${opt.emoji} ${optLabel}`}
                       style={{
                         flex: 1,
                         paddingVertical: vs(7),
@@ -327,23 +371,30 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                         alignItems: 'center',
                       }}
                       onPress={async () => {
-                        Haptics.selectionAsync();
-                        await saveDailyWellness({
-                          energy: opt.score,
-                          mood: opt.score,
-                          hunger: 3,
-                          sleep: todayWellness?.sleep ?? 4,
-                          waistCm: todayWellness?.waistCm,
-                          note: todayWellness?.note,
-                        });
-                        setShowPostFastMood(false);
+                        if (busyRef.current) return;
+                        busyRef.current = true;
+                        void Haptics.selectionAsync().catch(() => {});
+                        try {
+                          await saveDailyWellness({
+                            energy: opt.score,
+                            mood: opt.score,
+                            hunger: 3,
+                            sleep: todayWellness?.sleep ?? 4,
+                            waistCm: todayWellness?.waistCm,
+                            note: todayWellness?.note,
+                          });
+                          if (mountedRef.current) setShowPostFastMood(false);
+                        } finally {
+                          busyRef.current = false;
+                        }
                       }}
                     >
                       <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text }}>
-                        {opt.emoji} {language === 'zh' || language === 'zh-Hant' ? opt.zh : language === 'es' ? opt.es : tx(language, opt.en)}
+                        {opt.emoji} {optLabel}
                       </Text>
                     </TouchableOpacity>
-                  ))}
+                    );
+                  })}
                 </View>
               </View>
             )}
@@ -363,12 +414,15 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                   />
                   <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: rs(6), marginBottom: vs(10) }}>
                     <Text style={{ fontSize: fs(11), color: colors.textSecondary, fontWeight: '600' }}>
-                      {isZh ? '补改开始：' : tx(language, "Backdate:")}
+                      {isZh ? (isHant ? '補改開始：' : '补改开始：') : tx(language, "Backdate:")}
                     </Text>
-                    {[30, 60, 120, 240].map((mins) => (
+                    {[30, 60, 120, 240].map((mins) => {
+                      const chipText = `-${mins < 60 ? `${mins}m` : `${mins / 60}h`}`;
+                      return (
                       <TouchableOpacity
                         key={mins}
                         accessibilityRole="button"
+                        accessibilityLabel={chipText}
                         style={{
                           paddingHorizontal: rs(8),
                           paddingVertical: vs(5),
@@ -378,17 +432,25 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                           borderColor: colors.border,
                         }}
                         onPress={async () => {
-                          Haptics.selectionAsync();
-                          await adjustActiveFastingStartTime(activeFasting.startTime - mins * 60000);
+                          if (busyRef.current) return;
+                          busyRef.current = true;
+                          void Haptics.selectionAsync().catch(() => {});
+                          try {
+                            await adjustActiveFastingStartTime(activeFasting.startTime - mins * 60000);
+                          } finally {
+                            busyRef.current = false;
+                          }
                         }}
                       >
                         <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary }}>
-                          -{mins < 60 ? `${mins}m` : `${mins / 60}h`}
+                          {chipText}
                         </Text>
                       </TouchableOpacity>
-                    ))}
+                      );
+                    })}
                     <TouchableOpacity
                       accessibilityRole="button"
+                      accessibilityLabel={isZh ? (isHant ? '✏️ 調整起止/時長' : '✏️ 调整起止/时长') : tx(language, "✏️ Edit Time")}
                       style={{
                         paddingHorizontal: rs(9),
                         paddingVertical: vs(5),
@@ -398,14 +460,14 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                         borderColor: colors.primary + '44',
                       }}
                       onPress={() => {
-                        Haptics.selectionAsync();
+                        void Haptics.selectionAsync().catch(() => {});
                         setDraftStartTime(activeFasting.startTime);
                         setDraftDurationHours(activeFasting.durationHours);
                         setShowEditActiveModal(true);
                       }}
                     >
                       <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
-                        {isZh ? '✏️ 调整起止/时长' : tx(language, "✏️ Edit Time")}
+                        {isZh ? (isHant ? '✏️ 調整起止/時長' : '✏️ 调整起止/时长') : tx(language, "✏️ Edit Time")}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -435,16 +497,17 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
         <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: rs(20) }}>
           <View style={{ width: '100%', maxWidth: rs(350), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }}>
             <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(10) }}>
-              {(language === 'zh' || language === 'zh-Hant') ? '补录已完成单次断食' : tx(language, "Log Completed Fast")}
+              {isZh ? (isHant ? '補錄已完成單次斷食' : '补录已完成单次断食') : tx(language, "Log Completed Fast")}
             </Text>
             <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
-              {(language === 'zh' || language === 'zh-Hant') ? '断食时长' : tx(language, "Fasting Duration")}
+              {isZh ? (isHant ? '斷食時長' : '断食时长') : tx(language, "Fasting Duration")}
             </Text>
             <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(12) }}>
               {[14, 16, 18, 20].map((h) => (
                 <TouchableOpacity
                   key={h}
                   accessibilityRole="button"
+                  accessibilityLabel={`${h}h`}
                   accessibilityState={{ selected: backfillHours === h }}
                   style={{
                     flex: 1,
@@ -454,7 +517,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                     backgroundColor: backfillHours === h ? colors.primary : colors.backgroundSecondary,
                   }}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     setBackfillHours(h);
                   }}
                 >
@@ -465,17 +528,18 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
               ))}
             </View>
             <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
-              {(language === 'zh' || language === 'zh-Hant') ? '何时结束进食/断食？' : tx(language, "Ended when?")}
+              {isZh ? (isHant ? '何時結束進食/斷食？' : '何时结束进食/断食？') : tx(language, "Ended when?")}
             </Text>
             <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(16) }}>
               {[
-                { label: (language === 'zh' || language === 'zh-Hant') ? '刚刚' : tx(language, "Now"), ago: 0 },
-                { label: (language === 'zh' || language === 'zh-Hant') ? '1小时前' : tx(language, "1h ago"), ago: 1 },
-                { label: (language === 'zh' || language === 'zh-Hant') ? '2小时前' : tx(language, "2h ago"), ago: 2 },
+                { label: isZh ? (isHant ? '剛剛' : '刚刚') : tx(language, "Now"), ago: 0 },
+                { label: isZh ? (isHant ? '1小時前' : '1小时前') : tx(language, "1h ago"), ago: 1 },
+                { label: isZh ? (isHant ? '2小時前' : '2小时前') : tx(language, "2h ago"), ago: 2 },
               ].map((opt) => (
                 <TouchableOpacity
                   key={opt.ago}
                   accessibilityRole="button"
+                  accessibilityLabel={opt.label}
                   accessibilityState={{ selected: backfillEndedHoursAgo === opt.ago }}
                   style={{
                     flex: 1,
@@ -485,7 +549,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                     backgroundColor: backfillEndedHoursAgo === opt.ago ? colors.primary : colors.backgroundSecondary,
                   }}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     setBackfillEndedHoursAgo(opt.ago);
                   }}
                 >
@@ -498,35 +562,44 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
             <View style={{ flexDirection: 'row', gap: rs(10) }}>
               <TouchableOpacity
                 accessibilityRole="button"
+                accessibilityLabel={isZh ? '取消' : tx(language, "Cancel")}
                 style={{ flex: 1, paddingVertical: vs(11), borderRadius: rs(12), backgroundColor: colors.divider, alignItems: 'center' }}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   setShowBackfillModal(false);
                 }}
               >
                 <Text style={{ fontSize: fs(14), fontWeight: '700', color: colors.text }}>
-                  {(language === 'zh' || language === 'zh-Hant') ? '取消' : tx(language, "Cancel")}
+                  {isZh ? '取消' : tx(language, "Cancel")}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
+                accessibilityLabel={isZh ? (isHant ? '確認補錄' : '确认补录') : tx(language, "Save")}
                 style={{ flex: 1, paddingVertical: vs(11), borderRadius: rs(12), backgroundColor: colors.primary, alignItems: 'center' }}
                 onPress={async () => {
-                  const endTs = Date.now() - backfillEndedHoursAgo * 3600000;
-                  const startTs = endTs - backfillHours * 3600000;
-                  await logManualFastingSession(startTs, endTs);
-                  setShowBackfillModal(false);
-                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                  Alert.alert(
-                    (language === 'zh' || language === 'zh-Hant') ? '已补录' : tx(language, "Logged"),
-                    (language === 'zh' || language === 'zh-Hant')
-                      ? `已记录 1 次 ${backfillHours} 小时轻断食。`
-                      : txf(language, "Logged a {0}h fasting session.", backfillHours)
-                  );
+                  if (busyRef.current) return;
+                  busyRef.current = true;
+                  try {
+                    const endTs = Date.now() - backfillEndedHoursAgo * 3600000;
+                    const startTs = endTs - backfillHours * 3600000;
+                    await logManualFastingSession(startTs, endTs);
+                    if (!mountedRef.current) return;
+                    setShowBackfillModal(false);
+                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                    Alert.alert(
+                      isZh ? (isHant ? '已補錄' : '已补录') : tx(language, "Logged"),
+                      isZh
+                        ? (isHant ? `已記錄 1 次 ${backfillHours} 小時輕斷食。` : `已记录 1 次 ${backfillHours} 小时轻断食。`)
+                        : txf(language, "Logged a {0}h fasting session.", backfillHours)
+                    );
+                  } finally {
+                    busyRef.current = false;
+                  }
                 }}
               >
                 <Text style={{ fontSize: fs(14), fontWeight: '700', color: '#FFF' }}>
-                  {(language === 'zh' || language === 'zh-Hant') ? '确认补录' : tx(language, "Save")}
+                  {isZh ? (isHant ? '確認補錄' : '确认补录') : tx(language, "Save")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -544,13 +617,13 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
         <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: rs(20) }}>
           <View style={{ width: '100%', maxWidth: rs(350), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }}>
             <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(10) }}>
-              {(language === 'zh' || language === 'zh-Hant') ? '✏️ 调整当前断食起止' : tx(language, "✏️ Edit Active Fast")}
+              {isZh ? (isHant ? '✏️ 調整當前斷食起止' : '✏️ 调整当前断食起止') : tx(language, "✏️ Edit Active Fast")}
             </Text>
             <Text style={{ fontSize: fs(12.5), color: colors.textSecondary, textAlign: 'center', marginBottom: vs(10) }}>
-              {`${(language === 'zh' || language === 'zh-Hant') ? '开始' : tx(language, "Start")}: ${formatFastTimestamp(draftStartTime, language === 'zh' || language === 'zh-Hant')}  →  ${(language === 'zh' || language === 'zh-Hant') ? '预计结束' : tx(language, "Target End")}: ${formatFastTimestamp(draftStartTime + draftDurationHours * 3600000, language === 'zh' || language === 'zh-Hant')}`}
+              {`${isZh ? (isHant ? '開始' : '开始') : tx(language, "Start")}: ${formatFastTimestamp(draftStartTime, isZh)}  →  ${isZh ? (isHant ? '預計結束' : '预计结束') : tx(language, "Target End")}: ${formatFastTimestamp(draftStartTime + draftDurationHours * 3600000, isZh)}`}
             </Text>
             <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
-              {(language === 'zh' || language === 'zh-Hant') ? '微调开始时间（早开 / 晚开均可）' : tx(language, "Shift Start Time")}
+              {isZh ? (isHant ? '微調開始時間（早開 / 晚開均可）' : '微调开始时间（早开 / 晚开均可）') : tx(language, "Shift Start Time")}
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), marginBottom: vs(12) }}>
               {[
@@ -566,7 +639,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                   accessibilityRole="button"
                   accessibilityLabel={step.label}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     const now = Date.now();
                     setDraftStartTime((prev) =>
                       Math.max(now - 72 * 3600000, Math.min(now - 60000, prev + step.deltaMs))
@@ -586,7 +659,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
               ))}
             </View>
             <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
-              {(language === 'zh' || language === 'zh-Hant') ? '目标断食时长' : tx(language, "Target Duration")}
+              {isZh ? (isHant ? '目標斷食時長' : '目标断食时长') : tx(language, "Target Duration")}
             </Text>
             <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), marginBottom: vs(16) }}>
               {[14, 16, 18, 20, 24].map((h) => {
@@ -598,7 +671,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                     accessibilityState={{ selected: active }}
                     accessibilityLabel={`${h}h`}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       setDraftDurationHours(h);
                     }}
                     style={{
@@ -620,27 +693,36 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
             <View style={{ flexDirection: 'row', gap: rs(10) }}>
               <TouchableOpacity
                 accessibilityRole="button"
+                accessibilityLabel={isZh ? '取消' : tx(language, "Cancel")}
                 style={{ flex: 1, paddingVertical: vs(11), borderRadius: rs(12), backgroundColor: colors.backgroundSecondary, alignItems: 'center' }}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   setShowEditActiveModal(false);
                 }}
               >
                 <Text style={{ fontSize: fs(14), fontWeight: '700', color: colors.text }}>
-                  {(language === 'zh' || language === 'zh-Hant') ? '取消' : tx(language, "Cancel")}
+                  {isZh ? '取消' : tx(language, "Cancel")}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
+                accessibilityLabel={isZh ? (isHant ? '保存調整' : '保存调整') : tx(language, "Save")}
                 style={{ flex: 1, paddingVertical: vs(11), borderRadius: rs(12), backgroundColor: colors.primary, alignItems: 'center' }}
                 onPress={async () => {
-                  await adjustActiveFastingStartTime(draftStartTime, draftDurationHours);
-                  setShowEditActiveModal(false);
-                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  if (busyRef.current) return;
+                  busyRef.current = true;
+                  try {
+                    await adjustActiveFastingStartTime(draftStartTime, draftDurationHours);
+                    if (!mountedRef.current) return;
+                    setShowEditActiveModal(false);
+                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                  } finally {
+                    busyRef.current = false;
+                  }
                 }}
               >
                 <Text style={{ fontSize: fs(14), fontWeight: '700', color: '#FFF' }}>
-                  {(language === 'zh' || language === 'zh-Hant') ? '保存调整' : tx(language, "Save")}
+                  {isZh ? (isHant ? '保存調整' : '保存调整') : tx(language, "Save")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -656,16 +738,23 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
           setPendingQuickStart(false);
         }}
         onAgree={async () => {
-          await saveFastingDisclaimerAgreed(true);
-          setDisclaimerAgreed(true);
-          setShowDisclaimerModal(false);
-          if (pendingQuickStart) {
-            // 快速开始模式
-            setPendingQuickStart(false);
-            await startFastingSession(lastFastingDuration);
-          } else {
-            // 显示时长选择（避免 iOS 双弹窗切换死锁）
-            scheduleModalSwap(modalSwapTimerRef, () => setShowSetupModal(true));
+          if (busyRef.current) return;
+          busyRef.current = true;
+          try {
+            await saveFastingDisclaimerAgreed(true);
+            if (!mountedRef.current) return;
+            setDisclaimerAgreed(true);
+            setShowDisclaimerModal(false);
+            if (pendingQuickStart) {
+              // 快速开始模式
+              setPendingQuickStart(false);
+              await startFastingSession(lastFastingDuration);
+            } else {
+              // 显示时长选择（避免 iOS 双弹窗切换死锁）
+              scheduleModalSwap(modalSwapTimerRef, () => setShowSetupModal(true));
+            }
+          } finally {
+            busyRef.current = false;
           }
         }}
         colors={colors}
@@ -676,10 +765,16 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
         visible={showSetupModal}
         onClose={() => setShowSetupModal(false)}
         onStart={async (hours) => {
-          await saveLastFastingDuration(hours);
-          setLastFastingDuration(hours);
-          await startFastingSession(hours);
-          setShowSetupModal(false);
+          if (busyRef.current) return;
+          busyRef.current = true;
+          try {
+            await saveLastFastingDuration(hours);
+            if (mountedRef.current) setLastFastingDuration(hours);
+            await startFastingSession(hours);
+            if (mountedRef.current) setShowSetupModal(false);
+          } finally {
+            busyRef.current = false;
+          }
         }}
         colors={colors}
         language={language}
@@ -727,14 +822,14 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
   });
 
   const toggleCheckbox = (key: keyof typeof checkboxes) => {
-    Haptics.selectionAsync();
+    void Haptics.selectionAsync().catch(() => {});
     const newCheckboxes = { ...checkboxes, [key]: !checkboxes[key] };
     setCheckboxes(newCheckboxes);
     setAllChecked(Object.values(newCheckboxes).every((v) => v));
   };
 
   const handleAgreeAll = () => {
-    Haptics.selectionAsync();
+    void Haptics.selectionAsync().catch(() => {});
     const allTrue = {
       healthRisk: true,
       stopImmediately: true,
@@ -746,7 +841,7 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
   };
 
   const getTerms = () => {
-    if (language === 'zh' || language === 'zh-Hant') {
+    if (language === 'zh') {
       return {
         title: '禁食免责声明与条款',
         subtitle: '开始前请仔细阅读并同意以下条款',
@@ -772,6 +867,35 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
         agree4: '如有健康疑虑，我会咨询医生',
         agreeAll: '✓ 同意全部',
         agree: '同意并继续',
+        decline: '取消',
+      };
+    }
+    if (language === 'zh-Hant') {
+      return {
+        title: '禁食免責聲明與條款',
+        subtitle: '開始前請仔細閱讀並同意以下條款',
+        section1: {
+          title: '⚠️ 健康風險',
+          content: '禁食可能不適合所有人。如果您有以下任何情況，請在禁食前諮詢醫生：\n• 孕期或哺乳期\n• 飲食失調\n• 糖尿病或血糖問題\n• 心臟疾病\n• 未滿18歲\n• 正在服用處方藥物',
+        },
+        section2: {
+          title: '🚨 身體不適立即停止',
+          content: '如果在禁食期間出現以下任何症狀，請立即停止並進食：\n• 頭暈或眼花\n• 心慌或心跳不規律\n• 極度虛弱或疲勞\n• 噁心或嘔吐\n• 胸痛\n• 昏厥',
+        },
+        section3: {
+          title: '📋 非醫療建議',
+          content: '本應用僅提供禁食記錄工具。內容不旨在替代專業醫療建議、診斷或治療。',
+        },
+        section4: {
+          title: '👨‍⚕️ 諮詢醫生',
+          content: '對於任何醫療狀況或禁食計劃相關的疑問，請務必諮詢您的醫生或其他合格的健康提供者。',
+        },
+        agree1: '我了解健康風險，確認身體狀況適合禁食',
+        agree2: '我承諾如果感到不適會立即停止禁食',
+        agree3: '我了解這不構成醫療建議',
+        agree4: '如有健康疑慮，我會諮詢醫生',
+        agreeAll: '✓ 同意全部',
+        agree: '同意並繼續',
         decline: '取消',
       };
     }
@@ -906,7 +1030,7 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
               accessibilityLabel={terms.decline}
               style={[styles.disclaimerButton, styles.declineButton, { backgroundColor: colors.backgroundSecondary }]}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 onClose();
               }}
             >
@@ -957,7 +1081,7 @@ const DisclaimerCheckbox: React.FC<{
 interface FastingSetupModalProps {
   visible: boolean;
   onClose: () => void;
-  onStart: (hours: number) => void;
+  onStart: (hours: number) => void | Promise<void>;
   colors: any;
   language: Language;
   initialHours?: number;
@@ -983,6 +1107,17 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
   const isEs = language === 'es';
   const [selectedHours, setSelectedHours] = useState(initialHours);
   const [warningAcknowledged, setWarningAcknowledged] = useState(false);
+  const startingRef = useRef(false);
+  const alertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (alertTimerRef.current) {
+        clearTimeout(alertTimerRef.current);
+        alertTimerRef.current = null;
+      }
+    };
+  }, []);
 
   // 当弹窗打开时，更新选择的时长为初始值
   useEffect(() => {
@@ -1002,12 +1137,12 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
   };
 
   const getHealthWarningText = () => {
-    if (isZh) return '请听从身体的声音。如果感到不适，请立即停止禁食。';
+    if (isZh) return isHant ? '請聽從身體的聲音。如果感到不適，請立即停止禁食。' : '请听从身体的声音。如果感到不适，请立即停止禁食。';
     return tx(language, 'Listen to your body. If you feel unwell, stop fasting immediately.');
   };
 
   const getAcknowledgeText = () => {
-    if (isZh) return '我已了解';
+    if (isZh) return isHant ? '我已了解' : '我已了解';
     return tx(language, 'I understand');
   };
 
@@ -1020,23 +1155,31 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
     cancel: isZh ? '取消' : tx(language, 'Cancel'),
   };
 
-  const handleStart = () => {
-    if (!warningAcknowledged) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    onStart(selectedHours);
-    setWarningAcknowledged(false);
+  const handleStart = async () => {
+    if (!warningAcknowledged || startingRef.current) return;
+    startingRef.current = true;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+    const hoursSnapshot = selectedHours;
+    try {
+      await onStart(hoursSnapshot);
+      setWarningAcknowledged(false);
 
-    const getSuccessTitle = () => {
-      if (isZh) return isHant ? '禁食開始！' : '禁食开始！';
-      return tx(language, 'Fasting Started!');
-    };
-    const getSuccessMessage = () => {
-      if (isZh) return `${selectedHours}小时倒计时开始，加油！`;
-      return txf(language, '{0}h countdown started. You got this!', selectedHours);
-    };
-    setTimeout(() => {
-      Alert.alert(getSuccessTitle(), getSuccessMessage());
-    }, 100);
+      const getSuccessTitle = () => {
+        if (isZh) return isHant ? '禁食開始！' : '禁食开始！';
+        return tx(language, 'Fasting Started!');
+      };
+      const getSuccessMessage = () => {
+        if (isZh) return isHant ? `${hoursSnapshot}小時倒計時開始，加油！` : `${hoursSnapshot}小时倒计时开始，加油！`;
+        return txf(language, '{0}h countdown started. You got this!', hoursSnapshot);
+      };
+      if (alertTimerRef.current) clearTimeout(alertTimerRef.current);
+      alertTimerRef.current = setTimeout(() => {
+        alertTimerRef.current = null;
+        Alert.alert(getSuccessTitle(), getSuccessMessage());
+      }, 100);
+    } finally {
+      startingRef.current = false;
+    }
   };
 
   const handleClose = () => {
@@ -1074,14 +1217,16 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
                     locked && { opacity: 0.78 },
                   ]}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     if (locked) {
                       onRequirePro(
                         isZh
-                          ? `${proto.labelZh} 高阶协议属于全享 Pro 权益（14h / 16h / 18h 永久免费）`
+                          ? (isHant
+                              ? `${proto.labelZh} 高階協議屬於全享 Pro 權益（14h / 16h / 18h 永久免費）`
+                              : `${proto.labelZh} 高阶协议属于全享 Pro 权益（14h / 16h / 18h 永久免费）`)
                           : isEs
                           ? `El protocolo ${proto.labelEs} requiere NoonFast Pro (14h/16h/18h son gratis).`
-                          : txf(language, "{0} is unlocked with NoonFast Pro (14h, 16h & 18h stay free forever).", proto.labelEn)
+                          : txf(language, "{0} is unlocked with NoonFast Pro (14h, 16h & 18h stay free forever).", tx(language, proto.labelEn))
                       );
                       return;
                     }
@@ -1123,7 +1268,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
             accessibilityLabel={getAcknowledgeText()}
             style={styles.checkboxRow}
             onPress={() => {
-              Haptics.selectionAsync();
+              void Haptics.selectionAsync().catch(() => {});
               setWarningAcknowledged(!warningAcknowledged);
             }}
           >
@@ -1139,7 +1284,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
               accessibilityLabel={t.cancel}
               style={[styles.modalButton, styles.cancelModalButton, { backgroundColor: colors.backgroundSecondary }]}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 handleClose();
               }}
             >

@@ -11406,6 +11406,45 @@ async function main() {
     );
   });
 
+  await runSection('214. Sprint 122: FastingTimerCard, SundialCompassCard & CheckInCard Concurrency, Timer/Animation Cleanup, Wheel Scroll, i18n & Haptics Hardening', () => {
+    const repoRoot = process.cwd();
+    const unguardedCount = (src: string) =>
+      src.split('\n').filter((l) => l.includes('Haptics.') && !l.includes('.catch(') && !l.trim().startsWith('import ')).length;
+
+    const timerSrc = fs.readFileSync(path.join(repoRoot, 'src/components/FastingTimerCard.tsx'), 'utf8');
+    assert.ok(
+      timerSrc.includes('busyRef') &&
+      timerSrc.includes('mountedRef') &&
+      timerSrc.includes('startingRef') &&
+      timerSrc.includes('alertTimerRef') &&
+      timerSrc.includes('tx(language, proto.labelEn)') &&
+      timerSrc.includes("'禁食免責聲明與條款'") &&
+      unguardedCount(timerSrc) === 0,
+      'FastingTimerCard.tsx missing busyRef/mountedRef/startingRef/alertTimerRef, translated proto.labelEn, zh-Hant parity, or caught haptics'
+    );
+
+    const sundialSrc = fs.readFileSync(path.join(repoRoot, 'src/components/SundialCompassCard.tsx'), 'utf8');
+    assert.ok(
+      sundialSrc.includes('updatingRef') &&
+      sundialSrc.includes('handleSelectTier(tierId)') &&
+      sundialSrc.includes('tx(language, FASTING_TIERS[recommendedTier].nameEn)') &&
+      sundialSrc.includes("'過午階梯'") &&
+      unguardedCount(sundialSrc) === 0,
+      'SundialCompassCard.tsx missing updatingRef, handleSelectTier wiring, translated recommendedTier, zh-Hant parity, or caught haptics'
+    );
+
+    const checkInSrc = fs.readFileSync(path.join(repoRoot, 'src/components/CheckInCard.tsx'), 'utf8');
+    assert.ok(
+      checkInSrc.includes('submittingRef') &&
+      checkInSrc.includes('unfreezeAnimRef') &&
+      checkInSrc.includes('weightScrollRef') &&
+      checkInSrc.includes('useMemo(() => createResponsiveStyles(), [])') &&
+      checkInSrc.includes("'冰塊擊碎...'") &&
+      unguardedCount(checkInSrc) === 0,
+      'CheckInCard.tsx missing submittingRef/unfreezeAnimRef/weightScrollRef, memoized styles, zh-Hant parity, or caught haptics'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
