@@ -13,15 +13,27 @@ struct FastingWatchView: View {
     let isHant = st.isHant
 
     TimelineView(.periodic(from: .now, by: isLuminanceReduced ? 60.0 : 1.0)) { context in
-      let phase = st.currentPhaseProgressAndRemaining(now: context.date)
-      let liveHour = Calendar.current.component(.hour, from: context.date)
-      let liveShichen = zh ? ChineseTimeHelper.shichenZh(forHour: liveHour, isHant: isHant) : ChineseTimeHelper.shichenEn(forHour: liveHour)
-      let ringColor = phase.isFasting
-        ? Color(red: 0.27, green: 0.78, blue: 0.58)
-        : Color(red: 0.92, green: 0.72, blue: 0.29)
+      timelineContent(for: context.date, st: st, zh: zh, isHant: isHant)
+    }
+  }
 
-      ScrollView {
-        VStack(spacing: 8) {
+  private func timelineContent(for date: Date, st: WatchState, zh: Bool, isHant: Bool) -> some View {
+    let phase = st.currentPhaseProgressAndRemaining(now: date)
+    let liveHour = Calendar.current.component(.hour, from: date)
+    let liveShichen = zh ? ChineseTimeHelper.shichenZh(forHour: liveHour, isHant: isHant) : ChineseTimeHelper.shichenEn(forHour: liveHour)
+    let ringColor = phase.isFasting
+      ? Color(red: 0.27, green: 0.78, blue: 0.58)
+      : Color(red: 0.92, green: 0.72, blue: 0.29)
+    let phaseTitle: String = phase.isFasting
+      ? (isHant ? "過午修行中" : (zh ? "过午修行中" : "Fasting"))
+      : (isHant ? "進食視窗" : (zh ? "进食窗口" : "Eating"))
+    let cravingCountSuffix = st.todayCravingSurvivedCount > 0 ? "(\(st.todayCravingSurvivedCount))" : ""
+    let cravingTitle: String = isHant
+      ? "護戒\(cravingCountSuffix)"
+      : (zh ? "护戒\(cravingCountSuffix)" : "Calm")
+
+    return ScrollView {
+      VStack(spacing: 8) {
           // Top Header: Shichen & Streak
           HStack(spacing: 6) {
             Text(liveShichen)
@@ -58,7 +70,7 @@ struct FastingWatchView: View {
               .animation(.easeOut(duration: 0.4), value: phase.progress)
 
             VStack(spacing: 2) {
-              Text(phase.isFasting ? (isHant ? "過午修行中" : (zh ? "过午修行中" : "Fasting")) : (isHant ? "進食視窗" : (zh ? "进食窗口" : "Eating")))
+              Text(phaseTitle)
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundColor(ringColor)
                 .minimumScaleFactor(0.75)
@@ -105,7 +117,7 @@ struct FastingWatchView: View {
               isPresented: $showEndConfirm,
               titleVisibility: .visible
             ) {
-              Button(zh ? "完成并打卡" : "Complete & Check In") {
+              Button(isHant ? "完成並打卡" : (zh ? "完成并打卡" : "Complete & Check In")) {
                 sessionManager.completeFasting()
               }
               Button(isHant ? "取消本次計時" : (zh ? "取消本次计时" : "Cancel Session"), role: .destructive) {
@@ -113,11 +125,12 @@ struct FastingWatchView: View {
               }
             }
           } else {
-            let startHours = st.targetDurationHours.isFinite ? max(12, min(48, Int(st.targetDurationHours.rounded()))) : 16
+            let startHours = st.targetDurationHours.isFinite ? Double(max(12, min(48, Int(st.targetDurationHours.rounded())))) : 16.0
+            let startHoursDisplay = Int(startHours)
             Button {
               sessionManager.startFasting(durationHours: startHours)
             } label: {
-              Label(isHant ? "開啟 \(startHours)h 過午" : (zh ? "开启 \(startHours)h 过午" : "Start \(startHours)h Fast"), systemImage: "play.fill")
+              Label(isHant ? "開啟 \(startHoursDisplay)h 過午" : (zh ? "开启 \(startHoursDisplay)h 过午" : "Start \(startHoursDisplay)h Fast"), systemImage: "play.fill")
                 .font(.footnote.weight(.semibold))
                 .minimumScaleFactor(0.75)
                 .lineLimit(1)
@@ -153,7 +166,7 @@ struct FastingWatchView: View {
               VStack(spacing: 1) {
                 Text("🛡️")
                   .font(.caption)
-                Text(isHant ? "護戒\(st.todayCravingSurvivedCount > 0 ? "(\(st.todayCravingSurvivedCount))" : "")" : (zh ? "护戒\(st.todayCravingSurvivedCount > 0 ? "(\(st.todayCravingSurvivedCount))" : "")" : "Calm"))
+                Text(cravingTitle)
                   .font(.system(size: 10, weight: .semibold))
                   .minimumScaleFactor(0.75)
                   .lineLimit(1)
@@ -197,10 +210,9 @@ struct FastingWatchView: View {
           .buttonStyle(.plain)
           .foregroundColor(.secondary)
           .padding(.top, 2)
-        }
-        .padding(.horizontal, 4)
       }
-      .background(Color.black)
+      .padding(.horizontal, 4)
     }
+    .background(Color.black)
   }
 }

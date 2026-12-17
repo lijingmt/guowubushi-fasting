@@ -23026,6 +23026,24 @@ async function main() {
     }
   );
 
+  await runSection(
+    '446. Sprint 354 — Native Compiler Fix in FastingWatchView (Double startHours & TimelineView Type Inference)',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const fwSrc = fs.readFileSync(
+        path.join(repoRoot, 'ios/GuowuWatch/FastingWatchView.swift'),
+        'utf8'
+      );
+
+      assert.ok(
+        fwSrc.includes('private func timelineContent(for date: Date, st: WatchState, zh: Bool, isHant: Bool) -> some View') &&
+          fwSrc.includes('Double(max(12, min(48, Int(st.targetDurationHours.rounded()))))') &&
+          fwSrc.includes('let startHoursDisplay = Int(startHours)') &&
+          fwSrc.includes('sessionManager.startFasting(durationHours: startHours)')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
