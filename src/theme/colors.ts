@@ -277,7 +277,9 @@ const SKIN_PALETTES: Record<ThemeSkinId, { light: Colors; dark: Colors }> = {
  * Returns the light or dark color palette for the selected Eastern aesthetic skin.
  */
 export const getThemeColors = (scheme: 'light' | 'dark', skin: ThemeSkinId = 'bamboo'): Colors => {
-  const palette = SKIN_PALETTES[skin] || SKIN_PALETTES.bamboo;
+  const palette = Object.prototype.hasOwnProperty.call(SKIN_PALETTES, skin)
+    ? SKIN_PALETTES[skin]
+    : SKIN_PALETTES.bamboo;
   return scheme === 'dark' ? palette.dark : palette.light;
 };
 

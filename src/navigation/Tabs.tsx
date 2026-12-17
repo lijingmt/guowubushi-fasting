@@ -61,6 +61,11 @@ const COMPACT_TAB_LABELS: Record<Language, TabLabels> = {
   th: { home: 'วันนี้', meditation: 'สมาธิ', meals: 'อาหาร', alchemy: 'เต๋า', explore: 'เดินทาง', settings: 'ฉัน', back: '‹ กลับ' },
 };
 
+const getCompactTabLabels = (language: Language): TabLabels =>
+  Object.prototype.hasOwnProperty.call(COMPACT_TAB_LABELS, language)
+    ? COMPACT_TAB_LABELS[language]
+    : COMPACT_TAB_LABELS.en;
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TAB_LINKING: LinkingOptions<any> = {
   prefixes: ['com.guowu.fasting://', 'exp+guowubushifasting://'],
@@ -93,7 +98,7 @@ const TabNavigator = () => {
   const pendingFriendRequests = friendRequests.length;
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
-  const tabLabels = COMPACT_TAB_LABELS[language] || COMPACT_TAB_LABELS.en;
+  const tabLabels = getCompactTabLabels(language);
   const baseHeight = rl.isCompactHeight ? 54 : 60;
   const bottomPad = Math.max(insets.bottom, Platform.OS === 'ios' ? (rl.isCompactHeight ? 8 : 18) : 10);
   const showMealsThirdTab =
@@ -221,7 +226,7 @@ const CustomStackHeader: React.FC<NativeStackHeaderProps> = ({
   const { colors, language } = useApp();
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
-  const backLabel = (COMPACT_TAB_LABELS[language] || COMPACT_TAB_LABELS.en).back;
+  const backLabel = getCompactTabLabels(language).back;
   const titleText =
     typeof options.headerTitle === 'string'
       ? options.headerTitle

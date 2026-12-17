@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -198,6 +198,16 @@ export const SettingsScreen: React.FC = () => {
   const togglingNotifRef = useRef(false);
   const savingLocalHealthRef = useRef(false);
   const savingAffiliationRef = useRef(false);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#2D6A4F';
 
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
@@ -242,7 +252,10 @@ export const SettingsScreen: React.FC = () => {
     stats.currentStreak,
     language,
   ]);
-  const currentTier = FASTING_TIERS[settings.fastingTier || 'classic'];
+  const tierKey = settings.fastingTier || 'classic';
+  const currentTier = Object.prototype.hasOwnProperty.call(FASTING_TIERS, tierKey)
+    ? FASTING_TIERS[tierKey]
+    : FASTING_TIERS.classic;
   const currentGoal = FASTING_GOALS.find((g) => g.id === (settings.fastingGoal || 'mindful_discipline')) || FASTING_GOALS[2];
   const pilgrimage = useMemo(
     () => computePilgrimageProgress(stats, settings.selectedPilgrimageRouteId),
@@ -326,6 +339,7 @@ export const SettingsScreen: React.FC = () => {
     try {
       if (value) {
         const { status } = await Notifications.requestPermissionsAsync();
+        if (!isMountedRef.current) return;
         if (status !== 'granted') {
           Alert.alert(t.permissionNeeded, t.notificationPermissionNeeded);
           return;
@@ -383,7 +397,9 @@ export const SettingsScreen: React.FC = () => {
         : isEs
         ? '\n\nPega el enlace en WhatsApp, Mensajes o cualquier app para compartir.'
         : tx(language, "\n\nPaste the link in Messages, WhatsApp, or any app to share.");
-      Alert.alert(copyMsg, openWeChatMsg);
+      if (isMountedRef.current) {
+        Alert.alert(copyMsg, openWeChatMsg);
+      }
     };
 
     Alert.alert(
@@ -528,7 +544,7 @@ export const SettingsScreen: React.FC = () => {
             setShowMyCardModal(true);
           }}
         >
-          <View style={[styles.profileSeal, { backgroundColor: colors.primary + '1A', borderColor: colors.primary }]}>
+          <View style={[styles.profileSeal, { backgroundColor: primaryHex + '1A', borderColor: colors.primary }]}>
             <Text style={[styles.profileSealText, { color: colors.primary }]}>Lv.{growthProfile.level}</Text>
           </View>
           <View style={{ flex: 1 }}>
@@ -1051,7 +1067,9 @@ export const SettingsScreen: React.FC = () => {
               void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
               try {
                 await Clipboard.setStringAsync(social.userId);
-                Alert.alert(isHant ? '已複製' : isZh ? '已复制' : tx(language, "Copied!"));
+                if (isMountedRef.current) {
+                  Alert.alert(isHant ? '已複製' : isZh ? '已复制' : tx(language, "Copied!"));
+                }
               } catch {
                 // Ignore clipboard failure
               }
@@ -1146,7 +1164,9 @@ export const SettingsScreen: React.FC = () => {
                     borderRadius: 12,
                     borderWidth: 1.5,
                     borderColor: active ? skin.swatchPrimary : colors.border,
-                    backgroundColor: active ? skin.swatchPrimary + '1A' : colors.backgroundSecondary,
+                    backgroundColor: active
+                      ? (/^#[0-9A-Fa-f]{6}$/.test(skin.swatchPrimary) ? skin.swatchPrimary : primaryHex) + '1A'
+                      : colors.backgroundSecondary,
                   }}
                 >
                   <View
@@ -1197,6 +1217,7 @@ export const SettingsScreen: React.FC = () => {
                 cloudSyncBusyRef.current = true;
                 try {
                   const res = await syncAppleHealth();
+                  if (!isMountedRef.current) return;
                   Alert.alert(
                     isHant ? 'Apple Health（僅本機分析）' : isZh ? 'Apple Health（仅本机分析）' : tx(language, "Apple Health (On-Device Only)"),
                     res.authorized
@@ -1244,7 +1265,7 @@ export const SettingsScreen: React.FC = () => {
                     void syncToICloud();
                   }
                 }}
-                trackColor={{ false: colors.divider, true: colors.primary + '80' }}
+                trackColor={{ false: colors.divider, true: primaryHex + '80' }}
                 thumbColor={settings.autoCloudSync !== false && settings.iCloudAutoSync !== false ? colors.primary : colors.textLight}
               />
             </View>
@@ -1271,9 +1292,13 @@ export const SettingsScreen: React.FC = () => {
                 cloudSyncBusyRef.current = true;
                 try {
                   const res = await syncToICloud();
-                  Alert.alert('iCloud', res.message);
+                  if (isMountedRef.current) {
+                    Alert.alert('iCloud', res.message);
+                  }
                 } catch (e) {
-                  Alert.alert('iCloud', e instanceof Error ? e.message : String(e));
+                  if (isMountedRef.current) {
+                    Alert.alert('iCloud', e instanceof Error ? e.message : String(e));
+                  }
                 } finally {
                   cloudSyncBusyRef.current = false;
                 }
@@ -1302,9 +1327,13 @@ export const SettingsScreen: React.FC = () => {
                 cloudSyncBusyRef.current = true;
                 try {
                   const res = await restoreFromICloud();
-                  Alert.alert('iCloud', res.message);
+                  if (isMountedRef.current) {
+                    Alert.alert('iCloud', res.message);
+                  }
                 } catch (e) {
-                  Alert.alert('iCloud', e instanceof Error ? e.message : String(e));
+                  if (isMountedRef.current) {
+                    Alert.alert('iCloud', e instanceof Error ? e.message : String(e));
+                  }
                 } finally {
                   cloudSyncBusyRef.current = false;
                 }
@@ -1346,7 +1375,7 @@ export const SettingsScreen: React.FC = () => {
                 paddingHorizontal: 10,
                 paddingVertical: 5,
                 borderRadius: 10,
-                backgroundColor: colors.primary + '16',
+                backgroundColor: primaryHex + '16',
               }}
             >
               <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.primary }}>
@@ -1400,6 +1429,7 @@ export const SettingsScreen: React.FC = () => {
                 cloudSyncBusyRef.current = true;
                 try {
                   const status = await getHealthConnectStatus();
+                  if (!isMountedRef.current) return;
                   if (!status.available) {
                     Alert.alert(
                       isHant ? 'Android Health Connect（僅本機）' : isZh ? 'Android Health Connect（仅本机）' : tx(language, "Android Health Connect (Local)"),
@@ -1412,6 +1442,7 @@ export const SettingsScreen: React.FC = () => {
                     return;
                   }
                   const res = await syncAppleHealth();
+                  if (!isMountedRef.current) return;
                   if (res.authorized) {
                     Alert.alert(
                       isHant ? 'Health Connect 已在本機讀取' : isZh ? 'Health Connect 已在本机读取' : tx(language, "Health Connect Synced Locally"),
@@ -1436,8 +1467,8 @@ export const SettingsScreen: React.FC = () => {
                 paddingVertical: 8,
                 borderRadius: 10,
                 borderWidth: 1,
-                borderColor: colors.primary + '40',
-                backgroundColor: colors.primary + '10',
+                borderColor: primaryHex + '40',
+                backgroundColor: primaryHex + '10',
                 alignSelf: 'flex-start',
               }}
             >
@@ -1489,8 +1520,10 @@ export const SettingsScreen: React.FC = () => {
             setIsBackupBusy(true);
             try {
               const json = await exportBackupJson();
+              if (!isMountedRef.current) return;
               void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
               await Clipboard.setStringAsync(json);
+              if (!isMountedRef.current) return;
               const fileName = `guowubushi-backup-${getLocalDateString()}.json`;
               const backupFile = new File(Paths.cache, fileName);
               backupFile.create({ overwrite: true });
@@ -1504,10 +1537,14 @@ export const SettingsScreen: React.FC = () => {
                 await Share.share({ message: json, title: fileName });
               }
             } catch (e) {
-              Alert.alert(isHant ? '匯出失敗' : isZh ? '导出失败' : tx(language, "Export Failed"), e instanceof Error ? e.message : String(e));
+              if (isMountedRef.current) {
+                Alert.alert(isHant ? '匯出失敗' : isZh ? '导出失败' : tx(language, "Export Failed"), e instanceof Error ? e.message : String(e));
+              }
             } finally {
               backupBusyRef.current = false;
-              setIsBackupBusy(false);
+              if (isMountedRef.current) {
+                setIsBackupBusy(false);
+              }
             }
           }}
         />
@@ -1520,14 +1557,19 @@ export const SettingsScreen: React.FC = () => {
             backupBusyRef.current = true;
             try {
               const json = await exportBackupJson();
+              if (!isMountedRef.current) return;
               void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
               await Clipboard.setStringAsync(json);
-              Alert.alert(
-                isHant ? '已複製備份' : isZh ? '已复制备份' : tx(language, "Backup Copied"),
-                isHant ? `共 ${json.length} 字元，可貼上到備忘錄或換機恢復。` : isZh ? `共 ${json.length} 字符，可粘贴到备忘录或换机恢复。` : txf(language, "Copied {0} chars to clipboard.", json.length)
-              );
+              if (isMountedRef.current) {
+                Alert.alert(
+                  isHant ? '已複製備份' : isZh ? '已复制备份' : tx(language, "Backup Copied"),
+                  isHant ? `共 ${json.length} 字元，可貼上到備忘錄或換機恢復。` : isZh ? `共 ${json.length} 字符，可粘贴到备忘录或换机恢复。` : txf(language, "Copied {0} chars to clipboard.", json.length)
+                );
+              }
             } catch (e) {
-              Alert.alert(isHant ? '複製失敗' : isZh ? '复制失败' : tx(language, "Copy Failed"), e instanceof Error ? e.message : String(e));
+              if (isMountedRef.current) {
+                Alert.alert(isHant ? '複製失敗' : isZh ? '复制失败' : tx(language, "Copy Failed"), e instanceof Error ? e.message : String(e));
+              }
             } finally {
               backupBusyRef.current = false;
             }
@@ -1594,7 +1636,7 @@ export const SettingsScreen: React.FC = () => {
                     borderRadius: 999,
                     borderWidth: 1,
                     borderColor: active ? colors.primary : colors.border,
-                    backgroundColor: active ? colors.primary + '18' : colors.backgroundSecondary,
+                    backgroundColor: active ? primaryHex + '18' : colors.backgroundSecondary,
                   }}
                 >
                   <Text
@@ -1671,11 +1713,17 @@ export const SettingsScreen: React.FC = () => {
           label={isHant ? '👋 重置歡迎頁' : isZh ? '👋 重置欢迎页' : tx(language, "👋 Reset Welcome")}
           value={isHant ? '重新顯示用戶協議' : isZh ? '重新显示用户协议' : tx(language, "Show welcome screen again")}
           onPress={async () => {
-            await AsyncStorage.removeItem('@guowu_terms_agreed');
-            Alert.alert(
-              isHant ? '已重置' : isZh ? '已重置' : tx(language, "Reset Complete"),
-              isHant ? '下次啟動將顯示歡迎頁面' : isZh ? '下次启动将显示欢迎页面' : tx(language, "Welcome screen will show on next launch")
-            );
+            try {
+              await AsyncStorage.removeItem('@guowu_terms_agreed');
+              if (isMountedRef.current) {
+                Alert.alert(
+                  isHant ? '已重置' : isZh ? '已重置' : tx(language, "Reset Complete"),
+                  isHant ? '下次啟動將顯示歡迎頁面' : isZh ? '下次启动将显示欢迎页面' : tx(language, "Welcome screen will show on next launch")
+                );
+              }
+            } catch {
+              // Ignore AsyncStorage remove failure
+            }
           }}
         />
       </Card>
@@ -1720,11 +1768,17 @@ export const SettingsScreen: React.FC = () => {
               label={isHant ? '👋 重置歡迎頁' : isZh ? '👋 重置欢迎页' : tx(language, "👋 Reset Welcome")}
               value={isHant ? '重新顯示用戶協議' : isZh ? '重新显示用户协议' : tx(language, "Show welcome screen again")}
               onPress={async () => {
-                await AsyncStorage.removeItem('@guowu_terms_agreed');
-                Alert.alert(
-                  isHant ? '已重置' : isZh ? '已重置' : tx(language, "Reset Complete"),
-                  isHant ? '下次啟動將顯示歡迎頁面' : isZh ? '下次启动将显示欢迎页面' : tx(language, "Welcome screen will show on next launch")
-                );
+                try {
+                  await AsyncStorage.removeItem('@guowu_terms_agreed');
+                  if (isMountedRef.current) {
+                    Alert.alert(
+                      isHant ? '已重置' : isZh ? '已重置' : tx(language, "Reset Complete"),
+                      isHant ? '下次啟動將顯示歡迎頁面' : isZh ? '下次启动将显示欢迎页面' : tx(language, "Welcome screen will show on next launch")
+                    );
+                  }
+                } catch {
+                  // Ignore AsyncStorage remove failure
+                }
               }}
             />
           </Card>
@@ -1834,7 +1888,9 @@ export const SettingsScreen: React.FC = () => {
                     onPress={async () => {
                       void Haptics.selectionAsync().catch(() => {});
                       await updateSettings({ language: lang.code as any, languageManuallySelected: true });
-                      setShowLanguagePicker(false);
+                      if (isMountedRef.current) {
+                        setShowLanguagePicker(false);
+                      }
                     }}
                   >
                     <Text style={[styles.optionText, { color: colors.text }]}>
@@ -1883,7 +1939,9 @@ export const SettingsScreen: React.FC = () => {
               onPress={async () => {
                 void Haptics.selectionAsync().catch(() => {});
                 await updateSettings({ theme: 'light' });
-                setShowThemePicker(false);
+                if (isMountedRef.current) {
+                  setShowThemePicker(false);
+                }
               }}
             >
               <Text style={[styles.optionText, { color: colors.text }]}>🌞 {t.themeLightFull}</Text>
@@ -1898,7 +1956,9 @@ export const SettingsScreen: React.FC = () => {
               onPress={async () => {
                 void Haptics.selectionAsync().catch(() => {});
                 await updateSettings({ theme: 'dark' });
-                setShowThemePicker(false);
+                if (isMountedRef.current) {
+                  setShowThemePicker(false);
+                }
               }}
             >
               <Text style={[styles.optionText, { color: colors.text }]}>🌙 {t.themeDarkFull}</Text>
@@ -1913,7 +1973,9 @@ export const SettingsScreen: React.FC = () => {
               onPress={async () => {
                 void Haptics.selectionAsync().catch(() => {});
                 await updateSettings({ theme: 'auto' });
-                setShowThemePicker(false);
+                if (isMountedRef.current) {
+                  setShowThemePicker(false);
+                }
               }}
             >
               <Text style={[styles.optionText, { color: colors.text }]}>🔄 {t.themeAutoFull}</Text>
@@ -2046,7 +2108,9 @@ export const SettingsScreen: React.FC = () => {
                                   updatedAt: Date.now(),
                                 },
                         });
-                        setShowAffiliationModal(false);
+                        if (isMountedRef.current) {
+                          setShowAffiliationModal(false);
+                        }
                       } finally {
                         savingAffiliationRef.current = false;
                       }
@@ -2191,7 +2255,9 @@ export const SettingsScreen: React.FC = () => {
                               updatedAt: Date.now(),
                             },
                           });
-                          setShowAffiliationModal(false);
+                          if (isMountedRef.current) {
+                            setShowAffiliationModal(false);
+                          }
                         } finally {
                           savingAffiliationRef.current = false;
                         }
@@ -2215,7 +2281,9 @@ export const SettingsScreen: React.FC = () => {
                           void Haptics.selectionAsync().catch(() => {});
                           try {
                             await updateSettings({ templeAffiliation: null });
-                            setShowAffiliationModal(false);
+                            if (isMountedRef.current) {
+                              setShowAffiliationModal(false);
+                            }
                           } finally {
                             savingAffiliationRef.current = false;
                           }
@@ -2277,7 +2345,9 @@ export const SettingsScreen: React.FC = () => {
                   onPress={async () => {
                     void Haptics.selectionAsync().catch(() => {});
                     await updateSettings({ fastingTier: tierId });
-                    setShowTierPicker(false);
+                    if (isMountedRef.current) {
+                      setShowTierPicker(false);
+                    }
                   }}
                 >
                   <View style={{ flex: 1 }}>
@@ -2338,7 +2408,9 @@ export const SettingsScreen: React.FC = () => {
                       fastingGoal: goal.id as FastingGoal,
                       traditionalMode: goal.traditionalMode,
                     });
-                    setShowGoalPicker(false);
+                    if (isMountedRef.current) {
+                      setShowGoalPicker(false);
+                    }
                   }}
                 >
                   <Text style={[styles.optionText, { color: colors.text }]}>
@@ -2389,7 +2461,9 @@ export const SettingsScreen: React.FC = () => {
                 void Haptics.selectionAsync().catch(() => {});
                 try {
                   const clip = await Clipboard.getStringAsync();
-                  setImportJsonText(clip || '');
+                  if (isMountedRef.current) {
+                    setImportJsonText(clip || '');
+                  }
                 } catch {
                   // Ignore clipboard failure
                 }
@@ -2461,6 +2535,7 @@ export const SettingsScreen: React.FC = () => {
                 setIsBackupBusy(true);
                 try {
                   const res = await importBackupJson(importJsonText);
+                  if (!isMountedRef.current) return;
                   Alert.alert(
                     res.success ? (isHant ? '恢復成功' : isZh ? '恢复成功' : tx(language, "Restored")) : (isHant ? '恢復失敗' : isZh ? '恢复失败' : tx(language, "Failed")),
                     res.message
@@ -2471,7 +2546,9 @@ export const SettingsScreen: React.FC = () => {
                   }
                 } finally {
                   backupBusyRef.current = false;
-                  setIsBackupBusy(false);
+                  if (isMountedRef.current) {
+                    setIsBackupBusy(false);
+                  }
                 }
               }}
             >
@@ -2605,7 +2682,9 @@ export const SettingsScreen: React.FC = () => {
                     hrvMs: parseOpt(lhHrvInput, 1, 300, true),
                     todaySteps: parseOpt(lhStepsInput, 1, 200000, true),
                   });
-                  setShowLocalHealthModal(false);
+                  if (isMountedRef.current) {
+                    setShowLocalHealthModal(false);
+                  }
                 } finally {
                   savingLocalHealthRef.current = false;
                 }
@@ -2736,7 +2815,7 @@ export const SettingsScreen: React.FC = () => {
                 accessibilityLabel={isHant ? '儲存' : isZh ? '保存' : tx(language, 'Save')}
                 style={[styles.modalButton, styles.modalButtonConfirm, { backgroundColor: colors.primary }]}
                 onPress={() => {
-                  const trimmed = nicknameInput.trim();
+                  const trimmed = nicknameInput.replace(/[\u200B-\u200D\uFEFF]/g, '').trim().slice(0, 20);
                   void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
                   social.updateNickname(trimmed);
                   if (social.userId) {

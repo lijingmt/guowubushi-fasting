@@ -167,6 +167,15 @@ const ONLINE_BROADCAST_DELAY_MS = 500;
 const SILENT_ROOM_BROADCAST_DELAY_MS = 500;
 
 export default class FastingServer implements Party.Server {
+  private static readonly FORBIDDEN_KEYS = new Set([
+    "__proto__",
+    "constructor",
+    "prototype",
+    "toString",
+    "valueOf",
+    "hasOwnProperty",
+  ]);
+
   state: ServerState = {
     leaderboard: {},
     onlineUsers: {},
@@ -196,12 +205,24 @@ export default class FastingServer implements Party.Server {
 
   constructor(readonly room: Party.Room) {}
 
+  isSafeId(value: unknown): value is string {
+    if (typeof value !== "string") return false;
+    const trimmed = value.trim();
+    return trimmed.length > 0 && trimmed.length <= 100 && !FastingServer.FORBIDDEN_KEYS.has(trimmed);
+  }
+
+  sanitizeNickname(value: unknown, fallback = ""): string {
+    if (typeof value !== "string") return fallback;
+    const cleaned = value.replace(/[\u200B-\u200D\uFEFF]/g, "").trim().substring(0, 40);
+    return cleaned || fallback;
+  }
+
   async onStart() {
     const items = await this.room.storage.list();
     for (const [key, value] of items) {
       if (key.startsWith(LEADERBOARD_KEY_PREFIX)) {
         const entry = value as LeaderboardEntry;
-        if (!entry || !entry.userId) continue;
+        if (!entry || !this.isSafeId(entry.userId)) continue;
 
         this.state.leaderboard[entry.userId] = entry;
         if (entry.nickname) {
@@ -213,13 +234,14 @@ export default class FastingServer implements Party.Server {
       if (key.startsWith(FRIEND_PAIR_KEY_PREFIX)) {
         const pair = value as FriendPair;
         if (!pair || !Array.isArray(pair.users) || pair.users.length !== 2) continue;
+        if (!this.isSafeId(pair.users[0]) || !this.isSafeId(pair.users[1])) continue;
         this.state.friendPairs[this.getPairKey(pair.users[0], pair.users[1])] = pair;
         continue;
       }
 
       if (key.startsWith(FRIEND_REQUEST_KEY_PREFIX)) {
         const request = value as FriendRequest;
-        if (!request || !request.id || !request.toUserId) continue;
+        if (!request || !request.id || !this.isSafeId(request.toUserId) || !this.isSafeId(request.fromUserId)) continue;
         if (!this.state.pendingFriendRequests[request.toUserId]) {
           this.state.pendingFriendRequests[request.toUserId] = [];
         }
@@ -234,13 +256,14 @@ export default class FastingServer implements Party.Server {
         const encouragements = value as FriendEncouragement[];
         if (!Array.isArray(encouragements)) continue;
         const userId = key.substring(FRIEND_ENCOURAGEMENT_KEY_PREFIX.length);
+        if (!this.isSafeId(userId)) continue;
         this.state.friendEncouragements[userId] = encouragements.slice(-MAX_FRIEND_ENCOURAGEMENTS_PER_USER);
         continue;
       }
 
       if (key.startsWith(USER_STATS_KEY_PREFIX)) {
         const stats = value as SharedStats;
-        if (stats && stats.userId) {
+        if (stats && this.isSafeId(stats.userId)) {
           this.state.userStats[stats.userId] = stats;
         }
         continue;
@@ -274,7 +297,13 @@ export default class FastingServer implements Party.Server {
 
       if (key.startsWith(BUDDY_CHALLENGE_KEY_PREFIX)) {
         const challenge = value as BuddyChallenge;
-        if (challenge && Array.isArray(challenge.users) && challenge.users.length === 2) {
+        if (
+          challenge &&
+          Array.isArray(challenge.users) &&
+          challenge.users.length === 2 &&
+          this.isSafeId(challenge.users[0]) &&
+          this.isSafeId(challenge.users[1])
+        ) {
           this.state.buddyChallenges[this.getPairKey(challenge.users[0], challenge.users[1])] = challenge;
         }
         continue;
@@ -284,7 +313,9 @@ export default class FastingServer implements Party.Server {
         const gifts = value as RepairCardGift[];
         if (Array.isArray(gifts)) {
           const toUserId = key.substring(REPAIR_GIFT_KEY_PREFIX.length);
-          this.state.pendingRepairCardGifts[toUserId] = gifts.slice(-MAX_REPAIR_GIFTS_PER_USER);
+          if (this.isSafeId(toUserId)) {
+            this.state.pendingRepairCardGifts[toUserId] = gifts.slice(-MAX_REPAIR_GIFTS_PER_USER);
+          }
         }
         continue;
       }
@@ -293,7 +324,7 @@ export default class FastingServer implements Party.Server {
         const counts = value as Record<string, unknown> | undefined;
         if (counts && typeof counts === "object") {
           for (const [cid, val] of Object.entries(counts)) {
-            if (CLASSIC_ID_REGEX.test(cid)) {
+            if (CLASSIC_ID_REGEX.test(cid) && !FastingServer.FORBIDDEN_KEYS.has(cid)) {
               const n = this.toNumber(val, 0);
               if (n > 0) this.state.classicHeatCounts[cid] = n;
             }
@@ -308,7 +339,7 @@ export default class FastingServer implements Party.Server {
         if (todayData && todayData.date === todayKey && todayData.counts && typeof todayData.counts === "object") {
           this.state.classicHeatTodayDate = todayKey;
           for (const [cid, val] of Object.entries(todayData.counts)) {
-            if (CLASSIC_ID_REGEX.test(cid)) {
+            if (CLASSIC_ID_REGEX.test(cid) && !FastingServer.FORBIDDEN_KEYS.has(cid)) {
               const n = this.toNumber(val, 0);
               if (n > 0) this.state.classicHeatTodayCounts[cid] = n;
             }
@@ -363,19 +394,22 @@ export default class FastingServer implements Party.Server {
           const period: LeaderboardPeriod =
             data.period === "monthly" || data.period === "yearly" ? data.period : "weekly";
           const entries = this.getLeaderboard(category, period);
-          sender.send(JSON.stringify({
-            type: "leaderboardUpdate",
-            category,
-            period,
-            entries,
-            totalParticipants: Object.keys(this.state.leaderboard).length,
-          }));
+          this.safeSend(
+            sender,
+            JSON.stringify({
+              type: "leaderboardUpdate",
+              category,
+              period,
+              entries,
+              totalParticipants: Object.keys(this.state.leaderboard).length,
+            })
+          );
           break;
         }
 
         case "removeUser": {
-          const targetUserId = typeof data.userId === "string" ? data.userId : "";
-          if (!targetUserId || this.state.connectionUsers[sender.id] !== targetUserId) {
+          const targetUserId = typeof data.userId === "string" ? data.userId.trim() : "";
+          if (!this.isSafeId(targetUserId) || this.state.connectionUsers[sender.id] !== targetUserId) {
             break;
           }
           delete this.state.leaderboard[targetUserId];
@@ -386,10 +420,10 @@ export default class FastingServer implements Party.Server {
 
         case "online": {
           const userId = typeof data.payload?.id === "string" ? data.payload.id.trim() : "";
-          if (!userId || !this.bindOrVerifySender(sender, userId)) break;
+          if (!this.isSafeId(userId) || !this.bindOrVerifySender(sender, userId)) break;
 
           this.cleanupStaleOnlineUsers();
-          const nickname = typeof data.payload?.nickname === "string" ? data.payload.nickname.substring(0, 40) : "";
+          const nickname = this.sanitizeNickname(data.payload?.nickname);
           const activity: OnlineUser["activity"] =
             data.payload?.activity === "fasting" || data.payload?.activity === "checkin"
               ? data.payload.activity
@@ -415,8 +449,8 @@ export default class FastingServer implements Party.Server {
         }
 
         case "offline": {
-          const userId = typeof data.userId === "string" ? data.userId : "";
-          if (!userId || !this.verifyBoundSender(sender, userId)) break;
+          const userId = typeof data.userId === "string" ? data.userId.trim() : "";
+          if (!this.isSafeId(userId) || !this.verifyBoundSender(sender, userId)) break;
 
           delete this.state.onlineUsers[userId];
           delete this.state.connectionUsers[sender.id];
@@ -426,8 +460,8 @@ export default class FastingServer implements Party.Server {
 
         case "updateNickname": {
           const userId = typeof data.userId === "string" ? data.userId.trim() : "";
-          const nickname = typeof data.nickname === "string" ? data.nickname.trim().substring(0, 40) : "";
-          if (!userId || !this.bindOrVerifySender(sender, userId)) break;
+          const nickname = this.sanitizeNickname(data.nickname);
+          if (!this.isSafeId(userId) || !this.bindOrVerifySender(sender, userId)) break;
 
           this.state.userNicknames[userId] = nickname;
           if (this.state.onlineUsers[userId]) {
@@ -467,7 +501,7 @@ export default class FastingServer implements Party.Server {
         case "shareStats": {
           const payload = data.payload as Partial<SharedStats> | undefined;
           const userId = typeof payload?.userId === "string" ? payload.userId.trim() : "";
-          if (!userId || !this.bindOrVerifySender(sender, userId)) break;
+          if (!this.isSafeId(userId) || !this.bindOrVerifySender(sender, userId)) break;
 
           const normalizedStats = this.normalizeSharedStats(payload);
           if (!normalizedStats) break;
@@ -482,7 +516,7 @@ export default class FastingServer implements Party.Server {
 
         case "getStats": {
           const targetUserId = typeof data.userId === "string" ? data.userId.trim() : "";
-          if (!targetUserId) break;
+          if (!this.isSafeId(targetUserId)) break;
           const stats = this.state.userStats[targetUserId];
           const lb = this.state.leaderboard[targetUserId];
           if (stats) {
@@ -525,7 +559,7 @@ export default class FastingServer implements Party.Server {
         case "friendRequest": {
           const fromUserId = typeof data.payload?.fromUserId === "string" ? data.payload.fromUserId.trim() : "";
           const toUserId = typeof data.payload?.toUserId === "string" ? data.payload.toUserId.trim() : "";
-          if (!fromUserId || !toUserId || fromUserId === toUserId) break;
+          if (!this.isSafeId(fromUserId) || !this.isSafeId(toUserId) || fromUserId === toUserId) break;
           if (!this.bindOrVerifySender(sender, fromUserId)) break;
           const pairKey = this.getPairKey(fromUserId, toUserId);
           if (this.state.friendPairs[pairKey]) break;
@@ -537,7 +571,7 @@ export default class FastingServer implements Party.Server {
           const req: FriendRequest = {
             id: Date.now().toString(36) + Math.random().toString(36).substring(2, 6),
             fromUserId,
-            fromNickname: typeof data.payload?.fromNickname === "string" ? data.payload.fromNickname.substring(0, 40) : "",
+            fromNickname: this.sanitizeNickname(data.payload?.fromNickname),
             toUserId,
             status: "pending",
             timestamp: Date.now(),
@@ -566,7 +600,7 @@ export default class FastingServer implements Party.Server {
           const toUserId = typeof data.payload?.toUserId === "string" ? data.payload.toUserId.trim() : "";
           const fromUserId = typeof data.payload?.fromUserId === "string" ? data.payload.fromUserId.trim() : "";
           const requestId = typeof data.payload?.requestId === "string" ? data.payload.requestId.trim() : "";
-          if (!toUserId || !fromUserId || !requestId) break;
+          if (!this.isSafeId(toUserId) || !this.isSafeId(fromUserId) || !requestId) break;
           if (!this.bindOrVerifySender(sender, toUserId)) break;
 
           const status: FriendRequest["status"] = data.payload?.status === "accepted" ? "accepted" : "rejected";
@@ -605,8 +639,9 @@ export default class FastingServer implements Party.Server {
         }
 
         case "getFriends": {
-          const userId = typeof data.userId === "string" ? data.userId : this.state.connectionUsers[sender.id];
-          if (!userId || !this.bindOrVerifySender(sender, userId)) break;
+          const rawUserId = typeof data.userId === "string" ? data.userId.trim() : this.state.connectionUsers[sender.id];
+          if (!this.isSafeId(rawUserId) || !this.bindOrVerifySender(sender, rawUserId)) break;
+          const userId = rawUserId;
           this.safeSend(
             sender,
             JSON.stringify({
@@ -620,7 +655,7 @@ export default class FastingServer implements Party.Server {
         case "friendEncouragement": {
           const fromUserId = typeof data.payload?.fromUserId === "string" ? data.payload.fromUserId.trim() : "";
           const toUserId = typeof data.payload?.toUserId === "string" ? data.payload.toUserId.trim() : "";
-          if (!fromUserId || !toUserId || fromUserId === toUserId) break;
+          if (!this.isSafeId(fromUserId) || !this.isSafeId(toUserId) || fromUserId === toUserId) break;
           if (!this.bindOrVerifySender(sender, fromUserId)) break;
 
           const now = Date.now();
@@ -648,9 +683,9 @@ export default class FastingServer implements Party.Server {
           const encouragement: FriendEncouragement = {
             id: Date.now().toString(36) + Math.random().toString(36).substring(2, 6),
             fromUserId,
-            fromNickname: typeof data.payload.fromNickname === "string" ? data.payload.fromNickname.substring(0, 40) : "Anonymous",
+            fromNickname: this.sanitizeNickname(data.payload.fromNickname, "Anonymous"),
             toUserId,
-            toNickname: typeof data.payload.toNickname === "string" ? data.payload.toNickname.substring(0, 40) : "Anonymous",
+            toNickname: this.sanitizeNickname(data.payload.toNickname, "Anonymous"),
             kind,
             text: typeof data.payload.text === "string" ? data.payload.text.substring(0, 100) : undefined,
             timestamp: Date.now(),
@@ -668,9 +703,9 @@ export default class FastingServer implements Party.Server {
         }
 
         case "getFriendEncouragements": {
-          const userId = typeof data.userId === "string" ? data.userId : this.state.connectionUsers[sender.id];
-          if (!userId || !this.bindOrVerifySender(sender, userId)) break;
-          this.sendFriendEncouragementHistory(sender, userId);
+          const rawUserId = typeof data.userId === "string" ? data.userId.trim() : this.state.connectionUsers[sender.id];
+          if (!this.isSafeId(rawUserId) || !this.bindOrVerifySender(sender, rawUserId)) break;
+          this.sendFriendEncouragementHistory(sender, rawUserId);
           break;
         }
 
@@ -678,7 +713,7 @@ export default class FastingServer implements Party.Server {
           const userId = typeof data.payload?.userId === "string" ? data.payload.userId.trim() : "";
           const rawGesture = data.payload?.gesture;
           if (
-            !userId ||
+            !this.isSafeId(userId) ||
             (rawGesture !== "bow" && rawGesture !== "lamp" && rawGesture !== "bell") ||
             !this.bindOrVerifySender(sender, userId)
           ) {
@@ -690,6 +725,17 @@ export default class FastingServer implements Party.Server {
           if (now - lastAt < SILENT_GESTURE_COOLDOWN_MS) {
             break;
           }
+          const gestureKeys = Object.keys(this.connectionLastGestureAt);
+          if (gestureKeys.length >= MAX_CLASSIC_THROTTLE_KEYS) {
+            for (const k of gestureKeys) {
+              if (now - this.connectionLastGestureAt[k] >= SILENT_GESTURE_COOLDOWN_MS) {
+                delete this.connectionLastGestureAt[k];
+              }
+            }
+            if (Object.keys(this.connectionLastGestureAt).length >= MAX_CLASSIC_THROTTLE_KEYS) {
+              this.connectionLastGestureAt = {};
+            }
+          }
           this.connectionLastGestureAt[sender.id] = now;
           this.ensureSilentRoomToday();
 
@@ -698,10 +744,7 @@ export default class FastingServer implements Party.Server {
           const event: SilentGestureEvent = {
             id: now.toString(36) + Math.random().toString(36).substring(2, 6),
             userId: userId.substring(0, 100),
-            nickname:
-              typeof data.payload?.nickname === "string" && data.payload.nickname.trim()
-                ? data.payload.nickname.substring(0, 40)
-                : "Anonymous",
+            nickname: this.sanitizeNickname(data.payload?.nickname, "Anonymous"),
             gesture,
             timestamp: now,
           };
@@ -718,7 +761,7 @@ export default class FastingServer implements Party.Server {
         case "startBuddyChallenge": {
           const fromUserId = typeof data.payload?.fromUserId === "string" ? data.payload.fromUserId.trim() : "";
           const toUserId = typeof data.payload?.toUserId === "string" ? data.payload.toUserId.trim() : "";
-          if (!fromUserId || !toUserId || fromUserId === toUserId) break;
+          if (!this.isSafeId(fromUserId) || !this.isSafeId(toUserId) || fromUserId === toUserId) break;
           if (!this.bindOrVerifySender(sender, fromUserId)) break;
           const pairKey = this.getPairKey(fromUserId, toUserId);
           if (!this.state.friendPairs[pairKey]) break;
@@ -728,10 +771,8 @@ export default class FastingServer implements Party.Server {
             typeof data.payload?.startDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.payload.startDate)
               ? data.payload.startDate
               : new Date().toISOString().slice(0, 10);
-          const fromNickname =
-            typeof data.payload?.fromNickname === "string" ? data.payload.fromNickname.substring(0, 40) : "";
-          const toNickname =
-            typeof data.payload?.toNickname === "string" ? data.payload.toNickname.substring(0, 40) : "";
+          const fromNickname = this.sanitizeNickname(data.payload?.fromNickname);
+          const toNickname = this.sanitizeNickname(data.payload?.toNickname);
 
           const users = [fromUserId, toUserId].sort() as [string, string];
           const challenge: BuddyChallenge = {
@@ -759,7 +800,7 @@ export default class FastingServer implements Party.Server {
           const partnerUserId =
             typeof data.payload?.partnerUserId === "string" ? data.payload.partnerUserId.trim() : "";
           const date = typeof data.payload?.date === "string" ? data.payload.date.trim() : "";
-          if (!userId || !partnerUserId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) break;
+          if (!this.isSafeId(userId) || !this.isSafeId(partnerUserId) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) break;
           if (!this.bindOrVerifySender(sender, userId)) break;
 
           const pairKey = this.getPairKey(userId, partnerUserId);
@@ -777,9 +818,11 @@ export default class FastingServer implements Party.Server {
         }
 
         case "getBuddyState": {
-          const userId = typeof data.userId === "string" ? data.userId : this.state.connectionUsers[sender.id];
-          if (!userId || !this.bindOrVerifySender(sender, userId)) break;
-          sender.send(
+          const rawUserId = typeof data.userId === "string" ? data.userId.trim() : this.state.connectionUsers[sender.id];
+          if (!this.isSafeId(rawUserId) || !this.bindOrVerifySender(sender, rawUserId)) break;
+          const userId = rawUserId;
+          this.safeSend(
+            sender,
             JSON.stringify({
               type: "buddyChallengesUpdate",
               challenges: this.getBuddyChallengesForUser(userId),
@@ -787,7 +830,7 @@ export default class FastingServer implements Party.Server {
           );
           const pendingGifts = this.state.pendingRepairCardGifts[userId] || [];
           if (pendingGifts.length > 0) {
-            sender.send(JSON.stringify({ type: "pendingRepairGifts", gifts: pendingGifts }));
+            this.safeSend(sender, JSON.stringify({ type: "pendingRepairGifts", gifts: pendingGifts }));
           }
           break;
         }
@@ -795,15 +838,14 @@ export default class FastingServer implements Party.Server {
         case "giftRepairCard": {
           const fromUserId = typeof data.payload?.fromUserId === "string" ? data.payload.fromUserId.trim() : "";
           const toUserId = typeof data.payload?.toUserId === "string" ? data.payload.toUserId.trim() : "";
-          if (!fromUserId || !toUserId || fromUserId === toUserId) break;
+          if (!this.isSafeId(fromUserId) || !this.isSafeId(toUserId) || fromUserId === toUserId) break;
           if (!this.bindOrVerifySender(sender, fromUserId)) break;
           if (!this.state.friendPairs[this.getPairKey(fromUserId, toUserId)]) break;
 
           const gift: RepairCardGift = {
             id: Date.now().toString(36) + Math.random().toString(36).substring(2, 6),
             fromUserId: fromUserId.substring(0, 100),
-            fromNickname:
-              typeof data.payload?.fromNickname === "string" ? data.payload.fromNickname.substring(0, 40) : "",
+            fromNickname: this.sanitizeNickname(data.payload?.fromNickname),
             toUserId: toUserId.substring(0, 100),
             timestamp: Date.now(),
           };
@@ -817,7 +859,7 @@ export default class FastingServer implements Party.Server {
 
         case "claimRepairCardGifts": {
           const userId = typeof data.userId === "string" ? data.userId.trim() : this.state.connectionUsers[sender.id];
-          if (!userId || !this.bindOrVerifySender(sender, userId)) break;
+          if (!this.isSafeId(userId) || !this.bindOrVerifySender(sender, userId)) break;
           delete this.state.pendingRepairCardGifts[userId];
           await this.room.storage.delete(`${REPAIR_GIFT_KEY_PREFIX}${userId}`);
           break;
@@ -957,9 +999,9 @@ export default class FastingServer implements Party.Server {
   }
 
   async recordClassicPlay(classicId: string, visitorId?: string) {
-    if (!CLASSIC_ID_REGEX.test(classicId)) return null;
+    if (!CLASSIC_ID_REGEX.test(classicId) || FastingServer.FORBIDDEN_KEYS.has(classicId)) return null;
     if (
-      !(classicId in this.state.classicHeatCounts) &&
+      !Object.prototype.hasOwnProperty.call(this.state.classicHeatCounts, classicId) &&
       Object.keys(this.state.classicHeatCounts).length >= MAX_CLASSIC_HEAT_KEYS
     ) {
       return null;
@@ -1019,6 +1061,7 @@ export default class FastingServer implements Party.Server {
   }
 
   bindOrVerifySender(connection: Party.Connection, userId: string): boolean {
+    if (!this.isSafeId(userId)) return false;
     const existing = this.state.connectionUsers[connection.id];
     if (existing) {
       return existing === userId;
@@ -1028,6 +1071,7 @@ export default class FastingServer implements Party.Server {
   }
 
   verifyBoundSender(connection: Party.Connection, userId: string): boolean {
+    if (!this.isSafeId(userId)) return false;
     const existing = this.state.connectionUsers[connection.id];
     return !existing || existing === userId;
   }
@@ -1191,12 +1235,12 @@ export default class FastingServer implements Party.Server {
   normalizeLeaderboardEntry(payload: unknown): LeaderboardEntry | null {
     if (!payload || typeof payload !== "object") return null;
     const raw = payload as Partial<LeaderboardEntry>;
-    if (!raw.userId || typeof raw.userId !== "string" || !raw.userId.trim()) return null;
+    if (!this.isSafeId(raw.userId)) return null;
 
     const now = Date.now();
     return {
       userId: raw.userId.trim().substring(0, 100),
-      nickname: typeof raw.nickname === "string" ? raw.nickname.trim().substring(0, 40) : "",
+      nickname: this.sanitizeNickname(raw.nickname),
       lastUpdate: Math.min(now + MAX_FUTURE_SKEW_MS, this.toNumber(raw.lastUpdate, now)),
       currentStreak: this.clampNumber(raw.currentStreak, 36500),
       fastingDaysThisWeek: this.clampNumber(raw.fastingDaysThisWeek, 7),
@@ -1214,7 +1258,7 @@ export default class FastingServer implements Party.Server {
   normalizeSharedStats(payload: unknown): SharedStats | null {
     if (!payload || typeof payload !== "object") return null;
     const raw = payload as Partial<SharedStats>;
-    if (!raw.userId || typeof raw.userId !== "string" || !raw.userId.trim()) return null;
+    if (!this.isSafeId(raw.userId)) return null;
 
     const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
     const MONTH_RE = /^\d{4}-\d{2}$/;
@@ -1267,7 +1311,7 @@ export default class FastingServer implements Party.Server {
     const now = Date.now();
     return {
       userId: raw.userId.trim().substring(0, 100),
-      nickname: typeof raw.nickname === "string" ? raw.nickname.trim().substring(0, 40) : "",
+      nickname: this.sanitizeNickname(raw.nickname),
       streak: this.clampNumber(raw.streak, 36500),
       totalMeditationMinutes: this.clampNumber(raw.totalMeditationMinutes, 10_000_000),
       totalMerit: this.clampNumber(raw.totalMerit, 10_000_000),

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -39,7 +39,12 @@ export const QiZhengScreen: React.FC = () => {
   const schedule = useMemo(() => getQiZheng24HourSchedule(now, origin), [now, origin]);
   const selected = schedule[selectedHour] || schedule[0];
 
-  const dialSize = Math.max(220, Math.min(rl.isDualColumn ? rl.columnWidth - 20 : rl.effectiveContentWidth - 20, 320));
+  const safeHexAlpha = (hex: string, alpha: string, fallback = '#2D6A4F'): string =>
+    `${/^#[0-9A-Fa-f]{6}$/.test(hex) ? hex : fallback}${alpha}`;
+
+  const rawWidth = rl.isDualColumn ? rl.columnWidth : rl.effectiveContentWidth;
+  const safeWidth = Number.isFinite(rawWidth) ? rawWidth : 340;
+  const dialSize = Math.max(220, Math.min(safeWidth - 20, 320));
   const cx = dialSize / 2;
   const cy = dialSize / 2;
   const outerR = dialSize * 0.41;
@@ -98,7 +103,7 @@ export const QiZhengScreen: React.FC = () => {
 
       {/* 季节与当日主曜 */}
       <View style={styles.metaRow}>
-        <View style={[styles.metaChip, { backgroundColor: colors.primary + '16' }]}>
+        <View style={[styles.metaChip, { backgroundColor: safeHexAlpha(colors.primary, '16') }]}>
           <Text style={[styles.metaChipText, { color: colors.primary }]}>
             {isZh
               ? `${selected.seasonLabelZh} · 今日主曜：${selected.dayRuler.shortZh}`
@@ -149,7 +154,7 @@ export const QiZhengScreen: React.FC = () => {
             return (
               <G key={slot.branchZh}>
                 {isSlotActive && (
-                  <Circle cx={x} cy={y} r={10} fill={colors.primary + '26'} />
+                  <Circle cx={x} cy={y} r={10} fill={safeHexAlpha(colors.primary, '26')} />
                 )}
                 <SvgText
                   x={x}
@@ -278,7 +283,7 @@ export const QiZhengScreen: React.FC = () => {
               </Text>
             </View>
           </View>
-          <View style={[styles.wangBadge, { backgroundColor: selected.wangXiang.color + '1D', borderColor: selected.wangXiang.color }]}>
+          <View style={[styles.wangBadge, { backgroundColor: safeHexAlpha(selected.wangXiang.color, '1D'), borderColor: selected.wangXiang.color }]}>
             <Text style={[styles.wangBadgeText, { color: selected.wangXiang.color }]}>
               {isZh ? `${selected.wangXiang.labelZh}相` : tx(language, selected.wangXiang.labelEn)}
             </Text>
@@ -306,7 +311,7 @@ export const QiZhengScreen: React.FC = () => {
           </Text>
         </View>
 
-        <View style={[styles.box, { backgroundColor: colors.primary + '12', borderColor: colors.primary + '30', borderWidth: 1 }]}>
+        <View style={[styles.box, { backgroundColor: safeHexAlpha(colors.primary, '12'), borderColor: safeHexAlpha(colors.primary, '30'), borderWidth: 1 }]}>
           <Text style={[styles.boxTitle, { color: colors.primary }]}>
             {isHant ? '🪷 此時順時吐納與過午調養' : isZh ? '🪷 此时顺时吐纳与过午调养' : isEs ? '🪷 Respiración y Ritmo de Ayuno' : tx(language, "🪷 Breath & Fasting Guidance")}
           </Text>
@@ -335,7 +340,7 @@ export const QiZhengScreen: React.FC = () => {
               style={[
                 styles.timelineRow,
                 {
-                  backgroundColor: isSel ? colors.primary + '16' : 'transparent',
+                  backgroundColor: isSel ? safeHexAlpha(colors.primary, '16') : 'transparent',
                   borderColor: isSel ? colors.primary : colors.divider,
                 },
               ]}
@@ -354,7 +359,7 @@ export const QiZhengScreen: React.FC = () => {
                   </Text>
                 )}
               </View>
-              <View style={[styles.miniGlyph, { backgroundColor: slot.luminary.color + '20' }]}>
+              <View style={[styles.miniGlyph, { backgroundColor: safeHexAlpha(slot.luminary.color, '20') }]}>
                 <Text style={[styles.miniGlyphText, { color: slot.luminary.color }]}>{slot.luminary.glyph}</Text>
               </View>
               <View style={styles.timelineCenter}>

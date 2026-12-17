@@ -13226,6 +13226,89 @@ async function main() {
     );
   });
 
+  await runSection('240. Sprint 148 — Prototype-Key Security, PartyKit Hardening & Navigation/Settings/QiZheng Resilience', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    // Runtime check 1: getThemeColors rejects prototype keys cleanly
+    const ctorTheme = getThemeColors('dark', 'constructor' as any);
+    const protoTheme = getThemeColors('light', '__proto__' as any);
+    assert.ok(ctorTheme && /^#[0-9A-Fa-f]{6}$/.test(ctorTheme.primary) && /^#[0-9A-Fa-f]{6}$/.test(ctorTheme.background));
+    assert.ok(protoTheme && /^#[0-9A-Fa-f]{6}$/.test(protoTheme.primary) && /^#[0-9A-Fa-f]{6}$/.test(protoTheme.background));
+
+    // Runtime check 2: FastingServer prototype-key rejection, ZWJ sanitization & safe socket send
+    const room = new MockRoom();
+    const server = new FastingServer(room as any);
+    await server.onStart();
+
+    assert.equal(await server.recordClassicPlay('constructor', 'v1'), null);
+    assert.equal(await server.recordClassicPlay('prototype', 'v1'), null);
+    assert.equal(server.getClassicHeatSnapshot().totalPlays, 0);
+
+    const badConn = new MockConnection('c-bad');
+    await server.onMessage(
+      JSON.stringify({
+        type: 'publish',
+        payload: { userId: 'constructor', nickname: 'bad', fastingDaysThisWeek: 5 },
+      }),
+      badConn as any
+    );
+    assert.equal(Object.prototype.hasOwnProperty.call(server.state.leaderboard, 'constructor'), false);
+
+    const zwConn = new MockConnection('c-zw');
+    await server.onMessage(
+      JSON.stringify({ type: 'updateNickname', userId: 'u_zw', nickname: '清\u200B风\uFEFF居士' }),
+      zwConn as any
+    );
+    assert.equal(server.state.userNicknames['u_zw'], '清风居士');
+
+    const throwingConn = {
+      id: 'c-throw',
+      send: () => {
+        throw new Error('socket closed');
+      },
+    };
+    await server.onMessage(
+      JSON.stringify({ type: 'getLeaderboard', category: 'fasting', period: 'weekly' }),
+      throwingConn as any
+    );
+    await server.onMessage(
+      JSON.stringify({ type: 'getBuddyState', userId: 'u_zw' }),
+      throwingConn as any
+    );
+
+    // Static checks
+    const tabsSrc = fs.readFileSync(path.join(repoRoot, 'src/navigation/Tabs.tsx'), 'utf8');
+    assert.ok(
+      tabsSrc.includes('getCompactTabLabels') && tabsSrc.includes('hasOwnProperty.call(COMPACT_TAB_LABELS'),
+      'Tabs.tsx missing getCompactTabLabels own-property lookup'
+    );
+
+    const qzSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/QiZhengScreen.tsx'), 'utf8');
+    assert.ok(
+      qzSrc.includes('safeHexAlpha') && qzSrc.includes('Number.isFinite(rawWidth)'),
+      'QiZhengScreen.tsx missing safeHexAlpha or finite dial width guard'
+    );
+
+    const settingsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/SettingsScreen.tsx'), 'utf8');
+    assert.ok(
+      settingsSrc.includes('isMountedRef') &&
+      settingsSrc.includes('primaryHex') &&
+      settingsSrc.includes('hasOwnProperty.call(FASTING_TIERS') &&
+      settingsSrc.includes("replace(/[\\u200B-\\u200D\\uFEFF]/g, '')") &&
+      /try\s*\{\s*await AsyncStorage\.removeItem\('@guowu_terms_agreed'\)/.test(settingsSrc),
+      'SettingsScreen.tsx missing isMountedRef, primaryHex, FASTING_TIERS own-property lookup, ZWJ strip, or AsyncStorage try/catch'
+    );
+
+    const serverSrc = fs.readFileSync(path.join(repoRoot, 'partykit/server.ts'), 'utf8');
+    assert.ok(
+      serverSrc.includes('FORBIDDEN_KEYS') &&
+      serverSrc.includes('isSafeId') &&
+      serverSrc.includes('sanitizeNickname') &&
+      !serverSrc.includes('sender.send('),
+      'partykit/server.ts missing FORBIDDEN_KEYS, isSafeId, sanitizeNickname, or still contains raw sender.send('
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
