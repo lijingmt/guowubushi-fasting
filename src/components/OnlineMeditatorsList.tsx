@@ -11,6 +11,7 @@ import {
   getAvatarVisual,
   getUserShortTag,
   isPlaceholderNickname,
+  normalizeNicknameForCompare,
   resolvePractitionerName,
   type LeaderboardDisplayRow,
 } from '../utils/leaderboardDisplay';
@@ -24,7 +25,7 @@ const ACTIVITY_ICON: Record<OnlineUser['activity'], string> = {
 };
 
 export const OnlineMeditatorsList: React.FC = () => {
-  const { colors, t, language } = useApp();
+  const { colors, t, language, isDarkMode } = useApp();
   const { userId, friends, onlineUsers, getFriendStats, leaderboardData } = useSocial();
   const navigation = useNavigation<any>();
 
@@ -49,12 +50,13 @@ export const OnlineMeditatorsList: React.FC = () => {
 
     const counts = new Map<string, number>();
     for (const item of baseList) {
-      const key = item.baseName.toLowerCase();
+      const key = normalizeNicknameForCompare(item.baseName);
       counts.set(key, (counts.get(key) || 0) + 1);
     }
 
     return baseList.map(({ user, baseName, isUnnamed }) => {
-      const isDup = (counts.get(baseName.toLowerCase()) || 0) > 1;
+      const key = normalizeNicknameForCompare(baseName);
+      const isDup = (counts.get(key) || 0) > 1;
       const disambiguator = isDup ? `#${getUserShortTag(user.id)}` : null;
       const visual = getAvatarVisual(user.id, baseName);
       return { user, baseName, isUnnamed, disambiguator, visual };
@@ -109,6 +111,9 @@ export const OnlineMeditatorsList: React.FC = () => {
   );
 
   const getElapsedTime = (startedAt: number) => {
+    if (!Number.isFinite(startedAt) || startedAt <= 0) {
+      return `<${formatMeditationDurationParts(1, language).compact}`;
+    }
     const minutes = Math.max(0, Math.floor((Date.now() - startedAt) / 60000));
     if (minutes < 1) return `<${formatMeditationDurationParts(1, language).compact}`;
     return formatMeditationDurationParts(minutes, language).compact;
@@ -116,7 +121,7 @@ export const OnlineMeditatorsList: React.FC = () => {
 
   return (
     <Card variant="compact">
-      <Text style={[styles.header, { color: colors.text }]}>
+      <Text accessibilityRole="header" style={[styles.header, { color: colors.text }]}>
         🧘 {resolvedRows.length} {t.meditatingNow}
       </Text>
       {resolvedRows.length === 0 ? (
@@ -144,7 +149,15 @@ export const OnlineMeditatorsList: React.FC = () => {
                     {item.visual.initial}
                   </Text>
                 </View>
-                <View style={[styles.onlineDot, { borderColor: colors.card }]} />
+                <View
+                  style={[
+                    styles.onlineDot,
+                    {
+                      backgroundColor: isDarkMode ? '#4ADE80' : '#22C55E',
+                      borderColor: colors.card,
+                    },
+                  ]}
+                />
               </View>
               <View style={styles.userNameWrap}>
                 <Text style={[styles.userName, { color: colors.text }]} numberOfLines={1}>
@@ -192,6 +205,7 @@ const styles = StyleSheet.create({
     fontSize: fs(14),
     fontWeight: '600',
     marginBottom: vs(8),
+    fontVariant: ['tabular-nums'],
   },
   emptyText: {
     fontSize: fs(12),
@@ -249,6 +263,7 @@ const styles = StyleSheet.create({
   elapsed: {
     fontSize: fs(11),
     marginRight: rs(5),
+    fontVariant: ['tabular-nums'],
   },
   curveHint: {
     fontSize: fs(11),

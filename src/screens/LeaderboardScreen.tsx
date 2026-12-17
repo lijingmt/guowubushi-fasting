@@ -26,6 +26,7 @@ import {
   getAdjacentPractitionerPrefetchIds,
   getAvatarVisual,
   isPlaceholderNickname,
+  normalizeNicknameForCompare,
   pickUniqueCallsignSuggestion,
   resolvePractitionerName,
   type LeaderboardDisplayRow,
@@ -45,12 +46,14 @@ interface LeaderboardRowItemProps {
   item: LeaderboardDisplayRow;
   isMe: boolean;
   isFriend: boolean;
+  isRequestSent: boolean;
   isOnline: boolean;
   onlineDotColor: string;
   valueLabel: string;
   youLabel: string;
   friendStatsLabel: string;
   addAsFriendLabel: string;
+  requestSentLabel: string;
   streakUnitLabel: string;
   colors: any;
   onAddFriend: (entry: LeaderboardEntry) => void;
@@ -63,12 +66,14 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
     item,
     isMe,
     isFriend,
+    isRequestSent,
     isOnline,
     onlineDotColor,
     valueLabel,
     youLabel,
     friendStatsLabel,
     addAsFriendLabel,
+    requestSentLabel,
     streakUnitLabel,
     colors,
     onAddFriend,
@@ -162,13 +167,23 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
             ) : (
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={`${addAsFriendLabel} ${baseName}`}
+                accessibilityLabel={isRequestSent ? `${requestSentLabel} ${baseName}` : `${addAsFriendLabel} ${baseName}`}
+                accessibilityState={{ disabled: isRequestSent }}
+                disabled={isRequestSent}
                 hitSlop={ACTION_HIT_SLOP}
-                style={[styles.actionButton, { backgroundColor: colors.success + '20' }]}
+                style={[
+                  styles.actionButton,
+                  { backgroundColor: isRequestSent ? colors.backgroundSecondary : colors.success + '20' },
+                ]}
                 onPress={() => onAddFriend(entry)}
               >
-                <Text style={[styles.actionText, { color: colors.success }]}>
-                  {addAsFriendLabel}
+                <Text
+                  style={[
+                    styles.actionText,
+                    { color: isRequestSent ? colors.textSecondary : colors.success },
+                  ]}
+                >
+                  {isRequestSent ? '✓' : addAsFriendLabel}
                 </Text>
               </TouchableOpacity>
             )}
@@ -197,6 +212,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRow, setSelectedRow] = useState<LeaderboardDisplayRow | null>(null);
   const [practitionerCardVisible, setPractitionerCardVisible] = useState(false);
+  const [sentRequestIds, setSentRequestIds] = useState<Record<string, boolean>>({});
   const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -321,15 +337,17 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
     [scope, displayRows, social.userId, friendIdSet]
   );
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const normalizedQuery = normalizeNicknameForCompare(searchQuery);
   const isSearching = normalizedQuery.length > 0;
 
   const filteredRows = useMemo(() => {
     if (!isSearching) return scopedRows;
     return scopedRows.filter((row) => {
-      const nameMatch = row.baseName.toLowerCase().includes(normalizedQuery);
-      const tagMatch = row.disambiguator ? row.disambiguator.toLowerCase().includes(normalizedQuery) : false;
-      const rawNickMatch = (row.entry.nickname || '').toLowerCase().includes(normalizedQuery);
+      const nameMatch = normalizeNicknameForCompare(row.baseName).includes(normalizedQuery);
+      const tagMatch = row.disambiguator
+        ? row.disambiguator.toLowerCase().includes(normalizedQuery)
+        : false;
+      const rawNickMatch = normalizeNicknameForCompare(row.entry.nickname || '').includes(normalizedQuery);
       return nameMatch || tagMatch || rawNickMatch;
     });
   }, [scopedRows, isSearching, normalizedQuery]);
@@ -395,10 +413,13 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
 
   const handleAddFriend = useCallback(
     (entry: LeaderboardEntry) => {
+      if (sentRequestIds[entry.userId]) return;
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setSentRequestIds((prev) => ({ ...prev, [entry.userId]: true }));
       social.sendFriendRequest(entry.userId);
       Alert.alert(t.success, t.requestSent);
     },
-    [social, t.success, t.requestSent]
+    [sentRequestIds, social, t.success, t.requestSent]
   );
 
   const handleViewFriend = useCallback(
@@ -590,12 +611,14 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         item={item}
         isMe={item.entry.userId === social.userId}
         isFriend={friendIdSet.has(item.entry.userId)}
+        isRequestSent={Boolean(sentRequestIds[item.entry.userId])}
         isOnline={onlineUserIdSet.has(item.entry.userId)}
         onlineDotColor={onlineDotColor}
         valueLabel={getEntryValue(item.entry)}
         youLabel={t.you}
         friendStatsLabel={t.friendStats}
         addAsFriendLabel={t.addAsFriend}
+        requestSentLabel={t.requestSent}
         streakUnitLabel={ui.streakUnit}
         colors={colors}
         onAddFriend={handleAddFriend}

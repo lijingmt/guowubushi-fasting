@@ -9633,6 +9633,29 @@ async function main() {
     );
   });
 
+  await runSection('175. Sprint 83: OnlineMeditators Visual-Clone Disambiguation + Leaderboard Sent-Request Feedback & Normalized Search', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const omSrc = fs.readFileSync(path.join(repoRoot, 'src/components/OnlineMeditatorsList.tsx'), 'utf8');
+    assert.ok(
+      omSrc.includes('normalizeNicknameForCompare(item.baseName)') &&
+      omSrc.includes('!Number.isFinite(startedAt)') &&
+      omSrc.includes("isDarkMode ? '#4ADE80' : '#22C55E'") &&
+      omSrc.includes('accessibilityRole="header"') &&
+      omSrc.includes("fontVariant: ['tabular-nums']"),
+      'OnlineMeditatorsList.tsx missing visual-clone disambiguation, finite startedAt guard, dark-mode green dot, or tabular-nums/header a11y'
+    );
+
+    const lbSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+    assert.ok(
+      lbSrc.includes('const [sentRequestIds, setSentRequestIds]') &&
+      lbSrc.includes('accessibilityState={{ disabled: isRequestSent }}') &&
+      lbSrc.includes('normalizeNicknameForCompare(searchQuery)') &&
+      lbSrc.includes('normalizeNicknameForCompare(row.baseName).includes(normalizedQuery)'),
+      'LeaderboardScreen.tsx missing sentRequestIds disabled feedback or normalized search'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
