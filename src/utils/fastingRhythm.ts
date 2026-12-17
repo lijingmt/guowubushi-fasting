@@ -293,29 +293,35 @@ export function getSundialRhythmState(
 ): SundialRhythmState {
   const safeNow = now instanceof Date && Number.isFinite(now.getTime()) ? now : new Date();
   const baseTier = FASTING_TIERS[tierId] || FASTING_TIERS.classic;
+  const rawCutoff = customWindow?.cutoffHour;
+  const rawFasting = customWindow?.fastingHours;
+  const customCutoff =
+    typeof rawCutoff === 'number' && Number.isFinite(rawCutoff) ? Math.round(rawCutoff) : undefined;
+  const customFasting =
+    typeof rawFasting === 'number' && Number.isFinite(rawFasting) ? Math.round(rawFasting) : undefined;
   const hasCustom =
-    typeof customWindow?.cutoffHour === 'number' &&
-    customWindow.cutoffHour >= 11 &&
-    customWindow.cutoffHour <= 20 &&
-    typeof customWindow?.fastingHours === 'number' &&
-    customWindow.fastingHours >= 12 &&
-    customWindow.fastingHours <= 23;
+    customCutoff !== undefined &&
+    customCutoff >= 11 &&
+    customCutoff <= 20 &&
+    customFasting !== undefined &&
+    customFasting >= 12 &&
+    customFasting <= 23;
   const tier: FastingTierMeta = hasCustom
     ? {
         ...baseTier,
-        cutoffHour: customWindow!.cutoffHour!,
-        fastingHours: customWindow!.fastingHours!,
-        eatingHours: 24 - customWindow!.fastingHours!,
-        ratio: `${customWindow!.fastingHours!}:${24 - customWindow!.fastingHours!}`,
-        windowZh: `${String(customWindow!.cutoffHour!).padStart(2, '0')}:00 止食`,
+        cutoffHour: customCutoff!,
+        fastingHours: customFasting!,
+        eatingHours: 24 - customFasting!,
+        ratio: `${customFasting!}:${24 - customFasting!}`,
+        windowZh: `${String(customCutoff!).padStart(2, '0')}:00 止食`,
         windowEn: `Finish by ${
-          customWindow!.cutoffHour! > 12
-            ? `${customWindow!.cutoffHour! - 12}:00 PM`
-            : customWindow!.cutoffHour! === 12
+          customCutoff! > 12
+            ? `${customCutoff! - 12}:00 PM`
+            : customCutoff! === 12
             ? '12:00 PM'
-            : `${customWindow!.cutoffHour!}:00 AM`
+            : `${customCutoff!}:00 AM`
         }`,
-        windowEs: `Hasta las ${String(customWindow!.cutoffHour!).padStart(2, '0')}:00`,
+        windowEs: `Hasta las ${String(customCutoff!).padStart(2, '0')}:00`,
       }
     : baseTier;
   const shichen = getChineseShichen(safeNow.getHours());
@@ -435,8 +441,9 @@ export function getEffectiveDaySchedule(
     'fastingTier' | 'weeklySchedule' | 'pausePass' | 'cyclePauseActive' | 'cyclePauseUntilDate'
   >
 ): EffectiveDaySchedule {
+  const safeDate = date instanceof Date && Number.isFinite(date.getTime()) ? date : new Date();
   const fallbackTier: FastingTier = settings.fastingTier || 'classic';
-  const dateStr = getLocalDateString(date);
+  const dateStr = getLocalDateString(safeDate);
 
   if (
     settings.cyclePauseActive &&
@@ -466,7 +473,7 @@ export function getEffectiveDaySchedule(
     };
   }
 
-  const weekday = date.getDay();
+  const weekday = safeDate.getDay();
   const scheduled = settings.weeklySchedule?.[weekday];
   if (scheduled === 'rest') {
     return { status: 'rest', tierId: fallbackTier };
@@ -490,13 +497,15 @@ export function getProtectedDates(
   lookbackDays: number = 400
 ): string[] {
   const protectedSet = new Set<string>();
-  const startBoundary = addLocalDays(referenceToday, -Math.max(1, lookbackDays));
+  const safeRefToday = isValidDateString(referenceToday) ? referenceToday : getLocalDateString();
+  const safeLookback = Number.isFinite(lookbackDays) ? Math.max(1, Math.min(730, Math.floor(lookbackDays))) : 400;
+  const startBoundary = addLocalDays(safeRefToday, -safeLookback);
 
   if (
     settings.cyclePauseActive &&
     isValidDateString(settings.cyclePauseUntilDate || '')
   ) {
-    const cap = settings.cyclePauseUntilDate! > referenceToday ? referenceToday : settings.cyclePauseUntilDate!;
+    const cap = settings.cyclePauseUntilDate! > safeRefToday ? safeRefToday : settings.cyclePauseUntilDate!;
     let cur = addLocalDays(settings.cyclePauseUntilDate!, -6);
     if (cur < startBoundary) cur = startBoundary;
     let guard = 0;
@@ -516,7 +525,7 @@ export function getProtectedDates(
     pausePass.startDate <= pausePass.endDate
   ) {
     let cur = pausePass.startDate < startBoundary ? startBoundary : pausePass.startDate;
-    const cap = pausePass.endDate > referenceToday ? referenceToday : pausePass.endDate;
+    const cap = pausePass.endDate > safeRefToday ? safeRefToday : pausePass.endDate;
     let guard = 0;
     while (cur <= cap && guard < 420) {
       protectedSet.add(cur);
@@ -533,8 +542,8 @@ export function getProtectedDates(
         .map(([k]) => Number(k))
     );
     if (restWeekdays.size > 0) {
-      for (let i = 0; i <= lookbackDays; i++) {
-        const dStr = addLocalDays(referenceToday, -i);
+      for (let i = 0; i <= safeLookback; i++) {
+        const dStr = addLocalDays(safeRefToday, -i);
         const day = parseLocalDate(dStr).getDay();
         if (restWeekdays.has(day)) {
           protectedSet.add(dStr);
@@ -703,12 +712,16 @@ export function computeFastingMilestoneTriggers(
   durationHours: number,
   nowMs: number = Date.now()
 ): FastingMilestoneTrigger[] {
+  if (!Number.isFinite(startTimeMs) || !Number.isFinite(durationHours) || durationHours <= 0) {
+    return [];
+  }
+  const safeNow = Number.isFinite(nowMs) ? nowMs : Date.now();
   const milestones: Array<12 | 16> = [12, 16];
   const out: FastingMilestoneTrigger[] = [];
   for (const hrs of milestones) {
     if (durationHours > hrs) {
       const triggerAtMs = startTimeMs + hrs * 3600_000;
-      if (triggerAtMs > nowMs + 5000) {
+      if (triggerAtMs > safeNow + 5000) {
         out.push({ hours: hrs, triggerAtMs });
       }
     }
@@ -830,7 +843,7 @@ export interface MealQualityScoreResult {
  * Scores a meal's fasting-friendliness from nutrient & clean-eating tags (A/B/C).
  */
 export function computeMealQualityScore(tags?: readonly MealQualityTag[]): MealQualityScoreResult {
-  const uniqueTags = Array.from(new Set(tags || []));
+  const uniqueTags = Array.isArray(tags) ? Array.from(new Set(tags)) : [];
   let score = 60;
   for (const tagId of uniqueTags) {
     const meta = MEAL_QUALITY_TAG_META.find((m) => m.id === tagId);

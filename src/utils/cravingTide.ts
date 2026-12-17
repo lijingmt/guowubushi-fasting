@@ -59,7 +59,11 @@ export function analyzeCravingTide(events: CravingEvent[]): CravingTideAnalysis 
     };
   });
 
-  if (!events || events.length === 0) {
+  const safeEvents = Array.isArray(events)
+    ? events.filter((ev): ev is CravingEvent => Boolean(ev) && typeof ev === 'object')
+    : [];
+
+  if (safeEvents.length === 0) {
     return {
       totalEvents: 0,
       survivedCount: 0,
@@ -82,7 +86,7 @@ export function analyzeCravingTide(events: CravingEvent[]): CravingTideAnalysis 
   };
   let survivedCount = 0;
 
-  for (const ev of events) {
+  for (const ev of safeEvents) {
     const safeHour = Number.isFinite(ev.hour) ? ((Math.floor(ev.hour) % 24) + 24) % 24 : 20;
     const sc = getChineseShichen(safeHour);
     const idx =
@@ -103,7 +107,7 @@ export function analyzeCravingTide(events: CravingEvent[]): CravingTideAnalysis 
     }
   }
 
-  const totalEvents = events.length;
+  const totalEvents = safeEvents.length;
   const survivalRatePct = Math.round((survivedCount / totalEvents) * 100);
 
   let peakBucket: ShichenTideBucket | null = null;

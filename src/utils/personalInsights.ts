@@ -44,6 +44,12 @@ function dayDiff(dateA: string, dateB: string): number {
   return Number.isFinite(delta) ? delta : 0;
 }
 
+const safeScore1To5 = (v: unknown): number =>
+  typeof v === 'number' && Number.isFinite(v) && v >= 1 && v <= 5 ? v : 3;
+
+const safeNonNegInt = (v: unknown): number =>
+  typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+
 /**
  * Generates cross-metric single-sentence insights from local fasting, wellness,
  * craving, meditation, and weight logs, including automatic >=5-day plateau detection.
@@ -61,12 +67,13 @@ export function generatePersonalInsights(input: {
 }): PersonalInsightsReport {
   const insights: PersonalInsightCard[] = [];
 
+  const safeCheckIns = Array.isArray(input.checkInRecords) ? input.checkInRecords : [];
   const checkInSuccessSet = new Set(
-    (input.checkInRecords || []).filter((c) => c.completed).map((c) => c.date)
+    safeCheckIns.filter((c) => Boolean(c) && c.completed && typeof c.date === 'string').map((c) => c.date)
   );
 
   // 1. Free Card: Fasting x Energy / Sleep Attribution
-  const wellness = input.wellnessRecords || [];
+  const wellness = Array.isArray(input.wellnessRecords) ? input.wellnessRecords : [];
   let fastWellnessCount = 0;
   let fastEnergySum = 0;
   let fastSleepSum = 0;
@@ -74,13 +81,16 @@ export function generatePersonalInsights(input: {
   let nonFastEnergySum = 0;
 
   for (const w of wellness) {
+    if (!w || typeof w.date !== 'string') continue;
+    const energy = safeScore1To5(w.energy);
+    const sleep = safeScore1To5(w.sleep);
     if (checkInSuccessSet.has(w.date)) {
       fastWellnessCount += 1;
-      fastEnergySum += w.energy || 3;
-      fastSleepSum += w.sleep || 3;
+      fastEnergySum += energy;
+      fastSleepSum += sleep;
     } else {
       nonFastWellnessCount += 1;
-      nonFastEnergySum += w.energy || 3;
+      nonFastEnergySum += energy;
     }
   }
 
@@ -137,8 +147,8 @@ export function generatePersonalInsights(input: {
   }
 
   // 2. Pro Card: Craving Peak & Meditation Survival
-  const tide = analyzeCravingTide(input.cravingEvents || []);
-  const practiceCount = (input.practiceRecords || []).length;
+  const tide = analyzeCravingTide(Array.isArray(input.cravingEvents) ? input.cravingEvents : []);
+  const practiceCount = Array.isArray(input.practiceRecords) ? input.practiceRecords.length : 0;
   insights.push({
     id: 'craving_meditation',
     category: 'craving',
@@ -166,8 +176,17 @@ export function generatePersonalInsights(input: {
   });
 
   // 3. Pro Card: 14-Day Weight Trend & Plateau Detector (>= 5 days within <= 0.4 kg spread)
-  const sortedWeights = [...(input.weightRecords || [])]
-    .filter((w) => typeof w.weight === 'number' && Number.isFinite(w.weight) && w.weight > 0)
+  const safeWeightsInput = Array.isArray(input.weightRecords) ? input.weightRecords : [];
+  const sortedWeights = [...safeWeightsInput]
+    .filter(
+      (w) =>
+        Boolean(w) &&
+        typeof w.date === 'string' &&
+        w.date.length >= 8 &&
+        typeof w.weight === 'number' &&
+        Number.isFinite(w.weight) &&
+        w.weight > 0
+    )
     .sort((a, b) => a.date.localeCompare(b.date));
   let plateauDetected = false;
   let plateauDays = 0;
@@ -234,8 +253,9 @@ export function generatePersonalInsights(input: {
 
   // 4. Pro Card: Consistency & Pause-Pass Protection
   const completedCount = checkInSuccessSet.size;
-  const sessionsCount = (input.fastingSessions || []).length;
-  const pauseUsed = input.pausePassesUsed || 0;
+  const sessionsCount = Array.isArray(input.fastingSessions) ? input.fastingSessions.length : 0;
+  const safeStreak = safeNonNegInt(input.currentStreak);
+  const pauseUsed = safeNonNegInt(input.pausePassesUsed);
   insights.push({
     id: 'consistency_rhythm',
     category: 'consistency',
@@ -244,22 +264,22 @@ export function generatePersonalInsights(input: {
     badgeZh: '节律护航',
     badgeEn: 'Streak Health',
     badgeEs: 'Consistencia',
-    headlineZh: `累计守戒 ${completedCount} 天（当前连胜 ${input.currentStreak} 天），期间借豁免机制稳住了 ${pauseUsed} 次波动。`,
-    headlineEn: `${completedCount} total fast days (${input.currentStreak}-day active streak) with ${pauseUsed} Pause Pass shields used wisely.`,
-    headlineEs: `${completedCount} días logrados (racha de ${input.currentStreak}d) con ${pauseUsed} Pases de Pausa aplicados.`,
+    headlineZh: `累计守戒 ${completedCount} 天（当前连胜 ${safeStreak} 天），期间借豁免机制稳住了 ${pauseUsed} 次波动。`,
+    headlineEn: `${completedCount} total fast days (${safeStreak}-day active streak) with ${pauseUsed} Pause Pass shields used wisely.`,
+    headlineEs: `${completedCount} días logrados (racha de ${safeStreak}d) con ${pauseUsed} Pases de Pausa aplicados.`,
     actionZh:
       sessionsCount >= 3
-        ? `已完成 ${sessionsCount} 次完整计时断食，第 ${Math.max(7, input.currentStreak + 3)} 天连胜近在咫尺。`
+        ? `已完成 ${sessionsCount} 次完整计时断食，第 ${Math.max(7, safeStreak + 3)} 天连胜近在咫尺。`
         : '即使遇到聚餐日，也可以顺手启用豁免或切换 14h 轻养档位保持连贯。',
     actionEn:
       sessionsCount >= 3
-        ? `${sessionsCount} timed fasts completed—your ${Math.max(7, input.currentStreak + 3)}-day milestone is within reach.`
+        ? `${sessionsCount} timed fasts completed—your ${Math.max(7, safeStreak + 3)}-day milestone is within reach.`
         : 'On busy social days, drop to 14:10 or apply a Pause Pass instead of breaking rhythm.',
     actionEs:
       sessionsCount >= 3
-        ? `${sessionsCount} ayunos cronometrados completados; tu hito de ${Math.max(7, input.currentStreak + 3)} días está cerca.`
+        ? `${sessionsCount} ayunos cronometrados completados; tu hito de ${Math.max(7, safeStreak + 3)} días está cerca.`
         : 'En días sociales ajusta a 14:10 o usa un Pase de Pausa sin perder el hábito.',
-    metricPill: `${input.currentStreak}d`,
+    metricPill: `${safeStreak}d`,
   });
 
   return {

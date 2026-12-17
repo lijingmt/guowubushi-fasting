@@ -12136,6 +12136,81 @@ async function main() {
     assert.ok(Number.isFinite(profile.level) && profile.badges.every((b) => Number.isFinite(b.progress)));
   });
 
+  await runSection('223. Sprint 131 — PersonalInsights, WeeklyInsightReport, CravingTide & FastingRhythm Hardening', () => {
+    // 1) personalInsights.ts runtime test: missing date weights, Infinity energy/sleep, NaN streak/passes
+    const piReport = generatePersonalInsights({
+      checkInRecords: [
+        null as any,
+        { id: 'c1', date: '2026-12-15', completed: true, brokeAfterNoon: false, checkInTime: 1 },
+        { id: 'c2', date: '2026-12-16', completed: true, brokeAfterNoon: false, checkInTime: 1 },
+      ],
+      weightRecords: [
+        { id: 'w_bad', date: undefined as any, weight: 70 },
+        { id: 'w1', date: '2026-12-15', weight: 70 },
+        { id: 'w2', date: '2026-12-16', weight: 69.4 },
+      ],
+      wellnessRecords: [
+        null as any,
+        { id: 'wl1', date: '2026-12-15', energy: Number.POSITIVE_INFINITY, hunger: 2, mood: 4, sleep: Number.NaN },
+        { id: 'wl2', date: '2026-12-16', energy: 4, hunger: 2, mood: 4, sleep: 4 },
+      ],
+      cravingEvents: [],
+      practiceRecords: [],
+      currentStreak: Number.NaN,
+      pausePassesUsed: Number.POSITIVE_INFINITY,
+      weightUnit: 'kg',
+    });
+    assert.equal(piReport.insights.length, 4);
+    for (const card of piReport.insights) {
+      assert.ok(!card.headlineEn.includes('NaN') && !card.metricPill.includes('NaN'), `NaN leaked into insight card ${card.id}`);
+    }
+
+    // 2) weeklyInsightReport.ts runtime tests: null array entries, NaN stillMind counts, zh-Hant copy
+    const weeklyHant = buildWeeklyInsightReport({
+      today: '2026-12-16',
+      checkInRecords: [null as any, { id: 'wc1', date: '2026-12-16', completed: true, brokeAfterNoon: false, checkInTime: 1 }],
+      practiceRecords: [null as any],
+      fastingSessions: [],
+      cravingEvents: [],
+      stillMindState: {
+        logs: {
+          '2026-12-16': { date: '2026-12-16', completed: false, chantCount: Number.NaN, caughtCount: Number.POSITIVE_INFINITY, minutesPracticed: Number.NaN } as any,
+        },
+      } as any,
+      language: 'zh-Hant',
+    });
+    assert.equal(weeklyHant.totalStillMindChants, 0);
+    assert.equal(weeklyHant.totalStillMindCatches, 0);
+    assert.ok(weeklyHant.headline.includes('本週') && weeklyHant.headline.includes('禪修'));
+
+    // 3) cravingTide.ts runtime test: null array items handled safely without dividing 0/0
+    const nullTide = analyzeCravingTide([null as any, undefined as any]);
+    assert.equal(nullTide.totalEvents, 0);
+    assert.equal(nullTide.survivalRatePct, 0);
+
+    // 4) fastingRhythm.ts runtime tests: lookback bound, NaN Date schedule, NaN milestones, fractional custom window rounding
+    const boundedProtected = getProtectedDates(
+      { weeklySchedule: { 0: 'rest' } },
+      '2026-12-16',
+      Number.POSITIVE_INFINITY
+    );
+    assert.ok(boundedProtected.length <= 731, 'getProtectedDates must cap infinite lookbackDays');
+
+    const nanSchedule = getEffectiveDaySchedule(new Date(Number.NaN), { fastingTier: 'classic' });
+    assert.equal(nanSchedule.tierId, 'classic');
+
+    assert.deepEqual(computeFastingMilestoneTriggers(Number.NaN, 18), []);
+
+    const roundedSundial = getSundialRhythmState(
+      new Date(2026, 11, 16, 10, 0),
+      'classic',
+      null,
+      { cutoffHour: 13.7, fastingHours: 16.4 }
+    );
+    assert.equal(roundedSundial.tier.cutoffHour, 14);
+    assert.equal(roundedSundial.tier.fastingHours, 16);
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -5,10 +5,13 @@ import type {
   FastingSession,
   PracticeRecord,
 } from '../types';
-import { addLocalDays } from './date';
+import { addLocalDays, getLocalDateString, isValidDateString } from './date';
 import { getMeditationModeMeta, type MeditationModeId } from './meditationModes';
 import { getScriptureMeta, getScriptureShortLabel, type ScriptureId } from './meditationScriptures';
 import type { StillMindState } from './stillMindChallenge';
+
+const safePosInt = (v: unknown): number =>
+  typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
 
 export interface WeeklyInsightReport {
   weekStart: string;
@@ -53,23 +56,30 @@ export function buildWeeklyInsightReport(params: {
     language,
   } = params;
 
-  const weekStart = addLocalDays(today, -6);
-  const inWindow = (d: string) => d >= weekStart && d <= today;
+  const safeToday = isValidDateString(today) ? today : getLocalDateString();
+  const weekStart = addLocalDays(safeToday, -6);
+  const inWindow = (d: unknown): d is string => typeof d === 'string' && d >= weekStart && d <= safeToday;
 
-  const windowCheckIns = checkInRecords.filter((r) => inWindow(r.date));
-  const windowPractices = practiceRecords.filter((r) => inWindow(r.date));
+  const safeCheckIns = Array.isArray(checkInRecords) ? checkInRecords : [];
+  const safePractices = Array.isArray(practiceRecords) ? practiceRecords : [];
+  const safeSessions = Array.isArray(fastingSessions) ? fastingSessions : [];
+  const safeCravings = Array.isArray(cravingEvents) ? cravingEvents : [];
+
+  const windowCheckIns = safeCheckIns.filter((r) => r && inWindow(r.date));
+  const windowPractices = safePractices.filter((r) => r && inWindow(r.date));
   const windowMedPractices = windowPractices.filter((r) => r.type === 'meditation');
-  const windowFasts = fastingSessions.filter(
-    (s) => inWindow(s.date) && s.status === 'completed'
+  const windowFasts = safeSessions.filter(
+    (s) => s && inWindow(s.date) && s.status === 'completed'
   );
-  const windowCravings = cravingEvents.filter((c) => inWindow(c.date));
+  const windowCravings = safeCravings.filter((c) => c && inWindow(c.date));
 
   const meditationDateSet = new Set<string>(windowMedPractices.map((p) => p.date));
-  if (stillMindState?.logs) {
+  if (stillMindState?.logs && typeof stillMindState.logs === 'object') {
     for (const [dateStr, log] of Object.entries(stillMindState.logs)) {
+      if (!log || typeof log !== 'object') continue;
       if (
         inWindow(dateStr) &&
-        (log.completed || (log.chantCount || 0) > 0 || (log.minutesPracticed || 0) > 0)
+        (log.completed || safePosInt(log.chantCount) > 0 || safePosInt(log.minutesPracticed) > 0)
       ) {
         meditationDateSet.add(dateStr);
       }
@@ -150,16 +160,18 @@ export function buildWeeklyInsightReport(params: {
 
   let totalStillMindChants = 0;
   let totalStillMindCatches = 0;
-  if (stillMindState?.logs) {
+  if (stillMindState?.logs && typeof stillMindState.logs === 'object') {
     for (const [d, log] of Object.entries(stillMindState.logs)) {
+      if (!log || typeof log !== 'object') continue;
       if (inWindow(d)) {
-        totalStillMindChants += log.chantCount || 0;
-        totalStillMindCatches += log.caughtCount || 0;
+        totalStillMindChants += safePosInt(log.chantCount);
+        totalStillMindCatches += safePosInt(log.caughtCount);
       }
     }
   }
 
-  const isZh = language === 'zh' || language === 'zh-Hant';
+  const isHant = language === 'zh-Hant';
+  const isZh = language === 'zh' || isHant;
   const isEs = language === 'es';
   const topMeditationModeLabel = topMeditationMode
     ? isZh
@@ -167,6 +179,8 @@ export function buildWeeklyInsightReport(params: {
       : isEs
       ? getMeditationModeMeta(topMeditationMode).titleEs
       : getMeditationModeMeta(topMeditationMode).titleEn
+    : isHant
+    ? '常規雙盤靜坐'
     : isZh
     ? '常规双盘静坐'
     : isEs
@@ -175,6 +189,8 @@ export function buildWeeklyInsightReport(params: {
 
   const topScriptureLabel = topScriptureId
     ? getScriptureShortLabel(getScriptureMeta(topScriptureId), language)
+    : isHant
+    ? '無聲觀息'
     : isZh
     ? '无声观息'
     : isEs
@@ -186,7 +202,16 @@ export function buildWeeklyInsightReport(params: {
 
   let headline = '';
   let insightBody = '';
-  if (isZh) {
+  if (isHant) {
+    headline =
+      medDaysTotal > 0 && correlationDeltaPct > 0
+        ? `打坐日的過午不食完成率高達 ${meditationDayFastRatePct}%（比非打坐日高 +${correlationDeltaPct}%）`
+        : `本週完成過午不食 ${fastingDaysCompleted} 天 · 禪修 ${totalMeditationMinutes} 分鐘`;
+    insightBody =
+      medDaysTotal > 0
+        ? `本週共打坐 ${windowMedPractices.length} 次合計 ${totalMeditationMinutes} 分鐘，常修功法為「${topMeditationModeLabel}」，伴隨「${topScriptureLabel}」。以定心代妄念共念佛/轉念 ${totalStillMindChants + totalStillMindCatches} 次，每次先定心 10 分鐘，晚間食慾衝動顯著回落。`
+        : `本週已完成 ${fastingDaysCompleted} 天過午不食，成功化解嘴饞衝動 ${windowCravings.length} 次。下週建議每日午後搭配 10–15 分鐘雙盤打坐或《南無阿彌陀佛》靜聽，可穩固自律心流。`;
+  } else if (isZh) {
     headline =
       medDaysTotal > 0 && correlationDeltaPct > 0
         ? `打坐日的过午不食完成率高达 ${meditationDayFastRatePct}%（比非打坐日高 +${correlationDeltaPct}%）`
@@ -217,7 +242,7 @@ export function buildWeeklyInsightReport(params: {
 
   return {
     weekStart,
-    weekEnd: today,
+    weekEnd: safeToday,
     fastingDaysCompleted,
     totalCheckInDays,
     fastingSessionsCompleted: windowFasts.length,
