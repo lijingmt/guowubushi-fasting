@@ -22,6 +22,7 @@ import { getLocalDateString, isChineseLanguage } from '../utils/date';
 import { tx, txf } from '../i18n/uiPhrasebook';
 import {
   getAvatarVisual,
+  getUserHashTag,
   getUserShortTag,
   normalizeNicknameForCompare,
   resolvePractitionerName,
@@ -33,6 +34,7 @@ const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
 export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const { colors, t, language, isDarkMode, retentionState } = useApp();
   const onlineDotColor = isDarkMode ? '#4ADE80' : '#16A34A';
+  const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#2D6A4F';
   const {
     isConnected,
     connect,
@@ -68,14 +70,45 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   const normalizedAddCode = stripInvisibleChars(addCode).trim();
   const canSendRequest = normalizedAddCode.length > 0;
 
-  const friendNameCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const f of friends) {
-      const resolved = resolvePractitionerName(f.nickname, f.userId, language);
-      const key = normalizeNicknameForCompare(resolved);
-      counts.set(key, (counts.get(key) || 0) + 1);
+  const onlineUserById = useMemo(
+    () => new Map((onlineUsers || []).filter((u) => u?.id).map((u) => [u.id, u])),
+    [onlineUsers]
+  );
+
+  const friendDisplayMap = useMemo(() => {
+    const resolved = friends.map((f) => ({
+      userId: f.userId,
+      baseName: resolvePractitionerName(f.nickname, f.userId, language),
+    }));
+    const friendNameCounts = new Map<string, number>();
+    const tagCounts = new Map<string, number>();
+    for (const item of resolved) {
+      const key = normalizeNicknameForCompare(item.baseName);
+      friendNameCounts.set(key, (friendNameCounts.get(key) || 0) + 1);
+      const shortTag = getUserShortTag(item.userId);
+      const tagKey = `${key}::${shortTag}`;
+      tagCounts.set(tagKey, (tagCounts.get(tagKey) || 0) + 1);
     }
-    return counts;
+    const assignedDisambiguators = new Set<string>();
+    const map = new Map<string, { baseName: string; displayName: string }>();
+    resolved.forEach((item, idx) => {
+      const key = normalizeNicknameForCompare(item.baseName);
+      const isDup = (friendNameCounts.get(key) || 0) > 1;
+      let displayName = item.baseName;
+      if (isDup) {
+        const shortTag = getUserShortTag(item.userId);
+        const hasTagCollision = (tagCounts.get(`${key}::${shortTag}`) || 0) > 1;
+        const hashTag = getUserHashTag(item.userId);
+        let candidate = hasTagCollision ? `#${hashTag}` : `#${shortTag}`;
+        if (assignedDisambiguators.has(`${key}::${candidate}`)) {
+          candidate = `#${hashTag}-${idx + 1}`;
+        }
+        assignedDisambiguators.add(`${key}::${candidate}`);
+        displayName = `${item.baseName} ${candidate}`;
+      }
+      map.set(item.userId, { baseName: item.baseName, displayName });
+    });
+    return map;
   }, [friends, language]);
 
   useEffect(() => {
@@ -162,6 +195,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     try {
       await sendFriendEncouragement(friendUserId, friendNickname, 'cheer');
+      if (!isMountedRef.current) return;
       Alert.alert(
         t.success,
         isHant
@@ -192,6 +226,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
         return;
       }
       const ok = await giftRepairCard(friendUserId);
+      if (!isMountedRef.current) return;
       if (ok) {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         Alert.alert(
@@ -443,7 +478,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           </Text>
         ) : (
           friends.map((friend) => {
-            const onlineUser = onlineUsers.find((u) => u.id === friend.userId) || null;
+            const onlineUser = onlineUserById.get(friend.userId) || null;
             const isOnline = Boolean(onlineUser);
             const liveStatusLabel = !onlineUser
               ? t.offlineStatus
@@ -465,12 +500,10 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                 : `✅ ${tx(language, 'Practicing now')}`
               : t.onlineStatus;
             const encouraged = encouragedToday.includes(friend.userId);
-            const baseFriendName = resolvePractitionerName(friend.nickname, friend.userId, language);
-            const isDupFriendName =
-              (friendNameCounts.get(normalizeNicknameForCompare(baseFriendName)) || 0) > 1;
-            const friendDisplayName = isDupFriendName
-              ? `${baseFriendName} #${getUserShortTag(friend.userId)}`
-              : baseFriendName;
+            const resolvedFriend = friendDisplayMap.get(friend.userId);
+            const baseFriendName =
+              resolvedFriend?.baseName || resolvePractitionerName(friend.nickname, friend.userId, language);
+            const friendDisplayName = resolvedFriend?.displayName || baseFriendName;
             const visual = getAvatarVisual(friend.userId, baseFriendName);
             return (
               <View key={friend.userId} style={[styles.friendRow, { borderBottomColor: colors.border }]}>
@@ -525,7 +558,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     accessibilityRole="button"
                     accessibilityLabel={isHant ? `與 ${friendDisplayName} 7天結伴` : isZh ? `与 ${friendDisplayName} 7天结伴` : `${tx(language, "7d Pact")} · ${friendDisplayName}`}
                     hitSlop={HIT_SLOP}
-                    style={[styles.pactBtn, { borderColor: colors.primary, backgroundColor: colors.primary + '12' }]}
+                    style={[styles.pactBtn, { borderColor: colors.primary, backgroundColor: primaryHex + '12' }]}
                     onPress={() => {
                       void Haptics.selectionAsync().catch(() => {});
                       startBuddyChallenge(friend.userId, friendDisplayName, 7);

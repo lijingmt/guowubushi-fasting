@@ -13480,6 +13480,39 @@ async function main() {
     }
   });
 
+  await runSection('245. Sprint 153 — Social/Leaderboard Disambiguation, O(1) Online Lookup, Mount Guards & Hex Safety', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const lbSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+    assert.ok(
+      lbSrc.includes('myDisplayRow?.disambiguator') &&
+      lbSrc.includes('primaryHex') &&
+      lbSrc.includes('successHex') &&
+      !lbSrc.includes("colors.primary + '") &&
+      !lbSrc.includes("colors.success + '"),
+      'LeaderboardScreen.tsx missing myDisplayRow.disambiguator, primaryHex/successHex, or still contains raw hex concat'
+    );
+
+    const frSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FriendsScreen.tsx'), 'utf8');
+    assert.ok(
+      frSrc.includes('onlineUserById') &&
+      frSrc.includes('friendDisplayMap') &&
+      frSrc.includes('getUserHashTag') &&
+      frSrc.includes('primaryHex') &&
+      (frSrc.match(/if \(!isMountedRef\.current\) return;/g) || []).length >= 2 &&
+      !frSrc.includes("colors.primary + '"),
+      'FriendsScreen.tsx missing O(1) online lookup, collision-free friendDisplayMap, mount guards, or safe primaryHex'
+    );
+
+    const fdSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FriendDetailScreen.tsx'), 'utf8');
+    assert.ok(
+      fdSrc.includes('primaryHex') &&
+      fdSrc.includes('leaderboardData?.meditation?.yearly?.find') &&
+      !fdSrc.includes("colors.primary + '"),
+      'FriendDetailScreen.tsx missing primaryHex, optional chaining, or still contains raw hex concat'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -85,6 +85,8 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
   }) => {
     const { entry, rank, baseName, disambiguator, avatarBg, avatarText, avatarInitial } = item;
     const rankDisplay = rank <= 3 ? TROPHIES[rank - 1] : `#${rank}`;
+    const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors?.primary || '') ? colors.primary : '#2D6A4F';
+    const successHex = /^#[0-9A-Fa-f]{6}$/.test(colors?.success || '') ? colors.success : '#2E7D32';
 
     return (
       <TouchableOpacity
@@ -95,7 +97,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
         style={[
           styles.row,
           {
-            backgroundColor: isMe ? colors.primary + '14' : colors.card,
+            backgroundColor: isMe ? primaryHex + '14' : colors.card,
             borderColor: isMe ? colors.primary : colors.border,
             borderLeftWidth: isMe || isFriend || rank <= 10 ? 3 : 1,
             borderLeftColor:
@@ -134,7 +136,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
               </View>
             )}
             {isMe && (
-              <View style={[styles.meBadge, { backgroundColor: colors.primary + '20' }]}>
+              <View style={[styles.meBadge, { backgroundColor: primaryHex + '20' }]}>
                 <Text style={[styles.meLabel, { color: colors.primary }]}>{youLabel}</Text>
               </View>
             )}
@@ -148,7 +150,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
 
         <View style={styles.valueContainer}>
           <Text style={[styles.valueText, { color: colors.text }]}>{valueLabel}</Text>
-          <View style={[styles.curvePill, { backgroundColor: colors.primary + '14' }]}>
+          <View style={[styles.curvePill, { backgroundColor: primaryHex + '14' }]}>
             <Text style={[styles.curveChevron, { color: colors.primary }]}>📈 ›</Text>
           </View>
         </View>
@@ -160,7 +162,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
                 accessibilityRole="button"
                 accessibilityLabel={`${friendStatsLabel} ${baseName}`}
                 hitSlop={ACTION_HIT_SLOP}
-                style={[styles.actionButton, { backgroundColor: colors.primary + '20' }]}
+                style={[styles.actionButton, { backgroundColor: primaryHex + '20' }]}
                 onPress={() => onViewFriend(entry, baseName)}
               >
                 <Text style={[styles.actionText, { color: colors.primary }]}>
@@ -176,7 +178,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
                 hitSlop={ACTION_HIT_SLOP}
                 style={[
                   styles.actionButton,
-                  { backgroundColor: isRequestSent ? colors.backgroundSecondary : colors.success + '20' },
+                  { backgroundColor: isRequestSent ? colors.backgroundSecondary : successHex + '20' },
                 ]}
                 onPress={() => onAddFriend(entry)}
               >
@@ -202,6 +204,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
   const { t, colors, stats, checkInRecords, practiceRecords, language, isDarkMode } = useApp();
   const onlineDotColor = isDarkMode ? '#4ADE80' : '#16A34A';
   const topTenAccentColor = isDarkMode ? '#EAB85E' : '#D9A441';
+  const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors?.primary || '') ? colors.primary : '#2D6A4F';
   const social = useSocial();
   const navigation = useNavigation<any>();
   const flatListRef = useRef<FlatList<LeaderboardDisplayRow>>(null);
@@ -709,7 +712,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                 styles.podiumCard,
                 isFirst ? styles.podiumCardFirst : styles.podiumCardSide,
                 {
-                  backgroundColor: isMe ? colors.primary + '14' : colors.card,
+                  backgroundColor: isMe ? primaryHex + '14' : colors.card,
                   borderColor: isFirst ? '#D9A441' : isMe ? colors.primary : colors.border,
                 },
               ]}
@@ -772,6 +775,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
     getEntryValue,
     handleOpenPractitionerCard,
     colors,
+    primaryHex,
     onlineDotColor,
     ui.viewCurve,
   ]);
@@ -841,7 +845,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
               accessibilityRole="tab"
               accessibilityState={{ selected }}
               accessibilityLabel={label}
-              style={[styles.tab, selected && { backgroundColor: colors.primary + '20' }]}
+              style={[styles.tab, selected && { backgroundColor: primaryHex + '20' }]}
               onPress={() => {
                 void Haptics.selectionAsync().catch(() => {});
                 setPeriod(p);
@@ -873,7 +877,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
               accessibilityLabel={label}
               style={[
                 styles.categoryTab,
-                selected && { backgroundColor: colors.primary + '20' },
+                selected && { backgroundColor: primaryHex + '20' },
               ]}
               onPress={() => {
                 void Haptics.selectionAsync().catch(() => {});
@@ -908,7 +912,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                 style={[
                   styles.scopePill,
                   {
-                    backgroundColor: selected ? colors.primary + '1F' : colors.backgroundSecondary,
+                    backgroundColor: selected ? primaryHex + '1F' : colors.backgroundSecondary,
                     borderColor: selected ? colors.primary : colors.border,
                   },
                 ]}
@@ -935,9 +939,9 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       <TouchableOpacity
         activeOpacity={0.82}
         accessibilityRole="button"
-        accessibilityLabel={`${myProfileDisplay.displayName}, ${ui.viewCurve}`}
+        accessibilityLabel={`${myProfileDisplay.displayName}${myDisplayRow?.disambiguator ? ` ${myDisplayRow.disambiguator}` : ''}, ${ui.viewCurve}`}
         onPress={() => handleOpenPractitionerCard(myDisplayRow || myFallbackRow)}
-        style={[styles.myRankCard, { backgroundColor: colors.card, borderColor: colors.primary + '55' }]}
+        style={[styles.myRankCard, { backgroundColor: colors.card, borderColor: primaryHex + '55' }]}
       >
         <View style={styles.myProfileRow}>
           <View style={[styles.myAvatarCircle, { backgroundColor: myProfileDisplay.visual.bgColor }]}>
@@ -946,9 +950,18 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
             </Text>
           </View>
           <View style={styles.myProfileInfo}>
-            <Text style={[styles.myProfileName, { color: colors.text }]} numberOfLines={1}>
-              {myProfileDisplay.displayName}
-            </Text>
+            <View style={styles.nameTopRow}>
+              <Text style={[styles.myProfileName, { color: colors.text, flexShrink: 1 }]} numberOfLines={1}>
+                {myProfileDisplay.displayName}
+              </Text>
+              {myDisplayRow?.disambiguator && (
+                <View style={[styles.tagPill, { backgroundColor: colors.backgroundSecondary }]}>
+                  <Text style={[styles.tagPillText, { color: colors.textSecondary }]}>
+                    {myDisplayRow.disambiguator}
+                  </Text>
+                </View>
+              )}
+            </View>
             <Text style={[styles.myRankSubLabel, { color: colors.textSecondary }]}>
               {t.yourRank}:{' '}
               <Text style={{ color: myDisplayRow ? colors.primary : colors.textSecondary, fontWeight: '700' }}>
@@ -968,10 +981,10 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                 {
                   backgroundColor: myProfileDisplay.hasCustomNickname
                     ? colors.backgroundSecondary
-                    : colors.primary + '1A',
+                    : primaryHex + '1A',
                   borderColor: myProfileDisplay.hasCustomNickname
                     ? colors.border
-                    : colors.primary + '55',
+                    : primaryHex + '55',
                 },
               ]}
               onPress={openNicknameModal}
@@ -1116,7 +1129,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                   }}
                   style={[
                     styles.emptyActionBtn,
-                    { backgroundColor: colors.primary + '1A', borderColor: colors.primary + '55' },
+                    { backgroundColor: primaryHex + '1A', borderColor: primaryHex + '55' },
                   ]}
                 >
                   <Text style={[styles.emptyActionText, { color: colors.primary }]}>

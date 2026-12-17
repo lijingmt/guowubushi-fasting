@@ -38,6 +38,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const { colors, t, language, isDarkMode, retentionState, checkInRecords, practiceRecords, stats: myAppStats } = useApp();
   const onlineDotColor = isDarkMode ? '#4ADE80' : '#16A34A';
   const onlinePillBg = isDarkMode ? 'rgba(74, 222, 128, 0.16)' : '#2E7D321F';
+  const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#2D6A4F';
   const today = getLocalDateString();
   const {
     getFriendStats,
@@ -73,8 +74,8 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
 
   const lbEntry = useMemo(
     () =>
-      leaderboardData.meditation.yearly.find((e) => e.userId === friendId) ||
-      leaderboardData.fasting.yearly.find((e) => e.userId === friendId) ||
+      leaderboardData?.meditation?.yearly?.find((e) => e.userId === friendId) ||
+      leaderboardData?.fasting?.yearly?.find((e) => e.userId === friendId) ||
       null,
     [leaderboardData, friendId]
   );
@@ -252,7 +253,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
           {(medStageBadge || isOnline) && (
             <View style={styles.badgesRow}>
               {medStageBadge && (
-                <View style={[styles.stagePill, { backgroundColor: colors.primary + '16', borderColor: colors.primary + '44' }]}>
+                <View style={[styles.stagePill, { backgroundColor: primaryHex + '16', borderColor: primaryHex + '44' }]}>
                   <Text style={[styles.stagePillText, { color: colors.primary }]}>
                     🪷 {medStageBadge}
                   </Text>
