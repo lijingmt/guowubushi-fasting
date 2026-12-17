@@ -8045,6 +8045,31 @@ async function main() {
     assert.ok(modalInsetCount >= 10, `Expected >= 10 safe-area modal inset margins in SettingsScreen, got ${modalInsetCount}`);
   });
 
+  await runSection('136. Leaderboard Collision-Free Nickname Modal, Settings Publish Sync & Friends Identity/A11y', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const lbSrc = fs.readFileSync(path.join(rootDir, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+    assert.ok(lbSrc.includes('checkNicknameAvailability') && lbSrc.includes('pickUniqueCallsignSuggestion'), 'LeaderboardScreen missing collision-free nickname helpers');
+    assert.ok(lbSrc.includes('showsVerticalScrollIndicator={false}'), 'LeaderboardScreen FlatList missing showsVerticalScrollIndicator={false}');
+    assert.ok(lbSrc.includes("fontVariant: ['tabular-nums']"), 'LeaderboardScreen missing tabular-nums alignment');
+    assert.ok(lbSrc.includes('marginBottom: Math.max(0, insets.bottom)'), 'LeaderboardScreen nickname modal missing safe-area bottom margin');
+
+    const settingsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/SettingsScreen.tsx'), 'utf8');
+    assert.ok(settingsSrc.includes('social.publishLeaderboardStats(updatedEntry)'), 'SettingsScreen nickname save must publish updated stats to leaderboard');
+
+    const friendsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/FriendsScreen.tsx'), 'utf8');
+    assert.ok(
+      friendsSrc.includes('startBuddyChallenge(friend.userId, friendDisplayName, 7)') &&
+      friendsSrc.includes('startBuddyChallenge(friend.userId, friendDisplayName, 21)') &&
+      friendsSrc.includes('handleGiftRepairCard(friend.userId, friendDisplayName)'),
+      'FriendsScreen must use resolved friendDisplayName instead of raw friend.nickname'
+    );
+    assert.ok(!friendsSrc.includes("friend.nickname || '好友'"), 'FriendsScreen still contains raw friend.nickname fallback leak');
+    assert.ok(friendsSrc.includes('accessibilityState={{ disabled: myLitToday }}'), 'FriendsScreen buddy lamp button missing disabled accessibilityState');
+
+    const nickFieldSrc = fs.readFileSync(path.join(rootDir, 'src/components/NicknameEditField.tsx'), 'utf8');
+    assert.ok(nickFieldSrc.includes('resolvePractitionerName') && nickFieldSrc.includes('accessibilityRole="button"'), 'NicknameEditField missing resolved callsign or button a11y');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

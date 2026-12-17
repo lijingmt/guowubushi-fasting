@@ -1,17 +1,23 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { useSocial } from '../context/SocialContext';
 import { useApp } from '../context/AppContext';
+import { resolvePractitionerName } from '../utils/leaderboardDisplay';
 import { rs, vs, fs } from '../theme/responsive';
 
 export const NicknameEditField: React.FC = () => {
-  const { colors, t } = useApp();
-  const { nickname, updateNickname } = useSocial();
+  const { colors, t, language } = useApp();
+  const { userId, nickname, updateNickname } = useSocial();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(nickname);
+  const resolvedName = nickname?.trim()
+    ? nickname.trim()
+    : resolvePractitionerName('', userId || 'local-practitioner', language);
 
   const handleSave = () => {
     const name = draft.trim();
+    Haptics.selectionAsync();
     updateNickname(name);
     setEditing(false);
   };
@@ -41,12 +47,21 @@ export const NicknameEditField: React.FC = () => {
   }
 
   return (
-    <TouchableOpacity style={styles.container} onPress={() => { setDraft(nickname); setEditing(true); }}>
+    <TouchableOpacity
+      style={styles.container}
+      accessibilityRole="button"
+      accessibilityLabel={`${t.nickname}: ${resolvedName || t.setNickname}`}
+      onPress={() => {
+        Haptics.selectionAsync();
+        setDraft(nickname);
+        setEditing(true);
+      }}
+    >
       <Text style={[styles.label, { color: colors.textSecondary }]}>
         {t.nickname}
       </Text>
       <Text style={[styles.value, { color: nickname ? colors.text : colors.textSecondary }]}>
-        {nickname || t.setNickname}
+        {resolvedName || t.setNickname}
       </Text>
     </TouchableOpacity>
   );

@@ -2502,6 +2502,16 @@ export const SettingsScreen: React.FC = () => {
                   const trimmed = nicknameInput.trim();
                   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                   social.updateNickname(trimmed);
+                  if (social.userId) {
+                    const updatedEntry = calculatePeriodStats(
+                      social.userId,
+                      trimmed,
+                      checkInRecords,
+                      practiceRecords,
+                      stats.currentStreak,
+                    );
+                    social.publishLeaderboardStats(updatedEntry);
+                  }
                   setShowNicknameModal(false);
                 }}
               >

@@ -22,9 +22,11 @@ import { calculatePeriodStats } from '../utils/leaderboardStats';
 import { tx, txf } from '../i18n/uiPhrasebook';
 import {
   buildLeaderboardDisplayRows,
+  checkNicknameAvailability,
   getAdjacentPractitionerPrefetchIds,
   getAvatarVisual,
   isPlaceholderNickname,
+  pickUniqueCallsignSuggestion,
   resolvePractitionerName,
   type LeaderboardDisplayRow,
 } from '../utils/leaderboardDisplay';
@@ -188,6 +190,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
   const [refreshing, setRefreshing] = useState(false);
   const [nicknameModalVisible, setNicknameModalVisible] = useState(false);
   const [nicknameDraft, setNicknameDraft] = useState('');
+  const [nicknameSeed, setNicknameSeed] = useState(() => Date.now());
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRow, setSelectedRow] = useState<LeaderboardDisplayRow | null>(null);
   const [practitionerCardVisible, setPractitionerCardVisible] = useState(false);
@@ -409,8 +412,48 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
 
   const openNicknameModal = useCallback(() => {
     setNicknameDraft((social.nickname || '').trim());
+    setNicknameSeed(Date.now());
     setNicknameModalVisible(true);
   }, [social.nickname]);
+
+  const allLeaderboardEntries = useMemo(() => {
+    const lb = social.leaderboardData;
+    if (!lb) return [];
+    return [
+      ...(lb.meditation?.weekly || []),
+      ...(lb.meditation?.monthly || []),
+      ...(lb.meditation?.yearly || []),
+      ...(lb.fasting?.weekly || []),
+      ...(lb.fasting?.monthly || []),
+      ...(lb.fasting?.yearly || []),
+    ];
+  }, [social.leaderboardData]);
+
+  const existingLeaderboardNames = useMemo(() => {
+    const seen = new Set<string>();
+    const names: string[] = [];
+    const uid = social.userId || '';
+    for (const entry of allLeaderboardEntries) {
+      if (!entry?.userId || entry.userId === uid || seen.has(entry.userId)) continue;
+      seen.add(entry.userId);
+      names.push(resolvePractitionerName(entry.nickname, entry.userId, language));
+      if (!isPlaceholderNickname(entry.nickname)) {
+        names.push((entry.nickname || '').trim());
+      }
+    }
+    return names;
+  }, [allLeaderboardEntries, social.userId, language]);
+
+  const nicknameAvailability = useMemo(
+    () =>
+      checkNicknameAvailability(
+        nicknameDraft,
+        social.userId || 'local-practitioner',
+        allLeaderboardEntries,
+        language,
+      ),
+    [nicknameDraft, social.userId, allLeaderboardEntries, language],
+  );
 
   const prefetchNeighborCurves = useCallback(
     (index: number) => {
@@ -508,6 +551,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
 
   const handleSaveNickname = useCallback(() => {
     const trimmed = nicknameDraft.trim().slice(0, 20);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setNicknameModalVisible(false);
     social.updateNickname(trimmed);
     if (social.userId && stats) {
@@ -943,6 +987,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         data={listRows}
         keyExtractor={(item) => item.entry.userId}
         renderItem={renderItem}
+        showsVerticalScrollIndicator={false}
         ListHeaderComponent={renderPodiumHeader}
         contentContainerStyle={[
           styles.listContent,
@@ -1029,7 +1074,16 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalBackdrop}
         >
-          <View style={[styles.modalCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+                marginBottom: Math.max(0, insets.bottom),
+              },
+            ]}
+          >
             <Text style={[styles.modalTitle, { color: colors.text }]}>{ui.yourNickname}</Text>
             <Text style={[styles.modalSubtitle, { color: colors.textSecondary }]}>
               {ui.shownDesc}
@@ -1049,15 +1103,64 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                   color: colors.text,
                   backgroundColor: colors.backgroundSecondary,
                   borderColor: colors.border,
+                  marginBottom: nicknameAvailability.status !== 'empty' ? vs(6) : vs(10),
                 },
               ]}
             />
+            {nicknameAvailability.status !== 'empty' && (
+              <Text
+                style={{
+                  fontSize: fs(11.5),
+                  fontWeight: '600',
+                  marginBottom: vs(10),
+                  color:
+                    nicknameAvailability.status === 'available'
+                      ? colors.success || '#2E7D32'
+                      : colors.warning || '#C87A19',
+                }}
+              >
+                {nicknameAvailability.status === 'available'
+                  ? `✓ ${isZh ? '该法号可用' : tx(language, 'Name available')}`
+                  : nicknameAvailability.status === 'placeholder'
+                  ? `⚠ ${isZh ? '通用占位名将自动分配唯一雅号' : tx(language, 'Generic placeholder name')}`
+                  : `⚠ ${isZh ? `排行榜已有 ${nicknameAvailability.takenByCount} 位道友使用此名（将附尾标区分）` : tx(language, 'Already used on leaderboard')}`}
+              </Text>
+            )}
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '随机生成不重名雅号' : tx(language, 'Random Name')}
+              onPress={() => {
+                Haptics.selectionAsync();
+                const nextSeed = nicknameSeed + 101;
+                setNicknameSeed(nextSeed);
+                setNicknameDraft(
+                  pickUniqueCallsignSuggestion(existingLeaderboardNames, language, nextSeed),
+                );
+              }}
+              style={[
+                styles.modalBtn,
+                {
+                  backgroundColor: colors.backgroundSecondary,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  alignItems: 'center',
+                  marginBottom: vs(12),
+                },
+              ]}
+            >
+              <Text style={[styles.modalBtnText, { color: colors.primary, fontWeight: '700' }]}>
+                🎲 {isZh ? '随机不重名雅号' : tx(language, 'Random Name')}
+              </Text>
+            </TouchableOpacity>
             <View style={styles.modalButtons}>
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={ui.cancel}
                 style={[styles.modalBtn, { backgroundColor: colors.backgroundSecondary }]}
-                onPress={() => setNicknameModalVisible(false)}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setNicknameModalVisible(false);
+                }}
               >
                 <Text style={[styles.modalBtnText, { color: colors.text }]}>{ui.cancel}</Text>
               </TouchableOpacity>
@@ -1286,6 +1389,7 @@ const styles = StyleSheet.create({
     fontSize: fs(13),
     fontWeight: '700',
     marginTop: vs(4),
+    fontVariant: ['tabular-nums'],
   },
   podiumActionHint: {
     fontSize: fs(10),
@@ -1317,6 +1421,7 @@ const styles = StyleSheet.create({
   rankText: {
     fontSize: fs(14),
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   avatarCircle: {
     position: 'relative',
@@ -1389,6 +1494,7 @@ const styles = StyleSheet.create({
   valueText: {
     fontSize: fs(14),
     fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   curvePill: {
     paddingHorizontal: rs(5),

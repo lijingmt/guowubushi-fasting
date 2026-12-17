@@ -324,9 +324,20 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                   </Text>
                 </View>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    myLitToday
+                      ? (isZh ? '已点灯' : tx(language, "Lit"))
+                      : (isZh ? '点今日灯' : tx(language, "Light"))
+                  }
+                  accessibilityState={{ disabled: myLitToday }}
+                  hitSlop={HIT_SLOP}
                   style={[styles.encourageBtn, { backgroundColor: myLitToday ? colors.divider : colors.primary }]}
                   disabled={myLitToday}
-                  onPress={() => lightBuddyLamp(partnerId, today)}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    lightBuddyLamp(partnerId, today);
+                  }}
                 >
                   <Text style={[styles.encourageBtnText, { color: myLitToday ? colors.textSecondary : '#fff' }]}>
                     {myLitToday ? (isZh ? '已点灯' : tx(language, "Lit")) : (isZh ? '点今日灯' : tx(language, "Light"))}
@@ -402,12 +413,16 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={isZh ? `与 ${friendDisplayName} 7天结伴` : `${tx(language, "7d Pact")} · ${friendDisplayName}`}
+                    hitSlop={HIT_SLOP}
                     style={[styles.pactBtn, { borderColor: colors.primary, backgroundColor: colors.primary + '12' }]}
                     onPress={() => {
-                      startBuddyChallenge(friend.userId, friend.nickname, 7);
+                      Haptics.selectionAsync();
+                      startBuddyChallenge(friend.userId, friendDisplayName, 7);
                       Alert.alert(
                         t.success,
-                        isZh ? `已和 ${friend.nickname || '好友'} 开启 7 天结伴过午挑战！` : tx(language, "Started 7-day buddy pact!")
+                        isZh ? `已和 ${friendDisplayName} 开启 7 天结伴过午挑战！` : tx(language, "Started 7-day buddy pact!")
                       );
                     }}
                   >
@@ -416,12 +431,16 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={isZh ? `与 ${friendDisplayName} 21天结伴` : `${tx(language, "21d Pact")} · ${friendDisplayName}`}
+                    hitSlop={HIT_SLOP}
                     style={[styles.pactBtn, { borderColor: colors.info, backgroundColor: colors.info + '12' }]}
                     onPress={() => {
-                      startBuddyChallenge(friend.userId, friend.nickname, 21);
+                      Haptics.selectionAsync();
+                      startBuddyChallenge(friend.userId, friendDisplayName, 21);
                       Alert.alert(
                         t.success,
-                        isZh ? `已和 ${friend.nickname || '好友'} 开启 21 天结伴修行挑战！` : tx(language, "Started 21-day buddy pact!")
+                        isZh ? `已和 ${friendDisplayName} 开启 21 天结伴修行挑战！` : tx(language, "Started 21-day buddy pact!")
                       );
                     }}
                   >
@@ -430,8 +449,14 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={isZh ? `向 ${friendDisplayName} 赠护航卡` : `${tx(language, "Gift Card")} · ${friendDisplayName}`}
+                    hitSlop={HIT_SLOP}
                     style={[styles.pactBtn, { borderColor: colors.warning, backgroundColor: colors.warning + '12' }]}
-                    onPress={() => handleGiftRepairCard(friend.userId, friend.nickname)}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      void handleGiftRepairCard(friend.userId, friendDisplayName);
+                    }}
                   >
                     <Text style={[styles.removeMiniText, { color: colors.warning }]}>
                       {isZh ? '赠护航卡' : tx(language, "Gift Card")}
