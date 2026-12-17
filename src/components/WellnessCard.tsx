@@ -221,7 +221,14 @@ export const WellnessCard: React.FC = () => {
           {rows.map((r) => (
             <View key={r.key} style={styles.metricRow}>
               <View style={styles.metricLabelCol}>
-                <Text style={[styles.metricLabel, { color: colors.text }]}>{r.label}</Text>
+                <Text
+                  style={[styles.metricLabel, { color: colors.text }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.82}
+                >
+                  {r.label}
+                </Text>
                 <Text style={[styles.metricScaleHint, { color: colors.textLight }]}>
                   {r.lowHint} → {r.highHint}
                 </Text>
@@ -259,7 +266,12 @@ export const WellnessCard: React.FC = () => {
           ))}
 
           <View style={styles.waistRow}>
-            <Text style={[styles.metricLabel, styles.waistLabel, { color: colors.text }]}>
+            <Text
+              style={[styles.metricLabel, styles.waistLabel, { color: colors.text }]}
+              numberOfLines={2}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            >
               {isHant
                 ? '📏 今日腰圍 (cm，選填)'
                 : isZh
@@ -272,6 +284,7 @@ export const WellnessCard: React.FC = () => {
               accessibilityLabel={isHant ? '腰圍' : isZh ? '腰围' : useInches ? tx(language, "📏 Waist in (optional)") : tx(language, "📏 Waist cm (optional)")}
               style={[
                 styles.waistInput,
+                rl.isNarrowCover && { width: rs(84) },
                 {
                   color: colors.text,
                   backgroundColor: colors.backgroundSecondary,

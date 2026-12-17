@@ -53,6 +53,7 @@ import { getTeaSupporterBadge, isProSkin } from '../utils/proCatalog';
 import { parseAndValidateBackupPayload } from '../utils/backup';
 import { computePilgrimageProgress } from '../utils/pilgrimage';
 import { getSacredSiteById } from '../data/sacredSites';
+import { getLocalizedSacredSite } from '../utils/sacredSiteLocale';
 import {
   CUSTOM_STATUS_PRESETS,
   formatTempleAffiliationBadge,
@@ -352,13 +353,11 @@ export const SettingsScreen: React.FC = () => {
       : null;
     const affSite = aff?.siteId ? getSacredSiteById(aff.siteId) || null : null;
     const affSiteName = affSite
-      ? isZh
-        ? affSite.name
-        : affSite.localName || affSite.name
+      ? getLocalizedSacredSite(affSite, language).displayName
       : null;
     const affBadge = formatTempleAffiliationBadge(aff, affSiteName, language);
     return { affCopy, aff, affBadge };
-  }, [language, settings.templeAffiliation, isZh]);
+  }, [language, settings.templeAffiliation]);
 
   const importValidation = useMemo(
     () => (importJsonText.trim() ? parseAndValidateBackupPayload(importJsonText) : null),
@@ -607,11 +606,27 @@ export const SettingsScreen: React.FC = () => {
           <View style={[styles.profileSeal, { backgroundColor: safeHexAlpha(primaryHex, '1A'), borderColor: colors.primary }]}>
             <Text style={[styles.profileSealText, { color: colors.primary }]}>Lv.{growthProfile.level}</Text>
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
               <Text style={[styles.profileName, { color: colors.text }]}>
                 {myCardRow.baseName}
               </Text>
+              {myCardRow.disambiguator ? (
+                <View
+                  style={{
+                    backgroundColor: colors.backgroundSecondary,
+                    borderColor: colors.border,
+                    borderWidth: 1,
+                    borderRadius: 8,
+                    paddingHorizontal: 6,
+                    paddingVertical: 1.5,
+                  }}
+                >
+                  <Text style={{ fontSize: 10.5, fontWeight: '700', color: colors.textSecondary }}>
+                    {myCardRow.disambiguator}
+                  </Text>
+                </View>
+              ) : null}
               {teaBadge && (() => {
                 const teaBadgeColor = isDarkMode ? '#F28B82' : '#B93A32';
                 return (
@@ -642,6 +657,8 @@ export const SettingsScreen: React.FC = () => {
           </View>
           <View
             style={{
+              maxWidth: rl.isNarrowCover ? '34%' : '42%',
+              flexShrink: 1,
               paddingHorizontal: 8,
               paddingVertical: 4,
               borderRadius: 999,
@@ -650,7 +667,12 @@ export const SettingsScreen: React.FC = () => {
               borderColor: colors.border,
             }}
           >
-            <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primary }} numberOfLines={1}>
+            <Text
+              style={{ fontSize: 11, fontWeight: '700', color: colors.primary }}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}
+            >
               {isZh ? '🪪 名片 ›' : `🪪 ${tx(language, 'Tap to view card')} ›`}
             </Text>
           </View>
@@ -658,13 +680,23 @@ export const SettingsScreen: React.FC = () => {
         <View style={styles.profileStatsRow}>
           <View style={[styles.profileMiniTile, { backgroundColor: colors.backgroundSecondary }]}>
             <Text style={[styles.profileMiniVal, { color: colors.primary }]}>{retentionState.repairCards}</Text>
-            <Text style={[styles.profileMiniLbl, { color: colors.textSecondary }]}>
+            <Text
+              style={[styles.profileMiniLbl, { color: colors.textSecondary }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}
+            >
               {isHant ? '護航補簽卡' : isZh ? '护航补签卡' : tx(language, "Repair Cards")}
             </Text>
           </View>
           <View style={[styles.profileMiniTile, { backgroundColor: colors.backgroundSecondary }]}>
             <Text style={[styles.profileMiniVal, { color: colors.error }]}>{pilgrimage.unlockedStamps.length}</Text>
-            <Text style={[styles.profileMiniLbl, { color: colors.textSecondary }]}>
+            <Text
+              style={[styles.profileMiniLbl, { color: colors.textSecondary }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}
+            >
               {isHant ? '已獲印章' : isZh ? '已获印章' : tx(language, "Stamps")}
             </Text>
           </View>
@@ -672,7 +704,12 @@ export const SettingsScreen: React.FC = () => {
             <Text style={[styles.profileMiniVal, { color: colors.warning }]}>
               {formatMeditationDurationParts(stats.totalMeditationMinutes, language).compact}
             </Text>
-            <Text style={[styles.profileMiniLbl, { color: colors.textSecondary }]}>
+            <Text
+              style={[styles.profileMiniLbl, { color: colors.textSecondary }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}
+            >
               {isHant ? '累計靜坐' : isZh ? '累计静坐' : tx(language, "Zen Min")}
             </Text>
           </View>
@@ -694,7 +731,14 @@ export const SettingsScreen: React.FC = () => {
                 navigation.navigate(item.route);
               }}
             >
-              <Text style={[styles.quickNavText, { color: colors.text }]}>{item.label}</Text>
+              <Text
+                style={[styles.quickNavText, { color: colors.text }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.78}
+              >
+                {item.label}
+              </Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -1113,11 +1157,15 @@ export const SettingsScreen: React.FC = () => {
         />
         <SettingsDivider color={colors.divider} />
         <View style={styles.settingItem}>
-          <View>
+          <View style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
             <Text style={[styles.settingLabel, { color: colors.text }]}>
               {isHant ? '我的同修碼' : isZh ? '我的同修码' : tx(language, "Friend Code")}
             </Text>
-            <Text style={[styles.settingDesc, { color: colors.textLight, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' }]}>
+            <Text
+              style={[styles.settingDesc, { color: colors.textLight, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' }]}
+              numberOfLines={1}
+              ellipsizeMode="middle"
+            >
               {social.userId}
             </Text>
           </View>
@@ -1125,6 +1173,7 @@ export const SettingsScreen: React.FC = () => {
             accessibilityRole="button"
             accessibilityLabel={isHant ? '複製' : isZh ? '复制' : tx(language, "Copy")}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            style={{ flexShrink: 0 }}
             onPress={async () => {
               if (!social.userId) return;
               void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -3225,6 +3274,7 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: 10,
     paddingVertical: 8,
+    paddingHorizontal: 6,
     alignItems: 'center',
   },
   profileMiniVal: {
@@ -3245,6 +3295,7 @@ const styles = StyleSheet.create({
     width: '48.5%',
     borderRadius: 10,
     paddingVertical: 10,
+    paddingHorizontal: 6,
     alignItems: 'center',
   },
   quickNavText: {

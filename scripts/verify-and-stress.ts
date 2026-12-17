@@ -22209,6 +22209,40 @@ async function main() {
     }
   );
 
+  await runSection(
+    '418. Sprint 326 — SettingsScreen Sacred-Site Localization, Disambiguator Pill, Friend Code Overflow & WellnessCard Narrow-Cover Fit',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const settingsSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/SettingsScreen.tsx'),
+        'utf8'
+      );
+      const wellnessSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/WellnessCard.tsx'),
+        'utf8'
+      );
+
+      assert.ok(settingsSrc.includes('getLocalizedSacredSite(affSite, language).displayName'));
+      assert.ok(settingsSrc.includes('myCardRow.disambiguator'));
+      const friendCodeStart = settingsSrc.indexOf('我的同修碼');
+      assert.ok(friendCodeStart > 0);
+      const friendCodeBlock = settingsSrc.slice(friendCodeStart - 160, friendCodeStart + 700);
+      assert.ok(
+        friendCodeBlock.includes('style={{ flex: 1, minWidth: 0, paddingRight: 10 }}') &&
+          friendCodeBlock.includes('ellipsizeMode="middle"') &&
+          friendCodeBlock.includes('style={{ flexShrink: 0 }}')
+      );
+      assert.ok(
+        /profileMiniTile:\s*\{[\s\S]{0,120}paddingHorizontal:\s*6/.test(settingsSrc) &&
+          /quickNavBtn:\s*\{[\s\S]{0,120}paddingHorizontal:\s*6/.test(settingsSrc)
+      );
+      assert.ok(
+        wellnessSrc.includes('minimumFontScale={0.82}') &&
+          wellnessSrc.includes('rl.isNarrowCover && { width: rs(84) }')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
