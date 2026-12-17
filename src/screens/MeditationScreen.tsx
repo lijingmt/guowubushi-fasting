@@ -689,8 +689,8 @@ export const MeditationScreen = () => {
   };
 
   // 停止背景音乐（安全卸载双轨实例与淡化定时器）
-  const stopBackgroundSound = async () => {
-    audioSessionIdRef.current += 1;
+  const stopBackgroundSound = async (): Promise<number> => {
+    const sessionId = ++audioSessionIdRef.current;
     if (fadeIntervalRef.current) {
       clearInterval(fadeIntervalRef.current);
       fadeIntervalRef.current = null;
@@ -714,6 +714,7 @@ export const MeditationScreen = () => {
         }
       })
     );
+    return sessionId;
   };
 
   const getSoundAssetSource = (sound: BackgroundSound) => {
@@ -835,11 +836,11 @@ export const MeditationScreen = () => {
     volB: number = secondaryVolume
   ) => {
     try {
-      await stopBackgroundSound();
+      const sessionId = await stopBackgroundSound();
+      if (audioSessionIdRef.current !== sessionId) return;
       const effectiveSoundB = isLiteUnlocked ? soundB : 'none';
       if (sound === 'none' && effectiveSoundB === 'none') return;
 
-      const sessionId = audioSessionIdRef.current;
       const sourceA = getSoundAssetSource(sound);
       const sourceB = getSoundAssetSource(effectiveSoundB);
 
@@ -970,7 +971,9 @@ export const MeditationScreen = () => {
       if (active && active !== 'meditation') return;
       if (cmd === 'next' || cmd === 'previous') {
         if (!isTimerRunningRef.current && !isPreviewingScriptureRef.current) return;
-        void skipScriptureTrack(cmd, (pct) => setScriptureDownloadPct(pct)).then((switchedTrack) => {
+        void (async () => {
+          if (!(await claimAudioChannel('meditation'))) return;
+          const switchedTrack = await skipScriptureTrack(cmd, (pct) => setScriptureDownloadPct(pct));
           if (!switchedTrack) return;
           setIsScripturePausedInSession(false);
           setActiveMixTrackId(switchedTrack);
@@ -982,7 +985,7 @@ export const MeditationScreen = () => {
           void recordTodayScriptureListeningOnce(
             scriptureIdRef.current === 'all_mix' ? 'all_mix' : switchedTrack
           );
-        });
+        })();
         return;
       }
 
@@ -998,18 +1001,22 @@ export const MeditationScreen = () => {
         }
         void stopScripturePlayback();
       } else if (cmd === 'play' || (cmd === 'toggle' && isScripturePausedInSessionRef.current)) {
-        setIsScripturePausedInSession(false);
-        void startScripturePlayback(
-          scriptureIdRef.current,
-          scriptureVolumeRef.current,
-          (trackId) => setActiveMixTrackId(trackId),
-          {
-            mokugyoTempo: mokugyoTempoRef.current,
-            playbackRate: scriptureRateRef.current,
-            onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
-            language: languageRef.current,
-          }
-        );
+        void (async () => {
+          if (!(await claimAudioChannel('meditation'))) return;
+          if (!isTimerRunningRef.current && !isPreviewingScriptureRef.current) return;
+          setIsScripturePausedInSession(false);
+          void startScripturePlayback(
+            scriptureIdRef.current,
+            scriptureVolumeRef.current,
+            (trackId) => setActiveMixTrackId(trackId),
+            {
+              mokugyoTempo: mokugyoTempoRef.current,
+              playbackRate: scriptureRateRef.current,
+              onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+              language: languageRef.current,
+            }
+          );
+        })();
       } else if (cmd === 'toggle') {
         if (isTimerRunningRef.current) {
           setIsScripturePausedInSession(true);
@@ -1457,7 +1464,7 @@ export const MeditationScreen = () => {
     }
   };
 
-  const handleSelectScriptureInSession = (nextId: ScriptureId) => {
+  const handleSelectScriptureInSession = async (nextId: ScriptureId) => {
     Haptics.selectionAsync();
     scriptureIdRef.current = nextId;
     setScriptureId(nextId);
@@ -1468,6 +1475,8 @@ export const MeditationScreen = () => {
       void stopScripturePlayback();
       return;
     }
+    if (!(await claimAudioChannel('meditation'))) return;
+    if (scriptureIdRef.current !== nextId) return;
     setIsScripturePausedInSession(false);
     void startScripturePlayback(
       nextId,

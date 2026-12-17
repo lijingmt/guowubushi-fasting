@@ -10259,6 +10259,29 @@ async function main() {
     assert.strictEqual(storedReqKeys.length, 50);
   });
 
+  await runSection('184. Sprint 92: Audio Overlap & Zombie-Timer Guards in MeditationScreen & BedtimeListeningScreen', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const medSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    assert.ok(
+      medSrc.includes('const sessionId = ++audioSessionIdRef.current;') &&
+      medSrc.includes('const sessionId = await stopBackgroundSound();') &&
+      medSrc.includes('if (audioSessionIdRef.current !== sessionId) return;') &&
+      medSrc.includes("if (!(await claimAudioChannel('meditation'))) return;\n    if (scriptureIdRef.current !== nextId) return;"),
+      'MeditationScreen.tsx missing synchronous audioSessionId race guard or awaited claimAudioChannel on in-session scripture switch'
+    );
+
+    const bedSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    assert.ok(
+      bedSrc.includes('woodenFishGenRef') &&
+      bedSrc.includes('ambientGenRef') &&
+      bedSrc.includes('if (rem <= 0) {\n        if (sleepIntervalRef.current) {\n          clearInterval(sleepIntervalRef.current);') &&
+      bedSrc.includes('playRequestIdRef.current += 1;\n    startSleepTimer(0);') &&
+      bedSrc.includes('const currentMain = mainSoundRef.current;\n        if (!currentMain) return;'),
+      'BedtimeListeningScreen.tsx missing accompaniment generation guards, sleep-timer interval cleanup, or post-claim null guard'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
