@@ -398,6 +398,7 @@ export const FastingScreen: React.FC = () => {
       </ScrollView>
 
       {/* Share Preview Modal (Web) */}
+      {showSharePreview && (
       <Modal
         visible={showSharePreview}
         transparent={true}
@@ -533,8 +534,10 @@ export const FastingScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+      )}
 
       {/* Share Card Modal (Native) */}
+      {showShareCardModal && (
       <Modal
         visible={showShareCardModal}
         transparent={true}
@@ -667,6 +670,7 @@ export const FastingScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+      )}
 
       {/* Hidden Share Card for capture - rendered outside ScrollView */}
       <View

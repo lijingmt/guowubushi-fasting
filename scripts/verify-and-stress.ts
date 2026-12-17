@@ -19657,6 +19657,70 @@ async function main() {
     }
   );
 
+  await runSection(
+    '362. Sprint 270 — Final 10 Screen Modals & Global 100% No-Unconditional-Hidden-Modal Invariant Across Entire src/ Tree',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const scanDirs = ['src/screens', 'src/components'];
+      const offenders: string[] = [];
+
+      const hasConditionalMountAbove = (lines: string[], modalLineIdx: number): boolean => {
+        const prevNonEmpty: string[] = [];
+        for (let i = modalLineIdx - 1; i >= 0 && prevNonEmpty.length < 3; i--) {
+          const trimmed = lines[i].trim();
+          if (trimmed && !trimmed.startsWith('//') && !trimmed.startsWith('{/*')) {
+            prevNonEmpty.push(trimmed);
+          }
+        }
+        return prevNonEmpty.some((l) => l.includes('&& ('));
+      };
+
+      for (const relDir of scanDirs) {
+        const absDir = path.join(repoRoot, relDir);
+        for (const entry of fs.readdirSync(absDir)) {
+          if (!entry.endsWith('.tsx')) continue;
+          const relPath = `${relDir}/${entry}`;
+          const raw = fs.readFileSync(path.join(absDir, entry), 'utf8');
+          const lines = raw.split(/\r?\n/);
+          const hasEarlyReturn =
+            raw.includes('if (!visible) return null;') ||
+            raw.includes('if (!activeSheet) return null;');
+
+          for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            const stripped = line.replace(/\/\/.*$/, '');
+            if (!/<Modal\b/.test(stripped)) continue;
+
+            if (relDir === 'src/screens') {
+              if (!hasConditionalMountAbove(lines, i)) {
+                offenders.push(`${relPath}:${i + 1} (unconditional screen <Modal>)`);
+              }
+            } else {
+              const isAlwaysVisibleSubComponent =
+                /<Modal\s+visible\s/.test(stripped) && raw.includes('MeditationShareCard');
+              if (!hasEarlyReturn && !hasConditionalMountAbove(lines, i) && !isAlwaysVisibleSubComponent) {
+                offenders.push(`${relPath}:${i + 1} (unconditional component <Modal>)`);
+              }
+            }
+          }
+        }
+      }
+
+      const medSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MeditationScreen.tsx'), 'utf8');
+      const statsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/StatsScreen.tsx'), 'utf8');
+      assert.ok(
+        medSrc.includes('{showShareModal && (') && statsSrc.includes('{showMeditationShare && ('),
+        'MeditationShareCard callers missing conditional mounts'
+      );
+
+      assert.equal(
+        offenders.length,
+        0,
+        `Found unconditionally mounted hidden <Modal> trees:\n${offenders.join('\n')}`
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

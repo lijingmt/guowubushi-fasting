@@ -1301,6 +1301,7 @@ export const MealsScreen: React.FC = () => {
         <Text style={styles.addButtonText}>+ {t.addMeal}</Text>
       </TouchableOpacity>
 
+      {showAddModal && (
       <Modal
         visible={showAddModal}
         transparent
@@ -1625,7 +1626,9 @@ export const MealsScreen: React.FC = () => {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      )}
 
+      {showBarcodeModal && (
       <Modal
         visible={showBarcodeModal}
         transparent
@@ -1840,6 +1843,7 @@ export const MealsScreen: React.FC = () => {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      )}
     </ScrollView>
   );
 };

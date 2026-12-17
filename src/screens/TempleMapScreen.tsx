@@ -1784,6 +1784,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
         {renderHistory()}
       </ScrollView>
 
+      {detailOpen && (
       <Modal visible={detailOpen} transparent statusBarTranslucent animationType="fade" onRequestClose={() => setDetailOpen(false)}>
         <View style={styles.detailOverlay}>
           <Pressable
@@ -1820,6 +1821,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
           </View>
         </View>
       </Modal>
+      )}
     </View>
   );
 };

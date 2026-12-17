@@ -1509,6 +1509,7 @@ export const StatsScreen: React.FC = () => {
       )}
 
       {/* Share Achievement Modal */}
+      {showTargetModal && (
       <Modal
         visible={showTargetModal}
         transparent
@@ -1579,7 +1580,9 @@ export const StatsScreen: React.FC = () => {
           </Card>
         </KeyboardAvoidingView>
       </Modal>
+      )}
 
+      {showShareModal && (
       <Modal
         visible={showShareModal}
         animationType="slide"
@@ -1620,7 +1623,9 @@ export const StatsScreen: React.FC = () => {
           </ScrollView>
         </View>
       </Modal>
+      )}
 
+      {showReportModal && (
       <Modal
         visible={showReportModal}
         transparent
@@ -1766,6 +1771,7 @@ export const StatsScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+      )}
       {showMeditationShare && (
         <MeditationShareCard
           practiceRecords={practiceRecords}

@@ -2770,6 +2770,7 @@ export const BedtimeListeningScreen: React.FC = () => {
       </View>
 
       {/* FULL-SCREEN IMMERSIVE SYNCED HIGHLIGHTING READER MODAL */}
+      {readerModalVisible && (
       <Modal
         visible={readerModalVisible}
         animationType="slide"
@@ -3282,6 +3283,7 @@ export const BedtimeListeningScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+      )}
 
       <ListeningPosterModal
         visible={posterModalVisible && !readerModalVisible}

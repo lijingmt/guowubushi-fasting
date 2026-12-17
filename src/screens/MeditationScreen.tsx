@@ -4599,6 +4599,7 @@ export const MeditationScreen = () => {
       )}
 
       {/* 双轨环境音混音台弹窗 */}
+      {showSoundPicker && (
       <Modal
         visible={showSoundPicker}
         transparent
@@ -4832,6 +4833,7 @@ export const MeditationScreen = () => {
           </View>
         </View>
       </Modal>
+      )}
 
       {/* 分享弹窗 */}
       {showShareModal && (
