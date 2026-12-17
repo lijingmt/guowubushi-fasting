@@ -138,6 +138,7 @@ export const StatsScreen: React.FC = () => {
   const [todayKey, setTodayKey] = useState(() => getLocalDateString());
   const savingTargetRef = useRef(false);
   const sharingReportRef = useRef(false);
+  const refreshingRef = useRef(false);
   const isMountedRef = useRef(true);
 
   useForegroundInterval(() => {
@@ -153,6 +154,8 @@ export const StatsScreen: React.FC = () => {
   }, []);
 
   const handleRefresh = async () => {
+    if (refreshingRef.current) return;
+    refreshingRef.current = true;
     setRefreshing(true);
     void Haptics.selectionAsync().catch(() => {});
     try {
@@ -163,6 +166,7 @@ export const StatsScreen: React.FC = () => {
     } catch {
       /* ignore transient refresh errors */
     } finally {
+      refreshingRef.current = false;
       if (isMountedRef.current) {
         setRefreshing(false);
       }
@@ -186,7 +190,8 @@ export const StatsScreen: React.FC = () => {
   const myCurveSharedStats = useMemo<SharedStats>(() => {
     const { dailyCurve, monthlyCurve, practiceStartDate } = buildPractitionerCurvePayload(
       checkInRecords,
-      practiceRecords
+      practiceRecords,
+      todayKey
     );
     const meditationRecords = practiceRecords.filter((r) => r.type === 'meditation');
     const totalMeditationMinutes = meditationRecords.reduce((sum, r) => {
@@ -224,6 +229,7 @@ export const StatsScreen: React.FC = () => {
     stats.completedDays,
     stats.longestStreak,
     practitionerBadge,
+    todayKey,
   ]);
   const [showReportModal, setShowReportModal] = useState(false);
   const reportCardRef = useRef<View>(null);
@@ -329,8 +335,8 @@ export const StatsScreen: React.FC = () => {
     }
   };
   const wellnessSummary = useMemo(
-    () => computeWellnessSummary(wellnessRecords, checkInRecords, undefined, wellnessWindow),
-    [wellnessRecords, checkInRecords, wellnessWindow]
+    () => computeWellnessSummary(wellnessRecords, checkInRecords, todayKey, wellnessWindow),
+    [wellnessRecords, checkInRecords, todayKey, wellnessWindow]
   );
   const cravingTide = useMemo(() => analyzeCravingTide(cravingEvents), [cravingEvents]);
   const personalInsightsReport = useMemo(
@@ -361,7 +367,7 @@ export const StatsScreen: React.FC = () => {
   const weeklyInsight = useMemo(
     () =>
       buildWeeklyInsightReport({
-        today: getLocalDateString(),
+        today: todayKey,
         checkInRecords,
         practiceRecords,
         fastingSessions,
@@ -370,6 +376,7 @@ export const StatsScreen: React.FC = () => {
         language,
       }),
     [
+      todayKey,
       checkInRecords,
       practiceRecords,
       fastingSessions,
@@ -390,6 +397,7 @@ export const StatsScreen: React.FC = () => {
     const fastHrs: number[] = [];
     const restHrs: number[] = [];
     for (const [d, h] of entries) {
+      if (typeof h !== 'number' || !Number.isFinite(h) || h <= 0) continue;
       if (completed.has(d)) fastHrs.push(h);
       else restHrs.push(h);
     }

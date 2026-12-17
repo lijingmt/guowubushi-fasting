@@ -81,6 +81,7 @@ export const HomeScreen: React.FC = () => {
   const shareCardRef = useRef<View>(null);
   const sharingRef = useRef(false);
   const savingGoalRef = useRef(false);
+  const refreshingRef = useRef(false);
   const [showSharePreview, setShowSharePreview] = useState(false);
   const [showShareCardModal, setShowShareCardModal] = useState(false);
   const [showCalorieModal, setShowCalorieModal] = useState(false);
@@ -115,6 +116,8 @@ export const HomeScreen: React.FC = () => {
   }, []);
 
   const handleRefresh = async () => {
+    if (refreshingRef.current) return;
+    refreshingRef.current = true;
     setRefreshing(true);
     void Haptics.selectionAsync().catch(() => {});
     try {
@@ -125,6 +128,7 @@ export const HomeScreen: React.FC = () => {
     } catch {
       /* ignore transient refresh errors */
     } finally {
+      refreshingRef.current = false;
       if (isMountedRef.current) {
         setRefreshing(false);
       }
@@ -279,18 +283,18 @@ export const HomeScreen: React.FC = () => {
           mimeType: 'image/png',
           dialogTitle: isZh ? '分享成就' : isEs ? 'Compartir logro' : tx(language, "Share Achievement"),
         });
-        await recordShareAction('daily');
+        await recordShareAction('daily').catch(() => {});
       } else {
         const res = await Share.share({ message: shareMessage });
         if (res.action !== Share.dismissedAction) {
-          await recordShareAction('daily');
+          await recordShareAction('daily').catch(() => {});
         }
       }
     } catch {
       try {
         const res = await Share.share({ message: shareMessage });
         if (res.action !== Share.dismissedAction) {
-          await recordShareAction('daily');
+          await recordShareAction('daily').catch(() => {});
         }
       } catch {
         // user dismissed share sheet
@@ -335,7 +339,7 @@ export const HomeScreen: React.FC = () => {
               try {
                 if (navigator.canShare(shareData)) {
                   await navigator.share(shareData);
-                  await recordShareAction('daily');
+                  await recordShareAction('daily').catch(() => {});
                   if (isMountedRef.current) setShowSharePreview(false);
                   return;
                 }
@@ -356,12 +360,12 @@ export const HomeScreen: React.FC = () => {
             link.href = url;
             link.click();
             URL.revokeObjectURL(url);
-            await recordShareAction('daily');
+            await recordShareAction('daily').catch(() => {});
             if (isMountedRef.current) setShowSharePreview(false);
           }
         }, 'image/png');
       } catch (err) {
-        console.error('Failed to generate image:', err);
+        if (__DEV__) console.error('Failed to generate image:', err);
         alert(isHant ? '請截圖保存' : isZh ? '请截图保存' : tx(language, "Please take a screenshot to save"));
       }
     }

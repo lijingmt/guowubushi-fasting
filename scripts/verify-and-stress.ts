@@ -18114,6 +18114,65 @@ async function main() {
     }
   );
 
+  await runSection(
+    '336. Sprint 244 — Multilingual Scripture Track-Identity & Superseded-Start Guard, Stats Midnight Rollover & NaN Sleep Guard, Home Share/Refresh Safety & Null-Proto Intl Maps',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const scAudioSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/meditationScriptureAudio.ts'),
+        'utf8'
+      );
+      assert.ok(
+        /if\s*\(seq\s*!==\s*scripturePlaybackSeq\)\s*\{\s*return false;\s*\}\s*if\s*\(id\s*===\s*'none'\)/.test(
+          scAudioSrc
+        ) &&
+          scAudioSrc.includes('return ok ? (currentActiveTrackId ?? prevTrack) : null;') &&
+          scAudioSrc.includes('return started ? (currentActiveTrackId ?? nextId) : null;'),
+        'meditationScriptureAudio missing superseded-start guard or resolved track return on skip'
+      );
+
+      const intlSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/intlClassicsSync.ts'),
+        'utf8'
+      );
+      assert.ok(
+        intlSrc.includes('if (!isPlainStringMap(val)) return Object.create(null);') &&
+          intlSrc.includes('const out: Record<string, string> = Object.create(null);') &&
+          intlSrc.includes('Object.assign(\n    Object.create(null),\n    safeExisting,') &&
+          intlSrc.includes('const texts: Record<string, string> = Object.create(null);'),
+        'intlClassicsSync missing null-prototype Object.create(null) text maps'
+      );
+
+      const statsSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/StatsScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        statsSrc.includes('const refreshingRef = useRef(false);') &&
+          statsSrc.includes('if (refreshingRef.current) return;\n    refreshingRef.current = true;') &&
+          statsSrc.includes('buildPractitionerCurvePayload(\n      checkInRecords,\n      practiceRecords,\n      todayKey\n    )') &&
+          statsSrc.includes('computeWellnessSummary(wellnessRecords, checkInRecords, todayKey, wellnessWindow)') &&
+          statsSrc.includes('today: todayKey,') &&
+          statsSrc.includes("if (typeof h !== 'number' || !Number.isFinite(h) || h <= 0) continue;"),
+        'StatsScreen missing refresh lock, todayKey rollover deps, or finite positive sleep guard'
+      );
+
+      const homeSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/HomeScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        homeSrc.includes('const refreshingRef = useRef(false);') &&
+          homeSrc.includes('if (refreshingRef.current) return;\n    refreshingRef.current = true;') &&
+          (homeSrc.match(/await recordShareAction\('daily'\)\.catch\(\(\) => \{\}\);/g) || [])
+            .length >= 5 &&
+          homeSrc.includes("if (__DEV__) console.error('Failed to generate image:', err);"),
+        'HomeScreen missing refresh lock, guarded recordShareAction, or __DEV__ console guard'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

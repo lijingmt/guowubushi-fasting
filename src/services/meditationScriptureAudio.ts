@@ -781,7 +781,10 @@ export async function startScripturePlayback(
   activeMokugyoSound = null;
   await Promise.all([unloadSoundSafely(prevVoice), unloadSoundSafely(prevMokugyo)]);
 
-  if (seq !== scripturePlaybackSeq || id === 'none') {
+  if (seq !== scripturePlaybackSeq) {
+    return false;
+  }
+  if (id === 'none') {
     currentActiveTrackId = null;
     safeInvoke(onTrackChange, null);
     safeInvoke(activeTrackInfoListener, null);
@@ -873,7 +876,7 @@ export async function skipScriptureTrack(
         }
       }
       const ok = await playNextMixTrack(seq, onDownloadProgress, prevTrack, false);
-      return ok ? prevTrack : null;
+      return ok ? (currentActiveTrackId ?? prevTrack) : null;
     }
     if (lastPlayedTrack) {
       mixHistory.push(lastPlayedTrack);
@@ -917,7 +920,7 @@ export async function skipScriptureTrack(
       language: currentScriptureLanguage,
     }
   );
-  return started ? nextId : null;
+  return started ? (currentActiveTrackId ?? nextId) : null;
 }
 
 /**

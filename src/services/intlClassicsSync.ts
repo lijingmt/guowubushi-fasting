@@ -55,8 +55,8 @@ function isPlainStringMap(val: unknown): val is Record<string, string> {
 const FORBIDDEN_TEXT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 function sanitizeTextMap(val: unknown): Record<string, string> {
-  if (!isPlainStringMap(val)) return {};
-  const out: Record<string, string> = {};
+  if (!isPlainStringMap(val)) return Object.create(null);
+  const out: Record<string, string> = Object.create(null);
   for (const [k, v] of Object.entries(val)) {
     if (FORBIDDEN_TEXT_KEYS.has(k)) continue;
     if (typeof v === 'string' && v.trim().length > 0) {
@@ -89,12 +89,12 @@ async function readCachedIntlClassics(lang: IntlClassicLanguage): Promise<Loaded
     const mJson = JSON.parse(mRaw) as { tracks?: IntlClassicTrack[] };
     const cachedTracks = sanitizeIntlTracks(mJson?.tracks);
     if (cachedTracks.length === 0) return null;
-    let tJson: Record<string, string> = {};
+    let tJson: Record<string, string> = Object.create(null);
     try {
       const parsedTexts: unknown = JSON.parse(await FileSystem.readAsStringAsync(textsCacheFile));
       tJson = sanitizeTextMap(parsedTexts);
     } catch {
-      tJson = {};
+      tJson = Object.create(null);
     }
     return { lang, tracks: cachedTracks, texts: tJson };
   } catch {
@@ -121,9 +121,11 @@ async function fetchAndCacheRemoteIntl(
   const cleanedRemoteTexts = sanitizeTextMap(remoteTexts);
   const hasRemoteTexts = Object.keys(cleanedRemoteTexts).length > 0;
   const safeExisting = sanitizeTextMap(existingTexts);
-  const mergedTexts: Record<string, string> = hasRemoteTexts
-    ? { ...safeExisting, ...cleanedRemoteTexts }
-    : { ...safeExisting };
+  const mergedTexts: Record<string, string> = Object.assign(
+    Object.create(null),
+    safeExisting,
+    hasRemoteTexts ? cleanedRemoteTexts : undefined
+  );
 
   if (INTL_DIR && Platform.OS !== 'web') {
     const manifestCacheFile = `${INTL_DIR}manifest-${lang}.json`;
@@ -164,7 +166,7 @@ async function fetchJsonWithTimeout<T>(url: string): Promise<T | null> {
 }
 
 export function buildFallbackIntlClassics(lang: IntlClassicLanguage): LoadedIntlClassics {
-  const texts: Record<string, string> = {};
+  const texts: Record<string, string> = Object.create(null);
   const tracks: IntlClassicTrack[] = INTL_CORE_CLASSICS_FALLBACK.map((c) => {
     const filename = `${lang}_${c.id}.m4a`;
     texts[c.id] = c.textEn;
