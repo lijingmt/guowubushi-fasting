@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NativeModules, Platform } from 'react-native';
+import { isValidDateString } from '../utils/date';
 
 const LOCAL_HEALTH_METRICS_KEY = '@guowu_local_health_metrics_v1';
 
@@ -19,7 +20,14 @@ function sanitizeSleepByDate(raw: unknown): Record<string, number> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const out: Record<string, number> = {};
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 24) {
+    if (
+      /^\d{4}-\d{2}-\d{2}$/.test(k) &&
+      isValidDateString(k) &&
+      typeof v === 'number' &&
+      Number.isFinite(v) &&
+      v >= 0 &&
+      v <= 24
+    ) {
       out[k] = v;
     }
   }
@@ -178,6 +186,16 @@ export async function loadLocalHealthMetrics(): Promise<NativeHealthMetrics | nu
     const obj = parsed as NativeHealthMetrics;
     return {
       ...obj,
+      available: Boolean(obj.available),
+      authorized: Boolean(obj.authorized),
+      latestWeightKg: clampFinite(obj.latestWeightKg, 20, 350),
+      bodyFatPct: clampFinite(obj.bodyFatPct, 2, 75),
+      lastNightSleepHours: clampFinite(obj.lastNightSleepHours, 0, 24),
+      todaySteps: clampFinite(obj.todaySteps, 0, 200000, true),
+      activeCaloriesKcal: clampFinite(obj.activeCaloriesKcal, 0, 20000, true),
+      restingHeartRateBpm: clampFinite(obj.restingHeartRateBpm, 25, 220, true),
+      hrvMs: clampFinite(obj.hrvMs, 0, 500, true),
+      mindfulMinutes7d: clampFinite(obj.mindfulMinutes7d, 0, 10080, true),
       sleepByDate: sanitizeSleepByDate(obj.sleepByDate),
       syncedAt: typeof obj.syncedAt === 'number' && Number.isFinite(obj.syncedAt) ? obj.syncedAt : Date.now(),
     };
@@ -195,33 +213,34 @@ export async function saveManualLocalHealthMetrics(
   >,
   existing?: NativeHealthMetrics | null
 ): Promise<NativeHealthMetrics> {
+  const hasPatch = Boolean(patch && typeof patch === 'object');
   const next: NativeHealthMetrics = {
     available: existing?.available ?? Platform.OS === 'ios',
     authorized: existing?.authorized ?? false,
     latestWeightKg: existing?.latestWeightKg ?? null,
     sleepByDate: sanitizeSleepByDate(existing?.sleepByDate),
     lastNightSleepHours:
-      patch.lastNightSleepHours !== undefined
+      hasPatch && patch.lastNightSleepHours !== undefined
         ? clampFinite(finiteNum(patch.lastNightSleepHours), 0, 24)
         : (existing?.lastNightSleepHours ?? null),
     todaySteps:
-      patch.todaySteps !== undefined
+      hasPatch && patch.todaySteps !== undefined
         ? clampFinite(patch.todaySteps, 0, 200000, true)
         : (existing?.todaySteps ?? null),
     restingHeartRateBpm:
-      patch.restingHeartRateBpm !== undefined
+      hasPatch && patch.restingHeartRateBpm !== undefined
         ? clampFinite(patch.restingHeartRateBpm, 25, 220, true)
         : (existing?.restingHeartRateBpm ?? null),
     hrvMs:
-      patch.hrvMs !== undefined
+      hasPatch && patch.hrvMs !== undefined
         ? clampFinite(patch.hrvMs, 0, 500, true)
         : (existing?.hrvMs ?? null),
     activeCaloriesKcal:
-      patch.activeCaloriesKcal !== undefined
+      hasPatch && patch.activeCaloriesKcal !== undefined
         ? clampFinite(patch.activeCaloriesKcal, 0, 20000, true)
         : (existing?.activeCaloriesKcal ?? null),
     bodyFatPct:
-      patch.bodyFatPct !== undefined
+      hasPatch && patch.bodyFatPct !== undefined
         ? clampFinite(patch.bodyFatPct, 2, 75)
         : (existing?.bodyFatPct ?? null),
     mindfulMinutes7d: existing?.mindfulMinutes7d ?? null,

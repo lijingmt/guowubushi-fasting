@@ -23,7 +23,7 @@ function emptySnapshot(): ClassicsHeatSnapshot {
   };
 }
 
-export function formatHeatCount(count: number, isZh = true): string {
+export function formatHeatCount(count: number, isZh = true, isHant = false): string {
   if (!Number.isFinite(count) || count <= 0) return '';
   const n = Math.floor(count);
   if (!isZh) {
@@ -33,21 +33,29 @@ export function formatHeatCount(count: number, isZh = true): string {
     return `${n} plays`;
   }
   if (n >= 10000) {
-    return `${(n / 10000).toFixed(1)}万次听`;
+    return isHant ? `${(n / 10000).toFixed(1)}萬次聽` : `${(n / 10000).toFixed(1)}万次听`;
   }
-  return `${n}次听`;
+  return isHant ? `${n}次聽` : `${n}次听`;
 }
 
+let inFlightVisitorIdPromise: Promise<string> | null = null;
+
 async function getOrCreateVisitorId(): Promise<string> {
-  try {
-    const existing = await AsyncStorage.getItem(VISITOR_ID_KEY);
-    if (existing && existing.length >= 6) return existing;
-    const generated = `v_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-    await AsyncStorage.setItem(VISITOR_ID_KEY, generated);
-    return generated;
-  } catch {
-    return `v_anon_${Math.random().toString(36).slice(2, 8)}`;
-  }
+  if (inFlightVisitorIdPromise) return inFlightVisitorIdPromise;
+  inFlightVisitorIdPromise = (async () => {
+    try {
+      const existing = await AsyncStorage.getItem(VISITOR_ID_KEY);
+      if (existing && existing.length >= 6) return existing;
+      const generated = `v_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      await AsyncStorage.setItem(VISITOR_ID_KEY, generated);
+      return generated;
+    } catch {
+      return `v_anon_${Math.random().toString(36).slice(2, 8)}`;
+    }
+  })().finally(() => {
+    inFlightVisitorIdPromise = null;
+  });
+  return inFlightVisitorIdPromise;
 }
 
 function sanitizePositiveIntMap(raw: unknown): Record<string, number> {
@@ -99,7 +107,9 @@ function mergeMaxCounts(
 ): Record<string, number> {
   const merged: Record<string, number> = { ...primary };
   for (const [id, count] of Object.entries(secondary)) {
-    if (count > (merged[id] || 0)) {
+    if (FORBIDDEN_HEAT_KEYS.has(id)) continue;
+    const prev = Object.prototype.hasOwnProperty.call(merged, id) ? merged[id] : 0;
+    if (count > prev) {
       merged[id] = count;
     }
   }

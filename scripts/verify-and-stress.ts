@@ -16439,6 +16439,51 @@ async function main() {
     assert.equal((cacheSrc.match(/try\s*\{\s*onProgress\?\./g) || []).length >= 4, true);
   });
 
+  await runSection('304. Sprint 212 — ScriptureAudio Regional-zh/Skip-Race/Liturgy Guards, NativeHealth Cache Clamping, FoodScanner URI Guard & ClassicsHeat Visitor-ID Dedupe', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    // 1) meditationScriptureAudio.ts
+    const scSrc = fs.readFileSync(path.join(repoRoot, 'src/services/meditationScriptureAudio.ts'), 'utf8');
+    assert.ok(
+      scSrc.includes('/^zh(?:[-_]|$)/i.test(raw)') &&
+        scSrc.includes('if (startSeq !== scripturePlaybackSeq) return null;') &&
+        scSrc.includes('language: currentScriptureLanguage') &&
+        scSrc.includes('const validItems = items.filter('),
+      'meditationScriptureAudio.ts missing regional zh detection, skip-race guard, language passthrough, or liturgy filter'
+    );
+
+    // 2) nativeHealth.ts
+    const healthSrc = fs.readFileSync(path.join(repoRoot, 'src/services/nativeHealth.ts'), 'utf8');
+    assert.ok(
+      healthSrc.includes('isValidDateString(k)') &&
+        healthSrc.includes('latestWeightKg: clampFinite(obj.latestWeightKg') &&
+        healthSrc.includes('todaySteps: clampFinite(obj.todaySteps') &&
+        healthSrc.includes("const hasPatch = Boolean(patch && typeof patch === 'object');"),
+      'nativeHealth.ts missing calendar-strict sleep check, cached metric bounds, or hasPatch guard'
+    );
+
+    // 3) foodScanner.ts
+    const foodSrc = fs.readFileSync(path.join(repoRoot, 'src/services/foodScanner.ts'), 'utf8');
+    assert.ok(
+      foodSrc.includes("!uri ||") &&
+        foodSrc.includes("typeof uri !== 'string' ||") &&
+        foodSrc.includes('!uri.trim()') &&
+        foodSrc.includes('scanFoodBarcodeAndLabel(uri.trim())'),
+      'foodScanner.ts missing empty/non-string URI guard or trimmed URI pass-through'
+    );
+
+    // 4) classicsHeatService.ts
+    const heatSrc = fs.readFileSync(path.join(repoRoot, 'src/services/classicsHeatService.ts'), 'utf8');
+    assert.ok(
+      heatSrc.includes('inFlightVisitorIdPromise') &&
+        heatSrc.includes('if (FORBIDDEN_HEAT_KEYS.has(id)) continue;') &&
+        heatSrc.includes('Object.prototype.hasOwnProperty.call(merged, id)') &&
+        heatSrc.includes('萬次聽') &&
+        heatSrc.includes('次聽'),
+      'classicsHeatService.ts missing visitorId dedupe, proto-safe mergeMaxCounts, or zh-Hant formatHeatCount'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

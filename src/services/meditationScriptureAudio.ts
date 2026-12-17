@@ -105,7 +105,8 @@ export function setScriptureLanguage(language: Language): void {
 }
 
 function isChineseLocale(language: Language): boolean {
-  return language === 'zh' || language === 'zh-Hant';
+  const raw = typeof language === 'string' ? language.trim() : '';
+  return raw === 'zh' || raw === 'zh-Hant' || /^zh(?:[-_]|$)/i.test(raw);
 }
 
 async function loadNativeIntlMapForLang(language: Language): Promise<Map<string, IntlClassicTrack>> {
@@ -874,6 +875,7 @@ export async function skipScriptureTrack(
     return ok ? currentActiveTrackId : null;
   }
 
+  const startSeq = scripturePlaybackSeq;
   let nextId = stepScriptureTrack(
     currentActiveTrackId ?? currentModeId,
     direction,
@@ -881,6 +883,7 @@ export async function skipScriptureTrack(
   );
   if (!isChineseLocale(currentScriptureLanguage)) {
     const intlMap = await loadNativeIntlMapForLang(currentScriptureLanguage);
+    if (startSeq !== scripturePlaybackSeq) return null;
     const nativeIds = ALL_SCRIPTURE_TRACK_IDS.filter((id) => intlMap.has(id));
     if (nativeIds.length > 0) {
       const anchor = (currentActiveTrackId ?? currentModeId) as ScriptureTrackId;
@@ -903,6 +906,7 @@ export async function skipScriptureTrack(
       mokugyoTempo: currentMokugyoTempo,
       playbackRate: currentPlaybackRate,
       onDownloadProgress,
+      language: currentScriptureLanguage,
     }
   );
   return started ? nextId : null;
@@ -1044,7 +1048,11 @@ export async function startLiturgyPlayback(
   }
 ): Promise<boolean> {
   if (!Array.isArray(items) || items.length === 0) return false;
-  liturgyQueue = items.map((item) => ({
+  const validItems = items.filter(
+    (item) => Boolean(item) && typeof item.trackId === 'string' && item.trackId.length > 0
+  );
+  if (validItems.length === 0) return false;
+  liturgyQueue = validItems.map((item) => ({
     trackId: item.trackId,
     remainingPasses: Math.max(1, Number.isFinite(item.targetPasses) ? Math.round(item.targetPasses) : 1),
   }));

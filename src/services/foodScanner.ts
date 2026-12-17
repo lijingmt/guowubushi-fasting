@@ -84,7 +84,13 @@ export async function scanFoodPhotoForBarcodeOrLabel(
   uri: string,
   isZh = true
 ): Promise<FoodPhotoScanOutcome> {
-  if (Platform.OS === 'web' || !nativeVision?.scanFoodBarcodeAndLabel) {
+  if (
+    Platform.OS === 'web' ||
+    !nativeVision?.scanFoodBarcodeAndLabel ||
+    !uri ||
+    typeof uri !== 'string' ||
+    !uri.trim()
+  ) {
     return {
       matched: null,
       barcodes: [],
@@ -95,7 +101,7 @@ export async function scanFoodPhotoForBarcodeOrLabel(
   }
 
   try {
-    const raw = await nativeVision.scanFoodBarcodeAndLabel(uri);
+    const raw = await nativeVision.scanFoodBarcodeAndLabel(uri.trim());
     const rawBarcodes = Array.isArray(raw?.barcodes) ? raw.barcodes : [];
     const rawQrPayloads = Array.isArray(raw?.qrPayloads) ? raw.qrPayloads : [];
     const { barcodes, qrTexts } = extractBarcodeCandidates([
