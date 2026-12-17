@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { isAcceptableJsonResponseHeaders } from '../utils/audioDownloadGuard';
 
 const CLASSICS_HEAT_ENDPOINT = 'https://partykit.guowubushi.net/party/classics-heat-room';
 
@@ -178,7 +179,7 @@ export async function fetchClassicsHeatSnapshot(): Promise<ClassicsHeatSnapshot>
         method: 'GET',
         ...(controller ? { signal: controller.signal } : {}),
       });
-      if (!res.ok) return localSnapshot;
+      if (!res.ok || !isAcceptableJsonResponseHeaders(res.headers, 2 * 1024 * 1024)) return localSnapshot;
       const json = (await res.json()) as Partial<ClassicsHeatSnapshot> & { status?: string };
       if (!json || typeof json !== 'object') return localSnapshot;
 
@@ -233,7 +234,7 @@ export async function recordClassicPlayHeat(
       }),
       ...(controller ? { signal: controller.signal } : {}),
     });
-    if (res.ok) {
+    if (res.ok && isAcceptableJsonResponseHeaders(res.headers, 2 * 1024 * 1024)) {
       const json = (await res.json()) as { ok?: boolean; plays?: number; todayPlays?: number };
       if (json?.ok && typeof json.plays === 'number' && Number.isFinite(json.plays)) {
         const serverPlays = Math.floor(json.plays);

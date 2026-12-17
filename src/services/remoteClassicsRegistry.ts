@@ -11,6 +11,7 @@ import {
   type RemoteRegistryVolume,
 } from '../utils/remoteClassicsValidator';
 import { purgeRevokedOfflineClassics } from './classicsSyncManager';
+import { isAcceptableJsonResponseHeaders } from '../utils/audioDownloadGuard';
 
 const REGISTRY_DIR =
   Platform.OS === 'web' || !FileSystem.documentDirectory
@@ -44,19 +45,19 @@ async function ensureRegistryDir(): Promise<void> {
 async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 8000): Promise<T | null> {
   if (!isTrustedArchiveUrl(url)) return null;
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = setTimeout(() => controller?.abort(), timeoutMs);
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
     const res = await fetch(
       url,
       controller ? { method: 'GET', signal: controller.signal } : { method: 'GET' }
     );
-    if (!res.ok) return null;
+    if (!res.ok || !isAcceptableJsonResponseHeaders(res.headers, 8 * 1024 * 1024)) return null;
     const json = (await res.json()) as T;
     return json;
   } catch {
     return null;
   } finally {
-    clearTimeout(timer);
+    if (timer) clearTimeout(timer);
   }
 }
 

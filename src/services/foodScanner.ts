@@ -7,6 +7,7 @@ import {
   saveLocalBarcodeEntry,
   type ParsedNutritionResult,
 } from '../utils/foodBarcodeAndOcr';
+import { isAcceptableJsonResponseHeaders } from '../utils/audioDownloadGuard';
 
 interface NativeBarcodeScanPayload {
   barcodes?: string[];
@@ -60,7 +61,7 @@ export async function lookupFoodByBarcode(
           ...(controller ? { signal: controller.signal } : {}),
         }
       );
-      if (!resp.ok) return null;
+      if (!resp.ok || !isAcceptableJsonResponseHeaders(resp.headers, 2 * 1024 * 1024)) return null;
       const json = await resp.json();
       const parsed = parseOpenFoodFactsProduct(json, clean, isZh);
       if (parsed) {

@@ -31240,6 +31240,90 @@ async function main() {
     }
   );
 
+  // ── 648. Global 100% Captive-Portal & Size-Bounded JSON fetch() Guardrail Across All Network Endpoints ──
+  await runSection(
+    '648. Global 100% Captive-Portal & Size-Bounded JSON fetch() Guardrail Across All Network Endpoints',
+    async () => {
+      const { isAcceptableJsonResponseHeaders } = await import('../src/utils/audioDownloadGuard');
+
+      // Runtime unit checks
+      assert.equal(
+        isAcceptableJsonResponseHeaders({ 'Content-Type': 'text/html; charset=utf-8' }),
+        false,
+        'Captive portal HTML should be rejected'
+      );
+      assert.equal(
+        isAcceptableJsonResponseHeaders({ 'content-type': 'application/xhtml+xml' }),
+        false,
+        'XHTML portal should be rejected'
+      );
+      assert.equal(
+        isAcceptableJsonResponseHeaders({ 'content-type': 'image/png' }),
+        false,
+        'Binary image response should be rejected'
+      );
+      assert.equal(
+        isAcceptableJsonResponseHeaders(
+          new Headers({ 'content-type': 'application/json', 'content-length': '20000000' }),
+          8 * 1024 * 1024
+        ),
+        false,
+        'Oversized JSON payload > 8MB should be rejected'
+      );
+
+      assert.equal(
+        isAcceptableJsonResponseHeaders({ 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': '1024' }),
+        true,
+        'Valid bounded JSON should be accepted'
+      );
+      assert.equal(
+        isAcceptableJsonResponseHeaders({ 'content-type': 'application/octet-stream' }),
+        true,
+        'GitHub Releases octet-stream JSON asset should be accepted'
+      );
+      assert.equal(
+        isAcceptableJsonResponseHeaders({ 'content-type': 'text/plain; charset=utf-8' }),
+        true,
+        'GitHub Raw text/plain JSON should be accepted'
+      );
+      assert.equal(
+        isAcceptableJsonResponseHeaders(new Headers({ 'content-type': 'application/json' })),
+        true,
+        'Fetch Headers JSON should be accepted'
+      );
+      assert.equal(isAcceptableJsonResponseHeaders(null), true, 'null headers should be accepted');
+      assert.equal(isAcceptableJsonResponseHeaders(undefined), true, 'undefined headers should be accepted');
+
+      // Global static scan across ALL fetch( call sites in src/
+      const root = process.cwd();
+      const walkTs = (dir: string, acc: string[] = []): string[] => {
+        if (!fs.existsSync(dir)) return acc;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walkTs(full, acc);
+          else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) acc.push(full);
+        }
+        return acc;
+      };
+
+      let fetchCount = 0;
+      for (const filePath of walkTs(path.join(root, 'src'))) {
+        const rel = path.relative(root, filePath);
+        const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          if (!/\bfetch\s*\(/.test(lines[i])) continue;
+          fetchCount++;
+          const next16 = lines.slice(i, Math.min(lines.length, i + 17)).join('\n');
+          assert.ok(
+            next16.includes('isAcceptableJsonResponseHeaders('),
+            `${rel}:${i + 1} fetch() missing isAcceptableJsonResponseHeaders() captive-portal/size guard within 16 lines`
+          );
+        }
+      }
+      assert.ok(fetchCount >= 5, `Expected >= 5 fetch() sites audited across src/, got ${fetchCount}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

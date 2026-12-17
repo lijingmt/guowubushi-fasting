@@ -8,7 +8,10 @@ import {
   type IntlClassicLanguage,
   type IntlClassicTrack,
 } from '../data/intlClassicsCatalog';
-import { isAcceptableAudioDownloadHeaders } from '../utils/audioDownloadGuard';
+import {
+  isAcceptableAudioDownloadHeaders,
+  isAcceptableJsonResponseHeaders,
+} from '../utils/audioDownloadGuard';
 
 const INTL_DIR =
   Platform.OS === 'web' || !FileSystem.documentDirectory
@@ -155,15 +158,15 @@ async function ensureIntlDir(): Promise<void> {
 async function fetchJsonWithTimeout<T>(url: string): Promise<T | null> {
   if (!url || !url.startsWith(TRUSTED_RELEASE_PREFIX)) return null;
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = setTimeout(() => controller?.abort(), FETCH_TIMEOUT_MS);
+  const timer = controller ? setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS) : null;
   try {
     const res = await fetch(url, controller ? { signal: controller.signal } : undefined);
-    if (!res.ok) return null;
+    if (!res.ok || !isAcceptableJsonResponseHeaders(res.headers, 8 * 1024 * 1024)) return null;
     return (await res.json()) as T;
   } catch {
     return null;
   } finally {
-    clearTimeout(timer);
+    if (timer) clearTimeout(timer);
   }
 }
 
