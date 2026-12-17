@@ -88,10 +88,22 @@ final class GuowuWidgetBridge: NSObject {
         )
         let content = ActivityContent(state: state, staleDate: Date().addingTimeInterval(3600))
 
+        for extra in nonListening.dropFirst() {
+          await extra.end(nil, dismissalPolicy: .immediate)
+        }
+
+        let expectedLabel = mode == "meditation"
+          ? (language.hasPrefix("zh") ? "禅修打坐" : "Zen Meditation")
+          : (language.hasPrefix("zh") ? "过午轻断食" : "NoonFast")
+
         if let existing = nonListening.first {
-          await existing.update(content)
-          resolve(true)
-          return
+          if existing.content.state.mode == mode && existing.attributes.sessionLabel == expectedLabel {
+            await existing.update(content)
+            resolve(true)
+            return
+          } else {
+            await existing.end(nil, dismissalPolicy: .immediate)
+          }
         }
 
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
@@ -100,11 +112,8 @@ final class GuowuWidgetBridge: NSObject {
         }
 
         do {
-          let label = mode == "meditation"
-            ? (language.hasPrefix("zh") ? "禅修打坐" : "Zen Meditation")
-            : (language.hasPrefix("zh") ? "过午轻断食" : "Guowu Fasting")
           _ = try Activity.request(
-            attributes: GuowuFastingAttributes(sessionLabel: label),
+            attributes: GuowuFastingAttributes(sessionLabel: expectedLabel),
             content: content,
             pushType: nil
           )
@@ -160,6 +169,10 @@ final class GuowuWidgetBridge: NSObject {
           isPlaying: isPlaying
         )
         let content = ActivityContent(state: state, staleDate: Date().addingTimeInterval(1800))
+
+        for extra in listeningActivities.dropFirst() {
+          await extra.end(nil, dismissalPolicy: .immediate)
+        }
 
         if let existing = listeningActivities.first {
           await existing.update(content)

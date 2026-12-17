@@ -32,7 +32,7 @@ final class GuowuWatchSessionManager: NSObject, WCSessionDelegate {
     guard WCSession.isSupported() else { return }
     activate()
     let session = WCSession.default
-    guard session.activationState == .activated else { return }
+    guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
 
     let context: [String: Any] = [
       "stateJson": jsonString,
@@ -103,6 +103,8 @@ final class GuowuWatchSessionManager: NSObject, WCSessionDelegate {
   // MARK: - WCSessionDelegate
   func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
     if activationState == .activated,
+       session.isPaired,
+       session.isWatchAppInstalled,
        let cached = UserDefaults.standard.string(forKey: cachedStateKey) {
       try? session.updateApplicationContext([
         "stateJson": cached,

@@ -76,15 +76,17 @@ final class GuowuNowPlaying: RCTEventEmitter {
   private func artworkForTrack(title: String, artist: String) -> MPMediaItemArtwork {
     let isDaoist = artist.contains("道") || artist.localizedCaseInsensitiveContains("Dao") || title.contains("道") || title.localizedCaseInsensitiveContains("Tao") || title.localizedCaseInsensitiveContains("Dao")
     let isBuddhist = artist.contains("佛") || artist.localizedCaseInsensitiveContains("Buddhist") || title.contains("经") || title.localizedCaseInsensitiveContains("Sutra")
+    let hasHan = title.range(of: "\\p{Han}", options: .regularExpression) != nil
     let traditionTag = isDaoist ? "d" : (isBuddhist ? "b" : "z")
-    let cacheKey = "\(title)|\(traditionTag)"
+    let cacheKey = "\(title)|\(traditionTag)|\(hasHan ? "c" : "l")"
     if cacheKey == cachedArtworkKey, let cached = cachedArtwork {
       return cached
     }
 
     let size = CGSize(width: 512, height: 512)
-    let sealText = isDaoist ? "道" : (isBuddhist ? "佛" : "禅")
-    let hasHan = title.range(of: "\\p{Han}", options: .regularExpression) != nil
+    let sealText = hasHan ? (isDaoist ? "道" : (isBuddhist ? "佛" : "禅")) : (isDaoist ? "DAO" : "ZEN")
+    let sealFontSize: CGFloat = hasHan ? 44 : 26
+    let sealYOffset: CGFloat = hasHan ? 14 : 26
     let artworkSub = hasHan ? "过午不食 · 听经藏经阁" : "NoonFast · Eastern Wisdom"
 
     let image = UIGraphicsImageRenderer(size: size).image { ctx in
@@ -127,11 +129,11 @@ final class GuowuNowPlaying: RCTEventEmitter {
       let sealPara = NSMutableParagraphStyle()
       sealPara.alignment = .center
       let sealAttrs: [NSAttributedString.Key: Any] = [
-        .font: UIFont.systemFont(ofSize: 44, weight: .bold),
+        .font: UIFont.systemFont(ofSize: sealFontSize, weight: .bold),
         .foregroundColor: UIColor(red: 0.98, green: 0.94, blue: 0.87, alpha: 1.0),
         .paragraphStyle: sealPara,
       ]
-      NSString(string: sealText).draw(in: CGRect(x: sealRect.minX, y: sealRect.minY + 14, width: sealRect.width, height: 56), withAttributes: sealAttrs)
+      NSString(string: sealText).draw(in: CGRect(x: sealRect.minX, y: sealRect.minY + sealYOffset, width: sealRect.width, height: 56), withAttributes: sealAttrs)
 
       let titlePara = NSMutableParagraphStyle()
       titlePara.alignment = .center
@@ -187,6 +189,7 @@ final class GuowuNowPlaying: RCTEventEmitter {
         info[MPMediaItemPropertyPlaybackDuration] = durationSec
       }
       MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+      MPNowPlayingInfoCenter.default().playbackState = isPlaying ? .playing : .paused
       resolve(true)
     }
   }
@@ -198,6 +201,7 @@ final class GuowuNowPlaying: RCTEventEmitter {
   ) {
     DispatchQueue.main.async {
       MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+      MPNowPlayingInfoCenter.default().playbackState = .stopped
       let center = MPRemoteCommandCenter.shared()
       center.playCommand.isEnabled = false
       center.pauseCommand.isEnabled = false

@@ -8933,6 +8933,35 @@ async function main() {
     server.flushPendingBroadcasts();
   });
 
+  await runSection('159. Sprint 67: iOS Native Bridge — Live Activity Mode-Switch Label, NowPlaying Seal i18n/PlaybackState & WatchBridge Guard', () => {
+    const iosAppDir = path.join(path.resolve(__dirname, '..'), 'ios/app');
+
+    const widgetBridgeSrc = fs.readFileSync(path.join(iosAppDir, 'GuowuWidgetBridge.swift'), 'utf8');
+    assert.ok(
+      widgetBridgeSrc.includes('existing.content.state.mode == mode') &&
+      widgetBridgeSrc.includes('nonListening.dropFirst()') &&
+      widgetBridgeSrc.includes('listeningActivities.dropFirst()') &&
+      widgetBridgeSrc.includes('"NoonFast"') &&
+      !widgetBridgeSrc.includes('"Guowu Fasting"'),
+      'GuowuWidgetBridge.swift missing mode-switch check, duplicate cleanup, or consistent NoonFast label'
+    );
+
+    const nowPlayingSrc = fs.readFileSync(path.join(iosAppDir, 'GuowuNowPlaying.swift'), 'utf8');
+    assert.ok(
+      nowPlayingSrc.includes('(isDaoist ? "DAO" : "ZEN")') &&
+      nowPlayingSrc.includes('playbackState = isPlaying ? .playing : .paused') &&
+      nowPlayingSrc.includes('playbackState = .stopped'),
+      'GuowuNowPlaying.swift missing non-Han DAO/ZEN seal localization or MPNowPlayingInfoCenter playbackState'
+    );
+
+    const watchBridgeSrc = fs.readFileSync(path.join(iosAppDir, 'GuowuWatchBridge.swift'), 'utf8');
+    assert.ok(
+      (watchBridgeSrc.match(/session\.isPaired/g) || []).length >= 3 &&
+      (watchBridgeSrc.match(/session\.isWatchAppInstalled/g) || []).length >= 3,
+      'GuowuWatchBridge.swift missing session.isPaired / isWatchAppInstalled guards in pushState & activationDidCompleteWith'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
