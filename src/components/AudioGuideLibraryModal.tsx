@@ -53,7 +53,7 @@ interface AudioGuideLibraryModalProps {
 const RATES = [0.8, 1.0, 1.25] as const;
 const SLEEP_MINUTES = [0, 15, 30] as const;
 
-export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
+export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = React.memo(({
   visible,
   initialCategory = 'classic_guide',
   initialTrackId,
@@ -867,4 +867,4 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
       </View>
     </Modal>
   );
-};
+});

@@ -36,7 +36,7 @@ import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
-export const ProStoreModal: React.FC = () => {
+export const ProStoreModal: React.FC = React.memo(() => {
   const rl = useResponsiveLayout();
   const {
     colors,
@@ -848,7 +848,7 @@ export const ProStoreModal: React.FC = () => {
       )}
     </>
   );
-};
+});
 
 const styles = StyleSheet.create({
   overlay: {

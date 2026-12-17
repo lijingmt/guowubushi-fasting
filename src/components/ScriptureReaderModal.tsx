@@ -53,7 +53,7 @@ interface ScriptureReaderModalProps {
 
 const READER_TRACKS: readonly ScriptureTrackId[] = ALL_SCRIPTURE_TRACK_IDS;
 
-export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
+export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = React.memo(({
   visible,
   trackId,
   onClose,
@@ -763,7 +763,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
       </View>
     </Modal>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {

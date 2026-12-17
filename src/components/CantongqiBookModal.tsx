@@ -32,7 +32,7 @@ interface CantongqiBookModalProps {
   onStartSitForShichen?: (shichenIndex: number) => void;
 }
 
-export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
+export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = React.memo(({
   visible,
   onClose,
   initialChapterId,
@@ -461,7 +461,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
       </View>
     </Modal>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {

@@ -122,7 +122,7 @@ const SOUND_CHOICES: Array<{
   { id: 'birds', zh: '空山鸟语', zhHant: '空山鳥語', en: 'Birds', es: 'Pájaros' },
 ];
 
-export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
+export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = React.memo(({
   activeSheet,
   onClose,
   colors,
@@ -1036,7 +1036,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
       </KeyboardAvoidingView>
     </Modal>
   );
-};
+});
 
 const styles = StyleSheet.create({
   overlay: {

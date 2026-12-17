@@ -54,7 +54,7 @@ interface PractitionerCardModalProps {
 
 const TROPHIES = ['🥇', '🥈', '🥉'];
 
-export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
+export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = React.memo(({
   visible,
   row,
   initialMetric = 'meditation',
@@ -842,7 +842,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
       </View>
     </Modal>
   );
-};
+});
 
 const styles = StyleSheet.create({
   backdrop: {

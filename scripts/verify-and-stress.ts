@@ -25008,6 +25008,45 @@ async function main() {
     }
   );
 
+  // 499. Heavy Modals Batch 1 React.memo Optimization
+  await runSection(
+    '499. Heavy Modals Batch 1 React.memo Optimization (Practitioner/AudioGuide/ScriptureReader/ProStore/ConfigSheets/Cantongqi)',
+    async () => {
+      const readComp = (name: string) =>
+        fs.readFileSync(path.join(process.cwd(), 'src/components', name), 'utf8');
+      assert.ok(
+        readComp('PractitionerCardModal.tsx').includes(
+          'export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = React.memo('
+        )
+      );
+      assert.ok(
+        readComp('AudioGuideLibraryModal.tsx').includes(
+          'export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = React.memo('
+        )
+      );
+      assert.ok(
+        readComp('ScriptureReaderModal.tsx').includes(
+          'export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = React.memo('
+        )
+      );
+      assert.ok(
+        readComp('ProStoreModal.tsx').includes(
+          'export const ProStoreModal: React.FC = React.memo('
+        )
+      );
+      assert.ok(
+        readComp('MeditationConfigSheets.tsx').includes(
+          'export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = React.memo('
+        )
+      );
+      assert.ok(
+        readComp('CantongqiBookModal.tsx').includes(
+          'export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = React.memo('
+        )
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
