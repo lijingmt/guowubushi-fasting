@@ -28980,6 +28980,44 @@ async function main() {
     }
   );
 
+  // 605. Strict translations.ts Array Typing (Zero as-any on weekdayFull/weekdayShort & Proxy Parity)
+  await runSection(
+    '605. Strict translations.ts Array Typing (Zero as-any on weekdayFull/weekdayShort & Proxy Parity)',
+    async () => {
+      const root = process.cwd();
+      const trSrc = fs.readFileSync(path.join(root, 'src/i18n/translations.ts'), 'utf8');
+      assert.ok(!/\bas\s+any\b/.test(trSrc), "src/i18n/translations.ts must not contain 'as any'");
+      assert.ok(!trSrc.includes('@ts-ignore'), "src/i18n/translations.ts must not contain '@ts-ignore'");
+      assert.ok(!trSrc.includes('@ts-expect-error'), "src/i18n/translations.ts must not contain '@ts-expect-error'");
+      assert.ok(
+        trSrc.includes('export type TranslationStrings = typeof translations.zh;'),
+        'TranslationStrings must equal typeof translations.zh without Record<string, string> widening'
+      );
+
+      const langs = Object.keys(translations) as Array<keyof typeof translations>;
+      assert.equal(langs.length, 15, 'Expected 15 languages in translations');
+      for (const lang of langs) {
+        const tr = getTranslations(lang);
+        assert.ok(
+          Array.isArray(tr.weekdayFull) &&
+            tr.weekdayFull.length === 7 &&
+            tr.weekdayFull.every((d) => typeof d === 'string' && d.trim().length > 0),
+          `${lang} weekdayFull must be a 7-item non-empty string array`
+        );
+        assert.ok(
+          Array.isArray(tr.weekdayShort) &&
+            tr.weekdayShort.length === 7 &&
+            tr.weekdayShort.every((d) => typeof d === 'string' && d.trim().length > 0),
+          `${lang} weekdayShort must be a 7-item non-empty string array`
+        );
+      }
+
+      assert.deepEqual(getTranslations('zh-Hant').weekdayShort, translations['zh-Hant'].weekdayShort);
+      assert.deepEqual(getTranslations('en').weekdayFull, translations.en.weekdayFull);
+      assert.equal(Reflect.get(getTranslations('fr'), '__missing_key__'), '__missing_key__');
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

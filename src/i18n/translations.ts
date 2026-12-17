@@ -21,8 +21,8 @@ export const translations = {
 	    statistics: '统计',
 	    checkInHistory: '打卡历史',
 	    meals: '饮食',
-	    weekdayFull: ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'] as any,
-	    weekdayShort: ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as any,
+	    weekdayFull: ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'],
+	    weekdayShort: ['周日', '周一', '周二', '周三', '周四', '周五', '周六'],
 	    monthDay: '{{month}}月{{day}}日',
 	    welcome: '欢迎回来',
     currentStreak: '当前连续',
@@ -343,8 +343,8 @@ export const translations = {
     statistics: '統計',
     checkInHistory: '打卡歷史',
     meals: '飲食',
-    weekdayFull: ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'] as any,
-    weekdayShort: ['週日', '週一', '週二', '週三', '週四', '週五', '週六'] as any,
+    weekdayFull: ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'],
+    weekdayShort: ['週日', '週一', '週二', '週三', '週四', '週五', '週六'],
     monthDay: '{{month}}月{{day}}日',
     notCompletedLabel: '未完成',
     noCheckInRecords: '暫無打卡記錄',
@@ -529,8 +529,8 @@ export const translations = {
     statistics: 'Statistics',
     checkInHistory: 'Check-In History',
     meals: 'Meals',
-    weekdayFull: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as any,
-    weekdayShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as any,
+    weekdayFull: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    weekdayShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
     monthDay: '{{month}}/{{day}}',
     notCompletedLabel: 'Missed',
     noCheckInRecords: 'No check-in records yet',
@@ -713,8 +713,8 @@ export const translations = {
     statistics: 'Estadísticas',
     checkInHistory: 'Historial',
     meals: 'Comidas',
-    weekdayFull: ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'] as any,
-    weekdayShort: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'] as any,
+    weekdayFull: ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'],
+    weekdayShort: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'],
     monthDay: '{{day}}/{{month}}',
     notCompletedLabel: 'Incompleto',
     noCheckInRecords: 'Sin registros aún',
@@ -897,8 +897,8 @@ export const translations = {
     statistics: '統計',
     checkInHistory: '記録履歴',
     meals: '食事',
-    weekdayFull: ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'] as any,
-    weekdayShort: ['日', '月', '火', '水', '木', '金', '土'] as any,
+    weekdayFull: ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'],
+    weekdayShort: ['日', '月', '火', '水', '木', '金', '土'],
     monthDay: '{{month}}月{{day}}日',
     notCompletedLabel: '未達成',
     noCheckInRecords: 'チェックイン記録がありません',
@@ -1081,8 +1081,8 @@ export const translations = {
     statistics: '통계',
     checkInHistory: '체크인 기록',
     meals: '식단',
-    weekdayFull: ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'] as any,
-    weekdayShort: ['일', '월', '화', '수', '목', '금', '토'] as any,
+    weekdayFull: ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'],
+    weekdayShort: ['일', '월', '화', '수', '목', '금', '토'],
     monthDay: '{{month}}월 {{day}}일',
     notCompletedLabel: '미완료',
     noCheckInRecords: '아직 체크인 기록이 없습니다',
@@ -1265,8 +1265,8 @@ export const translations = {
     statistics: 'Statistiques',
     checkInHistory: 'Historique',
     meals: 'Repas',
-    weekdayFull: ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'] as any,
-    weekdayShort: ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'] as any,
+    weekdayFull: ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'],
+    weekdayShort: ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'],
     monthDay: '{{day}}/{{month}}',
     notCompletedLabel: 'Manqué',
     noCheckInRecords: 'Aucun suivi enregistré',
@@ -1449,8 +1449,8 @@ export const translations = {
     statistics: 'Statistik',
     checkInHistory: 'Verlauf',
     meals: 'Mahlzeiten',
-    weekdayFull: ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'] as any,
-    weekdayShort: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'] as any,
+    weekdayFull: ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'],
+    weekdayShort: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'],
     monthDay: '{{day}}.{{month}}.',
     notCompletedLabel: 'Verpasst',
     noCheckInRecords: 'Noch keine Einträge',
@@ -1633,8 +1633,8 @@ export const translations = {
     statistics: 'Estatísticas',
     checkInHistory: 'Histórico',
     meals: 'Refeições',
-    weekdayFull: ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'] as any,
-    weekdayShort: ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as any,
+    weekdayFull: ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'],
+    weekdayShort: ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'],
     monthDay: '{{day}}/{{month}}',
     notCompletedLabel: 'Incompleto',
     noCheckInRecords: 'Nenhum registro ainda',
@@ -1817,8 +1817,8 @@ export const translations = {
     statistics: 'Статистика',
     checkInHistory: 'История отметок',
     meals: 'Питание',
-    weekdayFull: ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'] as any,
-    weekdayShort: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'] as any,
+    weekdayFull: ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'],
+    weekdayShort: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'],
     monthDay: '{{day}}.{{month}}',
     notCompletedLabel: 'Пропущено',
     noCheckInRecords: 'Записей пока нет',
@@ -2001,8 +2001,8 @@ export const translations = {
     statistics: 'الإحصاءات',
     checkInHistory: 'سجل المتابعة',
     meals: 'الوجبات',
-    weekdayFull: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] as any,
-    weekdayShort: ['أحد', 'اثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'] as any,
+    weekdayFull: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+    weekdayShort: ['أحد', 'اثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'],
     monthDay: '{{day}}/{{month}}',
     notCompletedLabel: 'غير مكتمل',
     noCheckInRecords: 'لا توجد سجلات بعد',
@@ -2185,8 +2185,8 @@ export const translations = {
     statistics: 'Statistiche',
     checkInHistory: 'Cronologia',
     meals: 'Pasti',
-    weekdayFull: ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'] as any,
-    weekdayShort: ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'] as any,
+    weekdayFull: ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'],
+    weekdayShort: ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'],
     monthDay: '{{day}}/{{month}}',
     notCompletedLabel: 'Mancato',
     noCheckInRecords: 'Nessuna registrazione ancora',
@@ -2369,8 +2369,8 @@ export const translations = {
     statistics: 'आंकड़े',
     checkInHistory: 'चेक-इन इतिहास',
     meals: 'भोजन',
-    weekdayFull: ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'] as any,
-    weekdayShort: ['रवि', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि'] as any,
+    weekdayFull: ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'],
+    weekdayShort: ['रवि', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि'],
     monthDay: '{{day}}/{{month}}',
     notCompletedLabel: 'छूट गया',
     noCheckInRecords: 'अभी कोई चेक-इन रिकॉर्ड नहीं',
@@ -2553,8 +2553,8 @@ export const translations = {
     statistics: 'Thống kê',
     checkInHistory: 'Lịch sử điểm danh',
     meals: 'Bữa ăn',
-    weekdayFull: ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'] as any,
-    weekdayShort: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'] as any,
+    weekdayFull: ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'],
+    weekdayShort: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
     monthDay: '{{day}}/{{month}}',
     notCompletedLabel: 'Chưa đạt',
     noCheckInRecords: 'Chưa có lịch sử điểm danh',
@@ -2737,8 +2737,8 @@ export const translations = {
     statistics: 'สถิติ',
     checkInHistory: 'ประวัติเช็คอิน',
     meals: 'มื้ออาหาร',
-    weekdayFull: ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'] as any,
-    weekdayShort: ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'] as any,
+    weekdayFull: ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'],
+    weekdayShort: ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'],
     monthDay: '{{day}}/{{month}}',
     notCompletedLabel: 'ยังไม่ครบ',
     noCheckInRecords: 'ยังไม่มีประวัติเช็คอิน',
@@ -2769,7 +2769,7 @@ export const translations = {
 };
 
 export type Language = keyof typeof translations;
-export type TranslationStrings = typeof translations.zh & Record<string, string>;
+export type TranslationStrings = typeof translations.zh;
 
 function resolveTranslationLanguage(language: unknown): Language {
   if (typeof language !== 'string') return 'en';
@@ -2801,10 +2801,10 @@ function resolveTranslationLanguage(language: unknown): Language {
 }
 
 export function getTranslations(language: Language): TranslationStrings {
-  const base = translations.zh as Record<string, string>;
-  const enFallback = translations.en as Record<string, string>;
+  const base: Record<string, string | string[]> = translations.zh;
+  const enFallback: Record<string, string | string[]> = translations.en;
   const resolved = resolveTranslationLanguage(language);
-  const selected = translations[resolved] as Record<string, string>;
+  const selected: Record<string, string | string[]> = translations[resolved];
   const isChinese = resolved === 'zh' || resolved === 'zh-Hant';
 
   return new Proxy(base, {
@@ -2823,7 +2823,7 @@ export function getTranslations(language: Language): TranslationStrings {
       }
       return prop;
     },
-  }) as TranslationStrings;
+  }) as unknown as TranslationStrings;
 }
 
 export const languageNames: Record<Language, string> = {
