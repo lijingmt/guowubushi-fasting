@@ -29334,6 +29334,102 @@ async function main() {
     }
   );
 
+  // 614. Global 100% Image Smart-Invert, Single-Line TextInput onSubmitEditing & Fetch AbortController Invariant
+  await runSection(
+    '614. Global 100% Image Smart-Invert, Single-Line TextInput onSubmitEditing & Fetch AbortController Invariant',
+    async () => {
+      const root = process.cwd();
+      const walkTs = (dir: string, out: string[] = []): string[] => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const fullPath = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            walkTs(fullPath, out);
+          } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
+            out.push(fullPath);
+          }
+        }
+        return out;
+      };
+      const findJsxTags = (src: string, tagName: string): Array<{ line: number; text: string }> => {
+        const re = new RegExp(`<${tagName}(?=[\\s/>])`, 'g');
+        const tags: Array<{ line: number; text: string }> = [];
+        let m: RegExpExecArray | null;
+        while ((m = re.exec(src))) {
+          const lineStart = src.lastIndexOf('\n', m.index) + 1;
+          if (/^\s*\/\//.test(src.slice(lineStart, m.index))) continue;
+          let i = m.index + tagName.length + 1;
+          let depth = 0;
+          let inStr: string | null = null;
+          while (i < src.length) {
+            const ch = src[i];
+            if (inStr) {
+              if (ch === '\\') {
+                i += 2;
+                continue;
+              }
+              if (ch === inStr) inStr = null;
+            } else {
+              if (ch === '"' || ch === "'" || ch === '`') inStr = ch;
+              else if (ch === '{') depth++;
+              else if (ch === '}') depth = Math.max(0, depth - 1);
+              else if (ch === '>' && depth === 0) {
+                const line = src.slice(0, m.index).split('\n').length;
+                tags.push({ line, text: src.slice(m.index, i + 1) });
+                break;
+              }
+            }
+            i++;
+          }
+        }
+        return tags;
+      };
+
+      const uiFiles = [...walkTs(path.join(root, 'src/screens')), ...walkTs(path.join(root, 'src/components'))];
+      let imageCount = 0;
+      let singleLineInputCount = 0;
+      for (const filePath of uiFiles) {
+        const rel = path.relative(root, filePath);
+        const src = fs.readFileSync(filePath, 'utf8');
+        for (const tag of findJsxTags(src, 'Image')) {
+          imageCount++;
+          assert.ok(
+            tag.text.includes('accessibilityIgnoresInvertColors'),
+            `${rel}:${tag.line} <Image> missing accessibilityIgnoresInvertColors`
+          );
+        }
+        for (const tag of findJsxTags(src, 'TextInput')) {
+          if (!tag.text.includes('multiline')) {
+            singleLineInputCount++;
+            assert.ok(
+              tag.text.includes('onSubmitEditing='),
+              `${rel}:${tag.line} single-line <TextInput> missing onSubmitEditing`
+            );
+          }
+        }
+      }
+      assert.ok(imageCount >= 4, `Expected >= 4 <Image> tags across UI files, got ${imageCount}`);
+      assert.ok(singleLineInputCount >= 30, `Expected >= 30 single-line <TextInput> tags, got ${singleLineInputCount}`);
+
+      const srcFiles = walkTs(path.join(root, 'src'));
+      let fetchCallCount = 0;
+      for (const filePath of srcFiles) {
+        const rel = path.relative(root, filePath);
+        const src = fs.readFileSync(filePath, 'utf8');
+        if (!/\bfetch\s*\(/.test(src)) continue;
+        assert.ok(src.includes('AbortController'), `${rel} calls fetch() without AbortController timeout protection`);
+        const lines = src.split('\n');
+        lines.forEach((line, idx) => {
+          if (/\bfetch\s*\(/.test(line)) {
+            fetchCallCount++;
+            const ctx = lines.slice(Math.max(0, idx - 6), Math.min(lines.length, idx + 10)).join(' ');
+            assert.ok(ctx.includes('signal'), `${rel}:${idx + 1} fetch() call missing signal wiring`);
+          }
+        });
+      }
+      assert.ok(fetchCallCount >= 5, `Expected >= 5 guarded fetch() calls across src/, got ${fetchCallCount}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
