@@ -23,6 +23,7 @@ import type { LeaderboardDisplayRow } from '../utils/leaderboardDisplay';
 import type { SharedStats } from '../types';
 import { PractitionerCurveChart } from './PractitionerCurveChart';
 import { getSacredSiteById } from '../data/sacredSites';
+import { getLocalDateString } from '../utils/date';
 import {
   formatTempleAffiliationBadge,
   getTempleAffiliationRoleMeta,
@@ -63,7 +64,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
   onOpenFriendDetail,
 }) => {
   const insets = useSafeAreaInsets();
-  const { language, colors, isDarkMode, stats, settings, checkInRecords, practiceRecords, t } = useApp();
+  const { language, colors, isDarkMode, stats, settings, checkInRecords, practiceRecords, retentionState, t } = useApp();
   const social = useSocial();
 
   const [cheered, setCheered] = useState(false);
@@ -77,6 +78,11 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
   const entry = row?.entry || null;
   const userId = entry?.userId || '';
   const isMe = Boolean(userId && userId === social.userId);
+  const today = getLocalDateString();
+  const alreadyCheeredToday = Boolean(
+    userId && retentionState.friendEncouragementsSent[today]?.includes(userId)
+  );
+  const isCheered = cheered || alreadyCheeredToday;
 
   useEffect(() => {
     setCheered(false);
@@ -243,7 +249,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
       : `● ${labels.onlineNow}`;
 
   const handleCheer = async () => {
-    if (isMe || cheered) return;
+    if (isMe || isCheered) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setCheered(true);
     await social.sendFriendEncouragement(entry.userId, row.baseName, 'cheer');
@@ -422,7 +428,17 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                     {row.avatarInitial}
                   </Text>
                 </View>
-                {isOnline && <View style={[styles.onlineDot, { borderColor: colors.card }]} />}
+                {isOnline && (
+                  <View
+                    style={[
+                      styles.onlineDot,
+                      {
+                        backgroundColor: isDarkMode ? '#4ADE80' : '#22C55E',
+                        borderColor: colors.card,
+                      },
+                    ]}
+                  />
+                )}
               </View>
 
               <View style={styles.identityMeta}>
@@ -479,7 +495,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
               </View>
               <View style={[styles.kpiDivider, { backgroundColor: colors.border }]} />
               <View style={styles.kpiCell}>
-                <Text style={[styles.kpiVal, { color: '#C68B33' }]} numberOfLines={1}>
+                <Text style={[styles.kpiVal, { color: isDarkMode ? '#EAB85E' : '#C68B33' }]} numberOfLines={1}>
                   {totalFasting}
                 </Text>
                 <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1}>
@@ -549,13 +565,14 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
               <>
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityLabel={cheered ? labels.cheered : labels.cheer}
-                  disabled={cheered}
+                  accessibilityLabel={isCheered ? labels.cheered : labels.cheer}
+                  accessibilityState={{ disabled: isCheered }}
+                  disabled={isCheered}
                   style={[
                     styles.secondaryActionBtn,
                     {
-                      backgroundColor: cheered ? colors.primary + '16' : colors.backgroundSecondary,
-                      borderColor: cheered ? colors.primary : colors.border,
+                      backgroundColor: isCheered ? colors.primary + '16' : colors.backgroundSecondary,
+                      borderColor: isCheered ? colors.primary : colors.border,
                     },
                   ]}
                   onPress={handleCheer}
@@ -563,11 +580,11 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                   <Text
                     style={[
                       styles.secondaryActionText,
-                      { color: cheered ? colors.primary : colors.text },
+                      { color: isCheered ? colors.primary : colors.text },
                     ]}
                     numberOfLines={1}
                   >
-                    {cheered ? labels.cheered : labels.cheer}
+                    {isCheered ? labels.cheered : labels.cheer}
                   </Text>
                 </TouchableOpacity>
 
@@ -591,6 +608,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                   <TouchableOpacity
                     accessibilityRole="button"
                     accessibilityLabel={friendRequested ? labels.sent : labels.addFriend}
+                    accessibilityState={{ disabled: friendRequested }}
                     disabled={friendRequested}
                     style={[
                       styles.primaryActionBtn,

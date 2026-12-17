@@ -9384,6 +9384,43 @@ async function main() {
     );
   });
 
+  await runSection('169. Sprint 77: PractitionerCard Daily Cheer Sync/Dark Contrast + Android Vision/WatchBridge Resource Safety', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const cardSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCardModal.tsx'), 'utf8');
+    assert.ok(
+      cardSrc.includes('alreadyCheeredToday') &&
+      cardSrc.includes('retentionState.friendEncouragementsSent[today]') &&
+      cardSrc.includes('accessibilityState={{ disabled: isCheered }}') &&
+      cardSrc.includes('accessibilityState={{ disabled: friendRequested }}') &&
+      cardSrc.includes("isDarkMode ? '#EAB85E' : '#C68B33'") &&
+      cardSrc.includes("isDarkMode ? '#4ADE80' : '#22C55E'"),
+      'PractitionerCardModal.tsx missing daily cheer sync, accessibilityState disabled, or dark-mode contrast'
+    );
+
+    const visionSrc = fs.readFileSync(
+      path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuMealVisionModule.kt'),
+      'utf8'
+    );
+    assert.ok(
+      visionSrc.includes('override fun invalidate()') &&
+      visionSrc.includes('TimeUnit.SECONDS') &&
+      visionSrc.includes('executor.isShutdown') &&
+      visionSrc.includes('finally {') &&
+      visionSrc.includes('bitmap?.recycle()'),
+      'GuowuMealVisionModule.kt missing invalidate(), bounded Tasks.await, shutdown guard, or finally cleanup'
+    );
+
+    const wbSrc = fs.readFileSync(
+      path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuWatchBridgeModule.kt'),
+      'utf8'
+    );
+    assert.ok(
+      wbSrc.includes('activeModule = null\n      listenerCount = 0'),
+      'GuowuWatchBridgeModule.kt missing listenerCount = 0 reset in invalidate()'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

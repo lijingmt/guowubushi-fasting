@@ -21,6 +21,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.math.max
 
 class GuowuMealVisionModule(reactContext: ReactApplicationContext) :
@@ -30,8 +31,17 @@ class GuowuMealVisionModule(reactContext: ReactApplicationContext) :
 
     override fun getName(): String = "GuowuMealVision"
 
+    override fun invalidate() {
+        super.invalidate()
+        executor.shutdownNow()
+    }
+
     @ReactMethod
     fun analyzePhoto(uriString: String, promise: Promise) {
+        if (executor.isShutdown) {
+            promise.reject("E_MODULE_INVALIDATED", "MealVision module invalidated")
+            return
+        }
         executor.execute {
             try {
                 val bitmap = decodeSampledBitmap(uriString, 96, 96)
@@ -144,16 +154,23 @@ class GuowuMealVisionModule(reactContext: ReactApplicationContext) :
 
     @ReactMethod
     fun scanFoodBarcodeAndLabel(uriString: String, promise: Promise) {
+        if (executor.isShutdown) {
+            promise.reject("E_MODULE_INVALIDATED", "MealVision module invalidated")
+            return
+        }
         executor.execute {
+            var bitmap: Bitmap? = null
+            var barcodeScanner: com.google.mlkit.vision.barcode.BarcodeScanner? = null
+            var textRecognizer: com.google.mlkit.vision.text.TextRecognizer? = null
             try {
-                val bitmap = decodeSampledBitmap(uriString, 1280, 1280)
+                bitmap = decodeSampledBitmap(uriString, 1280, 1280)
                 if (bitmap == null) {
                     promise.reject("E_IMAGE_LOAD", "Unable to decode food label photo")
                     return@execute
                 }
                 val image = InputImage.fromBitmap(bitmap, 0)
-                val barcodeScanner = BarcodeScanning.getClient()
-                val textRecognizer = TextRecognition.getClient(
+                barcodeScanner = BarcodeScanning.getClient()
+                textRecognizer = TextRecognition.getClient(
                     ChineseTextRecognizerOptions.Builder().build()
                 )
 
@@ -162,7 +179,7 @@ class GuowuMealVisionModule(reactContext: ReactApplicationContext) :
                 var recognizedText = ""
 
                 try {
-                    val detectedBarcodes = Tasks.await(barcodeScanner.process(image))
+                    val detectedBarcodes = Tasks.await(barcodeScanner.process(image), 10, TimeUnit.SECONDS)
                     for (code in detectedBarcodes) {
                         val value = code.rawValue?.trim() ?: continue
                         if (value.isEmpty()) continue
@@ -177,15 +194,11 @@ class GuowuMealVisionModule(reactContext: ReactApplicationContext) :
                 }
 
                 try {
-                    val visionText = Tasks.await(textRecognizer.process(image))
+                    val visionText = Tasks.await(textRecognizer.process(image), 10, TimeUnit.SECONDS)
                     recognizedText = visionText.text ?: ""
                 } catch (_: Exception) {
                     // Non-fatal OCR error
                 }
-
-                bitmap.recycle()
-                barcodeScanner.close()
-                textRecognizer.close()
 
                 val result = Arguments.createMap().apply {
                     putString("engine", "android_mlkit")
@@ -196,6 +209,10 @@ class GuowuMealVisionModule(reactContext: ReactApplicationContext) :
                 promise.resolve(result)
             } catch (e: Exception) {
                 promise.reject("E_SCAN_FAILED", e.message ?: "Failed to scan food photo", e)
+            } finally {
+                bitmap?.recycle()
+                try { barcodeScanner?.close() } catch (_: Exception) {}
+                try { textRecognizer?.close() } catch (_: Exception) {}
             }
         }
     }
