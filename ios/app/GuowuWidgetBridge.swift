@@ -15,6 +15,17 @@ final class GuowuWidgetBridge: NSObject {
   private var lastLiveActivityTask: Task<Void, Never>?
   private var lastListeningTask: Task<Void, Never>?
 
+  deinit {
+    pendingLock.lock()
+    let liveTask = lastLiveActivityTask
+    let listenTask = lastListeningTask
+    lastLiveActivityTask = nil
+    lastListeningTask = nil
+    pendingLock.unlock()
+    liveTask?.cancel()
+    listenTask?.cancel()
+  }
+
   private func sanitizeTimeRange(startMs: Double, endMs: Double) -> (Double, Double) {
     let nowMs = Date().timeIntervalSince1970 * 1000.0
     let safeStart = (startMs.isFinite && startMs > 0) ? startMs : nowMs
@@ -96,8 +107,12 @@ final class GuowuWidgetBridge: NSObject {
     if #available(iOS 16.2, *) {
       pendingLock.lock()
       let prevTask = lastLiveActivityTask
-      let task = Task {
+      let task = Task { [weak self] in
         await prevTask?.value
+        guard let self = self else {
+          resolve(false)
+          return
+        }
         let currentActivities = Activity<GuowuFastingAttributes>.activities
         let nonListening = currentActivities.filter { $0.content.state.mode != "listening" }
         if !active {
@@ -108,7 +123,7 @@ final class GuowuWidgetBridge: NSObject {
           return
         }
 
-        let (safeStartMs, safeEndMs) = sanitizeTimeRange(startMs: startTimeMs, endMs: endTimeMs)
+        let (safeStartMs, safeEndMs) = self.sanitizeTimeRange(startMs: startTimeMs, endMs: endTimeMs)
         let safeTargetHours = targetHours.isFinite ? max(1.0, min(72.0, targetHours)) : 16.0
         let state = GuowuFastingAttributes.ContentState(
           mode: mode,
@@ -127,8 +142,8 @@ final class GuowuWidgetBridge: NSObject {
           await extra.end(nil, dismissalPolicy: .immediate)
         }
 
-        let isZh = isChineseLang(language)
-        let isHant = isTraditionalChineseLang(language)
+        let isZh = self.isChineseLang(language)
+        let isHant = self.isTraditionalChineseLang(language)
         let expectedLabel = mode == "meditation"
           ? (isHant ? "禪修打坐" : (isZh ? "禅修打坐" : "Zen Meditation"))
           : (isHant ? "過午輕斷食" : (isZh ? "过午轻断食" : "NoonFast"))
@@ -184,8 +199,12 @@ final class GuowuWidgetBridge: NSObject {
     if #available(iOS 16.2, *) {
       pendingLock.lock()
       let prevTask = lastListeningTask
-      let task = Task {
+      let task = Task { [weak self] in
         await prevTask?.value
+        guard let self = self else {
+          resolve(false)
+          return
+        }
         let listeningActivities = Activity<GuowuFastingAttributes>.activities.filter {
           $0.content.state.mode == "listening"
         }
@@ -197,7 +216,7 @@ final class GuowuWidgetBridge: NSObject {
           return
         }
 
-        let (safeStartMs, safeEndMs) = sanitizeTimeRange(startMs: startTimeMs, endMs: endTimeMs)
+        let (safeStartMs, safeEndMs) = self.sanitizeTimeRange(startMs: startTimeMs, endMs: endTimeMs)
         let state = GuowuFastingAttributes.ContentState(
           mode: "listening",
           startTimeMs: safeStartMs,
@@ -217,8 +236,8 @@ final class GuowuWidgetBridge: NSObject {
           await extra.end(nil, dismissalPolicy: .immediate)
         }
 
-        let isZh = isChineseLang(language)
-        let isHant = isTraditionalChineseLang(language)
+        let isZh = self.isChineseLang(language)
+        let isHant = self.isTraditionalChineseLang(language)
         let expectedLabel = isHant ? "聽經藏經閣" : (isZh ? "听经藏经阁" : "NoonFast Audio")
 
         if let existing = listeningActivities.first {

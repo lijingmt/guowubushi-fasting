@@ -30594,6 +30594,28 @@ async function main() {
     }
   );
 
+  // 633. iOS Lock-Screen Artwork Tradition/zh-Hant Parity (GuowuNowPlaying) & Live Activity Task deinit/weak-self Guard (GuowuWidgetBridge)
+  await runSection(
+    '633. iOS Lock-Screen Artwork Tradition/zh-Hant Parity (GuowuNowPlaying) & Live Activity Task deinit/weak-self Guard (GuowuWidgetBridge)',
+    async () => {
+      const root = process.cwd();
+      const nowPlayingSrc = fs.readFileSync(path.join(root, 'ios/app/GuowuNowPlaying.swift'), 'utf8');
+      for (const marker of ['參', '應', '門', '莊', '靜', '藥', '壇']) {
+        assert.ok(nowPlayingSrc.includes(marker), `GuowuNowPlaying.swift missing Traditional marker: ${marker}`);
+      }
+      for (const kw of ['daoistKeywords', '參同契', '莊子', '黃庭', '陰符', '太上']) {
+        assert.ok(nowPlayingSrc.includes(kw), `GuowuNowPlaying.swift missing Daoist seal keyword: ${kw}`);
+      }
+
+      const widgetBridgeSrc = fs.readFileSync(path.join(root, 'ios/app/GuowuWidgetBridge.swift'), 'utf8');
+      assert.ok(widgetBridgeSrc.includes('deinit'), 'GuowuWidgetBridge.swift missing deinit cleanup');
+      assert.ok(widgetBridgeSrc.includes('liveTask?.cancel()'), 'GuowuWidgetBridge.swift missing liveTask cancel');
+      assert.ok(widgetBridgeSrc.includes('listenTask?.cancel()'), 'GuowuWidgetBridge.swift missing listenTask cancel');
+      const weakTaskCount = (widgetBridgeSrc.match(/Task\s*\{\s*\[weak self\] in/g) || []).length;
+      assert.ok(weakTaskCount >= 2, `Expected >= 2 [weak self] Live Activity Tasks, got ${weakTaskCount}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

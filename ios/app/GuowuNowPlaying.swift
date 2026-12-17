@@ -103,12 +103,20 @@ final class GuowuNowPlaying: RCTEventEmitter {
   }
 
   private func isTraditionalChineseTrack(title: String, artist: String) -> Bool {
-    let markers = ["經", "禪", "經典", "過午不食", "金剛", "清靜", "圓通", "無量", "聽經"]
+    let markers = [
+      "經", "禪", "經典", "過午不食", "金剛", "清靜", "圓通", "無量", "聽經",
+      "參", "應", "門", "莊", "靜", "覺", "觀", "寶", "師", "藥", "蓮", "華",
+      "壇", "陰", "黃", "嚴", "楞",
+    ]
     return markers.contains { title.contains($0) || artist.contains($0) }
   }
 
   private func artworkForTrack(title: String, artist: String) -> MPMediaItemArtwork {
-    let isDaoist = artist.contains("道") || artist.localizedCaseInsensitiveContains("Dao") || title.contains("道") || title.localizedCaseInsensitiveContains("Tao") || title.localizedCaseInsensitiveContains("Dao")
+    let daoistKeywords = ["道", "参同契", "參同契", "庄子", "莊子", "黄庭", "黃庭", "阴符", "陰符", "太上", "清静", "清靜"]
+    let isDaoist = daoistKeywords.contains { artist.contains($0) || title.contains($0) }
+      || artist.localizedCaseInsensitiveContains("Dao")
+      || title.localizedCaseInsensitiveContains("Tao")
+      || title.localizedCaseInsensitiveContains("Dao")
     let isBuddhist = artist.contains("佛") || artist.localizedCaseInsensitiveContains("Buddhist") || title.contains("经") || title.contains("經") || title.localizedCaseInsensitiveContains("Sutra")
     let hasHan = title.range(of: "\\p{Han}", options: .regularExpression) != nil
     let isHant = isTraditionalChineseTrack(title: title, artist: artist)
