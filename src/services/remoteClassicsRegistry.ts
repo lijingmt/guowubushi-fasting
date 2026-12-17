@@ -140,7 +140,7 @@ export async function loadCachedRemoteClassics(): Promise<LoadedRemoteClassics> 
         }
       }
       const volTexts = await readJsonFile<Record<string, unknown>>(`texts-${tagKey}.json`);
-      if (volTexts && typeof volTexts === 'object') {
+      if (volTexts && typeof volTexts === 'object' && !Array.isArray(volTexts)) {
         for (const [id, val] of Object.entries(volTexts)) {
           if (!revokedSet.has(id) && typeof val === 'string' && val.trim().length >= 20) {
             texts[id] = val.trim();
@@ -193,7 +193,10 @@ async function runSyncRemoteClassicsRegistry(): Promise<
 
     let manifestJson = cachedManifest;
     if (isStale) {
-      const candidates = [vol.manifestUrl, ...(vol.mirrorManifestUrls || [])];
+      const candidates = [
+        vol.manifestUrl,
+        ...(Array.isArray(vol.mirrorManifestUrls) ? vol.mirrorManifestUrls : []),
+      ];
       const fetched = await fetchFromCandidates<{ tracks?: unknown[]; version?: string }>(candidates);
       if (fetched && Array.isArray(fetched.tracks)) {
         manifestJson = fetched;
@@ -217,14 +220,17 @@ async function runSyncRemoteClassicsRegistry(): Promise<
       if (vol.textsUrl && isTrustedArchiveUrl(vol.textsUrl)) {
         let volTexts = await readJsonFile<Record<string, unknown>>(textsFile);
         if (isStale || !volTexts) {
-          const textCandidates = [vol.textsUrl, ...(vol.mirrorTextsUrls || [])];
+          const textCandidates = [
+            vol.textsUrl,
+            ...(Array.isArray(vol.mirrorTextsUrls) ? vol.mirrorTextsUrls : []),
+          ];
           const fetchedTexts = await fetchFromCandidates<Record<string, unknown>>(textCandidates);
-          if (fetchedTexts && typeof fetchedTexts === 'object') {
+          if (fetchedTexts && typeof fetchedTexts === 'object' && !Array.isArray(fetchedTexts)) {
             volTexts = fetchedTexts;
             await writeJsonFile(textsFile, fetchedTexts);
           }
         }
-        if (volTexts && typeof volTexts === 'object') {
+        if (volTexts && typeof volTexts === 'object' && !Array.isArray(volTexts)) {
           for (const [id, val] of Object.entries(volTexts)) {
             if (!revokedSet.has(id) && typeof val === 'string' && val.trim().length >= 20) {
               nextTexts[id] = val.trim();

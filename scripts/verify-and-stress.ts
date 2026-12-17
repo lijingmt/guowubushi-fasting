@@ -9876,6 +9876,91 @@ async function main() {
     );
   });
 
+  await runSection('180. Sprint 88: Harden Cloud Sync, Remote Classics Registry & Wear OS Native Audio/Stage Lifecycle', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    // 1. cloudAutoSync
+    assert.strictEqual(
+      shouldTriggerAutoCloudSync({
+        enabled: true,
+        lastSyncedAt: 1000,
+        lastFingerprint: 'a',
+        nextFingerprint: 'b',
+        nowMs: Number.NaN,
+        minIntervalMs: 500,
+      }),
+      false
+    );
+    assert.strictEqual(
+      shouldTriggerAutoCloudSync({
+        enabled: true,
+        lastSyncedAt: 1000,
+        lastFingerprint: 'a',
+        nextFingerprint: 'b',
+        nowMs: 1200,
+        minIntervalMs: 500,
+      }),
+      false
+    );
+    assert.strictEqual(
+      shouldTriggerAutoCloudSync({
+        enabled: true,
+        lastSyncedAt: 1000,
+        lastFingerprint: 'a',
+        nextFingerprint: 'b',
+        nowMs: 1600,
+        minIntervalMs: 500,
+      }),
+      true
+    );
+
+    // 2. cloudSync.ts
+    const cloudSyncSrc = fs.readFileSync(path.join(repoRoot, 'src/services/cloudSync.ts'), 'utf8');
+    assert.ok(
+      cloudSyncSrc.includes('const success = Boolean(res?.success);') &&
+      cloudSyncSrc.includes('Number.isFinite(res.lastSyncedAt)'),
+      'cloudSync.ts missing success gate on lastSyncedAt or Number.isFinite guard'
+    );
+
+    // 3. remoteClassicsRegistry.ts
+    const registrySrc = fs.readFileSync(path.join(repoRoot, 'src/services/remoteClassicsRegistry.ts'), 'utf8');
+    assert.ok(
+      registrySrc.includes('!Array.isArray(volTexts)') &&
+      registrySrc.includes('Array.isArray(vol.mirrorManifestUrls)'),
+      'remoteClassicsRegistry.ts missing !Array.isArray(volTexts) or Array.isArray(vol.mirrorManifestUrls) guard'
+    );
+
+    // 4. Wear OS Kotlin files
+    const wearServiceSrc = fs.readFileSync(
+      path.join(repoRoot, 'android/wear/src/main/java/com/guowu/fasting/wear/MeditationForegroundService.kt'),
+      'utf8'
+    );
+    assert.ok(
+      wearServiceSrc.includes('WearAudioManager.stopAll()') &&
+      wearServiceSrc.includes('ratio < 0.60 -> 1') &&
+      wearServiceSrc.includes('ratio < 0.95 -> 2'),
+      'MeditationForegroundService.kt missing WearAudioManager.stopAll() in onDestroy or proportional stage thresholds'
+    );
+
+    const wearAudioSrc = fs.readFileSync(
+      path.join(repoRoot, 'android/wear/src/main/java/com/guowu/fasting/wear/WearAudioManager.kt'),
+      'utf8'
+    );
+    assert.ok(
+      wearAudioSrc.includes('mp?.release()'),
+      'WearAudioManager.kt missing mp?.release() cleanup on prepare/start failure'
+    );
+
+    const wearSyncSrc = fs.readFileSync(
+      path.join(repoRoot, 'android/wear/src/main/java/com/guowu/fasting/wear/WearSyncManager.kt'),
+      'utf8'
+    );
+    assert.ok(
+      wearSyncSrc.includes('durationHours.isFinite()'),
+      'WearSyncManager.kt missing durationHours.isFinite() guard'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

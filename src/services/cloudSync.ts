@@ -23,7 +23,10 @@ export async function getICloudStatus(): Promise<CloudSyncStatus> {
     return {
       available: Boolean(res?.available),
       hasBackup: Boolean(res?.hasBackup),
-      lastSyncedAt: typeof res?.lastSyncedAt === 'number' && res.lastSyncedAt > 0 ? res.lastSyncedAt : null,
+      lastSyncedAt:
+        typeof res?.lastSyncedAt === 'number' && Number.isFinite(res.lastSyncedAt) && res.lastSyncedAt > 0
+          ? res.lastSyncedAt
+          : null,
     };
   } catch {
     return { available: false, hasBackup: false, lastSyncedAt: null };
@@ -38,9 +41,14 @@ export async function pushBackupToICloud(
   }
   try {
     const res = await nativeModule.saveBackup(jsonString);
+    const success = Boolean(res?.success);
     return {
-      success: Boolean(res?.success),
-      lastSyncedAt: typeof res?.lastSyncedAt === 'number' ? res.lastSyncedAt : Date.now(),
+      success,
+      lastSyncedAt: success
+        ? typeof res?.lastSyncedAt === 'number' && Number.isFinite(res.lastSyncedAt) && res.lastSyncedAt > 0
+          ? res.lastSyncedAt
+          : Date.now()
+        : null,
     };
   } catch {
     return { success: false, lastSyncedAt: null };
@@ -60,7 +68,10 @@ export async function pullBackupFromICloud(): Promise<{
     return {
       found: Boolean(res?.found && res?.jsonString),
       jsonString: typeof res?.jsonString === 'string' ? res.jsonString : null,
-      lastSyncedAt: typeof res?.lastSyncedAt === 'number' && res.lastSyncedAt > 0 ? res.lastSyncedAt : null,
+      lastSyncedAt:
+        typeof res?.lastSyncedAt === 'number' && Number.isFinite(res.lastSyncedAt) && res.lastSyncedAt > 0
+          ? res.lastSyncedAt
+          : null,
     };
   } catch {
     return { found: false, jsonString: null, lastSyncedAt: null };

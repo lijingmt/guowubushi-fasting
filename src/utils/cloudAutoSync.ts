@@ -30,9 +30,17 @@ export function shouldTriggerAutoCloudSync(params: {
 }): boolean {
   if (!params.enabled) return false;
   if (!params.nextFingerprint) return false;
+  if (!Number.isFinite(params.nowMs)) return false;
   if (params.lastFingerprint === params.nextFingerprint) return false;
-  const minInterval = params.minIntervalMs ?? DEFAULT_AUTO_CLOUD_SYNC_INTERVAL_MS;
-  if (params.lastSyncedAt !== null && params.nowMs - params.lastSyncedAt < minInterval) {
+  const minInterval =
+    typeof params.minIntervalMs === 'number' && Number.isFinite(params.minIntervalMs) && params.minIntervalMs >= 0
+      ? params.minIntervalMs
+      : DEFAULT_AUTO_CLOUD_SYNC_INTERVAL_MS;
+  if (
+    params.lastSyncedAt !== null &&
+    Number.isFinite(params.lastSyncedAt) &&
+    params.nowMs - params.lastSyncedAt < minInterval
+  ) {
     return false;
   }
   return true;
