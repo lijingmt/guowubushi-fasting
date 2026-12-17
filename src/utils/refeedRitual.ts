@@ -138,3 +138,52 @@ export function buildRefeedRitual(
     ],
   };
 }
+
+const REFEED_HANT_CHAR_MAP: Record<string, string> = {
+  '与': '與',
+  '优': '優',
+  '处': '處',
+  '后': '後',
+  '启': '啟',
+  '唤': '喚',
+  '圆': '圓',
+  '应': '應',
+  '开': '開',
+  '惊': '驚',
+  '护': '護',
+  '温': '溫',
+  '满': '滿',
+  '热': '熱',
+  '汤': '湯',
+  '种': '種',
+  '稳': '穩',
+  '线': '線',
+  '细': '細',
+  '肠': '腸',
+  '节': '節',
+  '荐': '薦',
+  '蛰': '蟄',
+  '质': '質',
+  '谷': '穀',
+  '轻': '輕',
+  '远': '遠',
+  '钟': '鐘',
+  '锐': '銳',
+  '陈': '陳',
+  '静': '靜',
+  '饮': '飲',
+  '饱': '飽',
+};
+
+/**
+ * Converts Refeed Ritual Simplified Chinese text (including solar term labels)
+ * into Traditional Chinese for `zh-Hant` callers while leaving other inputs intact.
+ */
+export function toZhHantRefeedText(input: string): string {
+  if (!input) return input;
+  let out = '';
+  for (const ch of input) {
+    out += REFEED_HANT_CHAR_MAP[ch] ?? ch;
+  }
+  return out;
+}

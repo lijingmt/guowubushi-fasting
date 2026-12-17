@@ -23677,6 +23677,39 @@ async function main() {
     }
   );
 
+  await runSection(
+    '466. Sprint 374 — RefeedRitual Traditional Chinese (zh-Hant) Solar Term & Step Copy Parity',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const modalSrc = fs.readFileSync(path.join(repoRoot, 'src/components/RefeedRitualModal.tsx'), 'utf8');
+      const { buildRefeedRitual, toZhHantRefeedText } = require('../src/utils/refeedRitual');
+
+      const sampleDates = [
+        new Date(2026, 2, 6, 12, 0),  // 惊蛰
+        new Date(2026, 3, 21, 12, 0), // 谷雨
+        new Date(2026, 4, 22, 12, 0), // 小满
+        new Date(2026, 5, 6, 12, 0),  // 芒种
+        new Date(2026, 7, 24, 12, 0), // 处暑
+      ];
+      for (const dt of sampleDates) {
+        for (const hrs of [12, 16, 24]) {
+          const plan = buildRefeedRitual(hrs, dt);
+          const joined = toZhHantRefeedText(
+            `${plan.solarTermZh} ${plan.headlineZh} ${plan.suggestedMealZh} ${plan.steps
+              .map((s: any) => `${s.titleZh} ${s.descZh}`)
+              .join(' ')}`
+          );
+          assert.ok(
+            !/[与优处后启唤圆应开惊护温满热汤种稳线细肠节荐蛰质谷轻远钟锐陈静饮饱]/.test(joined),
+            `Simplified leak in RefeedRitual zh-Hant output (${dt.toISOString()}): ${joined}`
+          );
+        }
+      }
+      assert.strictEqual(toZhHantRefeedText('惊蛰 谷雨 小满 芒种 处暑'), '驚蟄 穀雨 小滿 芒種 處暑');
+      assert.ok(modalSrc.includes('const zhText = (s: string) => (isHant ? toZhHantRefeedText(s) : s);'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
