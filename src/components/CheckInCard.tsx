@@ -508,6 +508,8 @@ export const CheckInCard: React.FC = () => {
 
       resetForm();
       setShowModal(false);
+    } catch {
+      /* ignore storage errors */
     } finally {
       submittingRef.current = false;
     }

@@ -76,6 +76,8 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
     void Haptics.selectionAsync().catch(() => {});
     try {
       await refreshStats();
+    } catch {
+      /* ignore transient errors */
     } finally {
       if (isMountedRef.current) {
         setRefreshing(false);
@@ -95,6 +97,8 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
       if (isMountedRef.current) {
         Alert.alert(result.claimed ? (isHant ? '領取成功' : zh ? '领取成功' : tx(language, 'Claimed')) : (zh ? '提示' : tx(language, 'Notice')), result.message);
       }
+    } catch {
+      /* ignore transient errors */
     } finally {
       busyRef.current = false;
     }
@@ -109,6 +113,8 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
       if (isMountedRef.current) {
         Alert.alert(result.success ? (isHant ? '已恢復' : zh ? '已恢复' : tx(language, 'Repaired')) : (isHant ? '無法補簽' : zh ? '无法补签' : tx(language, 'Cannot repair')), result.message);
       }
+    } catch {
+      /* ignore transient errors */
     } finally {
       busyRef.current = false;
     }
@@ -123,6 +129,8 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
       if (isMountedRef.current) {
         Alert.alert(result.success ? (isHant ? '領取成功' : zh ? '领取成功' : tx(language, 'Claimed')) : (zh ? '提示' : tx(language, 'Notice')), result.message);
       }
+    } catch {
+      /* ignore transient errors */
     } finally {
       busyRef.current = false;
     }

@@ -657,12 +657,14 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                               customCutoffHour: nextCutoff,
                               customFastingHours: settings.customFastingHours ?? FASTING_TIERS[currentTierId].fastingHours,
                             });
+                          } catch {
+                            /* ignore storage errors */
                           } finally {
                             updatingRef.current = false;
                           }
                         }}
                       >
-                        <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
+                        <Text style={{ fontSize: fs(12), fontWeight: '700', fontVariant: ['tabular-nums'], color: colors.text }}>
                           {isZh ? '止食' : isEs ? 'Fin' : tx(language, "Cutoff")}:{' '}
                           {formatClockHour(settings.customCutoffHour ?? FASTING_TIERS[currentTierId].cutoffHour, isZh, false)}
                         </Text>
@@ -700,12 +702,14 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                               customCutoffHour: settings.customCutoffHour ?? FASTING_TIERS[currentTierId].cutoffHour,
                               customFastingHours: nextLen,
                             });
+                          } catch {
+                            /* ignore storage errors */
                           } finally {
                             updatingRef.current = false;
                           }
                         }}
                       >
-                        <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
+                        <Text style={{ fontSize: fs(12), fontWeight: '700', fontVariant: ['tabular-nums'], color: colors.text }}>
                           {isZh ? (isHant ? '時長' : '时长') : isEs ? 'Meta' : tx(language, "Fast")}:{' '}
                           {settings.customFastingHours ?? FASTING_TIERS[currentTierId].fastingHours}h
                         </Text>

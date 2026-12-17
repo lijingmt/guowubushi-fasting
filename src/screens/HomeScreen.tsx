@@ -116,6 +116,8 @@ export const HomeScreen: React.FC = () => {
       if (settings.appleHealthEnabled) {
         await syncAppleHealth();
       }
+    } catch {
+      /* ignore transient refresh errors */
     } finally {
       if (isMountedRef.current) {
         setRefreshing(false);
@@ -140,7 +142,11 @@ export const HomeScreen: React.FC = () => {
     } else {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     }
-    await addWater(amount, drinkType);
+    try {
+      await addWater(amount, drinkType);
+    } catch {
+      /* ignore storage errors */
+    }
   };
 
   const handleSaveCalorieGoal = async () => {
@@ -151,6 +157,7 @@ export const HomeScreen: React.FC = () => {
       const newGoal = Number.isInteger(parsed) ? parsed : Number.NaN;
       if (Number.isFinite(newGoal) && newGoal >= 500 && newGoal <= 10000) {
         await updateSettings({ dailyCalorieGoal: newGoal });
+        if (!isMountedRef.current) return;
         setShowCalorieModal(false);
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       } else {
@@ -159,6 +166,8 @@ export const HomeScreen: React.FC = () => {
           isHant ? '請輸入500-10000之間的數值' : isZh ? '请输入500-10000之间的数值' : tx(language, "Please enter a value between 500 and 10000")
         );
       }
+    } catch {
+      /* ignore storage errors */
     } finally {
       savingGoalRef.current = false;
     }
@@ -178,6 +187,7 @@ export const HomeScreen: React.FC = () => {
       const newGoal = Number.isInteger(parsed) ? parsed : Number.NaN;
       if (Number.isFinite(newGoal) && newGoal >= 500 && newGoal <= 3000) {
         await updateSettings({ dailyWaterGoal: newGoal });
+        if (!isMountedRef.current) return;
         setShowWaterModal(false);
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       } else {
@@ -186,6 +196,8 @@ export const HomeScreen: React.FC = () => {
           isHant ? '請輸入500-3000之間的數值' : isZh ? '请输入500-3000之间的数值' : tx(language, "Please enter a value between 500 and 3000")
         );
       }
+    } catch {
+      /* ignore storage errors */
     } finally {
       savingGoalRef.current = false;
     }

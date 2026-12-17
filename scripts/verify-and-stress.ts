@@ -15146,6 +15146,50 @@ async function main() {
     );
   });
 
+  await runSection('281. Sprint 189 — Rejection-Safe Daily Flow Handlers in HomeScreen, RetentionScreen, FriendsScreen, SundialCompassCard & CheckInCard', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const homeSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/HomeScreen.tsx'), 'utf8');
+    assert.ok(
+      /handleRefresh[\s\S]*catch\s*\{[\s\S]*handleAddWater[\s\S]*catch\s*\{[\s\S]*handleSaveCalorieGoal[\s\S]*isMountedRef\.current[\s\S]*catch\s*\{[\s\S]*handleSaveWaterGoal[\s\S]*isMountedRef\.current[\s\S]*catch\s*\{/.test(
+        homeSrc
+      ),
+      'HomeScreen.tsx missing catch guards or isMountedRef modal-close checks in daily flow handlers'
+    );
+
+    const retSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/RetentionScreen.tsx'), 'utf8');
+    assert.ok(
+      /handleRefresh[\s\S]*catch\s*\{[\s\S]*handleClaimDaily[\s\S]*catch\s*\{[\s\S]*handleRepair[\s\S]*catch\s*\{[\s\S]*handleMilestone[\s\S]*catch\s*\{/.test(
+        retSrc
+      ),
+      'RetentionScreen.tsx missing catch guards on refresh/claim/repair/milestone handlers'
+    );
+
+    const friendsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FriendsScreen.tsx'), 'utf8');
+    assert.ok(
+      /handleEncourage[\s\S]*catch\s*\{[\s\S]*handleGiftRepairCard[\s\S]*catch\s*\{/.test(friendsSrc),
+      'FriendsScreen.tsx missing catch guards on encourage/gift handlers'
+    );
+
+    const sundialSrc = fs.readFileSync(path.join(repoRoot, 'src/components/SundialCompassCard.tsx'), 'utf8');
+    const sundialCatchCount = (sundialSrc.match(/\}\s*catch\s*\{\s*\/\* ignore storage errors \*\/\s*\}\s*finally\s*\{/g) || []).length;
+    assert.ok(
+      sundialCatchCount >= 6 &&
+        /fontVariant:\s*\['tabular-nums'\][^}]*\}[\s\S]*Cutoff[\s\S]*fontVariant:\s*\['tabular-nums'\]/.test(
+          sundialSrc
+        ),
+      `SundialCompassCard.tsx missing catch guards (${sundialCatchCount}/6) or tabular-nums on custom window buttons`
+    );
+
+    const checkInSrc = fs.readFileSync(path.join(repoRoot, 'src/components/CheckInCard.tsx'), 'utf8');
+    assert.ok(
+      /setShowModal\(false\);\s*\}\s*catch\s*\{\s*\/\* ignore storage errors \*\/\s*\}\s*finally\s*\{\s*submittingRef\.current = false;/.test(
+        checkInSrc
+      ),
+      'CheckInCard.tsx missing catch guard before finally in handleSubmit'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

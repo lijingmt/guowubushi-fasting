@@ -246,6 +246,8 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           ? `已鼓励 ${friendNickname || '好友'}，今日社交任务已记录。`
           : tx(language, "Encouragement sent.")
       );
+    } catch {
+      /* ignore transient errors */
     } finally {
       encouragingIdsRef.current.delete(friendUserId);
     }
@@ -280,6 +282,8 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
             : txf(language, "Gifted 1 repair card to {0}!", friendNickname || 'Buddy')
         );
       }
+    } catch {
+      /* ignore transient errors */
     } finally {
       giftingRef.current = false;
     }
