@@ -68,6 +68,7 @@ export const MealsScreen: React.FC = () => {
     language,
   } = useApp();
   const isZh = isChineseLanguage(language);
+  const isHant = language === 'zh-Hant';
   const isEs = language === 'es';
   const insets = useSafeAreaInsets();
   const [showAddModal, setShowAddModal] = useState(false);
@@ -98,9 +99,18 @@ export const MealsScreen: React.FC = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [lastDeletedMeal, setLastDeletedMeal] = useState<MealRecord | null>(null);
   const undoDeleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const submittingMealRef = useRef(false);
 
   useEffect(() => {
-    void loadFavoriteMeals().then(setFavoriteMeals);
+    let active = true;
+    void loadFavoriteMeals()
+      .then((items) => {
+        if (active) setFavoriteMeals(items);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -114,7 +124,7 @@ export const MealsScreen: React.FC = () => {
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    Haptics.selectionAsync();
+    void Haptics.selectionAsync().catch(() => {});
     try {
       await refreshStats();
     } finally {
@@ -123,7 +133,7 @@ export const MealsScreen: React.FC = () => {
   };
 
   const handleRemoveMeal = (meal: MealRecord) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     removeMeal(meal.id);
     setLastDeletedMeal(meal);
     if (undoDeleteTimerRef.current) {
@@ -136,25 +146,30 @@ export const MealsScreen: React.FC = () => {
   };
 
   const handleUndoDeleteMeal = async () => {
-    if (!lastDeletedMeal) return;
+    if (!lastDeletedMeal || submittingMealRef.current) return;
+    submittingMealRef.current = true;
     if (undoDeleteTimerRef.current) {
       clearTimeout(undoDeleteTimerRef.current);
       undoDeleteTimerRef.current = null;
     }
     const restored = lastDeletedMeal;
     setLastDeletedMeal(null);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    await addMeal({
-      time: restored.time,
-      name: restored.name,
-      calories: restored.calories,
-      proteinGrams: restored.proteinGrams,
-      satietyScore: restored.satietyScore,
-      photoUri: restored.photoUri,
-      type: restored.type,
-      notes: restored.notes,
-      qualityTags: restored.qualityTags,
-    });
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    try {
+      await addMeal({
+        time: restored.time,
+        name: restored.name,
+        calories: restored.calories,
+        proteinGrams: restored.proteinGrams,
+        satietyScore: restored.satietyScore,
+        photoUri: restored.photoUri,
+        type: restored.type,
+        notes: restored.notes,
+        qualityTags: restored.qualityTags,
+      });
+    } finally {
+      submittingMealRef.current = false;
+    }
   };
 
   const yesterdayMeals = useMemo(
@@ -344,7 +359,7 @@ export const MealsScreen: React.FC = () => {
           aspect: [4, 3],
         });
         if (!res.canceled && res.assets?.[0]?.uri) {
-          Haptics.selectionAsync();
+          void Haptics.selectionAsync().catch(() => {});
           await runOnDeviceVisionForUri(res.assets[0].uri);
         }
       } else {
@@ -367,7 +382,7 @@ export const MealsScreen: React.FC = () => {
           aspect: [4, 3],
         });
         if (!res.canceled && res.assets?.[0]?.uri) {
-          Haptics.selectionAsync();
+          void Haptics.selectionAsync().catch(() => {});
           await runOnDeviceVisionForUri(res.assets[0].uri);
         }
       }
@@ -377,75 +392,85 @@ export const MealsScreen: React.FC = () => {
   };
 
   const handleQuickPresetAdd = async (preset: SatietyMealPreset) => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    const now = new Date();
-    const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    const name = isZh ? preset.nameZh : isEs ? preset.nameEs : tx(language, preset.nameEn);
-    const score = computeMealSatietyScore({
-      proteinGrams: preset.proteinGrams,
-      calories: preset.calories,
-      qualityTags: preset.qualityTags,
-    });
-    await addMeal({
-      time,
-      name,
-      calories: preset.calories,
-      proteinGrams: preset.proteinGrams,
-      satietyScore: score,
-      type: preset.mealType,
-      notes: isZh ? preset.tipZh : isEs ? preset.tipEs : tx(language, preset.tipEn),
-      qualityTags: preset.qualityTags,
-    });
+    if (submittingMealRef.current) return;
+    submittingMealRef.current = true;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    try {
+      const now = new Date();
+      const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const name = isZh ? preset.nameZh : isEs ? preset.nameEs : tx(language, preset.nameEn);
+      const score = computeMealSatietyScore({
+        proteinGrams: preset.proteinGrams,
+        calories: preset.calories,
+        qualityTags: preset.qualityTags,
+      });
+      await addMeal({
+        time,
+        name,
+        calories: preset.calories,
+        proteinGrams: preset.proteinGrams,
+        satietyScore: score,
+        type: preset.mealType,
+        notes: isZh ? preset.tipZh : isEs ? preset.tipEs : tx(language, preset.tipEn),
+        qualityTags: preset.qualityTags,
+      });
+    } finally {
+      submittingMealRef.current = false;
+    }
   };
 
   const parsedCalInput = Number(mealCalories.trim().replace(',', '.'));
   const canSubmitMeal = Boolean(mealName.trim() && Number.isFinite(parsedCalInput) && parsedCalInput > 0);
 
   const handleAddMeal = async () => {
-    if (!canSubmitMeal) return;
+    if (!canSubmitMeal || submittingMealRef.current) return;
+    submittingMealRef.current = true;
+    try {
+      const now = new Date();
+      const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const cal = Math.max(0, Math.min(20000, Math.round(parsedCalInput || 0)));
+      const parsedProteinInput = mealProtein.trim()
+        ? Number(mealProtein.trim().replace(',', '.'))
+        : Number.NaN;
+      const protein =
+        Number.isFinite(parsedProteinInput) && parsedProteinInput >= 0
+          ? Math.min(1000, Math.round(parsedProteinInput))
+          : undefined;
+      const tags = selectedTags.length > 0 ? selectedTags : undefined;
+      const satietyScore = computeMealSatietyScore({
+        proteinGrams: protein,
+        calories: cal,
+        qualityTags: tags,
+      });
 
-    const now = new Date();
-    const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    const cal = Math.max(0, Math.min(20000, Math.round(parsedCalInput || 0)));
-    const parsedProteinInput = mealProtein.trim()
-      ? Number(mealProtein.trim().replace(',', '.'))
-      : Number.NaN;
-    const protein =
-      Number.isFinite(parsedProteinInput) && parsedProteinInput >= 0
-        ? Math.min(1000, Math.round(parsedProteinInput))
-        : undefined;
-    const tags = selectedTags.length > 0 ? selectedTags : undefined;
-    const satietyScore = computeMealSatietyScore({
-      proteinGrams: protein,
-      calories: cal,
-      qualityTags: tags,
-    });
+      await addMeal({
+        time,
+        name: mealName.trim(),
+        calories: cal,
+        proteinGrams: protein,
+        satietyScore,
+        photoUri: mealPhotoUri,
+        type: mealType,
+        notes: mealNotes || undefined,
+        qualityTags: tags,
+      });
 
-    await addMeal({
-      time,
-      name: mealName.trim(),
-      calories: cal,
-      proteinGrams: protein,
-      satietyScore,
-      photoUri: mealPhotoUri,
-      type: mealType,
-      notes: mealNotes || undefined,
-      qualityTags: tags,
-    });
-
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setMealName('');
-    setMealCalories('');
-    setMealProtein('');
-    setMealPhotoUri(undefined);
-    setPhotoAnalysis(null);
-    setMealNotes('');
-    setSelectedTags([]);
-    setShowAddModal(false);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setMealName('');
+      setMealCalories('');
+      setMealProtein('');
+      setMealPhotoUri(undefined);
+      setPhotoAnalysis(null);
+      setMealNotes('');
+      setSelectedTags([]);
+      setShowAddModal(false);
+    } finally {
+      submittingMealRef.current = false;
+    }
   };
 
   const handleQuickAdd = (name: string, calories: number) => {
-    Haptics.selectionAsync();
+    void Haptics.selectionAsync().catch(() => {});
     setMealName(name);
     setMealCalories(calories.toString());
   };
@@ -521,7 +546,7 @@ export const MealsScreen: React.FC = () => {
               backgroundColor: colors.primary + '10',
             }}
             onPress={async () => {
-              Haptics.selectionAsync();
+              void Haptics.selectionAsync().catch(() => {});
               const next = await toggleFavoriteMeal(favoriteMeals, {
                 name: meal.name,
                 calories: meal.calories,
@@ -533,8 +558,8 @@ export const MealsScreen: React.FC = () => {
           >
             <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.primary }}>
               {favoriteMeals.some((f) => f.name.trim().toLowerCase() === meal.name.trim().toLowerCase())
-                ? isZh ? '★ 已收藏常吃' : tx(language, "★ Favorited")
-                : isZh ? '☆ 设为常吃' : tx(language, "☆ Favorite")}
+                ? isHant ? '★ 已收藏常吃' : isZh ? '★ 已收藏常吃' : tx(language, "★ Favorited")
+                : isHant ? '☆ 設為常吃' : isZh ? '☆ 设为常吃' : tx(language, "☆ Favorite")}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -610,21 +635,33 @@ export const MealsScreen: React.FC = () => {
       <Card style={{ marginBottom: 16 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
           <Text style={{ fontSize: 14, fontWeight: '800', color: colors.text }}>
-            {isZh ? `🍲 当季破断食复食推荐 · ${seasonalRefeedRecipe.titleZh}` : `🍲 ${tx(language, seasonalRefeedRecipe.titleEn)}`}
+            {isHant ? `🍲 當季破斷食復食推薦 · ${seasonalRefeedRecipe.titleZh}` : isZh ? `🍲 当季破断食复食推荐 · ${seasonalRefeedRecipe.titleZh}` : `🍲 ${tx(language, seasonalRefeedRecipe.titleEn)}`}
           </Text>
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={isZh ? '一键记此餐' : tx(language, "+ Quick Log")}
-            onPress={() => {
-              Haptics.selectionAsync();
-              void addMeal({
-                name: isZh ? seasonalRefeedRecipe.titleZh : tx(language, seasonalRefeedRecipe.titleEn),
-                calories: seasonalRefeedRecipe.calories,
-                proteinGrams: seasonalRefeedRecipe.proteinGrams,
-                type: getSuggestedMealTypeForRefeed(),
-                time: new Date().toTimeString().slice(0, 5),
-                qualityTags: ['protein', 'whole_food'],
-              });
+            accessibilityLabel={isHant ? '一鍵記此餐' : isZh ? '一键记此餐' : tx(language, "+ Quick Log")}
+            onPress={async () => {
+              if (submittingMealRef.current) return;
+              submittingMealRef.current = true;
+              void Haptics.selectionAsync().catch(() => {});
+              try {
+                const qualityTags: MealQualityTag[] = ['protein', 'whole_food'];
+                await addMeal({
+                  name: isZh ? seasonalRefeedRecipe.titleZh : tx(language, seasonalRefeedRecipe.titleEn),
+                  calories: seasonalRefeedRecipe.calories,
+                  proteinGrams: seasonalRefeedRecipe.proteinGrams,
+                  satietyScore: computeMealSatietyScore({
+                    proteinGrams: seasonalRefeedRecipe.proteinGrams,
+                    calories: seasonalRefeedRecipe.calories,
+                    qualityTags,
+                  }),
+                  type: getSuggestedMealTypeForRefeed(),
+                  time: new Date().toTimeString().slice(0, 5),
+                  qualityTags,
+                });
+              } finally {
+                submittingMealRef.current = false;
+              }
             }}
             style={{
               paddingHorizontal: 10,
@@ -634,7 +671,7 @@ export const MealsScreen: React.FC = () => {
             }}
           >
             <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }}>
-              {isZh ? '+ 一键记此餐' : tx(language, "+ Quick Log")}
+              {isHant ? '+ 一鍵記此餐' : isZh ? '+ 一键记此餐' : tx(language, "+ Quick Log")}
             </Text>
           </TouchableOpacity>
         </View>
@@ -648,7 +685,7 @@ export const MealsScreen: React.FC = () => {
         <View style={{ marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.divider, gap: 8 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <Text style={{ fontSize: 13, fontWeight: '800', color: colors.text, flex: 1 }}>
-              {isZh ? `🔍 中餐 / 素斋 / 轻食快搜库 (${REFEED_FOOD_LIBRARY.length} 项)` : tx(language, "🔍 Clean Refeed Food Search")}
+              {isHant ? `🔍 中餐 / 素齋 / 輕食快搜庫 (${REFEED_FOOD_LIBRARY.length} 項)` : isZh ? `🔍 中餐 / 素斋 / 轻食快搜库 (${REFEED_FOOD_LIBRARY.length} 项)` : tx(language, "🔍 Clean Refeed Food Search")}
             </Text>
             <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 4 }}>
               {([0.5, 1, 1.5] as const).map((mult) => {
@@ -661,7 +698,7 @@ export const MealsScreen: React.FC = () => {
                     accessibilityState={{ selected: active }}
                     accessibilityLabel={portionLabel}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       setPortionMultiplier(mult);
                     }}
                     style={{
@@ -708,10 +745,10 @@ export const MealsScreen: React.FC = () => {
             {refeedQuery.length > 0 && (
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={isZh ? '清除搜索' : tx(language, 'Clear search')}
+                accessibilityLabel={isHant ? '清除搜尋' : isZh ? '清除搜索' : tx(language, 'Clear search')}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   setRefeedQuery('');
                 }}
                 style={{ paddingHorizontal: 4, paddingVertical: 2 }}
@@ -722,14 +759,14 @@ export const MealsScreen: React.FC = () => {
           </View>
           <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
             {([
-              { id: 'all' as const, zh: '全部', en: 'All' },
-              { id: 'chinese_home' as const, zh: '家常中餐', en: 'Chinese' },
-              { id: 'vegetarian' as const, zh: '素斋高纤', en: 'Vegan' },
-              { id: 'protein_clean' as const, zh: '高蛋白', en: 'Protein' },
-              { id: 'broth_drink' as const, zh: '暖汤温饮', en: 'Broth' },
+              { id: 'all' as const, zh: '全部', zhHant: '全部', en: 'All' },
+              { id: 'chinese_home' as const, zh: '家常中餐', zhHant: '家常中餐', en: 'Chinese' },
+              { id: 'vegetarian' as const, zh: '素斋高纤', zhHant: '素齋高纖', en: 'Vegan' },
+              { id: 'protein_clean' as const, zh: '高蛋白', zhHant: '高蛋白', en: 'Protein' },
+              { id: 'broth_drink' as const, zh: '暖汤温饮', zhHant: '暖湯溫飲', en: 'Broth' },
             ]).map((cat) => {
               const active = refeedCategory === cat.id;
-              const catLabel = isZh ? cat.zh : tx(language, cat.en);
+              const catLabel = isHant ? cat.zhHant : isZh ? cat.zh : tx(language, cat.en);
               return (
                 <TouchableOpacity
                   key={cat.id}
@@ -737,7 +774,7 @@ export const MealsScreen: React.FC = () => {
                   accessibilityState={{ selected: active }}
                   accessibilityLabel={catLabel}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     setRefeedCategory(cat.id);
                   }}
                   style={{
@@ -765,7 +802,7 @@ export const MealsScreen: React.FC = () => {
                   accessibilityRole="button"
                   accessibilityLabel={isZh ? food.nameZh : tx(language, food.nameEn)}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     setMealName((isZh ? food.nameZh : tx(language, food.nameEn)) + (isZh ? scaled.labelSuffixZh : tx(language, scaled.labelSuffixEn)));
                     setMealCalories(String(scaled.calories));
                     setMealProtein(String(scaled.proteinGrams));
@@ -787,7 +824,9 @@ export const MealsScreen: React.FC = () => {
                     {(isZh ? food.nameZh : tx(language, food.nameEn)) + (isZh ? scaled.labelSuffixZh : tx(language, scaled.labelSuffixEn))}
                   </Text>
                   <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primary }}>
-                    {`${scaled.calories} kcal · 蛋白 ${scaled.proteinGrams}g`}
+                    {isZh
+                      ? `${scaled.calories} kcal · 蛋白 ${scaled.proteinGrams}g`
+                      : `${scaled.calories} kcal · ${scaled.proteinGrams}g ${tx(language, 'Protein (g)').replace(/\s*[(\uff08].*?[)\uff09]/, '').trim()}`}
                   </Text>
                   <Text numberOfLines={2} style={{ fontSize: 10.5, color: colors.textSecondary }}>
                     {isZh ? food.refeedTipZh : tx(language, food.refeedTipEn)}
@@ -803,24 +842,35 @@ export const MealsScreen: React.FC = () => {
         <Card style={{ marginBottom: 16 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 8 }}>
             <Text style={{ fontSize: 14, fontWeight: '800', color: colors.text, flex: 1 }}>
-              {isZh ? '⭐ 我的常吃餐 & 昨日复记' : tx(language, "⭐ Favorites & Yesterday")}
+              {isHant ? '⭐ 我的常吃餐 & 昨日復記' : isZh ? '⭐ 我的常吃餐 & 昨日复记' : tx(language, "⭐ Favorites & Yesterday")}
             </Text>
             {yesterdayMeals.length > 0 && (
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={isZh ? `🔁 一键复记昨日(${yesterdayMeals.length}项)` : txf(language, "🔁 Re-log Yesterday ({0})", yesterdayMeals.length)}
+                accessibilityLabel={isHant ? `🔁 一鍵復記昨日(${yesterdayMeals.length}項)` : isZh ? `🔁 一键复记昨日(${yesterdayMeals.length}项)` : txf(language, "🔁 Re-log Yesterday ({0})", yesterdayMeals.length)}
                 onPress={async () => {
-                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                  const nowStr = new Date().toTimeString().slice(0, 5);
-                  for (const ym of yesterdayMeals) {
-                    await addMeal({
-                      name: ym.name,
-                      calories: ym.calories,
-                      proteinGrams: ym.proteinGrams,
-                      type: ym.type,
-                      time: nowStr,
-                      qualityTags: ym.qualityTags,
-                    });
+                  if (submittingMealRef.current) return;
+                  submittingMealRef.current = true;
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                  try {
+                    const nowStr = new Date().toTimeString().slice(0, 5);
+                    for (const ym of yesterdayMeals) {
+                      await addMeal({
+                        name: ym.name,
+                        calories: ym.calories,
+                        proteinGrams: ym.proteinGrams,
+                        satietyScore: computeMealSatietyScore({
+                          proteinGrams: ym.proteinGrams,
+                          calories: ym.calories,
+                          qualityTags: ym.qualityTags,
+                        }),
+                        type: ym.type,
+                        time: nowStr,
+                        qualityTags: ym.qualityTags,
+                      });
+                    }
+                  } finally {
+                    submittingMealRef.current = false;
                   }
                 }}
                 style={{
@@ -831,7 +881,7 @@ export const MealsScreen: React.FC = () => {
                 }}
               >
                 <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }}>
-                  {isZh ? `🔁 一键复记昨日(${yesterdayMeals.length}项)` : txf(language, "🔁 Re-log Yesterday ({0})", yesterdayMeals.length)}
+                  {isHant ? `🔁 一鍵復記昨日(${yesterdayMeals.length}項)` : isZh ? `🔁 一键复记昨日(${yesterdayMeals.length}项)` : txf(language, "🔁 Re-log Yesterday ({0})", yesterdayMeals.length)}
                 </Text>
               </TouchableOpacity>
             )}
@@ -844,15 +894,26 @@ export const MealsScreen: React.FC = () => {
                   accessibilityRole="button"
                   accessibilityLabel={fav.name}
                   onPress={async () => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    await addMeal({
-                      name: fav.name,
-                      calories: fav.calories,
-                      proteinGrams: fav.proteinGrams,
-                      type: getSuggestedMealTypeForRefeed(),
-                      time: new Date().toTimeString().slice(0, 5),
-                      qualityTags: fav.qualityTags,
-                    });
+                    if (submittingMealRef.current) return;
+                    submittingMealRef.current = true;
+                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                    try {
+                      await addMeal({
+                        name: fav.name,
+                        calories: fav.calories,
+                        proteinGrams: fav.proteinGrams,
+                        satietyScore: computeMealSatietyScore({
+                          proteinGrams: fav.proteinGrams,
+                          calories: fav.calories,
+                          qualityTags: fav.qualityTags,
+                        }),
+                        type: getSuggestedMealTypeForRefeed(),
+                        time: new Date().toTimeString().slice(0, 5),
+                        qualityTags: fav.qualityTags,
+                      });
+                    } finally {
+                      submittingMealRef.current = false;
+                    }
                   }}
                   style={{
                     paddingHorizontal: 11,
@@ -865,14 +926,18 @@ export const MealsScreen: React.FC = () => {
                 >
                   <Text style={{ fontSize: 12.5, fontWeight: '800', color: colors.text }}>{fav.name}</Text>
                   <Text style={{ fontSize: 11, color: colors.primary, fontWeight: '700' }}>
-                    {`${fav.calories} kcal${typeof fav.proteinGrams === 'number' ? ` · ${fav.proteinGrams}g` : ''} · +记`}
+                    {`${fav.calories} kcal${typeof fav.proteinGrams === 'number' ? ` · ${fav.proteinGrams}g` : ''}${isHant ? ' · +記' : isZh ? ' · +记' : ' · +'}`}
                   </Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
           ) : (
             <Text style={{ fontSize: 12, color: colors.textSecondary }}>
-              {isZh ? '在下方已记餐食卡片点「☆ 设为常吃」，下次打开一秒复记。' : tx(language, "Tap Favorite on any logged meal below for 1-tap logging.")}
+              {isHant
+                ? '在下方已記餐食卡片點「☆ 設為常吃」，下次打開一秒復記。'
+                : isZh
+                ? '在下方已记餐食卡片点「☆ 设为常吃」，下次打开一秒复记。'
+                : tx(language, "Tap Favorite on any logged meal below for 1-tap logging.")}
             </Text>
           )}
         </Card>
@@ -897,7 +962,9 @@ export const MealsScreen: React.FC = () => {
         <View style={{ width: '100%', marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 6 }}>
             <Text style={{ flex: 1, flexShrink: 1, fontSize: 12.5, fontWeight: '800', color: colors.text }} numberOfLines={1}>
-              {isZh
+              {isHant
+                ? `💪 蛋白進食 ${satietySummary.totalProteinGrams}g / ${satietySummary.proteinGoalGrams}g`
+                : isZh
                 ? `💪 蛋白进食 ${satietySummary.totalProteinGrams}g / ${satietySummary.proteinGoalGrams}g`
                 : isEs
                 ? `💪 Proteína ${satietySummary.totalProteinGrams}g / ${satietySummary.proteinGoalGrams}g`
@@ -905,7 +972,7 @@ export const MealsScreen: React.FC = () => {
             </Text>
             <View style={{ flexShrink: 0, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: colors.primary + '1C' }}>
               <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }} numberOfLines={1}>
-                {isZh ? `饱腹评级 ${satietySummary.grade}` : txf(language, "Satiety {0}", satietySummary.grade)}
+                {isHant ? `飽腹評級 ${satietySummary.grade}` : isZh ? `饱腹评级 ${satietySummary.grade}` : txf(language, "Satiety {0}", satietySummary.grade)}
               </Text>
             </View>
           </View>
@@ -929,14 +996,14 @@ export const MealsScreen: React.FC = () => {
       <Card style={{ marginBottom: 16 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
           <Text style={{ flex: 1, flexShrink: 1, fontSize: 14, fontWeight: '800', color: colors.text }} numberOfLines={1}>
-            {isZh ? '⚡ 3秒快记 · 东方饱腹餐单' : isEs ? '⚡ Registro en 3s · Platos Saciedad' : tx(language, "⚡ 3-Sec Satiety Presets")}
+            {isHant ? '⚡ 3秒快記 · 東方飽腹餐單' : isZh ? '⚡ 3秒快记 · 东方饱腹餐单' : isEs ? '⚡ Registro en 3s · Platos Saciedad' : tx(language, "⚡ 3-Sec Satiety Presets")}
           </Text>
           <View style={{ flexDirection: 'row', gap: 6, flexShrink: 0 }}>
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={isZh ? '扫码/营养表' : tx(language, "Barcode/OCR")}
+              accessibilityLabel={isHant ? '掃碼/營養表' : isZh ? '扫码/营养表' : tx(language, "Barcode/OCR")}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setScanStatusText('');
                 setScanAttribution(null);
                 setShowBarcodeModal(true);
@@ -949,14 +1016,14 @@ export const MealsScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }} numberOfLines={1}>
-                📷 {isZh ? '扫码/营养表' : tx(language, "Barcode/OCR")}
+                📷 {isHant ? '掃碼/營養表' : isZh ? '扫码/营养表' : tx(language, "Barcode/OCR")}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={isZh ? '拍餐盘' : isEs ? 'Foto' : tx(language, "Snap")}
+              accessibilityLabel={isHant ? '拍餐盤' : isZh ? '拍餐盘' : isEs ? 'Foto' : tx(language, "Snap")}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setShowAddModal(true);
                 void pickMealPhoto('camera');
               }}
@@ -968,7 +1035,7 @@ export const MealsScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }} numberOfLines={1}>
-                📸 {isZh ? '拍餐盘' : isEs ? 'Foto' : tx(language, "Snap")}
+                📸 {isHant ? '拍餐盤' : isZh ? '拍餐盘' : isEs ? 'Foto' : tx(language, "Snap")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -976,12 +1043,12 @@ export const MealsScreen: React.FC = () => {
 
         <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>
           {([
-            { id: 'pre_fast_lunch', zh: '封斋正餐', en: 'Pre-Fast', es: 'Pre-Ayuno' },
-            { id: 'gentle_refeed', zh: '温和复食', en: 'Refeed', es: 'Suave' },
-            { id: 'light_snack', zh: '轻量加餐', en: 'Snack', es: 'Ligero' },
+            { id: 'pre_fast_lunch', zh: '封斋正餐', zhHant: '封齋正餐', en: 'Pre-Fast', es: 'Pre-Ayuno' },
+            { id: 'gentle_refeed', zh: '温和复食', zhHant: '溫和復食', en: 'Refeed', es: 'Suave' },
+            { id: 'light_snack', zh: '轻量加餐', zhHant: '輕量加餐', en: 'Snack', es: 'Ligero' },
           ] as const).map((cat) => {
             const active = presetCategory === cat.id;
-            const catLabel = isZh ? cat.zh : isEs ? cat.es : tx(language, cat.en);
+            const catLabel = isHant ? cat.zhHant : isZh ? cat.zh : isEs ? cat.es : tx(language, cat.en);
             return (
               <TouchableOpacity
                 key={cat.id}
@@ -989,7 +1056,7 @@ export const MealsScreen: React.FC = () => {
                 accessibilityState={{ selected: active }}
                 accessibilityLabel={catLabel}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   setPresetCategory(cat.id);
                 }}
                 style={{
@@ -1045,7 +1112,7 @@ export const MealsScreen: React.FC = () => {
       {recentPhotos.length > 0 && (
         <Card style={{ marginBottom: 16 }}>
           <Text style={{ fontSize: 13, fontWeight: '800', color: colors.text, marginBottom: 8 }}>
-            📷 {isZh ? '最近餐盘相册' : isEs ? 'Galería Reciente' : tx(language, "Recent Plate Album")}
+            📷 {isHant ? '最近餐盤相冊' : isZh ? '最近餐盘相册' : isEs ? 'Galería Reciente' : tx(language, "Recent Plate Album")}
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -1082,11 +1149,11 @@ export const MealsScreen: React.FC = () => {
           }}
         >
           <Text style={{ flex: 1, fontSize: 12.5, fontWeight: '700', color: colors.text }} numberOfLines={1}>
-            {isZh ? `已删除「${lastDeletedMeal.name}」` : txf(language, 'Deleted {0}', lastDeletedMeal.name)}
+            {isHant ? `已刪除「${lastDeletedMeal.name}」` : isZh ? `已删除「${lastDeletedMeal.name}」` : txf(language, 'Deleted {0}', lastDeletedMeal.name)}
           </Text>
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={isZh ? '撤销' : tx(language, 'Undo')}
+            accessibilityLabel={isHant ? '撤銷' : isZh ? '撤销' : tx(language, 'Undo')}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             onPress={() => void handleUndoDeleteMeal()}
             style={{
@@ -1097,7 +1164,7 @@ export const MealsScreen: React.FC = () => {
             }}
           >
             <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>
-              {isZh ? '撤销' : tx(language, 'Undo')}
+              {isHant ? '撤銷' : isZh ? '撤销' : tx(language, 'Undo')}
             </Text>
           </TouchableOpacity>
         </View>
@@ -1116,7 +1183,7 @@ export const MealsScreen: React.FC = () => {
         accessibilityLabel={t.addMeal}
         style={[styles.addButton, { backgroundColor: colors.primary }]}
         onPress={() => {
-          Haptics.selectionAsync();
+          void Haptics.selectionAsync().catch(() => {});
           setShowAddModal(true);
         }}
       >
@@ -1171,7 +1238,7 @@ export const MealsScreen: React.FC = () => {
 
               <TextInput
                 style={[styles.input, { color: colors.text, backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
-                placeholder={isZh ? '蛋白质 (g，选填，提升饱腹评分)' : isEs ? 'Proteína (g, opcional)' : tx(language, "Protein (g, optional)")}
+                placeholder={isHant ? '蛋白質 (g，選填，提升飽腹評分)' : isZh ? '蛋白质 (g，选填，提升饱腹评分)' : isEs ? 'Proteína (g, opcional)' : tx(language, "Protein (g, optional)")}
                 placeholderTextColor={colors.textLight}
                 value={mealProtein}
                 onChangeText={setMealProtein}
@@ -1182,7 +1249,7 @@ export const MealsScreen: React.FC = () => {
               <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityLabel={isZh ? '拍照记录' : isEs ? 'Cámara' : tx(language, "Camera")}
+                  accessibilityLabel={isHant ? '拍照記錄' : isZh ? '拍照记录' : isEs ? 'Cámara' : tx(language, "Camera")}
                   onPress={() => void pickMealPhoto('camera')}
                   style={{
                     flex: 1,
@@ -1195,12 +1262,12 @@ export const MealsScreen: React.FC = () => {
                   }}
                 >
                   <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.text }}>
-                    📷 {isZh ? '拍照记录' : isEs ? 'Cámara' : tx(language, "Camera")}
+                    📷 {isHant ? '拍照記錄' : isZh ? '拍照记录' : isEs ? 'Cámara' : tx(language, "Camera")}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityLabel={isZh ? '从相册选择' : isEs ? 'Galería' : tx(language, "Library")}
+                  accessibilityLabel={isHant ? '從相冊選擇' : isZh ? '从相册选择' : isEs ? 'Galería' : tx(language, "Library")}
                   onPress={() => void pickMealPhoto('library')}
                   style={{
                     flex: 1,
@@ -1213,7 +1280,7 @@ export const MealsScreen: React.FC = () => {
                   }}
                 >
                   <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.text }}>
-                    🖼️ {isZh ? '从相册选择' : isEs ? 'Galería' : tx(language, "Library")}
+                    🖼️ {isHant ? '從相冊選擇' : isZh ? '从相册选择' : isEs ? 'Galería' : tx(language, "Library")}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -1293,7 +1360,7 @@ export const MealsScreen: React.FC = () => {
                             accessibilityRole="button"
                             accessibilityLabel={isZh ? cand.nameZh : isEs ? cand.nameEs : tx(language, cand.nameEn)}
                             onPress={() => {
-                              Haptics.selectionAsync();
+                              void Haptics.selectionAsync().catch(() => {});
                               setMealName(isZh ? cand.nameZh : isEs ? cand.nameEs : tx(language, cand.nameEn));
                               setMealCalories(String(cand.calories));
                               setMealProtein(String(cand.proteinGrams));
@@ -1319,16 +1386,16 @@ export const MealsScreen: React.FC = () => {
                   )}
                   <TouchableOpacity
                     accessibilityRole="button"
-                    accessibilityLabel={isZh ? '移除照片' : isEs ? 'Quitar foto' : tx(language, "Remove photo")}
+                    accessibilityLabel={isHant ? '移除照片' : isZh ? '移除照片' : isEs ? 'Quitar foto' : tx(language, "Remove photo")}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       setMealPhotoUri(undefined);
                       setPhotoAnalysis(null);
                     }}
                     style={{ alignSelf: 'flex-end', marginTop: 4 }}
                   >
                     <Text style={{ fontSize: 11.5, color: colors.error, fontWeight: '700' }}>
-                      {isZh ? '移除照片' : isEs ? 'Quitar foto' : tx(language, "Remove photo")}
+                      {isHant ? '移除照片' : isZh ? '移除照片' : isEs ? 'Quitar foto' : tx(language, "Remove photo")}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -1344,7 +1411,7 @@ export const MealsScreen: React.FC = () => {
               />
 
               <Text style={[styles.quickAddTitle, { color: colors.textSecondary }]}>
-                {isZh ? '餐食护断食标签（自动评 A / B / C）' : isEs ? 'Calidad de Comida (A/B/C)' : tx(language, "Meal Quality Tags (Auto A/B/C)")}
+                {isHant ? '餐食護斷食標籤（自動評 A / B / C）' : isZh ? '餐食护断食标签（自动评 A / B / C）' : isEs ? 'Calidad de Comida (A/B/C)' : tx(language, "Meal Quality Tags (Auto A/B/C)")}
               </Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
                 {MEAL_QUALITY_TAG_META.map((tag) => {
@@ -1357,7 +1424,7 @@ export const MealsScreen: React.FC = () => {
                       accessibilityState={{ checked: active }}
                       accessibilityLabel={tagLabel}
                       onPress={() => {
-                        Haptics.selectionAsync();
+                        void Haptics.selectionAsync().catch(() => {});
                         setSelectedTags((prev) =>
                           prev.includes(tag.id) ? prev.filter((id) => id !== tag.id) : [...prev, tag.id]
                         );
@@ -1409,7 +1476,7 @@ export const MealsScreen: React.FC = () => {
                   accessibilityLabel={t.cancel}
                   style={[styles.modalButton, styles.modalButtonCancel, { backgroundColor: colors.divider }]}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     setShowAddModal(false);
                   }}
                 >
@@ -1457,10 +1524,12 @@ export const MealsScreen: React.FC = () => {
           >
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
               <Text style={[styles.modalTitle, { color: colors.text, fontSize: 20 }]}>
-                {isZh ? '📷 扫食品条码 / 拍营养成分表' : tx(language, "📷 Barcode & Nutrition Label OCR")}
+                {isHant ? '📷 掃食品條碼 / 拍營養成分表' : isZh ? '📷 扫食品条码 / 拍营养成分表' : tx(language, "📷 Barcode & Nutrition Label OCR")}
               </Text>
               <Text style={{ fontSize: 12, color: colors.textSecondary, marginBottom: 12, lineHeight: 17 }}>
-                {isZh
+                {isHant
+                  ? '支援 EAN-13/69 開頭條碼與包裝二維碼（查詢 Open Food Facts 開源庫），也支援本機離線識別包裝背面「營養成分表」中文表格並本地永久記住條碼！'
+                  : isZh
                   ? '支持 EAN-13/69 开头条码与包装二维码（查询 Open Food Facts 开源库），也支持本机离线识别包装背面「营养成分表」中文表格并本地永久记住条码！'
                   : tx(language, "Scans barcodes (Open Food Facts) and falls back to 100% on-device nutrition table OCR.")}
               </Text>
@@ -1468,31 +1537,31 @@ export const MealsScreen: React.FC = () => {
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityState={{ busy: scanningBarcode, disabled: scanningBarcode }}
-                  accessibilityLabel={isZh ? '拍照扫码/识表' : tx(language, "📸 Camera Scan")}
+                  accessibilityLabel={isHant ? '拍照掃碼/識表' : isZh ? '拍照扫码/识表' : tx(language, "📸 Camera Scan")}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     void runBarcodeOrLabelScan('camera');
                   }}
                   disabled={scanningBarcode}
                   style={{ flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center' }}
                 >
                   <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#FFF' }}>
-                    {isZh ? '📸 拍照扫码/识表' : tx(language, "📸 Camera Scan")}
+                    {isHant ? '📸 拍照掃碼/識表' : isZh ? '📸 拍照扫码/识表' : tx(language, "📸 Camera Scan")}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityState={{ busy: scanningBarcode, disabled: scanningBarcode }}
-                  accessibilityLabel={isZh ? '从相册识别' : tx(language, "🖼️ From Album")}
+                  accessibilityLabel={isHant ? '從相冊識別' : isZh ? '从相册识别' : tx(language, "🖼️ From Album")}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     void runBarcodeOrLabelScan('library');
                   }}
                   disabled={scanningBarcode}
                   style={{ flex: 1, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.backgroundSecondary, alignItems: 'center' }}
                 >
                   <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.text }}>
-                    {isZh ? '🖼️ 从相册识别' : tx(language, "🖼️ From Album")}
+                    {isHant ? '🖼️ 從相冊識別' : isZh ? '🖼️ 从相册识别' : tx(language, "🖼️ From Album")}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -1510,15 +1579,15 @@ export const MealsScreen: React.FC = () => {
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityState={{ busy: scanningBarcode, disabled: scanningBarcode }}
-                  accessibilityLabel={isZh ? '查询' : tx(language, "Lookup")}
+                  accessibilityLabel={isHant ? '查詢' : isZh ? '查询' : tx(language, "Lookup")}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     void handleManualBarcodeLookup();
                   }}
                   disabled={scanningBarcode}
                   style={{ paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.primary + '1A', justifyContent: 'center' }}
                 >
-                  <Text style={{ fontSize: 13, fontWeight: '800', color: colors.primary }}>{isZh ? '查询' : tx(language, "Lookup")}</Text>
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: colors.primary }}>{isHant ? '查詢' : isZh ? '查询' : tx(language, "Lookup")}</Text>
                 </TouchableOpacity>
               </View>
 
@@ -1532,7 +1601,7 @@ export const MealsScreen: React.FC = () => {
               <TextInput
                 value={scanDraftName}
                 onChangeText={setScanDraftName}
-                placeholder={isZh ? '食品名称' : tx(language, "Food name")}
+                placeholder={isHant ? '食品名稱' : isZh ? '食品名称' : tx(language, "Food name")}
                 placeholderTextColor={colors.textLight}
                 returnKeyType="done"
                 style={[styles.input, { color: colors.text, borderColor: colors.border, padding: 10, fontSize: 14 }]}
@@ -1543,7 +1612,7 @@ export const MealsScreen: React.FC = () => {
                   onChangeText={setScanDraftKcal}
                   keyboardType="numeric"
                   returnKeyType="done"
-                  placeholder={isZh ? '热量 (kcal)' : tx(language, "Calories (kcal)")}
+                  placeholder={isHant ? '熱量 (kcal)' : isZh ? '热量 (kcal)' : tx(language, "Calories (kcal)")}
                   placeholderTextColor={colors.textLight}
                   style={[styles.input, { flex: 1, color: colors.text, borderColor: colors.border, padding: 10, fontSize: 14 }]}
                 />
@@ -1552,7 +1621,7 @@ export const MealsScreen: React.FC = () => {
                   onChangeText={setScanDraftProtein}
                   keyboardType="numeric"
                   returnKeyType="done"
-                  placeholder={isZh ? '蛋白质 (g)' : tx(language, "Protein (g)")}
+                  placeholder={isHant ? '蛋白質 (g)' : isZh ? '蛋白质 (g)' : tx(language, "Protein (g)")}
                   placeholderTextColor={colors.textLight}
                   style={[styles.input, { flex: 1, color: colors.text, borderColor: colors.border, padding: 10, fontSize: 14 }]}
                 />
@@ -1570,7 +1639,7 @@ export const MealsScreen: React.FC = () => {
                   accessibilityLabel={t.cancel}
                   style={[styles.modalButton, styles.modalButtonCancel, { backgroundColor: colors.divider }]}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     setShowBarcodeModal(false);
                   }}
                 >
@@ -1581,43 +1650,51 @@ export const MealsScreen: React.FC = () => {
                   accessibilityLabel={t.save}
                   style={[styles.modalButton, styles.modalButtonConfirm, { backgroundColor: colors.primary }]}
                   onPress={async () => {
-                    Haptics.selectionAsync();
-                    const name = scanDraftName.trim();
-                    const kcal = Math.max(0, Math.min(20000, parseInt(scanDraftKcal, 10) || 0));
-                    const protein = Math.max(0, Math.min(1000, parseInt(scanDraftProtein, 10) || 0));
-                    if (!name) {
-                      Alert.alert(isZh ? '提示' : tx(language, "Notice"), isZh ? '请填写食品名称' : tx(language, "Enter food name"));
-                      return;
-                    }
-                    const satietyScore = computeMealSatietyScore({
-                      proteinGrams: protein,
-                      calories: kcal,
-                      qualityTags: scanDraftTags,
-                    });
-                    if (scanDraftBarcode) {
-                      await saveLocalBarcodeEntry(scanDraftBarcode, {
+                    if (submittingMealRef.current) return;
+                    submittingMealRef.current = true;
+                    void Haptics.selectionAsync().catch(() => {});
+                    try {
+                      const name = scanDraftName.trim();
+                      const parsedKcal = Number(scanDraftKcal.trim().replace(',', '.'));
+                      const kcal = Number.isFinite(parsedKcal) ? Math.max(0, Math.min(20000, Math.round(parsedKcal))) : 0;
+                      const parsedProt = Number(scanDraftProtein.trim().replace(',', '.'));
+                      const protein = Number.isFinite(parsedProt) ? Math.max(0, Math.min(1000, Math.round(parsedProt))) : 0;
+                      if (!name) {
+                        Alert.alert(isZh ? '提示' : tx(language, "Notice"), isHant ? '請填寫食品名稱' : isZh ? '请填写食品名称' : tx(language, "Enter food name"));
+                        return;
+                      }
+                      const satietyScore = computeMealSatietyScore({
+                        proteinGrams: protein,
+                        calories: kcal,
+                        qualityTags: scanDraftTags,
+                      });
+                      if (scanDraftBarcode) {
+                        await saveLocalBarcodeEntry(scanDraftBarcode, {
+                          name,
+                          calories: kcal,
+                          proteinGrams: protein,
+                          barcode: scanDraftBarcode,
+                          source: 'local_cache',
+                          qualityTags: scanDraftTags,
+                        });
+                      }
+                      await addMeal({
                         name,
                         calories: kcal,
                         proteinGrams: protein,
-                        barcode: scanDraftBarcode,
-                        source: 'local_cache',
+                        satietyScore,
+                        type: getSuggestedMealTypeForRefeed(),
+                        time: new Date().toTimeString().slice(0, 5),
                         qualityTags: scanDraftTags,
                       });
+                      setShowBarcodeModal(false);
+                      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                    } finally {
+                      submittingMealRef.current = false;
                     }
-                    await addMeal({
-                      name,
-                      calories: kcal,
-                      proteinGrams: protein,
-                      satietyScore,
-                      type: getSuggestedMealTypeForRefeed(),
-                      time: new Date().toTimeString().slice(0, 5),
-                      qualityTags: scanDraftTags,
-                    });
-                    setShowBarcodeModal(false);
-                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                   }}
                 >
-                  <Text style={[styles.modalButtonText, { color: '#FFF' }]}>{isZh ? '保存并记餐' : tx(language, "Log & Cache")}</Text>
+                  <Text style={[styles.modalButtonText, { color: '#FFF' }]}>{isHant ? '保存並記餐' : isZh ? '保存并记餐' : tx(language, "Log & Cache")}</Text>
                 </TouchableOpacity>
               </View>
             </ScrollView>

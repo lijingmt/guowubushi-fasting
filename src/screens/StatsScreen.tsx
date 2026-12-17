@@ -13,7 +13,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
-import { shareAsync } from 'expo-sharing';
+import { shareAsync, isAvailableAsync } from 'expo-sharing';
 import { LineChart, BarChart } from 'react-native-chart-kit';
 import Svg, { Circle as SvgCircle, Line as SvgLine, Path as SvgPath, Text as SvgText } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
@@ -96,6 +96,7 @@ export const StatsScreen: React.FC = () => {
   } = useApp();
   const rl = useResponsiveLayout();
   const isZh = isChineseLanguage(language);
+  const isHant = language === 'zh-Hant';
   const isEs = language === 'es';
   const useLb = settings.weightUnit === 'lb';
   const useInches = !isZh && useLb;
@@ -123,10 +124,12 @@ export const StatsScreen: React.FC = () => {
   const [showScriptureStats, setShowScriptureStats] = useState(false);
   const [showTargetModal, setShowTargetModal] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const savingTargetRef = useRef(false);
+  const sharingReportRef = useRef(false);
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    Haptics.selectionAsync();
+    void Haptics.selectionAsync().catch(() => {});
     try {
       await refreshStats();
       if (settings.appleHealthEnabled) {
@@ -252,7 +255,7 @@ export const StatsScreen: React.FC = () => {
   );
 
   const openTargetWeightEditor = () => {
-    Haptics.selectionAsync();
+    void Haptics.selectionAsync().catch(() => {});
     if (settings.targetWeightKg) {
       const displayVal = useLb
         ? (settings.targetWeightKg * 2.20462).toFixed(1)
@@ -265,23 +268,29 @@ export const StatsScreen: React.FC = () => {
   };
 
   const handleSaveTargetWeight = async () => {
-    const raw = parseFloat(targetWeightInput.trim().replace(',', '.'));
-    if (!Number.isFinite(raw) || raw <= 0) {
-      await updateSettings({ targetWeightKg: undefined });
+    if (savingTargetRef.current) return;
+    savingTargetRef.current = true;
+    try {
+      const raw = parseFloat(targetWeightInput.trim().replace(',', '.'));
+      if (!Number.isFinite(raw) || raw <= 0) {
+        await updateSettings({ targetWeightKg: undefined });
+        setShowTargetModal(false);
+        return;
+      }
+      const kg = useLb ? raw / 2.20462 : raw;
+      if (kg < 25 || kg > 300) {
+        Alert.alert(
+          isHant ? '數值無效' : isZh ? '数值无效' : tx(language, 'Invalid Value'),
+          useLb ? '55 – 660 lb' : '25 – 300 kg'
+        );
+        return;
+      }
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      await updateSettings({ targetWeightKg: Number(kg.toFixed(1)) });
       setShowTargetModal(false);
-      return;
+    } finally {
+      savingTargetRef.current = false;
     }
-    const kg = useLb ? raw / 2.20462 : raw;
-    if (kg < 25 || kg > 300) {
-      Alert.alert(
-        isZh ? '数值无效' : tx(language, 'Invalid Value'),
-        useLb ? '55 – 660 lb' : '25 – 300 kg'
-      );
-      return;
-    }
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    await updateSettings({ targetWeightKg: Number(kg.toFixed(1)) });
-    setShowTargetModal(false);
   };
   const wellnessSummary = useMemo(
     () => computeWellnessSummary(wellnessRecords, checkInRecords, undefined, wellnessWindow),
@@ -415,11 +424,14 @@ export const StatsScreen: React.FC = () => {
           accessibilityState={{ selected: viewMode === 'overview' }}
           accessibilityLabel={t.overview}
           onPress={() => {
-            Haptics.selectionAsync();
+            void Haptics.selectionAsync().catch(() => {});
             setViewMode('overview');
           }}
         >
           <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
             style={[
               styles.tabText,
               { color: colors.textSecondary },
@@ -433,40 +445,46 @@ export const StatsScreen: React.FC = () => {
           style={[styles.tab, viewMode === 'weight' && [styles.tabActive, { backgroundColor: colors.primary }]]}
           accessibilityRole="tab"
           accessibilityState={{ selected: viewMode === 'weight' }}
-          accessibilityLabel={isZh ? '体重·围度' : t.weight}
+          accessibilityLabel={isHant ? '體重·圍度' : isZh ? '体重·围度' : t.weight}
           onPress={() => {
-            Haptics.selectionAsync();
+            void Haptics.selectionAsync().catch(() => {});
             setViewMode('weight');
           }}
         >
           <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
             style={[
               styles.tabText,
               { color: colors.textSecondary },
               viewMode === 'weight' && styles.tabTextActive,
             ]}
           >
-            {isZh ? '体重·围度' : t.weight}
+            {isHant ? '體重·圍度' : isZh ? '体重·围度' : t.weight}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.tab, viewMode === 'wellness' && [styles.tabActive, { backgroundColor: colors.primary }]]}
           accessibilityRole="tab"
           accessibilityState={{ selected: viewMode === 'wellness' }}
-          accessibilityLabel={isZh ? '身心状态' : isEs ? 'Bienestar' : tx(language, "Wellness")}
+          accessibilityLabel={isHant ? '身心狀態' : isZh ? '身心状态' : isEs ? 'Bienestar' : tx(language, "Wellness")}
           onPress={() => {
-            Haptics.selectionAsync();
+            void Haptics.selectionAsync().catch(() => {});
             setViewMode('wellness');
           }}
         >
           <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
             style={[
               styles.tabText,
               { color: colors.textSecondary },
               viewMode === 'wellness' && styles.tabTextActive,
             ]}
           >
-            {isZh ? '身心状态' : isEs ? 'Bienestar' : tx(language, "Wellness")}
+            {isHant ? '身心狀態' : isZh ? '身心状态' : isEs ? 'Bienestar' : tx(language, "Wellness")}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -475,11 +493,14 @@ export const StatsScreen: React.FC = () => {
           accessibilityState={{ selected: viewMode === 'achievements' }}
           accessibilityLabel={t.achievements}
           onPress={() => {
-            Haptics.selectionAsync();
+            void Haptics.selectionAsync().catch(() => {});
             setViewMode('achievements');
           }}
         >
           <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
             style={[
               styles.tabText,
               { color: colors.textSecondary },
@@ -511,7 +532,9 @@ export const StatsScreen: React.FC = () => {
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={
-              isZh
+              isHant
+                ? '本週「斷食 × 禪修」身心洞察報告'
+                : isZh
                 ? '本周「断食 × 禅修」身心洞察报告'
                 : isEs
                 ? 'Resumen Semanal Ayuno × Meditación'
@@ -519,7 +542,7 @@ export const StatsScreen: React.FC = () => {
             }
             activeOpacity={0.84}
             onPress={() => {
-              Haptics.selectionAsync();
+              void Haptics.selectionAsync().catch(() => {});
               setShowWeeklyInsight(true);
             }}
           >
@@ -552,7 +575,9 @@ export const StatsScreen: React.FC = () => {
                     style={{ fontSize: 13.5, fontWeight: '800', color: colors.text }}
                     numberOfLines={1}
                   >
-                    {isZh
+                    {isHant
+                      ? '本週「斷食 × 禪修」身心洞察報告'
+                      : isZh
                       ? '本周「断食 × 禅修」身心洞察报告'
                       : isEs
                       ? 'Resumen Semanal Ayuno × Meditación'
@@ -575,7 +600,7 @@ export const StatsScreen: React.FC = () => {
                   }}
                 >
                   <Text style={{ fontSize: 11, fontWeight: '800', color: '#FFFFFF' }} numberOfLines={1}>
-                    {isZh ? '查看周报 ›' : isEs ? 'Ver ›' : tx(language, "View ›")}
+                    {isHant ? '查看週報 ›' : isZh ? '查看周报 ›' : isEs ? 'Ver ›' : tx(language, "View ›")}
                   </Text>
                 </View>
               </View>
@@ -585,7 +610,9 @@ export const StatsScreen: React.FC = () => {
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={
-              isZh
+              isHant
+                ? `經典聽經覆蓋 · ${scriptureSummary.coveredClassics}/${scriptureSummary.totalClassics} 部 (${scriptureSummary.coveragePercent}%)`
+                : isZh
                 ? `经典听经覆盖 · ${scriptureSummary.coveredClassics}/${scriptureSummary.totalClassics} 部 (${scriptureSummary.coveragePercent}%)`
                 : isEs
                 ? `Sutras Cubiertos · ${scriptureSummary.coveredClassics}/${scriptureSummary.totalClassics}`
@@ -593,7 +620,7 @@ export const StatsScreen: React.FC = () => {
             }
             activeOpacity={0.84}
             onPress={() => {
-              Haptics.selectionAsync();
+              void Haptics.selectionAsync().catch(() => {});
               setShowScriptureStats(true);
             }}
           >
@@ -623,7 +650,9 @@ export const StatsScreen: React.FC = () => {
                 </View>
                 <View style={{ flex: 1, flexShrink: 1 }}>
                   <Text style={{ fontSize: 13.5, fontWeight: '800', color: colors.text }} numberOfLines={1}>
-                    {isZh
+                    {isHant
+                      ? `經典聽經覆蓋 · ${scriptureSummary.coveredClassics}/${scriptureSummary.totalClassics} 部 (${scriptureSummary.coveragePercent}%)`
+                      : isZh
                       ? `经典听经覆盖 · ${scriptureSummary.coveredClassics}/${scriptureSummary.totalClassics} 部 (${scriptureSummary.coveragePercent}%)`
                       : isEs
                       ? `Sutras Cubiertos · ${scriptureSummary.coveredClassics}/${scriptureSummary.totalClassics}`
@@ -634,6 +663,8 @@ export const StatsScreen: React.FC = () => {
                       ? isZh
                         ? `🏆 榜首：${scriptureSummary.topTrack.label} (${scriptureSummary.topTrack.completedCount}遍) · 累计 ${scriptureSummary.totalCompletions} 遍`
                         : txf(language, "#1: {0} ({1}x) · Total {2}", scriptureSummary.topTrack.label, scriptureSummary.topTrack.completedCount, scriptureSummary.totalCompletions)
+                      : isHant
+                      ? '單遍收聽 ≥80% 自動記 1 遍 · 排行榜 & 打卡海報'
                       : isZh
                       ? '单遍收听 ≥80% 自动记 1 遍 · 排行榜 & 打卡海报'
                       : tx(language, "≥80% per loop counts as 1 full pass · Leaderboard & Poster")}
@@ -670,12 +701,12 @@ export const StatsScreen: React.FC = () => {
           <Card style={[styles.chartCard, rl.isDualColumn && { flex: 1 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
               <Text style={[styles.chartTitle, { flex: 1, flexShrink: 1, color: colors.text, marginBottom: 0 }]} numberOfLines={1}>
-                {isZh ? '✨ 个人节律深度归因洞察' : isEs ? '✨ Análisis Personalizado' : tx(language, "✨ Personal Rhythm Insights")}
+                {isHant ? '✨ 個人節律深度歸因洞察' : isZh ? '✨ 个人节律深度归因洞察' : isEs ? '✨ Análisis Personalizado' : tx(language, "✨ Personal Rhythm Insights")}
               </Text>
               {personalInsightsReport.plateauDetected && (
                 <View style={{ flexShrink: 0, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: colors.warning + '22' }}>
                   <Text style={{ fontSize: 10.5, fontWeight: '800', color: colors.warning }} numberOfLines={1}>
-                    {isZh ? '平台期提示' : tx(language, "Plateau Tip")}
+                    {isHant ? '平台期提示' : isZh ? '平台期提示' : tx(language, "Plateau Tip")}
                   </Text>
                 </View>
               )}
@@ -806,7 +837,7 @@ export const StatsScreen: React.FC = () => {
           <Card style={styles.heatmapCard}>
             <View style={styles.heatmapHeader}>
               <Text style={[styles.chartTitle, { color: colors.text, marginBottom: 0 }]}>
-                {isZh ? '近 30 日修行热力图' : isEs ? 'Mapa de 30 Días' : tx(language, "30-Day Consistency Heatmap")}
+                {isHant ? '近 30 日修行熱力圖' : isZh ? '近 30 日修行热力图' : isEs ? 'Mapa de 30 Días' : tx(language, "30-Day Consistency Heatmap")}
               </Text>
               <Text style={[styles.heatmapRateBadge, { color: colors.primary, backgroundColor: colors.primary + '16' }]}>
                 {heatmap30.completedCount}/30 · {heatmap30.ratePercent}%
@@ -855,7 +886,7 @@ export const StatsScreen: React.FC = () => {
               <View style={styles.heatmapLegendItem}>
                 <View style={[styles.heatmapDot, { backgroundColor: colors.info + '55' }]} />
                 <Text style={[styles.heatmapLegendText, { color: colors.textSecondary }]}>
-                  {isZh ? '休养/护航' : isEs ? 'Pausa' : tx(language, "Protected")}
+                  {isHant ? '休養/護航' : isZh ? '休养/护航' : isEs ? 'Pausa' : tx(language, "Protected")}
                 </Text>
               </View>
               <View style={styles.heatmapLegendItem}>
@@ -867,7 +898,7 @@ export const StatsScreen: React.FC = () => {
             </View>
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={isZh ? '📜 生成近 30 日蜕变战报' : isEs ? '📜 Reporte de 30 Días' : tx(language, "📜 30-Day Transformation Report")}
+              accessibilityLabel={isHant ? '📜 生成近 30 日蛻變戰報' : isZh ? '📜 生成近 30 日蜕变战报' : isEs ? '📜 Reporte de 30 Días' : tx(language, "📜 30-Day Transformation Report")}
               style={{
                 marginTop: 12,
                 paddingVertical: 10,
@@ -879,12 +910,12 @@ export const StatsScreen: React.FC = () => {
                 alignItems: 'center',
               }}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setShowReportModal(true);
               }}
             >
               <Text style={{ fontSize: 13, fontWeight: '700', color: colors.primary }}>
-                {isZh ? '📜 生成近 30 日蜕变战报' : isEs ? '📜 Reporte de 30 Días' : tx(language, "📜 30-Day Transformation Report")}
+                {isHant ? '📜 生成近 30 日蛻變戰報' : isZh ? '📜 生成近 30 日蜕变战报' : isEs ? '📜 Reporte de 30 Días' : tx(language, "📜 30-Day Transformation Report")}
               </Text>
             </TouchableOpacity>
           </Card>
@@ -908,22 +939,22 @@ export const StatsScreen: React.FC = () => {
           <Card style={styles.targetCard}>
             <View style={styles.heatmapHeader}>
               <Text style={[styles.chartTitle, { color: colors.text, marginBottom: 0 }]}>
-                {isZh ? '🎯 目标体重进度' : isEs ? '🎯 Peso Objetivo' : tx(language, "🎯 Target Weight Progress")}
+                {isHant ? '🎯 目標體重進度' : isZh ? '🎯 目标体重进度' : isEs ? '🎯 Peso Objetivo' : tx(language, "🎯 Target Weight Progress")}
               </Text>
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={
                   settings.targetWeightKg
-                    ? isZh ? '修改目标' : isEs ? 'Editar' : tx(language, "Edit Goal")
-                    : isZh ? '+ 设定目标' : isEs ? '+ Definir' : tx(language, "+ Set Goal")
+                    ? isHant ? '修改目標' : isZh ? '修改目标' : isEs ? 'Editar' : tx(language, "Edit Goal")
+                    : isHant ? '+ 設定目標' : isZh ? '+ 设定目标' : isEs ? '+ Definir' : tx(language, "+ Set Goal")
                 }
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 onPress={openTargetWeightEditor}
               >
                 <Text style={{ fontSize: 13, fontWeight: '700', color: colors.primary }}>
                   {settings.targetWeightKg
-                    ? isZh ? '修改目标' : isEs ? 'Editar' : tx(language, "Edit Goal")
-                    : isZh ? '+ 设定目标' : isEs ? '+ Definir' : tx(language, "+ Set Goal")}
+                    ? isHant ? '修改目標' : isZh ? '修改目标' : isEs ? 'Editar' : tx(language, "Edit Goal")
+                    : isHant ? '+ 設定目標' : isZh ? '+ 设定目标' : isEs ? '+ Definir' : tx(language, "+ Set Goal")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -931,16 +962,16 @@ export const StatsScreen: React.FC = () => {
               <>
                 <View style={styles.targetStatsRow}>
                   <Text style={{ fontSize: 13, color: colors.textSecondary }}>
-                    {isZh ? '当前 ' : isEs ? 'Actual ' : tx(language, "Current ")}
+                    {isHant ? '當前 ' : isZh ? '当前 ' : isEs ? 'Actual ' : tx(language, "Current ")}
                     <Text style={{ fontWeight: '800', color: colors.text }}>{formatWeight(targetWeightProgress.currentKg)}</Text>
                     {'  →  '}
-                    {isZh ? '目标 ' : isEs ? 'Meta ' : tx(language, "Goal ")}
+                    {isHant ? '目標 ' : isZh ? '目标 ' : isEs ? 'Meta ' : tx(language, "Goal ")}
                     <Text style={{ fontWeight: '800', color: colors.primary }}>{formatWeight(targetWeightProgress.targetKg)}</Text>
                   </Text>
                   <Text style={{ fontSize: 13, fontWeight: '800', color: targetWeightProgress.reached ? colors.success : colors.primary }}>
                     {targetWeightProgress.reached
-                      ? isZh ? '🎉 已达成' : isEs ? '🎉 ¡Logrado!' : tx(language, "🎉 Reached")
-                      : isZh ? `还差 ${formatWeight(targetWeightProgress.remainingKg)}` : txf(language, "{0} left", formatWeight(targetWeightProgress.remainingKg))}
+                      ? isHant ? '🎉 已達成' : isZh ? '🎉 已达成' : isEs ? '🎉 ¡Logrado!' : tx(language, "🎉 Reached")
+                      : isHant ? `還差 ${formatWeight(targetWeightProgress.remainingKg)}` : isZh ? `还差 ${formatWeight(targetWeightProgress.remainingKg)}` : txf(language, "{0} left", formatWeight(targetWeightProgress.remainingKg))}
                   </Text>
                 </View>
                 <View style={[styles.targetProgressTrack, { backgroundColor: colors.backgroundSecondary }]}>
@@ -957,7 +988,9 @@ export const StatsScreen: React.FC = () => {
               </>
             ) : (
               <Text style={{ fontSize: 12.5, color: colors.textSecondary, marginTop: 6 }}>
-                {isZh
+                {isHant
+                  ? '設定一個溫和可達的目標體重，配合日晷趨勢清晰追蹤階段變化。'
+                  : isZh
                   ? '设定一个温和可达的目标体重，配合日晷趋势清晰追踪阶段变化。'
                   : isEs
                   ? 'Define tu peso objetivo para seguir tu progreso gradual aquí.'
@@ -966,7 +999,7 @@ export const StatsScreen: React.FC = () => {
             )}
           </Card>
 
-          {weightRecords.length >= 2 ? (
+          {weightData.data.length >= 2 ? (
             <Card style={styles.chartCard}>
               <Text style={[styles.chartTitle, { color: colors.text }]}>{t.weightTrend}</Text>
               <LineChart
@@ -1010,7 +1043,7 @@ export const StatsScreen: React.FC = () => {
           ))}
 
           <Text style={[styles.sectionTitle, { color: colors.text, marginTop: 16 }]}>
-            {isZh ? '📏 腰围变化 (首页「身心体感」录入)' : isEs ? '📏 Registro de Cintura' : tx(language, "📏 Waist Tracker")}
+            {isHant ? '📏 腰圍變化 (首頁「身心體感」錄入)' : isZh ? '📏 腰围变化 (首页「身心体感」录入)' : isEs ? '📏 Registro de Cintura' : tx(language, "📏 Waist Tracker")}
           </Text>
           {wellnessSummary.latestWaistCm !== null ? (
             <>
@@ -1021,7 +1054,7 @@ export const StatsScreen: React.FC = () => {
                       {formatWaist(wellnessSummary.latestWaistCm)}
                     </Text>
                     <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                      {isZh ? '最近腰围' : isEs ? 'Última Cintura' : tx(language, "Latest Waist")}
+                      {isHant ? '最近腰圍' : isZh ? '最近腰围' : isEs ? 'Última Cintura' : tx(language, "Latest Waist")}
                     </Text>
                   </View>
                   <View style={{ alignItems: 'center' }}>
@@ -1031,7 +1064,7 @@ export const StatsScreen: React.FC = () => {
                         : formatWaistDelta(wellnessSummary.waistDeltaCm)}
                     </Text>
                     <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                      {isZh ? '累计变化' : isEs ? 'Cambio Total' : tx(language, "Total Change")}
+                      {isHant ? '累計變化' : isZh ? '累计变化' : isEs ? 'Cambio Total' : tx(language, "Total Change")}
                     </Text>
                   </View>
                 </View>
@@ -1050,7 +1083,9 @@ export const StatsScreen: React.FC = () => {
           ) : (
             <Card style={styles.emptyCard}>
               <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                {isZh
+                {isHant
+                  ? '暫無腰圍記錄，可在首頁「今日身心體感」卡片一併記錄腰圍。'
+                  : isZh
                   ? '暂无腰围记录，可在首页「今日身心体感」卡片一并记录腰围。'
                   : isEs
                   ? 'Sin registros de cintura. Anótala en la tarjeta de Bienestar en Inicio.'
@@ -1075,10 +1110,12 @@ export const StatsScreen: React.FC = () => {
                   accessibilityLabel={isZh ? `近 ${days} 日` : `${days}D`}
                   style={[styles.tab, active && [styles.tabActive, { backgroundColor: colors.primary }]]}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     if (locked) {
                       openProStore(
-                        isZh
+                        isHant
+                          ? `近 ${days} 日深度身心與腰圍趨勢對比為全享 Pro 功能`
+                          : isZh
                           ? `近 ${days} 日深度身心与腰围趋势对比为全享 Pro 功能`
                           : isEs
                           ? `Tendencias de ${days} días requieren NoonFast Pro.`
@@ -1149,7 +1186,7 @@ export const StatsScreen: React.FC = () => {
                   accessibilityLabel={isZh ? '同步健康数据' : isEs ? 'Sincronizar' : tx(language, "Sync Now")}
                   style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: colors.primary + '1A' }}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     void syncAppleHealth();
                   }}
                 >
@@ -1215,7 +1252,7 @@ export const StatsScreen: React.FC = () => {
           <Card style={styles.chartCard}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: 8 }}>
               <Text style={[styles.chartTitle, { color: colors.text, marginBottom: 0 }]}>
-                {isZh ? '🌊 十二时辰欲念潮汐图' : isEs ? '🌊 Marea de Antojos (12 Horas)' : tx(language, "🌊 12-Shichen Craving Tide")}
+                {isHant ? '🌊 十二時辰欲念潮汐圖' : isZh ? '🌊 十二时辰欲念潮汐图' : isEs ? '🌊 Marea de Antojos (12 Horas)' : tx(language, "🌊 12-Shichen Craving Tide")}
               </Text>
               <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary, fontVariant: ['tabular-nums'] }}>
                 {cravingTide.totalEvents > 0
@@ -1289,12 +1326,12 @@ export const StatsScreen: React.FC = () => {
 
               <Card style={styles.chartCard}>
                 <Text style={[styles.chartTitle, { color: colors.text }]}>
-                  {isZh ? '断食日 vs 普通日体感对比' : tx(language, "Fasting Days vs Ordinary Days")}
+                  {isHant ? '斷食日 vs 普通日體感對比' : isZh ? '断食日 vs 普通日体感对比' : tx(language, "Fasting Days vs Ordinary Days")}
                 </Text>
                 <View style={{ width: '100%', gap: 10 }}>
                   <View style={styles.weightRecordRow}>
                     <Text style={{ fontSize: 13, color: colors.textSecondary }}>
-                      {isZh ? '断食打卡日 睡眠 / 精力' : tx(language, "Fasting Days Sleep / Energy")}
+                      {isHant ? '斷食打卡日 睡眠 / 精力' : isZh ? '断食打卡日 睡眠 / 精力' : tx(language, "Fasting Days Sleep / Energy")}
                     </Text>
                     <Text style={{ fontSize: 14, fontWeight: '700', color: colors.primary, fontVariant: ['tabular-nums'] }}>
                       {wellnessSummary.fastingDaySleepAvg ?? '--'} / {wellnessSummary.fastingDayEnergyAvg ?? '--'}
@@ -1302,7 +1339,7 @@ export const StatsScreen: React.FC = () => {
                   </View>
                   <View style={styles.weightRecordRow}>
                     <Text style={{ fontSize: 13, color: colors.textSecondary }}>
-                      {isZh ? '非断食日 睡眠 / 精力' : tx(language, "Ordinary Days Sleep / Energy")}
+                      {isHant ? '非斷食日 睡眠 / 精力' : isZh ? '非断食日 睡眠 / 精力' : tx(language, "Ordinary Days Sleep / Energy")}
                     </Text>
                     <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] }}>
                       {wellnessSummary.nonFastingDaySleepAvg ?? '--'} / {wellnessSummary.nonFastingDayEnergyAvg ?? '--'}
@@ -1310,7 +1347,7 @@ export const StatsScreen: React.FC = () => {
                   </View>
                   <View style={styles.weightRecordRow}>
                     <Text style={{ fontSize: 13, color: colors.textSecondary }}>
-                      {isZh ? '🌊 成功渡过抗饿冲浪' : tx(language, "🌊 Hunger Waves Surfed")}
+                      {isHant ? '🌊 成功渡過抗餓衝浪' : isZh ? '🌊 成功渡过抗饿冲浪' : tx(language, "🌊 Hunger Waves Surfed")}
                     </Text>
                     <Text style={{ fontSize: 14, fontWeight: '700', color: colors.primary, fontVariant: ['tabular-nums'] }}>
                       {hungerRescueCount} {isZh ? '次' : tx(language, 'times')}
@@ -1320,7 +1357,7 @@ export const StatsScreen: React.FC = () => {
               </Card>
 
               <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                {isZh ? '近期体感记录' : tx(language, "Recent Wellness Logs")}
+                {isHant ? '近期體感記錄' : isZh ? '近期体感记录' : tx(language, "Recent Wellness Logs")}
               </Text>
               {wellnessRecords.slice(-7).reverse().map((rec) => (
                 <Card key={rec.id} style={styles.weightRecordCard}>
@@ -1366,7 +1403,7 @@ export const StatsScreen: React.FC = () => {
             }
             style={[styles.shareAchievementButton, { backgroundColor: colors.primary }]}
             onPress={() => {
-              Haptics.selectionAsync();
+              void Haptics.selectionAsync().catch(() => {});
               setShowShareModal(true);
             }}
           >
@@ -1433,7 +1470,7 @@ export const StatsScreen: React.FC = () => {
         >
           <Card style={{ width: '100%', maxWidth: 360, padding: 18, marginBottom: Math.max(0, insets.bottom) }}>
             <Text style={[styles.chartTitle, { color: colors.text }]}>
-              {isZh ? `设定目标体重 (${useLb ? 'lb' : 'kg'})` : isEs ? `Peso Objetivo (${useLb ? 'lb' : 'kg'})` : txf(language, "Set Target Weight ({0})", useLb ? 'lb' : 'kg')}
+              {isHant ? `設定目標體重 (${useLb ? 'lb' : 'kg'})` : isZh ? `设定目标体重 (${useLb ? 'lb' : 'kg'})` : isEs ? `Peso Objetivo (${useLb ? 'lb' : 'kg'})` : txf(language, "Set Target Weight ({0})", useLb ? 'lb' : 'kg')}
             </Text>
             <TextInput
               value={targetWeightInput}
@@ -1460,7 +1497,7 @@ export const StatsScreen: React.FC = () => {
                 accessibilityLabel={isZh ? '取消' : tx(language, "Cancel")}
                 style={{ flex: 1, paddingVertical: 11, borderRadius: 10, backgroundColor: colors.divider, alignItems: 'center' }}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   setShowTargetModal(false);
                 }}
               >
@@ -1471,7 +1508,7 @@ export const StatsScreen: React.FC = () => {
                 accessibilityLabel={isZh ? '保存' : tx(language, "Save")}
                 style={{ flex: 1, paddingVertical: 11, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center' }}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   void handleSaveTargetWeight();
                 }}
               >
@@ -1491,14 +1528,14 @@ export const StatsScreen: React.FC = () => {
           <View style={[styles.shareModalHeader, { paddingTop: Math.max(16, insets.top + 8) }]}>
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+              accessibilityLabel={isHant ? '關閉' : isZh ? '关闭' : tx(language, 'Close')}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               onPress={() => setShowShareModal(false)}
             >
               <Text style={[styles.shareModalCloseText, { color: colors.text }]}>✕</Text>
             </TouchableOpacity>
             <Text style={[styles.shareModalTitle, { color: colors.text }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '分享成就' : language === 'es' ? 'Compartir' : tx(language, "Share Achievement")}
+              {isZh ? '分享成就' : language === 'es' ? 'Compartir' : tx(language, "Share Achievement")}
             </Text>
             <View style={{ width: 20 }} />
           </View>
@@ -1544,24 +1581,24 @@ export const StatsScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary, letterSpacing: 0.5 }}>
-                {isZh ? '🪷 过午不食 · 30 天蜕变战报' : isEs ? '🪷 NOONFAST · REPORTE 30 DÍAS' : tx(language, "🪷 NOONFAST · 30-DAY REPORT")}
+                {isHant ? '🪷 過午不食 · 30 天蛻變戰報' : isZh ? '🪷 过午不食 · 30 天蜕变战报' : isEs ? '🪷 NOONFAST · REPORTE 30 DÍAS' : tx(language, "🪷 NOONFAST · 30-DAY REPORT")}
               </Text>
               <Text style={{ fontSize: 20, fontWeight: '800', color: colors.text, marginTop: 4, marginBottom: 14 }}>
-                {isZh ? '近 30 日节律成果总览' : isEs ? 'Tu Progreso de 30 Días' : tx(language, "Your 30-Day Transformation")}
+                {isHant ? '近 30 日節律成果總覽' : isZh ? '近 30 日节律成果总览' : isEs ? 'Tu Progreso de 30 Días' : tx(language, "Your 30-Day Transformation")}
               </Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
                 {[
                   {
                     val: `${heatmap30.completedCount}/30`,
-                    lbl: isZh ? '达成天数' : isEs ? 'Días Logrados' : tx(language, "Days Hit"),
+                    lbl: isHant ? '達成天數' : isZh ? '达成天数' : isEs ? 'Días Logrados' : tx(language, "Days Hit"),
                   },
                   {
                     val: `${stats.currentStreak}d`,
-                    lbl: isZh ? '当前连胜' : isEs ? 'Racha' : tx(language, "Streak"),
+                    lbl: isHant ? '當前連勝' : isZh ? '当前连胜' : isEs ? 'Racha' : tx(language, "Streak"),
                   },
                   {
                     val: `${stats.totalHoursSaved}h`,
-                    lbl: isZh ? '累计断食' : isEs ? 'Horas Ayuno' : tx(language, "Fasted Hours"),
+                    lbl: isHant ? '累計斷食' : isZh ? '累计断食' : isEs ? 'Horas Ayuno' : tx(language, "Fasted Hours"),
                   },
                   {
                     val:
@@ -1570,8 +1607,8 @@ export const StatsScreen: React.FC = () => {
                         : `${heatmap30.ratePercent}%`,
                     lbl:
                       stats.totalWeightLost > 0
-                        ? isZh ? '体重变化' : isEs ? 'Peso Perdido' : tx(language, "Weight Lost")
-                        : isZh ? '30日达成率' : isEs ? 'Tasa 30d' : tx(language, "30d Rate"),
+                        ? isHant ? '體重變化' : isZh ? '体重变化' : isEs ? 'Peso Perdido' : tx(language, "Weight Lost")
+                        : isHant ? '30日達成率' : isZh ? '30日达成率' : isEs ? 'Tasa 30d' : tx(language, "30d Rate"),
                   },
                 ].map((m, idx) => (
                   <View
@@ -1589,53 +1626,70 @@ export const StatsScreen: React.FC = () => {
                 ))}
               </View>
               <Text style={{ fontSize: 11, color: colors.textLight, textAlign: 'center' }}>
-                {isZh ? '「过午不食」东方节律轻断食' : tx(language, "NoonFast · Circadian Zen Fasting")}
+                {isHant ? '「過午不食」東方節律輕斷食' : isZh ? '「过午不食」东方节律轻断食' : tx(language, "NoonFast · Circadian Zen Fasting")}
               </Text>
             </View>
 
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={isZh ? '关闭' : isEs ? 'Cerrar' : tx(language, "Close")}
+                accessibilityLabel={isHant ? '關閉' : isZh ? '关闭' : isEs ? 'Cerrar' : tx(language, "Close")}
                 style={{ flex: 1, paddingVertical: 12, borderRadius: 12, backgroundColor: colors.card, alignItems: 'center' }}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   setShowReportModal(false);
                 }}
               >
-                <Text style={{ fontWeight: '700', color: colors.text }}>{isZh ? '关闭' : isEs ? 'Cerrar' : tx(language, "Close")}</Text>
+                <Text style={{ fontWeight: '700', color: colors.text }}>{isHant ? '關閉' : isZh ? '关闭' : isEs ? 'Cerrar' : tx(language, "Close")}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={
                   isProUnlocked
-                    ? isZh ? '分享战报' : isEs ? 'Compartir' : tx(language, "📤 Share Card")
+                    ? isHant ? '分享戰報' : isZh ? '分享战报' : isEs ? 'Compartir' : tx(language, "📤 Share Card")
                     : isZh ? '分享 (Pro 🔒)' : tx(language, "📤 Share (Pro 🔒)")
                 }
                 style={{ flex: 1.4, paddingVertical: 12, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center' }}
                 onPress={async () => {
-                  Haptics.selectionAsync();
-                  if (!isProUnlocked) {
-                    setShowReportModal(false);
-                    const proMsg = isZh
-                      ? '高清导出分享 30 天蜕变战报属于全享 Pro 权益（支持 7 天免费试用）'
-                      : isEs
-                      ? 'Exportar el reporte de 30 días requiere NoonFast Pro.'
-                      : tx(language, "Sharing the 30-Day Transformation Report is included in NoonFast Pro.");
-                    scheduleModalSwap(modalSwapTimerRef, () => openProStore(proMsg, 'pro'));
-                    return;
-                  }
+                  if (sharingReportRef.current) return;
+                  sharingReportRef.current = true;
+                  void Haptics.selectionAsync().catch(() => {});
                   try {
+                    if (!isProUnlocked) {
+                      setShowReportModal(false);
+                      const proMsg = isHant
+                        ? '高清匯出分享 30 天蛻變戰報屬於全享 Pro 權益（支援 7 天免費試用）'
+                        : isZh
+                        ? '高清导出分享 30 天蜕变战报属于全享 Pro 权益（支持 7 天免费试用）'
+                        : isEs
+                        ? 'Exportar el reporte de 30 días requiere NoonFast Pro.'
+                        : tx(language, "Sharing the 30-Day Transformation Report is included in NoonFast Pro.");
+                      scheduleModalSwap(modalSwapTimerRef, () => openProStore(proMsg, 'pro'));
+                      return;
+                    }
                     const uri = await captureRef(reportCardRef, { format: 'png', quality: 1 });
-                    await shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png' });
+                    const canShare = uri ? await isAvailableAsync() : false;
+                    if (uri && canShare) {
+                      await shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png' });
+                    } else {
+                      Alert.alert(
+                        'Share',
+                        isHant ? '目前無法匯出圖片，請直接截圖分享' : isZh ? '当前无法导出图片，请直接截图分享' : tx(language, "Please take a screenshot to share.")
+                      );
+                    }
                   } catch {
-                    Alert.alert('Share', isZh ? '当前无法导出图片，请直接截图分享' : tx(language, "Please take a screenshot to share."));
+                    Alert.alert(
+                      'Share',
+                      isHant ? '目前無法匯出圖片，請直接截圖分享' : isZh ? '当前无法导出图片，请直接截图分享' : tx(language, "Please take a screenshot to share.")
+                    );
+                  } finally {
+                    sharingReportRef.current = false;
                   }
                 }}
               >
                 <Text style={{ fontWeight: '800', color: '#FFFFFF' }}>
                   {isProUnlocked
-                    ? isZh ? '📤 分享战报' : isEs ? '📤 Compartir' : tx(language, "📤 Share Card")
+                    ? isHant ? '📤 分享戰報' : isZh ? '📤 分享战报' : isEs ? '📤 Compartir' : tx(language, "📤 Share Card")
                     : isZh ? '📤 分享 (Pro 🔒)' : tx(language, "📤 Share (Pro 🔒)")}
                 </Text>
               </TouchableOpacity>

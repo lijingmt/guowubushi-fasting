@@ -11234,6 +11234,34 @@ async function main() {
     );
   });
 
+  await runSection('207. Sprint 115: Harden StatsScreen & MealsScreen', () => {
+    const repoRoot = process.cwd();
+
+    const statsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/StatsScreen.tsx'), 'utf8');
+    assert.ok(
+      statsSrc.includes('weightData.data.length >= 2') &&
+      statsSrc.includes('savingTargetRef') &&
+      statsSrc.includes('sharingReportRef') &&
+      statsSrc.includes('isAvailableAsync') &&
+      statsSrc.includes('adjustsFontSizeToFit') &&
+      statsSrc.includes("'近 30 日修行熱力圖'") &&
+      statsSrc.includes('.catch(() => {})'),
+      'StatsScreen.tsx missing finite weightData chart guard, savingTargetRef/sharingReportRef locks, isAvailableAsync check, tab fitting, zh-Hant parity, or haptic catch'
+    );
+
+    const mealsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MealsScreen.tsx'), 'utf8');
+    assert.ok(
+      mealsSrc.includes('submittingMealRef') &&
+      !mealsSrc.includes("· +记`}") &&
+      !mealsSrc.includes("{`${scaled.calories} kcal · 蛋白") &&
+      mealsSrc.includes("tx(language, 'Protein (g)')") &&
+      mealsSrc.includes("scanDraftKcal.trim().replace(',', '.')") &&
+      mealsSrc.includes("'⚡ 3秒快記 · 東方飽腹餐單'") &&
+      mealsSrc.includes('.catch(() => {})'),
+      'MealsScreen.tsx missing submittingMealRef lock, non-Zh CJK leak fixes, comma-decimal barcode parsing, zh-Hant parity, or haptic catch'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
