@@ -31,11 +31,12 @@ import {
   getTeaSupporterBadge,
   type PaidTier,
 } from '../utils/proCatalog';
-import { fs, rs, vs } from '../theme/responsive';
+import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 export const ProStoreModal: React.FC = () => {
+  const rl = useResponsiveLayout();
   const {
     colors,
     language,
@@ -280,7 +281,12 @@ export const ProStoreModal: React.FC = () => {
               {
                 backgroundColor: colors.card,
                 borderColor: colors.border,
+                maxWidth: rl.isDualColumn ? Math.min(rl.effectiveContentWidth, 640) : Math.min(rl.width - (rl.isNarrowCover ? 16 : 24), 440),
                 paddingBottom: Math.max(vs(16), insets.bottom + vs(8)),
+              },
+              rl.isDualColumn && {
+                marginBottom: Math.max(vs(20), insets.bottom + vs(12)),
+                borderRadius: rs(22),
               },
             ]}
           >
@@ -794,7 +800,11 @@ export const ProStoreModal: React.FC = () => {
             <View
               style={[
                 styles.thankCard,
-                { backgroundColor: colors.card, borderColor: colors.warning },
+                {
+                  backgroundColor: colors.card,
+                  borderColor: colors.warning,
+                  maxWidth: Math.min(rl.modalMaxWidth, 420),
+                },
               ]}
             >
               <Text style={styles.thankIcon}>🍵</Text>

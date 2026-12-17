@@ -126,6 +126,8 @@ const TabNavigator = () => {
   const tabLabels = getCompactTabLabels(language);
   const baseHeight = rl.isCompactHeight ? 54 : 60;
   const bottomPad = Math.max(insets.bottom, Platform.OS === 'ios' ? (rl.isCompactHeight ? 8 : 18) : 10);
+  const tabIconSize = rl.isNarrowCover ? 20 : rl.isTablet ? 24 : 22;
+  const tabLabelFontSize = rl.isNarrowCover ? 9 : rl.isTablet ? 11 : 10;
   const showMealsThirdTab =
     settings.thirdTabMode === 'meals' ||
     ((settings.thirdTabMode ?? 'auto') === 'auto' && settings.onboardingPersona === 'secular_modern');
@@ -147,12 +149,14 @@ const TabNavigator = () => {
           height: baseHeight + bottomPad,
           paddingBottom: bottomPad,
           paddingTop: rl.isCompactHeight ? 6 : 8,
-          paddingHorizontal: rl.isDualColumn ? Math.max(24, Math.floor((rl.width - 720) / 2)) : 0,
+          paddingHorizontal: rl.isDualColumn
+            ? Math.max(24, Math.floor((rl.width - Math.min(rl.contentMaxWidth, 760)) / 2))
+            : 0,
         },
         tabBarActiveTintColor: colors.tabBarActive,
         tabBarInactiveTintColor: colors.tabBarInactive,
         tabBarLabelStyle: {
-          fontSize: 10,
+          fontSize: tabLabelFontSize,
           fontWeight: '600',
         },
         tabBarIconStyle: {
@@ -167,7 +171,7 @@ const TabNavigator = () => {
           tabBarLabel: tabLabels.home,
           tabBarAccessibilityLabel: tabLabels.home,
           tabBarIcon: ({ color, focused }) => (
-            <ZenIcon name="sundial" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
+            <ZenIcon name="sundial" color={color} strokeWidth={focused ? 2.1 : 1.75} size={tabIconSize} />
           ),
         }}
       />
@@ -178,7 +182,7 @@ const TabNavigator = () => {
           tabBarLabel: tabLabels.meditation,
           tabBarAccessibilityLabel: tabLabels.meditation,
           tabBarIcon: ({ color, focused }) => (
-            <ZenIcon name="lotus" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
+            <ZenIcon name="lotus" color={color} strokeWidth={focused ? 2.1 : 1.75} size={tabIconSize} />
           ),
         }}
       />
@@ -189,7 +193,7 @@ const TabNavigator = () => {
           tabBarLabel: getIntlListeningTabLabel(language),
           tabBarAccessibilityLabel: getIntlListeningTabLabel(language),
           tabBarIcon: ({ color, focused }) => (
-            <ZenIcon name="scroll" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
+            <ZenIcon name="scroll" color={color} strokeWidth={focused ? 2.1 : 1.75} size={tabIconSize} />
           ),
         }}
       />
@@ -204,7 +208,7 @@ const TabNavigator = () => {
               name={showMealsThirdTab ? 'spark' : 'flame'}
               color={color}
               strokeWidth={focused ? 2.1 : 1.75}
-              size={22}
+              size={tabIconSize}
             />
           ),
         }}
@@ -223,7 +227,7 @@ const TabNavigator = () => {
             fontWeight: '700',
           },
           tabBarIcon: ({ color, focused }) => (
-            <ZenIcon name="chart" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
+            <ZenIcon name="chart" color={color} strokeWidth={focused ? 2.1 : 1.75} size={tabIconSize} />
           ),
         }}
       />
@@ -234,7 +238,7 @@ const TabNavigator = () => {
           tabBarLabel: tabLabels.settings,
           tabBarAccessibilityLabel: tabLabels.settings,
           tabBarIcon: ({ color, focused }) => (
-            <ZenIcon name="settings" color={color} strokeWidth={focused ? 2.1 : 1.75} size={22} />
+            <ZenIcon name="settings" color={color} strokeWidth={focused ? 2.1 : 1.75} size={tabIconSize} />
           ),
         }}
       />
@@ -271,9 +275,12 @@ const CustomStackHeader: React.FC<NativeStackHeaderProps> = ({
       <View
         style={{
           height: barHeight,
+          width: '100%',
+          maxWidth: rl.isDualColumn ? rl.contentMaxWidth : undefined,
+          alignSelf: 'center',
           flexDirection: 'row',
           alignItems: 'center',
-          paddingHorizontal: 8,
+          paddingHorizontal: rl.isDualColumn ? rl.horizontalPadding : 8,
         }}
       >
         <View style={{ width: 96, alignItems: 'flex-start', justifyContent: 'center' }}>

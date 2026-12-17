@@ -33,7 +33,7 @@ import {
 } from '../utils/templeAffiliation';
 import { tx } from '../i18n/uiPhrasebook';
 import { safeHexAlpha } from '../theme/colors';
-import { fs, rs, vs } from '../theme/responsive';
+import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 
 interface PractitionerCardModalProps {
   visible: boolean;
@@ -71,6 +71,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
   onFriendRequestSent,
 }) => {
   const insets = useSafeAreaInsets();
+  const rl = useResponsiveLayout();
   const { language, colors, isDarkMode, stats, settings, checkInRecords, practiceRecords, retentionState, t } = useApp();
   const social = useSocial();
 
@@ -477,6 +478,9 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
             {
               backgroundColor: colors.card,
               borderColor: colors.border,
+              maxWidth: rl.isDualColumn
+                ? Math.min(rl.effectiveContentWidth, 720)
+                : Math.min(rl.width - (rl.isNarrowCover ? 16 : 24), 420),
               marginBottom: Math.max(insets.bottom, vs(12)),
             },
           ]}
@@ -584,127 +588,142 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollBody}
           >
-            <View ref={cardCaptureRef} collapsable={false} style={{ backgroundColor: colors.card }}>
-            {/* Practitioner Seal Header */}
-            <View style={styles.identityRow}>
-              <View style={styles.avatarWrap}>
-                <View style={[styles.avatar, { backgroundColor: row.avatarBg }]}>
-                  <Text style={[styles.avatarInitial, { color: row.avatarText }]}>
-                    {row.avatarInitial}
-                  </Text>
-                </View>
-                {isOnline && (
-                  <View
-                    style={[
-                      styles.onlineDot,
-                      {
-                        backgroundColor: isDarkMode ? '#4ADE80' : '#22C55E',
-                        borderColor: colors.card,
-                      },
-                    ]}
-                  />
-                )}
-              </View>
-
-              <View style={styles.identityMeta}>
-                <View style={styles.nameRow}>
-                  <Text style={[styles.nameText, { color: colors.text }]} numberOfLines={1}>
-                    {row.baseName}
-                  </Text>
-                  {row.disambiguator && (
-                    <View style={[styles.tagPill, { backgroundColor: colors.backgroundSecondary }]}>
-                      <Text style={[styles.tagPillText, { color: colors.textSecondary }]}>
-                        {row.disambiguator}
+            <View
+              ref={cardCaptureRef}
+              collapsable={false}
+              style={[
+                { backgroundColor: colors.card },
+                rl.isDualColumn && {
+                  flexDirection: 'row',
+                  gap: rl.hingeGutter,
+                  alignItems: 'flex-start',
+                },
+              ]}
+            >
+              <View style={rl.isDualColumn ? { flex: 1, minWidth: 0 } : undefined}>
+                {/* Practitioner Seal Header */}
+                <View style={styles.identityRow}>
+                  <View style={styles.avatarWrap}>
+                    <View style={[styles.avatar, { backgroundColor: row.avatarBg }]}>
+                      <Text style={[styles.avatarInitial, { color: row.avatarText }]}>
+                        {row.avatarInitial}
                       </Text>
                     </View>
-                  )}
-                  {isMe && (
-                    <View style={[styles.mePill, { backgroundColor: safeHexAlpha(primaryHex, '1F') }]}>
-                      <Text style={[styles.mePillText, { color: colors.primary }]}>{t.you}</Text>
+                    {isOnline && (
+                      <View
+                        style={[
+                          styles.onlineDot,
+                          {
+                            backgroundColor: isDarkMode ? '#4ADE80' : '#22C55E',
+                            borderColor: colors.card,
+                          },
+                        ]}
+                      />
+                    )}
+                  </View>
+
+                  <View style={styles.identityMeta}>
+                    <View style={styles.nameRow}>
+                      <Text style={[styles.nameText, { color: colors.text }]} numberOfLines={1}>
+                        {row.baseName}
+                      </Text>
+                      {row.disambiguator && (
+                        <View style={[styles.tagPill, { backgroundColor: colors.backgroundSecondary }]}>
+                          <Text style={[styles.tagPillText, { color: colors.textSecondary }]}>
+                            {row.disambiguator}
+                          </Text>
+                        </View>
+                      )}
+                      {isMe && (
+                        <View style={[styles.mePill, { backgroundColor: safeHexAlpha(primaryHex, '1F') }]}>
+                          <Text style={[styles.mePillText, { color: colors.primary }]}>{t.you}</Text>
+                        </View>
+                      )}
                     </View>
-                  )}
+
+                    <View style={styles.badgesRow}>
+                      <View style={[styles.stagePill, { backgroundColor: safeHexAlpha(primaryHex, '16'), borderColor: safeHexAlpha(primaryHex, '44') }]}>
+                        <Text style={[styles.stagePillText, { color: colors.primary }]}>
+                          {rankBadge ? `${rankBadge} · ${medStageBadge}` : `🪷 ${medStageBadge}`}
+                        </Text>
+                      </View>
+                      {isOnline && (
+                        <View
+                          style={[
+                            styles.onlinePill,
+                            { backgroundColor: isDarkMode ? 'rgba(74, 222, 128, 0.16)' : '#2E7D321F' },
+                          ]}
+                        >
+                          <Text style={[styles.onlinePillText, { color: isDarkMode ? '#4ADE80' : '#16A34A' }]}>{liveActivityLabel}</Text>
+                        </View>
+                      )}
+                    </View>
+
+                    {(resolvedStats?.practitionerTag || sinceText) && (
+                      <Text style={[styles.subInfo, { color: colors.textSecondary }]} numberOfLines={1}>
+                        {[resolvedStats?.practitionerTag, sinceText ? `${labels.since} ${sinceText}` : null]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </Text>
+                    )}
+                  </View>
                 </View>
 
-                <View style={styles.badgesRow}>
-                  <View style={[styles.stagePill, { backgroundColor: safeHexAlpha(primaryHex, '16'), borderColor: safeHexAlpha(primaryHex, '44') }]}>
-                    <Text style={[styles.stagePillText, { color: colors.primary }]}>
-                      {rankBadge ? `${rankBadge} · ${medStageBadge}` : `🪷 ${medStageBadge}`}
+                {/* 4-cell KPI Strip */}
+                <View style={[styles.kpiStrip, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
+                  <View style={styles.kpiCell}>
+                    <Text style={[styles.kpiVal, { color: colors.primary }]} numberOfLines={1}>
+                      🔥 {streakVal}
+                    </Text>
+                    <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {labels.streak} ({labels.daysUnit})
                     </Text>
                   </View>
-                  {isOnline && (
-                    <View
-                      style={[
-                        styles.onlinePill,
-                        { backgroundColor: isDarkMode ? 'rgba(74, 222, 128, 0.16)' : '#2E7D321F' },
-                      ]}
-                    >
-                      <Text style={[styles.onlinePillText, { color: isDarkMode ? '#4ADE80' : '#16A34A' }]}>{liveActivityLabel}</Text>
-                    </View>
-                  )}
+                  <View style={[styles.kpiDivider, { backgroundColor: colors.border }]} />
+                  <View style={styles.kpiCell}>
+                    <Text style={[styles.kpiVal, { color: isDarkMode ? '#EAB85E' : '#C68B33' }]} numberOfLines={1}>
+                      {totalFasting}
+                    </Text>
+                    <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {labels.fastDays}
+                    </Text>
+                  </View>
+                  <View style={[styles.kpiDivider, { backgroundColor: colors.border }]} />
+                  <View style={styles.kpiCell}>
+                    <Text style={[styles.kpiVal, { color: colors.text }]} numberOfLines={1}>
+                      {medCompact}
+                    </Text>
+                    <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {labels.medTotal}
+                    </Text>
+                  </View>
+                  <View style={[styles.kpiDivider, { backgroundColor: colors.border }]} />
+                  <View style={styles.kpiCell}>
+                    <Text style={[styles.kpiVal, { color: colors.text }]} numberOfLines={1}>
+                      {longestVal > 0 ? longestCompact : resolvedStats || meritVal > 0 ? `✨ ${meritVal}` : '—'}
+                    </Text>
+                    <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {labels.longestMerit}
+                    </Text>
+                  </View>
                 </View>
+              </View>
 
-                {(resolvedStats?.practitionerTag || sinceText) && (
-                  <Text style={[styles.subInfo, { color: colors.textSecondary }]} numberOfLines={1}>
-                    {[resolvedStats?.practitionerTag, sinceText ? `${labels.since} ${sinceText}` : null]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Text>
-                )}
+              {/* Full Practice Curve */}
+              <View style={rl.isDualColumn ? { flex: 1.15, minWidth: 0 } : undefined}>
+                <PractitionerCurveChart
+                  entry={entry}
+                  sharedStats={resolvedStats}
+                  compareStats={!isMe ? myCompareStats : null}
+                  initialMetric={initialMetric}
+                  language={language}
+                  colors={colors}
+                  isLoadingRemote={isLoadingRemote}
+                  containerStyle={[styles.curveBox, rl.isDualColumn && { marginTop: 0 }]}
+                  onScrubChange={setIsScrubbingCurve}
+                  onRetryRemote={canRetryRemote ? handleRetryRemoteCurve : undefined}
+                />
               </View>
-            </View>
-
-            {/* 4-cell KPI Strip */}
-            <View style={[styles.kpiStrip, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
-              <View style={styles.kpiCell}>
-                <Text style={[styles.kpiVal, { color: colors.primary }]} numberOfLines={1}>
-                  🔥 {streakVal}
-                </Text>
-                <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1}>
-                  {labels.streak} ({labels.daysUnit})
-                </Text>
-              </View>
-              <View style={[styles.kpiDivider, { backgroundColor: colors.border }]} />
-              <View style={styles.kpiCell}>
-                <Text style={[styles.kpiVal, { color: isDarkMode ? '#EAB85E' : '#C68B33' }]} numberOfLines={1}>
-                  {totalFasting}
-                </Text>
-                <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1}>
-                  {labels.fastDays}
-                </Text>
-              </View>
-              <View style={[styles.kpiDivider, { backgroundColor: colors.border }]} />
-              <View style={styles.kpiCell}>
-                <Text style={[styles.kpiVal, { color: colors.text }]} numberOfLines={1}>
-                  {medCompact}
-                </Text>
-                <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1}>
-                  {labels.medTotal}
-                </Text>
-              </View>
-              <View style={[styles.kpiDivider, { backgroundColor: colors.border }]} />
-              <View style={styles.kpiCell}>
-                <Text style={[styles.kpiVal, { color: colors.text }]} numberOfLines={1}>
-                  {longestVal > 0 ? longestCompact : resolvedStats || meritVal > 0 ? `✨ ${meritVal}` : '—'}
-                </Text>
-                <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1}>
-                  {labels.longestMerit}
-                </Text>
-              </View>
-            </View>
-
-            {/* Full Practice Curve */}
-            <PractitionerCurveChart
-              entry={entry}
-              sharedStats={resolvedStats}
-              compareStats={!isMe ? myCompareStats : null}
-              initialMetric={initialMetric}
-              language={language}
-              colors={colors}
-              isLoadingRemote={isLoadingRemote}
-              containerStyle={styles.curveBox}
-              onScrubChange={setIsScrubbingCurve}
-              onRetryRemote={canRetryRemote ? handleRetryRemoteCurve : undefined}
-            />
             </View>
           </ScrollView>
 

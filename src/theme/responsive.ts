@@ -25,16 +25,14 @@ export enum DeviceType {
 }
 
 // 获取设备类型
-export const getDeviceType = (): DeviceType => {
-  if (Platform.OS === 'ios') {
-    // Apple Watch 检测 (非常小的屏幕)
-    if (SCREEN_WIDTH < 250) {
-      return DeviceType.Watch;
-    }
-    // iPad 检测
-    if (SCREEN_WIDTH >= 768) {
-      return DeviceType.Tablet;
-    }
+export const getDeviceType = (width = SCREEN_WIDTH, height = SCREEN_HEIGHT): DeviceType => {
+  const safeW = Number.isFinite(width) && width > 0 ? width : SCREEN_WIDTH;
+  const safeH = Number.isFinite(height) && height > 0 ? height : SCREEN_HEIGHT;
+  if (Platform.OS === 'ios' && safeW < 250) {
+    return DeviceType.Watch;
+  }
+  if (Math.min(safeW, safeH) >= 600 || safeW >= 768) {
+    return DeviceType.Tablet;
   }
   return DeviceType.Phone;
 };
@@ -70,11 +68,11 @@ export const screenSize = getScreenSize();
 // 基础缩放比例
 const getScaleFactor = (): number => {
   if (deviceType === DeviceType.Watch) return 0.6;
-  if (deviceType === DeviceType.Tablet) {
-    // iPad 使用适中的缩放
-    return Math.min(SCREEN_WIDTH / BASE_WIDTH, 1.3);
+  if (deviceType === DeviceType.Tablet || SCREEN_WIDTH >= 600) {
+    // iPad 及折叠屏展开态使用适中温和缩放
+    return Math.min(SCREEN_WIDTH / BASE_WIDTH, 1.22);
   }
-  // iPhone 根据宽度缩放
+  // 手机竖屏/外屏根据宽度缩放
   return SCREEN_WIDTH / BASE_WIDTH;
 };
 
@@ -254,9 +252,16 @@ export const useResponsiveLayout = (): ResponsiveLayoutMetrics => {
 // 监听尺寸变化
 Dimensions.addEventListener('change', ({ window }) => {
   if (Number.isFinite(window.width) && window.width > 0 && Number.isFinite(window.height) && window.height > 0) {
+    const nextType = getDeviceType(window.width, window.height);
     layout.screenWidth = window.width;
     layout.screenHeight = window.height;
     layout.isLandscape = window.width > window.height;
-    layout.maxWidth = deviceType === DeviceType.Tablet ? 600 : window.width;
+    layout.maxWidth = nextType === DeviceType.Tablet ? Math.min(window.width, 960) : window.width;
+    deviceInfo.type = nextType;
+    deviceInfo.width = window.width;
+    deviceInfo.height = window.height;
+    deviceInfo.isTablet = nextType === DeviceType.Tablet;
+    deviceInfo.isPhone = nextType === DeviceType.Phone;
+    deviceInfo.isWatch = nextType === DeviceType.Watch;
   }
 });

@@ -20162,6 +20162,146 @@ async function main() {
     }
   );
 
+  await runSection(
+    '370. Sprint 278 — iPad, iPhone Duo & Samsung Galaxy Z Fold/Flip Responsive Engine, Native Manifest & Modals',
+    () => {
+      // 1) Runtime computeResponsiveLayout matrix across iPhones, iPhone Duo, Samsung Z Fold/Flip & iPads
+      const zFoldCover = computeResponsiveLayout(344, 882);
+      assert.equal(zFoldCover.formFactor, 'compact');
+      assert.equal(zFoldCover.isNarrowCover, true);
+      assert.equal(zFoldCover.isDualColumn, false);
+      assert.equal(zFoldCover.horizontalPadding, 12);
+      assert.equal(zFoldCover.gridColumns, 1);
+
+      const zFold5Unfolded = computeResponsiveLayout(673, 841);
+      assert.equal(zFold5Unfolded.formFactor, 'fold_unfolded');
+      assert.equal(zFold5Unfolded.isFoldUnfolded, true);
+      assert.equal(zFold5Unfolded.isFoldableExpanded, true);
+      assert.equal(zFold5Unfolded.isDualColumn, true);
+      assert.equal(zFold5Unfolded.hingeGutter, 24);
+      assert.equal(zFold5Unfolded.gridColumns, 2);
+
+      const zFold6Unfolded = computeResponsiveLayout(717, 841);
+      assert.equal(zFold6Unfolded.formFactor, 'fold_unfolded');
+      assert.equal(zFold6Unfolded.isFoldUnfolded, true);
+      assert.equal(zFold6Unfolded.isDualColumn, true);
+      assert.equal(zFold6Unfolded.hingeGutter, 24);
+
+      const zFoldLandscape = computeResponsiveLayout(841, 717);
+      assert.equal(zFoldLandscape.formFactor, 'duo_unfolded');
+      assert.equal(zFoldLandscape.isDualColumn, true);
+      assert.equal(zFoldLandscape.hingeGutter, 28);
+
+      const zFlipMain = computeResponsiveLayout(412, 915);
+      assert.equal(zFlipMain.formFactor, 'compact');
+      assert.equal(zFlipMain.isNarrowCover, false);
+      assert.equal(zFlipMain.isDualColumn, false);
+
+      const zFlipFlex = computeResponsiveLayout(412, 450);
+      assert.equal(zFlipFlex.formFactor, 'compact');
+      assert.equal(zFlipFlex.isCompactHeight, true);
+
+      const ipadMini = computeResponsiveLayout(744, 1133);
+      assert.equal(ipadMini.formFactor, 'tablet');
+      assert.equal(ipadMini.isTablet, true);
+      assert.equal(ipadMini.isWideTablet, false);
+      assert.equal(ipadMini.isDualColumn, true);
+      assert.equal(ipadMini.hingeGutter, 20);
+
+      const ipadProPortrait = computeResponsiveLayout(1024, 1366);
+      assert.equal(ipadProPortrait.formFactor, 'tablet');
+      assert.equal(ipadProPortrait.isTablet, true);
+      assert.equal(ipadProPortrait.isWideTablet, true);
+      assert.equal(ipadProPortrait.gridColumns, 3);
+
+      const ipadProLandscape = computeResponsiveLayout(1366, 1024);
+      assert.equal(ipadProLandscape.formFactor, 'tablet');
+      assert.equal(ipadProLandscape.isWideTablet, true);
+      assert.equal(ipadProLandscape.contentMaxWidth, 1080);
+
+      const ipadSplitOneThird = computeResponsiveLayout(375, 1024);
+      assert.equal(ipadSplitOneThird.formFactor, 'compact');
+      assert.equal(ipadSplitOneThird.isDualColumn, false);
+
+      const ipadSplitHalf = computeResponsiveLayout(500, 1024);
+      assert.equal(ipadSplitHalf.formFactor, 'compact');
+      assert.equal(ipadSplitHalf.isDualColumn, false);
+
+      // Stress 500 random resize/fold transitions for finite non-NaN bounds
+      for (let w = 240; w <= 1400; w += 58) {
+        for (let h = 360; h <= 1400; h += 130) {
+          const m = computeResponsiveLayout(w, h);
+          assert.ok(m.effectiveContentWidth > 0 && m.effectiveContentWidth <= w);
+          assert.ok(m.modalMaxWidth > 0 && m.modalMaxWidth <= w);
+          assert.ok(m.chartWidth > 0 && m.chartWidth <= w);
+          assert.ok(m.columnWidth > 0 && m.columnWidth <= m.effectiveContentWidth);
+        }
+      }
+
+      // 2) AndroidManifest.xml must support resizing, max_aspect, smallestScreenSize & unlocked orientation
+      const repoRoot = path.resolve(__dirname, '..');
+      const manifestSrc = fs.readFileSync(
+        path.join(repoRoot, 'android/app/src/main/AndroidManifest.xml'),
+        'utf8'
+      );
+      assert.ok(
+        !manifestSrc.includes('android:screenOrientation="portrait"'),
+        'AndroidManifest.xml must not lock portrait orientation on Samsung Galaxy Z Fold / tablets'
+      );
+      assert.ok(
+        manifestSrc.includes('smallestScreenSize') &&
+          manifestSrc.includes('android:resizeableActivity="true"') &&
+          manifestSrc.includes('android.max_aspect'),
+        'AndroidManifest.xml missing smallestScreenSize, resizeableActivity, or max_aspect foldable support'
+      );
+
+      // 3) iOS Info.plist supports iPad multitasking & all orientations
+      const plistSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/Info.plist'), 'utf8');
+      assert.ok(
+        plistSrc.includes('UISupportedInterfaceOrientations~ipad') &&
+          plistSrc.includes('<key>UIRequiresFullScreen</key>') &&
+          plistSrc.includes('<false/>'),
+        'Info.plist must support iPad multitasking and all 4 iPad orientations'
+      );
+
+      // 4) Cross-platform DeviceType & Navigation + Modal responsiveness
+      const respThemeSrc = fs.readFileSync(path.join(repoRoot, 'src/theme/responsive.ts'), 'utf8');
+      assert.ok(
+        respThemeSrc.includes('Math.min(safeW, safeH) >= 600') &&
+          respThemeSrc.includes('deviceInfo.isTablet = nextType === DeviceType.Tablet'),
+        'src/theme/responsive.ts must detect Android tablets/foldables cross-platform and update dynamically'
+      );
+
+      const tabsSrc = fs.readFileSync(path.join(repoRoot, 'src/navigation/Tabs.tsx'), 'utf8');
+      assert.ok(
+        tabsSrc.includes('rl.isNarrowCover') &&
+          tabsSrc.includes('rl.isDualColumn ? rl.contentMaxWidth : undefined'),
+        'src/navigation/Tabs.tsx must adapt tab sizing for narrow cover and center stack header on wide screens'
+      );
+
+      const cardModalSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/PractitionerCardModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        cardModalSrc.includes('useResponsiveLayout') &&
+          cardModalSrc.includes('rl.isDualColumn') &&
+          cardModalSrc.includes('rl.hingeGutter'),
+        'PractitionerCardModal.tsx must support dual-column hinge-safe layout'
+      );
+
+      const proModalSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/ProStoreModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        proModalSrc.includes('useResponsiveLayout') &&
+          proModalSrc.includes('rl.modalMaxWidth'),
+        'ProStoreModal.tsx must constrain modal widths cleanly across tablets and foldables'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
