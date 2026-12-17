@@ -3312,7 +3312,7 @@ export const MeditationScreen: React.FC = React.memo(() => {
               <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
                 {EAR_ORGAN_DURATIONS_MIN.map((mins) => {
                   const active = earOrganDurationMin === mins;
-                  const durLabel = formatMeditationDurationLabel(mins, isZh ? 'zh' : isEs ? 'es' : 'en');
+                  const durLabel = formatMeditationDurationLabel(mins, language);
                   return (
                     <TouchableOpacity
                       key={`ear-${mins}`}
@@ -3351,7 +3351,9 @@ export const MeditationScreen: React.FC = React.memo(() => {
               }}
             >
               <Text style={{ flex: 1, fontSize: fs(11), color: colors.textLight }}>
-                {isZh
+                {isHant
+                  ? '其他進階法門將於下一版本陸續推出'
+                  : isZh
                   ? '其他进阶法门将于下一版本陆续推出'
                   : isEs
                   ? 'Más caminos avanzados en la próxima versión'
@@ -3360,11 +3362,10 @@ export const MeditationScreen: React.FC = React.memo(() => {
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={(() => {
-                  const durLabel = formatMeditationDurationLabel(
-                    earOrganDurationMin,
-                    isZh ? 'zh' : isEs ? 'es' : 'en'
-                  );
-                  return isZh
+                  const durLabel = formatMeditationDurationLabel(earOrganDurationMin, language);
+                  return isHant
+                    ? `開始耳根圓通 (${durLabel})`
+                    : isZh
                     ? `开始耳根圆通 (${durLabel})`
                     : isEs
                     ? `Iniciar (${durLabel})`
@@ -3382,11 +3383,10 @@ export const MeditationScreen: React.FC = React.memo(() => {
               >
                 <Text style={{ color: '#FFFFFF', fontSize: fs(12), fontWeight: '800' }}>
                   {(() => {
-                    const durLabel = formatMeditationDurationLabel(
-                      earOrganDurationMin,
-                      isZh ? 'zh' : isEs ? 'es' : 'en'
-                    );
-                    return isZh
+                    const durLabel = formatMeditationDurationLabel(earOrganDurationMin, language);
+                    return isHant
+                      ? `開始耳根圓通 (${durLabel})`
+                      : isZh
                       ? `开始耳根圆通 (${durLabel})`
                       : isEs
                       ? `Iniciar (${durLabel})`

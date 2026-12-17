@@ -700,7 +700,7 @@ export const CantongqiScreen: React.FC = React.memo(() => {
                       ? `按 ${hourEntry.timeRange} 纲要静坐`
                       : isEs
                       ? `Iniciar Guía ${hourEntry.timeRange}`
-                      : txf(language, "🧘 Start {0} Sit ({1})", hourEntry.timeRange, formatMeditationDurationLabel(selectedSitMin, 'en'))
+                      : txf(language, "🧘 Start {0} Sit ({1})", hourEntry.timeRange, formatMeditationDurationLabel(selectedSitMin, language))
                   }
                   style={[styles.ctaButton, { backgroundColor: fireMeta.color }]}
                   activeOpacity={0.88}
@@ -708,12 +708,12 @@ export const CantongqiScreen: React.FC = React.memo(() => {
                 >
                   <Text style={styles.ctaText}>
                     {isHant
-                      ? `🧘 按「${hourEntry.timeRange}」綱要靜坐 (${formatMeditationDurationLabel(selectedSitMin, 'zh')})`
+                      ? `🧘 按「${hourEntry.timeRange}」綱要靜坐 (${formatMeditationDurationLabel(selectedSitMin, language)})`
                       : isZh
                       ? `🧘 按「${hourEntry.timeRange}」纲要静坐 (${formatMeditationDurationLabel(selectedSitMin, 'zh')})`
                       : isEs
                       ? `🧘 Iniciar Guía ${hourEntry.timeRange} (${formatMeditationDurationLabel(selectedSitMin, 'es')})`
-                      : txf(language, "🧘 Start {0} Sit ({1})", hourEntry.timeRange, formatMeditationDurationLabel(selectedSitMin, 'en'))}
+                      : txf(language, "🧘 Start {0} Sit ({1})", hourEntry.timeRange, formatMeditationDurationLabel(selectedSitMin, language))}
                   </Text>
                 </TouchableOpacity>
 

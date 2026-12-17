@@ -9389,7 +9389,7 @@ async function main() {
     const blSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
     const heatCalls = blSrc.match(/formatHeatCount\([^)]*\)/g) || [];
     assert.strictEqual(heatCalls.length, 3);
-    assert.ok(heatCalls.every((c) => c.includes(', isZh)')), 'BedtimeListeningScreen must pass isZh to every formatHeatCount call');
+    assert.ok(heatCalls.every((c) => c.includes(', isZh, isHant)')), 'BedtimeListeningScreen must pass isZh and isHant to every formatHeatCount call');
 
     const mealsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MealsScreen.tsx'), 'utf8');
     assert.ok(
@@ -28450,6 +28450,49 @@ async function main() {
         clipboardCallCount >= 5,
         `Expected >= 5 Clipboard async calls, found ${clipboardCallCount}`
       );
+    }
+  );
+
+  // 595. Barcode Locale Propagation, zh-Hant Heat/Duration Parity & Stale Type-Escape Cleanup
+  await runSection(
+    '595. Barcode Locale Propagation, zh-Hant Heat/Duration Parity & Stale Type-Escape Cleanup',
+    async () => {
+      const root = process.cwd();
+      const mealsSrc = fs.readFileSync(path.join(root, 'src/screens/MealsScreen.tsx'), 'utf8');
+      assert.ok(
+        mealsSrc.includes('lookupFoodByBarcode(clean, isZh)') &&
+        !mealsSrc.includes('lookupFoodByBarcode(clean)'),
+        'MealsScreen.tsx must pass isZh to lookupFoodByBarcode'
+      );
+
+      const listenSrc = fs.readFileSync(path.join(root, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+      const heatCalls = listenSrc.match(/formatHeatCount\([^)]+\)/g) ?? [];
+      assert.ok(
+        heatCalls.length >= 3 && heatCalls.every((c) => c.includes('isHant')),
+        'BedtimeListeningScreen.tsx must pass isHant to every formatHeatCount call'
+      );
+
+      const medSrc = fs.readFileSync(path.join(root, 'src/screens/MeditationScreen.tsx'), 'utf8');
+      assert.ok(
+        medSrc.includes('formatMeditationDurationLabel(mins, language)') &&
+        medSrc.includes('formatMeditationDurationLabel(earOrganDurationMin, language)') &&
+        medSrc.includes('開始耳根圓通') &&
+        medSrc.includes('其他進階法門將於下一版本陸續推出'),
+        'MeditationScreen.tsx missing zh-Hant duration/copy parity for Ear-Organ section'
+      );
+
+      const ctqSrc = fs.readFileSync(path.join(root, 'src/screens/CantongqiScreen.tsx'), 'utf8');
+      assert.ok(
+        ctqSrc.includes('formatMeditationDurationLabel(selectedSitMin, language)') &&
+        ctqSrc.includes('綱要靜坐 (${formatMeditationDurationLabel(selectedSitMin, language)})'),
+        'CantongqiScreen.tsx missing language-aware duration formatting in zh-Hant/en Sit CTA'
+      );
+
+      const homeSrc = fs.readFileSync(path.join(root, 'src/screens/HomeScreen.tsx'), 'utf8');
+      assert.ok(!homeSrc.includes('(settings as any).dailyWaterGoal'), 'HomeScreen.tsx still has stale (settings as any).dailyWaterGoal cast');
+
+      const checkInSrc = fs.readFileSync(path.join(root, 'src/components/CheckInCard.tsx'), 'utf8');
+      assert.ok(!checkInSrc.includes('(t as any).practiceMerit'), 'CheckInCard.tsx still has stale (t as any).practiceMerit cast');
     }
   );
 

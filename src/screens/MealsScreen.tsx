@@ -334,7 +334,7 @@ export const MealsScreen: React.FC = React.memo(() => {
     setScanDraftBarcode(clean);
     setScanStatusText(isHant ? '正在本機緩存與 Open Food Facts 查詢…' : isZh ? '正在本机缓存与 Open Food Facts 查询…' : tx(language, "Looking up barcode…"));
     try {
-      const hit = await lookupFoodByBarcode(clean);
+      const hit = await lookupFoodByBarcode(clean, isZh);
       if (!isMountedRef.current) return;
       if (hit) {
         setScanDraftName(hit.name);

@@ -1081,7 +1081,7 @@ export const CheckInCard: React.FC = React.memo(() => {
                     />
                   </View>
                   {isScriptureChanting && (
-                    <Text style={[styles.meritText, { color: colors.primary }]}>+10 {(t as any).practiceMerit || '功德'}</Text>
+                    <Text style={[styles.meritText, { color: colors.primary }]}>+10 {t.practiceMerit}</Text>
                   )}
                 </View>
               )}
@@ -1101,7 +1101,7 @@ export const CheckInCard: React.FC = React.memo(() => {
                     />
                   </View>
                   {isScriptureListening && (
-                    <Text style={[styles.meritText, { color: colors.success }]}>+5 {(t as any).practiceMerit || '功德'}</Text>
+                    <Text style={[styles.meritText, { color: colors.success }]}>+5 {t.practiceMerit}</Text>
                   )}
                 </View>
               )}

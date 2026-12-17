@@ -228,13 +228,13 @@ export const HomeScreen: React.FC = React.memo(() => {
   };
 
   const openWaterModal = () => {
-    setWaterInput((settings as any).dailyWaterGoal?.toString() || '2000');
+    setWaterInput(settings.dailyWaterGoal?.toString() || '2000');
     setShowWaterModal(true);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
   };
 
   // Get current water goal
-  const getWaterGoal = () => (settings as any).dailyWaterGoal || 2000;
+  const getWaterGoal = () => settings.dailyWaterGoal || 2000;
   const pendingDailyTasks = dailyTasks.filter((task) => !task.completed);
   const nextDailyTask = pendingDailyTasks[0];
 

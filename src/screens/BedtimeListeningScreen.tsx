@@ -2363,7 +2363,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
                   </Text>
                   <Text numberOfLines={1} style={{ fontSize: fs(10), color: colors.textSecondary }}>
                     {(() => {
-                      const heatLabel = formatHeatCount(heatCounts[entry.id] || 0, isZh);
+                      const heatLabel = formatHeatCount(heatCounts[entry.id] || 0, isZh, isHant);
                       return heatLabel
                         ? `${formatDurationLabel(entry.durationSec)} · 🔥 ${heatLabel}`
                         : `📦 ${isHant ? '離線' : '离线'} · ${formatDurationLabel(entry.durationSec)}`;
@@ -2568,7 +2568,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
       const durLabel = formatDurationLabel(item.durationSec);
       const plays = heatCounts[item.id] || 0;
       const todayPlays = heatTodayCounts[item.id] || 0;
-      const heatLabel = formatHeatCount(plays, isZh);
+      const heatLabel = formatHeatCount(plays, isZh, isHant);
       const resumeEntry = resumeMap[item.id];
       const isFav = favoriteIdSet.has(item.id);
       const showRankBadge = filter === 'hot' && !searchQuery.trim() && index < 50;
@@ -3400,7 +3400,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
               <Text numberOfLines={1} style={{ fontSize: fs(10.5), color: colors.textSecondary, marginTop: 1 }}>
                 {(() => {
                   if (!isZh) return `${selectedItem.authorZh} · ${intlUi.tapLineHint}`;
-                  const hl = formatHeatCount(heatCounts[selectedItem.id] || 0, isZh);
+                  const hl = formatHeatCount(heatCounts[selectedItem.id] || 0, isZh, isHant);
                   if (isHant) {
                     return hl
                       ? `${selectedItem.authorZh} · 🔥 ${hl} · 輕點任一句跳聽`
