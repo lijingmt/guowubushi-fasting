@@ -20,10 +20,10 @@ export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = ({ onAction }) =>
         cravingEvents,
         settings,
         healthMetrics,
-        vitalityTodayCount: vitalityStats.todayCount,
+        vitalityTodayCount: Number.isFinite(vitalityStats?.todayCount) ? vitalityStats.todayCount : 0,
         language,
       }),
-    [stats, wellnessRecords, cravingEvents, settings, healthMetrics, vitalityStats.todayCount, language]
+    [stats, wellnessRecords, cravingEvents, settings, healthMetrics, vitalityStats?.todayCount, language]
   );
 
   return (
@@ -44,19 +44,20 @@ export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = ({ onAction }) =>
         </View>
       </View>
 
-      <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+      <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>
         {insight.title}
       </Text>
-      <Text style={[styles.body, { color: colors.textSecondary }]} numberOfLines={2}>
+      <Text style={[styles.body, { color: colors.textSecondary }]} numberOfLines={3}>
         {insight.body}
       </Text>
 
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel={insight.actionLabel}
+        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
         style={[styles.actionBtn, { borderColor: colors.primary + '55', backgroundColor: colors.primary + '10' }]}
         onPress={() => {
-          Haptics.selectionAsync();
+          Haptics.selectionAsync().catch(() => {});
           onAction(insight.actionType);
         }}
         activeOpacity={0.82}

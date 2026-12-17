@@ -10852,6 +10852,69 @@ async function main() {
     );
   });
 
+  await runSection('198. Sprint 106: Harden RefeedRitual, ScriptureVerseSeal, WeeklyInsight, WellnessCard, RhythmCoach & SeasonalNutrition', () => {
+    const repoRoot = process.cwd();
+
+    const refeedSrc = fs.readFileSync(path.join(repoRoot, 'src/components/RefeedRitualModal.tsx'), 'utf8');
+    assert.ok(
+      refeedSrc.includes('safeFastingHours') &&
+      refeedSrc.includes('loggingRef') &&
+      refeedSrc.includes('setCheckedSteps({})') &&
+      refeedSrc.includes('開食儀式'),
+      'RefeedRitualModal.tsx missing safeFastingHours, loggingRef double-tap guard, state reset on reopen, or zh-Hant parity'
+    );
+
+    const sealSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ScriptureVerseSealModal.tsx'), 'utf8');
+    assert.ok(
+      sealSrc.includes('if (!trackId || !gatha) return null') &&
+      sealSrc.includes('sharingRef') &&
+      sealSrc.includes('safeCompletedCount') &&
+      sealSrc.includes('Share.share(') &&
+      sealSrc.includes('保存 / 分享一偈朱印海報'),
+      'ScriptureVerseSealModal.tsx missing !gatha guard, sharingRef, safeCompletedCount, Share.share fallback, or zh-Hant parity'
+    );
+
+    const weeklySrc = fs.readFileSync(path.join(repoRoot, 'src/components/WeeklyInsightReportModal.tsx'), 'utf8');
+    assert.ok(
+      weeklySrc.includes('safeFastRate') &&
+      weeklySrc.includes('safeMedMinutes') &&
+      weeklySrc.includes('safeFastDays') &&
+      weeklySrc.includes('safeCravings') &&
+      weeklySrc.includes('sharingRef') &&
+      weeklySrc.includes("fontVariant: ['tabular-nums']") &&
+      weeklySrc.includes('過午不食 · 週度身心洞察'),
+      'WeeklyInsightReportModal.tsx missing finite KPI guards, sharingRef, tabular-nums, or zh-Hant parity'
+    );
+
+    const wellnessSrc = fs.readFileSync(path.join(repoRoot, 'src/components/WellnessCard.tsx'), 'utf8');
+    assert.ok(
+      wellnessSrc.includes('clampRating') &&
+      wellnessSrc.includes('savingRef') &&
+      wellnessSrc.includes('waistCm < 40 || waistCm > 220') &&
+      wellnessSrc.includes("tx(language, 'Invalid Value')") &&
+      wellnessSrc.includes('身心體感與腰圍'),
+      'WellnessCard.tsx missing clampRating, savingRef, waist validation alert, or zh-Hant parity'
+    );
+
+    const coachSrc = fs.readFileSync(path.join(repoRoot, 'src/components/RhythmCoachCard.tsx'), 'utf8');
+    assert.ok(
+      coachSrc.includes('Number.isFinite(vitalityStats?.todayCount)') &&
+      coachSrc.includes('numberOfLines={2}') &&
+      coachSrc.includes('numberOfLines={3}') &&
+      coachSrc.includes('hitSlop'),
+      'RhythmCoachCard.tsx missing finite vitalityTodayCount, expanded text lines, or hitSlop'
+    );
+
+    const seasonalSrc = fs.readFileSync(path.join(repoRoot, 'src/components/SeasonalNutritionCard.tsx'), 'utf8');
+    assert.ok(
+      seasonalSrc.includes('todayKey = getLocalDateString()') &&
+      seasonalSrc.includes('targetFastHours') &&
+      seasonalSrc.includes('fastingHours={targetFastHours}') &&
+      seasonalSrc.includes('🍵 開啟 3 步溫潤開食儀式 →'),
+      'SeasonalNutritionCard.tsx missing midnight-safe todayKey, dynamic targetFastHours, or zh-Hant parity'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

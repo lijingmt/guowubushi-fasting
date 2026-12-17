@@ -1,8 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Modal,
+  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -46,30 +47,62 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
   const insets = useSafeAreaInsets();
   const cardRef = useRef<View | null>(null);
   const [sharing, setSharing] = useState(false);
+  const sharingRef = useRef(false);
+  const isMountedRef = useRef(true);
 
-  if (!trackId) return null;
-  const isZh = language === 'zh' || language === 'zh-Hant';
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const gatha = trackId ? SCRIPTURE_DAILY_VERSES[trackId] : undefined;
+  if (!trackId || !gatha) return null;
+
+  const isHant = language === 'zh-Hant';
+  const isZh = language === 'zh' || isHant;
   const meta = getScriptureMeta(trackId);
-  const gatha = SCRIPTURE_DAILY_VERSES[trackId];
+  const safeCompletedCount =
+    typeof completedCount === 'number' && Number.isFinite(completedCount) && completedCount > 0
+      ? Math.floor(completedCount)
+      : 1;
   const title = isZh
-    ? language === 'zh-Hant'
+    ? isHant
       ? meta.titleZhHant
       : meta.titleZh
     : getScriptureShortLabel(meta, language);
 
+  const shareBtnLabel = isHant
+    ? '保存 / 分享一偈朱印海報'
+    : isZh
+    ? '保存 / 分享一偈朱印海报'
+    : tx(language, "Share Insight Seal Card");
+
   const handleShare = async () => {
-    if (!cardRef.current) return;
+    if (sharingRef.current || !cardRef.current) return;
+    sharingRef.current = true;
     setSharing(true);
     try {
       const uri = await captureRef(cardRef.current, { format: 'png', quality: 0.96 });
       const available = await Sharing.isAvailableAsync();
       if (available) {
         await Sharing.shareAsync(uri, { mimeType: 'image/png' });
+      } else {
+        await Share.share({
+          message: `${title}\n「${isZh ? gatha.verseZh : tx(language, gatha.verseEn)}」`,
+        });
       }
     } catch {
-      Alert.alert(isZh ? '分享失败' : tx(language, "Share Failed"), isZh ? '请稍后再试。' : tx(language, "Please try again."));
+      Alert.alert(
+        isHant ? '分享失敗' : isZh ? '分享失败' : tx(language, "Share Failed"),
+        isHant ? '請稍後再試。' : isZh ? '请稍后再试。' : tx(language, "Please try again.")
+      );
     } finally {
-      setSharing(false);
+      sharingRef.current = false;
+      if (isMountedRef.current) {
+        setSharing(false);
+      }
     }
   };
 
@@ -90,9 +123,13 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
             <View style={styles.posterHeader}>
               <Text style={styles.posterKicker}>
                 {meta.tradition === 'daoist'
-                  ? isZh
+                  ? isHant
+                    ? '☯ 道家經典 · 受持一偈'
+                    : isZh
                     ? '☯ 道家经典 · 受持一偈'
                     : tx(language, "☯ Daoist Daily Insight")
+                  : isHant
+                  ? '☸ 佛法經典 · 受持一偈'
                   : isZh
                   ? '☸ 佛法经典 · 受持一偈'
                   : tx(language, "☸ Buddhist Daily Insight")}
@@ -115,7 +152,11 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
 
             <View style={styles.posterFooter}>
               <Text style={styles.footerMeta}>
-                {isZh ? `过午不食 · 本经已圆满 ${completedCount} 遍` : txf(language, "NoonFast · {0} pass(es)", completedCount)}
+                {isHant
+                  ? `過午不食 · 本經已圓滿 ${safeCompletedCount} 遍`
+                  : isZh
+                  ? `过午不食 · 本经已圆满 ${safeCompletedCount} 遍`
+                  : txf(language, "NoonFast · {0} pass(es)", safeCompletedCount)}
               </Text>
               <Text style={styles.footerDate}>{getLocalDateString()}</Text>
             </View>
@@ -124,9 +165,10 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
           <View style={styles.actions}>
             <TouchableOpacity
               accessibilityRole="button"
+              accessibilityLabel={shareBtnLabel}
               accessibilityState={{ busy: sharing, disabled: sharing }}
               onPress={() => {
-                Haptics.selectionAsync();
+                Haptics.selectionAsync().catch(() => {});
                 void handleShare();
               }}
               disabled={sharing}
@@ -135,9 +177,7 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
               {sharing ? (
                 <ActivityIndicator size="small" color="#FFF" />
               ) : (
-                <Text style={styles.primaryBtnText}>
-                  {isZh ? '保存 / 分享一偈朱印海报' : tx(language, "Share Insight Seal Card")}
-                </Text>
+                <Text style={styles.primaryBtnText}>{shareBtnLabel}</Text>
               )}
             </TouchableOpacity>
             <TouchableOpacity
@@ -145,7 +185,7 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
               accessibilityLabel={isZh ? '合十收持' : tx(language, 'Close')}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               onPress={() => {
-                Haptics.selectionAsync();
+                Haptics.selectionAsync().catch(() => {});
                 onClose();
               }}
               style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}

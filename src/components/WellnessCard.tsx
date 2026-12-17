@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { isChineseLanguage } from '../utils/date';
@@ -13,9 +13,12 @@ const SCORE_LEVELS = [1, 2, 3, 4, 5];
  */
 export const WellnessCard: React.FC = () => {
   const { colors, language, settings, todayWellness, saveDailyWellness } = useApp();
+  const isHant = language === 'zh-Hant';
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
   const useInches = !isZh && settings.weightUnit === 'lb';
+  const clampRating = (v: unknown, fallback: number): number =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.max(1, Math.min(5, Math.round(v))) : fallback;
   const formatWaistDisplay = (waistCm?: number) => {
     if (typeof waistCm !== 'number' || !Number.isFinite(waistCm)) return '';
     return useInches ? `${(waistCm / 2.54).toFixed(1)} in` : `${waistCm.toFixed(1)} cm`;
@@ -26,42 +29,85 @@ export const WellnessCard: React.FC = () => {
   };
 
   const [expanded, setExpanded] = useState(false);
-  const [energy, setEnergy] = useState(todayWellness?.energy ?? 4);
-  const [hunger, setHunger] = useState(todayWellness?.hunger ?? 2);
-  const [mood, setMood] = useState(todayWellness?.mood ?? 4);
-  const [sleep, setSleep] = useState(todayWellness?.sleep ?? 4);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const isMountedRef = useRef(true);
+  const [energy, setEnergy] = useState(clampRating(todayWellness?.energy, 4));
+  const [hunger, setHunger] = useState(clampRating(todayWellness?.hunger, 2));
+  const [mood, setMood] = useState(clampRating(todayWellness?.mood, 4));
+  const [sleep, setSleep] = useState(clampRating(todayWellness?.sleep, 4));
   const [waistText, setWaistText] = useState(formatWaistInput(todayWellness?.waistCm));
 
   useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (todayWellness) {
-      setEnergy(todayWellness.energy);
-      setHunger(todayWellness.hunger);
-      setMood(todayWellness.mood);
-      setSleep(todayWellness.sleep);
+      setEnergy(clampRating(todayWellness.energy, 4));
+      setHunger(clampRating(todayWellness.hunger, 2));
+      setMood(clampRating(todayWellness.mood, 4));
+      setSleep(clampRating(todayWellness.sleep, 4));
       setWaistText(formatWaistInput(todayWellness.waistCm));
     }
   }, [todayWellness, useInches]);
 
   const handleSave = async () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    const parsedInput = parseFloat(waistText.replace(',', '.'));
-    const waistCm = useInches ? Math.round(parsedInput * 2.54 * 10) / 10 : parsedInput;
-    await saveDailyWellness({
-      energy,
-      hunger,
-      mood,
-      sleep,
-      waistCm: Number.isFinite(parsedInput) && waistCm > 20 && waistCm < 250 ? waistCm : undefined,
-    });
-    setExpanded(false);
-    Alert.alert(
-      isZh ? '已记录今日体感' : isEs ? 'Registro Guardado' : tx(language, "Saved"),
-      isZh
-        ? '可在“我的 → 统计 → 身心”查看断食前后状态对比。'
-        : isEs
-        ? 'Consulta tus tendencias en Perfil → Estadísticas → Bienestar.'
-        : tx(language, "View your trends under Me → Stats → Wellness.")
-    );
+    if (savingRef.current) return;
+    const trimmedWaist = waistText.trim();
+    let validWaistCm: number | undefined;
+    if (trimmedWaist.length > 0) {
+      const parsedInput = parseFloat(trimmedWaist.replace(',', '.'));
+      const waistCm = useInches ? Math.round(parsedInput * 2.54 * 10) / 10 : parsedInput;
+      if (!Number.isFinite(parsedInput) || waistCm < 40 || waistCm > 220) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+        Alert.alert(
+          isHant ? '數值無效' : isZh ? '数值无效' : tx(language, 'Invalid Value'),
+          useInches
+            ? (isEs ? 'Introduce una cintura válida (16–86 in).' : 'Please enter a realistic waist measurement (16–86 in).')
+            : isHant
+            ? '請輸入合理的腰圍數值（40–220 cm）。'
+            : isZh
+            ? '请输入合理的腰围数值（40–220 cm）。'
+            : 'Please enter a realistic waist measurement (40–220 cm).'
+        );
+        return;
+      }
+      validWaistCm = waistCm;
+    }
+
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      await saveDailyWellness({
+        energy,
+        hunger,
+        mood,
+        sleep,
+        waistCm: validWaistCm,
+      });
+      if (!isMountedRef.current) return;
+      setExpanded(false);
+      Alert.alert(
+        isHant ? '已記錄今日體感' : isZh ? '已记录今日体感' : isEs ? 'Registro Guardado' : tx(language, "Saved"),
+        isHant
+          ? '可在「我的 → 統計 → 身心」查看斷食前後狀態對比。'
+          : isZh
+          ? '可在“我的 → 统计 → 身心”查看断食前后状态对比。'
+          : isEs
+          ? 'Consulta tus tendencias en Perfil → Estadísticas → Bienestar.'
+          : tx(language, "View your trends under Me → Stats → Wellness.")
+      );
+    } finally {
+      savingRef.current = false;
+      if (isMountedRef.current) {
+        setSaving(false);
+      }
+    }
   };
 
   const rows: {
@@ -85,7 +131,7 @@ export const WellnessCard: React.FC = () => {
       label: isZh ? '🌙 昨夜睡眠' : isEs ? '🌙 Sueño' : tx(language, "🌙 Sleep"),
       val: sleep,
       set: setSleep,
-      lowHint: isZh ? '浅眠' : isEs ? 'Ligero' : tx(language, "Poor"),
+      lowHint: isHant ? '淺眠' : isZh ? '浅眠' : isEs ? 'Ligero' : tx(language, "Poor"),
       highHint: isZh ? '深沉' : isEs ? 'Profundo' : tx(language, "Deep"),
     },
     {
@@ -98,38 +144,45 @@ export const WellnessCard: React.FC = () => {
     },
     {
       key: 'hunger',
-      label: isZh ? '🍃 饥饿强度' : isEs ? '🍃 Hambre' : tx(language, "🍃 Hunger"),
+      label: isHant ? '🍃 飢餓強度' : isZh ? '🍃 饥饿强度' : isEs ? '🍃 Hambre' : tx(language, "🍃 Hunger"),
       val: hunger,
       set: setHunger,
-      lowHint: isZh ? '无感' : isEs ? 'Nula' : tx(language, "None"),
-      highHint: isZh ? '较强' : isEs ? 'Fuerte' : tx(language, "Strong"),
+      lowHint: isHant ? '無感' : isZh ? '无感' : isEs ? 'Nula' : tx(language, "None"),
+      highHint: isHant ? '較強' : isZh ? '较强' : isEs ? 'Fuerte' : tx(language, "Strong"),
     },
   ];
+
+  const cardLabel = isHant ? '身心體感與腰圍' : isZh ? '身心体感与腰围' : isEs ? 'Cuerpo-Mente y Cintura' : tx(language, 'Mind-Body & Waist');
+  const saveLabel = isHant ? '保存今日體感' : isZh ? '保存今日体感' : isEs ? 'Guardar Registro' : tx(language, 'Save Daily Log');
 
   return (
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        accessibilityLabel={isZh ? '身心体感与腰围' : isEs ? 'Cuerpo-Mente y Cintura' : tx(language, 'Mind-Body & Waist')}
+        accessibilityLabel={cardLabel}
         style={styles.headerRow}
         onPress={() => {
-          Haptics.selectionAsync();
+          Haptics.selectionAsync().catch(() => {});
           setExpanded(!expanded);
         }}
         activeOpacity={0.85}
       >
         <View style={{ flex: 1 }}>
           <Text style={[styles.eyebrow, { color: colors.primary }]}>
-            {isZh ? '身心体感与腰围' : isEs ? 'Cuerpo-Mente y Cintura' : tx(language, "Mind-Body & Waist")}
+            {cardLabel}
           </Text>
           <Text style={[styles.title, { color: colors.text }]}>
             {todayWellness
-              ? isZh
-                ? `精力 ${todayWellness.energy}/5 · 睡眠 ${todayWellness.sleep}/5${todayWellness.waistCm ? ` · 腰围 ${todayWellness.waistCm}cm` : ''}`
+              ? isHant
+                ? `精力 ${clampRating(todayWellness.energy, 4)}/5 · 睡眠 ${clampRating(todayWellness.sleep, 4)}/5${typeof todayWellness.waistCm === 'number' && Number.isFinite(todayWellness.waistCm) ? ` · 腰圍 ${todayWellness.waistCm}cm` : ''}`
+                : isZh
+                ? `精力 ${clampRating(todayWellness.energy, 4)}/5 · 睡眠 ${clampRating(todayWellness.sleep, 4)}/5${typeof todayWellness.waistCm === 'number' && Number.isFinite(todayWellness.waistCm) ? ` · 腰围 ${todayWellness.waistCm}cm` : ''}`
                 : isEs
-                ? `Energía ${todayWellness.energy}/5 · Sueño ${todayWellness.sleep}/5${todayWellness.waistCm ? ` · ${formatWaistDisplay(todayWellness.waistCm)}` : ''}`
-                : txf(language, "Energy {0}/5 · Sleep {1}/5{2}", todayWellness.energy, todayWellness.sleep, todayWellness.waistCm ? ` · ${formatWaistDisplay(todayWellness.waistCm)}` : '')
+                ? `Energía ${clampRating(todayWellness.energy, 4)}/5 · Sueño ${clampRating(todayWellness.sleep, 4)}/5${todayWellness.waistCm ? ` · ${formatWaistDisplay(todayWellness.waistCm)}` : ''}`
+                : txf(language, "Energy {0}/5 · Sleep {1}/5{2}", clampRating(todayWellness.energy, 4), clampRating(todayWellness.sleep, 4), todayWellness.waistCm ? ` · ${formatWaistDisplay(todayWellness.waistCm)}` : '')
+              : isHant
+              ? '點此記錄今日精力、睡眠、飢餓與腰圍'
               : isZh
               ? '点此记录今日精力、睡眠、饥饿与腰围'
               : isEs
@@ -173,7 +226,7 @@ export const WellnessCard: React.FC = () => {
                         },
                       ]}
                       onPress={() => {
-                        Haptics.selectionAsync();
+                        Haptics.selectionAsync().catch(() => {});
                         r.set(num);
                       }}
                     >
@@ -189,9 +242,16 @@ export const WellnessCard: React.FC = () => {
 
           <View style={styles.waistRow}>
             <Text style={[styles.metricLabel, { color: colors.text }]}>
-              {isZh ? '📏 今日腰围 (cm，选填)' : useInches ? (isEs ? '📏 Cintura in (opcional)' : tx(language, "📏 Waist in (optional)")) : (isEs ? '📏 Cintura cm (opcional)' : tx(language, "📏 Waist cm (optional)"))}
+              {isHant
+                ? '📏 今日腰圍 (cm，選填)'
+                : isZh
+                ? '📏 今日腰围 (cm，选填)'
+                : useInches
+                ? (isEs ? '📏 Cintura in (opcional)' : tx(language, "📏 Waist in (optional)"))
+                : (isEs ? '📏 Cintura cm (opcional)' : tx(language, "📏 Waist cm (optional)"))}
             </Text>
             <TextInput
+              accessibilityLabel={isHant ? '腰圍' : isZh ? '腰围' : useInches ? tx(language, "📏 Waist in (optional)") : tx(language, "📏 Waist cm (optional)")}
               style={[
                 styles.waistInput,
                 {
@@ -211,13 +271,19 @@ export const WellnessCard: React.FC = () => {
 
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={isZh ? '保存今日体感' : isEs ? 'Guardar Registro' : tx(language, 'Save Daily Log')}
-            style={[styles.saveBtn, { backgroundColor: colors.primary }]}
-            onPress={handleSave}
+            accessibilityLabel={saveLabel}
+            accessibilityState={{ busy: saving, disabled: saving }}
+            disabled={saving}
+            style={[styles.saveBtn, { backgroundColor: colors.primary, opacity: saving ? 0.78 : 1 }]}
+            onPress={() => {
+              void handleSave();
+            }}
           >
-            <Text style={styles.saveBtnText}>
-              {isZh ? '保存今日体感' : isEs ? 'Guardar Registro' : tx(language, "Save Daily Log")}
-            </Text>
+            {saving ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Text style={styles.saveBtnText}>{saveLabel}</Text>
+            )}
           </TouchableOpacity>
         </View>
       )}

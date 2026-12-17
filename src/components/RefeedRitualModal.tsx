@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Modal,
   ScrollView,
@@ -33,44 +34,108 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
 }) => {
   const { colors, language, addMeal } = useApp();
   const insets = useSafeAreaInsets();
+  const isHant = language === 'zh-Hant';
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
-  const plan = useMemo(() => buildRefeedRitual(fastingHours, new Date()), [fastingHours]);
+  const safeFastingHours = Number.isFinite(fastingHours) && fastingHours > 0 ? fastingHours : 16;
+  const plan = useMemo(() => buildRefeedRitual(safeFastingHours, new Date()), [safeFastingHours, visible]);
   const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
   const [loggedMeal, setLoggedMeal] = useState(false);
+  const [logging, setLogging] = useState(false);
+  const loggingRef = useRef(false);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (visible) {
+      setCheckedSteps({});
+      setLoggedMeal(false);
+      setLogging(false);
+      loggingRef.current = false;
+    }
+  }, [visible, safeFastingHours]);
 
   const toggleStep = (id: string) => {
-    Haptics.selectionAsync();
+    Haptics.selectionAsync().catch(() => {});
     setCheckedSteps((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   const handleLogFirstBite = async () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    const now = new Date();
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
-    const mealName = isZh
-      ? plan.suggestedMealZh
-      : isEs
-      ? plan.suggestedMealEs
-      : tx(language, plan.suggestedMealEn);
-    await addMeal({
-      time: `${hh}:${mm}`,
-      name: mealName,
-      calories: plan.suggestedCalories,
-      type: now.getHours() < 11 ? 'breakfast' : 'lunch',
-      notes: `${plan.fastingHours}h Refeed`,
-    });
-    setLoggedMeal(true);
-    Alert.alert(
-      isZh ? '🍵 已记录温润开食' : isEs ? '🍵 Reapertura Registrada' : tx(language, "🍵 First Bite Logged"),
-      isZh
-        ? `已将「${mealName}」（约 ${plan.suggestedCalories} kcal）记入今日饮食。`
+    if (loggedMeal || loggingRef.current) return;
+    loggingRef.current = true;
+    setLogging(true);
+    try {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const mealName = isZh
+        ? plan.suggestedMealZh
         : isEs
-        ? `Registrado: ${mealName} (~${plan.suggestedCalories} kcal).`
-        : txf(language, "Logged {0} (~{1} kcal) in Today's Meals.", mealName, plan.suggestedCalories)
-    );
+        ? plan.suggestedMealEs
+        : tx(language, plan.suggestedMealEn);
+      await addMeal({
+        time: `${hh}:${mm}`,
+        name: mealName,
+        calories: plan.suggestedCalories,
+        type: now.getHours() < 11 ? 'breakfast' : 'lunch',
+        notes: `${plan.fastingHours}h Refeed`,
+      });
+      if (!isMountedRef.current) return;
+      setLoggedMeal(true);
+      Alert.alert(
+        isHant
+          ? '🍵 已記錄溫潤開食'
+          : isZh
+          ? '🍵 已记录温润开食'
+          : isEs
+          ? '🍵 Reapertura Registrada'
+          : tx(language, "🍵 First Bite Logged"),
+        isHant
+          ? `已將「${mealName}」（約 ${plan.suggestedCalories} kcal）記入今日飲食。`
+          : isZh
+          ? `已将「${mealName}」（约 ${plan.suggestedCalories} kcal）记入今日饮食。`
+          : isEs
+          ? `Registrado: ${mealName} (~${plan.suggestedCalories} kcal).`
+          : txf(language, "Logged {0} (~{1} kcal) in Today's Meals.", mealName, plan.suggestedCalories)
+      );
+    } finally {
+      loggingRef.current = false;
+      if (isMountedRef.current) {
+        setLogging(false);
+      }
+    }
   };
+
+  const logBtnLabel = loggedMeal
+    ? isHant
+      ? '✓ 已記錄開食第一口'
+      : isZh
+      ? '✓ 已记录开食第一口'
+      : isEs
+      ? '✓ Registrado'
+      : tx(language, "✓ First Bite Logged")
+    : isHant
+    ? `🥢 一鍵記錄第一餐（~${plan.suggestedCalories} kcal）`
+    : isZh
+    ? `🥢 一键记录第一餐（~${plan.suggestedCalories} kcal）`
+    : isEs
+    ? `🥢 Registrar Primera Comida (~${plan.suggestedCalories} kcal)`
+    : txf(language, "🥢 Log First Bite (~{0} kcal)", plan.suggestedCalories);
+
+  const laterLabel = isHant
+    ? '稍後自己吃 · 完成儀式'
+    : isZh
+    ? '稍后自己吃 · 完成仪式'
+    : isEs
+    ? 'Listo · Cerrar'
+    : tx(language, "Done · Close");
 
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
@@ -88,15 +153,19 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
           <View style={styles.topRow}>
             <View style={[styles.termBadge, { backgroundColor: plan.solarTermColor + '1A' }]}>
               <Text style={[styles.termBadgeText, { color: plan.solarTermColor }]}>
-                {isZh ? `${plan.solarTermZh}开食仪式` : txf(language, "{0} Refeed", plan.solarTermEn)}
+                {isHant
+                  ? `${plan.solarTermZh}開食儀式`
+                  : isZh
+                  ? `${plan.solarTermZh}开食仪式`
+                  : txf(language, "{0} Refeed", plan.solarTermEn)}
               </Text>
             </View>
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+              accessibilityLabel={isHant ? '關閉' : isZh ? '关闭' : tx(language, 'Close')}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               onPress={() => {
-                Haptics.selectionAsync();
+                Haptics.selectionAsync().catch(() => {});
                 onClose();
               }}
               style={styles.closeBtn}
@@ -109,7 +178,9 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
             {isZh ? plan.headlineZh : isEs ? plan.headlineEs : tx(language, plan.headlineEn)}
           </Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            {isZh
+            {isHant
+              ? '順應脾胃慢醒節奏，三步溫和復食，護住輕盈代謝與血糖平穩。'
+              : isZh
               ? '顺应脾胃慢醒节奏，三步温和复食，护住轻盈代谢与血糖平稳。'
               : isEs
               ? 'Tres pasos suaves para proteger tu digestión y evitar picos de glucosa.'
@@ -119,11 +190,13 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
           <ScrollView style={styles.stepsList} showsVerticalScrollIndicator={false}>
             {plan.steps.map((step) => {
               const done = Boolean(checkedSteps[step.id]);
+              const stepTitle = isZh ? step.titleZh : isEs ? step.titleEs : tx(language, step.titleEn);
               return (
                 <TouchableOpacity
                   key={step.id}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: done }}
+                  accessibilityLabel={`${step.order}. ${stepTitle}, ~${step.waitMinutes} ${isHant ? '分鐘節奏' : isZh ? '分钟节奏' : tx(language, "min pace")}`}
                   style={[
                     styles.stepCard,
                     {
@@ -138,10 +211,10 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
                     <Text style={styles.stepIcon}>{step.icon}</Text>
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.stepTitle, { color: colors.text }]}>
-                        {step.order}. {isZh ? step.titleZh : isEs ? step.titleEs : tx(language, step.titleEn)}
+                        {step.order}. {stepTitle}
                       </Text>
                       <Text style={[styles.stepTiming, { color: colors.primary }]}>
-                        ~{step.waitMinutes} {isZh ? '分钟节奏' : tx(language, "min pace")}
+                        ~{step.waitMinutes} {isHant ? '分鐘節奏' : isZh ? '分钟节奏' : tx(language, "min pace")}
                       </Text>
                     </View>
                     <View
@@ -166,37 +239,35 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
 
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityState={{ disabled: loggedMeal }}
+            accessibilityLabel={logBtnLabel}
+            accessibilityState={{ disabled: loggedMeal || logging, busy: logging }}
             style={[
               styles.logBtn,
-              { backgroundColor: loggedMeal ? colors.success : colors.primary },
+              { backgroundColor: loggedMeal ? colors.success : colors.primary, opacity: logging ? 0.82 : 1 },
             ]}
-            onPress={handleLogFirstBite}
-            disabled={loggedMeal}
+            onPress={() => {
+              void handleLogFirstBite();
+            }}
+            disabled={loggedMeal || logging}
           >
-            <Text style={styles.logBtnText}>
-              {loggedMeal
-                ? isZh ? '✓ 已记录开食第一口' : isEs ? '✓ Registrado' : tx(language, "✓ First Bite Logged")
-                : isZh
-                ? `🥢 一键记录第一餐（~${plan.suggestedCalories} kcal）`
-                : isEs
-                ? `🥢 Registrar Primera Comida (~${plan.suggestedCalories} kcal)`
-                : txf(language, "🥢 Log First Bite (~{0} kcal)", plan.suggestedCalories)}
-            </Text>
+            {logging ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Text style={styles.logBtnText}>{logBtnLabel}</Text>
+            )}
           </TouchableOpacity>
 
           <TouchableOpacity
             accessibilityRole="button"
+            accessibilityLabel={laterLabel}
             hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
             style={styles.laterBtn}
             onPress={() => {
-              Haptics.selectionAsync();
+              Haptics.selectionAsync().catch(() => {});
               onClose();
             }}
           >
-            <Text style={[styles.laterText, { color: colors.textSecondary }]}>
-              {isZh ? '稍后自己吃 · 完成仪式' : isEs ? 'Listo · Cerrar' : tx(language, "Done · Close")}
-            </Text>
+            <Text style={[styles.laterText, { color: colors.textSecondary }]}>{laterLabel}</Text>
           </TouchableOpacity>
         </View>
       </View>

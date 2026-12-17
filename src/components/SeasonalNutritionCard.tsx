@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
-import { isChineseLanguage } from '../utils/date';
+import { getLocalDateString, isChineseLanguage } from '../utils/date';
 import { getSeasonalNutritionGuide } from '../utils/solarTerm';
 import { RefeedRitualModal } from './RefeedRitualModal';
 import { fs, rs, vs } from '../theme/responsive';
@@ -16,11 +16,20 @@ interface SeasonalNutritionCardProps {
  * 「节气食养与复食建议」：告诉用户在进食窗吃什么最抗饿、复食第一口吃什么护胃
  */
 export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ compact = false }) => {
-  const { colors, language } = useApp();
+  const { colors, language, settings } = useApp();
   const [showRefeed, setShowRefeed] = useState(false);
+  const isHant = language === 'zh-Hant';
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
-  const guide = useMemo(() => getSeasonalNutritionGuide(new Date()), []);
+  const todayKey = getLocalDateString();
+  const guide = useMemo(() => getSeasonalNutritionGuide(new Date()), [todayKey]);
+  const targetFastHours =
+    typeof settings?.customFastingHours === 'number' &&
+    Number.isFinite(settings.customFastingHours) &&
+    settings.customFastingHours >= 12 &&
+    settings.customFastingHours <= 48
+      ? settings.customFastingHours
+      : 16;
 
   const combos = isZh ? guide.mealCombosZh : guide.mealCombosEn.map((s) => tx(language, s));
   const drinks = isZh ? guide.afternoonDrinksZh : guide.afternoonDrinksEn.map((s) => tx(language, s));
@@ -29,7 +38,13 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <View style={styles.headerRow}>
         <Text style={[styles.title, { color: colors.text }]}>
-          {isZh ? `🥣 ${guide.solarTerm.nameZh}食养 · 抗饿与复食` : isEs ? `🥣 Nutrición Estacional` : txf(language, "🥣 {0} Nutrition", guide.solarTerm.nameEn)}
+          {isHant
+            ? `🥣 ${guide.solarTerm.nameZh}食養 · 抗餓與復食`
+            : isZh
+            ? `🥣 ${guide.solarTerm.nameZh}食养 · 抗饿与复食`
+            : isEs
+            ? `🥣 Nutrición Estacional`
+            : txf(language, "🥣 {0} Nutrition", guide.solarTerm.nameEn)}
         </Text>
         <View style={[styles.seasonPill, { backgroundColor: guide.solarTerm.seasonColor + '1C' }]}>
           <Text style={[styles.seasonText, { color: guide.solarTerm.seasonColor }]}>
@@ -41,7 +56,13 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
       {!compact && (
         <View style={[styles.sectionBox, { backgroundColor: colors.backgroundSecondary }]}>
           <Text style={[styles.sectionHeading, { color: colors.primary }]}>
-            {isZh ? '早午抗饿搭配（减缓下午馋意）' : isEs ? 'Ideas Saciantes de Día' : tx(language, "Satiating Meal Ideas")}
+            {isHant
+              ? '早午抗餓搭配（減緩下午饞意）'
+              : isZh
+              ? '早午抗饿搭配（减缓下午馋意）'
+              : isEs
+              ? 'Ideas Saciantes de Día'
+              : tx(language, "Satiating Meal Ideas")}
           </Text>
           {combos.map((line, i) => (
             <Text key={i} style={[styles.bodyText, { color: colors.text }]}>
@@ -53,39 +74,59 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
 
       <View style={[styles.sectionBox, { backgroundColor: colors.backgroundSecondary }]}>
         <Text style={[styles.sectionHeading, { color: colors.warning }]}>
-          {isZh ? '破食 / 复食第一口' : isEs ? 'Primer Bocado al Romper el Ayuno' : tx(language, "Gentle Refeed First Bite")}
+          {isHant
+            ? '破食 / 復食第一口'
+            : isZh
+            ? '破食 / 复食第一口'
+            : isEs
+            ? 'Primer Bocado al Romper el Ayuno'
+            : tx(language, "Gentle Refeed First Bite")}
         </Text>
         <Text style={[styles.bodyText, { color: colors.text }]}>
           {isZh ? guide.refeedFirstBiteZh : tx(language, guide.refeedFirstBiteEn)}
         </Text>
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel={isZh ? '🍵 开启 3 步温润开食仪式 →' : isEs ? '🍵 Ritual de Reapertura (3 Pasos) →' : tx(language, '🍵 Start 3-Step Mindful Refeed Ritual →')}
+          accessibilityLabel={
+            isHant
+              ? '🍵 開啟 3 步溫潤開食儀式 →'
+              : isZh
+              ? '🍵 开启 3 步温润开食仪式 →'
+              : isEs
+              ? '🍵 Ritual de Reapertura (3 Pasos) →'
+              : tx(language, '🍵 Start 3-Step Mindful Refeed Ritual →')
+          }
           style={[styles.ritualBtn, { backgroundColor: colors.primary + '16', borderColor: colors.primary + '44' }]}
           onPress={() => {
-            Haptics.selectionAsync();
+            Haptics.selectionAsync().catch(() => {});
             setShowRefeed(true);
           }}
         >
           <Text style={[styles.ritualBtnText, { color: colors.primary }]}>
-            {isZh ? '🍵 开启 3 步温润开食仪式 →' : isEs ? '🍵 Ritual de Reapertura (3 Pasos) →' : tx(language, "🍵 Start 3-Step Mindful Refeed Ritual →")}
+            {isHant
+              ? '🍵 開啟 3 步溫潤開食儀式 →'
+              : isZh
+              ? '🍵 开启 3 步温润开食仪式 →'
+              : isEs
+              ? '🍵 Ritual de Reapertura (3 Pasos) →'
+              : tx(language, "🍵 Start 3-Step Mindful Refeed Ritual →")}
           </Text>
         </TouchableOpacity>
       </View>
 
       <RefeedRitualModal
         visible={showRefeed}
-        fastingHours={16}
+        fastingHours={targetFastHours}
         onClose={() => setShowRefeed(false)}
       />
 
       <View style={styles.drinksRow}>
         <Text style={[styles.drinksLabel, { color: colors.textSecondary }]}>
-          {isZh ? '午后零卡推荐：' : isEs ? 'Té / Agua por la Tarde:' : tx(language, "Afternoon Tea/Water:")}
+          {isHant ? '午後零卡推薦：' : isZh ? '午后零卡推荐：' : isEs ? 'Té / Agua por la Tarde:' : tx(language, "Afternoon Tea/Water:")}
         </Text>
         <View style={styles.chipsWrap}>
-          {drinks.map((drink) => (
-            <View key={drink} style={[styles.chip, { backgroundColor: colors.primary + '14' }]}>
+          {drinks.map((drink, idx) => (
+            <View key={`${drink}_${idx}`} style={[styles.chip, { backgroundColor: colors.primary + '14' }]}>
               <Text style={[styles.chipText, { color: colors.primary }]}>{drink}</Text>
             </View>
           ))}
