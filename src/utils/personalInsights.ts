@@ -195,7 +195,15 @@ export function generatePersonalInsights(input: {
     const recentSlice = sortedWeights.slice(-6);
     const spanDays = dayDiff(recentSlice[0].date, recentSlice[recentSlice.length - 1].date);
     const kgs = recentSlice.map((w) => toKg(w.weight, input.weightUnit));
-    const spreadKg = Math.max(...kgs) - Math.min(...kgs);
+    let minKg = Infinity;
+    let maxKg = -Infinity;
+    for (const kg of kgs) {
+      if (Number.isFinite(kg)) {
+        if (kg < minKg) minKg = kg;
+        if (kg > maxKg) maxKg = kg;
+      }
+    }
+    const spreadKg = Number.isFinite(minKg) && Number.isFinite(maxKg) ? maxKg - minKg : 0;
     if (spanDays >= 5 && spreadKg <= 0.45) {
       plateauDetected = true;
       plateauDays = spanDays;

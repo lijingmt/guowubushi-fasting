@@ -10361,7 +10361,7 @@ async function main() {
     const lbSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
     assert.ok(
       lbSrc.includes('topTenAccentColor') &&
-      lbSrc.includes('isRequestSent={Boolean(selectedRow && sentRequestIds[selectedRow.entry.userId])}') &&
+      (lbSrc.includes('isRequestSent={Boolean(activeSelectedRow && sentRequestIds[activeSelectedRow.entry.userId])}') || lbSrc.includes('isRequestSent={Boolean(selectedRow && sentRequestIds[selectedRow.entry.userId])}')) &&
       lbSrc.includes('onFriendRequestSent={(uid) => setSentRequestIds((prev) => ({ ...prev, [uid]: true }))}'),
       'LeaderboardScreen.tsx missing topTenAccentColor or PractitionerCardModal request sync wiring'
     );
@@ -13758,6 +13758,65 @@ async function main() {
       lbSrc.includes('strippedTagQuery') &&
       lbSrc.includes('getUserShortTag(row.entry.userId)'),
       'LeaderboardScreen.tsx missing combined name+#tag search or #shortTag/#hashTag lookup'
+    );
+  });
+
+  await runSection('253. Sprint 161 — 15-Lang Listening Empty States, zh-Hant Hot Chips, Leaderboard Polish & Zero Spread Math Extrema', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const phrasebook = uiPhrasebookJson as Record<string, Record<string, string>>;
+    const langs = ['ja', 'ko', 'fr', 'de', 'pt', 'ru', 'ar', 'it', 'hi', 'vi', 'th', 'es'];
+    const newKeys = [
+      'No favorites yet — tap ☆ on any track',
+      'No recent listening history yet',
+      'No playable tracks in this category',
+    ];
+    for (const lang of langs) {
+      for (const key of newKeys) {
+        assert.ok(
+          typeof phrasebook[lang]?.[key] === 'string' && phrasebook[lang][key].trim().length > 0,
+          `Missing or empty uiPhrasebook[${lang}]["${key}"]`
+        );
+      }
+    }
+
+    const bedSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    assert.ok(
+      bedSrc.includes('chip.zhHant') &&
+      bedSrc.includes('autoCorrect={false}') &&
+      bedSrc.includes('tx(language, "No favorites yet — tap ☆ on any track")') &&
+      bedSrc.includes('tx(language, "No recent listening history yet")') &&
+      bedSrc.includes('tx(language, "No playable tracks in this category")'),
+      'BedtimeListeningScreen.tsx missing zhHant hot chips, search a11y/autocorrect, or 15-lang empty states'
+    );
+
+    const lbSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+    assert.ok(
+      lbSrc.includes('isFriend={Boolean(activeSelectedRow && friendIdSet.has(activeSelectedRow.entry.userId))}') &&
+      lbSrc.includes('isRequestSent={Boolean(activeSelectedRow && sentRequestIds[activeSelectedRow.entry.userId])}'),
+      'LeaderboardScreen.tsx missing activeSelectedRow sync on isFriend/isRequestSent'
+    );
+
+    const srcRoot = path.join(repoRoot, 'src');
+    const spreadOffenders: string[] = [];
+    const walkTs = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walkTs(full);
+        } else if (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) {
+          const text = fs.readFileSync(full, 'utf8');
+          if (/Math\.(max|min)\(\.\.\./.test(text)) {
+            spreadOffenders.push(path.relative(repoRoot, full));
+          }
+        }
+      }
+    };
+    walkTs(srcRoot);
+    assert.deepEqual(
+      spreadOffenders,
+      [],
+      `Found Math.max/min(...spread) in src/: ${spreadOffenders.join(', ')}`
     );
   });
 

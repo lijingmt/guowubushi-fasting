@@ -2655,7 +2655,10 @@
     "meditating": "瞑想中",
     "Visit": "参拝",
     "Lamp offering": "献灯",
-    "Syncretic": "三教合一"
+    "Syncretic": "三教合一",
+    "No favorites yet — tap ☆ on any track": "お気に入りはまだありません。曲の横の ☆ をタップして追加",
+    "No recent listening history yet": "最近の再生履歴はまだありません",
+    "No playable tracks in this category": "このカテゴリに再生可能な曲はありません"
   },
   "ko": {
     "OK": "확인",
@@ -5313,7 +5316,10 @@
     "meditating": "명상 중",
     "Visit": "참배",
     "Lamp offering": "헌등",
-    "Syncretic": "삼교 합일"
+    "Syncretic": "삼교 합일",
+    "No favorites yet — tap ☆ on any track": "즐겨찾기가 아직 없어요. 곡 옆의 ☆를 눌러 추가하세요",
+    "No recent listening history yet": "최근 재생 기록이 아직 없어요",
+    "No playable tracks in this category": "이 카테고리에 재생할 수 있는 곡이 없어요"
   },
   "fr": {
     "OK": "OK",
@@ -7971,7 +7977,10 @@
     "meditating": "en méditation",
     "Visit": "Visite",
     "Lamp offering": "Offrande de lampe",
-    "Syncretic": "Syncrétique"
+    "Syncretic": "Syncrétique",
+    "No favorites yet — tap ☆ on any track": "Aucun favori pour l’instant — touchez ☆ sur une piste",
+    "No recent listening history yet": "Aucun historique d’écoute récent",
+    "No playable tracks in this category": "Aucune piste lisible dans cette catégorie"
   },
   "de": {
     "OK": "OK",
@@ -10629,7 +10638,10 @@
     "meditating": "meditieren",
     "Visit": "Besuch",
     "Lamp offering": "Lichteropfer",
-    "Syncretic": "Synkretistisch"
+    "Syncretic": "Synkretistisch",
+    "No favorites yet — tap ☆ on any track": "Noch keine Favoriten — tippe bei einem Titel auf ☆",
+    "No recent listening history yet": "Noch kein aktueller Hörverlauf",
+    "No playable tracks in this category": "Keine abspielbaren Titel in dieser Kategorie"
   },
   "pt": {
     "OK": "OK",
@@ -13287,7 +13299,10 @@
     "meditating": "meditando",
     "Visit": "Visita",
     "Lamp offering": "Oferta de luz",
-    "Syncretic": "Sincrético"
+    "Syncretic": "Sincrético",
+    "No favorites yet — tap ☆ on any track": "Ainda sem favoritos — toque em ☆ em qualquer faixa",
+    "No recent listening history yet": "Ainda sem histórico recente de audição",
+    "No playable tracks in this category": "Nenhuma faixa reproduzível nesta categoria"
   },
   "ru": {
     "OK": "ОК",
@@ -15945,7 +15960,10 @@
     "meditating": "медитируют",
     "Visit": "Визит",
     "Lamp offering": "Подношение лампады",
-    "Syncretic": "Синкретический"
+    "Syncretic": "Синкретический",
+    "No favorites yet — tap ☆ on any track": "В избранном пока пусто — нажмите ☆ рядом с треком",
+    "No recent listening history yet": "История недавних прослушиваний пока пуста",
+    "No playable tracks in this category": "В этой категории нет доступных треков"
   },
   "ar": {
     "OK": "موافق",
@@ -18603,7 +18621,10 @@
     "meditating": "يتأملون",
     "Visit": "زيارة",
     "Lamp offering": "إضاءة مصباح",
-    "Syncretic": "توفيقي"
+    "Syncretic": "توفيقي",
+    "No favorites yet — tap ☆ on any track": "لا توجد مفضلات بعد — اضغط ☆ بجانب أي مقطع",
+    "No recent listening history yet": "لا يوجد سجل استماع حديث بعد",
+    "No playable tracks in this category": "لا توجد مقاطع قابلة للتشغيل في هذه الفئة"
   },
   "it": {
     "OK": "OK",
@@ -21261,7 +21282,10 @@
     "meditating": "in meditazione",
     "Visit": "Visita",
     "Lamp offering": "Offerta della lampada",
-    "Syncretic": "Sincretico"
+    "Syncretic": "Sincretico",
+    "No favorites yet — tap ☆ on any track": "Nessun preferito ancora — tocca ☆ su qualsiasi brano",
+    "No recent listening history yet": "Nessuna cronologia di ascolto recente",
+    "No playable tracks in this category": "Nessun brano riproducibile in questa categoria"
   },
   "hi": {
     "OK": "ठीक है",
@@ -23919,7 +23943,10 @@
     "meditating": "ध्यान में",
     "Visit": "दर्शन",
     "Lamp offering": "दीप दान",
-    "Syncretic": "समन्वित"
+    "Syncretic": "समन्वित",
+    "No favorites yet — tap ☆ on any track": "अभी कोई पसंदीदा नहीं — किसी भी ट्रैक पर ☆ टैप करें",
+    "No recent listening history yet": "अभी हालिया सुनने का इतिहास नहीं है",
+    "No playable tracks in this category": "इस श्रेणी में कोई चलाने योग्य ट्रैक नहीं है"
   },
   "vi": {
     "OK": "Đồng ý",
@@ -26577,7 +26604,10 @@
     "meditating": "đang thiền",
     "Visit": "Viếng thăm",
     "Lamp offering": "Cúng đèn",
-    "Syncretic": "Tam giáo hợp nhất"
+    "Syncretic": "Tam giáo hợp nhất",
+    "No favorites yet — tap ☆ on any track": "Chưa có mục yêu thích — chạm ☆ trên bất kỳ bản nào",
+    "No recent listening history yet": "Chưa có lịch sử nghe gần đây",
+    "No playable tracks in this category": "Chưa có bản phát khả dụng trong danh mục này"
   },
   "th": {
     "OK": "ตกลง",
@@ -29235,7 +29265,10 @@
     "meditating": "กำลังทำสมาธิ",
     "Visit": "เยี่ยมชม",
     "Lamp offering": "ถวายประทีป",
-    "Syncretic": "ผสานสามศาสนา"
+    "Syncretic": "ผสานสามศาสนา",
+    "No favorites yet — tap ☆ on any track": "ยังไม่มีรายการโปรด — แตะ ☆ บนแทร็กที่ต้องการ",
+    "No recent listening history yet": "ยังไม่มีประวัติการฟังล่าสุด",
+    "No playable tracks in this category": "ไม่มีแทร็กที่เล่นได้ในหมวดหมู่นี้"
   },
   "es": {
     "OK": "Aceptar",
@@ -31893,6 +31926,9 @@
     "meditating": "meditando",
     "Visit": "Visita",
     "Lamp offering": "Ofrenda de luz",
-    "Syncretic": "Sincrético"
+    "Syncretic": "Sincrético",
+    "No favorites yet — tap ☆ on any track": "Aún no hay favoritos — toca ☆ en cualquier pista",
+    "No recent listening history yet": "Aún no hay historial de escucha reciente",
+    "No playable tracks in this category": "No hay pistas reproducibles en esta categoría"
   }
 }

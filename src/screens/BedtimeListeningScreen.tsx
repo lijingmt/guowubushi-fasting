@@ -177,14 +177,14 @@ const SPOTLIGHT_CARDS: ReadonlyArray<{ id: string; shortTitle: string; tag: stri
 ];
 
 const HOT_SEARCH_CHIPS = [
-  '金刚经',
-  '心经',
-  '道德经',
-  '清静经',
-  '大悲咒',
-  '坛经',
-  '庄子',
-  '黄帝内经',
+  { query: '金刚经', zhHant: '金剛經' },
+  { query: '心经', zhHant: '心經' },
+  { query: '道德经', zhHant: '道德經' },
+  { query: '清静经', zhHant: '清靜經' },
+  { query: '大悲咒', zhHant: '大悲咒' },
+  { query: '坛经', zhHant: '壇經' },
+  { query: '庄子', zhHant: '莊子' },
+  { query: '黄帝内经', zhHant: '黃帝內經' },
 ] as const;
 
 const SEARCH_ALIASES: Record<string, string> = {
@@ -2211,6 +2211,9 @@ export const BedtimeListeningScreen: React.FC = () => {
               placeholder={isHant ? '搜經名/作者：金剛經、心經、道德經、莊子…' : isZh ? '搜经名/作者：金刚经、心经、道德经、庄子…' : intlUi.searchPlaceholder}
               placeholderTextColor={colors.textSecondary}
               returnKeyType="search"
+              autoCorrect={false}
+              autoCapitalize="none"
+              accessibilityLabel={isHant ? '搜經名/作者' : isZh ? '搜经名/作者' : intlUi.searchPlaceholder}
               style={{
                 flex: 1,
                 paddingVertical: vs(8),
@@ -2244,14 +2247,16 @@ export const BedtimeListeningScreen: React.FC = () => {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{ gap: rs(6) }}
             >
-              {HOT_SEARCH_CHIPS.map((kw) => (
+              {HOT_SEARCH_CHIPS.map((chip) => {
+                const chipLabel = isHant ? chip.zhHant : chip.query;
+                return (
                 <TouchableOpacity
-                  key={kw}
+                  key={chip.query}
                   accessibilityRole="button"
-                  accessibilityLabel={kw}
+                  accessibilityLabel={chipLabel}
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {});
-                    setSearchQuery(kw);
+                    setSearchQuery(chip.query);
                   }}
                   style={{
                     paddingHorizontal: rs(9),
@@ -2261,10 +2266,11 @@ export const BedtimeListeningScreen: React.FC = () => {
                   }}
                 >
                   <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary }}>
-                    {kw}
+                    {chipLabel}
                   </Text>
                 </TouchableOpacity>
-              ))}
+                );
+              })}
             </ScrollView>
           )}
 
@@ -2353,18 +2359,18 @@ export const BedtimeListeningScreen: React.FC = () => {
                   ? '暫無收藏經典，輕點曲目右側 ☆ 即可收藏'
                   : isZh
                   ? '暂无收藏经典，轻点曲目右侧 ☆ 即可收藏'
-                  : intlUi.filterAll
+                  : tx(language, "No favorites yet — tap ☆ on any track")
                 : filter === 'recent'
                 ? isHant
                   ? '暫無最近聆聽記錄'
                   : isZh
                   ? '暂无最近聆听记录'
-                  : intlUi.filterAll
+                  : tx(language, "No recent listening history yet")
                 : isHant
                 ? '目前分類下暫無可播放經典'
                 : isZh
                 ? '当前分类下暂无可播放经典'
-                : intlUi.filterAll}
+                : tx(language, "No playable tracks in this category")}
             </Text>
             {(searchQuery.trim().length > 0 || filter !== 'all') && (
               <TouchableOpacity

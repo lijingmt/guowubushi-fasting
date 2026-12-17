@@ -1084,7 +1084,10 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                 accessibilityRole="button"
                 accessibilityLabel={ui.clearSearch}
                 hitSlop={ACTION_HIT_SLOP}
-                onPress={() => setSearchQuery('')}
+                onPress={() => {
+                  void Haptics.selectionAsync().catch(() => {});
+                  setSearchQuery('');
+                }}
                 style={[styles.searchClearBtn, { backgroundColor: colors.backgroundSecondary }]}
               >
                 <Text style={[styles.searchClearText, { color: colors.textSecondary }]}>✕</Text>
@@ -1160,8 +1163,8 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         visible={practitionerCardVisible}
         row={activeSelectedRow}
         initialMetric={category === 'fasting' ? 'fasting' : 'meditation'}
-        isFriend={Boolean(selectedRow && friendIdSet.has(selectedRow.entry.userId))}
-        isRequestSent={Boolean(selectedRow && sentRequestIds[selectedRow.entry.userId])}
+        isFriend={Boolean(activeSelectedRow && friendIdSet.has(activeSelectedRow.entry.userId))}
+        isRequestSent={Boolean(activeSelectedRow && sentRequestIds[activeSelectedRow.entry.userId])}
         hasPrev={selectedCardIndex > 0}
         hasNext={selectedCardIndex >= 0 && selectedCardIndex < filteredRows.length - 1}
         positionLabel={
