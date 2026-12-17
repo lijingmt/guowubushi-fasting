@@ -19,6 +19,7 @@ import { isChineseLanguage } from '../utils/date';
 import {
   DISTRACTION_TAGS,
   SEVEN_DAY_STILL_MIND_CURRICULUM,
+  localizeDistractionTag,
   toZhHantStillMindText,
   type DistractionTag,
   type StillMindAnchor,
@@ -131,7 +132,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = React.memo(
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     const meta = DISTRACTION_TAGS.find((m) => m.id === tag);
     if (meta) {
-      setLastReleaseCue(isZh ? zhText(meta.releaseZh) : isEs ? meta.releaseEs : tx(language, meta.releaseEn));
+      setLastReleaseCue(localizeDistractionTag(meta, language).release);
     }
     try {
       await logStillMindCatch(tag);
@@ -376,7 +377,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = React.memo(
             </Text>
             <View style={styles.tagGrid}>
               {DISTRACTION_TAGS.map((tag) => {
-                const tagLabel = isZh ? zhText(tag.zh) : isEs ? tag.es : tx(language, tag.en);
+                const tagLabel = localizeDistractionTag(tag, language).label;
                 return (
                   <TouchableOpacity
                     key={tag.id}

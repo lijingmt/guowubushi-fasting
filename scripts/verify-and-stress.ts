@@ -180,6 +180,7 @@ import {
   DISTRACTION_TAGS,
   SEVEN_DAY_STILL_MIND_CURRICULUM,
   computeStillMindProgress,
+  localizeDistractionTag,
   type StillMindState,
 } from '../src/utils/stillMindChallenge';
 import { buildDailyCoachInsight } from '../src/utils/rhythmCoach';
@@ -34877,6 +34878,88 @@ async function main() {
       );
       assert.ok(modalSrc.includes('localizeBeginnerPostureGuide'), 'BreathworkNapModal missing localizeBeginnerPostureGuide');
       assert.ok(modalSrc.includes('localizeBreathworkProtocol'), 'BreathworkNapModal missing localizeBreathworkProtocol');
+    }
+  );
+
+  await runSection(
+    '693. Sprint 601 — Still-Mind Distraction Tags & Release Cues Full 15-Language + zh-Hant + id Parity',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const jaKanaRe = /[\u3040-\u30ff]/;
+      const koHangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+      const ruRe = /[\u0400-\u04ff]/;
+      const hantLeakRe =
+        /[万与专为例严东习乱争会体冲净凉刚动发号后唤圆复头实对将巩并应张弥归当忧怀态惯愿摇断无时标机来毁气洁满点烦烧热爱状现疗痴离纠纳纵纽线经结络继绪网罗胜虑虚视觉认让记评识诱诺谦贪轻较过这迟迹钟钮锚镜长间雾静顺频验]/;
+
+      for (const loc of locales) {
+        for (const tag of DISTRACTION_TAGS) {
+          const copy = localizeDistractionTag(tag, loc);
+          assert.ok(copy.label.trim().length > 0 && copy.release.trim().length > 0, `${loc} tag ${tag.id} empty`);
+          if (loc !== 'en') {
+            assert.notStrictEqual(copy.release, tag.releaseEn, `${loc} tag ${tag.id} release fell back to EN`);
+            if (!(loc === 'es' && tag.id === 'pride')) {
+              assert.notStrictEqual(copy.label, tag.en, `${loc} tag ${tag.id} label fell back to EN`);
+            }
+          }
+          const combined = `${copy.label} ${copy.release}`;
+          if (loc === 'zh-Hant') {
+            assert.strictEqual(hantLeakRe.test(combined), false, `zh-Hant tag ${tag.id} simplified leak: ${combined}`);
+          } else if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(copy.label) && jaKanaRe.test(copy.release), `ja tag ${tag.id} missing kana: ${combined}`);
+          } else if (loc === 'ko') {
+            assert.ok(koHangulRe.test(copy.label) && !cjkRe.test(combined), `ko tag ${tag.id} invalid script: ${combined}`);
+          } else if (loc === 'ar') {
+            assert.ok(arRe.test(copy.label) && arRe.test(copy.release), `ar tag ${tag.id} missing Arabic`);
+          } else if (loc === 'hi') {
+            assert.ok(hiRe.test(copy.label) && hiRe.test(copy.release), `hi tag ${tag.id} missing Devanagari`);
+          } else if (loc === 'th') {
+            assert.ok(thRe.test(copy.label) && thRe.test(copy.release), `th tag ${tag.id} missing Thai`);
+          } else if (loc === 'ru') {
+            assert.ok(ruRe.test(copy.label) && ruRe.test(copy.release), `ru tag ${tag.id} missing Cyrillic`);
+          }
+        }
+      }
+
+      // BCP-47 variant parity: zh-Hans-TW stays Simplified while zh-TW uses Traditional
+      assert.strictEqual(localizeDistractionTag(DISTRACTION_TAGS[0], 'zh-Hans-TW').label, '贪 / 食欲色欲');
+      assert.strictEqual(localizeDistractionTag(DISTRACTION_TAGS[0], 'zh-TW').label, '貪 / 食欲色欲');
+      assert.ok(localizeDistractionTag(DISTRACTION_TAGS[5], 'zh-TW').release.includes('焦慮內耗起'));
+
+      // Legacy in-ID alias matches id identically
+      for (const tag of DISTRACTION_TAGS) {
+        assert.deepStrictEqual(
+          localizeDistractionTag(tag, 'in-ID'),
+          localizeDistractionTag(tag, 'id'),
+          `in-ID tag ${tag.id} mismatch`
+        );
+      }
+
+      const modalSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/StillMind7DayModal.tsx'),
+        'utf8'
+      );
+      assert.ok(modalSrc.includes('localizeDistractionTag'), 'StillMind7DayModal missing localizeDistractionTag');
     }
   );
 

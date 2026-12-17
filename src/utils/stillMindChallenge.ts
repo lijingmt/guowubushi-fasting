@@ -1,4 +1,10 @@
-import { addLocalDays, getLocalDateString } from './date';
+import {
+  addLocalDays,
+  getLocalDateString,
+  isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
+} from './date';
 
 export type DistractionTag = 'greed' | 'anger' | 'delusion' | 'pride' | 'doubt' | 'anxiety';
 export type StillMindAnchor = 'pure_anchor' | 'breath_count' | 'mental_noting';
@@ -334,7 +340,7 @@ export function computeStillMindProgress(
 
 const STILL_MIND_HANT_CHAR_MAP: Record<string, string> = {
   '万': '萬', '与': '與', '专': '專', '为': '為', '习': '習', '乱': '亂', '争': '爭', '会': '會',
-  '体': '體', '冲': '衝', '净': '淨', '凉': '涼', '刚': '剛', '动': '動', '发': '發', '号': '號',
+  '体': '體', '内': '內', '冲': '衝', '净': '淨', '凉': '涼', '刚': '剛', '动': '動', '发': '發', '号': '號',
   '后': '後', '唤': '喚', '圆': '圓', '复': '復', '头': '頭', '实': '實', '对': '對', '将': '將',
   '巩': '鞏', '并': '並', '应': '應', '张': '張', '弥': '彌', '归': '歸', '当': '當', '忧': '憂',
   '怀': '懷', '态': '態', '惯': '慣', '愿': '願', '摇': '搖', '断': '斷', '无': '無', '时': '時',
@@ -360,4 +366,391 @@ export function toZhHantStillMindText(input: string): string {
     out += STILL_MIND_HANT_CHAR_MAP[ch] ?? ch;
   }
   return out;
+}
+
+type StillMindExtendedLocale =
+  | 'zh'
+  | 'zh-Hant'
+  | 'en'
+  | 'es'
+  | 'ja'
+  | 'ko'
+  | 'fr'
+  | 'de'
+  | 'pt'
+  | 'it'
+  | 'ru'
+  | 'ar'
+  | 'hi'
+  | 'th'
+  | 'vi'
+  | 'id';
+
+type StillMindExtendedDictLocale = Exclude<
+  StillMindExtendedLocale,
+  'zh' | 'zh-Hant' | 'en' | 'es'
+>;
+
+function resolveStillMindLocale(language?: string): StillMindExtendedLocale {
+  if (isTraditionalChineseLanguage(language)) return 'zh-Hant';
+  if (isChineseLanguage(language)) return 'zh';
+  if (isSpanishLanguage(language)) return 'es';
+  const raw = typeof language === 'string' ? language.trim().toLowerCase().replace(/_/g, '-') : '';
+  const base = raw.split('-')[0];
+  const canonical = base === 'in' ? 'id' : base;
+  if (
+    canonical === 'ja' ||
+    canonical === 'ko' ||
+    canonical === 'fr' ||
+    canonical === 'de' ||
+    canonical === 'pt' ||
+    canonical === 'it' ||
+    canonical === 'ru' ||
+    canonical === 'ar' ||
+    canonical === 'hi' ||
+    canonical === 'th' ||
+    canonical === 'vi' ||
+    canonical === 'id'
+  ) {
+    return canonical;
+  }
+  return 'en';
+}
+
+export const DISTRACTION_TAG_I18N: Record<
+  StillMindExtendedDictLocale,
+  Record<DistractionTag, { label: string; release: string }>
+> = {
+  ja: {
+    greed: {
+      label: '食欲・むさぼり',
+      release: '食欲に気づいたら、「南無阿弥陀仏」と唱えるか、静かなひと呼吸に意識を向けましょう。',
+    },
+    anger: {
+      label: 'イライラ・怒り',
+      release: 'いら立ちに気づいたら、ゆっくり息を吐きながら「南無阿弥陀仏」と唱えましょう。胸の熱がすっと引いていきます。',
+    },
+    delusion: {
+      label: 'ぼんやり・スマホ見',
+      release: '無意識に動いていると気づいたら、気を散らすものを置き、「南無阿弥陀仏」と唱えて意識を今に戻しましょう。',
+    },
+    pride: {
+      label: 'プライド・比較',
+      release: '人と比べていると気づいたら、「南無阿弥陀仏」と唱えて胸の力を抜きましょう。自分と人の優劣をつけるのはここまで。',
+    },
+    doubt: {
+      label: '迷い・疑い',
+      release: '迷いに気づいたら → 考え直すのをいったんやめ、「南無阿弥陀仏」と唱えて落ち着いて一歩を。',
+    },
+    anxiety: {
+      label: '不安・考えすぎ',
+      release: '不安が頭の中を巡り始めたら、「南無阿弥陀仏」とひと声。過去や未来への思いを手放しましょう。',
+    },
+  },
+  ko: {
+    greed: {
+      label: '식탐 · 욕심',
+      release: '먹고 싶은 마음이 들면 “나무아미타불”을 외우거나 차분한 한 호흡에 집중하며 식욕이 지나가게 둬요.',
+    },
+    anger: {
+      label: '짜증 · 화남',
+      release: '짜증이 올라오면 천천히 숨을 내쉬며 “나무아미타불”을 외워요. 마음의 열기가 가라앉게 둬요.',
+    },
+    delusion: {
+      label: '멍함 · 폰 습관',
+      release: '무심코 습관대로 행동하고 있다면 주의를 빼앗는 것을 내려놓고 “나무아미타불”을 외워 마음을 다시 맑혀요.',
+    },
+    pride: {
+      label: '자존심 · 비교',
+      release: '남과 비교하는 마음이 들면 “나무아미타불”을 외우며 가슴의 긴장을 풀어요. 누가 더 나은지 따지는 마음도 내려놓아요.',
+    },
+    doubt: {
+      label: '의심 · 흔들림',
+      release: '의심이 들면 거듭 따지는 마음을 내려놓고 ‘나무아미타불’을 되뇌며 한 걸음씩 나아가요.',
+    },
+    anxiety: {
+      label: '불안 · 걱정',
+      release: '불안한 생각이 맴돌면 “나무아미타불”을 딱 한 번 외워요. 지나간 일과 앞날에 대한 걱정을 내려놓아요.',
+    },
+  },
+  fr: {
+    greed: {
+      label: 'Envie',
+      release: 'Une fringale se manifeste ? Récitez « Namo Amitabha » ou concentrez-vous sur une seule respiration calme pour laisser passer l’envie.',
+    },
+    anger: {
+      label: 'Agacement',
+      release: 'L’irritation monte ? Récitez « Namo Amitabha » en expirant lentement et laissez la chaleur se dissiper.',
+    },
+    delusion: {
+      label: 'Brume / Écran',
+      release: 'Vous êtes en pilote automatique ? Écartez les distractions et récitez « Namo Amitabha » pour retrouver l’esprit clair.',
+    },
+    pride: {
+      label: 'Égo / Orgueil',
+      release: 'Vous vous comparez aux autres ? Dites « Namo Amitabha », relâchez la poitrine et laissez de côté l’envie de compter les points.',
+    },
+    doubt: {
+      label: 'Doute',
+      release: 'Un doute surgit → Laissez passer les hésitations et retrouvez un pas assuré en répétant « Namo Amitabha ».',
+    },
+    anxiety: {
+      label: 'Anxiété',
+      release: 'L’anxiété tourne en boucle ? Dites une seule fois « Namo Amitabha » pour laisser passer les pensées sur le passé ou l’avenir.',
+    },
+  },
+  de: {
+    greed: {
+      label: 'Verlangen',
+      release: 'Spürst du Heißhunger? Sprich „Namo Amitabha“ oder richte deine Aufmerksamkeit auf einen ruhigen Atemzug, damit der Drang nachlässt.',
+    },
+    anger: {
+      label: 'Reizung',
+      release: 'Spürst du Ärger? Atme langsam aus und sprich dabei „Namo Amitabha“. Lass die Hitze des Ärgers abklingen.',
+    },
+    delusion: {
+      label: 'Nebel / Scrollen',
+      release: 'Handelst du gerade aus Gewohnheit? Leg beiseite, was dich ablenkt, und sprich „Namo Amitabha“, bis deine Gedanken wieder klar sind.',
+    },
+    pride: {
+      label: 'Ego / Stolz',
+      release: 'Vergleichst du dich gerade mit anderen? Sprich „Namo Amitabha“, entspanne deinen Brustraum und lass das innere Aufrechnen los.',
+    },
+    doubt: {
+      label: 'Zweifel',
+      release: 'Bemerkst du Zweifel? Lass das Grübeln los und finde mit „Namo Amitabha“ wieder einen sicheren Schritt.',
+    },
+    anxiety: {
+      label: 'Unruhe',
+      release: 'Kreisen deine Gedanken aus Sorge um Gestern oder Morgen? Sprich einmal „Namo Amitabha“ und lass sie los.',
+    },
+  },
+  pt: {
+    greed: {
+      label: 'Desejo',
+      release: 'Sentiu vontade de comer? Recite “Namo Amitabha” ou concentre-se em uma respiração tranquila até a vontade passar.',
+    },
+    anger: {
+      label: 'Irritação',
+      release: 'Sentiu irritação? Recite “Namo Amitabha” enquanto expira devagar e deixe o calor se dissipar.',
+    },
+    delusion: {
+      label: 'Névoa / Tela',
+      release: 'Entrou no piloto automático? Deixe as distrações de lado e recite “Namo Amitabha” para recuperar a clareza.',
+    },
+    pride: {
+      label: 'Orgulho',
+      release: 'Percebeu que está se comparando? Relaxe o peito ao recitar “Namo Amitabha” e deixe de contar quem está à frente.',
+    },
+    doubt: {
+      label: 'Dúvida',
+      release: 'Percebeu uma dúvida? Deixe a hesitação passar e firme o passo com “Namo Amitabha”.',
+    },
+    anxiety: {
+      label: 'Ansiedade',
+      release: 'A ansiedade entrou em ciclo? Recite “Namo Amitabha” uma vez e deixe passar os pensamentos sobre o passado e o futuro.',
+    },
+  },
+  it: {
+    greed: {
+      label: 'Bramosia',
+      release: 'Quando senti voglia di mangiare, recita «Namo Amitabha» o concentrati su un solo respiro tranquillo per lasciare andare l’impulso.',
+    },
+    anger: {
+      label: 'Irritazione',
+      release: 'Quando senti salire l’irritazione, recita «Namo Amitabha» durante una lenta espirazione e lascia svanire il calore.',
+    },
+    delusion: {
+      label: 'Nebbia / Schermo',
+      release: 'Quando ti accorgi di agire in automatico, metti da parte le distrazioni e recita «Namo Amitabha» per ritrovare lucidità.',
+    },
+    pride: {
+      label: 'Orgoglio',
+      release: 'Quando ti accorgi che ti confronti con gli altri, recita «Namo Amitabha», rilassa il petto e smetti di tenere il punteggio.',
+    },
+    doubt: {
+      label: 'Dubbio',
+      release: 'Quando affiora un dubbio, lascia andare l’esitazione e ritrova un passo sicuro ripetendo «Namo Amitabha».',
+    },
+    anxiety: {
+      label: 'Ansia',
+      release: 'Quando ti accorgi che l’ansia gira in tondo, recita «Namo Amitabha» una sola volta e lascia andare i pensieri sul passato e sul futuro.',
+    },
+  },
+  ru: {
+    greed: {
+      label: 'Тяга',
+      release: 'Потянуло к еде? Произнесите «Намо Амитабха» или сосредоточьтесь на одном спокойном вдохе и выдохе, чтобы отпустить желание.',
+    },
+    anger: {
+      label: 'Раздражение',
+      release: 'Чувствуете раздражение? На медленном выдохе произнесите «Намо Амитабха» и позвольте внутреннему жару утихнуть.',
+    },
+    delusion: {
+      label: 'Туман / Экран',
+      release: 'Действуете на автомате? Отложите всё, что отвлекает, и произнесите «Намо Амитабха», чтобы вернуть ясность мысли.',
+    },
+    pride: {
+      label: 'Эго',
+      release: 'Сравниваете себя с другими? Произнесите «Намо Амитабха», расслабьте грудь и отпустите желание выяснять, кто лучше.',
+    },
+    doubt: {
+      label: 'Сомнение',
+      release: 'Заметили сомнение? Отпустите колебания и верните шагу уверенность, повторяя «Намо Амитабха».',
+    },
+    anxiety: {
+      label: 'Тревога',
+      release: 'Тревожные мысли ходят по кругу? Один раз произнесите «Намо Амитабха» и отпустите размышления о прошлом и будущем.',
+    },
+  },
+  ar: {
+    greed: {
+      label: 'رغبة',
+      release: 'حين تلاحظ رغبتك في الأكل، ردّد «نامو أميتابها» أو ركّز على نفَس هادئ واحد حتى تنصرف عنها.',
+    },
+    anger: {
+      label: 'انزعاج',
+      release: 'حين تلاحظ انزعاجك، ردّد «نامو أميتابها» مع زفير بطيء ودع حرارة الانفعال تتبدّد تمامًا.',
+    },
+    delusion: {
+      label: 'شرود / تصفح',
+      release: 'حين تلاحظ أنك تتصرّف بصورة آلية، أبعد المشتّتات وردّد «نامو أميتابها» لتستعيد صفاء ذهنك.',
+    },
+    pride: {
+      label: 'غرور / مقارنة',
+      release: 'حين تلاحظ أنك تقارن نفسك بالآخرين، قل «نامو أميتابها»، وأرخِ صدرك ودع عنك حساب من يتفوّق على من.',
+    },
+    doubt: {
+      label: 'شك',
+      release: 'حين تلاحظ الشك، دع التردّد وثبّت خطوتك بترديد «نامو أميتابها».',
+    },
+    anxiety: {
+      label: 'قلق',
+      release: 'حين تلاحظ أن القلق يدور في حلقة، قل «نامو أميتابها» مرة واحدة ودع التفكير المفرط في الماضي والمستقبل يهدأ.',
+    },
+  },
+  hi: {
+    greed: {
+      label: 'तलब / लोभ',
+      release: 'तलब महसूस हो तो "नमो अमिताभ" जपें या एक सहज साँस पर ध्यान टिकाएँ। तलब को गुज़रने दें।',
+    },
+    anger: {
+      label: 'चिड़चिड़ाहट',
+      release: 'चिड़चिड़ाहट महसूस हो तो धीरे-धीरे साँस छोड़ते हुए "नमो अमिताभ" जपें। मन की तपिश मिटने दें।',
+    },
+    delusion: {
+      label: 'भटकाव / स्क्रीन',
+      release: 'बेख़याली में काम करते पाएँ तो ध्यान भटकाने वाली चीज़ें अलग रखें। "नमो अमिताभ" जपें और मन को फिर साफ़ होने दें।',
+    },
+    pride: {
+      label: 'अहंकार / तुलना',
+      release: 'खुद की तुलना करते पाएँ तो "नमो अमिताभ" कहें। सीने का तनाव ढीला छोड़ें और हार-जीत का हिसाब जाने दें।',
+    },
+    doubt: {
+      label: 'संदेह',
+      release: 'संदेह दिखे -> बार-बार अपने फ़ैसले पर सवाल करना छोड़ें। “नमो अमिताभ” कहकर स्थिर मन से अगला कदम बढ़ाएँ।',
+    },
+    anxiety: {
+      label: 'चिंता',
+      release: 'चिंता में बार-बार उलझ रहे हैं? एक बार "नमो अमिताभ" कहें और बीते या आने वाले कल की सोच छोड़ दें।',
+    },
+  },
+  th: {
+    greed: {
+      label: 'ความอยาก',
+      release: 'เมื่อรู้ตัวว่าอยากกิน → ภาวนา “นโม อมิตาภพุทธ” หรือกลับมาอยู่กับลมหายใจสงบ ๆ หนึ่งรอบ ให้ความอยากคลายลง',
+    },
+    anger: {
+      label: 'หงุดหงิด',
+      release: 'เมื่อรู้ตัวว่าหงุดหงิด → ภาวนา “นโม อมิตาภพุทธ” พร้อมผ่อนลมหายใจออกช้า ๆ ให้ความร้อนใจจางลง',
+    },
+    delusion: {
+      label: 'เหม่อ / ไถจอ',
+      release: 'เมื่อรู้ตัวว่ากำลังทำอะไรไปตามความเคยชิน → วางสิ่งรบกวน แล้วภาวนา “นโม อมิตาภพุทธ” ให้ใจกลับมาแจ่มใส',
+    },
+    pride: {
+      label: 'อัตตา / เปรียบเทียบ',
+      release: 'เมื่อรู้ตัวว่ากำลังเปรียบเทียบ → ภาวนา “นโม อมิตาภพุทธ” ผ่อนคลายกลางอก แล้ววางความคิดว่าใครเหนือกว่าใคร',
+    },
+    doubt: {
+      label: 'ลังเลสงสัย',
+      release: 'เมื่อรู้ตัวว่าลังเล → วางความคิดซ้ำไปมา แล้วก้าวต่ออย่างมั่นคงด้วยคำภาวนา “นะโม อมิตาภะ”',
+    },
+    anxiety: {
+      label: 'กังวลวนซ้ำ',
+      release: 'เมื่อรู้ตัวว่ากังวลวนซ้ำ → ภาวนา “นโม อมิตาภพุทธ” หนึ่งจบ แล้ววางความคิดเรื่องอดีตและอนาคต',
+    },
+  },
+  vi: {
+    greed: {
+      label: 'Thèm muốn',
+      release: 'Khi cơn thèm xuất hiện, hãy niệm “Nam mô A Di Đà Phật” hoặc chú tâm vào một hơi thở nhẹ nhàng để cơn thèm lắng xuống.',
+    },
+    anger: {
+      label: 'Cáu giận',
+      release: 'Khi thấy bực bội, hãy chậm rãi thở ra và niệm “Nam mô A Di Đà Phật”, để cơn nóng giận dần tan.',
+    },
+    delusion: {
+      label: 'Mê mờ / Lướt máy',
+      release: 'Khi thấy mình hành động theo quán tính, hãy đặt những thứ gây xao nhãng xuống và niệm “Nam mô A Di Đà Phật” để lấy lại sự sáng suốt.',
+    },
+    pride: {
+      label: 'Ngã mạn',
+      release: 'Khi thấy mình đang so sánh, hãy niệm “Nam mô A Di Đà Phật”, thả lỏng lồng ngực và buông ý hơn thua.',
+    },
+    doubt: {
+      label: 'Nghi ngờ',
+      release: 'Nhận ra nghi ngờ -> Buông bớt phân vân, vững bước với câu niệm “Nam mô A Di Đà Phật”.',
+    },
+    anxiety: {
+      label: 'Lo âu',
+      release: 'Khi thấy mình cứ lo nghĩ mãi, hãy niệm một câu “Nam mô A Di Đà Phật” để buông những suy tư về chuyện đã qua và chuyện chưa tới.',
+    },
+  },
+  id: {
+    greed: {
+      label: 'Mengidam',
+      release: 'Saat dorongan muncul -> Ucapkan "Namo Amitabha" atau jangkarkan diri pada satu napas tenang untuk meredakan keinginan.',
+    },
+    anger: {
+      label: 'Kejengkelan',
+      release: 'Saat jengkel muncul -> Ucapkan "Namo Amitabha" dengan hembusan perlahan agar panas hati mereda.',
+    },
+    delusion: {
+      label: 'Linglung / Layar',
+      release: 'Saat autopilot muncul -> Letakkan gangguan dan ucapkan "Namo Amitabha" untuk kembali ke kejernihan.',
+    },
+    pride: {
+      label: 'Gengsi / Ego',
+      release: 'Saat membandingkan diri -> Lembutkan dada dengan "Namo Amitabha" dan lepaskan perhitungan ego.',
+    },
+    doubt: {
+      label: 'Keraguan',
+      release: 'Saat ragu muncul -> Hentikan keraguan dan mantapkan langkah dengan "Namo Amitabha".',
+    },
+    anxiety: {
+      label: 'Kecemasan',
+      release: 'Saat cemas berputar -> Lepaskan pikiran masa lalu dan depan dengan satu ucapan "Namo Amitabha".',
+    },
+  },
+};
+
+/**
+ * Resolves a 7-Day Still-Mind distraction button label and release cue across all 16 locales.
+ */
+export function localizeDistractionTag(
+  tag: DistractionMeta,
+  language?: string
+): { label: string; release: string } {
+  const loc = resolveStillMindLocale(language);
+  if (loc === 'zh-Hant') {
+    return {
+      label: toZhHantStillMindText(tag.zh),
+      release: toZhHantStillMindText(tag.releaseZh),
+    };
+  }
+  if (loc === 'zh') return { label: tag.zh, release: tag.releaseZh };
+  if (loc === 'es') return { label: tag.es, release: tag.releaseEs };
+  if (loc === 'en') return { label: tag.en, release: tag.releaseEn };
+  return DISTRACTION_TAG_I18N[loc]?.[tag.id] ?? { label: tag.en, release: tag.releaseEn };
 }
