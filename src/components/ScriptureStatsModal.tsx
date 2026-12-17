@@ -114,9 +114,14 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
     };
   }, [visible]);
 
-  const isHant = language === 'zh-Hant';
-  const isZh = language === 'zh' || isHant;
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
+  const liturgyTabKey = isHant ? 'zh-Hant' : isZh ? 'zh' : langLower.split('-')[0];
+  const liturgyTabLabel = Object.prototype.hasOwnProperty.call(LITURGY_VOWS_TAB_LABELS, liturgyTabKey)
+    ? LITURGY_VOWS_TAB_LABELS[liturgyTabKey as Language]
+    : LITURGY_VOWS_TAB_LABELS.en;
   const thresholdPct = Math.round(SCRIPTURE_COMPLETION_THRESHOLD * 100);
 
   const summary = useMemo(
@@ -240,7 +245,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
               },
               {
                 id: 'liturgy' as const,
-                label: `${LITURGY_VOWS_TAB_LABELS[language] || LITURGY_VOWS_TAB_LABELS.en} (${vows.length})`,
+                label: `${liturgyTabLabel} (${vows.length})`,
               },
             ]).map((pt) => {
               const active = panelTab === pt.id;

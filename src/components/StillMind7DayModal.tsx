@@ -44,9 +44,10 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
   } = useApp();
 
   const insets = useSafeAreaInsets();
-  const isHant = language === 'zh-Hant';
-  const isZh = isChineseLanguage(language);
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isChineseLanguage(language) || isHant;
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const [selectedDay, setSelectedDay] = useState<number>(stillMindProgress.currentDay || 1);
   const [sitMinutes, setSitMinutes] = useState<5 | 10 | 15>(5);
   const [secondsLeft, setSecondsLeft] = useState(300);
@@ -97,7 +98,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
       sitEndAtRef.current = Date.now() + sitMinutes * 60 * 1000;
     }
     const tick = () => {
-      if (sitEndAtRef.current === null) return;
+      if (!isMountedRef.current || sitEndAtRef.current === null) return;
       const nextLeft = Math.max(0, Math.ceil((sitEndAtRef.current - Date.now()) / 1000));
       setSecondsLeft(nextLeft);
     };
@@ -112,7 +113,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
     sitEndAtRef.current = null;
     setIsSitting(false);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    void completeStillMindPractice(sitMinutes);
+    void completeStillMindPractice(sitMinutes).catch(() => {});
   }, [visible, isSitting, secondsLeft, sitMinutes, completeStillMindPractice]);
 
   const curriculumDay = useMemo(
@@ -293,7 +294,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                     ]}
                     onPress={() => {
                       Haptics.selectionAsync().catch(() => {});
-                      void updateStillMindAnchor(a.id);
+                      void updateStillMindAnchor(a.id).catch(() => {});
                     }}
                   >
                     <Text
@@ -333,7 +334,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                       ? '"Namo Amitabha" — un solo pensamiento sereno reemplaza la distracción.'
                       : tx(language, "\"Namo Amitabha\" — one clear anchor dissolves stray noise.")
                   );
-                  void logStillMindChant();
+                  void logStillMindChant().catch(() => {});
                 }}
               >
                 <Text style={[styles.chantBtnTitle, { color: colors.primary }]}>

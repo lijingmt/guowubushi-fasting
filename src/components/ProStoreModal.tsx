@@ -56,9 +56,10 @@ export const ProStoreModal: React.FC = () => {
   } = useApp();
 
   const insets = useSafeAreaInsets();
-  const isZh = isChineseLanguage(language);
-  const isHant = language === 'zh-Hant';
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isChineseLanguage(language) || isHant;
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const [activeTierTab, setActiveTierTab] = useState<PaidTier>('pro');
   const [selectedPlanId, setSelectedPlanId] = useState<string>(PRO_YEARLY_ID);
   const actionBusyRef = useRef(false);
@@ -83,7 +84,9 @@ export const ProStoreModal: React.FC = () => {
     const live = findProduct(id);
     if (live?.displayPrice) return live.displayPrice;
     const fb =
-      ALL_SUBSCRIPTION_FALLBACKS[id] ||
+      (Object.prototype.hasOwnProperty.call(ALL_SUBSCRIPTION_FALLBACKS, id)
+        ? ALL_SUBSCRIPTION_FALLBACKS[id]
+        : undefined) ||
       TEA_TIP_FALLBACKS.find((t) => t.id === id);
     if (!fb) return '--';
     return isZh ? fb.fallbackPriceZh : tx(language, fb.fallbackPriceEn);
@@ -96,7 +99,9 @@ export const ProStoreModal: React.FC = () => {
   const currentFallbacks =
     activeTierTab === 'lite' ? LITE_PRODUCT_FALLBACKS : PRO_PRODUCT_FALLBACKS;
   const selectedFallback =
-    ALL_SUBSCRIPTION_FALLBACKS[selectedPlanId] ||
+    (Object.prototype.hasOwnProperty.call(ALL_SUBSCRIPTION_FALLBACKS, selectedPlanId)
+      ? ALL_SUBSCRIPTION_FALLBACKS[selectedPlanId]
+      : undefined) ||
     PRO_PRODUCT_FALLBACKS[PRO_YEARLY_ID];
   const selectedLive = findProduct(selectedPlanId);
   const selectedHasTrial =
@@ -105,7 +110,9 @@ export const ProStoreModal: React.FC = () => {
   const getMonthlyEquivalentText = (planId: string) => {
     if (planId !== LITE_YEARLY_ID && planId !== PRO_YEARLY_ID) return null;
     const live = findProduct(planId);
-    const fb = ALL_SUBSCRIPTION_FALLBACKS[planId];
+    const fb = Object.prototype.hasOwnProperty.call(ALL_SUBSCRIPTION_FALLBACKS, planId)
+      ? ALL_SUBSCRIPTION_FALLBACKS[planId]
+      : undefined;
     const fallbackNum = fb ? (isZh ? 198 : 29.99) : 0;
     const rawNum =
       typeof live?.price === 'number' && Number.isFinite(live.price) && live.price > 0
@@ -347,7 +354,7 @@ export const ProStoreModal: React.FC = () => {
                         (() => {
                           const dt = new Date(proState.expiresAtMs);
                           if (!Number.isFinite(dt.getTime())) return null;
-                          const loc = language === 'zh' ? 'zh-CN' : language === 'zh-Hant' ? 'zh-TW' : language;
+                          const loc = isHant ? 'zh-TW' : isZh ? 'zh-CN' : language;
                           const formatted = dt.toLocaleDateString(loc);
                           return (
                             <Text style={[styles.activeMeta, { color: colors.textSecondary }]}>

@@ -17033,6 +17033,49 @@ async function main() {
     );
   });
 
+  await runSection('315. Sprint 223 — HungerRescue Audio Channel Symmetry + ProStore/ScriptureStats Prototype-Safe Maps + StillMind Catch & Mount Guards', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const hungerSrc = fs.readFileSync(path.join(repoRoot, 'src/components/HungerRescueModal.tsx'), 'utf8');
+    assert.ok(
+      hungerSrc.includes("langLower.startsWith('zh-tw')") &&
+        /if\s*\(audioGenRef\.current\s*!==\s*myGen\s*\|\|\s*!isMountedRef\.current\)[\s\S]*releaseAudioChannel\('hunger_rescue'\)/.test(
+          hungerSrc
+        ) &&
+        /setInterval\(\(\) => \{\s*if\s*\(!isMountedRef\.current\)/.test(hungerSrc) &&
+        /toggleRainSound[\s\S]*Audio\.Sound\.createAsync[\s\S]*releaseAudioChannel\('hunger_rescue'\)/.test(hungerSrc),
+      'HungerRescueModal.tsx missing regional zh-TW, post-unmount hunger_rescue channel release, or interval mount guard'
+    );
+
+    const proSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ProStoreModal.tsx'), 'utf8');
+    assert.ok(
+      proSrc.includes("langLower.startsWith('zh-tw')") &&
+        proSrc.includes("const loc = isHant ? 'zh-TW' : isZh ? 'zh-CN' : language;") &&
+        proSrc.includes('Object.prototype.hasOwnProperty.call(ALL_SUBSCRIPTION_FALLBACKS, id)') &&
+        proSrc.includes('Object.prototype.hasOwnProperty.call(ALL_SUBSCRIPTION_FALLBACKS, selectedPlanId)') &&
+        proSrc.includes('Object.prototype.hasOwnProperty.call(ALL_SUBSCRIPTION_FALLBACKS, planId)'),
+      'ProStoreModal.tsx missing regional zh-TW or prototype-safe ALL_SUBSCRIPTION_FALLBACKS guards'
+    );
+
+    const statsSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ScriptureStatsModal.tsx'), 'utf8');
+    assert.ok(
+      statsSrc.includes("langLower.startsWith('zh-tw')") &&
+        statsSrc.includes('Object.prototype.hasOwnProperty.call(LITURGY_VOWS_TAB_LABELS, liturgyTabKey)') &&
+        statsSrc.includes('liturgyTabLabel'),
+      'ScriptureStatsModal.tsx missing regional zh-TW or prototype-safe LITURGY_VOWS_TAB_LABELS lookup'
+    );
+
+    const stillSrc = fs.readFileSync(path.join(repoRoot, 'src/components/StillMind7DayModal.tsx'), 'utf8');
+    assert.ok(
+      stillSrc.includes("langLower.startsWith('zh-tw')") &&
+        stillSrc.includes('if (!isMountedRef.current || sitEndAtRef.current === null) return;') &&
+        stillSrc.includes('completeStillMindPractice(sitMinutes).catch(() => {})') &&
+        stillSrc.includes('updateStillMindAnchor(a.id).catch(() => {})') &&
+        stillSrc.includes('logStillMindChant().catch(() => {})'),
+      'StillMind7DayModal.tsx missing regional zh-TW, interval mount guard, or async catch guards'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

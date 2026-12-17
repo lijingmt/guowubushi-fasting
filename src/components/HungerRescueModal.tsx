@@ -52,9 +52,10 @@ function getBreathPhase(secInCycle: number, isZh: boolean, isHant: boolean, lang
 export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, onClose }) => {
   const { language, addWater, recordHungerRescue, recordCravingEvent, hungerRescueCount, addPractice, isBillingEnabled, openProStore } = useApp();
   const insets = useSafeAreaInsets();
-  const isZh = isChineseLanguage(language);
-  const isHant = language === 'zh-Hant';
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isChineseLanguage(language) || isHant;
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
 
   const [rescueMode, setRescueMode] = useState<'zen2m' | 'wave15m'>('zen2m');
   const activeTotalSeconds = rescueMode === 'zen2m' ? ZEN_RESCUE_SECONDS : DEEP_RESCUE_SECONDS;
@@ -135,11 +136,28 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
       const myGen = ++audioGenRef.current;
       void (async () => {
         if (!(await claimAudioChannel('hunger_rescue'))) return;
-        if (audioGenRef.current !== myGen) return;
-        await startScripturePlayback('qingjing_jing', 0.35, undefined, {
-          mokugyoTempo: 'off',
-          language: languageRef.current,
-        });
+        if (audioGenRef.current !== myGen || !isMountedRef.current) {
+          if (!isMountedRef.current || !rainSoundRef.current) {
+            releaseAudioChannel('hunger_rescue');
+          }
+          return;
+        }
+        try {
+          await startScripturePlayback('qingjing_jing', 0.35, undefined, {
+            mokugyoTempo: 'off',
+            language: languageRef.current,
+          });
+          if (audioGenRef.current !== myGen || !isMountedRef.current) {
+            await stopScripturePlayback().catch(() => {});
+            if (!isMountedRef.current || !rainSoundRef.current) {
+              releaseAudioChannel('hunger_rescue');
+            }
+          }
+        } catch {
+          if (!isMountedRef.current || !rainSoundRef.current) {
+            releaseAudioChannel('hunger_rescue');
+          }
+        }
       })();
     } else {
       void stopScripturePlayback();
@@ -149,6 +167,10 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
     }
 
     const timer = setInterval(() => {
+      if (!isMountedRef.current) {
+        clearInterval(timer);
+        return;
+      }
       const nextRem = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
       setSecondsLeft(nextRem);
       if (nextRem <= 0) {
@@ -209,7 +231,12 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
       }
       const myGen = ++audioGenRef.current;
       if (!(await claimAudioChannel('hunger_rescue'))) return;
-      if (audioGenRef.current !== myGen) return;
+      if (audioGenRef.current !== myGen || !isMountedRef.current) {
+        if (!isMountedRef.current || (rescueMode !== 'zen2m' && !rainSoundRef.current)) {
+          releaseAudioChannel('hunger_rescue');
+        }
+        return;
+      }
       await Audio.setAudioModeAsync({ playsInSilentModeIOS: true });
       const { sound } = await Audio.Sound.createAsync(
         require('../../assets/sounds/rain.mp3'),
@@ -218,6 +245,9 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
       if (audioGenRef.current !== myGen || !isMountedRef.current) {
         await sound.stopAsync().catch(() => {});
         await sound.unloadAsync().catch(() => {});
+        if (!isMountedRef.current || (rescueMode !== 'zen2m' && !rainSoundRef.current)) {
+          releaseAudioChannel('hunger_rescue');
+        }
         return;
       }
       rainSoundRef.current = sound;
