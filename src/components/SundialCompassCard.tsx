@@ -536,6 +536,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
         onRequestClose={() => setShowTierModal(false)}
       >
         <View
+          accessibilityViewIsModal
           style={[
             styles.modalOverlay,
             {
@@ -921,6 +922,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
         onRequestClose={() => setShowStageModal(false)}
       >
         <View
+          accessibilityViewIsModal
           style={[
             styles.modalOverlay,
             {

@@ -187,6 +187,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = React.mem
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="fade" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={onClose}>
       <View
+        accessibilityViewIsModal
         style={[
           styles.overlay,
           {

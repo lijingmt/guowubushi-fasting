@@ -513,6 +513,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = React.m
   return (
     <Modal visible={visible} animationType="slide" statusBarTranslucent supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={onClose}>
       <View
+        accessibilityViewIsModal
         style={[
           styles.container,
           {

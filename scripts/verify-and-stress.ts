@@ -27500,6 +27500,49 @@ async function main() {
     }
   );
 
+  // 578. Component Modals Batch 2 & 100% Component Modal accessibilityViewIsModal Invariant
+  await runSection(
+    '578. Component Modals Batch 2 & 100% Component Modal accessibilityViewIsModal Invariant',
+    async () => {
+      const walkTsx = (dir: string): string[] => {
+        const out: string[] = [];
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) out.push(...walkTsx(full));
+          else if (full.endsWith('.tsx')) out.push(full);
+        }
+        return out;
+      };
+      const stripComments = (src: string): string =>
+        src
+          .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+          .replace(/\/\/[^\n]*/g, (m) => ' '.repeat(m.length));
+
+      let totalComponentModals = 0;
+      for (const absPath of walkTsx(path.join(process.cwd(), 'src/components'))) {
+        const rel = path.relative(process.cwd(), absPath);
+        const clean = stripComments(fs.readFileSync(absPath, 'utf8'));
+        const modalBlocks = clean.match(/<Modal\b[\s\S]*?<\/Modal>/g) ?? [];
+        for (let idx = 0; idx < modalBlocks.length; idx++) {
+          totalComponentModals++;
+          assert.ok(
+            modalBlocks[idx].includes('accessibilityViewIsModal'),
+            `${rel} Modal #${idx + 1} missing accessibilityViewIsModal focus trap`
+          );
+        }
+      }
+      assert.ok(
+        totalComponentModals >= 25,
+        `Expected >= 25 component <Modal> blocks checked, got ${totalComponentModals}`
+      );
+      const welcomeSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/WelcomeScreen.tsx'), 'utf8');
+      assert.ok(
+        welcomeSrc.includes('accessibilityViewIsModal'),
+        'WelcomeScreen overlay missing accessibilityViewIsModal'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
