@@ -24020,6 +24020,38 @@ async function main() {
     }
   );
 
+  await runSection(
+    '475. Sprint 383 — MealSatiety & MealsScreen Traditional Chinese (zh-Hant) Parity',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const mealsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MealsScreen.tsx'), 'utf8');
+      const {
+        SATIETY_MEAL_PRESETS,
+        getDailySatietySummary,
+        toZhHantMealSatietyText,
+      } = require('../src/utils/mealSatiety');
+
+      const lowSum = getDailySatietySummary([{ calories: 300, proteinGrams: 15, satietyScore: 60 }], 70);
+      const highSum = getDailySatietySummary([{ calories: 800, proteinGrams: 80, satietyScore: 92 }], 70);
+      const allHant = [
+        ...SATIETY_MEAL_PRESETS.map((p: any) => `${p.nameZh} ${p.tipZh}`),
+        lowSum.messageZh,
+        highSum.messageZh,
+      ]
+        .map((s) => toZhHantMealSatietyText(s))
+        .join(' ');
+
+      assert.ok(allHant.includes('鮮蝦蕎麥麵配綠葉菜') && allHant.includes('復食') && allHant.includes('封齋後'));
+      assert.ok(
+        !/[与东亚优会兰养减双叶后复开弹录斋断时极构气汤温稳笋粮纤约级组经结维绿肠腊腻芦荞药虾补记评负质轻达过适选铁长间顾飙饮饱饿馋骤鱼鲈鲜鸡麦齐面]/.test(
+          allHant
+        ),
+        'Simplified leak found in MealSatiety zh-Hant output'
+      );
+      assert.ok(mealsSrc.includes('const zhSatiety = (s: string) => (isHant ? toZhHantMealSatietyText(s) : s);'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -323,3 +323,29 @@ export function getDailySatietySummary(
         : `Excelente equilibrio Grado ${grade} para una noche de ayuno tranquila.`,
   };
 }
+
+const MEAL_SATIETY_HANT_CHAR_MAP: Record<string, string> = {
+  '与': '與', '东': '東', '亚': '亞', '优': '優', '会': '會', '兰': '蘭', '养': '養', '减': '減',
+  '双': '雙', '叶': '葉', '后': '後', '复': '復', '开': '開', '弹': '彈', '录': '錄', '斋': '齋', '断': '斷', '时': '時',
+  '极': '極', '构': '構', '气': '氣', '汤': '湯', '温': '溫', '稳': '穩', '笋': '筍', '粮': '糧',
+  '纤': '纖', '约': '約', '级': '級', '组': '組', '经': '經', '结': '結', '维': '維', '绿': '綠',
+  '肠': '腸', '腊': '臘', '腻': '膩', '芦': '蘆', '荞': '蕎', '药': '藥', '虾': '蝦', '补': '補',
+  '记': '記', '评': '評', '负': '負', '质': '質', '轻': '輕', '达': '達', '过': '過', '适': '適',
+  '选': '選', '铁': '鐵', '长': '長', '间': '間', '顾': '顧', '飙': '飆', '饮': '飲', '饱': '飽',
+  '饿': '餓', '馋': '饞', '骤': '驟', '鱼': '魚', '鲈': '鱸', '鲜': '鮮', '鸡': '雞', '麦': '麥',
+  '齐': '齊',
+};
+
+/**
+ * Converts Meal Satiety presets and daily summary Simplified Chinese copy to
+ * Traditional Chinese, converting noodle culinary 面 (`荞麦面 -> 蕎麥麵`) safely.
+ */
+export function toZhHantMealSatietyText(input: string): string {
+  if (!input) return input;
+  const text = input.includes('荞麦面') ? input.split('荞麦面').join('蕎麥麵') : input;
+  let out = '';
+  for (const ch of text) {
+    out += MEAL_SATIETY_HANT_CHAR_MAP[ch] ?? ch;
+  }
+  return out;
+}

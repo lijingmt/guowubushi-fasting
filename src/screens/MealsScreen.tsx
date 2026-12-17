@@ -28,6 +28,7 @@ import {
   SATIETY_MEAL_PRESETS,
   computeMealSatietyScore,
   getDailySatietySummary,
+  toZhHantMealSatietyText,
   type MealPresetCategory,
   type SatietyMealPreset,
 } from '../utils/mealSatiety';
@@ -81,6 +82,7 @@ export const MealsScreen: React.FC = () => {
       langLower.startsWith('zh-mo'));
   const isEs = langLower === 'es' || langLower.startsWith('es-');
   const zhText = (s: string) => (isHant ? toZhHantFastingRhythmText(s) : s);
+  const zhSatiety = (s: string) => (isHant ? toZhHantMealSatietyText(s) : s);
   const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#2D6A4F';
   const insets = useSafeAreaInsets();
   const [showAddModal, setShowAddModal] = useState(false);
@@ -489,7 +491,7 @@ export const MealsScreen: React.FC = () => {
     try {
       const now = new Date();
       const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-      const name = isZh ? preset.nameZh : isEs ? preset.nameEs : tx(language, preset.nameEn);
+      const name = isZh ? zhSatiety(preset.nameZh) : isEs ? preset.nameEs : tx(language, preset.nameEn);
       const score = computeMealSatietyScore({
         proteinGrams: preset.proteinGrams,
         calories: preset.calories,
@@ -502,7 +504,7 @@ export const MealsScreen: React.FC = () => {
         proteinGrams: preset.proteinGrams,
         satietyScore: score,
         type: preset.mealType,
-        notes: isZh ? preset.tipZh : isEs ? preset.tipEs : tx(language, preset.tipEn),
+        notes: isZh ? zhSatiety(preset.tipZh) : isEs ? preset.tipEs : tx(language, preset.tipEn),
         qualityTags: preset.qualityTags,
       });
     } catch {
@@ -1111,7 +1113,7 @@ export const MealsScreen: React.FC = () => {
             />
           </View>
           <Text style={{ fontSize: 11.5, color: colors.textSecondary, marginTop: 6 }}>
-            {isZh ? satietySummary.messageZh : isEs ? satietySummary.messageEs : tx(language, satietySummary.messageEn)}
+            {isZh ? zhSatiety(satietySummary.messageZh) : isEs ? satietySummary.messageEs : tx(language, satietySummary.messageEn)}
           </Text>
         </View>
       </Card>
@@ -1207,7 +1209,7 @@ export const MealsScreen: React.FC = () => {
               <TouchableOpacity
                 key={preset.id}
                 accessibilityRole="button"
-                accessibilityLabel={isZh ? preset.nameZh : isEs ? preset.nameEs : tx(language, preset.nameEn)}
+                accessibilityLabel={isZh ? zhSatiety(preset.nameZh) : isEs ? preset.nameEs : tx(language, preset.nameEn)}
                 onPress={() => void handleQuickPresetAdd(preset)}
                 style={{
                   width: 152,
@@ -1219,13 +1221,13 @@ export const MealsScreen: React.FC = () => {
                 }}
               >
                 <Text style={{ fontSize: 13, fontWeight: '800', color: colors.text }} numberOfLines={1}>
-                  {preset.icon} {isZh ? preset.nameZh : isEs ? preset.nameEs : tx(language, preset.nameEn)}
+                  {preset.icon} {isZh ? zhSatiety(preset.nameZh) : isEs ? preset.nameEs : tx(language, preset.nameEn)}
                 </Text>
                 <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primary, marginTop: 4 }}>
                   {preset.calories} kcal · {preset.proteinGrams}g {isZh ? '蛋白' : 'pro'}
                 </Text>
                 <Text style={{ fontSize: 10, color: colors.textSecondary, marginTop: 3 }} numberOfLines={2}>
-                  {isZh ? preset.tipZh : isEs ? preset.tipEs : tx(language, preset.tipEn)}
+                  {isZh ? zhSatiety(preset.tipZh) : isEs ? preset.tipEs : tx(language, preset.tipEn)}
                 </Text>
               </TouchableOpacity>
             ))}
