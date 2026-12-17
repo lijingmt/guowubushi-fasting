@@ -23,6 +23,7 @@ import {
   computeAthleteCampStreak,
   computeAthleteCountdown,
   getAthletePhaseMeta,
+  toZhHantAthleteRhythmText,
 } from '../utils/athleteRhythm';
 import { isVitalityResetAllowed } from '../utils/vitalityReset';
 import * as Haptics from 'expo-haptics';
@@ -679,6 +680,7 @@ export const HomeScreen: React.FC = () => {
         const campCheckedToday = Boolean(settings.athleteCampCheckIns?.[todayStr]);
         const maleAllowed = isVitalityResetAllowed(settings.vitalityProfile);
         const activeMeta = getAthletePhaseMeta(settings.athleteDayPhase);
+        const zhAthlete = (s: string) => (isHant ? toZhHantAthleteRhythmText(s) : s);
 
         return (
           <View
@@ -696,14 +698,14 @@ export const HomeScreen: React.FC = () => {
                 {isHant ? '🏆 職業運動員 · 封訓專業模式' : isZh ? '🏆 职业运动员 · 封训专业模式' : isEs ? '🏆 Modo Atleta Pro' : tx(language, "🏆 Pro Athlete · Fight Camp")}
               </Text>
               <Text style={{ flexShrink: 1, fontSize: fs(11), fontWeight: '700', color: colors.warning }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
-                {isZh ? campCountdown.badgeZh : isEs ? campCountdown.badgeEs : tx(language, campCountdown.badgeEn)}
+                {isZh ? zhAthlete(campCountdown.badgeZh) : isEs ? campCountdown.badgeEs : tx(language, campCountdown.badgeEn)}
               </Text>
             </View>
 
             <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(6) }}>
               {ATHLETE_PHASE_CATALOG.map((p) => {
                 const active = (settings.athleteDayPhase || 'training') === p.id;
-                const phaseLabel = isZh ? p.shortZh : isEs ? p.shortEs : tx(language, p.shortEn);
+                const phaseLabel = isZh ? zhAthlete(p.shortZh) : isEs ? p.shortEs : tx(language, p.shortEn);
                 return (
                   <TouchableOpacity
                     key={p.id}
@@ -809,10 +811,10 @@ export const HomeScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text, lineHeight: fs(16) }}>
-                🛡️ {isZh ? campCountdown.restraintRuleZh : isEs ? campCountdown.restraintRuleEs : tx(language, campCountdown.restraintRuleEn)}
+                🛡️ {isZh ? zhAthlete(campCountdown.restraintRuleZh) : isEs ? campCountdown.restraintRuleEs : tx(language, campCountdown.restraintRuleEn)}
               </Text>
               <Text style={{ fontSize: fs(11), color: colors.textSecondary, lineHeight: fs(15) }}>
-                {isZh ? activeMeta.fuelingZh : isEs ? activeMeta.fuelingEs : tx(language, activeMeta.fuelingEn)}
+                {isZh ? zhAthlete(activeMeta.fuelingZh) : isEs ? activeMeta.fuelingEs : tx(language, activeMeta.fuelingEn)}
               </Text>
             </View>
 

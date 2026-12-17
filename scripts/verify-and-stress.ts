@@ -24156,6 +24156,61 @@ async function main() {
     }
   );
 
+  // 479. AthleteRhythm & HomeScreen zh-Hant parity
+  await runSection(
+    '479. AthleteRhythm & HomeScreen zh-Hant parity (strict Traditional Chinese conversion + HomeScreen camp wiring)',
+    async () => {
+      const {
+        ATHLETE_PHASE_CATALOG,
+        computeAthleteCountdown,
+        toZhHantAthleteRhythmText,
+      } = require('../src/utils/athleteRhythm');
+      const homeSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/HomeScreen.tsx'), 'utf8');
+
+      const sampleDates = [
+        undefined,
+        '2026-12-17',
+        '2026-12-18',
+        '2026-12-20',
+        '2026-12-24',
+        '2026-12-31',
+        '2027-01-16',
+        '2026-12-10',
+      ];
+      const allHant = [
+        ...ATHLETE_PHASE_CATALOG.flatMap((p: any) => [
+          p.shortZh,
+          p.titleZh,
+          p.fastingRuleZh,
+          p.fuelingZh,
+          p.breathRuleZh,
+        ]),
+        ...sampleDates.flatMap((d) => {
+          const c = computeAthleteCountdown(d, '2026-12-17');
+          return [c.badgeZh, c.restraintRuleZh, c.maleAssistZh];
+        }),
+      ]
+        .map((s) => toZhHantAthleteRhythmText(s))
+        .join(' ');
+
+      assert.ok(allHant.includes('鬥志') && allHant.includes('神經系統') && !allHant.includes('神經營'));
+      assert.ok(allHant.includes('電解質') && allHant.includes('點右側設定倒計時'));
+      assert.ok(allHant.includes('直接上場') && allHant.includes('漸進專注力'));
+      assert.ok(allHant.includes('重訓週期') && allHant.includes('賽前禁慾'));
+      assert.ok(
+        !/[万与严专为仅体余储兴养军冲净准减侧动区发后启块备复奋导将尽巅干应开张强恒战护损斗无时昼气温满灵点炼热残渐电础离积稳竞紧纵练经统维欲肠肾胜周节虑补规计让训议设谓谢质赛转输进远连选释钟钠钾锁锐镁长间随静顶饥饱饿黄场]/.test(
+          allHant
+        ),
+        'Simplified leak found in AthleteRhythm zh-Hant output'
+      );
+      assert.ok(homeSrc.includes('const zhAthlete = (s: string) => (isHant ? toZhHantAthleteRhythmText(s) : s);'));
+      assert.ok(homeSrc.includes('zhAthlete(campCountdown.badgeZh)'));
+      assert.ok(homeSrc.includes('zhAthlete(p.shortZh)'));
+      assert.ok(homeSrc.includes('zhAthlete(campCountdown.restraintRuleZh)'));
+      assert.ok(homeSrc.includes('zhAthlete(activeMeta.fuelingZh)'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
