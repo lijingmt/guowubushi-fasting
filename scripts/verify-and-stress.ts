@@ -31013,6 +31013,87 @@ async function main() {
     }
   );
 
+  // ── 644. Global 100% React Event-Listener Cleanup (.remove()), Android-Safe FileSystem.moveAsync Pre-Delete & Scripture Service Timer Guards ──
+  await runSection(
+    '644. Global 100% React Event-Listener Cleanup (.remove()), Android-Safe FileSystem.moveAsync Pre-Delete & Scripture Service Timer Guards',
+    async () => {
+      const root = process.cwd();
+      const walkTs = (dir: string, acc: string[] = []): string[] => {
+        if (!fs.existsSync(dir)) return acc;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walkTs(full, acc);
+          else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) acc.push(full);
+        }
+        return acc;
+      };
+
+      // 1. meditationScriptureAudio.ts module-level timer clear-before-overwrite guards
+      const scriptureLines = fs
+        .readFileSync(path.join(root, 'src/services/meditationScriptureAudio.ts'), 'utf8')
+        .split('\n');
+      let sleepSetCount = 0;
+      let rampSetCount = 0;
+      for (let i = 0; i < scriptureLines.length; i++) {
+        if (scriptureLines[i].includes('sleepCheckInterval = setInterval(')) {
+          sleepSetCount++;
+          const prev4 = scriptureLines.slice(Math.max(0, i - 4), i).join('\n');
+          assert.ok(
+            prev4.includes('clearSleepTimerIntervalOnly()'),
+            `meditationScriptureAudio.ts:${i + 1} sleepCheckInterval = setInterval missing clearSleepTimerIntervalOnly()`
+          );
+        }
+        if (scriptureLines[i].includes('voiceRampInterval = setInterval(')) {
+          rampSetCount++;
+          const prev5 = scriptureLines.slice(Math.max(0, i - 5), i).join('\n');
+          assert.ok(
+            prev5.includes('clearInterval(voiceRampInterval)'),
+            `meditationScriptureAudio.ts:${i + 1} voiceRampInterval = setInterval missing clearInterval(voiceRampInterval)`
+          );
+        }
+      }
+      assert.ok(sleepSetCount >= 1, 'Expected >= 1 sleepCheckInterval = setInterval in meditationScriptureAudio.ts');
+      assert.ok(rampSetCount >= 1, 'Expected >= 1 voiceRampInterval = setInterval in meditationScriptureAudio.ts');
+
+      // 2. React event-listener cleanup (.remove()) across UI/hooks/context layers
+      const listenerRe = /(AppState\.addEventListener|BackHandler\.addEventListener|Keyboard\.addEventListener|Linking\.addEventListener|Notifications\.addNotification\w*Listener)\s*\(/;
+      let listenerCount = 0;
+      for (const subDir of ['src/components', 'src/screens', 'src/hooks', 'src/context']) {
+        for (const filePath of walkTs(path.join(root, subDir))) {
+          const rel = path.relative(root, filePath);
+          const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+          for (let i = 0; i < lines.length; i++) {
+            if (!listenerRe.test(lines[i])) continue;
+            listenerCount++;
+            const next30 = lines.slice(i, Math.min(lines.length, i + 31)).join('\n');
+            assert.ok(
+              next30.includes('.remove()'),
+              `${rel}:${i + 1} event listener missing .remove() cleanup within 30 lines`
+            );
+          }
+        }
+      }
+      assert.ok(listenerCount >= 7, `Expected >= 7 React/native event listeners audited, got ${listenerCount}`);
+
+      // 3. Android-safe FileSystem.moveAsync pre-delete invariant across src/services
+      let moveCount = 0;
+      for (const filePath of walkTs(path.join(root, 'src/services'))) {
+        const rel = path.relative(root, filePath);
+        const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          if (!lines[i].includes('FileSystem.moveAsync(')) continue;
+          moveCount++;
+          const prev8 = lines.slice(Math.max(0, i - 8), i).join('\n');
+          assert.ok(
+            prev8.includes('FileSystem.deleteAsync('),
+            `${rel}:${i + 1} FileSystem.moveAsync missing pre-delete FileSystem.deleteAsync() within 8 preceding lines`
+          );
+        }
+      }
+      assert.ok(moveCount >= 8, `Expected >= 8 FileSystem.moveAsync calls audited in src/services, got ${moveCount}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

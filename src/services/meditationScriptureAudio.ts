@@ -294,6 +294,7 @@ export function setScriptureSleepTimer(mode: ScriptureSleepTimerId): void {
 
   sleepDeadlineMs = Date.now() + durationMs;
   emitSleepTimerState();
+  clearSleepTimerIntervalOnly();
   sleepCheckInterval = setInterval(() => {
     if (!sleepDeadlineMs || sleepTimerMode === 'off' || sleepTimerMode === 'end_of_pass') {
       clearSleepTimerIntervalOnly();
@@ -1049,6 +1050,10 @@ export async function setScriptureDuckedForVoice(ducked: boolean): Promise<void>
 
     let step = 0;
 
+    if (voiceRampInterval) {
+      clearInterval(voiceRampInterval);
+      voiceRampInterval = null;
+    }
     voiceRampInterval = setInterval(() => {
       if (pausedForVoice || duckedForVoice || resumeSeq !== scripturePlaybackSeq || isMeditationAudioPreempted()) {
         clearVoiceTimers();
