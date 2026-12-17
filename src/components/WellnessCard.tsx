@@ -22,11 +22,11 @@ export const WellnessCard: React.FC = React.memo(() => {
   const clampRating = (v: unknown, fallback: number): number =>
     typeof v === 'number' && Number.isFinite(v) ? Math.max(1, Math.min(5, Math.round(v))) : fallback;
   const formatWaistDisplay = (waistCm?: number) => {
-    if (typeof waistCm !== 'number' || !Number.isFinite(waistCm)) return '';
+    if (typeof waistCm !== 'number' || !Number.isFinite(waistCm) || waistCm <= 0 || waistCm > 300) return '';
     return useInches ? `${(waistCm / 2.54).toFixed(1)} in` : `${waistCm.toFixed(1)} cm`;
   };
   const formatWaistInput = (waistCm?: number) => {
-    if (typeof waistCm !== 'number' || !Number.isFinite(waistCm)) return '';
+    if (typeof waistCm !== 'number' || !Number.isFinite(waistCm) || waistCm <= 0 || waistCm > 300) return '';
     return useInches ? (waistCm / 2.54).toFixed(1) : String(waistCm);
   };
 

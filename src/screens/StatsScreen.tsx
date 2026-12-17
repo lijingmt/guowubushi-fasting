@@ -1339,7 +1339,10 @@ export const StatsScreen: React.FC = React.memo(() => {
                     {
                       data: wellnessSummary.waistSeries
                         .slice(-7)
-                        .map((w) => (useInches ? Number((w.waistCm / 2.54).toFixed(1)) : w.waistCm)),
+                        .map((w) => {
+                          const safeCm = Number.isFinite(w.waistCm) && w.waistCm > 0 ? w.waistCm : 0;
+                          return useInches ? Number((safeCm / 2.54).toFixed(1)) : safeCm;
+                        }),
                     },
                   ],
                 }}
