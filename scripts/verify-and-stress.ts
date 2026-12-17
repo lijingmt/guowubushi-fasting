@@ -30286,6 +30286,46 @@ async function main() {
     }
   );
 
+  // 628. Global 100% iOS & watchOS SwiftUI .lineLimit(1) -> .minimumScaleFactor Scale-to-Fit Invariant
+  await runSection(
+    '628. Global 100% iOS & watchOS SwiftUI .lineLimit(1) -> .minimumScaleFactor Scale-to-Fit Invariant',
+    async () => {
+      const root = process.cwd();
+      const walkSwift = (dir: string, acc: string[] = []): string[] => {
+        if (!fs.existsSync(dir)) return acc;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          if (entry.name === 'build' || entry.name === 'Pods') continue;
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walkSwift(full, acc);
+          else if (entry.isFile() && entry.name.endsWith('.swift')) acc.push(full);
+        }
+        return acc;
+      };
+
+      const swiftUiFiles = walkSwift(path.join(root, 'ios')).filter((filePath) =>
+        fs.readFileSync(filePath, 'utf8').includes('import SwiftUI')
+      );
+      assert.ok(swiftUiFiles.length >= 8, `Expected >= 8 SwiftUI files under ios/, got ${swiftUiFiles.length}`);
+
+      let lineLimitCount = 0;
+      for (const filePath of swiftUiFiles) {
+        const rel = path.relative(root, filePath);
+        const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          if (!lines[i].includes('.lineLimit(1)')) continue;
+          lineLimitCount++;
+          const windowText = lines.slice(Math.max(0, i - 3), Math.min(lines.length, i + 4)).join('\n');
+          assert.ok(
+            windowText.includes('.minimumScaleFactor('),
+            `${rel}:${i + 1} .lineLimit(1) missing .minimumScaleFactor(...) within 3 lines`
+          );
+        }
+      }
+
+      assert.ok(lineLimitCount >= 30, `Expected >= 30 SwiftUI .lineLimit(1) labels across ios/, got ${lineLimitCount}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

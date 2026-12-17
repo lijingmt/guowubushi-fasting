@@ -75,6 +75,7 @@ struct GuowuFastingLiveActivity: Widget {
               .font(.caption.bold())
               .foregroundColor(goldBright)
               .lineLimit(1)
+              .minimumScaleFactor(0.75)
             Spacer()
             if playingNow, validRange {
               Text(timerInterval: startDate...endDate, countsDown: true)
@@ -102,6 +103,7 @@ struct GuowuFastingLiveActivity: Widget {
                   .font(.system(size: 12, weight: .regular))
                   .foregroundColor(inkSecondary)
                   .lineLimit(1)
+                  .minimumScaleFactor(0.75)
               }
             }
           }
@@ -134,11 +136,13 @@ struct GuowuFastingLiveActivity: Widget {
                   .font(.caption)
                   .foregroundColor(inkSecondary)
                   .lineLimit(1)
+                  .minimumScaleFactor(0.75)
               }
               Text(isZh ? context.state.stageTitleZh : context.state.stageTitleEn)
                 .font(.headline.bold())
                 .foregroundColor(inkPrimary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.75)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
@@ -206,6 +210,7 @@ struct GuowuFastingLiveActivity: Widget {
                 .font(.caption.bold())
                 .foregroundColor(goldTint)
                 .lineLimit(1)
+                .minimumScaleFactor(0.75)
             }
           } else {
             HStack(spacing: 4) {
@@ -215,6 +220,7 @@ struct GuowuFastingLiveActivity: Widget {
               Text(isZh ? context.state.shichenZh : context.state.shichenEn)
                 .font(.caption.bold())
                 .lineLimit(1)
+                .minimumScaleFactor(0.75)
             }
           }
         }
@@ -251,6 +257,7 @@ struct GuowuFastingLiveActivity: Widget {
                   .font(.caption)
                   .foregroundColor(inkSecondary)
                   .lineLimit(1)
+                  .minimumScaleFactor(0.75)
               }
               if playingNow, validRange {
                 ProgressView(timerInterval: startDate...endDate, countsDown: false) {
@@ -265,6 +272,7 @@ struct GuowuFastingLiveActivity: Widget {
                 Text(isZh ? context.state.stageTitleZh : context.state.stageTitleEn)
                   .font(.subheadline.bold())
                   .lineLimit(1)
+                  .minimumScaleFactor(0.75)
                 Spacer()
                 Text(
                   isMeditation

@@ -329,6 +329,7 @@ struct GuowuFastingWidgetView: View {
           Text(isZh ? (isFasting ? (isHant ? "過午修整中" : "过午修整中") : (isHant ? "早午進食窗" : "早午进食窗")) : (isFasting ? "NoonFast Active" : "Nourish Window"))
             .font(.headline)
             .lineLimit(1)
+            .minimumScaleFactor(0.75)
           Spacer()
           Text("🔥\(safeStreak)")
             .font(.caption2.bold())
@@ -337,6 +338,7 @@ struct GuowuFastingWidgetView: View {
         Text(isZh ? (entry.snapshot.stageTitleZh ?? (isHant ? "輕斷食節律" : "轻断食节律")) : (entry.snapshot.stageTitleEn ?? "Circadian Rhythm"))
           .font(.caption)
           .lineLimit(1)
+          .minimumScaleFactor(0.75)
         if let start = liveTimerStartDate {
           Text(start, style: .timer)
             .font(.caption2.monospacedDigit())
@@ -402,6 +404,7 @@ struct GuowuFastingWidgetView: View {
               .font(.system(size: 15, weight: .bold))
               .foregroundColor(accentColor)
               .lineLimit(1)
+              .minimumScaleFactor(0.75)
             Spacer()
             Text("🔥 \(safeStreak)")
               .font(.system(size: 12, weight: .bold))
@@ -414,12 +417,14 @@ struct GuowuFastingWidgetView: View {
             .font(.system(size: 12, weight: .medium))
             .foregroundColor(secondaryInk)
             .lineLimit(1)
+            .minimumScaleFactor(0.75)
           Text(isZh
                ? (entry.snapshot.solarTermQuoteZh ?? (isHant ? "心靜身輕，順時而養。" : "心静身轻，顺时而养。"))
                : (entry.snapshot.solarTermQuoteEn ?? "Light digestion, calm spirit."))
             .font(.system(size: 11))
             .foregroundColor(secondaryInk)
             .lineLimit(1)
+            .minimumScaleFactor(0.75)
 
           #if canImport(AppIntents)
           if #available(iOSApplicationExtension 17.0, *) {
@@ -483,10 +488,12 @@ struct GuowuFastingWidgetView: View {
           .font(.system(size: 12, weight: .semibold))
           .foregroundColor(primaryInk)
           .lineLimit(1)
+          .minimumScaleFactor(0.75)
         Text(isZh ? (entry.snapshot.solarTermSeal ?? (isHant ? "清靜自持" : "清静自持")) : (entry.snapshot.solarTermEn ?? "Mindful"))
           .font(.system(size: 10))
           .foregroundColor(secondaryInk)
           .lineLimit(1)
+          .minimumScaleFactor(0.75)
       }
       .padding(2)
       .accessibilityElement(children: .combine)
