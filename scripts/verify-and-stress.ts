@@ -19551,6 +19551,45 @@ async function main() {
     }
   );
 
+  await runSection(
+    '359. Sprint 267 — HomeScreen Hidden-Modal Elimination, Non-Stacking Pro/Tea Modals & zh-Hant Disclaimer Fix',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const ftcSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/FastingTimerCard.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        !ftcSrc.includes('我会諮詢醫生') &&
+          ftcSrc.includes('我會諮詢醫生') &&
+          (ftcSrc.match(/if \(!visible\) return null;/g) || []).length >= 2 &&
+          ftcSrc.includes('{showBackfillModal && (') &&
+          ftcSrc.includes('{showEditActiveModal && ('),
+        'FastingTimerCard.tsx missing zh-Hant fix, visible early returns, or conditional inline modals'
+      );
+
+      const proSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/ProStoreModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        proSrc.includes('{proStoreVisible && (') &&
+          proSrc.includes('{Boolean(teaThankYouProductId) && ('),
+        'ProStoreModal.tsx missing isolated conditional mounts for Pro & Tea modals'
+      );
+
+      const checkInSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/CheckInCard.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        checkInSrc.includes('{showUnfreezeAnimation && ('),
+        'CheckInCard.tsx missing conditional mount on showUnfreezeAnimation modal'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

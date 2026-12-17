@@ -260,13 +260,14 @@ export const ProStoreModal: React.FC = () => {
 
   return (
     <>
-      <Modal
-        visible={proStoreVisible}
-        transparent
-        statusBarTranslucent
-        animationType="slide"
-        onRequestClose={() => { if (!proBusy) closeProStore(); }}
-      >
+      {proStoreVisible && (
+        <Modal
+          visible={proStoreVisible}
+          transparent
+          statusBarTranslucent
+          animationType="slide"
+          onRequestClose={() => { if (!proBusy) closeProStore(); }}
+        >
         <View style={styles.overlay}>
           <Pressable
             accessible={false}
@@ -772,57 +773,60 @@ export const ProStoreModal: React.FC = () => {
             </ScrollView>
           </View>
         </View>
-      </Modal>
+        </Modal>
+      )}
 
       {/* 感谢茶笺弹窗 */}
-      <Modal
-        visible={Boolean(teaThankYouProductId)}
-        transparent
-        statusBarTranslucent
-        animationType="fade"
-        onRequestClose={dismissTeaThankYou}
-      >
-        <View style={styles.overlay}>
-          <Pressable
-            accessible={false}
-            style={StyleSheet.absoluteFill}
-            onPress={dismissTeaThankYou}
-          />
-          <View
-            style={[
-              styles.thankCard,
-              { backgroundColor: colors.card, borderColor: colors.warning },
-            ]}
-          >
-            <Text style={styles.thankIcon}>🍵</Text>
-            <Text style={[styles.thankTitle, { color: colors.text }]}>
-              {isHant ? '感恩奉茶 · 清心同修' : isZh ? '感恩奉茶 · 清心同修' : isEs ? '¡Gracias por el Té!' : tx(language, "Thank You for the Tea")}
-            </Text>
-            <Text style={[styles.thankBody, { color: colors.textSecondary }]}>
-              {isHant
-                ? `已收到您的誠摯茶禮，感謝支持《過午不食》堅持零廣告獨立更新！「${supporterBadge?.titleZh || '🍵 清茶知音'}」榮譽小印已在您的個人檔案點亮。`
-                : isZh
-                ? `已收到您的诚挚茶礼，感谢支持《过午不食》坚持零广告独立更新！「${supporterBadge?.titleZh || '🍵 清茶知音'}」荣誉小印已在您的个人档案点亮。`
-                : isEs
-                ? 'Tu apoyo mantiene NoonFast libre de anuncios. Tu sello de honor ya brilla en tu perfil.'
-                : tx(language, "Your kindness helps keep NoonFast ad-free and open. Your Supporter Seal is now lit in Settings.")}
-            </Text>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={isHant ? '收下謝意' : isZh ? '收下谢意' : isEs ? 'Con gusto' : tx(language, "With Gratitude")}
-              style={[styles.subscribeBtn, { backgroundColor: colors.primary, width: '100%' }]}
-              onPress={() => {
-                void Haptics.selectionAsync().catch(() => {});
-                dismissTeaThankYou();
-              }}
+      {Boolean(teaThankYouProductId) && (
+        <Modal
+          visible={Boolean(teaThankYouProductId)}
+          transparent
+          statusBarTranslucent
+          animationType="fade"
+          onRequestClose={dismissTeaThankYou}
+        >
+          <View style={styles.overlay}>
+            <Pressable
+              accessible={false}
+              style={StyleSheet.absoluteFill}
+              onPress={dismissTeaThankYou}
+            />
+            <View
+              style={[
+                styles.thankCard,
+                { backgroundColor: colors.card, borderColor: colors.warning },
+              ]}
             >
-              <Text style={styles.subscribeBtnText}>
-                {isHant ? '收下謝意' : isZh ? '收下谢意' : isEs ? 'Con gusto' : tx(language, "With Gratitude")}
+              <Text style={styles.thankIcon}>🍵</Text>
+              <Text style={[styles.thankTitle, { color: colors.text }]}>
+                {isHant ? '感恩奉茶 · 清心同修' : isZh ? '感恩奉茶 · 清心同修' : isEs ? '¡Gracias por el Té!' : tx(language, "Thank You for the Tea")}
               </Text>
-            </TouchableOpacity>
+              <Text style={[styles.thankBody, { color: colors.textSecondary }]}>
+                {isHant
+                  ? `已收到您的誠摯茶禮，感謝支持《過午不食》堅持零廣告獨立更新！「${supporterBadge?.titleZh || '🍵 清茶知音'}」榮譽小印已在您的個人檔案點亮。`
+                  : isZh
+                  ? `已收到您的诚挚茶礼，感谢支持《过午不食》坚持零广告独立更新！「${supporterBadge?.titleZh || '🍵 清茶知音'}」荣誉小印已在您的个人档案点亮。`
+                  : isEs
+                  ? 'Tu apoyo mantiene NoonFast libre de anuncios. Tu sello de honor ya brilla en tu perfil.'
+                  : tx(language, "Your kindness helps keep NoonFast ad-free and open. Your Supporter Seal is now lit in Settings.")}
+              </Text>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isHant ? '收下謝意' : isZh ? '收下谢意' : isEs ? 'Con gusto' : tx(language, "With Gratitude")}
+                style={[styles.subscribeBtn, { backgroundColor: colors.primary, width: '100%' }]}
+                onPress={() => {
+                  void Haptics.selectionAsync().catch(() => {});
+                  dismissTeaThankYou();
+                }}
+              >
+                <Text style={styles.subscribeBtnText}>
+                  {isHant ? '收下謝意' : isZh ? '收下谢意' : isEs ? 'Con gusto' : tx(language, "With Gratitude")}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
-      </Modal>
+        </Modal>
+      )}
     </>
   );
 };

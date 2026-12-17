@@ -1193,79 +1193,81 @@ export const CheckInCard: React.FC = () => {
       </Modal>
 
       {/* Unfreeze Animation Modal */}
-      <Modal
-        visible={showUnfreezeAnimation}
-        transparent
-        statusBarTranslucent
-        animationType="fade"
-        onRequestClose={() => {}}
-      >
-        <View style={styles.unfreezeOverlay}>
-          {/* Ice Block Stage */}
-          {unfreezeStage === 'ice' && (
-            <Animated.View
-              style={[
-                styles.unfreezeContent,
-                {
-                  opacity: iceOpacity,
-                  transform: [{ scale: iceScale }],
-                },
-              ]}
-            >
-              <Animated.Text style={styles.unfreezeEmoji}>🧊</Animated.Text>
-              <Animated.Text style={styles.unfreezeText}>
-                {isChineseLanguage(language) ? (isHant ? '冰塊擊碎...' : '冰块击碎...') : tx(language, 'Breaking...')}
-              </Animated.Text>
-            </Animated.View>
-          )}
+      {showUnfreezeAnimation && (
+        <Modal
+          visible={showUnfreezeAnimation}
+          transparent
+          statusBarTranslucent
+          animationType="fade"
+          onRequestClose={() => {}}
+        >
+          <View style={styles.unfreezeOverlay}>
+            {/* Ice Block Stage */}
+            {unfreezeStage === 'ice' && (
+              <Animated.View
+                style={[
+                  styles.unfreezeContent,
+                  {
+                    opacity: iceOpacity,
+                    transform: [{ scale: iceScale }],
+                  },
+                ]}
+              >
+                <Animated.Text style={styles.unfreezeEmoji}>🧊</Animated.Text>
+                <Animated.Text style={styles.unfreezeText}>
+                  {isChineseLanguage(language) ? (isHant ? '冰塊擊碎...' : '冰块击碎...') : tx(language, 'Breaking...')}
+                </Animated.Text>
+              </Animated.View>
+            )}
 
-          {/* Shattering Stage - 8 shards flying outward */}
-          {unfreezeStage === 'shattering' && (
-            <View style={styles.unfreezeContent}>
-              {shardTranslations.map((shard, i) => (
-                <Animated.View
-                  key={i}
-                  style={[
-                    styles.shard,
-                    {
-                      transform: [
-                        { translateX: shard.x },
-                        { translateY: shard.y },
-                        { rotate: shard.rotate.interpolate({
-                          inputRange: [-360, 360],
-                          outputRange: ['-360deg', '360deg'],
-                        })},
-                        { scale: shard.scale },
-                      ],
-                      opacity: shard.opacity,
-                    },
-                  ]}
-                >
-                  <Text style={styles.shardEmoji}>{'🧊'}</Text>
-                </Animated.View>
-              ))}
-            </View>
-          )}
+            {/* Shattering Stage - 8 shards flying outward */}
+            {unfreezeStage === 'shattering' && (
+              <View style={styles.unfreezeContent}>
+                {shardTranslations.map((shard, i) => (
+                  <Animated.View
+                    key={i}
+                    style={[
+                      styles.shard,
+                      {
+                        transform: [
+                          { translateX: shard.x },
+                          { translateY: shard.y },
+                          { rotate: shard.rotate.interpolate({
+                            inputRange: [-360, 360],
+                            outputRange: ['-360deg', '360deg'],
+                          })},
+                          { scale: shard.scale },
+                        ],
+                        opacity: shard.opacity,
+                      },
+                    ]}
+                  >
+                    <Text style={styles.shardEmoji}>{'🧊'}</Text>
+                  </Animated.View>
+                ))}
+              </View>
+            )}
 
-          {/* Fire Stage */}
-          {unfreezeStage === 'fire' && (
-            <Animated.View
-              style={[
-                styles.unfreezeContent,
-                {
-                  opacity: fireOpacity,
-                  transform: [{ scale: fireScale }],
-                },
-              ]}
-            >
-              <Animated.Text style={styles.unfreezeEmoji}>🔥</Animated.Text>
-              <Animated.Text style={styles.unfreezeText}>
-                {isChineseLanguage(language) ? (isHant ? '火苗恢復！' : '火苗恢复！') : tx(language, 'Fire Restored!')}
-              </Animated.Text>
-            </Animated.View>
-          )}
-        </View>
-      </Modal>
+            {/* Fire Stage */}
+            {unfreezeStage === 'fire' && (
+              <Animated.View
+                style={[
+                  styles.unfreezeContent,
+                  {
+                    opacity: fireOpacity,
+                    transform: [{ scale: fireScale }],
+                  },
+                ]}
+              >
+                <Animated.Text style={styles.unfreezeEmoji}>🔥</Animated.Text>
+                <Animated.Text style={styles.unfreezeText}>
+                  {isChineseLanguage(language) ? (isHant ? '火苗恢復！' : '火苗恢复！') : tx(language, 'Fire Restored!')}
+                </Animated.Text>
+              </Animated.View>
+            )}
+          </View>
+        </Modal>
+      )}
     </>
   );
 };

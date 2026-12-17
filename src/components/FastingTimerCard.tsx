@@ -534,262 +534,266 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
           </>
         )}
 
-      <Modal
-        visible={showBackfillModal}
-        transparent
-        statusBarTranslucent
-        animationType="fade"
-        onRequestClose={() => setShowBackfillModal(false)}
-      >
-        <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: rs(20) }}>
-          <Pressable
-            accessible={false}
-            style={StyleSheet.absoluteFill}
-            onPress={() => setShowBackfillModal(false)}
-          />
-          <View style={{ width: '100%', maxWidth: rs(350), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }}>
-            <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(10) }}>
-              {isZh ? (isHant ? '補錄已完成單次斷食' : '补录已完成单次断食') : tx(language, "Log Completed Fast")}
-            </Text>
-            <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
-              {isZh ? (isHant ? '斷食時長' : '断食时长') : tx(language, "Fasting Duration")}
-            </Text>
-            <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(12) }}>
-              {[14, 16, 18, 20].map((h) => (
-                <TouchableOpacity
-                  key={h}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${h}h`}
-                  accessibilityState={{ selected: backfillHours === h }}
-                  style={{
-                    flex: 1,
-                    paddingVertical: vs(9),
-                    borderRadius: rs(10),
-                    alignItems: 'center',
-                    backgroundColor: backfillHours === h ? colors.primary : colors.backgroundSecondary,
-                  }}
-                  onPress={() => {
-                    void Haptics.selectionAsync().catch(() => {});
-                    setBackfillHours(h);
-                  }}
-                >
-                  <Text style={{ fontSize: fs(13), fontWeight: '800', color: backfillHours === h ? '#FFF' : colors.text }}>
-                    {h}h
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
-              {isZh ? (isHant ? '何時結束進食/斷食？' : '何时结束进食/断食？') : tx(language, "Ended when?")}
-            </Text>
-            <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(16) }}>
-              {[
-                { label: isZh ? (isHant ? '剛剛' : '刚刚') : tx(language, "Now"), ago: 0 },
-                { label: isZh ? (isHant ? '1小時前' : '1小时前') : tx(language, "1h ago"), ago: 1 },
-                { label: isZh ? (isHant ? '2小時前' : '2小时前') : tx(language, "2h ago"), ago: 2 },
-              ].map((opt) => (
-                <TouchableOpacity
-                  key={opt.ago}
-                  accessibilityRole="button"
-                  accessibilityLabel={opt.label}
-                  accessibilityState={{ selected: backfillEndedHoursAgo === opt.ago }}
-                  style={{
-                    flex: 1,
-                    paddingVertical: vs(9),
-                    borderRadius: rs(10),
-                    alignItems: 'center',
-                    backgroundColor: backfillEndedHoursAgo === opt.ago ? colors.primary : colors.backgroundSecondary,
-                  }}
-                  onPress={() => {
-                    void Haptics.selectionAsync().catch(() => {});
-                    setBackfillEndedHoursAgo(opt.ago);
-                  }}
-                >
-                  <Text style={{ fontSize: fs(12), fontWeight: '700', color: backfillEndedHoursAgo === opt.ago ? '#FFF' : colors.text }}>
-                    {opt.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            <View style={{ flexDirection: 'row', gap: rs(10) }}>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={isZh ? '取消' : tx(language, "Cancel")}
-                style={{ flex: 1, paddingVertical: vs(11), borderRadius: rs(12), backgroundColor: colors.divider, alignItems: 'center' }}
-                onPress={() => {
-                  void Haptics.selectionAsync().catch(() => {});
-                  setShowBackfillModal(false);
-                }}
-              >
-                <Text style={{ fontSize: fs(14), fontWeight: '700', color: colors.text }}>
-                  {isZh ? '取消' : tx(language, "Cancel")}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={isZh ? (isHant ? '確認補錄' : '确认补录') : tx(language, "Save")}
-                style={{ flex: 1, paddingVertical: vs(11), borderRadius: rs(12), backgroundColor: colors.primary, alignItems: 'center' }}
-                onPress={async () => {
-                  if (busyRef.current) return;
-                  busyRef.current = true;
-                  try {
-                    const endTs = Date.now() - backfillEndedHoursAgo * 3600000;
-                    const startTs = endTs - backfillHours * 3600000;
-                    await logManualFastingSession(startTs, endTs);
-                    if (!mountedRef.current) return;
-                    setShowBackfillModal(false);
-                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-                    Alert.alert(
-                      isZh ? (isHant ? '已補錄' : '已补录') : tx(language, "Logged"),
-                      isZh
-                        ? (isHant ? `已記錄 1 次 ${backfillHours} 小時輕斷食。` : `已记录 1 次 ${backfillHours} 小时轻断食。`)
-                        : txf(language, "Logged a {0}h fasting session.", backfillHours)
-                    );
-                  } catch {
-                    /* ignore transient errors */
-                  } finally {
-                    busyRef.current = false;
-                  }
-                }}
-              >
-                <Text style={{ fontSize: fs(14), fontWeight: '700', color: '#FFF' }}>
-                  {isZh ? (isHant ? '確認補錄' : '确认补录') : tx(language, "Save")}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      <Modal
-        visible={showEditActiveModal}
-        transparent
-        statusBarTranslucent
-        animationType="fade"
-        onRequestClose={() => setShowEditActiveModal(false)}
-      >
-        <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: rs(20) }}>
-          <Pressable
-            accessible={false}
-            style={StyleSheet.absoluteFill}
-            onPress={() => setShowEditActiveModal(false)}
-          />
-          <View style={{ width: '100%', maxWidth: rs(350), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }}>
-            <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(10) }}>
-              {isZh ? (isHant ? '✏️ 調整當前斷食起止' : '✏️ 调整当前断食起止') : tx(language, "✏️ Edit Active Fast")}
-            </Text>
-            <Text style={{ fontSize: fs(12.5), color: colors.textSecondary, textAlign: 'center', marginBottom: vs(10) }}>
-              {`${isZh ? (isHant ? '開始' : '开始') : tx(language, "Start")}: ${formatFastTimestamp(draftStartTime, isZh)}  →  ${isZh ? (isHant ? '預計結束' : '预计结束') : tx(language, "Target End")}: ${formatFastTimestamp(draftStartTime + draftDurationHours * 3600000, isZh)}`}
-            </Text>
-            <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
-              {isZh ? (isHant ? '微調開始時間（早開 / 晚開均可）' : '微调开始时间（早开 / 晚开均可）') : tx(language, "Shift Start Time")}
-            </Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), marginBottom: vs(12) }}>
-              {[
-                { label: '-1h', deltaMs: -3600000 },
-                { label: '-30m', deltaMs: -1800000 },
-                { label: '-15m', deltaMs: -900000 },
-                { label: '+15m', deltaMs: 900000 },
-                { label: '+30m', deltaMs: 1800000 },
-                { label: '+1h', deltaMs: 3600000 },
-              ].map((step) => (
-                <TouchableOpacity
-                  key={step.label}
-                  accessibilityRole="button"
-                  accessibilityLabel={step.label}
-                  onPress={() => {
-                    void Haptics.selectionAsync().catch(() => {});
-                    const now = Date.now();
-                    setDraftStartTime((prev) =>
-                      Math.max(now - 72 * 3600000, Math.min(now - 60000, prev + step.deltaMs))
-                    );
-                  }}
-                  style={{
-                    paddingHorizontal: rs(10),
-                    paddingVertical: vs(7),
-                    borderRadius: rs(10),
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                    backgroundColor: colors.backgroundSecondary,
-                  }}
-                >
-                  <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.primary, fontVariant: ['tabular-nums'] }}>{step.label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
-              {isZh ? (isHant ? '目標斷食時長' : '目标断食时长') : tx(language, "Target Duration")}
-            </Text>
-            <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), marginBottom: vs(16) }}>
-              {[14, 16, 18, 20, 24].map((h) => {
-                const active = draftDurationHours === h;
-                return (
+      {showBackfillModal && (
+        <Modal
+          visible={showBackfillModal}
+          transparent
+          statusBarTranslucent
+          animationType="fade"
+          onRequestClose={() => setShowBackfillModal(false)}
+        >
+          <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: rs(20) }}>
+            <Pressable
+              accessible={false}
+              style={StyleSheet.absoluteFill}
+              onPress={() => setShowBackfillModal(false)}
+            />
+            <View style={{ width: '100%', maxWidth: rs(350), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }}>
+              <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(10) }}>
+                {isZh ? (isHant ? '補錄已完成單次斷食' : '补录已完成单次断食') : tx(language, "Log Completed Fast")}
+              </Text>
+              <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
+                {isZh ? (isHant ? '斷食時長' : '断食时长') : tx(language, "Fasting Duration")}
+              </Text>
+              <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(12) }}>
+                {[14, 16, 18, 20].map((h) => (
                   <TouchableOpacity
                     key={h}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: active }}
+                    accessibilityRole="button"
                     accessibilityLabel={`${h}h`}
+                    accessibilityState={{ selected: backfillHours === h }}
+                    style={{
+                      flex: 1,
+                      paddingVertical: vs(9),
+                      borderRadius: rs(10),
+                      alignItems: 'center',
+                      backgroundColor: backfillHours === h ? colors.primary : colors.backgroundSecondary,
+                    }}
                     onPress={() => {
                       void Haptics.selectionAsync().catch(() => {});
-                      setDraftDurationHours(h);
-                    }}
-                    style={{
-                      paddingHorizontal: rs(11),
-                      paddingVertical: vs(7),
-                      borderRadius: rs(10),
-                      borderWidth: 1,
-                      borderColor: active ? colors.primary : colors.border,
-                      backgroundColor: active ? safeHexAlpha(colors.primary, '16') : colors.backgroundSecondary,
+                      setBackfillHours(h);
                     }}
                   >
-                    <Text style={{ fontSize: fs(12.5), fontWeight: '800', fontVariant: ['tabular-nums'], color: active ? colors.primary : colors.textSecondary }}>
+                    <Text style={{ fontSize: fs(13), fontWeight: '800', color: backfillHours === h ? '#FFF' : colors.text }}>
                       {h}h
                     </Text>
                   </TouchableOpacity>
-                );
-              })}
-            </View>
-            <View style={{ flexDirection: 'row', gap: rs(10) }}>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={isZh ? '取消' : tx(language, "Cancel")}
-                style={{ flex: 1, paddingVertical: vs(11), borderRadius: rs(12), backgroundColor: colors.backgroundSecondary, alignItems: 'center' }}
-                onPress={() => {
-                  void Haptics.selectionAsync().catch(() => {});
-                  setShowEditActiveModal(false);
-                }}
-              >
-                <Text style={{ fontSize: fs(14), fontWeight: '700', color: colors.text }}>
-                  {isZh ? '取消' : tx(language, "Cancel")}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={isZh ? (isHant ? '保存調整' : '保存调整') : tx(language, "Save")}
-                style={{ flex: 1, paddingVertical: vs(11), borderRadius: rs(12), backgroundColor: colors.primary, alignItems: 'center' }}
-                onPress={async () => {
-                  if (busyRef.current) return;
-                  busyRef.current = true;
-                  try {
-                    await adjustActiveFastingStartTime(draftStartTime, draftDurationHours);
-                    if (!mountedRef.current) return;
-                    setShowEditActiveModal(false);
-                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-                  } catch {
-                    /* ignore transient errors */
-                  } finally {
-                    busyRef.current = false;
-                  }
-                }}
-              >
-                <Text style={{ fontSize: fs(14), fontWeight: '700', color: '#FFF' }}>
-                  {isZh ? (isHant ? '保存調整' : '保存调整') : tx(language, "Save")}
-                </Text>
-              </TouchableOpacity>
+                ))}
+              </View>
+              <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
+                {isZh ? (isHant ? '何時結束進食/斷食？' : '何时结束进食/断食？') : tx(language, "Ended when?")}
+              </Text>
+              <View style={{ flexDirection: 'row', gap: rs(8), marginBottom: vs(16) }}>
+                {[
+                  { label: isZh ? (isHant ? '剛剛' : '刚刚') : tx(language, "Now"), ago: 0 },
+                  { label: isZh ? (isHant ? '1小時前' : '1小时前') : tx(language, "1h ago"), ago: 1 },
+                  { label: isZh ? (isHant ? '2小時前' : '2小时前') : tx(language, "2h ago"), ago: 2 },
+                ].map((opt) => (
+                  <TouchableOpacity
+                    key={opt.ago}
+                    accessibilityRole="button"
+                    accessibilityLabel={opt.label}
+                    accessibilityState={{ selected: backfillEndedHoursAgo === opt.ago }}
+                    style={{
+                      flex: 1,
+                      paddingVertical: vs(9),
+                      borderRadius: rs(10),
+                      alignItems: 'center',
+                      backgroundColor: backfillEndedHoursAgo === opt.ago ? colors.primary : colors.backgroundSecondary,
+                    }}
+                    onPress={() => {
+                      void Haptics.selectionAsync().catch(() => {});
+                      setBackfillEndedHoursAgo(opt.ago);
+                    }}
+                  >
+                    <Text style={{ fontSize: fs(12), fontWeight: '700', color: backfillEndedHoursAgo === opt.ago ? '#FFF' : colors.text }}>
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <View style={{ flexDirection: 'row', gap: rs(10) }}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={isZh ? '取消' : tx(language, "Cancel")}
+                  style={{ flex: 1, paddingVertical: vs(11), borderRadius: rs(12), backgroundColor: colors.divider, alignItems: 'center' }}
+                  onPress={() => {
+                    void Haptics.selectionAsync().catch(() => {});
+                    setShowBackfillModal(false);
+                  }}
+                >
+                  <Text style={{ fontSize: fs(14), fontWeight: '700', color: colors.text }}>
+                    {isZh ? '取消' : tx(language, "Cancel")}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={isZh ? (isHant ? '確認補錄' : '确认补录') : tx(language, "Save")}
+                  style={{ flex: 1, paddingVertical: vs(11), borderRadius: rs(12), backgroundColor: colors.primary, alignItems: 'center' }}
+                  onPress={async () => {
+                    if (busyRef.current) return;
+                    busyRef.current = true;
+                    try {
+                      const endTs = Date.now() - backfillEndedHoursAgo * 3600000;
+                      const startTs = endTs - backfillHours * 3600000;
+                      await logManualFastingSession(startTs, endTs);
+                      if (!mountedRef.current) return;
+                      setShowBackfillModal(false);
+                      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                      Alert.alert(
+                        isZh ? (isHant ? '已補錄' : '已补录') : tx(language, "Logged"),
+                        isZh
+                          ? (isHant ? `已記錄 1 次 ${backfillHours} 小時輕斷食。` : `已记录 1 次 ${backfillHours} 小时轻断食。`)
+                          : txf(language, "Logged a {0}h fasting session.", backfillHours)
+                      );
+                    } catch {
+                      /* ignore transient errors */
+                    } finally {
+                      busyRef.current = false;
+                    }
+                  }}
+                >
+                  <Text style={{ fontSize: fs(14), fontWeight: '700', color: '#FFF' }}>
+                    {isZh ? (isHant ? '確認補錄' : '确认补录') : tx(language, "Save")}
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
-        </View>
-      </Modal>
+        </Modal>
+      )}
+
+      {showEditActiveModal && (
+        <Modal
+          visible={showEditActiveModal}
+          transparent
+          statusBarTranslucent
+          animationType="fade"
+          onRequestClose={() => setShowEditActiveModal(false)}
+        >
+          <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: rs(20) }}>
+            <Pressable
+              accessible={false}
+              style={StyleSheet.absoluteFill}
+              onPress={() => setShowEditActiveModal(false)}
+            />
+            <View style={{ width: '100%', maxWidth: rs(350), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }}>
+              <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(10) }}>
+                {isZh ? (isHant ? '✏️ 調整當前斷食起止' : '✏️ 调整当前断食起止') : tx(language, "✏️ Edit Active Fast")}
+              </Text>
+              <Text style={{ fontSize: fs(12.5), color: colors.textSecondary, textAlign: 'center', marginBottom: vs(10) }}>
+                {`${isZh ? (isHant ? '開始' : '开始') : tx(language, "Start")}: ${formatFastTimestamp(draftStartTime, isZh)}  →  ${isZh ? (isHant ? '預計結束' : '预计结束') : tx(language, "Target End")}: ${formatFastTimestamp(draftStartTime + draftDurationHours * 3600000, isZh)}`}
+              </Text>
+              <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
+                {isZh ? (isHant ? '微調開始時間（早開 / 晚開均可）' : '微调开始时间（早开 / 晚开均可）') : tx(language, "Shift Start Time")}
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), marginBottom: vs(12) }}>
+                {[
+                  { label: '-1h', deltaMs: -3600000 },
+                  { label: '-30m', deltaMs: -1800000 },
+                  { label: '-15m', deltaMs: -900000 },
+                  { label: '+15m', deltaMs: 900000 },
+                  { label: '+30m', deltaMs: 1800000 },
+                  { label: '+1h', deltaMs: 3600000 },
+                ].map((step) => (
+                  <TouchableOpacity
+                    key={step.label}
+                    accessibilityRole="button"
+                    accessibilityLabel={step.label}
+                    onPress={() => {
+                      void Haptics.selectionAsync().catch(() => {});
+                      const now = Date.now();
+                      setDraftStartTime((prev) =>
+                        Math.max(now - 72 * 3600000, Math.min(now - 60000, prev + step.deltaMs))
+                      );
+                    }}
+                    style={{
+                      paddingHorizontal: rs(10),
+                      paddingVertical: vs(7),
+                      borderRadius: rs(10),
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                      backgroundColor: colors.backgroundSecondary,
+                    }}
+                  >
+                    <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.primary, fontVariant: ['tabular-nums'] }}>{step.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
+                {isZh ? (isHant ? '目標斷食時長' : '目标断食时长') : tx(language, "Target Duration")}
+              </Text>
+              <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), marginBottom: vs(16) }}>
+                {[14, 16, 18, 20, 24].map((h) => {
+                  const active = draftDurationHours === h;
+                  return (
+                    <TouchableOpacity
+                      key={h}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: active }}
+                      accessibilityLabel={`${h}h`}
+                      onPress={() => {
+                        void Haptics.selectionAsync().catch(() => {});
+                        setDraftDurationHours(h);
+                      }}
+                      style={{
+                        paddingHorizontal: rs(11),
+                        paddingVertical: vs(7),
+                        borderRadius: rs(10),
+                        borderWidth: 1,
+                        borderColor: active ? colors.primary : colors.border,
+                        backgroundColor: active ? safeHexAlpha(colors.primary, '16') : colors.backgroundSecondary,
+                      }}
+                    >
+                      <Text style={{ fontSize: fs(12.5), fontWeight: '800', fontVariant: ['tabular-nums'], color: active ? colors.primary : colors.textSecondary }}>
+                        {h}h
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+              <View style={{ flexDirection: 'row', gap: rs(10) }}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={isZh ? '取消' : tx(language, "Cancel")}
+                  style={{ flex: 1, paddingVertical: vs(11), borderRadius: rs(12), backgroundColor: colors.backgroundSecondary, alignItems: 'center' }}
+                  onPress={() => {
+                    void Haptics.selectionAsync().catch(() => {});
+                    setShowEditActiveModal(false);
+                  }}
+                >
+                  <Text style={{ fontSize: fs(14), fontWeight: '700', color: colors.text }}>
+                    {isZh ? '取消' : tx(language, "Cancel")}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={isZh ? (isHant ? '保存調整' : '保存调整') : tx(language, "Save")}
+                  style={{ flex: 1, paddingVertical: vs(11), borderRadius: rs(12), backgroundColor: colors.primary, alignItems: 'center' }}
+                  onPress={async () => {
+                    if (busyRef.current) return;
+                    busyRef.current = true;
+                    try {
+                      await adjustActiveFastingStartTime(draftStartTime, draftDurationHours);
+                      if (!mountedRef.current) return;
+                      setShowEditActiveModal(false);
+                      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                    } catch {
+                      /* ignore transient errors */
+                    } finally {
+                      busyRef.current = false;
+                    }
+                  }}
+                >
+                  <Text style={{ fontSize: fs(14), fontWeight: '700', color: '#FFF' }}>
+                    {isZh ? (isHant ? '保存調整' : '保存调整') : tx(language, "Save")}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+      )}
       </View>
 
       <FastingDisclaimerModal
@@ -932,7 +936,7 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
         agree1: '我了解健康風險，確認身體狀況適合禁食',
         agree2: '我承諾如果感到不適會立即停止禁食',
         agree3: '我了解這不構成醫療建議',
-        agree4: '如有健康疑慮，我会諮詢醫生',
+        agree4: '如有健康疑慮，我會諮詢醫生',
         agreeAll: '✓ 同意全部',
         agree: '同意並繼續',
         decline: '取消',
@@ -995,6 +999,8 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
       decline: tx(language, 'Decline'),
     };
   };
+
+  if (!visible) return null;
 
   const terms = getTerms();
 
@@ -1269,6 +1275,8 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
     setWarningAcknowledged(false);
     onClose();
   };
+
+  if (!visible) return null;
 
   return (
     <Modal
