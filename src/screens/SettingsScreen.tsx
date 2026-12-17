@@ -1797,7 +1797,7 @@ export const SettingsScreen: React.FC = () => {
           onPress={handleShareApp}
           rightElement={<Text style={{ fontSize: 20 }}>📤</Text>}
         />
-        <SettingItemRow colors={colors} label={t.version} value={Constants.expoConfig?.version || '1.0.78'} />
+        <SettingItemRow colors={colors} label={t.version} value={Constants.expoConfig?.version || '1.0.79'} />
         <SettingItemRow
           colors={colors}
           label={isHant ? '隱私政策' : isZh ? '隐私政策' : tx(language, "Privacy Policy")}

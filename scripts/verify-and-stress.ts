@@ -11779,7 +11779,8 @@ async function main() {
       assert.equal(res.status, 400, `POST body ${badBody} must return 400`);
     }
 
-    // 2) backup.ts runtime tests: array element sanitization, default appVersion 1.0.78, corrupt wellness records
+    // 2) backup.ts runtime tests: array element sanitization, default appVersion matches package.json, corrupt wellness records
+    const expectedAppVersion = require('../package.json').version;
     const parsedBackup = parseAndValidateBackupPayload(
       JSON.stringify({
         schemaVersion: 1,
@@ -11796,7 +11797,7 @@ async function main() {
     );
     assert.equal(parsedBackup.ok, true);
     if (parsedBackup.ok) {
-      assert.equal(parsedBackup.payload.appVersion, '1.0.78');
+      assert.equal(parsedBackup.payload.appVersion, expectedAppVersion);
       assert.equal(parsedBackup.payload.data.checkInRecords?.length, 1);
       assert.equal(parsedBackup.payload.data.weightRecords?.length, 1);
     }
