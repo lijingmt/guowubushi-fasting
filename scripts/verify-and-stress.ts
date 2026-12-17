@@ -33407,6 +33407,61 @@ async function main() {
     }
   );
 
+  await runSection(
+    '681. Sprint 589 — Full 15-Language Scripture Subtitles (All 20 Tracks x 16 Locales + in-ID Alias)',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const jaKanaRe = /[ぁ-んァ-ン]/;
+
+      for (const item of MEDITATION_SCRIPTURES) {
+        const enSub = getScriptureSubtitle(item, 'en');
+        for (const loc of locales) {
+          const sub = getScriptureSubtitle(item, loc as never);
+          assert.ok(sub.trim().length > 0, `${loc} scripture ${item.id} subtitle empty`);
+          assert.ok(
+            sub.length <= 140,
+            `${loc} scripture ${item.id} subtitle too long (${sub.length}): ${sub}`
+          );
+          if (loc !== 'en') {
+            assert.notEqual(sub, enSub, `${loc} scripture ${item.id} subtitle leaked EN: ${sub}`);
+          }
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(sub), `ja scripture ${item.id} subtitle missing kana: ${sub}`);
+          } else if (loc !== 'zh' && loc !== 'zh-Hant') {
+            assert.strictEqual(
+              cjkRe.test(sub),
+              false,
+              `${loc} scripture ${item.id} subtitle leaked CJK: ${sub}`
+            );
+          }
+        }
+        assert.strictEqual(
+          getScriptureSubtitle(item, 'in-ID' as never),
+          getScriptureSubtitle(item, 'id' as never),
+          `in-ID scripture subtitle mismatch for ${item.id}`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
