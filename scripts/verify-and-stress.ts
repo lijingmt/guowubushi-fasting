@@ -14374,6 +14374,45 @@ async function main() {
     );
   });
 
+  await runSection('266. Sprint 174 — WelcomeScreen 15-Lang First-Launch Terms & Backdrop Dismiss + FriendListItem Memo/Dark-Dot + NicknameEditField autoCorrect', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const pb = JSON.parse(
+      fs.readFileSync(path.join(repoRoot, 'src/i18n/uiPhrasebook.json'), 'utf8')
+    ) as Record<string, Record<string, string>>;
+    for (const lang of ['ja', 'ko', 'fr', 'de', 'pt', 'ru', 'ar', 'it', 'hi', 'vi', 'th', 'es']) {
+      for (const key of ['I have read and agree to the ', 'Terms of Service', 'Start My Rhythm']) {
+        assert.ok(
+          Boolean(pb[lang]?.[key]),
+          `uiPhrasebook.json missing ${key} for ${lang}`
+        );
+      }
+    }
+
+    const welcomeSrc = fs.readFileSync(path.join(repoRoot, 'src/components/WelcomeScreen.tsx'), 'utf8');
+    assert.ok(
+      welcomeSrc.includes("tx(language, 'Terms of Service')") &&
+        welcomeSrc.includes("tx(language, 'Start My Rhythm')") &&
+        welcomeSrc.includes('StyleSheet.absoluteFill') &&
+        welcomeSrc.includes('onPress={() => setShowTerms(false)}'),
+      'WelcomeScreen.tsx missing 15-lang Terms/Start keys or backdrop Pressable dismiss'
+    );
+
+    const friendSrc = fs.readFileSync(path.join(repoRoot, 'src/components/FriendListItem.tsx'), 'utf8');
+    assert.ok(
+      friendSrc.includes('React.memo') &&
+        friendSrc.includes('isOnlineOverride') &&
+        friendSrc.includes("isDarkMode ? '#4ADE80' : '#22C55E'"),
+      'FriendListItem.tsx missing React.memo, isOnlineOverride, or dark-mode online dot contrast'
+    );
+
+    const nickSrc = fs.readFileSync(path.join(repoRoot, 'src/components/NicknameEditField.tsx'), 'utf8');
+    assert.ok(
+      nickSrc.includes('autoCorrect={false}'),
+      'NicknameEditField.tsx missing autoCorrect={false}'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

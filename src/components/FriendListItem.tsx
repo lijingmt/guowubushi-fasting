@@ -10,13 +10,17 @@ interface Props {
   userId: string;
   nickname: string;
   disambiguator?: string | null;
+  isOnlineOverride?: boolean;
   onPress?: () => void;
 }
 
-export const FriendListItem: React.FC<Props> = ({ userId, nickname, disambiguator, onPress }) => {
+export const FriendListItem: React.FC<Props> = React.memo(({ userId, nickname, disambiguator, isOnlineOverride, onPress }) => {
   const { colors, t, language, isDarkMode } = useApp();
   const { onlineUsers } = useSocial();
-  const isOnline = onlineUsers.some((u) => u.id === userId);
+  const isOnline =
+    typeof isOnlineOverride === 'boolean'
+      ? isOnlineOverride
+      : onlineUsers.some((u) => u.id === userId);
 
   const displayName = resolvePractitionerName(nickname, userId, language);
   const fullDisplayName = disambiguator ? `${displayName} ${disambiguator}` : displayName;
@@ -41,7 +45,17 @@ export const FriendListItem: React.FC<Props> = ({ userId, nickname, disambiguato
             {visual.initial}
           </Text>
         </View>
-        {isOnline && <View style={[styles.onlineDot, { borderColor: colors.card }]} />}
+        {isOnline && (
+          <View
+            style={[
+              styles.onlineDot,
+              {
+                backgroundColor: isDarkMode ? '#4ADE80' : '#22C55E',
+                borderColor: colors.card,
+              },
+            ]}
+          />
+        )}
       </View>
       <View style={styles.info}>
         <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
@@ -60,7 +74,7 @@ export const FriendListItem: React.FC<Props> = ({ userId, nickname, disambiguato
       </Text>
     </TouchableOpacity>
   );
-};
+});
 
 const styles = StyleSheet.create({
   row: {

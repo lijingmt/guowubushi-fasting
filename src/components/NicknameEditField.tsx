@@ -56,6 +56,7 @@ export const NicknameEditField: React.FC = () => {
             placeholder={t.setNickname}
             placeholderTextColor={colors.textSecondary}
             maxLength={20}
+            autoCorrect={false}
             autoFocus
             onSubmitEditing={handleSave}
             onBlur={handleSave}

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Pressable,
   View,
   Text,
   StyleSheet,
@@ -178,10 +179,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
     if (!isZh) {
       return {
         appName: 'NoonFast',
-        agreeText: 'I have read and agree to the ',
-        termsLink: 'Terms of Service',
-        getStarted: 'Start My Rhythm',
-        termsTitle: 'Terms of Service',
+        agreeText: tx(language, 'I have read and agree to the '),
+        termsLink: tx(language, 'Terms of Service'),
+        getStarted: tx(language, 'Start My Rhythm'),
+        termsTitle: tx(language, 'Terms of Service'),
         terms: [
           {
             title: '⚠️ Health Disclaimer',
@@ -803,6 +804,11 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
       {showTerms && (
         <View style={styles.modalOverlay} accessibilityViewIsModal>
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowTerms(false)}
+          />
           <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>{termsCopy.termsTitle}</Text>
             <ScrollView style={styles.modalScroll} showsVerticalScrollIndicator={false}>
