@@ -29457,6 +29457,101 @@ async function main() {
     }
   );
 
+  // 616. Global JSON.parse Array Guard, Zero Non-DEV Console / Math-Spread & Native Swift/Kotlin Print/HTTP Hygiene Invariant
+  await runSection(
+    '616. Global JSON.parse Array Guard, Zero Non-DEV Console / Math-Spread & Native Swift/Kotlin Print/HTTP Hygiene Invariant',
+    async () => {
+      const root = process.cwd();
+      const walkExts = (dir: string, exts: string[], skipDirs: Set<string>, out: string[] = []): string[] => {
+        if (!fs.existsSync(dir)) return out;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          if (entry.isDirectory()) {
+            if (skipDirs.has(entry.name)) continue;
+            walkExts(path.join(dir, entry.name), exts, skipDirs, out);
+          } else if (entry.isFile() && exts.some((ext) => entry.name.endsWith(ext))) {
+            out.push(path.join(dir, entry.name));
+          }
+        }
+        return out;
+      };
+
+      const skipNone = new Set<string>();
+      const srcFiles = walkExts(path.join(root, 'src'), ['.ts', '.tsx'], skipNone);
+      const appAndSrcFiles = [path.join(root, 'App.tsx'), ...srcFiles];
+      const allTsFiles = [...appAndSrcFiles, ...walkExts(path.join(root, 'partykit'), ['.ts', '.tsx'], skipNone)];
+
+      assert.ok(appAndSrcFiles.length >= 160, `Expected >= 160 App/src TS files, got ${appAndSrcFiles.length}`);
+
+      // Check 1: JSON.parse object-type checks must guard !Array.isArray
+      for (const filePath of srcFiles) {
+        const rel = path.relative(root, filePath);
+        const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+        lines.forEach((line, idx) => {
+          if (/typeof\s+\w+\s*===\s*['"]object['"]/.test(line)) {
+            const parseCtx = lines.slice(Math.max(0, idx - 4), Math.min(lines.length, idx + 2)).join(' ');
+            if (parseCtx.includes('JSON.parse(')) {
+              const arrayCtx = lines.slice(Math.max(0, idx - 1), Math.min(lines.length, idx + 2)).join(' ');
+              assert.ok(
+                arrayCtx.includes('Array.isArray'),
+                `${rel}:${idx + 1} JSON.parse object guard missing Array.isArray check`
+              );
+            }
+          }
+        });
+      }
+
+      // Check 2: Zero unguarded console.* outside __DEV__ across App.tsx & src/
+      for (const filePath of appAndSrcFiles) {
+        const rel = path.relative(root, filePath);
+        const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+        lines.forEach((line, idx) => {
+          if (/\bconsole\.(?:log|warn|error|info|debug)\s*\(/.test(line)) {
+            const devCtx = lines.slice(Math.max(0, idx - 3), idx + 1).join(' ');
+            assert.ok(devCtx.includes('__DEV__'), `${rel}:${idx + 1} console call must be guarded by __DEV__`);
+          }
+        });
+      }
+
+      // Check 3: Zero Math.max/Math.min dynamic array spreads
+      for (const filePath of allTsFiles) {
+        const rel = path.relative(root, filePath);
+        const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+        lines.forEach((line, idx) => {
+          assert.ok(
+            !/Math\.(?:max|min)\([^)]*\.\.\./.test(line),
+            `${rel}:${idx + 1} must not use dynamic spread in Math.max/Math.min`
+          );
+        });
+      }
+
+      // Check 4: Native Swift & Kotlin hygiene (zero non-comment print/NSLog/println or insecure http://)
+      const skipNative = new Set(['Pods', 'build']);
+      const nativeFiles = [
+        ...walkExts(path.join(root, 'ios'), ['.swift', '.kt'], skipNative),
+        ...walkExts(path.join(root, 'android/app/src'), ['.swift', '.kt'], skipNative),
+        ...walkExts(path.join(root, 'wear-os/app/src'), ['.swift', '.kt'], skipNative),
+      ];
+      assert.ok(nativeFiles.length >= 35, `Expected >= 35 native Swift/Kotlin files, got ${nativeFiles.length}`);
+      for (const filePath of nativeFiles) {
+        const rel = path.relative(root, filePath);
+        const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+        lines.forEach((line, idx) => {
+          if (/^\s*\/\//.test(line)) return;
+          assert.ok(
+            !/\b(?:print|NSLog|println)\s*\(/.test(line),
+            `${rel}:${idx + 1} must not contain native debug print/NSLog/println`
+          );
+          if (/http:\/\//.test(line)) {
+            assert.ok(
+              line.includes('localhost') || line.includes('127.0.0.1') || line.includes('schemas.android.com'),
+              `${rel}:${idx + 1} contains disallowed cleartext http:// URL`
+            );
+          }
+        });
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
