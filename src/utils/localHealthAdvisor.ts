@@ -42,22 +42,23 @@ export interface LocalHealthAdvice {
  * Pure on-device health advisor: derives fasting & meditation adjustments locally from
  * Apple HealthKit / user-entered biometric metrics with zero cloud transmission.
  */
-const finiteMetric = (v: unknown, min = 0): number | null =>
-  typeof v === 'number' && Number.isFinite(v) && v >= min ? v : null;
+const finiteMetric = (v: unknown, min = 0, max = Number.POSITIVE_INFINITY): number | null =>
+  typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null;
 
 export function buildLocalHealthAdvice(
   metrics: LocalHealthSignalSnapshot | null | undefined,
   language: Language = 'zh'
 ): LocalHealthAdvice {
-  const isZh = language === 'zh' || language === 'zh-Hant';
+  const isZhHant = language === 'zh-Hant';
+  const isZh = language === 'zh' || isZhHant;
   const isEs = language === 'es';
 
-  const sleep = finiteMetric(metrics?.lastNightSleepHours, 0.1);
-  const rhr = finiteMetric(metrics?.restingHeartRateBpm, 25);
-  const hrv = finiteMetric(metrics?.hrvMs, 1);
-  const steps = finiteMetric(metrics?.todaySteps, 0);
-  const kcal = finiteMetric(metrics?.activeCaloriesKcal, 0);
-  const bodyFat = finiteMetric(metrics?.bodyFatPct, 2);
+  const sleep = finiteMetric(metrics?.lastNightSleepHours, 0.1, 24);
+  const rhr = finiteMetric(metrics?.restingHeartRateBpm, 25, 220);
+  const hrv = finiteMetric(metrics?.hrvMs, 1, 300);
+  const steps = finiteMetric(metrics?.todaySteps, 0, 200000);
+  const kcal = finiteMetric(metrics?.activeCaloriesKcal, 0, 20000);
+  const bodyFat = finiteMetric(metrics?.bodyFatPct, 2, 75);
 
   const signalPills: LocalHealthSignalPill[] = [];
   if (sleep !== null) {
@@ -70,7 +71,7 @@ export function buildLocalHealthAdvice(
   if (rhr !== null) {
     signalPills.push({
       id: 'rhr',
-      label: isZh ? '静息心率' : tx(language, 'RHR'),
+      label: isZhHant ? '靜息心率' : isZh ? '静息心率' : tx(language, 'RHR'),
       value: `${Math.round(rhr)} bpm`,
     });
   }
@@ -84,21 +85,21 @@ export function buildLocalHealthAdvice(
   if (steps !== null) {
     signalPills.push({
       id: 'steps',
-      label: isZh ? '步数' : tx(language, 'Steps'),
+      label: isZhHant ? '步數' : isZh ? '步数' : tx(language, 'Steps'),
       value: `${steps.toLocaleString()}`,
     });
   }
   if (kcal !== null) {
     signalPills.push({
       id: 'kcal',
-      label: isZh ? '活动消耗' : tx(language, 'Active'),
+      label: isZhHant ? '活動消耗' : isZh ? '活动消耗' : tx(language, 'Active'),
       value: `${Math.round(kcal)} kcal`,
     });
   }
   if (bodyFat !== null) {
     signalPills.push({
       id: 'bodyFat',
-      label: isZh ? '体脂率' : tx(language, 'Body Fat'),
+      label: isZhHant ? '體脂率' : isZh ? '体脂率' : tx(language, 'Body Fat'),
       value: `${bodyFat.toFixed(1)}%`,
     });
   }
@@ -132,7 +133,9 @@ export function buildLocalHealthAdvice(
       ? 'optimal'
       : 'steady';
 
-  const privacyBadge = isZh
+  const privacyBadge = isZhHant
+    ? '🔒 全部健康資料僅存本機 · 絕不上傳雲端'
+    : isZh
     ? '🔒 全部健康数据仅存本机 · 绝不上传云端'
     : tx(language, '🔒 100% On-Device · Never Uploaded to Cloud');
 

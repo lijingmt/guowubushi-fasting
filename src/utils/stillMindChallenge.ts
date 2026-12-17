@@ -255,15 +255,17 @@ export function computeStillMindProgress(
   const safeNonNeg = (n: unknown): number =>
     typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : 0;
 
-  const logs = state.logs || {};
-  const todayLog = logs[todayDate];
+  const safeState = state && typeof state === 'object' ? state : DEFAULT_STILL_MIND_STATE;
+  const safeToday = typeof todayDate === 'string' && todayDate.length > 0 ? todayDate : getLocalDateString();
+  const logs = safeState.logs && typeof safeState.logs === 'object' ? safeState.logs : {};
+  const todayLog = logs[safeToday];
   const todayCaught = safeNonNeg(todayLog?.caughtCount);
   const todayChants = safeNonNeg(todayLog?.chantCount);
   const todayMinutes = safeNonNeg(todayLog?.minutesPracticed);
   const todayDone = Boolean(todayLog?.completed);
 
   let consecutiveDays = 0;
-  let cursor = todayDone ? todayDate : addLocalDays(todayDate, -1);
+  let cursor = todayDone ? safeToday : addLocalDays(safeToday, -1);
   while (logs[cursor]?.completed && consecutiveDays < 3650) {
     consecutiveDays += 1;
     const nextCursor = addLocalDays(cursor, -1);
@@ -274,8 +276,9 @@ export function computeStillMindProgress(
   let totalCaught = 0;
   const tagTotals: Partial<Record<DistractionTag, number>> = {};
   for (const log of Object.values(logs)) {
-    totalCaught += safeNonNeg(log?.caughtCount);
-    if (log?.tags) {
+    if (!log || typeof log !== 'object') continue;
+    totalCaught += safeNonNeg(log.caughtCount);
+    if (log.tags && typeof log.tags === 'object') {
       for (const [tag, cnt] of Object.entries(log.tags)) {
         const t = tag as DistractionTag;
         tagTotals[t] = (tagTotals[t] || 0) + safeNonNeg(cnt);
@@ -293,16 +296,16 @@ export function computeStillMindProgress(
   }
 
   // Current challenge day advances based on completed consecutive streak (wraps cleanly into next cycle after 7)
-  const elapsedOffset = state.startDate ? Math.max(0, diffLocalDays(state.startDate, todayDate)) : 0;
-  const completedCount = Object.values(logs).filter((l) => l.completed).length;
+  const elapsedOffset = safeState.startDate ? Math.max(0, diffLocalDays(safeToday, safeState.startDate)) : 0;
+  const completedCount = Object.values(logs).filter((l) => Boolean(l?.completed)).length;
   const rawDay = Math.max(consecutiveDays + (todayDone ? 0 : 1), Math.min(7, (completedCount % 7) + (todayDone ? 0 : 1)), 1);
   const currentDay = Math.min(7, Math.max(1, rawDay || elapsedOffset % 7 + 1));
 
   return {
-    active: state.active,
+    active: Boolean(safeState.active),
     currentDay,
     consecutiveDays,
-    completedCycles: safeNonNeg(state.completedCycles),
+    completedCycles: safeNonNeg(safeState.completedCycles),
     totalCaught,
     todayCaught,
     todayChants,

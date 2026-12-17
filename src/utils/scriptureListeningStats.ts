@@ -96,25 +96,27 @@ export function advancePassTracker(
   passEvent: ScripturePassEvent | null;
   coveragePct: number;
 } {
+  const baseDuration = safeNonNeg(tracker?.durationMs);
+  const prevLastPos = safeNonNeg(tracker?.lastPositionMs);
   const durationMs =
     Number.isFinite(sample.durationMs) && sample.durationMs > 0
       ? sample.durationMs
-      : tracker.durationMs;
+      : baseDuration;
   const pos = Number.isFinite(sample.positionMs) && sample.positionMs >= 0 ? sample.positionMs : 0;
 
   // Detect seamless loop wrap when Expo AV isLooping=true restarts near 0 after passing 70%
   const didWrapLoop =
     durationMs > 5000 &&
-    tracker.lastPositionMs > durationMs * 0.7 &&
+    prevLastPos > durationMs * 0.7 &&
     pos < durationMs * 0.25;
 
   let passEvent: ScripturePassEvent | null = null;
-  let listenedMs = tracker.listenedMs;
-  let credited = tracker.creditedInCurrentPass;
+  let listenedMs = safeNonNeg(tracker?.listenedMs);
+  let credited = Boolean(tracker?.creditedInCurrentPass);
 
   if ((didWrapLoop || sample.didJustFinish) && durationMs > 0) {
-    const finalListened = sample.didJustFinish && pos >= tracker.lastPositionMs
-      ? listenedMs + Math.min(2500, Math.max(0, pos - tracker.lastPositionMs))
+    const finalListened = sample.didJustFinish && pos >= prevLastPos
+      ? listenedMs + Math.min(2500, Math.max(0, pos - prevLastPos))
       : listenedMs;
     const ratio = finalListened / durationMs;
     const pct = Math.min(100, Math.round(ratio * 100));
@@ -127,7 +129,7 @@ export function advancePassTracker(
     listenedMs = sample.isPlaying ? Math.min(2500, pos) : 0;
     credited = false;
   } else if (sample.isPlaying) {
-    const forwardDelta = pos - tracker.lastPositionMs;
+    const forwardDelta = pos - prevLastPos;
     if (forwardDelta > 0 && forwardDelta <= 2500) {
       listenedMs += forwardDelta;
     }
@@ -192,7 +194,8 @@ export function applyScripturePassResult(
   event: ScripturePassEvent,
   nowMs: number = Date.now()
 ): ScriptureListeningStatsMap {
-  const existing = prev[event.trackId] || {
+  const safePrev = prev && typeof prev === 'object' && !Array.isArray(prev) ? prev : {};
+  const existing = safePrev[event.trackId] || {
     trackId: event.trackId,
     completedCount: 0,
     totalListenedSeconds: 0,
@@ -215,7 +218,7 @@ export function applyScripturePassResult(
   };
 
   return {
-    ...prev,
+    ...safePrev,
     [event.trackId]: nextStat,
   };
 }
@@ -224,7 +227,7 @@ export function buildScriptureListeningSummary(
   statsMap: ScriptureListeningStatsMap | undefined | null,
   language: Language = 'zh'
 ): ScriptureListeningSummary {
-  const safeMap = statsMap || {};
+  const safeMap = statsMap && typeof statsMap === 'object' && !Array.isArray(statsMap) ? statsMap : {};
   const isZhHant = language === 'zh-Hant';
   const isZh = language === 'zh' || isZhHant;
 

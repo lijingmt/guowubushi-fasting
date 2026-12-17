@@ -128,6 +128,9 @@ function getShichenName(hour: number, isZhHant: boolean): string {
   return `${SHICHEN_HAN_CHARS[idx]}${isZhHant ? '時' : '时'}`;
 }
 
+const safeNonNegInt = (v: unknown): number =>
+  typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : 0;
+
 export function classifyMeditationRecord(rec: PracticeRecord): MeditationTypeKey {
   if (
     rec.mode === 'cantongqi_alchemy' ||
@@ -237,9 +240,15 @@ export function buildMeditationAnalytics(
   const today = options?.today || getLocalDateString();
   const yesterday = addLocalDays(today, -1);
   const windowDays = options?.windowDays || 14;
-  const maxItinerary = options?.maxItinerary ?? 5;
+  const maxItinerary =
+    typeof options?.maxItinerary === 'number' && Number.isFinite(options.maxItinerary)
+      ? Math.max(0, Math.floor(options.maxItinerary))
+      : 5;
 
-  const medRecords = practiceRecords.filter((r) => r.type === 'meditation');
+  const safePracticeRecords = Array.isArray(practiceRecords) ? practiceRecords : [];
+  const medRecords = safePracticeRecords.filter(
+    (r) => Boolean(r) && r.type === 'meditation' && typeof r.date === 'string'
+  );
 
   const dayMap = new Map<string, { minutes: number; sessions: number }>();
   const typeAccumulator = new Map<MeditationTypeKey, { minutes: number; count: number }>();
@@ -267,9 +276,9 @@ export function buildMeditationAnalytics(
   }
 
   const todayMinutes = dayMap.get(today)?.minutes || 0;
-  const totalMinutes = Math.max(rawTotalMinutes, options?.fallbackTotalMinutes || 0);
-  const sessionCount = Math.max(medRecords.length, options?.fallbackSessionCount || 0);
-  const longestSession = Math.max(rawMaxSession, options?.fallbackLongestSession || 0);
+  const totalMinutes = Math.max(rawTotalMinutes, safeNonNegInt(options?.fallbackTotalMinutes));
+  const sessionCount = Math.max(medRecords.length, safeNonNegInt(options?.fallbackSessionCount));
+  const longestSession = Math.max(rawMaxSession, safeNonNegInt(options?.fallbackLongestSession));
   const averageMinutes = computeAverageMeditationMinutes(totalMinutes, sessionCount);
 
   // Consecutive meditation streak (count from today if active today, else from yesterday)
@@ -347,7 +356,11 @@ export function buildMeditationAnalytics(
   // Recent concrete session itinerary (newest first)
   const safeLanguage = language as Language;
   const recentItinerary: MeditationItineraryItem[] = [...medRecords]
-    .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+    .sort((a, b) => {
+      const ta = Number.isFinite(a.timestamp) ? a.timestamp : 0;
+      const tb = Number.isFinite(b.timestamp) ? b.timestamp : 0;
+      return tb - ta;
+    })
     .slice(0, maxItinerary)
     .map((rec) => {
       const typeKey = classifyMeditationRecord(rec);
@@ -398,7 +411,7 @@ export function buildMeditationAnalytics(
 }
 
 function clamp(val: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, val));
+  return Number.isFinite(val) ? Math.max(min, Math.min(max, val)) : min;
 }
 
 /**
@@ -412,25 +425,30 @@ export function buildSmoothCurvePaths(
   padTop = 14,
   padBottom = 22
 ): MeditationSmoothCurvePaths {
-  const baselineY = Math.max(padTop + 10, height - padBottom);
-  const midY = (padTop + baselineY) / 2;
+  const safeWidth = Number.isFinite(width) && width > 0 ? width : 300;
+  const safeHeight = Number.isFinite(height) && height > 0 ? height : 120;
+  const safePadX = Number.isFinite(padX) && padX >= 0 ? Math.min(padX, safeWidth * 0.4) : 12;
+  const safePadTop = Number.isFinite(padTop) && padTop >= 0 ? padTop : 14;
+  const safePadBottom = Number.isFinite(padBottom) && padBottom >= 0 ? padBottom : 22;
+  const baselineY = Math.max(safePadTop + 10, safeHeight - safePadBottom);
+  const midY = (safePadTop + baselineY) / 2;
 
   if (!points || points.length === 0) {
-    const linePath = `M ${padX.toFixed(1)} ${baselineY.toFixed(1)} L ${(width - padX).toFixed(1)} ${baselineY.toFixed(1)}`;
-    const areaPath = `${linePath} L ${(width - padX).toFixed(1)} ${baselineY.toFixed(1)} L ${padX.toFixed(1)} ${baselineY.toFixed(1)} Z`;
+    const linePath = `M ${safePadX.toFixed(1)} ${baselineY.toFixed(1)} L ${(safeWidth - safePadX).toFixed(1)} ${baselineY.toFixed(1)}`;
+    const areaPath = `${linePath} L ${(safeWidth - safePadX).toFixed(1)} ${baselineY.toFixed(1)} L ${safePadX.toFixed(1)} ${baselineY.toFixed(1)} Z`;
     return { linePath, areaPath, baselineY, midY, coords: [] };
   }
 
   const safeMin = (m: unknown): number =>
     typeof m === 'number' && Number.isFinite(m) && m > 0 ? m : 0;
   const maxMinutes = points.reduce((maxVal, p) => Math.max(maxVal, safeMin(p.minutes)), 1);
-  const usableW = Math.max(10, width - padX * 2);
-  const usableH = Math.max(10, baselineY - padTop);
+  const usableW = Math.max(10, safeWidth - safePadX * 2);
+  const usableH = Math.max(10, baselineY - safePadTop);
 
   const coords: MeditationSmoothCurveCoord[] = points.map((p, idx) => {
     const mins = safeMin(p.minutes);
     const ratioX = points.length === 1 ? 0.5 : idx / (points.length - 1);
-    const x = padX + ratioX * usableW;
+    const x = safePadX + ratioX * usableW;
     const ratioY = mins > 0 ? mins / maxMinutes : 0;
     const y = baselineY - ratioY * usableH;
     return {
@@ -445,8 +463,8 @@ export function buildSmoothCurvePaths(
 
   if (coords.length === 1) {
     const pt = coords[0];
-    const linePath = `M ${padX.toFixed(1)} ${pt.y.toFixed(1)} L ${(width - padX).toFixed(1)} ${pt.y.toFixed(1)}`;
-    const areaPath = `${linePath} L ${(width - padX).toFixed(1)} ${baselineY.toFixed(1)} L ${padX.toFixed(1)} ${baselineY.toFixed(1)} Z`;
+    const linePath = `M ${safePadX.toFixed(1)} ${pt.y.toFixed(1)} L ${(safeWidth - safePadX).toFixed(1)} ${pt.y.toFixed(1)}`;
+    const areaPath = `${linePath} L ${(safeWidth - safePadX).toFixed(1)} ${baselineY.toFixed(1)} L ${safePadX.toFixed(1)} ${baselineY.toFixed(1)} Z`;
     return { linePath, areaPath, baselineY, midY, coords };
   }
 
@@ -458,9 +476,9 @@ export function buildSmoothCurvePaths(
     const p3 = coords[Math.min(coords.length - 1, i + 2)];
 
     const cp1x = clamp(p1.x + (p2.x - p0.x) / 6, p1.x, p2.x);
-    const cp1y = clamp(p1.y + (p2.y - p0.y) / 6, padTop, baselineY);
+    const cp1y = clamp(p1.y + (p2.y - p0.y) / 6, safePadTop, baselineY);
     const cp2x = clamp(p2.x - (p3.x - p1.x) / 6, p1.x, p2.x);
-    const cp2y = clamp(p2.y - (p3.y - p1.y) / 6, padTop, baselineY);
+    const cp2y = clamp(p2.y - (p3.y - p1.y) / 6, safePadTop, baselineY);
 
     linePath += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
   }

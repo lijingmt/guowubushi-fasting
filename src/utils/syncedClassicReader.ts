@@ -6,7 +6,8 @@ export interface TimedClassicLine {
 }
 
 function cleanClassicText(input: string): string {
-  return (input || '')
+  if (typeof input !== 'string') return '';
+  return input
     .replace(/\[[^\]]+\]/g, '')
     .replace(/\r\n/g, '\n')
     .replace(/[ \t]+/g, ' ')
@@ -126,7 +127,7 @@ export function getActiveTimedLineIndex(
   positionMs: number,
   durationMs: number
 ): number {
-  if (!lines.length) return 0;
+  if (!Array.isArray(lines) || !lines.length) return 0;
   if (
     !Number.isFinite(durationMs) ||
     !Number.isFinite(positionMs) ||
@@ -137,7 +138,9 @@ export function getActiveTimedLineIndex(
   }
   const ratio = Math.max(0, Math.min(0.99999, positionMs / durationMs));
   for (let i = 0; i < lines.length; i++) {
-    if (ratio >= lines[i].startRatio && ratio < lines[i].endRatio) {
+    const line = lines[i];
+    if (!line) continue;
+    if (ratio >= line.startRatio && ratio < line.endRatio) {
       return i;
     }
   }

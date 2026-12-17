@@ -12211,6 +12211,66 @@ async function main() {
     assert.equal(roundedSundial.tier.fastingHours, 16);
   });
 
+  await runSection('224. Sprint 132 — MeditationAnalytics, StillMind, ScriptureStats, SyncedReader & LocalHealth Hardening', () => {
+    // 1) meditationAnalytics.ts runtime tests: null records, Infinity fallbacks, negative maxItinerary, NaN curve dims
+    const analytics = buildMeditationAnalytics([null as any, { id: 'm1', type: 'meditation', date: '2026-12-16', duration: 15, timestamp: 1700000000000 }], {
+      today: '2026-12-16',
+      fallbackTotalMinutes: Number.POSITIVE_INFINITY,
+      fallbackSessionCount: Number.NaN,
+      maxItinerary: -5,
+    });
+    assert.equal(analytics.summary.totalMinutes, 15);
+    assert.equal(analytics.summary.sessionCount, 1);
+    assert.equal(analytics.recentItinerary.length, 0);
+
+    const curve = buildSmoothCurvePaths(analytics.frequencySeries, Number.NaN, -20);
+    assert.ok(!curve.linePath.includes('NaN') && !curve.areaPath.includes('NaN'), 'Meditation SVG curve must not contain NaN');
+
+    // 2) stillMindChallenge.ts runtime test: null state and null log entries
+    const nullSm = computeStillMindProgress(null as any, '2026-12-16');
+    assert.equal(nullSm.consecutiveDays, 0);
+    const partialSm = computeStillMindProgress(
+      { active: true, startDate: '2026-12-15', anchor: 'pure_anchor', completedCycles: 0, logs: { '2026-12-16': null as any } },
+      '2026-12-16'
+    );
+    assert.equal(partialSm.totalCaught, 0);
+
+    // 3) scriptureListeningStats.ts runtime tests: corrupt NaN tracker & null/array stats map
+    const adv = advancePassTracker(
+      {
+        trackId: 'heart_sutra',
+        durationMs: Number.NaN,
+        listenedMs: Number.NaN,
+        lastPositionMs: Number.POSITIVE_INFINITY,
+        creditedInCurrentPass: false,
+      },
+      { positionMs: 2000, durationMs: 60000, isPlaying: true }
+    );
+    assert.ok(Number.isFinite(adv.coveragePct) && Number.isFinite(adv.tracker.listenedMs));
+
+    const applied = applyScripturePassResult(null as any, {
+      trackId: 'heart_sutra',
+      completed: true,
+      coveragePct: 100,
+      listenedSeconds: 60,
+    });
+    assert.equal(applied.heart_sutra?.completedCount, 1);
+    const summary = buildScriptureListeningSummary([] as any, 'zh');
+    assert.equal(summary.coveredClassics, 0);
+
+    // 4) syncedClassicReader.ts runtime tests: non-string & null lines array
+    assert.deepEqual(splitClassicIntoTimedLines(123 as any), []);
+    assert.equal(getActiveTimedLineIndex(null as any, 1000, 5000), 0);
+
+    // 5) localHealthAdvisor.ts runtime tests: sensor upper-bound rejection & zh-Hant privacy badge
+    const healthHant = buildLocalHealthAdvice(
+      { lastNightSleepHours: 999, bodyFatPct: 200, restingHeartRateBpm: 500 },
+      'zh-Hant'
+    );
+    assert.equal(healthHant.signalPills.length, 0);
+    assert.ok(healthHant.privacyBadge.includes('僅存本機'), 'zh-Hant health advice must use Traditional Chinese');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
