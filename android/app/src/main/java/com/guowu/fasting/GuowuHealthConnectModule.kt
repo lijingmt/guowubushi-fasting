@@ -16,6 +16,7 @@ import android.health.connect.datatypes.WeightRecord
 import android.net.Uri
 import android.os.Build
 import android.os.OutcomeReceiver
+import android.provider.Settings
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import com.facebook.react.bridge.Arguments
@@ -80,32 +81,56 @@ class GuowuHealthConnectModule(
 
     @ReactMethod
     fun openHealthConnect(promise: Promise) {
-        try {
-            val intent = if (Build.VERSION.SDK_INT >= 34) {
+        val appDetailsIntent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", reactContext.packageName, null)
+        ).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val candidates = mutableListOf<Intent>()
+        if (Build.VERSION.SDK_INT >= 34) {
+            candidates.add(
                 Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").apply {
                     putExtra(Intent.EXTRA_PACKAGE_NAME, reactContext.packageName)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
+            )
+            candidates.add(
+                Intent("android.health.connect.action.HEALTH_CONNECT_SETTINGS").apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            )
+        } else {
+            val launch = try {
+                reactContext.packageManager.getLaunchIntentForPackage("com.google.android.apps.healthdata")
+            } catch (_: Exception) {
+                null
+            }
+            if (launch != null) {
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                candidates.add(launch)
             } else {
-                val pm = reactContext.packageManager
-                val launch = pm.getLaunchIntentForPackage("com.google.android.apps.healthdata")
-                if (launch != null) {
-                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    launch
-                } else {
+                candidates.add(
                     Intent(
                         Intent.ACTION_VIEW,
                         Uri.parse("market://details?id=com.google.android.apps.healthdata")
                     ).apply {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
-                }
+                )
             }
-            reactContext.startActivity(intent)
-            promise.resolve(true)
-        } catch (e: Exception) {
-            promise.resolve(false)
         }
+        candidates.add(appDetailsIntent)
+
+        for (candidate in candidates) {
+            try {
+                reactContext.startActivity(candidate)
+                promise.resolve(true)
+                return
+            } catch (_: Exception) {
+            }
+        }
+        promise.resolve(false)
     }
 
     @ReactMethod

@@ -30616,6 +30616,35 @@ async function main() {
     }
   );
 
+  // 634. Android Health Connect ROM-Safe Settings Fallback & SoftSpeech Dead-Binder / BCP-47 Locale Guard
+  await runSection(
+    '634. Android Health Connect ROM-Safe Settings Fallback & SoftSpeech Dead-Binder / BCP-47 Locale Guard',
+    async () => {
+      const root = process.cwd();
+      const androidDir = path.join(root, 'android/app/src/main/java/com/guowu/fasting');
+      const hcSrc = fs.readFileSync(path.join(androidDir, 'GuowuHealthConnectModule.kt'), 'utf8');
+      for (const token of [
+        'import android.provider.Settings',
+        'MANAGE_HEALTH_PERMISSIONS',
+        'HEALTH_CONNECT_SETTINGS',
+        'Settings.ACTION_APPLICATION_DETAILS_SETTINGS',
+      ]) {
+        assert.ok(hcSrc.includes(token), `GuowuHealthConnectModule.kt missing ROM-safe fallback token: ${token}`);
+      }
+
+      const speechSrc = fs.readFileSync(path.join(androidDir, 'GuowuSoftSpeechModule.kt'), 'utf8');
+      const stopMatch = speechSrc.match(/fun stop\(promise: Promise\)[\s\S]*?\n    \}/);
+      assert.ok(
+        stopMatch && stopMatch[0].includes('try') && stopMatch[0].includes('tts?.stop()'),
+        'GuowuSoftSpeechModule.kt stop() must wrap tts?.stop() in try/catch'
+      );
+      assert.ok(
+        speechSrc.includes("req.locale.trim().replace('_', '-')"),
+        'GuowuSoftSpeechModule.kt missing BCP-47 underscore normalization before Locale.forLanguageTag'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

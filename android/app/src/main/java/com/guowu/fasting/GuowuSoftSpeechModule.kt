@@ -139,7 +139,10 @@ class GuowuSoftSpeechModule(reactContext: ReactApplicationContext) :
             pendingUtteranceId = null
             pendingPromise?.resolve(true)
             pendingPromise = null
-            tts?.stop()
+            try {
+                tts?.stop()
+            } catch (_: Exception) {
+            }
         }
         promise.resolve(true)
     }
@@ -158,7 +161,8 @@ class GuowuSoftSpeechModule(reactContext: ReactApplicationContext) :
             pendingUtteranceId = uttId
 
             try {
-                val targetLocale = Locale.forLanguageTag(req.locale)
+                val normalizedLocale = req.locale.trim().replace('_', '-').ifBlank { "en-US" }
+                val targetLocale = Locale.forLanguageTag(normalizedLocale)
                 var langResult = engine.setLanguage(targetLocale)
                 if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
                     val baseLang = targetLocale.language
