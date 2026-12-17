@@ -157,6 +157,7 @@ const MAX_CLASSIC_THROTTLE_KEYS = 5000;
 const MAX_FRIEND_ENCOURAGEMENTS_PER_USER = 100;
 const MAX_SILENT_EVENTS = 20;
 const MAX_REPAIR_GIFTS_PER_USER = 20;
+const MAX_PENDING_FRIEND_REQUESTS = 50;
 const SILENT_GESTURE_COOLDOWN_MS = 1000;
 const ONLINE_STALE_MS = 5 * 60 * 1000;
 const LEADERBOARD_BROADCAST_DELAY_MS = 1000;
@@ -431,6 +432,23 @@ export default class FastingServer implements Party.Server {
             this.state.userStats[userId].nickname = nickname;
             await this.room.storage.put(`${USER_STATS_KEY_PREFIX}${userId}`, this.state.userStats[userId]);
           }
+          for (const [pairKey, challenge] of Object.entries(this.state.buddyChallenges)) {
+            if (!challenge.users.includes(userId)) continue;
+            challenge.nicknames[userId] = nickname;
+            await this.room.storage.put(`${BUDDY_CHALLENGE_KEY_PREFIX}${pairKey}`, challenge);
+            this.sendBuddyChallengesToUser(challenge.users[0]);
+            this.sendBuddyChallengesToUser(challenge.users[1]);
+          }
+          let silentChanged = false;
+          for (const evt of this.state.recentSilentGestures) {
+            if (evt.userId === userId) {
+              evt.nickname = nickname || "Anonymous";
+              silentChanged = true;
+            }
+          }
+          if (silentChanged) {
+            this.scheduleSilentRoomBroadcast();
+          }
           this.broadcastAll(JSON.stringify({ type: "nicknameUpdate", userId, nickname }));
           break;
         }
@@ -443,6 +461,9 @@ export default class FastingServer implements Party.Server {
           const normalizedStats = this.normalizeSharedStats(payload);
           if (!normalizedStats) break;
 
+          if (normalizedStats.nickname && !this.state.userNicknames[userId]) {
+            this.state.userNicknames[userId] = normalizedStats.nickname;
+          }
           this.state.userStats[normalizedStats.userId] = normalizedStats;
           await this.room.storage.put(`${USER_STATS_KEY_PREFIX}${normalizedStats.userId}`, normalizedStats);
           break;
@@ -493,6 +514,12 @@ export default class FastingServer implements Party.Server {
           const toUserId = typeof data.payload?.toUserId === "string" ? data.payload.toUserId.trim() : "";
           if (!fromUserId || !toUserId || fromUserId === toUserId) break;
           if (!this.bindOrVerifySender(sender, fromUserId)) break;
+          const pairKey = this.getPairKey(fromUserId, toUserId);
+          if (this.state.friendPairs[pairKey]) break;
+          const existingReqs = this.state.pendingFriendRequests[toUserId] || [];
+          if (existingReqs.some((r) => r.fromUserId === fromUserId && r.status === "pending")) {
+            break;
+          }
 
           const req: FriendRequest = {
             id: Date.now().toString(36) + Math.random().toString(36).substring(2, 6),
@@ -505,7 +532,12 @@ export default class FastingServer implements Party.Server {
           if (!this.state.pendingFriendRequests[toUserId]) {
             this.state.pendingFriendRequests[toUserId] = [];
           }
-          this.state.pendingFriendRequests[toUserId].push(req);
+          const list = this.state.pendingFriendRequests[toUserId];
+          list.push(req);
+          if (list.length > MAX_PENDING_FRIEND_REQUESTS) {
+            const resolvedIdx = list.findIndex((r) => r.status !== "pending");
+            list.splice(resolvedIdx >= 0 ? resolvedIdx : 0, 1);
+          }
           if (req.fromNickname) {
             this.state.userNicknames[req.fromUserId] = req.fromNickname;
           }
@@ -1065,7 +1097,11 @@ export default class FastingServer implements Party.Server {
       return b.entry.lastUpdate - a.entry.lastUpdate;
     });
 
-    return pool.slice(0, 100).map((item, index) => ({ ...item.entry, rank: index + 1 }));
+    return pool.slice(0, 100).map((item, index) => ({
+      ...item.entry,
+      nickname: this.state.userNicknames[item.entry.userId] ?? item.entry.nickname,
+      rank: index + 1,
+    }));
   }
 
   getSortValues(

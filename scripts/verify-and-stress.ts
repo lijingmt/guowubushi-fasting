@@ -8851,6 +8851,88 @@ async function main() {
     );
   });
 
+  await runSection('158. Sprint 66: PartyKit Nickname Propagation to Buddy Pacts/Silent Room & Friend Request Deduplication', async () => {
+    const room = new MockRoom();
+    const server = new FastingServer(room as any);
+    await server.onStart();
+
+    const connA = new MockConnection('conn_s66_a');
+    const connB = new MockConnection('conn_s66_b');
+    room.addConnection(connA);
+    room.addConnection(connB);
+    await server.onConnect(connA as any, {} as any);
+    await server.onConnect(connB as any, {} as any);
+
+    for (let i = 0; i < 3; i += 1) {
+      await server.onMessage(
+        JSON.stringify({
+          type: 'friendRequest',
+          payload: { fromUserId: 'user_s66_a', fromNickname: 'OldName', toUserId: 'user_s66_b' },
+        }),
+        connA as any
+      );
+    }
+    const pendingBefore = (server.state.pendingFriendRequests['user_s66_b'] || []).filter((r) => r.status === 'pending');
+    assert.strictEqual(pendingBefore.length, 1, 'Duplicate pending friend requests must be deduplicated');
+
+    await server.onMessage(
+      JSON.stringify({
+        type: 'friendResponse',
+        payload: { requestId: pendingBefore[0].id, fromUserId: 'user_s66_a', toUserId: 'user_s66_b', status: 'accepted' },
+      }),
+      connB as any
+    );
+
+    // Subsequent duplicate friend request after already friends must be ignored
+    await server.onMessage(
+      JSON.stringify({
+        type: 'friendRequest',
+        payload: { fromUserId: 'user_s66_a', fromNickname: 'OldName', toUserId: 'user_s66_b' },
+      }),
+      connA as any
+    );
+    const pendingAfter = (server.state.pendingFriendRequests['user_s66_b'] || []).filter((r) => r.status === 'pending');
+    assert.strictEqual(pendingAfter.length, 0, 'Friend request to existing friend must be rejected');
+
+    await server.onMessage(
+      JSON.stringify({
+        type: 'startBuddyChallenge',
+        payload: {
+          fromUserId: 'user_s66_a',
+          fromNickname: 'OldName',
+          toUserId: 'user_s66_b',
+          toNickname: 'BuddyB',
+          durationDays: 7,
+          startDate: '2026-12-16',
+        },
+      }),
+      connA as any
+    );
+
+    await server.onMessage(
+      JSON.stringify({
+        type: 'silentGesture',
+        payload: { userId: 'user_s66_a', nickname: 'OldName', gesture: 'lamp' },
+      }),
+      connA as any
+    );
+
+    await server.onMessage(
+      JSON.stringify({
+        type: 'updateNickname',
+        userId: 'user_s66_a',
+        nickname: '清风道人',
+      }),
+      connA as any
+    );
+
+    const pairKey = server.getPairKey('user_s66_a', 'user_s66_b');
+    assert.strictEqual(server.state.userNicknames['user_s66_a'], '清风道人');
+    assert.strictEqual(server.state.buddyChallenges[pairKey].nicknames['user_s66_a'], '清风道人');
+    assert.strictEqual(server.state.recentSilentGestures[0].nickname, '清风道人');
+    server.flushPendingBroadcasts();
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
