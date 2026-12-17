@@ -2931,6 +2931,8 @@ export const BedtimeListeningScreen: React.FC = () => {
               onChangeText={setSearchQuery}
               placeholder={isHant ? '搜經名/作者：金剛經、心經、道德經、莊子…' : isZh ? '搜经名/作者：金刚经、心经、道德经、庄子…' : intlUi.searchPlaceholder}
               placeholderTextColor={colors.textSecondary}
+              keyboardAppearance={isDarkMode ? 'dark' : 'light'}
+              selectionColor={colors.primary}
               returnKeyType="search"
               autoCorrect={false}
               autoCapitalize="none"

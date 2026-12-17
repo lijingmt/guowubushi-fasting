@@ -13,7 +13,7 @@ const SCORE_LEVELS = [1, 2, 3, 4, 5];
  */
 export const WellnessCard: React.FC = React.memo(() => {
   const rl = useResponsiveLayout();
-  const { colors, language, settings, todayWellness, saveDailyWellness } = useApp();
+  const { colors, isDarkMode, language, settings, todayWellness, saveDailyWellness } = useApp();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isChineseLanguage(language) || isHant;
@@ -282,6 +282,8 @@ export const WellnessCard: React.FC = React.memo(() => {
             </Text>
             <TextInput
               accessibilityLabel={isHant ? '腰圍' : isZh ? '腰围' : useInches ? tx(language, "📏 Waist in (optional)") : tx(language, "📏 Waist cm (optional)")}
+              keyboardAppearance={isDarkMode ? 'dark' : 'light'}
+              selectionColor={colors.primary}
               style={[
                 styles.waistInput,
                 rl.isNarrowCover && { width: rs(84) },

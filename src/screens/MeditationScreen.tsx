@@ -5262,6 +5262,7 @@ export const MeditationScreen = () => {
         activeSheet={activeConfigSheet}
         onClose={stableModalHandlers.closeConfigSheet}
         colors={colors}
+        isDarkMode={isDarkMode}
         language={language}
         availableIntlTrackIds={isZh ? undefined : intlMeditationTrackIds}
         activeMode={activeMode}

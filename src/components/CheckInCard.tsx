@@ -57,6 +57,7 @@ export const CheckInCard: React.FC = React.memo(() => {
     addPractice,
     deleteTodayPracticeAndWater,
     colors,
+    isDarkMode,
     language,
     settings,
     updateSettings,
@@ -1080,6 +1081,8 @@ export const CheckInCard: React.FC = React.memo(() => {
                 style={[styles.notesInput, { color: colors.text, backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
                 placeholder={t.addNote}
                 placeholderTextColor={colors.textLight}
+                keyboardAppearance={isDarkMode ? 'dark' : 'light'}
+                selectionColor={colors.primary}
                 value={notes}
                 onChangeText={setNotes}
                 multiline

@@ -26482,6 +26482,36 @@ async function main() {
     }
   );
 
+  // 552. TextInput Dark-Mode Keyboard & Selection Parity Batch 1 (9 Files / 11 Inputs)
+  await runSection(
+    '552. TextInput Dark-Mode Keyboard & Selection Parity Batch 1 (9 Files / 11 Inputs)',
+    async () => {
+      const batch1Files = [
+        'src/components/CheckInCard.tsx',
+        'src/components/MeditationConfigSheets.tsx',
+        'src/components/NicknameEditField.tsx',
+        'src/components/WellnessCard.tsx',
+        'src/screens/BedtimeListeningScreen.tsx',
+        'src/screens/FriendsScreen.tsx',
+        'src/screens/HomeScreen.tsx',
+        'src/screens/LeaderboardScreen.tsx',
+        'src/screens/StatsScreen.tsx',
+      ];
+      let verifiedInputs = 0;
+      for (const rel of batch1Files) {
+        const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+        const matches = [...src.matchAll(/<TextInput[\s\S]*?\/>/g)];
+        assert.ok(matches.length > 0, `${rel} missing <TextInput>`);
+        for (const m of matches) {
+          verifiedInputs += 1;
+          assert.ok(m[0].includes('keyboardAppearance='), `${rel} <TextInput> missing keyboardAppearance`);
+          assert.ok(m[0].includes('selectionColor='), `${rel} <TextInput> missing selectionColor`);
+        }
+      }
+      assert.ok(verifiedInputs >= 11, `Expected >= 11 Batch 1 TextInputs, got ${verifiedInputs}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -7,7 +7,7 @@ import { isPlaceholderNickname, resolvePractitionerName, stripInvisibleChars } f
 import { rs, vs, fs } from '../theme/responsive';
 
 export const NicknameEditField: React.FC = React.memo(() => {
-  const { colors, t, language } = useApp();
+  const { colors, isDarkMode, t, language } = useApp();
   const { userId, nickname, updateNickname } = useSocial();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(nickname);
@@ -55,6 +55,8 @@ export const NicknameEditField: React.FC = React.memo(() => {
             onChangeText={setDraft}
             placeholder={t.setNickname}
             placeholderTextColor={colors.textSecondary}
+            keyboardAppearance={isDarkMode ? 'dark' : 'light'}
+            selectionColor={colors.primary}
             maxLength={20}
             autoCorrect={false}
             autoFocus

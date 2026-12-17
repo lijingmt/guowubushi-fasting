@@ -78,6 +78,7 @@ interface MeditationConfigSheetsProps {
   activeSheet: ActiveConfigSheet;
   onClose: () => void;
   colors: any;
+  isDarkMode?: boolean;
   language: Language;
   activeMode: MeditationModeId;
   onSelectMode: (mode: MeditationModeId) => void;
@@ -126,6 +127,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = Rea
   activeSheet,
   onClose,
   colors,
+  isDarkMode = false,
   language,
   activeMode,
   onSelectMode,
@@ -942,6 +944,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = Rea
                       value={voiceGuideEnabled}
                       onValueChange={onToggleVoiceGuide}
                       trackColor={{ false: colors.divider, true: colors.primary }}
+                      ios_backgroundColor={colors.divider}
                       thumbColor="#FFF"
                     />
                   </View>
@@ -988,6 +991,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = Rea
                       value={hapticBreathEnabled}
                       onValueChange={onToggleHapticBreath}
                       trackColor={{ false: colors.divider, true: colors.primary }}
+                      ios_backgroundColor={colors.divider}
                       thumbColor="#FFF"
                     />
                   </View>
@@ -1016,6 +1020,8 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = Rea
                   ]}
                   placeholder={isHant ? '例如：午後 · 參同契配普門品 20分' : isZh ? '例如：午后 · 参同契配普门品 20分' : tx(language, "e.g. Afternoon Zen · 20m")}
                   placeholderTextColor={colors.textLight}
+                  keyboardAppearance={isDarkMode ? 'dark' : 'light'}
+                  selectionColor={colors.primary}
                   value={presetName}
                   onChangeText={setPresetName}
                   maxLength={28}

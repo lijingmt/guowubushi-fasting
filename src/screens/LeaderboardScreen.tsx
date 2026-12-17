@@ -1257,6 +1257,8 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = React.memo(({
             maxLength={40}
             placeholder={ui.searchPlaceholder}
             placeholderTextColor={colors.textSecondary}
+            keyboardAppearance={isDarkMode ? 'dark' : 'light'}
+            selectionColor={colors.primary}
             returnKeyType="search"
             autoCorrect={false}
             autoCapitalize="none"
@@ -1419,6 +1421,8 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = React.memo(({
               onChangeText={setNicknameDraft}
               placeholder={ui.nicknamePlaceholder}
               placeholderTextColor={colors.textSecondary}
+              keyboardAppearance={isDarkMode ? 'dark' : 'light'}
+              selectionColor={colors.primary}
               accessibilityLabel={ui.nicknamePlaceholder}
               maxLength={20}
               autoFocus
