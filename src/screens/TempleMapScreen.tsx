@@ -2,6 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ALL_MODAL_ORIENTATIONS } from '../utils/modalTransition';
 import {
   Alert,
+  Keyboard,
   Linking,
   Modal,
   Pressable,
@@ -1005,6 +1006,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo(({ e
           autoCorrect={false}
           autoCapitalize="none"
           returnKeyType="search"
+          onSubmitEditing={Keyboard.dismiss}
           style={[styles.searchInput, { color: colors.text }]}
         />
         {query.length > 0 && (
@@ -1726,6 +1728,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo(({ e
                 onChangeText={setDharmaInput}
                 maxLength={24}
                 returnKeyType="done"
+                onSubmitEditing={Keyboard.dismiss}
                 placeholder={affiliationCopy.dharmaPlaceholder}
                 placeholderTextColor={colors.textLight}
                 keyboardAppearance={isDarkMode ? 'dark' : 'light'}

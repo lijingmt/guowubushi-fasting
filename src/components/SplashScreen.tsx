@@ -74,6 +74,7 @@ export const SplashScreen: React.FC<{ onFinished: () => void }> = React.memo(({ 
       <Animated.View style={[styles.content, { opacity: fadeAnim }]}>
         <Image
           accessible={false}
+          accessibilityIgnoresInvertColors
           source={require('../../assets/brand_logo.jpg')}
           style={[styles.logo, { width: logoWidth, height: logoHeight }]}
           resizeMode="contain"

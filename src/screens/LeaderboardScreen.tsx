@@ -10,6 +10,7 @@ import {
   Alert,
   Modal,
   TextInput,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
@@ -1349,6 +1350,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = React.memo(({
             keyboardAppearance={isDarkMode ? 'dark' : 'light'}
             selectionColor={colors.primary}
             returnKeyType="search"
+            onSubmitEditing={Keyboard.dismiss}
             autoCorrect={false}
             autoCapitalize="none"
             clearButtonMode="never"

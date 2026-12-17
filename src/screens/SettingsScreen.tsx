@@ -15,6 +15,7 @@ import {
   Linking,
   Share,
   Platform,
+  Keyboard,
   KeyboardAvoidingView,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -2419,6 +2420,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
                     onChangeText={setAffDharmaInput}
                     maxLength={24}
                     returnKeyType="done"
+                    onSubmitEditing={Keyboard.dismiss}
                     placeholder={affCopy.dharmaPlaceholder}
                     placeholderTextColor={colors.textLight}
                     keyboardAppearance={isDarkMode ? 'dark' : 'light'}
@@ -2442,6 +2444,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
                     onChangeText={setAffCustomInput}
                     maxLength={28}
                     returnKeyType="done"
+                    onSubmitEditing={Keyboard.dismiss}
                     placeholder={affCopy.customPlaceholder}
                     placeholderTextColor={colors.textLight}
                     keyboardAppearance={isDarkMode ? 'dark' : 'light'}
@@ -3001,6 +3004,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
               maxLength={8}
               keyboardType="number-pad"
               returnKeyType="done"
+              onSubmitEditing={Keyboard.dismiss}
               placeholder={isHant ? '今日步數（如 8500）' : isZh ? '今日步数（如 8500）' : tx(language, "Today steps (e.g. 8500)")}
               placeholderTextColor={colors.textLight}
               keyboardAppearance={isDarkMode ? 'dark' : 'light'}

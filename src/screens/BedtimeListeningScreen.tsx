@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Keyboard,
   Modal,
   Platform,
   Pressable,
@@ -2967,6 +2968,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
               keyboardAppearance={isDarkMode ? 'dark' : 'light'}
               selectionColor={colors.primary}
               returnKeyType="search"
+              onSubmitEditing={Keyboard.dismiss}
               autoCorrect={false}
               autoCapitalize="none"
               accessibilityLabel={isHant ? '搜經名/作者' : isZh ? '搜经名/作者' : intlUi.searchPlaceholder}

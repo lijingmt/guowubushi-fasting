@@ -12,6 +12,7 @@ import {
   Image,
   Alert,
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   RefreshControl,
@@ -629,6 +630,7 @@ export const MealsScreen: React.FC = React.memo(() => {
         {meal.photoUri && !failedPhotoUris[meal.photoUri] && (
           <Image
             accessible
+            accessibilityIgnoresInvertColors
             accessibilityLabel={meal.name || t.mealName}
             source={{ uri: meal.photoUri }}
             onError={() => markPhotoUriFailed(meal.photoUri)}
@@ -877,6 +879,7 @@ export const MealsScreen: React.FC = React.memo(() => {
               autoCorrect={false}
               autoCapitalize="none"
               returnKeyType="search"
+              onSubmitEditing={Keyboard.dismiss}
               style={{
                 flex: 1,
                 paddingVertical: 7,
@@ -1273,6 +1276,7 @@ export const MealsScreen: React.FC = React.memo(() => {
                 <View key={m.id} style={{ width: 84 }}>
                   <Image
                     accessible
+                    accessibilityIgnoresInvertColors
                     accessibilityLabel={m.name || t.mealName}
                     source={{ uri: m.photoUri }}
                     onError={() => markPhotoUriFailed(m.photoUri)}
@@ -1431,6 +1435,7 @@ export const MealsScreen: React.FC = React.memo(() => {
                 maxLength={8}
                 keyboardType="numeric"
                 returnKeyType="done"
+                onSubmitEditing={Keyboard.dismiss}
               />
 
               <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
@@ -1476,6 +1481,7 @@ export const MealsScreen: React.FC = React.memo(() => {
                 <View style={{ marginBottom: 12 }}>
                   <Image
                     accessible
+                    accessibilityIgnoresInvertColors
                     accessibilityLabel={mealName.trim() || t.mealName}
                     source={{ uri: mealPhotoUri }}
                     onError={() => markPhotoUriFailed(mealPhotoUri)}
@@ -1855,6 +1861,7 @@ export const MealsScreen: React.FC = React.memo(() => {
                 selectionColor={colors.primary}
                 accessibilityLabel={isHant ? '食品名稱' : isZh ? '食品名称' : tx(language, "Food name")}
                 returnKeyType="done"
+                onSubmitEditing={Keyboard.dismiss}
                 style={[styles.input, { color: colors.text, borderColor: colors.border, padding: 10, fontSize: 14 }]}
               />
               <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -1864,6 +1871,7 @@ export const MealsScreen: React.FC = React.memo(() => {
                   maxLength={8}
                   keyboardType="numeric"
                   returnKeyType="done"
+                  onSubmitEditing={Keyboard.dismiss}
                   placeholder={isHant ? '熱量 (kcal)' : isZh ? '热量 (kcal)' : tx(language, "Calories (kcal)")}
                   placeholderTextColor={colors.textLight}
                   keyboardAppearance={isDarkMode ? 'dark' : 'light'}
@@ -1877,6 +1885,7 @@ export const MealsScreen: React.FC = React.memo(() => {
                   maxLength={8}
                   keyboardType="numeric"
                   returnKeyType="done"
+                  onSubmitEditing={Keyboard.dismiss}
                   placeholder={isHant ? '蛋白質 (g)' : isZh ? '蛋白质 (g)' : tx(language, "Protein (g)")}
                   placeholderTextColor={colors.textLight}
                   keyboardAppearance={isDarkMode ? 'dark' : 'light'}

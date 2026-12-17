@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Keyboard, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { isChineseLanguage } from '../utils/date';
@@ -300,6 +300,7 @@ export const WellnessCard: React.FC = React.memo(() => {
               placeholderTextColor={colors.textLight}
               keyboardType="decimal-pad"
               returnKeyType="done"
+              onSubmitEditing={Keyboard.dismiss}
             />
           </View>
 

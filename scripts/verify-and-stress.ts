@@ -29300,6 +29300,40 @@ async function main() {
     }
   );
 
+  // 613. iOS Smart-Invert Image Parity & Search/Form Single-Line TextInput onSubmitEditing UX
+  await runSection(
+    '613. iOS Smart-Invert Image Parity & Search/Form Single-Line TextInput onSubmitEditing UX',
+    async () => {
+      const root = process.cwd();
+      const splashSrc = fs.readFileSync(path.join(root, 'src/components/SplashScreen.tsx'), 'utf8');
+      assert.ok(
+        (splashSrc.match(/accessibilityIgnoresInvertColors/g) || []).length >= 1,
+        'SplashScreen.tsx missing accessibilityIgnoresInvertColors'
+      );
+
+      const mealsSrc = fs.readFileSync(path.join(root, 'src/screens/MealsScreen.tsx'), 'utf8');
+      assert.ok(
+        (mealsSrc.match(/accessibilityIgnoresInvertColors/g) || []).length >= 3,
+        'MealsScreen.tsx must mark all >= 3 meal Images with accessibilityIgnoresInvertColors'
+      );
+
+      for (const rel of [
+        'src/screens/BedtimeListeningScreen.tsx',
+        'src/screens/LeaderboardScreen.tsx',
+        'src/screens/MealsScreen.tsx',
+        'src/screens/SettingsScreen.tsx',
+        'src/screens/TempleMapScreen.tsx',
+        'src/components/WellnessCard.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(root, rel), 'utf8');
+        assert.ok(
+          src.includes('onSubmitEditing={Keyboard.dismiss}'),
+          `${rel} missing onSubmitEditing={Keyboard.dismiss}`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
