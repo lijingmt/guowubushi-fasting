@@ -23594,6 +23594,34 @@ async function main() {
     }
   );
 
+  await runSection(
+    '463. Sprint 371 — RhythmCoach Peak-Shichen zh-Hant Conversion & StatsScreen Insights minWidth/zh-Hant',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const statsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/StatsScreen.tsx'), 'utf8');
+      const { buildDailyCoachInsight } = require('../src/utils/rhythmCoach');
+
+      const cravingHant = buildDailyCoachInsight({
+        stats: { completedDays: 5, currentStreak: 3 },
+        wellnessRecords: [],
+        cravingEvents: [
+          { id: 'c1', date: '2026-12-16', hour: 15, shichenIndex: 8, trigger: 'stress', survived: true },
+          { id: 'c2', date: '2026-12-17', hour: 15, shichenIndex: 8, trigger: 'habit', survived: true },
+        ],
+        settings: { fastingTier: 'beginner' },
+        now: new Date(2026, 11, 17, 15, 30),
+        language: 'zh-Hant',
+      });
+      assert.ok(cravingHant.title.includes('申時'), `Expected 申時 in zh-Hant coach: ${cravingHant.title}`);
+
+      assert.ok(
+        statsSrc.includes("{ flex: 1, flexShrink: 1, color: colors.text, minWidth: 0, marginBottom: 0 }") &&
+          statsSrc.includes("{ flex: 1, flexShrink: 1, fontSize: 12, fontWeight: '800', minWidth: 0, color: colors.primary }") &&
+          statsSrc.includes('解鎖 Pro 查看你的「欲念高峰·體重平台破局·連勝抗波動」專屬一句歸因建議 ›')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

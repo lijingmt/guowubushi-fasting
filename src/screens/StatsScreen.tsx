@@ -746,7 +746,7 @@ export const StatsScreen: React.FC = () => {
 
           <Card style={[styles.chartCard, rl.isDualColumn && { flex: 1 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-              <Text style={[styles.chartTitle, { flex: 1, flexShrink: 1, color: colors.text, marginBottom: 0 }]} numberOfLines={1}>
+              <Text style={[styles.chartTitle, { flex: 1, flexShrink: 1, color: colors.text, minWidth: 0, marginBottom: 0 }]} numberOfLines={1}>
                 {isHant ? '✨ 個人節律深度歸因洞察' : isZh ? '✨ 个人节律深度归因洞察' : isEs ? '✨ Análisis Personalizado' : tx(language, "✨ Personal Rhythm Insights")}
               </Text>
               {personalInsightsReport.plateauDetected && (
@@ -772,7 +772,7 @@ export const StatsScreen: React.FC = () => {
                   }}
                 >
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                    <Text style={{ flex: 1, flexShrink: 1, fontSize: 12, fontWeight: '800', color: colors.primary }} numberOfLines={1}>
+                    <Text style={{ flex: 1, flexShrink: 1, fontSize: 12, fontWeight: '800', minWidth: 0, color: colors.primary }} numberOfLines={1}>
                       {insight.icon} {isZh ? insight.badgeZh : isEs ? insight.badgeEs : tx(language, insight.badgeEn)}
                     </Text>
                     <View style={{ flexShrink: 0, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: colors.card }}>
@@ -785,7 +785,9 @@ export const StatsScreen: React.FC = () => {
                     <TouchableOpacity
                       accessibilityRole="button"
                       accessibilityLabel={
-                        isZh
+                        isHant
+                          ? '解鎖 Pro 查看你的「欲念高峰·體重平台破局·連勝抗波動」專屬一句歸因建議 ›'
+                          : isZh
                           ? '解锁 Pro 查看你的「欲念高峰·体重平台破局·连胜抗波动」专属一句归因建议 ›'
                           : isEs
                           ? 'Desbloquea Pro para ver tu análisis de antojos, mesetas y racha ›'
@@ -795,7 +797,9 @@ export const StatsScreen: React.FC = () => {
                       activeOpacity={0.8}
                     >
                       <Text style={{ fontSize: 12, color: colors.textSecondary, lineHeight: 17 }}>
-                        {isZh
+                        {isHant
+                          ? '解鎖 Pro 查看你的「欲念高峰·體重平台破局·連勝抗波動」專屬一句歸因建議 ›'
+                          : isZh
                           ? '解锁 Pro 查看你的「欲念高峰·体重平台破局·连胜抗波动」专属一句归因建议 ›'
                           : isEs
                           ? 'Desbloquea Pro para ver tu análisis de antojos, mesetas y racha ›'

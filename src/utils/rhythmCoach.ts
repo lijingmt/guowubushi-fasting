@@ -270,12 +270,13 @@ export function buildDailyCoachInsight({
   // 2. Craving tide proactive interception near peak hour or evening hunger window
   if (cravingTide.peakBucket && cravingTide.peakBucket.count >= 2 && currentHour >= 14) {
     const pk = cravingTide.peakBucket;
+    const pkNameHant = toZhHantCoachText(pk.nameZh);
     return {
       id: 'craving_prep',
       icon: '🌊',
       badge: isHant ? '節律教練 · 潮汐預警' : isZh ? '节律教练 · 潮汐预警' : tx(language, 'Rhythm Coach · Tide Prep'),
       title: isHant
-        ? `你常在「${pk.nameZh} (${pk.range})」想進食`
+        ? `你常在「${pkNameHant} (${pk.range})」想進食`
         : isZh
         ? `你常在「${pk.nameZh} (${pk.range})」想进食`
         : txf(language, 'Cravings often peak around {0} ({1})', pk.shortEn, pk.range),
