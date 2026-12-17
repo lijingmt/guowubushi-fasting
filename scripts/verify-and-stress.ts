@@ -14870,6 +14870,41 @@ async function main() {
     );
   });
 
+  await runSection('274. Sprint 182 — Keyboard Focus Chaining & Submit Ergonomics, Bidi-Safe Settings Nickname Save & CheckInCard Midnight Rollover', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const settingsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/SettingsScreen.tsx'), 'utf8');
+    assert.ok(
+      settingsSrc.includes('reminderMinuteInputRef') &&
+        settingsSrc.includes('handleSaveNicknameModal') &&
+        settingsSrc.includes('stripInvisibleChars(nicknameInput)') &&
+        settingsSrc.includes('autoCorrect={false}') &&
+        settingsSrc.includes('onSubmitEditing={handleSaveNicknameModal}'),
+      'SettingsScreen.tsx missing reminderMinuteInputRef focus chaining, handleSaveNicknameModal, or bidi-safe nickname save'
+    );
+
+    const mealsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MealsScreen.tsx'), 'utf8');
+    assert.ok(
+      mealsSrc.includes('mealCaloriesInputRef') &&
+        mealsSrc.includes('mealProteinInputRef') &&
+        mealsSrc.includes('onSubmitEditing={() => mealCaloriesInputRef.current?.focus()}'),
+      'MealsScreen.tsx missing meal form keyboard focus chaining'
+    );
+
+    const lbSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+    assert.ok(
+      /nicknameDraft[\s\S]*autoCorrect=\{false\}/.test(lbSrc),
+      'LeaderboardScreen.tsx missing autoCorrect={false} on nickname draft TextInput'
+    );
+
+    const checkInSrc = fs.readFileSync(path.join(repoRoot, 'src/components/CheckInCard.tsx'), 'utf8');
+    assert.ok(
+      checkInSrc.includes('useForegroundInterval') &&
+        checkInSrc.includes('setTodayDateStr('),
+      'CheckInCard.tsx missing live foreground midnight rollover interval for todayDateStr'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

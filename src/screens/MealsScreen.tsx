@@ -78,6 +78,8 @@ export const MealsScreen: React.FC = () => {
   const [mealName, setMealName] = useState('');
   const [mealCalories, setMealCalories] = useState('');
   const [mealProtein, setMealProtein] = useState('');
+  const mealCaloriesInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
+  const mealProteinInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
   const [mealType, setMealType] = useState<MealRecord['type']>('lunch');
   const [mealPhotoUri, setMealPhotoUri] = useState<string | undefined>(undefined);
   const [analyzingPhoto, setAnalyzingPhoto] = useState(false);
@@ -1291,10 +1293,12 @@ export const MealsScreen: React.FC = () => {
                 accessibilityLabel={t.mealName}
                 value={mealName}
                 onChangeText={setMealName}
-                returnKeyType="done"
+                returnKeyType="next"
+                onSubmitEditing={() => mealCaloriesInputRef.current?.focus()}
               />
 
               <TextInput
+                ref={mealCaloriesInputRef}
                 style={[styles.input, { color: colors.text, backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
                 placeholder={t.calories}
                 placeholderTextColor={colors.textLight}
@@ -1302,10 +1306,12 @@ export const MealsScreen: React.FC = () => {
                 value={mealCalories}
                 onChangeText={setMealCalories}
                 keyboardType="numeric"
-                returnKeyType="done"
+                returnKeyType="next"
+                onSubmitEditing={() => mealProteinInputRef.current?.focus()}
               />
 
               <TextInput
+                ref={mealProteinInputRef}
                 style={[styles.input, { color: colors.text, backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
                 placeholder={isHant ? '蛋白質 (g，選填，提升飽腹評分)' : isZh ? '蛋白质 (g，选填，提升饱腹评分)' : isEs ? 'Proteína (g, opcional)' : tx(language, "Protein (g, optional)")}
                 placeholderTextColor={colors.textLight}

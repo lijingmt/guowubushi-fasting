@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
+import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { responsiveSize, fs, rs, vs, layout, responsive } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { MeditationType } from '../types';
@@ -77,7 +78,11 @@ export const CheckInCard: React.FC = () => {
   const isZh = isChineseLanguage(language);
   const isHant = language === 'zh-Hant';
   const revealTraditional = Boolean(settings.traditionalMode) || showTraditionalOptions;
-  const todayDateStr = getLocalDateString();
+  const [todayDateStr, setTodayDateStr] = useState(() => getLocalDateString());
+  useForegroundInterval(() => {
+    const current = getLocalDateString();
+    setTodayDateStr((prev) => (prev === current ? prev : current));
+  }, 60000);
   const autoState = useMemo(
     () =>
       deriveAutoCheckInState({

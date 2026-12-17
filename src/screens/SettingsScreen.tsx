@@ -34,6 +34,7 @@ import {
   isPlaceholderNickname,
   pickUniqueCallsignSuggestion,
   resolvePractitionerName,
+  stripInvisibleChars,
   type LeaderboardDisplayRow,
 } from '../utils/leaderboardDisplay';
 import { useNavigation } from '@react-navigation/native';
@@ -354,6 +355,8 @@ export const SettingsScreen: React.FC = () => {
     }
   };
 
+  const reminderMinuteInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
+
   const handleSaveTime = () => {
     const rawH = Number.parseInt(tempHourInput, 10);
     const rawM = Number.parseInt(tempMinuteInput, 10);
@@ -362,6 +365,23 @@ export const SettingsScreen: React.FC = () => {
     const formatted = `${String(clampedH).padStart(2, '0')}:${String(clampedM).padStart(2, '0')}`;
     void updateSettings({ reminderTime: formatted });
     setShowTimePicker(false);
+  };
+
+  const handleSaveNicknameModal = () => {
+    const trimmed = stripInvisibleChars(nicknameInput).replace(/[\u200B-\u200D\uFEFF]/g, '').trim().slice(0, 20);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    social.updateNickname(trimmed);
+    if (social.userId) {
+      const updatedEntry = calculatePeriodStats(
+        social.userId,
+        trimmed,
+        checkInRecords,
+        practiceRecords,
+        stats.currentStreak,
+      );
+      social.publishLeaderboardStats(updatedEntry);
+    }
+    setShowNicknameModal(false);
   };
 
   const handleShareApp = async () => {
@@ -1827,10 +1847,12 @@ export const SettingsScreen: React.FC = () => {
                 onChangeText={(text) => setTempHourInput(text.replace(/\D/g, '').slice(0, 2))}
                 keyboardType="numeric"
                 maxLength={2}
-                returnKeyType="done"
+                returnKeyType="next"
+                onSubmitEditing={() => reminderMinuteInputRef.current?.focus()}
               />
               <Text style={[styles.timeSeparator, { color: colors.textSecondary }]}>:</Text>
               <TextInput
+                ref={reminderMinuteInputRef}
                 style={[styles.timeInput, { color: colors.text, borderColor: colors.primary }]}
                 accessibilityLabel={isHant ? '提醒分鐘' : isZh ? '提醒分钟' : t.setReminderTime}
                 value={tempMinuteInput}
@@ -1838,6 +1860,10 @@ export const SettingsScreen: React.FC = () => {
                 keyboardType="numeric"
                 maxLength={2}
                 returnKeyType="done"
+                onSubmitEditing={() => {
+                  void Haptics.selectionAsync().catch(() => {});
+                  handleSaveTime();
+                }}
               />
             </View>
 
@@ -2796,7 +2822,10 @@ export const SettingsScreen: React.FC = () => {
               onChangeText={setNicknameInput}
               maxLength={20}
               returnKeyType="done"
+              autoCapitalize="none"
+              autoCorrect={false}
               autoFocus
+              onSubmitEditing={handleSaveNicknameModal}
               placeholder={myCardRow.baseName}
               placeholderTextColor={colors.textLight}
               accessibilityLabel={isHant ? '設置修行法號 / 暱稱' : isZh ? '设置修行法号 / 昵称' : tx(language, 'Edit Nickname')}
@@ -2876,22 +2905,7 @@ export const SettingsScreen: React.FC = () => {
                 accessibilityRole="button"
                 accessibilityLabel={isHant ? '儲存' : isZh ? '保存' : tx(language, 'Save')}
                 style={[styles.modalButton, styles.modalButtonConfirm, { backgroundColor: colors.primary }]}
-                onPress={() => {
-                  const trimmed = nicknameInput.replace(/[\u200B-\u200D\uFEFF]/g, '').trim().slice(0, 20);
-                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-                  social.updateNickname(trimmed);
-                  if (social.userId) {
-                    const updatedEntry = calculatePeriodStats(
-                      social.userId,
-                      trimmed,
-                      checkInRecords,
-                      practiceRecords,
-                      stats.currentStreak,
-                    );
-                    social.publishLeaderboardStats(updatedEntry);
-                  }
-                  setShowNicknameModal(false);
-                }}
+                onPress={handleSaveNicknameModal}
               >
                 <Text style={[styles.modalButtonText, { color: '#fff' }]}>
                   {isHant ? '儲存' : isZh ? '保存' : tx(language, 'Save')}

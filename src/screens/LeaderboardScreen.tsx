@@ -1223,6 +1223,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
               accessibilityLabel={ui.nicknamePlaceholder}
               maxLength={20}
               autoFocus
+              autoCorrect={false}
               returnKeyType="done"
               onSubmitEditing={handleSaveNickname}
               style={[
