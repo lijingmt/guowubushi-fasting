@@ -234,7 +234,8 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
         {
           paddingTop: vs(14),
           paddingBottom: insets.bottom + vs(36),
-          paddingHorizontal: rl.horizontalPadding,
+          paddingLeft: Math.max(rl.horizontalPadding, insets.left),
+          paddingRight: Math.max(rl.horizontalPadding, insets.right),
           maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
           width: '100%',
           alignSelf: 'center',

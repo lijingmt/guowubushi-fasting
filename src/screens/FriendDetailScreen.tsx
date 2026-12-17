@@ -353,7 +353,8 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
         {
           paddingTop: vs(16),
           paddingBottom: insets.bottom + vs(28),
-          paddingHorizontal: rl.horizontalPadding,
+          paddingLeft: Math.max(rl.horizontalPadding, insets.left),
+          paddingRight: Math.max(rl.horizontalPadding, insets.right),
           maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
           width: '100%',
           alignSelf: 'center',

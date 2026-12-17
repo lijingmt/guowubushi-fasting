@@ -367,7 +367,8 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
         {
           paddingTop: embedded ? vs(12) : vs(16),
           paddingBottom: insets.bottom + vs(24),
-          paddingHorizontal: rl.horizontalPadding,
+          paddingLeft: Math.max(rl.horizontalPadding, insets.left),
+          paddingRight: Math.max(rl.horizontalPadding, insets.right),
           maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
           width: '100%',
           alignSelf: 'center',

@@ -25450,6 +25450,35 @@ async function main() {
     }
   );
 
+  // 515. 100% App-Wide Screen & Navigation Landscape Safe-Area Insets Invariant
+  await runSection(
+    '515. 100% App-Wide Screen & Navigation Landscape Safe-Area Insets Invariant',
+    async () => {
+      const screenDir = path.join(process.cwd(), 'src/screens');
+      const screenFiles = fs.readdirSync(screenDir).filter((f) => f.endsWith('.tsx')).sort();
+      const missing: string[] = [];
+      for (const f of screenFiles) {
+        const src = fs.readFileSync(path.join(screenDir, f), 'utf8');
+        if (!src.includes('insets.left') || !src.includes('insets.right')) {
+          missing.push(`screens/${f}`);
+        }
+      }
+      const tabsSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/navigation/Tabs.tsx'),
+        'utf8'
+      );
+      if (!tabsSrc.includes('insets.left') || !tabsSrc.includes('insets.right')) {
+        missing.push('navigation/Tabs.tsx');
+      }
+      assert.deepStrictEqual(
+        missing,
+        [],
+        `Expected 100% landscape horizontal safe-area support, missing: ${missing.join(', ')}`
+      );
+      console.log(`   -> Verified landscape insets.left/right across ${screenFiles.length} screens + Tabs.tsx`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

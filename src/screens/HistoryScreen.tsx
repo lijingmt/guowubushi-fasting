@@ -143,7 +143,8 @@ export const HistoryScreen: React.FC = () => {
       contentContainerStyle={[
         styles.content,
         {
-          paddingHorizontal: rl.horizontalPadding,
+          paddingLeft: Math.max(rl.horizontalPadding, insets.left),
+          paddingRight: Math.max(rl.horizontalPadding, insets.right),
           paddingBottom: insets.bottom + 28,
           maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
           width: '100%',
