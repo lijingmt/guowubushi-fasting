@@ -942,6 +942,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = Rea
                       {voiceUi.label}
                     </Text>
                     <Switch
+                      accessibilityRole="switch"
                       accessibilityLabel={voiceUi.label}
                       value={voiceGuideEnabled}
                       onValueChange={onToggleVoiceGuide}
@@ -989,6 +990,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = Rea
                       {isHant ? '呼吸觸覺震動節拍（閉眼可用）' : isZh ? '呼吸触觉震动节拍（闭眼可用）' : isEs ? 'Respiración háptica' : tx(language, "Haptic Breath Pace")}
                     </Text>
                     <Switch
+                      accessibilityRole="switch"
                       accessibilityLabel={isHant ? '呼吸觸覺震動節拍（閉眼可用）' : isZh ? '呼吸触觉震动节拍（闭眼可用）' : isEs ? 'Respiración háptica' : tx(language, "Haptic Breath Pace")}
                       value={hapticBreathEnabled}
                       onValueChange={onToggleHapticBreath}

@@ -765,6 +765,7 @@ export const CheckInCard: React.FC = React.memo(() => {
                   <View style={styles.abstinenceRow}>
                     <Text style={[styles.abstinenceLabel, { color: colors.text }]}>🙏 {t.todaysAbstinence}</Text>
                     <Switch
+                      accessibilityRole="switch"
                       accessibilityLabel={t.todaysAbstinence}
                       value={isAbstinence}
                       onValueChange={setIsAbstinence}
@@ -848,6 +849,7 @@ export const CheckInCard: React.FC = React.memo(() => {
                 <View style={styles.practiceHeaderRow}>
                   <Text style={[styles.practiceLabel, { color: colors.text }]}>🧘 {t.meditation}</Text>
                   <Switch
+                    accessibilityRole="switch"
                     accessibilityLabel={t.meditation}
                     value={isMeditation}
                     onValueChange={setIsMeditation}
@@ -990,6 +992,7 @@ export const CheckInCard: React.FC = React.memo(() => {
                 <View style={styles.practiceHeaderRow}>
                   <Text style={[styles.practiceLabel, { color: colors.text }]}>🧍 {t.standingMeditation}</Text>
                   <Switch
+                    accessibilityRole="switch"
                     accessibilityLabel={t.standingMeditation}
                     value={isStandingMeditation}
                     onValueChange={setIsStandingMeditation}
@@ -1072,6 +1075,7 @@ export const CheckInCard: React.FC = React.memo(() => {
                   <View style={styles.practiceHeaderRow}>
                     <Text style={[styles.practiceLabel, { color: colors.text }]}>📿 {t.scriptureChanting}</Text>
                     <Switch
+                      accessibilityRole="switch"
                       accessibilityLabel={t.scriptureChanting}
                       value={isScriptureChanting}
                       onValueChange={setIsScriptureChanting}
@@ -1092,6 +1096,7 @@ export const CheckInCard: React.FC = React.memo(() => {
                   <View style={styles.practiceHeaderRow}>
                     <Text style={[styles.practiceLabel, { color: colors.text }]}>🎧 {t.scriptureListening}</Text>
                     <Switch
+                      accessibilityRole="switch"
                       accessibilityLabel={t.scriptureListening}
                       value={isScriptureListening}
                       onValueChange={setIsScriptureListening}

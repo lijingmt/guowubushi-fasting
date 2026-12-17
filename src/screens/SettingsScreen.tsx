@@ -869,6 +869,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
             </Text>
           </View>
           <Switch
+            accessibilityRole="switch"
             value={settings.homeFocusMode !== false}
             accessibilityLabel={isHant ? '首頁極簡專注視圖' : isZh ? '首页极简专注视图' : tx(language, "🏠 Home Focus Mode")}
             onValueChange={(val) => {
@@ -897,6 +898,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
             </Text>
           </View>
           <Switch
+            accessibilityRole="switch"
             value={Boolean(settings.traditionalMode)}
             accessibilityLabel={isHant ? '傳統過午修行風格' : isZh ? '传统过午修行风格' : tx(language, "Traditional Practice Style")}
             onValueChange={(val) => {
@@ -925,6 +927,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
             </Text>
           </View>
           <Switch
+            accessibilityRole="switch"
             value={Boolean(settings.athleteMode)}
             accessibilityLabel={isHant ? '職業運動員專業模式' : isZh ? '职业运动员专业模式' : tx(language, "🏆 Pro Athlete Rhythm Mode")}
             onValueChange={(val) => {
@@ -964,6 +967,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
             </Text>
           </View>
           <Switch
+            accessibilityRole="switch"
             value={settings.vitalityProfile === 'female_cycle'}
             accessibilityLabel={isHant ? '生理節律安全模式' : isZh ? '生理节律安全模式' : tx(language, "⚖️ Physiology Mode")}
             onValueChange={(isFemale) => {
@@ -1013,6 +1017,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
             </Text>
           </View>
           <Switch
+            accessibilityRole="switch"
             value={Boolean(settings.cyclePauseActive)}
             accessibilityLabel={isHant ? '女性生理期溫養暫停' : isZh ? '女性生理期温养暂停（免费）' : tx(language, "🩸 Period Rest Mode (Free)")}
             onValueChange={(val) => {
@@ -1065,6 +1070,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
         <View style={styles.settingItem}>
           <Text style={[styles.settingLabel, { color: colors.text }]}>{t.enableDailyReminder}</Text>
           <Switch
+            accessibilityRole="switch"
             value={settings.enableNotifications}
             accessibilityLabel={t.enableDailyReminder}
             onValueChange={handleToggleNotifications}
@@ -1104,6 +1110,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
                 </Text>
               </View>
               <Switch
+                accessibilityRole="switch"
                 value={settings.smartNotifications?.cravingGuard !== false}
                 accessibilityLabel={isHant ? '欲念高峰前 15 分鐘防護' : isZh ? '欲念高峰前 15 分钟防护' : tx(language, "🌊 15m Pre-Craving Guard")}
                 onValueChange={(val) => {
@@ -1137,6 +1144,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
                 </Text>
               </View>
               <Switch
+                accessibilityRole="switch"
                 value={settings.smartNotifications?.streakRescue !== false}
                 accessibilityLabel={isHant ? '晚間連勝守護提醒' : isZh ? '晚间连胜守护提醒' : tx(language, "🛡️ Evening Streak Rescue")}
                 onValueChange={(val) => {
@@ -1423,6 +1431,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
                 </Text>
               </View>
               <Switch
+                accessibilityRole="switch"
                 value={settings.autoCloudSync !== false && settings.iCloudAutoSync !== false}
                 accessibilityLabel={isHant ? 'iCloud 私有自動備份' : isZh ? 'iCloud 私有自动备份' : tx(language, "☁️ iCloud Auto Backup")}
                 onValueChange={(val) => {

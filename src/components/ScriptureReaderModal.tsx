@@ -251,6 +251,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = React.m
         </Text>
       </View>
       <Switch
+        accessibilityRole="switch"
         accessibilityLabel={
           isHant
             ? '多音字注音'
