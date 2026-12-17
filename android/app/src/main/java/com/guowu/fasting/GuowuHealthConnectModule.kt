@@ -252,7 +252,7 @@ class GuowuHealthConnectModule(
                 val hrs = Duration.between(rec.startTime, rec.endTime).toMinutes() / 60.0
                 if (hrs > 0.25 && hrs <= 20.0) {
                     val dStr = rec.endTime.atZone(zone).toLocalDate().toString()
-                    sleepByDate[dStr] = (sleepByDate[dStr] ?: 0.0) + hrs
+                    sleepByDate[dStr] = ((sleepByDate[dStr] ?: 0.0) + hrs).coerceAtMost(24.0)
                 }
             }
             val recentSleepDate = sleepByDate.keys.maxOrNull()

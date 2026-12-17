@@ -38,7 +38,10 @@ class GuowuFastingWidgetProvider : AppWidgetProvider() {
                 val ids = manager.getAppWidgetIds(component)
                 if (ids.isNotEmpty()) {
                     for (id in ids) {
-                        updateWidget(context, manager, id)
+                        try {
+                            updateWidget(context, manager, id)
+                        } catch (_: Throwable) {
+                        }
                     }
                 }
             } catch (_: Throwable) {

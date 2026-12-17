@@ -59,6 +59,11 @@ class GuowuSoftSpeechModule(reactContext: ReactApplicationContext) :
                 queuedRequest = null
             } else {
                 ttsReady = false
+                try {
+                    engine?.shutdown()
+                } catch (_: Exception) {
+                }
+                tts = null
                 queuedRequest?.promise?.resolve(false)
                 queuedRequest = null
             }
@@ -76,11 +81,16 @@ class GuowuSoftSpeechModule(reactContext: ReactApplicationContext) :
         }
     }
 
-    private fun ensureEngine() {
+    private fun ensureEngine(): Boolean {
         if (tts == null) {
             ttsReady = false
-            tts = TextToSpeech(reactApplicationContext, this)
+            tts = try {
+                TextToSpeech(reactApplicationContext, this)
+            } catch (_: Throwable) {
+                null
+            }
         }
+        return tts != null
     }
 
     @ReactMethod
@@ -108,7 +118,10 @@ class GuowuSoftSpeechModule(reactContext: ReactApplicationContext) :
             promise = promise
         )
         synchronized(this) {
-            ensureEngine()
+            if (!ensureEngine()) {
+                promise.resolve(false)
+                return
+            }
             if (!ttsReady) {
                 queuedRequest?.promise?.resolve(false)
                 queuedRequest = req

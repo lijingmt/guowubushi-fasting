@@ -21381,6 +21381,40 @@ async function main() {
     }
   );
 
+  await runSection(
+    '399. Sprint 307 — Android TTS Init-Recovery, Widget Per-ID Isolation & HealthConnect Sleep Cap',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const androidMain = path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting');
+
+      const speechSrc = fs.readFileSync(
+        path.join(androidMain, 'GuowuSoftSpeechModule.kt'),
+        'utf8'
+      );
+      assert.ok(speechSrc.includes('engine?.shutdown()') && speechSrc.includes('tts = null'));
+      assert.match(
+        speechSrc,
+        /private fun ensureEngine\(\): Boolean \{[\s\S]*?catch \(_: Throwable\)/
+      );
+      assert.ok(speechSrc.includes('if (!ensureEngine()) {'));
+
+      const widgetSrc = fs.readFileSync(
+        path.join(androidMain, 'GuowuFastingWidgetProvider.kt'),
+        'utf8'
+      );
+      assert.match(
+        widgetSrc,
+        /for \(id in ids\) \{\s*try \{\s*updateWidget\(context, manager, id\)\s*\} catch \(_: Throwable\) \{\s*\}\s*\}/
+      );
+
+      const hcSrc = fs.readFileSync(
+        path.join(androidMain, 'GuowuHealthConnectModule.kt'),
+        'utf8'
+      );
+      assert.ok(hcSrc.includes('.coerceAtMost(24.0)'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
