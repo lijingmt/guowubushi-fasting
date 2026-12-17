@@ -38,10 +38,10 @@ const ZEN_RESCUE_SECONDS = 120;
 const DEEP_RESCUE_SECONDS = 15 * 60;
 const CYCLE_SECONDS = 14; // 4s inhale + 4s hold + 6s exhale
 
-function getBreathPhase(secInCycle: number, isZh: boolean, language: string): string {
-  if (secInCycle < 4) return isZh ? '缓吸 · 4秒' : tx(language, 'Inhale · 4s');
-  if (secInCycle < 8) return isZh ? '屏息 · 4秒' : tx(language, 'Hold · 4s');
-  return isZh ? '慢呼 · 6秒' : tx(language, 'Exhale · 6s');
+function getBreathPhase(secInCycle: number, isZh: boolean, isHant: boolean, language: string): string {
+  if (secInCycle < 4) return isHant ? '緩吸 · 4秒' : isZh ? '缓吸 · 4秒' : tx(language, 'Inhale · 4s');
+  if (secInCycle < 8) return isHant ? '屏息 · 4秒' : isZh ? '屏息 · 4秒' : tx(language, 'Hold · 4s');
+  return isHant ? '慢呼 · 6秒' : isZh ? '慢呼 · 6秒' : tx(language, 'Exhale · 6s');
 }
 
 /**
@@ -52,6 +52,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
   const { language, addWater, recordHungerRescue, recordCravingEvent, hungerRescueCount, addPractice, isBillingEnabled, openProStore } = useApp();
   const insets = useSafeAreaInsets();
   const isZh = isChineseLanguage(language);
+  const isHant = language === 'zh-Hant';
   const isEs = language === 'es';
 
   const [rescueMode, setRescueMode] = useState<'zen2m' | 'wave15m'>('zen2m');
@@ -70,6 +71,9 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
   const bellSoundRef = useRef<Audio.Sound | null>(null);
   const breathScale = useRef(new Animated.Value(0.85)).current;
   const audioGenRef = useRef(0);
+  const completingRef = useRef(false);
+  const drinkingWaterRef = useRef(false);
+  const togglingRainRef = useRef(false);
   const hapticBreathRef = useRef(hapticBreath);
   hapticBreathRef.current = hapticBreath;
   const languageRef = useRef(language);
@@ -91,6 +95,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
         await rain.unloadAsync().catch(() => {});
       }
       if (bell) {
+        bell.setOnPlaybackStatusUpdate(null);
         await bell.unloadAsync().catch(() => {});
       }
     } catch {
@@ -107,7 +112,11 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
       return;
     }
 
-    setSecondsLeft(rescueMode === 'zen2m' ? ZEN_RESCUE_SECONDS : DEEP_RESCUE_SECONDS);
+    completingRef.current = false;
+    drinkingWaterRef.current = false;
+    const modeTotalSec = rescueMode === 'zen2m' ? ZEN_RESCUE_SECONDS : DEEP_RESCUE_SECONDS;
+    const endAt = Date.now() + modeTotalSec * 1000;
+    setSecondsLeft(modeTotalSec);
     setBreathTick(0);
     setWaterAdded(false);
 
@@ -126,17 +135,18 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
     }
 
     const timer = setInterval(() => {
-      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
+      const nextRem = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+      setSecondsLeft(nextRem);
       setBreathTick((prev) => {
         const nextTick = prev + 1;
         if (hapticBreathRef.current) {
           const sec = nextTick % CYCLE_SECONDS;
           if (sec === 0 || sec === 2) {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
           } else if (sec === 4) {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
           } else if (sec === 8 || sec === 11) {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => {});
           }
         }
         return nextTick;
@@ -160,15 +170,23 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
   }, [visible, breathScale, rescueMode]);
 
   const toggleRainSound = async () => {
-    Haptics.selectionAsync();
-    if (rainPlaying) {
-      await stopAllAudio();
-      return;
-    }
-    const myGen = ++audioGenRef.current;
-    if (!(await claimAudioChannel('hunger_rescue'))) return;
-    if (audioGenRef.current !== myGen) return;
+    if (togglingRainRef.current) return;
+    togglingRainRef.current = true;
+    void Haptics.selectionAsync().catch(() => {});
     try {
+      if (rainPlaying || rainSoundRef.current) {
+        const rain = rainSoundRef.current;
+        rainSoundRef.current = null;
+        setRainPlaying(false);
+        if (rain) {
+          await rain.stopAsync().catch(() => {});
+          await rain.unloadAsync().catch(() => {});
+        }
+        return;
+      }
+      const myGen = ++audioGenRef.current;
+      if (!(await claimAudioChannel('hunger_rescue'))) return;
+      if (audioGenRef.current !== myGen) return;
       await Audio.setAudioModeAsync({ playsInSilentModeIOS: true });
       const { sound } = await Audio.Sound.createAsync(
         require('../../assets/sounds/rain.mp3'),
@@ -183,14 +201,17 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
       setRainPlaying(true);
     } catch {
       setRainPlaying(false);
+    } finally {
+      togglingRainRef.current = false;
     }
   };
 
   const playBell = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     const myGen = audioGenRef.current;
     try {
       if (bellSoundRef.current) {
+        bellSoundRef.current.setOnPlaybackStatusUpdate(null);
         await bellSoundRef.current.unloadAsync().catch(() => {});
         bellSoundRef.current = null;
       }
@@ -204,40 +225,62 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
         return;
       }
       bellSoundRef.current = sound;
+      sound.setOnPlaybackStatusUpdate((status) => {
+        if (status.isLoaded && status.didJustFinish) {
+          if (bellSoundRef.current === sound) {
+            bellSoundRef.current = null;
+          }
+          void sound.unloadAsync().catch(() => {});
+        }
+      });
     } catch {
       // ignore
     }
   };
 
   const handleDrinkWater = async () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    await addWater(250);
-    setWaterAdded(true);
+    if (drinkingWaterRef.current || waterAdded) return;
+    drinkingWaterRef.current = true;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    try {
+      await addWater(250);
+      setWaterAdded(true);
+    } finally {
+      drinkingWaterRef.current = false;
+    }
   };
 
   const handleOvercameCraving = async () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    const nextCount = await recordHungerRescue();
-    const durationSec = Math.max(0, activeTotalSeconds - secondsLeft);
-    await recordCravingEvent({
-      trigger: selectedTrigger,
-      survived: true,
-      durationSec,
-    });
-    const elapsedMin = Math.floor(durationSec / 60);
-    if (elapsedMin >= 2 || (rescueMode === 'zen2m' && durationSec >= 60)) {
-      await addPractice('meditation', Math.max(2, elapsedMin), 'single_leg');
+    if (completingRef.current) return;
+    completingRef.current = true;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    try {
+      const nextCount = await recordHungerRescue();
+      const durationSec = Math.max(0, activeTotalSeconds - secondsLeft);
+      await recordCravingEvent({
+        trigger: selectedTrigger,
+        survived: true,
+        durationSec,
+      });
+      const elapsedMin = Math.floor(durationSec / 60);
+      if (elapsedMin >= 2 || (rescueMode === 'zen2m' && durationSec >= 60)) {
+        await addPractice('meditation', Math.max(2, elapsedMin), 'single_leg');
+      }
+      await stopAllAudio();
+      onClose();
+      Alert.alert(
+        isHant ? '🪷 化餓為禪 · 成功渡過飢餓波' : isZh ? '🪷 化饿为禅 · 成功渡过饥饿波' : isEs ? '🪷 ¡Antojo Superado!' : tx(language, "Craving Alchemized!"),
+        isHant
+          ? `你又穩穩渡過了一輪飢餓波峰！已累計渡化 ${nextCount} 次，並同步記錄靜心與十二時辰欲念潮汐。`
+          : isZh
+          ? `你又稳稳渡过了一轮饥饿波峰！已累计渡化 ${nextCount} 次，并同步记录静心与十二时辰欲念潮汐。`
+          : isEs
+          ? `¡Pasaste otra ola de hambre! Total superadas: ${nextCount}.`
+          : txf(language, "Another hunger wave passed! Total rescues: {0}. Logged to your 12-Shichen Craving Tide.", nextCount)
+      );
+    } finally {
+      completingRef.current = false;
     }
-    await stopAllAudio();
-    onClose();
-    Alert.alert(
-      isZh ? '🪷 化饿为禅 · 成功渡过饥饿波' : isEs ? '🪷 ¡Antojo Superado!' : tx(language, "Craving Alchemized!"),
-      isZh
-        ? `你又稳稳渡过了一轮饥饿波峰！已累计渡化 ${nextCount} 次，并同步记录静心与十二时辰欲念潮汐。`
-        : isEs
-        ? `¡Pasaste otra ola de hambre! Total superadas: ${nextCount}.`
-        : txf(language, "Another hunger wave passed! Total rescues: {0}. Logged to your 12-Shichen Craving Tide.", nextCount)
-    );
   };
 
   const mins = Math.floor(secondsLeft / 60);
@@ -248,7 +291,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference * (1 - progress);
-  const phaseLabel = getBreathPhase(breathTick % CYCLE_SECONDS, isZh, language);
+  const phaseLabel = getBreathPhase(breathTick % CYCLE_SECONDS, isZh, isHant, language);
 
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
@@ -256,7 +299,9 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
         <View style={[styles.card, { marginBottom: Math.max(0, insets.bottom) }]}>
           <View style={styles.topRow}>
             <Text style={styles.badge}>
-              {isZh
+              {isHant
+                ? `化餓為禪 · 已渡化 ${hungerRescueCount} 次`
+                : isZh
                 ? `化饿为禅 · 已渡化 ${hungerRescueCount} 次`
                 : isEs
                 ? `Rescate de Antojo · ${hungerRescueCount} logrados`
@@ -264,10 +309,10 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
             </Text>
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+              accessibilityLabel={isHant ? '關閉' : isZh ? '关闭' : tx(language, 'Close')}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 onClose();
               }}
               style={styles.closeBtn}
@@ -278,11 +323,11 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
 
           <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(8), width: '100%', marginTop: vs(8) }}>
             {([
-              { id: 'zen2m' as const, zh: '⚡ 2分钟·化饿为禅速渡', en: '⚡ 2m Zen Alchemist' },
-              { id: 'wave15m' as const, zh: '🕯 15分钟·深渡抗饿波', en: '🕯 15m Deep Wave' },
+              { id: 'zen2m' as const, zh: '⚡ 2分钟·化饿为禅速渡', zhHant: '⚡ 2分鐘·化餓為禪速渡', en: '⚡ 2m Zen Alchemist' },
+              { id: 'wave15m' as const, zh: '🕯 15分钟·深渡抗饿波', zhHant: '🕯 15分鐘·深渡抗餓波', en: '🕯 15m Deep Wave' },
             ]).map((m) => {
               const active = rescueMode === m.id;
-              const modeLabel = isZh ? m.zh : tx(language, m.en);
+              const modeLabel = isHant ? m.zhHant : isZh ? m.zh : tx(language, m.en);
               return (
                 <TouchableOpacity
                   key={m.id}
@@ -290,7 +335,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
                   accessibilityState={{ selected: active }}
                   accessibilityLabel={modeLabel}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     setRescueMode(m.id);
                   }}
                   style={{
@@ -314,9 +359,13 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
 
           <Text style={styles.title}>
             {rescueMode === 'zen2m'
-              ? isZh
+              ? isHant
+                ? '化餓為禪 2 分鐘 · 讓飢餓變成定力'
+                : isZh
                 ? '化饿为禅 2 分钟 · 让饥饿变成定力'
                 : tx(language, "2-Min Craving Alchemist · Turn Urges Into Calm")
+              : isHant
+              ? '先停 15 分鐘，欲望會自動退潮'
               : isZh
               ? '先停 15 分钟，欲望会自动退潮'
               : isEs
@@ -325,9 +374,13 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
           </Text>
           <Text style={styles.subtitle}>
             {rescueMode === 'zen2m'
-              ? isZh
+              ? isHant
+                ? '自動微聲伴誦《常清靜經》心要，跟著 4-4-6 吐納喝一口淡鹽溫水，2 分鐘後飢餓焦躁即刻化開。'
+                : isZh
                 ? '自动微声伴诵《常清静经》心要，跟着 4-4-6 吐纳喝一口淡盐温水，2 分钟后饥饿焦躁即刻化开。'
                 : tx(language, "Soft Qingjing Jing audio + 4-4-6 slow exhale + warm electrolyte sip melts evening urges in 2 minutes.")
+              : isHant
+              ? '飢餓素（Ghrelin）峰值通常只持續 10–15 分鐘，喝一杯溫水、跟呼吸 4-4-6 走幾輪，渴望就會消散。'
               : isZh
               ? '饥饿素（Ghrelin）峰值通常只持续 10–15 分钟，喝一杯温水、跟呼吸 4-4-6 走几轮，渴望就会消散。'
               : isEs
@@ -369,7 +422,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
 
           <View style={styles.triggerSection}>
             <Text style={styles.triggerHeading}>
-              {isZh ? '觉察念头（一键标记原因）' : isEs ? '¿Qué detonó el antojo?' : tx(language, "Spot the trigger")}
+              {isHant ? '覺察念頭（一鍵標記原因）' : isZh ? '觉察念头（一键标记原因）' : isEs ? '¿Qué detonó el antojo?' : tx(language, "Spot the trigger")}
             </Text>
             <View accessibilityRole="tablist" style={styles.triggerRow}>
               {CRAVING_TRIGGERS.map((tr) => {
@@ -383,7 +436,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
                     accessibilityLabel={trLabel}
                     style={[styles.triggerChip, active && styles.triggerChipActive]}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       setSelectedTrigger(tr.id);
                     }}
                   >
@@ -402,30 +455,30 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
               accessibilityState={{ checked: rainPlaying }}
               accessibilityLabel={
                 rainPlaying
-                  ? isZh ? '🌧️ 停止雨声' : isEs ? '🌧️ Lluvia Off' : tx(language, "🌧️ Rain Off")
-                  : isZh ? '🌧️ 听雨声' : isEs ? '🌧️ Lluvia' : tx(language, "🌧️ Rain")
+                  ? isHant ? '🌧️ 停止雨聲' : isZh ? '🌧️ 停止雨声' : isEs ? '🌧️ Lluvia Off' : tx(language, "🌧️ Rain Off")
+                  : isHant ? '🌧️ 聽雨聲' : isZh ? '🌧️ 听雨声' : isEs ? '🌧️ Lluvia' : tx(language, "🌧️ Rain")
               }
               style={[styles.toolBtn, rainPlaying && styles.toolBtnActive]}
               onPress={toggleRainSound}
             >
               <Text style={styles.toolBtnText}>
                 {rainPlaying
-                  ? isZh ? '🌧️ 停止雨声' : isEs ? '🌧️ Lluvia Off' : tx(language, "🌧️ Rain Off")
-                  : isZh ? '🌧️ 听雨声' : isEs ? '🌧️ Lluvia' : tx(language, "🌧️ Rain")}
+                  ? isHant ? '🌧️ 停止雨聲' : isZh ? '🌧️ 停止雨声' : isEs ? '🌧️ Lluvia Off' : tx(language, "🌧️ Rain Off")
+                  : isHant ? '🌧️ 聽雨聲' : isZh ? '🌧️ 听雨声' : isEs ? '🌧️ Lluvia' : tx(language, "🌧️ Rain")}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
               accessibilityRole="switch"
               accessibilityState={{ checked: hapticBreath }}
-              accessibilityLabel={isZh ? (hapticBreath ? '🪷 闭眼触振开' : '🪷 闭眼触振关') : isEs ? '🪷 Vibración' : tx(language, "🪷 Haptic Guide")}
+              accessibilityLabel={isHant ? (hapticBreath ? '🪷 閉眼觸振開' : '🪷 閉眼觸振關') : isZh ? (hapticBreath ? '🪷 闭眼触振开' : '🪷 闭眼触振关') : isEs ? '🪷 Vibración' : tx(language, "🪷 Haptic Guide")}
               style={[styles.toolBtn, hapticBreath && styles.toolBtnActive]}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setHapticBreath((prev) => !prev);
               }}
             >
               <Text style={styles.toolBtnText}>
-                {isZh ? (hapticBreath ? '🪷 闭眼触振开' : '🪷 闭眼触振关') : isEs ? '🪷 Vibración' : tx(language, "🪷 Haptic Guide")}
+                {isHant ? (hapticBreath ? '🪷 閉眼觸振開' : '🪷 閉眼觸振關') : isZh ? (hapticBreath ? '🪷 闭眼触振开' : '🪷 闭眼触振关') : isEs ? '🪷 Vibración' : tx(language, "🪷 Haptic Guide")}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -445,8 +498,8 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
             accessibilityState={{ disabled: waterAdded, selected: waterAdded }}
             accessibilityLabel={
               waterAdded
-                ? isZh ? '✓ 已记录 +250ml 温水' : isEs ? '✓ +250 ml Registrados' : tx(language, "✓ Logged +250ml Water")
-                : isZh ? '💧 先喝一杯温水 (+250ml)' : isEs ? '💧 Beber Agua Tibia (+250 ml)' : tx(language, "💧 Drink Warm Water (+250ml)")
+                ? isHant ? '✓ 已記錄 +250ml 溫水' : isZh ? '✓ 已记录 +250ml 温水' : isEs ? '✓ +250 ml Registrados' : tx(language, "✓ Logged +250ml Water")
+                : isHant ? '💧 先喝一杯溫水 (+250ml)' : isZh ? '💧 先喝一杯温水 (+250ml)' : isEs ? '💧 Beber Agua Tibia (+250 ml)' : tx(language, "💧 Drink Warm Water (+250ml)")
             }
             style={[styles.waterBtn, waterAdded && styles.waterBtnDone]}
             onPress={handleDrinkWater}
@@ -454,35 +507,38 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
           >
             <Text style={styles.waterBtnText}>
               {waterAdded
-                ? isZh ? '✓ 已记录 +250ml 温水' : isEs ? '✓ +250 ml Registrados' : tx(language, "✓ Logged +250ml Water")
-                : isZh ? '💧 先喝一杯温水 (+250ml)' : isEs ? '💧 Beber Agua Tibia (+250 ml)' : tx(language, "💧 Drink Warm Water (+250ml)")}
+                ? isHant ? '✓ 已記錄 +250ml 溫水' : isZh ? '✓ 已记录 +250ml 温水' : isEs ? '✓ +250 ml Registrados' : tx(language, "✓ Logged +250ml Water")
+                : isHant ? '💧 先喝一杯溫水 (+250ml)' : isZh ? '💧 先喝一杯温水 (+250ml)' : isEs ? '💧 Beber Agua Tibia (+250 ml)' : tx(language, "💧 Drink Warm Water (+250ml)")}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={isZh ? '🪷 我稳住了！（完成本轮急救）' : isEs ? '🪷 ¡Antojo Superado! (Registrar)' : tx(language, "🪷 Craving Passed! (Log Win)")}
+            accessibilityLabel={isHant ? '🪷 我穩住了！（完成本輪急救）' : isZh ? '🪷 我稳住了！（完成本轮急救）' : isEs ? '🪷 ¡Antojo Superado! (Registrar)' : tx(language, "🪷 Craving Passed! (Log Win)")}
             style={styles.winBtn}
             onPress={handleOvercameCraving}
           >
             <Text style={styles.winBtnText}>
-              {isZh ? '🪷 我稳住了！（完成本轮急救）' : isEs ? '🪷 ¡Antojo Superado! (Registrar)' : tx(language, "🪷 Craving Passed! (Log Win)")}
+              {isHant ? '🪷 我穩住了！（完成本輪急救）' : isZh ? '🪷 我稳住了！（完成本轮急救）' : isEs ? '🪷 ¡Antojo Superado! (Registrar)' : tx(language, "🪷 Craving Passed! (Log Win)")}
             </Text>
           </TouchableOpacity>
 
           {isBillingEnabled && (
             <TouchableOpacity
               accessibilityRole="button"
+              accessibilityLabel={isHant ? '如覺有幫助，歡迎隨喜請作者喝杯清茶' : isZh ? '如觉有帮助，欢迎随喜请作者喝杯清茶' : tx(language, "Helpful? Buy the indie developer a cup of tea →")}
               style={{ marginTop: vs(10), paddingVertical: vs(4) }}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 void stopAllAudio();
                 onClose();
                 scheduleModalSwap(modalSwapTimerRef, () => openProStore());
               }}
             >
               <Text style={{ fontSize: fs(11.5), color: '#D4B475', textAlign: 'center', fontWeight: '600' }}>
-                {isZh
+                {isHant
+                  ? '如覺有幫助，歡迎隨喜請作者喝杯清茶 →'
+                  : isZh
                   ? '如觉有帮助，欢迎随喜请作者喝杯清茶 →'
                   : isEs
                   ? '¿Te ayudó? Invita un té al autor →'

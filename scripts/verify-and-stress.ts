@@ -11379,6 +11379,33 @@ async function main() {
     );
   });
 
+  await runSection('213. Sprint 121: Harden HungerRescueModal & ProStoreModal', () => {
+    const repoRoot = process.cwd();
+    const unguardedCount = (src: string) =>
+      src.split('\n').filter((l) => l.includes('Haptics.') && !l.includes('.catch(') && !l.trim().startsWith('import ')).length;
+
+    const hungerSrc = fs.readFileSync(path.join(repoRoot, 'src/components/HungerRescueModal.tsx'), 'utf8');
+    assert.ok(
+      hungerSrc.includes('completingRef') &&
+      hungerSrc.includes('drinkingWaterRef') &&
+      hungerSrc.includes('togglingRainRef') &&
+      hungerSrc.includes('const endAt = Date.now() + modeTotalSec * 1000;') &&
+      hungerSrc.includes('化餓為禪 · 已渡化') &&
+      unguardedCount(hungerSrc) === 0,
+      'HungerRescueModal.tsx missing completingRef/drinkingWaterRef/togglingRainRef, wall-clock endAt, zh-Hant parity, or caught haptics'
+    );
+
+    const proSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ProStoreModal.tsx'), 'utf8');
+    assert.ok(
+      proSrc.includes('actionBusyRef') &&
+      proSrc.includes('Number.isFinite(dt.getTime())') &&
+      proSrc.includes('tx(language, selectedFallback.titleEn)') &&
+      proSrc.includes("'清修會員 · 分層定制與奉茶'") &&
+      unguardedCount(proSrc) === 0,
+      'ProStoreModal.tsx missing actionBusyRef, valid date guard, translated titleEn CTA, zh-Hant parity, or caught haptics'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

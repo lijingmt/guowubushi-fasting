@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
@@ -55,9 +55,11 @@ export const ProStoreModal: React.FC = () => {
 
   const insets = useSafeAreaInsets();
   const isZh = isChineseLanguage(language);
+  const isHant = language === 'zh-Hant';
   const isEs = language === 'es';
   const [activeTierTab, setActiveTierTab] = useState<PaidTier>('pro');
   const [selectedPlanId, setSelectedPlanId] = useState<string>(PRO_YEARLY_ID);
+  const actionBusyRef = useRef(false);
 
   useEffect(() => {
     if (proStoreVisible) {
@@ -68,7 +70,7 @@ export const ProStoreModal: React.FC = () => {
   }, [proStoreVisible, proStorePreferredTier]);
 
   const handleSwitchTier = (tier: PaidTier) => {
-    Haptics.selectionAsync();
+    void Haptics.selectionAsync().catch(() => {});
     setActiveTierTab(tier);
     setSelectedPlanId(tier === 'lite' ? LITE_YEARLY_ID : PRO_YEARLY_ID);
   };
@@ -125,7 +127,13 @@ export const ProStoreModal: React.FC = () => {
 
   const supporterBadge = getTeaSupporterBadge(proState.teaTipsCount);
 
-  const liteFeatures = isZh
+  const liteFeatures = isHant
+    ? [
+        '🎨 宋瓷天青 / 敦煌泥金 / 水墨清秋 3 套東方美學皮膚',
+        '🏮 4 套二十四節氣限定日籤模板與名山印章自由搭配',
+        '🌧️ 打坐雙軌氛圍混音台（主音+環境副音疊播+禪意預設）',
+      ]
+    : isZh
     ? [
         '🎨 宋瓷天青 / 敦煌泥金 / 水墨清秋 3 套东方美学皮肤',
         '🏮 4 套二十四节气限定日签模板与名山印章自由搭配',
@@ -143,7 +151,17 @@ export const ProStoreModal: React.FC = () => {
         tx(language, "🌧️ Dual-track ambient sound mixer + quick presets"),
       ];
 
-  const proFeatures = isZh
+  const proFeatures = isHant
+    ? [
+        '🎯 自由定制每日止食/斷食窗 + 20:4 / OMAD / 24h / 36h 高階協議',
+        '🌅 5 分鐘深度「晨起煉精化氣」引導與專注連續統計',
+        '📊 近 30 / 90 日體感腰圍趨勢 + 一鍵生成 30 天蛻變戰報',
+        '🛡️ 護航暫停券無限次 · 包含全部 Lite 皮膚/日籤/混音',
+        ...(Platform.OS === 'ios'
+          ? ['☁️ Apple iCloud 私有自動備份與換機一鍵恢復']
+          : ['📤 本地 JSON 完整數據遷移隨身攜行']),
+      ]
+    : isZh
     ? [
         '🎯 自由定制每日止食/断食窗 + 20:4 / OMAD / 24h / 36h 高阶协议',
         '🌅 5 分钟深度「晨起炼精化气」引导与专注连续统计',
@@ -176,21 +194,36 @@ export const ProStoreModal: React.FC = () => {
     (subscriptionTier === 'lite' && activeTierTab === 'lite');
 
   const handleSubscribe = async () => {
-    if (proBusy) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    await purchaseProProduct(selectedPlanId);
+    if (proBusy || actionBusyRef.current) return;
+    actionBusyRef.current = true;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    try {
+      await purchaseProProduct(selectedPlanId);
+    } finally {
+      actionBusyRef.current = false;
+    }
   };
 
   const handleTeaTip = async (tipId: string) => {
-    if (proBusy) return;
-    Haptics.selectionAsync();
-    await purchaseProProduct(tipId);
+    if (proBusy || actionBusyRef.current) return;
+    actionBusyRef.current = true;
+    void Haptics.selectionAsync().catch(() => {});
+    try {
+      await purchaseProProduct(tipId);
+    } finally {
+      actionBusyRef.current = false;
+    }
   };
 
   const handleRestore = async () => {
-    if (proBusy) return;
-    Haptics.selectionAsync();
-    await restoreProPurchases();
+    if (proBusy || actionBusyRef.current) return;
+    actionBusyRef.current = true;
+    void Haptics.selectionAsync().catch(() => {});
+    try {
+      await restoreProPurchases();
+    } finally {
+      actionBusyRef.current = false;
+    }
   };
 
   return (
@@ -215,7 +248,9 @@ export const ProStoreModal: React.FC = () => {
           >
             <View style={styles.headerRow}>
               <Text style={[styles.headerTitle, { color: colors.text }]}>
-                {isZh
+                {isHant
+                  ? '清修會員 · 分層定制與奉茶'
+                  : isZh
                   ? '清修会员 · 分层定制与奉茶'
                   : isEs
                   ? 'Planes NoonFast · Lite y Pro'
@@ -223,10 +258,10 @@ export const ProStoreModal: React.FC = () => {
               </Text>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+                accessibilityLabel={isHant ? '關閉' : isZh ? '关闭' : tx(language, 'Close')}
                 style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   closeProStore();
                 }}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -246,8 +281,14 @@ export const ProStoreModal: React.FC = () => {
                 ]}
               >
                 <Text style={[styles.pledgeText, { color: colors.primary }]}>
-                  {isZh
-                    ? '🪷 核心断食打卡、打坐、Apple Health、小组件与本地导出永久免费，零广告'
+                  {isHant
+                    ? Platform.OS === 'ios'
+                      ? '🪷 核心斷食打卡、打坐、Apple Health、小工具與本地匯出永久免費，零廣告'
+                      : '🪷 核心斷食打卡、打坐、健康同步、小工具與本地匯出永久免費，零廣告'
+                    : isZh
+                    ? Platform.OS === 'ios'
+                      ? '🪷 核心断食打卡、打坐、Apple Health、小组件与本地导出永久免费，零广告'
+                      : '🪷 核心断食打卡、打坐、健康同步、小组件与本地导出永久免费，零广告'
                     : isEs
                     ? '🪷 Núcleo, temporizador, Health, widgets y respaldo JSON son 100% gratis'
                     : tx(language, "🪷 Core fasting tracker, timer, Health, widgets & local export stay free forever")}
@@ -276,45 +317,64 @@ export const ProStoreModal: React.FC = () => {
                     >
                       <Text style={[styles.activeTitle, { color: colors.success }]}>
                         {isProUnlocked
-                          ? isZh ? '✓ 禅境全享 Pro 生效中' : isEs ? '✓ NoonFast Pro Activo' : tx(language, "✓ NoonFast Pro Active")
-                          : isZh ? '✓ 雅致清修 Lite 生效中' : isEs ? '✓ NoonFast Lite Activo' : tx(language, "✓ NoonFast Lite Active")}
+                          ? isHant ? '✓ 禪境全享 Pro 生效中' : isZh ? '✓ 禅境全享 Pro 生效中' : isEs ? '✓ NoonFast Pro Activo' : tx(language, "✓ NoonFast Pro Active")
+                          : isHant ? '✓ 雅緻清修 Lite 生效中' : isZh ? '✓ 雅致清修 Lite 生效中' : isEs ? '✓ NoonFast Lite Activo' : tx(language, "✓ NoonFast Lite Active")}
                       </Text>
-                      {proState.expiresAtMs ? (
-                        <Text style={[styles.activeMeta, { color: colors.textSecondary }]}>
-                          {(() => {
-                            const loc = language === 'zh' ? 'zh-CN' : language === 'zh-Hant' ? 'zh-TW' : language;
-                            const formatted = new Date(proState.expiresAtMs).toLocaleDateString(loc);
-                            return isZh
-                              ? `当前周期至 ${formatted}`
-                              : txf(language, 'Renews / ends {0}', formatted);
-                          })()}
-                        </Text>
+                      {typeof proState.expiresAtMs === 'number' && Number.isFinite(proState.expiresAtMs) && proState.expiresAtMs > 0 ? (
+                        (() => {
+                          const dt = new Date(proState.expiresAtMs);
+                          if (!Number.isFinite(dt.getTime())) return null;
+                          const loc = language === 'zh' ? 'zh-CN' : language === 'zh-Hant' ? 'zh-TW' : language;
+                          const formatted = dt.toLocaleDateString(loc);
+                          return (
+                            <Text style={[styles.activeMeta, { color: colors.textSecondary }]}>
+                              {isHant
+                                ? `目前週期至 ${formatted}`
+                                : isZh
+                                ? `当前周期至 ${formatted}`
+                                : txf(language, 'Renews / ends {0}', formatted)}
+                            </Text>
+                          );
+                        })()
                       ) : null}
                       {!isProUnlocked && (
                         <Text style={[styles.activeMeta, { color: colors.primary, fontWeight: '700' }]}>
-                          {isZh
+                          {isHant
+                            ? Platform.OS === 'ios'
+                              ? '可隨時升級「全享版 Pro」解鎖 30/90日深析與 iCloud 雲備份'
+                              : '可隨時升級「全享版 Pro」解鎖 30/90日深析與無限暫停券'
+                            : isZh
                             ? Platform.OS === 'ios'
                               ? '可随时升级「全享版 Pro」解锁 30/90日深析与 iCloud 云备份'
                               : '可随时升级「全享版 Pro」解锁 30/90日深析与无限暂停券'
                             : tx(language, "Upgrade below anytime for 30/90d trends & unlimited Pause Passes")}
                         </Text>
                       )}
-                      <TouchableOpacity
-                        style={[styles.manageBtn, { borderColor: colors.success }]}
-                        onPress={() => {
-                          void Linking.openURL(
-                            Platform.OS === 'android'
-                              ? GOOGLE_PLAY_MANAGE_SUBS_URL
-                              : APPLE_MANAGE_SUBS_URL
-                          ).catch(() => {});
-                        }}
-                      >
-                        <Text style={[styles.manageBtnText, { color: colors.success }]}>
-                          {Platform.OS === 'android'
-                            ? isZh ? '前往 Google Play 管理订阅' : isEs ? 'Gestionar en Google Play' : tx(language, "Manage on Google Play")
-                            : isZh ? '前往 Apple ID 管理订阅' : isEs ? 'Gestionar en Apple ID' : tx(language, "Manage Subscription")}
-                        </Text>
-                      </TouchableOpacity>
+                      {(() => {
+                        const manageLabel =
+                          Platform.OS === 'android'
+                            ? isHant ? '前往 Google Play 管理訂閱' : isZh ? '前往 Google Play 管理订阅' : isEs ? 'Gestionar en Google Play' : tx(language, "Manage on Google Play")
+                            : isHant ? '前往 Apple ID 管理訂閱' : isZh ? '前往 Apple ID 管理订阅' : isEs ? 'Gestionar en Apple ID' : tx(language, "Manage Subscription");
+                        return (
+                          <TouchableOpacity
+                            accessibilityRole="button"
+                            accessibilityLabel={manageLabel}
+                            style={[styles.manageBtn, { borderColor: colors.success }]}
+                            onPress={() => {
+                              void Haptics.selectionAsync().catch(() => {});
+                              void Linking.openURL(
+                                Platform.OS === 'android'
+                                  ? GOOGLE_PLAY_MANAGE_SUBS_URL
+                                  : APPLE_MANAGE_SUBS_URL
+                              ).catch(() => {});
+                            }}
+                          >
+                            <Text style={[styles.manageBtnText, { color: colors.success }]}>
+                              {manageLabel}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })()}
                     </View>
                   )}
 
@@ -332,9 +392,7 @@ export const ProStoreModal: React.FC = () => {
                           const selected = activeTierTab === tierKey;
                           const tierA11yLabel =
                             tierKey === 'lite'
-                              ? isZh
-                                ? '雅致版 Lite'
-                                : tx(language, '🎋 Lite')
+                              ? isHant ? '雅緻版 Lite' : isZh ? '雅致版 Lite' : tx(language, '🎋 Lite')
                               : isZh
                               ? '全享版 Pro'
                               : tx(language, '🪷 Pro · Full');
@@ -358,8 +416,8 @@ export const ProStoreModal: React.FC = () => {
                                 ]}
                               >
                                 {tierKey === 'lite'
-                                  ? isZh ? '🎋 雅致版 Lite' : tx(language, "🎋 Lite")
-                                  : isZh ? '🪷 全享版 Pro · 推荐' : tx(language, "🪷 Pro · Full")}
+                                  ? isHant ? '🎋 雅緻版 Lite' : isZh ? '🎋 雅致版 Lite' : tx(language, "🎋 Lite")
+                                  : isHant ? '🪷 全享版 Pro · 推薦' : isZh ? '🪷 全享版 Pro · 推荐' : tx(language, "🪷 Pro · Full")}
                               </Text>
                               <Text
                                 style={[
@@ -368,8 +426,12 @@ export const ProStoreModal: React.FC = () => {
                                 ]}
                               >
                                 {tierKey === 'lite'
-                                  ? isZh ? `皮肤/日签/混音 · ${getPriceText(LITE_MONTHLY_ID)}/月` : txf(language, "{0}/yr", getPriceText(LITE_YEARLY_ID))
-                                  : isZh ? '含全套+深析+iCloud · 7天试用' : txf(language, "{0}/yr", getPriceText(PRO_YEARLY_ID))}
+                                  ? isHant ? `皮膚/日籤/混音 · ${getPriceText(LITE_MONTHLY_ID)}/月` : isZh ? `皮肤/日签/混音 · ${getPriceText(LITE_MONTHLY_ID)}/月` : txf(language, "{0}/yr", getPriceText(LITE_YEARLY_ID))
+                                  : isHant
+                                  ? Platform.OS === 'ios' ? '含全套+深析+iCloud · 7天試用' : '含全套+深析+暫停券 · 7天試用'
+                                  : isZh
+                                  ? Platform.OS === 'ios' ? '含全套+深析+iCloud · 7天试用' : '含全套+深析+暂停券 · 7天试用'
+                                  : txf(language, "{0}/yr", getPriceText(PRO_YEARLY_ID))}
                               </Text>
                             </TouchableOpacity>
                           );
@@ -382,11 +444,14 @@ export const ProStoreModal: React.FC = () => {
                             const fb = currentFallbacks[planId];
                             const selected = selectedPlanId === planId;
                             const badge = isZh ? fb.badgeZh : isEs ? fb.badgeEs : (fb.badgeEn ? tx(language, fb.badgeEn) : undefined);
+                            const planTitle = isZh ? fb.titleZh : isEs ? fb.titleEs : tx(language, fb.titleEn);
+                            const planPrice = getPriceText(planId);
                             return (
                               <TouchableOpacity
                                 key={planId}
                                 accessibilityRole="radio"
                                 accessibilityState={{ selected }}
+                                accessibilityLabel={`${planTitle}, ${planPrice}`}
                                 style={[
                                   styles.planCard,
                                   {
@@ -397,7 +462,7 @@ export const ProStoreModal: React.FC = () => {
                                   },
                                 ]}
                                 onPress={() => {
-                                  Haptics.selectionAsync();
+                                  void Haptics.selectionAsync().catch(() => {});
                                   setSelectedPlanId(planId);
                                 }}
                                 activeOpacity={0.85}
@@ -410,10 +475,10 @@ export const ProStoreModal: React.FC = () => {
                                   <View style={{ height: vs(18) }} />
                                 )}
                                 <Text style={[styles.planTitle, { color: colors.text }]}>
-                                  {isZh ? fb.titleZh : isEs ? fb.titleEs : tx(language, fb.titleEn)}
+                                  {planTitle}
                                 </Text>
                                 <Text style={[styles.planPrice, { color: colors.primary }]}>
-                                  {getPriceText(planId)}
+                                  {planPrice}
                                 </Text>
                                 <Text style={[styles.planSub, { color: colors.textSecondary }]}>
                                   {isZh ? fb.periodLabelZh : isEs ? fb.periodLabelEs : (fb.periodLabelEn ? tx(language, fb.periodLabelEn) : '')}
@@ -439,8 +504,8 @@ export const ProStoreModal: React.FC = () => {
                   >
                     <Text style={[styles.featuresHeading, { color: colors.text }]}>
                       {activeTierTab === 'lite'
-                        ? isZh ? '🎋 雅致版 Lite 包含以下 3 项美学静心体验' : isEs ? 'Incluye 3 funciones Lite' : tx(language, "NoonFast Lite Aesthetics")
-                        : isZh ? '🪷 全享版 Pro 包含以下全套进阶权益' : isEs ? 'Incluye todo NoonFast Pro' : tx(language, "NoonFast Pro Complete Suite")}
+                        ? isHant ? '🎋 雅緻版 Lite 包含以下 3 項美學靜心體驗' : isZh ? '🎋 雅致版 Lite 包含以下 3 项美学静心体验' : isEs ? 'Incluye 3 funciones Lite' : tx(language, "NoonFast Lite Aesthetics")
+                        : isHant ? '🪷 全享版 Pro 包含以下全套進階權益' : isZh ? '🪷 全享版 Pro 包含以下全套进阶权益' : isEs ? 'Incluye todo NoonFast Pro' : tx(language, "NoonFast Pro Complete Suite")}
                     </Text>
                     {features.map((line, i) => (
                       <Text key={i} style={[styles.featureItem, { color: colors.textSecondary }]}>
@@ -457,7 +522,9 @@ export const ProStoreModal: React.FC = () => {
                       ]}
                     >
                       <Text style={[styles.timelineHeading, { color: colors.primary }]}>
-                        {isZh
+                        {isHant
+                          ? '✨ 7 天零風險免費試用流程（隨時可在設定取消）'
+                          : isZh
                           ? '✨ 7 天零风险免费试用流程（随时可在设置取消）'
                           : isEs
                           ? '✨ Cómo funciona tu prueba gratis de 7 días'
@@ -469,7 +536,11 @@ export const ProStoreModal: React.FC = () => {
                             {isZh ? '今日 ¥0' : isEs ? 'Hoy $0' : tx(language, "Today $0")}
                           </Text>
                           <Text style={[styles.timelineDesc, { color: colors.textSecondary }]}>
-                            {isZh ? '解锁全套皮肤/深析/iCloud' : isEs ? 'Acceso Pro inmediato' : tx(language, "Instant full Pro unlock")}
+                            {isHant
+                              ? Platform.OS === 'ios' ? '解鎖全套皮膚/深析/iCloud' : '解鎖全套皮膚/深析/暫停券'
+                              : isZh
+                              ? Platform.OS === 'ios' ? '解锁全套皮肤/深析/iCloud' : '解锁全套皮肤/深析/暂停券'
+                              : isEs ? 'Acceso Pro inmediato' : tx(language, "Instant full Pro unlock")}
                           </Text>
                         </View>
                         <View style={[styles.timelineSep, { backgroundColor: colors.divider }]} />
@@ -478,7 +549,7 @@ export const ProStoreModal: React.FC = () => {
                             {isZh ? '第 5 天' : isEs ? 'Día 5' : tx(language, "Day 5")}
                           </Text>
                           <Text style={[styles.timelineDesc, { color: colors.textSecondary }]}>
-                            {isZh ? '系统到期前通知提醒' : isEs ? 'Aviso antes de cobrar' : tx(language, "Pre-renewal reminder")}
+                            {isHant ? '系統到期前通知提醒' : isZh ? '系统到期前通知提醒' : isEs ? 'Aviso antes de cobrar' : tx(language, "Pre-renewal reminder")}
                           </Text>
                         </View>
                         <View style={[styles.timelineSep, { backgroundColor: colors.divider }]} />
@@ -494,35 +565,44 @@ export const ProStoreModal: React.FC = () => {
                     </View>
                   )}
 
-                  {!alreadyOwnsDisplayedTier && (
-                    <TouchableOpacity
-                      accessibilityRole="button"
-                      accessibilityState={{ busy: proBusy, disabled: proBusy }}
-                      style={[styles.subscribeBtn, { backgroundColor: colors.primary }]}
-                      onPress={handleSubscribe}
-                      disabled={proBusy}
-                      activeOpacity={0.86}
-                    >
-                      {proBusy ? (
-                        <ActivityIndicator color="#FFFFFF" />
-                      ) : (
-                        <Text style={styles.subscribeBtnText}>
-                          {selectedHasTrial
-                            ? isZh
-                              ? `开启 7 天免费试用（后 ${getPriceText(selectedPlanId)}/年）`
-                              : isEs
-                              ? `Probar 7 días gratis (luego ${getPriceText(selectedPlanId)}/año)`
-                              : txf(language, "Start 7-Day Free Trial (then {0}/yr)", getPriceText(selectedPlanId))
-                            : isZh
-                            ? `订阅${selectedFallback.titleZh} (${getPriceText(selectedPlanId)})`
-                            : txf(language, "Subscribe {0} ({1})", isEs ? selectedFallback.titleEs : selectedFallback.titleEn, getPriceText(selectedPlanId))}
-                        </Text>
-                      )}
-                    </TouchableOpacity>
-                  )}
+                  {!alreadyOwnsDisplayedTier && (() => {
+                    const subscribeCta = selectedHasTrial
+                      ? isHant
+                        ? `開啟 7 天免費試用（後 ${getPriceText(selectedPlanId)}/年）`
+                        : isZh
+                        ? `开启 7 天免费试用（后 ${getPriceText(selectedPlanId)}/年）`
+                        : isEs
+                        ? `Probar 7 días gratis (luego ${getPriceText(selectedPlanId)}/año)`
+                        : txf(language, "Start 7-Day Free Trial (then {0}/yr)", getPriceText(selectedPlanId))
+                      : isHant
+                      ? `訂閱${selectedFallback.titleZh} (${getPriceText(selectedPlanId)})`
+                      : isZh
+                      ? `订阅${selectedFallback.titleZh} (${getPriceText(selectedPlanId)})`
+                      : txf(language, "Subscribe {0} ({1})", isEs ? selectedFallback.titleEs : tx(language, selectedFallback.titleEn), getPriceText(selectedPlanId));
+                    return (
+                      <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel={subscribeCta}
+                        accessibilityState={{ busy: proBusy, disabled: proBusy }}
+                        style={[styles.subscribeBtn, { backgroundColor: colors.primary }]}
+                        onPress={handleSubscribe}
+                        disabled={proBusy}
+                        activeOpacity={0.86}
+                      >
+                        {proBusy ? (
+                          <ActivityIndicator color="#FFFFFF" />
+                        ) : (
+                          <Text style={styles.subscribeBtnText}>
+                            {subscribeCta}
+                          </Text>
+                        )}
+                      </TouchableOpacity>
+                    );
+                  })()}
 
                   <TouchableOpacity
                     accessibilityRole="button"
+                    accessibilityLabel={isHant ? '恢復購買 (Restore Purchases)' : isZh ? '恢复购买 (Restore Purchases)' : isEs ? 'Restaurar Compras' : tx(language, "Restore Purchases")}
                     accessibilityState={{ busy: proBusy, disabled: proBusy }}
                     hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
                     style={styles.restoreBtn}
@@ -530,7 +610,7 @@ export const ProStoreModal: React.FC = () => {
                     disabled={proBusy}
                   >
                     <Text style={[styles.restoreText, { color: colors.primary }]}>
-                      {isZh ? '恢复购买 (Restore Purchases)' : isEs ? 'Restaurar Compras' : tx(language, "Restore Purchases")}
+                      {isHant ? '恢復購買 (Restore Purchases)' : isZh ? '恢复购买 (Restore Purchases)' : isEs ? 'Restaurar Compras' : tx(language, "Restore Purchases")}
                     </Text>
                   </TouchableOpacity>
                 </>
@@ -540,7 +620,9 @@ export const ProStoreModal: React.FC = () => {
               <View style={styles.teaDividerRow}>
                 <View style={[styles.teaDividerLine, { backgroundColor: colors.divider }]} />
                 <Text style={[styles.teaDividerLabel, { color: colors.textSecondary }]}>
-                  {isZh
+                  {isHant
+                    ? '🍵 隨喜奉茶 · 純屬自願讚賞'
+                    : isZh
                     ? '🍵 随喜奉茶 · 纯属自愿赞赏'
                     : isEs
                     ? '🍵 Invitar un Té · Apoyo Voluntario'
@@ -550,7 +632,9 @@ export const ProStoreModal: React.FC = () => {
               </View>
 
               <Text style={[styles.teaNote, { color: colors.textSecondary }]}>
-                {isZh
+                {isHant
+                  ? '純屬自願支持獨立開發，不解鎖亦不鎖定任何軟體功能。'
+                  : isZh
                   ? '纯属自愿支持独立开发，不解锁亦不锁定任何软件功能。'
                   : isEs
                   ? 'Propinas 100% voluntarias sin bloquear funciones.'
@@ -561,39 +645,48 @@ export const ProStoreModal: React.FC = () => {
               </Text>
 
               <View style={styles.teaRow}>
-                {TEA_TIP_FALLBACKS.map((tip) => (
-                  <TouchableOpacity
-                    key={tip.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ disabled: proBusy }}
-                    style={[
-                      styles.teaCard,
-                      { backgroundColor: colors.backgroundSecondary, borderColor: colors.border },
-                    ]}
-                    onPress={() => handleTeaTip(tip.id)}
-                    disabled={proBusy}
-                    activeOpacity={0.85}
-                  >
-                    <Text style={styles.teaIcon}>{tip.icon}</Text>
-                    <Text style={[styles.teaTitle, { color: colors.text }]}>
-                      {isZh ? tip.titleZh : isEs ? tip.titleEs : tx(language, tip.titleEn)}
-                    </Text>
-                    <Text style={[styles.teaPrice, { color: colors.warning }]}>
-                      {getPriceText(tip.id)}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+                {TEA_TIP_FALLBACKS.map((tip) => {
+                  const tipTitle = isZh ? tip.titleZh : isEs ? tip.titleEs : tx(language, tip.titleEn);
+                  const tipPrice = getPriceText(tip.id);
+                  return (
+                    <TouchableOpacity
+                      key={tip.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${tipTitle}, ${tipPrice}`}
+                      accessibilityState={{ disabled: proBusy }}
+                      style={[
+                        styles.teaCard,
+                        { backgroundColor: colors.backgroundSecondary, borderColor: colors.border },
+                      ]}
+                      onPress={() => handleTeaTip(tip.id)}
+                      disabled={proBusy}
+                      activeOpacity={0.85}
+                    >
+                      <Text style={styles.teaIcon}>{tip.icon}</Text>
+                      <Text style={[styles.teaTitle, { color: colors.text }]}>
+                        {tipTitle}
+                      </Text>
+                      <Text style={[styles.teaPrice, { color: colors.warning }]}>
+                        {tipPrice}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
 
               {isBillingEnabled && (
                 <View style={[styles.legalBox, { borderColor: colors.divider }]}>
                   <Text style={[styles.legalText, { color: colors.textLight }]}>
                     {Platform.OS === 'android'
-                      ? isZh
+                      ? isHant
+                        ? '自動續期說明：確認購買（或免費試用期滿後）將透過您的 Google Play 帳戶扣款。訂閱結束前 24 小時內將自動續費；您可隨時在「Google Play → 付款和訂閱 → 訂閱」中管理或取消。本訂閱僅提供當前週期本地進階功能使用權，不包含終身或永久雲端承諾。'
+                        : isZh
                         ? '自动续期说明：确认购买（或免费试用期满后）将通过您的 Google Play 账户扣款。订阅结束前 24 小时内将自动续费；您可随时在「Google Play → 付款和订阅 → 订阅」中管理或取消。本订阅仅提供当前周期本地进阶功能使用权，不包含终身或永久云端承诺。'
                         : isEs
                         ? 'El pago se carga a tu cuenta de Google Play al confirmar. Se renueva automáticamente salvo cancelación previa en Google Play → Suscripciones. Sin compromiso vitalicio.'
                         : tx(language, "Payment is charged to your Google Play account. Subscriptions auto-renew unless cancelled before period end in Google Play → Payments & subscriptions. Unlocks selected local features for the current period only (no lifetime obligation).")
+                      : isHant
+                      ? '自動續期說明：確認購買（或試用期滿後）將透過 Apple ID 帳戶扣款。訂閱結束前 24 小時內將自動續費；您可隨時前往 iPhone「設定 → Apple ID → 訂閱」管理或取消。本訂閱僅提供當前週期內本地進階功能使用權，不包含終身或永久雲端承諾。'
                       : isZh
                       ? '自动续期说明：确认购买（或试用期满后）将通过 Apple ID 账户扣款。订阅结束前 24 小时内将自动续费；您可随时前往 iPhone「设置 → Apple ID → 订阅」管理或取消。本订阅仅提供当前周期内本地进阶功能使用权，不包含终身或永久云端承诺。'
                       : isEs
@@ -603,21 +696,29 @@ export const ProStoreModal: React.FC = () => {
                   <View style={styles.legalLinksRow}>
                     <TouchableOpacity
                       accessibilityRole="link"
+                      accessibilityLabel={isHant ? '《隱私政策》' : isZh ? '《隐私政策》' : isEs ? 'Privacidad' : tx(language, "Privacy Policy")}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      onPress={() => { void Linking.openURL(PRIVACY_POLICY_URL).catch(() => {}); }}
+                      onPress={() => {
+                        void Haptics.selectionAsync().catch(() => {});
+                        void Linking.openURL(PRIVACY_POLICY_URL).catch(() => {});
+                      }}
                     >
                       <Text style={[styles.legalLink, { color: colors.primary }]}>
-                        {isZh ? '《隐私政策》' : isEs ? 'Privacidad' : tx(language, "Privacy Policy")}
+                        {isHant ? '《隱私政策》' : isZh ? '《隐私政策》' : isEs ? 'Privacidad' : tx(language, "Privacy Policy")}
                       </Text>
                     </TouchableOpacity>
                     <Text style={{ color: colors.textLight }}> · </Text>
                     <TouchableOpacity
                       accessibilityRole="link"
+                      accessibilityLabel={isHant ? '《使用條款 (EULA)》' : isZh ? '《使用条款 (EULA)》' : isEs ? 'Términos (EULA)' : tx(language, "Terms (EULA)")}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      onPress={() => { void Linking.openURL(APPLE_EULA_URL).catch(() => {}); }}
+                      onPress={() => {
+                        void Haptics.selectionAsync().catch(() => {});
+                        void Linking.openURL(APPLE_EULA_URL).catch(() => {});
+                      }}
                     >
                       <Text style={[styles.legalLink, { color: colors.primary }]}>
-                        {isZh ? '《使用条款 (EULA)》' : isEs ? 'Términos (EULA)' : tx(language, "Terms (EULA)")}
+                        {isHant ? '《使用條款 (EULA)》' : isZh ? '《使用条款 (EULA)》' : isEs ? 'Términos (EULA)' : tx(language, "Terms (EULA)")}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -645,10 +746,12 @@ export const ProStoreModal: React.FC = () => {
           >
             <Text style={styles.thankIcon}>🍵</Text>
             <Text style={[styles.thankTitle, { color: colors.text }]}>
-              {isZh ? '感恩奉茶 · 清心同修' : isEs ? '¡Gracias por el Té!' : tx(language, "Thank You for the Tea")}
+              {isHant ? '感恩奉茶 · 清心同修' : isZh ? '感恩奉茶 · 清心同修' : isEs ? '¡Gracias por el Té!' : tx(language, "Thank You for the Tea")}
             </Text>
             <Text style={[styles.thankBody, { color: colors.textSecondary }]}>
-              {isZh
+              {isHant
+                ? `已收到您的誠摯茶禮，感謝支持《過午不食》堅持零廣告獨立更新！「${supporterBadge?.titleZh || '🍵 清茶知音'}」榮譽小印已在您的個人檔案點亮。`
+                : isZh
                 ? `已收到您的诚挚茶礼，感谢支持《过午不食》坚持零广告独立更新！「${supporterBadge?.titleZh || '🍵 清茶知音'}」荣誉小印已在您的个人档案点亮。`
                 : isEs
                 ? 'Tu apoyo mantiene NoonFast libre de anuncios. Tu sello de honor ya brilla en tu perfil.'
@@ -656,14 +759,15 @@ export const ProStoreModal: React.FC = () => {
             </Text>
             <TouchableOpacity
               accessibilityRole="button"
+              accessibilityLabel={isHant ? '收下謝意' : isZh ? '收下谢意' : isEs ? 'Con gusto' : tx(language, "With Gratitude")}
               style={[styles.subscribeBtn, { backgroundColor: colors.primary, width: '100%' }]}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 dismissTeaThankYou();
               }}
             >
               <Text style={styles.subscribeBtnText}>
-                {isZh ? '收下谢意' : isEs ? 'Con gusto' : tx(language, "With Gratitude")}
+                {isHant ? '收下謝意' : isZh ? '收下谢意' : isEs ? 'Con gusto' : tx(language, "With Gratitude")}
               </Text>
             </TouchableOpacity>
           </View>
