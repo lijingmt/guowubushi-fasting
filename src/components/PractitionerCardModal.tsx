@@ -77,10 +77,12 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
   const [sharing, setSharing] = useState(false);
   const [isScrubbingCurve, setIsScrubbingCurve] = useState(false);
   const [remoteTimedOut, setRemoteTimedOut] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
   const cardCaptureRef = useRef<View>(null);
   const scrollViewRef = useRef<ScrollView>(null);
   const sharingRef = useRef(false);
   const cheeringRef = useRef(false);
+  const activeUserIdRef = useRef('');
   const isMountedRef = useRef(true);
 
   useEffect(() => {
@@ -105,6 +107,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
 
   const entry = row?.entry || null;
   const userId = entry?.userId || '';
+  activeUserIdRef.current = userId;
   const isMe = Boolean(userId && userId === social.userId);
   const today = getLocalDateString();
   const sentToday =
@@ -123,6 +126,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     setFriendRequested(Boolean(isRequestSent));
     setIsScrubbingCurve(false);
     setRemoteTimedOut(false);
+    setRetryNonce(0);
     scrollViewRef.current?.scrollTo({ y: 0, animated: false });
   }, [userId, visible]);
 
@@ -222,6 +226,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     statsNotFoundForUser,
     social.isConnected,
     social.getFriendStats,
+    retryNonce,
   ]);
 
   const isLoadingRemote =
@@ -231,6 +236,25 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     !statsNotFoundForUser &&
     social.isConnected &&
     !remoteTimedOut;
+
+  const canRetryRemote = Boolean(
+    entry &&
+      !isMe &&
+      !resolvedStats &&
+      !statsNotFoundForUser &&
+      (remoteTimedOut || !social.isConnected)
+  );
+
+  const handleRetryRemoteCurve = () => {
+    if (!userId || isMe) return;
+    Haptics.selectionAsync().catch(() => {});
+    setRemoteTimedOut(false);
+    if (!social.isConnected) {
+      social.connect();
+    }
+    setRetryNonce((n) => n + 1);
+    social.getFriendStats(userId);
+  };
 
   const myCompareStats: SharedStats | null = useMemo(() => {
     if (!visible || isMe) return null;
@@ -333,17 +357,20 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
 
   const handleCheer = async () => {
     if (isMe || isCheered || cheeringRef.current) return;
+    const targetUserId = entry.userId;
     cheeringRef.current = true;
     try {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setCheered(true);
-      await social.sendFriendEncouragement(entry.userId, row.baseName, 'cheer');
+      await social.sendFriendEncouragement(targetUserId, row.baseName, 'cheer');
     } catch {
-      if (isMountedRef.current) {
+      if (isMountedRef.current && activeUserIdRef.current === targetUserId) {
         setCheered(false);
       }
     } finally {
-      cheeringRef.current = false;
+      if (activeUserIdRef.current === targetUserId) {
+        cheeringRef.current = false;
+      }
     }
   };
 
@@ -628,7 +655,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
               <View style={[styles.kpiDivider, { backgroundColor: colors.border }]} />
               <View style={styles.kpiCell}>
                 <Text style={[styles.kpiVal, { color: colors.text }]} numberOfLines={1}>
-                  {longestVal > 0 ? longestCompact : `✨ ${meritVal}`}
+                  {longestVal > 0 ? longestCompact : resolvedStats || meritVal > 0 ? `✨ ${meritVal}` : '—'}
                 </Text>
                 <Text style={[styles.kpiLbl, { color: colors.textSecondary }]} numberOfLines={1}>
                   {labels.longestMerit}
@@ -647,6 +674,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
               isLoadingRemote={isLoadingRemote}
               containerStyle={styles.curveBox}
               onScrubChange={setIsScrubbingCurve}
+              onRetryRemote={canRetryRemote ? handleRetryRemoteCurve : undefined}
             />
             </View>
           </ScrollView>

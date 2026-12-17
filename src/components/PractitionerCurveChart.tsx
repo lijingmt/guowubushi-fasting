@@ -43,6 +43,7 @@ interface PractitionerCurveChartProps {
   isLoadingRemote?: boolean;
   containerStyle?: StyleProp<ViewStyle>;
   onScrubChange?: (scrubbing: boolean) => void;
+  onRetryRemote?: () => void;
 }
 
 const CHART_WIDTH = 292;
@@ -59,6 +60,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
   isLoadingRemote = false,
   containerStyle,
   onScrubChange,
+  onRetryRemote,
 }) => {
   const langLower = (language || '').toLowerCase().replace(/_/g, '-');
   const isHant =
@@ -267,6 +269,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
       rhythmStrip: isHant ? '近30日過午節奏' : isZh ? '近30日过午节奏' : tx(language, 'Daily Noon-Fast Rhythm'),
       emptyHint: isHant ? '暫無修行紀錄' : isZh ? '暂无修行记录' : tx(language, 'No practice records yet'),
       syncing: isHant ? '正在獲取雲端曲線...' : isZh ? '正在读取云端修行曲线...' : tx(language, 'Syncing practice curve...'),
+      retrySync: isHant ? '↻ 重新讀取曲線' : isZh ? '↻ 重新读取曲线' : `↻ ${tx(language, 'Sync Now')}`,
     }),
     [isZh, isHant, language]
   );
@@ -705,6 +708,12 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
             ))}
           </View>
 
+          {series.peakValue === 0 && !isLoadingRemote && (
+            <Text style={[styles.zeroActivityHint, { color: colors.textSecondary }]}>
+              {labels.emptyHint}
+            </Text>
+          )}
+
           {/* Compact 30-day Noon-Fast Dot Rhythm strip when daily data exists */}
           {series.hasRealCurve && series.hasDailyCurve && (timeframe === '30d' || !series.hasMonthlyCurve) && (
             <View style={styles.rhythmSection}>
@@ -836,6 +845,26 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
         <Text style={[styles.legacyHint, { color: colors.textSecondary }]}>
           ℹ️ {labels.legacyNote}
         </Text>
+      )}
+
+      {onRetryRemote && !isLoadingRemote && (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={labels.retrySync}
+          hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
+          onPress={onRetryRemote}
+          style={[
+            styles.retrySyncBtn,
+            {
+              backgroundColor: safeHexAlpha(primaryHex, '14'),
+              borderColor: safeHexAlpha(primaryHex, '44'),
+            },
+          ]}
+        >
+          <Text style={[styles.retrySyncText, { color: colors.primary }]} numberOfLines={1}>
+            {labels.retrySync}
+          </Text>
+        </TouchableOpacity>
       )}
     </View>
   );
@@ -1023,5 +1052,23 @@ const styles = StyleSheet.create({
     fontSize: fs(10.5),
     marginTop: vs(5),
     lineHeight: fs(15),
+  },
+  zeroActivityHint: {
+    fontSize: fs(10.5),
+    textAlign: 'center',
+    marginTop: vs(4),
+    opacity: 0.8,
+  },
+  retrySyncBtn: {
+    alignSelf: 'flex-start',
+    marginTop: vs(6),
+    paddingHorizontal: rs(10),
+    paddingVertical: vs(4),
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  retrySyncText: {
+    fontSize: fs(11),
+    fontWeight: '700',
   },
 });

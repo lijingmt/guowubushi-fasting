@@ -464,7 +464,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
 
   const handleAddFriend = useCallback(
     (entry: LeaderboardEntry) => {
-      if (sentRequestIds[entry.userId]) return;
+      if (Object.prototype.hasOwnProperty.call(sentRequestIds, entry.userId) && sentRequestIds[entry.userId]) return;
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setSentRequestIds((prev) => Object.assign(Object.create(null), prev, { [entry.userId]: true }));
       social.sendFriendRequest(entry.userId);
@@ -686,7 +686,10 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         item={item}
         isMe={item.entry.userId === social.userId}
         isFriend={friendIdSet.has(item.entry.userId)}
-        isRequestSent={Boolean(sentRequestIds[item.entry.userId])}
+        isRequestSent={Boolean(
+          Object.prototype.hasOwnProperty.call(sentRequestIds, item.entry.userId) &&
+            sentRequestIds[item.entry.userId]
+        )}
         isOnline={onlineUserIdSet.has(item.entry.userId)}
         onlineDotColor={onlineDotColor}
         topTenAccentColor={topTenAccentColor}
@@ -992,8 +995,17 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                 {myProfileDisplay.displayName}
               </Text>
               {myDisplayRow?.disambiguator && (
-                <View style={[styles.tagPill, { backgroundColor: colors.backgroundSecondary }]}>
-                  <Text style={[styles.tagPillText, { color: colors.textSecondary }]}>
+                <View
+                  style={[
+                    styles.tagPill,
+                    {
+                      backgroundColor: safeHexAlpha('#D97706', isDarkMode ? '28' : '1A'),
+                      borderWidth: 1,
+                      borderColor: safeHexAlpha('#D97706', isDarkMode ? '55' : '44'),
+                    },
+                  ]}
+                >
+                  <Text style={[styles.tagPillText, { color: isDarkMode ? '#FBBF24' : '#B45309' }]}>
                     {myDisplayRow.disambiguator}
                   </Text>
                 </View>
@@ -1201,7 +1213,9 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         onOpenFriendDetail={(uid, displayName) => {
           navigation.navigate('FriendDetail', { userId: uid, nickname: displayName });
         }}
-        onFriendRequestSent={(uid) => setSentRequestIds((prev) => ({ ...prev, [uid]: true }))}
+        onFriendRequestSent={(uid) =>
+          setSentRequestIds((prev) => Object.assign(Object.create(null), prev, { [uid]: true }))
+        }
       />
 
       {/* Inline Nickname Setup / Edit Modal */}
@@ -1283,7 +1297,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                 const nextSeed = nicknameSeed + 101;
                 setNicknameSeed(nextSeed);
                 setNicknameDraft(
-                  pickUniqueCallsignSuggestion(existingLeaderboardNames, language, nextSeed),
+                  pickUniqueCallsignSuggestion([...existingLeaderboardNames, nicknameDraft], language, nextSeed),
                 );
               }}
               style={[

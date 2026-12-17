@@ -119,15 +119,16 @@ export function getDeterministicCallsign(userId: string, language: Language): st
   }
   const adjEn = CALLSIGN_ADJ_EN[pIdx];
   const nounEn = CALLSIGN_NOUN_EN[sIdx];
-  if (language === 'en') {
+  const baseLang = rawLang.toLowerCase().replace(/_/g, '-').split('-')[0];
+  if (baseLang === 'en') {
     return `${adjEn} ${nounEn}`;
   }
   const adjLoc = tx(language, adjEn);
   const nounLoc = tx(language, nounEn);
-  if (language === 'ja') {
+  if (baseLang === 'ja') {
     return `${adjLoc}・${nounLoc}`;
   }
-  return NOUN_FIRST_LANGS.has(language) ? `${nounLoc} ${adjLoc}` : `${adjLoc} ${nounLoc}`;
+  return NOUN_FIRST_LANGS.has(baseLang) ? `${nounLoc} ${adjLoc}` : `${adjLoc} ${nounLoc}`;
 }
 
 const PLACEHOLDER_NICKNAMES = new Set([

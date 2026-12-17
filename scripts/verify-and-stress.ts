@@ -10367,7 +10367,9 @@ async function main() {
     assert.ok(
       lbSrc.includes('topTenAccentColor') &&
       (lbSrc.includes('isRequestSent={Boolean(activeSelectedRow && sentRequestIds[activeSelectedRow.entry.userId])}') || lbSrc.includes('isRequestSent={Boolean(selectedRow && sentRequestIds[selectedRow.entry.userId])}')) &&
-      lbSrc.includes('onFriendRequestSent={(uid) => setSentRequestIds((prev) => ({ ...prev, [uid]: true }))}'),
+      (lbSrc.includes('onFriendRequestSent={(uid) => setSentRequestIds((prev) => ({ ...prev, [uid]: true }))}') ||
+        (lbSrc.includes('onFriendRequestSent={(uid) =>') &&
+          lbSrc.includes('Object.assign(Object.create(null), prev, { [uid]: true })'))),
       'LeaderboardScreen.tsx missing topTenAccentColor or PractitionerCardModal request sync wiring'
     );
   });
@@ -17618,6 +17620,53 @@ async function main() {
     assert.equal(
       buildLocalHealthAdvice({ lastNightSleepHours: 5.5 }, 'zh-TW' as any).signalPills[0]?.label,
       '睡眠'
+    );
+  });
+
+  await runSection('329. Sprint 237 — Leaderboard Null-Proto & Distinct Callsign Roll, PractitionerCard Cheer-Race & Retry Sync, Regional Callsign Grammar', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const jaJpCall = getDeterministicCallsign('user_test_1', 'ja-JP' as any);
+    assert.ok(jaJpCall.includes('・'), `Expected Japanese separator in ja-JP callsign: ${jaJpCall}`);
+    assert.equal(jaJpCall, getDeterministicCallsign('user_test_1', 'ja'));
+    assert.equal(
+      getDeterministicCallsign('user_test_1', 'en-US' as any),
+      getDeterministicCallsign('user_test_1', 'en')
+    );
+    assert.equal(
+      getDeterministicCallsign('user_test_1', 'es-MX' as any),
+      getDeterministicCallsign('user_test_1', 'es')
+    );
+
+    const firstRoll = pickUniqueCallsignSuggestion([], 'zh', 12345);
+    const secondRoll = pickUniqueCallsignSuggestion([firstRoll], 'zh', 12345);
+    assert.notEqual(secondRoll, firstRoll, 'pickUniqueCallsignSuggestion must exclude current draft when passed');
+
+    const lbSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+    assert.ok(
+      lbSrc.includes('Object.assign(Object.create(null), prev, { [uid]: true })') &&
+        lbSrc.includes('Object.prototype.hasOwnProperty.call(sentRequestIds, item.entry.userId)') &&
+        lbSrc.includes('[...existingLeaderboardNames, nicknameDraft]') &&
+        lbSrc.includes("safeHexAlpha('#D97706'"),
+      'LeaderboardScreen.tsx missing null-proto sentRequestIds, distinct callsign roll, or amber disambiguator highlight'
+    );
+
+    const cardSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCardModal.tsx'), 'utf8');
+    assert.ok(
+      cardSrc.includes('activeUserIdRef.current === targetUserId') &&
+        cardSrc.includes('handleRetryRemoteCurve') &&
+        cardSrc.includes('onRetryRemote={canRetryRemote ? handleRetryRemoteCurve : undefined}') &&
+        cardSrc.includes("resolvedStats || meritVal > 0 ? `✨ ${meritVal}` : '—'"),
+      'PractitionerCardModal.tsx missing cheer race guard, retry curve handler, or merit dash placeholder'
+    );
+
+    const chartSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCurveChart.tsx'), 'utf8');
+    assert.ok(
+      chartSrc.includes('onRetryRemote') &&
+        chartSrc.includes("tx(language, 'Sync Now')") &&
+        chartSrc.includes('retrySyncBtn') &&
+        chartSrc.includes('series.peakValue === 0 && !isLoadingRemote'),
+      'PractitionerCurveChart.tsx missing 1-tap retry button or zero-activity baseline cue'
     );
   });
 
