@@ -29723,6 +29723,106 @@ async function main() {
     }
   );
 
+  // 620. Global 100% App-Locale toLocale*String, Guarded Inline Async onPress & Search/Code/JSON spellCheck={false} Invariant
+  await runSection(
+    '620. Global 100% App-Locale toLocale*String, Guarded Inline Async onPress & Search/Code/JSON spellCheck={false} Invariant',
+    async () => {
+      const root = process.cwd();
+      const walkTs = (dir: string, out: string[] = []): string[] => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const fullPath = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            walkTs(fullPath, out);
+          } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
+            out.push(fullPath);
+          }
+        }
+        return out;
+      };
+      const findTextInputs = (src: string): Array<{ line: number; text: string }> => {
+        const re = /<TextInput(?=[\s/>])/g;
+        const tags: Array<{ line: number; text: string }> = [];
+        let m: RegExpExecArray | null;
+        while ((m = re.exec(src))) {
+          const lineStart = src.lastIndexOf('\n', m.index) + 1;
+          if (/^\s*\/\//.test(src.slice(lineStart, m.index))) continue;
+          let i = m.index + 10;
+          let depth = 0;
+          let inStr: string | null = null;
+          while (i < src.length) {
+            const ch = src[i];
+            if (inStr) {
+              if (ch === '\\') {
+                i += 2;
+                continue;
+              }
+              if (ch === inStr) inStr = null;
+            } else {
+              if (ch === '"' || ch === "'" || ch === '`') inStr = ch;
+              else if (ch === '{') depth++;
+              else if (ch === '}') depth = Math.max(0, depth - 1);
+              else if (ch === '>' && depth === 0) {
+                const line = src.slice(0, m.index).split('\n').length;
+                tags.push({ line, text: src.slice(m.index, i + 1) });
+                break;
+              }
+            }
+            i++;
+          }
+        }
+        return tags;
+      };
+
+      const appAndSrc = [path.join(root, 'App.tsx'), ...walkTs(path.join(root, 'src'))];
+      let explicitLocaleCalls = 0;
+      for (const filePath of appAndSrc) {
+        const rel = path.relative(root, filePath);
+        const src = fs.readFileSync(filePath, 'utf8');
+        assert.ok(
+          !/\.toLocale(?:Date|Time)?String\(\s*\)/.test(src),
+          `${rel} must not call .toLocale*String() without an explicit app locale`
+        );
+        const matches = src.match(/\.toLocale(?:Date|Time)?String\([^)\s]/g);
+        if (matches) explicitLocaleCalls += matches.length;
+      }
+      assert.ok(explicitLocaleCalls >= 6, `Expected >= 6 explicit-locale toLocale*String calls, got ${explicitLocaleCalls}`);
+
+      const uiFiles = [...walkTs(path.join(root, 'src/screens')), ...walkTs(path.join(root, 'src/components'))];
+      const asyncGuardRe =
+        /Ref\.current|disabled=|busy|saving|loading|sharing|submitting|deleting|importing|exporting|purchasing|restoring|toggling|claiming|clearing|sending/i;
+      let spellCheckGuardedCount = 0;
+      for (const filePath of uiFiles) {
+        const rel = path.relative(root, filePath);
+        const src = fs.readFileSync(filePath, 'utf8');
+        const lines = src.split('\n');
+        lines.forEach((line, idx) => {
+          if (/onPress=\{\s*async\s*\(/.test(line)) {
+            const ctx = lines.slice(Math.max(0, idx - 5), Math.min(lines.length, idx + 19)).join(' ');
+            assert.ok(asyncGuardRe.test(ctx), `${rel}:${idx + 1} inline async onPress missing concurrency/busy guard`);
+          }
+        });
+        for (const tag of findTextInputs(src)) {
+          if (
+            tag.text.includes('returnKeyType="search"') ||
+            tag.text.includes('barcode') ||
+            tag.text.includes('JSON') ||
+            tag.text.includes('FriendCode')
+          ) {
+            spellCheckGuardedCount++;
+            assert.ok(
+              tag.text.includes('spellCheck={false}'),
+              `${rel}:${tag.line} search/code/JSON <TextInput> missing spellCheck={false}`
+            );
+          }
+        }
+      }
+      assert.ok(
+        spellCheckGuardedCount >= 7,
+        `Expected >= 7 search/code/JSON <TextInput>s with spellCheck={false}, got ${spellCheckGuardedCount}`
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
