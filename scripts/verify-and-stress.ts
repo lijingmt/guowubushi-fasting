@@ -29090,6 +29090,40 @@ async function main() {
     }
   );
 
+  // 608. 100% Codebase-Wide Zero as-any / @ts-ignore / @ts-expect-error Across App.tsx, Entire src/ & PartyKit
+  await runSection(
+    '608. 100% Codebase-Wide Zero as-any / @ts-ignore / @ts-expect-error Across App.tsx, Entire src/ & PartyKit',
+    async () => {
+      const root = process.cwd();
+      const allFiles: string[] = [path.join(root, 'App.tsx')];
+      const walkDir = (dir: string) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const fullPath = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            walkDir(fullPath);
+          } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
+            allFiles.push(fullPath);
+          }
+        }
+      };
+      walkDir(path.join(root, 'src'));
+      walkDir(path.join(root, 'partykit'));
+
+      assert.ok(
+        allFiles.length >= 163,
+        `Expected >= 163 TypeScript files across App.tsx, src/, and partykit/, got ${allFiles.length}`
+      );
+
+      for (const filePath of allFiles) {
+        const rel = path.relative(root, filePath);
+        const content = fs.readFileSync(filePath, 'utf8');
+        assert.ok(!/\bas\s+any\b/.test(content), `${rel} must not contain 'as any'`);
+        assert.ok(!content.includes('@ts-ignore'), `${rel} must not contain '@ts-ignore'`);
+        assert.ok(!content.includes('@ts-expect-error'), `${rel} must not contain '@ts-expect-error'`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
