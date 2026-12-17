@@ -28625,6 +28625,129 @@ async function main() {
     }
   );
 
+  // 598. Global App.tsx + src/ ActivityIndicator Color/Label & Widget/Watch zh-Hant Locale Invariant
+  await runSection(
+    '598. Global App.tsx + src/ ActivityIndicator Color/Label & Widget/Watch zh-Hant Locale Invariant',
+    async () => {
+      const root = process.cwd();
+      const { toZhHantFastingRhythmText } = await import('../src/utils/fastingRhythm');
+
+      const allFiles = [path.join(root, 'App.tsx')];
+      const walkSrc = (dir: string) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const fullPath = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            walkSrc(fullPath);
+          } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
+            allFiles.push(fullPath);
+          }
+        }
+      };
+      walkSrc(path.join(root, 'src'));
+
+      const extractTags = (src: string, tagName: string): string[] => {
+        const tags: string[] = [];
+        const needle = `<${tagName}`;
+        let pos = 0;
+        while ((pos = src.indexOf(needle, pos)) !== -1) {
+          const nextChar = src[pos + needle.length];
+          if (nextChar && !/[\s/>]/.test(nextChar)) {
+            pos += needle.length;
+            continue;
+          }
+          let depth = 0;
+          let inQuote: string | null = null;
+          let end = -1;
+          for (let i = pos + needle.length; i < src.length; i += 1) {
+            const ch = src[i];
+            if (inQuote) {
+              if (ch === '\\') {
+                i += 1;
+                continue;
+              }
+              if (ch === inQuote) inQuote = null;
+              continue;
+            }
+            if (ch === '"' || ch === "'" || ch === '`') {
+              inQuote = ch;
+            } else if (ch === '{') {
+              depth += 1;
+            } else if (ch === '}') {
+              depth = Math.max(0, depth - 1);
+            } else if (ch === '>' && depth === 0) {
+              end = i;
+              break;
+            }
+          }
+          if (end === -1) break;
+          tags.push(src.slice(pos, end + 1));
+          pos = end + 1;
+        }
+        return tags;
+      };
+
+      let spinnerCount = 0;
+      for (const filePath of allFiles) {
+        const rel = path.relative(root, filePath);
+        const content = fs.readFileSync(filePath, 'utf8');
+        for (const tag of extractTags(content, 'ActivityIndicator')) {
+          spinnerCount += 1;
+          assert.ok(tag.includes('color='), `${rel} has <ActivityIndicator> without explicit color= prop`);
+        }
+      }
+      assert.ok(spinnerCount >= 22, `Expected >= 22 <ActivityIndicator> tags across App.tsx + src/, got ${spinnerCount}`);
+
+      for (const rel of [
+        'App.tsx',
+        'src/screens/FriendDetailScreen.tsx',
+        'src/screens/MealsScreen.tsx',
+      ]) {
+        const tags = extractTags(fs.readFileSync(path.join(root, rel), 'utf8'), 'ActivityIndicator');
+        assert.ok(
+          tags.some((t) => t.includes('accessibilityLabel=')),
+          `${rel} standalone <ActivityIndicator> missing accessibilityLabel`
+        );
+      }
+
+      const now = new Date(2026, 5, 1, 20, 0, 0);
+      for (const elapsedHours of [2, 10, 14, 20]) {
+        const startTime = now.getTime() - elapsedHours * 3600_000;
+        const activeFast = {
+          sessionId: `test_watch_${elapsedHours}h`,
+          startTime,
+          endTime: startTime + 20 * 3600_000,
+          durationHours: 20,
+        };
+        const zhSnap = buildWatchSyncSnapshot({
+          tier: 'classic',
+          activeFasting: activeFast,
+          currentStreak: 7,
+          hasCheckedToday: true,
+          todayWaterMl: 1500,
+          dailyWaterGoalMl: 2000,
+          todayMeditationMinutes: 30,
+          todayCravingSurvivedCount: 2,
+          language: 'zh',
+          now,
+        });
+        const hantSnap = buildWatchSyncSnapshot({
+          tier: 'classic',
+          activeFasting: activeFast,
+          currentStreak: 7,
+          hasCheckedToday: true,
+          todayWaterMl: 1500,
+          dailyWaterGoalMl: 2000,
+          todayMeditationMinutes: 30,
+          todayCravingSurvivedCount: 2,
+          language: 'zh-Hant',
+          now,
+        });
+        assert.strictEqual(hantSnap.stageTitleZh, toZhHantFastingRhythmText(zhSnap.stageTitleZh));
+        assert.strictEqual(hantSnap.shichenZh, toZhHantFastingRhythmText(zhSnap.shichenZh));
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
