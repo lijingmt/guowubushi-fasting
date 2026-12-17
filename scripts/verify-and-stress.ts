@@ -31816,6 +31816,38 @@ async function main() {
     }
   );
 
+  // ── 659. GuowuPlayBillingModule Bounded Executor, Post-Invalidate Client-Leak Guard & Throwable Promise Safety ──
+  await runSection(
+    '659. GuowuPlayBillingModule Bounded Executor, Post-Invalidate Client-Leak Guard & Throwable Promise Safety',
+    async () => {
+      const billingPath = path.join(
+        process.cwd(),
+        'android/app/src/main/java/com/guowu/fasting/GuowuPlayBillingModule.kt'
+      );
+      const src = fs.readFileSync(billingPath, 'utf8');
+      assert.ok(src.includes('Executors.newFixedThreadPool(2)'), 'Missing bounded billingExecutor');
+      assert.ok(!/\bThread\s*\{/.test(src), 'Forbidden unmanaged raw Thread spawn in GuowuPlayBillingModule.kt');
+      assert.ok(src.includes('billingExecutor.shutdownNow()'), 'invalidate() must shut down billingExecutor');
+      assert.ok(
+        (src.match(/RejectedExecutionException/g) || []).length >= 3,
+        'Expected RejectedExecutionException guards on all 3 executor dispatch sites'
+      );
+      assert.ok(
+        /fun ensureConnected[\s\S]{0,120}if \(invalidated\)/.test(src),
+        'ensureConnected() must return early when invalidated'
+      );
+      assert.ok(
+        /override fun onPurchasesUpdated[\s\S]*if \(invalidated\)[\s\S]*val batchClient = getOrCreateClient\(\)/.test(src),
+        'onPurchasesUpdated() must guard invalidated before getOrCreateClient()'
+      );
+      assert.ok(
+        (src.match(/catch \([^)]*: Throwable\)/g) || []).length >= 6,
+        'Expected >= 6 Throwable catch blocks protecting JNI/billing callbacks'
+      );
+      assert.ok(!src.includes('return@Thread'), 'Stale return@Thread label detected');
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
