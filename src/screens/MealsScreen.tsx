@@ -737,8 +737,8 @@ export const MealsScreen: React.FC = () => {
       <SeasonalNutritionCard />
 
       <Card style={{ marginBottom: 16 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-          <Text style={{ fontSize: 14, fontWeight: '800', color: colors.text }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+          <Text style={{ flex: 1, flexShrink: 1, fontSize: 14, fontWeight: '800', color: colors.text }}>
             {isHant ? `🍲 當季破斷食復食推薦 · ${seasonalRefeedRecipe.titleZh}` : isZh ? `🍲 当季破断食复食推荐 · ${seasonalRefeedRecipe.titleZh}` : `🍲 ${tx(language, seasonalRefeedRecipe.titleEn)}`}
           </Text>
           <TouchableOpacity
@@ -770,13 +770,14 @@ export const MealsScreen: React.FC = () => {
               }
             }}
             style={{
+              flexShrink: 0,
               paddingHorizontal: 10,
               paddingVertical: 4,
               borderRadius: 999,
               backgroundColor: safeHexAlpha(colors.primary, '1A'),
             }}
           >
-            <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }}>
+            <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }} numberOfLines={1}>
               {isHant ? '+ 一鍵記此餐' : isZh ? '+ 一键记此餐' : tx(language, "+ Quick Log")}
             </Text>
           </TouchableOpacity>
@@ -951,7 +952,7 @@ export const MealsScreen: React.FC = () => {
       {(favoriteMeals.length > 0 || yesterdayMeals.length > 0) && (
         <Card style={{ marginBottom: 16 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 8 }}>
-            <Text style={{ fontSize: 14, fontWeight: '800', color: colors.text, flex: 1 }}>
+            <Text style={{ fontSize: 14, fontWeight: '800', color: colors.text, flex: 1, flexShrink: 1 }}>
               {isHant ? '⭐ 我的常吃餐 & 昨日復記' : isZh ? '⭐ 我的常吃餐 & 昨日复记' : tx(language, "⭐ Favorites & Yesterday")}
             </Text>
             {yesterdayMeals.length > 0 && (
@@ -986,13 +987,20 @@ export const MealsScreen: React.FC = () => {
                   }
                 }}
                 style={{
+                  flexShrink: 0,
+                  maxWidth: rl.isNarrowCover ? '52%' : '58%',
                   paddingHorizontal: 10,
                   paddingVertical: 5,
                   borderRadius: 10,
                   backgroundColor: safeHexAlpha(colors.primary, '18'),
                 }}
               >
-                <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }}>
+                <Text
+                  style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.82}
+                >
                   {isHant ? `🔁 一鍵復記昨日(${yesterdayMeals.length}項)` : isZh ? `🔁 一键复记昨日(${yesterdayMeals.length}项)` : txf(language, "🔁 Re-log Yesterday ({0})", yesterdayMeals.length)}
                 </Text>
               </TouchableOpacity>
@@ -1613,13 +1621,20 @@ export const MealsScreen: React.FC = () => {
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel={t.cancel}
-                  style={[styles.modalButton, styles.modalButtonCancel, { backgroundColor: colors.divider }]}
+                  style={[styles.modalButton, styles.modalButtonCancel, { backgroundColor: colors.divider, paddingHorizontal: 8 }]}
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {});
                     setShowAddModal(false);
                   }}
                 >
-                  <Text style={[styles.modalButtonText, { color: colors.text }]}>{t.cancel}</Text>
+                  <Text
+                    style={[styles.modalButtonText, { color: colors.text }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.82}
+                  >
+                    {t.cancel}
+                  </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -1629,11 +1644,18 @@ export const MealsScreen: React.FC = () => {
                   style={[
                     styles.modalButton,
                     styles.modalButtonConfirm,
-                    { backgroundColor: colors.primary, opacity: canSubmitMeal ? 1 : 0.45 },
+                    { backgroundColor: colors.primary, paddingHorizontal: 8, opacity: canSubmitMeal ? 1 : 0.45 },
                   ]}
                   onPress={handleAddMeal}
                 >
-                  <Text style={[styles.modalButtonText, { color: '#fff' }]}>{t.ok}</Text>
+                  <Text
+                    style={[styles.modalButtonText, { color: '#fff' }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.82}
+                  >
+                    {t.ok}
+                  </Text>
                 </TouchableOpacity>
               </View>
             </ScrollView>
@@ -1801,18 +1823,25 @@ export const MealsScreen: React.FC = () => {
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel={t.cancel}
-                  style={[styles.modalButton, styles.modalButtonCancel, { backgroundColor: colors.divider }]}
+                  style={[styles.modalButton, styles.modalButtonCancel, { backgroundColor: colors.divider, paddingHorizontal: 8 }]}
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {});
                     setShowBarcodeModal(false);
                   }}
                 >
-                  <Text style={[styles.modalButtonText, { color: colors.text }]}>{t.cancel}</Text>
+                  <Text
+                    style={[styles.modalButtonText, { color: colors.text }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.82}
+                  >
+                    {t.cancel}
+                  </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel={t.save}
-                  style={[styles.modalButton, styles.modalButtonConfirm, { backgroundColor: colors.primary }]}
+                  style={[styles.modalButton, styles.modalButtonConfirm, { backgroundColor: colors.primary, paddingHorizontal: 8 }]}
                   onPress={async () => {
                     if (submittingMealRef.current) return;
                     submittingMealRef.current = true;
@@ -1861,7 +1890,14 @@ export const MealsScreen: React.FC = () => {
                     }
                   }}
                 >
-                  <Text style={[styles.modalButtonText, { color: '#FFF' }]}>{isHant ? '保存並記餐' : isZh ? '保存并记餐' : tx(language, "Log & Cache")}</Text>
+                  <Text
+                    style={[styles.modalButtonText, { color: '#FFF' }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.82}
+                  >
+                    {isHant ? '保存並記餐' : isZh ? '保存并记餐' : tx(language, "Log & Cache")}
+                  </Text>
                 </TouchableOpacity>
               </View>
             </ScrollView>

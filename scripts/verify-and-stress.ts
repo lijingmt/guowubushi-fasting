@@ -22281,6 +22281,34 @@ async function main() {
     }
   );
 
+  await runSection(
+    '420. Sprint 328 — MealsScreen Seasonal/Yesterday Header Shrink & Modal Button Fit + HistoryScreen Scrollable Edit Modal & Badge Fit',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const mealsSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/MealsScreen.tsx'),
+        'utf8'
+      );
+      const historySrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/HistoryScreen.tsx'),
+        'utf8'
+      );
+
+      assert.ok(
+        mealsSrc.includes("maxWidth: rl.isNarrowCover ? '52%' : '58%'") &&
+          mealsSrc.includes('flexShrink: 1, fontSize: 14') &&
+          (mealsSrc.match(/adjustsFontSizeToFit[\s\S]{0,80}minimumFontScale=\{0\.82\}/g) || []).length >= 5
+      );
+
+      assert.ok(
+        historySrc.includes("maxHeight: '84%'") &&
+          historySrc.includes('<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">') &&
+          historySrc.includes('{ flexShrink: 0, backgroundColor: record.completed ? colors.success : colors.divider }') &&
+          (historySrc.match(/adjustsFontSizeToFit[\s\S]{0,80}minimumFontScale=\{0\.82\}/g) || []).length >= 2
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

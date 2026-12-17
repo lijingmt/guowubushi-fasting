@@ -227,8 +227,8 @@ export const HistoryScreen: React.FC = () => {
             const totalMin = Number.isFinite(rawMin) ? Math.max(1, rawMin) : 1;
             return (
               <Card key={session.id} style={styles.recordCard}>
-                <View style={styles.recordHeader}>
-                  <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
+                <View style={[styles.recordHeader, { gap: 8 }]}>
+                  <View style={{ flex: 1, minWidth: 0, paddingRight: 4 }}>
                     <Text style={[styles.recordDate, { color: colors.text }]}>
                       {formatMeditationDurationParts(totalMin, language).compact}
                     </Text>
@@ -256,7 +256,7 @@ export const HistoryScreen: React.FC = () => {
                       backgroundColor: safeHexAlpha(colors.primary, '12'),
                     }}
                   >
-                    <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }} numberOfLines={1}>
                       {isHant ? '✏️ 改時間' : isZh ? '✏️ 改时间' : tx(language, "✏️ Edit")}
                     </Text>
                   </TouchableOpacity>
@@ -288,17 +288,20 @@ export const HistoryScreen: React.FC = () => {
             <>
               {displayedRecords.map((record) => (
                 <Card key={record.id} style={styles.recordCard}>
-                  <View style={styles.recordHeader}>
+                  <View style={[styles.recordHeader, { gap: 8 }]}>
                     <Text style={[styles.recordDate, { flex: 1, minWidth: 0, color: colors.text }]}>
                       {formatDate(record.date)}
                     </Text>
                     <View
                       style={[
                         styles.statusBadge,
-                        { backgroundColor: record.completed ? colors.success : colors.divider },
+                        { flexShrink: 0, backgroundColor: record.completed ? colors.success : colors.divider },
                       ]}
                     >
-                      <Text style={[styles.statusText, { color: record.completed ? '#fff' : colors.textSecondary }]}>
+                      <Text
+                        style={[styles.statusText, { color: record.completed ? '#fff' : colors.textSecondary }]}
+                        numberOfLines={1}
+                      >
                         {record.completed ? `✅ ${t.completed}` : `😔 ${t.notCompletedLabel}`}
                       </Text>
                     </View>
@@ -357,7 +360,18 @@ export const HistoryScreen: React.FC = () => {
               style={StyleSheet.absoluteFill}
               onPress={() => setEditingFast(null)}
             />
-            <View style={{ width: '100%', maxWidth: Math.min(rl.modalMaxWidth, 460), borderRadius: 20, padding: 18, backgroundColor: colors.card }}>
+            <View
+              style={{
+                width: '100%',
+                maxWidth: Math.min(rl.modalMaxWidth, 460),
+                maxHeight: '84%',
+                marginBottom: Math.max(0, insets.bottom),
+                borderRadius: 20,
+                padding: 18,
+                backgroundColor: colors.card,
+              }}
+            >
+              <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: 8 }}>
                 {isHant ? '✏️ 修改歷史斷食起止時間' : isZh ? '✏️ 修改历史断食起止时间' : tx(language, "✏️ Edit Fast Window")}
               </Text>
@@ -442,9 +456,16 @@ export const HistoryScreen: React.FC = () => {
                     void Haptics.selectionAsync().catch(() => {});
                     setEditingFast(null);
                   }}
-                  style={{ flex: 1, paddingVertical: 11, borderRadius: 12, backgroundColor: colors.backgroundSecondary, alignItems: 'center' }}
+                  style={{ flex: 1, paddingVertical: 11, paddingHorizontal: 8, borderRadius: 12, backgroundColor: colors.backgroundSecondary, alignItems: 'center' }}
                 >
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>{isZh ? '取消' : tx(language, "Cancel")}</Text>
+                  <Text
+                    style={{ fontSize: 14, fontWeight: '700', color: colors.text }}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.82}
+                  >
+                    {isZh ? '取消' : tx(language, "Cancel")}
+                  </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -465,11 +486,19 @@ export const HistoryScreen: React.FC = () => {
                       savingEditRef.current = false;
                     }
                   }}
-                  style={{ flex: 1, paddingVertical: 11, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center' }}
+                  style={{ flex: 1, paddingVertical: 11, paddingHorizontal: 8, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center' }}
                 >
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFF' }}>{isZh ? '保存' : tx(language, "Save")}</Text>
+                  <Text
+                    style={{ fontSize: 14, fontWeight: '700', color: '#FFF' }}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.82}
+                  >
+                    {isZh ? '保存' : tx(language, "Save")}
+                  </Text>
                 </TouchableOpacity>
               </View>
+              </ScrollView>
             </View>
           </View>
         </Modal>
