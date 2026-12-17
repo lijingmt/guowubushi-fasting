@@ -541,12 +541,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const todayMealList = mealRecords.filter((r) => r.date === todayDate);
     setTodayMeals(todayMealList);
     setTodayCalories(
-      todayMealList.reduce((sum, item) => sum + (Number.isFinite(item.calories) ? item.calories : 0), 0)
+      todayMealList.reduce(
+        (sum, item) => sum + (Number.isFinite(item.calories) && item.calories > 0 ? item.calories : 0),
+        0
+      )
     );
 
     const water = waterRecords
       .filter((r) => r.date === todayDate)
-      .reduce((sum, record) => sum + (Number.isFinite(record.amount) ? record.amount : 0), 0);
+      .reduce(
+        (sum, record) => sum + (Number.isFinite(record.amount) && record.amount > 0 ? record.amount : 0),
+        0
+      );
     setTodayWater(water);
   }, [todayDate, checkInRecords, mealRecords, waterRecords, isLoading]);
 

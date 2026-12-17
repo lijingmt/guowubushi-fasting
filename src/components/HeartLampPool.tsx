@@ -93,6 +93,7 @@ export const HeartLampPool: React.FC = () => {
       if (bellRef.current) {
         const s = bellRef.current;
         bellRef.current = null;
+        s.setOnPlaybackStatusUpdate(null);
         void s.stopAsync().catch(() => {});
         void s.unloadAsync().catch(() => {});
       }
@@ -141,6 +142,12 @@ export const HeartLampPool: React.FC = () => {
       bellRef.current = sound;
       sound.setOnPlaybackStatusUpdate((status) => {
         if (status.isLoaded && status.didJustFinish) {
+          sound.setOnPlaybackStatusUpdate(null);
+          if (bellRef.current === sound) {
+            bellRef.current = null;
+          }
+          void sound.unloadAsync().catch(() => {});
+        } else if (!status.isLoaded && status.error) {
           sound.setOnPlaybackStatusUpdate(null);
           if (bellRef.current === sound) {
             bellRef.current = null;

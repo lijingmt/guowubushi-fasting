@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Share, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, RefreshControl, Share, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
@@ -29,6 +29,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
     useStreakRepairCard,
     claimMilestoneReward,
     recordShareAction,
+    refreshStats,
   } = useApp();
   const insets = useSafeAreaInsets();
   const isHant = language === 'zh-Hant';
@@ -59,6 +60,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
 
   const claimedToday = (retentionState.claimedDailyRewards[dailyRating.date] || 0) >= dailyRating.stars && dailyRating.stars > 0;
   const pendingTasks = dailyTasks.filter((task) => !task.completed);
+  const [refreshing, setRefreshing] = React.useState(false);
   const busyRef = React.useRef(false);
   const isMountedRef = React.useRef(true);
 
@@ -68,6 +70,18 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
       isMountedRef.current = false;
     };
   }, []);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    void Haptics.selectionAsync().catch(() => {});
+    try {
+      await refreshStats();
+    } finally {
+      if (isMountedRef.current) {
+        setRefreshing(false);
+      }
+    }
+  };
 
   const clampPct = (ratio: number) =>
     Number.isFinite(ratio) ? Math.max(0, Math.min(100, Math.round(ratio * 100))) : 0;
@@ -148,6 +162,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
   const handleShareWeekly = async () => {
     if (busyRef.current) return;
     busyRef.current = true;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     const message = isHant
       ? `本週過午不食${weeklySummary.checkInDays}/7天，滿星${weeklySummary.perfectDays}天，修行${weeklySummary.meditationMinutes}分鐘，飲水達標${weeklySummary.waterGoalDays}天。`
       : zh
@@ -184,6 +199,14 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={handleRefresh}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
+        />
+      }
       contentContainerStyle={[styles.content, { paddingTop: vs(14), paddingBottom: insets.bottom + vs(36) }]}
     >
       <LinearGradient
@@ -221,10 +244,12 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
 
       <Card style={styles.section}>
         <View style={styles.sectionHeader}>
-          <View>
+          <View style={[styles.flexOne, { paddingRight: rs(8) }]}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>{text.todayStars}</Text>
             <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
-              {zh
+              {isHant
+                ? `${dailyRating.completedCount}/${dailyRating.taskCount}項完成，${pendingTasks.length}項待辦`
+                : zh
                 ? `${dailyRating.completedCount}/${dailyRating.taskCount}项完成，${pendingTasks.length}项待办`
                 : txf(language, '{0}/{1} done, {2} pending', dailyRating.completedCount, dailyRating.taskCount, pendingTasks.length)}
             </Text>
@@ -327,7 +352,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
 
       <Card style={styles.section}>
         <View style={styles.sectionHeader}>
-          <View>
+          <View style={[styles.flexOne, { paddingRight: rs(8) }]}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>{text.weekly}</Text>
             <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
               {weeklySummary.startDate} - {weeklySummary.endDate}

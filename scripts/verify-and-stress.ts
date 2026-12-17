@@ -14340,6 +14340,40 @@ async function main() {
     );
   });
 
+  await runSection('265. Sprint 173 — RetentionScreen Pull-to-Refresh & Layout/zh-Hant Polish + HeartLampPool Bell Cleanup + WellnessCard Midnight Reset + AppContext Non-Negative Guards', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const retSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/RetentionScreen.tsx'), 'utf8');
+    assert.ok(
+      retSrc.includes('RefreshControl') &&
+        retSrc.includes('refreshStats') &&
+        retSrc.includes('項完成') &&
+        retSrc.includes('項待辦') &&
+        retSrc.includes("style={[styles.flexOne, { paddingRight: rs(8) }]}"),
+      'RetentionScreen.tsx missing RefreshControl, zh-Hant header counts, or flexOne section header'
+    );
+
+    const lampSrc = fs.readFileSync(path.join(repoRoot, 'src/components/HeartLampPool.tsx'), 'utf8');
+    assert.ok(
+      lampSrc.includes('s.setOnPlaybackStatusUpdate(null)') &&
+        lampSrc.includes('!status.isLoaded && status.error'),
+      'HeartLampPool.tsx missing unmount status detachment or bell error cleanup'
+    );
+
+    const wellSrc = fs.readFileSync(path.join(repoRoot, 'src/components/WellnessCard.tsx'), 'utf8');
+    assert.ok(
+      wellSrc.includes("setWaistText('');"),
+      'WellnessCard.tsx missing midnight rollover state reset'
+    );
+
+    const appSrc = fs.readFileSync(path.join(repoRoot, 'src/context/AppContext.tsx'), 'utf8');
+    assert.ok(
+      appSrc.includes('Number.isFinite(item.calories) && item.calories > 0') &&
+        appSrc.includes('Number.isFinite(record.amount) && record.amount > 0'),
+      'AppContext.tsx missing non-negative daily calories/water slice guards'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

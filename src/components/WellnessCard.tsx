@@ -52,6 +52,12 @@ export const WellnessCard: React.FC = () => {
       setMood(clampRating(todayWellness.mood, 4));
       setSleep(clampRating(todayWellness.sleep, 4));
       setWaistText(formatWaistInput(todayWellness.waistCm));
+    } else {
+      setEnergy(4);
+      setHunger(2);
+      setMood(4);
+      setSleep(4);
+      setWaistText('');
     }
   }, [todayWellness, useInches]);
 
