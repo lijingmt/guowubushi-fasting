@@ -1689,7 +1689,7 @@ export const StatsScreen: React.FC = React.memo(() => {
             >
               <Text style={[styles.shareModalCloseText, { color: colors.text }]}>✕</Text>
             </TouchableOpacity>
-            <Text style={[styles.shareModalTitle, { color: colors.text }]}>
+            <Text accessibilityRole="header" style={[styles.shareModalTitle, { color: colors.text }]}>
               {isZh ? '分享成就' : isEs ? 'Compartir' : tx(language, "Share Achievement")}
             </Text>
             <View style={{ width: 20 }} />

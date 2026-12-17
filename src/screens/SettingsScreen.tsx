@@ -1988,7 +1988,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
           />
           <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 460), maxHeight: '88%', marginBottom: Math.max(0, insets.bottom) }]}>
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-            <Text style={[styles.modalTitle, { color: colors.text }]}>{t.setReminderTime}</Text>
+            <Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>{t.setReminderTime}</Text>
 
             <View style={styles.timeInputContainer}>
               <TextInput
@@ -2079,7 +2079,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
             onPress={() => setShowLanguagePicker(false)}
           />
           <View style={[styles.modalContentLarge, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), marginBottom: Math.max(0, insets.bottom) }]}>
-            <Text style={[styles.modalTitle, { color: colors.text }]}>{t.language}</Text>
+            <Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>{t.language}</Text>
 
             <ScrollView style={styles.languageList} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
               {LANGUAGE_LIST.map((lang) => {
@@ -2144,7 +2144,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
           />
           <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 460), maxHeight: '88%', marginBottom: Math.max(0, insets.bottom) }]}>
             <ScrollView showsVerticalScrollIndicator={false}>
-            <Text style={[styles.modalTitle, { color: colors.text }]}>{t.theme}</Text>
+            <Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>{t.theme}</Text>
 
             <TouchableOpacity
               accessibilityRole="radio"
@@ -2232,7 +2232,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
           />
           <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 460), maxHeight: '88%', marginBottom: Math.max(0, insets.bottom) }]}>
             <ScrollView showsVerticalScrollIndicator={false}>
-            <Text style={[styles.modalTitle, { color: colors.text }]}>{t.weightUnit}</Text>
+            <Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>{t.weightUnit}</Text>
 
             <TouchableOpacity
               accessibilityRole="radio"
@@ -2315,7 +2315,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
               const canSaveCustomAff = Boolean(normalizeCustomStatus(affCustomInput));
               return (
                 <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-                  <Text style={[styles.modalTitle, { color: colors.text }]}>
+                  <Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>
                     {affCopy.modalTitle}
                   </Text>
                   <TouchableOpacity
@@ -2616,7 +2616,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
           />
           <View style={[styles.modalContentLarge, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), maxHeight: '84%', marginBottom: Math.max(0, insets.bottom) }]}>
             <ScrollView showsVerticalScrollIndicator={false}>
-            <Text style={[styles.modalTitle, { color: colors.text }]}>
+            <Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '選擇過午階梯' : isZh ? '选择过午阶梯' : tx(language, "Choose Fasting Tier")}
             </Text>
             {(['beginner', 'intermediate', 'classic'] as FastingTier[]).map((tierId) => {
@@ -2687,7 +2687,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
           />
           <View style={[styles.modalContentLarge, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), maxHeight: '84%', marginBottom: Math.max(0, insets.bottom) }]}>
             <ScrollView showsVerticalScrollIndicator={false}>
-            <Text style={[styles.modalTitle, { color: colors.text }]}>
+            <Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '選擇當前目標' : isZh ? '选择当前目标' : tx(language, "Select Goal")}
             </Text>
             {FASTING_GOALS.map((goal) => {
@@ -2759,7 +2759,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
           />
           <View style={[styles.modalContentLarge, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), maxHeight: '84%', marginBottom: Math.max(0, insets.bottom) }]}>
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-            <Text style={[styles.modalTitle, { color: colors.text }]}>
+            <Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '📥 從 JSON 恢復備份' : isZh ? '📥 从 JSON 恢复备份' : tx(language, "📥 Restore from Backup JSON")}
             </Text>
             <TouchableOpacity
@@ -2931,7 +2931,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
             ]}
           >
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-            <Text style={[styles.modalTitle, { color: colors.text }]}>
+            <Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '🔒 本機健康指標錄入（絕不上傳雲端）' : isZh ? '🔒 本机健康指标录入（绝不上传云端）' : tx(language, "🔒 On-Device Health Log (Zero Cloud)")}
             </Text>
             <Text style={{ fontSize: 12, color: colors.textSecondary, marginBottom: 10 }}>
@@ -3136,7 +3136,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
             ]}
           >
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-            <Text style={[styles.modalTitle, { color: colors.text }]}>
+            <Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '設置修行法號 / 暱稱' : isZh ? '设置修行法号 / 昵称' : tx(language, 'Edit Nickname')}
             </Text>
             <TextInput

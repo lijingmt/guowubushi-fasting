@@ -1266,8 +1266,8 @@ export const CheckInCard: React.FC = React.memo(() => {
                   },
                 ]}
               >
-                <Animated.Text style={styles.unfreezeEmoji}>🧊</Animated.Text>
-                <Animated.Text style={styles.unfreezeText}>
+                <Animated.Text accessible={false} style={styles.unfreezeEmoji}>🧊</Animated.Text>
+                <Animated.Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.unfreezeText}>
                   {isChineseLanguage(language) ? (isHant ? '冰塊擊碎...' : '冰块击碎...') : tx(language, 'Breaking...')}
                 </Animated.Text>
               </Animated.View>
@@ -1312,8 +1312,8 @@ export const CheckInCard: React.FC = React.memo(() => {
                   },
                 ]}
               >
-                <Animated.Text style={styles.unfreezeEmoji}>🔥</Animated.Text>
-                <Animated.Text style={styles.unfreezeText}>
+                <Animated.Text accessible={false} style={styles.unfreezeEmoji}>🔥</Animated.Text>
+                <Animated.Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.unfreezeText}>
                   {isChineseLanguage(language) ? (isHant ? '火苗恢復！' : '火苗恢复！') : tx(language, 'Fire Restored!')}
                 </Animated.Text>
               </Animated.View>

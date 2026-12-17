@@ -29963,6 +29963,40 @@ async function main() {
     }
   );
 
+  // 623. Remaining 13 Modal Header Roles (SettingsScreen x10, StatsScreen, FastingTimerCard & CheckInCard Unfreeze Live Header)
+  await runSection(
+    '623. Remaining 13 Modal Header Roles (SettingsScreen x10, StatsScreen, FastingTimerCard & CheckInCard Unfreeze Live Header)',
+    async () => {
+      const root = process.cwd();
+      const statsSrc = fs.readFileSync(path.join(root, 'src/screens/StatsScreen.tsx'), 'utf8');
+      assert.ok(
+        statsSrc.includes('<Text accessibilityRole="header" style={[styles.shareModalTitle, { color: colors.text }]}>'),
+        'StatsScreen.tsx shareModalTitle missing accessibilityRole="header"'
+      );
+
+      const timerSrc = fs.readFileSync(path.join(root, 'src/components/FastingTimerCard.tsx'), 'utf8');
+      assert.ok(
+        timerSrc.includes(
+          '<Text accessibilityRole="header" style={{ fontSize: fs(17), fontWeight: \'800\', color: colors.text, textAlign: \'center\', marginBottom: vs(10) }}>'
+        ),
+        'FastingTimerCard.tsx Log Completed Fast title missing accessibilityRole="header"'
+      );
+
+      const checkInSrc = fs.readFileSync(path.join(root, 'src/components/CheckInCard.tsx'), 'utf8');
+      assert.ok(
+        (checkInSrc.match(/accessibilityRole="header" accessibilityLiveRegion="polite"/g) || []).length >= 2,
+        'CheckInCard.tsx unfreeze stage titles must include accessibilityRole="header" and accessibilityLiveRegion="polite"'
+      );
+
+      const settingsSrc = fs.readFileSync(path.join(root, 'src/screens/SettingsScreen.tsx'), 'utf8');
+      assert.ok(
+        (settingsSrc.match(/<Text accessibilityRole="header" style=\{\[styles\.modalTitle, \{ color: colors\.text \}\]\}>/g) || [])
+          .length >= 10,
+        'SettingsScreen.tsx must mark all >= 10 modal titles with accessibilityRole="header"'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
