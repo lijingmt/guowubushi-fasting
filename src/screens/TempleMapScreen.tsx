@@ -67,7 +67,7 @@ import {
   normalizeDharmaTitle,
   type TempleAffiliationRole,
 } from '../utils/templeAffiliation';
-import { fs, layout, responsiveSize, rs, useResponsiveLayout, vs } from '../theme/responsive';
+import { fs, responsiveSize, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { SacredRegion, SacredRite, SacredSite, SacredSiteCheckIn, SacredTradition } from '../types';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
@@ -1869,10 +1869,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    padding: layout.contentPadding,
+    paddingVertical: vs(12),
     paddingBottom: vs(128),
     gap: vs(14),
-    maxWidth: layout.maxWidth,
     width: '100%',
     alignSelf: 'center',
   },

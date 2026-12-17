@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useApp } from '../context/AppContext';
 import { useSocial } from '../context/SocialContext';
-import { fs, rs, vs, layout, useResponsiveLayout } from '../theme/responsive';
+import { fs, rs, vs, useResponsiveLayout } from '../theme/responsive';
 import { safeHexAlpha as themeSafeHexAlpha } from '../theme/colors';
 import { calculatePeriodStats } from '../utils/leaderboardStats';
 import * as Haptics from 'expo-haptics';
@@ -2085,7 +2085,7 @@ export const MeditationScreen = () => {
       ]}
     >
       {/* 标题和统计 */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingHorizontal: rl.horizontalPadding }]}>
         <Text style={[styles.title, { color: colors.text }]}>{getScreenTitle()}</Text>
         <View style={[styles.statsCard, { backgroundColor: colors.card }]}>
           <Text style={[styles.statsValue, { color: colors.primary }]}>{getTotalTime()}</Text>
@@ -2097,7 +2097,7 @@ export const MeditationScreen = () => {
 
       {/* 极简禅境 Focus Stage：呼吸光球 / 小憩 / 免费经典导读 + 常用法门预设 */}
       {!hasActiveSession && (
-        <View style={{ paddingHorizontal: rl.isDualColumn ? 0 : layout.contentPadding, marginBottom: rl.isCompactHeight ? vs(6) : vs(10) }}>
+        <View style={{ paddingHorizontal: rl.isDualColumn ? 0 : rl.horizontalPadding, marginBottom: rl.isCompactHeight ? vs(6) : vs(10) }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), marginBottom: vs(8) }}>
             <TouchableOpacity
               accessibilityRole="button"
@@ -2629,7 +2629,7 @@ export const MeditationScreen = () => {
 
       {/* 晨起炼精化气 / 女性安全禁用提示 / 一念代万念 / 进阶耳根圆通 */}
       {!hasActiveSession && !focusStageMode && (
-        <View style={{ paddingHorizontal: layout.contentPadding, marginBottom: vs(8) }}>
+        <View style={{ paddingHorizontal: rl.horizontalPadding, marginBottom: vs(8) }}>
           {settings.vitalityProfile === 'female_cycle' ? (
             <TouchableOpacity
               accessibilityRole="button"
@@ -3005,7 +3005,7 @@ export const MeditationScreen = () => {
       )}
 
       {/* 打坐计时器 */}
-      <View style={styles.section}>
+      <View style={[styles.section, { paddingHorizontal: rl.horizontalPadding }]}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>{getTimerLabel()}</Text>
 
         {/* 背景音乐双轨混音选择 + 闭眼触觉观息 */}
@@ -4541,18 +4541,18 @@ export const MeditationScreen = () => {
         onOpenShare={() => setShowShareModal(true)}
         onScrubChange={setIsScrubbingAnalytics}
         containerStyle={{
-          marginHorizontal: layout.contentPadding,
+          marginHorizontal: rl.horizontalPadding,
           marginTop: vs(18),
         }}
       />
 
       {/* 无言同频共修心灯池（零自由文本，100%合规） */}
-      <View style={{ marginHorizontal: layout.contentPadding }}>
+      <View style={{ marginHorizontal: rl.horizontalPadding }}>
         <HeartLampPool />
       </View>
 
       {/* Social panel */}
-      <View style={[styles.socialSection, { marginHorizontal: layout.contentPadding, marginTop: vs(12) }]}>
+      <View style={[styles.socialSection, { marginHorizontal: rl.horizontalPadding, marginTop: vs(12) }]}>
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityState={{ expanded: showSocial }}
@@ -4583,7 +4583,7 @@ export const MeditationScreen = () => {
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel={meditationShareCopy.bottomShareCta}
-        style={[styles.shareButton, { backgroundColor: colors.primary }]}
+        style={[styles.shareButton, { backgroundColor: colors.primary, marginHorizontal: rl.horizontalPadding }]}
         onPress={() => {
           void Haptics.selectionAsync().catch(() => {});
           setShowShareModal(true);
@@ -4595,7 +4595,7 @@ export const MeditationScreen = () => {
       </TouchableOpacity>
 
       {/* 音效来源说明 */}
-      <Text style={[styles.attributionText, { color: colors.textLight }]}>
+      <Text style={[styles.attributionText, { color: colors.textLight, paddingHorizontal: rl.horizontalPadding }]}>
         {isHant ? '部分音效來源' : isZh ? '部分音效来源' : isEs ? 'Algunas fuentes de sonido' : tx(language, "Some Sound Effects")}: Pixabay (royalty-free)
       </Text>
 
@@ -5213,7 +5213,6 @@ const styles = StyleSheet.create({
     paddingBottom: vs(40),
   },
   header: {
-    paddingHorizontal: layout.contentPadding,
     marginBottom: vs(16),
   },
   title: {
@@ -5236,7 +5235,6 @@ const styles = StyleSheet.create({
     marginTop: vs(4),
   },
   section: {
-    paddingHorizontal: layout.contentPadding,
     paddingTop: vs(12),
   },
   sectionTitle: {
@@ -5330,7 +5328,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   shareButton: {
-    marginHorizontal: layout.contentPadding,
     marginTop: vs(12),
     paddingVertical: vs(15),
     borderRadius: rs(16),
@@ -5345,7 +5342,6 @@ const styles = StyleSheet.create({
     fontSize: fs(11),
     textAlign: 'center',
     marginTop: vs(8),
-    paddingHorizontal: layout.contentPadding,
   },
   // Social styles
   socialSection: {},

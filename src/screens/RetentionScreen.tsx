@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
 import type { DailyTask } from '../types';
-import { fs, layout, responsiveSize, rs, useResponsiveLayout, vs } from '../theme/responsive';
+import { fs, responsiveSize, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { formatMeditationDurationParts } from '../utils/meditationShareFormat';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingHorizontal: layout.contentPadding,
+    width: '100%',
   },
   hero: {
     borderRadius: responsiveSize.borderRadius.xl,

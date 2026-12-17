@@ -20502,6 +20502,26 @@ async function main() {
     }
   );
 
+  await runSection(
+    '378. Sprint 286 — Eliminate Static Cold-Start layout.* Leaks Across Screens & CheckInCard',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      for (const relPath of [
+        'src/screens/MeditationScreen.tsx',
+        'src/screens/HomeScreen.tsx',
+        'src/screens/TempleMapScreen.tsx',
+        'src/screens/RetentionScreen.tsx',
+        'src/components/CheckInCard.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(repoRoot, relPath), 'utf8');
+        assert.ok(
+          !/\blayout\.(?:contentPadding|maxWidth|modalWidth|modalMaxWidth|screenWidth)\b/.test(src),
+          `${relPath} still contains static cold-start layout.* reference`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

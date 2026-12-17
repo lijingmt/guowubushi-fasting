@@ -5,7 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
-import { responsiveSize, fs, rs, vs, layout, responsive, useResponsiveLayout } from '../theme/responsive';
+import { responsiveSize, fs, rs, vs, responsive, useResponsiveLayout } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { MeditationType } from '../types';
 import { ScrollView as GestureScrollView } from 'react-native-gesture-handler';
@@ -1280,8 +1280,6 @@ export const CheckInCard: React.FC = () => {
 
 // 创建响应式样式
 const createResponsiveStyles = () => {
-  const isTablet = layout.maxWidth >= 600;
-
   return StyleSheet.create({
     checkInButton: {
       borderRadius: responsiveSize.borderRadius.xl,
@@ -1384,8 +1382,7 @@ const createResponsiveStyles = () => {
         tablet: rs(40),
         default: rs(28),
       }),
-      width: layout.modalWidth as any,
-      maxWidth: layout.modalMaxWidth as any,
+      width: '100%',
       maxHeight: '85%',
     },
     modalScroll: {
@@ -1468,7 +1465,7 @@ const createResponsiveStyles = () => {
     },
     waterOption: {
       flex: 1,
-      minWidth: isTablet ? rs(80) : rs(70),
+      minWidth: responsive({ small: rs(70), tablet: rs(80), default: rs(70) }),
       paddingVertical: vs(10),
       paddingHorizontal: rs(8),
       borderRadius: responsiveSize.borderRadius.md,

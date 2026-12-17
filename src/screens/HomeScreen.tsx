@@ -26,7 +26,7 @@ import {
 } from '../utils/athleteRhythm';
 import { isVitalityResetAllowed } from '../utils/vitalityReset';
 import * as Haptics from 'expo-haptics';
-import { responsiveSize, fs, rs, vs, layout, responsive } from '../theme/responsive';
+import { responsiveSize, fs, rs, vs, responsive } from '../theme/responsive';
 import { computePilgrimageProgress } from '../utils/pilgrimage';
 import { isProPosterStyle, resolveEffectivePosterStyle } from '../utils/proCatalog';
 import { addLocalDays, getLocalDateString, isChineseLanguage } from '../utils/date';
@@ -1972,15 +1972,12 @@ export const HomeScreen: React.FC = () => {
 
 // 创建响应式样式
 const createResponsiveStyles = () => {
-  const isTablet = layout.maxWidth >= 600;
-
   return StyleSheet.create({
     container: {
       flex: 1,
     },
     content: {
-      padding: layout.contentPadding,
-      paddingTop: vs(16),
+      paddingVertical: vs(16),
       paddingBottom: vs(40),
     },
     header: {
