@@ -7,6 +7,7 @@ import { getSeasonalNutritionGuide } from '../utils/solarTerm';
 import { RefeedRitualModal } from './RefeedRitualModal';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { fs, rs, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface SeasonalNutritionCardProps {
@@ -58,7 +59,7 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
             ? `🥣 Nutrición Estacional`
             : txf(language, "🥣 {0} Nutrition", guide.solarTerm.nameEn)}
         </Text>
-        <View style={[styles.seasonPill, { backgroundColor: safeSeasonColor + '1C' }]}>
+        <View style={[styles.seasonPill, { backgroundColor: safeHexAlpha(safeSeasonColor, '1C') }]}>
           <Text style={[styles.seasonText, { color: safeSeasonColor }]}>
             {isZh ? guide.seasonZh : tx(language, guide.seasonEn)}
           </Text>
@@ -108,7 +109,7 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
               ? '🍵 Ritual de Reapertura (3 Pasos) →'
               : tx(language, '🍵 Start 3-Step Mindful Refeed Ritual →')
           }
-          style={[styles.ritualBtn, { backgroundColor: primaryHex + '16', borderColor: primaryHex + '44' }]}
+          style={[styles.ritualBtn, { backgroundColor: safeHexAlpha(primaryHex, '16'), borderColor: safeHexAlpha(primaryHex, '44') }]}
           onPress={() => {
             Haptics.selectionAsync().catch(() => {});
             setShowRefeed(true);
@@ -138,7 +139,7 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
         </Text>
         <View style={styles.chipsWrap}>
           {drinks.map((drink, idx) => (
-            <View key={`${drink}_${idx}`} style={[styles.chip, { backgroundColor: primaryHex + '14' }]}>
+            <View key={`${drink}_${idx}`} style={[styles.chip, { backgroundColor: safeHexAlpha(primaryHex, '14') }]}>
               <Text style={[styles.chipText, { color: colors.primary }]}>{drink}</Text>
             </View>
           ))}
@@ -166,8 +167,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: fs(15),
     fontWeight: '800',
+    flexShrink: 1,
+    minWidth: 0,
   },
   seasonPill: {
+    flexShrink: 0,
     borderRadius: rs(10),
     paddingHorizontal: rs(8),
     paddingVertical: vs(3),

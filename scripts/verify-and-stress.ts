@@ -15358,6 +15358,49 @@ async function main() {
     );
   });
 
+  await runSection('287. Sprint 195 — TempleMap Midnight Rollover/zh-Hant/Catch, QiZheng Daily Schedule Memo/Narrow Guards, SeasonalNutrition & MindBodyResonance Hex/Layout Polish', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const mapSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/TempleMapScreen.tsx'), 'utf8');
+    assert.ok(
+      mapSrc.includes('useForegroundInterval') &&
+        mapSrc.includes('setToday((prev) => (prev === next ? prev : next))') &&
+        mapSrc.includes('今日已朝禮') &&
+        (mapSrc.match(/updateSettings\(\{[\s\S]*?\}\)\.catch\(\(\) => \{\}\)/g) || []).length >= 4,
+      'TempleMapScreen.tsx missing midnight rollover, zh-Hant todayDone, or caught affiliation updateSettings'
+    );
+
+    const qzSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/QiZhengScreen.tsx'), 'utf8');
+    assert.ok(
+      qzSrc.includes('getLocalDateString(now)') &&
+        qzSrc.includes('[todayStr, origin]') &&
+        /metaChip:[\s\S]*flexShrink:\s*1,\s*minWidth:\s*0[\s\S]*nowBtn:[\s\S]*flexShrink:\s*0/.test(qzSrc) &&
+        /detailTitleRow:[\s\S]*minWidth:\s*0[\s\S]*wangBadge:[\s\S]*flexShrink:\s*0/.test(qzSrc),
+      'QiZhengScreen.tsx missing daily-keyed schedule memo or narrow-viewport header/badge flex guards'
+    );
+
+    const nutSrc = fs.readFileSync(path.join(repoRoot, 'src/components/SeasonalNutritionCard.tsx'), 'utf8');
+    assert.ok(
+      nutSrc.includes('const safeSeasonColor =') &&
+        nutSrc.includes('const primaryHex =') &&
+        nutSrc.includes("safeHexAlpha(safeSeasonColor, '1C')") &&
+        nutSrc.includes("safeHexAlpha(primaryHex, '16')") &&
+        !nutSrc.includes("+ '1") &&
+        !nutSrc.includes("+ '4") &&
+        /title:[\s\S]*minWidth:\s*0/.test(nutSrc),
+      'SeasonalNutritionCard.tsx missing safeHexAlpha replacement or title minWidth: 0'
+    );
+
+    const mbrSrc = fs.readFileSync(path.join(repoRoot, 'src/components/MindBodyResonanceCard.tsx'), 'utf8');
+    assert.ok(
+      mbrSrc.includes("safeHexAlpha(colors.primary, '16')") &&
+        !mbrSrc.includes("+ '16'") &&
+        /numberOfLines=\{1\}[^>]*minWidth:\s*0/.test(mbrSrc) &&
+        /flexShrink:\s*0[\s\S]*safeHexAlpha\(colors\.primary, '16'\)/.test(mbrSrc),
+      'MindBodyResonanceCard.tsx missing safeHexAlpha badge or header overflow guards'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

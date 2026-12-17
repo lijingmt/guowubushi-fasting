@@ -53,6 +53,7 @@ import {
 import { getSacredSiteCheckIns, saveSacredSiteCheckIn } from '../services/storage';
 import { useApp } from '../context/AppContext';
 import { getLocalDateString } from '../utils/date';
+import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { getLocalizedSacredSite } from '../utils/sacredSiteLocale';
 import { PILGRIMAGE_ROUTES, computePilgrimageProgress } from '../utils/pilgrimage';
 import {
@@ -182,6 +183,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const checkingInRef = useRef(false);
   const sharingRef = useRef(false);
   const isMountedRef = useRef(true);
+  const [today, setToday] = useState(() => getTodayString());
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -189,6 +191,11 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
       isMountedRef.current = false;
     };
   }, []);
+
+  useForegroundInterval(() => {
+    const next = getTodayString();
+    setToday((prev) => (prev === next ? prev : next));
+  }, 60000);
   const getSiteDisplayName = (site: SacredSite) => (isZh ? site.name : site.localName || site.name);
   const [region, setRegion] = useState<MapRegionFilter>('all');
   const [tradition, setTradition] = useState<FilterTradition>('all');
@@ -293,13 +300,13 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
         dharmaTitle: normalizeDharmaTitle(dharmaInput),
         updatedAt: Date.now(),
       },
-    });
+    }).catch(() => {});
   };
 
   const handleToggleAffiliation = (site: SacredSite, role: TempleAffiliationRole) => {
     void Haptics.selectionAsync().catch(() => {});
     if (affiliation && affiliation.siteId === site.id && affiliation.role === role) {
-      void updateSettings({ templeAffiliation: null });
+      void updateSettings({ templeAffiliation: null }).catch(() => {});
       return;
     }
     void updateSettings({
@@ -309,7 +316,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
         dharmaTitle: normalizeDharmaTitle(dharmaInput),
         updatedAt: Date.now(),
       },
-    });
+    }).catch(() => {});
   };
 
   const handleSaveDharmaTitleForSite = (site: SacredSite) => {
@@ -322,7 +329,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
         dharmaTitle: nextTitle,
         updatedAt: Date.now(),
       },
-    });
+    }).catch(() => {});
   };
 
   useEffect(() => {
@@ -373,7 +380,6 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
   }, [filteredSites, selectedId]);
 
   const selectedSite = getSacredSiteById(selectedId) || filteredSites[0] || SACRED_SITES[0];
-  const today = getTodayString();
   const todaySiteCheckIn = selectedSite
     ? checkIns.find((item) => item.siteId === selectedSite.id && item.date === today)
     : undefined;
@@ -396,7 +402,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
     global: isZh ? '海外' : isEs ? 'Exterior' : tx(language, "Overseas"),
     checked: isZh ? '已打卡' : isEs ? 'Visitados' : tx(language, "Checked in"),
     mapPoints: isHant ? '道場點位' : isZh ? '道场点位' : isEs ? 'Sitios sagrados' : tx(language, "Sacred sites"),
-    todayDone: isZh ? '今日已朝礼' : isEs ? 'Visitado hoy' : tx(language, "Done today"),
+    todayDone: isHant ? '今日已朝禮' : isZh ? '今日已朝礼' : isEs ? 'Visitado hoy' : tx(language, "Done today"),
     checkIn: isZh ? '打卡祭拜' : isEs ? 'Registrar visita' : tx(language, "Check in"),
     share: isHant ? '分享記錄' : isZh ? '分享记录' : isEs ? 'Compartir' : tx(language, "Share"),
     details: isHant ? '詳情' : isZh ? '详情' : isEs ? 'Detalles' : tx(language, "Details"),

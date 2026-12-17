@@ -69,15 +69,16 @@ export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8) }}>
-        <Text style={{ fontSize: fs(14.5), fontWeight: '800', color: colors.text, flex: 1 }}>
+        <Text numberOfLines={1} style={{ fontSize: fs(14.5), fontWeight: '800', color: colors.text, flex: 1, minWidth: 0 }}>
           {isHant ? '🪞 身心三才共振鏡' : isZh ? '🪞 身心三才共振镜' : tx(language, "🪞 Mind-Body Resonance Mirror")}
         </Text>
         <View
           style={{
+            flexShrink: 0,
             paddingHorizontal: rs(9),
             paddingVertical: vs(3),
             borderRadius: rs(999),
-            backgroundColor: (/^#[0-9A-Fa-f]{6}$/.test(colors?.primary || '') ? colors.primary : '#265947') + '16',
+            backgroundColor: safeHexAlpha(colors.primary, '16'),
           }}
         >
           <Text style={{ fontSize: fs(12), fontWeight: '900', color: colors.primary, fontVariant: ['tabular-nums'] }}>

@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
 import { safeHexAlpha as themeSafeHexAlpha } from '../theme/colors';
-import { isChineseLanguage } from '../utils/date';
+import { getLocalDateString, isChineseLanguage } from '../utils/date';
 import {
   MERIDIAN_SLOTS,
   getQiZheng24HourSchedule,
@@ -44,7 +44,9 @@ export const QiZhengScreen: React.FC = () => {
   }, 30000);
 
   const currentHour = now.getHours();
-  const schedule = useMemo(() => getQiZheng24HourSchedule(now, origin), [now, origin]);
+  const todayStr = getLocalDateString(now);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- todayStr already captures local calendar day changes cleanly
+  const schedule = useMemo(() => getQiZheng24HourSchedule(now, origin), [todayStr, origin]);
   const selected = schedule[selectedHour] || schedule[0];
 
   const safeHexAlpha = themeSafeHexAlpha;
@@ -88,7 +90,7 @@ export const QiZhengScreen: React.FC = () => {
             setOrigin('sunrise_6');
           }}
         >
-          <Text style={[styles.originBtnText, { color: origin === 'sunrise_6' ? '#FFF' : colors.textSecondary }]}>
+          <Text numberOfLines={1} style={[styles.originBtnText, { color: origin === 'sunrise_6' ? '#FFF' : colors.textSecondary }]}>
             {isZh ? '卯正日出 06:00 起算' : isEs ? 'Amanecer · 06:00' : tx(language, "Sunrise · 6:00 AM")}
           </Text>
         </TouchableOpacity>
@@ -102,7 +104,7 @@ export const QiZhengScreen: React.FC = () => {
             setOrigin('midnight_0');
           }}
         >
-          <Text style={[styles.originBtnText, { color: origin === 'midnight_0' ? '#FFF' : colors.textSecondary }]}>
+          <Text numberOfLines={1} style={[styles.originBtnText, { color: origin === 'midnight_0' ? '#FFF' : colors.textSecondary }]}>
             {isHant ? '子正零點 00:00 起算' : isZh ? '子正零点 00:00 起算' : isEs ? 'Medianoche · 00:00' : tx(language, "Midnight · 12:00 AM")}
           </Text>
         </TouchableOpacity>
@@ -111,7 +113,7 @@ export const QiZhengScreen: React.FC = () => {
       {/* 季节与当日主曜 */}
       <View style={styles.metaRow}>
         <View style={[styles.metaChip, { backgroundColor: safeHexAlpha(colors.primary, '16') }]}>
-          <Text style={[styles.metaChipText, { color: colors.primary }]}>
+          <Text numberOfLines={1} style={[styles.metaChipText, { color: colors.primary }]}>
             {isZh
               ? `${selected.seasonLabelZh} · 今日主曜：${selected.dayRuler.shortZh}`
               : isEs
@@ -474,6 +476,8 @@ const styles = StyleSheet.create({
     marginBottom: vs(4),
   },
   metaChip: {
+    flexShrink: 1,
+    minWidth: 0,
     paddingHorizontal: rs(10),
     paddingVertical: vs(4),
     borderRadius: rs(8),
@@ -483,6 +487,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   nowBtn: {
+    flexShrink: 0,
     borderWidth: 1,
     paddingHorizontal: rs(10),
     paddingVertical: vs(3),
@@ -519,6 +524,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rs(10),
     flex: 1,
+    minWidth: 0,
   },
   glyphBadge: {
     width: rs(40),
@@ -541,6 +547,7 @@ const styles = StyleSheet.create({
     marginTop: vs(2),
   },
   wangBadge: {
+    flexShrink: 0,
     borderWidth: 1,
     borderRadius: rs(8),
     paddingHorizontal: rs(9),
