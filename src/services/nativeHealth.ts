@@ -17,8 +17,8 @@ const clampFinite = (v: unknown, min: number, max: number, round = false): numbe
 };
 
 function sanitizeSleepByDate(raw: unknown): Record<string, number> {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
-  const out: Record<string, number> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return Object.create(null);
+  const out: Record<string, number> = Object.create(null);
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
     if (
       /^\d{4}-\d{2}-\d{2}$/.test(k) &&
@@ -122,7 +122,7 @@ export async function syncAppleHealthMetrics(): Promise<NativeHealthMetrics> {
       latestWeightKg: null,
       lastNightSleepHours: null,
       todaySteps: null,
-      sleepByDate: {},
+      sleepByDate: Object.create(null),
       syncedAt: Date.now(),
     };
   }
@@ -137,7 +137,7 @@ export async function syncAppleHealthMetrics(): Promise<NativeHealthMetrics> {
           latestWeightKg: null,
           lastNightSleepHours: null,
           todaySteps: null,
-          sleepByDate: {},
+          sleepByDate: Object.create(null),
           syncedAt: Date.now(),
         };
       }
@@ -167,7 +167,7 @@ export async function syncAppleHealthMetrics(): Promise<NativeHealthMetrics> {
         latestWeightKg: null,
         lastNightSleepHours: null,
         todaySteps: null,
-        sleepByDate: {},
+        sleepByDate: Object.create(null),
         syncedAt: Date.now(),
       };
     }
@@ -325,7 +325,7 @@ export async function syncAndroidHealthConnectMetrics(): Promise<NativeHealthMet
       latestWeightKg: null,
       lastNightSleepHours: null,
       todaySteps: null,
-      sleepByDate: {},
+      sleepByDate: Object.create(null),
       syncedAt: Date.now(),
     };
   }
@@ -356,7 +356,7 @@ export async function syncAndroidHealthConnectMetrics(): Promise<NativeHealthMet
         latestWeightKg: null,
         lastNightSleepHours: null,
         todaySteps: null,
-        sleepByDate: {},
+        sleepByDate: Object.create(null),
         syncedAt: Date.now(),
       };
     }

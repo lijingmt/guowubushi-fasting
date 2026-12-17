@@ -30,7 +30,14 @@ export async function maybeRequestStoreReview(trigger: StoreReviewTrigger): Prom
 
     const now = Date.now();
     const raw = await AsyncStorage.getItem(REVIEW_META_KEY);
-    const parsed = raw ? JSON.parse(raw) : {};
+    let parsed: unknown = {};
+    if (raw) {
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        parsed = {};
+      }
+    }
     const meta: StoreReviewMeta = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
     const recent = Array.isArray(meta.promptTimestamps)
       ? meta.promptTimestamps.filter(

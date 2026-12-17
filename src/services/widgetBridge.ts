@@ -100,7 +100,7 @@ export async function syncMeditationLiveActivity(params: {
     const safeDurMin = Math.max(1, finiteOr(params.durationMinutes, 15));
     const safeEnd = Math.max(safeStart, finiteOr(params.endTimeMs, safeStart + safeDurMin * 60000));
     await nativeModule.syncLiveActivity(
-      params.active,
+      Boolean(params.active),
       'meditation',
       safeStart,
       safeEnd,
@@ -131,13 +131,13 @@ export async function syncListeningLiveActivity(params: {
     const safeStart = finiteOr(params.startTimeMs, Date.now());
     const safeEnd = Math.max(safeStart, finiteOr(params.endTimeMs, safeStart));
     await nativeModule.syncListeningLiveActivity(
-      params.active,
+      Boolean(params.active),
       strOr(params.trackTitle),
       strOr(params.currentLine),
       strOr(params.nextLine),
       safeStart,
       safeEnd,
-      params.isPlaying,
+      Boolean(params.isPlaying),
       strOr(params.language, 'zh')
     );
   } catch {

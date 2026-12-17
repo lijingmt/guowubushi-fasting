@@ -18865,6 +18865,55 @@ async function main() {
     }
   );
 
+  await runSection(
+    '350. Sprint 258 — ClassicsHeat/NativeHealth Null-Proto Maps, Self-Healing StoreReview/Heat JSON Parse & WidgetBridge Boolean Coercion',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const heatSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/classicsHeatService.ts'),
+        'utf8'
+      );
+      assert.ok(
+        (heatSrc.match(/Object\.create\(null\)/g) || []).length >= 9 &&
+          /try\s*\{\s*const parsed = JSON\.parse\(cacheRaw\)/.test(heatSrc) &&
+          /incrementLocalPlaySerialized[\s\S]{0,200}FORBIDDEN_HEAT_KEYS\.has\(classicId\)/.test(
+            heatSrc
+          ),
+        'classicsHeatService missing null-proto maps, self-healing cacheRaw JSON parse, or FORBIDDEN_HEAT_KEYS guard'
+      );
+
+      const reviewSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/storeReview.ts'),
+        'utf8'
+      );
+      assert.ok(
+        /try\s*\{\s*parsed\s*=\s*JSON\.parse\(raw\);\s*\}\s*catch/.test(reviewSrc),
+        'storeReview.ts missing inner self-healing try/catch around JSON.parse(raw)'
+      );
+
+      const healthSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/nativeHealth.ts'),
+        'utf8'
+      );
+      assert.ok(
+        /sanitizeSleepByDate[\s\S]{0,180}Object\.create\(null\)/.test(healthSrc) &&
+          !/sleepByDate:\s*\{\}/.test(healthSrc),
+        'nativeHealth.ts missing null-proto sanitizeSleepByDate or retains empty sleepByDate: {}'
+      );
+
+      const widgetSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/widgetBridge.ts'),
+        'utf8'
+      );
+      assert.ok(
+        (widgetSrc.match(/Boolean\(params\.active\)/g) || []).length >= 2 &&
+          widgetSrc.includes('Boolean(params.isPlaying)'),
+        'widgetBridge.ts missing Boolean coercions on Live Activity parameters'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

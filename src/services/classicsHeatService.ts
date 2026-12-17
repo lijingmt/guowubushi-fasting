@@ -16,8 +16,8 @@ export interface ClassicsHeatSnapshot {
 
 function emptySnapshot(): ClassicsHeatSnapshot {
   return {
-    counts: {},
-    todayCounts: {},
+    counts: Object.create(null),
+    todayCounts: Object.create(null),
     totalPlays: 0,
     todayTotalPlays: 0,
   };
@@ -59,8 +59,8 @@ async function getOrCreateVisitorId(): Promise<string> {
 }
 
 function sanitizePositiveIntMap(raw: unknown): Record<string, number> {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
-  const out: Record<string, number> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return Object.create(null);
+  const out: Record<string, number> = Object.create(null);
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
     if (FORBIDDEN_HEAT_KEYS.has(k)) continue;
     if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
@@ -73,10 +73,10 @@ function sanitizePositiveIntMap(raw: unknown): Record<string, number> {
 async function loadLocalMap(key: string): Promise<Record<string, number>> {
   try {
     const raw = await AsyncStorage.getItem(key);
-    if (!raw) return {};
+    if (!raw) return Object.create(null);
     return sanitizePositiveIntMap(JSON.parse(raw));
   } catch {
-    return {};
+    return Object.create(null);
   }
 }
 
@@ -85,8 +85,11 @@ let localPlayWriteChain: Promise<void> = Promise.resolve();
 
 function incrementLocalPlaySerialized(classicId: string, minCount?: number): Promise<number> {
   const run = async (): Promise<number> => {
+    if (!classicId || FORBIDDEN_HEAT_KEYS.has(classicId)) return 0;
     const localPlays = await loadLocalMap(LOCAL_PLAYS_KEY);
-    const current = localPlays[classicId] || 0;
+    const current = Object.prototype.hasOwnProperty.call(localPlays, classicId)
+      ? localPlays[classicId]
+      : 0;
     const nextCount = typeof minCount === 'number' && Number.isFinite(minCount)
       ? Math.max(current, Math.floor(minCount))
       : current + 1;
@@ -105,7 +108,7 @@ function mergeMaxCounts(
   primary: Record<string, number>,
   secondary: Record<string, number>
 ): Record<string, number> {
-  const merged: Record<string, number> = { ...primary };
+  const merged: Record<string, number> = Object.assign(Object.create(null), primary);
   for (const [id, count] of Object.entries(secondary)) {
     if (FORBIDDEN_HEAT_KEYS.has(id)) continue;
     const prev = Object.prototype.hasOwnProperty.call(merged, id) ? merged[id] : 0;
@@ -130,17 +133,21 @@ async function loadCachedHeatSnapshot(): Promise<ClassicsHeatSnapshot> {
       AsyncStorage.getItem(HEAT_CACHE_KEY),
       loadLocalMap(LOCAL_PLAYS_KEY),
     ]);
-    let cachedCounts: Record<string, number> = {};
-    let cachedTodayCounts: Record<string, number> = {};
+    let cachedCounts: Record<string, number> = Object.create(null);
+    let cachedTodayCounts: Record<string, number> = Object.create(null);
     let todayTotalPlays = 0;
     if (cacheRaw) {
-      const parsed = JSON.parse(cacheRaw) as Partial<ClassicsHeatSnapshot>;
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        cachedCounts = sanitizePositiveIntMap(parsed.counts);
-        cachedTodayCounts = sanitizePositiveIntMap(parsed.todayCounts);
-        if (typeof parsed.todayTotalPlays === 'number' && Number.isFinite(parsed.todayTotalPlays) && parsed.todayTotalPlays > 0) {
-          todayTotalPlays = Math.floor(parsed.todayTotalPlays);
+      try {
+        const parsed = JSON.parse(cacheRaw) as Partial<ClassicsHeatSnapshot>;
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          cachedCounts = sanitizePositiveIntMap(parsed.counts);
+          cachedTodayCounts = sanitizePositiveIntMap(parsed.todayCounts);
+          if (typeof parsed.todayTotalPlays === 'number' && Number.isFinite(parsed.todayTotalPlays) && parsed.todayTotalPlays > 0) {
+            todayTotalPlays = Math.floor(parsed.todayTotalPlays);
+          }
         }
+      } catch {
+        // Ignore corrupted heat cache; localPlays still preserved below
       }
     }
     const counts = mergeMaxCounts(cachedCounts, localPlays);
