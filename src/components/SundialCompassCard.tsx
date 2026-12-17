@@ -16,7 +16,9 @@ import {
   getRecommendedTier,
   getSundialRhythmState,
   localizeCleanFastDrink,
+  localizeCompactWeekday,
   localizePhysiologicalStageShort,
+  localizeWeeklyRestShort,
   toZhHantFastingRhythmText,
 } from '../utils/fastingRhythm';
 import { addLocalDays, formatClockHour, getLocalDateString, isChineseLanguage } from '../utils/date';
@@ -53,15 +55,7 @@ const STAGE_ORDER: Array<{
   { id: 'autophagy', hours: '16h+', zh: '清明', zhHant: '清明', en: 'Clear', es: 'Claridad' },
 ];
 
-const WEEKDAYS = [
-  { day: 1, zh: '一', en: 'M', es: 'L' },
-  { day: 2, zh: '二', en: 'T', es: 'M' },
-  { day: 3, zh: '三', en: 'W', es: 'X' },
-  { day: 4, zh: '四', en: 'T', es: 'J' },
-  { day: 5, zh: '五', en: 'F', es: 'V' },
-  { day: 6, zh: '六', en: 'S', es: 'S' },
-  { day: 0, zh: '日', en: 'S', es: 'D' },
-];
+const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 
 export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(({
   onOpenFastingTimer,
@@ -786,19 +780,20 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                     {isZh ? (isHant ? '每週彈性排班（點擊切換）' : '每周弹性排班（点击切换）') : isEs ? 'Horario Semanal (Toca para cambiar)' : tx(language, "Weekly Schedule (Tap to cycle)")}
                   </Text>
                   <View style={styles.weekdayGrid}>
-                    {WEEKDAYS.map((w) => {
-                      const val = settings.weeklySchedule?.[w.day] || (settings.fastingTier || 'classic');
+                    {WEEKDAY_ORDER.map((day) => {
+                      const val = settings.weeklySchedule?.[day] || (settings.fastingTier || 'classic');
+                      const dayLabel = localizeCompactWeekday(day, language);
                       const shortVal =
                         val === 'rest'
-                          ? isZh ? '休' : isEs ? 'Libre' : tx(language, "Rest")
+                          ? localizeWeeklyRestShort(language)
                           : isEs
                           ? `${FASTING_TIERS[val].cutoffHour}h`
                           : formatClockHour(FASTING_TIERS[val].cutoffHour, isZh, true);
                       return (
                         <TouchableOpacity
-                          key={w.day}
+                          key={day}
                           accessibilityRole="button"
-                          accessibilityLabel={`${isZh ? w.zh : isEs ? w.es : tx(language, w.en)} ${shortVal}`}
+                          accessibilityLabel={`${dayLabel} ${shortVal}`}
                           style={[
                             styles.weekdayCell,
                             {
@@ -806,10 +801,22 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                               borderColor: val === 'rest' ? colors.info : colors.border,
                             },
                           ]}
-                          onPress={() => void cycleWeekday(w.day)}
+                          onPress={() => void cycleWeekday(day)}
                         >
-                          <Text style={[styles.weekdayName, { color: colors.text }]}>{isZh ? w.zh : isEs ? w.es : tx(language, w.en)}</Text>
-                          <Text style={[styles.weekdayVal, { color: val === 'rest' ? colors.info : colors.primary, fontVariant: ['tabular-nums'] }]}>
+                          <Text
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.75}
+                            style={[styles.weekdayName, { color: colors.text }]}
+                          >
+                            {dayLabel}
+                          </Text>
+                          <Text
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.75}
+                            style={[styles.weekdayVal, { color: val === 'rest' ? colors.info : colors.primary, fontVariant: ['tabular-nums'] }]}
+                          >
                             {shortVal}
                           </Text>
                         </TouchableOpacity>

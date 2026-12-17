@@ -88,9 +88,13 @@ import {
   getRecommendedTier,
   getSundialRhythmState,
   localizeCleanFastDrink,
+  localizeCompactWeekday,
+  localizeHydrationQuickAdd,
   localizeMealQualityGrade,
   localizeMealQualityTag,
   localizePhysiologicalStageShort,
+  localizeWeeklyRestShort,
+  type HydrationQuickAddType,
 } from '../src/utils/fastingRhythm';
 import {
   FEMALE_VITALITY_STAGES,
@@ -35803,6 +35807,154 @@ async function main() {
       assert.ok(sundialSrc.includes('localizeQiZhengLuminaryShort'), 'SundialCompassCard missing localizeQiZhengLuminaryShort');
       assert.ok(sundialSrc.includes('toZhHantQiZhengText'), 'SundialCompassCard missing toZhHantQiZhengText');
       assert.strictEqual(sundialSrc.includes('luminary.shortEn)'), false, 'SundialCompassCard still calls raw luminary.shortEn in tx()');
+    }
+  );
+
+  await runSection(
+    '700. Sprint 608 — Home Quick Hydration Chips & Sundial Flexible Weekly Schedule 16-Locale Parity',
+    () => {
+      const locales16 = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+
+      const drinkTypes: Array<{ type: HydrationQuickAddType; amount: number }> = [
+        { type: 'water', amount: 250 },
+        { type: 'tea', amount: 250 },
+        { type: 'coffee', amount: 200 },
+        { type: 'electrolyte', amount: 250 },
+      ];
+
+      const jaKanaRe = /[\u3040-\u30ff]/;
+      const hangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+      const ruRe = /[\u0400-\u04ff]/;
+
+      for (const loc of locales16) {
+        for (const item of drinkTypes) {
+          const enLabel = localizeHydrationQuickAdd(item.type, item.amount, 'en');
+          const label = localizeHydrationQuickAdd(item.type, item.amount, loc);
+          assert.ok(label.includes(`+${item.amount}`), `${loc} ${item.type} missing amount: ${label}`);
+          if (loc !== 'en') {
+            assert.notStrictEqual(label, enLabel, `${loc} ${item.type} fell back to English`);
+          }
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(label), `ja ${item.type} missing Kana: ${label}`);
+          } else if (loc === 'ko') {
+            assert.ok(hangulRe.test(label) && !cjkRe.test(label), `ko ${item.type} invalid Hangul/CJK: ${label}`);
+          } else if (loc === 'ar') {
+            assert.ok(arRe.test(label), `ar ${item.type} missing Arabic script: ${label}`);
+          } else if (loc === 'hi') {
+            assert.ok(hiRe.test(label), `hi ${item.type} missing Devanagari script: ${label}`);
+          } else if (loc === 'th') {
+            assert.ok(thRe.test(label), `th ${item.type} missing Thai script: ${label}`);
+          } else if (loc === 'ru') {
+            assert.ok(ruRe.test(label), `ru ${item.type} missing Cyrillic script: ${label}`);
+          }
+        }
+
+        // All 7 weekdays (0..6) must be non-empty and pairwise distinct within each locale
+        const weekdayLabels = Array.from({ length: 7 }, (_, d) => localizeCompactWeekday(d, loc));
+        assert.strictEqual(new Set(weekdayLabels).size, 7, `${loc} weekdays not all distinct: ${weekdayLabels.join(',')}`);
+        for (const w of weekdayLabels) {
+          assert.ok(w.trim().length > 0, `${loc} weekday empty`);
+          if (loc === 'ko') {
+            assert.ok(hangulRe.test(w) && !cjkRe.test(w), `ko weekday invalid Hangul/CJK: ${w}`);
+          } else if (loc === 'ar') {
+            assert.ok(arRe.test(w), `ar weekday missing Arabic script: ${w}`);
+          } else if (loc === 'hi') {
+            assert.ok(hiRe.test(w), `hi weekday missing Devanagari script: ${w}`);
+          } else if (loc === 'th') {
+            assert.ok(thRe.test(w), `th weekday missing Thai script: ${w}`);
+          } else if (loc === 'ru') {
+            assert.ok(ruRe.test(w), `ru weekday missing Cyrillic script: ${w}`);
+          }
+        }
+
+        // Weekly Rest short label
+        const enRest = localizeWeeklyRestShort('en');
+        const rest = localizeWeeklyRestShort(loc);
+        assert.ok(rest.trim().length > 0, `${loc} rest label empty`);
+        if (loc !== 'en') {
+          assert.notStrictEqual(rest, enRest, `${loc} rest label fell back to EN`);
+        }
+        if (loc === 'ja') {
+          assert.ok(jaKanaRe.test(rest), `ja rest missing Kana: ${rest}`);
+        } else if (loc === 'ko') {
+          assert.ok(hangulRe.test(rest) && !cjkRe.test(rest), `ko rest invalid Hangul/CJK: ${rest}`);
+        } else if (loc === 'ar') {
+          assert.ok(arRe.test(rest), `ar rest missing Arabic script: ${rest}`);
+        } else if (loc === 'hi') {
+          assert.ok(hiRe.test(rest), `hi rest missing Devanagari script: ${rest}`);
+        } else if (loc === 'th') {
+          assert.ok(thRe.test(rest), `th rest missing Thai script: ${rest}`);
+        } else if (loc === 'ru') {
+          assert.ok(ruRe.test(rest), `ru rest missing Cyrillic script: ${rest}`);
+        }
+      }
+
+      // Edge-case guards: dayIndex normalization & invalid amountMl fallback
+      assert.strictEqual(localizeCompactWeekday(-1, 'en'), localizeCompactWeekday(6, 'en'));
+      assert.strictEqual(localizeCompactWeekday(7, 'en'), localizeCompactWeekday(0, 'en'));
+      assert.strictEqual(localizeCompactWeekday(Number.NaN, 'en'), localizeCompactWeekday(0, 'en'));
+      assert.strictEqual(localizeHydrationQuickAdd('water', 0, 'en'), 'Water +250');
+      assert.strictEqual(localizeHydrationQuickAdd('water', -50, 'en'), 'Water +250');
+      assert.strictEqual(localizeHydrationQuickAdd('water', Number.NaN, 'en'), 'Water +250');
+
+      // BCP-47 variant & legacy in-ID alias parity
+      assert.strictEqual(localizeHydrationQuickAdd('electrolyte', 250, 'zh-Hans-TW'), '电解质 +250');
+      assert.strictEqual(localizeHydrationQuickAdd('electrolyte', 250, 'zh-TW'), '電解質 +250');
+      for (const item of drinkTypes) {
+        assert.strictEqual(
+          localizeHydrationQuickAdd(item.type, item.amount, 'in-ID'),
+          localizeHydrationQuickAdd(item.type, item.amount, 'id'),
+          `in-ID hydration mismatch for ${item.type}`
+        );
+      }
+      for (let d = 0; d < 7; d++) {
+        assert.strictEqual(
+          localizeCompactWeekday(d, 'in-ID'),
+          localizeCompactWeekday(d, 'id'),
+          `in-ID weekday mismatch for day ${d}`
+        );
+      }
+      assert.strictEqual(
+        localizeWeeklyRestShort('in-ID'),
+        localizeWeeklyRestShort('id'),
+        'in-ID weekly rest mismatch'
+      );
+
+      // Static wiring checks on HomeScreen & SundialCompassCard
+      const homeSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/HomeScreen.tsx'),
+        'utf8'
+      );
+      const sundialSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/SundialCompassCard.tsx'),
+        'utf8'
+      );
+      assert.ok(homeSrc.includes('localizeHydrationQuickAdd'), 'HomeScreen missing localizeHydrationQuickAdd');
+      assert.strictEqual(homeSrc.includes("'Water +250'"), false, 'HomeScreen still contains raw Water +250');
+      assert.ok(sundialSrc.includes('localizeCompactWeekday'), 'SundialCompassCard missing localizeCompactWeekday');
+      assert.ok(sundialSrc.includes('localizeWeeklyRestShort'), 'SundialCompassCard missing localizeWeeklyRestShort');
+      assert.strictEqual(sundialSrc.includes('tx(language, w.en)'), false, 'SundialCompassCard still calls tx(language, w.en)');
     }
   );
 

@@ -1456,3 +1456,101 @@ export function localizePhysiologicalStageShort(
   const loc = resolveFastingRhythmLocale(language);
   return PHYSIOLOGICAL_STAGE_SHORT_I18N[loc]?.[stageId] ?? PHYSIOLOGICAL_STAGE_SHORT_I18N.en[stageId];
 }
+
+export type HydrationQuickAddType = 'water' | 'tea' | 'coffee' | 'electrolyte';
+
+export const HYDRATION_QUICK_ADD_I18N: Record<
+  FastingRhythmExtendedLocale,
+  Record<HydrationQuickAddType, string>
+> = {
+  zh: { water: '清水', tea: '清茶', coffee: '黑咖', electrolyte: '电解质' },
+  'zh-Hant': { water: '清水', tea: '清茶', coffee: '黑咖', electrolyte: '電解質' },
+  en: { water: 'Water', tea: 'Tea', coffee: 'Coffee', electrolyte: 'Salt' },
+  es: { water: 'Agua', tea: 'Té', coffee: 'Café', electrolyte: 'Sales' },
+  ja: { water: 'お水', tea: 'お茶', coffee: 'コーヒー', electrolyte: 'ミネラル' },
+  ko: { water: '생수', tea: '차', coffee: '커피', electrolyte: '전해질' },
+  fr: { water: 'Eau', tea: 'Thé', coffee: 'Café', electrolyte: 'Sels' },
+  de: { water: 'Wasser', tea: 'Tee', coffee: 'Kaffee', electrolyte: 'Salz' },
+  pt: { water: 'Água', tea: 'Chá', coffee: 'Café', electrolyte: 'Sais' },
+  it: { water: 'Acqua', tea: 'Tè', coffee: 'Caffè', electrolyte: 'Sali' },
+  ru: { water: 'Вода', tea: 'Чай', coffee: 'Кофе', electrolyte: 'Соли' },
+  ar: { water: 'ماء', tea: 'شاي', coffee: 'قهوة', electrolyte: 'أملاح' },
+  hi: { water: 'पानी', tea: 'चाय', coffee: 'कॉफी', electrolyte: 'नमक' },
+  th: { water: 'น้ำ', tea: 'ชา', coffee: 'กาแฟ', electrolyte: 'เกลือแร่' },
+  vi: { water: 'Nước', tea: 'Trà', coffee: 'Cà phê', electrolyte: 'Điện giải' },
+  id: { water: 'Air', tea: 'Teh', coffee: 'Kopi', electrolyte: 'Elektrolit' },
+};
+
+/**
+ * Formats a Home quick-hydration action chip across all 16 locales without
+ * falling back to unindexed compound phrasebook literals.
+ */
+export function localizeHydrationQuickAdd(
+  type: HydrationQuickAddType,
+  amountMl: number,
+  language?: string
+): string {
+  const safeMl = Number.isFinite(amountMl) && amountMl > 0 ? Math.round(amountMl) : 250;
+  const loc = resolveFastingRhythmLocale(language);
+  const name = HYDRATION_QUICK_ADD_I18N[loc]?.[type] ?? HYDRATION_QUICK_ADD_I18N.en[type];
+  return `${name} +${safeMl}`;
+}
+
+export const WEEKDAY_COMPACT_I18N: Record<
+  FastingRhythmExtendedLocale,
+  readonly [string, string, string, string, string, string, string]
+> = {
+  zh: ['日', '一', '二', '三', '四', '五', '六'],
+  'zh-Hant': ['日', '一', '二', '三', '四', '五', '六'],
+  en: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
+  es: ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá'],
+  ja: ['日', '月', '火', '水', '木', '金', '土'],
+  ko: ['일', '월', '화', '수', '목', '금', '토'],
+  fr: ['Di', 'Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa'],
+  de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'],
+  pt: ['Do', 'Se', 'Te', 'Qa', 'Qi', 'Sx', 'Sá'],
+  it: ['Do', 'Lu', 'Ma', 'Me', 'Gi', 'Ve', 'Sa'],
+  ru: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'],
+  ar: ['أح', 'إث', 'ثل', 'أر', 'خم', 'جم', 'سب'],
+  hi: ['रवि', 'सोम', 'मंग', 'बुध', 'गुरु', 'शुक्र', 'शनि'],
+  th: ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'],
+  vi: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
+  id: ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'],
+};
+
+/**
+ * Resolves a distinct compact weekday header (0=Sun..6=Sat) across all 16 locales
+ * so narrow 7-column schedule cells remain localized and screen-reader unambiguous.
+ */
+export function localizeCompactWeekday(dayIndex: number, language?: string): string {
+  const safeIdx = Number.isFinite(dayIndex) ? ((Math.trunc(dayIndex) % 7) + 7) % 7 : 0;
+  const loc = resolveFastingRhythmLocale(language);
+  return WEEKDAY_COMPACT_I18N[loc]?.[safeIdx] ?? WEEKDAY_COMPACT_I18N.en[safeIdx];
+}
+
+export const WEEKLY_REST_SHORT_I18N: Record<FastingRhythmExtendedLocale, string> = {
+  zh: '休',
+  'zh-Hant': '休',
+  en: 'Rest',
+  es: 'Libre',
+  ja: '休み',
+  ko: '휴식',
+  fr: 'Repos',
+  de: 'Ruhe',
+  pt: 'Folga',
+  it: 'Riposo',
+  ru: 'Отдых',
+  ar: 'راحة',
+  hi: 'विश्राम',
+  th: 'พัก',
+  vi: 'Nghỉ',
+  id: 'Libur',
+};
+
+/**
+ * Resolves the compact "Rest" day badge label in the Sundial flexible weekly schedule across all 16 locales.
+ */
+export function localizeWeeklyRestShort(language?: string): string {
+  const loc = resolveFastingRhythmLocale(language);
+  return WEEKLY_REST_SHORT_I18N[loc] ?? WEEKLY_REST_SHORT_I18N.en;
+}

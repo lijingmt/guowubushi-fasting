@@ -42,6 +42,7 @@ import type { AppNavigationProp } from '../navigation/types';
 import { useResponsiveLayout } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
+import { localizeHydrationQuickAdd } from '../utils/fastingRhythm';
 
 const HOME_STAT_COLORS = {
   days: ['#265947', '#3D7B65'] as const,
@@ -1449,12 +1450,12 @@ export const HomeScreen: React.FC = React.memo(() => {
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8), marginTop: vs(12) }}>
           {[
-            { type: 'water' as const, amount: 250, icon: '💧', zh: '清水 +250', zhHant: '清水 +250', en: 'Water +250', es: 'Agua +250' },
-            { type: 'tea' as const, amount: 250, icon: '🍵', zh: '清茶 +250', zhHant: '清茶 +250', en: 'Tea +250', es: 'Té +250' },
-            { type: 'coffee' as const, amount: 200, icon: '☕', zh: '黑咖 +200', zhHant: '黑咖 +200', en: 'Coffee +200', es: 'Café +200' },
-            { type: 'electrolyte' as const, amount: 250, icon: '🧂', zh: '电解质 +250', zhHant: '電解質 +250', en: 'Salt +250', es: 'Sales +250' },
+            { type: 'water' as const, amount: 250, icon: '💧' },
+            { type: 'tea' as const, amount: 250, icon: '🍵' },
+            { type: 'coffee' as const, amount: 200, icon: '☕' },
+            { type: 'electrolyte' as const, amount: 250, icon: '🧂' },
           ].map((item) => {
-            const itemLabel = isHant ? item.zhHant : isZh ? item.zh : isEs ? item.es : tx(language, item.en);
+            const itemLabel = localizeHydrationQuickAdd(item.type, item.amount, language);
             return (
               <TouchableOpacity
                 key={item.type}
