@@ -723,6 +723,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: fs(15.5),
     fontWeight: '800',
+    flexShrink: 1,
   },
   rankPill: {
     borderWidth: 1,
@@ -759,6 +760,7 @@ const styles = StyleSheet.create({
   },
   kpiCol: {
     flex: 1,
+    minWidth: 0,
     alignItems: 'center',
     paddingHorizontal: rs(2),
   },
@@ -802,6 +804,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: fs(13),
     fontWeight: '800',
+    flexShrink: 1,
   },
   windowSwitch: {
     flexDirection: 'row',
@@ -830,6 +833,7 @@ const styles = StyleSheet.create({
   curveMetaText: {
     fontSize: fs(11),
     fontWeight: '500',
+    flexShrink: 1,
   },
   curveMetaPeak: {
     fontSize: fs(11),
@@ -873,6 +877,7 @@ const styles = StyleSheet.create({
     borderRadius: rs(10),
     paddingHorizontal: rs(8),
     paddingVertical: vs(4),
+    maxWidth: '100%',
   },
   typeDot: {
     width: rs(7),
@@ -882,6 +887,7 @@ const styles = StyleSheet.create({
   typePillLabel: {
     fontSize: fs(11),
     fontWeight: '700',
+    flexShrink: 1,
   },
   typePillMeta: {
     fontSize: fs(10.5),
@@ -917,6 +923,7 @@ const styles = StyleSheet.create({
   },
   timelineBody: {
     flex: 1,
+    minWidth: 0,
     paddingBottom: vs(9),
     paddingLeft: rs(6),
   },
@@ -929,11 +936,13 @@ const styles = StyleSheet.create({
   timelineDate: {
     fontSize: fs(11),
     fontVariant: ['tabular-nums'],
+    flexShrink: 1,
   },
   timelineDuration: {
     fontSize: fs(12),
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
+    flexShrink: 0,
   },
   timelineTagsRow: {
     flexDirection: 'row',

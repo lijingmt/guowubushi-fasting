@@ -23180,6 +23180,23 @@ async function main() {
     }
   );
 
+  await runSection(
+    '451. Sprint 359 — MeditationAnalyticsCard Narrow-Cover KPI / Pill / Itinerary Shrink & Overflow Guards',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const medCardSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/MeditationAnalyticsCard.tsx'),
+        'utf8'
+      );
+
+      assert.match(medCardSrc, /kpiCol:\s*\{[\s\S]*?minWidth:\s*0/);
+      assert.match(medCardSrc, /timelineBody:\s*\{[\s\S]*?minWidth:\s*0/);
+      assert.match(medCardSrc, /typePill:\s*\{[\s\S]*?maxWidth:\s*'100%'/);
+      assert.match(medCardSrc, /timelineDuration:\s*\{[\s\S]*?flexShrink:\s*0/);
+      assert.match(medCardSrc, /typePillLabel:\s*\{[\s\S]*?flexShrink:\s*1/);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
