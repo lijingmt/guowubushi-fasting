@@ -66,6 +66,9 @@ export const QiZhengScreen: React.FC = () => {
       {/* 起算制式切换 */}
       <View style={[styles.originToggle, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
         <TouchableOpacity
+          accessibilityRole="tab"
+          accessibilityState={{ selected: origin === 'sunrise_6' }}
+          accessibilityLabel={isZh ? '卯正日出 06:00 起算' : isEs ? 'Amanecer · 06:00' : tx(language, "Sunrise · 6:00 AM")}
           style={[styles.originBtn, origin === 'sunrise_6' && { backgroundColor: colors.primary }]}
           onPress={() => {
             Haptics.selectionAsync();
@@ -77,6 +80,9 @@ export const QiZhengScreen: React.FC = () => {
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
+          accessibilityRole="tab"
+          accessibilityState={{ selected: origin === 'midnight_0' }}
+          accessibilityLabel={isZh ? '子正零点 00:00 起算' : isEs ? 'Medianoche · 00:00' : tx(language, "Midnight · 12:00 AM")}
           style={[styles.originBtn, origin === 'midnight_0' && { backgroundColor: colors.primary }]}
           onPress={() => {
             Haptics.selectionAsync();
@@ -102,6 +108,9 @@ export const QiZhengScreen: React.FC = () => {
         </View>
         {selectedHour !== currentHour && (
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={isZh ? '回此刻' : isEs ? 'Ahora' : tx(language, "Now")}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             style={[styles.nowBtn, { borderColor: colors.primary }]}
             onPress={() => {
               Haptics.selectionAsync();
@@ -365,6 +374,7 @@ export const QiZhengScreen: React.FC = () => {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.background }}
+      showsVerticalScrollIndicator={false}
       contentContainerStyle={[
         styles.content,
         {

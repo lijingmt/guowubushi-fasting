@@ -124,6 +124,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
+      showsVerticalScrollIndicator={false}
       contentContainerStyle={[styles.content, { paddingTop: vs(14), paddingBottom: insets.bottom + vs(36) }]}
     >
       <LinearGradient

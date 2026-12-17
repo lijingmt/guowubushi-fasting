@@ -160,6 +160,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
+      showsVerticalScrollIndicator={false}
       contentContainerStyle={[
         styles.content,
         {

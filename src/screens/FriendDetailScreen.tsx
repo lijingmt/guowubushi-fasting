@@ -172,6 +172,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
+      showsVerticalScrollIndicator={false}
       contentContainerStyle={[
         styles.content,
         { paddingTop: vs(16), paddingBottom: insets.bottom + vs(28) },

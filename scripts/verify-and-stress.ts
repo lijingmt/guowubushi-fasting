@@ -7361,6 +7361,25 @@ async function main() {
     }
   });
 
+  await runSection('117. Universal Search Clear Buttons, Screen Accessibility Parity & Clean Scroll Indicators', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const templeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/TempleMapScreen.tsx'), 'utf8');
+    assert.ok(templeSrc.includes("setQuery('')") && templeSrc.includes('hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}'), 'TempleMapScreen missing 1-tap search clear button');
+
+    const mealsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MealsScreen.tsx'), 'utf8');
+    assert.ok(mealsSrc.includes("setRefeedQuery('')") && mealsSrc.includes('hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}'), 'MealsScreen missing 1-tap search clear button');
+
+    const screensDir = path.join(rootDir, 'src/screens');
+    for (const file of fs.readdirSync(screensDir)) {
+      if (!file.endsWith('.tsx')) continue;
+      const src = fs.readFileSync(path.join(screensDir, file), 'utf8');
+      assert.ok(src.includes('accessibilityRole'), `${file} missing accessibilityRole`);
+      if (src.includes('<ScrollView')) {
+        assert.ok(src.includes('showsVerticalScrollIndicator={false}'), `${file} missing showsVerticalScrollIndicator={false}`);
+      }
+    }
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

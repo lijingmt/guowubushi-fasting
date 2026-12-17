@@ -2594,6 +2594,7 @@ export const BedtimeListeningScreen: React.FC = () => {
           {/* Immersive Scrollable Highlighted Full Text */}
           <ScrollView
             ref={readerScrollRef}
+            showsVerticalScrollIndicator={false}
             style={{ flex: 1 }}
             contentContainerStyle={{
               paddingHorizontal: rl.horizontalPadding,

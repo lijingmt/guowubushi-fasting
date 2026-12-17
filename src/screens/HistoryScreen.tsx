@@ -72,6 +72,7 @@ export const HistoryScreen: React.FC = () => {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.background }}
+      showsVerticalScrollIndicator={false}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 28 }]}
     >
       {/* Filter tabs */}

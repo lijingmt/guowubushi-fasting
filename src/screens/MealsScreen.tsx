@@ -598,23 +598,45 @@ export const MealsScreen: React.FC = () => {
               })}
             </View>
           </View>
-          <TextInput
-            value={refeedQuery}
-            onChangeText={setRefeedQuery}
-            placeholder={isZh ? '搜豆腐、鲈鱼、罗汉斋、小米粥、牛肉...' : tx(language, "Search tofu, bass, broth, eggs...")}
-            placeholderTextColor={colors.textLight}
-            returnKeyType="search"
+          <View
             style={{
+              flexDirection: 'row',
+              alignItems: 'center',
               borderWidth: 1,
               borderColor: colors.border,
               borderRadius: 10,
               paddingHorizontal: 10,
-              paddingVertical: 7,
-              color: colors.text,
               backgroundColor: colors.backgroundSecondary,
-              fontSize: 13,
             }}
-          />
+          >
+            <TextInput
+              value={refeedQuery}
+              onChangeText={setRefeedQuery}
+              placeholder={isZh ? '搜豆腐、鲈鱼、罗汉斋、小米粥、牛肉...' : tx(language, "Search tofu, bass, broth, eggs...")}
+              placeholderTextColor={colors.textLight}
+              returnKeyType="search"
+              style={{
+                flex: 1,
+                paddingVertical: 7,
+                color: colors.text,
+                fontSize: 13,
+              }}
+            />
+            {refeedQuery.length > 0 && (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '清除搜索' : tx(language, 'Clear search')}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setRefeedQuery('');
+                }}
+                style={{ paddingHorizontal: 4, paddingVertical: 2 }}
+              >
+                <Text style={{ fontSize: 13, fontWeight: '700', color: colors.textSecondary }}>✕</Text>
+              </TouchableOpacity>
+            )}
+          </View>
           <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
             {([
               { id: 'all' as const, zh: '全部', en: 'All' },

@@ -228,6 +228,7 @@ export const CantongqiScreen: React.FC = () => {
     <>
       <ScrollView
         style={[styles.container, { backgroundColor: colors.background }]}
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.content,
           {
@@ -258,6 +259,8 @@ export const CantongqiScreen: React.FC = () => {
             </Text>
           </View>
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={isZh ? '阅原典' : isEs ? 'Texto' : tx(language, "📜 Read Text")}
             style={[styles.bookHeaderBtn, { backgroundColor: colors.primary }]}
             onPress={() =>
               openBookAt(
@@ -274,6 +277,8 @@ export const CantongqiScreen: React.FC = () => {
 
         {/* 顶部醒目健康与安全免责声明 */}
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={isZh ? '健康与安全免责声明' : isEs ? 'Aviso de salud y seguridad' : tx(language, CANTONGQI_DISCLAIMER.shortEn)}
           activeOpacity={0.85}
           onPress={() => {
             Haptics.selectionAsync();

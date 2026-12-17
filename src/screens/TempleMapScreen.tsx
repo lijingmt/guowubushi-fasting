@@ -904,6 +904,20 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
           returnKeyType="search"
           style={[styles.searchInput, { color: colors.text }]}
         />
+        {query.length > 0 && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={isZh ? '清除搜索' : tx(language, 'Clear search')}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setQuery('');
+            }}
+            style={{ paddingHorizontal: rs(6), paddingVertical: vs(2) }}
+          >
+            <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.textSecondary }}>✕</Text>
+          </TouchableOpacity>
+        )}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
         {(['all', 'china', 'global'] as MapRegionFilter[]).map((item) => (
