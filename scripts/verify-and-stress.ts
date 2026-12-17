@@ -27371,6 +27371,96 @@ async function main() {
     }
   );
 
+  // 576. Global Typography minimumFontScale, Tab/Radio/Checkbox A11y State & SafeAreaView Invariant
+  await runSection(
+    '576. Global Typography minimumFontScale, Tab/Radio/Checkbox A11y State & SafeAreaView Invariant',
+    async () => {
+      const walkTsx = (dir: string): string[] => {
+        const out: string[] = [];
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) out.push(...walkTsx(full));
+          else if (full.endsWith('.tsx')) out.push(full);
+        }
+        return out;
+      };
+
+      const stripComments = (src: string): string =>
+        src
+          .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+          .replace(/\/\/[^\n]*/g, (m) => ' '.repeat(m.length));
+
+      const findOpeningTags = (src: string, tagName: string): Array<{ index: number; tag: string }> => {
+        const results: Array<{ index: number; tag: string }> = [];
+        const re = new RegExp(`<${tagName}\\b(?=[\\s/>])`, 'g');
+        let m: RegExpExecArray | null;
+        while ((m = re.exec(src))) {
+          let i = m.index + m[0].length;
+          let brace = 0;
+          let inStr: string | null = null;
+          while (i < src.length) {
+            const ch = src[i];
+            if (inStr) {
+              if (ch === '\\') {
+                i += 2;
+                continue;
+              }
+              if (ch === inStr) inStr = null;
+            } else {
+              if (ch === '"' || ch === '\'' || ch === '`') inStr = ch;
+              else if (ch === '{') brace++;
+              else if (ch === '}') brace = Math.max(0, brace - 1);
+              else if (ch === '>' && brace === 0) {
+                results.push({ index: m.index, tag: src.slice(m.index, i + 1) });
+                break;
+              }
+            }
+            i++;
+          }
+        }
+        return results;
+      };
+
+      let fitTextCount = 0;
+      let roleStateCount = 0;
+
+      for (const absPath of walkTsx(path.join(process.cwd(), 'src'))) {
+        const rel = path.relative(process.cwd(), absPath);
+        const src = stripComments(fs.readFileSync(absPath, 'utf8'));
+
+        assert.ok(
+          !/import\s*\{[^}]*\bSafeAreaView\b[^}]*\}\s*from\s*['"]react-native['"]/.test(src),
+          `${rel} imports SafeAreaView from react-native instead of react-native-safe-area-context`
+        );
+
+        for (const { index, tag } of findOpeningTags(src, 'Text')) {
+          if (tag.includes('adjustsFontSizeToFit')) {
+            fitTextCount++;
+            const line = src.slice(0, index).split('\n').length;
+            assert.ok(tag.includes('numberOfLines'), `${rel}:${line} <Text adjustsFontSizeToFit> missing numberOfLines`);
+            assert.ok(tag.includes('minimumFontScale'), `${rel}:${line} <Text adjustsFontSizeToFit> missing minimumFontScale`);
+          }
+        }
+
+        for (const tagName of ['TouchableOpacity', 'Pressable'] as const) {
+          for (const { index, tag } of findOpeningTags(src, tagName)) {
+            if (/accessibilityRole=['"](?:tab|radio|checkbox|menuitemradio|menuitemcheckbox)['"]/.test(tag)) {
+              roleStateCount++;
+              const line = src.slice(0, index).split('\n').length;
+              assert.ok(
+                tag.includes('accessibilityState'),
+                `${rel}:${line} <${tagName}> with selectable role missing accessibilityState`
+              );
+            }
+          }
+        }
+      }
+
+      assert.ok(fitTextCount >= 215, `Expected >= 215 <Text adjustsFontSizeToFit> checked, got ${fitTextCount}`);
+      assert.ok(roleStateCount >= 135, `Expected >= 135 tab/radio/checkbox controls checked, got ${roleStateCount}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
