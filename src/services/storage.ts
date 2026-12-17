@@ -1206,12 +1206,10 @@ export const restoreAllLocalData = async (payload: BackupPayload): Promise<void>
     );
   }
   if (typeof d.hungerRescueCount === 'number' && Number.isFinite(d.hungerRescueCount)) {
+    const safeRescueCount = Math.max(0, Math.floor(d.hungerRescueCount));
     writes.push(
       enqueueKeyWrite(KEYS.HUNGER_RESCUE_COUNT, () =>
-        AsyncStorage.setItem(
-          KEYS.HUNGER_RESCUE_COUNT,
-          String(Math.max(0, Math.floor(d.hungerRescueCount!)))
-        )
+        AsyncStorage.setItem(KEYS.HUNGER_RESCUE_COUNT, String(safeRescueCount))
       )
     );
   }

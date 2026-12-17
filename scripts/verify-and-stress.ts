@@ -31629,6 +31629,37 @@ async function main() {
     }
   );
 
+  // ── 655. nativeHealth Strict Deserialization & 24h Mindful Cap + Global 100% Zero Non-Null Assertions Across Entire src/services/ ──
+  await runSection(
+    '655. nativeHealth Strict Deserialization & 24h Mindful Cap + Global 100% Zero Non-Null Assertions Across Entire src/services/',
+    async () => {
+      const root = process.cwd();
+      const nhSrc = fs.readFileSync(path.join(root, 'src/services/nativeHealth.ts'), 'utf8');
+      assert.ok(!nhSrc.includes('...obj'), 'nativeHealth.ts loadLocalHealthMetrics must not spread untrusted ...obj');
+      assert.ok(nhSrc.includes('endMs - startMs > 24 * 3600_000'), 'nativeHealth.ts missing 24h mindful upper bound');
+      assert.ok(nhSrc.includes("obj.source === 'apple_health'"), 'nativeHealth.ts missing source enum validation');
+
+      const servicesDir = path.join(root, 'src/services');
+      const serviceFiles = fs.readdirSync(servicesDir).filter((f) => f.endsWith('.ts'));
+      assert.ok(serviceFiles.length >= 18, `Expected >= 18 service files audited, got ${serviceFiles.length}`);
+
+      for (const file of serviceFiles) {
+        const raw = fs.readFileSync(path.join(servicesDir, file), 'utf8');
+        const stripped = raw
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+          .replace(/\/\/.*$/gm, '')
+          .replace(/(['"`])(?:\\.|(?!\1).)*\1/g, '""');
+        const lines = stripped.split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          assert.ok(
+            !/[a-zA-Z0-9_)\]]!\s*[.(\[,;\n)]/.test(lines[i]),
+            `src/services/${file} contains forbidden TypeScript non-null assertion (!): ${lines[i].trim()}`
+          );
+        }
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

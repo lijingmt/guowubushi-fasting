@@ -187,13 +187,14 @@ export async function getCachedOrDownloadScriptureUri(
     return null;
   }
   const meta = getScriptureMeta(id);
-  if (!meta.assetFile) return null;
+  const assetFile = meta.assetFile;
+  if (!assetFile) return null;
 
   if (Platform.OS === 'web' || !SCRIPTURE_CACHE_DIR) {
-    return getScriptureCdnUrl(meta.assetFile);
+    return getScriptureCdnUrl(assetFile);
   }
 
-  const localPath = getLocalScripturePath(meta.assetFile);
+  const localPath = getLocalScripturePath(assetFile);
   if (!localPath) return null;
   try {
     const info = await FileSystem.getInfoAsync(localPath);
@@ -221,7 +222,7 @@ export async function getCachedOrDownloadScriptureUri(
   const job = (async (): Promise<string | null> => {
     try {
       await ensureDir(SCRIPTURE_CACHE_DIR);
-      const mirrorUrls = buildResilientAudioUrls('scripture', meta.assetFile!);
+      const mirrorUrls = buildResilientAudioUrls('scripture', assetFile);
       for (const url of mirrorUrls) {
         try {
           await FileSystem.deleteAsync(tmpPath, { idempotent: true });

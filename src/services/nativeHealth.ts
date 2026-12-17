@@ -183,9 +183,12 @@ export async function loadLocalHealthMetrics(): Promise<NativeHealthMetrics | nu
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!(parsed && typeof parsed === 'object' && !Array.isArray(parsed))) return null;
-    const obj = parsed as NativeHealthMetrics;
+    const obj = parsed as Partial<NativeHealthMetrics>;
+    const validSource =
+      obj.source === 'apple_health' || obj.source === 'health_connect' || obj.source === 'local_manual'
+        ? obj.source
+        : undefined;
     return {
-      ...obj,
       available: Boolean(obj.available),
       authorized: Boolean(obj.authorized),
       latestWeightKg: clampFinite(obj.latestWeightKg, 20, 350),
@@ -196,6 +199,8 @@ export async function loadLocalHealthMetrics(): Promise<NativeHealthMetrics | nu
       restingHeartRateBpm: clampFinite(obj.restingHeartRateBpm, 25, 220, true),
       hrvMs: clampFinite(obj.hrvMs, 0, 500, true),
       mindfulMinutes7d: clampFinite(obj.mindfulMinutes7d, 0, 10080, true),
+      recentMenstrualFlowDetected: Boolean(obj.recentMenstrualFlowDetected),
+      ...(validSource ? { source: validSource } : {}),
       sleepByDate: sanitizeSleepByDate(obj.sleepByDate),
       syncedAt: typeof obj.syncedAt === 'number' && Number.isFinite(obj.syncedAt) ? obj.syncedAt : Date.now(),
     };
@@ -257,7 +262,7 @@ export async function saveMindfulMinutesToAppleHealth(
   endMs: number
 ): Promise<boolean> {
   if (Platform.OS !== 'ios' || !nativeModule?.saveMindfulMinutes) return false;
-  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) return false;
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs || endMs - startMs > 24 * 3600_000) return false;
   try {
     return await nativeModule.saveMindfulMinutes(startMs, endMs);
   } catch {
@@ -318,7 +323,8 @@ export async function openAndroidHealthConnect(): Promise<boolean> {
 }
 
 export async function syncAndroidHealthConnectMetrics(): Promise<NativeHealthMetrics> {
-  if (Platform.OS !== 'android' || !androidHealthConnectModule?.syncLatestMetrics) {
+  const syncFn = androidHealthConnectModule?.syncLatestMetrics;
+  if (Platform.OS !== 'android' || !syncFn) {
     return {
       available: false,
       authorized: false,
@@ -332,7 +338,7 @@ export async function syncAndroidHealthConnectMetrics(): Promise<NativeHealthMet
   if (inFlightHealthConnectSync) return inFlightHealthConnectSync;
   inFlightHealthConnectSync = (async (): Promise<NativeHealthMetrics> => {
     try {
-      const raw = await androidHealthConnectModule.syncLatestMetrics!();
+      const raw = await syncFn();
       const metrics: NativeHealthMetrics = {
         available: Boolean(raw?.available),
         authorized: Boolean(raw?.authorized),
