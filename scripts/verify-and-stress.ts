@@ -30708,6 +30708,64 @@ async function main() {
     }
   );
 
+  // 637. Global 100% Native Cross-Platform (iOS/watchOS Swift + Android/Wear OS Kotlin) Zero Force-Unwrap Invariant
+  await runSection(
+    '637. Global 100% Native Cross-Platform (iOS/watchOS Swift + Android/Wear OS Kotlin) Zero Force-Unwrap Invariant',
+    async () => {
+      const root = process.cwd();
+      const walkNative = (dir: string, ext: string, acc: string[] = []): string[] => {
+        if (!fs.existsSync(dir)) return acc;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          if (entry.name === 'Pods' || entry.name === 'build') continue;
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walkNative(full, ext, acc);
+          else if (entry.isFile() && entry.name.endsWith(ext)) acc.push(full);
+        }
+        return acc;
+      };
+
+      const swiftFiles = walkNative(path.join(root, 'ios'), '.swift');
+      const ktFiles = [
+        ...walkNative(path.join(root, 'android/app/src/main/java'), '.kt'),
+        ...walkNative(path.join(root, 'android/wear/src/main/java'), '.kt'),
+      ];
+      assert.ok(swiftFiles.length >= 23, `Expected >= 23 Swift files, got ${swiftFiles.length}`);
+      assert.ok(ktFiles.length >= 24, `Expected >= 24 Kotlin files, got ${ktFiles.length}`);
+
+      for (const filePath of swiftFiles) {
+        const rel = path.relative(root, filePath);
+        const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+        lines.forEach((line, idx) => {
+          const trimmed = line.trim();
+          if (trimmed.startsWith('//')) return;
+          const noStr = trimmed.replace(/"(?:[^"\\]|\\.)*"/g, '""');
+          assert.ok(!/\bas!\s+/.test(noStr), `${rel}:${idx + 1} uses unsafe Swift as! cast`);
+          assert.ok(!/\btry!\s+/.test(noStr), `${rel}:${idx + 1} uses unsafe Swift try!`);
+          if (/[A-Za-z0-9_)\]]!(?!=)/.test(noStr) && !/->\s*\[String\]!/.test(noStr)) {
+            assert.fail(`${rel}:${idx + 1} uses unsafe Swift force-unwrap (!): ${trimmed}`);
+          }
+        });
+      }
+
+      for (const filePath of ktFiles) {
+        const rel = path.relative(root, filePath);
+        const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+        lines.forEach((line, idx) => {
+          const trimmed = line.trim();
+          if (trimmed.startsWith('//')) return;
+          const noStr = trimmed.replace(/"(?:[^"\\]|\\.)*"/g, '""');
+          assert.ok(!/!!/.test(noStr), `${rel}:${idx + 1} uses unsafe Kotlin !! force-unwrap`);
+        });
+      }
+
+      const watchMgr = fs.readFileSync(path.join(root, 'ios/GuowuWatch/WatchSessionManager.swift'), 'utf8');
+      assert.ok(
+        watchMgr.includes('tx.expirationDate.map { $0 > Date() } ?? true'),
+        'WatchSessionManager.swift missing safe expirationDate map check'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

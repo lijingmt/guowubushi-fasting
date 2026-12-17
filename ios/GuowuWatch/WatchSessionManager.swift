@@ -233,7 +233,8 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
   }
 
   func refreshStoreKitEntitlements(syncAppleID: Bool = false) {
-    Task { @MainActor in
+    Task { @MainActor [weak self] in
+      guard let self = self else { return }
       if syncAppleID && self.isRefreshingEntitlements { return }
       if syncAppleID {
         self.isRefreshingEntitlements = true
@@ -249,7 +250,7 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
       var resolved = "free"
       for await result in Transaction.currentEntitlements {
         if case .verified(let tx) = result {
-          let active = tx.revocationDate == nil && (tx.expirationDate == nil || tx.expirationDate! > Date())
+          let active = tx.revocationDate == nil && (tx.expirationDate.map { $0 > Date() } ?? true)
           guard active else { continue }
           if Self.proProductIds.contains(tx.productID) {
             resolved = Self.higherTier(resolved, "pro")
