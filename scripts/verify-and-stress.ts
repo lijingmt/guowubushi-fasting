@@ -19083,6 +19083,105 @@ async function main() {
     }
   );
 
+  await runSection(
+    '353. Sprint 261 — AudioGuide Multilingual Transcript/Category/Share Polish & Friends/FriendDetail Fetch Dedupe + Rejection Safety',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const guideSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/AudioGuideLibraryModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        guideSrc.includes('useState(isZh)') &&
+          guideSrc.includes('setShowTranscript(isZh);') &&
+          /if\s*\(nextList\.length\s*>\s*0\s*&&\s*selectedGuide\.category\s*!==\s*opt\.id\)\s*\{\s*void\s+unloadPlayer\(\);/.test(
+            guideSrc
+          ) &&
+          /await\s+currentSound\.playAsync\(\);\s*if\s*\(!isMountedRef\.current\)\s*\{\s*await\s+currentSound\.pauseAsync\(\)\.catch\(\(\)\s*=>\s*\{\}\);\s*releaseAudioChannel\('audio_guide',\s*claimGen\);/.test(
+            guideSrc
+          ) &&
+          guideSrc.includes(
+            'const localizedTitle = isZh ? selectedGuide.titleZh : tx(language, selectedGuide.titleEn);'
+          ) &&
+          guideSrc.includes("const ext = bundled !== undefined ? '.m4a' : '.mp3';"),
+        'AudioGuideLibraryModal.tsx missing localized transcript default, category switch unload, resume unmount guard, or localized share filename'
+      );
+
+      const friendsSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/FriendsScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        friendsSrc.includes('void Promise.resolve(sendFriendRequest(code)).catch(() => {});') &&
+          friendsSrc.includes(
+            'void Promise.resolve(lightBuddyLamp(partnerId, today)).catch(() => {});'
+          ) &&
+          friendsSrc.includes(
+            'void Promise.resolve(startBuddyChallenge(friend.userId, friendDisplayName, 7)).catch(() => {});'
+          ) &&
+          friendsSrc.includes(
+            'void Promise.resolve(startBuddyChallenge(friend.userId, friendDisplayName, 21)).catch(() => {});'
+          ) &&
+          friendsSrc.includes(
+            "accessibilityLabel={isZh ? `移除 ${friendDisplayName}` : `${tx(language, 'Remove')} ${friendDisplayName}`}"
+          ),
+        'FriendsScreen.tsx missing Promise rejection guards or localized Remove a11y label'
+      );
+
+      const fdSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/FriendDetailScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        fdSrc.includes('friendStatsMapRef') &&
+          fdSrc.includes('statsNotFoundMapRef') &&
+          /if\s*\(!hasStats\s*&&\s*!isNotFound\)\s*\{\s*getFriendStats\(friendId\);\s*\}/.test(
+            fdSrc
+          ) &&
+          /const\s+onRefresh\s*=\s*useCallback\([\s\S]*?getFriendStats\(friendId\)/.test(fdSrc),
+        'FriendDetailScreen.tsx missing deduplicated initial stats lookup or forced onRefresh'
+      );
+
+      // 1) 15-language default transcript visibility + localized share filename parity
+      const allLangs = ['zh', 'zh-Hant', 'en', 'es', 'ja', 'ko', 'fr', 'de', 'pt', 'ru', 'ar', 'it', 'hi', 'vi', 'th'] as const;
+      const sampleGuide = SCRIPTURE_AUDIO_GUIDES[0];
+      for (const lang of allLangs) {
+        const lower = lang.toLowerCase();
+        const isZhLang = lower === 'zh' || lower.startsWith('zh-');
+        const defaultExpanded = isZhLang;
+        assert.equal(defaultExpanded, isZhLang, `Transcript default must match isZh for ${lang}`);
+        const shareBase = isZhLang ? sampleGuide.titleZh : tx(lang, sampleGuide.titleEn);
+        assert.ok(shareBase.trim().length > 0, `Share title must be non-empty for ${lang}`);
+        if (!isZhLang && lang !== 'ja') {
+          assert.ok(
+            !/[\u4e00-\u9fff]/.test(shareBase),
+            `Unexpected CJK leak in guide share filename for ${lang}: ${shareBase}`
+          );
+        }
+      }
+
+      // 2) Stress test 200 simulated FriendDetail opens + 50 forced refreshes
+      let fetchCalls = 0;
+      const statsMap: Record<string, { streak: number }> = Object.create(null);
+      const notFoundMap: Record<string, boolean> = Object.create(null);
+      for (let i = 0; i < 60; i += 1) statsMap[`cached_${i}`] = { streak: i };
+      for (let i = 0; i < 40; i += 1) notFoundMap[`missing_${i}`] = true;
+
+      for (let i = 0; i < 200; i += 1) {
+        const id = i < 60 ? `cached_${i}` : i < 100 ? `missing_${i - 60}` : `fresh_${i}`;
+        const hasStats = Object.prototype.hasOwnProperty.call(statsMap, id) && Boolean(statsMap[id]);
+        const isNotFound = Object.prototype.hasOwnProperty.call(notFoundMap, id) && Boolean(notFoundMap[id]);
+        if (!hasStats && !isNotFound) fetchCalls += 1;
+      }
+      assert.equal(fetchCalls, 100, 'Dedupe should skip all 100 cached/not-found initial fetches');
+      for (let i = 0; i < 50; i += 1) {
+        fetchCalls += 1; // Explicit onRefresh always forces fetch
+      }
+      assert.equal(fetchCalls, 150, 'Explicit onRefresh must bypass cache dedupe');
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

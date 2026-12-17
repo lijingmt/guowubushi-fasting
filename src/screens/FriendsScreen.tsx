@@ -209,7 +209,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
       Alert.alert(t.error, isHant ? '已經是好友了' : isZh ? '已经是好友了' : tx(language, "Already friends"));
       return;
     }
-    sendFriendRequest(code);
+    void Promise.resolve(sendFriendRequest(code)).catch(() => {});
     setAddCode('');
     Alert.alert(t.success, t.requestSent);
   };
@@ -530,7 +530,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                   disabled={myLitToday}
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {});
-                    lightBuddyLamp(partnerId, today);
+                    void Promise.resolve(lightBuddyLamp(partnerId, today)).catch(() => {});
                   }}
                 >
                   <Text style={[styles.encourageBtnText, { color: myLitToday ? colors.textSecondary : '#fff' }]}>
@@ -610,7 +610,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                   </TouchableOpacity>
                   <TouchableOpacity
                     accessibilityRole="button"
-                    accessibilityLabel={isZh ? `移除 ${friendDisplayName}` : `Remove ${friendDisplayName}`}
+                    accessibilityLabel={isZh ? `移除 ${friendDisplayName}` : `${tx(language, 'Remove')} ${friendDisplayName}`}
                     hitSlop={HIT_SLOP}
                     style={[styles.removeMiniBtn, { borderColor: colors.border }]}
                     onPress={() => handleRemoveFriend(friend.userId, friendDisplayName)}
@@ -642,7 +642,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     style={[styles.pactBtn, { borderColor: colors.primary, backgroundColor: safeHexAlpha(primaryHex, '12', '#2D6A4F') }]}
                     onPress={() => {
                       void Haptics.selectionAsync().catch(() => {});
-                      startBuddyChallenge(friend.userId, friendDisplayName, 7);
+                      void Promise.resolve(startBuddyChallenge(friend.userId, friendDisplayName, 7)).catch(() => {});
                       Alert.alert(
                         t.success,
                         isHant
@@ -664,7 +664,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     style={[styles.pactBtn, { borderColor: colors.info, backgroundColor: safeHexAlpha(colors.info, '12', '#4A7C9B') }]}
                     onPress={() => {
                       void Haptics.selectionAsync().catch(() => {});
-                      startBuddyChallenge(friend.userId, friendDisplayName, 21);
+                      void Promise.resolve(startBuddyChallenge(friend.userId, friendDisplayName, 21)).catch(() => {});
                       Alert.alert(
                         t.success,
                         isHant

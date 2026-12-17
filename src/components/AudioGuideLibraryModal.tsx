@@ -77,7 +77,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
   const [rate, setRate] = useState<0.8 | 1.0 | 1.25>(1.0);
   const [sleepMin, setSleepMin] = useState<number>(0);
   const [sleepRemSec, setSleepRemSec] = useState<number | null>(null);
-  const [showTranscript, setShowTranscript] = useState(true);
+  const [showTranscript, setShowTranscript] = useState(isZh);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const soundRef = useRef<Audio.Sound | null>(null);
@@ -126,6 +126,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
       void unloadPlayer();
       return;
     }
+    setShowTranscript(isZh);
     if (initialTrackId) {
       const match = SCRIPTURE_AUDIO_GUIDES.find((g) => g.trackId === initialTrackId);
       if (match) {
@@ -137,7 +138,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
     setCategory(initialCategory);
     const list = getAudioGuidesByCategory(initialCategory);
     if (list.length > 0) setSelectedGuide(list[0]);
-  }, [visible, initialCategory, initialTrackId]);
+  }, [visible, initialCategory, initialTrackId, isZh]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -298,6 +299,9 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
       if (status.isPlaying) {
         await initialSound.pauseAsync();
         releaseAudioChannel('audio_guide');
+        if (isMountedRef.current) {
+          setIsPlaying(false);
+        }
       } else {
         if (!(await claimAudioChannel('audio_guide'))) return;
         const claimGen = getAudioClaimGeneration();
@@ -314,6 +318,12 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
           await currentSound.setPositionAsync(0);
         }
         await currentSound.playAsync();
+        if (!isMountedRef.current) {
+          await currentSound.pauseAsync().catch(() => {});
+          releaseAudioChannel('audio_guide', claimGen);
+          return;
+        }
+        setIsPlaying(true);
       }
     } catch {
       if (isMountedRef.current) {
@@ -422,6 +432,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                     setCategory(opt.id);
                     const nextList = getAudioGuidesByCategory(opt.id);
                     if (nextList.length > 0 && selectedGuide.category !== opt.id) {
+                      void unloadPlayer();
                       setSelectedGuide(nextList[0]);
                     }
                   }}
@@ -473,11 +484,13 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                     void Haptics.selectionAsync().catch(() => {});
                     try {
                       const bundled = getBundledGuideAsset(selectedGuide.cdnFile) ?? undefined;
+                      const localizedTitle = isZh ? selectedGuide.titleZh : tx(language, selectedGuide.titleEn);
+                      const ext = bundled !== undefined ? '.m4a' : '.mp3';
                       await shareOfflineClassicAudio(
                         'guide',
                         selectedGuide.cdnFile,
                         bundled,
-                        `${selectedGuide.titleZh}.m4a`
+                        `${localizedTitle}${ext}`
                       );
                     } finally {
                       sharingRef.current = false;

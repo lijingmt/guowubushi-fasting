@@ -76,6 +76,10 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const isMountedRef = useRef(true);
   const activeFriendIdRef = useRef(friendId);
   activeFriendIdRef.current = friendId;
+  const friendStatsMapRef = useRef(friendStatsMap);
+  friendStatsMapRef.current = friendStatsMap;
+  const statsNotFoundMapRef = useRef(statsNotFoundMap);
+  statsNotFoundMapRef.current = statsNotFoundMap;
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -231,7 +235,15 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
     setCheered(false);
     cheeringRef.current = false;
     if (!friendId) return;
-    getFriendStats(friendId);
+    const hasStats =
+      Object.prototype.hasOwnProperty.call(friendStatsMapRef.current, friendId) &&
+      Boolean(friendStatsMapRef.current[friendId]);
+    const isNotFound =
+      Object.prototype.hasOwnProperty.call(statsNotFoundMapRef.current, friendId) &&
+      Boolean(statsNotFoundMapRef.current[friendId]);
+    if (!hasStats && !isNotFound) {
+      getFriendStats(friendId);
+    }
   }, [friendId, getFriendStats]);
 
   const onRefresh = useCallback(() => {
