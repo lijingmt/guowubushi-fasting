@@ -22,7 +22,7 @@ const EN_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const ES_WEEKDAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-export const HistoryScreen: React.FC = () => {
+export const HistoryScreen: React.FC = React.memo(() => {
   const rl = useResponsiveLayout();
   const { checkInRecords, fastingSessions, updateFastingSessionTimes, refreshStats, colors, t, language } = useApp();
   const insets = useSafeAreaInsets();
@@ -523,7 +523,7 @@ export const HistoryScreen: React.FC = () => {
       )}
     </ScrollView>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {

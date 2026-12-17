@@ -26595,6 +26595,40 @@ async function main() {
     }
   );
 
+  // 557. 100% App-Wide Screen React.memo (All 16 Screens) & 100% Live Timer tabular-nums Invariant
+  await runSection(
+    '557. 100% App-Wide Screen React.memo (All 16 Screens) & 100% Live Timer tabular-nums Invariant',
+    async () => {
+      const screensDir = path.join(process.cwd(), 'src/screens');
+      const screenFiles = fs.readdirSync(screensDir).filter((f) => f.endsWith('.tsx')).sort();
+      assert.ok(screenFiles.length >= 16, `Expected >= 16 screen files, got ${screenFiles.length}`);
+      for (const fname of screenFiles) {
+        const src = fs.readFileSync(path.join(screensDir, fname), 'utf8');
+        assert.ok(
+          /export const \w+(?::\s*[^=]+)?\s*=\s*React\.memo\(/.test(src),
+          `src/screens/${fname} is missing React.memo wrapper`
+        );
+      }
+
+      for (const rel of [
+        'src/components/FastingTimerCard.tsx',
+        'src/components/BreathworkNapModal.tsx',
+        'src/components/HungerRescueModal.tsx',
+        'src/components/StillMind7DayModal.tsx',
+        'src/components/VitalityTransmutationModal.tsx',
+        'src/components/SundialCompassCard.tsx',
+        'src/components/IncenseBurnTimer.tsx',
+        'src/screens/MeditationScreen.tsx',
+        'src/screens/BedtimeListeningScreen.tsx',
+        'src/screens/CantongqiScreen.tsx',
+        'src/screens/QiZhengScreen.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+        assert.ok(src.includes("'tabular-nums'"), `${rel} live timer/clock missing tabular-nums`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

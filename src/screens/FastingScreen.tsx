@@ -30,7 +30,7 @@ const FASTING_STAT_COLORS = {
 };
 const FASTING_SHARE_GRADIENT = ['#9C27B0', '#AB47BC', '#BA68C8'] as const;
 
-export const FastingScreen: React.FC = () => {
+export const FastingScreen: React.FC = React.memo(() => {
   const { colors, language, settings, stats, refreshStats } = useApp();
   const insets = useSafeAreaInsets();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
@@ -807,7 +807,7 @@ export const FastingScreen: React.FC = () => {
       />
     </View>
   );
-};
+});
 
 const createStyles = () => {
   return StyleSheet.create({

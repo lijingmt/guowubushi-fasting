@@ -41,7 +41,7 @@ interface Props {
   };
 }
 
-export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
+export const FriendDetailScreen: React.FC<Props> = React.memo(({ route }) => {
   const rl = useResponsiveLayout();
   const { userId: friendId = '', nickname = '' } = route.params || {};
   const { colors, t, language, isDarkMode, retentionState, checkInRecords, practiceRecords, stats: myAppStats } = useApp();
@@ -532,7 +532,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
       </View>
     </ScrollView>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {

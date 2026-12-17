@@ -26,7 +26,7 @@ import { useForegroundInterval } from '../hooks/useForegroundInterval';
 const INNER_CLOCK_LABELS = ['12a', '2a', '4a', '6a', '8a', '10a', '12p', '2p', '4p', '6p', '8p', '10p'] as const;
 const angleForHour = (h: number) => ((h / 24) * 2 * Math.PI) - Math.PI / 2;
 
-export const QiZhengScreen: React.FC = () => {
+export const QiZhengScreen: React.FC = React.memo(() => {
   const { colors, language } = useApp();
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
@@ -441,7 +441,7 @@ export const QiZhengScreen: React.FC = () => {
       )}
     </ScrollView>
   );
-};
+});
 
 const styles = StyleSheet.create({
   content: {

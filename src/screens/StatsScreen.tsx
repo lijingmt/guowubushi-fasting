@@ -74,7 +74,7 @@ function colorWithOpacity(color: string, opacity: number): string {
 
 const ANALYTICS_CARD_CONTAINER_STYLE = { marginBottom: 16 } as const;
 
-export const StatsScreen: React.FC = () => {
+export const StatsScreen: React.FC = React.memo(() => {
   const insets = useSafeAreaInsets();
   const {
     t,
@@ -1895,7 +1895,7 @@ export const StatsScreen: React.FC = () => {
       />
     </ScrollView>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {
