@@ -13403,6 +13403,30 @@ async function main() {
     );
   });
 
+  await runSection('243. Sprint 151 — MeditationScreen Complete zh-Hant Parity & safeHexAlpha Resilience', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const medSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    assert.ok(
+      medSrc.includes('const safeHexAlpha =') &&
+      medSrc.includes("'常用法門預設'") &&
+      medSrc.includes("'經文多音字注音'") &&
+      medSrc.includes("'榜單 ›'") &&
+      medSrc.includes("'生理期溫養暫停中（7日免費護航）'") &&
+      medSrc.includes("'煉精化氣 · 引導打坐（含音樂）'") &&
+      medSrc.includes("'👂 耳根圓通 · 楞嚴觀音打坐'") &&
+      medSrc.includes("'打坐時長（最長 3 小時）：'") &&
+      medSrc.includes("'雙軌氛圍混音'") &&
+      medSrc.includes("'🪷 閉眼觸覺吐納 (4-0-8 / 4-2-3)'") &&
+      medSrc.includes("'🪵 4階段木魚提示音 (1/2/3聲)'") &&
+      medSrc.includes("'上一經'") &&
+      medSrc.includes("'下一經'") &&
+      medSrc.includes("'🔇 木魚 關'") &&
+      medSrc.includes("'🪷 靜坐圓滿，如覺有幫助，歡迎隨喜奉茶 →'") &&
+      medSrc.includes("'🎧 雙軌氛圍混音台'"),
+      'MeditationScreen.tsx missing safeHexAlpha or zh-Hant parity strings'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
