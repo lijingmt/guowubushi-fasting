@@ -269,3 +269,16 @@ export function getTeaSupporterBadge(
     titleEs: '🍵 Amigo del Té',
   };
 }
+
+/**
+ * Prevents StoreKit 2 / Play Billing propagation lag right after a verified purchase
+ * from temporarily overwriting an active optimistic entitlement with an empty sync result.
+ */
+export function mergeVerifiedPurchaseWithSync<
+  T extends { tier: SubscriptionTier; isPro: boolean; activeProductIds: string[] }
+>(optimistic: T, synced: T): T {
+  if (synced.activeProductIds.length === 0 && optimistic.activeProductIds.length > 0) {
+    return optimistic;
+  }
+  return synced;
+}

@@ -47,6 +47,10 @@ final class GuowuStoreKit: NSObject {
     resolver resolve: @escaping RCTPromiseResolveBlock,
     rejecter reject: @escaping RCTPromiseRejectBlock
   ) {
+    guard !productIds.isEmpty else {
+      resolve([])
+      return
+    }
     Task {
       do {
         let products = try await Product.products(for: productIds)
@@ -144,7 +148,7 @@ final class GuowuStoreKit: NSObject {
   }
 
   private func scanEntitlements() async -> [String: Any] {
-    var activeProductIds: [String] = []
+    var activeProductSet = Set<String>()
     var maxExpirationMs: Double?
     let now = Date()
 
@@ -158,7 +162,7 @@ final class GuowuStoreKit: NSObject {
       if let exp = transaction.expirationDate, exp <= now {
         continue
       }
-      activeProductIds.append(transaction.productID)
+      activeProductSet.insert(transaction.productID)
       if let exp = transaction.expirationDate {
         let ms = exp.timeIntervalSince1970 * 1000.0
         if maxExpirationMs == nil || ms > maxExpirationMs! {
@@ -166,6 +170,8 @@ final class GuowuStoreKit: NSObject {
         }
       }
     }
+
+    let activeProductIds = Array(activeProductSet).sorted()
 
     let hasPro = activeProductIds.contains { proProductIds.contains($0) }
     let hasLite = activeProductIds.contains { liteProductIds.contains($0) }

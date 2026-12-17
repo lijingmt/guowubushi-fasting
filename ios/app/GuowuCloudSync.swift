@@ -4,6 +4,7 @@ import Foundation
 final class GuowuCloudSync: NSObject {
   private let dataKey = "guowu_backup_v1"
   private let timestampKey = "guowu_backup_ts_v1"
+  private let maxKvsBytes = 900_000
 
   @objc static func requiresMainQueueSetup() -> Bool {
     false
@@ -40,8 +41,16 @@ final class GuowuCloudSync: NSObject {
     let store = NSUbiquitousKeyValueStore.default
     let nowMs = Date().timeIntervalSince1970 * 1000.0
     if let compressed = try? (rawData as NSData).compressed(using: .lzfse) as Data {
+      if compressed.count > maxKvsBytes {
+        resolve(["success": false, "reason": "quota_exceeded"])
+        return
+      }
       store.set(compressed, forKey: dataKey)
     } else {
+      if rawData.count > maxKvsBytes {
+        resolve(["success": false, "reason": "quota_exceeded"])
+        return
+      }
       store.set(jsonString, forKey: dataKey)
     }
     store.set(nowMs, forKey: timestampKey)

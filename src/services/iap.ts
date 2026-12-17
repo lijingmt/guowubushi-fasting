@@ -4,10 +4,13 @@ import {
   ALL_IAP_PRODUCT_IDS,
   TEA_TIP_IDS,
   getCurrentYearMonth,
+  mergeVerifiedPurchaseWithSync,
   resolveBillingEnabledFromChannel,
   resolveSubscriptionTier,
   type SubscriptionTier,
 } from '../utils/proCatalog';
+
+export { mergeVerifiedPurchaseWithSync };
 
 const PRO_STATE_KEY = '@guowu_pro_state';
 
@@ -120,7 +123,11 @@ export async function loadProState(): Promise<ProEntitlementState> {
   try {
     const raw = await AsyncStorage.getItem(PRO_STATE_KEY);
     if (!raw) return DEFAULT_PRO_STATE;
-    const parsed = JSON.parse(raw) as Partial<ProEntitlementState>;
+    const rawParsed = JSON.parse(raw) as unknown;
+    if (!rawParsed || typeof rawParsed !== 'object' || Array.isArray(rawParsed)) {
+      return DEFAULT_PRO_STATE;
+    }
+    const parsed = rawParsed as Partial<ProEntitlementState>;
     const activeIds = Array.isArray(parsed.activeProductIds) ? parsed.activeProductIds : [];
     const tier: SubscriptionTier =
       parsed.tier === 'pro' || parsed.tier === 'lite' || parsed.tier === 'free'
@@ -134,7 +141,10 @@ export async function loadProState(): Promise<ProEntitlementState> {
       tier,
       isPro: tier === 'pro',
       activeProductIds: activeIds,
-      teaTipsCount: typeof parsed.teaTipsCount === 'number' ? parsed.teaTipsCount : 0,
+      teaTipsCount:
+        typeof parsed.teaTipsCount === 'number' && Number.isFinite(parsed.teaTipsCount)
+          ? Math.max(0, Math.floor(parsed.teaTipsCount))
+          : 0,
     };
   } catch {
     return DEFAULT_PRO_STATE;
@@ -254,15 +264,22 @@ export async function purchaseNativeProduct(
 
     const nextIds = Array.from(new Set([...base.activeProductIds, productId]));
     const derivedTier = resolveSubscriptionTier(nextIds);
-    const refreshed = await syncNativeEntitlements({
+    const optimistic: ProEntitlementState = {
       ...base,
       tier: derivedTier,
       isPro: derivedTier === 'pro',
       activeProductIds: nextIds,
       expiresAtMs:
         typeof result.expirationDateMs === 'number' ? result.expirationDateMs : base.expiresAtMs,
-    });
-    return { result, state: refreshed };
+      lastCheckedAt: Date.now(),
+    };
+    await saveProState(optimistic);
+    const refreshed = await syncNativeEntitlements(optimistic);
+    const finalState = mergeVerifiedPurchaseWithSync(optimistic, refreshed);
+    if (finalState === optimistic) {
+      await saveProState(finalState);
+    }
+    return { result, state: finalState };
   } catch (err) {
     return {
       result: {

@@ -311,6 +311,7 @@ import {
   isProPosterStyle,
   isProSkin,
   isProWellnessWindow,
+  mergeVerifiedPurchaseWithSync,
   resolveBillingEnabledFromChannel,
   resolveEffectivePosterStyle,
   resolveEffectiveThemeSkin,
@@ -9284,6 +9285,42 @@ async function main() {
       hkSrc.includes('private var activeUtterance: AVSpeechUtterance?') &&
       hkSrc.includes('guard utterance === activeUtterance else { return }'),
       'GuowuHealthKit.swift missing stateLock, POSIX/Gregorian sleep formatter, or SoftSpeech activeUtterance identity guard'
+    );
+  });
+
+  await runSection('166. Sprint 74: IAP Post-Purchase Lag Guard, iCloud KVS 1MB Quota Guard, StoreKit Dedupe & StoreReview Hardening', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const optimistic = { tier: 'pro' as 'free' | 'lite' | 'pro', isPro: true, activeProductIds: [PRO_YEARLY_ID] };
+    const laggyEmptySync = { tier: 'free' as 'free' | 'lite' | 'pro', isPro: false, activeProductIds: [] as string[] };
+    const validUpdatedSync = { tier: 'lite' as 'free' | 'lite' | 'pro', isPro: false, activeProductIds: [LITE_MONTHLY_ID] };
+    assert.strictEqual(mergeVerifiedPurchaseWithSync(optimistic, laggyEmptySync), optimistic);
+    assert.strictEqual(mergeVerifiedPurchaseWithSync(optimistic, validUpdatedSync), validUpdatedSync);
+
+    const iapSrc = fs.readFileSync(path.join(repoRoot, 'src/services/iap.ts'), 'utf8');
+    assert.ok(
+      iapSrc.includes('await saveProState(optimistic)') &&
+      iapSrc.includes('mergeVerifiedPurchaseWithSync(optimistic, refreshed)') &&
+      iapSrc.includes('Array.isArray(rawParsed)'),
+      'iap.ts missing optimistic save, propagation-lag guard, or array-safe loadProState'
+    );
+
+    const cloudSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuCloudSync.swift'), 'utf8');
+    assert.ok(
+      cloudSrc.includes('maxKvsBytes = 900_000') && cloudSrc.includes('"quota_exceeded"'),
+      'GuowuCloudSync.swift missing 1MB KVS quota safety guard'
+    );
+
+    const skSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuStoreKit.swift'), 'utf8');
+    assert.ok(
+      skSrc.includes('guard !productIds.isEmpty') && skSrc.includes('Set<String>()'),
+      'GuowuStoreKit.swift missing empty productIds guard or Set<String> entitlement deduplication'
+    );
+
+    const revSrc = fs.readFileSync(path.join(repoRoot, 'src/services/storeReview.ts'), 'utf8');
+    assert.ok(
+      revSrc.includes('Array.isArray(meta.promptTimestamps)') && revSrc.includes('Number.isFinite(ts)'),
+      'storeReview.ts missing Array.isArray / finite promptTimestamps guard'
     );
   });
 
