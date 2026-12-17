@@ -20352,6 +20352,43 @@ async function main() {
     }
   );
 
+  await runSection(
+    '372. Sprint 280 — 100% Standalone *Modal.tsx Responsive Width & Foldable Sheet Coverage',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const modalChecks = [
+        { file: 'src/components/CantongqiBookModal.tsx', token: 'rl.singleColumnMaxWidth' },
+        { file: 'src/components/StillMind7DayModal.tsx', token: 'rl.modalMaxWidth' },
+        { file: 'src/components/VitalityTransmutationModal.tsx', token: 'rl.modalMaxWidth' },
+        { file: 'src/components/HungerRescueModal.tsx', token: 'rl.modalMaxWidth' },
+        { file: 'src/components/ListeningPosterModal.tsx', token: 'rl.modalMaxWidth' },
+        { file: 'src/components/RefeedRitualModal.tsx', token: 'rl.modalMaxWidth' },
+        { file: 'src/components/ScriptureVerseSealModal.tsx', token: 'rl.modalMaxWidth' },
+      ];
+      for (const spec of modalChecks) {
+        const src = fs.readFileSync(path.join(repoRoot, spec.file), 'utf8');
+        assert.ok(
+          src.includes('useResponsiveLayout') && src.includes(spec.token),
+          `${spec.file} missing useResponsiveLayout or ${spec.token}`
+        );
+      }
+
+      // Global invariant: every *Modal.tsx under src/components/ uses useResponsiveLayout()
+      const componentsDir = path.join(repoRoot, 'src/components');
+      const modalFiles = fs
+        .readdirSync(componentsDir)
+        .filter((f) => f.endsWith('Modal.tsx'));
+      assert.ok(modalFiles.length >= 12, `Expected >= 12 *Modal.tsx files, found ${modalFiles.length}`);
+      for (const modalFile of modalFiles) {
+        const src = fs.readFileSync(path.join(componentsDir, modalFile), 'utf8');
+        assert.ok(
+          /useResponsiveLayout\s*\(/.test(src),
+          `src/components/${modalFile} violates Global 100% Responsive Modal Invariant`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { buildRefeedRitual } from '../utils/refeedRitual';
 import { isChineseLanguage } from '../utils/date';
-import { fs, rs, vs } from '../theme/responsive';
+import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
@@ -36,6 +36,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
 }) => {
   const { colors, language, addMeal } = useApp();
   const insets = useSafeAreaInsets();
+  const rl = useResponsiveLayout();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
   const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
   const isZh = isChineseLanguage(language) || isHant;
@@ -165,6 +166,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
             {
               backgroundColor: colors.card,
               borderColor: colors.border,
+              maxWidth: Math.min(rl.modalMaxWidth, 520),
               marginBottom: Math.max(0, insets.bottom),
             },
           ]}

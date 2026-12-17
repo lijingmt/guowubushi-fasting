@@ -22,7 +22,7 @@ import {
 } from '../utils/meditationScriptures';
 import { SCRIPTURE_DAILY_VERSES } from '../utils/scriptureInsights';
 import { getLocalDateString } from '../utils/date';
-import { fs, rs, vs } from '../theme/responsive';
+import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface ScriptureVerseSealModalProps {
@@ -46,6 +46,7 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
   language,
 }) => {
   const insets = useSafeAreaInsets();
+  const rl = useResponsiveLayout();
   const cardRef = useRef<View | null>(null);
   const [sharing, setSharing] = useState(false);
   const sharingRef = useRef(false);
@@ -130,6 +131,7 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
             {
               backgroundColor: colors.card,
               borderColor: colors.border,
+              maxWidth: Math.min(rl.modalMaxWidth, 500),
               marginBottom: Math.max(0, insets.bottom),
             },
           ]}

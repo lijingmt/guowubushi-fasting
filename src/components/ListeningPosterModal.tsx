@@ -16,7 +16,7 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { buildListeningPosterCopy } from '../utils/listeningState';
-import { fs, rs, vs } from '../theme/responsive';
+import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { tx } from '../i18n/uiPhrasebook';
 
 interface ListeningPosterModalProps {
@@ -53,6 +53,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
       ? isZhProp
       : isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const insets = useSafeAreaInsets();
+  const rl = useResponsiveLayout();
   const cardRef = useRef<View | null>(null);
   const [sharing, setSharing] = useState(false);
   const sharingRef = useRef(false);
@@ -137,6 +138,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
             {
               backgroundColor: colors.card,
               borderColor: colors.border,
+              maxWidth: Math.min(rl.modalMaxWidth, 480),
               marginBottom: Math.max(0, insets.bottom),
             },
           ]}

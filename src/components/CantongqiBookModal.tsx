@@ -10,7 +10,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
-import { fs, rs, vs } from '../theme/responsive';
+import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { isChineseLanguage } from '../utils/date';
 import {
@@ -41,6 +41,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
 }) => {
   const { colors, isDarkMode, language } = useApp();
   const insets = useSafeAreaInsets();
+  const rl = useResponsiveLayout();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
   const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
   const isZh = isChineseLanguage(language) || isHant;
@@ -192,7 +193,18 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
         ]}
       >
         {/* 顶部栏 */}
-        <View style={[styles.header, { borderBottomColor: colors.border }]}>
+        <View
+          style={[
+            styles.header,
+            {
+              borderBottomColor: colors.border,
+              maxWidth: rl.singleColumnMaxWidth,
+              width: '100%',
+              alignSelf: 'center',
+              paddingHorizontal: rl.horizontalPadding,
+            },
+          ]}
+        >
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), marginBottom: vs(2) }}>
               <Text style={[styles.headerEyebrow, { color: colors.primary }]}>
@@ -237,7 +249,17 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
         </View>
 
         {/* 多语言阅读模式切换 */}
-        <View style={styles.controlsBar}>
+        <View
+          style={[
+            styles.controlsBar,
+            {
+              maxWidth: rl.singleColumnMaxWidth,
+              width: '100%',
+              alignSelf: 'center',
+              paddingHorizontal: rl.horizontalPadding,
+            },
+          ]}
+        >
           <ScrollView horizontal accessibilityRole="tablist" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6) }}>
             {([
               { id: 'zh' as const, label: isHant ? '中文精註' : '中文精注' },
@@ -322,7 +344,13 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[
             styles.scrollContent,
-            { paddingBottom: Math.max(insets.bottom, vs(24)) + vs(16) },
+            {
+              paddingHorizontal: rl.horizontalPadding,
+              paddingBottom: Math.max(insets.bottom, vs(24)) + vs(16),
+              maxWidth: rl.singleColumnMaxWidth,
+              width: '100%',
+              alignSelf: 'center',
+            },
           ]}
         >
           {/* 顶部免责与免费提示 */}

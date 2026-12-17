@@ -12,7 +12,7 @@ import {
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
-import { fs, rs, vs } from '../theme/responsive';
+import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { isChineseLanguage } from '../utils/date';
 import {
@@ -44,6 +44,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
   } = useApp();
 
   const insets = useSafeAreaInsets();
+  const rl = useResponsiveLayout();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
   const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
   const isZh = isChineseLanguage(language) || isHant;
@@ -159,7 +160,14 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
             {
               backgroundColor: colors.card,
               borderColor: colors.border,
+              maxWidth: rl.modalMaxWidth,
+              width: '100%',
+              alignSelf: 'center',
               paddingBottom: Math.max(vs(16), insets.bottom + vs(8)),
+            },
+            rl.isDualColumn && {
+              borderRadius: rs(22),
+              marginBottom: Math.max(vs(20), insets.bottom + vs(12)),
             },
           ]}
         >

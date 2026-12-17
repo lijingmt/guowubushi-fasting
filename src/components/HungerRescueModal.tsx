@@ -28,7 +28,7 @@ import {
   registerAudioChannel,
   releaseAudioChannel,
 } from '../services/audioCoordinator';
-import { fs, rs, vs } from '../theme/responsive';
+import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
@@ -54,6 +54,7 @@ function getBreathPhase(secInCycle: number, isZh: boolean, isHant: boolean, lang
 export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, onClose }) => {
   const { language, addWater, recordHungerRescue, recordCravingEvent, hungerRescueCount, addPractice, isBillingEnabled, openProStore } = useApp();
   const insets = useSafeAreaInsets();
+  const rl = useResponsiveLayout();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
   const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
   const isZh = isChineseLanguage(language) || isHant;
@@ -391,7 +392,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
           style={StyleSheet.absoluteFill}
           onPress={onClose}
         />
-        <View style={[styles.card, { marginBottom: Math.max(0, insets.bottom) }]}>
+        <View style={[styles.card, { maxWidth: Math.min(rl.modalMaxWidth, 520), marginBottom: Math.max(0, insets.bottom) }]}>
           <View style={styles.topRow}>
             <Text style={styles.badge}>
               {isHant
