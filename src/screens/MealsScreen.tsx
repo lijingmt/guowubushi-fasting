@@ -1286,7 +1286,7 @@ export const MealsScreen: React.FC = React.memo(() => {
             marginBottom: 12,
           }}
         >
-          <Text style={{ flex: 1, fontSize: 12.5, fontWeight: '700', color: colors.text }} numberOfLines={1}>
+          <Text accessibilityLiveRegion="polite" style={{ flex: 1, fontSize: 12.5, fontWeight: '700', color: colors.text }} numberOfLines={1}>
             {isHant ? `已刪除「${lastDeletedMeal.name}」` : isZh ? `已删除「${lastDeletedMeal.name}」` : txf(language, 'Deleted {0}', lastDeletedMeal.name)}
           </Text>
           <TouchableOpacity
@@ -1810,7 +1810,7 @@ export const MealsScreen: React.FC = React.memo(() => {
 
               {scanningBarcode && <ActivityIndicator color={colors.primary} style={{ marginVertical: 8 }} />}
               {Boolean(scanStatusText) && (
-                <Text style={{ fontSize: 12, color: colors.primary, fontWeight: '600', marginBottom: 10 }}>
+                <Text accessibilityLiveRegion="polite" style={{ fontSize: 12, color: colors.primary, fontWeight: '600', marginBottom: 10 }}>
                   {scanStatusText}
                 </Text>
               )}

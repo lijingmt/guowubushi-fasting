@@ -1214,6 +1214,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = React.memo(({
         <TouchableOpacity
           activeOpacity={0.8}
           accessibilityRole="button"
+          accessibilityLiveRegion="polite"
           accessibilityLabel={ui.offlineBanner}
           onPress={() => {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});

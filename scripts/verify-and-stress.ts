@@ -26807,6 +26807,25 @@ async function main() {
     }
   );
 
+  // 565. Dynamic Status Banners, Validation & Undo Toast Live Regions
+  await runSection(
+    '565. Dynamic Status Banners, Validation & Undo Toast Live Regions',
+    async () => {
+      const mealsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/MealsScreen.tsx'), 'utf8');
+      const settingsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/SettingsScreen.tsx'), 'utf8');
+      const friendsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/FriendsScreen.tsx'), 'utf8');
+      const lbSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+
+      assert.ok(
+        (mealsSrc.match(/accessibilityLiveRegion="polite"/g) || []).length >= 2,
+        'MealsScreen missing >= 2 accessibilityLiveRegion="polite"'
+      );
+      assert.ok(settingsSrc.includes('accessibilityLiveRegion="polite"'));
+      assert.ok(friendsSrc.includes('accessibilityLiveRegion="polite"'));
+      assert.ok(lbSrc.includes('accessibilityLiveRegion="polite"'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

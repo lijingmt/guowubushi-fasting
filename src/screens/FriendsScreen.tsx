@@ -390,6 +390,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = React.memo(({ emb
         <TouchableOpacity
           activeOpacity={0.8}
           accessibilityRole="button"
+          accessibilityLiveRegion="polite"
           accessibilityLabel={
             isHant
               ? '☁️ 共修雲端連線中 · 點擊重連'

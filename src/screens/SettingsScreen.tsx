@@ -2771,6 +2771,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
             />
             {importValidation && (
               <Text
+                accessibilityLiveRegion="polite"
                 style={{
                   fontSize: 12,
                   marginBottom: 10,
