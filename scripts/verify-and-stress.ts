@@ -7659,6 +7659,43 @@ async function main() {
     }
   });
 
+  await runSection('123. MealsScreen 1-Tap Undo Delete, Pull-to-Refresh, Modal Safe-Area & Validation Polish', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const mealsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MealsScreen.tsx'), 'utf8');
+    assert.ok(mealsSrc.includes('RefreshControl'), 'MealsScreen missing RefreshControl');
+    assert.ok(mealsSrc.includes('refreshStats'), 'MealsScreen missing refreshStats');
+    assert.ok(mealsSrc.includes('lastDeletedMeal'), 'MealsScreen missing lastDeletedMeal undo state');
+    assert.ok(mealsSrc.includes('undoDeleteTimerRef'), 'MealsScreen missing undoDeleteTimerRef');
+    assert.ok(mealsSrc.includes('clearTimeout(undoDeleteTimerRef.current)'), 'MealsScreen missing undo timer cleanup');
+    assert.ok(mealsSrc.includes('handleUndoDeleteMeal'), 'MealsScreen missing handleUndoDeleteMeal');
+    assert.ok(mealsSrc.includes('canSubmitMeal'), 'MealsScreen missing canSubmitMeal validation');
+    assert.ok(mealsSrc.includes('disabled={!canSubmitMeal}'), 'MealsScreen missing disabled={!canSubmitMeal}');
+    assert.ok(
+      mealsSrc.includes('paddingBottom: Math.max(20, insets.bottom + 12)'),
+      'MealsScreen modals missing safe-area bottom inset clearance'
+    );
+
+    const scrollMatches = [...mealsSrc.matchAll(/<ScrollView\b([\s\S]*?)>/g)];
+    assert.ok(scrollMatches.length >= 2, 'Expected multiple ScrollViews in MealsScreen');
+    for (const m of scrollMatches) {
+      const attrs = m[1];
+      assert.ok(
+        attrs.includes('showsVerticalScrollIndicator={false}') || attrs.includes('horizontal'),
+        `Non-horizontal ScrollView in MealsScreen missing showsVerticalScrollIndicator={false}: ${attrs.slice(0, 80)}`
+      );
+    }
+
+    const phrasebook = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/i18n/uiPhrasebook.json'), 'utf8'));
+    const cjkRe = /[\u4e00-\u9fff]/;
+    for (const [lang, dict] of Object.entries(phrasebook)) {
+      const val = (dict as Record<string, string>)['Deleted {0}'];
+      assert.ok(typeof val === 'string' && val.includes('{0}'), `Missing Deleted {0} placeholder in ${lang}`);
+      if (lang !== 'ja') {
+        assert.ok(!cjkRe.test(val), `Unexpected CJK character in Deleted {0} for ${lang}: ${val}`);
+      }
+    }
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

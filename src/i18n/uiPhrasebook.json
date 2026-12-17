@@ -2638,7 +2638,8 @@
     "Show All": "すべて表示",
     "{0} steps": "{0} 歩",
     "Previous practitioner": "前の修行者",
-    "Next practitioner": "次の修行者"
+    "Next practitioner": "次の修行者",
+    "Deleted {0}": "{0} を削除しました"
   },
   "ko": {
     "OK": "확인",
@@ -5279,7 +5280,8 @@
     "Show All": "전체 보기",
     "{0} steps": "{0}걸음",
     "Previous practitioner": "이전 수행자",
-    "Next practitioner": "다음 수행자"
+    "Next practitioner": "다음 수행자",
+    "Deleted {0}": "{0} 삭제됨"
   },
   "fr": {
     "OK": "OK",
@@ -7920,7 +7922,8 @@
     "Show All": "Tout afficher",
     "{0} steps": "{0} pas",
     "Previous practitioner": "Pratiquant précédent",
-    "Next practitioner": "Pratiquant suivant"
+    "Next practitioner": "Pratiquant suivant",
+    "Deleted {0}": "{0} supprimé"
   },
   "de": {
     "OK": "OK",
@@ -10561,7 +10564,8 @@
     "Show All": "Alle anzeigen",
     "{0} steps": "{0} Schritte",
     "Previous practitioner": "Vorheriger Praktizierender",
-    "Next practitioner": "Nächster Praktizierender"
+    "Next practitioner": "Nächster Praktizierender",
+    "Deleted {0}": "{0} gelöscht"
   },
   "pt": {
     "OK": "OK",
@@ -13202,7 +13206,8 @@
     "Show All": "Mostrar tudo",
     "{0} steps": "{0} passos",
     "Previous practitioner": "Praticante anterior",
-    "Next practitioner": "Próximo praticante"
+    "Next practitioner": "Próximo praticante",
+    "Deleted {0}": "{0} removido"
   },
   "ru": {
     "OK": "ОК",
@@ -15843,7 +15848,8 @@
     "Show All": "Показать всех",
     "{0} steps": "{0} шагов",
     "Previous practitioner": "Предыдущий практик",
-    "Next practitioner": "Следующий практик"
+    "Next practitioner": "Следующий практик",
+    "Deleted {0}": "Удалено: {0}"
   },
   "ar": {
     "OK": "موافق",
@@ -18484,7 +18490,8 @@
     "Show All": "عرض الكل",
     "{0} steps": "{0} خطوة",
     "Previous practitioner": "الممارس السابق",
-    "Next practitioner": "الممارس التالي"
+    "Next practitioner": "الممارس التالي",
+    "Deleted {0}": "تم حذف {0}"
   },
   "it": {
     "OK": "OK",
@@ -21125,7 +21132,8 @@
     "Show All": "Mostra tutti",
     "{0} steps": "{0} passi",
     "Previous practitioner": "Praticante precedente",
-    "Next practitioner": "Praticante successivo"
+    "Next practitioner": "Praticante successivo",
+    "Deleted {0}": "{0} eliminato"
   },
   "hi": {
     "OK": "ठीक है",
@@ -23766,7 +23774,8 @@
     "Show All": "सभी दिखाएं",
     "{0} steps": "{0} कदम",
     "Previous practitioner": "पिछला साधक",
-    "Next practitioner": "अगला साधक"
+    "Next practitioner": "अगला साधक",
+    "Deleted {0}": "{0} हटाया गया"
   },
   "vi": {
     "OK": "Đồng ý",
@@ -26407,7 +26416,8 @@
     "Show All": "Hiển thị tất cả",
     "{0} steps": "{0} bước",
     "Previous practitioner": "Người tu tập trước",
-    "Next practitioner": "Người tu tập tiếp"
+    "Next practitioner": "Người tu tập tiếp",
+    "Deleted {0}": "Đã xóa {0}"
   },
   "th": {
     "OK": "ตกลง",
@@ -29048,7 +29058,8 @@
     "Show All": "แสดงทั้งหมด",
     "{0} steps": "{0} ก้าว",
     "Previous practitioner": "ผู้ปฏิบัติก่อนหน้า",
-    "Next practitioner": "ผู้ปฏิบัติถัดไป"
+    "Next practitioner": "ผู้ปฏิบัติถัดไป",
+    "Deleted {0}": "ลบ {0} แล้ว"
   },
   "es": {
     "OK": "Aceptar",
@@ -31689,6 +31700,7 @@
     "Show All": "Ver todo",
     "{0} steps": "{0} pasos",
     "Previous practitioner": "Practicante anterior",
-    "Next practitioner": "Siguiente practicante"
+    "Next practitioner": "Siguiente practicante",
+    "Deleted {0}": "Eliminado: {0}"
   }
 }

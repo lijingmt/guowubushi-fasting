@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  RefreshControl,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
@@ -62,6 +63,7 @@ export const MealsScreen: React.FC = () => {
     settings,
     addMeal,
     removeMeal,
+    refreshStats,
     colors,
     language,
   } = useApp();
@@ -93,10 +95,67 @@ export const MealsScreen: React.FC = () => {
   const [scanDraftProtein, setScanDraftProtein] = useState('');
   const [scanDraftBarcode, setScanDraftBarcode] = useState('');
   const [scanDraftTags, setScanDraftTags] = useState<MealQualityTag[]>(['whole_food']);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastDeletedMeal, setLastDeletedMeal] = useState<MealRecord | null>(null);
+  const undoDeleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     void loadFavoriteMeals().then(setFavoriteMeals);
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (undoDeleteTimerRef.current) {
+        clearTimeout(undoDeleteTimerRef.current);
+        undoDeleteTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    Haptics.selectionAsync();
+    try {
+      await refreshStats();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const handleRemoveMeal = (meal: MealRecord) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    removeMeal(meal.id);
+    setLastDeletedMeal(meal);
+    if (undoDeleteTimerRef.current) {
+      clearTimeout(undoDeleteTimerRef.current);
+    }
+    undoDeleteTimerRef.current = setTimeout(() => {
+      setLastDeletedMeal(null);
+      undoDeleteTimerRef.current = null;
+    }, 6000);
+  };
+
+  const handleUndoDeleteMeal = async () => {
+    if (!lastDeletedMeal) return;
+    if (undoDeleteTimerRef.current) {
+      clearTimeout(undoDeleteTimerRef.current);
+      undoDeleteTimerRef.current = null;
+    }
+    const restored = lastDeletedMeal;
+    setLastDeletedMeal(null);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    await addMeal({
+      time: restored.time,
+      name: restored.name,
+      calories: restored.calories,
+      proteinGrams: restored.proteinGrams,
+      satietyScore: restored.satietyScore,
+      photoUri: restored.photoUri,
+      type: restored.type,
+      notes: restored.notes,
+      qualityTags: restored.qualityTags,
+    });
+  };
 
   const yesterdayMeals = useMemo(
     () => buildYesterdayMealsToCopy(mealRecords, getLocalDateString()),
@@ -339,8 +398,10 @@ export const MealsScreen: React.FC = () => {
     });
   };
 
+  const canSubmitMeal = Boolean(mealName.trim() && Number(mealCalories) > 0);
+
   const handleAddMeal = async () => {
-    if (!mealName.trim() || !mealCalories) return;
+    if (!canSubmitMeal) return;
 
     const now = new Date();
     const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
@@ -355,7 +416,7 @@ export const MealsScreen: React.FC = () => {
 
     await addMeal({
       time,
-      name: mealName,
+      name: mealName.trim(),
       calories: cal,
       proteinGrams: protein,
       satietyScore,
@@ -365,6 +426,7 @@ export const MealsScreen: React.FC = () => {
       qualityTags: tags,
     });
 
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setMealName('');
     setMealCalories('');
     setMealProtein('');
@@ -376,6 +438,7 @@ export const MealsScreen: React.FC = () => {
   };
 
   const handleQuickAdd = (name: string, calories: number) => {
+    Haptics.selectionAsync();
     setMealName(name);
     setMealCalories(calories.toString());
   };
@@ -441,6 +504,7 @@ export const MealsScreen: React.FC = () => {
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
           <TouchableOpacity
+            accessibilityRole="button"
             style={{
               paddingHorizontal: 10,
               paddingVertical: 5,
@@ -478,10 +542,7 @@ export const MealsScreen: React.FC = () => {
                 borderWidth: 1,
               },
             ]}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              removeMeal(meal.id);
-            }}
+            onPress={() => handleRemoveMeal(meal)}
           >
             <Text style={[styles.deleteButtonText, { color: colors.error }]}>{t.delete}</Text>
           </TouchableOpacity>
@@ -496,8 +557,17 @@ export const MealsScreen: React.FC = () => {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.background }}
+      showsVerticalScrollIndicator={false}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={handleRefresh}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
+        />
+      }
       contentContainerStyle={[
         styles.content,
         {
@@ -958,6 +1028,44 @@ export const MealsScreen: React.FC = () => {
         </Card>
       )}
 
+      {lastDeletedMeal && (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: colors.primary + '55',
+            backgroundColor: colors.primary + '14',
+            marginBottom: 12,
+          }}
+        >
+          <Text style={{ flex: 1, fontSize: 12.5, fontWeight: '700', color: colors.text }} numberOfLines={1}>
+            {isZh ? `已删除「${lastDeletedMeal.name}」` : txf(language, 'Deleted {0}', lastDeletedMeal.name)}
+          </Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={isZh ? '撤销' : tx(language, 'Undo')}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            onPress={() => void handleUndoDeleteMeal()}
+            style={{
+              paddingHorizontal: 12,
+              paddingVertical: 5,
+              borderRadius: 999,
+              backgroundColor: colors.primary,
+            }}
+          >
+            <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>
+              {isZh ? '撤销' : tx(language, 'Undo')}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
       {todayMeals.length > 0 ? (
         <View style={styles.mealsContainer}>{todayMealCards}</View>
       ) : (
@@ -967,8 +1075,13 @@ export const MealsScreen: React.FC = () => {
       )}
 
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={t.addMeal}
         style={[styles.addButton, { backgroundColor: colors.primary }]}
-        onPress={() => setShowAddModal(true)}
+        onPress={() => {
+          Haptics.selectionAsync();
+          setShowAddModal(true);
+        }}
       >
         <Text style={styles.addButtonText}>+ {t.addMeal}</Text>
       </TouchableOpacity>
@@ -984,8 +1097,20 @@ export const MealsScreen: React.FC = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalOverlay}
         >
-          <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
-            <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+          <View
+            style={[
+              styles.modalContent,
+              {
+                backgroundColor: colors.card,
+                paddingBottom: Math.max(20, insets.bottom + 12),
+              },
+            ]}
+          >
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+            >
               <Text style={[styles.modalTitle, { color: colors.text }]}>{t.addMeal}</Text>
 
               <TextInput
@@ -1227,13 +1352,26 @@ export const MealsScreen: React.FC = () => {
 
               <View style={styles.modalButtons}>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={t.cancel}
                   style={[styles.modalButton, styles.modalButtonCancel, { backgroundColor: colors.divider }]}
-                  onPress={() => setShowAddModal(false)}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setShowAddModal(false);
+                  }}
                 >
                   <Text style={[styles.modalButtonText, { color: colors.text }]}>{t.cancel}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.modalButton, styles.modalButtonConfirm, { backgroundColor: colors.primary }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.ok}
+                  accessibilityState={{ disabled: !canSubmitMeal }}
+                  disabled={!canSubmitMeal}
+                  style={[
+                    styles.modalButton,
+                    styles.modalButtonConfirm,
+                    { backgroundColor: colors.primary, opacity: canSubmitMeal ? 1 : 0.45 },
+                  ]}
                   onPress={handleAddMeal}
                 >
                   <Text style={[styles.modalButtonText, { color: '#fff' }]}>{t.ok}</Text>
@@ -1255,7 +1393,15 @@ export const MealsScreen: React.FC = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={[styles.modalOverlay]}
         >
-          <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
+          <View
+            style={[
+              styles.modalContent,
+              {
+                backgroundColor: colors.card,
+                paddingBottom: Math.max(20, insets.bottom + 12),
+              },
+            ]}
+          >
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
               <Text style={[styles.modalTitle, { color: colors.text, fontSize: 20 }]}>
                 {isZh ? '📷 扫食品条码 / 拍营养成分表' : tx(language, "📷 Barcode & Nutrition Label OCR")}
