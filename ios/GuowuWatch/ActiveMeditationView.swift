@@ -11,16 +11,17 @@ struct ActiveMeditationView: View {
 
   var body: some View {
     let zh = sessionManager.state.isZh
+    let isHant = sessionManager.state.isHant
 
     if let summary = workoutManager.completionSummary {
-      completionView(summary: summary, zh: zh)
+      completionView(summary: summary, zh: zh, isHant: isHant)
     } else {
-      sittingView(zh: zh)
+      sittingView(zh: zh, isHant: isHant)
     }
   }
 
   @ViewBuilder
-  private func sittingView(zh: Bool) -> some View {
+  private func sittingView(zh: Bool, isHant: Bool) -> some View {
     let mode = workoutManager.activeMode
     let accent = isLuminanceReduced ? mode.accentColor.opacity(0.55) : mode.accentColor
     let outline = CantongqiWatchCatalog.outline(forHour: workoutManager.activeHour)
@@ -87,7 +88,7 @@ struct ActiveMeditationView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(
           mode == .cantongqi
-            ? (zh ? (showScriptureScroll ? "隐藏滚动经文背景" : "显示滚动经文背景") : (showScriptureScroll ? "Hide scripture backdrop" : "Show scripture backdrop"))
+            ? (isHant ? (showScriptureScroll ? "隱藏滾動經文背景" : "顯示滾動經文背景") : (zh ? (showScriptureScroll ? "隐藏滚动经文背景" : "显示滚动经文背景") : (showScriptureScroll ? "Hide scripture backdrop" : "Show scripture backdrop")))
             : mode.title(zh)
         )
 
@@ -114,7 +115,7 @@ struct ActiveMeditationView: View {
             .lineLimit(2)
             .padding(.horizontal, 14)
         } else {
-          Text(workoutManager.isPaused ? (zh ? "已暂停" : "Paused") : mode.subtitle(zh))
+          Text(workoutManager.isPaused ? (isHant ? "已暫停" : (zh ? "已暂停" : "Paused")) : mode.subtitle(zh))
             .font(.system(size: 11))
             .foregroundColor(.secondary)
             .lineLimit(1)
@@ -146,7 +147,7 @@ struct ActiveMeditationView: View {
               }
               .buttonStyle(.bordered)
               .tint(audioManager.isMuted ? .gray : accent)
-              .accessibilityLabel(zh ? (audioManager.isMuted ? "取消静音" : "静音背景音") : (audioManager.isMuted ? "Unmute sound" : "Mute sound"))
+              .accessibilityLabel(isHant ? (audioManager.isMuted ? "取消靜音" : "靜音背景音") : (zh ? (audioManager.isMuted ? "取消静音" : "静音背景音") : (audioManager.isMuted ? "Unmute sound" : "Mute sound")))
             }
 
             Button {
@@ -158,7 +159,7 @@ struct ActiveMeditationView: View {
             }
             .buttonStyle(.bordered)
             .tint(accent)
-            .accessibilityLabel(zh ? (workoutManager.isPaused ? "继续打坐" : "暂停打坐") : (workoutManager.isPaused ? "Resume meditation" : "Pause meditation"))
+            .accessibilityLabel(isHant ? (workoutManager.isPaused ? "繼續打坐" : "暫停打坐") : (zh ? (workoutManager.isPaused ? "继续打坐" : "暂停打坐") : (workoutManager.isPaused ? "Resume meditation" : "Pause meditation")))
 
             Button {
               showEndDialog = true
@@ -169,7 +170,7 @@ struct ActiveMeditationView: View {
             }
             .buttonStyle(.bordered)
             .tint(.red)
-            .accessibilityLabel(zh ? "结束打坐" : "End meditation")
+            .accessibilityLabel(isHant ? "結束打坐" : (zh ? "结束打坐" : "End meditation"))
           }
           .padding(.top, 2)
         }
@@ -177,58 +178,62 @@ struct ActiveMeditationView: View {
       .padding(10)
     }
     .confirmationDialog(
-      zh ? "提前收功还是继续安坐？" : "End session early?",
+      isHant ? "提前收功還是繼續安坐？" : (zh ? "提前收功还是继续安坐？" : "End session early?"),
       isPresented: $showEndDialog,
       titleVisibility: .visible
     ) {
-      Button(zh ? "结束并保存已坐时长" : "End & Save", role: .destructive) {
+      Button(isHant ? "結束並保存已坐時長" : (zh ? "结束并保存已坐时长" : "End & Save"), role: .destructive) {
         workoutManager.finishEarlyOrCancel()
       }
-      Button(zh ? "继续打坐" : "Keep Sitting", role: .cancel) {}
+      Button(isHant ? "繼續打坐" : (zh ? "继续打坐" : "Keep Sitting"), role: .cancel) {}
     }
   }
 
   @ViewBuilder
-  private func completionView(summary: CompletedMeditationSummary, zh: Bool) -> some View {
+  private func completionView(summary: CompletedMeditationSummary, zh: Bool, isHant: Bool) -> some View {
     ScrollView {
       VStack(spacing: 8) {
         Image(systemName: summary.completedFully ? "checkmark.seal.fill" : "leaf.circle.fill")
           .font(.system(size: 36))
           .foregroundColor(summary.mode.accentColor)
 
-        Text(summary.completedFully ? (zh ? "功德圆满 · 收功" : "Session Complete") : (zh ? "收功保存" : "Saved"))
+        Text(summary.completedFully ? (isHant ? "功德圓滿 · 收功" : (zh ? "功德圆满 · 收功" : "Session Complete")) : (zh ? "收功保存" : "Saved"))
           .font(.headline)
 
-        Text(zh
-          ? "\(summary.mode.title(true)) · \(summary.actualMinutes) 分钟"
-          : "\(summary.mode.title(false)) · \(summary.actualMinutes) min")
+        Text(isHant
+          ? "\(summary.mode.title(true)) · \(summary.actualMinutes) 分鐘"
+          : (zh
+            ? "\(summary.mode.title(true)) · \(summary.actualMinutes) 分钟"
+            : "\(summary.mode.title(false)) · \(summary.actualMinutes) min"))
           .font(.footnote)
           .foregroundColor(summary.mode.accentColor)
 
         if let startHr = summary.startHeartRate, let endHr = summary.endHeartRate {
           let delta = startHr - endHr
-          Text(zh
-            ? "心率变化：\(startHr) → \(endHr) bpm" + (delta > 0 ? "（↓\(delta)）" : "")
-            : "HR: \(startHr) → \(endHr) bpm" + (delta > 0 ? " (−\(delta))" : ""))
+          Text(isHant
+            ? "心率變化：\(startHr) → \(endHr) bpm" + (delta > 0 ? "（↓\(delta)）" : "")
+            : (zh
+              ? "心率变化：\(startHr) → \(endHr) bpm" + (delta > 0 ? "（↓\(delta)）" : "")
+              : "HR: \(startHr) → \(endHr) bpm" + (delta > 0 ? " (−\(delta))" : "")))
             .font(.system(size: 11, weight: .semibold))
             .monospacedDigit()
             .foregroundColor(.pink)
         }
 
         if summary.savedToHealth {
-          Label(zh ? "已写入 Apple 健康正念" : "Saved to Apple Health", systemImage: "heart.fill")
+          Label(isHant ? "已寫入 Apple 健康正念" : (zh ? "已写入 Apple 健康正念" : "Saved to Apple Health"), systemImage: "heart.fill")
             .font(.system(size: 11))
             .foregroundColor(.pink)
         }
 
-        Label(zh ? "已排队同步回手机" : "Synced to iPhone", systemImage: "iphone.and.arrow.forward")
+        Label(isHant ? "已排隊同步回手機" : (zh ? "已排队同步回手机" : "Synced to iPhone"), systemImage: "iphone.and.arrow.forward")
           .font(.system(size: 11))
           .foregroundColor(.secondary)
 
         Button {
           workoutManager.dismissCompletion()
         } label: {
-          Text(zh ? "缓慢睁眼 · 完成" : "Done")
+          Text(isHant ? "緩緩睜眼 · 完成" : (zh ? "缓慢睁眼 · 完成" : "Done"))
             .font(.footnote.weight(.bold))
             .frame(maxWidth: .infinity)
         }

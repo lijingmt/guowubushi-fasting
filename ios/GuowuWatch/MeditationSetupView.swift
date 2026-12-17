@@ -25,6 +25,7 @@ struct MeditationSetupView: View {
 
   var body: some View {
     let zh = sessionManager.state.isZh
+    let isHant = sessionManager.state.isHant
     let unlocked = sessionManager.state.isLiteUnlocked
     let durationLocked = selectedDuration > 30 && !unlocked
     let intervalLocked = intervalChimeMinutes > 0 && !unlocked
@@ -36,7 +37,7 @@ struct MeditationSetupView: View {
     ScrollView {
       VStack(spacing: 8) {
         HStack(spacing: 4) {
-          Text(zh ? "起坐禅修" : "Start Sit")
+          Text(isHant ? "起坐禪修" : (zh ? "起坐禅修" : "Start Sit"))
             .font(.headline)
             .foregroundColor(selectedMode.accentColor)
           if sessionManager.state.isProUnlocked {
@@ -107,7 +108,7 @@ struct MeditationSetupView: View {
             }
             .buttonStyle(.plain)
             .disabled(!durationIndex.isFinite || safeIdx < 1)
-            .accessibilityLabel(zh ? "减少打坐时长" : "Decrease duration")
+            .accessibilityLabel(isHant ? "減少打坐時長" : (zh ? "减少打坐时长" : "Decrease duration"))
 
             Spacer()
 
@@ -124,8 +125,8 @@ struct MeditationSetupView: View {
                 }
               }
               Text(durationLocked
-                ? (zh ? "Lite/Pro 解锁 45m–3h" : "Lite/Pro for 45m–3h")
-                : (zh ? "旋表冠调时长 (5分–3时)" : "Crown: 5m–3h"))
+                ? (isHant ? "Lite/Pro 解鎖 45m–3h" : (zh ? "Lite/Pro 解锁 45m–3h" : "Lite/Pro for 45m–3h"))
+                : (isHant ? "旋錶冠調時長 (5分–3時)" : (zh ? "旋表冠调时长 (5分–3时)" : "Crown: 5m–3h")))
                 .font(.system(size: 9))
                 .foregroundColor(durationLocked ? .yellow : .secondary)
             }
@@ -146,7 +147,7 @@ struct MeditationSetupView: View {
             }
             .buttonStyle(.plain)
             .disabled(!durationIndex.isFinite || safeIdx >= durations.count - 1)
-            .accessibilityLabel(zh ? "增加打坐时长" : "Increase duration")
+            .accessibilityLabel(isHant ? "增加打坐時長" : (zh ? "增加打坐时长" : "Increase duration"))
           }
           .padding(.horizontal, 8)
           .padding(.vertical, 6)
@@ -178,8 +179,8 @@ struct MeditationSetupView: View {
               .font(.caption2)
             Text(
               intervalChimeMinutes == 0
-                ? (zh ? "途中震动: 仅结束" : "Taps: End Only")
-                : (zh ? "途中轻震: 每\(intervalChimeMinutes)分" : "Tap: Every \(intervalChimeMinutes)m")
+                ? (isHant ? "途中震動: 僅結束" : (zh ? "途中震动: 仅结束" : "Taps: End Only"))
+                : (isHant ? "途中輕震: 每\(intervalChimeMinutes)分" : (zh ? "途中轻震: 每\(intervalChimeMinutes)分" : "Tap: Every \(intervalChimeMinutes)m"))
             )
             .font(.system(size: 11, weight: .medium))
             .monospacedDigit()
@@ -247,11 +248,13 @@ struct MeditationSetupView: View {
         } label: {
           Label(
             anySelectionLocked
-              ? (zh ? "同步 iPhone 会员解锁" : "Unlock via iPhone")
-              : (zh ? "起坐 · 息屏保活" : "Begin Sit"),
+              ? (isHant ? "同步 iPhone 會員解鎖" : (zh ? "同步 iPhone 会员解锁" : "Unlock via iPhone"))
+              : (isHant ? "起坐 · 息屏保活" : (zh ? "起坐 · 息屏保活" : "Begin Sit")),
             systemImage: anySelectionLocked ? "crown.fill" : "play.fill"
           )
             .font(.footnote.weight(.bold))
+            .minimumScaleFactor(0.75)
+            .lineLimit(1)
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
@@ -274,11 +277,13 @@ struct MeditationSetupView: View {
           Image(systemName: "sparkles")
             .font(.title3)
             .foregroundColor(.yellow)
-          Text(zh ? "清修权益随手机同步" : "Synced with iPhone Plan")
+          Text(isHant ? "清修權益隨手機同步" : (zh ? "清修权益随手机同步" : "Synced with iPhone Plan"))
             .font(.footnote.weight(.bold))
-          Text(zh
-            ? "45分–3小时长坐、途中提醒与海潮/虫鸣/鸟语音声为雅致 Lite / Pro 权益；在 iPhone 端《过午不食》订阅后手表自动同步解锁，无需重复付费。"
-            : "45m–3h sits, interval chimes & extra soundscapes unlock automatically when you subscribe to Lite/Pro on iPhone — no double purchase.")
+          Text(isHant
+            ? "45分–3小時長坐、途中提醒與海潮/蟲鳴/鳥語音聲為雅致 Lite / Pro 權益；在 iPhone 端《過午不食》訂閱後手錶自動同步解鎖，無需重複付費。"
+            : (zh
+              ? "45分–3小时长坐、途中提醒与海潮/虫鸣/鸟语音声为雅致 Lite / Pro 权益；在 iPhone 端《过午不食》订阅后手表自动同步解锁，无需重复付费。"
+              : "45m–3h sits, interval chimes & extra soundscapes unlock automatically when you subscribe to Lite/Pro on iPhone — no double purchase."))
             .font(.system(size: 11))
             .foregroundColor(.secondary)
             .multilineTextAlignment(.center)
@@ -287,7 +292,7 @@ struct MeditationSetupView: View {
           } label: {
             Text(sessionManager.isRefreshingEntitlements
               ? (zh ? "正在同步..." : "Syncing...")
-              : (zh ? "刷新同步权益" : "Sync Purchases"))
+              : (isHant ? "刷新同步權益" : (zh ? "刷新同步权益" : "Sync Purchases")))
               .font(.system(size: 12, weight: .bold))
               .frame(maxWidth: .infinity)
           }
@@ -306,7 +311,7 @@ struct MeditationSetupView: View {
             intervalChimeMinutes = 0
             showLiteSheet = false
           } label: {
-            Text(zh ? "切回免费版 (30分 · 微雨)" : "Use Free (30m · Rain)")
+            Text(isHant ? "切回免費版 (30分 · 微雨)" : (zh ? "切回免费版 (30分 · 微雨)" : "Use Free (30m · Rain)"))
               .font(.system(size: 11, weight: .medium))
               .frame(maxWidth: .infinity)
           }

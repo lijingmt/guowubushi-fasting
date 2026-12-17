@@ -22884,6 +22884,32 @@ async function main() {
     }
   );
 
+  await runSection(
+    '441. Sprint 349 — Apple Watch MeditationSetupView & ActiveMeditationView Traditional Chinese (zh-Hant) & Button Fit',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const setupSrc = fs.readFileSync(
+        path.join(repoRoot, 'ios/GuowuWatch/MeditationSetupView.swift'),
+        'utf8'
+      );
+      const activeSrc = fs.readFileSync(
+        path.join(repoRoot, 'ios/GuowuWatch/ActiveMeditationView.swift'),
+        'utf8'
+      );
+
+      assert.ok(
+        setupSrc.includes('起坐禪修') &&
+          setupSrc.includes('清修權益隨手機同步') &&
+          setupSrc.includes('minimumScaleFactor(0.75)')
+      );
+      assert.ok(
+        activeSrc.includes('功德圓滿 · 收功') &&
+          activeSrc.includes('已寫入 Apple 健康正念') &&
+          activeSrc.includes('緩緩睜眼 · 完成')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
