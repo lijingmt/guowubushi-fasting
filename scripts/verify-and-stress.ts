@@ -28889,6 +28889,37 @@ async function main() {
     }
   );
 
+  // 602. Global 100% UI-Layer Zero as-any / @ts-ignore / @ts-expect-error Invariant
+  await runSection(
+    '602. Global 100% UI-Layer Zero as-any / @ts-ignore / @ts-expect-error Invariant',
+    async () => {
+      const root = process.cwd();
+      const uiFiles: string[] = [];
+      const walkUi = (dir: string) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const fullPath = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            walkUi(fullPath);
+          } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
+            uiFiles.push(fullPath);
+          }
+        }
+      };
+      walkUi(path.join(root, 'src/screens'));
+      walkUi(path.join(root, 'src/components'));
+
+      assert.ok(uiFiles.length >= 55, `Expected >= 55 UI files under src/screens + src/components, got ${uiFiles.length}`);
+
+      for (const filePath of uiFiles) {
+        const rel = path.relative(root, filePath);
+        const content = fs.readFileSync(filePath, 'utf8');
+        assert.ok(!/\bas\s+any\b/.test(content), `${rel} must not contain 'as any'`);
+        assert.ok(!content.includes('@ts-ignore'), `${rel} must not contain '@ts-ignore'`);
+        assert.ok(!content.includes('@ts-expect-error'), `${rel} must not contain '@ts-expect-error'`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
