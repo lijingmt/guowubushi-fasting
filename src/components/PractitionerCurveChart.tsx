@@ -350,7 +350,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = Rea
       {/* Title + Momentum + Timeframe Switch */}
       <View style={styles.topRow}>
         <View style={styles.titleRow}>
-          <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]} numberOfLines={1}>
             📈 {labels.title}
           </Text>
           {momentum && momentum.trend !== 'none' && (

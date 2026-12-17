@@ -301,7 +301,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
     <>
       <View style={[styles.container, { backgroundColor: colors.card }]}>
         <View style={styles.header}>
-          <Text style={[styles.title, { color: colors.text }]}>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
             {activeFasting ? getActiveLabel() : getFastingLabel()}
           </Text>
           {activeFasting && (

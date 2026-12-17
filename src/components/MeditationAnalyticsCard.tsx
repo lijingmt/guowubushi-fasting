@@ -188,7 +188,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = R
       {/* Card Header */}
       <View style={styles.headerRow}>
         <View style={styles.titleRow}>
-          <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={1}>
+          <Text accessibilityRole="header" style={[styles.cardTitle, { color: colors.text }]} numberOfLines={1}>
             🪷 {copy.cardTitle}
           </Text>
           <View
@@ -307,7 +307,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = R
       {/* 2. 静坐频率曲线 */}
       <View style={[styles.sectionBox, { borderColor: colors.border }]}>
         <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>
             📈 {copy.curveTitle}
           </Text>
           <View
@@ -553,7 +553,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = R
 
       {/* 3. 打坐类型分布 */}
       <View style={[styles.sectionBox, { borderColor: colors.border }]}>
-        <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: vs(8) }]}>
+        <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text, marginBottom: vs(8) }]}>
           🧭 {copy.typesTitle}
         </Text>
 

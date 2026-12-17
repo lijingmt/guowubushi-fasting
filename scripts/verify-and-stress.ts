@@ -25907,6 +25907,24 @@ async function main() {
     }
   );
 
+  // 532. Dashboard Cards Batch 1 VoiceOver Headings
+  await runSection(
+    '532. Dashboard Cards Batch 1 VoiceOver Headings',
+    async () => {
+      for (const rel of [
+        'src/components/HeartLampPool.tsx',
+        'src/components/MeditationAnalyticsCard.tsx',
+        'src/components/MindBodyResonanceCard.tsx',
+        'src/components/PhysiologicalTimelineCard.tsx',
+        'src/components/PractitionerCurveChart.tsx',
+        'src/components/FastingTimerCard.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+        assert.ok(src.includes('accessibilityRole="header"'), `${rel} missing accessibilityRole="header"`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

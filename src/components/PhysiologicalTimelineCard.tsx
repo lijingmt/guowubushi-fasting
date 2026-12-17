@@ -102,6 +102,7 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
     >
       <View style={styles.headerRow}>
         <Text
+          accessibilityRole="header"
           style={[styles.headerTitle, { color: colors.text }]}
           numberOfLines={1}
           adjustsFontSizeToFit

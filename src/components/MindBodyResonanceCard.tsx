@@ -71,6 +71,7 @@ export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = React
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8) }}>
         <Text
+          accessibilityRole="header"
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.82}
