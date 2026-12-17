@@ -110,7 +110,10 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
   const strokeWidth = rs(10);
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const dashOffset = circumference * (1 - rhythm.dialProgress);
+  const safeDialProgress = Number.isFinite(rhythm.dialProgress)
+    ? Math.max(0, Math.min(1, rhythm.dialProgress))
+    : 0;
+  const dashOffset = circumference * (1 - safeDialProgress);
   const ringColor =
     daySchedule.status !== 'active'
       ? colors.info

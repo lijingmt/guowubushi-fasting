@@ -291,6 +291,7 @@ export function getSundialRhythmState(
   activeFasting?: ActiveFastingState | null,
   customWindow?: { cutoffHour?: number; fastingHours?: number }
 ): SundialRhythmState {
+  const safeNow = now instanceof Date && Number.isFinite(now.getTime()) ? now : new Date();
   const baseTier = FASTING_TIERS[tierId] || FASTING_TIERS.classic;
   const hasCustom =
     typeof customWindow?.cutoffHour === 'number' &&
@@ -317,10 +318,16 @@ export function getSundialRhythmState(
         windowEs: `Hasta las ${String(customWindow!.cutoffHour!).padStart(2, '0')}:00`,
       }
     : baseTier;
-  const shichen = getChineseShichen(now.getHours());
+  const shichen = getChineseShichen(safeNow.getHours());
 
-  if (activeFasting && activeFasting.startTime > 0 && activeFasting.endTime > activeFasting.startTime) {
-    const nowMs = now.getTime();
+  if (
+    activeFasting &&
+    Number.isFinite(activeFasting.startTime) &&
+    Number.isFinite(activeFasting.endTime) &&
+    activeFasting.startTime > 0 &&
+    activeFasting.endTime > activeFasting.startTime
+  ) {
+    const nowMs = safeNow.getTime();
     const totalMs = activeFasting.endTime - activeFasting.startTime;
     const elapsedMs = Math.max(0, nowMs - activeFasting.startTime);
     const remainingMs = Math.max(0, activeFasting.endTime - nowMs);
@@ -338,7 +345,7 @@ export function getSundialRhythmState(
     };
   }
 
-  const minutesNow = now.getHours() * 60 + now.getMinutes();
+  const minutesNow = safeNow.getHours() * 60 + safeNow.getMinutes();
   const eatStartMinutes = EATING_START_HOUR * 60;
   const cutoffMinutes = tier.cutoffHour * 60;
 

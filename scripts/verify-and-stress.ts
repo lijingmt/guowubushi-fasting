@@ -10362,6 +10362,41 @@ async function main() {
     );
   });
 
+  await runSection('187. Sprint 95: Harden FastingTimerCard Double-Complete/NaN Guard, SundialCompass SVG Progress & getSundialRhythmState', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const invalidDateRhythm = getSundialRhythmState(new Date('invalid'), 'classic');
+    assert.ok(
+      Number.isFinite(invalidDateRhythm.countdownMinutes) &&
+      Number.isFinite(invalidDateRhythm.dialProgress) &&
+      invalidDateRhythm.dialProgress >= 0 &&
+      invalidDateRhythm.dialProgress <= 1
+    );
+
+    const corruptFastRhythm = getSundialRhythmState(new Date(2026, 11, 16, 14, 0, 0), 'classic', {
+      sessionId: 'corrupt-fast-1',
+      startTime: Date.now() - 3600_000,
+      endTime: Number.POSITIVE_INFINITY,
+      durationHours: 16,
+    });
+    assert.strictEqual(corruptFastRhythm.hasActiveTimer, false);
+    assert.ok(Number.isFinite(corruptFastRhythm.countdownMinutes));
+
+    const timerCardSrc = fs.readFileSync(path.join(repoRoot, 'src/components/FastingTimerCard.tsx'), 'utf8');
+    assert.ok(
+      timerCardSrc.includes('completingFastKeyRef') &&
+      timerCardSrc.includes('if (!Number.isFinite(diff) || diff <= 0)') &&
+      timerCardSrc.includes('const safe = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;'),
+      'FastingTimerCard.tsx missing double-complete guard or NaN countdown checks'
+    );
+
+    const sundialSrc = fs.readFileSync(path.join(repoRoot, 'src/components/SundialCompassCard.tsx'), 'utf8');
+    assert.ok(
+      sundialSrc.includes('safeDialProgress'),
+      'SundialCompassCard.tsx missing safeDialProgress SVG guard'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

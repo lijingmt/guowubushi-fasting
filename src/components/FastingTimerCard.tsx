@@ -59,6 +59,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
   const [timeLeft, setTimeLeft] = useState({ hours: 0, minutes: 0, seconds: 0 });
   const [initialized, setInitialized] = useState(false);
   const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const completingFastKeyRef = useRef<string | null>(null);
 
   useEffect(() => () => clearModalSwapTimer(modalSwapTimerRef), []);
 
@@ -81,6 +82,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
   // 更新倒计时
   useEffect(() => {
     if (!activeFasting) {
+      completingFastKeyRef.current = null;
       setTimeLeft({ hours: 0, minutes: 0, seconds: 0 });
       setInitialized(false);
       return;
@@ -90,7 +92,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
       const now = Date.now();
       const diff = activeFasting.endTime - now;
 
-      if (diff <= 0) {
+      if (!Number.isFinite(diff) || diff <= 0) {
         setTimeLeft({ hours: 0, minutes: 0, seconds: 0 });
         return;
       }
@@ -134,7 +136,13 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
   // 检查是否完成
   useEffect(() => {
     if (initialized && activeFasting && timeLeft.hours === 0 && timeLeft.minutes === 0 && timeLeft.seconds === 0) {
-      const completedHours = Math.max(1, (Date.now() - activeFasting.startTime) / (1000 * 60 * 60));
+      const fastKey = `${activeFasting.startTime}:${activeFasting.endTime}`;
+      if (completingFastKeyRef.current === fastKey) return;
+      completingFastKeyRef.current = fastKey;
+      const rawHours = Number.isFinite(activeFasting.startTime)
+        ? (Date.now() - activeFasting.startTime) / (1000 * 60 * 60)
+        : (activeFasting.durationHours || 16);
+      const completedHours = Number.isFinite(rawHours) ? Math.max(1, rawHours) : 16;
       completeFastingSession();
       setInitialized(false);
       setShowPostFastMood(true);
@@ -161,7 +169,10 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
     await cancelFastingSession();
   };
 
-  const formatTime = (value: number) => String(value).padStart(2, '0');
+  const formatTime = (value: number) => {
+    const safe = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+    return String(safe).padStart(2, '0');
+  };
 
   const getFastingLabel = () => {
     if (isZh) return isHant ? '單次禁食' : '单次禁食';
