@@ -11172,6 +11172,32 @@ async function main() {
     );
   });
 
+  await runSection('205. Sprint 113: Harden CantongqiScreen & TempleMapScreen', () => {
+    const repoRoot = process.cwd();
+
+    const ctqSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/CantongqiScreen.tsx'), 'utf8');
+    assert.ok(
+      ctqSrc.includes('togglingAnchorRef') &&
+      ctqSrc.includes('tx(language, primaryChapter.titleEn)') &&
+      ctqSrc.includes("'參同契 · 24時丹道'") &&
+      ctqSrc.includes("isDarkMode ? '#143824' : '#E7F6EC'") &&
+      ctqSrc.includes('.catch(() => {})'),
+      'CantongqiScreen.tsx missing togglingAnchorRef, localized primaryChapter link, zh-Hant parity, dark-mode freePill contrast, or haptic catch'
+    );
+
+    const mapSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/TempleMapScreen.tsx'), 'utf8');
+    assert.ok(
+      mapSrc.includes('const isDarkTheme = isDarkMode;') &&
+      mapSrc.includes('checkingInRef') &&
+      mapSrc.includes('sharingRef') &&
+      mapSrc.includes('localized.pilgrimageFocus') &&
+      mapSrc.includes('/^(https?:|tel:)/i.test') &&
+      mapSrc.includes("'世界寺觀道場朝禮地圖'") &&
+      mapSrc.includes('useMemo(\n    () => new Set(checkIns.map'),
+      'TempleMapScreen.tsx missing isDarkMode theme flag, in-flight refs, localized site cards, URL scheme validation, zh-Hant copy, or memoized visitedSiteIds'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
