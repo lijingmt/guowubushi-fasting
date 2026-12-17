@@ -1063,6 +1063,7 @@ const styles = StyleSheet.create({
     fontSize: fs(15.5),
     fontWeight: '800',
     flexShrink: 1,
+    minWidth: 0,
   },
   doneBtn: {
     flexShrink: 0,
@@ -1095,6 +1096,7 @@ const styles = StyleSheet.create({
     paddingVertical: vs(7),
     borderRadius: rs(999),
     borderWidth: 1,
+    maxWidth: '100%',
   },
   scriptureRow: {
     flexDirection: 'row',
@@ -1120,6 +1122,7 @@ const styles = StyleSheet.create({
     paddingVertical: vs(7),
     borderRadius: rs(999),
     borderWidth: 1,
+    maxWidth: '100%',
   },
   switchRow: {
     flexDirection: 'row',

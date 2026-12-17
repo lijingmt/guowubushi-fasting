@@ -230,7 +230,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
                 >
                   <View style={styles.stepHeader}>
                     <Text style={styles.stepIcon}>{step.icon}</Text>
-                    <View style={{ flex: 1 }}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={[styles.stepTitle, { color: colors.text }]}>
                         {step.order}. {stepTitle}
                       </Text>
@@ -373,6 +373,7 @@ const styles = StyleSheet.create({
   stepTitle: {
     fontSize: fs(13.5),
     fontWeight: '800',
+    flexShrink: 1,
   },
   stepTiming: {
     fontSize: fs(10.5),
@@ -380,6 +381,7 @@ const styles = StyleSheet.create({
     marginTop: vs(1),
   },
   checkCircle: {
+    flexShrink: 0,
     width: rs(22),
     height: rs(22),
     borderRadius: rs(11),
@@ -398,6 +400,7 @@ const styles = StyleSheet.create({
   },
   logBtn: {
     borderRadius: rs(12),
+    paddingHorizontal: rs(12),
     paddingVertical: vs(12),
     alignItems: 'center',
   },

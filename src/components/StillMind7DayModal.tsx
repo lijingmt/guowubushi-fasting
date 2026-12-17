@@ -557,6 +557,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   closeBtn: {
+    flexShrink: 0,
     width: rs(32),
     height: rs(32),
     borderRadius: rs(16),
@@ -574,6 +575,7 @@ const styles = StyleSheet.create({
   },
   dayChip: {
     flex: 1,
+    minWidth: 0,
     paddingVertical: vs(7),
     borderRadius: rs(9),
     borderWidth: 1,
@@ -611,6 +613,7 @@ const styles = StyleSheet.create({
   },
   anchorChip: {
     flex: 1,
+    minWidth: 0,
     borderWidth: 1,
     borderRadius: rs(10),
     paddingVertical: vs(7),
@@ -642,6 +645,7 @@ const styles = StyleSheet.create({
   },
   tagBtn: {
     width: '48%',
+    minWidth: 0,
     borderWidth: 1,
     borderRadius: rs(10),
     paddingVertical: vs(8),
@@ -651,6 +655,7 @@ const styles = StyleSheet.create({
   tagBtnText: {
     fontSize: fs(12),
     fontWeight: '700',
+    textAlign: 'center',
   },
   cueBanner: {
     borderWidth: 1,
@@ -669,8 +674,10 @@ const styles = StyleSheet.create({
   },
   sitHeaderRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: rs(8),
   },
   sitTimerText: {
     fontSize: fs(26),

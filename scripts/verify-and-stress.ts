@@ -23227,6 +23227,33 @@ async function main() {
     }
   );
 
+  await runSection(
+    '453. Sprint 361 — StillMind7DayModal, RefeedRitualModal & MeditationConfigSheets Narrow-Cover / Chip Guardrails',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const stillSrc = fs.readFileSync(path.join(repoRoot, 'src/components/StillMind7DayModal.tsx'), 'utf8');
+      const refeedSrc = fs.readFileSync(path.join(repoRoot, 'src/components/RefeedRitualModal.tsx'), 'utf8');
+      const sheetsSrc = fs.readFileSync(path.join(repoRoot, 'src/components/MeditationConfigSheets.tsx'), 'utf8');
+
+      assert.ok(
+        /closeBtn:\s*\{[\s\S]*?flexShrink:\s*0/.test(stillSrc) &&
+          /dayChip:\s*\{[\s\S]*?minWidth:\s*0/.test(stillSrc) &&
+          /anchorChip:\s*\{[\s\S]*?minWidth:\s*0/.test(stillSrc) &&
+          /sitHeaderRow:\s*\{[\s\S]*?flexWrap:\s*'wrap'/.test(stillSrc)
+      );
+      assert.ok(
+        refeedSrc.includes('<View style={{ flex: 1, minWidth: 0 }}>') &&
+          /checkCircle:\s*\{[\s\S]*?flexShrink:\s*0/.test(refeedSrc) &&
+          /logBtn:\s*\{[\s\S]*?paddingHorizontal:\s*rs\(12\)/.test(refeedSrc)
+      );
+      assert.ok(
+        /title:\s*\{[\s\S]*?minWidth:\s*0/.test(sheetsSrc) &&
+          /actionPill:\s*\{[\s\S]*?maxWidth:\s*'100%'/.test(sheetsSrc) &&
+          /soundChip:\s*\{[\s\S]*?maxWidth:\s*'100%'/.test(sheetsSrc)
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
