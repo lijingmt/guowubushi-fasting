@@ -40,7 +40,7 @@ import {
   getMeditationShareCopy,
   getMeditationShareQuote,
 } from '../utils/meditationShareFormat';
-import { fs, rs, vs } from '../theme/responsive';
+import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { getLocalDateString } from '../utils/date';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
@@ -84,6 +84,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
   practitionerBadge = null,
 }) => {
   const insets = useSafeAreaInsets();
+  const rl = useResponsiveLayout();
   const rawShareGradId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const shareCurveGradId = `medShareCurveGrad_${rawShareGradId}`;
   const viewRef = useRef<View>(null);
@@ -226,8 +227,8 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
     }
   };
 
-  const renderPosterCard = () => (
-    <View style={[styles.paper, { backgroundColor: palette.paperBg }]}>
+  const renderPosterCard = (isPreview = false) => (
+    <View style={[styles.paper, isPreview && { maxWidth: '100%' }, { backgroundColor: palette.paperBg }]}>
       <View
         style={[
           styles.innerFrame,
@@ -390,28 +391,28 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
         {/* 3-Column Metrics Strip */}
         <View style={styles.metricsRow}>
           <View style={[styles.metricTile, { backgroundColor: palette.tileBg }]}>
-            <Text style={[styles.metricVal, { color: palette.numberColor }]}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.76} style={[styles.metricVal, { color: palette.numberColor }]}>
               {effectiveSessions}
             </Text>
-            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.76} style={[styles.metricLbl, { color: palette.bodyColor }]}>
               {copy.sessionsLabel}
             </Text>
           </View>
 
           <View style={[styles.metricTile, { backgroundColor: palette.tileBg }]}>
-            <Text style={[styles.metricVal, { color: palette.numberColor }]}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.76} style={[styles.metricVal, { color: palette.numberColor }]}>
               {longestParts.compact}
             </Text>
-            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.76} style={[styles.metricLbl, { color: palette.bodyColor }]}>
               {copy.longestLabel}
             </Text>
           </View>
 
           <View style={[styles.metricTile, { backgroundColor: palette.tileBg }]}>
-            <Text style={[styles.metricVal, { color: palette.numberColor }]}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.76} style={[styles.metricVal, { color: palette.numberColor }]}>
               {avgParts.compact}
             </Text>
-            <Text style={[styles.metricLbl, { color: palette.bodyColor }]}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.76} style={[styles.metricLbl, { color: palette.bodyColor }]}>
               {copy.averageLabel}
             </Text>
           </View>
@@ -610,13 +611,15 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
             {
               backgroundColor: colors.card,
               borderColor: colors.border,
+              maxWidth: Math.min(rl.modalMaxWidth, rs(460)),
               marginBottom: Math.max(0, insets.bottom),
             },
+            rl.isNarrowCover && { paddingHorizontal: rs(10) },
           ]}
         >
           {/* High-contrast Modal Header */}
           <View style={styles.modalHeader}>
-            <Text style={[styles.modalTitle, { color: colors.text }]}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.84} style={[styles.modalTitle, { color: colors.text }]}>
               {copy.modalTitle}
             </Text>
             <TouchableOpacity
@@ -639,7 +642,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
             contentContainerStyle={styles.scrollContent}
           >
             {/* Card Preview */}
-            <View style={styles.previewWrap}>{renderPosterCard()}</View>
+            <View style={[styles.previewWrap, { width: '100%' }]}>{renderPosterCard(true)}</View>
 
             {/* 4 Eastern Poster Swatches */}
             <ScrollView
@@ -707,7 +710,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
               }}
               disabled={isSharing}
             >
-              <Text style={[styles.cancelBtnText, { color: colors.text }]}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.cancelBtnText, { color: colors.text }]}>
                 {copy.cancelBtn}
               </Text>
             </TouchableOpacity>
@@ -727,10 +730,10 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
               {isSharing ? (
                 <View style={styles.sharingRow}>
                   <ActivityIndicator size="small" color="#fff" />
-                  <Text style={styles.shareBtnText}>{copy.sharingBtn}</Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.shareBtnText}>{copy.sharingBtn}</Text>
                 </View>
               ) : (
-                <Text style={styles.shareBtnText}>{copy.shareBtn}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.shareBtnText}>{copy.shareBtn}</Text>
               )}
             </TouchableOpacity>
           </View>
@@ -779,6 +782,9 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: fs(16),
     fontWeight: '800',
+    flex: 1,
+    flexShrink: 1,
+    paddingRight: rs(8),
   },
   closeButton: {
     width: rs(28),
@@ -786,6 +792,7 @@ const styles = StyleSheet.create({
     borderRadius: rs(14),
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   closeButtonText: {
     fontSize: fs(14),
@@ -836,6 +843,7 @@ const styles = StyleSheet.create({
   },
   actionBtn: {
     paddingVertical: vs(12),
+    paddingHorizontal: rs(10),
     borderRadius: rs(14),
     alignItems: 'center',
     justifyContent: 'center',
@@ -1007,6 +1015,7 @@ const styles = StyleSheet.create({
   },
   metricTile: {
     flex: 1,
+    minWidth: 0,
     borderRadius: rs(9),
     paddingVertical: vs(6.5),
     paddingHorizontal: rs(4),
@@ -1086,6 +1095,7 @@ const styles = StyleSheet.create({
   },
   itineraryLeft: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: rs(5),
@@ -1129,6 +1139,7 @@ const styles = StyleSheet.create({
   },
   footerLeft: {
     flex: 1,
+    minWidth: 0,
     paddingRight: rs(8),
   },
   footerHeading: {

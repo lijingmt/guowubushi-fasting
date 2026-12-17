@@ -22765,6 +22765,25 @@ async function main() {
     }
   );
 
+  await runSection(
+    '436. Sprint 344 — MeditationShareCard Responsive Preview Width, Narrow-Cover Header/Tiles & Action CTA Fit',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const mscSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/MeditationShareCard.tsx'),
+        'utf8'
+      );
+
+      assert.ok(
+        mscSrc.includes("const renderPosterCard = (isPreview = false) => (") &&
+          mscSrc.includes("isPreview && { maxWidth: '100%' }") &&
+          mscSrc.includes('maxWidth: Math.min(rl.modalMaxWidth, rs(460))') &&
+          mscSrc.includes('adjustsFontSizeToFit minimumFontScale={0.76}') &&
+          mscSrc.includes('adjustsFontSizeToFit minimumFontScale={0.8}')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
