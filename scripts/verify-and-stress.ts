@@ -28007,6 +28007,100 @@ async function main() {
     }
   );
 
+  // 588. Global Animation Cleanup, Zero allowFontScaling={false} & 15-Language translations.ts Key Parity Invariant
+  await runSection(
+    '588. Global Animation Cleanup, Zero allowFontScaling={false} & 15-Language translations.ts Key Parity Invariant',
+    async () => {
+      const srcRoot = path.join(process.cwd(), 'src');
+      const allSrcFiles: string[] = [];
+      const walkSrc = (dir: string) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const fullPath = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            walkSrc(fullPath);
+          } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
+            allSrcFiles.push(fullPath);
+          }
+        }
+      };
+      walkSrc(srcRoot);
+      assert.ok(allSrcFiles.length > 0, 'Expected TypeScript source files under src/');
+
+      for (const filePath of allSrcFiles) {
+        const rel = path.relative(process.cwd(), filePath);
+        const content = fs.readFileSync(filePath, 'utf8');
+        if (content.includes('withRepeat(')) {
+          assert.ok(
+            content.includes('cancelAnimation('),
+            `${rel} uses withRepeat( without cancelAnimation(`
+          );
+        }
+        if (content.includes('Animated.loop(')) {
+          assert.ok(
+            content.includes('.stop('),
+            `${rel} uses Animated.loop( without .stop()`
+          );
+        }
+        assert.ok(
+          !content.includes('allowFontScaling={false}'),
+          `${rel} must not disable Dynamic Type via allowFontScaling={false}`
+        );
+      }
+
+      const locales = Object.keys(translations) as Array<keyof typeof translations>;
+      assert.ok(locales.length >= 15, `Expected >= 15 locales in translations, got ${locales.length}`);
+      const zhKeys = Object.keys(translations.zh).sort();
+      assert.ok(zhKeys.length >= 179, `Expected >= 179 translation keys in zh, got ${zhKeys.length}`);
+
+      const cjkAllowedLocales = new Set(['zh', 'zh-Hant', 'ja']);
+      const hanziRe = /[\u4e00-\u9fff]/;
+
+      for (const locale of locales) {
+        const dict = translations[locale] as Record<string, unknown>;
+        const localeKeys = Object.keys(dict).sort();
+        assert.deepStrictEqual(
+          localeKeys,
+          zhKeys,
+          `Locale ${String(locale)} key set diverges from translations.zh`
+        );
+
+        for (const key of zhKeys) {
+          const val = dict[key];
+          if (key === 'weekdayFull' || key === 'weekdayShort') {
+            assert.ok(
+              Array.isArray(val) && val.length === 7,
+              `Locale ${String(locale)}.${key} must be a 7-item array`
+            );
+            for (let i = 0; i < val.length; i += 1) {
+              const item = val[i];
+              assert.ok(
+                typeof item === 'string' && item.trim().length > 0,
+                `Locale ${String(locale)}.${key}[${i}] must be a non-empty string`
+              );
+              if (!cjkAllowedLocales.has(String(locale))) {
+                assert.ok(
+                  !hanziRe.test(item),
+                  `Locale ${String(locale)}.${key}[${i}] leaked Hanzi: ${item}`
+                );
+              }
+            }
+          } else {
+            assert.ok(
+              typeof val === 'string' && val.trim().length > 0,
+              `Locale ${String(locale)}.${key} must be a non-empty string`
+            );
+            if (!cjkAllowedLocales.has(String(locale))) {
+              assert.ok(
+                !hanziRe.test(val),
+                `Locale ${String(locale)}.${key} leaked Hanzi: ${val}`
+              );
+            }
+          }
+        }
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
