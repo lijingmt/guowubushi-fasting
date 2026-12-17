@@ -1850,7 +1850,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo(({ e
                 <Text style={[styles.closeText, { color: colors.text }]}>×</Text>
               </TouchableOpacity>
             </View>
-            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
               {renderSelectedSite()}
             </ScrollView>
           </View>

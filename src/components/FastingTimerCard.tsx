@@ -633,7 +633,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
               onPress={() => setShowBackfillModal(false)}
             />
             <View style={{ width: '100%', maxWidth: Math.min(rl.modalMaxWidth, 500), maxHeight: '84%', borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }}>
-              <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+              <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
               <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(10) }}>
                 {isZh ? (isHant ? '補錄已完成單次斷食' : '补录已完成单次断食') : tx(language, "Log Completed Fast")}
               </Text>

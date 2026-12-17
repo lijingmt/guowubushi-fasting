@@ -1985,7 +1985,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
             onPress={() => setShowTimePicker(false)}
           />
           <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 460), maxHeight: '88%', marginBottom: Math.max(0, insets.bottom) }]}>
-            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
             <Text style={[styles.modalTitle, { color: colors.text }]}>{t.setReminderTime}</Text>
 
             <View style={styles.timeInputContainer}>
@@ -2073,7 +2073,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
           <View style={[styles.modalContentLarge, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>{t.language}</Text>
 
-            <ScrollView style={styles.languageList} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <ScrollView style={styles.languageList} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
               {LANGUAGE_LIST.map((lang) => {
                 const selected = settings.language === lang.code;
                 return (
@@ -2306,7 +2306,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
               const { affCopy, aff } = affiliationView;
               const canSaveCustomAff = Boolean(normalizeCustomStatus(affCustomInput));
               return (
-                <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+                <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
                   <Text style={[styles.modalTitle, { color: colors.text }]}>
                     {affCopy.modalTitle}
                   </Text>
@@ -2742,7 +2742,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
             onPress={() => setShowImportModal(false)}
           />
           <View style={[styles.modalContentLarge, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), maxHeight: '84%', marginBottom: Math.max(0, insets.bottom) }]}>
-            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '📥 從 JSON 恢復備份' : isZh ? '📥 从 JSON 恢复备份' : tx(language, "📥 Restore from Backup JSON")}
             </Text>
@@ -2911,7 +2911,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
               },
             ]}
           >
-            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '🔒 本機健康指標錄入（絕不上傳雲端）' : isZh ? '🔒 本机健康指标录入（绝不上传云端）' : tx(language, "🔒 On-Device Health Log (Zero Cloud)")}
             </Text>
@@ -3103,7 +3103,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
               },
             ]}
           >
-            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '設置修行法號 / 暱稱' : isZh ? '设置修行法号 / 昵称' : tx(language, 'Edit Nickname')}
             </Text>

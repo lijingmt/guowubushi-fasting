@@ -22263,7 +22263,7 @@ async function main() {
       assert.ok(affStart > 0);
       const affBlock = settingsSrc.slice(affStart - 260, affStart + 9500);
       assert.ok(
-        affBlock.includes('<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">') &&
+        affBlock.includes('<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">') &&
           affBlock.includes("style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}") &&
           affBlock.includes("minWidth: rl.isNarrowCover ? '100%' : 120")
       );
@@ -22273,7 +22273,7 @@ async function main() {
       const lhBlock = settingsSrc.slice(lhStart, lhStart + 9500);
       assert.ok(
         lhBlock.includes("width: rl.isNarrowCover ? '92%' : '85%'") &&
-          lhBlock.includes('<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">')
+          lhBlock.includes('<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">')
       );
 
       assert.ok(
@@ -22305,7 +22305,7 @@ async function main() {
 
       assert.ok(
         historySrc.includes("maxHeight: '84%'") &&
-          historySrc.includes('<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">') &&
+          historySrc.includes('<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">') &&
           historySrc.includes('{ flexShrink: 0, backgroundColor: record.completed ? colors.success : colors.divider }') &&
           (historySrc.match(/adjustsFontSizeToFit[\s\S]{0,80}minimumFontScale=\{0\.82\}/g) || []).length >= 2
       );
@@ -22525,7 +22525,7 @@ async function main() {
       );
       assert.ok(
         timerCardSrc.includes("maxHeight: '84%'") &&
-          timerCardSrc.includes('<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">') &&
+          timerCardSrc.includes('<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">') &&
           (timerCardSrc.match(/adjustsFontSizeToFit[\s\S]{0,80}minimumFontScale=\{0\.82\}/g) || []).length >= 3
       );
     }
@@ -28214,6 +28214,40 @@ async function main() {
         assert.ok(
           orbSrc.includes('useReduceMotion('),
           `${orbModal} must wire useReduceMotion()`
+        );
+      }
+    }
+  );
+
+  // 591. Dynamic Meal Photo onError Resilience & Vertical Modal keyboardDismissMode Parity
+  await runSection(
+    '591. Dynamic Meal Photo onError Resilience & Vertical Modal keyboardDismissMode Parity',
+    async () => {
+      const root = process.cwd();
+      const mealsSrc = fs.readFileSync(path.join(root, 'src/screens/MealsScreen.tsx'), 'utf8');
+      assert.ok(
+        mealsSrc.includes('failedPhotoUris') &&
+        mealsSrc.includes('markPhotoUriFailed') &&
+        mealsSrc.includes('!failedPhotoUris['),
+        'MealsScreen.tsx missing failedPhotoUris state or guard'
+      );
+      const onErrorMatches = mealsSrc.match(/onError=\{\(\) => markPhotoUriFailed\(/g) ?? [];
+      assert.strictEqual(
+        onErrorMatches.length,
+        3,
+        `Expected 3 dynamic Image onError handlers in MealsScreen.tsx, got ${onErrorMatches.length}`
+      );
+
+      for (const rel of [
+        'src/components/FastingTimerCard.tsx',
+        'src/screens/HistoryScreen.tsx',
+        'src/screens/SettingsScreen.tsx',
+        'src/screens/TempleMapScreen.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(root, rel), 'utf8');
+        assert.ok(
+          src.includes('keyboardDismissMode="on-drag"'),
+          `${rel} missing keyboardDismissMode="on-drag" on vertical modal ScrollView`
         );
       }
     }

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { ALL_MODAL_ORIENTATIONS } from '../utils/modalTransition';
 import {
   View,
@@ -99,6 +99,7 @@ export const MealsScreen: React.FC = React.memo(() => {
   const mealProteinInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
   const [mealType, setMealType] = useState<MealRecord['type']>('lunch');
   const [mealPhotoUri, setMealPhotoUri] = useState<string | undefined>(undefined);
+  const [failedPhotoUris, setFailedPhotoUris] = useState<Record<string, true>>({});
   const [analyzingPhoto, setAnalyzingPhoto] = useState(false);
   const [photoAnalysis, setPhotoAnalysis] = useState<MealPhotoAnalysisResult | null>(null);
   const [mealNotes, setMealNotes] = useState('');
@@ -399,8 +400,19 @@ export const MealsScreen: React.FC = React.memo(() => {
     setSelectedTags(dish.qualityTags);
   };
 
+  const markPhotoUriFailed = useCallback((uri?: string) => {
+    if (!uri) return;
+    setFailedPhotoUris((prev) => (prev[uri] ? prev : { ...prev, [uri]: true }));
+  }, []);
+
   const runOnDeviceVisionForUri = async (uri: string) => {
     const seq = ++photoAnalyzeSeqRef.current;
+    setFailedPhotoUris((prev) => {
+      if (!prev[uri]) return prev;
+      const next = { ...prev };
+      delete next[uri];
+      return next;
+    });
     setMealPhotoUri(uri);
     setAnalyzingPhoto(true);
     setPhotoAnalysis(null);
@@ -426,10 +438,10 @@ export const MealsScreen: React.FC = React.memo(() => {
   const recentPhotos = useMemo(
     () =>
       mealRecords
-        .filter((m) => Boolean(m.photoUri))
+        .filter((m) => Boolean(m.photoUri) && !failedPhotoUris[m.photoUri!])
         .slice(-8)
         .reverse(),
-    [mealRecords]
+    [mealRecords, failedPhotoUris]
   );
 
   const filteredPresets = useMemo(
@@ -614,11 +626,12 @@ export const MealsScreen: React.FC = React.memo(() => {
             {meal.calories} kcal{typeof meal.proteinGrams === 'number' ? ` · ${meal.proteinGrams}g` : ''}
           </Text>
         </View>
-        {meal.photoUri && (
+        {meal.photoUri && !failedPhotoUris[meal.photoUri] && (
           <Image
             accessible
             accessibilityLabel={meal.name || t.mealName}
             source={{ uri: meal.photoUri }}
+            onError={() => markPhotoUriFailed(meal.photoUri)}
             style={{ width: '100%', height: 132, borderRadius: 12, marginBottom: 8, backgroundColor: colors.backgroundSecondary }}
             resizeMode="cover"
           />
@@ -1262,6 +1275,7 @@ export const MealsScreen: React.FC = React.memo(() => {
                     accessible
                     accessibilityLabel={m.name || t.mealName}
                     source={{ uri: m.photoUri }}
+                    onError={() => markPhotoUriFailed(m.photoUri)}
                     style={{ width: 84, height: 64, borderRadius: 10, backgroundColor: colors.backgroundSecondary }}
                   />
                   <Text style={{ fontSize: 10.5, color: colors.textSecondary, marginTop: 3 }} numberOfLines={1}>
@@ -1458,12 +1472,13 @@ export const MealsScreen: React.FC = React.memo(() => {
                 </TouchableOpacity>
               </View>
 
-              {mealPhotoUri && (
+              {mealPhotoUri && !failedPhotoUris[mealPhotoUri] && (
                 <View style={{ marginBottom: 12 }}>
                   <Image
                     accessible
                     accessibilityLabel={mealName.trim() || t.mealName}
                     source={{ uri: mealPhotoUri }}
+                    onError={() => markPhotoUriFailed(mealPhotoUri)}
                     style={{ width: '100%', height: 120, borderRadius: 10 }}
                     resizeMode="cover"
                   />
