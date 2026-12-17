@@ -817,10 +817,31 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
         if (rawResume) {
           try {
             const parsed = JSON.parse(rawResume) as Record<string, ClassicResumeEntry>;
-            if (parsed && typeof parsed === 'object') {
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
               const filtered: Record<string, ClassicResumeEntry> = Object.create(null);
               for (const [k, v] of Object.entries(parsed)) {
-                if (!revokedIdsRef.current.has(k)) filtered[k] = v;
+                if (
+                  !revokedIdsRef.current.has(k) &&
+                  v &&
+                  typeof v === 'object' &&
+                  !Array.isArray(v) &&
+                  typeof v.positionMs === 'number' &&
+                  Number.isFinite(v.positionMs) &&
+                  v.positionMs >= 0 &&
+                  typeof v.durationMs === 'number' &&
+                  Number.isFinite(v.durationMs) &&
+                  v.durationMs >= 0
+                ) {
+                  filtered[k] = {
+                    id: typeof v.id === 'string' && v.id ? v.id : k,
+                    positionMs: v.positionMs,
+                    durationMs: v.durationMs,
+                    updatedAt:
+                      typeof v.updatedAt === 'number' && Number.isFinite(v.updatedAt)
+                        ? v.updatedAt
+                        : Date.now(),
+                  };
+                }
               }
               resumeMapRef.current = filtered;
               setResumeMap(filtered);

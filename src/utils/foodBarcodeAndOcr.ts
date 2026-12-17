@@ -339,7 +339,14 @@ export async function loadFavoriteMeals(): Promise<FavoriteMealItem[]> {
     return Array.isArray(parsed)
       ? parsed.filter(
           (item): item is FavoriteMealItem =>
-            Boolean(item) && typeof item === 'object' && typeof item.name === 'string' && item.name.trim().length > 0
+            Boolean(item) &&
+            typeof item === 'object' &&
+            !Array.isArray(item) &&
+            typeof item.name === 'string' &&
+            item.name.trim().length > 0 &&
+            typeof item.calories === 'number' &&
+            Number.isFinite(item.calories) &&
+            item.calories >= 0
         )
       : [];
   } catch {

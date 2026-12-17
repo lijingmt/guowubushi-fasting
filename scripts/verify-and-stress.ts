@@ -29430,6 +29430,33 @@ async function main() {
     }
   );
 
+  // 615. Storage Deserialization Array/NaN Hardening (Resume Map, Cantongqi Daily Log & Favorite Meals)
+  await runSection(
+    '615. Storage Deserialization Array/NaN Hardening (Resume Map, Cantongqi Daily Log & Favorite Meals)',
+    async () => {
+      const root = process.cwd();
+      const bedSrc = fs.readFileSync(path.join(root, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+      assert.ok(
+        bedSrc.includes('if (parsed && typeof parsed === \'object\' && !Array.isArray(parsed))') &&
+          bedSrc.includes('Number.isFinite(v.positionMs)') &&
+          bedSrc.includes('Number.isFinite(v.durationMs)'),
+        'BedtimeListeningScreen.tsx missing array/NaN guard on resumeMap deserialization'
+      );
+
+      const cqSrc = fs.readFileSync(path.join(root, 'src/screens/CantongqiScreen.tsx'), 'utf8');
+      assert.ok(
+        cqSrc.includes('!Array.isArray(parsed)') && cqSrc.includes('!Array.isArray(rawEntry)'),
+        'CantongqiScreen.tsx missing !Array.isArray guards on daily log deserialization'
+      );
+
+      const ocrSrc = fs.readFileSync(path.join(root, 'src/utils/foodBarcodeAndOcr.ts'), 'utf8');
+      assert.ok(
+        ocrSrc.includes('!Array.isArray(item)') && ocrSrc.includes('Number.isFinite(item.calories)'),
+        'foodBarcodeAndOcr.ts missing array/calories guard in loadFavoriteMeals'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

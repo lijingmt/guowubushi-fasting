@@ -106,10 +106,15 @@ export const CantongqiScreen: React.FC = React.memo(() => {
         return;
       }
       const parsed = JSON.parse(raw);
-      const entry =
-        parsed && typeof parsed === 'object' && Object.prototype.hasOwnProperty.call(parsed, today)
+      const rawEntry =
+        parsed &&
+        typeof parsed === 'object' &&
+        !Array.isArray(parsed) &&
+        Object.prototype.hasOwnProperty.call(parsed, today)
           ? parsed[today]
           : undefined;
+      const entry =
+        rawEntry && typeof rawEntry === 'object' && !Array.isArray(rawEntry) ? rawEntry : undefined;
       setDayLog({
         anchors: Array.isArray(entry?.anchors) ? entry.anchors : [],
         shichens: Array.isArray(entry?.shichens) ? entry.shichens : [],
