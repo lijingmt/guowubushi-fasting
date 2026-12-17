@@ -22613,6 +22613,24 @@ async function main() {
     }
   );
 
+  await runSection(
+    '430. Sprint 338 — Serialized ProEntitlement Write Queue & Usage/TeaTip Merge across IAP Sync, Restore & Purchase',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const iapSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/iap.ts'),
+        'utf8'
+      );
+      assert.ok(
+        iapSrc.includes('function enqueueProStateWrite<T>') &&
+          iapSrc.includes('function mergeLocalUsageFields(') &&
+          iapSrc.includes('await saveProState(optimistic)') &&
+          iapSrc.includes('mergeLocalUsageFields(latest, current)') &&
+          iapSrc.includes('Math.max(latest.teaTipsCount, current.teaTipsCount)')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

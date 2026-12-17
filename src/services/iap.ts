@@ -169,6 +169,45 @@ export async function loadProState(): Promise<ProEntitlementState> {
   }
 }
 
+let pausePassWriteChain: Promise<void> = Promise.resolve();
+
+function enqueueProStateWrite<T>(run: () => Promise<T>): Promise<T> {
+  const task = pausePassWriteChain.then(run, run);
+  pausePassWriteChain = task.then(() => undefined, () => undefined);
+  return task;
+}
+
+function mergeLocalUsageFields(
+  latest: ProEntitlementState,
+  current?: ProEntitlementState
+): ProEntitlementState {
+  if (!current) return latest;
+  const ym = getCurrentYearMonth();
+  const latestCount =
+    latest.pausePassUsageMonth === ym && typeof latest.pausePassMonthlyCount === 'number' && Number.isFinite(latest.pausePassMonthlyCount)
+      ? Math.max(0, Math.floor(latest.pausePassMonthlyCount))
+      : 0;
+  const currentCount =
+    current.pausePassUsageMonth === ym && typeof current.pausePassMonthlyCount === 'number' && Number.isFinite(current.pausePassMonthlyCount)
+      ? Math.max(0, Math.floor(current.pausePassMonthlyCount))
+      : 0;
+  const pausePassUsageMonth =
+    latest.pausePassUsageMonth === ym || current.pausePassUsageMonth === ym
+      ? ym
+      : latest.pausePassUsageMonth ?? current.pausePassUsageMonth;
+  const pausePassMonthlyCount =
+    pausePassUsageMonth === ym
+      ? Math.max(latestCount, currentCount)
+      : latest.pausePassMonthlyCount ?? current.pausePassMonthlyCount;
+  return {
+    ...latest,
+    ...current,
+    pausePassUsageMonth,
+    pausePassMonthlyCount,
+    teaTipsCount: Math.max(latest.teaTipsCount, current.teaTipsCount),
+  };
+}
+
 export async function saveProState(state: ProEntitlementState): Promise<void> {
   try {
     await AsyncStorage.setItem(PRO_STATE_KEY, JSON.stringify(state));
@@ -212,16 +251,20 @@ export async function syncNativeEntitlements(
       const derivedTier = resolveSubscriptionTier(activeIds);
       const tier: SubscriptionTier =
         summary?.tier === 'pro' || summary?.tier === 'lite' ? summary.tier : derivedTier;
-      const next: ProEntitlementState = {
-        ...base,
-        tier,
-        isPro: tier === 'pro',
-        activeProductIds: activeIds,
-        expiresAtMs: safePositiveMs(summary?.expiresAtMs),
-        lastCheckedAt: Date.now(),
-      };
-      await saveProState(next);
-      return next;
+      return await enqueueProStateWrite(async () => {
+        const latest = await loadProState();
+        const mergedBase = mergeLocalUsageFields(latest, current);
+        const next: ProEntitlementState = {
+          ...mergedBase,
+          tier,
+          isPro: tier === 'pro',
+          activeProductIds: activeIds,
+          expiresAtMs: safePositiveMs(summary?.expiresAtMs),
+          lastCheckedAt: Date.now(),
+        };
+        await saveProState(next);
+        return next;
+      });
     } catch {
       return base;
     }
@@ -261,15 +304,20 @@ export async function restoreNativePurchases(
       const derivedTier = resolveSubscriptionTier(activeIds);
       const tier: SubscriptionTier =
         summary?.tier === 'pro' || summary?.tier === 'lite' ? summary.tier : derivedTier;
-      const next: ProEntitlementState = {
-        ...base,
-        tier,
-        isPro: tier === 'pro',
-        activeProductIds: activeIds,
-        expiresAtMs: safePositiveMs(summary?.expiresAtMs),
-        lastCheckedAt: Date.now(),
-      };
-      await saveProState(next);
+      const next = await enqueueProStateWrite(async () => {
+        const latest = await loadProState();
+        const mergedBase = mergeLocalUsageFields(latest, current);
+        const restored: ProEntitlementState = {
+          ...mergedBase,
+          tier,
+          isPro: tier === 'pro',
+          activeProductIds: activeIds,
+          expiresAtMs: safePositiveMs(summary?.expiresAtMs),
+          lastCheckedAt: Date.now(),
+        };
+        await saveProState(restored);
+        return restored;
+      });
       return { state: next, ok: true };
     } catch (err) {
       return {
@@ -327,34 +375,46 @@ export async function purchaseNativeProduct(
 
       const isTeaTip = (TEA_TIP_IDS as readonly string[]).includes(productId);
       if (isTeaTip) {
-        const prevTeaTips =
-          typeof base.teaTipsCount === 'number' && Number.isFinite(base.teaTipsCount) && base.teaTipsCount > 0
-            ? Math.floor(base.teaTipsCount)
-            : 0;
-        const next: ProEntitlementState = {
-          ...base,
-          teaTipsCount: prevTeaTips + 1,
-          lastCheckedAt: Date.now(),
-        };
-        await saveProState(next);
+        const next = await enqueueProStateWrite(async () => {
+          const latest = await loadProState();
+          const prevTeaTips = Math.max(
+            typeof latest.teaTipsCount === 'number' && Number.isFinite(latest.teaTipsCount) && latest.teaTipsCount > 0
+              ? Math.floor(latest.teaTipsCount)
+              : 0,
+            typeof base.teaTipsCount === 'number' && Number.isFinite(base.teaTipsCount) && base.teaTipsCount > 0
+              ? Math.floor(base.teaTipsCount)
+              : 0
+          );
+          const updated: ProEntitlementState = {
+            ...latest,
+            teaTipsCount: prevTeaTips + 1,
+            lastCheckedAt: Date.now(),
+          };
+          await saveProState(updated);
+          return updated;
+        });
         return { result, state: next };
       }
 
-      const nextIds = Array.from(new Set([...base.activeProductIds, productId]));
-      const derivedTier = resolveSubscriptionTier(nextIds);
-      const optimistic: ProEntitlementState = {
-        ...base,
-        tier: derivedTier,
-        isPro: derivedTier === 'pro',
-        activeProductIds: nextIds,
-        expiresAtMs: safePositiveMs(result.expirationDateMs) ?? base.expiresAtMs,
-        lastCheckedAt: Date.now(),
-      };
-      await saveProState(optimistic);
+      const optimistic = await enqueueProStateWrite(async () => {
+        const latest = await loadProState();
+        const nextIds = Array.from(new Set([...latest.activeProductIds, ...base.activeProductIds, productId]));
+        const derivedTier = resolveSubscriptionTier(nextIds);
+        const optimistic: ProEntitlementState = {
+          ...latest,
+          tier: derivedTier,
+          isPro: derivedTier === 'pro',
+          activeProductIds: nextIds,
+          expiresAtMs: safePositiveMs(result.expirationDateMs) ?? latest.expiresAtMs ?? base.expiresAtMs,
+          lastCheckedAt: Date.now(),
+        };
+        await saveProState(optimistic);
+        return optimistic;
+      });
       const refreshed = await syncNativeEntitlements(optimistic, true);
       const finalState = mergeVerifiedPurchaseWithSync(optimistic, refreshed);
       if (finalState !== refreshed) {
-        await saveProState(finalState);
+        await enqueueProStateWrite(() => saveProState(finalState));
       }
       return { result, state: finalState };
     } catch (err) {
@@ -375,12 +435,10 @@ export async function purchaseNativeProduct(
   return job;
 }
 
-let pausePassWriteChain: Promise<void> = Promise.resolve();
-
 export async function incrementMonthlyPausePassUsage(
   current?: ProEntitlementState
 ): Promise<ProEntitlementState> {
-  const run = async (): Promise<ProEntitlementState> => {
+  return enqueueProStateWrite(async () => {
     const stored = await loadProState();
     const ym = getCurrentYearMonth();
     const safeCount = (v: unknown) =>
@@ -403,8 +461,5 @@ export async function incrementMonthlyPausePassUsage(
     };
     await saveProState(next);
     return next;
-  };
-  const task = pausePassWriteChain.then(run, run);
-  pausePassWriteChain = task.then(() => undefined, () => undefined);
-  return task;
+  });
 }
