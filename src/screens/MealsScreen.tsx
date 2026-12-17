@@ -53,6 +53,7 @@ import {
 import type { MealQualityTag, MealRecord } from '../types';
 import { useResponsiveLayout } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
+import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 export const MealsScreen: React.FC = () => {
@@ -102,12 +103,18 @@ export const MealsScreen: React.FC = () => {
   const [scanDraftBarcode, setScanDraftBarcode] = useState('');
   const [scanDraftTags, setScanDraftTags] = useState<MealQualityTag[]>(['whole_food']);
   const [refreshing, setRefreshing] = useState(false);
+  const [todayKey, setTodayKey] = useState(() => getLocalDateString());
   const [lastDeletedMeal, setLastDeletedMeal] = useState<MealRecord | null>(null);
   const undoDeleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const submittingMealRef = useRef(false);
   const scanBusyRef = useRef(false);
   const photoAnalyzeSeqRef = useRef(0);
   const isMountedRef = useRef(true);
+
+  useForegroundInterval(() => {
+    const next = getLocalDateString();
+    setTodayKey((prev) => (prev === next ? prev : next));
+  }, 60000);
 
   useEffect(() => {
     let active = true;
@@ -137,6 +144,8 @@ export const MealsScreen: React.FC = () => {
     void Haptics.selectionAsync().catch(() => {});
     try {
       await refreshStats();
+    } catch {
+      /* ignore transient errors */
     } finally {
       if (isMountedRef.current) {
         setRefreshing(false);
@@ -181,14 +190,16 @@ export const MealsScreen: React.FC = () => {
         notes: restored.notes,
         qualityTags: restored.qualityTags,
       });
+    } catch {
+      /* ignore transient errors */
     } finally {
       submittingMealRef.current = false;
     }
   };
 
   const yesterdayMeals = useMemo(
-    () => buildYesterdayMealsToCopy(mealRecords, getLocalDateString()),
-    [mealRecords]
+    () => buildYesterdayMealsToCopy(mealRecords, todayKey),
+    [mealRecords, todayKey]
   );
 
   const runBarcodeOrLabelScan = async (source: 'camera' | 'library') => {
@@ -277,6 +288,8 @@ export const MealsScreen: React.FC = () => {
           setScanDraftTags(ocrFallback.qualityTags);
         }
       }
+    } catch {
+      /* ignore transient errors */
     } finally {
       scanBusyRef.current = false;
       if (isMountedRef.current) {
@@ -320,6 +333,8 @@ export const MealsScreen: React.FC = () => {
             : txf(language, "No match for {0}. Snap the nutrition facts label to cache locally!", clean)
         );
       }
+    } catch {
+      /* ignore transient errors */
     } finally {
       scanBusyRef.current = false;
       if (isMountedRef.current) {
@@ -358,6 +373,8 @@ export const MealsScreen: React.FC = () => {
       if (!isMountedRef.current || seq !== photoAnalyzeSeqRef.current) return;
       setPhotoAnalysis(analysis);
       applyPhotoAnalysisResult(analysis);
+    } catch {
+      /* ignore transient errors */
     } finally {
       if (isMountedRef.current && seq === photoAnalyzeSeqRef.current) {
         setAnalyzingPhoto(false);
@@ -465,6 +482,8 @@ export const MealsScreen: React.FC = () => {
         notes: isZh ? preset.tipZh : isEs ? preset.tipEs : tx(language, preset.tipEn),
         qualityTags: preset.qualityTags,
       });
+    } catch {
+      /* ignore transient errors */
     } finally {
       submittingMealRef.current = false;
     }
@@ -505,6 +524,7 @@ export const MealsScreen: React.FC = () => {
         notes: mealNotes || undefined,
         qualityTags: tags,
       });
+      if (!isMountedRef.current) return;
 
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setMealName('');
@@ -515,6 +535,8 @@ export const MealsScreen: React.FC = () => {
       setMealNotes('');
       setSelectedTags([]);
       setShowAddModal(false);
+    } catch {
+      /* ignore transient errors */
     } finally {
       submittingMealRef.current = false;
     }
@@ -720,6 +742,8 @@ export const MealsScreen: React.FC = () => {
                   time: new Date().toTimeString().slice(0, 5),
                   qualityTags,
                 });
+              } catch {
+                /* ignore transient errors */
               } finally {
                 submittingMealRef.current = false;
               }
@@ -933,6 +957,8 @@ export const MealsScreen: React.FC = () => {
                         qualityTags: ym.qualityTags,
                       });
                     }
+                  } catch {
+                    /* ignore transient errors */
                   } finally {
                     submittingMealRef.current = false;
                   }
@@ -975,6 +1001,8 @@ export const MealsScreen: React.FC = () => {
                         time: new Date().toTimeString().slice(0, 5),
                         qualityTags: fav.qualityTags,
                       });
+                    } catch {
+                      /* ignore transient errors */
                     } finally {
                       submittingMealRef.current = false;
                     }
@@ -1776,8 +1804,11 @@ export const MealsScreen: React.FC = () => {
                         time: new Date().toTimeString().slice(0, 5),
                         qualityTags: scanDraftTags,
                       });
+                      if (!isMountedRef.current) return;
                       setShowBarcodeModal(false);
                       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                    } catch {
+                      /* ignore transient errors */
                     } finally {
                       submittingMealRef.current = false;
                     }

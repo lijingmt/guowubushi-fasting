@@ -15230,6 +15230,34 @@ async function main() {
     );
   });
 
+  await runSection('283. Sprint 191 — MealsScreen Full Rejection-Safety & Midnight Rollover + HungerRescueModal Mount/Catch/Clamped Progress', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const mealsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MealsScreen.tsx'), 'utf8');
+    const mealsCatchCount = (
+      mealsSrc.match(/\}\s*catch\s*\{\s*\/\* ignore transient errors \*\/\s*\}\s*finally\s*\{/g) || []
+    ).length;
+    assert.ok(
+      mealsSrc.includes('useForegroundInterval') &&
+        mealsSrc.includes('buildYesterdayMealsToCopy(mealRecords, todayKey)') &&
+        /handleAddMeal[\s\S]*if\s*\(!isMountedRef\.current\) return;/.test(mealsSrc) &&
+        /saveLocalBarcodeEntry[\s\S]*if\s*\(!isMountedRef\.current\)\s*return;\s*setShowBarcodeModal\(false\)/.test(
+          mealsSrc
+        ) &&
+        mealsCatchCount >= 11,
+      `MealsScreen.tsx missing todayKey rollover, isMountedRef guard, or >=11 catch/finally guards (${mealsCatchCount})`
+    );
+
+    const hungerSrc = fs.readFileSync(path.join(repoRoot, 'src/components/HungerRescueModal.tsx'), 'utf8');
+    assert.ok(
+      /handleDrinkWater[\s\S]*if\s*\(isMountedRef\.current\)\s*setWaterAdded\(true\)[\s\S]*catch\s*\{[\s\S]*handleOvercameCraving[\s\S]*if\s*\(!isMountedRef\.current\)\s*return;[\s\S]*catch\s*\{/.test(
+        hungerSrc
+      ) &&
+        hungerSrc.includes('activeTotalSeconds > 0 && Number.isFinite(secondsLeft)'),
+      'HungerRescueModal.tsx missing mount/catch guards on handleDrinkWater/handleOvercameCraving or clamped progress'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

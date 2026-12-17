@@ -273,7 +273,9 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     try {
       await addWater(250);
-      setWaterAdded(true);
+      if (isMountedRef.current) setWaterAdded(true);
+    } catch {
+      /* ignore storage errors */
     } finally {
       drinkingWaterRef.current = false;
     }
@@ -296,6 +298,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
         await addPractice('meditation', Math.max(2, elapsedMin), 'single_leg');
       }
       await stopAllAudio();
+      if (!isMountedRef.current) return;
       onClose();
       Alert.alert(
         isHant ? '🪷 化餓為禪 · 成功渡過飢餓波' : isZh ? '🪷 化饿为禅 · 成功渡过饥饿波' : isEs ? '🪷 ¡Antojo Superado!' : tx(language, "Craving Alchemized!"),
@@ -307,6 +310,8 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
           ? `¡Pasaste otra ola de hambre! Total superadas: ${nextCount}.`
           : txf(language, "Another hunger wave passed! Total rescues: {0}. Logged to your 12-Shichen Craving Tide.", nextCount)
       );
+    } catch {
+      /* ignore storage errors */
     } finally {
       completingRef.current = false;
     }
@@ -314,7 +319,10 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
 
   const mins = Math.floor(secondsLeft / 60);
   const secs = secondsLeft % 60;
-  const progress = 1 - secondsLeft / activeTotalSeconds;
+  const progress =
+    activeTotalSeconds > 0 && Number.isFinite(secondsLeft)
+      ? Math.max(0, Math.min(1, 1 - secondsLeft / activeTotalSeconds))
+      : 0;
   const size = rs(164);
   const strokeWidth = rs(9);
   const radius = (size - strokeWidth) / 2;
