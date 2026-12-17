@@ -32430,6 +32430,87 @@ async function main() {
     }
   );
 
+  // ── 669. Shichen Notification Organ Localization Fix, 15-Language Gain Headline & Language-Switch Re-Sync ──
+  await runSection(
+    '669. Shichen Notification Organ Localization Fix, 15-Language Gain Headline & Language-Switch Re-Sync',
+    async () => {
+      const {
+        buildShichenNotificationPayloads,
+        buildShichenNavigationPlan,
+        SHICHEN_TODO_SLOTS,
+      } = require('../src/utils/shichenNavigator');
+
+      for (const lang of ['ja', 'ko', 'fr', 'de', 'pt', 'it', 'ru', 'ar', 'hi', 'th', 'vi']) {
+        const payloads = buildShichenNotificationPayloads('office', lang);
+        assert.equal(payloads.length, SHICHEN_TODO_SLOTS.length);
+        for (let idx = 0; idx < SHICHEN_TODO_SLOTS.length; idx++) {
+          assert.ok(
+            !payloads[idx].title.includes(SHICHEN_TODO_SLOTS[idx].organEn),
+            `${lang} Shichen slot ${SHICHEN_TODO_SLOTS[idx].id} leaked English organ: ${payloads[idx].title}`
+          );
+        }
+      }
+
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ];
+      for (const loc of locales) {
+        const plan = buildShichenNavigationPlan({
+          mode: 'office',
+          statuses: { mao_chen: 'done', wu_noon: 'missed' },
+          nowHour: 15,
+          language: loc,
+        });
+        assert.ok(plan.benefitSummary.headline.trim().length > 0, `${loc} Shichen headline empty`);
+        if (loc !== 'en') {
+          assert.ok(
+            !plan.benefitSummary.headline.includes("Today's Gain"),
+            `${loc} Shichen gain headline leaked English: ${plan.benefitSummary.headline}`
+          );
+        }
+      }
+
+      const inHeadline = buildShichenNavigationPlan({
+        mode: 'office',
+        statuses: { mao_chen: 'done', wu_noon: 'missed' },
+        nowHour: 15,
+        language: 'in-ID',
+      }).benefitSummary.headline;
+      const idHeadline = buildShichenNavigationPlan({
+        mode: 'office',
+        statuses: { mao_chen: 'done', wu_noon: 'missed' },
+        nowHour: 15,
+        language: 'id',
+      }).benefitSummary.headline;
+      assert.strictEqual(inHeadline, idHeadline, 'in-ID alias must match id Shichen headline');
+
+      const cardSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/components/ShichenNavigatorCard.tsx'),
+        'utf8'
+      );
+      assert.ok(cardSrc.includes('lastSyncedNotifLangRef'), 'ShichenNavigatorCard missing lastSyncedNotifLangRef');
+      assert.ok(
+        /if \(lastSyncedNotifLangRef\.current !== language\)[\s\S]{0,220}syncShichenTodoNotifications/.test(cardSrc),
+        'ShichenNavigatorCard must re-sync Shichen reminders on language change'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

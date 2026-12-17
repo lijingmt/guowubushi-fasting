@@ -347,6 +347,48 @@ function toZhHantShichenText(input: string): string {
   return input.replace(/[^\u0000-\u00ff]/g, (ch) => SHICHEN_HANT_CHAR_MAP[ch] ?? ch);
 }
 
+function formatCompletedGainHeadline(
+  language: Language,
+  completedCount: number,
+  totalCount: number,
+  calmMinutesEarned: number,
+  hasRerouted: boolean
+): string {
+  const norm = typeof language === 'string' ? language.trim().toLowerCase().replace(/_/g, '-') : '';
+  const isHant =
+    !norm.startsWith('zh-hans') &&
+    (norm === 'zh-hant' ||
+      norm.startsWith('zh-hant-') ||
+      norm.startsWith('zh-tw') ||
+      norm.startsWith('zh-hk') ||
+      norm.startsWith('zh-mo'));
+  const zhText = `✨ 今日已获益：完成 ${completedCount}/${totalCount} 项 · 静心 +${calmMinutesEarned} 分钟${hasRerouted ? ' · 已自动重算路线' : ''}`;
+  if (isHant) return toZhHantShichenText(zhText);
+  if (norm === 'zh' || norm.startsWith('zh-')) return zhText;
+
+  const base = norm.split('-')[0];
+  const langKey = base === 'in' ? 'id' : base;
+  const table: Record<string, string> = {
+    es: `✨ Logro Hoy: ${completedCount}/${totalCount} · +${calmMinutesEarned}m calma${hasRerouted ? ' · Ajustado' : ''}`,
+    ja: `✨ 本日の成果：${completedCount}/${totalCount} 達成・静心 +${calmMinutesEarned}分${hasRerouted ? '・ルート調整済' : ''}`,
+    ko: `✨ 오늘의 성취: ${completedCount}/${totalCount} 완료 · 정심 +${calmMinutesEarned}분${hasRerouted ? ' · 경로 재조정' : ''}`,
+    fr: `✨ Progrès du jour : ${completedCount}/${totalCount} · +${calmMinutesEarned} min de calme${hasRerouted ? ' · Réajusté' : ''}`,
+    de: `✨ Heutiger Erfolg: ${completedCount}/${totalCount} · +${calmMinutesEarned} Min. Ruhe${hasRerouted ? ' · Angepasst' : ''}`,
+    pt: `✨ Ganho de Hoje: ${completedCount}/${totalCount} · +${calmMinutesEarned}m de calma${hasRerouted ? ' · Reajustado' : ''}`,
+    it: `✨ Risultato di oggi: ${completedCount}/${totalCount} · +${calmMinutesEarned}m calma${hasRerouted ? ' · Adattato' : ''}`,
+    ru: `✨ Успехи дня: ${completedCount}/${totalCount} · +${calmMinutesEarned} мин покоя${hasRerouted ? ' · Маршрут обновлён' : ''}`,
+    ar: `✨ إنجاز اليوم: ${completedCount}/${totalCount} · +${calmMinutesEarned} د سكون${hasRerouted ? ' · تم التعديل' : ''}`,
+    hi: `✨ आज की उपलब्धि: ${completedCount}/${totalCount} पूर्ण · +${calmMinutesEarned} मि शांत मन${hasRerouted ? ' · मार्ग समायोजित' : ''}`,
+    th: `✨ ผลลัพธ์วันนี้: สำเร็จ ${completedCount}/${totalCount} · สงบใจ +${calmMinutesEarned} นาที${hasRerouted ? ' · ปรับเส้นทางแล้ว' : ''}`,
+    vi: `✨ Thành quả hôm nay: ${completedCount}/${totalCount} · Tĩnh tâm +${calmMinutesEarned} phút${hasRerouted ? ' · Đã điều chỉnh lộ trình' : ''}`,
+    id: `✨ Pencapaian Hari Ini: ${completedCount}/${totalCount} selesai · +${calmMinutesEarned}m tenang${hasRerouted ? ' · Disesuaikan' : ''}`,
+  };
+  return (
+    table[langKey] ??
+    `✨ Today's Gain: ${completedCount}/${totalCount} done · +${calmMinutesEarned}m calm${hasRerouted ? ' · Rerouted' : ''}`
+  );
+}
+
 function pickLang(language: Language, zh: string, en: string, es: string): string {
   const raw = typeof language === 'string' ? language.trim() : '';
   const lower = raw.toLowerCase().replace(/_/g, '-');
@@ -543,11 +585,12 @@ export function buildShichenNavigationPlan(
 
   const headline =
     completedCount > 0
-      ? pickLang(
+      ? formatCompletedGainHeadline(
           safeLang,
-          `✨ 今日已获益：完成 ${completedCount}/${items.length} 项 · 静心 +${calmMinutesEarned} 分钟${reroutedCount > 0 ? ' · 已自动重算路线' : ''}`,
-          `✨ Today's Gain: ${completedCount}/${items.length} done · +${calmMinutesEarned}m calm${reroutedCount > 0 ? ' · Rerouted' : ''}`,
-          `✨ Logro Hoy: ${completedCount}/${items.length} · +${calmMinutesEarned}m calma${reroutedCount > 0 ? ' · Ajustado' : ''}`
+          completedCount,
+          items.length,
+          calmMinutesEarned,
+          reroutedCount > 0
         )
       : pickLang(
           safeLang,
@@ -585,16 +628,13 @@ export function buildShichenNotificationPayloads(
   const safeLang = (language || 'zh') as Language;
   return SHICHEN_TODO_SLOTS.map((slot) => {
     const cfg = safeMode === 'office' ? slot.office : slot.leisure;
+    const organ = pickLang(safeLang, slot.organZh, slot.organEn, slot.organEs);
+    const title = pickLang(safeLang, cfg.titleZh, cfg.titleEn, cfg.titleEs);
     return {
       id: slot.id,
       hour: slot.notifyHour,
       minute: slot.notifyMinute,
-      title: pickLang(
-        safeLang,
-        `🧭 ${slot.organZh} · ${cfg.titleZh}`,
-        `🧭 ${slot.organEn} · ${cfg.titleEn}`,
-        `🧭 ${slot.organEs} · ${cfg.titleEs}`
-      ),
+      title: `🧭 ${organ} · ${title}`,
       body: pickLang(safeLang, cfg.subtitleZh, cfg.subtitleEn, cfg.subtitleEs),
     };
   });

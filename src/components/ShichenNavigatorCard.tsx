@@ -56,7 +56,24 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = React.m
   );
   const [showAllSlots, setShowAllSlots] = useState(false);
   const togglingReminderRef = useRef(false);
+  const lastSyncedNotifLangRef = useRef<string | null>(null);
   const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    if (!notifEnabled) {
+      lastSyncedNotifLangRef.current = null;
+      return;
+    }
+    if (lastSyncedNotifLangRef.current === null) {
+      lastSyncedNotifLangRef.current = language;
+      return;
+    }
+    if (lastSyncedNotifLangRef.current !== language) {
+      lastSyncedNotifLangRef.current = language;
+      const payloads = buildShichenNotificationPayloads(mode, language);
+      void syncShichenTodoNotifications(payloads, true, false, language).catch(() => {});
+    }
+  }, [notifEnabled, language, mode]);
 
   useEffect(() => {
     isMountedRef.current = true;
