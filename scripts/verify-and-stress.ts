@@ -38,6 +38,7 @@ import {
   CALLSIGN_PREFIX_ZH,
   CALLSIGN_SUFFIX_ZH,
   buildLeaderboardDisplayRows,
+  getAdjacentPractitionerPrefetchIds,
   getAvatarVisual,
   getDeterministicCallsign,
   getUserShortTag,
@@ -7575,6 +7576,85 @@ async function main() {
       assert.ok(!/\$\{hrs\}h \$\{mins\}m|\$\{hours\}h \$\{minutes\}m/.test(src), `${rel} still hardcodes English h/m template`);
       if (src.includes('accessibilityRole="tab"')) {
         assert.ok(src.includes('accessibilityRole="tablist"'), `${rel} uses accessibilityRole="tab" without accessibilityRole="tablist"`);
+      }
+    }
+  });
+
+  await runSection('122. PractitionerCardModal Adjacent Paging & Neighbor Curve Prefetch', () => {
+    const sampleEntries = Array.from({ length: 100 }, (_, i) => ({
+      userId: `u_${i}`,
+      nickname: `Practitioner_${i}`,
+      lastUpdate: Date.now(),
+      currentStreak: 100 - i,
+      fastingDaysThisWeek: 5,
+      meditationMinutesThisWeek: 120,
+      fastingDaysThisMonth: 20,
+      meditationMinutesThisMonth: 500,
+      meditationDaysThisMonth: 18,
+      fastingDaysThisYear: 200 - i,
+      meditationMinutesThisYear: 5000 - i * 10,
+      meditationDaysThisYear: 150,
+      sessionCountThisWeek: 5,
+    }));
+    const rows = buildLeaderboardDisplayRows(sampleEntries, 'en');
+
+    assert.deepEqual(
+      getAdjacentPractitionerPrefetchIds(rows, 0, 'u_me', {}, {}),
+      ['u_1']
+    );
+    assert.deepEqual(
+      getAdjacentPractitionerPrefetchIds(rows, 5, 'u_me', {}, {}),
+      ['u_4', 'u_6']
+    );
+    assert.deepEqual(
+      getAdjacentPractitionerPrefetchIds(rows, 99, 'u_me', {}, {}),
+      ['u_98']
+    );
+    assert.deepEqual(
+      getAdjacentPractitionerPrefetchIds(rows, -1, 'u_me', {}, {}),
+      []
+    );
+    assert.deepEqual(
+      getAdjacentPractitionerPrefetchIds(
+        rows,
+        5,
+        'u_4',
+        { u_6: { userId: 'u_6' } },
+        {}
+      ),
+      []
+    );
+    assert.deepEqual(
+      getAdjacentPractitionerPrefetchIds(rows, 5, 'u_me', {}, { u_6: true }),
+      ['u_4']
+    );
+
+    const t0 = performance.now();
+    let count = 0;
+    for (let i = 0; i < 5000; i++) {
+      count += getAdjacentPractitionerPrefetchIds(rows, i % 100, 'u_0', {}, {}).length;
+    }
+    const elapsedMs = performance.now() - t0;
+    assert.ok(count > 0 && elapsedMs < 20, `getAdjacentPractitionerPrefetchIds 5k calls took ${elapsedMs.toFixed(2)}ms`);
+
+    const rootDir = path.resolve(__dirname, '..');
+    const modalSrc = fs.readFileSync(path.join(rootDir, 'src/components/PractitionerCardModal.tsx'), 'utf8');
+    assert.ok(modalSrc.includes('onPrev') && modalSrc.includes('onNext') && modalSrc.includes('positionLabel'), 'PractitionerCardModal missing paging props');
+    assert.ok(modalSrc.includes('pagerPill'), 'PractitionerCardModal missing pagerPill UI');
+
+    const lbSrc = fs.readFileSync(path.join(rootDir, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+    assert.ok(lbSrc.includes('getAdjacentPractitionerPrefetchIds'), 'LeaderboardScreen missing neighbor prefetch helper');
+    assert.ok(lbSrc.includes('handleStepPractitionerCard'), 'LeaderboardScreen missing handleStepPractitionerCard');
+
+    const phrasebook = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/i18n/uiPhrasebook.json'), 'utf8'));
+    const cjkRe = /[\u4e00-\u9fff]/;
+    for (const key of ['Previous practitioner', 'Next practitioner']) {
+      for (const [lang, dict] of Object.entries(phrasebook)) {
+        const val = (dict as Record<string, string>)[key];
+        assert.ok(typeof val === 'string' && val.trim().length > 0, `Missing ${key} in ${lang}`);
+        if (lang !== 'ja') {
+          assert.ok(!cjkRe.test(val), `Unexpected CJK character in ${key} for ${lang}: ${val}`);
+        }
       }
     }
   });

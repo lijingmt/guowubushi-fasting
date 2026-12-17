@@ -22,6 +22,7 @@ import { calculatePeriodStats } from '../utils/leaderboardStats';
 import { tx, txf } from '../i18n/uiPhrasebook';
 import {
   buildLeaderboardDisplayRows,
+  getAdjacentPractitionerPrefetchIds,
   getAvatarVisual,
   isPlaceholderNickname,
   resolvePractitionerName,
@@ -411,6 +412,30 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
     setNicknameModalVisible(true);
   }, [social.nickname]);
 
+  const prefetchNeighborCurves = useCallback(
+    (index: number) => {
+      const neighborIds = getAdjacentPractitionerPrefetchIds(
+        filteredRows,
+        index,
+        social.userId,
+        social.friendStatsMap,
+        social.statsNotFoundMap,
+      );
+      for (const uid of neighborIds) {
+        social.getFriendStats(uid);
+      }
+    },
+    [filteredRows, social]
+  );
+
+  const selectedCardIndex = useMemo(
+    () =>
+      selectedRow
+        ? filteredRows.findIndex((r) => r.entry.userId === selectedRow.entry.userId)
+        : -1,
+    [selectedRow, filteredRows]
+  );
+
   const handleOpenPractitionerCard = useCallback(
     (row: LeaderboardDisplayRow) => {
       Haptics.selectionAsync();
@@ -419,8 +444,33 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       if (row.entry.userId && row.entry.userId !== social.userId) {
         social.getFriendStats(row.entry.userId);
       }
+      const idx = filteredRows.findIndex((r) => r.entry.userId === row.entry.userId);
+      if (idx >= 0) {
+        prefetchNeighborCurves(idx);
+      }
     },
-    [social]
+    [filteredRows, prefetchNeighborCurves, social]
+  );
+
+  const handleStepPractitionerCard = useCallback(
+    (delta: -1 | 1) => {
+      if (selectedCardIndex < 0) return;
+      const nextIdx = selectedCardIndex + delta;
+      if (nextIdx < 0 || nextIdx >= filteredRows.length) return;
+      const nextRow = filteredRows[nextIdx];
+      setSelectedRow(nextRow);
+      const nextUid = nextRow.entry.userId;
+      if (
+        nextUid &&
+        nextUid !== social.userId &&
+        !social.friendStatsMap[nextUid] &&
+        !social.statsNotFoundMap[nextUid]
+      ) {
+        social.getFriendStats(nextUid);
+      }
+      prefetchNeighborCurves(nextIdx);
+    },
+    [filteredRows, prefetchNeighborCurves, selectedCardIndex, social]
   );
 
   const handleEditNicknameFromCard = useCallback(() => {
@@ -953,6 +1003,13 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         row={selectedRow}
         initialMetric={category === 'fasting' ? 'fasting' : 'meditation'}
         isFriend={Boolean(selectedRow && friendIdSet.has(selectedRow.entry.userId))}
+        hasPrev={selectedCardIndex > 0}
+        hasNext={selectedCardIndex >= 0 && selectedCardIndex < filteredRows.length - 1}
+        positionLabel={
+          selectedCardIndex >= 0 ? `${selectedCardIndex + 1}/${filteredRows.length}` : undefined
+        }
+        onPrev={() => handleStepPractitionerCard(-1)}
+        onNext={() => handleStepPractitionerCard(1)}
         onClose={() => setPractitionerCardVisible(false)}
         onEditMyNickname={handleEditNicknameFromCard}
         onOpenFriendDetail={(uid, displayName) => {

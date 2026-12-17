@@ -35,6 +35,11 @@ interface PractitionerCardModalProps {
   row: LeaderboardDisplayRow | null;
   initialMetric?: PracticeCurveMetric;
   isFriend: boolean;
+  hasPrev?: boolean;
+  hasNext?: boolean;
+  positionLabel?: string;
+  onPrev?: () => void;
+  onNext?: () => void;
   onClose: () => void;
   onEditMyNickname?: () => void;
   onOpenFriendDetail?: (userId: string, displayName: string) => void;
@@ -47,6 +52,11 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
   row,
   initialMetric = 'meditation',
   isFriend,
+  hasPrev = false,
+  hasNext = false,
+  positionLabel,
+  onPrev,
+  onNext,
   onClose,
   onEditMyNickname,
   onOpenFriendDetail,
@@ -163,6 +173,8 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
       editNickname: isHant ? '✏️ 修改道號 / 暱稱' : isZh ? '✏️ 修改道号 / 昵称' : tx(language, 'Edit Nickname'),
       shareCard: isHant ? '分享名片' : isZh ? '分享名片' : tx(language, 'Share Card'),
       close: isZh ? '关闭' : tx(language, 'Close'),
+      prevPractitioner: isHant ? '上一位修行人' : isZh ? '上一位修行人' : tx(language, 'Previous practitioner'),
+      nextPractitioner: isHant ? '下一位修行人' : isZh ? '下一位修行人' : tx(language, 'Next practitioner'),
     }),
     [isZh, isHant, language]
   );
@@ -269,10 +281,69 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
         >
           {/* Top bar */}
           <View style={styles.topBar}>
-            <Text style={[styles.topLabel, { color: colors.textSecondary }]}>
+            <Text style={[styles.topLabel, { color: colors.textSecondary }]} numberOfLines={1}>
               🪷 {labels.cardHeader}
             </Text>
             <View style={styles.topActions}>
+              {Boolean(onPrev || onNext) && (hasPrev || hasNext) && (
+                <View
+                  style={[
+                    styles.pagerPill,
+                    {
+                      backgroundColor: colors.backgroundSecondary,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={labels.prevPractitioner}
+                    accessibilityState={{ disabled: !hasPrev }}
+                    disabled={!hasPrev}
+                    hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      onPrev?.();
+                    }}
+                    style={styles.pagerBtn}
+                  >
+                    <Text
+                      style={[
+                        styles.pagerBtnText,
+                        { color: colors.text, opacity: hasPrev ? 1 : 0.3 },
+                      ]}
+                    >
+                      ‹
+                    </Text>
+                  </TouchableOpacity>
+                  {positionLabel ? (
+                    <Text style={[styles.pagerPos, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {positionLabel}
+                    </Text>
+                  ) : null}
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={labels.nextPractitioner}
+                    accessibilityState={{ disabled: !hasNext }}
+                    disabled={!hasNext}
+                    hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      onNext?.();
+                    }}
+                    style={styles.pagerBtn}
+                  >
+                    <Text
+                      style={[
+                        styles.pagerBtnText,
+                        { color: colors.text, opacity: hasNext ? 1 : 0.3 },
+                      ]}
+                    >
+                      ›
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={labels.shareCard}
@@ -517,12 +588,39 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: rs(8),
     marginBottom: vs(10),
   },
   topActions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: rs(8),
+    flexShrink: 0,
+  },
+  pagerPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: rs(14),
+    borderWidth: 1,
+    paddingHorizontal: rs(4),
+    height: rs(28),
+  },
+  pagerBtn: {
+    width: rs(22),
+    height: rs(26),
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  pagerBtnText: {
+    fontSize: fs(16),
+    fontWeight: '700',
+    lineHeight: fs(18),
+  },
+  pagerPos: {
+    fontSize: fs(10.5),
+    fontWeight: '700',
+    paddingHorizontal: rs(2),
+    fontVariant: ['tabular-nums'],
   },
   topIconBtn: {
     width: rs(28),
@@ -539,6 +637,7 @@ const styles = StyleSheet.create({
     fontSize: fs(12.5),
     fontWeight: '700',
     letterSpacing: 0.3,
+    flexShrink: 1,
   },
   closeBtn: {
     width: rs(28),

@@ -238,3 +238,27 @@ export function buildLeaderboardDisplayRows(
     };
   });
 }
+
+/**
+ * Returns up to 2 adjacent practitioner IDs (previous and next) that have not yet
+ * had their SharedStats loaded or marked missing, excluding the current user.
+ */
+export function getAdjacentPractitionerPrefetchIds(
+  rows: readonly LeaderboardDisplayRow[],
+  currentIndex: number,
+  selfUserId: string | null | undefined,
+  loadedMap: Record<string, unknown>,
+  notFoundMap: Record<string, boolean>,
+): string[] {
+  if (currentIndex < 0 || currentIndex >= rows.length) return [];
+  const candidates = [currentIndex - 1, currentIndex + 1];
+  const ids: string[] = [];
+  for (const idx of candidates) {
+    if (idx < 0 || idx >= rows.length) continue;
+    const uid = rows[idx]?.entry?.userId;
+    if (!uid || uid === selfUserId) continue;
+    if (loadedMap[uid] || notFoundMap[uid]) continue;
+    if (!ids.includes(uid)) ids.push(uid);
+  }
+  return ids;
+}
