@@ -614,7 +614,7 @@ export const MeditationScreen = () => {
         }
       });
     } catch (error) {
-      console.error('Error playing bell sound:', error);
+      if (__DEV__) console.error('Error playing bell sound:', error);
     }
   };
 
@@ -667,7 +667,7 @@ export const MeditationScreen = () => {
       }, (count - 1) * 520 + 1150);
       stageCueTimeoutsRef.current.push(unloadTid);
     } catch (error) {
-      console.error('Error playing wooden fish sound:', error);
+      if (__DEV__) console.error('Error playing wooden fish sound:', error);
     }
   };
 
@@ -989,7 +989,7 @@ export const MeditationScreen = () => {
         secondaryAudioRef.current = layerB;
       }
     } catch (error) {
-      console.error('Error playing background sound:', error);
+      if (__DEV__) console.error('Error playing background sound:', error);
     }
   };
 
@@ -1011,7 +1011,9 @@ export const MeditationScreen = () => {
       allowsRecordingIOS: false,
       playsInSilentModeIOS: true,
       staysActiveInBackground: true,
-    }).catch(console.error);
+    }).catch((err) => {
+      if (__DEV__) console.error(err);
+    });
 
     loadSettings();
     void loadMeditationPresets()
@@ -1318,7 +1320,7 @@ export const MeditationScreen = () => {
         }
       }
     } catch (error) {
-      console.error('Error loading meditation settings:', error);
+      if (__DEV__) console.error('Error loading meditation settings:', error);
     }
   };
 
@@ -1362,7 +1364,7 @@ export const MeditationScreen = () => {
     try {
       await AsyncStorage.setItem(MEDITATION_DURATION_KEY, duration.toString());
     } catch (error) {
-      console.error('Error saving meditation settings:', error);
+      if (__DEV__) console.error('Error saving meditation settings:', error);
     }
   };
 

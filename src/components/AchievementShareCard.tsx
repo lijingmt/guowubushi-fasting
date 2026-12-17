@@ -124,7 +124,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
         dialogTitle: isZh ? '分享成就' : isEs ? 'Compartir logro' : tx(language, "Share Achievement"),
       });
     } catch (error) {
-      console.error('Error sharing achievement:', error);
+      if (__DEV__) console.error('Error sharing achievement:', error);
       if (!mountedRef.current) return;
       const fallbackUrl =
         Platform.OS === 'ios'

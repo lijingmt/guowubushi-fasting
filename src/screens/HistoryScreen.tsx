@@ -34,6 +34,7 @@ export const HistoryScreen: React.FC = () => {
   const [editEndMs, setEditEndMs] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const savingEditRef = useRef(false);
+  const refreshingRef = useRef(false);
   const isMountedRef = useRef(true);
 
   useEffect(() => {
@@ -44,6 +45,8 @@ export const HistoryScreen: React.FC = () => {
   }, []);
 
   const handleRefresh = async () => {
+    if (refreshingRef.current) return;
+    refreshingRef.current = true;
     setRefreshing(true);
     void Haptics.selectionAsync().catch(() => {});
     try {
@@ -51,6 +54,7 @@ export const HistoryScreen: React.FC = () => {
     } catch {
       /* ignore transient refresh errors */
     } finally {
+      refreshingRef.current = false;
       if (isMountedRef.current) {
         setRefreshing(false);
       }

@@ -18224,6 +18224,62 @@ async function main() {
     }
   );
 
+  await runSection(
+    '338. Sprint 246 — Global Zero Unguarded console.error Across src/screens & src/components + 100% Async Pull-to-Refresh Re-entrancy Locks',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const unguardedErrors: string[] = [];
+      const scanUiDir = (relDir: string) => {
+        const dirPath = path.join(repoRoot, relDir);
+        for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+          const full = path.join(dirPath, entry.name);
+          if (entry.isDirectory()) {
+            scanUiDir(path.join(relDir, entry.name));
+          } else if (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) {
+            const lines = fs.readFileSync(full, 'utf8').split('\n');
+            for (let i = 0; i < lines.length; i += 1) {
+              if (!lines[i].includes('console.error')) continue;
+              if (lines[i].includes('__DEV__')) continue;
+              let prevIdx = i - 1;
+              while (prevIdx >= 0 && lines[prevIdx].trim() === '') prevIdx -= 1;
+              if (prevIdx >= 0 && lines[prevIdx].includes('if (__DEV__)')) continue;
+              unguardedErrors.push(`${path.relative(repoRoot, full)}:${i + 1}`);
+            }
+          }
+        }
+      };
+      scanUiDir('src/screens');
+      scanUiDir('src/components');
+      assert.deepStrictEqual(unguardedErrors, []);
+
+      for (const rel of [
+        'src/screens/HomeScreen.tsx',
+        'src/screens/StatsScreen.tsx',
+        'src/screens/FastingScreen.tsx',
+        'src/screens/MealsScreen.tsx',
+        'src/screens/RetentionScreen.tsx',
+        'src/screens/HistoryScreen.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+        assert.ok(
+          src.includes('refreshingRef') && src.includes('if (refreshingRef.current) return;'),
+          `${rel} missing pull-to-refresh re-entrancy lock`
+        );
+      }
+
+      const retSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/RetentionScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        retSrc.includes("await recordShareAction('daily').catch(() => {});") &&
+          retSrc.includes("await recordShareAction('weekly').catch(() => {});"),
+        'RetentionScreen missing rejection guards on recordShareAction'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

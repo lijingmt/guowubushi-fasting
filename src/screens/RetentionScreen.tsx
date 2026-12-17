@@ -68,6 +68,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
   const pendingTasks = dailyTasks.filter((task) => !task.completed);
   const [refreshing, setRefreshing] = React.useState(false);
   const busyRef = React.useRef(false);
+  const refreshingRef = React.useRef(false);
   const isMountedRef = React.useRef(true);
 
   React.useEffect(() => {
@@ -78,6 +79,8 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
   }, []);
 
   const handleRefresh = async () => {
+    if (refreshingRef.current) return;
+    refreshingRef.current = true;
     setRefreshing(true);
     void Haptics.selectionAsync().catch(() => {});
     try {
@@ -85,6 +88,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
     } catch {
       /* ignore transient errors */
     } finally {
+      refreshingRef.current = false;
       if (isMountedRef.current) {
         setRefreshing(false);
       }
@@ -156,7 +160,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
             : txf(language, 'I earned {0} stars today and kept a {1}-day fasting streak.', dailyRating.stars, stats.currentStreak),
         });
         if (res.action !== Share.dismissedAction) {
-          await recordShareAction('daily');
+          await recordShareAction('daily').catch(() => {});
         }
       } catch {
         // user dismissed share sheet
@@ -192,7 +196,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
     try {
       const res = await Share.share({ message });
       if (res.action !== Share.dismissedAction) {
-        await recordShareAction('weekly');
+        await recordShareAction('weekly').catch(() => {});
       }
     } catch {
       // user dismissed share sheet

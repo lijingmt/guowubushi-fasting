@@ -199,7 +199,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
         dialogTitle: copy.shareDialogTitle,
       });
     } catch (error) {
-      console.error('Error sharing meditation card:', error);
+      if (__DEV__) console.error('Error sharing meditation card:', error);
       if (!mountedRef.current) return;
       const fallbackText = isZh
         ? (isHant
