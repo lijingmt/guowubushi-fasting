@@ -33622,17 +33622,31 @@ export const CLASSICS_950_CATALOG: readonly ClassicCatalogEntry[] = [
 ] as const;
 
 export function getClassicCloudUrl(itemOrFilename: Pick<ClassicCatalogEntry, 'filename' | 'releaseTag'> | string): string {
+  const isSafeFile = (clean: string): boolean =>
+    Boolean(clean) &&
+    !clean.includes('..') &&
+    !clean.includes('/') &&
+    !clean.includes('\\') &&
+    !/[\r\n\0?#]/.test(clean);
+  const sanitizeTag = (rawTag: unknown): string => {
+    const t = typeof rawTag === 'string' && rawTag.trim() ? rawTag.trim() : 'classics-audio-950-stereo';
+    return /^[a-zA-Z0-9._-]{1,64}$/.test(t) && !t.includes('..') ? t : '';
+  };
+
   if (typeof itemOrFilename === 'string') {
     const clean = itemOrFilename.trim();
-    if (!clean) return '';
+    if (!isSafeFile(clean)) return '';
     const found = CLASSICS_950_CATALOG.find((c) => c.filename === clean);
-    const tag = found?.releaseTag || 'classics-audio-950-stereo';
+    const tag = sanitizeTag(found?.releaseTag);
+    if (!tag) return '';
     return `${GITHUB_RELEASES_DOWNLOAD_ROOT}/${tag}/${encodeURIComponent(clean)}`;
   }
-  if (!itemOrFilename || typeof itemOrFilename.filename !== 'string' || !itemOrFilename.filename.trim()) {
+  if (!itemOrFilename || typeof itemOrFilename.filename !== 'string') {
     return '';
   }
   const clean = itemOrFilename.filename.trim();
-  const tag = itemOrFilename.releaseTag || 'classics-audio-950-stereo';
+  if (!isSafeFile(clean)) return '';
+  const tag = sanitizeTag(itemOrFilename.releaseTag);
+  if (!tag) return '';
   return `${GITHUB_RELEASES_DOWNLOAD_ROOT}/${tag}/${encodeURIComponent(clean)}`;
 }

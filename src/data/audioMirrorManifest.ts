@@ -234,7 +234,15 @@ export function buildResilientAudioUrls(
 ): string[] {
   if (!filename || typeof filename !== 'string') return [];
   const clean = filename.trim();
-  if (!clean) return [];
+  if (
+    !clean ||
+    clean.includes('..') ||
+    clean.includes('/') ||
+    clean.includes('\\') ||
+    /[\r\n\0?#]/.test(clean)
+  ) {
+    return [];
+  }
   const safeFile = encodeURIComponent(clean);
   const subFolder = kind === 'scripture' ? 'scriptures' : 'guides';
   return [

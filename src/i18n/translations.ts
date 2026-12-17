@@ -2771,12 +2771,38 @@ export const translations = {
 export type Language = keyof typeof translations;
 export type TranslationStrings = typeof translations.zh & Record<string, string>;
 
+function resolveTranslationLanguage(language: unknown): Language {
+  if (typeof language !== 'string') return 'en';
+  const raw = language.trim();
+  if (Object.prototype.hasOwnProperty.call(translations, raw)) {
+    return raw as Language;
+  }
+  const lower = raw.toLowerCase().replace(/_/g, '-');
+  if (
+    lower === 'zh-hant' ||
+    lower.startsWith('zh-hant-') ||
+    lower.startsWith('zh-tw') ||
+    lower.startsWith('zh-hk') ||
+    lower.startsWith('zh-mo')
+  ) {
+    return 'zh-Hant';
+  }
+  if (lower === 'zh' || lower.startsWith('zh-')) {
+    return 'zh';
+  }
+  const base = lower.split('-')[0];
+  if (Object.prototype.hasOwnProperty.call(translations, base)) {
+    return base as Language;
+  }
+  return 'en';
+}
+
 export function getTranslations(language: Language): TranslationStrings {
   const base = translations.zh as Record<string, string>;
   const enFallback = translations.en as Record<string, string>;
-  const isKnownLang = Object.prototype.hasOwnProperty.call(translations, language);
-  const selected = (isKnownLang ? translations[language] : translations.en) as Record<string, string>;
-  const isChinese = language === 'zh' || language === 'zh-Hant';
+  const resolved = resolveTranslationLanguage(language);
+  const selected = translations[resolved] as Record<string, string>;
+  const isChinese = resolved === 'zh' || resolved === 'zh-Hant';
 
   return new Proxy(base, {
     get(_target, prop) {

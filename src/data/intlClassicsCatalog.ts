@@ -56,23 +56,57 @@ export const INTL_LISTENING_TAB_LABELS: Record<Language, string> = {
 };
 
 export function getIntlListeningTabLabel(language: Language): string {
-  return typeof language === 'string' &&
-    Object.prototype.hasOwnProperty.call(INTL_LISTENING_TAB_LABELS, language)
-    ? INTL_LISTENING_TAB_LABELS[language]
-    : 'Listen';
+  if (typeof language !== 'string') return 'Listen';
+  const raw = language.trim();
+  if (Object.prototype.hasOwnProperty.call(INTL_LISTENING_TAB_LABELS, raw)) {
+    return INTL_LISTENING_TAB_LABELS[raw as Language];
+  }
+  const lower = raw.toLowerCase().replace(/_/g, '-');
+  if (
+    lower === 'zh-hant' ||
+    lower.startsWith('zh-hant-') ||
+    lower.startsWith('zh-tw') ||
+    lower.startsWith('zh-hk') ||
+    lower.startsWith('zh-mo')
+  ) {
+    return INTL_LISTENING_TAB_LABELS['zh-Hant'];
+  }
+  if (lower === 'zh' || lower.startsWith('zh-')) {
+    return INTL_LISTENING_TAB_LABELS.zh;
+  }
+  const base = lower.split('-')[0];
+  if (Object.prototype.hasOwnProperty.call(INTL_LISTENING_TAB_LABELS, base)) {
+    return INTL_LISTENING_TAB_LABELS[base as Language];
+  }
+  return 'Listen';
 }
 
 export function normalizeIntlAudioLang(language: Language): IntlClassicLanguage {
-  if (language === 'zh' || language === 'zh-Hant') return 'en';
-  if ((INTL_LISTENING_LANGS as readonly string[]).includes(language)) {
-    return language as IntlClassicLanguage;
+  if (typeof language !== 'string') return 'en';
+  const lower = language.trim().toLowerCase().replace(/_/g, '-');
+  if (!lower || lower === 'zh' || lower.startsWith('zh-')) return 'en';
+  if ((INTL_LISTENING_LANGS as readonly string[]).includes(lower)) {
+    return lower as IntlClassicLanguage;
+  }
+  const base = lower.split('-')[0];
+  if ((INTL_LISTENING_LANGS as readonly string[]).includes(base)) {
+    return base as IntlClassicLanguage;
   }
   return 'en';
 }
 
 export function getIntlClassicCloudUrl(lang: IntlClassicLanguage, filename: string): string {
-  const safeFile = typeof filename === 'string' ? encodeURIComponent(filename.trim()) : '';
-  return safeFile ? `${INTL_RELEASE_BASE}/${safeFile}` : '';
+  const clean = typeof filename === 'string' ? filename.trim() : '';
+  if (
+    !clean ||
+    clean.includes('..') ||
+    clean.includes('/') ||
+    clean.includes('\\') ||
+    /[\r\n\0?#]/.test(clean)
+  ) {
+    return '';
+  }
+  return `${INTL_RELEASE_BASE}/${encodeURIComponent(clean)}`;
 }
 
 export interface IntlListeningUiCopy {
@@ -408,9 +442,12 @@ const INTL_UI_OVERRIDES: Partial<Record<IntlClassicLanguage, Partial<IntlListeni
 
 export function getIntlListeningUiCopy(language: Language): IntlListeningUiCopy {
   const norm = normalizeIntlAudioLang(language);
+  const override = Object.prototype.hasOwnProperty.call(INTL_UI_OVERRIDES, norm)
+    ? INTL_UI_OVERRIDES[norm]
+    : undefined;
   return {
     ...DEFAULT_EN_COPY,
-    ...(INTL_UI_OVERRIDES[norm] || {}),
+    ...(override || {}),
   };
 }
 

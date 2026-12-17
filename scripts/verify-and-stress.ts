@@ -16757,6 +16757,42 @@ async function main() {
     );
   });
 
+  await runSection('308. Sprint 216 — Phrasebook Proto-Crash Fix, Regional Translation Parity & Classic Audio URL Traversal Hardening', async () => {
+    // 1) uiPhrasebook.ts: proto-crash fix on "until X" & regional BCP-47 resolution
+    assert.equal(tx('constructor', 'until 1:00 PM'), 'until 1:00 PM');
+    assert.equal(tx('toString', '4h 29m'), '4h 29m');
+    assert.equal(tx('ja-JP', 'until 1:00 PM'), '1:00 PMまで');
+    assert.equal(tx('es_MX', 'until 1:00 PM'), 'hasta 1:00 PM');
+    assert.equal(tx('zh-TW', 'Home'), 'Home');
+
+    // 2) translations.ts: regional BCP-47 matching for zh-TW / zh-CN / es-MX / ja_JP
+    assert.equal(getTranslations('zh-TW' as any).statistics, translations['zh-Hant'].statistics);
+    assert.equal(getTranslations('zh-CN' as any).statistics, translations.zh.statistics);
+    assert.equal(getTranslations('es-MX' as any).statistics, translations.es.statistics);
+    assert.equal(getTranslations('ja_JP' as any).statistics, translations.ja.statistics);
+
+    // 3) intlClassicsCatalog.ts: regional BCP-47 & filename traversal rejection
+    assert.equal(getIntlListeningTabLabel('zh-TW' as any), '聽經');
+    assert.equal(getIntlListeningTabLabel('es-MX' as any), 'Audio');
+    assert.equal(normalizeIntlAudioLang('ja-JP' as any), 'ja');
+    assert.equal(normalizeIntlAudioLang('zh-TW' as any), 'en');
+    assert.equal(getIntlListeningUiCopy('es-MX' as any).headerTitle, 'Sabiduría Oriental');
+    assert.equal(getIntlClassicCloudUrl('en', '../secret.m4a'), '');
+    assert.equal(getIntlClassicCloudUrl('en', 'dir/file.m4a'), '');
+
+    // 4) audioMirrorManifest.ts & classics950Catalog.ts: path/tag traversal rejection
+    assert.deepStrictEqual(buildResilientAudioUrls('scripture', '../evil.mp3'), []);
+    assert.deepStrictEqual(buildResilientAudioUrls('guide', 'a/b.mp3'), []);
+    assert.equal(getClassicCloudUrl('../evil.m4a'), '');
+    assert.equal(getClassicCloudUrl({ filename: 'ok.m4a', releaseTag: '../../evil' }), '');
+    assert.equal(
+      getClassicCloudUrl({ filename: 'ok.m4a', releaseTag: 'classics-audio-v1' }).endsWith(
+        '/classics-audio-v1/ok.m4a'
+      ),
+      true
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

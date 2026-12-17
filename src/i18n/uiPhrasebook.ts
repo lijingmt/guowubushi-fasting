@@ -22,8 +22,30 @@ const TIME_UNIT_MAP: Record<string, { h: string; m: string; d: string; s: string
   es: { h: 'h ', m: 'm', d: 'd', s: 's', until: (t) => `hasta ${t}` },
 };
 
+function resolvePhrasebookLanguage(language: unknown): string | null {
+  if (typeof language !== 'string') return null;
+  const lower = language.trim().toLowerCase().replace(/_/g, '-');
+  if (
+    !lower ||
+    lower === 'en' ||
+    lower.startsWith('en-') ||
+    lower === 'zh' ||
+    lower.startsWith('zh-')
+  ) {
+    return null;
+  }
+  if (hasOwn(PHRASEBOOK, lower) || hasOwn(TIME_UNIT_MAP, lower)) {
+    return lower;
+  }
+  const base = lower.split('-')[0];
+  if (hasOwn(PHRASEBOOK, base) || hasOwn(TIME_UNIT_MAP, base)) {
+    return base;
+  }
+  return null;
+}
+
 function applyDynamicPatterns(lang: string, input: string): string {
-  const cfg = TIME_UNIT_MAP[lang];
+  const cfg = hasOwn(TIME_UNIT_MAP, lang) ? TIME_UNIT_MAP[lang] : undefined;
   if (!cfg) return input;
   let out = input;
   // Translate "until X" (e.g. "until 1:00 PM")
@@ -46,11 +68,11 @@ export function tx(language: Language | string, enText: string): string {
   if (typeof enText !== 'string' || !enText) {
     return typeof enText === 'string' ? enText : '';
   }
-  if (language === 'en' || language === 'zh' || language === 'zh-Hant') {
+  const resolvedLang = resolvePhrasebookLanguage(language);
+  if (!resolvedLang) {
     return enText;
   }
-  const dict =
-    typeof language === 'string' && hasOwn(PHRASEBOOK, language) ? PHRASEBOOK[language] : undefined;
+  const dict = hasOwn(PHRASEBOOK, resolvedLang) ? PHRASEBOOK[resolvedLang] : undefined;
   if (dict) {
     if (hasOwn(dict, enText) && typeof dict[enText] === 'string' && dict[enText]) {
       return dict[enText];
@@ -71,7 +93,7 @@ export function tx(language: Language | string, enText: string): string {
             ? dict[trimmedPart]
             : undefined;
           if (typeof hit === 'string' && hit) return hit;
-          return applyDynamicPatterns(language, p);
+          return applyDynamicPatterns(resolvedLang, p);
         });
         if (mapped.some((m, idx) => m !== parts[idx])) {
           return mapped.join(sep);
@@ -79,7 +101,7 @@ export function tx(language: Language | string, enText: string): string {
       }
     }
   }
-  return applyDynamicPatterns(language, enText);
+  return applyDynamicPatterns(resolvedLang, enText);
 }
 
 /**
