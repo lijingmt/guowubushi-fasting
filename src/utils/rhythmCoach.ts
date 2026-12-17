@@ -24,6 +24,41 @@ export type CoachActionType =
   | 'vitality_reset'
   | 'still_mind';
 
+const HANT_CHAR_MAP: Record<string, string> = {
+  与: '與', 于: '於', 余: '餘', 养: '養', 净: '淨', 凉: '涼', 减: '減', 动: '動', 后: '後', 围: '圍',
+  圆: '圓', 复: '復', 将: '將', 开: '開', 护: '護', 敛: '斂', 无: '無', 时: '時', 昼: '晝', 机: '機',
+  杂: '雜', 来: '來', 极: '極', 气: '氣', 温: '溫', 湿: '濕', 滞: '滯', 炉: '爐', 烦: '煩', 热: '熱',
+  简: '簡', 缓: '緩', 肃: '肅', 肠: '腸', 腻: '膩', 观: '觀', 规: '規', 让: '讓', 识: '識', 调: '調',
+  谢: '謝', 谷: '穀', 贪: '貪', 贴: '貼', 轻: '輕', 过: '過', 适: '適', 间: '間', 阳: '陽', 阴: '陰',
+  饮: '飲', 处: '處', 惊: '驚', 满: '滿', 种: '種', 蛰: '蟄', 阶: '階',
+};
+
+function toZhHantCoachText(input: string): string {
+  return input.replace(/[^\u0000-\u00ff]/g, (ch) => HANT_CHAR_MAP[ch] ?? ch);
+}
+
+const HANT_ATHLETE_PHASE_COPY: Record<
+  'training' | 'pre_game' | 'game_day' | 'recovery',
+  { title: string; body: string }
+> = {
+  training: {
+    title: '封訓日 · 代謝靈活度與精力守恆',
+    body: '14:10–16:8 晝夜節律 + 訓後高蛋白；重訓週期減少無謂房事耗散，蓄養爆發力。',
+  },
+  pre_game: {
+    title: '賽前倒計時 · 賽區封訓禁慾與糖原儲備',
+    body: '賽前柔化至 12:12 補碳；嚴格賽區禁慾 / 停止夜間縱慾耗精，守住多巴胺敏感度與鬥志。',
+  },
+  game_day: {
+    title: '比賽 / 競賽日 · 巔峰能量釋放',
+    body: '競技輸出第一（連勝自動護航）：賽前 2.5–3h 乾淨補能，維持封訓期蓄積的飽滿精氣神。',
+  },
+  recovery: {
+    title: '賽後深度修復 · HRV 與神經系統重啟',
+    body: '完賽補充蛋白與多酚後進入 14–16h 夜間修復，清心降腎上腺素殘留，恢復精氣。',
+  },
+};
+
 export interface DailyCoachInsight {
   id:
     | 'cycle_rest'
@@ -125,13 +160,15 @@ export function buildDailyCoachInsight({
 
   // -0.5 Pro Athlete Mode circadian & fueling phase coach
   if (settings?.athleteMode) {
-    const phaseMeta = getAthletePhaseMeta(settings.athleteDayPhase || 'training');
+    const phaseId = (settings.athleteDayPhase || 'training') as keyof typeof HANT_ATHLETE_PHASE_COPY;
+    const phaseMeta = getAthletePhaseMeta(phaseId);
+    const hantCopy = HANT_ATHLETE_PHASE_COPY[phaseId] || HANT_ATHLETE_PHASE_COPY.training;
     return {
       id: 'athlete_phase',
       icon: phaseMeta.icon,
       badge: isHant ? '職業運動員節律 · 專業模式' : isZh ? '职业运动员节律 · 专业模式' : tx(language, 'Pro Athlete Mode'),
-      title: isZh ? phaseMeta.titleZh : isEs ? phaseMeta.titleEs : phaseMeta.titleEn,
-      body: isZh ? phaseMeta.fastingRuleZh : isEs ? phaseMeta.fastingRuleEs : phaseMeta.fastingRuleEn,
+      title: isHant ? hantCopy.title : isZh ? phaseMeta.titleZh : isEs ? phaseMeta.titleEs : phaseMeta.titleEn,
+      body: isHant ? hantCopy.body : isZh ? phaseMeta.fastingRuleZh : isEs ? phaseMeta.fastingRuleEs : phaseMeta.fastingRuleEn,
       actionLabel: isHant ? '練賽前無念專注' : isZh ? '练赛前无念专注' : tx(language, 'Pre-Start Still Mind'),
       actionType: 'still_mind',
     };
@@ -203,6 +240,9 @@ export function buildDailyCoachInsight({
     };
   }
 
+  const solarNameHant = toZhHantCoachText(solarTerm.nameZh);
+  const solarTipHant = toZhHantCoachText(solarTerm.tipZh);
+
   // 1. Fatigue / Sleep dip guard (mirrors BodyFast adaptive Coach + rest-day prevention of burnout)
   if (
     daySchedule.status === 'active' &&
@@ -218,7 +258,7 @@ export function buildDailyCoachInsight({
         ? '近几日精力或睡眠偏低，今日可启用柔性节律'
         : tx(language, 'Low energy detected — consider a gentle day today'),
       body: isHant
-        ? `${solarTerm.nameZh}之際宜順勢調養：點擊首頁日晷右上角階梯，可開啟「彈性休養日」或 14:10 初階窗口，不傷連勝。`
+        ? `${solarNameHant}之際宜順勢調養：點擊首頁日晷右上角階梯，可開啟「彈性休養日」或 14:10 初階窗口，不傷連勝。`
         : isZh
         ? `${solarTerm.nameZh}之际宜顺势调养：点击首页日晷右上角阶梯，可开启「弹性休养日」或 14:10 初阶窗口，不伤连胜。`
         : tx(language, 'Taking a Scheduled Rest Day or shifting to 14:10 protects recovery without breaking your streak.'),
@@ -259,12 +299,13 @@ export function buildDailyCoachInsight({
   const rank: Record<string, number> = { beginner: 0, intermediate: 1, classic: 2 };
   if (rank[recTier] > rank[curTier]) {
     const targetMeta = FASTING_TIERS[recTier];
+    const targetNameHant = toZhHantCoachText(targetMeta.nameZh);
     return {
       id: 'tier_upgrade',
       icon: '⛰️',
       badge: isHant ? '節律教練 · 進階提示' : isZh ? '节律教练 · 进阶提示' : tx(language, 'Rhythm Coach · Level Up'),
       title: isHant
-        ? `已穩步達成 ${safeCompletedDays} 天，可挑戰「${targetMeta.nameZh} (${targetMeta.ratio})」`
+        ? `已穩步達成 ${safeCompletedDays} 天，可挑戰「${targetNameHant} (${targetMeta.ratio})」`
         : isZh
         ? `已稳步达成 ${safeCompletedDays} 天，可挑战「${targetMeta.nameZh} (${targetMeta.ratio})」`
         : txf(
@@ -294,7 +335,7 @@ export function buildDailyCoachInsight({
     id: 'momentum',
     icon: '🧭',
     badge: isHant
-      ? `節律教練 · ${solarTerm.nameZh}`
+      ? `節律教練 · ${solarNameHant}`
       : isZh
       ? `节律教练 · ${solarTerm.nameZh}`
       : txf(language, 'Rhythm Coach · {0}', tx(language, solarTerm.nameEn)),
@@ -315,7 +356,7 @@ export function buildDailyCoachInsight({
       : txf(language, 'Evening stillness · Protecting your {0}-day streak', safeCurrentStreak),
     body: isHant
       ? morningWindow
-        ? `${solarTerm.tipZh} 進食窗優先保證優質蛋白與膳食纖維，下午更不易饞餓。`
+        ? `${solarTipHant} 進食窗優先保證優質蛋白與膳食纖維，下午更不易饞餓。`
         : '睡前保持 3 小時以上清腹有助於提升深度睡眠質量；微餓時先飲 250ml 溫水觀察 10 分鐘。'
       : isZh
       ? morningWindow

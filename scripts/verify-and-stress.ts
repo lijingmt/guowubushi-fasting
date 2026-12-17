@@ -23415,6 +23415,66 @@ async function main() {
     }
   );
 
+  await runSection(
+    '459. Sprint 367 — RhythmCoach Traditional Chinese (zh-Hant) & Script-Priority (zh-Hans-TW) Parity',
+    () => {
+      const { buildDailyCoachInsight } = require('../src/utils/rhythmCoach');
+      const { SOLAR_TERMS } = require('../src/utils/solarTerm');
+
+      const athleteHant = buildDailyCoachInsight({
+        stats: { completedDays: 10, currentStreak: 5 },
+        wellnessRecords: [],
+        cravingEvents: [],
+        settings: {
+          fastingTier: 'beginner',
+          athleteMode: true,
+          athleteDayPhase: 'pre_game',
+        },
+        now: new Date(2026, 7, 25, 11, 0),
+        language: 'zh-Hant',
+      });
+      assert.ok(
+        athleteHant.title.includes('賽區封訓禁慾') && athleteHant.body.includes('嚴格賽區禁慾'),
+        `Unexpected athlete zh-Hant copy: ${JSON.stringify(athleteHant)}`
+      );
+
+      const athleteHansTw = buildDailyCoachInsight({
+        stats: { completedDays: 10, currentStreak: 5 },
+        wellnessRecords: [],
+        cravingEvents: [],
+        settings: {
+          fastingTier: 'beginner',
+          athleteMode: true,
+          athleteDayPhase: 'pre_game',
+        },
+        now: new Date(2026, 7, 25, 11, 0),
+        language: 'zh-Hans-TW',
+      });
+      assert.ok(
+        athleteHansTw.title.includes('赛区封训禁欲') && athleteHansTw.badge.includes('职业运动员'),
+        `zh-Hans-TW must stay Simplified: ${JSON.stringify(athleteHansTw)}`
+      );
+
+      // Verify all 24 solar terms under morning momentum render clean Traditional Chinese in zh-Hant
+      for (const term of SOLAR_TERMS) {
+        const morningHant = buildDailyCoachInsight({
+          stats: { completedDays: 2, currentStreak: 2 },
+          wellnessRecords: [],
+          cravingEvents: [],
+          settings: { fastingTier: 'beginner' },
+          now: new Date(2026, term.month - 1, term.day, 11, 15),
+          language: 'zh-Hant',
+        });
+        assert.ok(
+          !/[处惊满种蛰谷与于余养净凉减动后围圆复将开护敛无时昼机杂来极气温湿滞炉烦热简缓肃肠腻观规让识调谢贪贴轻过适间阳阴饮阶]/.test(
+            morningHant.badge + morningHant.body
+          ),
+          `Simplified leak in zh-Hant coach for ${term.nameZh}: ${morningHant.badge} | ${morningHant.body}`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
