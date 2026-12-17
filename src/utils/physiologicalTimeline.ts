@@ -69,10 +69,10 @@ export const PHYSIOLOGICAL_NODES: PhysiologicalNode[] = [
     titleZh: '糖原转换',
     titleEn: 'Glycogen Shift',
     titleEs: 'Giro Metabólico',
-    scienceZh: '糖原过渡',
-    subtitleZh: '轻盈初现',
+    subtitleZh: '糖原耗竭',
     subtitleEn: 'Mobilizing',
     subtitleEs: 'Movilización',
+    scienceZh: '肝脏糖原储备大幅下降，全身细胞开始更多调动脂肪酸作为温和燃料。',
     scienceEn: 'Liver glycogen gradually depletes and cells increasingly tap fatty acids for clean fuel.',
     scienceEs: 'El glucógeno hepático disminuye y las células empiezan a usar ácidos grasos como combustible limpio.',
     easternZh: '清气上承，晨起头脑比往日更清明，水肿感减少。',
@@ -123,13 +123,6 @@ export const PHYSIOLOGICAL_NODES: PhysiologicalNode[] = [
     tipEs: 'Rompe el ayuno despacio con caldo tibio, huevo o yogur antes de carbohidratos densos.',
   },
 ];
-
-// Fix typo safeguard cleanly (scienceZh had "糖原过渡" instead of full sentence above, keep real sentence)
-PHYSIOLOGICAL_NODES[2] = {
-  ...PHYSIOLOGICAL_NODES[2],
-  subtitleZh: '糖原耗竭',
-  scienceZh: '肝脏糖原储备大幅下降，全身细胞开始更多调动脂肪酸作为温和燃料。',
-};
 
 export interface PhysiologicalTimelineProgress {
   nodes: PhysiologicalNode[];

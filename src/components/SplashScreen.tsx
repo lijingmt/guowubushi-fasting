@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Image, Animated, TouchableOpacity } from 'react
 import { StatusBar } from 'expo-status-bar';
 import { getLocales } from 'expo-localization';
 import { resolveDeviceLocale, type DeviceLocaleInput } from '../utils/locale';
+import { tx } from '../i18n/uiPhrasebook';
 
 function detectSplashLocale() {
   try {
@@ -49,13 +50,14 @@ export const SplashScreen: React.FC<{ onFinished: () => void }> = ({ onFinished 
     <TouchableOpacity
       activeOpacity={1}
       accessibilityRole="button"
-      accessibilityLabel={language === 'zh-Hant' ? '進入應用' : isZh ? '进入应用' : 'Enter NoonFast'}
+      accessibilityLabel={language === 'zh-Hant' ? '進入應用' : isZh ? '进入应用' : tx(language, 'Enter NoonFast')}
       onPress={finishOnce}
       style={styles.container}
     >
       <StatusBar style="light" />
       <Animated.View style={[styles.content, { opacity: fadeAnim }]}>
         <Image
+          accessible={false}
           source={require('../../assets/brand_logo.jpg')}
           style={styles.logo}
           resizeMode="contain"
@@ -65,7 +67,7 @@ export const SplashScreen: React.FC<{ onFinished: () => void }> = ({ onFinished 
         </Text>
         {!isZh && (
           <Text style={styles.subtitle}>
-            {isEs ? 'Ayuno Circadiano Zen' : 'Circadian Zen'}
+            {isEs ? 'Ayuno Circadiano Zen' : tx(language, 'Circadian Zen')}
           </Text>
         )}
       </Animated.View>

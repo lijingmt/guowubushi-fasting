@@ -2661,7 +2661,11 @@
     "No playable tracks in this category": "このカテゴリに再生可能な曲はありません",
     "I have read and agree to the ": "以下を読み、同意します：",
     "Terms of Service": "利用規約",
-    "Start My Rhythm": "リズムを始める"
+    "Start My Rhythm": "リズムを始める",
+    "Enter NoonFast": "NoonFastを開く",
+    "Circadian Zen": "サーカディアン禅",
+    "Please enter a realistic waist measurement (16–86 in).": "有効なウエスト値を入力してください（16〜86 in）。",
+    "Please enter a realistic waist measurement (40–220 cm).": "有効なウエスト値を入力してください（40〜220 cm）。"
   },
   "ko": {
     "OK": "확인",
@@ -5325,7 +5329,11 @@
     "No playable tracks in this category": "이 카테고리에 재생할 수 있는 곡이 없어요",
     "I have read and agree to the ": "다음 내용을 읽고 동의합니다: ",
     "Terms of Service": "서비스 이용약관",
-    "Start My Rhythm": "나의 리듬 시작하기"
+    "Start My Rhythm": "나의 리듬 시작하기",
+    "Enter NoonFast": "NoonFast 시작하기",
+    "Circadian Zen": "생체리듬 선 단식",
+    "Please enter a realistic waist measurement (16–86 in).": "유효한 허리둘레 값을 입력해 주세요 (16–86 in).",
+    "Please enter a realistic waist measurement (40–220 cm).": "유효한 허리둘레 값을 입력해 주세요 (40–220 cm)."
   },
   "fr": {
     "OK": "OK",
@@ -7989,7 +7997,11 @@
     "No playable tracks in this category": "Aucune piste lisible dans cette catégorie",
     "I have read and agree to the ": "J'ai lu et j'accepte les ",
     "Terms of Service": "Conditions d'utilisation",
-    "Start My Rhythm": "Commencer mon rythme"
+    "Start My Rhythm": "Commencer mon rythme",
+    "Enter NoonFast": "Entrer dans NoonFast",
+    "Circadian Zen": "Zen circadien",
+    "Please enter a realistic waist measurement (16–86 in).": "Veuillez saisir un tour de taille réaliste (16–86 in).",
+    "Please enter a realistic waist measurement (40–220 cm).": "Veuillez saisir un tour de taille réaliste (40–220 cm)."
   },
   "de": {
     "OK": "OK",
@@ -10653,7 +10665,11 @@
     "No playable tracks in this category": "Keine abspielbaren Titel in dieser Kategorie",
     "I have read and agree to the ": "Ich habe gelesen und akzeptiere die ",
     "Terms of Service": "Nutzungsbedingungen",
-    "Start My Rhythm": "Meinen Rhythmus starten"
+    "Start My Rhythm": "Meinen Rhythmus starten",
+    "Enter NoonFast": "NoonFast öffnen",
+    "Circadian Zen": "Zirkadianes Zen",
+    "Please enter a realistic waist measurement (16–86 in).": "Bitte gib einen realistischen Taillenumfang ein (16–86 in).",
+    "Please enter a realistic waist measurement (40–220 cm).": "Bitte gib einen realistischen Taillenumfang ein (40–220 cm)."
   },
   "pt": {
     "OK": "OK",
@@ -13317,7 +13333,11 @@
     "No playable tracks in this category": "Nenhuma faixa reproduzível nesta categoria",
     "I have read and agree to the ": "Li e concordo com os ",
     "Terms of Service": "Termos de Serviço",
-    "Start My Rhythm": "Iniciar meu ritmo"
+    "Start My Rhythm": "Iniciar meu ritmo",
+    "Enter NoonFast": "Entrar no NoonFast",
+    "Circadian Zen": "Zen Circadiano",
+    "Please enter a realistic waist measurement (16–86 in).": "Insira uma medida de cintura realista (16–86 in).",
+    "Please enter a realistic waist measurement (40–220 cm).": "Insira uma medida de cintura realista (40–220 cm)."
   },
   "ru": {
     "OK": "ОК",
@@ -15981,7 +16001,11 @@
     "No playable tracks in this category": "В этой категории нет доступных треков",
     "I have read and agree to the ": "Я прочитал(а) и принимаю ",
     "Terms of Service": "Условия использования",
-    "Start My Rhythm": "Начать свой ритм"
+    "Start My Rhythm": "Начать свой ритм",
+    "Enter NoonFast": "Войти в NoonFast",
+    "Circadian Zen": "Циркадный дзэн",
+    "Please enter a realistic waist measurement (16–86 in).": "Введите реальный обхват талии (16–86 дюймов).",
+    "Please enter a realistic waist measurement (40–220 cm).": "Введите реальный обхват талии (40–220 см)."
   },
   "ar": {
     "OK": "موافق",
@@ -18645,7 +18669,11 @@
     "No playable tracks in this category": "لا توجد مقاطع قابلة للتشغيل في هذه الفئة",
     "I have read and agree to the ": "لقد قرأت وأوافق على ",
     "Terms of Service": "شروط الخدمة",
-    "Start My Rhythm": "ابدأ إيقاعي"
+    "Start My Rhythm": "ابدأ إيقاعي",
+    "Enter NoonFast": "الدخول إلى NoonFast",
+    "Circadian Zen": "زن الإيقاع اليومي",
+    "Please enter a realistic waist measurement (16–86 in).": "يرجى إدخال قياس خصر واقعي (16–86 بوصة).",
+    "Please enter a realistic waist measurement (40–220 cm).": "يرجى إدخال قياس خصر واقعي (40–220 سم)."
   },
   "it": {
     "OK": "OK",
@@ -21309,7 +21337,11 @@
     "No playable tracks in this category": "Nessun brano riproducibile in questa categoria",
     "I have read and agree to the ": "Ho letto e accetto i ",
     "Terms of Service": "Termini di Servizio",
-    "Start My Rhythm": "Inizia il mio ritmo"
+    "Start My Rhythm": "Inizia il mio ritmo",
+    "Enter NoonFast": "Entra in NoonFast",
+    "Circadian Zen": "Zen Circadiano",
+    "Please enter a realistic waist measurement (16–86 in).": "Inserisci una misura vita realistica (16–86 in).",
+    "Please enter a realistic waist measurement (40–220 cm).": "Inserisci una misura vita realistica (40–220 cm)."
   },
   "hi": {
     "OK": "ठीक है",
@@ -23973,7 +24005,11 @@
     "No playable tracks in this category": "इस श्रेणी में कोई चलाने योग्य ट्रैक नहीं है",
     "I have read and agree to the ": "मैंने पढ़ा और सहमत हूँ: ",
     "Terms of Service": "सेवा की शर्तें",
-    "Start My Rhythm": "अपनी लय शुरू करें"
+    "Start My Rhythm": "अपनी लय शुरू करें",
+    "Enter NoonFast": "NoonFast में प्रवेश करें",
+    "Circadian Zen": "सर्कैडियन ज़ेन",
+    "Please enter a realistic waist measurement (16–86 in).": "कृपया सही कमर का माप दर्ज करें (16–86 इंच)।",
+    "Please enter a realistic waist measurement (40–220 cm).": "कृपया सही कमर का माप दर्ज करें (40–220 सेमी)।"
   },
   "vi": {
     "OK": "Đồng ý",
@@ -26637,7 +26673,11 @@
     "No playable tracks in this category": "Chưa có bản phát khả dụng trong danh mục này",
     "I have read and agree to the ": "Tôi đã đọc và đồng ý với ",
     "Terms of Service": "Điều khoản dịch vụ",
-    "Start My Rhythm": "Bắt đầu nhịp điệu"
+    "Start My Rhythm": "Bắt đầu nhịp điệu",
+    "Enter NoonFast": "Vào NoonFast",
+    "Circadian Zen": "Thiền nhịp sinh học",
+    "Please enter a realistic waist measurement (16–86 in).": "Vui lòng nhập số đo vòng eo hợp lệ (16–86 in).",
+    "Please enter a realistic waist measurement (40–220 cm).": "Vui lòng nhập số đo vòng eo hợp lệ (40–220 cm)."
   },
   "th": {
     "OK": "ตกลง",
@@ -29301,7 +29341,11 @@
     "No playable tracks in this category": "ไม่มีแทร็กที่เล่นได้ในหมวดหมู่นี้",
     "I have read and agree to the ": "ฉันได้อ่านและยอมรับ ",
     "Terms of Service": "เงื่อนไขการให้บริการ",
-    "Start My Rhythm": "เริ่มต้นจังหวะของฉัน"
+    "Start My Rhythm": "เริ่มต้นจังหวะของฉัน",
+    "Enter NoonFast": "เข้าสู่ NoonFast",
+    "Circadian Zen": "เซนตามนาฬิกาชีวภาพ",
+    "Please enter a realistic waist measurement (16–86 in).": "กรุณากรอกรอบเอวที่สมเหตุสมผล (16–86 นิ้ว)",
+    "Please enter a realistic waist measurement (40–220 cm).": "กรุณากรอกรอบเอวที่สมเหตุสมผล (40–220 ซม.)"
   },
   "es": {
     "OK": "Aceptar",
@@ -31965,6 +32009,10 @@
     "No playable tracks in this category": "No hay pistas reproducibles en esta categoría",
     "I have read and agree to the ": "He leído y acepto los ",
     "Terms of Service": "Términos de Servicio",
-    "Start My Rhythm": "Comenzar Mi Ritmo"
+    "Start My Rhythm": "Comenzar Mi Ritmo",
+    "Enter NoonFast": "Entrar en NoonFast",
+    "Circadian Zen": "Ayuno Circadiano Zen",
+    "Please enter a realistic waist measurement (16–86 in).": "Introduce una cintura válida (16–86 in).",
+    "Please enter a realistic waist measurement (40–220 cm).": "Introduce una cintura válida (40–220 cm)."
   }
 }

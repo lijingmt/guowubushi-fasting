@@ -75,12 +75,12 @@ export const WellnessCard: React.FC = () => {
         Alert.alert(
           isHant ? '數值無效' : isZh ? '数值无效' : tx(language, 'Invalid Value'),
           useInches
-            ? (isEs ? 'Introduce una cintura válida (16–86 in).' : 'Please enter a realistic waist measurement (16–86 in).')
+            ? (isEs ? 'Introduce una cintura válida (16–86 in).' : tx(language, 'Please enter a realistic waist measurement (16–86 in).'))
             : isHant
             ? '請輸入合理的腰圍數值（40–220 cm）。'
             : isZh
             ? '请输入合理的腰围数值（40–220 cm）。'
-            : 'Please enter a realistic waist measurement (40–220 cm).'
+            : tx(language, 'Please enter a realistic waist measurement (40–220 cm).')
         );
         return;
       }

@@ -14413,6 +14413,74 @@ async function main() {
     );
   });
 
+  await runSection('267. Sprint 175 — 15-Language SplashScreen & WellnessCard Localization + Global Zero-Unlocalized-isEs-Fallback Invariant', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const pb = JSON.parse(
+      fs.readFileSync(path.join(repoRoot, 'src/i18n/uiPhrasebook.json'), 'utf8')
+    ) as Record<string, Record<string, string>>;
+    for (const lang of ['ja', 'ko', 'fr', 'de', 'pt', 'ru', 'ar', 'it', 'hi', 'vi', 'th', 'es']) {
+      for (const key of [
+        'Enter NoonFast',
+        'Circadian Zen',
+        'Please enter a realistic waist measurement (16–86 in).',
+        'Please enter a realistic waist measurement (40–220 cm).',
+      ]) {
+        assert.ok(Boolean(pb[lang]?.[key]), `uiPhrasebook.json missing ${key} for ${lang}`);
+      }
+    }
+
+    const splashSrc = fs.readFileSync(path.join(repoRoot, 'src/components/SplashScreen.tsx'), 'utf8');
+    assert.ok(
+      splashSrc.includes("tx(language, 'Enter NoonFast')") &&
+        splashSrc.includes("tx(language, 'Circadian Zen')") &&
+        splashSrc.includes('accessible={false}'),
+      'SplashScreen.tsx missing 15-lang tx() routing or decorative Image accessible={false}'
+    );
+
+    const wellSrc = fs.readFileSync(path.join(repoRoot, 'src/components/WellnessCard.tsx'), 'utf8');
+    assert.ok(
+      wellSrc.includes("tx(language, 'Please enter a realistic waist measurement (16–86 in).')") &&
+        wellSrc.includes("tx(language, 'Please enter a realistic waist measurement (40–220 cm).')"),
+      'WellnessCard.tsx missing 15-lang tx() waist validation error messages'
+    );
+
+    const unlocalizedEsFallbacks: string[] = [];
+    const walkTsx = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walkTsx(full);
+        } else if (entry.name.endsWith('.tsx')) {
+          const relPath = path.relative(repoRoot, full);
+          const lines = fs.readFileSync(full, 'utf8').split('\n');
+          for (let i = 0; i < lines.length; i += 1) {
+            const line = lines[i];
+            if (
+              /\bisEs\s*\?/.test(line) &&
+              /:\s*['"][A-Za-z][^'"]{3,}['"]/.test(line) &&
+              !/tx\(|txf\(/.test(line)
+            ) {
+              unlocalizedEsFallbacks.push(`${relPath}:${i + 1}`);
+            }
+          }
+        }
+      }
+    };
+    walkTsx(path.join(repoRoot, 'src'));
+    assert.deepEqual(
+      unlocalizedEsFallbacks,
+      [],
+      `Found unlocalized English fallbacks after isEs?: ${unlocalizedEsFallbacks.join(', ')}`
+    );
+
+    const physSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/physiologicalTimeline.ts'), 'utf8');
+    assert.ok(
+      !physSrc.includes('PHYSIOLOGICAL_NODES[2] =') && physSrc.includes("subtitleZh: '糖原耗竭'"),
+      'physiologicalTimeline.ts still contains post-array mutation hack'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
