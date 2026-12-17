@@ -11,24 +11,29 @@ import { fs, rs, vs } from '../theme/responsive';
 import { tx, txf } from '../i18n/uiPhrasebook';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { resolvePractitionerName } from '../utils/leaderboardDisplay';
+import { getActiveAudioChannel } from '../services/audioCoordinator';
 
 const SESSIONS = [
-  { hour: 6, minute: 0, zh: '晨修', en: 'Dawn Sit' },
-  { hour: 12, minute: 30, zh: '午息', en: 'Noon Pause' },
-  { hour: 21, minute: 0, zh: '晚静', en: 'Night Calm' },
+  { hour: 6, minute: 0, zh: '晨修', zhHant: '晨修', en: 'Dawn Sit' },
+  { hour: 12, minute: 30, zh: '午息', zhHant: '午息', en: 'Noon Pause' },
+  { hour: 21, minute: 0, zh: '晚静', zhHant: '晚靜', en: 'Night Calm' },
 ];
 
-function getNextCollectiveSession(now: Date): { zh: string; en: string; remainMinutes: number } {
+const safeNonNegInt = (n: unknown): number =>
+  typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+
+function getNextCollectiveSession(now: Date): { zh: string; zhHant: string; en: string; remainMinutes: number } {
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   for (const s of SESSIONS) {
     const target = s.hour * 60 + s.minute;
     if (target >= nowMinutes) {
-      return { zh: s.zh, en: s.en, remainMinutes: target - nowMinutes };
+      return { zh: s.zh, zhHant: s.zhHant, en: s.en, remainMinutes: target - nowMinutes };
     }
   }
   const first = SESSIONS[0];
   return {
     zh: first.zh,
+    zhHant: first.zhHant,
     en: first.en,
     remainMinutes: 24 * 60 - nowMinutes + first.hour * 60 + first.minute,
   };
@@ -52,10 +57,13 @@ export const HeartLampPool: React.FC = () => {
   const pulseAnim = useRef(new Animated.Value(0.65)).current;
   const rippleScale = useRef(new Animated.Value(0.4)).current;
   const rippleOpacity = useRef(new Animated.Value(0)).current;
+  const rippleAnimRef = useRef<Animated.CompositeAnimation | null>(null);
   const bellRef = useRef<Audio.Sound | null>(null);
   const bellSeqRef = useRef(0);
+  const lastGestureAtRef = useRef(0);
   const isMountedRef = useRef(true);
 
+  const isHant = language === 'zh-Hant';
   const isZh = isChineseLanguage(language);
 
   useForegroundInterval(() => setNow(new Date()), 60000);
@@ -73,6 +81,8 @@ export const HeartLampPool: React.FC = () => {
       isMountedRef.current = false;
       bellSeqRef.current += 1;
       loop.stop();
+      rippleAnimRef.current?.stop();
+      rippleAnimRef.current = null;
       if (bellRef.current) {
         const s = bellRef.current;
         bellRef.current = null;
@@ -83,12 +93,15 @@ export const HeartLampPool: React.FC = () => {
   }, [pulseAnim]);
 
   const playRipple = () => {
+    rippleAnimRef.current?.stop();
     rippleScale.setValue(0.35);
     rippleOpacity.setValue(0.85);
-    Animated.parallel([
+    const anim = Animated.parallel([
       Animated.timing(rippleScale, { toValue: 1.5, duration: 900, useNativeDriver: true }),
       Animated.timing(rippleOpacity, { toValue: 0, duration: 900, useNativeDriver: true }),
-    ]).start();
+    ]);
+    rippleAnimRef.current = anim;
+    anim.start();
   };
 
   useEffect(() => {
@@ -98,6 +111,7 @@ export const HeartLampPool: React.FC = () => {
   }, [recentSilentGestures[0]?.id]);
 
   const playBellSound = async () => {
+    if (getActiveAudioChannel() !== null) return;
     const seq = ++bellSeqRef.current;
     try {
       if (bellRef.current) {
@@ -107,12 +121,12 @@ export const HeartLampPool: React.FC = () => {
         await prev.stopAsync().catch(() => {});
         await prev.unloadAsync().catch(() => {});
       }
-      if (seq !== bellSeqRef.current || !isMountedRef.current) return;
+      if (seq !== bellSeqRef.current || !isMountedRef.current || getActiveAudioChannel() !== null) return;
       const { sound } = await Audio.Sound.createAsync(
         require('../../assets/sounds/temple_bell.mp3'),
         { shouldPlay: true, volume: 0.45 }
       );
-      if (seq !== bellSeqRef.current || !isMountedRef.current) {
+      if (seq !== bellSeqRef.current || !isMountedRef.current || getActiveAudioChannel() !== null) {
         await sound.stopAsync().catch(() => {});
         await sound.unloadAsync().catch(() => {});
         return;
@@ -135,13 +149,14 @@ export const HeartLampPool: React.FC = () => {
   const nextSession = getNextCollectiveSession(now);
   const remainH = Math.floor(nextSession.remainMinutes / 60);
   const remainM = nextSession.remainMinutes % 60;
-  const todayTotal =
-    (silentRoomTodayCounts?.bow || 0) +
-    (silentRoomTodayCounts?.lamp || 0) +
-    (silentRoomTodayCounts?.bell || 0);
+  const safeOnlineCount = safeNonNegInt(onlineCount);
+  const safeBow = safeNonNegInt(silentRoomTodayCounts?.bow ?? silentRoomCounts?.bow);
+  const safeLamp = safeNonNegInt(silentRoomTodayCounts?.lamp ?? silentRoomCounts?.lamp);
+  const safeBell = safeNonNegInt(silentRoomTodayCounts?.bell ?? silentRoomCounts?.bell);
+  const todayTotal = safeBow + safeLamp + safeBell;
 
   const lamps = useMemo(() => {
-    const count = Math.max(5, Math.min(18, onlineCount || onlineUsers.length || 5));
+    const count = Math.max(5, Math.min(18, safeOnlineCount || onlineUsers.length || 5));
     return Array.from({ length: count }).map((_, idx) => {
       const angle = (idx / count) * Math.PI * 2;
       const rx = 28 + (idx % 3) * 14;
@@ -149,20 +164,29 @@ export const HeartLampPool: React.FC = () => {
       const cx = 140 + Math.cos(angle) * rx * 1.45;
       const cy = 54 + Math.sin(angle) * ry;
       const user = onlineUsers[idx];
-      return { key: user?.id || `lamp_${idx}`, cx, cy, isLive: idx < onlineCount };
+      return { key: `${user?.id || 'lamp'}_${idx}`, cx, cy, isLive: idx < safeOnlineCount };
     });
-  }, [onlineCount, onlineUsers]);
+  }, [safeOnlineCount, onlineUsers]);
 
-  const triggerGesture = (gesture: SilentGestureType, labelZh: string, labelEn: string) => {
+  const triggerGesture = (gesture: SilentGestureType, labelZh: string, labelHant: string, labelEn: string) => {
     Haptics.impactAsync(
       gesture === 'bell' ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light
-    );
+    ).catch(() => {});
     playRipple();
-    if (gesture === 'bell') {
+    const nowMs = Date.now();
+    if (nowMs - lastGestureAtRef.current < 600) return;
+    lastGestureAtRef.current = nowMs;
+    if (gesture === 'bell' && !getActiveAudioChannel()) {
       void playBellSound();
     }
     sendSilentGesture(gesture);
-    setLastGestureHint(isZh ? `已${labelZh} · 与同修共鸣` : txf(language, "{0} sent", tx(language, labelEn)));
+    setLastGestureHint(
+      isHant
+        ? `已${labelHant} · 與同修共鳴`
+        : isZh
+        ? `已${labelZh} · 与同修共鸣`
+        : txf(language, "{0} sent", tx(language, labelEn))
+    );
   };
 
   const latestEvent = recentSilentGestures[0];
@@ -174,16 +198,24 @@ export const HeartLampPool: React.FC = () => {
     <View style={[styles.container, { backgroundColor: '#162420', borderColor: '#2B3E37' }]}>
       <View style={styles.headerRow}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>{isZh ? '无言同频共修' : tx(language, "Silent Practice Pool")}</Text>
+          <Text style={styles.title}>
+            {isHant ? '無言同頻共修' : isZh ? '无言同频共修' : tx(language, "Silent Practice Pool")}
+          </Text>
           <Text style={styles.subTitle}>
-            {isZh
-              ? `${Math.max(1, onlineCount)} 位在线 · 今日共鸣 ${todayTotal} 次 · 下场${nextSession.zh} ${remainH}h${String(remainM).padStart(2, '0')}m`
-              : txf(language, "{0} online · {1} today · Next {2} in {3}h {4}m", Math.max(1, onlineCount), todayTotal, tx(language, nextSession.en), remainH, remainM)}
+            {isHant
+              ? `${Math.max(1, safeOnlineCount)} 位在線 · 今日共鳴 ${todayTotal} 次 · 下場${nextSession.zhHant} ${remainH}h${String(remainM).padStart(2, '0')}m`
+              : isZh
+              ? `${Math.max(1, safeOnlineCount)} 位在线 · 今日共鸣 ${todayTotal} 次 · 下场${nextSession.zh} ${remainH}h${String(remainM).padStart(2, '0')}m`
+              : txf(language, "{0} online · {1} today · Next {2} in {3}h {4}m", Math.max(1, safeOnlineCount), todayTotal, tx(language, nextSession.en), remainH, remainM)}
           </Text>
         </View>
       </View>
 
-      <View style={styles.pondWrapper}>
+      <View
+        style={styles.pondWrapper}
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+      >
         <Animated.View
           pointerEvents="none"
           style={[
@@ -222,40 +254,45 @@ export const HeartLampPool: React.FC = () => {
         <TouchableOpacity
           activeOpacity={0.78}
           accessibilityRole="button"
-          accessibilityLabel={isZh ? '合十' : tx(language, 'Bow')}
+          accessibilityLabel={`${isHant ? '合十' : isZh ? '合十' : tx(language, 'Bow')}, ${safeBow}`}
           hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           style={styles.gestureBtn}
-          onPress={() => triggerGesture('bow', '合十致意', 'Bow')}
+          onPress={() => triggerGesture('bow', '合十致意', '合十致意', 'Bow')}
         >
-          <Text style={styles.gestureText}>🙏 {isZh ? '合十' : tx(language, "Bow")} · {silentRoomTodayCounts?.bow ?? silentRoomCounts.bow}</Text>
+          <Text style={styles.gestureText}>🙏 {isZh ? '合十' : tx(language, "Bow")} · {safeBow}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           activeOpacity={0.78}
           accessibilityRole="button"
-          accessibilityLabel={isZh ? '点灯' : tx(language, 'Lamp')}
+          accessibilityLabel={`${isHant ? '點燈' : isZh ? '点灯' : tx(language, 'Lamp')}, ${safeLamp}`}
           hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           style={styles.gestureBtn}
-          onPress={() => triggerGesture('lamp', '点一盏灯', 'Lamp')}
+          onPress={() => triggerGesture('lamp', '点一盏灯', '點一盞燈', 'Lamp')}
         >
-          <Text style={styles.gestureText}>🏮 {isZh ? '点灯' : tx(language, "Lamp")} · {silentRoomTodayCounts?.lamp ?? silentRoomCounts.lamp}</Text>
+          <Text style={styles.gestureText}>🏮 {isHant ? '點燈' : isZh ? '点灯' : tx(language, "Lamp")} · {safeLamp}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           activeOpacity={0.78}
           accessibilityRole="button"
-          accessibilityLabel={isZh ? '敲磬' : tx(language, 'Bell')}
+          accessibilityLabel={`${isHant ? '敲磬' : isZh ? '敲磬' : tx(language, 'Bell')}, ${safeBell}`}
           hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           style={styles.gestureBtn}
-          onPress={() => triggerGesture('bell', '轻敲一磬', 'Bell')}
+          onPress={() => triggerGesture('bell', '轻敲一磬', '輕敲一磬', 'Bell')}
         >
-          <Text style={styles.gestureText}>🔔 {isZh ? '敲磬' : tx(language, "Bell")} · {silentRoomTodayCounts?.bell ?? silentRoomCounts.bell}</Text>
+          <Text style={styles.gestureText}>🔔 {isZh ? '敲磬' : tx(language, "Bell")} · {safeBell}</Text>
         </TouchableOpacity>
       </View>
 
       {(lastGestureHint || latestEvent) && (
-        <Text style={[styles.hintText, { color: '#A8DFC6' }]}>
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[styles.hintText, { color: '#A8DFC6', fontVariant: ['tabular-nums'] }]}
+        >
           {lastGestureHint ||
             (latestEvent
-              ? isZh
+              ? isHant
+                ? `${latestActor} 剛剛點亮一份善意`
+                : isZh
                 ? `${latestActor} 刚刚点亮一份善意`
                 : txf(language, "{0} shared a quiet gesture", latestActor)
               : '')}

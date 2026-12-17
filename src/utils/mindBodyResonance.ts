@@ -29,13 +29,22 @@ export function buildMindBodyResonance(params: {
   language?: Language;
 }): MindBodyResonanceReport {
   const lang = params.language || 'zh';
-  const isZh = lang === 'zh' || lang === 'zh-Hant';
+  const isHant = lang === 'zh-Hant';
+  const isZh = lang === 'zh' || isHant;
   const isEs = lang === 'es';
 
-  const recentFasts = params.fastingSessions.filter((s) => s.status === 'completed').slice(-21);
-  const completedCheckIns = params.checkInRecords.filter((c) => c.completed).slice(-21);
+  const clampScore = (val: number): number =>
+    Number.isFinite(val) ? Math.max(0, Math.min(100, Math.round(val))) : 0;
+
+  const fastingSessions = Array.isArray(params.fastingSessions) ? params.fastingSessions : [];
+  const practiceRecords = Array.isArray(params.practiceRecords) ? params.practiceRecords : [];
+  const checkInRecords = Array.isArray(params.checkInRecords) ? params.checkInRecords : [];
+  const wellnessRecords = Array.isArray(params.wellnessRecords) ? params.wellnessRecords : [];
+
+  const recentFasts = fastingSessions.filter((s) => s.status === 'completed').slice(-21);
+  const completedCheckIns = checkInRecords.filter((c) => c.completed).slice(-21);
   const mindfulDays = new Set(
-    params.practiceRecords
+    practiceRecords
       .filter((p) => p.type === 'meditation')
       .map((p) => p.date)
   );
@@ -44,21 +53,18 @@ export function buildMindBodyResonance(params: {
     Array.from(mindfulDays).filter((d) => checkInDates.has(d))
   );
 
-  const heavenFastingScore = Math.min(
-    100,
-    Math.round((Math.max(recentFasts.length, checkInDates.size) / 14) * 75 + 25)
+  const heavenFastingScore = clampScore(
+    (Math.max(recentFasts.length, checkInDates.size) / 14) * 75 + 25
   );
-  const humanMindScore = Math.min(
-    100,
-    Math.round((mindfulDays.size / 14) * 72 + 24)
+  const humanMindScore = clampScore(
+    (mindfulDays.size / 14) * 72 + 24
   );
 
   const sleepByDate: Record<string, number> = {};
-  if (params.wellnessRecords) {
-    for (const w of params.wellnessRecords) {
-      if (typeof w.sleep === 'number' && Number.isFinite(w.sleep)) {
-        sleepByDate[w.date] = 5.5 + w.sleep * 0.6;
-      }
+  for (const w of wellnessRecords) {
+    if (w && typeof w.date === 'string' && typeof w.sleep === 'number' && Number.isFinite(w.sleep)) {
+      const clampedSleep = Math.max(0, Math.min(10, w.sleep));
+      sleepByDate[w.date] = 5.5 + clampedSleep * 0.6;
     }
   }
 
@@ -77,10 +83,11 @@ export function buildMindBodyResonance(params: {
       baselineCount += 1;
     }
   }
-  const sleepDeltaHours =
+  const rawDelta =
     syncedCount > 0 && baselineCount > 0
       ? Number((syncedSum / syncedCount - baselineSum / baselineCount).toFixed(2))
       : null;
+  const sleepDeltaHours = rawDelta !== null && Number.isFinite(rawDelta) ? rawDelta : null;
 
   let bodyBase = 72;
   const lastSleep = params.healthMetrics?.lastNightSleepHours;
@@ -91,16 +98,18 @@ export function buildMindBodyResonance(params: {
   if (typeof hrvMs === 'number' && Number.isFinite(hrvMs) && hrvMs > 0) {
     bodyBase += hrvMs >= 50 ? 10 : -6;
   }
-  const earthBodyScore = Math.max(30, Math.min(98, bodyBase));
-  const overallResonanceScore = Math.round(
-    (heavenFastingScore * 0.36 + earthBodyScore * 0.32 + humanMindScore * 0.32)
+  const earthBodyScore = Math.max(30, Math.min(98, clampScore(bodyBase)));
+  const overallResonanceScore = clampScore(
+    heavenFastingScore * 0.36 + earthBodyScore * 0.32 + humanMindScore * 0.32
   );
 
   // Include date reference sanity via getLocalDateString for deterministic recency
   const _today = getLocalDateString(new Date());
   void _today;
 
-  const privacyNote = isZh
+  const privacyNote = isHant
+    ? '🔒 天地人三才關聯完全在本機離線推算，絕不上傳任何健康或作息數據'
+    : isZh
     ? '🔒 天地人三才关联完全在本机离线推算，绝不上传任何健康或作息数据'
     : isEs
     ? '🔒 Cálculo 100% local en tu dispositivo · Cero envío a la nube'
@@ -114,12 +123,16 @@ export function buildMindBodyResonance(params: {
       overallResonanceScore,
       sleepDeltaHours,
       syncedPracticeDays: syncedDates.size,
-      insightHeadline: isZh
+      insightHeadline: isHant
+        ? `雙修共振日睡眠多出 +${sleepDeltaHours.toFixed(1)} 小時`
+        : isZh
         ? `双修共振日睡眠多出 +${sleepDeltaHours.toFixed(1)} 小时`
         : isEs
         ? `+${sleepDeltaHours.toFixed(1)}h de sueño en días combinados`
         : `+${sleepDeltaHours.toFixed(1)}h Deeper Rest on Combined Days`,
-      insightDetail: isZh
+      insightDetail: isHant
+        ? `本機統計顯示：在「過午不食 + 靜心」雙達成日（共 ${syncedDates.size} 天），您的次日修復效率顯著高於未靜坐日。`
+        : isZh
         ? `本机统计显示：在「过午不食 + 静心」双达成日（共 ${syncedDates.size} 天），您的次日修复效率显著高于未静坐日。`
         : isEs
         ? `Tus ${syncedDates.size} días combinando ayuno y meditación muestran mejor descanso.`
@@ -135,12 +148,16 @@ export function buildMindBodyResonance(params: {
     overallResonanceScore,
     sleepDeltaHours,
     syncedPracticeDays: syncedDates.size,
-    insightHeadline: isZh
+    insightHeadline: isHant
+      ? `三才共振指數 ${overallResonanceScore} 分 · 雙達成 ${syncedDates.size} 天`
+      : isZh
       ? `三才共振指数 ${overallResonanceScore} 分 · 双达成 ${syncedDates.size} 天`
       : isEs
       ? `Resonancia ${overallResonanceScore}/100 · ${syncedDates.size} días`
       : `Resonance Score ${overallResonanceScore}/100 · ${syncedDates.size} Paired Days`,
-    insightDetail: isZh
+    insightDetail: isHant
+      ? '午後守住斷食窗並配 10 分鐘靜坐或聽經，持續積累 7 天以上將自動顯化您的個人睡眠與 HRV 改善曲線。'
+      : isZh
       ? '午后守住断食窗并配 10 分钟静坐或听经，持续积累 7 天以上将自动显化您的个人睡眠与 HRV 改善曲线。'
       : isEs
       ? 'Combina tu ventana vespertina con 10 min de calma para desbloquear correlaciones locales.'

@@ -10737,6 +10737,121 @@ async function main() {
     );
   });
 
+  await runSection('197. Sprint 105: HeartLampPool Audio-Overlap & zh-Hant Guard, NicknameEditField Double-Submit Fix, FriendListItem Dark Contrast, AppErrorBoundary/StatCard/MindBodyResonance Hardening', () => {
+    const repoRoot = process.cwd();
+
+    const lampSrc = fs.readFileSync(path.join(repoRoot, 'src/components/HeartLampPool.tsx'), 'utf8');
+    assert.ok(
+      lampSrc.includes('getActiveAudioChannel') &&
+      lampSrc.includes('rippleAnimRef.current?.stop()') &&
+      lampSrc.includes('lastGestureAtRef') &&
+      lampSrc.includes('safeNonNegInt') &&
+      lampSrc.includes('無言同頻共修') &&
+      lampSrc.includes('importantForAccessibility="no-hide-descendants"') &&
+      lampSrc.includes('accessibilityLiveRegion="polite"'),
+      'HeartLampPool.tsx missing audioCoordinator guard, ripple cleanup, cooldown, safeNonNegInt, zh-Hant, or a11y polish'
+    );
+
+    const nickFieldSrc = fs.readFileSync(path.join(repoRoot, 'src/components/NicknameEditField.tsx'), 'utf8');
+    assert.ok(
+      nickFieldSrc.includes('savedRef') &&
+      nickFieldSrc.includes('stripInvisibleChars') &&
+      nickFieldSrc.includes('accessibilityLabel={t.nickname}') &&
+      nickFieldSrc.includes('useEffect(() => {\n    if (!editing)'),
+      'NicknameEditField.tsx missing savedRef double-submit guard, stripInvisibleChars, TextInput a11y, or external sync'
+    );
+
+    const friendSrc = fs.readFileSync(path.join(repoRoot, 'src/components/FriendListItem.tsx'), 'utf8');
+    assert.ok(
+      friendSrc.includes('disambiguator?: string | null') &&
+      friendSrc.includes("isDarkMode ? '#4ADE80' : '#16A34A'") &&
+      friendSrc.includes('minHeight: vs(56)'),
+      'FriendListItem.tsx missing disambiguator prop, dark-mode green #4ADE80 contrast, or minHeight 56'
+    );
+
+    const ebSrc = fs.readFileSync(path.join(repoRoot, 'src/components/AppErrorBoundary.tsx'), 'utf8');
+    assert.ok(
+      ebSrc.includes('{ ...DEFAULT_COLORS, ...(this.props.colors || {}) }') &&
+      ebSrc.includes('accessibilityRole="alert"') &&
+      ebSrc.includes('accessibilityLiveRegion="assertive"') &&
+      ebSrc.includes('accessibilityRole="header"'),
+      'AppErrorBoundary.tsx missing defensive color merge or alert/header a11y roles'
+    );
+
+    const statSrc = fs.readFileSync(path.join(repoRoot, 'src/components/StatCard.tsx'), 'utf8');
+    assert.ok(
+      statSrc.includes('const displayValue =') &&
+      statSrc.includes('Number.isFinite(value)') &&
+      statSrc.includes('adjustsFontSizeToFit') &&
+      statSrc.includes('rgba(255, 255, 255, 0.92)'),
+      'StatCard.tsx missing finite displayValue guard, font-scaling protection, or 0.92 contrast'
+    );
+
+    const mbrCardSrc = fs.readFileSync(path.join(repoRoot, 'src/components/MindBodyResonanceCard.tsx'), 'utf8');
+    assert.ok(
+      mbrCardSrc.includes('const isHant =') &&
+      mbrCardSrc.includes('clampScore') &&
+      mbrCardSrc.includes('🪞 身心三才共振鏡'),
+      'MindBodyResonanceCard.tsx missing zh-Hant parity or clampScore guard'
+    );
+
+    const mbrUtilSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/mindBodyResonance.ts'), 'utf8');
+    assert.ok(
+      mbrUtilSrc.includes('const isHant =') &&
+      mbrUtilSrc.includes('Math.max(0, Math.min(10, w.sleep))'),
+      'mindBodyResonance.ts missing zh-Hant localization or bounded sleep clamping'
+    );
+
+    // Runtime stress test: corrupted wellness sleep (999 / NaN / Infinity) + Traditional Chinese (zh-Hant)
+    const stressReport = buildMindBodyResonance({
+      fastingSessions: [
+        { id: 'f1', startTime: Date.now() - 16 * 3600000, endTime: Date.now(), durationHours: 16, status: 'completed', date: '2026-12-01' },
+      ],
+      practiceRecords: [
+        { id: 'p1', type: 'meditation', duration: 20, date: '2026-12-01', timestamp: Date.now() },
+      ],
+      checkInRecords: [
+        { id: 'c1', date: '2026-12-01', completed: true, brokeAfterNoon: false, checkInTime: Date.now() },
+        { id: 'c2', date: '2026-12-02', completed: true, brokeAfterNoon: false, checkInTime: Date.now() },
+      ],
+      wellnessRecords: [
+        { id: 'w1', date: '2026-12-01', sleep: 999, mood: 4, energy: 4, timestamp: Date.now() } as any,
+        { id: 'w2', date: '2026-12-02', sleep: 2, mood: 3, energy: 3, timestamp: Date.now() } as any,
+        { id: 'w3', date: '2026-12-03', sleep: Number.NaN, mood: 3, energy: 3, timestamp: Date.now() } as any,
+      ],
+      healthMetrics: { lastNightSleepHours: Number.POSITIVE_INFINITY, hrvMs: Number.NaN },
+      language: 'zh-Hant',
+    });
+
+    assert.ok(
+      Number.isFinite(stressReport.heavenFastingScore) &&
+      stressReport.heavenFastingScore >= 0 &&
+      stressReport.heavenFastingScore <= 100 &&
+      Number.isFinite(stressReport.earthBodyScore) &&
+      stressReport.earthBodyScore >= 0 &&
+      stressReport.earthBodyScore <= 100 &&
+      Number.isFinite(stressReport.humanMindScore) &&
+      stressReport.humanMindScore >= 0 &&
+      stressReport.humanMindScore <= 100 &&
+      Number.isFinite(stressReport.overallResonanceScore) &&
+      stressReport.overallResonanceScore >= 0 &&
+      stressReport.overallResonanceScore <= 100,
+      'buildMindBodyResonance scores escaped finite 0..100 bounds under corrupted stress input'
+    );
+    assert.ok(
+      stressReport.sleepDeltaHours === null ||
+      (Number.isFinite(stressReport.sleepDeltaHours) && Math.abs(stressReport.sleepDeltaHours) <= 6),
+      `buildMindBodyResonance sleepDeltaHours escaped bounded range: ${stressReport.sleepDeltaHours}`
+    );
+    assert.ok(
+      stressReport.privacyNote.includes('絕不上傳') &&
+      !stressReport.privacyNote.includes('绝不上传') &&
+      !stressReport.insightHeadline.includes('小时') &&
+      !stressReport.insightDetail.includes('本机'),
+      'buildMindBodyResonance zh-Hant output leaked Simplified Chinese characters'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

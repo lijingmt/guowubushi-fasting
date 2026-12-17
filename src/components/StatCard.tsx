@@ -51,12 +51,18 @@ export const StatCard: React.FC<StatCardProps> = ({
   };
 
   const sizing = getSizing();
+  const displayValue =
+    typeof value === 'number'
+      ? Number.isFinite(value)
+        ? value
+        : '--'
+      : value ?? '--';
 
   return (
     <LinearGradient
       colors={colors}
       accessible
-      accessibilityLabel={`${title} ${value}${unit ? ` ${unit}` : ''}`}
+      accessibilityLabel={`${title} ${displayValue}${unit ? ` ${unit}` : ''}`}
       style={[
         styles.container,
         { padding: sizing.padding, borderRadius: responsiveSize.borderRadius.lg }
@@ -64,11 +70,36 @@ export const StatCard: React.FC<StatCardProps> = ({
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
     >
-      <Text style={[styles.icon, { fontSize: sizing.icon, marginBottom: responsiveSize.spacing.sm }]}>{icon}</Text>
-      <Text style={[styles.title, { fontSize: sizing.title, marginBottom: responsiveSize.spacing.xs }]}>{title}</Text>
+      <Text
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+        style={[styles.icon, { fontSize: sizing.icon, marginBottom: responsiveSize.spacing.sm }]}
+      >
+        {icon}
+      </Text>
+      <Text
+        numberOfLines={2}
+        style={[styles.title, { fontSize: sizing.title, marginBottom: responsiveSize.spacing.xs }]}
+      >
+        {title}
+      </Text>
       <View style={styles.valueRow}>
-        <Text style={[styles.value, { fontSize: sizing.value }]}>{value}</Text>
-        {unit && <Text style={[styles.unit, { fontSize: sizing.unit, marginLeft: responsiveSize.spacing.xs }]}>{unit}</Text>}
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
+          style={[styles.value, { fontSize: sizing.value }]}
+        >
+          {displayValue}
+        </Text>
+        {unit && (
+          <Text
+            numberOfLines={1}
+            style={[styles.unit, { fontSize: sizing.unit, marginLeft: responsiveSize.spacing.xs }]}
+          >
+            {unit}
+          </Text>
+        )}
       </View>
     </LinearGradient>
   );
@@ -88,7 +119,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   title: {
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: 'rgba(255, 255, 255, 0.92)',
     textAlign: 'center',
   },
   valueRow: {
@@ -102,6 +133,6 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   unit: {
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: 'rgba(255, 255, 255, 0.92)',
   },
 });

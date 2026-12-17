@@ -65,7 +65,7 @@ export class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, App
     }
 
     const lang: Language = this.props.language || 'en';
-    const c = this.props.colors || DEFAULT_COLORS;
+    const c: ErrorBoundaryColors = { ...DEFAULT_COLORS, ...(this.props.colors || {}) };
     const isHant = lang === 'zh-Hant';
     const isZh = lang === 'zh';
 
@@ -87,9 +87,19 @@ export class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, App
 
     return (
       <View style={[styles.container, { backgroundColor: c.background }]}>
-        <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
-          <Text style={styles.emblem}>🪷</Text>
-          <Text style={[styles.title, { color: c.text }]}>{title}</Text>
+        <View
+          accessibilityRole="alert"
+          accessibilityLiveRegion="assertive"
+          style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}
+        >
+          <Text
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+            style={styles.emblem}
+          >
+            🪷
+          </Text>
+          <Text accessibilityRole="header" style={[styles.title, { color: c.text }]}>{title}</Text>
           <Text style={[styles.message, { color: c.textSecondary }]}>{message}</Text>
           <TouchableOpacity
             accessibilityRole="button"

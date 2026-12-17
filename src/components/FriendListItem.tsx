@@ -9,19 +9,21 @@ import { getAvatarVisual, resolvePractitionerName } from '../utils/leaderboardDi
 interface Props {
   userId: string;
   nickname: string;
+  disambiguator?: string | null;
   onPress?: () => void;
 }
 
-export const FriendListItem: React.FC<Props> = ({ userId, nickname, onPress }) => {
-  const { colors, t, language } = useApp();
+export const FriendListItem: React.FC<Props> = ({ userId, nickname, disambiguator, onPress }) => {
+  const { colors, t, language, isDarkMode } = useApp();
   const { onlineUsers } = useSocial();
   const isOnline = onlineUsers.some((u) => u.id === userId);
 
   const displayName = resolvePractitionerName(nickname, userId, language);
+  const fullDisplayName = disambiguator ? `${displayName} ${disambiguator}` : displayName;
   const visual = getAvatarVisual(userId, displayName);
 
   const handlePress = () => {
-    Haptics.selectionAsync();
+    Haptics.selectionAsync().catch(() => {});
     onPress?.();
   };
 
@@ -29,7 +31,7 @@ export const FriendListItem: React.FC<Props> = ({ userId, nickname, onPress }) =
     <TouchableOpacity
       activeOpacity={0.78}
       accessibilityRole="button"
-      accessibilityLabel={`${displayName}, ${isOnline ? t.onlineStatus : t.offlineStatus}`}
+      accessibilityLabel={`${fullDisplayName}, ${isOnline ? t.onlineStatus : t.offlineStatus}`}
       style={[styles.row, { borderBottomColor: colors.border }]}
       onPress={handlePress}
     >
@@ -43,13 +45,19 @@ export const FriendListItem: React.FC<Props> = ({ userId, nickname, onPress }) =
       </View>
       <View style={styles.info}>
         <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
-          {displayName}
+          {fullDisplayName}
         </Text>
-        <Text style={[styles.status, { color: isOnline ? '#16A34A' : colors.textSecondary }]}>
+        <Text style={[styles.status, { color: isOnline ? (isDarkMode ? '#4ADE80' : '#16A34A') : colors.textSecondary }]}>
           {isOnline ? t.onlineStatus : t.offlineStatus}
         </Text>
       </View>
-      <Text style={[styles.curveHint, { color: colors.primary }]}>📈 ›</Text>
+      <Text
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+        style={[styles.curveHint, { color: colors.primary }]}
+      >
+        📈 ›
+      </Text>
     </TouchableOpacity>
   );
 };
@@ -58,6 +66,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: vs(56),
     paddingVertical: vs(12),
     borderBottomWidth: 1,
   },

@@ -28,8 +28,12 @@ export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
   language,
   isDarkMode,
 }) => {
-  const isZh = language === 'zh' || language === 'zh-Hant';
+  const isHant = language === 'zh-Hant';
+  const isZh = language === 'zh' || isHant;
   const isDark = isDarkMode ?? /^#[0-3]/i.test(colors?.card || '');
+  const clampScore = (n: number): number =>
+    Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 0;
+
   const report = useMemo(
     () =>
       buildMindBodyResonance({
@@ -44,9 +48,9 @@ export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
   );
 
   const pillars = [
-    { label: isZh ? '天 · 断食' : tx(language, "Fast"), val: report.heavenFastingScore, color: isDark ? '#5FD4A6' : '#265947' },
-    { label: isZh ? '地 · 身基' : tx(language, "Body"), val: report.earthBodyScore, color: isDark ? '#78B8CC' : '#3B6D7C' },
-    { label: isZh ? '人 · 心定' : tx(language, "Mind"), val: report.humanMindScore, color: isDark ? '#EAB85E' : '#A86F1E' },
+    { label: isHant ? '天 · 斷食' : isZh ? '天 · 断食' : tx(language, "Fast"), val: clampScore(report.heavenFastingScore), color: isDark ? '#5FD4A6' : '#265947' },
+    { label: isHant ? '地 · 身基' : isZh ? '地 · 身基' : tx(language, "Body"), val: clampScore(report.earthBodyScore), color: isDark ? '#78B8CC' : '#3B6D7C' },
+    { label: isHant ? '人 · 心定' : isZh ? '人 · 心定' : tx(language, "Mind"), val: clampScore(report.humanMindScore), color: isDark ? '#EAB85E' : '#A86F1E' },
   ];
 
   return (
@@ -63,7 +67,7 @@ export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8) }}>
         <Text style={{ fontSize: fs(14.5), fontWeight: '800', color: colors.text, flex: 1 }}>
-          {isZh ? '🪞 身心三才共振镜' : tx(language, "🪞 Mind-Body Resonance Mirror")}
+          {isHant ? '🪞 身心三才共振鏡' : isZh ? '🪞 身心三才共振镜' : tx(language, "🪞 Mind-Body Resonance Mirror")}
         </Text>
         <View
           style={{
