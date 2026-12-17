@@ -1,3 +1,8 @@
+import {
+  isChineseLanguage,
+  isTraditionalChineseLanguage,
+} from './date';
+
 export interface ClassicResumeEntry {
   id: string;
   positionMs: number;
@@ -151,6 +156,266 @@ export function pushRecentClassicId(list: string[], id: string, maxEntries = 40)
   return [id, ...filtered].slice(0, safeMax);
 }
 
+type ListeningLocaleKey =
+  | 'zh'
+  | 'zh-Hant'
+  | 'en'
+  | 'es'
+  | 'ja'
+  | 'ko'
+  | 'fr'
+  | 'de'
+  | 'pt'
+  | 'it'
+  | 'ru'
+  | 'ar'
+  | 'hi'
+  | 'th'
+  | 'vi'
+  | 'id';
+
+interface ListeningLocaleBundle {
+  playsFmt: (n: number) => string;
+  footerLine: string;
+  ambientLabels: Record<ZenAmbientMode, string>;
+}
+
+const LISTENING_I18N: Record<ListeningLocaleKey, ListeningLocaleBundle> = {
+  zh: {
+    playsFmt: (n) => ` · 全站共听 ${n} 次`,
+    footerLine: '过午不食 · 2,000 集佛道儒医经典离线静听 · guowubushi.net',
+    ambientLabels: {
+      none: '🔇 无',
+      rain: '🌧️ 微雨',
+      ocean: '🌊 潮汐',
+      birds: '🐦 林鸟',
+      insects: '🦗 夜虫',
+      wooden_fish: '🪵 轻木鱼',
+      temple_bell: '🔔 远钟',
+    },
+  },
+  'zh-Hant': {
+    playsFmt: (n) => ` · 全站共聽 ${n} 次`,
+    footerLine: '過午不食 · 2,000 集佛道儒醫經典離線靜聽 · guowubushi.net',
+    ambientLabels: {
+      none: '🔇 無',
+      rain: '🌧️ 微雨',
+      ocean: '🌊 潮汐',
+      birds: '🐦 林鳥',
+      insects: '🦗 夜蟲',
+      wooden_fish: '🪵 輕木魚',
+      temple_bell: '🔔 遠鐘',
+    },
+  },
+  en: {
+    playsFmt: (n) => ` · ${n} plays`,
+    footerLine: 'NoonFast · Calm circadian fasting & mindful eastern classics · guowubushi.net',
+    ambientLabels: {
+      none: 'Off',
+      rain: 'Light Rain',
+      ocean: 'Ocean Waves',
+      birds: 'Forest Birds',
+      insects: 'Night Insects',
+      wooden_fish: 'Wooden Fish',
+      temple_bell: 'Temple Bell',
+    },
+  },
+  es: {
+    playsFmt: (n) => ` · ${n} reproducciones`,
+    footerLine: 'NoonFast · Ayuno circadiano y clásicos orientales serenos · guowubushi.net',
+    ambientLabels: {
+      none: 'Sin sonido',
+      rain: 'Lluvia suave',
+      ocean: 'Olas del mar',
+      birds: 'Aves del bosque',
+      insects: 'Insectos nocturnos',
+      wooden_fish: 'Mokugyo suave',
+      temple_bell: 'Campana lejana',
+    },
+  },
+  ja: {
+    playsFmt: (n) => ` · これまで ${n} 回再生`,
+    footerLine: 'NoonFast · 東洋の古典と穏やかな断食リズム · guowubushi.net',
+    ambientLabels: {
+      none: 'オフ',
+      rain: 'こさめ・雨音',
+      ocean: 'さざなみ・潮騒',
+      birds: 'もりの小鳥',
+      insects: 'よるの虫の声',
+      wooden_fish: 'もくぎょ・木魚',
+      temple_bell: 'とおくの梵鐘',
+    },
+  },
+  ko: {
+    playsFmt: (n) => ` · 총 ${n}회 재생`,
+    footerLine: 'NoonFast · 생체 리듬 단식과 동양 고전 명상 · guowubushi.net',
+    ambientLabels: {
+      none: '끔',
+      rain: '가랑비',
+      ocean: '파도 소리',
+      birds: '숲속 새소리',
+      insects: '밤 풀벌레',
+      wooden_fish: '잔잔한 목탁',
+      temple_bell: '멀리 울리는 종소리',
+    },
+  },
+  fr: {
+    playsFmt: (n) => ` · ${n} écoutes`,
+    footerLine: 'NoonFast · Jeûne circadien et classiques orientaux apaisants · guowubushi.net',
+    ambientLabels: {
+      none: 'Désactivé',
+      rain: 'Pluie fine',
+      ocean: 'Vagues de l’océan',
+      birds: 'Oiseaux des bois',
+      insects: 'Insectes nocturnes',
+      wooden_fish: 'Mokugyo doux',
+      temple_bell: 'Cloche du temple',
+    },
+  },
+  de: {
+    playsFmt: (n) => ` · ${n} Wiedergaben`,
+    footerLine: 'NoonFast · Ruhiges zirkadianes Fasten & fernöstliche Klassiker · guowubushi.net',
+    ambientLabels: {
+      none: 'Aus',
+      rain: 'Sanfter Regen',
+      ocean: 'Meereswellen',
+      birds: 'Waldvögel',
+      insects: 'Nachtgrillen',
+      wooden_fish: 'Sanftes Mokugyo',
+      temple_bell: 'Tempelglocke',
+    },
+  },
+  pt: {
+    playsFmt: (n) => ` · ${n} reproduções`,
+    footerLine: 'NoonFast · Jejum circadiano sereno e clássicos orientais · guowubushi.net',
+    ambientLabels: {
+      none: 'Desligado',
+      rain: 'Chuva leve',
+      ocean: 'Ondas do mar',
+      birds: 'Pássaros da floresta',
+      insects: 'Insetos noturnos',
+      wooden_fish: 'Peixe de madeira',
+      temple_bell: 'Sino do templo',
+    },
+  },
+  it: {
+    playsFmt: (n) => ` · ${n} ascolti`,
+    footerLine: 'NoonFast · Digiuno circadiano sereno e classici orientali · guowubushi.net',
+    ambientLabels: {
+      none: 'Spento',
+      rain: 'Pioggia leggera',
+      ocean: 'Onde dell’oceano',
+      birds: 'Uccelli del bosco',
+      insects: 'Insetti notturni',
+      wooden_fish: 'Pesce di legno',
+      temple_bell: 'Campana del tempio',
+    },
+  },
+  ru: {
+    playsFmt: (n) => ` · ${n} прослушиваний`,
+    footerLine: 'NoonFast · Циркадный пост и восточные классические тексты · guowubushi.net',
+    ambientLabels: {
+      none: 'Выкл',
+      rain: 'Лёгкий дождь',
+      ocean: 'Океанский прибой',
+      birds: 'Лесные птицы',
+      insects: 'Ночные сверчки',
+      wooden_fish: 'Деревянная рыбка',
+      temple_bell: 'Храмовый колокол',
+    },
+  },
+  ar: {
+    playsFmt: (n) => ` · ${n} استماعاً`,
+    footerLine: 'NoonFast · صيام إيقاعي هادئ وكلاسيكيات شرقية صافية · guowubushi.net',
+    ambientLabels: {
+      none: 'إيقاف',
+      rain: 'مطر خفيف',
+      ocean: 'أمواج البحر',
+      birds: 'عصافير الغابة',
+      insects: 'أصوات الليل',
+      wooden_fish: 'إيقاع موكوغيو هادئ',
+      temple_bell: 'جرس المعبد البعيد',
+    },
+  },
+  hi: {
+    playsFmt: (n) => ` · ${n} बार सुना गया`,
+    footerLine: 'NoonFast · शांत दैनिक उपवास एवं प्राच्य शास्त्रीय श्रवण · guowubushi.net',
+    ambientLabels: {
+      none: 'बंद',
+      rain: 'धीमी वर्षा',
+      ocean: 'समुद्री लहरें',
+      birds: 'वन के पक्षी',
+      insects: 'रात्रि झींगुर',
+      wooden_fish: 'मृदु मोकुग्यो',
+      temple_bell: 'मंदिर का घंटा',
+    },
+  },
+  th: {
+    playsFmt: (n) => ` · ฟังแล้ว ${n} ครั้ง`,
+    footerLine: 'NoonFast · ถือศีลอดตามนาฬิกาชีวิตและฟังคัมภีร์สงบใจ · guowubushi.net',
+    ambientLabels: {
+      none: 'ปิดเสียง',
+      rain: 'ฝนปรอยเบาๆ',
+      ocean: 'เสียงคลื่นทะเล',
+      birds: 'นกร้องในป่า',
+      insects: 'แมลงยามค่ำคืน',
+      wooden_fish: 'เคาะบักฮื้อเบาๆ',
+      temple_bell: 'ระฆังวัดไกลๆ',
+    },
+  },
+  vi: {
+    playsFmt: (n) => ` · ${n} lượt nghe`,
+    footerLine: 'NoonFast · Nhịn ăn thuận nhịp sinh học và cổ thư an tĩnh · guowubushi.net',
+    ambientLabels: {
+      none: 'Tắt',
+      rain: 'Mưa nhẹ',
+      ocean: 'Sóng biển',
+      birds: 'Chim rừng',
+      insects: 'Côn trùng đêm',
+      wooden_fish: 'Tiếng mõ nhẹ',
+      temple_bell: 'Chuông chùa xa',
+    },
+  },
+  id: {
+    playsFmt: (n) => ` · ${n} pemutaran`,
+    footerLine: 'NoonFast · Puasa sirkadian tenang & klasik timur penuh sadar · guowubushi.net',
+    ambientLabels: {
+      none: 'Mati',
+      rain: 'Hujan rintik',
+      ocean: 'Ombak laut',
+      birds: 'Burung hutan',
+      insects: 'Serangga malam',
+      wooden_fish: 'Ikan kayu lembut',
+      temple_bell: 'Lonceng wihara',
+    },
+  },
+};
+
+function resolveListeningLocale(
+  language?: string,
+  isZhFallback?: boolean
+): ListeningLocaleKey {
+  if (typeof language === 'string' && language.trim().length > 0) {
+    if (isTraditionalChineseLanguage(language)) return 'zh-Hant';
+    if (isChineseLanguage(language)) return 'zh';
+    const base = language.trim().toLowerCase().replace(/_/g, '-').split('-')[0];
+    const normalized = base === 'in' ? 'id' : base;
+    if (Object.prototype.hasOwnProperty.call(LISTENING_I18N, normalized)) {
+      return normalized as ListeningLocaleKey;
+    }
+    return 'en';
+  }
+  return isZhFallback === false ? 'en' : 'zh';
+}
+
+export function getLocalizedZenAmbientLabel(
+  mode: ZenAmbientMode,
+  language?: string
+): string {
+  const loc = resolveListeningLocale(language, true);
+  return LISTENING_I18N[loc].ambientLabels[mode] ?? LISTENING_I18N.en.ambientLabels[mode];
+}
+
 export function buildListeningPosterCopy(params: {
   titleZh: string;
   authorZh: string;
@@ -165,23 +430,10 @@ export function buildListeningPosterCopy(params: {
   metaLine: string;
   footerLine: string;
 } {
-  const langNorm =
-    typeof params?.language === 'string'
-      ? params.language.trim().toLowerCase().replace(/_/g, '-')
-      : '';
-  const isZh = langNorm
-    ? langNorm === 'zh' || langNorm.startsWith('zh-')
-    : params?.isZh !== false;
-  const isHant =
-    isZh &&
-    (langNorm === 'zh-hant' ||
-      langNorm.startsWith('zh-hant-') ||
-      langNorm === 'zh-tw' ||
-      langNorm.startsWith('zh-tw-') ||
-      langNorm === 'zh-hk' ||
-      langNorm.startsWith('zh-hk-') ||
-      langNorm === 'zh-mo' ||
-      langNorm.startsWith('zh-mo-'));
+  const locale = resolveListeningLocale(params?.language, params?.isZh);
+  const isHant = locale === 'zh-Hant';
+  const isZh = locale === 'zh' || isHant;
+  const bundle = LISTENING_I18N[locale];
   const safeTitle = typeof params?.titleZh === 'string' ? params.titleZh : '';
   const safeAuthor = typeof params?.authorZh === 'string' ? params.authorZh : '';
   const safeVerseText = typeof params?.verseText === 'string' ? params.verseText : '';
@@ -199,23 +451,12 @@ export function buildListeningPosterCopy(params: {
         ? ` · 已诵至 ${mm}:${ss}`
         : ` · ${mm}:${ss}`
       : '';
-  const playsPart =
-    safePlays > 0
-      ? isHant
-        ? ` · 全站共聽 ${safePlays} 次`
-        : isZh
-        ? ` · 全站共听 ${safePlays} 次`
-        : ` · ${safePlays} plays`
-      : '';
+  const playsPart = safePlays > 0 ? bundle.playsFmt(safePlays) : '';
 
   return {
     headline: safeTitle,
     verse: cleanVerse.length > 120 ? `${cleanVerse.slice(0, 118)}…` : cleanVerse,
     metaLine: `${safeAuthor}${posPart}${playsPart}`,
-    footerLine: isHant
-      ? '過午不食 · 2,000 集佛道儒醫經典離線靜聽 · guowubushi.net'
-      : isZh
-      ? '过午不食 · 2,000 集佛道儒医经典离线静听 · guowubushi.net'
-      : 'NoonFast · Calm circadian fasting & mindful eastern classics · guowubushi.net',
+    footerLine: bundle.footerLine,
   };
 }

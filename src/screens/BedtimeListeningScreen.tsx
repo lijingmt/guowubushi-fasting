@@ -103,6 +103,7 @@ import { ZenIcon } from '../components/ZenIcon';
 import { ListeningPosterModal } from '../components/ListeningPosterModal';
 import {
   getLatestResumableEntry,
+  getLocalizedZenAmbientLabel,
   getResumePercent,
   pushRecentClassicId,
   toggleFavoriteClassicId,
@@ -4069,7 +4070,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
                     key={m.id}
                     accessibilityRole="tab"
                     accessibilityState={{ selected: selectedAmb }}
-                    accessibilityLabel={isZh ? m.labelZh : m.id === 'none' ? intlUi.ambientNone : m.id}
+                    accessibilityLabel={getLocalizedZenAmbientLabel(m.id, language)}
                     onPress={() => void selectAmbientMode(m.id)}
                     style={{
                       paddingHorizontal: rs(8),
@@ -4087,7 +4088,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
                         color: selectedAmb ? colors.primary : colors.textSecondary,
                       }}
                     >
-                      {isZh ? m.labelZh : m.id === 'none' ? intlUi.ambientNone : m.shortIcon}
+                      {isZh ? getLocalizedZenAmbientLabel(m.id, language) : m.id === 'none' ? intlUi.ambientNone : m.shortIcon}
                     </Text>
                   </TouchableOpacity>
                 );

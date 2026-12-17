@@ -409,6 +409,7 @@ import { formatHeatCount } from '../src/services/classicsHeatService';
 import {
   buildListeningPosterCopy,
   getLatestResumableEntry,
+  getLocalizedZenAmbientLabel,
   getResumePercent,
   pushRecentClassicId,
   shouldPersistResumePosition,
@@ -34366,6 +34367,141 @@ async function main() {
       assert.ok(
         mealsSrc.includes('localizeMealPhotoTags'),
         'MealsScreen.tsx missing localizeMealPhotoTags wiring'
+      );
+    }
+  );
+
+  await runSection(
+    '689. Sprint 597 — Listening Poster & Zen Ambient Accessibility Labels Full 15-Language Parity (+ zh-Hans-TW & in-ID)',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const jaKanaRe = /[ぁ-んァ-ン]/;
+
+      const enPoster = buildListeningPosterCopy({
+        titleZh: 'Heart Sutra',
+        authorZh: 'Xuanzang',
+        verseText: 'Form is emptiness',
+        plays: 42,
+        positionMs: 65000,
+        language: 'en',
+      });
+
+      for (const loc of locales) {
+        const poster = buildListeningPosterCopy({
+          titleZh: 'Heart Sutra',
+          authorZh: 'Xuanzang',
+          verseText: 'Form is emptiness',
+          plays: 42,
+          positionMs: 65000,
+          language: loc,
+        });
+        assert.ok(poster.metaLine.includes('42'), `${loc} metaLine missing play count`);
+        assert.ok(poster.metaLine.includes('1:05'), `${loc} metaLine missing duration`);
+        assert.ok(poster.footerLine.includes('guowubushi.net'), `${loc} footerLine missing domain`);
+
+        if (loc !== 'en') {
+          assert.notEqual(poster.footerLine, enPoster.footerLine, `${loc} footerLine leaked EN`);
+          assert.notEqual(poster.metaLine, enPoster.metaLine, `${loc} metaLine leaked EN`);
+        }
+
+        if (loc === 'ja') {
+          assert.ok(jaKanaRe.test(poster.footerLine), `ja footerLine missing kana: ${poster.footerLine}`);
+          assert.ok(jaKanaRe.test(poster.metaLine), `ja metaLine missing kana: ${poster.metaLine}`);
+        } else if (loc !== 'zh' && loc !== 'zh-Hant') {
+          assert.strictEqual(cjkRe.test(poster.footerLine), false, `${loc} footerLine leaked CJK`);
+          assert.strictEqual(cjkRe.test(poster.metaLine), false, `${loc} metaLine leaked CJK`);
+        }
+
+        for (const mode of ZEN_AMBIENT_MODES) {
+          const enAmb = getLocalizedZenAmbientLabel(mode.id, 'en');
+          const locAmb = getLocalizedZenAmbientLabel(mode.id, loc);
+          assert.ok(locAmb.trim().length > 0, `${loc} ambient ${mode.id} empty`);
+          if (loc !== 'en') {
+            assert.notEqual(locAmb, enAmb, `${loc} ambient ${mode.id} leaked EN: ${locAmb}`);
+          }
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(locAmb), `ja ambient ${mode.id} missing kana: ${locAmb}`);
+          } else if (loc !== 'zh' && loc !== 'zh-Hant') {
+            assert.strictEqual(cjkRe.test(locAmb), false, `${loc} ambient ${mode.id} leaked CJK`);
+          }
+        }
+      }
+
+      // zh-Hans-TW vs zh-TW parity
+      const hansTwPoster = buildListeningPosterCopy({
+        titleZh: '心经',
+        authorZh: '玄奘',
+        verseText: '色即是空',
+        plays: 10,
+        positionMs: 65000,
+        language: 'zh-Hans-TW',
+      });
+      const twPoster = buildListeningPosterCopy({
+        titleZh: '心經',
+        authorZh: '玄奘',
+        verseText: '色即是空',
+        plays: 10,
+        positionMs: 65000,
+        language: 'zh-TW',
+      });
+      assert.ok(hansTwPoster.footerLine.includes('过午不食'));
+      assert.ok(twPoster.footerLine.includes('過午不食'));
+      assert.strictEqual(getLocalizedZenAmbientLabel('none', 'zh-Hans-TW'), '🔇 无');
+      assert.strictEqual(getLocalizedZenAmbientLabel('none', 'zh-TW'), '🔇 無');
+      assert.strictEqual(getLocalizedZenAmbientLabel('temple_bell', 'zh-TW'), '🔔 遠鐘');
+
+      // Indonesian in-ID alias
+      assert.deepStrictEqual(
+        buildListeningPosterCopy({
+          titleZh: 'Heart Sutra',
+          authorZh: 'Xuanzang',
+          verseText: 'Form is emptiness',
+          plays: 42,
+          positionMs: 65000,
+          language: 'in-ID',
+        }),
+        buildListeningPosterCopy({
+          titleZh: 'Heart Sutra',
+          authorZh: 'Xuanzang',
+          verseText: 'Form is emptiness',
+          plays: 42,
+          positionMs: 65000,
+          language: 'id',
+        })
+      );
+      for (const mode of ZEN_AMBIENT_MODES) {
+        assert.strictEqual(
+          getLocalizedZenAmbientLabel(mode.id, 'in-ID'),
+          getLocalizedZenAmbientLabel(mode.id, 'id'),
+          `in-ID ambient mismatch for ${mode.id}`
+        );
+      }
+
+      const bedtimeSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/BedtimeListeningScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        bedtimeSrc.includes('getLocalizedZenAmbientLabel'),
+        'BedtimeListeningScreen.tsx missing getLocalizedZenAmbientLabel wiring'
       );
     }
   );
