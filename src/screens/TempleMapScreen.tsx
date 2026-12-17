@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { ALL_MODAL_ORIENTATIONS } from '../utils/modalTransition';
 import {
   Alert,
   Linking,
@@ -1804,7 +1805,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
       </ScrollView>
 
       {detailOpen && (
-      <Modal visible={detailOpen} transparent statusBarTranslucent animationType="fade" onRequestClose={() => setDetailOpen(false)}>
+      <Modal visible={detailOpen} transparent statusBarTranslucent animationType="fade" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={() => setDetailOpen(false)}>
         <View style={styles.detailOverlay}>
           <Pressable
             accessible={false}

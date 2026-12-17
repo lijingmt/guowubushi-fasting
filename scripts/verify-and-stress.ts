@@ -25276,6 +25276,72 @@ async function main() {
     }
   );
 
+  // 509. 100% App-Wide <Modal> Orientation & Back-Handler Coverage Invariant
+  await runSection(
+    '509. 100% App-Wide <Modal> Orientation & Back-Handler Coverage Invariant',
+    async () => {
+      let totalModals = 0;
+      const missingOrient: string[] = [];
+      const missingClose: string[] = [];
+
+      const stripComments = (src: string): string =>
+        src
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+          .replace(/^\s*\/\/.*$/gm, '');
+
+      for (const sub of ['screens', 'components']) {
+        const dir = path.join(process.cwd(), 'src', sub);
+        for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.tsx')).sort()) {
+          const cleaned = stripComments(fs.readFileSync(path.join(dir, f), 'utf8'));
+          let idx = 0;
+          while ((idx = cleaned.indexOf('<Modal', idx)) !== -1) {
+            const next = cleaned[idx + 6];
+            if (next && !/[\s/>]/.test(next)) {
+              idx += 6;
+              continue;
+            }
+            let i = idx + 6;
+            let depth = 0;
+            let quote: string | null = null;
+            while (i < cleaned.length) {
+              const ch = cleaned[i];
+              if (quote) {
+                if (ch === '\\') {
+                  i += 2;
+                  continue;
+                }
+                if (ch === quote) quote = null;
+              } else if (ch === '"' || ch === "'" || ch === '`') {
+                quote = ch;
+              } else if (ch === '{') {
+                depth++;
+              } else if (ch === '}') {
+                depth = Math.max(0, depth - 1);
+              } else if (ch === '>' && depth === 0) {
+                break;
+              }
+              i++;
+            }
+            const tag = cleaned.slice(idx, i + 1);
+            totalModals++;
+            if (!tag.includes('supportedOrientations={ALL_MODAL_ORIENTATIONS}')) {
+              missingOrient.push(`${sub}/${f}`);
+            }
+            if (!tag.includes('onRequestClose=')) {
+              missingClose.push(`${sub}/${f}`);
+            }
+            idx = i + 1;
+          }
+        }
+      }
+
+      assert.strictEqual(totalModals, 51, `Expected 51 <Modal> instances, found ${totalModals}`);
+      assert.deepStrictEqual(missingOrient, [], `Modals missing ALL_MODAL_ORIENTATIONS: ${missingOrient.join(', ')}`);
+      assert.deepStrictEqual(missingClose, [], `Modals missing onRequestClose: ${missingClose.join(', ')}`);
+      console.log(`   -> Verified ${totalModals} <Modal> instances with 4-way orientation & Android back support`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

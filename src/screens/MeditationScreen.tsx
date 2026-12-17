@@ -128,7 +128,7 @@ import { ScriptureVerseSealModal } from '../components/ScriptureVerseSealModal';
 import { IncenseBurnTimer } from '../components/IncenseBurnTimer';
 import { BreathworkNapModal, type BreathworkNapTab } from '../components/BreathworkNapModal';
 import type { BreathworkProtocolId } from '../utils/breathworkStudio';
-import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
+import { ALL_MODAL_ORIENTATIONS, clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 import { AudioGuideLibraryModal } from '../components/AudioGuideLibraryModal';
 import type { AudioGuideCategory } from '../data/scriptureAudioGuides';
 import {
@@ -4992,6 +4992,7 @@ export const MeditationScreen = () => {
         transparent
         statusBarTranslucent
         animationType="fade"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowSoundPicker(false)}
       >
         <View style={styles.modalOverlay}>

@@ -50,7 +50,7 @@ import { buildScriptureListeningSummary } from '../utils/scriptureListeningStats
 import { ZenIcon } from '../components/ZenIcon';
 import { useResponsiveLayout } from '../theme/responsive';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
-import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
+import { ALL_MODAL_ORIENTATIONS, clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 function colorWithOpacity(color: string, opacity: number): string {
@@ -1543,6 +1543,7 @@ export const StatsScreen: React.FC = () => {
         transparent
         statusBarTranslucent
         animationType="fade"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowTargetModal(false)}
       >
         <KeyboardAvoidingView
@@ -1616,6 +1617,7 @@ export const StatsScreen: React.FC = () => {
       <Modal
         visible={showShareModal}
         animationType="slide"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowShareModal(false)}
       >
         <View style={[styles.shareModalContainer, { backgroundColor: colors.background }]}>
@@ -1678,6 +1680,7 @@ export const StatsScreen: React.FC = () => {
         transparent
         statusBarTranslucent
         animationType="fade"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowReportModal(false)}
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.58)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>

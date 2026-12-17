@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ALL_MODAL_ORIENTATIONS } from '../utils/modalTransition';
 import {
   ActivityIndicator,
   View,
@@ -1923,6 +1924,7 @@ export const SettingsScreen: React.FC = () => {
         transparent
         statusBarTranslucent
         animationType="fade"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowTimePicker(false)}
       >
         <KeyboardAvoidingView
@@ -2001,6 +2003,7 @@ export const SettingsScreen: React.FC = () => {
         transparent
         statusBarTranslucent
         animationType="fade"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowLanguagePicker(false)}
       >
         <View style={styles.modalOverlay}>
@@ -2064,6 +2067,7 @@ export const SettingsScreen: React.FC = () => {
         transparent
         statusBarTranslucent
         animationType="fade"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowThemePicker(false)}
       >
         <View style={styles.modalOverlay}>
@@ -2149,6 +2153,7 @@ export const SettingsScreen: React.FC = () => {
         transparent
         statusBarTranslucent
         animationType="fade"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowWeightUnitPicker(false)}
       >
         <View style={styles.modalOverlay}>
@@ -2221,6 +2226,7 @@ export const SettingsScreen: React.FC = () => {
         transparent
         statusBarTranslucent
         animationType="fade"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowAffiliationModal(false)}
       >
         <KeyboardAvoidingView
@@ -2516,6 +2522,7 @@ export const SettingsScreen: React.FC = () => {
         transparent
         statusBarTranslucent
         animationType="fade"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowTierPicker(false)}
       >
         <View style={styles.modalOverlay}>
@@ -2584,6 +2591,7 @@ export const SettingsScreen: React.FC = () => {
         transparent
         statusBarTranslucent
         animationType="fade"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowGoalPicker(false)}
       >
         <View style={styles.modalOverlay}>
@@ -2649,6 +2657,7 @@ export const SettingsScreen: React.FC = () => {
         transparent
         statusBarTranslucent
         animationType="fade"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowImportModal(false)}
       >
         <KeyboardAvoidingView
@@ -2797,6 +2806,7 @@ export const SettingsScreen: React.FC = () => {
         transparent
         statusBarTranslucent
         animationType="fade"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowLocalHealthModal(false)}
       >
         <KeyboardAvoidingView
@@ -2980,6 +2990,7 @@ export const SettingsScreen: React.FC = () => {
         transparent
         statusBarTranslucent
         animationType="fade"
+        supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowNicknameModal(false)}
       >
         <KeyboardAvoidingView
