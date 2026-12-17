@@ -1151,51 +1151,58 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     await updateSettings({ theme: newTheme });
   };
 
-  const syncAutoPracticeToTodayCheckIn = async (patch: DailyCheckInPracticePatch) => {
-    const today = getLocalDateString();
-    const latestRecords = await getCheckInRecords();
-    const existingRecord =
-      latestRecords.find((r) => r.date === today) ||
-      (todayCheckIn && todayCheckIn.date === today ? todayCheckIn : undefined);
-    if (!existingRecord) return;
+  const autoPracticeSyncChainRef = useRef<Promise<void>>(Promise.resolve());
 
-    const mergedMedMinutes =
-      patch.meditationMinutes !== undefined
-        ? Math.max(patch.meditationMinutes, existingRecord.meditationMinutes || 0)
-        : existingRecord.meditationMinutes;
-    const mergedStandMinutes =
-      patch.standingMeditationMinutes !== undefined
-        ? Math.max(patch.standingMeditationMinutes, existingRecord.standingMeditationMinutes || 0)
-        : existingRecord.standingMeditationMinutes;
+  const syncAutoPracticeToTodayCheckIn = (patch: DailyCheckInPracticePatch): Promise<void> => {
+    const run = async () => {
+      const today = getLocalDateString();
+      const latestRecords = await getCheckInRecords();
+      const existingRecord =
+        latestRecords.find((r) => r.date === today) ||
+        (todayCheckIn && todayCheckIn.date === today ? todayCheckIn : undefined);
+      if (!existingRecord) return;
 
-    const mergedPatch: DailyCheckInPracticePatch = {
-      meditation: Boolean(existingRecord.meditation || patch.meditation),
-      meditationType: patch.meditationType || existingRecord.meditationType || (patch.meditation ? 'cross_leg' : undefined),
-      meditationMinutes: mergedMedMinutes,
-      standingMeditation: Boolean(existingRecord.standingMeditation || patch.standingMeditation),
-      standingMeditationMinutes: mergedStandMinutes,
-      scriptureChanting: Boolean(existingRecord.scriptureChanting || patch.scriptureChanting),
-      scriptureListening: Boolean(existingRecord.scriptureListening || patch.scriptureListening),
+      const mergedMedMinutes =
+        patch.meditationMinutes !== undefined
+          ? Math.max(patch.meditationMinutes, existingRecord.meditationMinutes || 0)
+          : existingRecord.meditationMinutes;
+      const mergedStandMinutes =
+        patch.standingMeditationMinutes !== undefined
+          ? Math.max(patch.standingMeditationMinutes, existingRecord.standingMeditationMinutes || 0)
+          : existingRecord.standingMeditationMinutes;
+
+      const mergedPatch: DailyCheckInPracticePatch = {
+        meditation: Boolean(existingRecord.meditation || patch.meditation),
+        meditationType: patch.meditationType || existingRecord.meditationType || (patch.meditation ? 'cross_leg' : undefined),
+        meditationMinutes: mergedMedMinutes,
+        standingMeditation: Boolean(existingRecord.standingMeditation || patch.standingMeditation),
+        standingMeditationMinutes: mergedStandMinutes,
+        scriptureChanting: Boolean(existingRecord.scriptureChanting || patch.scriptureChanting),
+        scriptureListening: Boolean(existingRecord.scriptureListening || patch.scriptureListening),
+      };
+
+      const updatedRecord: DailyCheckIn = {
+        ...existingRecord,
+        meditation: mergedPatch.meditation || existingRecord.meditation,
+        meditationType: mergedPatch.meditation ? mergedPatch.meditationType : existingRecord.meditationType,
+        meditationMinutes: mergedPatch.meditation ? mergedPatch.meditationMinutes : existingRecord.meditationMinutes,
+        standingMeditation: mergedPatch.standingMeditation || existingRecord.standingMeditation,
+        standingMeditationMinutes: mergedPatch.standingMeditation
+          ? mergedPatch.standingMeditationMinutes
+          : existingRecord.standingMeditationMinutes,
+        scriptureChanting: mergedPatch.scriptureChanting || existingRecord.scriptureChanting,
+        scriptureListening: mergedPatch.scriptureListening || existingRecord.scriptureListening,
+        notes: mergeAutoPracticeIntoNotes(existingRecord.notes, mergedPatch, settingsRef.current.language || language),
+      };
+
+      await saveCheckInRecord(updatedRecord);
+      setTodayCheckIn(updatedRecord);
+      const refreshed = await getCheckInRecords();
+      setCheckInRecords(refreshed);
     };
-
-    const updatedRecord: DailyCheckIn = {
-      ...existingRecord,
-      meditation: mergedPatch.meditation || existingRecord.meditation,
-      meditationType: mergedPatch.meditation ? mergedPatch.meditationType : existingRecord.meditationType,
-      meditationMinutes: mergedPatch.meditation ? mergedPatch.meditationMinutes : existingRecord.meditationMinutes,
-      standingMeditation: mergedPatch.standingMeditation || existingRecord.standingMeditation,
-      standingMeditationMinutes: mergedPatch.standingMeditation
-        ? mergedPatch.standingMeditationMinutes
-        : existingRecord.standingMeditationMinutes,
-      scriptureChanting: mergedPatch.scriptureChanting || existingRecord.scriptureChanting,
-      scriptureListening: mergedPatch.scriptureListening || existingRecord.scriptureListening,
-      notes: mergeAutoPracticeIntoNotes(existingRecord.notes, mergedPatch, language),
-    };
-
-    await saveCheckInRecord(updatedRecord);
-    setTodayCheckIn(updatedRecord);
-    const refreshed = await getCheckInRecords();
-    setCheckInRecords(refreshed);
+    const next = autoPracticeSyncChainRef.current.then(run, run);
+    autoPracticeSyncChainRef.current = next.then(() => undefined, () => undefined);
+    return next;
   };
 
   const dailyCheckIn = async (
@@ -2419,22 +2426,35 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     proStateRef.current = proState;
   }, [proState]);
 
+  const proProductsRef = useRef(proProducts);
+  proProductsRef.current = proProducts;
+  const proRefreshInFlightRef = useRef(false);
+  const refreshProEntitlementsRef = useRef<() => Promise<void>>(async () => {});
+
   const refreshProEntitlements = async (): Promise<void> => {
-    if (!isBillingEnabled) return;
-    const synced = await syncNativeEntitlements(proStateRef.current);
-    proStateRef.current = synced;
-    setProState(synced);
-    if (proProducts.length === 0) {
-      const items = await fetchStoreKitProducts();
-      if (items.length > 0) setProProducts(items);
+    if (!isBillingEnabled || proRefreshInFlightRef.current) return;
+    proRefreshInFlightRef.current = true;
+    try {
+      const synced = await syncNativeEntitlements(proStateRef.current);
+      proStateRef.current = synced;
+      setProState(synced);
+      if (proProductsRef.current.length === 0) {
+        const items = await fetchStoreKitProducts();
+        if (items.length > 0) setProProducts(items);
+      }
+    } catch {
+      // Non-fatal store refresh failure
+    } finally {
+      proRefreshInFlightRef.current = false;
     }
   };
+  refreshProEntitlementsRef.current = refreshProEntitlements;
 
   useEffect(() => {
     if (!isBillingEnabled) return;
     const sub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
-        void refreshProEntitlements();
+        void refreshProEntitlementsRef.current().catch(() => {});
       }
     });
     return () => sub.remove();
@@ -2775,10 +2795,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
+  const watchWidgetChainRef = useRef<Promise<void>>(Promise.resolve());
+
   useEffect(() => {
     if (isLoading || (Platform.OS !== 'ios' && Platform.OS !== 'android')) return;
+    let disposed = false;
 
-    const processBatch = async (rawActions: WatchInboundAction[]) => {
+    const enqueueWatchWidgetTask = (fn: () => Promise<void>) => {
+      const next = watchWidgetChainRef.current.then(async () => {
+        if (disposed) return;
+        await fn();
+      }, async () => {
+        if (disposed) return;
+        await fn();
+      });
+      watchWidgetChainRef.current = next.then(() => undefined, () => undefined);
+    };
+
+    const processBatchInner = async (rawActions: WatchInboundAction[]) => {
+      if (disposed) return;
       if (!watchIdsLoadedRef.current) {
         watchIdsLoadedRef.current = true;
         try {
@@ -2796,6 +2831,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         }
       }
 
+      if (disposed) return;
       const fresh = filterUnprocessedWatchActions(rawActions, processedWatchIdsRef.current);
       if (fresh.length === 0) return;
 
@@ -2805,6 +2841,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       ).catch(() => {});
 
       for (const item of fresh) {
+        if (disposed) return;
         try {
           await watchActionHandlerRef.current(item);
         } catch (err) {
@@ -2813,34 +2850,46 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
     };
 
-    const syncPending = async () => {
-      const pending = await drainPendingWatchActions();
-      if (pending.length > 0) {
-        await processBatch(pending);
-      }
-      if (Platform.OS === 'ios') {
-        const widgetActions = await drainPendingWidgetActions();
-        for (const raw of widgetActions) {
+    const syncPending = () => {
+      enqueueWatchWidgetTask(async () => {
+        try {
+          const pending = await drainPendingWatchActions();
+          if (pending.length > 0) {
+            await processBatchInner(pending);
+          }
+        } catch {
+          // Non-fatal watch drain failure
+        }
+        if (Platform.OS === 'ios' && !disposed) {
           try {
-            await widgetActionHandlerRef.current(raw);
-          } catch (err) {
-            if (__DEV__) console.error('Error processing Widget action:', err);
+            const widgetActions = await drainPendingWidgetActions();
+            for (const raw of widgetActions) {
+              if (disposed) return;
+              try {
+                await widgetActionHandlerRef.current(raw);
+              } catch (err) {
+                if (__DEV__) console.error('Error processing Widget action:', err);
+              }
+            }
+          } catch {
+            // Non-fatal widget drain failure
           }
         }
-      }
+      });
     };
 
-    void syncPending();
+    syncPending();
     const unsubscribe = subscribeWatchActions((action) => {
-      void processBatch([action]);
+      enqueueWatchWidgetTask(() => processBatchInner([action]));
     });
     const appStateSub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
-        void syncPending();
+        syncPending();
       }
     });
 
     return () => {
+      disposed = true;
       unsubscribe();
       appStateSub.remove();
     };
@@ -2856,41 +2905,50 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   useEffect(() => {
     if (isLoading || hasPromptedCloudRestoreRef.current || Platform.OS !== 'ios') return;
     hasPromptedCloudRestoreRef.current = true;
+    let cancelled = false;
     void (async () => {
-      const status = await getICloudStatus();
-      setCloudSyncStatus(status);
-      if (
-        shouldOfferCloudRestore({
-          localCheckIns: checkInRecords.length,
-          localPractices: practiceRecords.length,
-          cloudStatus: status,
-        })
-      ) {
-        const isZh = isChineseLanguage(language);
-        const isHant = isTraditionalChineseLanguage(language);
-        Alert.alert(
-          isHant ? '發現 iCloud 修行雲備份' : isZh ? '发现 iCloud 修行云备份' : tx(language, 'iCloud Backup Found'),
-          isHant
-            ? '檢測到您此前的過午不食與打坐記錄已保存在 iCloud 中，是否一鍵恢復到當前設備？'
-            : isZh
-            ? '检测到您此前的过午不食与打坐记录已保存在 iCloud 中，是否一键恢复到当前设备？'
-            : tx(language, 'Found a previous NoonFast backup in your private iCloud. Restore your history now?'),
-          [
-            { text: isHant ? '暫不' : isZh ? '暂不' : tx(language, 'Later'), style: 'cancel' },
-            {
-              text: isHant ? '立即恢復' : isZh ? '立即恢复' : tx(language, 'Restore'),
-              onPress: () => {
-                void restoreFromICloud()
-                  .then((res) => {
-                    Alert.alert('iCloud', res.message);
-                  })
-                  .catch(() => {});
+      try {
+        const status = await getICloudStatus();
+        if (cancelled) return;
+        setCloudSyncStatus(status);
+        if (
+          shouldOfferCloudRestore({
+            localCheckIns: checkInRecords.length,
+            localPractices: practiceRecords.length,
+            cloudStatus: status,
+          })
+        ) {
+          const isZh = isChineseLanguage(language);
+          const isHant = isTraditionalChineseLanguage(language);
+          Alert.alert(
+            isHant ? '發現 iCloud 修行雲備份' : isZh ? '发现 iCloud 修行云备份' : tx(language, 'iCloud Backup Found'),
+            isHant
+              ? '檢測到您此前的過午不食與打坐記錄已保存在 iCloud 中，是否一鍵恢復到當前設備？'
+              : isZh
+              ? '检测到您此前的过午不食与打坐记录已保存在 iCloud 中，是否一键恢复到当前设备？'
+              : tx(language, 'Found a previous NoonFast backup in your private iCloud. Restore your history now?'),
+            [
+              { text: isHant ? '暫不' : isZh ? '暂不' : tx(language, 'Later'), style: 'cancel' },
+              {
+                text: isHant ? '立即恢復' : isZh ? '立即恢复' : tx(language, 'Restore'),
+                onPress: () => {
+                  void restoreFromICloud()
+                    .then((res) => {
+                      Alert.alert('iCloud', res.message);
+                    })
+                    .catch(() => {});
+                },
               },
-            },
-          ]
-        );
+            ]
+          );
+        }
+      } catch {
+        // Non-fatal iCloud status check error
       }
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [isLoading]);
 
   useEffect(() => {

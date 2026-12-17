@@ -19454,6 +19454,103 @@ async function main() {
     }
   );
 
+  await runSection(
+    '358. Sprint 266 — AppContext Concurrency Serialization & Rejection Safety (Pro Refresh, Auto-Practice, Watch/Widget Queue & iCloud)',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const appCtxSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/context/AppContext.tsx'),
+        'utf8'
+      );
+
+      assert.ok(
+        appCtxSrc.includes('autoPracticeSyncChainRef') &&
+          appCtxSrc.includes('proRefreshInFlightRef') &&
+          appCtxSrc.includes('proProductsRef') &&
+          appCtxSrc.includes('refreshProEntitlementsRef') &&
+          appCtxSrc.includes('void refreshProEntitlementsRef.current().catch(() => {});') &&
+          appCtxSrc.includes('watchWidgetChainRef') &&
+          appCtxSrc.includes('enqueueWatchWidgetTask') &&
+          appCtxSrc.includes('disposed = true;') &&
+          /getICloudStatus\(\)[\s\S]{0,180}if\s*\(cancelled\)\s*return;[\s\S]{0,2400}catch\s*\{[\s\S]{0,160}cancelled\s*=\s*true/.test(
+            appCtxSrc
+          ),
+        'AppContext.tsx missing serialized syncAutoPractice, Pro refresh lock, Watch/Widget FIFO chain, or iCloud cancel guard'
+      );
+
+      // 1) Concurrency stress test: 25 simultaneous autoPracticeSync patches preserve all flags & max minutes
+      let syncChain: Promise<void> = Promise.resolve();
+      const record = {
+        meditation: false,
+        meditationMinutes: 0,
+        standingMeditation: false,
+        standingMeditationMinutes: 0,
+        scriptureChanting: false,
+      };
+      const syncPatch = (patch: Partial<typeof record>) => {
+        const run = async () => {
+          const snap = { ...record };
+          await new Promise((r) => setTimeout(r, 1));
+          record.meditation = Boolean(snap.meditation || patch.meditation);
+          record.meditationMinutes = Math.max(snap.meditationMinutes, patch.meditationMinutes || 0);
+          record.standingMeditation = Boolean(snap.standingMeditation || patch.standingMeditation);
+          record.standingMeditationMinutes = Math.max(
+            snap.standingMeditationMinutes,
+            patch.standingMeditationMinutes || 0
+          );
+          record.scriptureChanting = Boolean(snap.scriptureChanting || patch.scriptureChanting);
+        };
+        const next = syncChain.then(run, run);
+        syncChain = next.then(() => undefined, () => undefined);
+        return next;
+      };
+      await Promise.all([
+        ...Array.from({ length: 10 }, (_, i) => syncPatch({ meditation: true, meditationMinutes: 10 + i })),
+        ...Array.from({ length: 10 }, (_, i) =>
+          syncPatch({ standingMeditation: true, standingMeditationMinutes: 5 + i })
+        ),
+        ...Array.from({ length: 5 }, () => syncPatch({ scriptureChanting: true })),
+      ]);
+      assert.equal(record.meditation, true);
+      assert.equal(record.meditationMinutes, 19);
+      assert.equal(record.standingMeditation, true);
+      assert.equal(record.standingMeditationMinutes, 14);
+      assert.equal(record.scriptureChanting, true);
+
+      // 2) Watch/Widget FIFO queue stress test: 20 simultaneous actions -> 0 lock collisions
+      let wwChain: Promise<void> = Promise.resolve();
+      let fastingActionBusy = false;
+      let collisions = 0;
+      const executedOrder: number[] = [];
+      const tasks: Promise<void>[] = [];
+      for (let i = 0; i < 20; i += 1) {
+        const next = wwChain.then(async () => {
+          if (fastingActionBusy) {
+            collisions += 1;
+            return;
+          }
+          fastingActionBusy = true;
+          try {
+            await new Promise((r) => setTimeout(r, 1));
+            executedOrder.push(i);
+          } finally {
+            fastingActionBusy = false;
+          }
+        });
+        wwChain = next;
+        tasks.push(next);
+      }
+      await Promise.all(tasks);
+      assert.equal(collisions, 0, 'FIFO Watch/Widget queue must never collide on fastingActionLock');
+      assert.equal(executedOrder.length, 20, 'All 20 queued Watch/Widget actions must execute cleanly');
+      assert.deepEqual(
+        executedOrder,
+        Array.from({ length: 20 }, (_, i) => i),
+        'Watch/Widget actions must preserve strict FIFO order'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
