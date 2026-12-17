@@ -268,6 +268,19 @@ export const OnlineMeditatorsList: React.FC = React.memo(() => {
     [selectedCardIndex, cardRows, userId, isConnected, friendStatsMap, statsNotFoundMap, getFriendStats, prefetchNeighborCurves]
   );
 
+  const handlePrevCard = useCallback(() => handleStepCard(-1), [handleStepCard]);
+  const handleNextCard = useCallback(() => handleStepCard(1), [handleStepCard]);
+  const handleCloseCard = useCallback(() => setCardVisible(false), []);
+  const handleOpenFriendDetail = useCallback(
+    (uid: string, displayName: string) => {
+      navigation.navigate('FriendDetail', { userId: uid, nickname: displayName });
+    },
+    [navigation]
+  );
+  const handleFriendRequestSent = useCallback((uid: string) => {
+    setSentRequestIds((prev) => Object.assign(Object.create(null), prev, { [uid]: true }));
+  }, []);
+
   const getElapsedTime = (startedAt: number) => {
     if (!Number.isFinite(startedAt) || startedAt <= 0) {
       return `<${formatMeditationDurationParts(1, language).compact}`;
@@ -409,15 +422,11 @@ export const OnlineMeditatorsList: React.FC = React.memo(() => {
             ? `${selectedCardIndex + 1}/${cardRows.length}`
             : undefined
         }
-        onPrev={() => handleStepCard(-1)}
-        onNext={() => handleStepCard(1)}
-        onClose={() => setCardVisible(false)}
-        onOpenFriendDetail={(uid, displayName) => {
-          navigation.navigate('FriendDetail', { userId: uid, nickname: displayName });
-        }}
-        onFriendRequestSent={(uid) =>
-          setSentRequestIds((prev) => Object.assign(Object.create(null), prev, { [uid]: true }))
-        }
+        onPrev={handlePrevCard}
+        onNext={handleNextCard}
+        onClose={handleCloseCard}
+        onOpenFriendDetail={handleOpenFriendDetail}
+        onFriendRequestSent={handleFriendRequestSent}
       />
     </Card>
   );

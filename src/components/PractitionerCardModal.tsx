@@ -740,7 +740,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = React
                   language={language}
                   colors={colors}
                   isLoadingRemote={isLoadingRemote}
-                  containerStyle={[styles.curveBox, rl.isDualColumn && { marginTop: 0 }]}
+                  containerStyle={rl.isDualColumn ? styles.curveBoxDual : styles.curveBox}
                   onScrubChange={setIsScrubbingCurve}
                   onRetryRemote={canRetryRemote ? handleRetryRemoteCurve : undefined}
                 />
@@ -1071,6 +1071,9 @@ const styles = StyleSheet.create({
   },
   curveBox: {
     marginTop: vs(12),
+  },
+  curveBoxDual: {
+    marginTop: 0,
   },
   footerActions: {
     flexDirection: 'row',

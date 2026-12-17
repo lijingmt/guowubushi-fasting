@@ -419,8 +419,29 @@ export const StatsScreen: React.FC = () => {
     .slice(-10)
     .reverse();
 
-  const unlockedAchievements = ACHIEVEMENTS.filter((a) =>
-    a.condition(stats)
+  const unlockedAchievements = useMemo(
+    () => ACHIEVEMENTS.filter((a) => a.condition(stats)),
+    [stats]
+  );
+  const unlockedAchievementIds = useMemo(
+    () => unlockedAchievements.map((a) => a.id),
+    [unlockedAchievements]
+  );
+  const achievementShareStats = useMemo(
+    () => ({
+      currentStreak: stats.currentStreak,
+      totalCompletedDays: stats.completedDays,
+      totalCaloriesSaved: stats.totalCaloriesSaved,
+      totalMealsSkipped: stats.totalMealsSkipped,
+      longestAbstinenceStreak: stats.longestAbstinenceStreak,
+    }),
+    [
+      stats.currentStreak,
+      stats.completedDays,
+      stats.totalCaloriesSaved,
+      stats.totalMealsSkipped,
+      stats.longestAbstinenceStreak,
+    ]
   );
 
   const chartConfig = {
@@ -574,7 +595,7 @@ export const StatsScreen: React.FC = () => {
             initialMetric="meditation"
             language={language}
             colors={colors}
-            containerStyle={{ marginBottom: 14 }}
+            containerStyle={styles.curveContainer}
             onScrubChange={setIsScrubbingCurve}
           />
           <View
@@ -1668,14 +1689,8 @@ export const StatsScreen: React.FC = () => {
             ]}
           >
             <AchievementShareCard
-              stats={{
-                currentStreak: stats.currentStreak,
-                totalCompletedDays: stats.completedDays,
-                totalCaloriesSaved: stats.totalCaloriesSaved,
-                totalMealsSkipped: stats.totalMealsSkipped,
-                longestAbstinenceStreak: stats.longestAbstinenceStreak,
-              }}
-              unlockedAchievements={unlockedAchievements.map(a => a.id)}
+              stats={achievementShareStats}
+              unlockedAchievements={unlockedAchievementIds}
               language={language}
               colors={colors}
             />
@@ -1910,6 +1925,9 @@ const styles = StyleSheet.create({
   },
   tabTextActive: {
     color: '#fff',
+  },
+  curveContainer: {
+    marginBottom: 14,
   },
   chartCard: {
     marginBottom: 16,

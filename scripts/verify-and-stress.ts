@@ -26118,6 +26118,36 @@ async function main() {
     }
   );
 
+  // 541. PractitionerCurveChart, AchievementShareCard & OnlineMeditatorsList Memo-Prop Stabilization
+  await runSection(
+    '541. PractitionerCurveChart, AchievementShareCard & OnlineMeditatorsList Memo-Prop Stabilization',
+    async () => {
+      const pcmSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/PractitionerCardModal.tsx'), 'utf8');
+      const statsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/StatsScreen.tsx'), 'utf8');
+      const omSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/OnlineMeditatorsList.tsx'), 'utf8');
+
+      assert.ok(pcmSrc.includes('styles.curveBoxDual'));
+      assert.ok(!pcmSrc.includes('containerStyle={[styles.curveBox'));
+
+      assert.ok(statsSrc.includes('styles.curveContainer'));
+      assert.ok(statsSrc.includes('achievementShareStats'));
+      assert.ok(statsSrc.includes('unlockedAchievementIds'));
+
+      for (const handlerName of [
+        'handlePrevCard',
+        'handleNextCard',
+        'handleCloseCard',
+        'handleOpenFriendDetail',
+        'handleFriendRequestSent',
+      ]) {
+        assert.ok(
+          omSrc.includes(`const ${handlerName} = useCallback(`),
+          `OnlineMeditatorsList missing useCallback for ${handlerName}`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
