@@ -28383,6 +28383,76 @@ async function main() {
     }
   );
 
+  // 594. Global Zero Promise.all Audio.Sound.createAsync, 100% Unload Cleanup & Clipboard Safety Invariant
+  await runSection(
+    '594. Global Zero Promise.all Audio.Sound.createAsync, 100% Unload Cleanup & Clipboard Safety Invariant',
+    async () => {
+      const root = process.cwd();
+      const srcRoot = path.join(root, 'src');
+      const allSrcFiles: string[] = [];
+      const walkSrc = (dir: string) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const fullPath = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            walkSrc(fullPath);
+          } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
+            allSrcFiles.push(fullPath);
+          }
+        }
+      };
+      walkSrc(srcRoot);
+
+      const promiseAllCreateRe = /Promise\.all\(\s*\[(?:(?!\]\))[\s\S]){0,400}?Audio\.Sound\.createAsync/;
+      const clipboardRe = /\bClipboard\.(?:setStringAsync|getStringAsync)\s*\(/g;
+
+      let audioCreateFileCount = 0;
+      let clipboardCallCount = 0;
+
+      for (const filePath of allSrcFiles) {
+        const rel = path.relative(root, filePath);
+        const content = fs.readFileSync(filePath, 'utf8');
+
+        assert.ok(
+          !promiseAllCreateRe.test(content),
+          `${rel} must use Promise.allSettled instead of Promise.all around Audio.Sound.createAsync`
+        );
+
+        if (content.includes('Audio.Sound.createAsync(')) {
+          audioCreateFileCount += 1;
+          assert.ok(
+            content.includes('.unloadAsync('),
+            `${rel} calls Audio.Sound.createAsync( without .unloadAsync(`
+          );
+        }
+
+        clipboardRe.lastIndex = 0;
+        let match: RegExpExecArray | null;
+        while ((match = clipboardRe.exec(content)) !== null) {
+          clipboardCallCount += 1;
+          const forward = content.slice(match.index, match.index + 240);
+          const lookbehind = content.slice(Math.max(0, match.index - 600), match.index);
+          const lastTry = lookbehind.lastIndexOf('try');
+          const guarded =
+            forward.includes('.catch(') ||
+            (lastTry !== -1 && /try\s*\{/.test(lookbehind.slice(lastTry)));
+          assert.ok(
+            guarded,
+            `${rel} has unguarded Clipboard call ${match[0]} at index ${match.index}`
+          );
+        }
+      }
+
+      assert.ok(
+        audioCreateFileCount >= 6,
+        `Expected >= 6 files calling Audio.Sound.createAsync(, found ${audioCreateFileCount}`
+      );
+      assert.ok(
+        clipboardCallCount >= 5,
+        `Expected >= 5 Clipboard async calls, found ${clipboardCallCount}`
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
