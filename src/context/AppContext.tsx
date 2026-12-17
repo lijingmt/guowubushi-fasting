@@ -373,7 +373,6 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   // 主题
   const systemColorScheme = useColorScheme();
-  const [isDarkMode, setIsDarkMode] = useState(false);
 
   // 设置（首帧即按系统语言初始化，避免英文/西语设备闪现中文）
   const [initialDeviceLocale] = useState(() => detectDeviceLocale());
@@ -383,8 +382,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     weightUnit: initialDeviceLocale.weightUnit,
     languageManuallySelected: false,
   }));
+  const settingsRef = useRef<UserSettings>(settings);
   const [language, setLanguage] = useState<Language>(initialDeviceLocale.language);
   const dailyReminderScheduleTokenRef = useRef(0);
+  const statsCalcTokenRef = useRef(0);
+  const proBusyRef = useRef(false);
 
   const [proState, setProState] = useState<ProEntitlementState>(DEFAULT_PRO_STATE);
   const proStateRef = useRef<ProEntitlementState>(DEFAULT_PRO_STATE);
@@ -408,9 +410,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       : settings.theme === 'dark'
       ? 'dark'
       : 'light';
-  const colors: Colors = getThemeColors(
-    resolvedScheme,
-    resolveEffectiveThemeSkin(settings.themeSkin || 'bamboo', isLiteUnlocked)
+  const isDarkMode = resolvedScheme === 'dark';
+  const effectiveThemeSkin = resolveEffectiveThemeSkin(settings.themeSkin || 'bamboo', isLiteUnlocked);
+  const colors: Colors = useMemo(
+    () => getThemeColors(resolvedScheme, effectiveThemeSkin),
+    [resolvedScheme, effectiveThemeSkin]
   );
 
   // 打卡
@@ -484,6 +488,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [hungerRescueCount, setHungerRescueCount] = useState(0);
   const [vitalityRecords, setVitalityRecords] = useState<VitalityResetRecord[]>([]);
   const [stillMindState, setStillMindState] = useState<StillMindState>(DEFAULT_STILL_MIND_STATE);
+  const stillMindStateRef = useRef<StillMindState>(DEFAULT_STILL_MIND_STATE);
   const [healthMetrics, setHealthMetrics] = useState<NativeHealthMetrics | null>(null);
   const [scriptureListeningStats, setScriptureListeningStats] =
     useState<ScriptureListeningStatsMap>({});
@@ -507,17 +512,42 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const next = getDateString();
       setTodayDate((prev) => (prev === next ? prev : next));
     };
+    let interval: ReturnType<typeof setInterval> | null = setInterval(refreshTodayDate, 60_000);
     const sub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
         refreshTodayDate();
+        if (!interval) {
+          interval = setInterval(refreshTodayDate, 60_000);
+        }
+      } else if (interval) {
+        clearInterval(interval);
+        interval = null;
       }
     });
-    const interval = setInterval(refreshTodayDate, 60_000);
     return () => {
       sub.remove();
-      clearInterval(interval);
+      if (interval) clearInterval(interval);
     };
   }, []);
+
+  // Recompute daily slices if midnight rolls over while app remains open
+  useEffect(() => {
+    if (isLoading) return;
+    const todayRecord = checkInRecords.find((r) => r.date === todayDate) || null;
+    setTodayCheckIn(todayRecord);
+    setHasCheckedToday(Boolean(todayRecord?.completed));
+
+    const todayMealList = mealRecords.filter((r) => r.date === todayDate);
+    setTodayMeals(todayMealList);
+    setTodayCalories(
+      todayMealList.reduce((sum, item) => sum + (Number.isFinite(item.calories) ? item.calories : 0), 0)
+    );
+
+    const water = waterRecords
+      .filter((r) => r.date === todayDate)
+      .reduce((sum, record) => sum + (Number.isFinite(record.amount) ? record.amount : 0), 0);
+    setTodayWater(water);
+  }, [todayDate, checkInRecords, mealRecords, waterRecords, isLoading]);
 
   const vitalityStats = useMemo(
     () => computeVitalityStats(vitalityRecords, todayDate),
@@ -605,18 +635,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     void initializeData();
   }, []);
 
-  // 计算统计数据（设置中的周休假/暂停护航变化也需重算连胜保护）
+  // 计算统计数据（设置中的周休假/暂停护航/跨日变化也需重算连胜保护）
   useEffect(() => {
-    calculateStats();
-  }, [checkInRecords, weightRecords, practiceRecords, fastingSessions, settings.pausePass, settings.weeklySchedule]);
+    void calculateStats();
+  }, [checkInRecords, weightRecords, practiceRecords, fastingSessions, settings.pausePass, settings.weeklySchedule, todayDate]);
 
   // 只在加载完成、提醒开关、提醒时间、断食阶梯或语言改变时调度一次每日提醒。
   useEffect(() => {
     if (isLoading) return;
     if (settings.enableNotifications) {
-      scheduleDailyReminder();
+      void scheduleDailyReminder();
     } else {
-      cancelDailyReminderNotifications();
+      void cancelDailyReminderNotifications();
     }
   }, [isLoading, settings.reminderTime, settings.fastingTier, settings.enableNotifications, language]);
 
@@ -647,6 +677,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         await saveSettings(savedSettings);
       }
 
+      settingsRef.current = savedSettings;
       setSettings(savedSettings);
       setLanguage(savedSettings.language);
 
@@ -748,6 +779,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setCravingEvents(savedCravings);
       setHungerRescueCount(savedRescueCount);
       setVitalityRecords(savedVitalityResets);
+      stillMindStateRef.current = savedStillMindState;
       setStillMindState(savedStillMindState);
       scriptureListeningStatsRef.current = savedScriptureStats as ScriptureListeningStatsMap;
       setScriptureListeningStats(savedScriptureStats as ScriptureListeningStatsMap);
@@ -813,101 +845,107 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     // Web 平台不支持通知
     if (Platform.OS === 'web') return;
 
-    await cancelDailyReminderNotifications();
-    if (dailyReminderScheduleTokenRef.current !== scheduleToken) {
-      return;
-    }
+    try {
+      await cancelDailyReminderNotifications();
+      if (dailyReminderScheduleTokenRef.current !== scheduleToken) {
+        return;
+      }
 
-    const [hours, minutes] = settings.reminderTime.split(':').map(Number);
-    const isZh = isChineseLanguage(language);
+      const [rawH, rawM] = (settings.reminderTime || '19:00').split(':').map(Number);
+      const hours = Number.isFinite(rawH) ? Math.max(0, Math.min(23, Math.floor(rawH))) : 19;
+      const minutes = Number.isFinite(rawM) ? Math.max(0, Math.min(59, Math.floor(rawM))) : 0;
+      const isZh = isChineseLanguage(language);
 
-    // 根据宽限期和今日任务状态决定通知内容
-    const isInGracePeriod = stats.streakInGracePeriod;
-    const getNotificationMessage = () => {
-      if (isInGracePeriod) {
-        // 宽限期状态的特殊消息
-        if (isZh) {
-          return '今天过午不食完成了吗？火苗已冰冻！赶快打卡，击碎冰冻火苗！';
-        } else if (language === 'es') {
-          return '¿Completaste el ayuno de hoy? ¡La llama está congelada! ¡Regístrate ahora para romper el hielo!';
+      // 根据宽限期和今日任务状态决定通知内容
+      const isInGracePeriod = stats.streakInGracePeriod;
+      const getNotificationMessage = () => {
+        if (isInGracePeriod) {
+          // 宽限期状态的特殊消息
+          if (isZh) {
+            return '今天过午不食完成了吗？火苗已冰冻！赶快打卡，击碎冰冻火苗！';
+          } else if (language === 'es') {
+            return '¿Completaste el ayuno de hoy? ¡La llama está congelada! ¡Regístrate ahora para romper el hielo!';
+          }
+          return 'Did you complete your fasting today? Flame is frozen! Check in now to break the ice!';
         }
-        return 'Did you complete your fasting today? Flame is frozen! Check in now to break the ice!';
-      }
-      const pendingTasks = dailyTasks.filter((task) => !task.completed);
-      const nextTask = pendingTasks[0];
-      if (dailyRating.stars >= 5) {
-        if (isZh) return `今天已满星，连续${stats.currentStreak}天。睡前看一眼周总结，保持节奏。`;
-        if (language === 'es') return `Hoy ya tienes 5 estrellas. Revisa tu resumen semanal y mantén el ritmo.`;
-        return `Today is already 5-star. Review your weekly summary and keep the rhythm.`;
-      }
-      if (dailyRating.stars > 0 && nextTask) {
-        if (isZh) return `今日${dailyRating.stars}星，还差「${nextTask.title}」就更稳了。`;
-        if (language === 'es') return `Hoy tienes ${dailyRating.stars} estrellas. Completa: ${nextTask.title}.`;
-        return `You have ${dailyRating.stars} stars today. Next: ${nextTask.title}.`;
-      }
-      if (stats.currentStreak >= 6) {
-        if (isZh) return `连续${stats.currentStreak}天了，今天补上主线打卡，不要让节奏断掉。`;
-        if (language === 'es') return `Llevas ${stats.currentStreak} días. Completa el check-in principal.`;
-        return `${stats.currentStreak}-day streak. Complete the main check-in today.`;
-      }
-      // 正常消息
-      if (isZh) {
-        return '今天过午不食完成了吗？先完成主线打卡，再补一个小目标。';
-      } else if (language === 'es') {
-        return '¿Completaste el ayuno de hoy? ¡Regístrate ahora!';
-      }
-      return 'Did you complete your fasting today? Check in now!';
-    };
+        const pendingTasks = dailyTasks.filter((task) => !task.completed);
+        const nextTask = pendingTasks[0];
+        if (dailyRating.stars >= 5) {
+          if (isZh) return `今天已满星，连续${stats.currentStreak}天。睡前看一眼周总结，保持节奏。`;
+          if (language === 'es') return `Hoy ya tienes 5 estrellas. Revisa tu resumen semanal y mantén el ritmo.`;
+          return `Today is already 5-star. Review your weekly summary and keep the rhythm.`;
+        }
+        if (dailyRating.stars > 0 && nextTask) {
+          if (isZh) return `今日${dailyRating.stars}星，还差「${nextTask.title}」就更稳了。`;
+          if (language === 'es') return `Hoy tienes ${dailyRating.stars} estrellas. Completa: ${nextTask.title}.`;
+          return `You have ${dailyRating.stars} stars today. Next: ${nextTask.title}.`;
+        }
+        if (stats.currentStreak >= 6) {
+          if (isZh) return `连续${stats.currentStreak}天了，今天补上主线打卡，不要让节奏断掉。`;
+          if (language === 'es') return `Llevas ${stats.currentStreak} días. Completa el check-in principal.`;
+          return `${stats.currentStreak}-day streak. Complete the main check-in today.`;
+        }
+        // 正常消息
+        if (isZh) {
+          return '今天过午不食完成了吗？先完成主线打卡，再补一个小目标。';
+        } else if (language === 'es') {
+          return '¿Completaste el ayuno de hoy? ¡Regístrate ahora!';
+        }
+        return 'Did you complete your fasting today? Check in now!';
+      };
 
-    // 安排每日重复提醒。固定 identifier 可确保重复调度时替换旧通知，而非新增。
-    const identifier = await Notifications.scheduleNotificationAsync({
-      identifier: DAILY_REMINDER_IDENTIFIER,
-      content: {
-        title: isZh ? '过午不食打卡' : tx(language, 'Daily Check-In'),
-        body: getNotificationMessage(),
-        data: { kind: DAILY_REMINDER_NOTIFICATION_KIND },
-        sound: 'default',
-        priority: Notifications.AndroidNotificationPriority.HIGH,
-      },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DAILY,
-        hour: hours,
-        minute: minutes,
-      } as any,
-    });
+      // 安排每日重复提醒。固定 identifier 可确保重复调度时替换旧通知，而非新增。
+      const identifier = await Notifications.scheduleNotificationAsync({
+        identifier: DAILY_REMINDER_IDENTIFIER,
+        content: {
+          title: isZh ? '过午不食打卡' : tx(language, 'Daily Check-In'),
+          body: getNotificationMessage(),
+          data: { kind: DAILY_REMINDER_NOTIFICATION_KIND },
+          sound: 'default',
+          priority: Notifications.AndroidNotificationPriority.HIGH,
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DAILY,
+          hour: hours,
+          minute: minutes,
+        } as any,
+      });
 
-    if (dailyReminderScheduleTokenRef.current !== scheduleToken) {
-      await Notifications.cancelScheduledNotificationAsync(identifier);
-      return;
+      if (dailyReminderScheduleTokenRef.current !== scheduleToken) {
+        await Notifications.cancelScheduledNotificationAsync(identifier);
+        return;
+      }
+
+      await AsyncStorage.setItem(DAILY_REMINDER_NOTIFICATION_ID_KEY, identifier);
+
+      // 止食前 30 分钟智能预告提醒（联动所选过午阶梯 18:00 / 15:00 / 13:00）
+      const activeTier = FASTING_TIERS[settings.fastingTier || 'classic'] || FASTING_TIERS.classic;
+      const preCutoffHour = Math.max(0, activeTier.cutoffHour - 1);
+      const cutoffIdentifier = await Notifications.scheduleNotificationAsync({
+        identifier: CUTOFF_REMINDER_IDENTIFIER,
+        content: {
+          title: isZh ? `即将进入${activeTier.nameZh}止食窗` : `${activeTier.nameEn} Window Approaching`,
+          body: isZh
+            ? `30分钟后（${activeTier.cutoffHour}:00）开始净空轻断，记得适度补充温水。`
+            : `Fasting begins in 30m at ${activeTier.cutoffHour}:00. Hydrate well!`,
+          data: { kind: DAILY_REMINDER_NOTIFICATION_KIND },
+          sound: 'default',
+          priority: Notifications.AndroidNotificationPriority.DEFAULT,
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DAILY,
+          hour: preCutoffHour,
+          minute: 30,
+        } as any,
+      });
+      if (dailyReminderScheduleTokenRef.current !== scheduleToken) {
+        await Notifications.cancelScheduledNotificationAsync(cutoffIdentifier);
+        return;
+      }
+      await AsyncStorage.setItem(CUTOFF_REMINDER_NOTIFICATION_ID_KEY, cutoffIdentifier);
+    } catch (error) {
+      console.error('Error scheduling daily reminder:', error);
     }
-
-    await AsyncStorage.setItem(DAILY_REMINDER_NOTIFICATION_ID_KEY, identifier);
-
-    // 止食前 30 分钟智能预告提醒（联动所选过午阶梯 18:00 / 15:00 / 13:00）
-    const activeTier = FASTING_TIERS[settings.fastingTier || 'classic'] || FASTING_TIERS.classic;
-    const preCutoffHour = Math.max(0, activeTier.cutoffHour - 1);
-    const cutoffIdentifier = await Notifications.scheduleNotificationAsync({
-      identifier: CUTOFF_REMINDER_IDENTIFIER,
-      content: {
-        title: isZh ? `即将进入${activeTier.nameZh}止食窗` : `${activeTier.nameEn} Window Approaching`,
-        body: isZh
-          ? `30分钟后（${activeTier.cutoffHour}:00）开始净空轻断，记得适度补充温水。`
-          : `Fasting begins in 30m at ${activeTier.cutoffHour}:00. Hydrate well!`,
-        data: { kind: DAILY_REMINDER_NOTIFICATION_KIND },
-        sound: 'default',
-        priority: Notifications.AndroidNotificationPriority.DEFAULT,
-      },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DAILY,
-        hour: preCutoffHour,
-        minute: 30,
-      } as any,
-    });
-    if (dailyReminderScheduleTokenRef.current !== scheduleToken) {
-      await Notifications.cancelScheduledNotificationAsync(cutoffIdentifier);
-      return;
-    }
-    await AsyncStorage.setItem(CUTOFF_REMINDER_NOTIFICATION_ID_KEY, cutoffIdentifier);
   };
 
   const cancelDailyReminderNotifications = async () => {
@@ -1036,9 +1074,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const calculateStats = async () => {
+    const calcToken = ++statsCalcTokenRef.current;
     const fastingStats = await calculateFastingStats();
+    if (calcToken !== statsCalcTokenRef.current) return;
     const today = getLocalDateString();
-    const protectedDates = getProtectedDates(settings, today, 400);
+    const protectedDates = getProtectedDates(settingsRef.current, today, 400);
     setStats(
       computeUserStats({
         checkInRecords,
@@ -1052,7 +1092,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const updateSettings = async (newSettings: Partial<UserSettings>) => {
-    const updated = { ...settings, ...newSettings };
+    const updated = { ...settingsRef.current, ...newSettings };
+    settingsRef.current = updated;
     setSettings(updated);
     await saveSettings(updated);
     if (newSettings.language) {
@@ -1066,7 +1107,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       dark: 'auto',
       auto: 'light',
     };
-    const newTheme = themeCycle[settings.theme];
+    const newTheme = themeCycle[settingsRef.current.theme || 'light'] || 'light';
     await updateSettings({ theme: newTheme });
   };
 
@@ -1693,7 +1734,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const logStillMindCatch = async (tag: DistractionTag): Promise<void> => {
     const today = getLocalDateString();
-    const cur = stillMindState;
+    const cur = stillMindStateRef.current;
     const prevLog = cur.logs[today] || {
       date: today,
       dayNumber: stillMindProgress.currentDay,
@@ -1717,6 +1758,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       startDate: cur.startDate || today,
       logs: { ...cur.logs, [today]: nextLog },
     };
+    stillMindStateRef.current = nextState;
     setStillMindState(nextState);
     await saveStillMindState(nextState);
     await syncAutoPracticeToTodayCheckIn({
@@ -1729,7 +1771,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const logStillMindChant = async (): Promise<void> => {
     const today = getLocalDateString();
-    const cur = stillMindState;
+    const cur = stillMindStateRef.current;
     const prevLog = cur.logs[today] || {
       date: today,
       dayNumber: stillMindProgress.currentDay,
@@ -1749,6 +1791,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       startDate: cur.startDate || today,
       logs: { ...cur.logs, [today]: nextLog },
     };
+    stillMindStateRef.current = nextState;
     setStillMindState(nextState);
     await saveStillMindState(nextState);
     await syncAutoPracticeToTodayCheckIn({
@@ -1761,7 +1804,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const completeStillMindPractice = async (minutes: number): Promise<void> => {
     const today = getLocalDateString();
-    const cur = stillMindState;
+    const cur = stillMindStateRef.current;
     const prevLog = cur.logs[today] || {
       date: today,
       dayNumber: stillMindProgress.currentDay,
@@ -1786,6 +1829,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       completedCycles: (cur.completedCycles || 0) + newCompletedCycle,
       logs: nextLogs,
     };
+    stillMindStateRef.current = nextState;
     setStillMindState(nextState);
     await saveStillMindState(nextState);
     await addPractice('meditation', Math.max(1, Math.round(minutes)));
@@ -1798,10 +1842,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const updateStillMindAnchor = async (anchor: StillMindAnchor): Promise<void> => {
+    const cur = stillMindStateRef.current;
     const nextState: StillMindState = {
-      ...stillMindState,
+      ...cur,
       anchor,
     };
+    stillMindStateRef.current = nextState;
     setStillMindState(nextState);
     await saveStillMindState(nextState);
   };
@@ -1840,7 +1886,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const exportBackupJson = async (): Promise<string> => {
-    const version = Constants.expoConfig?.version || '1.0.44';
+    const version = Constants.expoConfig?.version || '1.0.78';
     return exportAllLocalData(version);
   };
 
@@ -2161,6 +2207,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       );
       return;
     }
+    if (proBusyRef.current) return;
+    proBusyRef.current = true;
     setProBusy(true);
     try {
       const { result, state } = await purchaseNativeProduct(productId, proStateRef.current);
@@ -2216,6 +2264,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         );
       }
     } finally {
+      proBusyRef.current = false;
       setProBusy(false);
     }
   };
@@ -2225,6 +2274,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const storeName = Platform.OS === 'android' ? 'Google Play' : 'App Store';
     const acctName = Platform.OS === 'android' ? 'Google Play 账号' : 'Apple ID';
     if (!isBillingEnabled) return;
+    if (proBusyRef.current) return;
+    proBusyRef.current = true;
     setProBusy(true);
     try {
       const { state, ok, error } = await restoreNativePurchases(proStateRef.current);
@@ -2258,6 +2309,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         );
       }
     } finally {
+      proBusyRef.current = false;
       setProBusy(false);
     }
   };

@@ -24,14 +24,16 @@ const AppContent: React.FC = () => {
   const { colors, language, isLoading, updateSettings, isBillingEnabled, isProUnlocked, openProStore, onboardingRerunNonce } = useApp();
   const [showSplash, setShowSplash] = useState(true);
   const [showWelcome, setShowWelcome] = useState<boolean | null>(null);
+  const mountedRef = useRef(true);
   const syncedRevocationOnLaunchRef = useRef(false);
   const trialTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    checkWelcomeStatus();
+    void checkWelcomeStatus();
     // Immediately purge any locally cached revoked audio files on app launch
     void purgeRevokedOfflineClassics().catch(() => {});
     return () => {
+      mountedRef.current = false;
       if (trialTimerRef.current) {
         clearTimeout(trialTimerRef.current);
         trialTimerRef.current = null;
@@ -53,8 +55,12 @@ const AppContent: React.FC = () => {
   }, [onboardingRerunNonce]);
 
   const checkWelcomeStatus = async () => {
-    const agreed = await checkTermsAgreed();
-    setShowWelcome(!agreed);
+    try {
+      const agreed = await checkTermsAgreed();
+      if (mountedRef.current) setShowWelcome(!agreed);
+    } catch {
+      if (mountedRef.current) setShowWelcome(false);
+    }
   };
 
   const handleSplashFinished = useCallback(() => {
@@ -86,7 +92,7 @@ const AppContent: React.FC = () => {
           if (trialTimerRef.current) clearTimeout(trialTimerRef.current);
           trialTimerRef.current = setTimeout(() => {
             trialTimerRef.current = null;
-            openProStore(undefined, 'pro');
+            if (mountedRef.current) openProStore(undefined, 'pro');
           }, 250);
         }}
         onComplete={async (prefs) => {

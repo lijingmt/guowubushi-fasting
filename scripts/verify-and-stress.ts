@@ -11513,6 +11513,34 @@ async function main() {
     );
   });
 
+  await runSection('216. Sprint 124: Harden App.tsx & AppContext.tsx (Dark Mode StatusBar Fix, Midnight Slice Sync, Stale-Closure Refs, Reminder Bounds & Pro Concurrency Lock)', () => {
+    const repoRoot = process.cwd();
+
+    const appSrc = fs.readFileSync(path.join(repoRoot, 'App.tsx'), 'utf8');
+    assert.ok(
+      appSrc.includes('mountedRef') &&
+      appSrc.includes('try {') &&
+      appSrc.includes('checkTermsAgreed()') &&
+      appSrc.includes('catch {') &&
+      appSrc.includes('setShowWelcome(false)'),
+      'App.tsx missing mountedRef or try/catch checkWelcomeStatus fallback'
+    );
+
+    const appCtxSrc = fs.readFileSync(path.join(repoRoot, 'src/context/AppContext.tsx'), 'utf8');
+    assert.ok(
+      appCtxSrc.includes("const isDarkMode = resolvedScheme === 'dark';") &&
+      !appCtxSrc.includes('setIsDarkMode') &&
+      appCtxSrc.includes('settingsRef') &&
+      appCtxSrc.includes('stillMindStateRef') &&
+      appCtxSrc.includes('proBusyRef') &&
+      appCtxSrc.includes('statsCalcTokenRef') &&
+      appCtxSrc.includes('const hours = Number.isFinite(rawH)') &&
+      appCtxSrc.includes('setTodayMeals(todayMealList)') &&
+      appCtxSrc.includes("Constants.expoConfig?.version || '1.0.78'"),
+      'AppContext.tsx missing derived isDarkMode fix, live refs, statsCalcTokenRef, reminder bounds, midnight slice sync, or updated fallback version'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
