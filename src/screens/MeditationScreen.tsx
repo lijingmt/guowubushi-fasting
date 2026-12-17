@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Alert,
   View,
@@ -2112,7 +2112,7 @@ export const MeditationScreen = () => {
 
   const todayMeditationMinutes = getTodayMinutes();
   const meditationShareCopy = getMeditationShareCopy(language);
-  const practitionerBadge = (() => {
+  const practitionerBadge = useMemo(() => {
     const aff = isValidTempleAffiliation(settings.templeAffiliation)
       ? settings.templeAffiliation
       : null;
@@ -2124,7 +2124,305 @@ export const MeditationScreen = () => {
         : affSite.localName || affSite.name
       : null;
     return formatTempleAffiliationBadge(aff, affSiteName, language);
-  })();
+  }, [settings.templeAffiliation, isZh, language]);
+
+  const analyticsCardContainerStyle = useMemo(
+    () => ({
+      marginHorizontal: rl.horizontalPadding,
+      marginTop: vs(18),
+    }),
+    [rl.horizontalPadding]
+  );
+
+  const currentModalHandlers = {
+    openShareModal: () => setShowShareModal(true),
+    closeShareModal: () => setShowShareModal(false),
+    closeVitalityModal: () => {
+      setShowVitalityModal(false);
+      setVitalityModalInitialStep('session');
+    },
+    openStillMindFromVitality: () => {
+      setShowVitalityModal(false);
+      scheduleModalSwap(modalSwapTimerRef, () => setShowStillMindModal(true));
+    },
+    startMeditationFromVitality: (
+      mins: number,
+      scriptureOverride?: { scriptureId: ScriptureId; mokugyoTempo: MokugyoTempoId }
+    ) => {
+      setShowVitalityModal(false);
+      setVitalityModalInitialStep('session');
+      if (scriptureOverride && isValidScriptureId(scriptureOverride.scriptureId)) {
+        scriptureIdRef.current = scriptureOverride.scriptureId;
+        setScriptureId(scriptureOverride.scriptureId);
+      }
+      if (scriptureOverride && isValidMokugyoTempoId(scriptureOverride.mokugyoTempo)) {
+        mokugyoTempoRef.current = scriptureOverride.mokugyoTempo;
+        setMokugyoTempo(scriptureOverride.mokugyoTempo);
+      }
+      startTimer(mins, 'vitality_transmutation');
+    },
+    startEarOrganFromVitality: () => {
+      setShowVitalityModal(false);
+      setVitalityModalInitialStep('session');
+      startTimer(earOrganDurationMin, 'ear_organ_perfect');
+    },
+    closeStillMindModal: () => setShowStillMindModal(false),
+    closeConfigSheet: () => setActiveConfigSheet(null),
+    selectMode: (m: MeditationModeId) => {
+      activeModeRef.current = m;
+      setActiveMode(m);
+    },
+    selectScripture: async (nextId: ScriptureId) => {
+      scriptureIdRef.current = nextId;
+      setScriptureId(nextId);
+      void persistMixer({ scriptureId: nextId });
+      if (nextId === 'none') {
+        setIsPreviewingScripture(false);
+        setActiveMixTrackId(null);
+        if (!isTimerRunningRef.current) releaseAudioChannel('meditation');
+        void stopScripturePlayback();
+      } else if (isPreviewingScripture) {
+        if (!(await claimAudioChannel('meditation'))) return;
+        if (!isMountedRef.current) {
+          releaseAudioChannel('meditation');
+          return;
+        }
+        if (isSpeakingIntro) {
+          await clearVoiceIntro();
+        }
+        if (!isMountedRef.current || getActiveAudioChannel() !== 'meditation') return;
+        void startScripturePlayback(
+          nextId,
+          scriptureVolumeRef.current,
+          (trackId) => setActiveMixTrackId(trackId),
+          {
+            mokugyoTempo: mokugyoTempoRef.current,
+            playbackRate: scriptureRateRef.current,
+            onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+            language: languageRef.current,
+          }
+        );
+      }
+    },
+    cycleScriptureVolume: () => {
+      const curIdx = SCRIPTURE_VOLUME_STEPS.findIndex(
+        (v) => Math.abs(v - scriptureVolume) < 0.05
+      );
+      const nextVol = SCRIPTURE_VOLUME_STEPS[(curIdx + 1) % SCRIPTURE_VOLUME_STEPS.length];
+      scriptureVolumeRef.current = nextVol;
+      setScriptureVolumeState(nextVol);
+      void setScriptureVolume(nextVol);
+      void persistMixer({ scriptureVolume: nextVol });
+    },
+    togglePreviewScripture: async () => {
+      if (isPreviewingScripture) {
+        setIsPreviewingScripture(false);
+        setActiveMixTrackId(null);
+        if (!isTimerRunningRef.current) releaseAudioChannel('meditation');
+        void stopScripturePlayback();
+      } else {
+        if (!(await claimAudioChannel('meditation'))) return;
+        if (!isMountedRef.current) {
+          releaseAudioChannel('meditation');
+          return;
+        }
+        if (isSpeakingIntro) {
+          await clearVoiceIntro();
+        }
+        if (!isMountedRef.current || getActiveAudioChannel() !== 'meditation') return;
+        setIsPreviewingScripture(true);
+        void startScripturePlayback(
+          scriptureIdRef.current,
+          scriptureVolumeRef.current,
+          (trackId) => setActiveMixTrackId(trackId),
+          {
+            mokugyoTempo: mokugyoTempoRef.current,
+            playbackRate: scriptureRateRef.current,
+            onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+            language: languageRef.current,
+          }
+        );
+        void recordTodayScriptureListeningOnce(scriptureIdRef.current);
+      }
+    },
+    selectMokugyoTempo: (nextTempo: MokugyoTempoId) => {
+      mokugyoTempoRef.current = nextTempo;
+      setMokugyoTempo(nextTempo);
+      void setScriptureMokugyoTempo(nextTempo);
+      void persistMixer({ scriptureMokugyoTempo: nextTempo });
+    },
+    selectScriptureRate: (nextRate: ScripturePlaybackRate) => {
+      scriptureRateRef.current = nextRate;
+      setScriptureRateState(nextRate);
+      void setScripturePlaybackRate(nextRate);
+      void persistMixer({ scriptureRate: nextRate });
+    },
+    selectSleepTimer: async (nextMode: ScriptureSleepTimerId) => {
+      if (nextMode !== 'off' && !isTimerRunningRef.current && !isPreviewingScripture && scriptureIdRef.current !== 'none') {
+        if (!(await claimAudioChannel('meditation'))) return;
+        if (!isMountedRef.current) {
+          releaseAudioChannel('meditation');
+          return;
+        }
+        if (isSpeakingIntro) {
+          await clearVoiceIntro();
+        }
+        if (!isMountedRef.current || getActiveAudioChannel() !== 'meditation') return;
+        setIsPreviewingScripture(true);
+        await startScripturePlayback(
+          scriptureIdRef.current,
+          scriptureVolumeRef.current,
+          (trackId) => setActiveMixTrackId(trackId),
+          {
+            mokugyoTempo: mokugyoTempoRef.current,
+            playbackRate: scriptureRateRef.current,
+            onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+            language: languageRef.current,
+          }
+        );
+        void recordTodayScriptureListeningOnce(scriptureIdRef.current);
+      }
+      setScriptureSleepTimer(nextMode);
+    },
+    openReaderFromConfig: (tid: ScriptureTrackId) => {
+      setActiveConfigSheet(null);
+      setReaderTrackId(tid);
+      scheduleModalSwap(modalSwapTimerRef, () => setShowReaderModal(true));
+    },
+    selectBackgroundSound: (s: BackgroundSound) => {
+      setBackgroundSound(s);
+      void persistMixer({ soundA: s });
+    },
+    toggleVoiceGuide: (next: boolean) => {
+      voiceGuideEnabledRef.current = next;
+      setVoiceGuideEnabled(next);
+      void persistMixer({ voiceGuide: next });
+    },
+    selectVoiceDialect: (d: ChineseVoiceDialect) => {
+      hasExplicitDialectRef.current = true;
+      voiceDialectRef.current = d;
+      setVoiceDialect(d);
+      void persistMixer({ voiceDialect: d });
+    },
+    toggleHapticBreath: (next: boolean) => {
+      hapticBreathEnabledRef.current = next;
+      setHapticBreathEnabled(next);
+      void persistMixer({ hapticBreath: next });
+    },
+    savePreset: (name: string) => handleSavePreset(name),
+    closeReaderModal: () => setShowReaderModal(false),
+    selectReaderTrack: (tid: ScriptureTrackId) => setReaderTrackId(tid),
+    seekReaderRatio: (ratio: number) => {
+      void seekScriptureByRatio(ratio);
+    },
+    openVerseSealFromReader: (tid: ScriptureTrackId) => {
+      setShowReaderModal(false);
+      setVerseSealTrackId(tid);
+      scheduleModalSwap(modalSwapTimerRef, () => setShowVerseSealModal(true));
+    },
+    openAudioGuideFromReader: (tid: ScriptureTrackId) => {
+      setShowReaderModal(false);
+      setAudioGuideInitialCategory('classic_guide');
+      setAudioGuideInitialTrackId(tid);
+      scheduleModalSwap(modalSwapTimerRef, () => setShowAudioGuidesModal(true));
+    },
+    closeScriptureStatsModal: () => setShowScriptureStatsModal(false),
+    selectScriptureFromStats: (tid: ScriptureTrackId) => {
+      scriptureIdRef.current = tid;
+      setScriptureId(tid);
+      void persistMixer({ scriptureId: tid });
+    },
+    startLiturgyFromStats: async (items: LiturgyItem[]) => {
+      setShowScriptureStatsModal(false);
+      if (items.length === 0) return;
+      if (!(await claimAudioChannel('meditation'))) return;
+      if (!isMountedRef.current) {
+        releaseAudioChannel('meditation');
+        return;
+      }
+      if (isSpeakingIntro) {
+        await clearVoiceIntro();
+      }
+      if (!isMountedRef.current || getActiveAudioChannel() !== 'meditation') return;
+      scriptureIdRef.current = items[0].trackId;
+      setScriptureId(items[0].trackId);
+      setIsPreviewingScripture(true);
+      void startLiturgyPlayback(
+        items,
+        scriptureVolumeRef.current,
+        (trackId) => setActiveMixTrackId(trackId),
+        {
+          mokugyoTempo: mokugyoTempoRef.current,
+          playbackRate: scriptureRateRef.current,
+          onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+          language: languageRef.current,
+        }
+      );
+      void recordTodayScriptureListeningOnce(items[0].trackId);
+    },
+    openVerseSealFromStats: (tid: ScriptureTrackId) => {
+      setShowScriptureStatsModal(false);
+      setVerseSealTrackId(tid);
+      scheduleModalSwap(modalSwapTimerRef, () => setShowVerseSealModal(true));
+    },
+    closeVerseSealModal: () => setShowVerseSealModal(false),
+    closeBreathworkModal: () => setShowBreathworkModal(false),
+    completeBreathworkSession: (minutes: number) => {
+      void addPractice('meditation', minutes, 'cross_leg').catch(() => {});
+    },
+    closeAudioGuidesModal: () => setShowAudioGuidesModal(false),
+    openOriginalScriptureFromGuides: (tid: ScriptureTrackId) => {
+      setShowAudioGuidesModal(false);
+      setReaderTrackId(tid);
+      scheduleModalSwap(modalSwapTimerRef, () => setShowReaderModal(true));
+    },
+  };
+  const latestModalHandlersRef = useRef(currentModalHandlers);
+  latestModalHandlersRef.current = currentModalHandlers;
+
+  const stableModalHandlers = useMemo(
+    () => ({
+      openShareModal: () => latestModalHandlersRef.current.openShareModal(),
+      closeShareModal: () => latestModalHandlersRef.current.closeShareModal(),
+      closeVitalityModal: () => latestModalHandlersRef.current.closeVitalityModal(),
+      openStillMindFromVitality: () => latestModalHandlersRef.current.openStillMindFromVitality(),
+      startMeditationFromVitality: (
+        mins: number,
+        scriptureOverride?: { scriptureId: ScriptureId; mokugyoTempo: MokugyoTempoId }
+      ) => latestModalHandlersRef.current.startMeditationFromVitality(mins, scriptureOverride),
+      startEarOrganFromVitality: () => latestModalHandlersRef.current.startEarOrganFromVitality(),
+      closeStillMindModal: () => latestModalHandlersRef.current.closeStillMindModal(),
+      closeConfigSheet: () => latestModalHandlersRef.current.closeConfigSheet(),
+      selectMode: (m: MeditationModeId) => latestModalHandlersRef.current.selectMode(m),
+      selectScripture: (nextId: ScriptureId) => latestModalHandlersRef.current.selectScripture(nextId),
+      cycleScriptureVolume: () => latestModalHandlersRef.current.cycleScriptureVolume(),
+      togglePreviewScripture: () => latestModalHandlersRef.current.togglePreviewScripture(),
+      selectMokugyoTempo: (nextTempo: MokugyoTempoId) => latestModalHandlersRef.current.selectMokugyoTempo(nextTempo),
+      selectScriptureRate: (nextRate: ScripturePlaybackRate) => latestModalHandlersRef.current.selectScriptureRate(nextRate),
+      selectSleepTimer: (nextMode: ScriptureSleepTimerId) => latestModalHandlersRef.current.selectSleepTimer(nextMode),
+      openReaderFromConfig: (tid: ScriptureTrackId) => latestModalHandlersRef.current.openReaderFromConfig(tid),
+      selectBackgroundSound: (s: BackgroundSound) => latestModalHandlersRef.current.selectBackgroundSound(s),
+      toggleVoiceGuide: (next: boolean) => latestModalHandlersRef.current.toggleVoiceGuide(next),
+      selectVoiceDialect: (d: ChineseVoiceDialect) => latestModalHandlersRef.current.selectVoiceDialect(d),
+      toggleHapticBreath: (next: boolean) => latestModalHandlersRef.current.toggleHapticBreath(next),
+      savePreset: (name: string) => latestModalHandlersRef.current.savePreset(name),
+      closeReaderModal: () => latestModalHandlersRef.current.closeReaderModal(),
+      selectReaderTrack: (tid: ScriptureTrackId) => latestModalHandlersRef.current.selectReaderTrack(tid),
+      seekReaderRatio: (ratio: number) => latestModalHandlersRef.current.seekReaderRatio(ratio),
+      openVerseSealFromReader: (tid: ScriptureTrackId) => latestModalHandlersRef.current.openVerseSealFromReader(tid),
+      openAudioGuideFromReader: (tid: ScriptureTrackId) => latestModalHandlersRef.current.openAudioGuideFromReader(tid),
+      closeScriptureStatsModal: () => latestModalHandlersRef.current.closeScriptureStatsModal(),
+      selectScriptureFromStats: (tid: ScriptureTrackId) => latestModalHandlersRef.current.selectScriptureFromStats(tid),
+      startLiturgyFromStats: (items: LiturgyItem[]) => latestModalHandlersRef.current.startLiturgyFromStats(items),
+      openVerseSealFromStats: (tid: ScriptureTrackId) => latestModalHandlersRef.current.openVerseSealFromStats(tid),
+      closeVerseSealModal: () => latestModalHandlersRef.current.closeVerseSealModal(),
+      closeBreathworkModal: () => latestModalHandlersRef.current.closeBreathworkModal(),
+      completeBreathworkSession: (minutes: number) => latestModalHandlersRef.current.completeBreathworkSession(minutes),
+      closeAudioGuidesModal: () => latestModalHandlersRef.current.closeAudioGuidesModal(),
+      openOriginalScriptureFromGuides: (tid: ScriptureTrackId) => latestModalHandlersRef.current.openOriginalScriptureFromGuides(tid),
+    }),
+    []
+  );
 
   return (
     <ScrollView
@@ -4600,12 +4898,9 @@ export const MeditationScreen = () => {
         language={language}
         colors={colors}
         practitionerBadge={practitionerBadge}
-        onOpenShare={() => setShowShareModal(true)}
+        onOpenShare={stableModalHandlers.openShareModal}
         onScrubChange={setIsScrubbingAnalytics}
-        containerStyle={{
-          marginHorizontal: rl.horizontalPadding,
-          marginTop: vs(18),
-        }}
+        containerStyle={analyticsCardContainerStyle}
       />
 
       {/* 无言同频共修心灯池（零自由文本，100%合规） */}
@@ -4942,286 +5237,92 @@ export const MeditationScreen = () => {
             settings.posterStyle || (isDarkMode ? 'midnight_ink' : 'xuan_paper')
           }
           practitionerBadge={practitionerBadge}
-          onClose={() => setShowShareModal(false)}
+          onClose={stableModalHandlers.closeShareModal}
         />
       )}
 
       <VitalityTransmutationModal
         visible={showVitalityModal}
-        onClose={() => {
-          setShowVitalityModal(false);
-          setVitalityModalInitialStep('session');
-        }}
+        onClose={stableModalHandlers.closeVitalityModal}
         initialStep={vitalityModalInitialStep}
         completedDurationSec={vitalityCompletedSec}
-        onOpenStillMind={() => {
-          setShowVitalityModal(false);
-          scheduleModalSwap(modalSwapTimerRef, () => setShowStillMindModal(true));
-        }}
-        onStartMeditation={(mins, scriptureOverride) => {
-          setShowVitalityModal(false);
-          setVitalityModalInitialStep('session');
-          if (scriptureOverride && isValidScriptureId(scriptureOverride.scriptureId)) {
-            scriptureIdRef.current = scriptureOverride.scriptureId;
-            setScriptureId(scriptureOverride.scriptureId);
-          }
-          if (scriptureOverride && isValidMokugyoTempoId(scriptureOverride.mokugyoTempo)) {
-            mokugyoTempoRef.current = scriptureOverride.mokugyoTempo;
-            setMokugyoTempo(scriptureOverride.mokugyoTempo);
-          }
-          startTimer(mins, 'vitality_transmutation');
-        }}
-        onStartEarOrgan={() => {
-          setShowVitalityModal(false);
-          setVitalityModalInitialStep('session');
-          startTimer(earOrganDurationMin, 'ear_organ_perfect');
-        }}
+        onOpenStillMind={stableModalHandlers.openStillMindFromVitality}
+        onStartMeditation={stableModalHandlers.startMeditationFromVitality}
+        onStartEarOrgan={stableModalHandlers.startEarOrganFromVitality}
       />
 
       <StillMind7DayModal
         visible={showStillMindModal}
-        onClose={() => setShowStillMindModal(false)}
+        onClose={stableModalHandlers.closeStillMindModal}
       />
 
       <MeditationConfigSheets
         activeSheet={activeConfigSheet}
-        onClose={() => setActiveConfigSheet(null)}
+        onClose={stableModalHandlers.closeConfigSheet}
         colors={colors}
         language={language}
         availableIntlTrackIds={isZh ? undefined : intlMeditationTrackIds}
         activeMode={activeMode}
-        onSelectMode={(m) => {
-          activeModeRef.current = m;
-          setActiveMode(m);
-        }}
+        onSelectMode={stableModalHandlers.selectMode}
         scriptureId={scriptureId}
-        onSelectScripture={async (nextId) => {
-          scriptureIdRef.current = nextId;
-          setScriptureId(nextId);
-          void persistMixer({ scriptureId: nextId });
-          if (nextId === 'none') {
-            setIsPreviewingScripture(false);
-            setActiveMixTrackId(null);
-            if (!isTimerRunningRef.current) releaseAudioChannel('meditation');
-            void stopScripturePlayback();
-          } else if (isPreviewingScripture) {
-            if (!(await claimAudioChannel('meditation'))) return;
-            if (!isMountedRef.current) {
-              releaseAudioChannel('meditation');
-              return;
-            }
-            if (isSpeakingIntro) {
-              await clearVoiceIntro();
-            }
-            if (!isMountedRef.current || getActiveAudioChannel() !== 'meditation') return;
-            void startScripturePlayback(
-              nextId,
-              scriptureVolumeRef.current,
-              (trackId) => setActiveMixTrackId(trackId),
-              {
-                mokugyoTempo: mokugyoTempoRef.current,
-                playbackRate: scriptureRateRef.current,
-                onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
-                language: languageRef.current,
-              }
-            );
-          }
-        }}
+        onSelectScripture={stableModalHandlers.selectScripture}
         scriptureVolume={scriptureVolume}
-        onCycleScriptureVolume={() => {
-          const curIdx = SCRIPTURE_VOLUME_STEPS.findIndex(
-            (v) => Math.abs(v - scriptureVolume) < 0.05
-          );
-          const nextVol = SCRIPTURE_VOLUME_STEPS[(curIdx + 1) % SCRIPTURE_VOLUME_STEPS.length];
-          scriptureVolumeRef.current = nextVol;
-          setScriptureVolumeState(nextVol);
-          void setScriptureVolume(nextVol);
-          void persistMixer({ scriptureVolume: nextVol });
-        }}
+        onCycleScriptureVolume={stableModalHandlers.cycleScriptureVolume}
         isPreviewingScripture={isPreviewingScripture}
-        onTogglePreviewScripture={async () => {
-          if (isPreviewingScripture) {
-            setIsPreviewingScripture(false);
-            setActiveMixTrackId(null);
-            if (!isTimerRunningRef.current) releaseAudioChannel('meditation');
-            void stopScripturePlayback();
-          } else {
-            if (!(await claimAudioChannel('meditation'))) return;
-            if (!isMountedRef.current) {
-              releaseAudioChannel('meditation');
-              return;
-            }
-            if (isSpeakingIntro) {
-              await clearVoiceIntro();
-            }
-            if (!isMountedRef.current || getActiveAudioChannel() !== 'meditation') return;
-            setIsPreviewingScripture(true);
-            void startScripturePlayback(
-              scriptureIdRef.current,
-              scriptureVolumeRef.current,
-              (trackId) => setActiveMixTrackId(trackId),
-              {
-                mokugyoTempo: mokugyoTempoRef.current,
-                playbackRate: scriptureRateRef.current,
-                onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
-                language: languageRef.current,
-              }
-            );
-            void recordTodayScriptureListeningOnce(scriptureIdRef.current);
-          }
-        }}
+        onTogglePreviewScripture={stableModalHandlers.togglePreviewScripture}
         mokugyoTempo={mokugyoTempo}
-        onSelectMokugyoTempo={(nextTempo) => {
-          mokugyoTempoRef.current = nextTempo;
-          setMokugyoTempo(nextTempo);
-          void setScriptureMokugyoTempo(nextTempo);
-          void persistMixer({ scriptureMokugyoTempo: nextTempo });
-        }}
+        onSelectMokugyoTempo={stableModalHandlers.selectMokugyoTempo}
         scriptureRate={scriptureRate}
-        onSelectScriptureRate={(nextRate) => {
-          scriptureRateRef.current = nextRate;
-          setScriptureRateState(nextRate);
-          void setScripturePlaybackRate(nextRate);
-          void persistMixer({ scriptureRate: nextRate });
-        }}
+        onSelectScriptureRate={stableModalHandlers.selectScriptureRate}
         sleepTimerMode={sleepTimerState.mode}
-        sleepTimerRemainingMs={sleepTimerState.remainingMs}
-        onSelectSleepTimer={async (nextMode: ScriptureSleepTimerId) => {
-          if (nextMode !== 'off' && !isTimerRunningRef.current && !isPreviewingScripture && scriptureIdRef.current !== 'none') {
-            if (!(await claimAudioChannel('meditation'))) return;
-            if (!isMountedRef.current) {
-              releaseAudioChannel('meditation');
-              return;
-            }
-            if (isSpeakingIntro) {
-              await clearVoiceIntro();
-            }
-            if (!isMountedRef.current || getActiveAudioChannel() !== 'meditation') return;
-            setIsPreviewingScripture(true);
-            await startScripturePlayback(
-              scriptureIdRef.current,
-              scriptureVolumeRef.current,
-              (trackId) => setActiveMixTrackId(trackId),
-              {
-                mokugyoTempo: mokugyoTempoRef.current,
-                playbackRate: scriptureRateRef.current,
-                onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
-                language: languageRef.current,
-              }
-            );
-            void recordTodayScriptureListeningOnce(scriptureIdRef.current);
-          }
-          setScriptureSleepTimer(nextMode);
-        }}
+        sleepTimerRemainingMs={activeConfigSheet !== null ? sleepTimerState.remainingMs : null}
+        onSelectSleepTimer={stableModalHandlers.selectSleepTimer}
         scriptureDownloadPct={scriptureDownloadPct}
-        onOpenReader={(tid) => {
-          setActiveConfigSheet(null);
-          setReaderTrackId(tid);
-          scheduleModalSwap(modalSwapTimerRef, () => setShowReaderModal(true));
-        }}
+        onOpenReader={stableModalHandlers.openReaderFromConfig}
         backgroundSound={backgroundSound}
-        onSelectBackgroundSound={(s) => {
-          setBackgroundSound(s);
-          void persistMixer({ soundA: s });
-        }}
+        onSelectBackgroundSound={stableModalHandlers.selectBackgroundSound}
         voiceGuideEnabled={voiceGuideEnabled}
-        onToggleVoiceGuide={(next) => {
-          voiceGuideEnabledRef.current = next;
-          setVoiceGuideEnabled(next);
-          void persistMixer({ voiceGuide: next });
-        }}
+        onToggleVoiceGuide={stableModalHandlers.toggleVoiceGuide}
         voiceDialect={voiceDialect}
-        onSelectVoiceDialect={(d) => {
-          hasExplicitDialectRef.current = true;
-          voiceDialectRef.current = d;
-          setVoiceDialect(d);
-          void persistMixer({ voiceDialect: d });
-        }}
+        onSelectVoiceDialect={stableModalHandlers.selectVoiceDialect}
         hapticBreathEnabled={hapticBreathEnabled}
-        onToggleHapticBreath={(next) => {
-          hapticBreathEnabledRef.current = next;
-          setHapticBreathEnabled(next);
-          void persistMixer({ hapticBreath: next });
-        }}
-        onSavePreset={handleSavePreset}
+        onToggleHapticBreath={stableModalHandlers.toggleHapticBreath}
+        onSavePreset={stableModalHandlers.savePreset}
       />
 
       <ScriptureReaderModal
         visible={showReaderModal}
         trackId={readerTrackId}
-        onClose={() => setShowReaderModal(false)}
-        onSelectTrack={(tid) => setReaderTrackId(tid)}
+        onClose={stableModalHandlers.closeReaderModal}
+        onSelectTrack={stableModalHandlers.selectReaderTrack}
         liveProgressRatio={
-          liveScriptureProgress?.trackId === readerTrackId
+          showReaderModal && liveScriptureProgress?.trackId === readerTrackId
             ? (liveScriptureProgress.positionRatio ?? null)
             : null
         }
-        isPlayingThisTrack={Boolean(
-          (isTimerRunning || isPreviewingScripture) &&
-            (activeMixTrackId ?? scriptureId) === readerTrackId
-        )}
-        onSeekParagraphRatio={(ratio) => {
-          void seekScriptureByRatio(ratio);
-        }}
-        onOpenVerseSeal={(tid) => {
-          setShowReaderModal(false);
-          setVerseSealTrackId(tid);
-          scheduleModalSwap(modalSwapTimerRef, () => setShowVerseSealModal(true));
-        }}
-        onOpenAudioGuide={(tid) => {
-          setShowReaderModal(false);
-          setAudioGuideInitialCategory('classic_guide');
-          setAudioGuideInitialTrackId(tid);
-          scheduleModalSwap(modalSwapTimerRef, () => setShowAudioGuidesModal(true));
-        }}
+        isPlayingThisTrack={
+          showReaderModal &&
+          Boolean(
+            (isTimerRunning || isPreviewingScripture) &&
+              (activeMixTrackId ?? scriptureId) === readerTrackId
+          )
+        }
+        onSeekParagraphRatio={stableModalHandlers.seekReaderRatio}
+        onOpenVerseSeal={stableModalHandlers.openVerseSealFromReader}
+        onOpenAudioGuide={stableModalHandlers.openAudioGuideFromReader}
         colors={colors}
         language={language}
       />
 
       <ScriptureStatsModal
         visible={showScriptureStatsModal}
-        onClose={() => setShowScriptureStatsModal(false)}
+        onClose={stableModalHandlers.closeScriptureStatsModal}
         statsMap={scriptureListeningStats}
         colors={colors}
         language={language}
-        onSelectScripture={(tid) => {
-          scriptureIdRef.current = tid;
-          setScriptureId(tid);
-          void persistMixer({ scriptureId: tid });
-        }}
-        onStartLiturgy={async (items: LiturgyItem[]) => {
-          setShowScriptureStatsModal(false);
-          if (items.length === 0) return;
-          if (!(await claimAudioChannel('meditation'))) return;
-          if (!isMountedRef.current) {
-            releaseAudioChannel('meditation');
-            return;
-          }
-          if (isSpeakingIntro) {
-            await clearVoiceIntro();
-          }
-          if (!isMountedRef.current || getActiveAudioChannel() !== 'meditation') return;
-          scriptureIdRef.current = items[0].trackId;
-          setScriptureId(items[0].trackId);
-          setIsPreviewingScripture(true);
-          void startLiturgyPlayback(
-            items,
-            scriptureVolumeRef.current,
-            (trackId) => setActiveMixTrackId(trackId),
-            {
-              mokugyoTempo: mokugyoTempoRef.current,
-              playbackRate: scriptureRateRef.current,
-              onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
-              language: languageRef.current,
-            }
-          );
-          void recordTodayScriptureListeningOnce(items[0].trackId);
-        }}
-        onOpenVerseSeal={(tid) => {
-          setShowScriptureStatsModal(false);
-          setVerseSealTrackId(tid);
-          scheduleModalSwap(modalSwapTimerRef, () => setShowVerseSealModal(true));
-        }}
+        onSelectScripture={stableModalHandlers.selectScriptureFromStats}
+        onStartLiturgy={stableModalHandlers.startLiturgyFromStats}
+        onOpenVerseSeal={stableModalHandlers.openVerseSealFromStats}
       />
 
       <ScriptureVerseSealModal
@@ -5232,7 +5333,7 @@ export const MeditationScreen = () => {
             ? (scriptureListeningStats[verseSealTrackId]?.completedCount ?? 1)
             : 1
         }
-        onClose={() => setShowVerseSealModal(false)}
+        onClose={stableModalHandlers.closeVerseSealModal}
         colors={colors}
         language={language}
       />
@@ -5241,10 +5342,8 @@ export const MeditationScreen = () => {
         visible={showBreathworkModal}
         initialTab={breathworkInitialTab}
         initialProtocolId={breathworkInitialProtocol}
-        onClose={() => setShowBreathworkModal(false)}
-        onCompleteSession={(minutes) => {
-          void addPractice('meditation', minutes, 'cross_leg').catch(() => {});
-        }}
+        onClose={stableModalHandlers.closeBreathworkModal}
+        onCompleteSession={stableModalHandlers.completeBreathworkSession}
         colors={colors}
         language={language}
       />
@@ -5253,12 +5352,8 @@ export const MeditationScreen = () => {
         visible={showAudioGuidesModal}
         initialCategory={audioGuideInitialCategory}
         initialTrackId={audioGuideInitialTrackId}
-        onClose={() => setShowAudioGuidesModal(false)}
-        onOpenOriginalScripture={(tid) => {
-          setShowAudioGuidesModal(false);
-          setReaderTrackId(tid);
-          scheduleModalSwap(modalSwapTimerRef, () => setShowReaderModal(true));
-        }}
+        onClose={stableModalHandlers.closeAudioGuidesModal}
+        onOpenOriginalScripture={stableModalHandlers.openOriginalScriptureFromGuides}
         colors={colors}
         language={language}
       />

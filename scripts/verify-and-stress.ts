@@ -11355,7 +11355,8 @@ async function main() {
       medSrc.includes('completeSessionRef') &&
       medSrc.includes('practiceRecordsRef') &&
       medSrc.includes('if (stoppingRef.current || completingRef.current) return;') &&
-      medSrc.includes('onStartLiturgy={async (items: LiturgyItem[])') &&
+      medSrc.includes('startLiturgyFromStats: async (items: LiturgyItem[])') &&
+      medSrc.includes('onStartLiturgy={stableModalHandlers.startLiturgyFromStats}') &&
       medSrc.includes("'打坐冥想'") &&
       medSrc.includes("'打坐時長'") &&
       unguardedHaptics.length === 0,
@@ -25069,6 +25070,25 @@ async function main() {
         `Expected 100% React.memo coverage across functional UI components, missing: ${missingMemo.join(', ')}`
       );
       console.log(`   -> Verified React.memo across ${allCompFiles.length} functional UI components`);
+    }
+  );
+
+  // 501. MeditationScreen 1-Second Tick Re-Render Shield (Memoized Badge/Style/Handlers & Gated Live Tick Props)
+  await runSection(
+    '501. MeditationScreen 1-Second Tick Re-Render Shield (Memoized Badge/Style/Handlers & Gated Live Tick Props)',
+    async () => {
+      const medSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/MeditationScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(medSrc.includes('const practitionerBadge = useMemo('));
+      assert.ok(medSrc.includes('const analyticsCardContainerStyle = useMemo('));
+      assert.ok(medSrc.includes('const latestModalHandlersRef = useRef('));
+      assert.ok(medSrc.includes('const stableModalHandlers = useMemo('));
+      assert.ok(
+        medSrc.includes('sleepTimerRemainingMs={activeConfigSheet !== null ? sleepTimerState.remainingMs : null}')
+      );
+      assert.ok(medSrc.includes('showReaderModal && liveScriptureProgress?.trackId === readerTrackId'));
     }
   );
 
