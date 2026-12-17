@@ -113,6 +113,16 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
     setSelectedIndex(null);
   }, [timeframe, metric, entry?.userId, sharedStats?.userId]);
 
+  useEffect(() => {
+    if (series.hasRealCurve) {
+      if (timeframe === '30d' && !series.hasDailyCurve && series.hasMonthlyCurve) {
+        setTimeframe('journey');
+      } else if (timeframe === 'journey' && !series.hasMonthlyCurve && series.hasDailyCurve) {
+        setTimeframe('30d');
+      }
+    }
+  }, [series.hasRealCurve, series.hasDailyCurve, series.hasMonthlyCurve, timeframe]);
+
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => pointCountRef.current > 0,
@@ -127,7 +137,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
         );
         if (nextIdx < 0 || nextIdx === lastScrubIdxRef.current) return;
         lastScrubIdxRef.current = nextIdx;
-        Haptics.selectionAsync();
+        Haptics.selectionAsync().catch(() => {});
         setSelectedIndex(nextIdx);
       },
       onPanResponderMove: (evt) => {
@@ -138,7 +148,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
         );
         if (nextIdx < 0 || nextIdx === lastScrubIdxRef.current) return;
         lastScrubIdxRef.current = nextIdx;
-        Haptics.selectionAsync();
+        Haptics.selectionAsync().catch(() => {});
         setSelectedIndex(nextIdx);
       },
     })
@@ -176,7 +186,11 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
 
   const sharedScaleMax = useMemo(() => {
     if (!isComparing) return undefined;
-    return Math.max(1, ...values, ...compareValues);
+    return Math.max(
+      1,
+      ...values.filter(Number.isFinite),
+      ...compareValues.filter(Number.isFinite)
+    );
   }, [isComparing, values, compareValues]);
 
   const geometry = useMemo(
@@ -225,10 +239,11 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
   );
 
   const formatMetricValue = (val: number, m: PracticeCurveMetric) => {
+    const safeVal = Number.isFinite(val) && val >= 0 ? val : 0;
     if (m === 'meditation') {
-      return formatMeditationDurationParts(val, language).compact;
+      return formatMeditationDurationParts(safeVal, language).compact;
     }
-    return `${val} ${labels.daysUnit}`;
+    return `${safeVal} ${labels.daysUnit}`;
   };
 
   const strokeColor = metric === 'meditation' ? colors.primary : fastingGold;
@@ -331,13 +346,14 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
             {series.hasDailyCurve && (
               <TouchableOpacity
                 accessibilityRole="tab"
+                accessibilityLabel={labels.d30}
                 accessibilityState={{ selected: timeframe === '30d' }}
                 style={[
                   styles.segmentBtn,
                   timeframe === '30d' && { backgroundColor: colors.primary + '22' },
                 ]}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  Haptics.selectionAsync().catch(() => {});
                   setTimeframe('30d');
                 }}
               >
@@ -354,13 +370,14 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
             {series.hasMonthlyCurve && (
               <TouchableOpacity
                 accessibilityRole="tab"
+                accessibilityLabel={labels.journey}
                 accessibilityState={{ selected: timeframe === 'journey' }}
                 style={[
                   styles.segmentBtn,
                   timeframe === 'journey' && { backgroundColor: colors.primary + '22' },
                 ]}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  Haptics.selectionAsync().catch(() => {});
                   setTimeframe('journey');
                 }}
               >
@@ -383,13 +400,14 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
         <View accessibilityRole="tablist" style={[styles.segmented, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <TouchableOpacity
             accessibilityRole="tab"
+            accessibilityLabel={labels.meditation}
             accessibilityState={{ selected: metric === 'meditation' }}
             style={[
               styles.segmentBtn,
               metric === 'meditation' && { backgroundColor: colors.primary + '22' },
             ]}
             onPress={() => {
-              Haptics.selectionAsync();
+              Haptics.selectionAsync().catch(() => {});
               setMetric('meditation');
             }}
           >
@@ -404,13 +422,14 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
           </TouchableOpacity>
           <TouchableOpacity
             accessibilityRole="tab"
+            accessibilityLabel={labels.fasting}
             accessibilityState={{ selected: metric === 'fasting' }}
             style={[
               styles.segmentBtn,
               metric === 'fasting' && { backgroundColor: `${fastingGold}22` },
             ]}
             onPress={() => {
-              Haptics.selectionAsync();
+              Haptics.selectionAsync().catch(() => {});
               setMetric('fasting');
             }}
           >
@@ -602,7 +621,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                 const nextIdx = Math.max(0, Math.min(series.points.length - 1, baseIdx + delta));
                 if (nextIdx === lastScrubIdxRef.current && nextIdx === selectedIndex) return;
                 lastScrubIdxRef.current = nextIdx;
-                Haptics.selectionAsync();
+                Haptics.selectionAsync().catch(() => {});
                 setSelectedIndex(nextIdx);
               }}
               accessibilityLabel={
@@ -655,7 +674,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                       accessibilityState={{ selected: isSel }}
                       accessibilityLabel={`${pt.fullLabel} ${pt.fastingDone ? labels.fastDone : labels.noFast}`}
                       onPress={() => {
-                        Haptics.selectionAsync();
+                        Haptics.selectionAsync().catch(() => {});
                         setSelectedIndex(idx);
                       }}
                       hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
@@ -686,7 +705,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
           disabled={peakIdx < 0}
           onPress={() => {
             if (peakIdx < 0) return;
-            Haptics.selectionAsync();
+            Haptics.selectionAsync().catch(() => {});
             setSelectedIndex(peakIdx);
           }}
           style={
@@ -728,7 +747,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
             accessibilityState={{ selected: isComparing }}
             hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
             onPress={() => {
-              Haptics.selectionAsync();
+              Haptics.selectionAsync().catch(() => {});
               setShowCompare((prev) => !prev);
             }}
             style={[

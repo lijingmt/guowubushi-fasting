@@ -14,7 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { captureRef } from 'react-native-view-shot';
-import { shareAsync } from 'expo-sharing';
+import { isAvailableAsync, shareAsync } from 'expo-sharing';
 import { useApp } from '../context/AppContext';
 import { useSocial } from '../context/SocialContext';
 import { formatMeditationDurationParts, getMeditationRankBadge } from '../utils/meditationShareFormat';
@@ -76,9 +76,21 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
   const [sharing, setSharing] = useState(false);
   const cardCaptureRef = useRef<View>(null);
   const scrollViewRef = useRef<ScrollView>(null);
+  const sharingRef = useRef(false);
+  const cheeringRef = useRef(false);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const isHant = language === 'zh-Hant';
   const isZh = language === 'zh' || isHant;
+  const safeNonNegInt = (n: unknown): number =>
+    typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
 
   const entry = row?.entry || null;
   const userId = entry?.userId || '';
@@ -90,6 +102,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
   const isCheered = cheered || alreadyCheeredToday;
 
   useEffect(() => {
+    cheeringRef.current = false;
     setCheered(false);
     setFriendRequested(Boolean(isRequestSent));
     scrollViewRef.current?.scrollTo({ y: 0, animated: false });
@@ -223,7 +236,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
       viewProfile: isHant ? '查看道友主頁 ›' : isZh ? '查看道友主页 ›' : tx(language, 'View Profile'),
       editNickname: isHant ? '✏️ 修改道號 / 暱稱' : isZh ? '✏️ 修改道号 / 昵称' : tx(language, 'Edit Nickname'),
       shareCard: isHant ? '分享名片' : isZh ? '分享名片' : tx(language, 'Share Card'),
-      close: isZh ? '关闭' : tx(language, 'Close'),
+      close: isHant ? '關閉' : isZh ? '关闭' : tx(language, 'Close'),
       prevPractitioner: isHant ? '上一位修行人' : isZh ? '上一位修行人' : tx(language, 'Previous practitioner'),
       nextPractitioner: isHant ? '下一位修行人' : isZh ? '下一位修行人' : tx(language, 'Next practitioner'),
     }),
@@ -238,13 +251,13 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
         ? `${TROPHIES[row.rank - 1]} #${row.rank}`
         : `#${row.rank}`
       : null;
-  const streakVal = resolvedStats?.streak ?? entry.currentStreak ?? 0;
-  const totalFasting = resolvedStats?.totalFastingDays ?? entry.fastingDaysThisYear ?? 0;
-  const totalMedMins = resolvedStats?.totalMeditationMinutes ?? entry.meditationMinutesThisYear ?? 0;
+  const streakVal = safeNonNegInt(resolvedStats?.streak ?? entry.currentStreak);
+  const totalFasting = safeNonNegInt(resolvedStats?.totalFastingDays ?? entry.fastingDaysThisYear);
+  const totalMedMins = safeNonNegInt(resolvedStats?.totalMeditationMinutes ?? entry.meditationMinutesThisYear);
   const medCompact = formatMeditationDurationParts(totalMedMins, language).compact;
   const medStageBadge = getMeditationRankBadge(totalMedMins, language);
-  const longestVal = resolvedStats?.longestMeditationSession ?? 0;
-  const meritVal = resolvedStats?.totalMerit ?? 0;
+  const longestVal = safeNonNegInt(resolvedStats?.longestMeditationSession);
+  const meritVal = safeNonNegInt(resolvedStats?.totalMerit);
   const longestCompact = longestVal > 0 ? formatMeditationDurationParts(longestVal, language).compact : `${meritVal}`;
   const sinceText = resolvedStats?.practiceStartDate
     ? resolvedStats.practiceStartDate.slice(0, 7)
@@ -259,23 +272,29 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
       : `● ${labels.onlineNow}`;
 
   const handleCheer = async () => {
-    if (isMe || isCheered) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setCheered(true);
-    await social.sendFriendEncouragement(entry.userId, row.baseName, 'cheer');
+    if (isMe || isCheered || cheeringRef.current) return;
+    cheeringRef.current = true;
+    try {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setCheered(true);
+      await social.sendFriendEncouragement(entry.userId, row.baseName, 'cheer');
+    } finally {
+      cheeringRef.current = false;
+    }
   };
 
   const handleAddFriend = () => {
     if (isMe || isFriend || friendRequested) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setFriendRequested(true);
     social.sendFriendRequest(entry.userId);
     onFriendRequestSent?.(entry.userId);
   };
 
   const handleShareCard = async () => {
-    if (sharing) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (sharingRef.current || sharing) return;
+    sharingRef.current = true;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setSharing(true);
     try {
       if (Platform.OS !== 'web' && cardCaptureRef.current) {
@@ -284,7 +303,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
           quality: 1,
           result: 'tmpfile',
         });
-        if (uri) {
+        if (uri && (await isAvailableAsync())) {
           await shareAsync(uri, {
             mimeType: 'image/png',
             dialogTitle: labels.cardHeader,
@@ -304,7 +323,10 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
         // user dismissed share sheet
       }
     } finally {
-      setSharing(false);
+      sharingRef.current = false;
+      if (isMountedRef.current) {
+        setSharing(false);
+      }
     }
   };
 
@@ -354,7 +376,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                     disabled={!hasPrev}
                     hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      Haptics.selectionAsync().catch(() => {});
                       onPrev?.();
                     }}
                     style={styles.pagerBtn}
@@ -380,7 +402,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                     disabled={!hasNext}
                     hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      Haptics.selectionAsync().catch(() => {});
                       onNext?.();
                     }}
                     style={styles.pagerBtn}
@@ -402,7 +424,9 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                 accessibilityState={{ busy: sharing, disabled: sharing }}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 disabled={sharing}
-                onPress={handleShareCard}
+                onPress={() => {
+                  void handleShareCard();
+                }}
                 style={[styles.topIconBtn, { backgroundColor: colors.primary + '16' }]}
               >
                 {sharing ? (
@@ -416,7 +440,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                 accessibilityLabel={labels.close}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  Haptics.selectionAsync().catch(() => {});
                   onClose();
                 }}
                 style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
@@ -557,7 +581,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                   accessibilityLabel={labels.editNickname}
                   style={[styles.primaryActionBtn, { backgroundColor: colors.primary }]}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    Haptics.selectionAsync().catch(() => {});
                     onEditMyNickname();
                   }}
                 >

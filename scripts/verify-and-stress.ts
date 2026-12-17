@@ -11058,6 +11058,45 @@ async function main() {
     );
   });
 
+  await runSection('202. Sprint 110: Harden PractitionerCardModal, PractitionerCurveChart, ListeningPosterModal & SplashScreen', () => {
+    const repoRoot = process.cwd();
+
+    const cardSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCardModal.tsx'), 'utf8');
+    assert.ok(
+      cardSrc.includes('isAvailableAsync') &&
+      cardSrc.includes('sharingRef') &&
+      cardSrc.includes('cheeringRef') &&
+      cardSrc.includes('safeNonNegInt') &&
+      cardSrc.includes("close: isHant ? '關閉' : isZh ? '关闭'"),
+      'PractitionerCardModal.tsx missing isAvailableAsync check, sharingRef/cheeringRef, safeNonNegInt, or zh-Hant close'
+    );
+
+    const chartSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCurveChart.tsx'), 'utf8');
+    assert.ok(
+      chartSrc.includes("setTimeframe('journey')") &&
+      chartSrc.includes('values.filter(Number.isFinite)') &&
+      chartSrc.includes('const safeVal = Number.isFinite(val)') &&
+      chartSrc.includes('accessibilityLabel={labels.d30}'),
+      'PractitionerCurveChart.tsx missing timeframe alignment, finite sharedScaleMax, safeVal, or tab accessibilityLabel'
+    );
+
+    const posterSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ListeningPosterModal.tsx'), 'utf8');
+    assert.ok(
+      posterSrc.includes('sharingRef') &&
+      posterSrc.includes('Share.share(') &&
+      posterSrc.includes('「聽經共修 · 東方藏經閣」') &&
+      /if\s*\(\s*!visible\s*\)\s*return\s+null;/.test(posterSrc),
+      'ListeningPosterModal.tsx missing sharingRef, Share.share fallback, zh-Hant parity, or !visible short-circuit'
+    );
+
+    const splashSrc = fs.readFileSync(path.join(repoRoot, 'src/components/SplashScreen.tsx'), 'utf8');
+    assert.ok(
+      splashSrc.includes('anim.stop()') &&
+      splashSrc.includes('進入應用'),
+      'SplashScreen.tsx missing Animated stop cleanup or zh-Hant accessibilityLabel'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -1,8 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Modal,
+  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -44,9 +45,19 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
   isZh = true,
 }) => {
   const { language } = useApp();
+  const isHant = language === 'zh-Hant';
   const insets = useSafeAreaInsets();
   const cardRef = useRef<View | null>(null);
   const [sharing, setSharing] = useState(false);
+  const sharingRef = useRef(false);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const copy = buildListeningPosterCopy({
     titleZh,
@@ -62,26 +73,40 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
     return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
   })();
 
+  const shareLabel = isHant
+    ? '📤 保存 / 分享經句海報'
+    : isZh
+    ? '📤 保存 / 分享经句海报'
+    : tx(language, "📤 Save / Share Quote Poster");
+
   const handleShare = async () => {
-    if (!cardRef.current || sharing) return;
+    if (!cardRef.current || sharingRef.current || sharing) return;
+    sharingRef.current = true;
     setSharing(true);
     try {
       const uri = await captureRef(cardRef.current, { format: 'png', quality: 0.96 });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       const canShare = await Sharing.isAvailableAsync();
       if (canShare) {
         await Sharing.shareAsync(uri, {
           mimeType: 'image/png',
-          dialogTitle: isZh ? '分享听经法语海报' : tx(language, "Share Wisdom Quote Poster"),
+          dialogTitle: isHant ? '分享聽經法語海報' : isZh ? '分享听经法语海报' : tx(language, "Share Wisdom Quote Poster"),
+        });
+      } else {
+        await Share.share({
+          message: `${isZh ? copy.headline : titleZh}\n“${copy.verse}”`,
         });
       }
     } catch {
       Alert.alert(
-        isZh ? '导出失败' : tx(language, "Export Failed"),
-        isZh ? '请稍后重试截图分享' : tx(language, "Please try sharing again shortly.")
+        isHant ? '導出失敗' : isZh ? '导出失败' : tx(language, "Export Failed"),
+        isHant ? '請稍後重試截圖分享' : isZh ? '请稍后重试截图分享' : tx(language, "Please try sharing again shortly.")
       );
     } finally {
-      setSharing(false);
+      sharingRef.current = false;
+      if (isMountedRef.current) {
+        setSharing(false);
+      }
     }
   };
 
@@ -113,7 +138,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
           >
             <View style={styles.topMetaRow}>
               <Text style={styles.headerBadge}>
-                {isZh ? '「听经共修 · 东方藏经阁」' : tx(language, "「NoonFast · Eastern Wisdom」")}
+                {isHant ? '「聽經共修 · 東方藏經閣」' : isZh ? '「听经共修 · 东方藏经阁」' : tx(language, "「NoonFast · Eastern Wisdom」")}
               </Text>
               <Text style={styles.dateText}>{todayStr}</Text>
             </View>
@@ -131,7 +156,9 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
             <View style={styles.pillRow}>
               <View style={styles.pillTag}>
                 <Text style={styles.pillTagText}>
-                  {isZh
+                  {isHant
+                    ? '📜 《過午不食》原創正音 · 公版古籍永久免費'
+                    : isZh
                     ? '📜 《过午不食》原创正音 · 公版古籍永久免费'
                     : tx(language, "📜 AI Translation · Original Chinese Classic as Reference · Free Forever")}
                 </Text>
@@ -140,13 +167,17 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
 
             <View style={styles.footerRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.footerHeadline}>{isZh ? '过午不食 App' : tx(language, "NoonFast App")}</Text>
+                <Text style={styles.footerHeadline}>
+                  {isHant ? '過午不食 App' : isZh ? '过午不食 App' : tx(language, "NoonFast App")}
+                </Text>
                 <Text style={styles.footerSub}>
                   {isZh ? copy.footerLine : tx(language, "Calm circadian fasting & mindful eastern classics")}
                 </Text>
               </View>
               <View style={styles.sealStamp}>
-                <Text style={styles.sealText}>{isZh ? '闻\n思' : tx(language, "ZEN")}</Text>
+                <Text style={styles.sealText}>
+                  {isHant ? '聞\n思' : isZh ? '闻\n思' : tx(language, "ZEN")}
+                </Text>
               </View>
             </View>
           </View>
@@ -154,6 +185,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
           <View style={styles.btnRow}>
             <TouchableOpacity
               accessibilityRole="button"
+              accessibilityLabel={shareLabel}
               accessibilityState={{ busy: sharing, disabled: sharing }}
               onPress={() => void handleShare()}
               disabled={sharing}
@@ -162,23 +194,21 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
               {sharing ? (
                 <ActivityIndicator size="small" color="#FFF" />
               ) : (
-                <Text style={styles.primaryBtnText}>
-                  {isZh ? '📤 保存 / 分享经句海报' : tx(language, "📤 Save / Share Quote Poster")}
-                </Text>
+                <Text style={styles.primaryBtnText}>{shareLabel}</Text>
               )}
             </TouchableOpacity>
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+              accessibilityLabel={isHant ? '關閉' : isZh ? '关闭' : tx(language, 'Close')}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               onPress={() => {
-                Haptics.selectionAsync();
+                Haptics.selectionAsync().catch(() => {});
                 onClose();
               }}
               style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
             >
               <Text style={[styles.closeBtnText, { color: colors.textSecondary }]}>
-                {isZh ? '关闭' : tx(language, "Close")}
+                {isHant ? '關閉' : isZh ? '关闭' : tx(language, "Close")}
               </Text>
             </TouchableOpacity>
           </View>

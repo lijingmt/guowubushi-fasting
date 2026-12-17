@@ -29,16 +29,18 @@ export const SplashScreen: React.FC<{ onFinished: () => void }> = ({ onFinished 
 
   useEffect(() => {
     // Fade in animation
-    Animated.timing(fadeAnim, {
+    const anim = Animated.timing(fadeAnim, {
       toValue: 1,
       duration: 350,
       useNativeDriver: true,
-    }).start();
+    });
+    anim.start();
 
     // Auto finish after 1.1 seconds without resetting on parent re-renders
     const timer = setTimeout(finishOnce, 1100);
 
     return () => {
+      anim.stop();
       clearTimeout(timer);
     };
   }, [fadeAnim, finishOnce]);
@@ -47,7 +49,7 @@ export const SplashScreen: React.FC<{ onFinished: () => void }> = ({ onFinished 
     <TouchableOpacity
       activeOpacity={1}
       accessibilityRole="button"
-      accessibilityLabel={isZh ? '进入应用' : 'Enter NoonFast'}
+      accessibilityLabel={language === 'zh-Hant' ? '進入應用' : isZh ? '进入应用' : 'Enter NoonFast'}
       onPress={finishOnce}
       style={styles.container}
     >
