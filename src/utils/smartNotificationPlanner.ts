@@ -35,9 +35,12 @@ export interface SmartNotificationPlan {
 }
 
 function getLangKey(lang: string): 'zh' | 'zh-Hant' | 'en' | 'es' {
-  if (lang === 'zh-Hant') return 'zh-Hant';
-  if (lang === 'zh') return 'zh';
-  if (lang === 'es') return 'es';
+  const lower = typeof lang === 'string' ? lang.toLowerCase() : '';
+  if (lower === 'zh-hant' || lower.includes('hant') || lower.includes('-tw') || lower.includes('-hk') || lower.includes('-mo')) {
+    return 'zh-Hant';
+  }
+  if (lower === 'zh' || lower.startsWith('zh-') || lower.startsWith('zh_')) return 'zh';
+  if (lower === 'es' || lower.startsWith('es-') || lower.startsWith('es_')) return 'es';
   return 'en';
 }
 

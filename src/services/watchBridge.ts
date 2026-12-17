@@ -34,7 +34,7 @@ const isWatchSupportedPlatform = () => Platform.OS === 'ios' || Platform.OS === 
 export async function pushWatchSnapshot(snapshot: WatchSyncSnapshot): Promise<boolean> {
   if (!isWatchSupportedPlatform() || !nativeModule?.pushWatchState) return false;
   try {
-    return await nativeModule.pushWatchState(JSON.stringify(snapshot));
+    return Boolean(await nativeModule.pushWatchState(JSON.stringify(snapshot)));
   } catch {
     return false;
   }
@@ -68,7 +68,13 @@ export async function getWatchConnectionStatus(): Promise<WatchConnectionStatus>
     };
   }
   try {
-    return await nativeModule.getWatchStatus();
+    const res = await nativeModule.getWatchStatus();
+    return {
+      isSupported: Boolean(res?.isSupported),
+      isPaired: Boolean(res?.isPaired),
+      isWatchAppInstalled: Boolean(res?.isWatchAppInstalled),
+      isReachable: Boolean(res?.isReachable),
+    };
   } catch {
     return {
       isSupported: false,
@@ -94,7 +100,11 @@ export function subscribeWatchActions(
         try { onAction(action); } catch {}
       }
     });
-    return () => sub.remove();
+    return () => {
+      try {
+        sub.remove();
+      } catch {}
+    };
   } catch {
     return () => {};
   }

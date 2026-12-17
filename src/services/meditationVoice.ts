@@ -152,15 +152,23 @@ export async function speakMeditationOutline(params: {
     if (bundledAsset != null) {
       soundSource = bundledAsset;
     } else {
-      const cachedUri = await getCachedOrDownloadVoiceUri(params.language, params.clipKey);
-      if (cachedUri) {
-        soundSource = { uri: cachedUri };
+      try {
+        const cachedUri = await getCachedOrDownloadVoiceUri(params.language, params.clipKey);
+        if (cachedUri) {
+          soundSource = { uri: cachedUri };
+        }
+      } catch {
+        // Fall through cleanly to offline TTS fallback
       }
     }
   } else if (Platform.OS === 'web' && params.clipKey && params.language) {
-    const webUri = await getCachedOrDownloadVoiceUri(params.language, params.clipKey);
-    if (webUri) {
-      soundSource = { uri: webUri };
+    try {
+      const webUri = await getCachedOrDownloadVoiceUri(params.language, params.clipKey);
+      if (webUri) {
+        soundSource = { uri: webUri };
+      }
+    } catch {
+      // Fall through cleanly to offline TTS fallback
     }
   }
 
@@ -178,6 +186,7 @@ export async function speakMeditationOutline(params: {
       safeOnStart();
       sound.setOnPlaybackStatusUpdate((status) => {
         if (status.isLoaded && status.didJustFinish) {
+          sound.setOnPlaybackStatusUpdate(null);
           if (activeVoiceSound === sound) {
             activeVoiceSound = null;
           }

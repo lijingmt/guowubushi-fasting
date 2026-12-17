@@ -39,8 +39,17 @@ export async function pushBackupToICloud(
   if (Platform.OS !== 'ios' || !nativeModule?.saveBackup || !jsonString || typeof jsonString !== 'string') {
     return { success: false, lastSyncedAt: null };
   }
+  const trimmed = jsonString.trim();
+  if (!trimmed) {
+    return { success: false, lastSyncedAt: null };
+  }
   try {
-    const res = await nativeModule.saveBackup(jsonString);
+    JSON.parse(trimmed);
+  } catch {
+    return { success: false, lastSyncedAt: null };
+  }
+  try {
+    const res = await nativeModule.saveBackup(trimmed);
     const success = Boolean(res?.success);
     return {
       success,
@@ -65,9 +74,10 @@ export async function pullBackupFromICloud(): Promise<{
   }
   try {
     const res = await nativeModule.loadBackup();
+    const raw = typeof res?.jsonString === 'string' && res.jsonString.trim().length > 0 ? res.jsonString : null;
     return {
-      found: Boolean(res?.found && res?.jsonString),
-      jsonString: typeof res?.jsonString === 'string' ? res.jsonString : null,
+      found: Boolean(res?.found && raw),
+      jsonString: raw,
       lastSyncedAt:
         typeof res?.lastSyncedAt === 'number' && Number.isFinite(res.lastSyncedAt) && res.lastSyncedAt > 0
           ? res.lastSyncedAt

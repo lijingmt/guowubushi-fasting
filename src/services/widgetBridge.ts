@@ -38,6 +38,8 @@ const androidWidgetModule = NativeModules.GuowuAndroidWidget as GuowuAndroidWidg
 const finiteOr = (val: unknown, fallback: number): number =>
   typeof val === 'number' && Number.isFinite(val) ? val : fallback;
 
+const strOr = (val: unknown, fallback = ''): string => (typeof val === 'string' ? val : fallback);
+
 export async function pushWidgetAndLiveActivitySnapshot(snapshot: WidgetSnapshot): Promise<void> {
   if (!snapshot || typeof snapshot !== 'object') return;
   if (Platform.OS === 'android') {
@@ -66,15 +68,15 @@ export async function pushWidgetAndLiveActivitySnapshot(snapshot: WidgetSnapshot
     );
     await nativeModule.syncLiveActivity(
       isSingleFast,
-      snapshot.mode,
+      strOr(snapshot.mode, 'eating'),
       safeStartMs,
       safeEndMs,
       safeTargetHours,
-      snapshot.stageTitleZh,
-      snapshot.stageTitleEn,
-      snapshot.shichenZh,
-      snapshot.shichenEn,
-      snapshot.language
+      strOr(snapshot.stageTitleZh),
+      strOr(snapshot.stageTitleEn),
+      strOr(snapshot.shichenZh),
+      strOr(snapshot.shichenEn),
+      strOr(snapshot.language, 'zh')
     );
   } catch {
     // Ignore on iOS < 16.2 or when Live Activities are disabled by user
@@ -103,11 +105,11 @@ export async function syncMeditationLiveActivity(params: {
       safeStart,
       safeEnd,
       safeDurMin / 60,
-      params.stageTitleZh,
-      params.stageTitleEn,
-      params.subtitleZh,
-      params.subtitleEn,
-      params.language
+      strOr(params.stageTitleZh),
+      strOr(params.stageTitleEn),
+      strOr(params.subtitleZh),
+      strOr(params.subtitleEn),
+      strOr(params.language, 'zh')
     );
   } catch {
     // Ignore when Live Activities unavailable
@@ -130,13 +132,13 @@ export async function syncListeningLiveActivity(params: {
     const safeEnd = Math.max(safeStart, finiteOr(params.endTimeMs, safeStart));
     await nativeModule.syncListeningLiveActivity(
       params.active,
-      params.trackTitle,
-      params.currentLine,
-      params.nextLine,
+      strOr(params.trackTitle),
+      strOr(params.currentLine),
+      strOr(params.nextLine),
       safeStart,
       safeEnd,
       params.isPlaying,
-      params.language
+      strOr(params.language, 'zh')
     );
   } catch {
     // Ignore when Live Activities unavailable
@@ -147,7 +149,9 @@ export async function drainPendingWidgetActions(): Promise<string[]> {
   if (Platform.OS !== 'ios' || !nativeModule?.drainPendingWidgetActions) return [];
   try {
     const actions = await nativeModule.drainPendingWidgetActions();
-    return Array.isArray(actions) ? actions : [];
+    return Array.isArray(actions)
+      ? actions.filter((a): a is string => typeof a === 'string' && a.length > 0)
+      : [];
   } catch {
     return [];
   }

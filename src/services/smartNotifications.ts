@@ -50,27 +50,36 @@ export async function syncSmartNotifications(input: SmartNotificationInput): Pro
       if (seq !== smartNotifSeq) return;
 
       const { hour, minute } = clampTriggerTime(item.hour, item.minute);
-      await Notifications.scheduleNotificationAsync({
-        identifier: item.identifier,
-        content: {
-          title: item.title,
-          body: item.body,
-          sound: 'default',
-          data: item.data,
-        },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DAILY,
-          hour,
-          minute,
-        },
-      });
+      try {
+        await Notifications.scheduleNotificationAsync({
+          identifier: item.identifier,
+          content: {
+            title: item.title,
+            body: item.body,
+            sound: 'default',
+            data: item.data,
+          },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.DAILY,
+            hour,
+            minute,
+          },
+        });
+      } catch (slotErr) {
+        if (__DEV__) {
+          console.warn('syncSmartNotifications slot failed:', item.identifier, slotErr);
+        }
+        continue;
+      }
       if (seq !== smartNotifSeq) {
         await Notifications.cancelScheduledNotificationAsync(item.identifier).catch(() => {});
         return;
       }
     }
   } catch (error) {
-    console.warn('syncSmartNotifications failed:', error);
+    if (__DEV__) {
+      console.warn('syncSmartNotifications failed:', error);
+    }
   }
 }
 
@@ -122,6 +131,7 @@ export async function syncShichenTodoNotifications(
     }
     if (seq !== shichenNotifSeq || permissions.status !== 'granted') return false;
 
+    let scheduledCount = 0;
     for (const item of items) {
       if (seq !== shichenNotifSeq) return false;
       const identifier = `guowu_shichen_todo_${item.id}`;
@@ -132,28 +142,38 @@ export async function syncShichenTodoNotifications(
       }
       if (seq !== shichenNotifSeq) return false;
       const { hour, minute } = clampTriggerTime(item.hour, item.minute);
-      await Notifications.scheduleNotificationAsync({
-        identifier,
-        content: {
-          title: item.title,
-          body: item.body,
-          sound: 'default',
-          data: { kind: 'shichen_todo', slotId: item.id },
-        },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DAILY,
-          hour,
-          minute,
-        },
-      });
+      try {
+        await Notifications.scheduleNotificationAsync({
+          identifier,
+          content: {
+            title: item.title,
+            body: item.body,
+            sound: 'default',
+            data: { kind: 'shichen_todo', slotId: item.id },
+          },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.DAILY,
+            hour,
+            minute,
+          },
+        });
+        scheduledCount += 1;
+      } catch (slotErr) {
+        if (__DEV__) {
+          console.warn('syncShichenTodoNotifications slot failed:', identifier, slotErr);
+        }
+        continue;
+      }
       if (seq !== shichenNotifSeq) {
         await Notifications.cancelScheduledNotificationAsync(identifier).catch(() => {});
         return false;
       }
     }
-    return true;
+    return scheduledCount > 0;
   } catch (error) {
-    console.warn('syncShichenTodoNotifications failed:', error);
+    if (__DEV__) {
+      console.warn('syncShichenTodoNotifications failed:', error);
+    }
     return false;
   }
 }

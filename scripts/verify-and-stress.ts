@@ -15612,6 +15612,94 @@ async function main() {
     );
   });
 
+  await runSection('293. Sprint 201 — Core Service Bridges, Voice/Notification Resilience & Regional Planner Locale Matching', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const voiceSrc = fs.readFileSync(path.join(repoRoot, 'src/services/meditationVoice.ts'), 'utf8');
+    assert.ok(
+      (voiceSrc.match(/try\s*\{[\s\S]{0,140}getCachedOrDownloadVoiceUri/g) || []).length >= 2 &&
+        /didJustFinish[\s\S]{0,120}sound\.setOnPlaybackStatusUpdate\(null\)/.test(voiceSrc),
+      'meditationVoice.ts missing try/catch around getCachedOrDownloadVoiceUri or null listener detach on didJustFinish'
+    );
+
+    const notifSrc = fs.readFileSync(path.join(repoRoot, 'src/services/smartNotifications.ts'), 'utf8');
+    assert.ok(
+      (notifSrc.match(/if\s*\(__DEV__\)\s*\{\s*console\.warn\(/g) || []).length >= 4 &&
+        notifSrc.includes('let scheduledCount = 0;') &&
+        notifSrc.includes('return scheduledCount > 0;'),
+      'smartNotifications.ts missing __DEV__ console.warn gating or scheduledCount return'
+    );
+
+    const watchSrc = fs.readFileSync(path.join(repoRoot, 'src/services/watchBridge.ts'), 'utf8');
+    assert.ok(
+      watchSrc.includes('Boolean(res?.isWatchAppInstalled)') &&
+        /return\s*\(\)\s*=>\s*\{\s*try\s*\{\s*sub\.remove\(\)/.test(watchSrc),
+      'watchBridge.ts missing normalized getWatchConnectionStatus or guarded sub.remove()'
+    );
+
+    const widgetSrc = fs.readFileSync(path.join(repoRoot, 'src/services/widgetBridge.ts'), 'utf8');
+    assert.ok(
+      widgetSrc.includes('const strOr =') &&
+        widgetSrc.includes("actions.filter((a): a is string => typeof a === 'string' && a.length > 0)"),
+      'widgetBridge.ts missing strOr guard or drainPendingWidgetActions filter'
+    );
+
+    const cloudSrc = fs.readFileSync(path.join(repoRoot, 'src/services/cloudSync.ts'), 'utf8');
+    assert.ok(
+      cloudSrc.includes('JSON.parse(trimmed)') &&
+        cloudSrc.includes("typeof res?.jsonString === 'string' && res.jsonString.trim().length > 0"),
+      'cloudSync.ts missing JSON.parse(trimmed) guard or non-empty pullBackupFromICloud trim check'
+    );
+
+    const twPlan = planSmartNotifications({
+      enabled: true,
+      cravingGuardEnabled: true,
+      streakRescueEnabled: false,
+      language: 'zh-TW',
+      cravingEvents: [],
+      todayCheckedIn: true,
+      currentStreak: 3,
+      pausePassesRemaining: 0,
+    });
+    assert.ok(twPlan.schedule[0].title.includes('晚間饞意'), 'zh-TW did not resolve to zh-Hant copy');
+
+    const hkPlan = planSmartNotifications({
+      enabled: true,
+      cravingGuardEnabled: true,
+      streakRescueEnabled: false,
+      language: 'zh-HK',
+      cravingEvents: [],
+      todayCheckedIn: true,
+      currentStreak: 3,
+      pausePassesRemaining: 0,
+    });
+    assert.ok(hkPlan.schedule[0].title.includes('晚間饞意'), 'zh-HK did not resolve to zh-Hant copy');
+
+    const cnPlan = planSmartNotifications({
+      enabled: true,
+      cravingGuardEnabled: true,
+      streakRescueEnabled: false,
+      language: 'zh-CN',
+      cravingEvents: [],
+      todayCheckedIn: true,
+      currentStreak: 3,
+      pausePassesRemaining: 0,
+    });
+    assert.ok(cnPlan.schedule[0].title.includes('晚间馋意防护提醒'), 'zh-CN did not resolve to Simplified Chinese');
+
+    const mxPlan = planSmartNotifications({
+      enabled: true,
+      cravingGuardEnabled: true,
+      streakRescueEnabled: false,
+      language: 'es-MX',
+      cravingEvents: [],
+      todayCheckedIn: true,
+      currentStreak: 3,
+      pausePassesRemaining: 0,
+    });
+    assert.ok(mxPlan.schedule[0].title.includes('Guardia Nocturna'), 'es-MX did not resolve to Spanish');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
