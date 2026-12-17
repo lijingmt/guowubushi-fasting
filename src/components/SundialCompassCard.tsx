@@ -19,7 +19,7 @@ import {
 import { addLocalDays, formatClockHour, getLocalDateString, isChineseLanguage } from '../utils/date';
 import { getSolarTermInfo } from '../utils/solarTerm';
 import { getQiZhengHourSnapshot } from '../utils/qizheng';
-import { fs, rs, vs } from '../theme/responsive';
+import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
@@ -75,6 +75,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
     openProStore,
   } = useApp();
   const insets = useSafeAreaInsets();
+  const rl = useResponsiveLayout();
   const [now, setNow] = useState(() => new Date());
   const [showTierModal, setShowTierModal] = useState(false);
   const [modalTab, setModalTab] = useState<'tier' | 'flex'>('tier');
@@ -522,7 +523,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
             style={StyleSheet.absoluteFill}
             onPress={() => setShowTierModal(false)}
           />
-          <View style={[styles.modalCard, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalCard, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), marginBottom: Math.max(0, insets.bottom) }]}>
             <View accessibilityRole="tablist" style={[styles.modalSwitchRow, { backgroundColor: colors.backgroundSecondary }]}>
               <TouchableOpacity
                 accessibilityRole="tab"
@@ -886,7 +887,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
             style={StyleSheet.absoluteFill}
             onPress={() => setShowStageModal(false)}
           />
-          <View style={[styles.modalCard, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalCard, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), marginBottom: Math.max(0, insets.bottom) }]}>
             <View accessibilityRole="tablist" style={[styles.modalSwitchRow, { backgroundColor: colors.backgroundSecondary }]}>
               <TouchableOpacity
                 accessibilityRole="tab"

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AppState, View, Text, StyleSheet, Pressable, TouchableOpacity, Modal, Alert, ScrollView } from 'react-native';
 import { useApp } from '../context/AppContext';
-import { responsiveSize, fs, rs, vs } from '../theme/responsive';
+import { responsiveSize, fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,6 +26,7 @@ interface FastingTimerCardProps {
 
 export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, language }) => {
   const insets = useSafeAreaInsets();
+  const rl = useResponsiveLayout();
   const {
     t,
     activeFasting,
@@ -548,7 +549,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
               style={StyleSheet.absoluteFill}
               onPress={() => setShowBackfillModal(false)}
             />
-            <View style={{ width: '100%', maxWidth: rs(350), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }}>
+            <View style={{ width: '100%', maxWidth: Math.min(rl.modalMaxWidth, 500), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }}>
               <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(10) }}>
                 {isZh ? (isHant ? '補錄已完成單次斷食' : '补录已完成单次断食') : tx(language, "Log Completed Fast")}
               </Text>
@@ -677,7 +678,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
               style={StyleSheet.absoluteFill}
               onPress={() => setShowEditActiveModal(false)}
             />
-            <View style={{ width: '100%', maxWidth: rs(350), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }}>
+            <View style={{ width: '100%', maxWidth: Math.min(rl.modalMaxWidth, 500), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }}>
               <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(10) }}>
                 {isZh ? (isHant ? '✏️ 調整當前斷食起止' : '✏️ 调整当前断食起止') : tx(language, "✏️ Edit Active Fast")}
               </Text>
@@ -882,6 +883,7 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
   language,
 }) => {
   const insets = useSafeAreaInsets();
+  const rl = useResponsiveLayout();
   const [allChecked, setAllChecked] = useState(false);
   const [checkboxes, setCheckboxes] = useState({
     healthRisk: false,
@@ -1018,7 +1020,7 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
           style={StyleSheet.absoluteFill}
           onPress={onClose}
         />
-        <View style={[styles.disclaimerContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
+        <View style={[styles.disclaimerContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), marginBottom: Math.max(0, insets.bottom) }]}>
           <Text style={[styles.disclaimerTitle, { color: colors.text }]}>{terms.title}</Text>
           <Text style={[styles.disclaimerSubtitle, { color: colors.textSecondary }]}>
             {terms.subtitle}
@@ -1181,6 +1183,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
   onRequirePro,
 }) => {
   const insets = useSafeAreaInsets();
+  const rl = useResponsiveLayout();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
   const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
@@ -1292,7 +1295,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
           style={StyleSheet.absoluteFill}
           onPress={handleClose}
         />
-        <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
+        <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 500), marginBottom: Math.max(0, insets.bottom) }]}>
           <Text style={[styles.modalTitle, { color: colors.text }]}>{getModalTitle()}</Text>
 
           <View accessibilityRole="tablist" style={styles.hoursGrid}>

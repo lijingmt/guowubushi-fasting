@@ -1879,7 +1879,7 @@ export const SettingsScreen: React.FC = () => {
             style={StyleSheet.absoluteFill}
             onPress={() => setShowTimePicker(false)}
           />
-          <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 460), marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>{t.setReminderTime}</Text>
 
             <View style={styles.timeInputContainer}>
@@ -1954,7 +1954,7 @@ export const SettingsScreen: React.FC = () => {
             style={StyleSheet.absoluteFill}
             onPress={() => setShowLanguagePicker(false)}
           />
-          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>{t.language}</Text>
 
             <ScrollView style={styles.languageList} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
@@ -2017,7 +2017,7 @@ export const SettingsScreen: React.FC = () => {
             style={StyleSheet.absoluteFill}
             onPress={() => setShowThemePicker(false)}
           />
-          <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 460), marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>{t.theme}</Text>
 
             <TouchableOpacity
@@ -2102,7 +2102,7 @@ export const SettingsScreen: React.FC = () => {
             style={StyleSheet.absoluteFill}
             onPress={() => setShowWeightUnitPicker(false)}
           />
-          <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 460), marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>{t.weightUnit}</Text>
 
             <TouchableOpacity
@@ -2177,7 +2177,7 @@ export const SettingsScreen: React.FC = () => {
             style={StyleSheet.absoluteFill}
             onPress={() => setShowAffiliationModal(false)}
           />
-          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), marginBottom: Math.max(0, insets.bottom) }]}>
             {(() => {
               const { affCopy, aff } = affiliationView;
               const canSaveCustomAff = Boolean(normalizeCustomStatus(affCustomInput));
@@ -2448,7 +2448,7 @@ export const SettingsScreen: React.FC = () => {
             style={StyleSheet.absoluteFill}
             onPress={() => setShowTierPicker(false)}
           />
-          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '選擇過午階梯' : isZh ? '选择过午阶梯' : tx(language, "Choose Fasting Tier")}
             </Text>
@@ -2516,7 +2516,7 @@ export const SettingsScreen: React.FC = () => {
             style={StyleSheet.absoluteFill}
             onPress={() => setShowGoalPicker(false)}
           />
-          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '選擇當前目標' : isZh ? '选择当前目标' : tx(language, "Select Goal")}
             </Text>
@@ -2584,7 +2584,7 @@ export const SettingsScreen: React.FC = () => {
             style={StyleSheet.absoluteFill}
             onPress={() => setShowImportModal(false)}
           />
-          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '📥 從 JSON 恢復備份' : isZh ? '📥 从 JSON 恢复备份' : tx(language, "📥 Restore from Backup JSON")}
             </Text>
@@ -2731,7 +2731,7 @@ export const SettingsScreen: React.FC = () => {
             style={StyleSheet.absoluteFill}
             onPress={() => setShowLocalHealthModal(false)}
           />
-          <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 460), marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '🔒 本機健康指標錄入（絕不上傳雲端）' : isZh ? '🔒 本机健康指标录入（绝不上传云端）' : tx(language, "🔒 On-Device Health Log (Zero Cloud)")}
             </Text>
@@ -2895,7 +2895,11 @@ export const SettingsScreen: React.FC = () => {
           <View
             style={[
               styles.modalContentLarge,
-              { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) },
+              {
+                backgroundColor: colors.card,
+                maxWidth: Math.min(rl.modalMaxWidth, 520),
+                marginBottom: Math.max(0, insets.bottom),
+              },
             ]}
           >
             <Text style={[styles.modalTitle, { color: colors.text }]}>

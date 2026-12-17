@@ -5,7 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
-import { responsiveSize, fs, rs, vs, layout, responsive } from '../theme/responsive';
+import { responsiveSize, fs, rs, vs, layout, responsive, useResponsiveLayout } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { MeditationType } from '../types';
 import { ScrollView as GestureScrollView } from 'react-native-gesture-handler';
@@ -62,6 +62,7 @@ export const CheckInCard: React.FC = () => {
   } = useApp();
 
   const insets = useSafeAreaInsets();
+  const rl = useResponsiveLayout();
   const weightUnit = settings.weightUnit; // 'kg' or 'lb'
   const weightMin = weightUnit === 'lb' ? WEIGHT_LB_MIN : WEIGHT_KG_MIN;
   const weightMax = weightUnit === 'lb' ? WEIGHT_LB_MAX : WEIGHT_KG_MAX;
@@ -667,6 +668,9 @@ export const CheckInCard: React.FC = () => {
               modalMode === 'weightPicker' ? styles.pickerContent : styles.modalContent,
               {
                 backgroundColor: colors.card,
+                maxWidth: Math.min(rl.modalMaxWidth, 520),
+                width: '100%',
+                alignSelf: 'center',
                 paddingBottom: Math.max(vs(16), insets.bottom + vs(8)),
               },
             ]}

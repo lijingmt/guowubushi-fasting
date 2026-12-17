@@ -20389,6 +20389,26 @@ async function main() {
     }
   );
 
+  await runSection(
+    '373. Sprint 281 — Live Foldable/iPad Widths for SundialCompassCard, FastingTimerCard, CheckInCard & SettingsScreen Inline Modals',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const targetFiles = [
+        'src/components/SundialCompassCard.tsx',
+        'src/components/FastingTimerCard.tsx',
+        'src/components/CheckInCard.tsx',
+        'src/screens/SettingsScreen.tsx',
+      ];
+      for (const relPath of targetFiles) {
+        const src = fs.readFileSync(path.join(repoRoot, relPath), 'utf8');
+        assert.ok(
+          src.includes('useResponsiveLayout') && src.includes('rl.modalMaxWidth'),
+          `${relPath} missing live useResponsiveLayout() + rl.modalMaxWidth on inline modals`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
