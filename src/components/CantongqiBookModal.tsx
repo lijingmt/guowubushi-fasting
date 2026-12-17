@@ -187,7 +187,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = React.memo(
   if (!visible) return null;
 
   return (
-    <Modal visible={visible} animationType="slide" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" statusBarTranslucent supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={onClose}>
       <View
         style={[
           styles.container,

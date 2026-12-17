@@ -1651,6 +1651,7 @@ export const StatsScreen: React.FC = React.memo(() => {
       <Modal
         visible={showShareModal}
         animationType="slide"
+        statusBarTranslucent
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowShareModal(false)}
       >

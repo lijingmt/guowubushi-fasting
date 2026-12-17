@@ -26912,6 +26912,36 @@ async function main() {
     }
   );
 
+  // 568. 100% Android Edge-to-Edge Modal statusBarTranslucent Parity
+  await runSection(
+    '568. 100% Android Edge-to-Edge Modal statusBarTranslucent Parity',
+    async () => {
+      const cantBookSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/CantongqiBookModal.tsx'), 'utf8');
+      assert.ok(
+        /<Modal\b[^>]*visible=\{visible\}[^>]*statusBarTranslucent/.test(cantBookSrc),
+        'CantongqiBookModal missing statusBarTranslucent'
+      );
+
+      const readerModalSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/ScriptureReaderModal.tsx'), 'utf8');
+      assert.ok(
+        /<Modal\b[^>]*visible=\{visible\}[^>]*statusBarTranslucent/.test(readerModalSrc),
+        'ScriptureReaderModal missing statusBarTranslucent'
+      );
+
+      const bedtimeSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+      assert.ok(
+        /<Modal\b[\s\S]*?visible=\{readerModalVisible\}[\s\S]*?statusBarTranslucent[\s\S]*?>/.test(bedtimeSrc),
+        'BedtimeListeningScreen readerModalVisible Modal missing statusBarTranslucent'
+      );
+
+      const statsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/StatsScreen.tsx'), 'utf8');
+      assert.ok(
+        /<Modal\b[\s\S]*?visible=\{showShareModal\}[\s\S]*?statusBarTranslucent[\s\S]*?>/.test(statsSrc),
+        'StatsScreen showShareModal Modal missing statusBarTranslucent'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

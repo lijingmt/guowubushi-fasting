@@ -3333,6 +3333,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
       <Modal
         visible={readerModalVisible}
         animationType="slide"
+        statusBarTranslucent
         presentationStyle="pageSheet"
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setReaderModalVisible(false)}
