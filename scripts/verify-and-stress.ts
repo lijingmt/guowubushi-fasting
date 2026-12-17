@@ -26558,6 +26558,20 @@ async function main() {
     }
   );
 
+  // 555. Tabs.tsx Navigation Chrome Stabilization & Dynamic Type Bounds
+  await runSection(
+    '555. Tabs.tsx Navigation Chrome Stabilization & Dynamic Type Bounds',
+    async () => {
+      const tabsSrc = fs.readFileSync(path.join(process.cwd(), 'src/navigation/Tabs.tsx'), 'utf8');
+      assert.ok(tabsSrc.includes('const handleTabPressHaptic ='));
+      assert.ok(tabsSrc.includes('const tabScreenOptions = useMemo('));
+      assert.ok(tabsSrc.includes('const exploreBadgeStyle = useMemo('));
+      assert.ok(tabsSrc.includes('const CustomStackHeader: React.FC<NativeStackHeaderProps> = React.memo('));
+      const scaleMatches = tabsSrc.match(/maxFontSizeMultiplier=\{1\.25\}/g) || [];
+      assert.ok(scaleMatches.length >= 2, `Expected >= 2 maxFontSizeMultiplier={1.25} in Tabs.tsx, got ${scaleMatches.length}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

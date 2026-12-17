@@ -120,6 +120,10 @@ const TAB_LINKING: LinkingOptions<any> = {
   },
 };
 
+const handleTabPressHaptic = () => {
+  void Haptics.selectionAsync().catch(() => {});
+};
+
 const TabNavigator = () => {
   const { colors, language, settings } = useApp();
   const { friendRequests } = useSocial();
@@ -138,37 +142,61 @@ const TabNavigator = () => {
     settings.thirdTabMode === 'meals' ||
     ((settings.thirdTabMode ?? 'auto') === 'auto' && settings.onboardingPersona === 'secular_modern');
 
+  const tabScreenOptions = useMemo(
+    () => ({
+      headerShown: false,
+      tabBarAllowFontScaling: false,
+      tabBarStyle: {
+        backgroundColor: colors.tabBar,
+        borderTopWidth: 1,
+        borderTopColor: colors.border,
+        height: baseHeight + bottomPad,
+        paddingBottom: bottomPad,
+        paddingTop: rl.isCompactHeight ? 6 : 8,
+        paddingLeft: Math.max(baseTabPadX, insets.left),
+        paddingRight: Math.max(baseTabPadX, insets.right),
+      },
+      tabBarActiveTintColor: colors.tabBarActive,
+      tabBarInactiveTintColor: colors.tabBarInactive,
+      tabBarLabelStyle: {
+        fontSize: tabLabelFontSize,
+        fontWeight: '600' as const,
+        paddingHorizontal: rl.isNarrowCover ? 0 : 2,
+      },
+      tabBarIconStyle: {
+        marginTop: 2,
+      },
+    }),
+    [
+      colors.tabBar,
+      colors.border,
+      colors.tabBarActive,
+      colors.tabBarInactive,
+      baseHeight,
+      bottomPad,
+      rl.isCompactHeight,
+      rl.isNarrowCover,
+      baseTabPadX,
+      insets.left,
+      insets.right,
+      tabLabelFontSize,
+    ]
+  );
+
+  const exploreBadgeStyle = useMemo(
+    () => ({
+      backgroundColor: colors.error || '#E53935',
+      color: '#FFFFFF',
+      fontSize: 10,
+      fontWeight: '700' as const,
+    }),
+    [colors.error]
+  );
+
   return (
     <Tab.Navigator
-      screenListeners={{
-        tabPress: () => {
-          void Haptics.selectionAsync().catch(() => {});
-        },
-      }}
-      screenOptions={{
-        headerShown: false,
-        tabBarAllowFontScaling: false,
-        tabBarStyle: {
-          backgroundColor: colors.tabBar,
-          borderTopWidth: 1,
-          borderTopColor: colors.border,
-          height: baseHeight + bottomPad,
-          paddingBottom: bottomPad,
-          paddingTop: rl.isCompactHeight ? 6 : 8,
-          paddingLeft: Math.max(baseTabPadX, insets.left),
-          paddingRight: Math.max(baseTabPadX, insets.right),
-        },
-        tabBarActiveTintColor: colors.tabBarActive,
-        tabBarInactiveTintColor: colors.tabBarInactive,
-        tabBarLabelStyle: {
-          fontSize: tabLabelFontSize,
-          fontWeight: '600',
-          paddingHorizontal: rl.isNarrowCover ? 0 : 2,
-        },
-        tabBarIconStyle: {
-          marginTop: 2,
-        },
-      }}
+      screenListeners={{ tabPress: handleTabPressHaptic }}
+      screenOptions={tabScreenOptions}
     >
       <Tab.Screen
         name="Home"
@@ -226,12 +254,7 @@ const TabNavigator = () => {
           tabBarLabel: tabLabels.explore,
           tabBarAccessibilityLabel: tabLabels.explore,
           tabBarBadge: pendingFriendRequests > 0 ? (pendingFriendRequests > 99 ? '99+' : pendingFriendRequests) : undefined,
-          tabBarBadgeStyle: {
-            backgroundColor: colors.error || '#E53935',
-            color: '#FFFFFF',
-            fontSize: 10,
-            fontWeight: '700',
-          },
+          tabBarBadgeStyle: exploreBadgeStyle,
           tabBarIcon: ({ color, focused }) => (
             <ZenIcon name="chart" color={color} strokeWidth={focused ? 2.1 : 1.75} size={tabIconSize} />
           ),
@@ -252,7 +275,7 @@ const TabNavigator = () => {
   );
 };
 
-const CustomStackHeader: React.FC<NativeStackHeaderProps> = ({
+const CustomStackHeader: React.FC<NativeStackHeaderProps> = React.memo(({
   navigation,
   route,
   options,
@@ -313,7 +336,7 @@ const CustomStackHeader: React.FC<NativeStackHeaderProps> = ({
                 alignItems: 'flex-start',
               }}
             >
-              <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '600', color: colors.primary }} adjustsFontSizeToFit minimumFontScale={0.82}>
+              <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '600', color: colors.primary }} adjustsFontSizeToFit minimumFontScale={0.82} maxFontSizeMultiplier={1.25}>
                 {backLabel}
               </Text>
             </TouchableOpacity>
@@ -323,6 +346,7 @@ const CustomStackHeader: React.FC<NativeStackHeaderProps> = ({
         <Text
           accessibilityRole="header"
           numberOfLines={1}
+          maxFontSizeMultiplier={1.25}
           adjustsFontSizeToFit
           minimumFontScale={0.82}
           style={{
@@ -340,7 +364,7 @@ const CustomStackHeader: React.FC<NativeStackHeaderProps> = ({
       </View>
     </View>
   );
-};
+});
 
 const renderCustomStackHeader = (props: NativeStackHeaderProps) => <CustomStackHeader {...props} />;
 
