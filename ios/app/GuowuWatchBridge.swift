@@ -76,11 +76,12 @@ final class GuowuWatchSessionManager: NSObject, WCSessionDelegate {
     }
     activate()
     let session = WCSession.default
+    let activated = session.activationState == .activated
     return [
       "isSupported": true,
-      "isPaired": session.isPaired,
-      "isWatchAppInstalled": session.isWatchAppInstalled,
-      "isReachable": session.isReachable,
+      "isPaired": activated && session.isPaired,
+      "isWatchAppInstalled": activated && session.isWatchAppInstalled,
+      "isReachable": activated && session.isReachable,
     ]
   }
 

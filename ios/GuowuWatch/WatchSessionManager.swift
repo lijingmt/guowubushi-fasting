@@ -25,6 +25,8 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
   private var phoneSyncedTier: String = "free"
   private var storeKitTier: String = "free"
   private var transactionListenerTask: Task<Void, Never>? = nil
+  private let outboundLock = NSLock()
+  private var pendingOutboundActions: [[String: Any]] = []
 
   private override init() {
     if let data = UserDefaults.standard.data(forKey: storageKey),
@@ -177,6 +179,17 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
     }
   }
 
+  private func deliverOutboundMessage(_ message: [String: Any], via session: WCSession) {
+    if session.isReachable {
+      session.sendMessage(message, replyHandler: nil) { _ in
+        // Fallback to guaranteed background delivery if live channel drops
+        session.transferUserInfo(message)
+      }
+    } else {
+      session.transferUserInfo(message)
+    }
+  }
+
   private func dispatchAction(type: String, payload: [String: Any]) {
     guard WCSession.isSupported() else { return }
     let session = WCSession.default
@@ -189,13 +202,21 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
       message[k] = v
     }
 
-    if session.activationState == .activated && session.isReachable {
-      session.sendMessage(message, replyHandler: nil) { _ in
-        // Fallback to guaranteed background delivery if live channel drops
-        session.transferUserInfo(message)
+    if session.activationState == .activated {
+      deliverOutboundMessage(message, via: session)
+    } else {
+      outboundLock.lock()
+      pendingOutboundActions.append(message)
+      if pendingOutboundActions.count > 50 {
+        pendingOutboundActions = Array(pendingOutboundActions.suffix(50))
       }
-    } else if session.activationState == .activated {
-      session.transferUserInfo(message)
+      outboundLock.unlock()
+      if session.activationState == .notActivated {
+        if session.delegate !== self {
+          session.delegate = self
+        }
+        session.activate()
+      }
     }
   }
 
@@ -274,11 +295,11 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
       if !isStaleSnapshot {
         if let updatedAt = incomingUpdatedAt { next.updatedAt = updatedAt }
         if let mode = dict["mode"] as? String, (mode == "fasting" || mode == "eating") { next.mode = mode }
+        if let targetHours = dict["targetDurationHours"] as? Double, targetHours.isFinite, targetHours > 0 {
+          next.targetDurationHours = min(72, max(1, targetHours))
+        }
       }
       if let cutoff = dict["cutoffHour"] as? Int { next.cutoffHour = min(23, max(0, cutoff)) }
-      if let targetHours = dict["targetDurationHours"] as? Double, targetHours.isFinite, targetHours > 0 {
-        next.targetDurationHours = targetHours
-      }
 
       if !isStaleSnapshot {
         if dict["fastStartEpochMs"] is NSNull {
@@ -328,8 +349,17 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
     DispatchQueue.main.async {
       self.isPhoneReachable = session.isReachable
     }
-    if let jsonString = session.receivedApplicationContext["stateJson"] as? String {
-      applyIncomingStateJson(jsonString)
+    if activationState == .activated {
+      outboundLock.lock()
+      let queued = pendingOutboundActions
+      pendingOutboundActions.removeAll()
+      outboundLock.unlock()
+      for msg in queued {
+        deliverOutboundMessage(msg, via: session)
+      }
+      if let jsonString = session.receivedApplicationContext["stateJson"] as? String {
+        applyIncomingStateJson(jsonString)
+      }
     }
   }
 

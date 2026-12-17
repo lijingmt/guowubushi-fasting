@@ -21352,6 +21352,35 @@ async function main() {
     }
   );
 
+  await runSection(
+    '398. Sprint 306 — Watch Cold-Launch Outbound Queue & Bridge Activation Guard',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const sessionSrc = fs.readFileSync(
+        path.join(repoRoot, 'ios/GuowuWatch/WatchSessionManager.swift'),
+        'utf8'
+      );
+      assert.ok(sessionSrc.includes('outboundLock') && sessionSrc.includes('pendingOutboundActions'));
+      assert.ok(sessionSrc.includes('pendingOutboundActions.count > 50'));
+      assert.ok(sessionSrc.includes('min(72, max(1, targetHours))'));
+      assert.match(
+        sessionSrc,
+        /if !isStaleSnapshot \{[\s\S]*?targetDurationHours[\s\S]*?min\(72, max\(1, targetHours\)\)/
+      );
+      assert.match(
+        sessionSrc,
+        /activationDidCompleteWith[\s\S]*?activationState == \.activated[\s\S]*?pendingOutboundActions/
+      );
+
+      const bridgeSrc = fs.readFileSync(
+        path.join(repoRoot, 'ios/app/GuowuWatchBridge.swift'),
+        'utf8'
+      );
+      assert.ok(bridgeSrc.includes('let activated = session.activationState == .activated'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
