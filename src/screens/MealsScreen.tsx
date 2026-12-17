@@ -70,6 +70,7 @@ export const MealsScreen: React.FC = () => {
   const isZh = isChineseLanguage(language);
   const isHant = language === 'zh-Hant';
   const isEs = language === 'es';
+  const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#2D6A4F';
   const insets = useSafeAreaInsets();
   const [showAddModal, setShowAddModal] = useState(false);
   const [mealName, setMealName] = useState('');
@@ -192,8 +193,8 @@ export const MealsScreen: React.FC = () => {
           : await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!perm.granted) {
         Alert.alert(
-          isZh ? '需要相机/相册权限' : tx(language, "Permission Required"),
-          isZh ? '请在系统设置中开启权限以识别食品条码与营养成分表。' : tx(language, "Enable permission to scan food packages.")
+          isHant ? '需要相機/相冊權限' : isZh ? '需要相机/相册权限' : tx(language, "Permission Required"),
+          isHant ? '請在系統設置中開啟權限以識別食品條碼與營養成分表。' : isZh ? '请在系统设置中开启权限以识别食品条码与营养成分表。' : tx(language, "Enable permission to scan food packages.")
         );
         return;
       }
@@ -204,7 +205,7 @@ export const MealsScreen: React.FC = () => {
       if (res.canceled || !res.assets?.[0]?.uri) return;
 
       setScanningBarcode(true);
-      setScanStatusText(isZh ? '正在识别条形码 / 二维码与包装营养成分表…' : tx(language, "Scanning barcode & nutrition label…"));
+      setScanStatusText(isHant ? '正在識別條形碼 / 二維碼與包裝營養成分表…' : isZh ? '正在识别条形码 / 二维码与包装营养成分表…' : tx(language, "Scanning barcode & nutrition label…"));
       setScanAttribution(null);
       const outcome = await scanFoodPhotoForBarcodeOrLabel(res.assets[0].uri, isZh);
       if (outcome.barcodes[0]) {
@@ -219,13 +220,19 @@ export const MealsScreen: React.FC = () => {
         setScanAttribution(outcome.matched.attribution || null);
         setScanStatusText(
           outcome.matched.source === 'open_food_facts'
-            ? isZh
+            ? isHant
+              ? '✅ 已命中 Open Food Facts 公開庫'
+              : isZh
               ? '✅ 已命中 Open Food Facts 公开库'
               : tx(language, "✅ Matched Open Food Facts")
             : outcome.matched.source === 'local_cache'
-            ? isZh
+            ? isHant
+              ? '✅ 已命中本機條碼記憶庫'
+              : isZh
               ? '✅ 已命中本机条码记忆库'
               : tx(language, "✅ Matched local barcode cache")
+            : isHant
+            ? '✅ 已在本機離線解析背面營養成分表（千焦已自動轉千卡）'
             : isZh
             ? '✅ 已在本机离线解析背面营养成分表（千焦已自动转千卡）'
             : tx(language, "✅ Parsed nutrition table on-device")
@@ -233,13 +240,19 @@ export const MealsScreen: React.FC = () => {
       } else {
         setScanStatusText(
           outcome.barcodes.length > 0
-            ? isZh
+            ? isHant
+              ? `已掃出條碼 ${outcome.barcodes[0]}（國內小眾商品暫未收錄）。請拍背面「營養成分表」或下方直接填寫，保存後本機永久記住該條碼！`
+              : isZh
               ? `已扫出条码 ${outcome.barcodes[0]}（国内小众商品暂未收录）。请拍背面“营养成分表”或下方直接填写，保存后本机永久记住该条码！`
               : txf(language, "Detected {0} (not in public DB). Snap the nutrition label or enter values to cache locally.", outcome.barcodes[0])
             : outcome.recognizedText
-            ? isZh
+            ? isHant
+              ? '已提取圖片文字，請在下方補充熱量與蛋白（保存可記入餐食）。'
+              : isZh
               ? '已提取图片文字，请在下方补充热量与蛋白（保存可记入餐食）。'
               : tx(language, "Text extracted—adjust calories & protein below.")
+            : isHant
+            ? '未看清條碼或營養表文字，可對準食品背面營養成分表重拍，或手動輸入 69 開頭條碼。'
             : isZh
             ? '未看清条码或营养表文字，可对准食品背面营养成分表重拍，或手动输入 69 开头条码。'
             : tx(language, "Could not read barcode/label clearly. Retake closeup or enter barcode.")
@@ -260,12 +273,12 @@ export const MealsScreen: React.FC = () => {
   const handleManualBarcodeLookup = async () => {
     const clean = barcodeInput.replace(/\D+/g, '');
     if (clean.length < 8) {
-      Alert.alert(isZh ? '提示' : tx(language, "Notice"), isZh ? '请输入至少 8 位食品条形码数字（如 690...）' : tx(language, "Enter at least 8 digits."));
+      Alert.alert(isZh ? '提示' : tx(language, "Notice"), isHant ? '請輸入至少 8 位食品條形碼數字（如 690...）' : isZh ? '请输入至少 8 位食品条形码数字（如 690...）' : tx(language, "Enter at least 8 digits."));
       return;
     }
     setScanningBarcode(true);
     setScanDraftBarcode(clean);
-    setScanStatusText(isZh ? '正在本机缓存与 Open Food Facts 查询…' : tx(language, "Looking up barcode…"));
+    setScanStatusText(isHant ? '正在本機緩存與 Open Food Facts 查詢…' : isZh ? '正在本机缓存与 Open Food Facts 查询…' : tx(language, "Looking up barcode…"));
     try {
       const hit = await lookupFoodByBarcode(clean);
       if (hit) {
@@ -373,8 +386,10 @@ export const MealsScreen: React.FC = () => {
         const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!perm.granted) {
           Alert.alert(
-            isZh ? '需要相册权限' : isEs ? 'Permiso de Galería' : tx(language, "Photo Library Permission Needed"),
-            isZh
+            isHant ? '需要相冊權限' : isZh ? '需要相册权限' : isEs ? 'Permiso de Galería' : tx(language, "Photo Library Permission Needed"),
+            isHant
+              ? '請在系統設置中允許訪問相冊以選擇餐食照片。'
+              : isZh
               ? '请在系统设置中允许访问相册以选择餐食照片。'
               : isEs
               ? 'Permite el acceso a fotos para elegir imágenes de tu comida.'
@@ -531,11 +546,11 @@ export const MealsScreen: React.FC = () => {
                 paddingHorizontal: 7,
                 paddingVertical: 2,
                 borderRadius: 6,
-                backgroundColor: colors.primary + '18',
+                backgroundColor: primaryHex + '18',
               }}
             >
               <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }}>
-                {isZh ? `饱腹 ${meal.satietyScore}分` : txf(language, "Satiety {0}", meal.satietyScore)}
+                {isHant ? `飽腹 ${meal.satietyScore}分` : isZh ? `饱腹 ${meal.satietyScore}分` : txf(language, "Satiety {0}", meal.satietyScore)}
               </Text>
             </View>
           )}
@@ -1579,7 +1594,7 @@ export const MealsScreen: React.FC = () => {
                   onChangeText={setBarcodeInput}
                   keyboardType="number-pad"
                   returnKeyType="done"
-                  placeholder={isZh ? '或输入条形码数字（如 690...）' : tx(language, "Enter barcode digits...")}
+                  placeholder={isHant ? '或輸入條形碼數字（如 690...）' : isZh ? '或输入条形码数字（如 690...）' : tx(language, "Enter barcode digits...")}
                   placeholderTextColor={colors.textLight}
                   style={[styles.input, { flex: 1, marginBottom: 0, padding: 10, fontSize: 14, color: colors.text, borderColor: colors.border }]}
                 />
@@ -1592,7 +1607,7 @@ export const MealsScreen: React.FC = () => {
                     void handleManualBarcodeLookup();
                   }}
                   disabled={scanningBarcode}
-                  style={{ paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.primary + '1A', justifyContent: 'center' }}
+                  style={{ paddingHorizontal: 14, borderRadius: 12, backgroundColor: primaryHex + '1A', justifyContent: 'center' }}
                 >
                   <Text style={{ fontSize: 13, fontWeight: '800', color: colors.primary }}>{isHant ? '查詢' : isZh ? '查询' : tx(language, "Lookup")}</Text>
                 </TouchableOpacity>

@@ -98,6 +98,7 @@ export const StatsScreen: React.FC = () => {
   const isZh = isChineseLanguage(language);
   const isHant = language === 'zh-Hant';
   const isEs = language === 'es';
+  const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#2D6A4F';
   const useLb = settings.weightUnit === 'lb';
   const useInches = !isZh && useLb;
   const formatWeight = (kg: number) => {
@@ -1186,7 +1187,7 @@ export const StatsScreen: React.FC = () => {
                 {wellnessSummary.totalRecords > 0 ? wellnessSummary.avgHunger : '--'}
               </Text>
               <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                {isZh ? `近${wellnessWindow}日轻饥 (/5)` : txf(language, "{0}d Hunger (/5)", wellnessWindow)}
+                {isHant ? `近${wellnessWindow}日輕飢 (/5)` : isZh ? `近${wellnessWindow}日轻饥 (/5)` : txf(language, "{0}d Hunger (/5)", wellnessWindow)}
               </Text>
             </Card>
           </View>
@@ -1195,26 +1196,26 @@ export const StatsScreen: React.FC = () => {
             <Card style={styles.chartCard}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: 10 }}>
                 <Text style={[styles.chartTitle, { color: colors.text, marginBottom: 0 }]}>
-                  {isZh ? '❤️ Apple Health 体征联动' : isEs ? '❤️ Apple Health' : tx(language, "❤️ Apple Health")}
+                  {isHant ? '❤️ Apple Health 體徵聯動' : isZh ? '❤️ Apple Health 体征联动' : isEs ? '❤️ Apple Health' : tx(language, "❤️ Apple Health")}
                 </Text>
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityLabel={isZh ? '同步健康数据' : isEs ? 'Sincronizar' : tx(language, "Sync Now")}
-                  style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: colors.primary + '1A' }}
+                  accessibilityLabel={isHant ? '同步健康數據' : isZh ? '同步健康数据' : isEs ? 'Sincronizar' : tx(language, "Sync Now")}
+                  style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: primaryHex + '1A' }}
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {});
                     void syncAppleHealth();
                   }}
                 >
                   <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
-                    {isZh ? '同步健康数据' : isEs ? 'Sincronizar' : tx(language, "Sync Now")}
+                    {isHant ? '同步健康數據' : isZh ? '同步健康数据' : isEs ? 'Sincronizar' : tx(language, "Sync Now")}
                   </Text>
                 </TouchableOpacity>
               </View>
               <View style={{ width: '100%', gap: 8 }}>
                 <View style={styles.weightRecordRow}>
                   <Text style={{ fontSize: 13, color: colors.textSecondary }}>
-                    {isZh ? '昨夜睡眠 / 今日步数' : tx(language, "Last Night Sleep / Steps")}
+                    {isHant ? '昨夜睡眠 / 今日步數' : isZh ? '昨夜睡眠 / 今日步数' : tx(language, "Last Night Sleep / Steps")}
                   </Text>
                   <Text style={{ fontSize: 13.5, fontWeight: '700', color: colors.text }}>
                     {healthMetrics?.lastNightSleepHours != null ? `${healthMetrics.lastNightSleepHours.toFixed(1)}h` : '--'} ·{' '}
@@ -1228,7 +1229,7 @@ export const StatsScreen: React.FC = () => {
                 {appleHealthSleepComparison && (
                   <View style={styles.weightRecordRow}>
                     <Text style={{ fontSize: 13, color: colors.textSecondary }}>
-                      {isZh ? '断食日 vs 普通日睡眠' : tx(language, "Fasting vs Regular Sleep")}
+                      {isHant ? '斷食日 vs 普通日睡眠' : isZh ? '断食日 vs 普通日睡眠' : tx(language, "Fasting vs Regular Sleep")}
                     </Text>
                     <Text style={{ fontSize: 13.5, fontWeight: '700', color: colors.primary }}>
                       {appleHealthSleepComparison.fastingAvg ?? '--'}h / {appleHealthSleepComparison.ordinaryAvg ?? '--'}h
@@ -1242,7 +1243,7 @@ export const StatsScreen: React.FC = () => {
           {wellnessSummary.waistSeries.length >= 2 && (
             <Card style={styles.chartCard}>
               <Text style={[styles.chartTitle, { color: colors.text }]}>
-                {isZh ? `近 ${wellnessWindow} 日腰围变化趋势` : txf(language, "{0}-Day Waist Trend", wellnessWindow)}
+                {isHant ? `近 ${wellnessWindow} 日腰圍變化趨勢` : isZh ? `近 ${wellnessWindow} 日腰围变化趋势` : txf(language, "{0}-Day Waist Trend", wellnessWindow)}
               </Text>
               <LineChart
                 data={{
@@ -1315,11 +1316,11 @@ export const StatsScreen: React.FC = () => {
             <>
               <Card style={styles.chartCard}>
                 <Text style={[styles.chartTitle, { color: colors.text }]}>
-                  {isZh ? `近${wellnessWindow}日四维体感均值` : txf(language, "{0}-Day Wellness Averages", wellnessWindow)}
+                  {isHant ? `近${wellnessWindow}日四維體感均值` : isZh ? `近${wellnessWindow}日四维体感均值` : txf(language, "{0}-Day Wellness Averages", wellnessWindow)}
                 </Text>
                 <BarChart
                   data={{
-                    labels: isZh ? ['精力', '睡眠', '心境', '饥饿'] : [tx(language, "Energy"), tx(language, "Sleep"), tx(language, "Mood"), tx(language, "Hunger")],
+                    labels: isHant ? ['精力', '睡眠', '心境', '飢餓'] : isZh ? ['精力', '睡眠', '心境', '饥饿'] : [tx(language, "Energy"), tx(language, "Sleep"), tx(language, "Mood"), tx(language, "Hunger")],
                     datasets: [
                       {
                         data: [

@@ -13353,6 +13353,56 @@ async function main() {
     assert.equal((getTranslations('ja') as any).constructor, 'constructor');
   });
 
+  await runSection('242. Sprint 150 — Placeholder Nickname Resolution, TabIcons Hex Safety & Core zh-Hant Parity', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const nickSrc = fs.readFileSync(path.join(repoRoot, 'src/components/NicknameEditField.tsx'), 'utf8');
+    assert.ok(
+      nickSrc.includes('isPlaceholderNickname') &&
+      nickSrc.includes('resolvePractitionerName(\n    nickname,') &&
+      !nickSrc.includes("nickname?.trim() ? nickname.trim() : resolvePractitionerName('',"),
+      'NicknameEditField.tsx must delegate placeholder check to resolvePractitionerName'
+    );
+
+    const tabSrc = fs.readFileSync(path.join(repoRoot, 'src/components/TabIcons.tsx'), 'utf8');
+    assert.ok(
+      tabSrc.includes('safeHexAlpha') && !tabSrc.includes("color + '"),
+      'TabIcons.tsx missing safeHexAlpha or still contains raw color hex concat'
+    );
+
+    const vitSrc = fs.readFileSync(path.join(repoRoot, 'src/components/VitalityTransmutationModal.tsx'), 'utf8');
+    assert.ok(
+      vitSrc.includes("'✓ 經期結束，解除休養暫停'") && vitSrc.includes("'開啟今日專注'"),
+      'VitalityTransmutationModal.tsx missing zh-Hant copy parity'
+    );
+
+    const ctxSrc = fs.readFileSync(path.join(repoRoot, 'src/context/AppContext.tsx'), 'utf8');
+    assert.ok(
+      ctxSrc.includes('hasOwnProperty.call(FASTING_TIERS') &&
+      ctxSrc.includes("'過午不食打卡'") &&
+      ctxSrc.includes("'已加密同步至您的 iCloud 私有帳戶。'") &&
+      ctxSrc.includes("'發現 iCloud 修行雲備份'"),
+      'AppContext.tsx missing FASTING_TIERS own-property guard or zh-Hant parity'
+    );
+
+    const statsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/StatsScreen.tsx'), 'utf8');
+    assert.ok(
+      statsSrc.includes("'❤️ Apple Health 體徵聯動'") &&
+      statsSrc.includes("'斷食日 vs 普通日睡眠'") &&
+      statsSrc.includes("['精力', '睡眠', '心境', '飢餓']"),
+      'StatsScreen.tsx missing zh-Hant copy parity'
+    );
+
+    const mealsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MealsScreen.tsx'), 'utf8');
+    assert.ok(
+      mealsSrc.includes("'需要相機/相冊權限'") &&
+      mealsSrc.includes("'需要相冊權限'") &&
+      mealsSrc.includes("'正在識別條形碼 / 二維碼與包裝營養成分表…'") &&
+      mealsSrc.includes('`飽腹 ${meal.satietyScore}分`'),
+      'MealsScreen.tsx missing zh-Hant copy parity'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

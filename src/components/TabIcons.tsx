@@ -7,6 +7,9 @@ interface TabIconProps {
   size?: number;
 }
 
+const safeHexAlpha = (hex: string, alpha: string, fallback = '#265947'): string =>
+  `${/^#[0-9A-Fa-f]{6}$/.test(hex) ? hex : fallback}${alpha}`;
+
 /**
  * 日晷/节律图标：代表"今日"断食节律罗盘
  */
@@ -18,7 +21,7 @@ export const SundialTabIcon: React.FC<TabIconProps> = ({ color, focused, size = 
       r={9}
       stroke={color}
       strokeWidth={focused ? 2.1 : 1.7}
-      fill={focused ? color + '18' : 'none'}
+      fill={focused ? safeHexAlpha(color, '18') : 'none'}
     />
     <Circle cx={12} cy={12} r={1.8} fill={color} />
     <Line x1={12} y1={12} x2={12} y2={6.2} stroke={color} strokeWidth={focused ? 2 : 1.7} strokeLinecap="round" />
@@ -36,7 +39,7 @@ export const LotusTabIcon: React.FC<TabIconProps> = ({ color, focused, size = 24
       d="M12 4.5C9.6 8 8.8 11.4 12 15.5C15.2 11.4 14.4 8 12 4.5Z"
       stroke={color}
       strokeWidth={focused ? 2 : 1.65}
-      fill={focused ? color + '22' : 'none'}
+      fill={focused ? safeHexAlpha(color, '22') : 'none'}
       strokeLinejoin="round"
     />
     <Path
@@ -66,7 +69,7 @@ export const MountainTabIcon: React.FC<TabIconProps> = ({ color, focused, size =
       d="M3.5 18.5L9.5 7.5L13.5 14L16.2 10.2L20.5 18.5H3.5Z"
       stroke={color}
       strokeWidth={focused ? 2 : 1.65}
-      fill={focused ? color + '18' : 'none'}
+      fill={focused ? safeHexAlpha(color, '18') : 'none'}
       strokeLinejoin="round"
     />
     <Circle cx={17.5} cy={6} r={1.6} stroke={color} strokeWidth={1.6} />
@@ -84,7 +87,7 @@ export const TripodTabIcon: React.FC<TabIconProps> = ({ color, focused, size = 2
       r={8.8}
       stroke={color}
       strokeWidth={focused ? 2 : 1.7}
-      fill={focused ? color + '16' : 'none'}
+      fill={focused ? safeHexAlpha(color, '16') : 'none'}
     />
     <Path
       d="M12 3.2C14.8 5.2 14.8 9.8 12 12C9.2 14.2 9.2 18.8 12 20.8"
@@ -110,7 +113,7 @@ export const SealTabIcon: React.FC<TabIconProps> = ({ color, focused, size = 24 
       rx={3.5}
       stroke={color}
       strokeWidth={focused ? 2.1 : 1.7}
-      fill={focused ? color + '18' : 'none'}
+      fill={focused ? safeHexAlpha(color, '18') : 'none'}
     />
     <Circle cx={12} cy={10} r={2.3} stroke={color} strokeWidth={1.6} />
     <Path d="M8.2 16.5C9.1 14.8 10.4 14.1 12 14.1C13.6 14.1 14.9 14.8 15.8 16.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" />

@@ -3,7 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-nativ
 import * as Haptics from 'expo-haptics';
 import { useSocial } from '../context/SocialContext';
 import { useApp } from '../context/AppContext';
-import { resolvePractitionerName, stripInvisibleChars } from '../utils/leaderboardDisplay';
+import { isPlaceholderNickname, resolvePractitionerName, stripInvisibleChars } from '../utils/leaderboardDisplay';
 import { rs, vs, fs } from '../theme/responsive';
 
 export const NicknameEditField: React.FC = () => {
@@ -12,9 +12,12 @@ export const NicknameEditField: React.FC = () => {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(nickname);
   const savedRef = useRef(false);
-  const resolvedName = nickname?.trim()
-    ? nickname.trim()
-    : resolvePractitionerName('', userId || 'local-practitioner', language);
+  const resolvedName = resolvePractitionerName(
+    nickname,
+    userId || 'local-practitioner',
+    language
+  );
+  const hasCustomNickname = !isPlaceholderNickname(nickname);
 
   useEffect(() => {
     if (!editing) {
@@ -78,7 +81,7 @@ export const NicknameEditField: React.FC = () => {
       <Text style={[styles.label, { color: colors.textSecondary }]}>
         {t.nickname}
       </Text>
-      <Text style={[styles.value, { color: nickname ? colors.text : colors.textSecondary }]} numberOfLines={1}>
+      <Text style={[styles.value, { color: hasCustomNickname ? colors.text : colors.textSecondary }]} numberOfLines={1}>
         {resolvedName || t.setNickname}
       </Text>
     </TouchableOpacity>

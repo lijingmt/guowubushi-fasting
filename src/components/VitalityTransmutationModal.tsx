@@ -470,8 +470,8 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                 >
                   <Text style={[styles.primaryBtnText, isCyclePaused && { color: colors.text }]}>
                     {isCyclePaused
-                      ? isZh ? '✓ 经期结束，解除休养暂停' : isEs ? '✓ Finalizar Pausa' : tx(language, "✓ End Period Rest Pause")
-                      : isZh ? '🩸 今天生理期：开启 7 天免费暂停（不扣连胜）' : isEs ? '🩸 Activar Pausa Menstrual Gratis (7d)' : tx(language, "🩸 Period Started: Free 7d Streak Pause")}
+                      ? isHant ? '✓ 經期結束，解除休養暫停' : isZh ? '✓ 经期结束，解除休养暂停' : isEs ? '✓ Finalizar Pausa' : tx(language, "✓ End Period Rest Pause")
+                      : isHant ? '🩸 今天生理期：開啟 7 天免費暫停（不扣連勝）' : isZh ? '🩸 今天生理期：开启 7 天免费暂停（不扣连胜）' : isEs ? '🩸 Activar Pausa Menstrual Gratis (7d)' : tx(language, "🩸 Period Started: Free 7d Streak Pause")}
                   </Text>
                 </TouchableOpacity>
                 {onOpenStillMind && (
@@ -484,7 +484,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     }}
                   >
                     <Text style={styles.primaryBtnText}>
-                      {isZh ? '🪷 打开 100% 免费「7日一念代万念」静心' : isEs ? '🪷 Abrir Mente Serena Gratis' : tx(language, "🪷 Open Free 7-Day Still-Mind")}
+                      {isHant ? '🪷 打開 100% 免費「7日一念代萬念」靜心' : isZh ? '🪷 打开 100% 免费「7日一念代万念」静心' : isEs ? '🪷 Abrir Mente Serena Gratis' : tx(language, "🪷 Open Free 7-Day Still-Mind")}
                     </Text>
                   </TouchableOpacity>
                 )}
@@ -498,7 +498,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     }}
                   >
                     <Text style={[styles.secondaryBtnText, { color: colors.primary }]}>
-                      {isZh ? '👂 进入进阶「耳根圆通」打坐（安全适合所有用户）' : isEs ? '👂 Meditación Auditiva Avanzada' : tx(language, "👂 Try Advanced Ear-Organ Meditation")}
+                      {isHant ? '👂 進入進階「耳根圓通」打坐（安全適合所有用戶）' : isZh ? '👂 进入进阶「耳根圆通」打坐（安全适合所有用户）' : isEs ? '👂 Meditación Auditiva Avanzada' : tx(language, "👂 Try Advanced Ear-Organ Meditation")}
                     </Text>
                   </TouchableOpacity>
                 )}
@@ -870,7 +870,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                   }}
                 >
                   <Text style={styles.primaryBtnText}>
-                    {isZh ? '开启今日专注' : isEs ? 'Comenzar Día' : tx(language, "Start My Day")}
+                    {isHant ? '開啟今日專注' : isZh ? '开启今日专注' : isEs ? 'Comenzar Día' : tx(language, "Start My Day")}
                   </Text>
                 </TouchableOpacity>
               </View>

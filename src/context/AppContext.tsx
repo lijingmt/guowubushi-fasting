@@ -856,6 +856,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const hours = Number.isFinite(rawH) ? Math.max(0, Math.min(23, Math.floor(rawH))) : 19;
       const minutes = Number.isFinite(rawM) ? Math.max(0, Math.min(59, Math.floor(rawM))) : 0;
       const isZh = isChineseLanguage(language);
+      const isHant = language === 'zh-Hant';
 
       // 根据宽限期和今日任务状态决定通知内容
       const isInGracePeriod = stats.streakInGracePeriod;
@@ -899,7 +900,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const identifier = await Notifications.scheduleNotificationAsync({
         identifier: DAILY_REMINDER_IDENTIFIER,
         content: {
-          title: isZh ? '过午不食打卡' : tx(language, 'Daily Check-In'),
+          title: isHant ? '過午不食打卡' : isZh ? '过午不食打卡' : tx(language, 'Daily Check-In'),
           body: getNotificationMessage(),
           data: { kind: DAILY_REMINDER_NOTIFICATION_KIND },
           sound: 'default',
@@ -920,13 +921,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       await AsyncStorage.setItem(DAILY_REMINDER_NOTIFICATION_ID_KEY, identifier);
 
       // 止食前 30 分钟智能预告提醒（联动所选过午阶梯 18:00 / 15:00 / 13:00）
-      const activeTier = FASTING_TIERS[settings.fastingTier || 'classic'] || FASTING_TIERS.classic;
+      const tierKey = settings.fastingTier || 'classic';
+      const activeTier = Object.prototype.hasOwnProperty.call(FASTING_TIERS, tierKey)
+        ? FASTING_TIERS[tierKey]
+        : FASTING_TIERS.classic;
       const preCutoffHour = Math.max(0, activeTier.cutoffHour - 1);
       const cutoffIdentifier = await Notifications.scheduleNotificationAsync({
         identifier: CUTOFF_REMINDER_IDENTIFIER,
         content: {
-          title: isZh ? `即将进入${activeTier.nameZh}止食窗` : `${activeTier.nameEn} Window Approaching`,
-          body: isZh
+          title: isHant
+            ? `即將進入${activeTier.nameZh}止食窗`
+            : isZh
+            ? `即将进入${activeTier.nameZh}止食窗`
+            : `${activeTier.nameEn} Window Approaching`,
+          body: isHant
+            ? `30分鐘後（${activeTier.cutoffHour}:00）開始淨空輕斷，記得適度補充溫水。`
+            : isZh
             ? `30分钟后（${activeTier.cutoffHour}:00）开始净空轻断，记得适度补充温水。`
             : `Fasting begins in 30m at ${activeTier.cutoffHour}:00. Hydrate well!`,
           data: { kind: DAILY_REMINDER_NOTIFICATION_KIND },
@@ -1935,6 +1945,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const isZh = isChineseLanguage(language);
     const json = await exportBackupJson();
     const res = await pushBackupToICloud(json);
+    const isHant = language === 'zh-Hant';
     if (res.success) {
       const nextStatus: CloudSyncStatus = {
         available: true,
@@ -1944,22 +1955,35 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setCloudSyncStatus(nextStatus);
       return {
         success: true,
-        message: isZh ? '已加密同步至您的 iCloud 私有账户。' : tx(language, 'Encrypted backup synced to your iCloud.'),
+        message: isHant
+          ? '已加密同步至您的 iCloud 私有帳戶。'
+          : isZh
+          ? '已加密同步至您的 iCloud 私有账户。'
+          : tx(language, 'Encrypted backup synced to your iCloud.'),
       };
     }
     return {
       success: false,
-      message: isZh ? '当前设备暂未开启 iCloud 云同步或处于离线状态。' : tx(language, 'iCloud sync is unavailable or offline on this device.'),
+      message: isHant
+        ? '當前設備暫未開啟 iCloud 雲同步或處於離線狀態。'
+        : isZh
+        ? '当前设备暂未开启 iCloud 云同步或处于离线状态。'
+        : tx(language, 'iCloud sync is unavailable or offline on this device.'),
     };
   };
 
   const restoreFromICloud = async (): Promise<{ success: boolean; message: string }> => {
     const isZh = isChineseLanguage(language);
+    const isHant = language === 'zh-Hant';
     const pulled = await pullBackupFromICloud();
     if (!pulled.found || !pulled.jsonString) {
       return {
         success: false,
-        message: isZh ? '您的 iCloud 中暂无可恢复的过午不食备份。' : tx(language, 'No NoonFast backup found in iCloud.'),
+        message: isHant
+          ? '您的 iCloud 中暫無可恢復的過午不食備份。'
+          : isZh
+          ? '您的 iCloud 中暂无可恢复的过午不食备份。'
+          : tx(language, 'No NoonFast backup found in iCloud.'),
       };
     }
     const res = await importBackupJson(pulled.jsonString);
@@ -1977,11 +2001,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     rawJson: string
   ): Promise<{ success: boolean; message: string; summary?: BackupSummary }> => {
     const isZh = isChineseLanguage(language);
+    const isHant = language === 'zh-Hant';
     const parsed = parseAndValidateBackupPayload(rawJson);
     if (!parsed.ok) {
       return {
         success: false,
-        message: isZh ? `备份格式无效：${parsed.error}` : txf(language, 'Invalid backup: {0}', parsed.error),
+        message: isHant
+          ? `備份格式無效：${parsed.error}`
+          : isZh
+          ? `备份格式无效：${parsed.error}`
+          : txf(language, 'Invalid backup: {0}', parsed.error),
       };
     }
     await restoreAllLocalData(parsed.payload);
@@ -1989,7 +2018,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return {
       success: true,
       summary: parsed.summary,
-      message: isZh
+      message: isHant
+        ? `恢復成功：${parsed.summary.checkIns} 條打卡、${parsed.summary.fastingSessions} 條斷食、${parsed.summary.wellnessRecords} 條體感記錄`
+        : isZh
         ? `恢复成功：${parsed.summary.checkIns} 条打卡、${parsed.summary.fastingSessions} 条断食、${parsed.summary.wellnessRecords} 条体感记录`
         : txf(
             language,
@@ -2629,15 +2660,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         })
       ) {
         const isZh = isChineseLanguage(language);
+        const isHant = language === 'zh-Hant';
         Alert.alert(
-          isZh ? '发现 iCloud 修行云备份' : tx(language, 'iCloud Backup Found'),
-          isZh
+          isHant ? '發現 iCloud 修行雲備份' : isZh ? '发现 iCloud 修行云备份' : tx(language, 'iCloud Backup Found'),
+          isHant
+            ? '檢測到您此前的過午不食與打坐記錄已保存在 iCloud 中，是否一鍵恢復到當前設備？'
+            : isZh
             ? '检测到您此前的过午不食与打坐记录已保存在 iCloud 中，是否一键恢复到当前设备？'
             : tx(language, 'Found a previous NoonFast backup in your private iCloud. Restore your history now?'),
           [
-            { text: isZh ? '暂不' : tx(language, 'Later'), style: 'cancel' },
+            { text: isHant ? '暫不' : isZh ? '暂不' : tx(language, 'Later'), style: 'cancel' },
             {
-              text: isZh ? '立即恢复' : tx(language, 'Restore'),
+              text: isHant ? '立即恢復' : isZh ? '立即恢复' : tx(language, 'Restore'),
               onPress: () => {
                 void restoreFromICloud().then((res) => {
                   Alert.alert('iCloud', res.message);
