@@ -52,6 +52,34 @@ function isPlainStringMap(val: unknown): val is Record<string, string> {
   return Boolean(val && typeof val === 'object' && !Array.isArray(val));
 }
 
+const FORBIDDEN_TEXT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function sanitizeTextMap(val: unknown): Record<string, string> {
+  if (!isPlainStringMap(val)) return {};
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(val)) {
+    if (FORBIDDEN_TEXT_KEYS.has(k)) continue;
+    if (typeof v === 'string' && v.trim().length > 0) {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+async function writeJsonAtomic(filePath: string, data: unknown): Promise<void> {
+  const tmpPath = `${filePath}.tmp`;
+  try {
+    await FileSystem.deleteAsync(tmpPath, { idempotent: true });
+    await FileSystem.writeAsStringAsync(tmpPath, JSON.stringify(data));
+    await FileSystem.deleteAsync(filePath, { idempotent: true });
+    await FileSystem.moveAsync({ from: tmpPath, to: filePath });
+  } catch {
+    // Best-effort atomic write
+  } finally {
+    await FileSystem.deleteAsync(tmpPath, { idempotent: true }).catch(() => {});
+  }
+}
+
 async function readCachedIntlClassics(lang: IntlClassicLanguage): Promise<LoadedIntlClassics | null> {
   if (!INTL_DIR || Platform.OS === 'web') return null;
   const manifestCacheFile = `${INTL_DIR}manifest-${lang}.json`;
@@ -64,9 +92,7 @@ async function readCachedIntlClassics(lang: IntlClassicLanguage): Promise<Loaded
     let tJson: Record<string, string> = {};
     try {
       const parsedTexts: unknown = JSON.parse(await FileSystem.readAsStringAsync(textsCacheFile));
-      if (isPlainStringMap(parsedTexts)) {
-        tJson = parsedTexts;
-      }
+      tJson = sanitizeTextMap(parsedTexts);
     } catch {
       tJson = {};
     }
@@ -92,23 +118,19 @@ async function fetchAndCacheRemoteIntl(
   const cleanedTracks = sanitizeIntlTracks(remoteManifest?.tracks);
   if (cleanedTracks.length === 0) return null;
 
-  const hasRemoteTexts = isPlainStringMap(remoteTexts) && Object.keys(remoteTexts).length > 0;
+  const cleanedRemoteTexts = sanitizeTextMap(remoteTexts);
+  const hasRemoteTexts = Object.keys(cleanedRemoteTexts).length > 0;
+  const safeExisting = sanitizeTextMap(existingTexts);
   const mergedTexts: Record<string, string> = hasRemoteTexts
-    ? { ...(existingTexts || {}), ...remoteTexts }
-    : { ...(existingTexts || {}) };
+    ? { ...safeExisting, ...cleanedRemoteTexts }
+    : { ...safeExisting };
 
   if (INTL_DIR && Platform.OS !== 'web') {
     const manifestCacheFile = `${INTL_DIR}manifest-${lang}.json`;
     const textsCacheFile = `${INTL_DIR}texts-${lang}.json`;
-    await FileSystem.writeAsStringAsync(
-      manifestCacheFile,
-      JSON.stringify({ tracks: cleanedTracks })
-    ).catch(() => {});
+    await writeJsonAtomic(manifestCacheFile, { tracks: cleanedTracks });
     if (Object.keys(mergedTexts).length > 0) {
-      await FileSystem.writeAsStringAsync(
-        textsCacheFile,
-        JSON.stringify(mergedTexts)
-      ).catch(() => {});
+      await writeJsonAtomic(textsCacheFile, mergedTexts);
     }
   }
   return { lang, tracks: cleanedTracks, texts: mergedTexts };
@@ -127,6 +149,7 @@ async function ensureIntlDir(): Promise<void> {
 }
 
 async function fetchJsonWithTimeout<T>(url: string): Promise<T | null> {
+  if (!url || !url.startsWith(TRUSTED_RELEASE_PREFIX)) return null;
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = setTimeout(() => controller?.abort(), FETCH_TIMEOUT_MS);
   try {
@@ -177,8 +200,11 @@ export async function loadIntlClassicsForLanguage(
     const cached = await readCachedIntlClassics(lang);
     if (cached) {
       if (!refreshedIntlLangs.has(lang)) {
-        refreshedIntlLangs.add(lang);
-        void fetchAndCacheRemoteIntl(lang, cached.texts).catch(() => {});
+        void fetchAndCacheRemoteIntl(lang, cached.texts)
+          .then((res) => {
+            if (res) refreshedIntlLangs.add(lang);
+          })
+          .catch(() => {});
       }
       return cached;
     }
@@ -205,7 +231,7 @@ export async function loadIntlClassicsForLanguage(
         return {
           lang: 'en',
           tracks: enTracks,
-          texts: isPlainStringMap(enTexts) ? enTexts : {},
+          texts: sanitizeTextMap(enTexts),
         };
       }
     }
@@ -292,7 +318,10 @@ export async function getOrDownloadIntlClassicUri(
   const candidates = [
     track.cloudUrl,
     `${INTL_RELEASE_BASE}/en_${track.id}.m4a`,
-  ].filter((u, idx, arr) => arr.indexOf(u) === idx);
+  ].filter(
+    (u, idx, arr) =>
+      typeof u === 'string' && u.startsWith(TRUSTED_RELEASE_PREFIX) && arr.indexOf(u) === idx
+  );
 
   const downloadPromise = (async (): Promise<string | null> => {
     try {

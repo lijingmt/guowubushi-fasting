@@ -180,7 +180,9 @@ export async function fetchStoreKitProducts(): Promise<StoreKitProductInfo[]> {
   if (!mod) return [];
   try {
     const items = await mod.fetchProducts([...ALL_IAP_PRODUCT_IDS]);
-    return Array.isArray(items) ? items : [];
+    return Array.isArray(items)
+      ? items.filter((item) => Boolean(item) && typeof item === 'object' && typeof item.id === 'string' && item.id.length > 0)
+      : [];
   } catch {
     return [];
   }
@@ -285,6 +287,12 @@ export async function purchaseNativeProduct(
   productId: string,
   current?: ProEntitlementState
 ): Promise<{ result: NativePurchaseResult; state: ProEntitlementState }> {
+  if (!productId || typeof productId !== 'string') {
+    return {
+      result: { status: 'error', productId: String(productId ?? ''), errorMessage: 'Invalid productId' },
+      state: current || (await loadProState()),
+    };
+  }
   if (inFlightPurchase) {
     if (inFlightPurchaseProductId === productId) {
       return inFlightPurchase;
@@ -317,9 +325,13 @@ export async function purchaseNativeProduct(
 
       const isTeaTip = (TEA_TIP_IDS as readonly string[]).includes(productId);
       if (isTeaTip) {
+        const prevTeaTips =
+          typeof base.teaTipsCount === 'number' && Number.isFinite(base.teaTipsCount) && base.teaTipsCount > 0
+            ? Math.floor(base.teaTipsCount)
+            : 0;
         const next: ProEntitlementState = {
           ...base,
-          teaTipsCount: base.teaTipsCount + 1,
+          teaTipsCount: prevTeaTips + 1,
           lastCheckedAt: Date.now(),
         };
         await saveProState(next);
@@ -361,21 +373,28 @@ export async function purchaseNativeProduct(
   return job;
 }
 
+let pausePassWriteChain: Promise<void> = Promise.resolve();
+
 export async function incrementMonthlyPausePassUsage(
   current?: ProEntitlementState
 ): Promise<ProEntitlementState> {
-  const base = current || (await loadProState());
-  const ym = getCurrentYearMonth();
-  const safeStoredCount =
-    typeof base.pausePassMonthlyCount === 'number' && Number.isFinite(base.pausePassMonthlyCount)
-      ? Math.max(0, Math.floor(base.pausePassMonthlyCount))
-      : 0;
-  const prevCount = base.pausePassUsageMonth === ym ? safeStoredCount : 0;
-  const next: ProEntitlementState = {
-    ...base,
-    pausePassUsageMonth: ym,
-    pausePassMonthlyCount: prevCount + 1,
+  const run = async (): Promise<ProEntitlementState> => {
+    const base = current || (await loadProState());
+    const ym = getCurrentYearMonth();
+    const safeStoredCount =
+      typeof base.pausePassMonthlyCount === 'number' && Number.isFinite(base.pausePassMonthlyCount)
+        ? Math.max(0, Math.floor(base.pausePassMonthlyCount))
+        : 0;
+    const prevCount = base.pausePassUsageMonth === ym ? safeStoredCount : 0;
+    const next: ProEntitlementState = {
+      ...base,
+      pausePassUsageMonth: ym,
+      pausePassMonthlyCount: prevCount + 1,
+    };
+    await saveProState(next);
+    return next;
   };
-  await saveProState(next);
-  return next;
+  const task = pausePassWriteChain.then(run, run);
+  pausePassWriteChain = task.then(() => undefined, () => undefined);
+  return task;
 }

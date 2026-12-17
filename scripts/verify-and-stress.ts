@@ -16395,6 +16395,50 @@ async function main() {
     assert.equal(bogusPlan.benefitSummary.headline.includes('Logro Hoy'), true);
   });
 
+  await runSection('303. Sprint 211 — Storage Current-Streak Fix & Serialization, IntlClassics Atomic/Proto Cache, IAP Guards & AudioCache Threshold Parity', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    // 1) storage.ts
+    const storageSrc = fs.readFileSync(path.join(repoRoot, 'src/services/storage.ts'), 'utf8');
+    assert.ok(
+      storageSrc.includes("parsed.filter((item) => Boolean(item) && typeof item === 'object' && !Array.isArray(item))") &&
+        storageSrc.includes('enqueueKeyWrite(KEYS.SETTINGS') &&
+        storageSrc.includes('enqueueKeyWrite(KEYS.RETENTION_STATE') &&
+        storageSrc.includes('enqueueKeyWrite(KEYS.STILL_MIND_STATE') &&
+        storageSrc.includes('isValidDateString(d) && d <= today') &&
+        storageSrc.includes('if (sessionDates.length > 0 && (sessionDates[0] === today || sessionDates[0] === yesterday))') &&
+        storageSrc.includes('if (!payload || !payload.data || typeof payload.data !== \'object\') return;'),
+      'storage.ts missing object filter, serialized writes, independent currentStreak loop, or restore guard'
+    );
+
+    // 2) intlClassicsSync.ts
+    const intlSrc = fs.readFileSync(path.join(repoRoot, 'src/services/intlClassicsSync.ts'), 'utf8');
+    assert.ok(
+      intlSrc.includes('FORBIDDEN_TEXT_KEYS') &&
+        intlSrc.includes('function sanitizeTextMap') &&
+        intlSrc.includes('async function writeJsonAtomic') &&
+        intlSrc.includes('await FileSystem.moveAsync({ from: tmpPath, to: filePath })') &&
+        intlSrc.includes('if (!url || !url.startsWith(TRUSTED_RELEASE_PREFIX)) return null;') &&
+        intlSrc.includes('if (res) refreshedIntlLangs.add(lang);'),
+      'intlClassicsSync.ts missing proto-safe map, atomic JSON write, trusted prefix check, or conditional refresh mark'
+    );
+
+    // 3) iap.ts
+    const iapSrc = fs.readFileSync(path.join(repoRoot, 'src/services/iap.ts'), 'utf8');
+    assert.ok(
+      iapSrc.includes("typeof item.id === 'string' && item.id.length > 0") &&
+        iapSrc.includes("if (!productId || typeof productId !== 'string')") &&
+        iapSrc.includes('const prevTeaTips =') &&
+        iapSrc.includes('pausePassWriteChain'),
+      'iap.ts missing product filter, productId guard, finite prevTeaTips, or pausePassWriteChain'
+    );
+
+    // 4) audioAssetCache.ts
+    const cacheSrc = fs.readFileSync(path.join(repoRoot, 'src/services/audioAssetCache.ts'), 'utf8');
+    assert.equal((cacheSrc.match(/MIN_SCRIPTURE_CACHE_BYTES/g) || []).length >= 4, true);
+    assert.equal((cacheSrc.match(/try\s*\{\s*onProgress\?\./g) || []).length >= 4, true);
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

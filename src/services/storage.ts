@@ -19,7 +19,7 @@ import {
 import type { VitalityResetRecord } from '../utils/vitalityReset';
 import { DEFAULT_STILL_MIND_STATE, type StillMindState } from '../utils/stillMindChallenge';
 import { DEFAULT_SETTINGS } from '../constants/achievements';
-import { addLocalDays, diffLocalDays, getLocalDateString } from '../utils/date';
+import { addLocalDays, diffLocalDays, getLocalDateString, isValidDateString } from '../utils/date';
 import { normalizeRetentionState } from '../utils/retention';
 import { serializeBackupPayload } from '../utils/backup';
 
@@ -53,7 +53,9 @@ function parseStoredArray<T = any>(raw: string | null): T[] {
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as T[]) : [];
+    return Array.isArray(parsed)
+      ? (parsed.filter((item) => Boolean(item) && typeof item === 'object' && !Array.isArray(item)) as T[])
+      : [];
   } catch {
     return [];
   }
@@ -101,13 +103,14 @@ export const getSettings = async (): Promise<UserSettings> => {
   }
 };
 
-export const saveSettings = async (settings: UserSettings): Promise<void> => {
-  try {
-    await AsyncStorage.setItem(KEYS.SETTINGS, JSON.stringify(settings));
-  } catch (error) {
-    console.error('Error saving settings:', error);
-  }
-};
+export const saveSettings = async (settings: UserSettings): Promise<void> =>
+  enqueueKeyWrite(KEYS.SETTINGS, async () => {
+    try {
+      await AsyncStorage.setItem(KEYS.SETTINGS, JSON.stringify(settings));
+    } catch (error) {
+      console.error('Error saving settings:', error);
+    }
+  });
 
 // 打卡记录相关
 export const getCheckInRecords = async (): Promise<DailyCheckIn[]> => {
@@ -622,46 +625,45 @@ export const calculateFastingStats = async (): Promise<{
     }, 0);
 
     // 计算连续天数
+    const today = getLocalDateString();
+    const yesterday = addLocalDays(today, -1);
     const sessionDates = Array.from(
-      new Set(completedSessions.map((s) => s.date).filter((d): d is string => typeof d === 'string' && d.length >= 8))
+      new Set(
+        completedSessions
+          .map((s) => s.date)
+          .filter((d): d is string => isValidDateString(d) && d <= today)
+      )
     ).sort((a, b) => b.localeCompare(a)); // 降序
 
-    const today = getLocalDateString();
-    let currentStreak = 0;
     let longestStreak = 0;
     let tempStreak = 0;
-    let lastDate: string | null = null;
-
-    for (const date of sessionDates) {
-      if (!lastDate) {
+    for (let i = 0; i < sessionDates.length; i += 1) {
+      if (i === 0) {
         tempStreak = 1;
-        lastDate = date;
-        // 如果是今天或昨天，开始计算当前连续
-        if (date === today || date === getYesterdayDate()) {
-          currentStreak = 1;
-        }
       } else {
-        const daysDiff = getDaysDifference(date, lastDate);
+        const daysDiff = getDaysDifference(sessionDates[i], sessionDates[i - 1]);
         if (daysDiff === 1) {
-          tempStreak++;
-          // 如果当前连续还在进行中
-          if (currentStreak > 0) {
-            currentStreak++;
-          }
+          tempStreak += 1;
         } else {
           longestStreak = Math.max(longestStreak, tempStreak);
           tempStreak = 1;
-          // 如果断开了，重置当前连续（除非这个新日期是今天或昨天）
-          if (date === today || date === getYesterdayDate()) {
-            currentStreak = 1;
-          } else {
-            currentStreak = 0;
-          }
         }
-        lastDate = date;
       }
     }
     longestStreak = Math.max(longestStreak, tempStreak);
+
+    let currentStreak = 0;
+    if (sessionDates.length > 0 && (sessionDates[0] === today || sessionDates[0] === yesterday)) {
+      currentStreak = 1;
+      for (let i = 1; i < sessionDates.length; i += 1) {
+        const daysDiff = getDaysDifference(sessionDates[i], sessionDates[i - 1]);
+        if (daysDiff === 1) {
+          currentStreak += 1;
+        } else {
+          break;
+        }
+      }
+    }
 
     return {
       totalSessions,
@@ -738,13 +740,14 @@ export const getRetentionState = async (): Promise<RetentionState> => {
   }
 };
 
-export const saveRetentionState = async (state: RetentionState): Promise<void> => {
-  try {
-    await AsyncStorage.setItem(KEYS.RETENTION_STATE, JSON.stringify(normalizeRetentionState(state)));
-  } catch (error) {
-    console.error('Error saving retention state:', error);
-  }
-};
+export const saveRetentionState = async (state: RetentionState): Promise<void> =>
+  enqueueKeyWrite(KEYS.RETENTION_STATE, async () => {
+    try {
+      await AsyncStorage.setItem(KEYS.RETENTION_STATE, JSON.stringify(normalizeRetentionState(state)));
+    } catch (error) {
+      console.error('Error saving retention state:', error);
+    }
+  });
 
 // ============ 寺观地图打卡相关 ============
 
@@ -996,14 +999,15 @@ export const getStillMindState = async (): Promise<StillMindState> => {
   }
 };
 
-export const saveStillMindState = async (state: StillMindState): Promise<StillMindState> => {
-  try {
-    await AsyncStorage.setItem(KEYS.STILL_MIND_STATE, JSON.stringify(state));
-  } catch (error) {
-    console.error('Error saving still mind state:', error);
-  }
-  return state;
-};
+export const saveStillMindState = async (state: StillMindState): Promise<StillMindState> =>
+  enqueueKeyWrite(KEYS.STILL_MIND_STATE, async () => {
+    try {
+      await AsyncStorage.setItem(KEYS.STILL_MIND_STATE, JSON.stringify(state));
+    } catch (error) {
+      console.error('Error saving still mind state:', error);
+    }
+    return state;
+  });
 
 export const getScriptureListeningStats = async (): Promise<Record<string, any>> => {
   try {
@@ -1078,6 +1082,7 @@ export const exportAllLocalData = async (appVersion: string): Promise<string> =>
 };
 
 export const restoreAllLocalData = async (payload: BackupPayload): Promise<void> => {
+  if (!payload || !payload.data || typeof payload.data !== 'object') return;
   const d = payload.data;
   const writes: Promise<void>[] = [];
   if (d.settings && typeof d.settings === 'object' && !Array.isArray(d.settings)) {

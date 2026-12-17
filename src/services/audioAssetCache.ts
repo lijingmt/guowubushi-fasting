@@ -23,6 +23,7 @@ import { SCRIPTURE_AUDIO_GUIDES } from '../data/scriptureAudioGuides';
 
 export const AUDIO_CDN_BASE = 'https://guowubushi.net/audio';
 const MIRROR_DOWNLOAD_TIMEOUT_MS = 25_000;
+const MIN_SCRIPTURE_CACHE_BYTES = 10_000;
 
 async function downloadResumableWithTimeout(
   resumable: FileSystem.DownloadResumable,
@@ -118,7 +119,7 @@ export async function isScriptureCachedLocally(id: ScriptureTrackId): Promise<bo
   if (!localPath) return false;
   try {
     const info = await FileSystem.getInfoAsync(localPath);
-    return Boolean(info.exists && typeof info.size === 'number' && info.size > 10000);
+    return Boolean(info.exists && typeof info.size === 'number' && info.size > MIN_SCRIPTURE_CACHE_BYTES);
   } catch {
     return false;
   }
@@ -192,7 +193,7 @@ export async function getCachedOrDownloadScriptureUri(
   if (!localPath) return null;
   try {
     const info = await FileSystem.getInfoAsync(localPath);
-    if (info.exists && typeof info.size === 'number' && info.size > 50000) {
+    if (info.exists && typeof info.size === 'number' && info.size > MIN_SCRIPTURE_CACHE_BYTES) {
       onProgress?.(100);
       return localPath;
     }
@@ -242,7 +243,7 @@ export async function getCachedOrDownloadScriptureUri(
           const res = await downloadResumableWithTimeout(resumable);
           if (res && res.status >= 200 && res.status < 300) {
             const tmpInfo = await FileSystem.getInfoAsync(tmpPath);
-            if (tmpInfo.exists && typeof tmpInfo.size === 'number' && tmpInfo.size > 50000) {
+            if (tmpInfo.exists && typeof tmpInfo.size === 'number' && tmpInfo.size > MIN_SCRIPTURE_CACHE_BYTES) {
               await FileSystem.deleteAsync(localPath, { idempotent: true });
               await FileSystem.moveAsync({ from: tmpPath, to: localPath });
               notifyProgressListeners(scriptureProgressListeners, id, 100);
@@ -361,10 +362,10 @@ export async function downloadAllScripturesForOffline(
   let downloaded = 0;
   for (let i = 0; i < remoteTracks.length; i += 1) {
     const id = remoteTracks[i];
-    onProgress?.(i, remoteTracks.length, id);
+    try { onProgress?.(i, remoteTracks.length, id); } catch {}
     const uri = await getCachedOrDownloadScriptureUri(id);
     if (uri) downloaded += 1;
-    onProgress?.(i + 1, remoteTracks.length, id);
+    try { onProgress?.(i + 1, remoteTracks.length, id); } catch {}
   }
   return downloaded;
 }
@@ -413,10 +414,10 @@ export async function downloadAllGuidesForOffline(
   let downloaded = 0;
   for (let i = 0; i < SCRIPTURE_AUDIO_GUIDES.length; i += 1) {
     const item = SCRIPTURE_AUDIO_GUIDES[i];
-    onProgress?.(i, SCRIPTURE_AUDIO_GUIDES.length, item.cdnFile);
+    try { onProgress?.(i, SCRIPTURE_AUDIO_GUIDES.length, item.cdnFile); } catch {}
     const uri = await getCachedOrDownloadGuideUri(item.cdnFile);
     if (uri) downloaded += 1;
-    onProgress?.(i + 1, SCRIPTURE_AUDIO_GUIDES.length, item.cdnFile);
+    try { onProgress?.(i + 1, SCRIPTURE_AUDIO_GUIDES.length, item.cdnFile); } catch {}
   }
   return downloaded;
 }
