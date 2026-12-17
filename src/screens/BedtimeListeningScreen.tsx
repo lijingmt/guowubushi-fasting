@@ -5,6 +5,7 @@ import {
   FlatList,
   Modal,
   Platform,
+  Pressable,
   ScrollView,
   Text,
   TextInput,
@@ -392,6 +393,7 @@ export const BedtimeListeningScreen: React.FC = () => {
   const sleepIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const syncAbortRef = useRef(false);
   const readerScrollRef = useRef<ScrollView | null>(null);
+  const readerSeekBarWidthRef = useRef(0);
   const lineYMapRef = useRef<Record<number, number>>({});
   const lastScrolledLineRef = useRef<number>(-1);
   const readerAutoFollowPausedRef = useRef(false);
@@ -1889,6 +1891,31 @@ export const BedtimeListeningScreen: React.FC = () => {
     }
   };
 
+  const handleSeekToRatio = async (rawRatio: number) => {
+    const ratio = Math.max(0, Math.min(1, Number.isFinite(rawRatio) ? rawRatio : 0));
+    const dur = durationMs > 0 ? durationMs : selectedItem.durationSec * 1000;
+    if (!Number.isFinite(dur) || dur <= 0) return;
+    void Haptics.selectionAsync().catch(() => {});
+    const targetMs = Math.round(dur * ratio);
+    readerAutoFollowPausedRef.current = false;
+    setReaderAutoFollowPaused(false);
+    lastScrolledLineRef.current = -1;
+    if (mainSoundRef.current) {
+      try {
+        await mainSoundRef.current.setPositionAsync(targetMs);
+        lastUiPosUpdateRef.current = targetMs;
+        if (mountedRef.current) {
+          setPositionMs(targetMs);
+        }
+        persistResumePosition(selectedItem.id, targetMs, dur, true);
+      } catch {
+        // Ignore transient seek errors
+      }
+    } else {
+      void playItem(selectedItem, ratio, false);
+    }
+  };
+
   const stepTrack = (dir: 1 | -1) => {
     const list = filteredItems.length > 0 ? filteredItems : allClassics;
     if (list.length === 0) return;
@@ -3242,17 +3269,17 @@ export const BedtimeListeningScreen: React.FC = () => {
                 setReaderModalVisible(false);
               }}
               style={{
-                paddingHorizontal: rs(10),
+                paddingHorizontal: rl.isNarrowCover ? rs(8) : rs(10),
                 paddingVertical: vs(6),
                 borderRadius: rs(10),
                 backgroundColor: colors.backgroundSecondary,
               }}
             >
               <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
-                {isZh ? '✕ 收起' : `✕ ${intlUi.closeBtn}`}
+                {rl.isNarrowCover ? '✕' : isZh ? '✕ 收起' : `✕ ${intlUi.closeBtn}`}
               </Text>
             </TouchableOpacity>
-            <View style={{ flex: 1, alignItems: 'center' }}>
+            <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
               <Text numberOfLines={1} style={{ fontSize: fs(15), fontWeight: '800', color: colors.text }}>
                 {isZh ? selectedItem.titleZh : selectedItem.titleEn}
               </Text>
@@ -3306,7 +3333,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                   openPosterSafely();
                 }}
                 style={{
-                  paddingHorizontal: rs(9),
+                  paddingHorizontal: rl.isNarrowCover ? rs(7) : rs(9),
                   paddingVertical: vs(6),
                   borderRadius: rs(10),
                   borderWidth: 1,
@@ -3315,7 +3342,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                 }}
               >
                 <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
-                  {isHant ? '🖼️ 海報' : isZh ? '🖼️ 海报' : `🖼️ ${intlUi.posterBtn}`}
+                  {rl.isNarrowCover ? '🖼️' : isHant ? '🖼️ 海報' : isZh ? '🖼️ 海报' : `🖼️ ${intlUi.posterBtn}`}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -3326,7 +3353,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                   void handleShareClassicAudio(selectedItem);
                 }}
                 style={{
-                  paddingHorizontal: rs(9),
+                  paddingHorizontal: rl.isNarrowCover ? rs(7) : rs(9),
                   paddingVertical: vs(6),
                   borderRadius: rs(10),
                   borderWidth: 1,
@@ -3335,7 +3362,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                 }}
               >
                 <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
-                  {isHant ? '📤 傳經' : isZh ? '📤 传经' : `📤 ${intlUi.shareBtn}`}
+                  {rl.isNarrowCover ? '📤' : isHant ? '📤 傳經' : isZh ? '📤 传经' : `📤 ${intlUi.shareBtn}`}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -3522,9 +3549,39 @@ export const BedtimeListeningScreen: React.FC = () => {
               alignSelf: 'center',
             }}
           >
-            <View style={{ height: 4, borderRadius: 999, backgroundColor: colors.backgroundSecondary, overflow: 'hidden' }}>
-              <View style={{ width: `${playbackProgressPct}%`, height: '100%', backgroundColor: colors.primary }} />
-            </View>
+            <Pressable
+              accessibilityRole="adjustable"
+              accessibilityLabel={`${formatMmSs(positionMs)} / ${formatMmSs(effectiveDurMs)}`}
+              hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+              onLayout={(ev) => {
+                readerSeekBarWidthRef.current = ev.nativeEvent.layout.width;
+              }}
+              onPress={(ev) => {
+                const barW = readerSeekBarWidthRef.current;
+                if (barW > 0) {
+                  void handleSeekToRatio(ev.nativeEvent.locationX / barW);
+                }
+              }}
+              style={{ paddingVertical: vs(6), justifyContent: 'center' }}
+            >
+              <View style={{ height: 5, borderRadius: 999, backgroundColor: colors.backgroundSecondary, justifyContent: 'center' }}>
+                <View style={{ width: `${playbackProgressPct}%`, height: '100%', borderRadius: 999, backgroundColor: colors.primary }} />
+                <View
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    left: `${Math.max(0, Math.min(98, playbackProgressPct))}%`,
+                    marginLeft: -5.5,
+                    width: 11,
+                    height: 11,
+                    borderRadius: 5.5,
+                    backgroundColor: colors.primary,
+                    borderWidth: 1.5,
+                    borderColor: colors.card,
+                  }}
+                />
+              </View>
+            </Pressable>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
                 {`${formatMmSs(positionMs)} / ${formatMmSs(effectiveDurMs)}${
@@ -3867,14 +3924,14 @@ export const BedtimeListeningScreen: React.FC = () => {
                   stepTrack(-1);
                 }}
                 style={{
-                  paddingHorizontal: rs(10),
+                  paddingHorizontal: rl.isNarrowCover ? rs(8) : rs(10),
                   paddingVertical: vs(8),
                   borderRadius: rs(10),
                   backgroundColor: colors.backgroundSecondary,
                 }}
               >
                 <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
-                  {isZh ? '⏮ 上一首' : tx(language, '⏮ Prev')}
+                  {rl.isNarrowCover ? '⏮' : isZh ? '⏮ 上一首' : tx(language, '⏮ Prev')}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -3883,7 +3940,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                 hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                 onPress={() => void seekBySeconds(-15)}
                 style={{
-                  paddingHorizontal: rs(9),
+                  paddingHorizontal: rl.isNarrowCover ? rs(7) : rs(9),
                   paddingVertical: vs(8),
                   borderRadius: rs(10),
                   backgroundColor: colors.backgroundSecondary,
@@ -3899,7 +3956,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                 hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                 onPress={() => void togglePlayPause()}
                 style={{
-                  paddingHorizontal: rs(20),
+                  paddingHorizontal: rl.isNarrowCover ? rs(16) : rs(20),
                   paddingVertical: vs(10),
                   borderRadius: rs(999),
                   backgroundColor: colors.primary,
@@ -3909,7 +3966,9 @@ export const BedtimeListeningScreen: React.FC = () => {
                   <ActivityIndicator size="small" color="#FFF" />
                 ) : (
                   <Text style={{ fontSize: fs(13.5), fontWeight: '800', color: '#FFF' }}>
-                    {isPlaying ? (isHant ? '⏸ 暫停' : isZh ? '⏸ 暂停' : tx(language, '⏸ Pause')) : isHant ? '▶ 開始聆聽' : isZh ? '▶ 开始聆听' : tx(language, '▶ Listen')}
+                    {rl.isNarrowCover
+                      ? isPlaying ? '⏸' : '▶'
+                      : isPlaying ? (isHant ? '⏸ 暫停' : isZh ? '⏸ 暂停' : tx(language, '⏸ Pause')) : isHant ? '▶ 開始聆聽' : isZh ? '▶ 开始聆听' : tx(language, '▶ Listen')}
                   </Text>
                 )}
               </TouchableOpacity>
@@ -3919,7 +3978,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                 hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                 onPress={() => void seekBySeconds(15)}
                 style={{
-                  paddingHorizontal: rs(9),
+                  paddingHorizontal: rl.isNarrowCover ? rs(7) : rs(9),
                   paddingVertical: vs(8),
                   borderRadius: rs(10),
                   backgroundColor: colors.backgroundSecondary,
@@ -3938,14 +3997,14 @@ export const BedtimeListeningScreen: React.FC = () => {
                   stepTrack(1);
                 }}
                 style={{
-                  paddingHorizontal: rs(10),
+                  paddingHorizontal: rl.isNarrowCover ? rs(8) : rs(10),
                   paddingVertical: vs(8),
                   borderRadius: rs(10),
                   backgroundColor: colors.backgroundSecondary,
                 }}
               >
                 <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
-                  {isZh ? '下一首 ⏭' : tx(language, 'Next ⏭')}
+                  {rl.isNarrowCover ? '⏭' : isZh ? '下一首 ⏭' : tx(language, 'Next ⏭')}
                 </Text>
               </TouchableOpacity>
             </View>

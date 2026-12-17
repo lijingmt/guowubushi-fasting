@@ -20916,6 +20916,28 @@ async function main() {
     }
   );
 
+  await runSection(
+    '387. Sprint 295 — Listening Reader Interactive Tap-to-Seek Scrubber & Narrow-Cover Header/Transport Fit',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const listeningSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/BedtimeListeningScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(listeningSrc.includes('readerSeekBarWidthRef'));
+      assert.ok(listeningSrc.includes('handleSeekToRatio'));
+      assert.match(
+        listeningSrc,
+        /onPress=\{\(ev\)\s*=>\s*\{[\s\S]*?handleSeekToRatio\([\s\S]*?ev\.nativeEvent\.locationX/
+      );
+      assert.ok(listeningSrc.includes("flex: 1, minWidth: 0, alignItems: 'center'"));
+      assert.ok(listeningSrc.includes("rl.isNarrowCover ? '🖼️'"));
+      assert.ok(listeningSrc.includes("rl.isNarrowCover ? '📤'"));
+      assert.ok(listeningSrc.includes("rl.isNarrowCover ? '⏮'"));
+      assert.ok(listeningSrc.includes("rl.isNarrowCover ? '⏭'"));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
