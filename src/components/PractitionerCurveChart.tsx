@@ -59,6 +59,11 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
 }) => {
   const isHant = language === 'zh-Hant';
   const isZh = language === 'zh' || isHant;
+  const isDark =
+    typeof colors?.background === 'string' && /^#[0-2]/i.test(colors.background.trim());
+  const compareColor = isDark ? '#7BA7F7' : COMPARE_COLOR;
+  const fastingGold = isDark ? '#EAB85E' : '#C68B33';
+  const risingGreen = isDark ? '#4ADE80' : '#2E7D32';
 
   const [timeframe, setTimeframe] = useState<PracticeCurveTimeframe>('30d');
   const [metric, setMetric] = useState<PracticeCurveMetric>(initialMetric);
@@ -226,7 +231,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
     return `${val} ${labels.daysUnit}`;
   };
 
-  const strokeColor = metric === 'meditation' ? colors.primary : '#C68B33';
+  const strokeColor = metric === 'meditation' ? colors.primary : fastingGold;
   const gradId = `practiceCurveGrad_${metric}`;
 
   const momentum = useMemo(
@@ -301,9 +306,9 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                   {
                     color:
                       momentum.trend === 'up' || momentum.trend === 'new'
-                        ? '#2E7D32'
+                        ? risingGreen
                         : momentum.trend === 'down'
-                        ? '#C68B33'
+                        ? fastingGold
                         : colors.textSecondary,
                   },
                 ]}
@@ -402,7 +407,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
             accessibilityState={{ selected: metric === 'fasting' }}
             style={[
               styles.segmentBtn,
-              metric === 'fasting' && { backgroundColor: '#C68B3322' },
+              metric === 'fasting' && { backgroundColor: `${fastingGold}22` },
             ]}
             onPress={() => {
               Haptics.selectionAsync();
@@ -412,7 +417,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
             <Text
               style={[
                 styles.segmentText,
-                { color: metric === 'fasting' ? '#C68B33' : colors.textSecondary },
+                { color: metric === 'fasting' ? fastingGold : colors.textSecondary },
               ]}
             >
               🌙 {labels.fasting}
@@ -433,7 +438,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                 : `${activePoint.value} ${labels.daysUnit}`}
             </Text>
             {isComparing && activeIdx >= 0 ? (
-              <Text style={[styles.inspectorCompare, { color: COMPARE_COLOR }]} numberOfLines={1}>
+              <Text style={[styles.inspectorCompare, { color: compareColor }]} numberOfLines={1}>
                 · {labels.meShort}{' '}
                 {metric === 'meditation'
                   ? formatMeditationDurationParts(compareValues[activeIdx] || 0, language).compact
@@ -509,7 +514,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                   <SvgPath
                     d={compareGeometry.linePath}
                     fill="none"
-                    stroke={COMPARE_COLOR}
+                    stroke={compareColor}
                     strokeWidth="1.8"
                     strokeDasharray="4,3"
                     strokeOpacity="0.85"
@@ -521,7 +526,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                       cy={compareGeometry.coords[activeIdx].y}
                       r={3.2}
                       fill={colors.card}
-                      stroke={COMPARE_COLOR}
+                      stroke={compareColor}
                       strokeWidth={1.6}
                     />
                   ) : null}
@@ -589,6 +594,17 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
               }}
               accessible
               accessibilityRole="adjustable"
+              accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+              onAccessibilityAction={(e) => {
+                if (series.points.length === 0) return;
+                const baseIdx = activeIdx >= 0 ? activeIdx : 0;
+                const delta = e.nativeEvent.actionName === 'increment' ? 1 : -1;
+                const nextIdx = Math.max(0, Math.min(series.points.length - 1, baseIdx + delta));
+                if (nextIdx === lastScrubIdxRef.current && nextIdx === selectedIndex) return;
+                lastScrubIdxRef.current = nextIdx;
+                Haptics.selectionAsync();
+                setSelectedIndex(nextIdx);
+              }}
               accessibilityLabel={
                 activePoint
                   ? `${labels.title}: ${activePoint.fullLabel} ${formatMetricValue(activePoint.value, metric)}`
@@ -622,7 +638,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                   <Text
                     style={[
                       styles.rhythmStatus,
-                      { color: activePoint.fastingDone ? '#C68B33' : colors.textSecondary },
+                      { color: activePoint.fastingDone ? fastingGold : colors.textSecondary },
                     ]}
                   >
                     {activePoint.fastingDone ? `● ${labels.fastDone}` : `○ ${labels.noFast}`}
@@ -646,7 +662,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                       style={[
                         styles.rhythmDot,
                         {
-                          backgroundColor: pt.fastingDone ? '#C68B33' : colors.border,
+                          backgroundColor: pt.fastingDone ? fastingGold : colors.border,
                           opacity: pt.fastingDone ? (isSel ? 1 : 0.88) : isSel ? 0.8 : 0.4,
                           transform: isSel ? [{ scale: 1.35 }] : undefined,
                         },
@@ -718,15 +734,15 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
             style={[
               styles.compareBtn,
               {
-                backgroundColor: isComparing ? COMPARE_COLOR + '1F' : colors.card,
-                borderColor: isComparing ? COMPARE_COLOR : colors.border,
+                backgroundColor: isComparing ? compareColor + '1F' : colors.card,
+                borderColor: isComparing ? compareColor : colors.border,
               },
             ]}
           >
             <Text
               style={[
                 styles.compareBtnText,
-                { color: isComparing ? COMPARE_COLOR : colors.textSecondary },
+                { color: isComparing ? compareColor : colors.textSecondary },
               ]}
               numberOfLines={1}
             >

@@ -9421,6 +9421,35 @@ async function main() {
     );
   });
 
+  await runSection('170. Sprint 78: PractitionerCurveChart VoiceOver Adjustable Actions, Dark-Mode Contrast & Prod Log Hygiene', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const chartSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCurveChart.tsx'), 'utf8');
+    assert.ok(
+      chartSrc.includes("accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}") &&
+      chartSrc.includes('onAccessibilityAction=') &&
+      chartSrc.includes("isDark ? '#7BA7F7'") &&
+      chartSrc.includes("isDark ? '#EAB85E'") &&
+      chartSrc.includes("isDark ? '#4ADE80'"),
+      'PractitionerCurveChart.tsx missing adjustable accessibilityActions, onAccessibilityAction, or dark-mode contrast accents'
+    );
+
+    for (const relPath of [
+      'src/context/AppContext.tsx',
+      'src/screens/HomeScreen.tsx',
+      'src/screens/FastingScreen.tsx',
+      'src/hooks/usePartyKit.ts',
+    ]) {
+      const lines = fs.readFileSync(path.join(repoRoot, relPath), 'utf8').split('\n');
+      for (let i = 0; i < lines.length; i += 1) {
+        if (lines[i].includes('console.log(')) {
+          const ctx = lines.slice(Math.max(0, i - 3), i + 1).join('\n');
+          assert.ok(ctx.includes('__DEV__'), `Unguarded console.log found in ${relPath}:${i + 1}`);
+        }
+      }
+    }
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
