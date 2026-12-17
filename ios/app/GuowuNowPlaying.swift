@@ -104,19 +104,21 @@ final class GuowuNowPlaying: RCTEventEmitter {
 
   private func artworkForTrack(title: String, artist: String) -> MPMediaItemArtwork {
     let isDaoist = artist.contains("道") || artist.localizedCaseInsensitiveContains("Dao") || title.contains("道") || title.localizedCaseInsensitiveContains("Tao") || title.localizedCaseInsensitiveContains("Dao")
-    let isBuddhist = artist.contains("佛") || artist.localizedCaseInsensitiveContains("Buddhist") || title.contains("经") || title.localizedCaseInsensitiveContains("Sutra")
+    let isBuddhist = artist.contains("佛") || artist.localizedCaseInsensitiveContains("Buddhist") || title.contains("经") || title.contains("經") || title.localizedCaseInsensitiveContains("Sutra")
     let hasHan = title.range(of: "\\p{Han}", options: .regularExpression) != nil
+    let isHant = title.contains("經") || title.contains("禪") || artist.contains("經典") || artist.contains("過午不食")
     let traditionTag = isDaoist ? "d" : (isBuddhist ? "b" : "z")
-    let cacheKey = "\(title)|\(traditionTag)|\(hasHan ? "c" : "l")"
+    let cacheKey = "\(title)|\(traditionTag)|\(hasHan ? "c" : "l")|\(isHant ? "t" : "s")"
     if cacheKey == cachedArtworkKey, let cached = cachedArtwork {
       return cached
     }
 
     let size = CGSize(width: 512, height: 512)
-    let sealText = hasHan ? (isDaoist ? "道" : (isBuddhist ? "佛" : "禅")) : (isDaoist ? "DAO" : "ZEN")
+    let zenHanSeal = isHant ? "禪" : "禅"
+    let sealText = hasHan ? (isDaoist ? "道" : (isBuddhist ? "佛" : zenHanSeal)) : (isDaoist ? "DAO" : "ZEN")
     let sealFontSize: CGFloat = hasHan ? 44 : 26
     let sealYOffset: CGFloat = hasHan ? 14 : 26
-    let artworkSub = hasHan ? "过午不食 · 听经藏经阁" : "NoonFast · Eastern Wisdom"
+    let artworkSub = hasHan ? (isHant ? "過午不食 · 聽經藏經閣" : "过午不食 · 听经藏经阁") : "NoonFast · Eastern Wisdom"
 
     let image = UIGraphicsImageRenderer(size: size).image { ctx in
       let cgCtx = ctx.cgContext
@@ -208,7 +210,8 @@ final class GuowuNowPlaying: RCTEventEmitter {
       let rawElapsed = (elapsedSec.isFinite && elapsedSec >= 0) ? elapsedSec : 0.0
       let safeElapsed = safeDuration > 0 ? min(rawElapsed, safeDuration) : rawElapsed
       let hasHan = title.range(of: "\\p{Han}", options: .regularExpression) != nil
-      let albumTitle = hasHan ? "过午不食 · 听经藏经阁" : "NoonFast · Eastern Wisdom"
+      let isHant = title.contains("經") || title.contains("禪") || artist.contains("經典") || artist.contains("過午不食")
+      let albumTitle = hasHan ? (isHant ? "過午不食 · 聽經藏經閣" : "过午不食 · 听经藏经阁") : "NoonFast · Eastern Wisdom"
       var info: [String: Any] = [
         MPMediaItemPropertyTitle: title,
         MPMediaItemPropertyArtist: artist,

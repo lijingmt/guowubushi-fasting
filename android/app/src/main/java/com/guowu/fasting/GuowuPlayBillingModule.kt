@@ -286,11 +286,11 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
     }
   }
 
-  private fun querySubPurchasesSync(client: BillingClient): List<Purchase> {
+  private fun queryPurchasesSync(client: BillingClient, productType: String): List<Purchase> {
     val latch = CountDownLatch(1)
     val foundRef = AtomicReference<List<Purchase>>(emptyList())
     val params = QueryPurchasesParams.newBuilder()
-      .setProductType(BillingClient.ProductType.SUBS)
+      .setProductType(productType)
       .build()
     client.queryPurchasesAsync(params) { billingResult, list ->
       if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
@@ -302,13 +302,20 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
     return foundRef.get()
   }
 
+  private fun querySubPurchasesSync(client: BillingClient): List<Purchase> =
+    queryPurchasesSync(client, BillingClient.ProductType.SUBS)
+
+  private fun queryInAppPurchasesSync(client: BillingClient): List<Purchase> =
+    queryPurchasesSync(client, BillingClient.ProductType.INAPP)
+
   @ReactMethod
   fun purchase(productId: String, promise: Promise) {
+    val trimmedId = productId.trim()
     val (enabled, _) = resolveBillingChannel()
-    if (!enabled || productId.isBlank() || invalidated) {
+    if (!enabled || trimmedId.isEmpty() || invalidated) {
       val map = Arguments.createMap().apply {
         putString("status", "unavailable")
-        putString("productId", productId)
+        putString("productId", trimmedId)
       }
       promise.resolve(map)
       return
@@ -318,7 +325,7 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
     if (activity == null) {
       val map = Arguments.createMap().apply {
         putString("status", "error")
-        putString("productId", productId)
+        putString("productId", trimmedId)
         putString("errorMessage", "No foreground Activity available")
       }
       promise.resolve(map)
@@ -326,10 +333,10 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
     }
 
     ensureConnected { ready ->
-      if (!ready) {
+      if (!ready || invalidated) {
         val map = Arguments.createMap().apply {
           putString("status", "unavailable")
-          putString("productId", productId)
+          putString("productId", trimmedId)
         }
         promise.resolve(map)
         return@ensureConnected
@@ -339,24 +346,24 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
         var swappedIn = false
         try {
           val client = getOrCreateClient()
-          var details = productDetailsCache[productId]
+          var details = productDetailsCache[trimmedId]
           if (details == null) {
-            val isSub = proProductIds.contains(productId) || liteProductIds.contains(productId)
+            val isSub = proProductIds.contains(trimmedId) || liteProductIds.contains(trimmedId)
             val queried = queryProductDetailsSync(
               client,
-              listOf(productId),
+              listOf(trimmedId),
               if (isSub) BillingClient.ProductType.SUBS else BillingClient.ProductType.INAPP
             )
             details = queried.firstOrNull()
             if (details != null) {
-              productDetailsCache[productId] = details
+              productDetailsCache[trimmedId] = details
             }
           }
 
           if (details == null) {
             val map = Arguments.createMap().apply {
               putString("status", "unavailable")
-              putString("productId", productId)
+              putString("productId", trimmedId)
             }
             promise.resolve(map)
             return@Thread
@@ -371,7 +378,7 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
             if (offer == null) {
               promise.resolve(Arguments.createMap().apply {
                 putString("status", "unavailable")
-                putString("productId", productId)
+                putString("productId", trimmedId)
               })
               return@Thread
             }
@@ -379,7 +386,7 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
             val activeSubs = querySubPurchasesSync(client).filter {
               it.purchaseState == Purchase.PurchaseState.PURCHASED
             }
-            val oldPurchase = activeSubs.firstOrNull { !it.products.contains(productId) }
+            val oldPurchase = activeSubs.firstOrNull { !it.products.contains(trimmedId) }
             if (oldPurchase != null) {
               existingSubToken = oldPurchase.purchaseToken
             }
@@ -398,11 +405,11 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
             flowBuilder.setSubscriptionUpdateParams(updateParams)
           }
 
-          val (prevPromise, prevProductId) = swapPendingPurchasePromise(promise, productId)
+          val (prevPromise, prevProductId) = swapPendingPurchasePromise(promise, trimmedId)
           swappedIn = true
           prevPromise?.resolve(Arguments.createMap().apply {
             putString("status", "cancelled")
-            putString("productId", prevProductId ?: productId)
+            putString("productId", prevProductId ?: trimmedId)
           })
 
           activity.runOnUiThread {
@@ -410,7 +417,7 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
               val (p, _) = takePendingPurchasePromise()
               p?.resolve(Arguments.createMap().apply {
                 putString("status", "error")
-                putString("productId", productId)
+                putString("productId", trimmedId)
                 putString("errorMessage", "Activity no longer available")
               })
               return@runOnUiThread
@@ -421,7 +428,7 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
                 val (p, _) = takePendingPurchasePromise()
                 p?.resolve(Arguments.createMap().apply {
                   putString("status", "error")
-                  putString("productId", productId)
+                  putString("productId", trimmedId)
                   putString("errorMessage", launchResult.debugMessage)
                 })
               }
@@ -429,7 +436,7 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
               val (p, _) = takePendingPurchasePromise()
               p?.resolve(Arguments.createMap().apply {
                 putString("status", "error")
-                putString("productId", productId)
+                putString("productId", trimmedId)
                 putString("errorMessage", e.localizedMessage ?: "Failed to launch billing flow")
               })
             }
@@ -548,6 +555,19 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
         client.acknowledgePurchase(ackParams) { }
       }
       activeIds.addAll(p.products)
+    }
+
+    // Consume any interrupted tea-tip consumables so future tip purchases never stall on ITEM_ALREADY_OWNED
+    val inAppPurchases = queryInAppPurchasesSync(client).filter {
+      it.purchaseState == Purchase.PurchaseState.PURCHASED
+    }
+    for (p in inAppPurchases) {
+      if (p.products.any { teaTipProductIds.contains(it) }) {
+        val consumeParams = ConsumeParams.newBuilder()
+          .setPurchaseToken(p.purchaseToken)
+          .build()
+        client.consumeAsync(consumeParams) { _, _ -> }
+      }
     }
 
     val uniqueIds = activeIds.distinct()

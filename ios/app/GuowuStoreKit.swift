@@ -137,14 +137,14 @@ final class GuowuStoreKit: NSObject {
               "expirationDateMs": expVal,
             ])
           case .unverified:
-            resolve(["status": "unverified", "productId": productId])
+            resolve(["status": "unverified", "productId": trimmedId])
           }
         case .userCancelled:
-          resolve(["status": "cancelled", "productId": productId])
+          resolve(["status": "cancelled", "productId": trimmedId])
         case .pending:
-          resolve(["status": "pending", "productId": productId])
+          resolve(["status": "pending", "productId": trimmedId])
         @unknown default:
-          resolve(["status": "unknown", "productId": productId])
+          resolve(["status": "unknown", "productId": trimmedId])
         }
       } catch {
         reject("STOREKIT_PURCHASE_ERROR", error.localizedDescription, error)
@@ -230,7 +230,13 @@ final class GuowuStoreKit: NSObject {
           .first { $0.activationState == .foregroundActive }
           ?? UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         if let activeScene = scene {
-          SKStoreReviewController.requestReview(in: activeScene)
+          if #available(iOS 16.0, *) {
+            Task { @MainActor in
+              AppStore.requestReview(in: activeScene)
+            }
+          } else {
+            SKStoreReviewController.requestReview(in: activeScene)
+          }
           resolve(true)
           return
         }

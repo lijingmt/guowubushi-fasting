@@ -200,8 +200,10 @@ final class WatchAudioManager: NSObject, ObservableObject {
         return
       }
       try? FileManager.default.removeItem(at: localURL)
-      try? FileManager.default.moveItem(at: tmpURL, to: localURL)
-      startLocalPlayer(localURL)
+      do {
+        try FileManager.default.moveItem(at: tmpURL, to: localURL)
+        startLocalPlayer(localURL)
+      } catch {}
     }
     activeDownloadTask = task
     task.resume()
@@ -228,6 +230,12 @@ final class WatchAudioManager: NSObject, ObservableObject {
 
   func toggleMute() {
     isMuted.toggle()
+    if !isMuted && ambientPlayer == nil && isSessionPlaying && !isPaused && currentSound == .amitabhaChant && activeDownloadTask == nil {
+      configureSession(active: true)
+      playRemoteCachedScripture(currentSound, expectedGeneration: sessionGeneration)
+      WKInterfaceDevice.current().play(.click)
+      return
+    }
     if let player = ambientPlayer {
       if isMuted {
         player.setVolume(0.0, fadeDuration: 0.25)

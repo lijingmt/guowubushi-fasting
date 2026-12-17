@@ -15315,6 +15315,49 @@ async function main() {
     );
   });
 
+  await runSection('286. Sprint 194 — Native iOS NowPlaying zh-Hant, StoreKit 2 Review API, WatchAudioManager Unmute Recovery & Android Play Billing Consumable Recovery', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const nowPlayingSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuNowPlaying.swift'), 'utf8');
+    assert.ok(
+      nowPlayingSrc.includes('(isDaoist ? "DAO" : "ZEN")') &&
+        nowPlayingSrc.includes('title.contains("經")') &&
+        nowPlayingSrc.includes('let zenHanSeal = isHant ? "禪" : "禅"') &&
+        nowPlayingSrc.includes('過午不食 · 聽經藏經閣'),
+      'ios/app/GuowuNowPlaying.swift missing Traditional Chinese seal/artwork parity or safe DAO/ZEN fallback'
+    );
+
+    const storeKitSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuStoreKit.swift'), 'utf8');
+    assert.ok(
+      storeKitSrc.includes('"productId": trimmedId') &&
+        storeKitSrc.includes('AppStore.requestReview(in: activeScene)'),
+      'ios/app/GuowuStoreKit.swift missing trimmedId purchase response consistency or StoreKit 2 AppStore.requestReview'
+    );
+
+    const watchAudioSrc = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWatch/WatchAudioManager.swift'), 'utf8');
+    assert.ok(
+      /func toggleMute\(\)[\s\S]*ambientPlayer == nil[\s\S]*playRemoteCachedScripture\(currentSound/.test(
+        watchAudioSrc
+      ) &&
+        /do \{\s*try FileManager\.default\.moveItem\(at: tmpURL, to: localURL\)\s*startLocalPlayer\(localURL\)\s*\}/.test(
+          watchAudioSrc
+        ),
+      'ios/GuowuWatch/WatchAudioManager.swift missing unmute remote-chant recovery or guarded moveItem'
+    );
+
+    const playBillingSrc = fs.readFileSync(
+      path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuPlayBillingModule.kt'),
+      'utf8'
+    );
+    assert.ok(
+      playBillingSrc.includes('queryInAppPurchasesSync') &&
+        playBillingSrc.includes('teaTipProductIds.contains(it)') &&
+        playBillingSrc.includes('val trimmedId = productId.trim()') &&
+        /fun purchase[\s\S]*if \(!ready \|\| invalidated\)/.test(playBillingSrc),
+      'GuowuPlayBillingModule.kt missing in-app consumable recovery, trimmedId, or invalidated connection guard'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
