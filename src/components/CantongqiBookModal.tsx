@@ -19,6 +19,7 @@ import {
   type CantongqiChapter,
   type CantongqiVolume,
 } from '../data/cantongqiBook';
+import { localizeCantongqiBookChapter } from '../utils/cantongqiBookLocale';
 import {
   CANTONGQI_DISCLAIMER,
   localizeCantongqiDisclaimer,
@@ -404,7 +405,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = React.memo(
               >
                 <View style={styles.chapterMetaRow}>
                   <Text style={[styles.chapterTag, { color: colors.primary }]}>
-                    {isZh ? zhText(ch.chapterLabelZh) : isEs ? ch.chapterLabelEs : tx(language, ch.chapterLabelEn)}
+                    {localizeCantongqiBookChapter(ch, language).label}
                   </Text>
                   {isHighlighted && (
                     <View style={[styles.jumpBadge, { backgroundColor: colors.primary }]}>
@@ -418,7 +419,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = React.memo(
                 </View>
 
                 <Text accessibilityRole="header" style={[styles.chapterTitle, { color: colors.text }]}>
-                  {isZh ? zhText(ch.titleZh) : isEs ? ch.titleEs : tx(language, ch.titleEn)}
+                  {localizeCantongqiBookChapter(ch, language).title}
                 </Text>
 
                 {renderChapterBody(ch)}

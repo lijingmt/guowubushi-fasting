@@ -23,6 +23,7 @@ import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { getLocalDateString, isChineseLanguage } from '../utils/date';
 import { CANTONGQI_BOOK_CHAPTERS, getCantongqiChapterById, type CantongqiVolume } from '../data/cantongqiBook';
+import { localizeCantongqiBookChapter } from '../utils/cantongqiBookLocale';
 import { formatMeditationDurationLabel } from '../utils/meditationModes';
 import {
   CANTONGQI_24H_GUIDE,
@@ -724,7 +725,7 @@ export const CantongqiScreen: React.FC = React.memo(() => {
                 <View style={{ flexDirection: 'row', gap: rs(8) }}>
                   <TouchableOpacity
                     accessibilityRole="button"
-                    accessibilityLabel={isZh ? zhText(primaryChapter.titleZh) : isEs ? primaryChapter.titleEs : tx(language, primaryChapter.titleEn)}
+                    accessibilityLabel={localizeCantongqiBookChapter(primaryChapter, language).title}
                     style={[
                       styles.bookJumpBtn,
                       { flex: 1, borderColor: colors.primary, backgroundColor: safeHexAlpha(colors.primary, '12') },
@@ -732,12 +733,12 @@ export const CantongqiScreen: React.FC = React.memo(() => {
                     onPress={() =>
                       openBookAt(
                         hourEntry.chapterId,
-                        `${hourEntry.timeRange} · ${isZh ? zhText(primaryChapter.titleZh) : isEs ? primaryChapter.titleEs : tx(language, primaryChapter.titleEn)}`
+                        `${hourEntry.timeRange} · ${localizeCantongqiBookChapter(primaryChapter, language).title}`
                       )
                     }
                   >
                     <Text numberOfLines={1} style={[styles.bookJumpText, { color: colors.primary }]}>
-                      📖 {isHant ? `直達原文：${zhText(primaryChapter.titleZh)}` : isZh ? `直达原文：${primaryChapter.titleZh}` : isEs ? `Texto: ${primaryChapter.titleEs}` : txf(language, "Read: {0}", tx(language, primaryChapter.titleEn))}
+                      📖 {isHant ? `直達原文：${zhText(primaryChapter.titleZh)}` : isZh ? `直达原文：${primaryChapter.titleZh}` : isEs ? `Texto: ${primaryChapter.titleEs}` : txf(language, "Read: {0}", localizeCantongqiBookChapter(primaryChapter, language).title)}
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -750,7 +751,7 @@ export const CantongqiScreen: React.FC = React.memo(() => {
                     onPress={() =>
                       openBookAt(
                         hourEntry.secondaryChapterId,
-                        `${hourEntry.timeRange} · ${isZh ? zhText(secondaryChapter.titleZh) : isEs ? secondaryChapter.titleEs : tx(language, secondaryChapter.titleEn)}`
+                        `${hourEntry.timeRange} · ${localizeCantongqiBookChapter(secondaryChapter, language).title}`
                       )
                     }
                   >
@@ -1266,22 +1267,22 @@ export const CantongqiScreen: React.FC = React.memo(() => {
               </ScrollView>
 
               <View style={{ gap: vs(6) }}>
-                {filteredChapters.map((ch) => (
+                {filteredChapters.map((ch) => {
+                  const chMeta = localizeCantongqiBookChapter(ch, language);
+                  return (
                   <TouchableOpacity
                     key={ch.id}
                     accessibilityRole="button"
-                    accessibilityLabel={isZh ? zhText(ch.titleZh) : isEs ? ch.titleEs : tx(language, ch.titleEn)}
+                    accessibilityLabel={chMeta.title}
                     style={[styles.chapterIndexRow, { backgroundColor: colors.backgroundSecondary }]}
-                    onPress={() =>
-                      openBookAt(ch.id, isZh ? zhText(ch.chapterLabelZh) : isEs ? ch.chapterLabelEs : tx(language, ch.chapterLabelEn))
-                    }
+                    onPress={() => openBookAt(ch.id, chMeta.label)}
                   >
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: colors.primary }}>
-                        {isZh ? zhText(ch.chapterLabelZh) : isEs ? ch.chapterLabelEs : tx(language, ch.chapterLabelEn)}
+                        {chMeta.label}
                       </Text>
                       <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.text }}>
-                        {isZh ? zhText(ch.titleZh) : isEs ? ch.titleEs : tx(language, ch.titleEn)}
+                        {chMeta.title}
                       </Text>
                       <Text numberOfLines={1} style={{ fontSize: fs(11), color: colors.textSecondary, marginTop: vs(1) }}>
                         {isZh ? zhText(ch.originalZh) : ch.originalZh}
@@ -1289,7 +1290,8 @@ export const CantongqiScreen: React.FC = React.memo(() => {
                     </View>
                     <Text style={{ fontSize: fs(13), color: colors.primary, fontWeight: '800' }}>📖 ›</Text>
                   </TouchableOpacity>
-                ))}
+                  );
+                })}
               </View>
             </Card>
 

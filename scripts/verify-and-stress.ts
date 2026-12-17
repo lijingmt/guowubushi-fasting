@@ -158,6 +158,7 @@ import {
   CANTONGQI_BOOK_CHAPTERS,
   getCantongqiChapterById,
 } from '../src/data/cantongqiBook';
+import { localizeCantongqiBookChapter } from '../src/utils/cantongqiBookLocale';
 import {
   ALL_SCRIPTURE_TRACK_IDS,
   DEFAULT_MOKUGYO_TEMPO,
@@ -11284,7 +11285,8 @@ async function main() {
     const ctqSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/CantongqiScreen.tsx'), 'utf8');
     assert.ok(
       ctqSrc.includes('togglingAnchorRef') &&
-      ctqSrc.includes('tx(language, primaryChapter.titleEn)') &&
+      (ctqSrc.includes('localizeCantongqiBookChapter(primaryChapter, language).title') ||
+        ctqSrc.includes('tx(language, primaryChapter.titleEn)')) &&
       ctqSrc.includes("'參同契 · 24時丹道'") &&
       ctqSrc.includes("isDarkMode ? '#143824' : '#E7F6EC'") &&
       ctqSrc.includes('.catch(() => {})'),
@@ -36909,6 +36911,123 @@ async function main() {
         false,
         'AudioGuideLibraryModal still calls tx(language, selectedGuide.titleEn)'
       );
+    }
+  );
+
+  await runSection(
+    '708. Sprint 616 — All 25 Cantongqi Book Chapters Labels & Titles 16-Locale Parity',
+    () => {
+      assert.strictEqual(CANTONGQI_BOOK_CHAPTERS.length, 25, 'expected 25 Cantongqi book chapters');
+      const locales16 = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+
+      const jaKanaRe = /[\u3040-\u30ff]/;
+      const hangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+      const ruRe = /[\u0400-\u04ff]/;
+
+      for (const loc of locales16) {
+        const isChinese = loc === 'zh' || loc === 'zh-Hant';
+        for (const ch of CANTONGQI_BOOK_CHAPTERS) {
+          const meta = localizeCantongqiBookChapter(ch, loc);
+          const enMeta = localizeCantongqiBookChapter(ch, 'en');
+          assert.ok(meta.label.trim().length > 0, `empty label ${loc}:${ch.id}`);
+          assert.ok(meta.title.trim().length > 0, `empty title ${loc}:${ch.id}`);
+          if (!isChinese) {
+            assert.strictEqual(meta.label.includes('Guowu'), false, `${loc}:${ch.id} label contains Guowu`);
+            assert.strictEqual(meta.title.includes('Guowu'), false, `${loc}:${ch.id} title contains Guowu`);
+          }
+          if (loc !== 'en') {
+            assert.notStrictEqual(meta.label, enMeta.label, `${loc}:${ch.id} label fell back to EN`);
+            assert.notStrictEqual(meta.title, enMeta.title, `${loc}:${ch.id} title fell back to EN`);
+          }
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(meta.label), `ja:${ch.id} label missing Kana: ${meta.label}`);
+            assert.ok(jaKanaRe.test(meta.title), `ja:${ch.id} title missing Kana: ${meta.title}`);
+          } else if (loc === 'ko') {
+            assert.ok(hangulRe.test(meta.label) && !cjkRe.test(meta.label), `ko:${ch.id} label invalid Hangul/CJK: ${meta.label}`);
+            assert.ok(hangulRe.test(meta.title) && !cjkRe.test(meta.title), `ko:${ch.id} title invalid Hangul/CJK: ${meta.title}`);
+          } else if (loc === 'ar') {
+            assert.ok(arRe.test(meta.label) && arRe.test(meta.title), `ar:${ch.id} missing Arabic`);
+          } else if (loc === 'hi') {
+            assert.ok(hiRe.test(meta.label) && hiRe.test(meta.title), `hi:${ch.id} missing Devanagari`);
+          } else if (loc === 'th') {
+            assert.ok(thRe.test(meta.label) && thRe.test(meta.title), `th:${ch.id} missing Thai`);
+          } else if (loc === 'ru') {
+            assert.ok(ruRe.test(meta.label) && ruRe.test(meta.title), `ru:${ch.id} missing Cyrillic`);
+          }
+        }
+      }
+
+      // BCP-47 variant parity: zh-Hans-TW vs zh-TW preserving 丑時 (never 醜) & 暮蒙 (never 矇)
+      const chouCh = CANTONGQI_BOOK_CHAPTERS.find((c) => c.id === 'ch13_xiaoxi_chou_lin');
+      const mengCh = CANTONGQI_BOOK_CHAPTERS.find((c) => c.id === 'ch02_zhunmeng');
+      assert.ok(chouCh && mengCh, 'missing ch13_xiaoxi_chou_lin or ch02_zhunmeng');
+      assert.strictEqual(localizeCantongqiBookChapter(chouCh, 'zh-Hans-TW').title, '丑时临卦 · 光耀渐长');
+      assert.strictEqual(localizeCantongqiBookChapter(chouCh, 'zh-TW').title, '丑時臨卦 · 光耀漸長');
+      assert.strictEqual(localizeCantongqiBookChapter(mengCh, 'zh-Hans-TW').title, '朝屯暮蒙 · 六十卦直日');
+      assert.strictEqual(localizeCantongqiBookChapter(mengCh, 'zh-TW').title, '朝屯暮蒙 · 六十卦直日');
+
+      // Legacy in-ID alias matches id identically across all 25 chapters
+      for (const ch of CANTONGQI_BOOK_CHAPTERS) {
+        assert.deepStrictEqual(
+          localizeCantongqiBookChapter(ch, 'in-ID'),
+          localizeCantongqiBookChapter(ch, 'id'),
+          `in-ID mismatch for ${ch.id}`
+        );
+      }
+
+      // Prototype-pollution / unknown ID guard
+      assert.deepStrictEqual(
+        localizeCantongqiBookChapter(
+          {
+            id: '__proto__',
+            chapterLabelZh: '测试',
+            chapterLabelEn: 'Fallback Label',
+            chapterLabelEs: 'Etiqueta',
+            titleZh: '标题',
+            titleEn: 'Fallback Title',
+            titleEs: 'Título',
+          },
+          'id'
+        ),
+        { label: 'Fallback Label', title: 'Fallback Title' }
+      );
+
+      // Static wiring checks on CantongqiScreen & CantongqiBookModal
+      const cqScreenSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/CantongqiScreen.tsx'),
+        'utf8'
+      );
+      const cqBookSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/CantongqiBookModal.tsx'),
+        'utf8'
+      );
+      assert.ok(cqScreenSrc.includes('localizeCantongqiBookChapter'), 'CantongqiScreen missing localizeCantongqiBookChapter');
+      assert.strictEqual(cqScreenSrc.includes('tx(language, ch.titleEn)'), false, 'CantongqiScreen still calls tx(language, ch.titleEn)');
+      assert.strictEqual(cqScreenSrc.includes('tx(language, primaryChapter.titleEn)'), false, 'CantongqiScreen still calls tx(language, primaryChapter.titleEn)');
+      assert.ok(cqBookSrc.includes('localizeCantongqiBookChapter'), 'CantongqiBookModal missing localizeCantongqiBookChapter');
+      assert.strictEqual(cqBookSrc.includes('tx(language, ch.titleEn)'), false, 'CantongqiBookModal still calls tx(language, ch.titleEn)');
+      assert.strictEqual(cqBookSrc.includes('tx(language, ch.chapterLabelEn)'), false, 'CantongqiBookModal still calls tx(language, ch.chapterLabelEn)');
     }
   );
 
