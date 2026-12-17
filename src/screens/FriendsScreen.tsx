@@ -216,12 +216,12 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
 
   const handleAccept = (requestId: string, fromUserId: string) => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    respondToFriendRequest(requestId, fromUserId, true);
+    void Promise.resolve(respondToFriendRequest(requestId, fromUserId, true)).catch(() => {});
   };
 
   const handleReject = (requestId: string, fromUserId: string) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    respondToFriendRequest(requestId, fromUserId, false);
+    void Promise.resolve(respondToFriendRequest(requestId, fromUserId, false)).catch(() => {});
   };
 
   const handleRemoveFriend = (friendUserId: string, friendNickname: string) => {
@@ -234,7 +234,9 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
         {
           text: isHant ? '確定' : isZh ? '确定' : tx(language, "OK"),
           style: 'destructive',
-          onPress: () => removeFriend(friendUserId),
+          onPress: () => {
+            void Promise.resolve(removeFriend(friendUserId)).catch(() => {});
+          },
         },
       ]
     );
@@ -588,7 +590,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     accessibilityRole="button"
                     accessibilityLabel={friendDisplayName}
                     style={styles.friendMain}
-                    onPress={() => navigation.navigate('FriendDetail', { userId: friend.userId, nickname: friendDisplayName })}
+                    onPress={() => navigation.navigate('FriendDetail', { userId: friend.userId, nickname: baseFriendName })}
                   >
                     <View style={[styles.avatar, { backgroundColor: visual.bgColor }]}>
                       <Text style={[styles.avatarText, { color: visual.textColor }]}>{visual.initial}</Text>

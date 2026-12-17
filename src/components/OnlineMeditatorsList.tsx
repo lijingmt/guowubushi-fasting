@@ -7,6 +7,7 @@ import { useApp } from '../context/AppContext';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { Card } from './Card';
 import { PractitionerCardModal } from './PractitionerCardModal';
+import { safeHexAlpha } from '../theme/colors';
 import { rs, vs, fs } from '../theme/responsive';
 import {
   getAdjacentPractitionerPrefetchIds,
@@ -48,6 +49,9 @@ export const OnlineMeditatorsList: React.FC = () => {
   const [sentRequestIds, setSentRequestIds] = useState<Record<string, boolean>>(() => Object.create(null));
   const [showAllOnline, setShowAllOnline] = useState(false);
   const [, setMinuteTick] = useState(0);
+  const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors?.primary || '')
+    ? colors.primary
+    : '#2D6A4F';
   const langLower = (language || '').toLowerCase().replace(/_/g, '-');
   const isHant =
     langLower === 'zh-hant' ||
@@ -266,52 +270,73 @@ export const OnlineMeditatorsList: React.FC = () => {
         </Text>
       ) : (
         <View>
-          {displayedOnlineRows.map((item, idx) => (
-            <TouchableOpacity
-              key={item.user.id}
-              activeOpacity={0.78}
-              accessibilityRole="button"
-              accessibilityLabel={`${item.baseName}${item.disambiguator ? ` ${item.disambiguator}` : ''}`}
-              onPress={() => handleSelectOnlineUser(idx)}
-              style={styles.userRow}
-            >
-              <View style={styles.avatarWrap}>
-                <View style={[styles.avatarBadge, { backgroundColor: item.visual.bgColor }]}>
-                  <Text style={[styles.avatarInitial, { color: item.visual.textColor }]}>
-                    {item.visual.initial}
-                  </Text>
+          {displayedOnlineRows.map((item, idx) => {
+            const isMe = Boolean(userId && item.user.id === userId);
+            return (
+              <TouchableOpacity
+                key={item.user.id}
+                activeOpacity={0.78}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.baseName}${item.disambiguator ? ` ${item.disambiguator}` : ''}${isMe ? ` (${t.you})` : ''}`}
+                onPress={() => handleSelectOnlineUser(idx)}
+                style={[
+                  styles.userRow,
+                  isMe && {
+                    backgroundColor: safeHexAlpha(primaryHex, isDarkMode ? '29' : '14'),
+                    borderRadius: rs(8),
+                    paddingHorizontal: rs(6),
+                    marginHorizontal: -rs(6),
+                  },
+                ]}
+              >
+                <View style={styles.avatarWrap}>
+                  <View style={[styles.avatarBadge, { backgroundColor: item.visual.bgColor }]}>
+                    <Text style={[styles.avatarInitial, { color: item.visual.textColor }]}>
+                      {item.visual.initial}
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.onlineDot,
+                      {
+                        backgroundColor: isDarkMode ? '#4ADE80' : '#22C55E',
+                        borderColor: colors.card,
+                      },
+                    ]}
+                  />
                 </View>
-                <View
-                  style={[
-                    styles.onlineDot,
-                    {
-                      backgroundColor: isDarkMode ? '#4ADE80' : '#22C55E',
-                      borderColor: colors.card,
-                    },
-                  ]}
-                />
-              </View>
-              <View style={styles.userNameWrap}>
-                <Text style={[styles.userName, { color: colors.text }]} numberOfLines={1}>
-                  {item.baseName}
-                </Text>
-                {item.disambiguator && (
-                  <Text style={[styles.disambigTag, { color: colors.textSecondary }]}>
-                    {item.disambiguator}
+                <View style={styles.userNameWrap}>
+                  <Text style={[styles.userName, { color: colors.text }]} numberOfLines={1}>
+                    {item.baseName}
                   </Text>
-                )}
-              </View>
-              <Text style={styles.activityEmoji}>
-                {Object.prototype.hasOwnProperty.call(ACTIVITY_ICON, item.user.activity)
-                  ? ACTIVITY_ICON[item.user.activity]
-                  : '🧘'}
-              </Text>
-              <Text style={[styles.elapsed, { color: colors.textSecondary }]}>
-                {getElapsedTime(item.user.startedAt)}
-              </Text>
-              <Text style={[styles.curveHint, { color: colors.primary }]}>📈</Text>
-            </TouchableOpacity>
-          ))}
+                  {isMe && (
+                    <View
+                      style={[
+                        styles.mePill,
+                        { backgroundColor: safeHexAlpha(primaryHex, isDarkMode ? '40' : '24') },
+                      ]}
+                    >
+                      <Text style={[styles.mePillText, { color: primaryHex }]}>{t.you}</Text>
+                    </View>
+                  )}
+                  {item.disambiguator && (
+                    <Text style={[styles.disambigTag, { color: colors.textSecondary }]}>
+                      {item.disambiguator}
+                    </Text>
+                  )}
+                </View>
+                <Text style={styles.activityEmoji}>
+                  {Object.prototype.hasOwnProperty.call(ACTIVITY_ICON, item.user.activity)
+                    ? ACTIVITY_ICON[item.user.activity]
+                    : '🧘'}
+                </Text>
+                <Text style={[styles.elapsed, { color: colors.textSecondary }]}>
+                  {getElapsedTime(item.user.startedAt)}
+                </Text>
+                <Text style={[styles.curveHint, { color: colors.primary }]}>📈</Text>
+              </TouchableOpacity>
+            );
+          })}
           {!showAllOnline && resolvedRows.length > ONLINE_VISIBLE_LIMIT && (() => {
             const showAllLabel = `${isHant ? '顯示全部' : isZh ? '显示全部' : tx(language, 'Show All')} (${resolvedRows.length})`;
             return (
@@ -453,5 +478,16 @@ const styles = StyleSheet.create({
     fontSize: fs(12),
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+  },
+  mePill: {
+    marginLeft: rs(5),
+    paddingHorizontal: rs(5),
+    paddingVertical: vs(1),
+    borderRadius: rs(6),
+    flexShrink: 0,
+  },
+  mePillText: {
+    fontSize: fs(10),
+    fontWeight: '700',
   },
 });

@@ -23,6 +23,7 @@ import { tx } from '../i18n/uiPhrasebook';
 import { getLocalDateString } from '../utils/date';
 import {
   getAvatarVisual,
+  getUserHashTag,
   getUserShortTag,
   normalizeNicknameForCompare,
   resolvePractitionerName,
@@ -73,6 +74,8 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cheeringRef = useRef(false);
   const isMountedRef = useRef(true);
+  const activeFriendIdRef = useRef(friendId);
+  activeFriendIdRef.current = friendId;
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -122,12 +125,17 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const disambiguatorTag = useMemo(() => {
     if (!friendId) return null;
     const myNorm = normalizeNicknameForCompare(displayName);
-    const dupCount = (friends || []).filter((f) => {
+    const sameNameFriends = (friends || []).filter((f) => {
       if (!f?.userId) return false;
       const resolved = resolvePractitionerName(f.nickname, f.userId, language);
       return normalizeNicknameForCompare(resolved) === myNorm;
-    }).length;
-    return dupCount > 1 ? `#${getUserShortTag(friendId)}` : null;
+    });
+    if (sameNameFriends.length <= 1) return null;
+    const myShort = getUserShortTag(friendId);
+    const hasShortCollision = sameNameFriends.some(
+      (f) => f.userId !== friendId && getUserShortTag(f.userId) === myShort
+    );
+    return `#${hasShortCollision ? getUserHashTag(friendId) : myShort}`;
   }, [friendId, displayName, friends, language]);
 
   useEffect(() => {
@@ -164,6 +172,9 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
     !statsNotFound &&
     isConnected &&
     !remoteTimedOut;
+  const canRetryRemote = Boolean(
+    friendId && !stats && !statsNotFound && (remoteTimedOut || !isConnected)
+  );
   const sentToday =
     retentionState?.friendEncouragementsSent &&
     Object.prototype.hasOwnProperty.call(retentionState.friendEncouragementsSent, today)
@@ -254,7 +265,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
           text: isHant ? '確定' : isZh ? '确定' : tx(language, 'OK'),
           style: 'destructive',
           onPress: () => {
-            removeFriend(friendId);
+            void Promise.resolve(removeFriend(friendId)).catch(() => {});
             if (navigation.canGoBack()) {
               navigation.goBack();
             }
@@ -265,14 +276,15 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   };
 
   const handleEncourage = async () => {
-    if (!friendId || alreadyEncouragedToday || cheeringRef.current) return;
+    const targetFriendId = friendId;
+    if (!targetFriendId || alreadyEncouragedToday || cheeringRef.current) return;
     cheeringRef.current = true;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setCheered(true);
     try {
-      await sendFriendEncouragement(friendId, displayName, 'cheer');
+      await sendFriendEncouragement(targetFriendId, displayName, 'cheer');
     } catch {
-      if (isMountedRef.current) {
+      if (isMountedRef.current && activeFriendIdRef.current === targetFriendId) {
         setCheered(false);
       }
     } finally {
@@ -393,6 +405,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
         sharedStats={stats}
         compareStats={myCompareStats}
         isLoadingRemote={isLoadingRemote}
+        onRetryRemote={canRetryRemote ? onRefresh : undefined}
         language={language}
         colors={colors}
         containerStyle={styles.curveContainer}

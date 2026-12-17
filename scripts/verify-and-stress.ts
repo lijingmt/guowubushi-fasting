@@ -17950,6 +17950,66 @@ async function main() {
     );
   });
 
+  await runSection(
+    '334. Sprint 242 — FriendDetail Retry Curve & Hash Disambiguation, OnlineMeditators Self Badge & FriendsScreen Clean Detail Navigation',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const fdSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/FriendDetailScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        fdSrc.includes('getUserHashTag') &&
+          fdSrc.includes('hasShortCollision') &&
+          fdSrc.includes('getUserHashTag(friendId)'),
+        'FriendDetailScreen missing hash-tag collision fallback in disambiguatorTag'
+      );
+      assert.ok(
+        fdSrc.includes('activeFriendIdRef') &&
+          fdSrc.includes('activeFriendIdRef.current === targetFriendId'),
+        'FriendDetailScreen missing activeFriendIdRef race guard in handleEncourage'
+      );
+      assert.ok(
+        fdSrc.includes('void Promise.resolve(removeFriend(friendId)).catch(() => {});'),
+        'FriendDetailScreen missing Promise.resolve rejection safety on removeFriend'
+      );
+      assert.ok(
+        fdSrc.includes('canRetryRemote') &&
+          fdSrc.includes('onRetryRemote={canRetryRemote ? onRefresh : undefined}'),
+        'FriendDetailScreen missing onRetryRemote wiring on PractitionerCurveChart'
+      );
+
+      const omSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/OnlineMeditatorsList.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        omSrc.includes('safeHexAlpha') &&
+          omSrc.includes('primaryHex') &&
+          omSrc.includes('const isMe = Boolean(userId && item.user.id === userId)') &&
+          omSrc.includes('styles.mePill') &&
+          omSrc.includes('styles.mePillText') &&
+          omSrc.includes('{t.you}'),
+        'OnlineMeditatorsList missing self-row highlight or mePill badge'
+      );
+
+      const frSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/FriendsScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        frSrc.includes('void Promise.resolve(respondToFriendRequest(requestId, fromUserId, true)).catch(() => {});') &&
+          frSrc.includes('void Promise.resolve(respondToFriendRequest(requestId, fromUserId, false)).catch(() => {});') &&
+          frSrc.includes('void Promise.resolve(removeFriend(friendUserId)).catch(() => {});'),
+        'FriendsScreen missing Promise rejection guards on friend request/remove actions'
+      );
+      assert.ok(
+        frSrc.includes("navigation.navigate('FriendDetail', { userId: friend.userId, nickname: baseFriendName })"),
+        'FriendsScreen FriendDetail navigation should pass clean baseFriendName'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
