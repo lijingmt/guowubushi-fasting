@@ -318,16 +318,17 @@ class MainWatchActivity : FragmentActivity() {
           val st = WearSyncManager.getState(this@MainWatchActivity)
           if (st.isManualFastActive) {
             val zh = st.isZh
+            val hant = st.isHant
             activeDialog?.dismiss()
             activeDialog = AlertDialog.Builder(this@MainWatchActivity)
-              .setTitle(if (zh) "结束今日过午？" else "Complete Fast?")
+              .setTitle(if (hant) "結束今日過午？" else if (zh) "结束今日过午？" else "Complete Fast?")
               .setPositiveButton(if (zh) "完成打卡" else "Complete") { _, _ ->
                 WearSyncManager.completeFasting(this@MainWatchActivity)
               }
-              .setNegativeButton(if (zh) "取消计时" else "Cancel") { _, _ ->
+              .setNegativeButton(if (hant) "取消計時" else if (zh) "取消计时" else "Cancel") { _, _ ->
                 WearSyncManager.cancelFasting(this@MainWatchActivity)
               }
-              .setNeutralButton(if (zh) "继续" else "Keep", null)
+              .setNeutralButton(if (hant) "繼續" else if (zh) "继续" else "Keep", null)
               .show()
           } else {
             val startHours = resolveStartFastHours(st)
@@ -374,6 +375,7 @@ class MainWatchActivity : FragmentActivity() {
     private fun refreshFastingPage() {
       val st = WearSyncManager.getState(this@MainWatchActivity)
       val zh = st.isZh
+      val hant = st.isHant
       val phase = st.currentPhase()
       val curHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
       val liveShichen = if (zh) WearChineseTime.shichenZh(curHour) else WearChineseTime.shichenEn(curHour)
@@ -387,7 +389,7 @@ class MainWatchActivity : FragmentActivity() {
       streakText?.text = "🔥 ${st.currentStreak}${if (zh) "天" else "d"}"
       fastingRing?.configure(phase.progress, ringArgb, 7f)
       modeLabel?.apply {
-        text = if (phase.isFasting) (if (zh) "过午修行中" else "Fasting") else (if (zh) "进食窗口" else "Eating")
+        text = if (phase.isFasting) (if (hant) "過午修行中" else if (zh) "过午修行中" else "Fasting") else (if (hant) "進食視窗" else if (zh) "进食窗口" else "Eating")
         setTextColor(ringArgb)
       }
       countdownText?.text = WearTimeFormatter.hms(phase.remainingSec)
@@ -396,14 +398,14 @@ class MainWatchActivity : FragmentActivity() {
       val startHours = resolveStartFastHours(st)
       primaryFastBtn?.apply {
         text = if (st.isManualFastActive) {
-          if (zh) "结束今日过午" else "Complete Fast"
+          if (hant) "結束今日過午" else if (zh) "结束今日过午" else "Complete Fast"
         } else {
-          if (zh) "开启 ${startHours}h 过午" else "Start ${startHours}h Fast"
+          if (hant) "開啟 ${startHours}h 過午" else if (zh) "开启 ${startHours}h 过午" else "Start ${startHours}h Fast"
         }
         background = roundedBg(ringArgb, 18)
       }
       waterBtn?.text = "💧\n${st.todayWaterMl}"
-      cravingBtn?.text = "🛡️\n${if (zh) "护戒" else "Calm"}${if (st.todayCravingSurvivedCount > 0) "(${st.todayCravingSurvivedCount})" else ""}"
+      cravingBtn?.text = "🛡️\n${if (hant) "護戒" else if (zh) "护戒" else "Calm"}${if (st.todayCravingSurvivedCount > 0) "(${st.todayCravingSurvivedCount})" else ""}"
       checkInBtn?.text = "✓\n${if (st.hasCheckedToday) (if (zh) "已打卡" else "Done") else (if (zh) "打卡" else "Check")}"
       meditateShortcutBtn?.text = if (zh) "🧘 打坐 · 今日 ${st.todayMeditationMinutes} 分 ›" else "🧘 Sit · ${st.todayMeditationMinutes}m ›"
     }
@@ -530,11 +532,12 @@ class MainWatchActivity : FragmentActivity() {
         setOnClickListener {
           val st = WearSyncManager.getState(this@MainWatchActivity)
           val zh = st.isZh
+          val hant = st.isHant
           val safeIdx = selectedDurationIdx.coerceIn(0, WearMeditationMode.SUPPORTED_DURATIONS_MIN.lastIndex)
           val min = WearMeditationMode.SUPPORTED_DURATIONS_MIN[safeIdx]
           val locked = !st.isLiteUnlocked && (min > 30 || intervalChimeMinutes > 0 || selectedSound.requiresLite)
           if (locked) {
-            showLiteSyncDialog(zh)
+            showLiteSyncDialog(zh, hant)
             return@setOnClickListener
           }
           val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
@@ -550,6 +553,7 @@ class MainWatchActivity : FragmentActivity() {
     fun refreshMeditationSetup() {
       val st = WearSyncManager.getState(this@MainWatchActivity)
       val zh = st.isZh
+      val hant = st.isHant
       val unlocked = st.isLiteUnlocked
       val accent = selectedMode.accentArgb
       val safeIdx = selectedDurationIdx.coerceIn(0, WearMeditationMode.SUPPORTED_DURATIONS_MIN.lastIndex)
@@ -565,7 +569,7 @@ class MainWatchActivity : FragmentActivity() {
           unlocked -> " · LITE"
           else -> ""
         }
-        text = (if (zh) "起坐禅修" else "Start Sit") + badge
+        text = (if (hant) "起坐禪修" else if (zh) "起坐禅修" else "Start Sit") + badge
         setTextColor(accent)
       }
       for ((mode, btn) in modeButtons) {
@@ -579,20 +583,20 @@ class MainWatchActivity : FragmentActivity() {
         setTextColor(if (durLocked) 0xFFFFD54F.toInt() else accent)
       }
       medSubtitle?.text = if (durLocked) {
-        if (zh) "手机开通 Lite/Pro 解锁 45m–3h" else "Lite/Pro on phone unlocks 45m–3h"
+        if (hant) "手機開通 Lite/Pro 解鎖 45m–3h" else if (zh) "手机开通 Lite/Pro 解锁 45m–3h" else "Lite/Pro on phone unlocks 45m–3h"
       } else {
-        if (zh) "旋表圈 / 点± 调 5分–3时" else "Bezel / ± : 5m–3h"
+        if (hant) "旋錶圈 / 點± 調 5分–3時" else if (zh) "旋表圈 / 点± 调 5分–3时" else "Bezel / ± : 5m–3h"
       }
       medIntervalBtn?.text = when (intervalChimeMinutes) {
-        0 -> if (zh) "途中震动: 仅结束" else "Pulse: End Only"
-        else -> (if (zh) "途中轻震: 每${intervalChimeMinutes}分" else "Pulse: Every ${intervalChimeMinutes}m") + if (intLocked) " 🔒" else ""
+        0 -> if (hant) "途中震動: 僅結束" else if (zh) "途中震动: 仅结束" else "Pulse: End Only"
+        else -> (if (hant) "途中輕震: 每${intervalChimeMinutes}分" else if (zh) "途中轻震: 每${intervalChimeMinutes}分" else "Pulse: Every ${intervalChimeMinutes}m") + if (intLocked) " 🔒" else ""
       }
       medSoundBtn?.text = selectedSound.buttonLabel(zh) + if (soundLocked) " 🔒" else ""
       medStartBtn?.apply {
         text = if (anyLocked) {
-          if (zh) "👑 手机订阅同步解锁" else "👑 Unlock via Phone"
+          if (hant) "👑 手機訂閱同步解鎖" else if (zh) "👑 手机订阅同步解锁" else "👑 Unlock via Phone"
         } else {
-          if (zh) "▶ 起坐 · 息屏震动" else "▶ Begin Sit"
+          if (hant) "▶ 起坐 · 息屏震動" else if (zh) "▶ 起坐 · 息屏震动" else "▶ Begin Sit"
         }
         background = roundedBg(if (anyLocked) 0xFFFFD54F.toInt() else accent, 18)
       }
@@ -697,13 +701,15 @@ class MainWatchActivity : FragmentActivity() {
     }
 
     fun refreshCantongqiPage() {
-      val zh = WearSyncManager.getState(this@MainWatchActivity).isZh
+      val st = WearSyncManager.getState(this@MainWatchActivity)
+      val zh = st.isZh
+      val hant = st.isHant
       val nowHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
       val entry = CantongqiWearCatalog.outline(this@MainWatchActivity, cantongqiSelectedHour)
       val accent = entry.suitabilityColorArgb()
 
       cqHeaderText?.text = String.format(Locale.US, "%02d:00 · %s", entry.hour, entry.shichenName(zh))
-      cqSubHeaderText?.text = if (entry.hour == nowHour) (if (zh) "此时火候" else "Current Hour") else entry.timeRange
+      cqSubHeaderText?.text = if (entry.hour == nowHour) (if (hant) "此時火候" else if (zh) "此时火候" else "Current Hour") else entry.timeRange
       cqHexText?.text = "${entry.hexagramSymbol} ${entry.hexagramName(zh)}"
       cqSuitChip?.apply {
         text = entry.suitabilityLabel(zh)
@@ -711,12 +717,19 @@ class MainWatchActivity : FragmentActivity() {
         background = roundedBg((accent and 0x00FFFFFF) or 0x33000000, 10)
       }
       cqStartBtn?.apply {
-        text = if (zh) "▶ 此时起坐 (${entry.recommendedMin}分)" else "▶ Sit Now (${entry.recommendedMin}m)"
+        text = if (hant) "▶ 此時起坐 (${entry.recommendedMin}分)" else if (zh) "▶ 此时起坐 (${entry.recommendedMin}分)" else "▶ Sit Now (${entry.recommendedMin}m)"
         background = roundedBg(accent, 18)
       }
 
       val stepsFormatted = entry.steps(zh).mapIndexed { i, s -> "${i + 1}. $s" }.joinToString("\n")
-      cqBodyText?.text = if (zh) {
+      cqBodyText?.text = if (hant) {
+        "【坐姿】${entry.postureText(true)}\n\n" +
+          "【呼吸】${entry.breathText(true)}\n\n" +
+          "【心法】${entry.mindText(true)}\n\n" +
+          "⚠️ 【禁忌】${entry.tabooText(true)}\n\n" +
+          "【四段行持綱要】\n$stepsFormatted\n\n" +
+          "100% 免費傳統養生參考 · 禁熬夜憋氣"
+      } else if (zh) {
         "【坐姿】${entry.postureText(true)}\n\n" +
           "【呼吸】${entry.breathText(true)}\n\n" +
           "【心法】${entry.mindText(true)}\n\n" +
@@ -734,18 +747,19 @@ class MainWatchActivity : FragmentActivity() {
     }
   }
 
-  private fun showLiteSyncDialog(zh: Boolean) {
+  private fun showLiteSyncDialog(zh: Boolean, hant: Boolean = false) {
     activeDialog?.dismiss()
     activeDialog = AlertDialog.Builder(this)
-      .setTitle(if (zh) "随手机订阅同步解锁" else "Synced with Phone Plan")
+      .setTitle(if (hant) "隨手機訂閱同步解鎖" else if (zh) "随手机订阅同步解锁" else "Synced with Phone Plan")
       .setMessage(
-        if (zh) "45分–3小时长坐、途中震铃与海潮/虫鸣/鸟语音声为雅致 Lite/Pro 权益；在手机端订阅后手表自动同步解锁，无需重复付费。"
+        if (hant) "45分–3小時長坐、途中震鈴與海潮/蟲鳴/鳥語音聲為雅致 Lite/Pro 權益；在手機端訂閱後手錶自動同步解鎖，無需重複付費。"
+        else if (zh) "45分–3小时长坐、途中震铃与海潮/虫鸣/鸟语音声为雅致 Lite/Pro 权益；在手机端订阅后手表自动同步解锁，无需重复付费。"
         else "45m–3h sits, interval alerts and extra soundscapes sync automatically from your phone's Lite/Pro plan."
       )
       .setPositiveButton(if (zh) "刷新同步" else "Sync Now") { _, _ ->
         WearSyncManager.requestSyncFromPhone(this)
       }
-      .setNegativeButton(if (zh) "切回免费" else "Use Free") { _, _ ->
+      .setNegativeButton(if (hant) "切回免費" else if (zh) "切回免费" else "Use Free") { _, _ ->
         val safeIdx = selectedDurationIdx.coerceIn(0, WearMeditationMode.SUPPORTED_DURATIONS_MIN.lastIndex)
         if (WearMeditationMode.SUPPORTED_DURATIONS_MIN[safeIdx] > 30) {
           val idx30 = WearMeditationMode.SUPPORTED_DURATIONS_MIN.indexOf(30)
@@ -795,6 +809,8 @@ class MainWatchActivity : FragmentActivity() {
     setTextColor(textArgb)
     setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
     setTypeface(null, Typeface.BOLD)
+    maxLines = 2
+    ellipsize = TextUtils.TruncateAt.END
     background = roundedBg(bgArgb, 12)
     minimumHeight = dp(36)
     setPadding(dp(2), dp(4), dp(2), dp(4))

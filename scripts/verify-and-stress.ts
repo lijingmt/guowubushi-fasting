@@ -22836,6 +22836,27 @@ async function main() {
     }
   );
 
+  await runSection(
+    '439. Sprint 347 — Wear MainWatchActivity Traditional Chinese (zh-Hant) UI Parity & Action Button Truncation Guard',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const mainWatchSrc = fs.readFileSync(
+        path.join(repoRoot, 'android/wear/src/main/java/com/guowu/fasting/wear/MainWatchActivity.kt'),
+        'utf8'
+      );
+
+      assert.ok(
+        mainWatchSrc.includes('結束今日過午？') &&
+          mainWatchSrc.includes('過午修行中') &&
+          mainWatchSrc.includes('進食視窗') &&
+          mainWatchSrc.includes('起坐禪修') &&
+          mainWatchSrc.includes('▶ 此時起坐') &&
+          mainWatchSrc.includes('隨手機訂閱同步解鎖') &&
+          mainWatchSrc.includes('ellipsize = TextUtils.TruncateAt.END')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
