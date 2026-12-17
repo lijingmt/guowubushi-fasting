@@ -113,6 +113,11 @@ const ThemedErrorBoundary: React.FC<{ children: React.ReactNode }> = ({ children
   );
 };
 
+const ThemedStatusBar: React.FC = () => {
+  const { isDarkMode } = useApp();
+  return <StatusBar style={isDarkMode ? 'light' : 'dark'} />;
+};
+
 export default function App() {
   return (
     <SafeAreaProvider>
@@ -124,7 +129,7 @@ export default function App() {
                 <AppContent />
               </SocialProvider>
             </ThemedErrorBoundary>
-            <StatusBar style="auto" />
+            <ThemedStatusBar />
           </AppProvider>
         </AppErrorBoundary>
       </GestureHandlerRootView>

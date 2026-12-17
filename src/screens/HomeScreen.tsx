@@ -435,6 +435,12 @@ export const HomeScreen: React.FC = () => {
         </TouchableOpacity>
 
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={
+            isZh
+              ? `吐纳呼吸 ${settings.lifestyleMode === 'leisure' ? '4-0-8' : '4-2-3'}`
+              : `${isEs ? 'Respirar' : tx(language, 'Breath')} ${settings.lifestyleMode === 'leisure' ? '4-0-8' : '4-2-3'}`
+          }
           style={{
             flex: 1,
             backgroundColor: colors.card,
@@ -459,7 +465,7 @@ export const HomeScreen: React.FC = () => {
             adjustsFontSizeToFit
             minimumFontScale={0.75}
           >
-            🌬️ {isZh ? '4-0-8呼吸' : isEs ? 'Calma 4-0-8' : tx(language, "4-0-8 Breath")}
+            🌬️ {isZh ? '吐纳呼吸' : isEs ? 'Respirar' : tx(language, 'Breath')}
           </Text>
           <Text
             style={{ fontSize: fs(10), color: colors.textSecondary, marginTop: vs(1) }}
@@ -467,7 +473,13 @@ export const HomeScreen: React.FC = () => {
             adjustsFontSizeToFit
             minimumFontScale={0.78}
           >
-            {isZh ? (settings.lifestyleMode === 'leisure' ? '道家吐纳' : '工位养神') : isEs ? 'Guiada' : tx(language, "Animated")}
+            {isZh
+              ? settings.lifestyleMode === 'leisure'
+                ? '4-0-8 静心'
+                : '4-2-3 养神'
+              : settings.lifestyleMode === 'leisure'
+              ? '4-0-8'
+              : '4-2-3'}
           </Text>
         </TouchableOpacity>
 

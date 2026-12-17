@@ -2639,7 +2639,8 @@
     "{0} steps": "{0} 歩",
     "Previous practitioner": "前の修行者",
     "Next practitioner": "次の修行者",
-    "Deleted {0}": "{0} を削除しました"
+    "Deleted {0}": "{0} を削除しました",
+    "Breath": "呼吸"
   },
   "ko": {
     "OK": "확인",
@@ -5281,7 +5282,8 @@
     "{0} steps": "{0}걸음",
     "Previous practitioner": "이전 수행자",
     "Next practitioner": "다음 수행자",
-    "Deleted {0}": "{0} 삭제됨"
+    "Deleted {0}": "{0} 삭제됨",
+    "Breath": "호흡"
   },
   "fr": {
     "OK": "OK",
@@ -7923,7 +7925,8 @@
     "{0} steps": "{0} pas",
     "Previous practitioner": "Pratiquant précédent",
     "Next practitioner": "Pratiquant suivant",
-    "Deleted {0}": "{0} supprimé"
+    "Deleted {0}": "{0} supprimé",
+    "Breath": "Souffle"
   },
   "de": {
     "OK": "OK",
@@ -10565,7 +10568,8 @@
     "{0} steps": "{0} Schritte",
     "Previous practitioner": "Vorheriger Praktizierender",
     "Next practitioner": "Nächster Praktizierender",
-    "Deleted {0}": "{0} gelöscht"
+    "Deleted {0}": "{0} gelöscht",
+    "Breath": "Atem"
   },
   "pt": {
     "OK": "OK",
@@ -13207,7 +13211,8 @@
     "{0} steps": "{0} passos",
     "Previous practitioner": "Praticante anterior",
     "Next practitioner": "Próximo praticante",
-    "Deleted {0}": "{0} removido"
+    "Deleted {0}": "{0} removido",
+    "Breath": "Respirar"
   },
   "ru": {
     "OK": "ОК",
@@ -15849,7 +15854,8 @@
     "{0} steps": "{0} шагов",
     "Previous practitioner": "Предыдущий практик",
     "Next practitioner": "Следующий практик",
-    "Deleted {0}": "Удалено: {0}"
+    "Deleted {0}": "Удалено: {0}",
+    "Breath": "Дыхание"
   },
   "ar": {
     "OK": "موافق",
@@ -18491,7 +18497,8 @@
     "{0} steps": "{0} خطوة",
     "Previous practitioner": "الممارس السابق",
     "Next practitioner": "الممارس التالي",
-    "Deleted {0}": "تم حذف {0}"
+    "Deleted {0}": "تم حذف {0}",
+    "Breath": "تنفّس"
   },
   "it": {
     "OK": "OK",
@@ -21133,7 +21140,8 @@
     "{0} steps": "{0} passi",
     "Previous practitioner": "Praticante precedente",
     "Next practitioner": "Praticante successivo",
-    "Deleted {0}": "{0} eliminato"
+    "Deleted {0}": "{0} eliminato",
+    "Breath": "Respiro"
   },
   "hi": {
     "OK": "ठीक है",
@@ -23775,7 +23783,8 @@
     "{0} steps": "{0} कदम",
     "Previous practitioner": "पिछला साधक",
     "Next practitioner": "अगला साधक",
-    "Deleted {0}": "{0} हटाया गया"
+    "Deleted {0}": "{0} हटाया गया",
+    "Breath": "श्वास"
   },
   "vi": {
     "OK": "Đồng ý",
@@ -26417,7 +26426,8 @@
     "{0} steps": "{0} bước",
     "Previous practitioner": "Người tu tập trước",
     "Next practitioner": "Người tu tập tiếp",
-    "Deleted {0}": "Đã xóa {0}"
+    "Deleted {0}": "Đã xóa {0}",
+    "Breath": "Hơi thở"
   },
   "th": {
     "OK": "ตกลง",
@@ -29059,7 +29069,8 @@
     "{0} steps": "{0} ก้าว",
     "Previous practitioner": "ผู้ปฏิบัติก่อนหน้า",
     "Next practitioner": "ผู้ปฏิบัติถัดไป",
-    "Deleted {0}": "ลบ {0} แล้ว"
+    "Deleted {0}": "ลบ {0} แล้ว",
+    "Breath": "หายใจ"
   },
   "es": {
     "OK": "Aceptar",
@@ -31701,6 +31712,7 @@
     "{0} steps": "{0} pasos",
     "Previous practitioner": "Practicante anterior",
     "Next practitioner": "Siguiente practicante",
-    "Deleted {0}": "Eliminado: {0}"
+    "Deleted {0}": "Eliminado: {0}",
+    "Breath": "Respirar"
   }
 }

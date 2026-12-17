@@ -7757,6 +7757,28 @@ async function main() {
     assert.ok(!tabsSrc.includes("language === 'zh' ? '今日修行'"), 'Retention stack title must use isZh for zh-Hant parity');
   });
 
+  await runSection('126. Theme-Aware StatusBar Contrast Guard & Balanced Home Quick-Card Protocol Label', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const appSrc = fs.readFileSync(path.join(rootDir, 'App.tsx'), 'utf8');
+    assert.ok(appSrc.includes('ThemedStatusBar'), 'App.tsx missing ThemedStatusBar');
+    assert.ok(appSrc.includes("style={isDarkMode ? 'light' : 'dark'}"), 'ThemedStatusBar must derive style from isDarkMode');
+    assert.ok(!appSrc.includes('<StatusBar style="auto" />'), 'App.tsx must not use OS-coupled StatusBar style="auto"');
+
+    const homeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/HomeScreen.tsx'), 'utf8');
+    assert.ok(homeSrc.includes("tx(language, 'Breath')"), 'HomeScreen missing localized Breath quick-card title');
+    assert.ok(homeSrc.includes("'4-0-8'") && homeSrc.includes("'4-2-3'"), 'HomeScreen quick-card subtitle should sync with lifestyle protocol');
+
+    const phrasebook = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/i18n/uiPhrasebook.json'), 'utf8'));
+    const cjkRe = /[\u4e00-\u9fff]/;
+    for (const [lang, dict] of Object.entries(phrasebook)) {
+      const val = (dict as Record<string, string>)['Breath'];
+      assert.ok(typeof val === 'string' && val.trim().length > 0, `Missing Breath in ${lang}`);
+      if (lang !== 'ja') {
+        assert.ok(!cjkRe.test(val), `Unexpected CJK character in Breath for ${lang}: ${val}`);
+      }
+    }
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
