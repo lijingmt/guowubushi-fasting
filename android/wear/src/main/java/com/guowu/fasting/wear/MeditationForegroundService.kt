@@ -286,6 +286,7 @@ class MeditationForegroundService : Service() {
       pauseStartMs = System.currentTimeMillis()
       snapshot = snapshot.copy(isPaused = true)
       cancelAlarm()
+      releaseWakeLock()
       WearHaptics.tapTick(this)
       WearAudioManager.pauseAmbient()
     }
@@ -455,7 +456,9 @@ class MeditationForegroundService : Service() {
   }
 
   private fun buildOngoingNotification(): Notification {
-    val zh = WearSyncManager.getState(this).isZh
+    val st = WearSyncManager.getState(this)
+    val zh = st.isZh
+    val hant = st.isHant
     val openIntent = PendingIntent.getActivity(
       this,
       1,
@@ -464,7 +467,7 @@ class MeditationForegroundService : Service() {
     )
     return NotificationCompat.Builder(this, CHANNEL_ID)
       .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-      .setContentTitle(if (zh) "过午 · 禅修保活中" else "Guowu · Meditation Active")
+      .setContentTitle(if (hant) "過午 · 禪修保活中" else if (zh) "过午 · 禅修保活中" else "NoonFast · Meditation Active")
       .setContentText(snapshot.mode.title(zh))
       .setOngoing(true)
       .setContentIntent(openIntent)
@@ -472,7 +475,9 @@ class MeditationForegroundService : Service() {
   }
 
   private fun postCompletionNotification(mode: WearMeditationMode, minutes: Int) {
-    val zh = WearSyncManager.getState(this).isZh
+    val st = WearSyncManager.getState(this)
+    val zh = st.isZh
+    val hant = st.isHant
     val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     val openIntent = PendingIntent.getActivity(
       this,
@@ -482,8 +487,12 @@ class MeditationForegroundService : Service() {
     )
     val notif = NotificationCompat.Builder(this, COMPLETE_CHANNEL_ID)
       .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-      .setContentTitle(if (zh) "禅修圆满 · 收功" else "Meditation Complete")
-      .setContentText(if (zh) "${mode.title(true)} ${minutes}分钟已完成，缓缓睁眼收功。" else "${mode.title(false)} ${minutes}m complete.")
+      .setContentTitle(if (hant) "禪修圓滿 · 收功" else if (zh) "禅修圆满 · 收功" else "Meditation Complete")
+      .setContentText(
+        if (hant) "${mode.title(true)} ${minutes}分鐘已完成，緩緩睜眼收功。"
+        else if (zh) "${mode.title(true)} ${minutes}分钟已完成，缓缓睁眼收功。"
+        else "${mode.title(false)} ${minutes}m complete."
+      )
       .setAutoCancel(true)
       .setContentIntent(openIntent)
       .build()

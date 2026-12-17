@@ -35,12 +35,13 @@ class GuowuWatchBridgeModule(
     private val queueLock = Any()
 
     fun pushStateToWear(context: Context, jsonString: String) {
-      context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      val appCtx = context.applicationContext
+      appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         .edit()
         .putString(KEY_LAST_STATE, jsonString)
         .apply()
 
-      if (!isPlayServicesAvailable(context)) return
+      if (!isPlayServicesAvailable(appCtx)) return
 
       try {
         val dataReq = PutDataMapRequest.create("/guowu/state").apply {
@@ -48,12 +49,12 @@ class GuowuWatchBridgeModule(
           dataMap.putLong("updatedAt", System.currentTimeMillis())
           setUrgent()
         }.asPutDataRequest()
-        Wearable.getDataClient(context).putDataItem(dataReq)
+        Wearable.getDataClient(appCtx).putDataItem(dataReq)
 
         val bytes = jsonString.toByteArray(StandardCharsets.UTF_8)
-        Wearable.getNodeClient(context).connectedNodes
+        Wearable.getNodeClient(appCtx).connectedNodes
           .addOnSuccessListener { nodes ->
-            val msgClient = Wearable.getMessageClient(context)
+            val msgClient = Wearable.getMessageClient(appCtx)
             for (node in nodes) {
               msgClient.sendMessage(node.id, "/guowu/state", bytes)
             }
@@ -64,15 +65,16 @@ class GuowuWatchBridgeModule(
     }
 
     fun dispatchInboundAction(context: Context, jsonString: String) {
+      val appCtx = context.applicationContext
       var isSyncRequest = false
       try {
         val obj = JSONObject(jsonString)
         if (obj.optString("type") == "sync_request") {
           isSyncRequest = true
-          val cached = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+          val cached = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(KEY_LAST_STATE, null)
           if (!cached.isNullOrEmpty()) {
-            pushStateToWear(context, cached)
+            pushStateToWear(appCtx, cached)
           }
         }
       } catch (_: Throwable) {
@@ -96,7 +98,7 @@ class GuowuWatchBridgeModule(
       }
 
       synchronized(queueLock) {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val raw = prefs.getString(KEY_PENDING_ACTIONS, "[]") ?: "[]"
         val arr = try {
           JSONArray(raw)

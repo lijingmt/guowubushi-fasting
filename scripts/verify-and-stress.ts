@@ -22784,6 +22784,33 @@ async function main() {
     }
   );
 
+  await runSection(
+    '437. Sprint 345 — Wear MeditationForegroundService Pause WakeLock Release/zh-Hant Copy & WatchBridge ApplicationContext Safety',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const mfsSrc = fs.readFileSync(
+        path.join(repoRoot, 'android/wear/src/main/java/com/guowu/fasting/wear/MeditationForegroundService.kt'),
+        'utf8'
+      );
+      const bridgeSrc = fs.readFileSync(
+        path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuWatchBridgeModule.kt'),
+        'utf8'
+      );
+
+      assert.ok(
+        /pauseStartMs = System\.currentTimeMillis\(\)[\s\S]{0,120}cancelAlarm\(\)\s*releaseWakeLock\(\)/.test(
+          mfsSrc
+        ) &&
+          mfsSrc.includes('過午 · 禪修保活中') &&
+          mfsSrc.includes('禪修圓滿 · 收功')
+      );
+      assert.ok(
+        bridgeSrc.includes('val appCtx = context.applicationContext') &&
+          bridgeSrc.includes('Wearable.getNodeClient(appCtx).connectedNodes')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
