@@ -542,7 +542,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = React.memo(({
               />
             </Svg>
             <View style={styles.ringCenter}>
-              <Text style={styles.countdownText}>
+              <Text style={styles.countdownText} numberOfLines={1} maxFontSizeMultiplier={1.15}>
                 {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
               </Text>
               <Text style={styles.breathText}>{phaseLabel}</Text>

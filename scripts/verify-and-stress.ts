@@ -26722,6 +26722,36 @@ async function main() {
     }
   );
 
+  // 562. 100% Live Countdown & Orb Timer Dynamic Type Resilience Invariant
+  await runSection(
+    '562. 100% Live Countdown & Orb Timer Dynamic Type Resilience Invariant',
+    async () => {
+      const breathSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/BreathworkNapModal.tsx'), 'utf8');
+      const hungerSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/HungerRescueModal.tsx'), 'utf8');
+      const stillSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/StillMind7DayModal.tsx'), 'utf8');
+      const vitalitySrc = fs.readFileSync(path.join(process.cwd(), 'src/components/VitalityTransmutationModal.tsx'), 'utf8');
+
+      assert.ok((breathSrc.match(/maxFontSizeMultiplier=\{1\.2\}/g) || []).length >= 2);
+      assert.ok(hungerSrc.includes('maxFontSizeMultiplier={1.15}'));
+      assert.ok(stillSrc.includes('maxFontSizeMultiplier={1.2}'));
+      assert.ok(vitalitySrc.includes('maxFontSizeMultiplier={1.15}'));
+
+      for (const rel of [
+        'src/components/SundialCompassCard.tsx',
+        'src/components/FastingTimerCard.tsx',
+        'src/screens/MeditationScreen.tsx',
+        'src/components/IncenseBurnTimer.tsx',
+        'src/components/BreathworkNapModal.tsx',
+        'src/components/HungerRescueModal.tsx',
+        'src/components/StillMind7DayModal.tsx',
+        'src/components/VitalityTransmutationModal.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+        assert.ok(src.includes('maxFontSizeMultiplier={'), `${rel} missing maxFontSizeMultiplier guard`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

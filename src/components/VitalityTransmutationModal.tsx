@@ -798,7 +798,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                         },
                       ]}
                     >
-                      <Text style={[styles.timerText, { color: colors.text }]}>
+                      <Text style={[styles.timerText, { color: colors.text }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>
                         {formatMMSS(snapshot.remainingSec)}
                       </Text>
                       <Text style={[styles.cueText, { color: colors.primary }]}>{breathCueLabel}</Text>

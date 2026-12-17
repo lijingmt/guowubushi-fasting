@@ -409,7 +409,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = React.memo(
 
             <View style={[styles.sitCard, { backgroundColor: colors.backgroundSecondary }]}>
               <View style={styles.sitHeaderRow}>
-                <Text style={[styles.sitTimerText, { color: colors.primary }]}>
+                <Text style={[styles.sitTimerText, { color: colors.primary }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
                   {formatTimer(secondsLeft)}
                 </Text>
                 <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(6) }}>

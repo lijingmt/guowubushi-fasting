@@ -638,7 +638,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(
                 </View>
 
                 {breathRunning && (
-                  <Text style={{ textAlign: 'center', fontSize: fs(13), fontWeight: '700', color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
+                  <Text maxFontSizeMultiplier={1.2} style={{ textAlign: 'center', fontSize: fs(13), fontWeight: '700', color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
                     {isHant
                       ? `剩餘 ${formatMmSs(Math.max(0, breathMinutes * 60 - breathElapsedSec))}`
                       : isZh
@@ -776,7 +776,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(
                     gap: vs(6),
                   }}
                 >
-                  <Text style={{ fontSize: fs(36), fontWeight: '800', color: colors.primary, fontVariant: ['tabular-nums'] }}>
+                  <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ fontSize: fs(36), fontWeight: '800', color: colors.primary, fontVariant: ['tabular-nums'] }}>
                     {formatMmSs(napRunning ? napRemainingSec : napMinutes * 60)}
                   </Text>
                   <Text style={{ fontSize: fs(12), color: colors.textSecondary, textAlign: 'center' }}>
