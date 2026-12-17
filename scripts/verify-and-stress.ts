@@ -19628,6 +19628,35 @@ async function main() {
     }
   );
 
+  await runSection(
+    '361. Sprint 269 — Conditional Mounts for All 10 Inline Modals in SettingsScreen.tsx',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const settingsSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/SettingsScreen.tsx'),
+        'utf8'
+      );
+      const flags = [
+        'showTimePicker',
+        'showLanguagePicker',
+        'showThemePicker',
+        'showWeightUnitPicker',
+        'showAffiliationModal',
+        'showTierPicker',
+        'showGoalPicker',
+        'showImportModal',
+        'showLocalHealthModal',
+        'showNicknameModal',
+      ];
+      for (const flag of flags) {
+        assert.ok(
+          settingsSrc.includes(`{${flag} && (`),
+          `SettingsScreen.tsx missing conditional mount on ${flag} modal`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

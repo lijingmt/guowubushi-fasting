@@ -1862,6 +1862,7 @@ export const SettingsScreen: React.FC = () => {
       </View>
 
       {/* 时间选择器 */}
+      {showTimePicker && (
       <Modal
         visible={showTimePicker}
         transparent
@@ -1936,8 +1937,10 @@ export const SettingsScreen: React.FC = () => {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      )}
 
       {/* 语言选择器 */}
+      {showLanguagePicker && (
       <Modal
         visible={showLanguagePicker}
         transparent
@@ -1997,8 +2000,10 @@ export const SettingsScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+      )}
 
       {/* 主题选择器 */}
+      {showThemePicker && (
       <Modal
         visible={showThemePicker}
         transparent
@@ -2080,8 +2085,10 @@ export const SettingsScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+      )}
 
       {/* Weight Unit Picker Modal */}
+      {showWeightUnitPicker && (
       <Modal
         visible={showWeightUnitPicker}
         transparent
@@ -2150,8 +2157,10 @@ export const SettingsScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+      )}
 
       {/* Practitioner Status / Monastery Affiliation Modal */}
+      {showAffiliationModal && (
       <Modal
         visible={showAffiliationModal}
         transparent
@@ -2422,8 +2431,10 @@ export const SettingsScreen: React.FC = () => {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      )}
 
       {/* Fasting Tier Picker */}
+      {showTierPicker && (
       <Modal
         visible={showTierPicker}
         transparent
@@ -2488,8 +2499,10 @@ export const SettingsScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+      )}
 
       {/* Fasting Goal Picker */}
+      {showGoalPicker && (
       <Modal
         visible={showGoalPicker}
         transparent
@@ -2551,8 +2564,10 @@ export const SettingsScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+      )}
 
       {/* Backup Import Modal */}
+      {showImportModal && (
       <Modal
         visible={showImportModal}
         transparent
@@ -2697,7 +2712,9 @@ export const SettingsScreen: React.FC = () => {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      )}
 
+      {showLocalHealthModal && (
       <Modal
         visible={showLocalHealthModal}
         transparent
@@ -2855,8 +2872,10 @@ export const SettingsScreen: React.FC = () => {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      )}
 
       {/* Nickname Editor Modal */}
+      {showNicknameModal && (
       <Modal
         visible={showNicknameModal}
         transparent
@@ -2984,6 +3003,7 @@ export const SettingsScreen: React.FC = () => {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      )}
 
       <PractitionerCardModal
         visible={showMyCardModal}
