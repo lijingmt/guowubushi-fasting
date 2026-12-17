@@ -48,6 +48,7 @@ import {
   buildBezierCurveGeometry,
   buildPractitionerCurvePayload,
   buildPracticeCurveRenderSeries,
+  computePracticeMomentum,
   resolveCurveScrubIndex,
 } from '../src/utils/practitionerCurve';
 import {
@@ -7399,6 +7400,69 @@ async function main() {
       const s = fs.readFileSync(path.join(rootDir, rel), 'utf8');
       assert.ok(s.includes('formatMeditationDurationParts'), `${rel} missing formatMeditationDurationParts`);
       assert.ok(!s.includes('${report.totalMeditationMinutes}m') && !s.includes('${weeklySummary.meditationMinutes}m'), `${rel} still hardcodes raw m suffix`);
+    }
+  });
+
+  await runSection('119. 7-Day Practice Momentum Trend Analyzer & Curve Badge', () => {
+    const mkPts = (medMins: number[], fastFlags?: boolean[]) =>
+      medMins.map((m, i) => ({
+        key: `2026-12-${String(i + 1).padStart(2, '0')}`,
+        shortLabel: `${i + 1}`,
+        fullLabel: `2026-12-${String(i + 1).padStart(2, '0')}`,
+        value: i + 1, // deliberate monotonic value to prove fasting mode uses fastingDone, not cumulative value
+        meditationMinutes: m,
+        fastingDone: fastFlags ? fastFlags[i] : m > 0,
+      }));
+
+    assert.equal(computePracticeMomentum(mkPts([10, 20, 30]), 'meditation').trend, 'none');
+    assert.equal(computePracticeMomentum(mkPts(Array(14).fill(0)), 'meditation').trend, 'none');
+    assert.equal(
+      computePracticeMomentum(mkPts([...Array(7).fill(0), ...Array(7).fill(20)]), 'meditation').trend,
+      'new'
+    );
+
+    const upRes = computePracticeMomentum(mkPts([...Array(7).fill(20), ...Array(7).fill(30)]), 'meditation');
+    assert.equal(upRes.trend, 'up');
+    assert.equal(upRes.deltaPct, 50);
+
+    const steadyRes = computePracticeMomentum(mkPts([...Array(7).fill(20), 21, 20, 20, 20, 20, 20, 20]), 'meditation');
+    assert.equal(steadyRes.trend, 'steady');
+
+    const downRes = computePracticeMomentum(mkPts([...Array(7).fill(40), ...Array(7).fill(20)]), 'meditation');
+    assert.equal(downRes.trend, 'down');
+    assert.equal(downRes.deltaPct, -50);
+
+    // Fasting drop (6 days prior -> 3 days recent -> -50% despite cumulative `value` rising)
+    const fastDown = computePracticeMomentum(
+      mkPts(Array(14).fill(0), [
+        true, true, true, true, true, true, false,
+        true, true, true, false, false, false, false,
+      ]),
+      'fasting'
+    );
+    assert.equal(fastDown.trend, 'down');
+    assert.equal(fastDown.deltaPct, -50);
+
+    const perfSample = mkPts([...Array(23).fill(15), ...Array(7).fill(25)]);
+    const t0 = performance.now();
+    let total = 0;
+    for (let i = 0; i < 5000; i++) {
+      total += computePracticeMomentum(perfSample, 'meditation').recentTotal;
+    }
+    const elapsedMs = performance.now() - t0;
+    assert.ok(total > 0 && elapsedMs < 50, `computePracticeMomentum 5k calls took ${elapsedMs.toFixed(2)}ms`);
+
+    const rootDir = path.resolve(__dirname, '..');
+    const chartSrc = fs.readFileSync(path.join(rootDir, 'src/components/PractitionerCurveChart.tsx'), 'utf8');
+    assert.ok(chartSrc.includes('computePracticeMomentum'), 'PractitionerCurveChart missing computePracticeMomentum');
+    assert.ok(chartSrc.includes('momentumPill'), 'PractitionerCurveChart missing momentumPill');
+
+    const phrasebook = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/i18n/uiPhrasebook.json'), 'utf8'));
+    for (const key of ['Rising', 'Steady']) {
+      for (const [lang, dict] of Object.entries(phrasebook)) {
+        const val = (dict as Record<string, string>)[key];
+        assert.ok(typeof val === 'string' && val.trim().length > 0, `Missing ${key} in ${lang}`);
+      }
     }
   });
 

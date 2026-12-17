@@ -408,3 +408,49 @@ export function resolveCurveScrubIndex(
   const ratio = Math.max(0, Math.min(1, (locationX - padPx) / usableW));
   return Math.round(ratio * (pointCount - 1));
 }
+
+export interface PracticeMomentum {
+  trend: 'up' | 'steady' | 'down' | 'new' | 'none';
+  recentTotal: number;
+  priorTotal: number;
+  deltaPct: number | null;
+}
+
+/**
+ * Compares the last 7 daily curve points against the prior 7 days (days -14..-8)
+ * to surface practice momentum without distortion from cumulative curves.
+ */
+export function computePracticeMomentum(
+  points: PracticeCurvePlotPoint[],
+  metric: PracticeCurveMetric
+): PracticeMomentum {
+  if (!points || points.length < 14) {
+    return { trend: 'none', recentTotal: 0, priorTotal: 0, deltaPct: null };
+  }
+  const sumWindow = (slice: PracticeCurvePlotPoint[]) =>
+    slice.reduce((acc, pt) => {
+      if (metric === 'fasting') return acc + (pt.fastingDone ? 1 : 0);
+      const mins = Number.isFinite(pt.meditationMinutes) && pt.meditationMinutes > 0 ? pt.meditationMinutes : 0;
+      return acc + mins;
+    }, 0);
+
+  const priorTotal = sumWindow(points.slice(-14, -7));
+  const recentTotal = sumWindow(points.slice(-7));
+
+  if (recentTotal === 0 && priorTotal === 0) {
+    return { trend: 'none', recentTotal: 0, priorTotal: 0, deltaPct: null };
+  }
+  if (priorTotal === 0 && recentTotal > 0) {
+    return { trend: 'new', recentTotal, priorTotal, deltaPct: null };
+  }
+  const rawPct = Math.max(-99, Math.min(999, Math.round(((recentTotal - priorTotal) / priorTotal) * 100)));
+  if (Math.abs(rawPct) <= 5) {
+    return { trend: 'steady', recentTotal, priorTotal, deltaPct: rawPct };
+  }
+  return {
+    trend: rawPct > 0 ? 'up' : 'down',
+    recentTotal,
+    priorTotal,
+    deltaPct: rawPct,
+  };
+}

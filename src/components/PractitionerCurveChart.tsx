@@ -22,6 +22,7 @@ import type { LeaderboardEntry, SharedStats } from '../types';
 import {
   buildBezierCurveGeometry,
   buildPracticeCurveRenderSeries,
+  computePracticeMomentum,
   resolveCurveScrubIndex,
   type PracticeCurveMetric,
   type PracticeCurveTimeframe,
@@ -149,6 +150,8 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
       active: isHant ? '活躍' : isZh ? '活跃' : tx(language, 'Active'),
       avgLabel: isZh ? '均' : tx(language, 'Avg'),
       rateLabel: isHant ? '達成率' : isZh ? '达成率' : tx(language, 'Rate'),
+      rising: isHant ? '升溫' : isZh ? '升温' : tx(language, 'Rising'),
+      steady: isZh ? '持平' : tx(language, 'Steady'),
       daysUnit: isZh ? '天' : tx(language, 'days'),
       monthsUnit: isHant ? '個月' : isZh ? '个月' : tx(language, 'months'),
       fastDone: isHant ? '過午守持' : isZh ? '过午已守' : tx(language, 'Fast Done'),
@@ -175,6 +178,14 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
 
   const strokeColor = metric === 'meditation' ? colors.primary : '#C68B33';
   const gradId = `practiceCurveGrad_${metric}`;
+
+  const momentum = useMemo(
+    () =>
+      series.hasRealCurve && series.hasDailyCurve && timeframe === '30d'
+        ? computePracticeMomentum(series.points, metric)
+        : null,
+    [series.hasRealCurve, series.hasDailyCurve, series.points, timeframe, metric]
+  );
 
   const consistencySummary = useMemo(() => {
     if (!series.hasRealCurve || series.totalCount <= 0) return null;
@@ -212,11 +223,53 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
         containerStyle,
       ]}
     >
-      {/* Title + Timeframe Switch */}
+      {/* Title + Momentum + Timeframe Switch */}
       <View style={styles.topRow}>
-        <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
-          📈 {labels.title}
-        </Text>
+        <View style={styles.titleRow}>
+          <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+            📈 {labels.title}
+          </Text>
+          {momentum && momentum.trend !== 'none' && (
+            <View
+              style={[
+                styles.momentumPill,
+                {
+                  backgroundColor:
+                    momentum.trend === 'up' || momentum.trend === 'new'
+                      ? '#2E7D321C'
+                      : momentum.trend === 'down'
+                      ? '#C68B331C'
+                      : colors.card,
+                  borderColor:
+                    momentum.trend === 'steady' ? colors.border : 'transparent',
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.momentumText,
+                  {
+                    color:
+                      momentum.trend === 'up' || momentum.trend === 'new'
+                        ? '#2E7D32'
+                        : momentum.trend === 'down'
+                        ? '#C68B33'
+                        : colors.textSecondary,
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {momentum.trend === 'up'
+                  ? `↗ +${momentum.deltaPct}%`
+                  : momentum.trend === 'new'
+                  ? `↗ ${labels.rising}`
+                  : momentum.trend === 'steady'
+                  ? `→ ${labels.steady}`
+                  : `↘ ${momentum.deltaPct}%`}
+              </Text>
+            </View>
+          )}
+        </View>
 
         {series.hasRealCurve && (series.hasDailyCurve || series.hasMonthlyCurve) && (
           <View style={[styles.segmented, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -553,10 +606,27 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: rs(8),
   },
+  titleRow: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rs(6),
+  },
   title: {
     fontSize: fs(14),
     fontWeight: '700',
     flexShrink: 1,
+  },
+  momentumPill: {
+    paddingHorizontal: rs(6),
+    paddingVertical: vs(2),
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  momentumText: {
+    fontSize: fs(10.5),
+    fontWeight: '700',
   },
   segmented: {
     flexDirection: 'row',
