@@ -1530,7 +1530,8 @@ export const HomeScreen: React.FC = () => {
             maxWidth: rl.contentMaxWidth,
             width: '100%',
             alignSelf: 'center',
-            paddingHorizontal: rl.horizontalPadding,
+            paddingLeft: Math.max(rl.horizontalPadding, insets.left),
+            paddingRight: Math.max(rl.horizontalPadding, insets.right),
           },
         ]}
       >

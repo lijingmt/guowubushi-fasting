@@ -2440,7 +2440,8 @@ export const MeditationScreen = () => {
           alignSelf: 'center',
           paddingTop: Math.max(insets.top + (rl.isCompactHeight ? vs(8) : vs(14)), vs(24)),
           paddingBottom: Math.max(vs(32), insets.bottom + vs(24)),
-          ...(rl.isDualColumn ? { paddingHorizontal: rl.horizontalPadding } : {}),
+          paddingLeft: Math.max(rl.isDualColumn ? rl.horizontalPadding : 0, insets.left),
+          paddingRight: Math.max(rl.isDualColumn ? rl.horizontalPadding : 0, insets.right),
         },
       ]}
     >

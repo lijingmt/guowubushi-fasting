@@ -320,7 +320,8 @@ export const CantongqiScreen: React.FC = () => {
           {
             paddingTop: insets.top + (rl.isCompactHeight ? vs(10) : vs(16)),
             paddingBottom: Math.max(vs(36), insets.bottom + vs(24)),
-            paddingHorizontal: rl.horizontalPadding,
+            paddingLeft: Math.max(rl.horizontalPadding, insets.left),
+            paddingRight: Math.max(rl.horizontalPadding, insets.right),
             maxWidth: rl.isDualColumn ? Math.min(rl.contentMaxWidth, 860) : rl.singleColumnMaxWidth,
             width: '100%',
             alignSelf: 'center',

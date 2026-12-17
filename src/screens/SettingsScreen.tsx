@@ -590,7 +590,8 @@ export const SettingsScreen: React.FC = () => {
           maxWidth: rl.isDualColumn ? Math.min(rl.contentMaxWidth, 820) : rl.singleColumnMaxWidth,
           width: '100%',
           alignSelf: 'center',
-          paddingHorizontal: rl.horizontalPadding,
+          paddingLeft: Math.max(rl.horizontalPadding, insets.left),
+          paddingRight: Math.max(rl.horizontalPadding, insets.right),
         },
       ]}
     >

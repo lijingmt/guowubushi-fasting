@@ -2455,7 +2455,8 @@ export const BedtimeListeningScreen: React.FC = () => {
       <View
         style={{
           paddingTop: Math.max(insets.top + 6, vs(14)),
-          paddingHorizontal: rl.horizontalPadding,
+          paddingLeft: Math.max(rl.horizontalPadding, insets.left),
+          paddingRight: Math.max(rl.horizontalPadding, insets.right),
           paddingBottom: vs(8),
           backgroundColor: colors.background,
           borderBottomWidth: 1,
@@ -2805,7 +2806,8 @@ export const BedtimeListeningScreen: React.FC = () => {
         windowSize={7}
         removeClippedSubviews={Platform.OS === 'android'}
         contentContainerStyle={{
-          paddingHorizontal: rl.horizontalPadding,
+          paddingLeft: Math.max(rl.horizontalPadding, insets.left),
+          paddingRight: Math.max(rl.horizontalPadding, insets.right),
           paddingBottom: vs(18),
           maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
           width: '100%',

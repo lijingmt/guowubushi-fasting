@@ -58,7 +58,8 @@ export const JourneyScreen: React.FC = () => {
           styles.segmentWrapper,
           {
             paddingTop: Math.max(insets.top + (rl.isCompactHeight ? 4 : vs(8)), rl.isCompactHeight ? 10 : vs(18)),
-            paddingHorizontal: rl.horizontalPadding,
+            paddingLeft: Math.max(rl.horizontalPadding, insets.left),
+            paddingRight: Math.max(rl.horizontalPadding, insets.right),
             backgroundColor: colors.background,
             borderBottomColor: colors.divider,
           },
