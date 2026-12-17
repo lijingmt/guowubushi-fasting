@@ -222,7 +222,12 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
                 </Text>
               </View>
             </View>
-            <Text style={[styles.headerTitle, { color: colors.text }]}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.82}
+              style={[styles.headerTitle, { color: colors.text }]}
+            >
               {isHant
                 ? '《周易參同契》原典譯注'
                 : isZh
@@ -432,7 +437,12 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
                       onStartSitForShichen(ch.linkedShichenIndices![0]);
                     }}
                   >
-                    <Text style={[styles.sitNowText, { color: colors.primary }]}>
+                    <Text
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.82}
+                      style={[styles.sitNowText, { color: colors.primary }]}
+                    >
                       {isHant
                         ? '🧘 依本卦當下直入打坐 →'
                         : isZh
@@ -486,6 +496,7 @@ const styles = StyleSheet.create({
   },
   closeBtn: {
     flexShrink: 0,
+    minWidth: 0,
     borderWidth: 1,
     borderRadius: rs(10),
     paddingHorizontal: rs(11),
@@ -592,6 +603,7 @@ const styles = StyleSheet.create({
   sitNowBtn: {
     borderWidth: 1,
     borderRadius: rs(10),
+    paddingHorizontal: rs(10),
     paddingVertical: vs(9),
     alignItems: 'center',
     marginTop: vs(2),

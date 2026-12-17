@@ -70,7 +70,12 @@ export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8) }}>
-        <Text numberOfLines={1} style={{ fontSize: fs(14.5), fontWeight: '800', color: colors.text, flex: 1, minWidth: 0 }}>
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.82}
+          style={{ fontSize: fs(14.5), fontWeight: '800', color: colors.text, flex: 1, minWidth: 0 }}
+        >
           {isHant ? '🪞 身心三才共振鏡' : isZh ? '🪞 身心三才共振镜' : tx(language, "🪞 Mind-Body Resonance Mirror")}
         </Text>
         <View
@@ -103,6 +108,7 @@ export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
             accessibilityLabel={`${p.label}: ${p.val}`}
             style={{
               flex: 1,
+              minWidth: 0,
               borderRadius: rs(10),
               backgroundColor: colors.backgroundSecondary,
               padding: rs(8),

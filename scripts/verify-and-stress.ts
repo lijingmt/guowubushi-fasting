@@ -23277,6 +23277,33 @@ async function main() {
     }
   );
 
+  await runSection(
+    '455. Sprint 363 — MindBodyResonanceCard, CantongqiBookModal & MeditationScreen Voice Mounted Guard',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const resonanceSrc = fs.readFileSync(path.join(repoRoot, 'src/components/MindBodyResonanceCard.tsx'), 'utf8');
+      const cantongqiSrc = fs.readFileSync(path.join(repoRoot, 'src/components/CantongqiBookModal.tsx'), 'utf8');
+      const medSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MeditationScreen.tsx'), 'utf8');
+
+      assert.ok(
+        resonanceSrc.includes('adjustsFontSizeToFit') &&
+          resonanceSrc.includes('minimumFontScale={0.82}') &&
+          resonanceSrc.includes('minWidth: 0') &&
+          /flex:\s*1,\s*\n\s*minWidth:\s*0/.test(resonanceSrc)
+      );
+      assert.ok(
+        cantongqiSrc.includes('adjustsFontSizeToFit') &&
+          cantongqiSrc.includes('minimumFontScale={0.82}') &&
+          /closeBtn:\s*\{[\s\S]*?minWidth:\s*0/.test(cantongqiSrc) &&
+          /sitNowBtn:\s*\{[\s\S]*?paddingHorizontal:\s*rs\(10\)/.test(cantongqiSrc)
+      );
+      assert.ok(
+        medSrc.includes('onStart: () => {\n          if (isMountedRef.current) setIsSpeakingIntro(true);\n        }') &&
+          (medSrc.match(/if \(isMountedRef\.current\) setIsSpeakingIntro\(false\);/g) || []).length >= 3
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

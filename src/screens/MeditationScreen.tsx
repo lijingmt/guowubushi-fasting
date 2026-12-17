@@ -773,16 +773,18 @@ export const MeditationScreen = () => {
         language: assetLangKey,
         clipUrl: script.clipUrl,
         volume: 0.46,
-        onStart: () => setIsSpeakingIntro(true),
+        onStart: () => {
+          if (isMountedRef.current) setIsSpeakingIntro(true);
+        },
         onDone: () => {
           activeVoiceYieldRef.current = 'none';
-          setIsSpeakingIntro(false);
+          if (isMountedRef.current) setIsSpeakingIntro(false);
           void setScripturePausedForVoice(false);
         },
       });
     } catch {
       activeVoiceYieldRef.current = 'none';
-      setIsSpeakingIntro(false);
+      if (isMountedRef.current) setIsSpeakingIntro(false);
       void setScripturePausedForVoice(false);
     }
   };
@@ -813,7 +815,7 @@ export const MeditationScreen = () => {
     const assetLangKey = resolveVoiceAssetLanguageKey(activeLang, voiceDialectRef.current);
     const releaseYield = () => {
       activeVoiceYieldRef.current = 'none';
-      setIsSpeakingIntro(false);
+      if (isMountedRef.current) setIsSpeakingIntro(false);
       if (isMiddleStage) {
         void setScriptureDuckedForVoice(false);
       } else {
@@ -837,7 +839,9 @@ export const MeditationScreen = () => {
         language: assetLangKey,
         clipUrl: cue.clipUrl,
         volume: 0.44,
-        onStart: () => setIsSpeakingIntro(true),
+        onStart: () => {
+          if (isMountedRef.current) setIsSpeakingIntro(true);
+        },
         onDone: releaseYield,
       });
     } catch {
