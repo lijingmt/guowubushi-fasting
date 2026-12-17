@@ -16843,6 +16843,49 @@ async function main() {
     );
   });
 
+  await runSection('310. Sprint 218 — Leaderboard, PractitionerCard, CurveChart & FriendDetail Proto-Safety, Podium Jump, SVG Path Guards & Regional zh-Hant', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const lbSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+    assert.ok(
+      lbSrc.includes('Object.create(null)') &&
+        lbSrc.includes('isMeInPodium') &&
+        !lbSrc.includes("primaryHex + '") &&
+        lbSrc.includes('borderColor: isFirst ? topTenAccentColor') &&
+        lbSrc.includes('Object.prototype.hasOwnProperty.call(social.friendStatsMap') &&
+        lbSrc.includes("langLower.startsWith('zh-tw')"),
+      'LeaderboardScreen.tsx missing null-proto sentRequestIds, isMeInPodium, safeHexAlpha, topTenAccentColor, or regional zh-TW'
+    );
+
+    const cardSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCardModal.tsx'), 'utf8');
+    assert.ok(
+      cardSrc.includes('Object.prototype.hasOwnProperty.call(retentionState.friendEncouragementsSent') &&
+        cardSrc.includes('Object.prototype.hasOwnProperty.call(social.friendStatsMap') &&
+        cardSrc.includes('/^\\d{4}-\\d{2}/.test(resolvedStats.practiceStartDate)') &&
+        cardSrc.includes("langLower.startsWith('zh-tw')"),
+      'PractitionerCardModal.tsx missing proto-safe lookups, practiceStartDate regex guard, or regional zh-TW'
+    );
+
+    const chartSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCurveChart.tsx'), 'utf8');
+    assert.ok(
+      chartSrc.includes('const strokeColor = metric === \'meditation\' ? primaryHex : fastingGold;') &&
+        chartSrc.includes('geometry.areaPath ?') &&
+        chartSrc.includes('geometry.linePath ?') &&
+        chartSrc.includes("langLower.startsWith('zh-tw')"),
+      'PractitionerCurveChart.tsx missing primaryHex strokeColor, empty SVG path guards, or regional zh-TW'
+    );
+
+    const fdSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FriendDetailScreen.tsx'), 'utf8');
+    assert.ok(
+      fdSrc.includes('Object.prototype.hasOwnProperty.call(friendStatsMap, friendId)') &&
+        fdSrc.includes('Object.prototype.hasOwnProperty.call(statsNotFoundMap, friendId)') &&
+        fdSrc.includes('leaderboardData?.meditation?.monthly?.find') &&
+        fdSrc.includes('/^\\d{4}-\\d{2}/.test(stats.practiceStartDate)') &&
+        fdSrc.includes("langLower.startsWith('zh-tw')"),
+      'FriendDetailScreen.tsx missing proto-safe map lookups, monthly/weekly lbEntry fallback, date regex guard, or regional zh-TW'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -90,8 +90,14 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     };
   }, []);
 
-  const isHant = language === 'zh-Hant';
-  const isZh = language === 'zh' || isHant;
+  const langLower = (language || '').toLowerCase().replace(/_/g, '-');
+  const isHant =
+    langLower === 'zh-hant' ||
+    langLower.startsWith('zh-hant-') ||
+    langLower.startsWith('zh-tw') ||
+    langLower.startsWith('zh-hk') ||
+    langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors?.primary || '') ? colors.primary : '#265947';
   const safeNonNegInt = (n: unknown): number =>
     typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
@@ -100,8 +106,13 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
   const userId = entry?.userId || '';
   const isMe = Boolean(userId && userId === social.userId);
   const today = getLocalDateString();
+  const sentToday =
+    retentionState?.friendEncouragementsSent &&
+    Object.prototype.hasOwnProperty.call(retentionState.friendEncouragementsSent, today)
+      ? retentionState.friendEncouragementsSent[today]
+      : undefined;
   const alreadyCheeredToday = Boolean(
-    userId && retentionState.friendEncouragementsSent[today]?.includes(userId)
+    userId && Array.isArray(sentToday) && sentToday.includes(userId)
   );
   const isCheered = cheered || alreadyCheeredToday;
 
@@ -161,7 +172,9 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
         monthlyCurve: localCurve.monthlyCurve,
       };
     }
-    return social.friendStatsMap[entry.userId] || null;
+    return Object.prototype.hasOwnProperty.call(social.friendStatsMap, entry.userId)
+      ? social.friendStatsMap[entry.userId] || null
+      : null;
   }, [
     visible,
     entry,
@@ -176,13 +189,19 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     practiceRecords,
   ]);
 
+  const statsNotFoundForUser = Boolean(
+    userId &&
+      Object.prototype.hasOwnProperty.call(social.statsNotFoundMap, userId) &&
+      social.statsNotFoundMap[userId]
+  );
+
   useEffect(() => {
     if (
       !visible ||
       !userId ||
       isMe ||
       resolvedStats ||
-      social.statsNotFoundMap[userId] ||
+      statsNotFoundForUser ||
       !social.isConnected
     ) {
       return;
@@ -199,7 +218,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     userId,
     isMe,
     resolvedStats,
-    social.statsNotFoundMap,
+    statsNotFoundForUser,
     social.isConnected,
     social.getFriendStats,
   ]);
@@ -208,7 +227,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     Boolean(entry) &&
     !isMe &&
     !resolvedStats &&
-    !social.statsNotFoundMap[userId] &&
+    !statsNotFoundForUser &&
     social.isConnected &&
     !remoteTimedOut;
 
@@ -297,9 +316,11 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
   const longestVal = safeNonNegInt(resolvedStats?.longestMeditationSession);
   const meritVal = safeNonNegInt(resolvedStats?.totalMerit);
   const longestCompact = longestVal > 0 ? formatMeditationDurationParts(longestVal, language).compact : `${meritVal}`;
-  const sinceText = resolvedStats?.practiceStartDate
-    ? resolvedStats.practiceStartDate.slice(0, 7)
-    : null;
+  const sinceText =
+    typeof resolvedStats?.practiceStartDate === 'string' &&
+    /^\d{4}-\d{2}/.test(resolvedStats.practiceStartDate)
+      ? resolvedStats.practiceStartDate.slice(0, 7)
+      : null;
   const liveActivityLabel =
     onlineUser?.activity === 'meditation'
       ? labels.onlineMeditating

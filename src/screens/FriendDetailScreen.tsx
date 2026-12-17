@@ -84,14 +84,32 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
     };
   }, []);
 
-  const stats = friendStatsMap[friendId] || null;
-  const isHant = language === 'zh-Hant';
-  const isZh = language === 'zh' || isHant;
+  const stats =
+    friendId && Object.prototype.hasOwnProperty.call(friendStatsMap, friendId)
+      ? friendStatsMap[friendId] || null
+      : null;
+  const statsNotFound = Boolean(
+    friendId &&
+      Object.prototype.hasOwnProperty.call(statsNotFoundMap, friendId) &&
+      statsNotFoundMap[friendId]
+  );
+  const langLower = (language || '').toLowerCase().replace(/_/g, '-');
+  const isHant =
+    langLower === 'zh-hant' ||
+    langLower.startsWith('zh-hant-') ||
+    langLower.startsWith('zh-tw') ||
+    langLower.startsWith('zh-hk') ||
+    langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
 
   const lbEntry = useMemo(
     () =>
       leaderboardData?.meditation?.yearly?.find((e) => e.userId === friendId) ||
       leaderboardData?.fasting?.yearly?.find((e) => e.userId === friendId) ||
+      leaderboardData?.meditation?.monthly?.find((e) => e.userId === friendId) ||
+      leaderboardData?.fasting?.monthly?.find((e) => e.userId === friendId) ||
+      leaderboardData?.meditation?.weekly?.find((e) => e.userId === friendId) ||
+      leaderboardData?.fasting?.weekly?.find((e) => e.userId === friendId) ||
       null,
     [leaderboardData, friendId]
   );
@@ -128,7 +146,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const isOnline = Boolean(onlineUser);
   useEffect(() => {
     setRemoteTimedOut(false);
-    if (!friendId || stats || statsNotFoundMap[friendId] || !isConnected) {
+    if (!friendId || stats || statsNotFound || !isConnected) {
       return;
     }
     const timer = setTimeout(() => {
@@ -137,16 +155,21 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
       }
     }, 3500);
     return () => clearTimeout(timer);
-  }, [friendId, stats, statsNotFoundMap, isConnected, refreshNonce]);
+  }, [friendId, stats, statsNotFound, isConnected, refreshNonce]);
 
   const isLoadingRemote =
     Boolean(friendId) &&
     !stats &&
-    !statsNotFoundMap[friendId] &&
+    !statsNotFound &&
     isConnected &&
     !remoteTimedOut;
+  const sentToday =
+    retentionState?.friendEncouragementsSent &&
+    Object.prototype.hasOwnProperty.call(retentionState.friendEncouragementsSent, today)
+      ? retentionState.friendEncouragementsSent[today]
+      : undefined;
   const alreadyEncouragedToday =
-    cheered || (retentionState.friendEncouragementsSent[today] || []).includes(friendId);
+    cheered || (Array.isArray(sentToday) && sentToday.includes(friendId));
 
   const myCompareStats = useMemo<SharedStats>(() => {
     const localCurve = buildPractitionerCurvePayload(checkInRecords, practiceRecords);
@@ -187,7 +210,10 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
       : `● ${isHant ? '正在共修' : isZh ? '正在共修' : tx(language, 'Online Now')}`;
 
   const medStageBadge = stats ? getMeditationRankBadge(stats.totalMeditationMinutes, language) : null;
-  const sinceText = stats?.practiceStartDate ? stats.practiceStartDate.slice(0, 7) : null;
+  const sinceText =
+    typeof stats?.practiceStartDate === 'string' && /^\d{4}-\d{2}/.test(stats.practiceStartDate)
+      ? stats.practiceStartDate.slice(0, 7)
+      : null;
 
   useEffect(() => {
     setCheered(false);

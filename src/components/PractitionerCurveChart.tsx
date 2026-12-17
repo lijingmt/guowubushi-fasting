@@ -60,8 +60,14 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
   containerStyle,
   onScrubChange,
 }) => {
-  const isHant = language === 'zh-Hant';
-  const isZh = language === 'zh' || isHant;
+  const langLower = (language || '').toLowerCase().replace(/_/g, '-');
+  const isHant =
+    langLower === 'zh-hant' ||
+    langLower.startsWith('zh-hant-') ||
+    langLower.startsWith('zh-tw') ||
+    langLower.startsWith('zh-hk') ||
+    langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const isDark =
     typeof colors?.background === 'string' && /^#[0-2]/i.test(colors.background.trim());
   const compareColor = isDark ? '#7BA7F7' : COMPARE_COLOR;
@@ -273,7 +279,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
     return `${safeVal} ${labels.daysUnit}`;
   };
 
-  const strokeColor = metric === 'meditation' ? colors.primary : fastingGold;
+  const strokeColor = metric === 'meditation' ? primaryHex : fastingGold;
   const rawGradId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const gradId = `practiceCurveGrad_${rawGradId}_${metric}`;
 
@@ -576,15 +582,17 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
               {/* Secondary comparison dashed curve ("vs Me") rendered behind primary */}
               {isComparing && compareGeometry ? (
                 <>
-                  <SvgPath
-                    d={compareGeometry.linePath}
-                    fill="none"
-                    stroke={compareColor}
-                    strokeWidth="1.8"
-                    strokeDasharray="4,3"
-                    strokeOpacity="0.85"
-                    strokeLinecap="round"
-                  />
+                  {compareGeometry.linePath ? (
+                    <SvgPath
+                      d={compareGeometry.linePath}
+                      fill="none"
+                      stroke={compareColor}
+                      strokeWidth="1.8"
+                      strokeDasharray="4,3"
+                      strokeOpacity="0.85"
+                      strokeLinecap="round"
+                    />
+                  ) : null}
                   {activeIdx >= 0 &&
                   compareGeometry.coords[activeIdx] &&
                   Number.isFinite(compareGeometry.coords[activeIdx].x) &&
@@ -602,15 +610,17 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
               ) : null}
 
               {/* Gradient fill & Smooth curve */}
-              <SvgPath d={geometry.areaPath} fill={`url(#${gradId})`} />
-              <SvgPath
-                d={geometry.linePath}
-                fill="none"
-                stroke={strokeColor}
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
+              {geometry.areaPath ? <SvgPath d={geometry.areaPath} fill={`url(#${gradId})`} /> : null}
+              {geometry.linePath ? (
+                <SvgPath
+                  d={geometry.linePath}
+                  fill="none"
+                  stroke={strokeColor}
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              ) : null}
 
               {/* Active dot, peak marker & subtle sparse markers */}
               {geometry.coords.map((pt, idx) => {

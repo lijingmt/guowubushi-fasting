@@ -223,7 +223,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRow, setSelectedRow] = useState<LeaderboardDisplayRow | null>(null);
   const [practitionerCardVisible, setPractitionerCardVisible] = useState(false);
-  const [sentRequestIds, setSentRequestIds] = useState<Record<string, boolean>>({});
+  const [sentRequestIds, setSentRequestIds] = useState<Record<string, boolean>>(() => Object.create(null));
   const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isMountedRef = useRef(true);
@@ -240,8 +240,14 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
     };
   }, []);
 
-  const isZh = language === 'zh' || language === 'zh-Hant';
-  const isHant = language === 'zh-Hant';
+  const langLower = (language || '').toLowerCase().replace(/_/g, '-');
+  const isHant =
+    langLower === 'zh-hant' ||
+    langLower.startsWith('zh-hant-') ||
+    langLower.startsWith('zh-tw') ||
+    langLower.startsWith('zh-hk') ||
+    langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
 
   const ui = useMemo(
     () => ({
@@ -460,7 +466,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
     (entry: LeaderboardEntry) => {
       if (sentRequestIds[entry.userId]) return;
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      setSentRequestIds((prev) => ({ ...prev, [entry.userId]: true }));
+      setSentRequestIds((prev) => Object.assign(Object.create(null), prev, { [entry.userId]: true }));
       social.sendFriendRequest(entry.userId);
       Alert.alert(t.success, t.requestSent);
     },
@@ -572,12 +578,13 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       const nextRow = filteredRows[nextIdx];
       setSelectedRow(nextRow);
       const nextUid = nextRow.entry.userId;
-      if (
-        nextUid &&
-        nextUid !== social.userId &&
-        !social.friendStatsMap[nextUid] &&
-        !social.statsNotFoundMap[nextUid]
-      ) {
+      const hasStats =
+        Object.prototype.hasOwnProperty.call(social.friendStatsMap, nextUid) &&
+        Boolean(social.friendStatsMap[nextUid]);
+      const isNotFound =
+        Object.prototype.hasOwnProperty.call(social.statsNotFoundMap, nextUid) &&
+        Boolean(social.statsNotFoundMap[nextUid]);
+      if (nextUid && nextUid !== social.userId && !hasStats && !isNotFound) {
         social.getFriendStats(nextUid);
       }
       prefetchNeighborCurves(nextIdx);
@@ -652,15 +659,26 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
     return listRows.findIndex((r) => r.entry.userId === social.userId);
   }, [listRows, social.userId]);
 
+  const isMeInPodium = useMemo(
+    () => Boolean(social.userId && podiumRows.some((r) => r.entry.userId === social.userId)),
+    [podiumRows, social.userId]
+  );
+
   const handleJumpToMe = useCallback(() => {
-    if (myListIndex < 0 || !flatListRef.current) return;
+    if (!flatListRef.current) return;
+    if (isMeInPodium) {
+      void Haptics.selectionAsync().catch(() => {});
+      flatListRef.current.scrollToOffset({ offset: 0, animated: true });
+      return;
+    }
+    if (myListIndex < 0) return;
     void Haptics.selectionAsync().catch(() => {});
     flatListRef.current.scrollToIndex({
       index: myListIndex,
       animated: true,
       viewPosition: 0.35,
     });
-  }, [myListIndex]);
+  }, [isMeInPodium, myListIndex]);
 
   const renderItem = useCallback(
     ({ item }: { item: LeaderboardDisplayRow }) => (
@@ -730,8 +748,8 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                 styles.podiumCard,
                 isFirst ? styles.podiumCardFirst : styles.podiumCardSide,
                 {
-                  backgroundColor: isMe ? primaryHex + '14' : colors.card,
-                  borderColor: isFirst ? '#D9A441' : isMe ? colors.primary : colors.border,
+                  backgroundColor: isMe ? safeHexAlpha(primaryHex, '14') : colors.card,
+                  borderColor: isFirst ? topTenAccentColor : isMe ? colors.primary : colors.border,
                 },
               ]}
             >
@@ -795,6 +813,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
     colors,
     primaryHex,
     onlineDotColor,
+    topTenAccentColor,
     ui.viewCurve,
   ]);
 
@@ -863,7 +882,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
               accessibilityRole="tab"
               accessibilityState={{ selected }}
               accessibilityLabel={label}
-              style={[styles.tab, selected && { backgroundColor: primaryHex + '20' }]}
+              style={[styles.tab, selected && { backgroundColor: safeHexAlpha(primaryHex, '20') }]}
               onPress={() => {
                 void Haptics.selectionAsync().catch(() => {});
                 setPeriod(p);
@@ -895,7 +914,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
               accessibilityLabel={label}
               style={[
                 styles.categoryTab,
-                selected && { backgroundColor: primaryHex + '20' },
+                selected && { backgroundColor: safeHexAlpha(primaryHex, '20') },
               ]}
               onPress={() => {
                 void Haptics.selectionAsync().catch(() => {});
@@ -930,7 +949,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                 style={[
                   styles.scopePill,
                   {
-                    backgroundColor: selected ? primaryHex + '1F' : colors.backgroundSecondary,
+                    backgroundColor: selected ? safeHexAlpha(primaryHex, '1F') : colors.backgroundSecondary,
                     borderColor: selected ? colors.primary : colors.border,
                   },
                 ]}
@@ -959,7 +978,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         accessibilityRole="button"
         accessibilityLabel={`${myProfileDisplay.displayName}${myDisplayRow?.disambiguator ? ` ${myDisplayRow.disambiguator}` : ''}, ${ui.viewCurve}`}
         onPress={() => handleOpenPractitionerCard(myDisplayRow || myFallbackRow)}
-        style={[styles.myRankCard, { backgroundColor: colors.card, borderColor: primaryHex + '55' }]}
+        style={[styles.myRankCard, { backgroundColor: colors.card, borderColor: safeHexAlpha(primaryHex, '55') }]}
       >
         <View style={styles.myProfileRow}>
           <View style={[styles.myAvatarCircle, { backgroundColor: myProfileDisplay.visual.bgColor }]}>
@@ -999,10 +1018,10 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                 {
                   backgroundColor: myProfileDisplay.hasCustomNickname
                     ? colors.backgroundSecondary
-                    : primaryHex + '1A',
+                    : safeHexAlpha(primaryHex, '1A'),
                   borderColor: myProfileDisplay.hasCustomNickname
                     ? colors.border
-                    : primaryHex + '55',
+                    : safeHexAlpha(primaryHex, '55'),
                 },
               ]}
               onPress={openNicknameModal}
@@ -1021,7 +1040,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
               </Text>
             </TouchableOpacity>
 
-            {myListIndex >= 0 && (podiumRows.length === 3 || myListIndex >= 3) && (
+            {(isMeInPodium || (myListIndex >= 0 && (podiumRows.length === 3 || myListIndex >= 3))) && (
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={ui.jumpToMe}
@@ -1150,7 +1169,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                   }}
                   style={[
                     styles.emptyActionBtn,
-                    { backgroundColor: primaryHex + '1A', borderColor: primaryHex + '55' },
+                    { backgroundColor: safeHexAlpha(primaryHex, '1A'), borderColor: safeHexAlpha(primaryHex, '55') },
                   ]}
                 >
                   <Text style={[styles.emptyActionText, { color: colors.primary }]}>
