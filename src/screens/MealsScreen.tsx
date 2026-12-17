@@ -606,6 +606,8 @@ export const MealsScreen: React.FC = () => {
             {isZh ? `🍲 当季破断食复食推荐 · ${seasonalRefeedRecipe.titleZh}` : `🍲 ${tx(language, seasonalRefeedRecipe.titleEn)}`}
           </Text>
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={isZh ? '一键记此餐' : tx(language, "+ Quick Log")}
             onPress={() => {
               Haptics.selectionAsync();
               void addMeal({
@@ -641,12 +643,16 @@ export const MealsScreen: React.FC = () => {
             <Text style={{ fontSize: 13, fontWeight: '800', color: colors.text, flex: 1 }}>
               {isZh ? `🔍 中餐 / 素斋 / 轻食快搜库 (${REFEED_FOOD_LIBRARY.length} 项)` : tx(language, "🔍 Clean Refeed Food Search")}
             </Text>
-            <View style={{ flexDirection: 'row', gap: 4 }}>
+            <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 4 }}>
               {([0.5, 1, 1.5] as const).map((mult) => {
                 const active = portionMultiplier === mult;
+                const portionLabel = isZh ? `${mult}份` : `${mult}×`;
                 return (
                   <TouchableOpacity
                     key={mult}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={portionLabel}
                     onPress={() => {
                       Haptics.selectionAsync();
                       setPortionMultiplier(mult);
@@ -660,8 +666,8 @@ export const MealsScreen: React.FC = () => {
                       backgroundColor: active ? colors.primary + '18' : colors.backgroundSecondary,
                     }}
                   >
-                    <Text style={{ fontSize: 10.5, fontWeight: '800', color: active ? colors.primary : colors.textSecondary }}>
-                      {`${mult}份`}
+                    <Text style={{ fontSize: 10.5, fontWeight: '800', fontVariant: ['tabular-nums'], color: active ? colors.primary : colors.textSecondary }}>
+                      {portionLabel}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -707,7 +713,7 @@ export const MealsScreen: React.FC = () => {
               </TouchableOpacity>
             )}
           </View>
-          <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+          <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
             {([
               { id: 'all' as const, zh: '全部', en: 'All' },
               { id: 'chinese_home' as const, zh: '家常中餐', en: 'Chinese' },
@@ -716,10 +722,17 @@ export const MealsScreen: React.FC = () => {
               { id: 'broth_drink' as const, zh: '暖汤温饮', en: 'Broth' },
             ]).map((cat) => {
               const active = refeedCategory === cat.id;
+              const catLabel = isZh ? cat.zh : tx(language, cat.en);
               return (
                 <TouchableOpacity
                   key={cat.id}
-                  onPress={() => setRefeedCategory(cat.id)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={catLabel}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setRefeedCategory(cat.id);
+                  }}
                   style={{
                     paddingHorizontal: 9,
                     paddingVertical: 4,
@@ -730,7 +743,7 @@ export const MealsScreen: React.FC = () => {
                   }}
                 >
                   <Text style={{ fontSize: 11, fontWeight: '700', color: active ? '#FFF' : colors.textSecondary }}>
-                    {isZh ? cat.zh : tx(language, cat.en)}
+                    {catLabel}
                   </Text>
                 </TouchableOpacity>
               );
@@ -742,6 +755,8 @@ export const MealsScreen: React.FC = () => {
               return (
                 <TouchableOpacity
                   key={food.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={isZh ? food.nameZh : tx(language, food.nameEn)}
                   onPress={() => {
                     Haptics.selectionAsync();
                     setMealName((isZh ? food.nameZh : tx(language, food.nameEn)) + (isZh ? scaled.labelSuffixZh : tx(language, scaled.labelSuffixEn)));
@@ -1413,7 +1428,13 @@ export const MealsScreen: React.FC = () => {
               </Text>
               <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
                 <TouchableOpacity
-                  onPress={() => void runBarcodeOrLabelScan('camera')}
+                  accessibilityRole="button"
+                  accessibilityState={{ busy: scanningBarcode, disabled: scanningBarcode }}
+                  accessibilityLabel={isZh ? '拍照扫码/识表' : tx(language, "📸 Camera Scan")}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    void runBarcodeOrLabelScan('camera');
+                  }}
                   disabled={scanningBarcode}
                   style={{ flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center' }}
                 >
@@ -1422,7 +1443,13 @@ export const MealsScreen: React.FC = () => {
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  onPress={() => void runBarcodeOrLabelScan('library')}
+                  accessibilityRole="button"
+                  accessibilityState={{ busy: scanningBarcode, disabled: scanningBarcode }}
+                  accessibilityLabel={isZh ? '从相册识别' : tx(language, "🖼️ From Album")}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    void runBarcodeOrLabelScan('library');
+                  }}
                   disabled={scanningBarcode}
                   style={{ flex: 1, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.backgroundSecondary, alignItems: 'center' }}
                 >
@@ -1443,7 +1470,13 @@ export const MealsScreen: React.FC = () => {
                   style={[styles.input, { flex: 1, marginBottom: 0, padding: 10, fontSize: 14, color: colors.text, borderColor: colors.border }]}
                 />
                 <TouchableOpacity
-                  onPress={() => void handleManualBarcodeLookup()}
+                  accessibilityRole="button"
+                  accessibilityState={{ busy: scanningBarcode, disabled: scanningBarcode }}
+                  accessibilityLabel={isZh ? '查询' : tx(language, "Lookup")}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    void handleManualBarcodeLookup();
+                  }}
                   disabled={scanningBarcode}
                   style={{ paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.primary + '1A', justifyContent: 'center' }}
                 >
@@ -1495,14 +1528,22 @@ export const MealsScreen: React.FC = () => {
 
               <View style={styles.modalButtons}>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={t.cancel}
                   style={[styles.modalButton, styles.modalButtonCancel, { backgroundColor: colors.divider }]}
-                  onPress={() => setShowBarcodeModal(false)}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setShowBarcodeModal(false);
+                  }}
                 >
                   <Text style={[styles.modalButtonText, { color: colors.text }]}>{t.cancel}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={t.save}
                   style={[styles.modalButton, styles.modalButtonConfirm, { backgroundColor: colors.primary }]}
                   onPress={async () => {
+                    Haptics.selectionAsync();
                     const name = scanDraftName.trim();
                     const kcal = parseInt(scanDraftKcal, 10) || 0;
                     const protein = parseInt(scanDraftProtein, 10) || 0;
@@ -1584,6 +1625,7 @@ const styles = StyleSheet.create({
   calorieAmount: {
     fontSize: 36,
     fontWeight: 'bold',
+    fontVariant: ['tabular-nums'],
     color: '#265947',
   },
   calorieOver: {
@@ -1595,6 +1637,7 @@ const styles = StyleSheet.create({
   },
   calorieGoal: {
     fontSize: 24,
+    fontVariant: ['tabular-nums'],
     color: '#999',
   },
   remainingLabel: {
@@ -1623,6 +1666,7 @@ const styles = StyleSheet.create({
   mealCalories: {
     fontSize: 16,
     fontWeight: 'bold',
+    fontVariant: ['tabular-nums'],
     color: '#FF9800',
   },
   mealDetails: {
@@ -1632,6 +1676,7 @@ const styles = StyleSheet.create({
   },
   mealTime: {
     fontSize: 14,
+    fontVariant: ['tabular-nums'],
     color: '#999',
   },
   mealNotes: {

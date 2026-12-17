@@ -8197,6 +8197,30 @@ async function main() {
     assert.ok(retSrc.includes("fontVariant: ['tabular-nums']"), 'RetentionScreen heroStatValue missing tabular-nums');
   });
 
+  await runSection('141. StatsScreen & MealsScreen CJK Leak Fixes, Modal Safe-Area & VoiceOver A11y Parity', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const statsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/StatsScreen.tsx'), 'utf8');
+    assert.ok(!statsSrc.includes('(留空清除)'), 'StatsScreen must not leak CJK placeholder into non-Chinese target weight input');
+    assert.ok(statsSrc.includes("isZh ? '例如 60.0（留空清除）'"), 'StatsScreen missing localized target weight placeholder');
+    const statsInsetsCount = (statsSrc.match(/marginBottom:\s*Math\.max\(0,\s*insets\.bottom\)/g) || []).length;
+    assert.ok(statsInsetsCount >= 2, `Expected >= 2 modal safe-area bottom margins in StatsScreen, got ${statsInsetsCount}`);
+    const statsTabCount = (statsSrc.match(/fontVariant:\s*\['tabular-nums'\]/g) || []).length;
+    assert.ok(statsTabCount >= 4, `Expected >= 4 tabular-nums styles in StatsScreen, got ${statsTabCount}`);
+    assert.ok((statsSrc.match(/accessibilityRole="button"/g) || []).length >= 5, 'StatsScreen missing button VoiceOver roles on modals/CTA');
+
+    const mealsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MealsScreen.tsx'), 'utf8');
+    assert.ok(!mealsSrc.includes('{`${mult}份`}'), 'MealsScreen must not leak CJK portion suffix to non-Chinese users');
+    assert.ok(mealsSrc.includes('isZh ? `${mult}份` : `${mult}×`'), 'MealsScreen missing localized portion multiplier label');
+    assert.ok(
+      mealsSrc.includes('accessibilityRole="tablist"') &&
+      mealsSrc.includes('accessibilityRole="tab"') &&
+      mealsSrc.includes('accessibilityState={{ busy: scanningBarcode, disabled: scanningBarcode }}'),
+      'MealsScreen missing tablist/tab or busy barcode VoiceOver state'
+    );
+    const mealsTabCount = (mealsSrc.match(/fontVariant:\s*\['tabular-nums'\]/g) || []).length;
+    assert.ok(mealsTabCount >= 4, `Expected >= 4 tabular-nums styles in MealsScreen, got ${mealsTabCount}`);
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

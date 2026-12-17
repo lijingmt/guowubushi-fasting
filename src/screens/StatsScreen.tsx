@@ -1302,8 +1302,15 @@ export const StatsScreen: React.FC = () => {
 
           {/* Share Achievement Button */}
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={
+              (language === 'zh' || language === 'zh-Hant') ? '分享我的成就' : language === 'es' ? 'Compartir logros' : tx(language, "📤 Share My Achievements")
+            }
             style={[styles.shareAchievementButton, { backgroundColor: colors.primary }]}
-            onPress={() => setShowShareModal(true)}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setShowShareModal(true);
+            }}
           >
             <Text style={styles.shareAchievementButtonText}>
               {(language === 'zh' || language === 'zh-Hant') ? '📤 分享我的成就' : language === 'es' ? '📤 Compartir logros' : tx(language, "📤 Share My Achievements")}
@@ -1366,7 +1373,7 @@ export const StatsScreen: React.FC = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 22 }}
         >
-          <Card style={{ width: '100%', maxWidth: 360, padding: 18 }}>
+          <Card style={{ width: '100%', maxWidth: 360, padding: 18, marginBottom: Math.max(0, insets.bottom) }}>
             <Text style={[styles.chartTitle, { color: colors.text }]}>
               {isZh ? `设定目标体重 (${useLb ? 'lb' : 'kg'})` : isEs ? `Peso Objetivo (${useLb ? 'lb' : 'kg'})` : txf(language, "Set Target Weight ({0})", useLb ? 'lb' : 'kg')}
             </Text>
@@ -1375,7 +1382,7 @@ export const StatsScreen: React.FC = () => {
               onChangeText={setTargetWeightInput}
               keyboardType="decimal-pad"
               returnKeyType="done"
-              placeholder={useLb ? 'e.g. 135.0 (empty to clear)' : 'e.g. 60.0 (留空清除)'}
+              placeholder={isZh ? '例如 60.0（留空清除）' : useLb ? 'e.g. 135.0' : 'e.g. 60.0'}
               placeholderTextColor={colors.textLight}
               style={{
                 borderWidth: 1,
@@ -1391,14 +1398,24 @@ export const StatsScreen: React.FC = () => {
             />
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '取消' : tx(language, "Cancel")}
                 style={{ flex: 1, paddingVertical: 11, borderRadius: 10, backgroundColor: colors.divider, alignItems: 'center' }}
-                onPress={() => setShowTargetModal(false)}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setShowTargetModal(false);
+                }}
               >
                 <Text style={{ fontWeight: '700', color: colors.text }}>{isZh ? '取消' : tx(language, "Cancel")}</Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '保存' : tx(language, "Save")}
                 style={{ flex: 1, paddingVertical: 11, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center' }}
-                onPress={handleSaveTargetWeight}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  void handleSaveTargetWeight();
+                }}
               >
                 <Text style={{ fontWeight: '700', color: '#FFFFFF' }}>{isZh ? '保存' : tx(language, "Save")}</Text>
               </TouchableOpacity>
@@ -1456,7 +1473,7 @@ export const StatsScreen: React.FC = () => {
         onRequestClose={() => setShowReportModal(false)}
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.58)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
-          <View style={{ width: '100%', maxWidth: 360 }}>
+          <View style={{ width: '100%', maxWidth: 360, marginBottom: Math.max(0, insets.bottom) }}>
             <View
               ref={reportCardRef}
               collapsable={false}
@@ -1508,7 +1525,7 @@ export const StatsScreen: React.FC = () => {
                       padding: 12,
                     }}
                   >
-                    <Text style={{ fontSize: 19, fontWeight: '800', color: colors.primary }}>{m.val}</Text>
+                    <Text style={{ fontSize: 19, fontWeight: '800', color: colors.primary, fontVariant: ['tabular-nums'] }}>{m.val}</Text>
                     <Text style={{ fontSize: 11, color: colors.textSecondary, marginTop: 2 }}>{m.lbl}</Text>
                   </View>
                 ))}
@@ -1520,12 +1537,23 @@ export const StatsScreen: React.FC = () => {
 
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '关闭' : isEs ? 'Cerrar' : tx(language, "Close")}
                 style={{ flex: 1, paddingVertical: 12, borderRadius: 12, backgroundColor: colors.card, alignItems: 'center' }}
-                onPress={() => setShowReportModal(false)}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setShowReportModal(false);
+                }}
               >
                 <Text style={{ fontWeight: '700', color: colors.text }}>{isZh ? '关闭' : isEs ? 'Cerrar' : tx(language, "Close")}</Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={
+                  isProUnlocked
+                    ? isZh ? '分享战报' : isEs ? 'Compartir' : tx(language, "📤 Share Card")
+                    : isZh ? '分享 (Pro 🔒)' : tx(language, "📤 Share (Pro 🔒)")
+                }
                 style={{ flex: 1.4, paddingVertical: 12, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center' }}
                 onPress={async () => {
                   Haptics.selectionAsync();
@@ -1664,6 +1692,7 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 28,
     fontWeight: 'bold',
+    fontVariant: ['tabular-nums'],
     color: '#265947',
   },
   statIcon: {
@@ -1703,6 +1732,7 @@ const styles = StyleSheet.create({
   weightValue: {
     fontSize: 18,
     fontWeight: 'bold',
+    fontVariant: ['tabular-nums'],
     color: '#333',
   },
   weightNote: {
@@ -1727,6 +1757,7 @@ const styles = StyleSheet.create({
   achievementCount: {
     fontSize: 36,
     fontWeight: 'bold',
+    fontVariant: ['tabular-nums'],
     color: '#265947',
   },
   achievementLabel: {
