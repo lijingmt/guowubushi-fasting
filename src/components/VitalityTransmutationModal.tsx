@@ -25,6 +25,7 @@ import {
 import {
   getVitalityPhaseAt,
   isVitalityResetAllowed,
+  toZhHantVitalityText,
   VITALITY_INTENTIONS,
   VITALITY_STAGES,
   type VitalityIntentionId,
@@ -84,6 +85,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isChineseLanguage(language) || isHant;
   const isEs = langLower === 'es' || langLower.startsWith('es-');
+  const zhVitality = (s: string) => (isHant ? toZhHantVitalityText(s) : s);
   const profile: VitalityProfile = settings.vitalityProfile || 'classic_male';
   const today = getLocalDateString();
   const isCyclePaused = Boolean(
@@ -773,7 +775,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                               { color: current ? colors.primary : colors.textSecondary },
                             ]}
                           >
-                            {isZh ? st.titleZh.split(' · ')[0] : isEs ? st.titleEs : tx(language, st.titleEn)}
+                            {isZh ? zhVitality(st.titleZh.split(' · ')[0]) : isEs ? st.titleEs : tx(language, st.titleEn)}
                           </Text>
                         </View>
                       );
@@ -798,7 +800,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     </Animated.View>
                     <Text style={[styles.stageDesc, { color: colors.textSecondary }]}>
                       {isZh
-                        ? snapshot.stage.subtitleZh
+                        ? zhVitality(snapshot.stage.subtitleZh)
                         : isEs
                         ? snapshot.stage.subtitleEs
                         : tx(language, snapshot.stage.subtitleEn)}
@@ -871,7 +873,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                 <View style={styles.intentionGrid}>
                   {VITALITY_INTENTIONS.map((item) => {
                     const active = selectedIntention === item.id;
-                    const itemTitle = isZh ? item.titleZh : isEs ? item.titleEs : tx(language, item.titleEn);
+                    const itemTitle = isZh ? zhVitality(item.titleZh) : isEs ? item.titleEs : tx(language, item.titleEn);
                     return (
                       <TouchableOpacity
                         key={item.id}

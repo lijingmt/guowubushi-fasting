@@ -254,3 +254,71 @@ export function computeVitalityStats(
     currentStreak,
   };
 }
+
+const VITALITY_HANT_CHAR_MAP: Record<string, string> = {
+  与: '與',
+  专: '專',
+  业: '業',
+  习: '習',
+  于: '於',
+  从: '從',
+  体: '體',
+  养: '養',
+  净: '淨',
+  准: '準',
+  创: '創',
+  办: '辦',
+  动: '動',
+  启: '啟',
+  备: '備',
+  学: '學',
+  宁: '寧',
+  尔: '爾',
+  开: '開',
+  强: '強',
+  归: '歸',
+  敛: '斂',
+  时: '時',
+  暂: '暫',
+  杂: '雜',
+  气: '氣',
+  浊: '濁',
+  温: '溫',
+  炼: '煉',
+  热: '熱',
+  稳: '穩',
+  笃: '篤',
+  紧: '緊',
+  练: '練',
+  经: '經',
+  绷: '繃',
+  缓: '緩',
+  虑: '慮',
+  观: '觀',
+  觉: '覺',
+  让: '讓',
+  训: '訓',
+  请: '請',
+  读: '讀',
+  调: '調',
+  转: '轉',
+  轻: '輕',
+  进: '進',
+  适: '適',
+  郁: '鬱',
+  键: '鍵',
+  长: '長',
+  间: '間',
+  随: '隨',
+  静: '靜',
+};
+
+const VITALITY_HANT_REGEX = new RegExp(`[${Object.keys(VITALITY_HANT_CHAR_MAP).join('')}]`, 'g');
+
+/**
+ * Converts vitality reset Chinese copy to Traditional Chinese while preserving 荷爾蒙.
+ */
+export function toZhHantVitalityText(text: string): string {
+  if (!text) return '';
+  return text.replace(VITALITY_HANT_REGEX, (ch) => VITALITY_HANT_CHAR_MAP[ch] ?? ch);
+}

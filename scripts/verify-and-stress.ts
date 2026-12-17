@@ -24211,6 +24211,44 @@ async function main() {
     }
   );
 
+  // 480. VitalityReset & VitalityTransmutationModal zh-Hant parity
+  await runSection(
+    '480. VitalityReset & VitalityTransmutationModal zh-Hant parity (Traditional conversion + 荷爾蒙 guard)',
+    async () => {
+      const {
+        VITALITY_STAGES,
+        VITALITY_INTENTIONS,
+        FEMALE_VITALITY_STAGES,
+        toZhHantVitalityText,
+      } = require('../src/utils/vitalityReset');
+      const modalSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/components/VitalityTransmutationModal.tsx'),
+        'utf8'
+      );
+
+      const allHant = [
+        ...VITALITY_STAGES.flatMap((s: any) => [s.titleZh, s.subtitleZh]),
+        ...VITALITY_INTENTIONS.map((i: any) => i.titleZh),
+        ...FEMALE_VITALITY_STAGES.flatMap((s: any) => [s.titleZh, s.subtitleZh]),
+      ]
+        .map((s) => toZhHantVitalityText(s))
+        .join(' ');
+
+      assert.ok(allHant.includes('荷爾蒙') && !allHant.includes('荷爾濛') && !allHant.includes('荷爾矇'));
+      assert.ok(allHant.includes('舒肝解鬱') && allHant.includes('清寧歸元') && allHant.includes('歸於正事'));
+      assert.ok(
+        !/[与专业习于从体养净准创劳动启备学宁尔开强归敛时暂杂气浊温炼热稳笃紧练经绷缓虑观觉让训请读调转轻进适郁键长间随静]/.test(
+          allHant
+        ),
+        'Simplified leak found in VitalityReset zh-Hant output'
+      );
+      assert.ok(modalSrc.includes('const zhVitality = (s: string) => (isHant ? toZhHantVitalityText(s) : s);'));
+      assert.ok(modalSrc.includes("zhVitality(st.titleZh.split(' · ')[0])"));
+      assert.ok(modalSrc.includes('zhVitality(snapshot.stage.subtitleZh)'));
+      assert.ok(modalSrc.includes('zhVitality(item.titleZh)'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
