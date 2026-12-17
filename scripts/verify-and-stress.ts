@@ -10923,7 +10923,8 @@ async function main() {
 
     const seasonalSrc = fs.readFileSync(path.join(repoRoot, 'src/components/SeasonalNutritionCard.tsx'), 'utf8');
     assert.ok(
-      seasonalSrc.includes('todayKey = getLocalDateString()') &&
+      (seasonalSrc.includes('todayKey = getLocalDateString()') ||
+        seasonalSrc.includes('const [todayKey, setTodayKey] = useState(() => getLocalDateString())')) &&
       seasonalSrc.includes('targetFastHours') &&
       seasonalSrc.includes('fastingHours={targetFastHours}') &&
       seasonalSrc.includes('🍵 開啟 3 步溫潤開食儀式 →'),
@@ -18608,6 +18609,92 @@ async function main() {
           shichenSrc.includes('AsyncStorage.getAllKeys()') &&
           shichenSrc.includes('AsyncStorage.multiRemove(stale)'),
         'ShichenNavigatorCard missing null-prototype statuses, hydrated status validation, or 14-day AsyncStorage pruning'
+      );
+    }
+  );
+
+  await runSection(
+    '346. Sprint 254 — MeditationAnalyticsCard Scroll-Lock Scrubbing, 15-Lang Solar-Term Localization, RhythmCoach Live Rollover & NicknameEditField Safety',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const analyticsSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/MeditationAnalyticsCard.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        analyticsSrc.includes('onScrubChange?: (scrubbing: boolean) => void;') &&
+          analyticsSrc.includes('onScrubChangeRef.current?.(true);') &&
+          analyticsSrc.includes('onPanResponderRelease:') &&
+          analyticsSrc.includes('onPanResponderTerminate:') &&
+          (analyticsSrc.match(/onScrubChangeRef\.current\?\.\(false\);/g) || []).length >= 4,
+        'MeditationAnalyticsCard missing onScrubChange scroll-lock release/terminate/unmount lifecycle'
+      );
+
+      const statsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/StatsScreen.tsx'), 'utf8');
+      assert.ok(
+        /<MeditationAnalyticsCard[\s\S]{0,800}onScrubChange=\{setIsScrubbingCurve\}/.test(statsSrc),
+        'StatsScreen missing onScrubChange={setIsScrubbingCurve} on MeditationAnalyticsCard'
+      );
+
+      const medSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MeditationScreen.tsx'), 'utf8');
+      assert.ok(
+        medSrc.includes('scrollEnabled={!isScrubbingAnalytics}') &&
+          /<MeditationAnalyticsCard[\s\S]{0,800}onScrubChange=\{setIsScrubbingAnalytics\}/.test(medSrc),
+        'MeditationScreen missing isScrubbingAnalytics ScrollView lock or onScrubChange prop'
+      );
+
+      const seasonalSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/SeasonalNutritionCard.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        seasonalSrc.includes('const [todayKey, setTodayKey] = useState(() => getLocalDateString());') &&
+          seasonalSrc.includes('tx(language, guide.solarTerm.nameEn)'),
+        'SeasonalNutritionCard missing bound todayKey state or localized solarTerm.nameEn'
+      );
+
+      const coachUtilSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/rhythmCoach.ts'), 'utf8');
+      assert.ok(
+        coachUtilSrc.includes('tx(language, solarTerm.nameEn)') &&
+          coachUtilSrc.includes('tx(language, solarTerm.tipEn)'),
+        'rhythmCoach.ts missing localized solarTerm.nameEn or solarTerm.tipEn'
+      );
+
+      const koCoach = buildDailyCoachInsight({
+        stats: { completedDays: 3, currentStreak: 3 },
+        wellnessRecords: [],
+        cravingEvents: [],
+        settings: { fastingTier: 'beginner' },
+        vitalityTodayCount: 1,
+        now: new Date(2026, 0, 10, 11, 0),
+        language: 'ko',
+      });
+      assert.ok(
+        koCoach.badge.includes('소한') &&
+          !koCoach.badge.includes('Minor Cold') &&
+          !koCoach.body.includes('Stay warm inside'),
+        `Expected localized Korean solar term & tip in RhythmCoach, got: ${koCoach.badge} / ${koCoach.body}`
+      );
+
+      const coachCardSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/RhythmCoachCard.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        coachCardSrc.includes('useForegroundInterval') &&
+          coachCardSrc.includes('timeBucket') &&
+          coachCardSrc.includes('now: new Date()'),
+        'RhythmCoachCard missing live timeBucket foreground rollover'
+      );
+
+      const nickSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/NicknameEditField.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        nickSrc.includes('Promise.resolve(updateNickname(name)).catch(() => {});'),
+        'NicknameEditField missing rejection-safe updateNickname call'
       );
     }
   );

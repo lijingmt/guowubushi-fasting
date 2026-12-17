@@ -287,7 +287,7 @@ export function buildDailyCoachInsight({
       ? `節律教練 · ${solarTerm.nameZh}`
       : isZh
       ? `节律教练 · ${solarTerm.nameZh}`
-      : txf(language, 'Rhythm Coach · {0}', solarTerm.nameEn),
+      : txf(language, 'Rhythm Coach · {0}', tx(language, solarTerm.nameEn)),
     title: morningWindow
       ? isHant
         ? `早午營養蓄能 · ${FASTING_TIERS[curTier].windowZh}`
@@ -312,7 +312,7 @@ export function buildDailyCoachInsight({
         ? `${solarTerm.tipZh} 进食窗优先保证优质蛋白与膳食纤维，下午更不易馋饿。`
         : '睡前保持 3 小时以上清腹有助于提升深度睡眠质量；微饿时先饮 250ml 温水观察 10 分钟。'
       : morningWindow
-      ? txf(language, '{0} Prioritize clean protein and fiber now for effortless fasting later.', solarTerm.tipEn)
+      ? txf(language, '{0} Prioritize clean protein and fiber now for effortless fasting later.', tx(language, solarTerm.tipEn))
       : tx(language, 'Leaving 3+ hours between your last meal and sleep deepens recovery; sip warm water first if tempted.'),
     actionLabel: morningWindow
       ? isHant ? '啟動單次斷食計時' : isZh ? '启动单次断食计时' : tx(language, 'Start Fasting Timer')

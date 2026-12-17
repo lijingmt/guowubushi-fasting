@@ -43,6 +43,7 @@ interface MeditationAnalyticsCardProps {
   colors: any;
   practitionerBadge?: string | null;
   onOpenShare: () => void;
+  onScrubChange?: (scrubbing: boolean) => void;
   containerStyle?: StyleProp<ViewStyle>;
 }
 
@@ -63,6 +64,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
   colors,
   practitionerBadge = null,
   onOpenShare,
+  onScrubChange,
   containerStyle,
 }) => {
   const [windowDays, setWindowDays] = useState<7 | 14>(14);
@@ -81,6 +83,12 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
   const chartWidthRef = useRef<number>(CHART_WIDTH);
   const pointCountRef = useRef<number>(0);
   const lastScrubIdxRef = useRef<number>(-1);
+  const onScrubChangeRef = useRef(onScrubChange);
+  onScrubChangeRef.current = onScrubChange;
+
+  useEffect(() => () => {
+    onScrubChangeRef.current?.(false);
+  }, []);
 
   const analytics = useMemo(
     () =>
@@ -102,6 +110,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
   useEffect(() => {
     lastScrubIdxRef.current = -1;
     setSelectedDayIdx(null);
+    onScrubChangeRef.current?.(false);
   }, [windowDays, frequencySeries.length, todayKey]);
 
   const panResponder = useRef(
@@ -111,6 +120,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
         pointCountRef.current > 1 && Math.abs(gs.dx) > Math.abs(gs.dy) && Math.abs(gs.dx) > 4,
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (evt) => {
+        onScrubChangeRef.current?.(true);
         const nextIdx = resolveCurveScrubIndex(
           evt.nativeEvent.locationX,
           chartWidthRef.current,
@@ -131,6 +141,12 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
         lastScrubIdxRef.current = nextIdx;
         Haptics.selectionAsync().catch(() => {});
         setSelectedDayIdx(nextIdx);
+      },
+      onPanResponderRelease: () => {
+        onScrubChangeRef.current?.(false);
+      },
+      onPanResponderTerminate: () => {
+        onScrubChangeRef.current?.(false);
       },
     })
   ).current;

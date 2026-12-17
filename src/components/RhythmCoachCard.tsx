@@ -1,8 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { buildDailyCoachInsight, type CoachActionType } from '../utils/rhythmCoach';
+import { getLocalDateString } from '../utils/date';
+import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { fs, rs, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 
@@ -14,6 +16,15 @@ export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = ({ onAction }) =>
   const { colors, language, stats, wellnessRecords, cravingEvents, settings, vitalityStats, healthMetrics } = useApp();
 
   const safePrimary = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#265947';
+  const [timeBucket, setTimeBucket] = useState(() => {
+    const d = new Date();
+    return `${getLocalDateString(d)}_${d.getHours()}`;
+  });
+  useForegroundInterval(() => {
+    const d = new Date();
+    const next = `${getLocalDateString(d)}_${d.getHours()}`;
+    setTimeBucket((prev) => (prev === next ? prev : next));
+  }, 60000);
 
   const insight = useMemo(
     () =>
@@ -27,9 +38,10 @@ export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = ({ onAction }) =>
           Number.isFinite(vitalityStats?.todayCount) && (vitalityStats?.todayCount ?? 0) >= 0
             ? Math.floor(vitalityStats?.todayCount ?? 0)
             : 0,
+        now: new Date(),
         language,
       }),
-    [stats, wellnessRecords, cravingEvents, settings, healthMetrics, vitalityStats?.todayCount, language]
+    [stats, wellnessRecords, cravingEvents, settings, healthMetrics, vitalityStats?.todayCount, language, timeBucket]
   );
 
   return (

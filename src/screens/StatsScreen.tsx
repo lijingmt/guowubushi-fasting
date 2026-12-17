@@ -975,6 +975,7 @@ export const StatsScreen: React.FC = () => {
             colors={colors}
             practitionerBadge={practitionerBadge}
             onOpenShare={() => setShowMeditationShare(true)}
+            onScrubChange={setIsScrubbingCurve}
             containerStyle={{ marginBottom: 16 }}
           />
         </>

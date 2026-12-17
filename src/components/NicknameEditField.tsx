@@ -35,7 +35,7 @@ export const NicknameEditField: React.FC = () => {
       .slice(0, 20);
     Haptics.selectionAsync().catch(() => {});
     if (name !== stripInvisibleChars(nickname || '')) {
-      updateNickname(name);
+      Promise.resolve(updateNickname(name)).catch(() => {});
     }
     setDraft(name);
     setEditing(false);

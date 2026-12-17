@@ -245,6 +245,7 @@ export const MeditationScreen = () => {
   const safeHexAlpha = themeSafeHexAlpha;
   const [selectedDuration, setSelectedDuration] = useState(15);
   const [earOrganDurationMin, setEarOrganDurationMin] = useState<number>(30);
+  const [isScrubbingAnalytics, setIsScrubbingAnalytics] = useState<boolean>(false);
   const [activeMode, setActiveMode] = useState<MeditationModeId>('standard');
   const [cantongqiShichenIndex, setCantongqiShichenIndex] = useState<number>(
     () => getCantongqiSlotByHour(new Date().getHours()).shichenIndex
@@ -2038,6 +2039,7 @@ export const MeditationScreen = () => {
   return (
     <ScrollView
       ref={scrollRef}
+      scrollEnabled={!isScrubbingAnalytics}
       style={[styles.container, { backgroundColor: colors.background }]}
       showsVerticalScrollIndicator={false}
       keyboardDismissMode="on-drag"
@@ -4507,6 +4509,7 @@ export const MeditationScreen = () => {
         colors={colors}
         practitionerBadge={practitionerBadge}
         onOpenShare={() => setShowShareModal(true)}
+        onScrubChange={setIsScrubbingAnalytics}
         containerStyle={{
           marginHorizontal: layout.contentPadding,
           marginTop: vs(18),

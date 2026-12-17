@@ -24,12 +24,11 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
   const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
   const isZh = isChineseLanguage(language) || isHant;
   const isEs = langLower === 'es' || langLower.startsWith('es-');
-  const [, setDateBucket] = useState(() => getLocalDateString());
+  const [todayKey, setTodayKey] = useState(() => getLocalDateString());
   useForegroundInterval(() => {
     const next = getLocalDateString();
-    setDateBucket((prev) => (prev === next ? prev : next));
+    setTodayKey((prev) => (prev === next ? prev : next));
   }, 60000);
-  const todayKey = getLocalDateString();
   const guide = useMemo(() => getSeasonalNutritionGuide(new Date()), [todayKey]);
   const safeSeasonColor = /^#[0-9A-Fa-f]{6}$/.test(guide.solarTerm.seasonColor)
     ? guide.solarTerm.seasonColor
@@ -62,7 +61,7 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
             ? `🥣 ${guide.solarTerm.nameZh}食养 · 抗饿与复食`
             : isEs
             ? `🥣 Nutrición Estacional`
-            : txf(language, "🥣 {0} Nutrition", guide.solarTerm.nameEn)}
+            : txf(language, "🥣 {0} Nutrition", tx(language, guide.solarTerm.nameEn))}
         </Text>
         <View style={[styles.seasonPill, { backgroundColor: safeHexAlpha(safeSeasonColor, '1C') }]}>
           <Text style={[styles.seasonText, { color: safeSeasonColor }]}>
