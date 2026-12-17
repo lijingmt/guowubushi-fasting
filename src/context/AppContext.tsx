@@ -500,7 +500,24 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     retentionStateRef.current = retentionState;
   }, [retentionState]);
 
-  const todayDate = getDateString();
+  const [todayDate, setTodayDate] = useState<string>(() => getDateString());
+
+  useEffect(() => {
+    const refreshTodayDate = () => {
+      const next = getDateString();
+      setTodayDate((prev) => (prev === next ? prev : next));
+    };
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        refreshTodayDate();
+      }
+    });
+    const interval = setInterval(refreshTodayDate, 60_000);
+    return () => {
+      sub.remove();
+      clearInterval(interval);
+    };
+  }, []);
 
   const vitalityStats = useMemo(
     () => computeVitalityStats(vitalityRecords, todayDate),
@@ -2299,7 +2316,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     () =>
       practiceRecords
         .filter((r) => r.date === todayDate && r.type === 'meditation')
-        .reduce((sum, r) => sum + (r.duration || 0), 0),
+        .reduce(
+          (sum, r) =>
+            sum + (typeof r.duration === 'number' && Number.isFinite(r.duration) && r.duration > 0 ? r.duration : 0),
+          0
+        ),
     [practiceRecords, todayDate]
   );
 
@@ -2318,6 +2339,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       dailyWaterGoalMl: settings.dailyWaterGoal,
       language,
       themeSkin: resolveEffectiveThemeSkin(settings.themeSkin || 'bamboo', isLiteUnlocked),
+      customWindow: {
+        cutoffHour: settings.customCutoffHour,
+        fastingHours: settings.customFastingHours,
+      },
     });
 
     const watchSnapshot = buildWatchSyncSnapshot({
@@ -2338,6 +2363,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, [
     settings.fastingTier,
     settings.customCutoffHour,
+    settings.customFastingHours,
     settings.dailyWaterGoal,
     settings.themeSkin,
     subscriptionTier,
@@ -2345,6 +2371,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     activeFasting,
     stats.currentStreak,
     hasCheckedToday,
+    todayDate,
     todayWater,
     todayMeditationMinutes,
     todayCravingSurvivedCount,
@@ -2352,6 +2379,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   ]);
 
   watchActionHandlerRef.current = async (action: WatchInboundAction) => {
+    const defaultFastHours =
+      settings.customFastingHours ?? FASTING_TIERS[settings.fastingTier || 'classic'].fastingHours;
     switch (action.type) {
       case 'sync_request': {
         if (latestWatchSnapshotRef.current) {
@@ -2361,7 +2390,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
       case 'start_fasting': {
         if (!activeFasting) {
-          await startFastingSession(action.durationHours ?? 16);
+          await startFastingSession(action.durationHours ?? defaultFastHours);
         }
         return;
       }
@@ -2416,7 +2445,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (activeFasting) {
         await completeFastingSession();
       } else {
-        await startFastingSession(16);
+        const defaultFastHours =
+          settings.customFastingHours ?? FASTING_TIERS[settings.fastingTier || 'classic'].fastingHours;
+        await startFastingSession(defaultFastHours);
       }
     }
   };

@@ -9620,6 +9620,19 @@ async function main() {
     );
   });
 
+  await runSection('174. Sprint 82: Midnight Rollover Reactivity & Custom Window Widget/Watch Sync in AppContext', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const appCtxSrc = fs.readFileSync(path.join(repoRoot, 'src/context/AppContext.tsx'), 'utf8');
+    assert.ok(
+      appCtxSrc.includes('const [todayDate, setTodayDate] = useState<string>(() => getDateString());') &&
+      appCtxSrc.includes('setInterval(refreshTodayDate, 60_000)') &&
+      appCtxSrc.includes('cutoffHour: settings.customCutoffHour,\n        fastingHours: settings.customFastingHours,') &&
+      appCtxSrc.includes('settings.customFastingHours ?? FASTING_TIERS[settings.fastingTier || \'classic\'].fastingHours') &&
+      appCtxSrc.includes('await startFastingSession(defaultFastHours);'),
+      'AppContext.tsx missing reactive midnight rollover todayDate, customWindow widget sync, or defaultFastHours for Watch/Widget'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
