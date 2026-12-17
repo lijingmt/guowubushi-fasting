@@ -27792,6 +27792,84 @@ async function main() {
     }
   );
 
+  // 584. Global captureRef Android collapsable={false} Parity & 12-Language uiPhrasebook Static-Key Invariant
+  await runSection(
+    '584. Global captureRef Android collapsable={false} Parity & 12-Language uiPhrasebook Static-Key Invariant',
+    async () => {
+      const walkFiles = (dir: string, exts: string[]): string[] => {
+        const out: string[] = [];
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) out.push(...walkFiles(full, exts));
+          else if (exts.some((ext) => full.endsWith(ext))) out.push(full);
+        }
+        return out;
+      };
+
+      const decodeLiteral = (rawBody: string): string =>
+        rawBody
+          .replace(/\\n/g, '\n')
+          .replace(/\\r/g, '\r')
+          .replace(/\\t/g, '\t')
+          .replace(/\\'/g, "'")
+          .replace(/\\"/g, '"')
+          .replace(/\\\\/g, '\\');
+
+      const phrasebook = uiPhrasebookJson as Record<string, Record<string, string>>;
+      const langs = Object.keys(phrasebook);
+      assert.ok(langs.length >= 12, `Expected >= 12 uiPhrasebook languages, got ${langs.length}`);
+      const universalTokens = new Set(['🎋 Lite', 'SOS', 'Lite · Pro', '❤️ Apple Health']);
+
+      let captureRefCount = 0;
+      let staticTxCount = 0;
+
+      const srcFiles = walkFiles(path.join(process.cwd(), 'src'), ['.ts', '.tsx']);
+      for (const absPath of srcFiles) {
+        const rel = path.relative(process.cwd(), absPath);
+        const src = fs.readFileSync(absPath, 'utf8');
+
+        for (const m of src.matchAll(/captureRef\s*\(\s*([^,)]+)/g)) {
+          captureRefCount++;
+          const refName = m[1].trim().replace(/\.current$/, '');
+          const line = src.slice(0, m.index ?? 0).split('\n').length;
+          const refTagRe = new RegExp(`ref=\\{${refName}\\}[^>]{0,160}`, 'g');
+          const tags = [...src.matchAll(refTagRe)].map((t) => t[0]);
+          assert.ok(
+            tags.some((t) => t.includes('collapsable={false}')),
+            `${rel}:${line} captureRef(${refName}) target <View> missing collapsable={false} for Android view-shot`
+          );
+        }
+
+        for (const m of src.matchAll(/\btxf?\(\s*language\s*,\s*(["'])((?:\\.|(?!\1)[^\\])*)\1/g)) {
+          staticTxCount++;
+          const key = decodeLiteral(m[2]);
+          if (universalTokens.has(key)) continue;
+          const untranslatedAll = langs.every((l) => tx(l, key) === key);
+          assert.ok(
+            !untranslatedAll,
+            `${rel} tx/txf key untranslated across all 12 phrasebook languages: ${JSON.stringify(key)}`
+          );
+        }
+      }
+
+      const spreadCheckFiles = [...srcFiles, path.join(process.cwd(), 'partykit/server.ts')];
+      for (const absPath of spreadCheckFiles) {
+        const rel = path.relative(process.cwd(), absPath);
+        const src = fs.readFileSync(absPath, 'utf8');
+        const lines = src.split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          assert.ok(
+            !/Math\.(?:max|min)\([^)]*\.\.\./.test(lines[i]),
+            `${rel}:${i + 1} uses spread syntax inside Math.max/Math.min (stack overflow risk on large arrays)`
+          );
+        }
+      }
+
+      assert.ok(captureRefCount >= 10, `Expected >= 10 captureRef calls verified, got ${captureRefCount}`);
+      assert.ok(staticTxCount >= 1500, `Expected >= 1500 static tx/txf calls verified, got ${staticTxCount}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
