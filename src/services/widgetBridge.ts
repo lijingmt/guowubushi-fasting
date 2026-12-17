@@ -39,6 +39,7 @@ const finiteOr = (val: unknown, fallback: number): number =>
   typeof val === 'number' && Number.isFinite(val) ? val : fallback;
 
 export async function pushWidgetAndLiveActivitySnapshot(snapshot: WidgetSnapshot): Promise<void> {
+  if (!snapshot || typeof snapshot !== 'object') return;
   if (Platform.OS === 'android') {
     if (!androidWidgetModule?.updateSnapshot) return;
     try {
@@ -57,9 +58,12 @@ export async function pushWidgetAndLiveActivitySnapshot(snapshot: WidgetSnapshot
   try {
     const isSingleFast = Boolean(snapshot.fastStartEpochMs && snapshot.fastEndEpochMs && snapshot.mode === 'fasting');
     const safeUpdatedAt = finiteOr(snapshot.updatedAt, Date.now());
-    const safeTargetHours = finiteOr(snapshot.targetDurationHours, 16);
+    const safeTargetHours = Math.max(1, Math.min(168, finiteOr(snapshot.targetDurationHours, 16)));
     const safeStartMs = finiteOr(snapshot.fastStartEpochMs, safeUpdatedAt);
-    const safeEndMs = finiteOr(snapshot.fastEndEpochMs, safeStartMs + safeTargetHours * 3600000);
+    const safeEndMs = Math.max(
+      safeStartMs,
+      finiteOr(snapshot.fastEndEpochMs, safeStartMs + safeTargetHours * 3600000)
+    );
     await nativeModule.syncLiveActivity(
       isSingleFast,
       snapshot.mode,
@@ -91,8 +95,8 @@ export async function syncMeditationLiveActivity(params: {
   if (Platform.OS !== 'ios' || !nativeModule?.syncLiveActivity) return;
   try {
     const safeStart = finiteOr(params.startTimeMs, Date.now());
-    const safeDurMin = finiteOr(params.durationMinutes, 15);
-    const safeEnd = finiteOr(params.endTimeMs, safeStart + safeDurMin * 60000);
+    const safeDurMin = Math.max(1, finiteOr(params.durationMinutes, 15));
+    const safeEnd = Math.max(safeStart, finiteOr(params.endTimeMs, safeStart + safeDurMin * 60000));
     await nativeModule.syncLiveActivity(
       params.active,
       'meditation',
@@ -123,7 +127,7 @@ export async function syncListeningLiveActivity(params: {
   if (Platform.OS !== 'ios' || !nativeModule?.syncListeningLiveActivity) return;
   try {
     const safeStart = finiteOr(params.startTimeMs, Date.now());
-    const safeEnd = finiteOr(params.endTimeMs, safeStart);
+    const safeEnd = Math.max(safeStart, finiteOr(params.endTimeMs, safeStart));
     await nativeModule.syncListeningLiveActivity(
       params.active,
       params.trackTitle,

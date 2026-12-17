@@ -128,16 +128,21 @@ export function SocialProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     (async () => {
-      const [id, name, list] = await Promise.all([
-        getOrCreateUserId(),
-        getNickname(),
-        getFriendsList(),
-      ]);
-      if (!active) return;
-      setUserId(id);
-      setNickname(name);
-      setFriends(list);
-      setHydrated(true);
+      try {
+        const [id, name, list] = await Promise.all([
+          getOrCreateUserId(),
+          getNickname(),
+          getFriendsList(),
+        ]);
+        if (!active) return;
+        setUserId(id);
+        setNickname(name);
+        setFriends(list);
+      } catch {
+        // Non-fatal storage hydration fallback
+      } finally {
+        if (active) setHydrated(true);
+      }
     })();
     return () => {
       active = false;
@@ -184,7 +189,7 @@ export function SocialProvider({ children }: { children: ReactNode }) {
 
     setFriends([...updatedExisting, ...missing]);
     toPersist.forEach((friend) => {
-      void storageSaveFriend(friend);
+      void storageSaveFriend(friend).catch(() => {});
     });
   }, [remoteFriends, friends]);
 
@@ -217,9 +222,14 @@ export function SocialProvider({ children }: { children: ReactNode }) {
     const normalized = stripInvisibleChars(name)
       .replace(/[\r\n\t]+/g, ' ')
       .replace(/\s{2,}/g, ' ')
-      .trim();
+      .trim()
+      .slice(0, 20);
     setNickname(normalized);
-    await storageSaveNickname(normalized);
+    try {
+      await storageSaveNickname(normalized);
+    } catch {
+      // Non-fatal storage error
+    }
     if (userId) {
       partykit.updateNickname(userId, normalized);
     }
@@ -243,7 +253,7 @@ export function SocialProvider({ children }: { children: ReactNode }) {
       };
       setFriends((prev) => {
         if (prev.some((f) => f.userId === fromUserId)) return prev;
-        void storageSaveFriend(newFriend);
+        void storageSaveFriend(newFriend).catch(() => {});
         return [...prev, newFriend];
       });
     }
@@ -251,7 +261,11 @@ export function SocialProvider({ children }: { children: ReactNode }) {
 
   const handleRemoveFriend = useCallback(async (friendUserId: string) => {
     setFriends((prev) => prev.filter((f) => f.userId !== friendUserId));
-    await storageRemoveFriend(friendUserId);
+    try {
+      await storageRemoveFriend(friendUserId);
+    } catch {
+      // Non-fatal storage error
+    }
   }, []);
 
   const handleSendFriendEncouragement = useCallback(async (
@@ -303,7 +317,7 @@ export function SocialProvider({ children }: { children: ReactNode }) {
   }, [userId, partykit]);
 
   const giftRepairCard = useCallback(async (toUserId: string): Promise<boolean> => {
-    if (!userId) return false;
+    if (!userId || !toUserId || toUserId === userId) return false;
     const consumed = await consumeRepairCardForGift();
     if (!consumed) return false;
     partykit.giftRepairCard(userId, nickname, toUserId);
@@ -313,12 +327,19 @@ export function SocialProvider({ children }: { children: ReactNode }) {
   const processedGiftIdsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     if (!userId || partykit.pendingRepairGifts.length === 0) return;
+    if (processedGiftIdsRef.current.size > 500) {
+      processedGiftIdsRef.current.clear();
+    }
     const unclaimed = partykit.pendingRepairGifts.filter((g) => !processedGiftIdsRef.current.has(g.id));
     if (unclaimed.length === 0) return;
     unclaimed.forEach((g) => processedGiftIdsRef.current.add(g.id));
     void (async () => {
-      await receiveRepairCardGifts(unclaimed.length);
-      partykit.claimRepairCardGifts(userId);
+      try {
+        await receiveRepairCardGifts(unclaimed.length);
+        partykit.claimRepairCardGifts(userId);
+      } catch {
+        unclaimed.forEach((g) => processedGiftIdsRef.current.delete(g.id));
+      }
     })();
   }, [userId, partykit.pendingRepairGifts, partykit, receiveRepairCardGifts]);
 
@@ -447,7 +468,7 @@ export function SocialProvider({ children }: { children: ReactNode }) {
         const key = item.id || `${item.fromUserId}_${item.timestamp}`;
         if (processedEncouragementIdsRef.current.has(key)) return;
         processedEncouragementIdsRef.current.add(key);
-        void recordReceivedFriendEncouragement(item);
+        void recordReceivedFriendEncouragement(item).catch(() => {});
       });
   }, [userId, partykit.friendEncouragements, recordReceivedFriendEncouragement]);
 

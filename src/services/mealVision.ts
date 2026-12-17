@@ -25,7 +25,7 @@ const nativeVision = NativeModules.GuowuMealVision as
 export async function analyzeMealPhoto(uri: string): Promise<MealPhotoAnalysisResult> {
   const hourOfDay = new Date().getHours();
 
-  if (Platform.OS === 'web' || !nativeVision?.analyzePhoto) {
+  if (Platform.OS === 'web' || !nativeVision?.analyzePhoto || !uri || typeof uri !== 'string' || !uri.trim()) {
     return classifyMealFromVisionSignals({
       hourOfDay,
       engine: 'smart_preset',
@@ -41,7 +41,9 @@ export async function analyzeMealPhoto(uri: string): Promise<MealPhotoAnalysisRe
       engine: payload?.engine || (Platform.OS === 'ios' ? 'apple_vision' : 'android_hsv'),
     });
   } catch (error) {
-    console.warn('On-device meal photo analysis fell back to smart preset:', error);
+    if (__DEV__) {
+      console.warn('On-device meal photo analysis fell back to smart preset:', error);
+    }
     return classifyMealFromVisionSignals({
       hourOfDay,
       engine: 'smart_preset',

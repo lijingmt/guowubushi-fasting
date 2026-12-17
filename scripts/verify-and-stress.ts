@@ -13177,6 +13177,55 @@ async function main() {
     );
   });
 
+  await runSection('239. Sprint 147 — SocialContext Resilience, Practitioner Card/Curve SVG Safety & ActivityKit Range Guards', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const socialSrc = fs.readFileSync(path.join(repoRoot, 'src/context/SocialContext.tsx'), 'utf8');
+    assert.ok(
+      socialSrc.includes('.slice(0, 20)') &&
+      socialSrc.includes('processedGiftIdsRef.current.size > 500') &&
+      /giftRepairCard[\s\S]*toUserId === userId/.test(socialSrc) &&
+      /receiveRepairCardGifts[\s\S]*catch \{[\s\S]*processedGiftIdsRef\.current\.delete/.test(socialSrc),
+      'SocialContext.tsx missing nickname 20-char clamp, self-gift guard, or gift retry cleanup'
+    );
+
+    const modalSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCardModal.tsx'), 'utf8');
+    assert.ok(
+      modalSrc.includes('const primaryHex =') &&
+      modalSrc.includes('Number.isFinite(row.rank)') &&
+      /handleCheer[\s\S]*catch \{[\s\S]*setCheered\(false\)/.test(modalSrc),
+      'PractitionerCardModal.tsx missing primaryHex, finite rank guard, or handleCheer rollback catch'
+    );
+
+    const chartSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCurveChart.tsx'), 'utf8');
+    assert.ok(
+      chartSrc.includes('const primaryHex =') &&
+      chartSrc.includes('Number.isFinite(geometry.midY)') &&
+      chartSrc.includes('Number.isFinite(pt.x)') &&
+      chartSrc.includes('Number.isFinite(pt.y)'),
+      'PractitionerCurveChart.tsx missing primaryHex or finite SVG coordinate guards'
+    );
+
+    const cloudSrc = fs.readFileSync(path.join(repoRoot, 'src/services/cloudSync.ts'), 'utf8');
+    assert.ok(
+      cloudSrc.includes("!jsonString || typeof jsonString !== 'string'"),
+      'cloudSync.ts missing empty/non-string backup payload guard'
+    );
+
+    const visionSrc = fs.readFileSync(path.join(repoRoot, 'src/services/mealVision.ts'), 'utf8');
+    assert.ok(
+      visionSrc.includes('!uri.trim()') && visionSrc.includes('if (__DEV__)'),
+      'mealVision.ts missing empty URI guard or __DEV__ warn gate'
+    );
+
+    const bridgeSrc = fs.readFileSync(path.join(repoRoot, 'src/services/widgetBridge.ts'), 'utf8');
+    assert.ok(
+      bridgeSrc.includes('Math.max(\n      safeStartMs,') &&
+      (bridgeSrc.match(/Math\.max\(safeStart,/g) || []).length >= 2,
+      'widgetBridge.ts missing non-decreasing ActivityKit timer range bounds'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

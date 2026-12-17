@@ -36,7 +36,7 @@ export async function getICloudStatus(): Promise<CloudSyncStatus> {
 export async function pushBackupToICloud(
   jsonString: string
 ): Promise<{ success: boolean; lastSyncedAt: number | null }> {
-  if (Platform.OS !== 'ios' || !nativeModule?.saveBackup) {
+  if (Platform.OS !== 'ios' || !nativeModule?.saveBackup || !jsonString || typeof jsonString !== 'string') {
     return { success: false, lastSyncedAt: null };
   }
   try {

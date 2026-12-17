@@ -64,6 +64,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
   const compareColor = isDark ? '#7BA7F7' : COMPARE_COLOR;
   const fastingGold = isDark ? '#EAB85E' : '#C68B33';
   const risingGreen = isDark ? '#4ADE80' : '#2E7D32';
+  const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors?.primary || '') ? colors.primary : '#265947';
 
   const [timeframe, setTimeframe] = useState<PracticeCurveTimeframe>('30d');
   const [metric, setMetric] = useState<PracticeCurveMetric>(initialMetric);
@@ -330,12 +331,12 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                 numberOfLines={1}
               >
                 {momentum.trend === 'up'
-                  ? `↗ +${momentum.deltaPct}%`
+                  ? `↗ +${typeof momentum.deltaPct === 'number' && Number.isFinite(momentum.deltaPct) ? Math.round(momentum.deltaPct) : 0}%`
                   : momentum.trend === 'new'
                   ? `↗ ${labels.rising}`
                   : momentum.trend === 'steady'
                   ? `→ ${labels.steady}`
-                  : `↘ ${momentum.deltaPct}%`}
+                  : `↘ ${typeof momentum.deltaPct === 'number' && Number.isFinite(momentum.deltaPct) ? Math.round(momentum.deltaPct) : 0}%`}
               </Text>
             </View>
           )}
@@ -350,7 +351,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                 accessibilityState={{ selected: timeframe === '30d' }}
                 style={[
                   styles.segmentBtn,
-                  timeframe === '30d' && { backgroundColor: colors.primary + '22' },
+                  timeframe === '30d' && { backgroundColor: primaryHex + '22' },
                 ]}
                 onPress={() => {
                   Haptics.selectionAsync().catch(() => {});
@@ -374,7 +375,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                 accessibilityState={{ selected: timeframe === 'journey' }}
                 style={[
                   styles.segmentBtn,
-                  timeframe === 'journey' && { backgroundColor: colors.primary + '22' },
+                  timeframe === 'journey' && { backgroundColor: primaryHex + '22' },
                 ]}
                 onPress={() => {
                   Haptics.selectionAsync().catch(() => {});
@@ -404,7 +405,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
             accessibilityState={{ selected: metric === 'meditation' }}
             style={[
               styles.segmentBtn,
-              metric === 'meditation' && { backgroundColor: colors.primary + '22' },
+              metric === 'meditation' && { backgroundColor: primaryHex + '22' },
             ]}
             onPress={() => {
               Haptics.selectionAsync().catch(() => {});
@@ -495,26 +496,33 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
               </Defs>
 
               {/* Dashed midline + solid baseline */}
-              <SvgLine
-                x1={12}
-                y1={geometry.midY}
-                x2={CHART_WIDTH - 12}
-                y2={geometry.midY}
-                stroke={colors.border}
-                strokeDasharray="3,4"
-                strokeWidth="1"
-              />
-              <SvgLine
-                x1={12}
-                y1={geometry.baselineY}
-                x2={CHART_WIDTH - 12}
-                y2={geometry.baselineY}
-                stroke={colors.border}
-                strokeWidth="1"
-              />
+              {Number.isFinite(geometry.midY) ? (
+                <SvgLine
+                  x1={12}
+                  y1={geometry.midY}
+                  x2={CHART_WIDTH - 12}
+                  y2={geometry.midY}
+                  stroke={colors.border}
+                  strokeDasharray="3,4"
+                  strokeWidth="1"
+                />
+              ) : null}
+              {Number.isFinite(geometry.baselineY) ? (
+                <SvgLine
+                  x1={12}
+                  y1={geometry.baselineY}
+                  x2={CHART_WIDTH - 12}
+                  y2={geometry.baselineY}
+                  stroke={colors.border}
+                  strokeWidth="1"
+                />
+              ) : null}
 
               {/* Active selection vertical hairline */}
-              {activeIdx >= 0 && geometry.coords[activeIdx] ? (
+              {activeIdx >= 0 &&
+              geometry.coords[activeIdx] &&
+              Number.isFinite(geometry.coords[activeIdx].x) &&
+              Number.isFinite(geometry.baselineY) ? (
                 <SvgLine
                   x1={geometry.coords[activeIdx].x}
                   y1={12}
@@ -539,7 +547,10 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                     strokeOpacity="0.85"
                     strokeLinecap="round"
                   />
-                  {activeIdx >= 0 && compareGeometry.coords[activeIdx] ? (
+                  {activeIdx >= 0 &&
+                  compareGeometry.coords[activeIdx] &&
+                  Number.isFinite(compareGeometry.coords[activeIdx].x) &&
+                  Number.isFinite(compareGeometry.coords[activeIdx].y) ? (
                     <SvgCircle
                       cx={compareGeometry.coords[activeIdx].x}
                       cy={compareGeometry.coords[activeIdx].y}
@@ -568,7 +579,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                 const isSelected = idx === activeIdx;
                 const isPeak = idx === peakIdx && peakIdx >= 0;
                 const showSparse = series.points.length <= 12 && pt.value > 0;
-                if (!isSelected && !isPeak && !showSparse) return null;
+                if ((!isSelected && !isPeak && !showSparse) || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return null;
                 return (
                   <React.Fragment key={`${series.points[idx]?.key}_${idx}`}>
                     {isPeak && (

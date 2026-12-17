@@ -89,6 +89,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
 
   const isHant = language === 'zh-Hant';
   const isZh = language === 'zh' || isHant;
+  const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors?.primary || '') ? colors.primary : '#265947';
   const safeNonNegInt = (n: unknown): number =>
     typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
 
@@ -246,7 +247,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
   if (!row || !entry) return null;
 
   const rankBadge =
-    row.rank > 0
+    row.rank > 0 && Number.isFinite(row.rank)
       ? row.rank <= 3
         ? `${TROPHIES[row.rank - 1]} #${row.rank}`
         : `#${row.rank}`
@@ -278,6 +279,10 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setCheered(true);
       await social.sendFriendEncouragement(entry.userId, row.baseName, 'cheer');
+    } catch {
+      if (isMountedRef.current) {
+        setCheered(false);
+      }
     } finally {
       cheeringRef.current = false;
     }
@@ -427,7 +432,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                 onPress={() => {
                   void handleShareCard();
                 }}
-                style={[styles.topIconBtn, { backgroundColor: colors.primary + '16' }]}
+                style={[styles.topIconBtn, { backgroundColor: primaryHex + '16' }]}
               >
                 {sharing ? (
                   <ActivityIndicator size="small" color={colors.primary} />
@@ -490,14 +495,14 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                     </View>
                   )}
                   {isMe && (
-                    <View style={[styles.mePill, { backgroundColor: colors.primary + '1F' }]}>
+                    <View style={[styles.mePill, { backgroundColor: primaryHex + '1F' }]}>
                       <Text style={[styles.mePillText, { color: colors.primary }]}>{t.you}</Text>
                     </View>
                   )}
                 </View>
 
                 <View style={styles.badgesRow}>
-                  <View style={[styles.stagePill, { backgroundColor: colors.primary + '16', borderColor: colors.primary + '44' }]}>
+                  <View style={[styles.stagePill, { backgroundColor: primaryHex + '16', borderColor: primaryHex + '44' }]}>
                     <Text style={[styles.stagePillText, { color: colors.primary }]}>
                       {rankBadge ? `${rankBadge} · ${medStageBadge}` : `🪷 ${medStageBadge}`}
                     </Text>
@@ -607,7 +612,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                   style={[
                     styles.secondaryActionBtn,
                     {
-                      backgroundColor: isCheered ? colors.primary + '16' : colors.backgroundSecondary,
+                      backgroundColor: isCheered ? primaryHex + '16' : colors.backgroundSecondary,
                       borderColor: isCheered ? colors.primary : colors.border,
                     },
                   ]}
