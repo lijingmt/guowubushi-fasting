@@ -230,6 +230,8 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
   }
 );
 
+const extractLeaderboardRowKey = (item: LeaderboardDisplayRow) => item.entry.userId;
+
 export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = React.memo(({ embedded = false }) => {
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
@@ -906,6 +908,88 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = React.memo(({
 
   const headerMaxWidth = rl.isDualColumn ? Math.min(rl.contentMaxWidth, 820) : rl.singleColumnMaxWidth;
 
+  const listContentStyle = useMemo(
+    () => [
+      styles.listContent,
+      {
+        paddingLeft: Math.max(rl.horizontalPadding, insets.left),
+        paddingRight: Math.max(rl.horizontalPadding, insets.right),
+        paddingBottom: Math.max(vs(24), insets.bottom + vs(16)),
+        maxWidth: headerMaxWidth,
+        width: '100%' as const,
+        alignSelf: 'center' as const,
+      },
+    ],
+    [rl.horizontalPadding, insets.left, insets.right, insets.bottom, headerMaxWidth]
+  );
+
+  const handleScrollToIndexFailed = useCallback(({ index }: { index: number }) => {
+    flatListRef.current?.scrollToOffset({
+      offset: Math.max(0, index * 66),
+      animated: true,
+    });
+  }, []);
+
+  const refreshControlElement = useMemo(
+    () => (
+      <RefreshControl
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        tintColor={colors.primary}
+        colors={[colors.primary]}
+        progressBackgroundColor={colors.card}
+      />
+    ),
+    [refreshing, onRefresh, colors.primary, colors.card]
+  );
+
+  const listEmptyElement = useMemo(
+    () =>
+      podiumRows.length === 0 ? (
+        <View style={styles.emptyContainer}>
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+            {isSearching
+              ? ui.noSearchResults
+              : scope === 'friends'
+              ? ui.noFriendsRanked
+              : t.noLeaderboardData}
+          </Text>
+          {(isSearching || scope === 'friends') && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isSearching ? ui.clearSearch : ui.showAll}
+              onPress={() => {
+                void Haptics.selectionAsync().catch(() => {});
+                if (isSearching) setSearchQuery('');
+                else setScope('all');
+              }}
+              style={[
+                styles.emptyActionBtn,
+                { backgroundColor: safeHexAlpha(primaryHex, '1A'), borderColor: safeHexAlpha(primaryHex, '55') },
+              ]}
+            >
+              <Text style={[styles.emptyActionText, { color: colors.primary }]}>
+                {isSearching ? ui.clearSearch : ui.showAll}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      ) : null,
+    [
+      podiumRows.length,
+      colors.textSecondary,
+      colors.primary,
+      isSearching,
+      ui.noSearchResults,
+      ui.noFriendsRanked,
+      ui.clearSearch,
+      ui.showAll,
+      scope,
+      t.noLeaderboardData,
+      primaryHex,
+    ]
+  );
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={{ backgroundColor: colors.card }}>
@@ -1295,74 +1379,20 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = React.memo(({
       <FlatList
         ref={flatListRef}
         data={listRows}
-        keyExtractor={(item) => item.entry.userId}
+        keyExtractor={extractLeaderboardRowKey}
         renderItem={renderItem}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={podiumHeaderElement}
-        contentContainerStyle={[
-          styles.listContent,
-          {
-            paddingLeft: Math.max(rl.horizontalPadding, insets.left),
-            paddingRight: Math.max(rl.horizontalPadding, insets.right),
-            paddingBottom: Math.max(vs(24), insets.bottom + vs(16)),
-            maxWidth: rl.isDualColumn ? Math.min(rl.contentMaxWidth, 820) : rl.singleColumnMaxWidth,
-            width: '100%',
-            alignSelf: 'center',
-          },
-        ]}
+        contentContainerStyle={listContentStyle}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         removeClippedSubviews={Platform.OS === 'android'}
         initialNumToRender={15}
         maxToRenderPerBatch={15}
         windowSize={7}
-        onScrollToIndexFailed={({ index }) => {
-          flatListRef.current?.scrollToOffset({
-            offset: Math.max(0, index * 66),
-            animated: true,
-          });
-        }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.primary}
-            colors={[colors.primary]}
-            progressBackgroundColor={colors.card}
-          />
-        }
-        ListEmptyComponent={
-          podiumRows.length === 0 ? (
-            <View style={styles.emptyContainer}>
-              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                {isSearching
-                  ? ui.noSearchResults
-                  : scope === 'friends'
-                  ? ui.noFriendsRanked
-                  : t.noLeaderboardData}
-              </Text>
-              {(isSearching || scope === 'friends') && (
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel={isSearching ? ui.clearSearch : ui.showAll}
-                  onPress={() => {
-                    void Haptics.selectionAsync().catch(() => {});
-                    if (isSearching) setSearchQuery('');
-                    else setScope('all');
-                  }}
-                  style={[
-                    styles.emptyActionBtn,
-                    { backgroundColor: safeHexAlpha(primaryHex, '1A'), borderColor: safeHexAlpha(primaryHex, '55') },
-                  ]}
-                >
-                  <Text style={[styles.emptyActionText, { color: colors.primary }]}>
-                    {isSearching ? ui.clearSearch : ui.showAll}
-                  </Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          ) : null
-        }
+        onScrollToIndexFailed={handleScrollToIndexFailed}
+        refreshControl={refreshControlElement}
+        ListEmptyComponent={listEmptyElement}
       />
 
       {/* Practitioner Card + Interactive Practice Curve Modal */}

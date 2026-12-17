@@ -27087,6 +27087,28 @@ async function main() {
     }
   );
 
+  // 571. LeaderboardScreen FlatList Reference & Prop Stabilization
+  await runSection(
+    '571. LeaderboardScreen FlatList Reference & Prop Stabilization',
+    async () => {
+      const lbSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+      for (const snippet of [
+        'const extractLeaderboardRowKey =',
+        'const listContentStyle = useMemo(',
+        'const handleScrollToIndexFailed = useCallback(',
+        'const refreshControlElement = useMemo(',
+        'const listEmptyElement = useMemo(',
+        'keyExtractor={extractLeaderboardRowKey}',
+        'contentContainerStyle={listContentStyle}',
+        'onScrollToIndexFailed={handleScrollToIndexFailed}',
+        'refreshControl={refreshControlElement}',
+        'ListEmptyComponent={listEmptyElement}',
+      ]) {
+        assert.ok(lbSrc.includes(snippet), `LeaderboardScreen missing FlatList stabilization: ${snippet}`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
