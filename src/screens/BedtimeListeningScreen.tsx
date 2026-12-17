@@ -555,6 +555,8 @@ export const BedtimeListeningScreen: React.FC = () => {
     }
   }, []);
 
+  const isPosterVisible = posterModalVisible && !readerModalVisible;
+
   const handleShareClassicAudio = useCallback(
     async (item: ClassicCatalogEntry) => {
       if (sharingAudioRef.current) return;
@@ -4102,9 +4104,9 @@ export const BedtimeListeningScreen: React.FC = () => {
         onClose={closePosterSafely}
         titleZh={selectedItem.titleZh}
         authorZh={selectedItem.authorZh}
-        verseText={liveLineText}
+        verseText={isPosterVisible ? liveLineText : ''}
         plays={heatCounts[selectedItem.id] || 0}
-        positionMs={positionMs}
+        positionMs={isPosterVisible ? positionMs : 0}
         colors={colors}
         isZh={isZh}
       />

@@ -25111,6 +25111,20 @@ async function main() {
     }
   );
 
+  // 503. BedtimeListeningScreen Hidden Poster Live-Tick Gating
+  await runSection(
+    '503. BedtimeListeningScreen Hidden Poster Live-Tick Gating',
+    async () => {
+      const bedtimeSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/BedtimeListeningScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(bedtimeSrc.includes('const isPosterVisible = posterModalVisible && !readerModalVisible;'));
+      assert.ok(bedtimeSrc.includes("verseText={isPosterVisible ? liveLineText : ''}"));
+      assert.ok(bedtimeSrc.includes('positionMs={isPosterVisible ? positionMs : 0}'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
