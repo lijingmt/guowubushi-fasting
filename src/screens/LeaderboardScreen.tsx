@@ -49,6 +49,7 @@ interface LeaderboardRowItemProps {
   isRequestSent: boolean;
   isOnline: boolean;
   onlineDotColor: string;
+  topTenAccentColor: string;
   valueLabel: string;
   youLabel: string;
   friendStatsLabel: string;
@@ -69,6 +70,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
     isRequestSent,
     isOnline,
     onlineDotColor,
+    topTenAccentColor,
     valueLabel,
     youLabel,
     friendStatsLabel,
@@ -96,7 +98,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
             borderColor: isMe ? colors.primary : colors.border,
             borderLeftWidth: isMe || isFriend || rank <= 10 ? 3 : 1,
             borderLeftColor:
-              isMe || isFriend ? colors.primary : rank <= 10 ? '#D9A441' : colors.border,
+              isMe || isFriend ? colors.primary : rank <= 10 ? topTenAccentColor : colors.border,
           },
         ]}
       >
@@ -198,6 +200,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
   const insets = useSafeAreaInsets();
   const { t, colors, stats, checkInRecords, practiceRecords, language, isDarkMode } = useApp();
   const onlineDotColor = isDarkMode ? '#4ADE80' : '#16A34A';
+  const topTenAccentColor = isDarkMode ? '#EAB85E' : '#D9A441';
   const social = useSocial();
   const navigation = useNavigation<any>();
   const flatListRef = useRef<FlatList<LeaderboardDisplayRow>>(null);
@@ -614,6 +617,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         isRequestSent={Boolean(sentRequestIds[item.entry.userId])}
         isOnline={onlineUserIdSet.has(item.entry.userId)}
         onlineDotColor={onlineDotColor}
+        topTenAccentColor={topTenAccentColor}
         valueLabel={getEntryValue(item.entry)}
         youLabel={t.you}
         friendStatsLabel={t.friendStats}
@@ -629,8 +633,10 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
     [
       social.userId,
       friendIdSet,
+      sentRequestIds,
       onlineUserIdSet,
       onlineDotColor,
+      topTenAccentColor,
       getEntryValue,
       t.you,
       t.friendStats,
@@ -1087,6 +1093,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         row={selectedRow}
         initialMetric={category === 'fasting' ? 'fasting' : 'meditation'}
         isFriend={Boolean(selectedRow && friendIdSet.has(selectedRow.entry.userId))}
+        isRequestSent={Boolean(selectedRow && sentRequestIds[selectedRow.entry.userId])}
         hasPrev={selectedCardIndex > 0}
         hasNext={selectedCardIndex >= 0 && selectedCardIndex < filteredRows.length - 1}
         positionLabel={
@@ -1099,6 +1106,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         onOpenFriendDetail={(uid, displayName) => {
           navigation.navigate('FriendDetail', { userId: uid, nickname: displayName });
         }}
+        onFriendRequestSent={(uid) => setSentRequestIds((prev) => ({ ...prev, [uid]: true }))}
       />
 
       {/* Inline Nickname Setup / Edit Modal */}

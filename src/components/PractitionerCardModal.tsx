@@ -37,6 +37,7 @@ interface PractitionerCardModalProps {
   row: LeaderboardDisplayRow | null;
   initialMetric?: PracticeCurveMetric;
   isFriend: boolean;
+  isRequestSent?: boolean;
   hasPrev?: boolean;
   hasNext?: boolean;
   positionLabel?: string;
@@ -45,6 +46,7 @@ interface PractitionerCardModalProps {
   onClose: () => void;
   onEditMyNickname?: () => void;
   onOpenFriendDetail?: (userId: string, displayName: string) => void;
+  onFriendRequestSent?: (userId: string) => void;
 }
 
 const TROPHIES = ['🥇', '🥈', '🥉'];
@@ -54,6 +56,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
   row,
   initialMetric = 'meditation',
   isFriend,
+  isRequestSent = false,
   hasPrev = false,
   hasNext = false,
   positionLabel,
@@ -62,15 +65,17 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
   onClose,
   onEditMyNickname,
   onOpenFriendDetail,
+  onFriendRequestSent,
 }) => {
   const insets = useSafeAreaInsets();
   const { language, colors, isDarkMode, stats, settings, checkInRecords, practiceRecords, retentionState, t } = useApp();
   const social = useSocial();
 
   const [cheered, setCheered] = useState(false);
-  const [friendRequested, setFriendRequested] = useState(false);
+  const [friendRequested, setFriendRequested] = useState(Boolean(isRequestSent));
   const [sharing, setSharing] = useState(false);
   const cardCaptureRef = useRef<View>(null);
+  const scrollViewRef = useRef<ScrollView>(null);
 
   const isHant = language === 'zh-Hant';
   const isZh = language === 'zh' || isHant;
@@ -86,8 +91,13 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
 
   useEffect(() => {
     setCheered(false);
-    setFriendRequested(false);
+    setFriendRequested(Boolean(isRequestSent));
+    scrollViewRef.current?.scrollTo({ y: 0, animated: false });
   }, [userId, visible]);
+
+  useEffect(() => {
+    if (isRequestSent) setFriendRequested(true);
+  }, [isRequestSent]);
 
   // Self: always build live local SharedStats + 30d/24m curve instantly
   const resolvedStats: SharedStats | null = useMemo(() => {
@@ -260,6 +270,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setFriendRequested(true);
     social.sendFriendRequest(entry.userId);
+    onFriendRequestSent?.(entry.userId);
   };
 
   const handleShareCard = async () => {
@@ -416,6 +427,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
           </View>
 
           <ScrollView
+            ref={scrollViewRef}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollBody}
           >

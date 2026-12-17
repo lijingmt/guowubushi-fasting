@@ -10340,6 +10340,28 @@ async function main() {
     );
   });
 
+  await runSection('186. Sprint 94: Sync Leaderboard & PractitionerCard Friend-Request State, Paging Scroll-Reset & Dark-Mode Polish', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const cardSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCardModal.tsx'), 'utf8');
+    assert.ok(
+      cardSrc.includes('isRequestSent?: boolean;') &&
+      cardSrc.includes('onFriendRequestSent?: (userId: string) => void;') &&
+      cardSrc.includes('setFriendRequested(Boolean(isRequestSent));') &&
+      cardSrc.includes('scrollViewRef.current?.scrollTo({ y: 0, animated: false });') &&
+      cardSrc.includes('onFriendRequestSent?.(entry.userId);'),
+      'PractitionerCardModal.tsx missing bidirectional friend-request sync or paging scroll-reset'
+    );
+
+    const lbSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+    assert.ok(
+      lbSrc.includes('topTenAccentColor') &&
+      lbSrc.includes('isRequestSent={Boolean(selectedRow && sentRequestIds[selectedRow.entry.userId])}') &&
+      lbSrc.includes('onFriendRequestSent={(uid) => setSentRequestIds((prev) => ({ ...prev, [uid]: true }))}'),
+      'LeaderboardScreen.tsx missing topTenAccentColor or PractitionerCardModal request sync wiring'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
