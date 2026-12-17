@@ -31395,6 +31395,49 @@ async function main() {
     }
   );
 
+  // ── 651. Android Native Bridge Safety (WatchBridge Single-Resolve & Per-Node Guard, MealVision Panorama OOM Guard & Widget 64KB Cap) ──
+  await runSection(
+    '651. Android Native Bridge Safety (WatchBridge Single-Resolve & Per-Node Guard, MealVision Panorama OOM Guard & Widget 64KB Cap)',
+    async () => {
+      const root = process.cwd();
+      const watchBridgeSrc = fs.readFileSync(
+        path.join(root, 'android/app/src/main/java/com/guowu/fasting/GuowuWatchBridgeModule.kt'),
+        'utf8'
+      );
+      assert.ok(
+        /try\s*\{\s*msgClient\.sendMessage\(node\.id,\s*"\/guowu\/state",\s*bytes\)/.test(watchBridgeSrc),
+        'GuowuWatchBridgeModule.kt must wrap msgClient.sendMessage per node in try/catch'
+      );
+      assert.ok(
+        watchBridgeSrc.includes('listenerCount = maxOf(0, listenerCount - maxOf(0, count))'),
+        'GuowuWatchBridgeModule.kt removeListeners must clamp negative count via maxOf(0, count)'
+      );
+      assert.ok(
+        watchBridgeSrc.includes('resolveOnce(false, false, false, false)'),
+        'GuowuWatchBridgeModule.kt getWatchStatus catch block must invoke resolveOnce(false, false, false, false)'
+      );
+
+      const mealVisionSrc = fs.readFileSync(
+        path.join(root, 'android/app/src/main/java/com/guowu/fasting/GuowuMealVisionModule.kt'),
+        'utf8'
+      );
+      assert.ok(
+        mealVisionSrc.includes('halfHeight / inSampleSize >= reqHeight || halfWidth / inSampleSize >= reqWidth'),
+        'GuowuMealVisionModule.kt decodeSampledBitmap missing OR panorama OOM guard'
+      );
+
+      const androidWidgetSrc = fs.readFileSync(
+        path.join(root, 'android/app/src/main/java/com/guowu/fasting/GuowuAndroidWidgetModule.kt'),
+        'utf8'
+      );
+      assert.ok(
+        androidWidgetSrc.includes('MAX_SNAPSHOT_CHARS = 65_536') &&
+          androidWidgetSrc.includes('snapshotJson.length > MAX_SNAPSHOT_CHARS'),
+        'GuowuAndroidWidgetModule.kt missing 64KB MAX_SNAPSHOT_CHARS bound'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

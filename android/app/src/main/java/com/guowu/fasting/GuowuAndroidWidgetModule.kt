@@ -11,11 +11,19 @@ class GuowuAndroidWidgetModule(
     private val reactContext: ReactApplicationContext
 ) : ReactContextBaseJavaModule(reactContext) {
 
+    companion object {
+        private const val MAX_SNAPSHOT_CHARS = 65_536
+    }
+
     override fun getName(): String = "GuowuAndroidWidget"
 
     @ReactMethod
     fun updateSnapshot(snapshotJson: String, promise: Promise) {
         if (snapshotJson.isBlank()) {
+            promise.resolve(false)
+            return
+        }
+        if (snapshotJson.length > MAX_SNAPSHOT_CHARS) {
             promise.resolve(false)
             return
         }

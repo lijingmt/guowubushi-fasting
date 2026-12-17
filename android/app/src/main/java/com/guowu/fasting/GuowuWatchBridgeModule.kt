@@ -56,7 +56,10 @@ class GuowuWatchBridgeModule(
           .addOnSuccessListener { nodes ->
             val msgClient = Wearable.getMessageClient(appCtx)
             for (node in nodes) {
-              msgClient.sendMessage(node.id, "/guowu/state", bytes)
+              try {
+                msgClient.sendMessage(node.id, "/guowu/state", bytes)
+              } catch (_: Throwable) {
+              }
             }
           }
       } catch (_: Throwable) {
@@ -159,7 +162,7 @@ class GuowuWatchBridgeModule(
   @ReactMethod
   fun removeListeners(count: Int) {
     synchronized(queueLock) {
-      listenerCount = maxOf(0, listenerCount - count)
+      listenerCount = maxOf(0, listenerCount - maxOf(0, count))
     }
   }
 
@@ -200,18 +203,18 @@ class GuowuWatchBridgeModule(
       })
       return
     }
-    try {
-      val settled = AtomicBoolean(false)
-      val resolveOnce: (Boolean, Boolean, Boolean, Boolean) -> Unit = { supported, paired, installed, reachable ->
-        if (settled.compareAndSet(false, true)) {
-          promise.resolve(Arguments.createMap().apply {
-            putBoolean("isSupported", supported)
-            putBoolean("isPaired", paired)
-            putBoolean("isWatchAppInstalled", installed)
-            putBoolean("isReachable", reachable)
-          })
-        }
+    val settled = AtomicBoolean(false)
+    val resolveOnce: (Boolean, Boolean, Boolean, Boolean) -> Unit = { supported, paired, installed, reachable ->
+      if (settled.compareAndSet(false, true)) {
+        promise.resolve(Arguments.createMap().apply {
+          putBoolean("isSupported", supported)
+          putBoolean("isPaired", paired)
+          putBoolean("isWatchAppInstalled", installed)
+          putBoolean("isReachable", reachable)
+        })
       }
+    }
+    try {
       Wearable.getNodeClient(ctx).connectedNodes
         .addOnSuccessListener { nodes ->
           val hasNode = nodes.isNotEmpty()
@@ -224,12 +227,7 @@ class GuowuWatchBridgeModule(
           resolveOnce(true, false, false, false)
         }
     } catch (_: Throwable) {
-      promise.resolve(Arguments.createMap().apply {
-        putBoolean("isSupported", false)
-        putBoolean("isPaired", false)
-        putBoolean("isWatchAppInstalled", false)
-        putBoolean("isReachable", false)
-      })
+      resolveOnce(false, false, false, false)
     }
   }
 }
