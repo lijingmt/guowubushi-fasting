@@ -65,6 +65,10 @@ import {
   ensureAndroidNotificationChannel,
   syncSmartNotifications,
 } from '../services/smartNotifications';
+import {
+  buildCutoffReminderCopy,
+  buildFastingMilestoneCopy,
+} from '../utils/smartNotificationPlanner';
 import { computeUserStats } from '../utils/stats';
 import { parseAndValidateBackupPayload, type BackupSummary } from '../utils/backup';
 import {
@@ -981,19 +985,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           : activeTier.cutoffHour;
       const preCutoffHour = (effectiveCutoffHour + 23) % 24;
       const cutoffLabel = `${String(effectiveCutoffHour).padStart(2, '0')}:00`;
+      const cutoffCopy = buildCutoffReminderCopy(
+        language,
+        activeTier.nameZh,
+        toZhHantFastingRhythmText(activeTier.nameZh),
+        activeTier.nameEn,
+        cutoffLabel
+      );
       const cutoffIdentifier = await Notifications.scheduleNotificationAsync({
         identifier: CUTOFF_REMINDER_IDENTIFIER,
         content: {
-          title: isHant
-            ? `即將進入${toZhHantFastingRhythmText(activeTier.nameZh)}止食窗`
-            : isZh
-            ? `即将进入${activeTier.nameZh}止食窗`
-            : `${activeTier.nameEn} Window Approaching`,
-          body: isHant
-            ? `30分鐘後（${cutoffLabel}）開始淨空輕斷，記得適度補充溫水。`
-            : isZh
-            ? `30分钟后（${cutoffLabel}）开始净空轻断，记得适度补充温水。`
-            : `Fasting begins in 30m at ${cutoffLabel}. Hydrate well!`,
+          title: cutoffCopy.title,
+          body: cutoffCopy.body,
           data: { kind: DAILY_REMINDER_NOTIFICATION_KIND },
           sound: 'default',
           priority: Notifications.AndroidNotificationPriority.DEFAULT,
@@ -1089,45 +1092,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const milestones = computeFastingMilestoneTriggers(startTimeMs, durationHours);
     if (milestones.length === 0) return;
 
-    const isZh = isChineseLanguage(language);
-    const isHant = isTraditionalChineseLanguage(language);
-    const isEs = isSpanishLanguage(language);
     const channelId = await ensureAndroidNotificationChannel(language);
     const scheduledIds: string[] = [];
     for (const m of milestones) {
       try {
-        const title =
-          m.hours === 12
-            ? isHant
-              ? '🔥 12小時達成 · 開啟脂肪代謝'
-              : isZh
-              ? '🔥 12小时达成 · 开启脂肪代谢'
-              : isEs
-              ? '🔥 12h alcanzadas · Quema de grasas activa'
-              : '🔥 12h Milestone · Fat-Burning Shift'
-            : isHant
-            ? '✨ 16小時達成 · 進入深度自噬清明'
-            : isZh
-            ? '✨ 16小时达成 · 进入深度自噬清明'
-            : isEs
-            ? '✨ 16h alcanzadas · Autofagia profunda'
-            : '✨ 16h Milestone · Deep Autophagy Zone';
-        const body =
-          m.hours === 12
-            ? isHant
-              ? '肝糖原逐步清空，身體開始切換至溫和燃脂供能，記得多喝溫水！'
-              : isZh
-              ? '肝糖原逐步清空，身体开始切换至温和燃脂供能，记得多喝温水！'
-              : isEs
-              ? 'Tu cuerpo empieza a usar reservas de grasa como energía. Bebe agua tibia.'
-              : 'Glycogen is low and fat oxidation is picking up. Sip warm water or plain tea!'
-            : isHant
-            ? '細胞自噬與淨空清明感增強，靜心守護，結束時記得溫潤慢嚥復食。'
-            : isZh
-            ? '细胞自噬与净空清明感增强，静心守护，结束时记得温润慢咽复食。'
-            : isEs
-            ? 'Se intensifica la limpieza celular. Disfruta tu claridad y prepárate para romper el ayuno suavemente.'
-            : 'Cellular cleanup deepens and clarity peaks. Prepare for a gentle mindful refeed later.';
+        const { title, body } = buildFastingMilestoneCopy(language, m.hours === 12 ? 12 : 16);
         const id = await Notifications.scheduleNotificationAsync({
           content: {
             title,
@@ -1666,6 +1635,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           await cancelStoredNotification(FASTING_NOTIFICATION_ID_KEY);
           await cancelFastingMilestoneNotifications();
           const channelId = await ensureAndroidNotificationChannel(language);
+          const safeCompletedHours =
+            Number.isFinite(currentActive.durationHours) && currentActive.durationHours > 0
+              ? currentActive.durationHours
+              : 16;
           await Notifications.scheduleNotificationAsync({
             content: {
               title:
@@ -1676,10 +1649,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
                   : tx(language, 'Fasting Complete!'),
               body:
                 isTraditionalChineseLanguage(language)
-                  ? `恭喜！你已完成${currentActive.durationHours}小時禁食`
+                  ? `恭喜！你已完成${safeCompletedHours}小時禁食`
                   : isChineseLanguage(language)
-                  ? `恭喜！你已完成${currentActive.durationHours}小时禁食`
-                  : txf(language, "Congratulations! You've completed {0} hours of fasting", currentActive.durationHours),
+                  ? `恭喜！你已完成${safeCompletedHours}小时禁食`
+                  : txf(language, "Congratulations! You've completed {0} hours of fasting", safeCompletedHours),
               sound: true,
             },
             trigger: channelId ? { channelId } : null, // Show immediately
@@ -1788,6 +1761,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             });
             updatedActive.notificationId = identifier;
             await AsyncStorage.setItem(FASTING_NOTIFICATION_ID_KEY, identifier);
+            await scheduleFastingMilestoneNotifications(clampedStart, targetHours);
           } catch (error) {
             if (__DEV__) console.error('Error rescheduling fasting completion notification:', error);
           }

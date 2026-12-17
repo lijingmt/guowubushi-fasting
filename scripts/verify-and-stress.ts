@@ -16851,11 +16851,15 @@ async function main() {
         appCtxSrc.includes('const safeMinutes ='),
       'AppContext.tsx missing finite bounds in addWeight/addWater/completeStillMindPractice'
     );
+    const notifPlannerSrc = fs.readFileSync(
+      path.join(repoRoot, 'src/utils/smartNotificationPlanner.ts'),
+      'utf8'
+    );
     assert.ok(
       appCtxSrc.includes('retentionActionLockRef') &&
         appCtxSrc.includes('curRetention.claimedMilestones.includes(milestone.id)') &&
         appCtxSrc.includes('const safeCount = Math.min(100, Math.floor(count));') &&
-        appCtxSrc.includes('🔥 12小時達成 · 開啟脂肪代謝') &&
+        notifPlannerSrc.includes('🔥 12小時達成 · 開啟脂肪代謝') &&
         appCtxSrc.includes('補簽卡不足，先完成里程碑或滿星週目標。'),
       'AppContext.tsx missing retentionActionLockRef, live ref checks, finite gift cap, or zh-Hant parity'
     );
@@ -25897,10 +25901,14 @@ async function main() {
     '531. AppContext Notification zh-Hant Parity & Dev/Milestone AsyncStorage Resilience',
     async () => {
       const appCtxSrc = fs.readFileSync(path.join(process.cwd(), 'src/context/AppContext.tsx'), 'utf8');
+      const notifPlannerSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/utils/smartNotificationPlanner.ts'),
+        'utf8'
+      );
       const settingsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/SettingsScreen.tsx'), 'utf8');
 
       assert.ok(appCtxSrc.includes('toZhHantFastingRhythmText(activeTier.nameZh)'));
-      assert.ok(appCtxSrc.includes('溫潤慢嚥復食'));
+      assert.ok(notifPlannerSrc.includes('溫潤慢嚥復食'));
       assert.ok(appCtxSrc.includes('AsyncStorage.setItem(FASTING_MILESTONE_IDS_KEY, JSON.stringify(scheduledIds)).catch(() => {})'));
 
       const mockSectionStart = settingsSrc.indexOf('const mockFrozenFlame');
@@ -32272,6 +32280,80 @@ async function main() {
           `${rel} must defer URL.revokeObjectURL(url) via setTimeout after link.click()`
         );
       }
+    }
+  );
+
+  // ── 667. Full 15-Language Cutoff & Fasting Milestone Notifications + adjustActiveFastingStartTime Milestone Reschedule Fix ──
+  await runSection(
+    '667. Full 15-Language Cutoff & Fasting Milestone Notifications + adjustActiveFastingStartTime Milestone Reschedule Fix',
+    async () => {
+      const {
+        buildCutoffReminderCopy,
+        buildFastingMilestoneCopy,
+      } = require('../src/utils/smartNotificationPlanner');
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ];
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const jaKanaRe = /[ぁ-んァ-ン]/;
+
+      const enCutoff = buildCutoffReminderCopy('en', '经典过午', '經典過午', 'Classic Noon', '13:00');
+      const en12 = buildFastingMilestoneCopy('en', 12);
+      const en16 = buildFastingMilestoneCopy('en', 16);
+
+      for (const loc of locales) {
+        const cutoff = buildCutoffReminderCopy(loc, '经典过午', '經典過午', 'Classic Noon', '13:00');
+        const m12 = buildFastingMilestoneCopy(loc, 12);
+        const m16 = buildFastingMilestoneCopy(loc, 16);
+        for (const [label, copy, enBase] of [
+          ['cutoff', cutoff, enCutoff],
+          ['m12', m12, en12],
+          ['m16', m16, en16],
+        ] as const) {
+          assert.ok(copy.title.trim().length > 0 && copy.body.trim().length > 0, `${loc} ${label} empty`);
+          if (loc !== 'en') {
+            assert.notEqual(copy.title, enBase.title, `${loc} ${label} title matched EN`);
+            assert.notEqual(copy.body, enBase.body, `${loc} ${label} body matched EN`);
+          }
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(`${copy.title} ${copy.body}`), `${label} missing Japanese kana`);
+          } else if (loc !== 'zh' && loc !== 'zh-Hant') {
+            assert.strictEqual(cjkRe.test(`${copy.title} ${copy.body}`), false, `${loc} ${label} leaked CJK`);
+          }
+        }
+      }
+
+      assert.deepEqual(
+        buildCutoffReminderCopy('in-ID', '经典过午', '經典過午', 'Classic Noon', '13:00'),
+        buildCutoffReminderCopy('id', '经典过午', '經典過午', 'Classic Noon', '13:00')
+      );
+      assert.deepEqual(buildFastingMilestoneCopy('in-ID', 12), buildFastingMilestoneCopy('id', 12));
+      assert.deepEqual(buildFastingMilestoneCopy('in-ID', 16), buildFastingMilestoneCopy('id', 16));
+
+      const appCtxSrc = fs.readFileSync(path.join(process.cwd(), 'src/context/AppContext.tsx'), 'utf8');
+      assert.ok(appCtxSrc.includes('buildCutoffReminderCopy('), 'AppContext missing buildCutoffReminderCopy');
+      assert.ok(appCtxSrc.includes('buildFastingMilestoneCopy('), 'AppContext missing buildFastingMilestoneCopy');
+      assert.ok(
+        /const adjustActiveFastingStartTime[\s\S]*await scheduleFastingMilestoneNotifications\(clampedStart, targetHours\);/.test(
+          appCtxSrc
+        ),
+        'adjustActiveFastingStartTime must reschedule fasting milestones cleanly'
+      );
     }
   );
 

@@ -407,3 +407,228 @@ export function planSmartNotifications(input: SmartNotificationInput): SmartNoti
     peakCravingHour,
   };
 }
+
+/**
+ * Builds 15-language localized notification copy for the 30-minute pre-cutoff warning.
+ */
+export function buildCutoffReminderCopy(
+  language: string,
+  tierNameZh: string,
+  tierNameHant: string,
+  tierNameEn: string,
+  cutoffLabel: string
+): { title: string; body: string } {
+  const lang = getLangKey(language);
+  const copy: Record<SmartNotifLang, { title: string; body: string }> = {
+    zh: {
+      title: `即将进入${tierNameZh}止食窗`,
+      body: `30分钟后（${cutoffLabel}）开始净空轻断，记得适度补充温水。`,
+    },
+    'zh-Hant': {
+      title: `即將進入${tierNameHant}止食窗`,
+      body: `30分鐘後（${cutoffLabel}）開始淨空輕斷，記得適度補充溫水。`,
+    },
+    en: {
+      title: `${tierNameEn} Window Approaching`,
+      body: `Fasting begins in 30m at ${cutoffLabel}. Hydrate well!`,
+    },
+    es: {
+      title: `Ventana ${tierNameEn} por comenzar`,
+      body: `El ayuno comienza en 30 min (${cutoffLabel}). ¡Hidrátate bien!`,
+    },
+    ja: {
+      title: `まもなく断食開始時間（${cutoffLabel}）`,
+      body: `30分後（${cutoffLabel}）から断食が始まります。白湯や水分を補給しましょう。`,
+    },
+    ko: {
+      title: `잠시 후 단식 시작 (${cutoffLabel})`,
+      body: `30분 뒤(${cutoffLabel}) 단식이 시작됩니다. 따뜻한 물을 미리 드세요!`,
+    },
+    fr: {
+      title: `Fenêtre de jeûne imminente (${cutoffLabel})`,
+      body: `Le jeûne commence dans 30 min à ${cutoffLabel}. Hydratez-vous bien !`,
+    },
+    de: {
+      title: `Fastenfenster beginnt bald (${cutoffLabel})`,
+      body: `In 30 Min. um ${cutoffLabel} startet das Fasten. Trinke genug Wasser!`,
+    },
+    pt: {
+      title: `Janela de jejum em breve (${cutoffLabel})`,
+      body: `O jejum começa em 30 min às ${cutoffLabel}. Hidrate-se bem!`,
+    },
+    it: {
+      title: `Finestra di digiuno imminente (${cutoffLabel})`,
+      body: `Il digiuno inizia tra 30 min alle ${cutoffLabel}. Idratati bene!`,
+    },
+    ru: {
+      title: `Окно поста скоро откроется (${cutoffLabel})`,
+      body: `Пост начнётся через 30 мин в ${cutoffLabel}. Выпейте воды заранее!`,
+    },
+    ar: {
+      title: `نافذة الصيام تقترب (${cutoffLabel})`,
+      body: `يبدأ الصيام خلال 30 دقيقة عند ${cutoffLabel}. احرص على شرب الماء!`,
+    },
+    hi: {
+      title: `उपवास विंडो जल्द शुरू (${cutoffLabel})`,
+      body: `30 मिनट में (${cutoffLabel}) उपवास शुरू होगा। पर्याप्त पानी पिएं!`,
+    },
+    th: {
+      title: `ใกล้เข้าสู่ช่วงอดอาหาร (${cutoffLabel})`,
+      body: `อีก 30 นาที (${cutoffLabel}) จะเริ่มช่วงอดอาหาร อย่าลืมจิบน้ำให้เพียงพอ!`,
+    },
+    vi: {
+      title: `Sắp vào khung giờ nhịn ăn (${cutoffLabel})`,
+      body: `Bắt đầu nhịn ăn sau 30 phút lúc ${cutoffLabel}. Nhớ uống đủ nước nhé!`,
+    },
+    id: {
+      title: `Jendela puasa segera dimulai (${cutoffLabel})`,
+      body: `Puasa dimulai 30 menit lagi pukul ${cutoffLabel}. Cukupi minum air!`,
+    },
+  };
+  return copy[lang];
+}
+
+/**
+ * Builds 15-language localized notification copy for 12h fat-burning and 16h autophagy milestones.
+ */
+export function buildFastingMilestoneCopy(
+  language: string,
+  hours: 12 | 16
+): { title: string; body: string } {
+  const lang = getLangKey(language);
+  const copy12: Record<SmartNotifLang, { title: string; body: string }> = {
+    zh: {
+      title: '🔥 12小时达成 · 开启脂肪代谢',
+      body: '肝糖原逐步清空，身体开始切换至温和燃脂供能，记得多喝温水！',
+    },
+    'zh-Hant': {
+      title: '🔥 12小時達成 · 開啟脂肪代謝',
+      body: '肝糖原逐步清空，身體開始切換至溫和燃脂供能，記得多喝溫水！',
+    },
+    es: {
+      title: '🔥 12h alcanzadas · Quema de grasas activa',
+      body: 'Tu cuerpo empieza a usar reservas de grasa como energía. Bebe agua tibia.',
+    },
+    en: {
+      title: '🔥 12h Milestone · Fat-Burning Shift',
+      body: 'Glycogen is low and fat oxidation is picking up. Sip warm water or plain tea!',
+    },
+    ja: {
+      title: '🔥 12時間達成・脂肪燃焼スイッチオン',
+      body: 'グリコーゲンが減り、穏やかな脂肪代謝へ切り替わりました。白湯やお茶をどうぞ！',
+    },
+    ko: {
+      title: '🔥 12시간 달성 · 지방 연소 전환',
+      body: '글리코겐이 비워지며 지방 대사가 활발해지고 있습니다. 따뜻한 물이나 차를 드세요!',
+    },
+    fr: {
+      title: '🔥 Cap des 12 h · Combustion des graisses',
+      body: 'Le glycogène baisse et l’oxydation des graisses s’active. Buvez de l’eau tiède !',
+    },
+    de: {
+      title: '🔥 12h-Meilenstein · Fettverbrennung aktiv',
+      body: 'Glykogen sinkt und die Fettverbrennung läuft an. Trinke warmes Wasser oder Tee!',
+    },
+    pt: {
+      title: '🔥 Marco de 12h · Queima de gordura ativa',
+      body: 'O glicogênio está baixo e a queima de gordura acelerou. Beba água morna ou chá!',
+    },
+    it: {
+      title: '🔥 Traguardo 12h · Metabolismo lipidico attivo',
+      body: 'Il glicogeno cala e parte l’ossidazione dei grassi. Sorseggia acqua tiepida o tè!',
+    },
+    ru: {
+      title: '🔥 Рубеж 12 ч · Запуск сжигания жира',
+      body: 'Запасы гликогена снижаются, организм переходит на жир. Пейте тёплую воду или чай!',
+    },
+    ar: {
+      title: '🔥 إنجاز 12 ساعة · بدء حرق الدهون',
+      body: 'ينخفض الجليكوجين ويزداد حرق الدهون. ارتشف ماءً دافئاً أو شاياً سادة!',
+    },
+    hi: {
+      title: '🔥 12 घंटे पूर्ण · फैट-बर्निंग सक्रिय',
+      body: 'ग्लाइकोजन कम होकर अब वसा चयापचय शुरू हो गया है। गुनगुना पानी या सादा चाय लें!',
+    },
+    th: {
+      title: '🔥 ครบ 12 ชม. · เริ่มโหมดเผาผลาญไขมัน',
+      body: 'ไกลโคเจนลดลงและร่างกายเริ่มใช้ไขมันเป็นพลังงาน จิบน้ำอุ่นหรือชาใสได้เลย!',
+    },
+    vi: {
+      title: '🔥 Đạt mốc 12 giờ · Bật chế độ đốt mỡ',
+      body: 'Glycogen đã cạn và cơ thể đang chuyển sang đốt mỡ nhẹ nhàng. Hãy uống nước ấm!',
+    },
+    id: {
+      title: '🔥 Pencapaian 12 Jam · Pembakaran Lemak Aktif',
+      body: 'Glikogen menipis dan pembakaran lemak meningkat. Minum air hangat atau teh tawar!',
+    },
+  };
+
+  const copy16: Record<SmartNotifLang, { title: string; body: string }> = {
+    zh: {
+      title: '✨ 16小时达成 · 进入深度自噬清明',
+      body: '细胞自噬与净空清明感增强，静心守护，结束时记得温润慢咽复食。',
+    },
+    'zh-Hant': {
+      title: '✨ 16小時達成 · 進入深度自噬清明',
+      body: '細胞自噬與淨空清明感增強，靜心守護，結束時記得溫潤慢嚥復食。',
+    },
+    es: {
+      title: '✨ 16h alcanzadas · Autofagia profunda',
+      body: 'Se intensifica la limpieza celular. Disfruta tu claridad y prepárate para romper el ayuno suavemente.',
+    },
+    en: {
+      title: '✨ 16h Milestone · Deep Autophagy Zone',
+      body: 'Cellular cleanup deepens and clarity peaks. Prepare for a gentle mindful refeed later.',
+    },
+    ja: {
+      title: '✨ 16時間達成・深いオートファジー期へ',
+      body: '細胞の清掃と澄んだ集中が深まる頃です。終了時は穏やかに少しずつ復食しましょう。',
+    },
+    ko: {
+      title: '✨ 16시간 달성 · 깊은 자가포식 구간',
+      body: '세포 정화와 맑은 집중력이 깊어집니다. 종료 후에는 천천히 부드럽게 보식하세요.',
+    },
+    fr: {
+      title: '✨ Cap des 16 h · Autophagie profonde',
+      body: 'Le renouvellement cellulaire s’intensifie. Préparez une reprise alimentaire douce.',
+    },
+    de: {
+      title: '✨ 16h-Meilenstein · Tiefe Autophagie',
+      body: 'Die Zellreinigung vertieft sich und der Geist wird klar. Plane ein sanftes Fastenbrechen.',
+    },
+    pt: {
+      title: '✨ Marco de 16h · Zona de autofagia profunda',
+      body: 'A limpeza celular se aprofunda com clareza mental. Prepare uma realimentação suave.',
+    },
+    it: {
+      title: '✨ Traguardo 16h · Autofagia profonda',
+      body: 'La pulizia cellulare si intensifica. Preparati a una ripresa alimentare dolce e lenta.',
+    },
+    ru: {
+      title: '✨ Рубеж 16 ч · Глубокая аутофагия',
+      body: 'Клеточное обновление усиливается. Завершайте пост мягким и неспешным приёмом пищи.',
+    },
+    ar: {
+      title: '✨ إنجاز 16 ساعة · التهام ذاتي عميق',
+      body: 'يتعمق التنظيف الخلوي وتصفو الذهنية. استعد لكسر الصيام بوجبة لطيفة لاحقاً.',
+    },
+    hi: {
+      title: '✨ 16 घंटे पूर्ण · गहन ऑटोफैजी चरण',
+      body: 'कोशिकीय शुद्धि और मानसिक स्पष्टता चरम पर है। बाद में सौम्य रीफ़ीड की तैयारी रखें।',
+    },
+    th: {
+      title: '✨ ครบ 16 ชม. · โซนออโตฟาจีเชิงลึก',
+      body: 'การฟื้นฟูระดับเซลล์และความปลอดโปร่งกำลังสูงสุด เตรียมรับประทานมื้อแรกอย่างอ่อนโยน',
+    },
+    vi: {
+      title: '✨ Đạt mốc 16 giờ · Vùng tự thực sâu',
+      body: 'Quá trình thanh lọc tế bào và sự tĩnh tại đang đạt đỉnh. Chuẩn bị ăn lại nhẹ nhàng nhé.',
+    },
+    id: {
+      title: '✨ Pencapaian 16 Jam · Zona Autofagi Dalam',
+      body: 'Pembersihan seluler dan kejernihan pikiran memuncak. Siapkan santap awal yang lembut nanti.',
+    },
+  };
+
+  return hours === 12 ? copy12[lang] : copy16[lang];
+}
