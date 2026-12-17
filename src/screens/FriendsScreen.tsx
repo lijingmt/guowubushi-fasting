@@ -19,7 +19,7 @@ import { useApp } from '../context/AppContext';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { Card } from '../components/Card';
 import { safeHexAlpha } from '../theme/colors';
-import { rs, vs, fs } from '../theme/responsive';
+import { rs, vs, fs, useResponsiveLayout } from '../theme/responsive';
 import { getLocalDateString, isChineseLanguage } from '../utils/date';
 import { tx, txf } from '../i18n/uiPhrasebook';
 import {
@@ -34,6 +34,7 @@ import {
 const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
 
 export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
+  const rl = useResponsiveLayout();
   const { colors, t, language, isDarkMode, retentionState } = useApp();
   const onlineDotColor = isDarkMode ? '#4ADE80' : '#16A34A';
   const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#2D6A4F';
@@ -347,6 +348,10 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
         {
           paddingTop: embedded ? vs(12) : vs(16),
           paddingBottom: insets.bottom + vs(24),
+          paddingHorizontal: rl.horizontalPadding,
+          maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
+          width: '100%',
+          alignSelf: 'center',
         },
       ]}
       keyboardDismissMode="on-drag"
@@ -385,73 +390,81 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
         </TouchableOpacity>
       )}
 
-      {/* My friend code */}
-      <Card variant="compact">
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>{t.friendCode}</Text>
-        <View style={styles.codeRow}>
-          <Text selectable style={[styles.codeValue, { color: colors.primary }]}>{userId}</Text>
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={t.copyFriendCode}
-            accessibilityState={{ disabled: !userId }}
-            disabled={!userId}
-            hitSlop={HIT_SLOP}
-            style={[styles.copyBtn, { backgroundColor: copiedCode ? colors.success : colors.primary, opacity: userId ? 1 : 0.45 }]}
-            onPress={async () => {
-              if (!userId) return;
-              try {
-                await Clipboard.setStringAsync(userId);
-                if (!isMountedRef.current) return;
-                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-                setCopiedCode(true);
-                if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-                copyTimerRef.current = setTimeout(() => {
-                  copyTimerRef.current = null;
-                  if (isMountedRef.current) {
-                    setCopiedCode(false);
-                  }
-                }, 2000);
-              } catch {
-                // ignore clipboard failure
-              }
-            }}
-          >
-            <Text style={styles.copyBtnText}>
-              {copiedCode ? (isHant ? '✓ 已複製' : isZh ? '✓ 已复制' : tx(language, 'Copied!')) : t.copyFriendCode}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </Card>
+      <View
+        style={
+          rl.isDualColumn
+            ? { flexDirection: 'row', gap: rl.hingeGutter, alignItems: 'stretch' }
+            : undefined
+        }
+      >
+        {/* My friend code */}
+        <Card variant="compact" style={rl.isDualColumn ? { flex: 1, minWidth: 0 } : undefined}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>{t.friendCode}</Text>
+          <View style={styles.codeRow}>
+            <Text selectable style={[styles.codeValue, { color: colors.primary }]}>{userId}</Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={t.copyFriendCode}
+              accessibilityState={{ disabled: !userId }}
+              disabled={!userId}
+              hitSlop={HIT_SLOP}
+              style={[styles.copyBtn, { backgroundColor: copiedCode ? colors.success : colors.primary, opacity: userId ? 1 : 0.45 }]}
+              onPress={async () => {
+                if (!userId) return;
+                try {
+                  await Clipboard.setStringAsync(userId);
+                  if (!isMountedRef.current) return;
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                  setCopiedCode(true);
+                  if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+                  copyTimerRef.current = setTimeout(() => {
+                    copyTimerRef.current = null;
+                    if (isMountedRef.current) {
+                      setCopiedCode(false);
+                    }
+                  }, 2000);
+                } catch {
+                  // ignore clipboard failure
+                }
+              }}
+            >
+              <Text style={styles.copyBtnText}>
+                {copiedCode ? (isHant ? '✓ 已複製' : isZh ? '✓ 已复制' : tx(language, 'Copied!')) : t.copyFriendCode}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </Card>
 
-      {/* Add friend */}
-      <Card variant="compact" style={styles.sectionGap}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>{t.addFriend}</Text>
-        <View style={styles.addRow}>
-          <TextInput
-            style={[styles.addInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
-            value={addCode}
-            onChangeText={setAddCode}
-            placeholder={t.enterFriendCode}
-            placeholderTextColor={colors.textSecondary}
-            accessibilityLabel={t.enterFriendCode}
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="send"
-            onSubmitEditing={handleAddFriend}
-          />
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={t.sendRequest}
-            accessibilityState={{ disabled: !canSendRequest }}
-            disabled={!canSendRequest}
-            hitSlop={HIT_SLOP}
-            style={[styles.addBtn, { backgroundColor: colors.primary, opacity: canSendRequest ? 1 : 0.45 }]}
-            onPress={handleAddFriend}
-          >
-            <Text style={styles.addBtnText}>{t.sendRequest}</Text>
-          </TouchableOpacity>
-        </View>
-      </Card>
+        {/* Add friend */}
+        <Card variant="compact" style={rl.isDualColumn ? { flex: 1, minWidth: 0 } : styles.sectionGap}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>{t.addFriend}</Text>
+          <View style={styles.addRow}>
+            <TextInput
+              style={[styles.addInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+              value={addCode}
+              onChangeText={setAddCode}
+              placeholder={t.enterFriendCode}
+              placeholderTextColor={colors.textSecondary}
+              accessibilityLabel={t.enterFriendCode}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="send"
+              onSubmitEditing={handleAddFriend}
+            />
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={t.sendRequest}
+              accessibilityState={{ disabled: !canSendRequest }}
+              disabled={!canSendRequest}
+              hitSlop={HIT_SLOP}
+              style={[styles.addBtn, { backgroundColor: colors.primary, opacity: canSendRequest ? 1 : 0.45 }]}
+              onPress={handleAddFriend}
+            >
+              <Text style={styles.addBtnText}>{t.sendRequest}</Text>
+            </TouchableOpacity>
+          </View>
+        </Card>
+      </View>
 
       {/* Pending friend requests */}
       {friendRequests.length > 0 && (

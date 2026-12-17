@@ -18,7 +18,7 @@ import { useNavigation } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { useSocial } from '../context/SocialContext';
-import { rs, vs, fs, responsiveSize } from '../theme/responsive';
+import { rs, vs, fs, responsiveSize, useResponsiveLayout } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { calculatePeriodStats } from '../utils/leaderboardStats';
 import { tx, txf } from '../i18n/uiPhrasebook';
@@ -206,6 +206,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
 
 export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const insets = useSafeAreaInsets();
+  const rl = useResponsiveLayout();
   const { t, colors, stats, checkInRecords, practiceRecords, language, isDarkMode } = useApp();
   const onlineDotColor = isDarkMode ? '#4ADE80' : '#16A34A';
   const topTenAccentColor = isDarkMode ? '#EAB85E' : '#D9A441';
@@ -848,160 +849,180 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
     ui.viewCurve,
   ]);
 
+  const headerMaxWidth = rl.isDualColumn ? Math.min(rl.contentMaxWidth, 820) : rl.singleColumnMaxWidth;
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Friend requests */}
-      {social.friendRequests.length > 0 && (
-        <View style={[styles.friendRequestBar, { backgroundColor: colors.card }]}>
-          <Text style={[styles.friendRequestTitle, { color: colors.text }]}>
-            {t.pendingRequests} ({social.friendRequests.length})
-          </Text>
-          {social.friendRequests.map((req) => (
-            <View key={req.id} style={styles.friendRequestRow}>
-              <Text style={[styles.friendRequestName, { color: colors.text }]}>
-                {resolvePractitionerName(req.fromNickname, req.fromUserId, language)}
+      <View style={{ backgroundColor: colors.card }}>
+        <View style={{ width: '100%', maxWidth: headerMaxWidth, alignSelf: 'center' }}>
+          {/* Friend requests */}
+          {social.friendRequests.length > 0 && (
+            <View style={[styles.friendRequestBar, { backgroundColor: colors.card, marginHorizontal: rl.horizontalPadding }]}>
+              <Text style={[styles.friendRequestTitle, { color: colors.text }]}>
+                {t.pendingRequests} ({social.friendRequests.length})
               </Text>
-              <View style={styles.friendRequestButtons}>
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel={t.accept}
-                  hitSlop={ACTION_HIT_SLOP}
-                  style={[styles.friendRequestBtn, { backgroundColor: colors.success }]}
-                  onPress={() => {
-                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-                    void Promise.resolve(social.respondToFriendRequest(req.id, req.fromUserId, true)).catch(() => {});
-                  }}
-                >
-                  <Text style={styles.friendRequestBtnText}>{t.accept}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel={t.reject}
-                  hitSlop={ACTION_HIT_SLOP}
-                  style={[styles.friendRequestBtn, { backgroundColor: colors.error || '#F44336' }]}
-                  onPress={() => {
-                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-                    void Promise.resolve(social.respondToFriendRequest(req.id, req.fromUserId, false)).catch(() => {});
-                  }}
-                >
-                  <Text style={styles.friendRequestBtnText}>{t.reject}</Text>
-                </TouchableOpacity>
-              </View>
+              {social.friendRequests.map((req) => (
+                <View key={req.id} style={styles.friendRequestRow}>
+                  <Text style={[styles.friendRequestName, { color: colors.text }]}>
+                    {resolvePractitionerName(req.fromNickname, req.fromUserId, language)}
+                  </Text>
+                  <View style={styles.friendRequestButtons}>
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={t.accept}
+                      hitSlop={ACTION_HIT_SLOP}
+                      style={[styles.friendRequestBtn, { backgroundColor: colors.success }]}
+                      onPress={() => {
+                        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                        void Promise.resolve(social.respondToFriendRequest(req.id, req.fromUserId, true)).catch(() => {});
+                      }}
+                    >
+                      <Text style={styles.friendRequestBtnText}>{t.accept}</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={t.reject}
+                      hitSlop={ACTION_HIT_SLOP}
+                      style={[styles.friendRequestBtn, { backgroundColor: colors.error || '#F44336' }]}
+                      onPress={() => {
+                        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                        void Promise.resolve(social.respondToFriendRequest(req.id, req.fromUserId, false)).catch(() => {});
+                      }}
+                    >
+                      <Text style={styles.friendRequestBtnText}>{t.reject}</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ))}
             </View>
-          ))}
-        </View>
-      )}
+          )}
 
-      {/* Period tabs */}
-      <View
-        accessibilityRole="tablist"
-        style={[
-          styles.tabRow,
-          {
-            backgroundColor: colors.card,
-            paddingTop: embedded ? vs(10) : Math.max(insets.top + vs(10), vs(20)),
-          },
-        ]}
-      >
-        {(['weekly', 'monthly', 'yearly'] as Period[]).map((p) => {
-          const selected = period === p;
-          const label =
-            p === 'weekly' ? t.weeklyRank : p === 'monthly' ? t.monthlyRank : t.yearlyRank;
-          return (
-            <TouchableOpacity
-              key={p}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              accessibilityLabel={label}
-              style={[styles.tab, selected && { backgroundColor: safeHexAlpha(primaryHex, '20') }]}
-              onPress={() => {
-                void Haptics.selectionAsync().catch(() => {});
-                setPeriod(p);
-              }}
-            >
-              <Text
-                style={[
-                  styles.tabText,
-                  { color: selected ? colors.primary : colors.textSecondary },
-                ]}
-              >
-                {label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-
-      {/* Category tabs */}
-      <View accessibilityRole="tablist" style={[styles.tabRow, { backgroundColor: colors.card }]}>
-        {(['fasting', 'meditation'] as Category[]).map((c) => {
-          const selected = category === c;
-          const label = c === 'fasting' ? t.fastingRank : t.meditationRank;
-          return (
-            <TouchableOpacity
-              key={c}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              accessibilityLabel={label}
-              style={[
-                styles.categoryTab,
-                selected && { backgroundColor: safeHexAlpha(primaryHex, '20') },
-              ]}
-              onPress={() => {
-                void Haptics.selectionAsync().catch(() => {});
-                setCategory(c);
-              }}
-            >
-              <Text
-                style={[
-                  styles.categoryTabText,
-                  { color: selected ? colors.primary : colors.textSecondary },
-                ]}
-              >
-                {label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-
-      {/* Scope filter (All vs Friends Only) */}
-      {social.friends.length > 0 && (
-        <View accessibilityRole="tablist" style={[styles.scopeRow, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
-          {(['all', 'friends'] as Scope[]).map((s) => {
-            const selected = scope === s;
-            const label = s === 'all' ? ui.allScope : ui.friendsScope;
-            return (
-              <TouchableOpacity
-                key={s}
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-                accessibilityLabel={label}
-                style={[
-                  styles.scopePill,
-                  {
-                    backgroundColor: selected ? safeHexAlpha(primaryHex, '1F') : colors.backgroundSecondary,
-                    borderColor: selected ? colors.primary : colors.border,
-                  },
-                ]}
-                onPress={() => {
-                  void Haptics.selectionAsync().catch(() => {});
-                  setScope(s);
-                }}
-              >
-                <Text
-                  style={[
-                    styles.scopePillText,
-                    { color: selected ? colors.primary : colors.textSecondary },
-                  ]}
+          {/* Period tabs */}
+          <View
+            accessibilityRole="tablist"
+            style={[
+              styles.tabRow,
+              {
+                backgroundColor: colors.card,
+                paddingHorizontal: rl.horizontalPadding,
+                paddingTop: embedded ? vs(10) : Math.max(insets.top + vs(10), vs(20)),
+              },
+            ]}
+          >
+            {(['weekly', 'monthly', 'yearly'] as Period[]).map((p) => {
+              const selected = period === p;
+              const label =
+                p === 'weekly' ? t.weeklyRank : p === 'monthly' ? t.monthlyRank : t.yearlyRank;
+              return (
+                <TouchableOpacity
+                  key={p}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={label}
+                  style={[styles.tab, selected && { backgroundColor: safeHexAlpha(primaryHex, '20') }]}
+                  onPress={() => {
+                    void Haptics.selectionAsync().catch(() => {});
+                    setPeriod(p);
+                  }}
                 >
-                  {label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+                  <Text
+                    style={[
+                      styles.tabText,
+                      { color: selected ? colors.primary : colors.textSecondary },
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {/* Category tabs */}
+          <View
+            accessibilityRole="tablist"
+            style={[styles.tabRow, { backgroundColor: colors.card, paddingHorizontal: rl.horizontalPadding }]}
+          >
+            {(['fasting', 'meditation'] as Category[]).map((c) => {
+              const selected = category === c;
+              const label = c === 'fasting' ? t.fastingRank : t.meditationRank;
+              return (
+                <TouchableOpacity
+                  key={c}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={label}
+                  style={[
+                    styles.categoryTab,
+                    selected && { backgroundColor: safeHexAlpha(primaryHex, '20') },
+                  ]}
+                  onPress={() => {
+                    void Haptics.selectionAsync().catch(() => {});
+                    setCategory(c);
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.categoryTabText,
+                      { color: selected ? colors.primary : colors.textSecondary },
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {/* Scope filter (All vs Friends Only) */}
+          {social.friends.length > 0 && (
+            <View
+              accessibilityRole="tablist"
+              style={[
+                styles.scopeRow,
+                {
+                  backgroundColor: colors.card,
+                  borderTopColor: colors.border,
+                  paddingHorizontal: rl.horizontalPadding,
+                },
+              ]}
+            >
+              {(['all', 'friends'] as Scope[]).map((s) => {
+                const selected = scope === s;
+                const label = s === 'all' ? ui.allScope : ui.friendsScope;
+                return (
+                  <TouchableOpacity
+                    key={s}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={label}
+                    style={[
+                      styles.scopePill,
+                      {
+                        backgroundColor: selected ? safeHexAlpha(primaryHex, '1F') : colors.backgroundSecondary,
+                        borderColor: selected ? colors.primary : colors.border,
+                      },
+                    ]}
+                    onPress={() => {
+                      void Haptics.selectionAsync().catch(() => {});
+                      setScope(s);
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.scopePillText,
+                        { color: selected ? colors.primary : colors.textSecondary },
+                      ]}
+                    >
+                      {label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
         </View>
-      )}
+      </View>
 
       {/* My rank & identity card */}
       <TouchableOpacity
@@ -1009,7 +1030,17 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         accessibilityRole="button"
         accessibilityLabel={`${myProfileDisplay.displayName}${myDisplayRow?.disambiguator ? ` ${myDisplayRow.disambiguator}` : ''}, ${ui.viewCurve}`}
         onPress={() => handleOpenPractitionerCard(myDisplayRow || myFallbackRow)}
-        style={[styles.myRankCard, { backgroundColor: colors.card, borderColor: safeHexAlpha(primaryHex, '55') }]}
+        style={[
+          styles.myRankCard,
+          {
+            backgroundColor: colors.card,
+            borderColor: safeHexAlpha(primaryHex, '55'),
+            marginHorizontal: rl.horizontalPadding,
+            width: rl.isDualColumn ? headerMaxWidth - rl.horizontalPadding * 2 : undefined,
+            maxWidth: headerMaxWidth,
+            alignSelf: rl.isDualColumn ? 'center' : undefined,
+          },
+        ]}
       >
         <View style={styles.myProfileRow}>
           <View style={[styles.myAvatarCircle, { backgroundColor: myProfileDisplay.visual.bgColor }]}>
@@ -1109,7 +1140,14 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
           }}
           style={[
             styles.offlineBanner,
-            { backgroundColor: colors.card, borderColor: colors.border },
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              marginHorizontal: rl.horizontalPadding,
+              width: rl.isDualColumn ? headerMaxWidth - rl.horizontalPadding * 2 : undefined,
+              maxWidth: headerMaxWidth,
+              alignSelf: rl.isDualColumn ? 'center' : undefined,
+            },
           ]}
         >
           <Text style={[styles.offlineBannerText, { color: colors.textSecondary }]}>
@@ -1123,7 +1161,14 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         <View
           style={[
             styles.searchContainer,
-            { backgroundColor: colors.card, borderColor: colors.border },
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              marginHorizontal: rl.horizontalPadding,
+              width: rl.isDualColumn ? headerMaxWidth - rl.horizontalPadding * 2 : undefined,
+              maxWidth: headerMaxWidth,
+              alignSelf: rl.isDualColumn ? 'center' : undefined,
+            },
           ]}
         >
           <Text style={styles.searchIcon}>🔍</Text>
@@ -1171,7 +1216,13 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         ListHeaderComponent={podiumHeaderElement}
         contentContainerStyle={[
           styles.listContent,
-          { paddingBottom: Math.max(vs(24), insets.bottom + vs(16)) },
+          {
+            paddingHorizontal: rl.horizontalPadding,
+            paddingBottom: Math.max(vs(24), insets.bottom + vs(16)),
+            maxWidth: rl.isDualColumn ? Math.min(rl.contentMaxWidth, 820) : rl.singleColumnMaxWidth,
+            width: '100%',
+            alignSelf: 'center',
+          },
         ]}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
@@ -1246,7 +1297,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         }
       />
 
-      {/* Inline Nickname Setup / Edit Modal */}
+      {/* Nickname setup modal */}
       {nicknameModalVisible && (
         <Modal
           visible={nicknameModalVisible}
@@ -1270,6 +1321,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
               {
                 backgroundColor: colors.card,
                 borderColor: colors.border,
+                maxWidth: Math.min(rl.modalMaxWidth, 460),
                 marginBottom: Math.max(0, insets.bottom),
               },
             ]}

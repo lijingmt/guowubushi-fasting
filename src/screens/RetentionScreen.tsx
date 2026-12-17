@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
 import type { DailyTask } from '../types';
-import { fs, layout, responsiveSize, rs, vs } from '../theme/responsive';
+import { fs, layout, responsiveSize, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { formatMeditationDurationParts } from '../utils/meditationShareFormat';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
@@ -15,6 +15,7 @@ interface Props {
 }
 
 export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
+  const rl = useResponsiveLayout();
   const {
     colors,
     language,
@@ -228,7 +229,17 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
           colors={[colors.primary]}
         />
       }
-      contentContainerStyle={[styles.content, { paddingTop: vs(14), paddingBottom: insets.bottom + vs(36) }]}
+      contentContainerStyle={[
+        styles.content,
+        {
+          paddingTop: vs(14),
+          paddingBottom: insets.bottom + vs(36),
+          paddingHorizontal: rl.horizontalPadding,
+          maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
+          width: '100%',
+          alignSelf: 'center',
+        },
+      ]}
     >
       <LinearGradient
         colors={['#173A33', '#2E7D5B', '#F0C24B']}
@@ -292,110 +303,122 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
         </TouchableOpacity>
       </Card>
 
-      <Text style={[styles.blockTitle, { color: colors.text }]}>{text.tasks}</Text>
-      {dailyTasks.map((task) => {
-        const pct = task.goal > 0 ? Math.min(task.progress / task.goal, 1) : 0;
-        return (
-          <Card key={task.id} style={styles.taskCard} variant="compact">
-            <View style={styles.taskTop}>
-              <Text style={styles.taskIcon}>{task.completed ? '✅' : task.icon}</Text>
-              <View style={styles.taskBody}>
-                <Text style={[styles.taskTitle, { color: colors.text }]}>{task.title}</Text>
-                <Text style={[styles.taskDesc, { color: colors.textSecondary }]}>{task.description}</Text>
-              </View>
-              <Text style={[styles.rewardText, { color: colors.primary }]}>{task.rewardText}</Text>
-            </View>
-            <View style={[styles.taskProgressTrack, { backgroundColor: colors.divider }]}>
-              <View style={[styles.taskProgressFill, { backgroundColor: task.completed ? colors.success : colors.primary, width: `${clampPct(pct)}%` }]} />
-            </View>
-            {!task.completed && (
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={task.actionLabel}
-                style={[styles.taskButton, { borderColor: colors.primary }]}
-                onPress={() => handleTaskAction(task)}
-              >
-                <Text style={[styles.taskButtonText, { color: colors.primary }]}>{task.actionLabel}</Text>
-              </TouchableOpacity>
-            )}
-          </Card>
-        );
-      })}
-
-      <Card style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <View style={styles.flexOne}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>{text.repairTitle}</Text>
-            <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>{text.repairDesc}</Text>
-          </View>
-          <Text style={[styles.cardCount, { color: colors.primary }]}>{retentionState.repairCards}</Text>
+      <View
+        style={
+          rl.isDualColumn
+            ? { flexDirection: 'row', gap: rl.hingeGutter, alignItems: 'flex-start' }
+            : undefined
+        }
+      >
+        <View style={rl.isDualColumn ? { flex: 1, minWidth: 0 } : undefined}>
+          <Text style={[styles.blockTitle, { color: colors.text }]}>{text.tasks}</Text>
+          {dailyTasks.map((task) => {
+            const pct = task.goal > 0 ? Math.min(task.progress / task.goal, 1) : 0;
+            return (
+              <Card key={task.id} style={styles.taskCard} variant="compact">
+                <View style={styles.taskTop}>
+                  <Text style={styles.taskIcon}>{task.completed ? '✅' : task.icon}</Text>
+                  <View style={styles.taskBody}>
+                    <Text style={[styles.taskTitle, { color: colors.text }]}>{task.title}</Text>
+                    <Text style={[styles.taskDesc, { color: colors.textSecondary }]}>{task.description}</Text>
+                  </View>
+                  <Text style={[styles.rewardText, { color: colors.primary }]}>{task.rewardText}</Text>
+                </View>
+                <View style={[styles.taskProgressTrack, { backgroundColor: colors.divider }]}>
+                  <View style={[styles.taskProgressFill, { backgroundColor: task.completed ? colors.success : colors.primary, width: `${clampPct(pct)}%` }]} />
+                </View>
+                {!task.completed && (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={task.actionLabel}
+                    style={[styles.taskButton, { borderColor: colors.primary }]}
+                    onPress={() => handleTaskAction(task)}
+                  >
+                    <Text style={[styles.taskButtonText, { color: colors.primary }]}>{task.actionLabel}</Text>
+                  </TouchableOpacity>
+                )}
+              </Card>
+            );
+          })}
         </View>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={text.repairAction}
-          style={[styles.outlineButton, { borderColor: colors.warning }]}
-          onPress={handleRepair}
-        >
-          <Text style={[styles.outlineButtonText, { color: colors.warning }]}>{text.repairAction}</Text>
-        </TouchableOpacity>
-      </Card>
 
-      <Text style={[styles.blockTitle, { color: colors.text }]}>{text.milestones}</Text>
-      {milestoneRewards.map((milestone) => (
-        <Card key={milestone.id} style={styles.milestoneCard} variant="compact">
-          <View style={styles.taskTop}>
-            <Text style={styles.taskIcon}>{milestone.icon}</Text>
-            <View style={styles.taskBody}>
-              <Text style={[styles.taskTitle, { color: colors.text }]}>{milestone.title}</Text>
-              <Text style={[styles.taskDesc, { color: colors.textSecondary }]}>{milestone.description}</Text>
-              <Text style={[styles.milestoneProgress, { color: colors.textSecondary }]}>
-                {milestone.progress}/{milestone.goal}
-              </Text>
+        <View style={rl.isDualColumn ? { flex: 1, minWidth: 0 } : undefined}>
+          <Card style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.flexOne}>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>{text.repairTitle}</Text>
+                <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>{text.repairDesc}</Text>
+              </View>
+              <Text style={[styles.cardCount, { color: colors.primary }]}>{retentionState.repairCards}</Text>
             </View>
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={`${milestone.title} ${milestone.claimed ? text.claimed : text.claim}`}
-              accessibilityState={{ disabled: !milestone.reached || milestone.claimed }}
-              style={[
-                styles.smallButton,
-                { backgroundColor: milestone.reached && !milestone.claimed ? colors.primary : colors.divider },
-              ]}
-              onPress={() => handleMilestone(milestone.id)}
-              disabled={!milestone.reached || milestone.claimed}
+              accessibilityLabel={text.repairAction}
+              style={[styles.outlineButton, { borderColor: colors.warning }]}
+              onPress={handleRepair}
             >
-              <Text style={[styles.smallButtonText, { color: milestone.reached && !milestone.claimed ? '#fff' : colors.textSecondary }]}>
-                {milestone.claimed ? text.claimed : text.claim}
-              </Text>
+              <Text style={[styles.outlineButtonText, { color: colors.warning }]}>{text.repairAction}</Text>
             </TouchableOpacity>
-          </View>
-        </Card>
-      ))}
+          </Card>
 
-      <Card style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <View style={[styles.flexOne, { paddingRight: rs(8) }]}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>{text.weekly}</Text>
-            <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
-              {weeklySummary.startDate} - {weeklySummary.endDate}
-            </Text>
-          </View>
-          <Text style={[styles.weekScore, { color: colors.primary }]}>{weeklySummary.completionRate}%</Text>
+          <Text style={[styles.blockTitle, { color: colors.text }]}>{text.milestones}</Text>
+          {milestoneRewards.map((milestone) => (
+            <Card key={milestone.id} style={styles.milestoneCard} variant="compact">
+              <View style={styles.taskTop}>
+                <Text style={styles.taskIcon}>{milestone.icon}</Text>
+                <View style={styles.taskBody}>
+                  <Text style={[styles.taskTitle, { color: colors.text }]}>{milestone.title}</Text>
+                  <Text style={[styles.taskDesc, { color: colors.textSecondary }]}>{milestone.description}</Text>
+                  <Text style={[styles.milestoneProgress, { color: colors.textSecondary }]}>
+                    {milestone.progress}/{milestone.goal}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={`${milestone.title} ${milestone.claimed ? text.claimed : text.claim}`}
+                  accessibilityState={{ disabled: !milestone.reached || milestone.claimed }}
+                  style={[
+                    styles.smallButton,
+                    { backgroundColor: milestone.reached && !milestone.claimed ? colors.primary : colors.divider },
+                  ]}
+                  onPress={() => handleMilestone(milestone.id)}
+                  disabled={!milestone.reached || milestone.claimed}
+                >
+                  <Text style={[styles.smallButtonText, { color: milestone.reached && !milestone.claimed ? '#fff' : colors.textSecondary }]}>
+                    {milestone.claimed ? text.claimed : text.claim}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </Card>
+          ))}
+
+          <Card style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <View style={[styles.flexOne, { paddingRight: rs(8) }]}>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>{text.weekly}</Text>
+                <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
+                  {weeklySummary.startDate} - {weeklySummary.endDate}
+                </Text>
+              </View>
+              <Text style={[styles.weekScore, { color: colors.primary }]}>{weeklySummary.completionRate}%</Text>
+            </View>
+            <View style={styles.summaryGrid}>
+              <SummaryItem label={isHant ? '過午' : zh ? '过午' : tx(language, 'Fasting')} value={`${weeklySummary.checkInDays}/7`} color={colors.primary} labelColor={colors.textSecondary} />
+              <SummaryItem label={isHant ? '滿星' : zh ? '满星' : tx(language, 'Perfect')} value={`${weeklySummary.perfectDays}`} color="#F5B942" labelColor={colors.textSecondary} />
+              <SummaryItem label={zh ? '修行' : tx(language, 'Practice')} value={formatMeditationDurationParts(weeklySummary.meditationMinutes, language).compact} color={colors.success} labelColor={colors.textSecondary} />
+              <SummaryItem label={isHant ? '飲水' : zh ? '饮水' : tx(language, 'Water')} value={`${weeklySummary.waterGoalDays}/7`} color={colors.info} labelColor={colors.textSecondary} />
+            </View>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={text.shareWeekly}
+              style={[styles.primaryButton, { backgroundColor: colors.primary }]}
+              onPress={handleShareWeekly}
+            >
+              <Text style={styles.primaryButtonText}>{text.shareWeekly}</Text>
+            </TouchableOpacity>
+          </Card>
         </View>
-        <View style={styles.summaryGrid}>
-          <SummaryItem label={isHant ? '過午' : zh ? '过午' : tx(language, 'Fasting')} value={`${weeklySummary.checkInDays}/7`} color={colors.primary} labelColor={colors.textSecondary} />
-          <SummaryItem label={isHant ? '滿星' : zh ? '满星' : tx(language, 'Perfect')} value={`${weeklySummary.perfectDays}`} color="#F5B942" labelColor={colors.textSecondary} />
-          <SummaryItem label={zh ? '修行' : tx(language, 'Practice')} value={formatMeditationDurationParts(weeklySummary.meditationMinutes, language).compact} color={colors.success} labelColor={colors.textSecondary} />
-          <SummaryItem label={isHant ? '飲水' : zh ? '饮水' : tx(language, 'Water')} value={`${weeklySummary.waterGoalDays}/7`} color={colors.info} labelColor={colors.textSecondary} />
-        </View>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={text.shareWeekly}
-          style={[styles.primaryButton, { backgroundColor: colors.primary }]}
-          onPress={handleShareWeekly}
-        >
-          <Text style={styles.primaryButtonText}>{text.shareWeekly}</Text>
-        </TouchableOpacity>
-      </Card>
+      </View>
 
       <Text style={[styles.blockTitle, { color: colors.text }]}>{text.badges}</Text>
       <View style={styles.badgeGrid}>

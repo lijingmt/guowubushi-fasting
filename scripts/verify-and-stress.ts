@@ -20302,6 +20302,56 @@ async function main() {
     }
   );
 
+  await runSection(
+    '371. Sprint 279 — 100% Global Screen Responsive Coverage (Leaderboard, Friends, FriendDetail, History, Retention & TempleMap)',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const upgradedScreens = [
+        { file: 'src/screens/LeaderboardScreen.tsx', needsModal: true, needsHinge: false },
+        { file: 'src/screens/FriendsScreen.tsx', needsModal: false, needsHinge: true },
+        { file: 'src/screens/FriendDetailScreen.tsx', needsModal: false, needsHinge: true },
+        { file: 'src/screens/HistoryScreen.tsx', needsModal: true, needsHinge: true },
+        { file: 'src/screens/RetentionScreen.tsx', needsModal: false, needsHinge: true },
+        { file: 'src/screens/TempleMapScreen.tsx', needsModal: true, needsHinge: true },
+      ];
+      for (const spec of upgradedScreens) {
+        const src = fs.readFileSync(path.join(repoRoot, spec.file), 'utf8');
+        assert.ok(
+          src.includes('useResponsiveLayout') &&
+            src.includes('rl.contentMaxWidth') &&
+            src.includes('rl.horizontalPadding'),
+          `${spec.file} missing useResponsiveLayout / contentMaxWidth / horizontalPadding`
+        );
+        if (spec.needsHinge) {
+          assert.ok(
+            src.includes('rl.isDualColumn') && src.includes('rl.hingeGutter'),
+            `${spec.file} missing dual-column hingeGutter split`
+          );
+        }
+        if (spec.needsModal) {
+          assert.ok(
+            src.includes('rl.modalMaxWidth'),
+            `${spec.file} missing rl.modalMaxWidth constraint`
+          );
+        }
+      }
+
+      // Global invariant: every screen in src/screens/*.tsx must adopt useResponsiveLayout
+      const screensDir = path.join(repoRoot, 'src/screens');
+      const screenFiles = fs
+        .readdirSync(screensDir)
+        .filter((f) => f.endsWith('.tsx'));
+      assert.equal(screenFiles.length, 16, `Expected 16 screens, found ${screenFiles.length}`);
+      for (const screenFile of screenFiles) {
+        const src = fs.readFileSync(path.join(screensDir, screenFile), 'utf8');
+        assert.ok(
+          /useResponsiveLayout\s*\(/.test(src),
+          `src/screens/${screenFile} violates Global 100% Responsive Screen Invariant (missing useResponsiveLayout())`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

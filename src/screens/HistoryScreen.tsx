@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { safeHexAlpha } from '../theme/colors';
+import { useResponsiveLayout } from '../theme/responsive';
 import { Card } from '../components/Card';
 import { isChineseLanguage, parseLocalDate } from '../utils/date';
 import { formatFastTimestamp, validateEditedFastingWindow } from '../utils/fastingEdit';
@@ -21,6 +22,7 @@ const ES_WEEKDAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export const HistoryScreen: React.FC = () => {
+  const rl = useResponsiveLayout();
   const { checkInRecords, fastingSessions, updateFastingSessionTimes, refreshStats, colors, t, language } = useApp();
   const insets = useSafeAreaInsets();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
@@ -137,7 +139,16 @@ export const HistoryScreen: React.FC = () => {
           colors={[colors.primary]}
         />
       }
-      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 28 }]}
+      contentContainerStyle={[
+        styles.content,
+        {
+          paddingHorizontal: rl.horizontalPadding,
+          paddingBottom: insets.bottom + 28,
+          maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
+          width: '100%',
+          alignSelf: 'center',
+        },
+      ]}
     >
       {/* Filter tabs */}
       <View
@@ -186,8 +197,15 @@ export const HistoryScreen: React.FC = () => {
         })}
       </View>
 
+      <View
+        style={
+          rl.isDualColumn && showFasts && showCheckIns && sortedFastSessions.length > 0
+            ? { flexDirection: 'row', gap: rl.hingeGutter, alignItems: 'flex-start' }
+            : undefined
+        }
+      >
       {showFasts && sortedFastSessions.length > 0 && (
-        <View style={{ marginBottom: 20 }}>
+        <View style={rl.isDualColumn && showCheckIns ? { flex: 1, minWidth: 0, marginBottom: 20 } : { marginBottom: 20 }}>
           <Text style={[styles.title, { color: colors.text, fontSize: 20, marginBottom: 10 }]}>
             {isHant ? '⏱️ 單次斷食歷史（可改起止時間）' : isZh ? '⏱️ 单次断食历史（可改起止时间）' : isEs ? '⏱️ Historial de Ayunos (Editable)' : tx(language, "⏱️ Fasting Sessions (Editable)")}
           </Text>
@@ -257,7 +275,7 @@ export const HistoryScreen: React.FC = () => {
       )}
 
       {showCheckIns && (
-        <>
+        <View style={rl.isDualColumn && showFasts && sortedFastSessions.length > 0 ? { flex: 1, minWidth: 0 } : undefined}>
           <Text style={[styles.title, { color: colors.text }]}>{t.checkInHistory}</Text>
 
           {sortedRecords.length === 0 ? (
@@ -320,8 +338,9 @@ export const HistoryScreen: React.FC = () => {
               })()}
             </>
           )}
-        </>
+        </View>
       )}
+      </View>
 
       {Boolean(editingFast) && (
         <Modal
@@ -337,7 +356,7 @@ export const HistoryScreen: React.FC = () => {
               style={StyleSheet.absoluteFill}
               onPress={() => setEditingFast(null)}
             />
-            <View style={{ width: '100%', maxWidth: 350, borderRadius: 20, padding: 18, backgroundColor: colors.card }}>
+            <View style={{ width: '100%', maxWidth: Math.min(rl.modalMaxWidth, 460), borderRadius: 20, padding: 18, backgroundColor: colors.card }}>
               <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: 8 }}>
                 {isHant ? '✏️ 修改歷史斷食起止時間' : isZh ? '✏️ 修改历史断食起止时间' : tx(language, "✏️ Edit Fast Window")}
               </Text>

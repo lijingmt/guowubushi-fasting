@@ -67,7 +67,7 @@ import {
   normalizeDharmaTitle,
   type TempleAffiliationRole,
 } from '../utils/templeAffiliation';
-import { fs, layout, responsiveSize, rs, vs } from '../theme/responsive';
+import { fs, layout, responsiveSize, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { SacredRegion, SacredRite, SacredSite, SacredSiteCheckIn, SacredTradition } from '../types';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
@@ -170,6 +170,7 @@ const spreadMapPoints = (sites: SacredSite[]): Record<string, { x: number; y: nu
 
 export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const insets = useSafeAreaInsets();
+  const rl = useResponsiveLayout();
   const rawSvgId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const atlasBackdropId = `atlasBackdrop_${rawSvgId}`;
   const oceanFillId = `oceanFill_${rawSvgId}`;
@@ -1529,7 +1530,11 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
           styles.scrollContent,
           {
             paddingTop: embedded ? vs(10) : vs(14),
+            paddingHorizontal: rl.horizontalPadding,
             paddingBottom: Math.max(vs(100), insets.bottom + vs(90)),
+            maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
+            width: '100%',
+            alignSelf: 'center',
           },
         ]}
       >
@@ -1765,8 +1770,20 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
 
         {renderPilgrimageCard()}
         {renderFilters()}
-        {renderMap()}
-        {renderSelectedSite()}
+        <View
+          style={
+            rl.isDualColumn
+              ? { flexDirection: 'row', gap: rl.hingeGutter, alignItems: 'flex-start' }
+              : undefined
+          }
+        >
+          <View style={rl.isDualColumn ? { flex: 1.15, minWidth: 0 } : undefined}>
+            {renderMap()}
+          </View>
+          <View style={rl.isDualColumn ? { flex: 1, minWidth: 0 } : undefined}>
+            {renderSelectedSite()}
+          </View>
+        </View>
 
         <View style={styles.listHeader}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
@@ -1795,7 +1812,13 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
           <View
             style={[
               styles.detailSheet,
-              { backgroundColor: colors.card, paddingBottom: Math.max(vs(16), insets.bottom + vs(8)) },
+              {
+                backgroundColor: colors.card,
+                maxWidth: rl.modalMaxWidth,
+                width: '100%',
+                alignSelf: 'center',
+                paddingBottom: Math.max(vs(16), insets.bottom + vs(8)),
+              },
             ]}
           >
             <View style={styles.detailHeader}>

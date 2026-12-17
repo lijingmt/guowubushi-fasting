@@ -17,7 +17,7 @@ import { useApp } from '../context/AppContext';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { Card } from '../components/Card';
 import { PractitionerCurveChart } from '../components/PractitionerCurveChart';
-import { rs, vs, fs } from '../theme/responsive';
+import { rs, vs, fs, useResponsiveLayout } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { tx } from '../i18n/uiPhrasebook';
 import { getLocalDateString } from '../utils/date';
@@ -42,6 +42,7 @@ interface Props {
 }
 
 export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
+  const rl = useResponsiveLayout();
   const { userId: friendId = '', nickname = '' } = route.params || {};
   const { colors, t, language, isDarkMode, retentionState, checkInRecords, practiceRecords, stats: myAppStats } = useApp();
   const onlineDotColor = isDarkMode ? '#4ADE80' : '#16A34A';
@@ -348,7 +349,14 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
       showsVerticalScrollIndicator={false}
       contentContainerStyle={[
         styles.content,
-        { paddingTop: vs(16), paddingBottom: insets.bottom + vs(28) },
+        {
+          paddingTop: vs(16),
+          paddingBottom: insets.bottom + vs(28),
+          paddingHorizontal: rl.horizontalPadding,
+          maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
+          width: '100%',
+          alignSelf: 'center',
+        },
       ]}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
@@ -403,97 +411,109 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
         </View>
       </View>
 
-      {stats ? (
-        <View style={styles.statsGrid}>
-          {statItems.map((item) => (
-            <Card key={item.label} variant="compact" style={styles.statCard}>
-              <Text style={styles.statIcon}>{item.icon}</Text>
-              <Text style={[styles.statValue, { color: colors.primary }]}>{item.value}</Text>
-              <Text style={[styles.statLabel, { color: colors.textSecondary }]} numberOfLines={1}>
-                {item.label}
+      <View
+        style={
+          rl.isDualColumn
+            ? { flexDirection: 'row', gap: rl.hingeGutter, alignItems: 'flex-start' }
+            : undefined
+        }
+      >
+        <View style={rl.isDualColumn ? { flex: 1, minWidth: 0 } : undefined}>
+          {stats ? (
+            <View style={styles.statsGrid}>
+              {statItems.map((item) => (
+                <Card key={item.label} variant="compact" style={styles.statCard}>
+                  <Text style={styles.statIcon}>{item.icon}</Text>
+                  <Text style={[styles.statValue, { color: colors.primary }]}>{item.value}</Text>
+                  <Text style={[styles.statLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {item.label}
+                  </Text>
+                </Card>
+              ))}
+            </View>
+          ) : isLoadingRemote ? (
+            <Card variant="compact">
+              <ActivityIndicator size="small" color={colors.primary} style={{ paddingVertical: vs(20) }} />
+            </Card>
+          ) : (
+            <Card variant="compact">
+              <Text style={[styles.noStats, { color: colors.textSecondary }]}>
+                {isHant ? '對方未分享修行數據或目前不在線' : isZh ? '对方未分享修行数据或当前不在线' : tx(language, 'Stats not available (user offline or not sharing)')}
               </Text>
             </Card>
-          ))}
+          )}
+
+          <TouchableOpacity
+            activeOpacity={0.82}
+            accessibilityRole="button"
+            accessibilityLabel={
+              alreadyEncouragedToday
+                ? isHant
+                  ? '✨ 已隨喜致意'
+                  : isZh
+                  ? '✨ 已随喜致意'
+                  : tx(language, 'Cheered')
+                : isHant
+                ? '鼓勵好友堅持今日修行'
+                : isZh
+                ? '鼓励好友坚持今日修行'
+                : tx(language, 'Encourage today')
+            }
+            accessibilityState={{ disabled: alreadyEncouragedToday }}
+            disabled={alreadyEncouragedToday}
+            style={[
+              styles.encourageBtn,
+              { backgroundColor: alreadyEncouragedToday ? colors.divider : colors.primary },
+            ]}
+            onPress={handleEncourage}
+          >
+            <Text
+              style={[
+                styles.encourageBtnText,
+                { color: alreadyEncouragedToday ? colors.textSecondary : '#fff' },
+              ]}
+            >
+              {alreadyEncouragedToday
+                ? isHant
+                  ? '✨ 已隨喜致意'
+                  : isZh
+                  ? '✨ 已随喜致意'
+                  : tx(language, 'Cheered')
+                : isHant
+                ? '🙏 鼓勵好友堅持今日修行'
+                : isZh
+                ? '🙏 鼓励好友坚持今日修行'
+                : tx(language, 'Encourage today')}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            activeOpacity={0.82}
+            accessibilityRole="button"
+            accessibilityLabel={t.removeFriend}
+            style={[styles.removeBtn, { borderColor: colors.error || '#f44336' }]}
+            onPress={handleRemove}
+          >
+            <Text style={[styles.removeBtnText, { color: colors.error || '#f44336' }]}>
+              {t.removeFriend}
+            </Text>
+          </TouchableOpacity>
         </View>
-      ) : isLoadingRemote ? (
-        <Card variant="compact">
-          <ActivityIndicator size="small" color={colors.primary} style={{ paddingVertical: vs(20) }} />
-        </Card>
-      ) : (
-        <Card variant="compact">
-          <Text style={[styles.noStats, { color: colors.textSecondary }]}>
-            {isHant ? '對方未分享修行數據或目前不在線' : isZh ? '对方未分享修行数据或当前不在线' : tx(language, 'Stats not available (user offline or not sharing)')}
-          </Text>
-        </Card>
-      )}
 
-      <PractitionerCurveChart
-        entry={lbEntry}
-        sharedStats={stats}
-        compareStats={myCompareStats}
-        isLoadingRemote={isLoadingRemote}
-        onRetryRemote={canRetryRemote ? onRefresh : undefined}
-        language={language}
-        colors={colors}
-        containerStyle={styles.curveContainer}
-        onScrubChange={setIsScrubbingCurve}
-      />
-
-      <TouchableOpacity
-        activeOpacity={0.82}
-        accessibilityRole="button"
-        accessibilityLabel={
-          alreadyEncouragedToday
-            ? isHant
-              ? '✨ 已隨喜致意'
-              : isZh
-              ? '✨ 已随喜致意'
-              : tx(language, 'Cheered')
-            : isHant
-            ? '鼓勵好友堅持今日修行'
-            : isZh
-            ? '鼓励好友坚持今日修行'
-            : tx(language, 'Encourage today')
-        }
-        accessibilityState={{ disabled: alreadyEncouragedToday }}
-        disabled={alreadyEncouragedToday}
-        style={[
-          styles.encourageBtn,
-          { backgroundColor: alreadyEncouragedToday ? colors.divider : colors.primary },
-        ]}
-        onPress={handleEncourage}
-      >
-        <Text
-          style={[
-            styles.encourageBtnText,
-            { color: alreadyEncouragedToday ? colors.textSecondary : '#fff' },
-          ]}
-        >
-          {alreadyEncouragedToday
-            ? isHant
-              ? '✨ 已隨喜致意'
-              : isZh
-              ? '✨ 已随喜致意'
-              : tx(language, 'Cheered')
-            : isHant
-            ? '🙏 鼓勵好友堅持今日修行'
-            : isZh
-            ? '🙏 鼓励好友坚持今日修行'
-            : tx(language, 'Encourage today')}
-        </Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        activeOpacity={0.82}
-        accessibilityRole="button"
-        accessibilityLabel={t.removeFriend}
-        style={[styles.removeBtn, { borderColor: colors.error || '#f44336' }]}
-        onPress={handleRemove}
-      >
-        <Text style={[styles.removeBtnText, { color: colors.error || '#f44336' }]}>
-          {t.removeFriend}
-        </Text>
-      </TouchableOpacity>
+        <View style={rl.isDualColumn ? { flex: 1.15, minWidth: 0 } : undefined}>
+          <PractitionerCurveChart
+            entry={lbEntry}
+            sharedStats={stats}
+            compareStats={myCompareStats}
+            isLoadingRemote={isLoadingRemote}
+            onRetryRemote={canRetryRemote ? onRefresh : undefined}
+            language={language}
+            colors={colors}
+            containerStyle={[styles.curveContainer, rl.isDualColumn && { marginTop: 0 }]}
+            onScrubChange={setIsScrubbingCurve}
+          />
+        </View>
+      </View>
     </ScrollView>
   );
 };
