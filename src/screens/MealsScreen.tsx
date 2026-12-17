@@ -888,6 +888,7 @@ export const MealsScreen: React.FC = React.memo(() => {
               selectionColor={colors.primary}
               autoComplete="off"
               textContentType="none"
+              importantForAutofill="no"
               accessibilityLabel={isHant ? '搜尋開食食材' : isZh ? '搜索开食食材' : tx(language, "Search tofu, bass, broth, eggs...")}
               autoCorrect={false}
               spellCheck={false}
@@ -1414,6 +1415,7 @@ export const MealsScreen: React.FC = React.memo(() => {
                 selectionColor={colors.primary}
                 autoComplete="off"
                 textContentType="none"
+                importantForAutofill="no"
                 accessibilityLabel={t.mealName}
                 value={mealName}
                 onChangeText={setMealName}
@@ -1431,6 +1433,7 @@ export const MealsScreen: React.FC = React.memo(() => {
                 selectionColor={colors.primary}
                 autoComplete="off"
                 textContentType="none"
+                importantForAutofill="no"
                 accessibilityLabel={t.calories}
                 value={mealCalories}
                 onChangeText={setMealCalories}
@@ -1449,6 +1452,7 @@ export const MealsScreen: React.FC = React.memo(() => {
                 selectionColor={colors.primary}
                 autoComplete="off"
                 textContentType="none"
+                importantForAutofill="no"
                 accessibilityLabel={isHant ? '蛋白質 (g)' : isZh ? '蛋白质 (g)' : tx(language, "Protein (g)")}
                 value={mealProtein}
                 onChangeText={setMealProtein}
@@ -1631,6 +1635,7 @@ export const MealsScreen: React.FC = React.memo(() => {
                 selectionColor={colors.primary}
                 autoComplete="off"
                 textContentType="none"
+                importantForAutofill="no"
                 accessibilityLabel={t.notes}
                 value={mealNotes}
                 onChangeText={setMealNotes}
@@ -1841,6 +1846,7 @@ export const MealsScreen: React.FC = React.memo(() => {
                   selectionColor={colors.primary}
                   autoComplete="off"
                   textContentType="none"
+                  importantForAutofill="no"
                   spellCheck={false}
                   accessibilityLabel={isHant ? '條形碼數字' : isZh ? '条形码数字' : tx(language, "Enter barcode digits...")}
                   onSubmitEditing={() => {
@@ -1886,6 +1892,7 @@ export const MealsScreen: React.FC = React.memo(() => {
                 selectionColor={colors.primary}
                 autoComplete="off"
                 textContentType="none"
+                importantForAutofill="no"
                 accessibilityLabel={isHant ? '食品名稱' : isZh ? '食品名称' : tx(language, "Food name")}
                 returnKeyType="done"
                 onSubmitEditing={Keyboard.dismiss}
@@ -1905,6 +1912,7 @@ export const MealsScreen: React.FC = React.memo(() => {
                   selectionColor={colors.primary}
                   autoComplete="off"
                   textContentType="none"
+                  importantForAutofill="no"
                   accessibilityLabel={isHant ? '熱量 (kcal)' : isZh ? '热量 (kcal)' : tx(language, "Calories (kcal)")}
                   style={[styles.input, { flex: 1, color: colors.text, borderColor: colors.border, padding: 10, fontSize: 14 }]}
                 />
@@ -1921,6 +1929,7 @@ export const MealsScreen: React.FC = React.memo(() => {
                   selectionColor={colors.primary}
                   autoComplete="off"
                   textContentType="none"
+                  importantForAutofill="no"
                   accessibilityLabel={isHant ? '蛋白質 (g)' : isZh ? '蛋白质 (g)' : tx(language, "Protein (g)")}
                   style={[styles.input, { flex: 1, color: colors.text, borderColor: colors.border, padding: 10, fontSize: 14 }]}
                 />
