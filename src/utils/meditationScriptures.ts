@@ -859,6 +859,281 @@ export function resolvePreferredMeditationScriptureIdForLanguage(
   return (firstAvailable as ScriptureId | undefined) || requestedId;
 }
 
+function resolveExtendedScriptureI18nKey(language: unknown): string {
+  const rawBase =
+    typeof language === 'string'
+      ? language.trim().toLowerCase().replace(/_/g, '-').split('-')[0]
+      : '';
+  return rawBase === 'in' ? 'id' : rawBase;
+}
+
+const SCRIPTURE_SHORT_LABEL_I18N: Record<string, Record<ScriptureId, string>> = {
+  ja: {
+    none: 'オフ',
+    all_mix: '全18経シャッフル ∞',
+    amitabha_chant: '南無阿弥陀仏',
+    guanyin_chant: '南無観世音菩薩',
+    heart_sutra: '般若心経',
+    dabei_zhou: '大悲呪',
+    qingjing_jing: '常清静経',
+    amitabha_sutra: '阿弥陀経',
+    pumenpin: '観音経・普門品',
+    ear_organ_sutra: '耳根円通章',
+    puxian_xingyuan: '普賢行願品',
+    xinxin_ming: '信心銘',
+    zhengdao_ge: '証道歌',
+    xinyin_miaojing: '心印妙経',
+    yinfu_jing: '黄帝陰符経',
+    taishang_ganying: '太上感応篇',
+    cantongqi_classic: '周易参同契',
+    zhuangzi_xiaoyaoyou: '荘子・逍遥遊',
+    daode_jing: '老子道徳経',
+    diamond_sutra: '金剛般若経',
+  },
+  ko: {
+    none: '끄기',
+    all_mix: '전체 18경 순환 ∞',
+    amitabha_chant: '나무아미타불',
+    guanyin_chant: '나무관세음보살',
+    heart_sutra: '반야심경',
+    dabei_zhou: '신묘장구대다라니',
+    qingjing_jing: '청정경',
+    amitabha_sutra: '아미타경',
+    pumenpin: '관세음보살 보문품',
+    ear_organ_sutra: '이근원통장',
+    puxian_xingyuan: '보현행원품',
+    xinxin_ming: '신심명',
+    zhengdao_ge: '증도가',
+    xinyin_miaojing: '심인묘경',
+    yinfu_jing: '황제음부경',
+    taishang_ganying: '태상감응편',
+    cantongqi_classic: '주역참동계',
+    zhuangzi_xiaoyaoyou: '장자 소요유',
+    daode_jing: '도덕경',
+    diamond_sutra: '금강경',
+  },
+  fr: {
+    none: 'Désactivé',
+    all_mix: 'Tout mêler ∞',
+    amitabha_chant: 'Namo Amitābha',
+    guanyin_chant: 'Namo Avalokiteśvara',
+    heart_sutra: 'Sūtra du Cœur',
+    dabei_zhou: 'Grande Compassion',
+    qingjing_jing: 'Sūtra Qingjing',
+    amitabha_sutra: 'Sūtra d’Amitābha',
+    pumenpin: 'Porte Universelle',
+    ear_organ_sutra: 'Écoute Intérieure',
+    puxian_xingyuan: 'Vœux de Samantabhadra',
+    xinxin_ming: 'Foi en l’Esprit',
+    zhengdao_ge: 'Chant de l’Éveil',
+    xinyin_miaojing: 'Sceau de l’Esprit',
+    yinfu_jing: 'Classique Yinfu',
+    taishang_ganying: 'Traité Ganying',
+    cantongqi_classic: 'Classique Cantongqi',
+    zhuangzi_xiaoyaoyou: 'Zhuangzi · Vol Libre',
+    daode_jing: 'Dao De Jing',
+    diamond_sutra: 'Sūtra du Diamant',
+  },
+  de: {
+    none: 'Aus',
+    all_mix: 'Alle 18 mixen ∞',
+    amitabha_chant: 'Namo Amitābha',
+    guanyin_chant: 'Namo Avalokiteśvara',
+    heart_sutra: 'Herz-Sutra',
+    dabei_zhou: 'Großes Mitgefühl',
+    qingjing_jing: 'Qingjing-Sutra',
+    amitabha_sutra: 'Amitābha-Sutra',
+    pumenpin: 'Pumenpin-Kapitel',
+    ear_organ_sutra: 'Gehör-Erwachen',
+    puxian_xingyuan: 'Samantabhadras Gelübde',
+    xinxin_ming: 'Vertrauen im Geist',
+    zhengdao_ge: 'Lied des Erwachens',
+    xinyin_miaojing: 'Geistes-Siegel',
+    yinfu_jing: 'Yinfu-Klassiker',
+    taishang_ganying: 'Ganying-Traktat',
+    cantongqi_classic: 'Cantongqi-Text',
+    zhuangzi_xiaoyaoyou: 'Zhuangzi · Freier Flug',
+    daode_jing: 'Daodejing',
+    diamond_sutra: 'Diamant-Sutra',
+  },
+  pt: {
+    none: 'Desligado',
+    all_mix: 'Misturar 18 ∞',
+    amitabha_chant: 'Namo Amitābha',
+    guanyin_chant: 'Namo Avalokiteśvara',
+    heart_sutra: 'Sutra do Coração',
+    dabei_zhou: 'Grande Compaixão',
+    qingjing_jing: 'Sutra Qingjing',
+    amitabha_sutra: 'Sutra de Amitābha',
+    pumenpin: 'Porta Universal',
+    ear_organ_sutra: 'Escuta Interior',
+    puxian_xingyuan: 'Votos de Samantabhadra',
+    xinxin_ming: 'Fé na Mente',
+    zhengdao_ge: 'Canto do Despertar',
+    xinyin_miaojing: 'Selo da Mente',
+    yinfu_jing: 'Clássico Yinfu',
+    taishang_ganying: 'Tratado Ganying',
+    cantongqi_classic: 'Clássico Cantongqi',
+    zhuangzi_xiaoyaoyou: 'Zhuangzi · Voo Livre',
+    daode_jing: 'Dao De Jing',
+    diamond_sutra: 'Sutra do Diamante',
+  },
+  it: {
+    none: 'Spento',
+    all_mix: 'Mischia 18 ∞',
+    amitabha_chant: 'Namo Amitābha',
+    guanyin_chant: 'Namo Avalokiteśvara',
+    heart_sutra: 'Sutra del Cuore',
+    dabei_zhou: 'Grande Compassione',
+    qingjing_jing: 'Sutra Qingjing',
+    amitabha_sutra: 'Sutra di Amitābha',
+    pumenpin: 'Porta Universale',
+    ear_organ_sutra: 'Ascolto Interiore',
+    puxian_xingyuan: 'Voti di Samantabhadra',
+    xinxin_ming: 'Fede nella Mente',
+    zhengdao_ge: 'Canto del Risveglio',
+    xinyin_miaojing: 'Sigillo Mentale',
+    yinfu_jing: 'Classico Yinfu',
+    taishang_ganying: 'Trattato Ganying',
+    cantongqi_classic: 'Classico Cantongqi',
+    zhuangzi_xiaoyaoyou: 'Zhuangzi · Volo Libero',
+    daode_jing: 'Dao De Jing',
+    diamond_sutra: 'Sutra del Diamante',
+  },
+  ru: {
+    none: 'Выкл',
+    all_mix: 'Все 18 сутр ∞',
+    amitabha_chant: 'Намо Амитабха',
+    guanyin_chant: 'Намо Авалокитешвара',
+    heart_sutra: 'Сутра Сердца',
+    dabei_zhou: 'Великое Сострадание',
+    qingjing_jing: 'Сутра Цинцзин',
+    amitabha_sutra: 'Сутра Амитабхи',
+    pumenpin: 'Глава Пуминьпинь',
+    ear_organ_sutra: 'Сутра Слуха (Шурангама)',
+    puxian_xingyuan: 'Обеты Самантабхадры',
+    xinxin_ming: 'Синьсиньмин (Вера в Ум)',
+    zhengdao_ge: 'Песнь Просветления',
+    xinyin_miaojing: 'Печать Сознания',
+    yinfu_jing: 'Канон Иньфуцзин',
+    taishang_ganying: 'Трактат Ганьин',
+    cantongqi_classic: 'Цаньтунци (Канон)',
+    zhuangzi_xiaoyaoyou: 'Чжуан-цзы · Полёт',
+    daode_jing: 'Дао Дэ Цзин',
+    diamond_sutra: 'Алмазная Сутра',
+  },
+  ar: {
+    none: 'إيقاف',
+    all_mix: 'مزج الـ18 نصاً ∞',
+    amitabha_chant: 'نامو أميتابها',
+    guanyin_chant: 'نامو غوانين',
+    heart_sutra: 'سوترا القلب',
+    dabei_zhou: 'مانترا الرحمة العظمى',
+    qingjing_jing: 'سوترا الصفاء النقي',
+    amitabha_sutra: 'سوترا أميتابها',
+    pumenpin: 'فصل بوابة الرحمة',
+    ear_organ_sutra: 'وعي السمع الداخلي',
+    puxian_xingyuan: 'نذور سامانتابهادرا',
+    xinxin_ming: 'الإيمان بالعقل',
+    zhengdao_ge: 'أنشودة اليقظة',
+    xinyin_miaojing: 'ختم الصفاء الذهني',
+    yinfu_jing: 'كلاسيكية ينفو',
+    taishang_ganying: 'رسالة غانينغ',
+    cantongqi_classic: 'نص تسانتونغتشي',
+    zhuangzi_xiaoyaoyou: 'تشوانغتسي · التحليق الحر',
+    daode_jing: 'داو دي جينغ',
+    diamond_sutra: 'سوترا الماس',
+  },
+  hi: {
+    none: 'बंद',
+    all_mix: 'सभी 18 ग्रंथ ∞',
+    amitabha_chant: 'नमो अमिताभ',
+    guanyin_chant: 'नमो अवलोकितेश्वर',
+    heart_sutra: 'हृदय सूत्र',
+    dabei_zhou: 'महाकरुणा मंत्र',
+    qingjing_jing: 'छिंगजिंग सूत्र',
+    amitabha_sutra: 'अमिताभ सूत्र',
+    pumenpin: 'पुमेनपिन अध्याय',
+    ear_organ_sutra: 'श्रवण बोध (शूरंगम)',
+    puxian_xingyuan: 'समंतभद्र महाप्रणिधान',
+    xinxin_ming: 'मन में आस्था (सेंगत्सान)',
+    zhengdao_ge: 'बोधगान (योंगजिया)',
+    xinyin_miaojing: 'मनोमुद्रा सूत्र',
+    yinfu_jing: 'यिन्फू चिंग ग्रंथ',
+    taishang_ganying: 'ताइशांग गानयिंग ग्रंथ',
+    cantongqi_classic: 'त्सांतोंगछी मूल ग्रंथ',
+    zhuangzi_xiaoyaoyou: 'च्वांगत्ज़ू · मुक्त विहार',
+    daode_jing: 'ताओ ते चिंग',
+    diamond_sutra: 'वज्रच्छेदिका सूत्र',
+  },
+  th: {
+    none: 'ปิด',
+    all_mix: 'สุ่มครบ 18 บท ∞',
+    amitabha_chant: 'นะโม อมิตาภะ',
+    guanyin_chant: 'นะโม กวนอิม',
+    heart_sutra: 'ปรัชญาปารมิตาหฤทัยสูตร',
+    dabei_zhou: 'มหากรุณาธารณี',
+    qingjing_jing: 'คัมภีร์ชิงจิ้ง',
+    amitabha_sutra: 'อมิตาภสูตร',
+    pumenpin: 'ผู่เหมินผิ่น',
+    ear_organ_sutra: 'บทโสตอินทรีย์ (ศูรังคมะ)',
+    puxian_xingyuan: 'ปณิธานสมันตภัทร',
+    xinxin_ming: 'ซิ่นซินหมิง',
+    zhengdao_ge: 'บทเพลงแห่งการรู้แจ้ง',
+    xinyin_miaojing: 'คัมภีร์ประทับจิต',
+    yinfu_jing: 'คัมภีร์อินฝูจิง',
+    taishang_ganying: 'ไท่ซ่างกั่นอิ้งเพียน',
+    cantongqi_classic: 'คัมภีร์ช่านถงชี่',
+    zhuangzi_xiaoyaoyou: 'จวงจื่อ · ท่องอิสระ',
+    daode_jing: 'เต๋าเต๋อจิง',
+    diamond_sutra: 'วัชรปรัชญาปารมิตาสูตร',
+  },
+  vi: {
+    none: 'Tắt',
+    all_mix: 'Phát 18 kinh ∞',
+    amitabha_chant: 'Nam Mô A Di Đà Phật',
+    guanyin_chant: 'Nam Mô Quán Thế Âm',
+    heart_sutra: 'Bát Nhã Tâm Kinh',
+    dabei_zhou: 'Chú Đại Bi',
+    qingjing_jing: 'Thường Thanh Tĩnh Kinh',
+    amitabha_sutra: 'Kinh A Di Đà',
+    pumenpin: 'Phẩm Phổ Môn',
+    ear_organ_sutra: 'Nhĩ Căn Viên Thông',
+    puxian_xingyuan: 'Phổ Hiền Hạnh Nguyện',
+    xinxin_ming: 'Tín Tâm Minh',
+    zhengdao_ge: 'Chứng Đạo Ca',
+    xinyin_miaojing: 'Tâm Ấn Diệu Kinh',
+    yinfu_jing: 'Hoàng Đế Âm Phù Kinh',
+    taishang_ganying: 'Thái Thượng Cảm Ứng',
+    cantongqi_classic: 'Chu Dịch Tham Đồng Khế',
+    zhuangzi_xiaoyaoyou: 'Trang Tử · Tiêu Dao Du',
+    daode_jing: 'Đạo Đức Kinh',
+    diamond_sutra: 'Kinh Kim Cang',
+  },
+  id: {
+    none: 'Mati',
+    all_mix: 'Acak Semua 18 ∞',
+    amitabha_chant: 'Namo Amitābha',
+    guanyin_chant: 'Namo Avalokiteśvara',
+    heart_sutra: 'Sutra Hati',
+    dabei_zhou: 'Mantra Welas Asih',
+    qingjing_jing: 'Sutra Qingjing',
+    amitabha_sutra: 'Sutra Amitābha',
+    pumenpin: 'Bab Pintu Universal',
+    ear_organ_sutra: 'Kesadaran Pendengaran',
+    puxian_xingyuan: 'Ikrar Samantabhadra',
+    xinxin_ming: 'Keyakinan Batin',
+    zhengdao_ge: 'Kidung Pencerahan',
+    xinyin_miaojing: 'Segel Kejernihan Batin',
+    yinfu_jing: 'Klasik Yinfu Jing',
+    taishang_ganying: 'Risalah Ganying Pian',
+    cantongqi_classic: 'Teks Cantongqi',
+    zhuangzi_xiaoyaoyou: 'Zhuangzi · Terbang Bebas',
+    daode_jing: 'Dao De Jing',
+    diamond_sutra: 'Sutra Intan',
+  },
+};
+
 export function getScriptureShortLabel(
   item: MeditationScriptureOption,
   language: Language
@@ -867,7 +1142,11 @@ export function getScriptureShortLabel(
   if (isTraditionalChineseLanguage(lang)) return item.shortZhHant;
   if (isChineseLanguage(lang)) return item.shortZh;
   if (isSpanishLanguage(lang)) return item.shortEs;
-  return item.shortEn;
+  const i18nKey = resolveExtendedScriptureI18nKey(language);
+  const localizedMap = Object.prototype.hasOwnProperty.call(SCRIPTURE_SHORT_LABEL_I18N, i18nKey)
+    ? SCRIPTURE_SHORT_LABEL_I18N[i18nKey]
+    : undefined;
+  return localizedMap?.[item.id] ?? item.shortEn;
 }
 
 export function getScriptureSubtitle(
@@ -920,11 +1199,7 @@ export function getMokugyoTempoLabel(
   if (isTraditionalChineseLanguage(lang)) return item.labelZhHant;
   if (isChineseLanguage(lang)) return item.labelZh;
   if (isSpanishLanguage(lang)) return item.labelEs;
-  const rawBase =
-    typeof language === 'string'
-      ? language.trim().toLowerCase().replace(/_/g, '-').split('-')[0]
-      : '';
-  const i18nKey = rawBase === 'in' ? 'id' : rawBase;
+  const i18nKey = resolveExtendedScriptureI18nKey(language);
   const localizedMap = Object.prototype.hasOwnProperty.call(MOKUGYO_TEMPO_I18N, i18nKey)
     ? MOKUGYO_TEMPO_I18N[i18nKey]
     : undefined;
@@ -1017,11 +1292,7 @@ export function getScriptureSleepTimerLabel(
   if (isTraditionalChineseLanguage(lang)) return item.labelZhHant;
   if (isChineseLanguage(lang)) return item.labelZh;
   if (isSpanishLanguage(lang)) return item.labelEs;
-  const rawBase =
-    typeof language === 'string'
-      ? language.trim().toLowerCase().replace(/_/g, '-').split('-')[0]
-      : '';
-  const i18nKey = rawBase === 'in' ? 'id' : rawBase;
+  const i18nKey = resolveExtendedScriptureI18nKey(language);
   const localizedMap = Object.prototype.hasOwnProperty.call(SLEEP_TIMER_I18N, i18nKey)
     ? SLEEP_TIMER_I18N[i18nKey]
     : undefined;

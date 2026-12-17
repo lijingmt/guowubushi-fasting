@@ -33222,6 +33222,95 @@ async function main() {
     }
   );
 
+  await runSection(
+    '679. Sprint 587 — Full 15-Language Scripture Short Labels (All 20 Tracks x 16 Locales + in-ID Alias)',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const jaKanaRe = /[ぁ-んァ-ン]/;
+      const enDistinctIds = new Set([
+        'none',
+        'all_mix',
+        'heart_sutra',
+        'dabei_zhou',
+        'ear_organ_sutra',
+        'xinyin_miaojing',
+        'diamond_sutra',
+      ]);
+
+      for (const item of MEDITATION_SCRIPTURES) {
+        const enLabel = getScriptureShortLabel(item, 'en');
+        for (const loc of locales) {
+          const label = getScriptureShortLabel(item, loc as never);
+          assert.ok(label.trim().length > 0, `${loc} scripture ${item.id} short label empty`);
+          assert.ok(
+            label.length <= 32,
+            `${loc} scripture ${item.id} short label too long (${label.length}): ${label}`
+          );
+          if (loc === 'ja' && (item.id === 'none' || item.id === 'all_mix')) {
+            assert.ok(jaKanaRe.test(label), `ja scripture ${item.id} missing kana: ${label}`);
+          } else if (loc !== 'zh' && loc !== 'zh-Hant' && loc !== 'ja') {
+            assert.strictEqual(
+              cjkRe.test(label),
+              false,
+              `${loc} scripture ${item.id} leaked CJK: ${label}`
+            );
+          }
+          if (loc !== 'en' && enDistinctIds.has(item.id)) {
+            assert.notEqual(label, enLabel, `${loc} scripture ${item.id} leaked EN: ${label}`);
+          }
+        }
+        assert.strictEqual(
+          getScriptureShortLabel(item, 'in-ID' as never),
+          getScriptureShortLabel(item, 'id' as never),
+          `in-ID scripture short label mismatch for ${item.id}`
+        );
+      }
+
+      const heartEn = getScriptureShortLabel(getScriptureMeta('heart_sutra'), 'en');
+      for (const loc of ['ja', 'ko', 'fr', 'de', 'ar', 'th', 'vi', 'id'] as const) {
+        const report = buildWeeklyInsightReport({
+          today: '2026-12-17',
+          checkInRecords: [
+            { id: 'c1', date: '2026-12-16', completed: true, brokeAfterNoon: false, checkInTime: 1, meditation: true },
+          ],
+          practiceRecords: [
+            {
+              id: 'p1',
+              date: '2026-12-16',
+              timestamp: 1,
+              type: 'meditation',
+              duration: 15,
+              mode: 'standard',
+              scriptureId: 'heart_sutra',
+            },
+          ],
+          fastingSessions: [],
+          cravingEvents: [],
+          language: loc as never,
+        });
+        assert.notEqual(report.topScriptureLabel, heartEn, `${loc} topScriptureLabel leaked EN`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
