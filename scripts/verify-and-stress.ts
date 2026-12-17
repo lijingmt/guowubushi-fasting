@@ -23892,6 +23892,37 @@ async function main() {
     }
   );
 
+  await runSection(
+    '472. Sprint 380 — StillMindChallenge & StillMind7DayModal zh-Hant Parity',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const modalSrc = fs.readFileSync(path.join(repoRoot, 'src/components/StillMind7DayModal.tsx'), 'utf8');
+      const {
+        DISTRACTION_TAGS,
+        SEVEN_DAY_STILL_MIND_CURRICULUM,
+        toZhHantStillMindText,
+      } = require('../src/utils/stillMindChallenge');
+
+      assert.strictEqual(SEVEN_DAY_STILL_MIND_CURRICULUM.length, 7);
+      const allHant = [
+        ...DISTRACTION_TAGS.map((t: any) => `${t.zh} ${t.releaseZh}`),
+        ...SEVEN_DAY_STILL_MIND_CURRICULUM.map((d: any) => `${d.titleZh} ${d.pureLandZh} ${d.westernZh} ${d.drillZh}`),
+      ]
+        .map((s) => toZhHantStillMindText(s))
+        .join(' ');
+
+      assert.ok(allHant.includes('反覆糾結') && allHant.includes('只守') && allHant.includes('只怕') && !allHant.includes('隻'));
+      assert.ok(allHant.includes('貪 / 慾望飢渴'.slice(0, 1)) && allHant.includes('淨念相繼') && allHant.includes('覺察念起'));
+      assert.ok(
+        !/[万与专为例严东习乱争会体冲净凉刚动发号后唤圆复头实对将巩并应张弥归当忧怀态惯愿摇断无时标机来毁气洁满点烦烧热爱状现疗痴离纠纳纵纽线经结络继绪网罗胜虑虚视觉认让记评识诱诺谦贪轻较过这迟迹钟钮锚镜长间雾静顺频验]/.test(
+          allHant
+        ),
+        'Simplified leak found in StillMindChallenge zh-Hant output'
+      );
+      assert.ok(modalSrc.includes('const zhText = (s: string) => (isHant ? toZhHantStillMindText(s) : s);'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -18,6 +18,7 @@ import { isChineseLanguage } from '../utils/date';
 import {
   DISTRACTION_TAGS,
   SEVEN_DAY_STILL_MIND_CURRICULUM,
+  toZhHantStillMindText,
   type DistractionTag,
   type StillMindAnchor,
 } from '../utils/stillMindChallenge';
@@ -49,6 +50,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isChineseLanguage(language) || isHant;
   const isEs = langLower === 'es' || langLower.startsWith('es-');
+  const zhText = (s: string) => (isHant ? toZhHantStillMindText(s) : s);
   const [selectedDay, setSelectedDay] = useState<number>(stillMindProgress.currentDay || 1);
   const [sitMinutes, setSitMinutes] = useState<5 | 10 | 15>(5);
   const [secondsLeft, setSecondsLeft] = useState(300);
@@ -128,7 +130,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     const meta = DISTRACTION_TAGS.find((m) => m.id === tag);
     if (meta) {
-      setLastReleaseCue(isZh ? meta.releaseZh : isEs ? meta.releaseEs : tx(language, meta.releaseEn));
+      setLastReleaseCue(isZh ? zhText(meta.releaseZh) : isEs ? meta.releaseEs : tx(language, meta.releaseEn));
     }
     try {
       await logStillMindCatch(tag);
@@ -259,16 +261,16 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
 
             <View style={[styles.lessonCard, { backgroundColor: colors.backgroundSecondary }]}>
               <Text style={[styles.lessonTitle, { color: colors.text }]}>
-                {isZh ? curriculumDay.titleZh : isEs ? curriculumDay.titleEs : tx(language, curriculumDay.titleEn)}
+                {isZh ? zhText(curriculumDay.titleZh) : isEs ? curriculumDay.titleEs : tx(language, curriculumDay.titleEn)}
               </Text>
               <Text style={[styles.lessonLine, { color: colors.primary }]}>
-                🏮 {isZh ? curriculumDay.pureLandZh : isEs ? curriculumDay.pureLandEs : tx(language, curriculumDay.pureLandEn)}
+                🏮 {isZh ? zhText(curriculumDay.pureLandZh) : isEs ? curriculumDay.pureLandEs : tx(language, curriculumDay.pureLandEn)}
               </Text>
               <Text style={[styles.lessonLine, { color: colors.textSecondary }]}>
-                🧠 {isZh ? curriculumDay.westernZh : isEs ? curriculumDay.westernEs : tx(language, curriculumDay.westernEn)}
+                🧠 {isZh ? zhText(curriculumDay.westernZh) : isEs ? curriculumDay.westernEs : tx(language, curriculumDay.westernEn)}
               </Text>
               <Text style={[styles.lessonDrill, { color: colors.text }]}>
-                {isZh ? curriculumDay.drillZh : isEs ? curriculumDay.drillEs : tx(language, curriculumDay.drillEn)}
+                {isZh ? zhText(curriculumDay.drillZh) : isEs ? curriculumDay.drillEs : tx(language, curriculumDay.drillEn)}
               </Text>
             </View>
 
@@ -373,7 +375,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
             </Text>
             <View style={styles.tagGrid}>
               {DISTRACTION_TAGS.map((tag) => {
-                const tagLabel = isZh ? tag.zh : isEs ? tag.es : tx(language, tag.en);
+                const tagLabel = isZh ? zhText(tag.zh) : isEs ? tag.es : tx(language, tag.en);
                 return (
                   <TouchableOpacity
                     key={tag.id}
