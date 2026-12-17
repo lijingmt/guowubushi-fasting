@@ -406,6 +406,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                       accessibilityLabel={`${opt.emoji} ${optLabel}`}
                       style={{
                         flex: 1,
+                        paddingHorizontal: rs(4),
                         paddingVertical: vs(7),
                         borderRadius: rs(8),
                         backgroundColor: colors.card,
@@ -434,7 +435,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                         }
                       }}
                     >
-                      <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text }}>
+                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text }}>
                         {opt.emoji} {optLabel}
                       </Text>
                     </TouchableOpacity>

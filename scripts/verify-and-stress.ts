@@ -21001,6 +21001,39 @@ async function main() {
     }
   );
 
+  await runSection(
+    '390. Sprint 298 — MeditationScreen Bell Preemption/Generation Guards & completeSession Finally-Reset + FastingTimerCard Mood Fit',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const medSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/MeditationScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(medSrc.includes('bellSoundGenRef'));
+      assert.ok(medSrc.includes('canPlayMeditationBell'));
+      assert.ok(
+        medSrc.includes(
+          'bellSoundGenRef.current !== myBellGen || !isMountedRef.current || !canPlayMeditationBell()'
+        )
+      );
+      assert.ok(medSrc.includes('!status.isLoaded && status.error'));
+      assert.match(
+        medSrc,
+        /const completeSession = async \(\) => \{[\s\S]*?try\s*\{[\s\S]*?\}\s*finally\s*\{\s*completingRef\.current = false;\s*\}/
+      );
+
+      const timerSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/FastingTimerCard.tsx'),
+        'utf8'
+      );
+      assert.match(
+        timerSrc,
+        /paddingHorizontal:\s*rs\(4\)[\s\S]*?adjustsFontSizeToFit[\s\S]*?\{opt\.emoji\} \{optLabel\}/
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

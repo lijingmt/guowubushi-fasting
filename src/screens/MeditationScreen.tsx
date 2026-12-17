@@ -322,6 +322,7 @@ export const MeditationScreen = () => {
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const bellSoundRef = useRef<Audio.Sound | null>(null);
+  const bellSoundGenRef = useRef(0);
   const woodenFishSoundRef = useRef<Audio.Sound | null>(null);
   const stageCueTimeoutsRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const stageWoodenFishEnabledRef = useRef<boolean>(true);
@@ -602,23 +603,48 @@ export const MeditationScreen = () => {
     return () => clearTimeout(scrollTid);
   }, [route?.params, settings.vitalityProfile]);
 
+  const canPlayMeditationBell = () => {
+    const ch = getActiveAudioChannel();
+    return ch === null || ch === 'meditation';
+  };
+
   // 播放钟声（用于完成和暂停）
   const playBellSound = async () => {
+    if (!isMountedRef.current || !canPlayMeditationBell()) return;
+    const myBellGen = ++bellSoundGenRef.current;
     try {
       if (bellSoundRef.current) {
-        await bellSoundRef.current.unloadAsync().catch(() => {});
+        const prev = bellSoundRef.current;
         bellSoundRef.current = null;
+        prev.setOnPlaybackStatusUpdate(null);
+        await prev.stopAsync().catch(() => {});
+        await prev.unloadAsync().catch(() => {});
+      }
+      if (bellSoundGenRef.current !== myBellGen || !isMountedRef.current || !canPlayMeditationBell()) {
+        return;
       }
       const { sound } = await Audio.Sound.createAsync(
         require('../../assets/sounds/temple_bell.mp3'),
         { shouldPlay: true, volume: 1.0 }
       );
+      if (bellSoundGenRef.current !== myBellGen || !isMountedRef.current || !canPlayMeditationBell()) {
+        await sound.stopAsync().catch(() => {});
+        await sound.unloadAsync().catch(() => {});
+        return;
+      }
       bellSoundRef.current = sound;
       sound.setOnPlaybackStatusUpdate((status) => {
         if (status.isLoaded && status.didJustFinish) {
           if (bellSoundRef.current === sound) {
             bellSoundRef.current = null;
           }
+          sound.setOnPlaybackStatusUpdate(null);
+          void sound.unloadAsync().catch(() => {});
+        } else if (!status.isLoaded && status.error) {
+          if (bellSoundRef.current === sound) {
+            bellSoundRef.current = null;
+          }
+          sound.setOnPlaybackStatusUpdate(null);
           void sound.unloadAsync().catch(() => {});
         }
       });
@@ -1242,9 +1268,12 @@ export const MeditationScreen = () => {
     });
     void clearNowPlayingInfo();
     releaseAudioChannel('meditation');
+    bellSoundGenRef.current += 1;
     const bell = bellSoundRef.current;
     bellSoundRef.current = null;
     if (bell) {
+      bell.setOnPlaybackStatusUpdate(null);
+      void bell.stopAsync().catch(() => {});
       void bell.unloadAsync().catch(() => {});
     }
     void clearVoiceIntro();
@@ -1720,68 +1749,72 @@ export const MeditationScreen = () => {
   const completeSession = async () => {
     if (completingRef.current || !isTimerRunningRef.current || stoppingRef.current) return;
     completingRef.current = true;
-    isTimerRunningRef.current = false;
-    endTimeRef.current = 0;
-    const finishedMode = activeModeRef.current;
-    const totalSecs = activeTotalSecRef.current || selectedDurationRef.current * 60;
+    try {
+      isTimerRunningRef.current = false;
+      endTimeRef.current = 0;
+      const finishedMode = activeModeRef.current;
+      const totalSecs = activeTotalSecRef.current || selectedDurationRef.current * 60;
 
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-
-    setIsTimerRunning(false);
-    setHasActiveSession(false);
-
-    // 停止背景音乐、阶段木鱼队列、经典诵经与语音播报
-    lastStageIndexRef.current = null;
-    setIsPreviewingScripture(false);
-    setIsScripturePausedInSession(false);
-    setShowActiveScripturePanel(false);
-    setActiveMixTrackId(null);
-    void syncMeditationLiveActivity({
-      active: false,
-      startTimeMs: 0,
-      endTimeMs: 0,
-      durationMinutes: 0,
-      stageTitleZh: '',
-      stageTitleEn: '',
-      subtitleZh: '',
-      subtitleEn: '',
-      language: languageRef.current,
-    });
-    void clearNowPlayingInfo();
-    releaseAudioChannel('meditation');
-    await clearVoiceIntro();
-    await clearWoodenFishCues();
-    await stopScripturePlayback();
-    await stopBackgroundSound();
-
-    await addPracticeRef.current('meditation', selectedDurationRef.current, undefined, {
-      mode: finishedMode,
-      scriptureId: scriptureIdRef.current !== 'none' ? scriptureIdRef.current : undefined,
-    });
-    if (settings.appleHealthEnabled && sessionStartMsRef.current > 0) {
-      void saveMindfulMinutesToAppleHealth(sessionStartMsRef.current, Date.now()).catch(() => {});
-    }
-
-    // 播放钟声
-    await playBellSound();
-
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-
-    if (finishedMode === 'cantongqi_alchemy') {
-      void persistCantongqiCompletion(cantongqiShichenRef.current);
-    }
-    if (isMountedRef.current) {
-      if (
-        finishedMode === 'vitality_transmutation' &&
-        canStartMeditationMode('vitality_transmutation', settings.vitalityProfile)
-      ) {
-        setVitalityCompletedSec(totalSecs);
-        setVitalityModalInitialStep('seal');
-        setShowVitalityModal(true);
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
       }
+
+      setIsTimerRunning(false);
+      setHasActiveSession(false);
+
+      // 停止背景音乐、阶段木鱼队列、经典诵经与语音播报
+      lastStageIndexRef.current = null;
+      setIsPreviewingScripture(false);
+      setIsScripturePausedInSession(false);
+      setShowActiveScripturePanel(false);
+      setActiveMixTrackId(null);
+      void syncMeditationLiveActivity({
+        active: false,
+        startTimeMs: 0,
+        endTimeMs: 0,
+        durationMinutes: 0,
+        stageTitleZh: '',
+        stageTitleEn: '',
+        subtitleZh: '',
+        subtitleEn: '',
+        language: languageRef.current,
+      });
+      void clearNowPlayingInfo();
+      releaseAudioChannel('meditation');
+      await clearVoiceIntro();
+      await clearWoodenFishCues();
+      await stopScripturePlayback();
+      await stopBackgroundSound();
+
+      await addPracticeRef.current('meditation', selectedDurationRef.current, undefined, {
+        mode: finishedMode,
+        scriptureId: scriptureIdRef.current !== 'none' ? scriptureIdRef.current : undefined,
+      }).catch(() => {});
+      if (settings.appleHealthEnabled && sessionStartMsRef.current > 0) {
+        void saveMindfulMinutesToAppleHealth(sessionStartMsRef.current, Date.now()).catch(() => {});
+      }
+
+      // 播放钟声
+      await playBellSound();
+
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+
+      if (finishedMode === 'cantongqi_alchemy') {
+        void persistCantongqiCompletion(cantongqiShichenRef.current);
+      }
+      if (isMountedRef.current) {
+        if (
+          finishedMode === 'vitality_transmutation' &&
+          canStartMeditationMode('vitality_transmutation', settings.vitalityProfile)
+        ) {
+          setVitalityCompletedSec(totalSecs);
+          setVitalityModalInitialStep('seal');
+          setShowVitalityModal(true);
+        }
+      }
+    } finally {
+      completingRef.current = false;
     }
   };
   completeSessionRef.current = completeSession;
