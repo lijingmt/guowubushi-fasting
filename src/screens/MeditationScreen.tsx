@@ -1008,7 +1008,7 @@ export const MeditationScreen = () => {
       setLiveScriptureProgress(evt);
     });
     setScripturePassCompleteListener((evt) => {
-      void recordPassRef.current(evt);
+      void Promise.resolve(recordPassRef.current(evt)).catch(() => {});
       setLiveScriptureProgress(null);
       if (evt.completed) {
         setVerseSealTrackId(evt.trackId);
@@ -1596,9 +1596,13 @@ export const MeditationScreen = () => {
       (r) => r.date === today && r.type === 'scripture_listening'
     );
     if (!alreadyLogged) {
-      await addPracticeRef.current('scripture_listening', undefined, undefined, {
-        scriptureId: trackId,
-      });
+      try {
+        await addPracticeRef.current('scripture_listening', undefined, undefined, {
+          scriptureId: trackId,
+        });
+      } catch {
+        /* ignore storage errors */
+      }
     }
   };
 
@@ -1694,7 +1698,7 @@ export const MeditationScreen = () => {
       scriptureId: scriptureIdRef.current !== 'none' ? scriptureIdRef.current : undefined,
     });
     if (settings.appleHealthEnabled && sessionStartMsRef.current > 0) {
-      void saveMindfulMinutesToAppleHealth(sessionStartMsRef.current, Date.now());
+      void saveMindfulMinutesToAppleHealth(sessionStartMsRef.current, Date.now()).catch(() => {});
     }
 
     // 播放钟声
@@ -1772,7 +1776,7 @@ export const MeditationScreen = () => {
           scriptureId: scriptureIdRef.current !== 'none' ? scriptureIdRef.current : undefined,
         });
         if (settings.appleHealthEnabled && sessionStartMsRef.current > 0) {
-          void saveMindfulMinutesToAppleHealth(sessionStartMsRef.current, Date.now());
+          void saveMindfulMinutesToAppleHealth(sessionStartMsRef.current, Date.now()).catch(() => {});
         }
       }
 
@@ -5086,7 +5090,7 @@ export const MeditationScreen = () => {
         initialProtocolId={breathworkInitialProtocol}
         onClose={() => setShowBreathworkModal(false)}
         onCompleteSession={(minutes) => {
-          void addPractice('meditation', minutes, 'cross_leg');
+          void addPractice('meditation', minutes, 'cross_leg').catch(() => {});
         }}
         colors={colors}
         language={language}

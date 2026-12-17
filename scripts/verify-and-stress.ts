@@ -17400,6 +17400,50 @@ async function main() {
     );
   });
 
+  await runSection('324. Sprint 232 — Global Zero Unguarded void updateSettings Invariant Across Entire src/ + MeditationScreen Async Safety & SplashScreen Regional BCP-47', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const srcRoot = path.join(repoRoot, 'src');
+    const unguardedUpdates: string[] = [];
+    const walkSrc = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const fullPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walkSrc(fullPath);
+        } else if (entry.isFile() && /\.(ts|tsx)$/.test(entry.name)) {
+          const content = fs.readFileSync(fullPath, 'utf8');
+          for (const m of content.matchAll(/void updateSettings\([\s\S]*?\);/g)) {
+            if (!m[0].includes('.catch(')) {
+              unguardedUpdates.push(`${path.relative(repoRoot, fullPath)}: ${m[0].replace(/\s+/g, ' ').slice(0, 100)}`);
+            }
+          }
+        }
+      }
+    };
+    walkSrc(srcRoot);
+    assert.deepEqual(
+      unguardedUpdates,
+      [],
+      `Found unguarded void updateSettings calls:\n${unguardedUpdates.join('\n')}`
+    );
+
+    const medSrc = fs.readFileSync(path.join(srcRoot, 'screens/MeditationScreen.tsx'), 'utf8');
+    assert.ok(
+      medSrc.includes('void Promise.resolve(recordPassRef.current(evt)).catch(() => {});') &&
+        /const recordTodayScriptureListeningOnce[\s\S]*?try\s*\{\s*await addPracticeRef\.current\([\s\S]*?\}\s*catch/.test(
+          medSrc
+        ) &&
+        medSrc.includes('saveMindfulMinutesToAppleHealth(sessionStartMsRef.current, Date.now()).catch(() => {});') &&
+        medSrc.includes("addPractice('meditation', minutes, 'cross_leg').catch(() => {});"),
+      'MeditationScreen.tsx missing rejection catch guards'
+    );
+
+    const splashSrc = fs.readFileSync(path.join(srcRoot, 'components/SplashScreen.tsx'), 'utf8');
+    assert.ok(
+      splashSrc.includes("langLower.startsWith('zh-tw')") && splashSrc.includes("langLower.startsWith('es-')"),
+      'SplashScreen.tsx missing regional BCP-47 locale resolution'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

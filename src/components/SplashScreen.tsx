@@ -19,8 +19,10 @@ export const SplashScreen: React.FC<{ onFinished: () => void }> = ({ onFinished 
   onFinishedRef.current = onFinished;
   const didFinishRef = useRef(false);
   const { language } = detectSplashLocale();
-  const isZh = language === 'zh' || language === 'zh-Hant';
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
 
   const finishOnce = useCallback(() => {
     if (didFinishRef.current) return;
@@ -50,7 +52,7 @@ export const SplashScreen: React.FC<{ onFinished: () => void }> = ({ onFinished 
     <TouchableOpacity
       activeOpacity={1}
       accessibilityRole="button"
-      accessibilityLabel={language === 'zh-Hant' ? '進入應用' : isZh ? '进入应用' : tx(language, 'Enter NoonFast')}
+      accessibilityLabel={isHant ? '進入應用' : isZh ? '进入应用' : tx(language, 'Enter NoonFast')}
       onPress={finishOnce}
       style={styles.container}
     >
@@ -63,7 +65,7 @@ export const SplashScreen: React.FC<{ onFinished: () => void }> = ({ onFinished 
           resizeMode="contain"
         />
         <Text style={styles.title}>
-          {language === 'zh-Hant' ? '過午不食' : isZh ? '过午不食' : 'NoonFast'}
+          {isHant ? '過午不食' : isZh ? '过午不食' : 'NoonFast'}
         </Text>
         {!isZh && (
           <Text style={styles.subtitle}>

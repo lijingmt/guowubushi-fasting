@@ -759,7 +759,7 @@ export const HomeScreen: React.FC = () => {
                         void updateSettings({
                           athleteEventDate: targetDate,
                           athleteDayPhase: d <= 14 ? 'pre_game' : 'training',
-                        });
+                        }).catch(() => {});
                       }}
                     >
                       <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: active ? colors.primary : colors.text }}>
@@ -781,7 +781,7 @@ export const HomeScreen: React.FC = () => {
                     }}
                     onPress={() => {
                       void Haptics.selectionAsync().catch(() => {});
-                      void updateSettings({ athleteEventDate: undefined });
+                      void updateSettings({ athleteEventDate: undefined }).catch(() => {});
                     }}
                   >
                     <Text style={{ fontSize: fs(10.5), color: colors.textLight }}>✕</Text>
@@ -831,7 +831,7 @@ export const HomeScreen: React.FC = () => {
                       ...(settings.athleteCampCheckIns || {}),
                       [todayStr]: true,
                     },
-                  });
+                  }).catch(() => {});
                 }}
               >
                 <Text
@@ -1771,7 +1771,7 @@ export const HomeScreen: React.FC = () => {
                         scheduleModalSwap(modalSwapTimerRef, () => openProStore(promptMsg, 'lite'));
                         return;
                       }
-                      void updateSettings({ posterStyle: st.id });
+                      void updateSettings({ posterStyle: st.id }).catch(() => {});
                     }}
                     style={{
                       flexDirection: 'row',
@@ -1823,7 +1823,7 @@ export const HomeScreen: React.FC = () => {
                       accessibilityLabel={stampLabel}
                       onPress={() => {
                         void Haptics.selectionAsync().catch(() => {});
-                        void updateSettings({ selectedStampId: selected ? undefined : stamp.stampId });
+                        void updateSettings({ selectedStampId: selected ? undefined : stamp.stampId }).catch(() => {});
                       }}
                       style={{
                         paddingHorizontal: rs(10),
