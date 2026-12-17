@@ -10,6 +10,7 @@ struct FastingWatchView: View {
   var body: some View {
     let st = sessionManager.state
     let zh = st.isZh
+    let isHant = st.isHant
 
     TimelineView(.periodic(from: .now, by: isLuminanceReduced ? 60.0 : 1.0)) { context in
       let phase = st.currentPhaseProgressAndRemaining(now: context.date)
@@ -42,7 +43,7 @@ struct FastingWatchView: View {
                 .monospacedDigit()
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(zh ? "连续过午 \(st.currentStreak) 天" : "Fasting streak \(st.currentStreak) days")
+            .accessibilityLabel(isHant ? "連續過午 \(st.currentStreak) 天" : (zh ? "连续过午 \(st.currentStreak) 天" : "Fasting streak \(st.currentStreak) days"))
           }
 
           // Hero Circular Progress Ring
@@ -57,9 +58,11 @@ struct FastingWatchView: View {
               .animation(.easeOut(duration: 0.4), value: phase.progress)
 
             VStack(spacing: 2) {
-              Text(phase.isFasting ? (zh ? "过午修行中" : "Fasting") : (zh ? "进食窗口" : "Eating"))
+              Text(phase.isFasting ? (isHant ? "過午修行中" : (zh ? "过午修行中" : "Fasting")) : (isHant ? "進食視窗" : (zh ? "进食窗口" : "Eating")))
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundColor(ringColor)
+                .minimumScaleFactor(0.75)
+                .lineLimit(1)
 
               if isLuminanceReduced {
                 Text(WatchTimeFormatter.hmShort(phase.remainingSec, zh: zh))
@@ -89,21 +92,23 @@ struct FastingWatchView: View {
             Button {
               showEndConfirm = true
             } label: {
-              Label(zh ? "结束今日过午" : "Complete Fast", systemImage: "checkmark.circle.fill")
+              Label(isHant ? "結束今日過午" : (zh ? "结束今日过午" : "Complete Fast"), systemImage: "checkmark.circle.fill")
                 .font(.footnote.weight(.semibold))
+                .minimumScaleFactor(0.75)
+                .lineLimit(1)
                 .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .tint(ringColor)
             .confirmationDialog(
-              zh ? "确认结束本次断食？" : "Finish this fast?",
+              isHant ? "確認結束本次斷食？" : (zh ? "确认结束本次断食？" : "Finish this fast?"),
               isPresented: $showEndConfirm,
               titleVisibility: .visible
             ) {
               Button(zh ? "完成并打卡" : "Complete & Check In") {
                 sessionManager.completeFasting()
               }
-              Button(zh ? "取消本次计时" : "Cancel Session", role: .destructive) {
+              Button(isHant ? "取消本次計時" : (zh ? "取消本次计时" : "Cancel Session"), role: .destructive) {
                 sessionManager.cancelFasting()
               }
             }
@@ -112,8 +117,10 @@ struct FastingWatchView: View {
             Button {
               sessionManager.startFasting(durationHours: startHours)
             } label: {
-              Label(zh ? "开启 \(startHours)h 过午" : "Start \(startHours)h Fast", systemImage: "play.fill")
+              Label(isHant ? "開啟 \(startHours)h 過午" : (zh ? "开启 \(startHours)h 过午" : "Start \(startHours)h Fast"), systemImage: "play.fill")
                 .font(.footnote.weight(.semibold))
+                .minimumScaleFactor(0.75)
+                .lineLimit(1)
                 .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -131,12 +138,14 @@ struct FastingWatchView: View {
                 Text("\(st.todayWaterMl)")
                   .font(.system(size: 10, weight: .semibold))
                   .monospacedDigit()
+                  .minimumScaleFactor(0.75)
+                  .lineLimit(1)
               }
               .frame(maxWidth: .infinity, minHeight: 38)
             }
             .buttonStyle(.bordered)
             .tint(.cyan)
-            .accessibilityLabel(zh ? "喝水加 250 毫升，今日已喝 \(st.todayWaterMl) 毫升" : "Add 250ml water, today \(st.todayWaterMl)ml")
+            .accessibilityLabel(isHant ? "喝水加 250 毫升，今日已喝 \(st.todayWaterMl) 毫升" : (zh ? "喝水加 250 毫升，今日已喝 \(st.todayWaterMl) 毫升" : "Add 250ml water, today \(st.todayWaterMl)ml"))
 
             Button {
               sessionManager.recordCravingSurvived()
@@ -144,15 +153,16 @@ struct FastingWatchView: View {
               VStack(spacing: 1) {
                 Text("🛡️")
                   .font(.caption)
-                Text(zh ? "护戒\(st.todayCravingSurvivedCount > 0 ? "(\(st.todayCravingSurvivedCount))" : "")" : "Calm")
+                Text(isHant ? "護戒\(st.todayCravingSurvivedCount > 0 ? "(\(st.todayCravingSurvivedCount))" : "")" : (zh ? "护戒\(st.todayCravingSurvivedCount > 0 ? "(\(st.todayCravingSurvivedCount))" : "")" : "Calm"))
                   .font(.system(size: 10, weight: .semibold))
+                  .minimumScaleFactor(0.75)
                   .lineLimit(1)
               }
               .frame(maxWidth: .infinity, minHeight: 38)
             }
             .buttonStyle(.bordered)
             .tint(.orange)
-            .accessibilityLabel(zh ? "记录渡过一次馋意，今日 \(st.todayCravingSurvivedCount) 次" : "Log craving survived, \(st.todayCravingSurvivedCount) today")
+            .accessibilityLabel(isHant ? "記錄渡過一次饞意，今日 \(st.todayCravingSurvivedCount) 次" : (zh ? "记录渡过一次馋意，今日 \(st.todayCravingSurvivedCount) 次" : "Log craving survived, \(st.todayCravingSurvivedCount) today"))
 
             Button {
               sessionManager.recordDailyCheckIn()
@@ -162,13 +172,14 @@ struct FastingWatchView: View {
                   .font(.caption)
                 Text(zh ? (st.hasCheckedToday ? "已打卡" : "打卡") : (st.hasCheckedToday ? "Done" : "Check"))
                   .font(.system(size: 10, weight: .semibold))
+                  .minimumScaleFactor(0.75)
                   .lineLimit(1)
               }
               .frame(maxWidth: .infinity, minHeight: 38)
             }
             .buttonStyle(.bordered)
             .tint(st.hasCheckedToday ? .green : .gray)
-            .accessibilityLabel(zh ? (st.hasCheckedToday ? "今日已打卡" : "今日过午打卡") : (st.hasCheckedToday ? "Checked in today" : "Log daily check-in"))
+            .accessibilityLabel(isHant ? (st.hasCheckedToday ? "今日已打卡" : "今日過午打卡") : (zh ? (st.hasCheckedToday ? "今日已打卡" : "今日过午打卡") : (st.hasCheckedToday ? "Checked in today" : "Log daily check-in")))
           }
 
           // Quick Shortcut to Meditation Tab

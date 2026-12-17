@@ -22857,6 +22857,33 @@ async function main() {
     }
   );
 
+  await runSection(
+    '440. Sprint 348 — Apple Watch FastingWatchView & CantongqiWatchView Traditional Chinese (zh-Hant) & Narrow-Watch Fit',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const fwSrc = fs.readFileSync(
+        path.join(repoRoot, 'ios/GuowuWatch/FastingWatchView.swift'),
+        'utf8'
+      );
+      const cqSrc = fs.readFileSync(
+        path.join(repoRoot, 'ios/GuowuWatch/CantongqiWatchView.swift'),
+        'utf8'
+      );
+
+      assert.ok(
+        fwSrc.includes('過午修行中') &&
+          fwSrc.includes('進食視窗') &&
+          fwSrc.includes('結束今日過午') &&
+          fwSrc.includes('minimumScaleFactor(0.75)')
+      );
+      assert.ok(
+        cqSrc.includes('此時火候') &&
+          cqSrc.includes('此時起坐') &&
+          cqSrc.includes('四段行持綱要')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
