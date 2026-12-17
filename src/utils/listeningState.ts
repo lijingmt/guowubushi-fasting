@@ -60,7 +60,9 @@ export function upsertResumeMap(
   entry: ClassicResumeEntry,
   maxEntries = 80
 ): Record<string, ClassicResumeEntry> {
-  const next: Record<string, ClassicResumeEntry> = { ...map };
+  const safeMax = Number.isFinite(maxEntries) && maxEntries >= 1 ? Math.floor(maxEntries) : 80;
+  const next: Record<string, ClassicResumeEntry> = map && typeof map === 'object' ? { ...map } : {};
+  if (!entry || !entry.id) return next;
   if (!shouldPersistResumePosition(entry.positionMs, entry.durationMs)) {
     delete next[entry.id];
     return next;
@@ -79,14 +81,14 @@ export function upsertResumeMap(
     updatedAt: safeUpdatedAt,
   };
   const entries = Object.values(next);
-  if (entries.length > maxEntries) {
+  if (entries.length > safeMax) {
     entries.sort(
       (a, b) =>
         (Number.isFinite(b.updatedAt) ? b.updatedAt : 0) -
         (Number.isFinite(a.updatedAt) ? a.updatedAt : 0)
     );
     const trimmed: Record<string, ClassicResumeEntry> = {};
-    for (const item of entries.slice(0, maxEntries)) {
+    for (const item of entries.slice(0, safeMax)) {
       trimmed[item.id] = item;
     }
     return trimmed;
@@ -97,6 +99,7 @@ export function upsertResumeMap(
 export function getLatestResumableEntry(
   map: Record<string, ClassicResumeEntry>
 ): ClassicResumeEntry | null {
+  if (!map || typeof map !== 'object') return null;
   let latest: ClassicResumeEntry | null = null;
   for (const item of Object.values(map)) {
     if (!item) continue;
@@ -124,17 +127,20 @@ export function getResumePercent(entry: ClassicResumeEntry): number {
 }
 
 export function toggleFavoriteClassicId(list: string[], id: string): string[] {
-  if (!id) return list;
-  if (list.includes(id)) {
-    return list.filter((item) => item !== id);
+  const safeList = Array.isArray(list) ? list : [];
+  if (!id) return safeList;
+  if (safeList.includes(id)) {
+    return safeList.filter((item) => item !== id);
   }
-  return [id, ...list];
+  return [id, ...safeList];
 }
 
 export function pushRecentClassicId(list: string[], id: string, maxEntries = 40): string[] {
-  if (!id) return list;
-  const filtered = list.filter((item) => item !== id);
-  return [id, ...filtered].slice(0, maxEntries);
+  const safeList = Array.isArray(list) ? list : [];
+  if (!id) return safeList;
+  const safeMax = Number.isFinite(maxEntries) && maxEntries >= 1 ? Math.floor(maxEntries) : 40;
+  const filtered = safeList.filter((item) => item !== id);
+  return [id, ...filtered].slice(0, safeMax);
 }
 
 export function buildListeningPosterCopy(params: {
@@ -166,7 +172,7 @@ export function buildListeningPosterCopy(params: {
     verse: cleanVerse.length > 120 ? `${cleanVerse.slice(0, 118)}…` : cleanVerse,
     metaLine: `${params.authorZh}${posPart}${playsPart}`,
     footerLine: isZh
-      ? '过午不食 · 2,000 集佛道儒医经典永久免费离线听 · guowubushi.net'
+      ? '过午不食 · 2,000 集佛道儒医经典离线静听 · guowubushi.net'
       : 'NoonFast · Calm circadian fasting & mindful eastern classics · guowubushi.net',
   };
 }

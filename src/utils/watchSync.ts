@@ -66,6 +66,8 @@ const VALID_WATCH_ACTION_TYPES = new Set<WatchActionType>([
   'sync_request',
 ]);
 
+const VALID_WATCH_DRINK_TYPES = new Set(['water', 'tea', 'coffee', 'electrolyte']);
+
 const safeRound = (v: unknown, min = 0, fallback = 0): number =>
   typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.round(v)) : fallback;
 
@@ -105,9 +107,9 @@ export function buildWatchSyncSnapshot(params: {
     updatedAt: now.getTime(),
     mode: rhythm.mode,
     cutoffHour: hasCustomCutoff ? params.cutoffHour! : rhythm.tier.cutoffHour,
-    fastStartEpochMs: params.activeFasting ? params.activeFasting.startTime : null,
-    fastEndEpochMs: params.activeFasting ? params.activeFasting.endTime : null,
-    targetDurationHours: params.activeFasting ? params.activeFasting.durationHours : 16,
+    fastStartEpochMs: finiteOpt(params.activeFasting?.startTime) ?? null,
+    fastEndEpochMs: finiteOpt(params.activeFasting?.endTime) ?? null,
+    targetDurationHours: params.activeFasting ? safeRound(params.activeFasting.durationHours, 1, 16) : 16,
     stageTitleZh: rhythm.stage.titleZh,
     stageTitleEn: rhythm.stage.titleEn,
     shichenZh: shichen.nameZh,
@@ -142,7 +144,10 @@ export function parseWatchInboundAction(rawJson: string): WatchInboundAction | n
       durationHours: finiteOpt(parsed.durationHours),
       completed: typeof parsed.completed === 'boolean' ? parsed.completed : undefined,
       amountMl: finiteOpt(parsed.amountMl),
-      drinkType: parsed.drinkType,
+      drinkType:
+        typeof parsed.drinkType === 'string' && VALID_WATCH_DRINK_TYPES.has(parsed.drinkType)
+          ? (parsed.drinkType as WatchInboundAction['drinkType'])
+          : undefined,
       survived: typeof parsed.survived === 'boolean' ? parsed.survived : undefined,
       durationSec: finiteOpt(parsed.durationSec),
       durationMinutes: finiteOpt(parsed.durationMinutes),
@@ -160,14 +165,17 @@ export function filterUnprocessedWatchActions(
   processedIds: Set<string>,
   maxHistory = 200
 ): WatchInboundAction[] {
+  if (!Array.isArray(actions)) return [];
+  const safeMaxHistory = Number.isFinite(maxHistory) && maxHistory >= 1 ? Math.floor(maxHistory) : 200;
   const fresh: WatchInboundAction[] = [];
   for (const action of actions) {
+    if (!action || typeof action.actionId !== 'string' || !action.actionId) continue;
     if (processedIds.has(action.actionId)) continue;
     processedIds.add(action.actionId);
     fresh.push(action);
   }
-  if (processedIds.size > maxHistory) {
-    const trimmed = Array.from(processedIds).slice(-maxHistory);
+  if (processedIds.size > safeMaxHistory) {
+    const trimmed = Array.from(processedIds).slice(-safeMaxHistory);
     processedIds.clear();
     for (const id of trimmed) processedIds.add(id);
   }

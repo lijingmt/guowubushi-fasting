@@ -17,6 +17,7 @@ export function getLocalDateString(date: Date = new Date()): string {
  * Checks whether a string is a valid YYYY-MM-DD calendar date.
  */
 export function isValidDateString(dateStr: string): boolean {
+  if (typeof dateStr !== 'string') return false;
   const match = DATE_REGEX.exec(dateStr);
   if (!match) return false;
   const year = Number(match[1]);
@@ -34,6 +35,9 @@ export function isValidDateString(dateStr: string): boolean {
  * Parses YYYY-MM-DD into local noon to avoid DST midnight shifts.
  */
 export function parseLocalDate(dateStr: string): Date {
+  if (typeof dateStr !== 'string') {
+    return new Date(Number.NaN);
+  }
   const match = DATE_REGEX.exec(dateStr);
   if (!match) {
     return new Date(dateStr);
@@ -48,6 +52,7 @@ export function parseLocalDate(dateStr: string): Date {
  * Adds a signed integer number of calendar days to a YYYY-MM-DD date.
  */
 export function addLocalDays(dateStr: string, days: number): string {
+  if (typeof dateStr !== 'string') return getLocalDateString();
   const date = parseLocalDate(dateStr);
   if (!Number.isFinite(date.getTime())) return dateStr;
   const safeDays = Number.isFinite(days) ? Math.trunc(days) : 0;
@@ -59,6 +64,7 @@ export function addLocalDays(dateStr: string, days: number): string {
  * Returns the exact signed calendar day difference: laterDateStr - earlierDateStr.
  */
 export function diffLocalDays(laterDateStr: string, earlierDateStr: string): number {
+  if (typeof laterDateStr !== 'string' || typeof earlierDateStr !== 'string') return 0;
   const m1 = DATE_REGEX.exec(laterDateStr);
   const m2 = DATE_REGEX.exec(earlierDateStr);
   if (!m1 || !m2) {
@@ -76,8 +82,9 @@ export function diffLocalDays(laterDateStr: string, earlierDateStr: string): num
  * Returns the local Monday YYYY-MM-DD key for the week containing dateStr.
  */
 export function getLocalWeekKey(dateStr: string = getLocalDateString()): string {
-  const parsed = parseLocalDate(dateStr);
-  const safeStr = Number.isFinite(parsed.getTime()) ? dateStr : getLocalDateString();
+  const safeInput = typeof dateStr === 'string' ? dateStr : getLocalDateString();
+  const parsed = parseLocalDate(safeInput);
+  const safeStr = Number.isFinite(parsed.getTime()) ? safeInput : getLocalDateString();
   const date = parseLocalDate(safeStr);
   const day = date.getDay() || 7; // Sunday=7, Monday=1
   return addLocalDays(safeStr, -(day - 1));

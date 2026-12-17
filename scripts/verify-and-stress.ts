@@ -8,6 +8,7 @@ import {
   formatClockHour,
   getLocalDateString,
   getLocalWeekKey,
+  isValidDateString,
   parseLocalDate,
 } from '../src/utils/date';
 import { computeUserStats, isAbstinenceCompleted, build30DayHeatmap, computeTargetWeightProgress } from '../src/utils/stats';
@@ -11862,6 +11863,157 @@ async function main() {
       ),
       null
     );
+  });
+
+  await runSection('221. Sprint 129 — Widget/Watch Sync, Curve SVG, AutoCheckIn, ListeningState & Date Hardening', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    // 1) widgetSnapshot.ts source guard: todayWaterMl & dailyWaterGoalMl fallback to undefined (never leak NaN), activeFasting finite guards
+    const widgetSnapSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/widgetSnapshot.ts'), 'utf8');
+    assert.ok(
+      widgetSnapSrc.includes("typeof params.todayWaterMl === 'number' && Number.isFinite(params.todayWaterMl)") &&
+      widgetSnapSrc.includes(': undefined;') &&
+      widgetSnapSrc.includes('Number.isFinite(params.activeFasting.startTime)') &&
+      widgetSnapSrc.includes('Number.isFinite(params.activeFasting.durationHours)'),
+      'widgetSnapshot.ts missing undefined fallback or activeFasting finite guards'
+    );
+
+    // 2) watchSync.ts runtime tests: invalid drinkType rejected, valid 'tea' kept, maxHistory=0/NaN safe, NaN durationHours -> 16
+    const invalidDrinkAction = parseWatchInboundAction(
+      JSON.stringify({ type: 'add_water', amountMl: 250, drinkType: 'soda', timestamp: 1700000000000 })
+    );
+    assert.ok(invalidDrinkAction);
+    assert.equal(invalidDrinkAction?.drinkType, undefined);
+
+    const validDrinkAction = parseWatchInboundAction(
+      JSON.stringify({ type: 'add_water', amountMl: 250, drinkType: 'tea', timestamp: 1700000000000 })
+    );
+    assert.equal(validDrinkAction?.drinkType, 'tea');
+
+    const processed = new Set<string>(['old1']);
+    const freshZeroCap = filterUnprocessedWatchActions(
+      [{ actionId: 'a1', type: 'sync_request', timestamp: 1 }],
+      processed,
+      0
+    );
+    assert.equal(freshZeroCap.length, 1);
+    const freshNanCap = filterUnprocessedWatchActions(
+      [{ actionId: 'a2', type: 'sync_request', timestamp: 2 }],
+      processed,
+      Number.NaN
+    );
+    assert.equal(freshNanCap.length, 1);
+
+    const watchSnap = buildWatchSyncSnapshot({
+      tier: 'wuxing' as any,
+      activeFasting: { startTime: Number.NaN, endTime: Number.NaN, durationHours: Number.NaN } as any,
+      currentStreak: 3,
+      hasCheckedToday: true,
+      todayWaterMl: 500,
+      todayMeditationMinutes: 10,
+      todayCravingSurvivedCount: 1,
+      now: new Date(2026, 11, 16, 14, 0, 0),
+    });
+    assert.equal(watchSnap.fastStartEpochMs, null);
+    assert.equal(watchSnap.fastEndEpochMs, null);
+    assert.equal(watchSnap.targetDurationHours, 16);
+
+    // 3) practitionerCurve.ts runtime tests: NaN/negative geometry args, Infinity/NaN metric clamping, null array inputs
+    const geom = buildBezierCurveGeometry([10, Number.NaN, 20], Number.NaN, -50);
+    assert.ok(!geom.linePath.includes('NaN') && !geom.areaPath.includes('NaN'), 'SVG paths must not contain NaN');
+    const series = buildPracticeCurveRenderSeries({
+      entry: {
+        userId: 'u1',
+        nickname: 'Tester',
+        lastUpdate: Date.now(),
+        currentStreak: 1,
+        fastingDaysThisWeek: 1,
+        fastingDaysThisMonth: 2,
+        fastingDaysThisYear: Number.POSITIVE_INFINITY,
+        meditationMinutesThisWeek: Number.NaN,
+        meditationMinutesThisMonth: 15,
+        meditationMinutesThisYear: Number.NaN,
+        meditationDaysThisMonth: 1,
+        meditationDaysThisYear: 1,
+        sessionCountThisWeek: 1,
+      },
+      sharedStats: {
+        userId: 'u1',
+        nickname: 'Tester',
+        streak: 1,
+        totalMeditationMinutes: Number.NaN,
+        totalMerit: 0,
+        meditationSessionCount: 1,
+        longestMeditationSession: 0,
+        totalMeditationDays: 1,
+        totalFastingDays: 2,
+        updatedAt: Date.now(),
+      },
+      timeframe: '30d',
+      metric: 'meditation',
+      language: 'zh',
+    });
+    assert.ok(series.points.every((p) => Number.isFinite(p.value) && p.value >= 0));
+    const nullPayload = buildPractitionerCurvePayload(null as any, undefined as any, '2026-12-16');
+    assert.equal(nullPayload.dailyCurve.length, 30);
+
+    // 4) checkInAutoSync.ts runtime tests: Infinity existing duration & NaN desired duration + zh-Hant notes
+    const missingAdds = computeMissingPracticeAdditions({
+      today: '2026-12-16',
+      existingPractices: [
+        { id: 'p1', type: 'meditation', date: '2026-12-16', duration: Number.POSITIVE_INFINITY, timestamp: 1 },
+      ],
+      desired: {
+        meditation: true,
+        meditationMinutes: Number.NaN,
+        standingMeditation: false,
+        standingMeditationMinutes: null,
+        scriptureChanting: false,
+        scriptureListening: false,
+      },
+    });
+    assert.equal(missingAdds.addMeditationDeltaMinutes, 0);
+
+    const hantNotes = mergeAutoPracticeIntoNotes(
+      undefined,
+      {
+        meditation: true,
+        meditationType: 'cross_leg',
+        meditationMinutes: 20,
+        standingMeditation: true,
+        standingMeditationMinutes: 10,
+        scriptureChanting: true,
+        scriptureListening: true,
+      },
+      'zh-Hant'
+    );
+    assert.ok(hantNotes);
+    assert.ok(
+      hantNotes!.includes('雙盤') &&
+      hantNotes!.includes('分鐘') &&
+      hantNotes!.includes('誦經') &&
+      hantNotes!.includes('聽經') &&
+      hantNotes!.includes('站樁'),
+      'zh-Hant auto notes must use Traditional Chinese'
+    );
+
+    // 5) listeningState.ts runtime tests: ZH poster omits free-price word while keeping 2,000 & guowubushi.net; pushRecentClassicId NaN cap
+    const posterZh = buildListeningPosterCopy({
+      titleZh: '《心经》',
+      authorZh: '玄奘译',
+      verseText: '照见五蕴皆空',
+      plays: 10,
+      positionMs: 15000,
+      isZh: true,
+    });
+    assert.ok(posterZh.footerLine.includes('2,000') && posterZh.footerLine.includes('guowubushi.net'));
+    assert.ok(!posterZh.footerLine.includes('免费'), 'Listening poster footer must avoid price wording');
+    assert.deepEqual(pushRecentClassicId(['a'], 'b', Number.NaN), ['b', 'a']);
+
+    // 6) date.ts runtime tests: non-string inputs handled without throwing
+    assert.equal(isValidDateString(null as any), false);
+    assert.equal(diffLocalDays(null as any, '2026-12-16'), 0);
+    assert.equal(/^\d{4}-\d{2}-\d{2}$/.test(addLocalDays(undefined as any, 1)), true);
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

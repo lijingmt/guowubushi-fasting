@@ -60,11 +60,11 @@ export async function saveWidgetSnapshot(params: {
   const safeWater =
     typeof params.todayWaterMl === 'number' && Number.isFinite(params.todayWaterMl)
       ? Math.max(0, Math.round(params.todayWaterMl))
-      : params.todayWaterMl;
+      : undefined;
   const safeWaterGoal =
     typeof params.dailyWaterGoalMl === 'number' && Number.isFinite(params.dailyWaterGoalMl)
       ? Math.max(500, Math.round(params.dailyWaterGoalMl))
-      : params.dailyWaterGoalMl;
+      : undefined;
 
   const snapshot: WidgetSnapshot = {
     updatedAt: Date.now(),
@@ -83,9 +83,20 @@ export async function saveWidgetSnapshot(params: {
     solarTermSeal: solarTerm.sealText,
     solarTermQuoteZh: solarTerm.quoteZh,
     solarTermQuoteEn: solarTerm.quoteEn,
-    fastStartEpochMs: params.activeFasting ? params.activeFasting.startTime : null,
-    fastEndEpochMs: params.activeFasting ? params.activeFasting.endTime : null,
-    targetDurationHours: params.activeFasting ? params.activeFasting.durationHours : 16,
+    fastStartEpochMs:
+      params.activeFasting && Number.isFinite(params.activeFasting.startTime)
+        ? params.activeFasting.startTime
+        : null,
+    fastEndEpochMs:
+      params.activeFasting && Number.isFinite(params.activeFasting.endTime)
+        ? params.activeFasting.endTime
+        : null,
+    targetDurationHours:
+      params.activeFasting &&
+      Number.isFinite(params.activeFasting.durationHours) &&
+      params.activeFasting.durationHours > 0
+        ? Math.round(params.activeFasting.durationHours)
+        : 16,
     currentStreak: safeStreak,
     hasCheckedToday: params.hasCheckedToday,
     todayWaterMl: safeWater,

@@ -55,6 +55,10 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
+function safeNonNegInt(v: unknown): number {
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : 0;
+}
+
 function enumerateMonthsInclusive(startMonth: string, endMonth: string): string[] {
   if (!VALID_MONTH_RE.test(startMonth) || !VALID_MONTH_RE.test(endMonth)) {
     return [];
@@ -91,6 +95,8 @@ export function buildPractitionerCurvePayload(
   practiceStartDate?: string;
 } {
   const safeToday = isValidDateString(today) ? today : getLocalDateString();
+  const safeCheckIns = Array.isArray(checkInRecords) ? checkInRecords : [];
+  const safePractices = Array.isArray(practiceRecords) ? practiceRecords : [];
   const completedFastingByDate = new Set<string>();
   const medByDate = new Map<string, number>();
 
@@ -105,7 +111,7 @@ export function buildPractitionerCurvePayload(
     }
   };
 
-  for (const rec of checkInRecords) {
+  for (const rec of safeCheckIns) {
     if (!rec || !rec.completed || !VALID_DATE_RE.test(rec.date) || rec.date > safeToday) continue;
     completedFastingByDate.add(rec.date);
     considerDate(rec.date);
@@ -118,7 +124,7 @@ export function buildPractitionerCurvePayload(
     set.add(rec.date);
   }
 
-  for (const rec of practiceRecords) {
+  for (const rec of safePractices) {
     if (!rec || rec.type !== 'meditation' || !VALID_DATE_RE.test(rec.date) || rec.date > safeToday) continue;
     const mins = typeof rec.duration === 'number' && Number.isFinite(rec.duration) && rec.duration > 0
       ? Math.round(rec.duration)
@@ -201,7 +207,7 @@ export function buildPracticeCurveRenderSeries({
       const points: PracticeCurvePlotPoint[] = daily.map((d, idx) => {
         const fastingDone = d.fasting === 1;
         if (fastingDone) runningFasting += 1;
-        const medMins = Math.max(0, Math.round(d.meditation || 0));
+        const medMins = safeNonNegInt(d.meditation);
         const mmDd = `${d.date.slice(5, 7)}/${d.date.slice(8, 10)}`;
         const isLast = idx === daily.length - 1;
         return {
@@ -233,8 +239,8 @@ export function buildPracticeCurveRenderSeries({
     }
 
     const points: PracticeCurvePlotPoint[] = monthly.map((m, idx) => {
-      const fDays = Math.max(0, Math.round(m.fastingDays || 0));
-      const medMins = Math.max(0, Math.round(m.meditationMinutes || 0));
+      const fDays = safeNonNegInt(m.fastingDays);
+      const medMins = safeNonNegInt(m.meditationMinutes);
       const isLast = idx === monthly.length - 1;
       const shortLabel = `${m.month.slice(2, 4)}/${m.month.slice(5, 7)}`;
       return {
@@ -266,18 +272,16 @@ export function buildPracticeCurveRenderSeries({
   }
 
   // Honest 3-stage period trajectory fallback for legacy peers without uploaded daily/monthly arrays
-  const weekVal =
-    metric === 'fasting'
-      ? entry?.fastingDaysThisWeek ?? 0
-      : entry?.meditationMinutesThisWeek ?? 0;
-  const monthVal =
-    metric === 'fasting'
-      ? entry?.fastingDaysThisMonth ?? 0
-      : entry?.meditationMinutesThisMonth ?? 0;
-  const yearVal =
-    metric === 'fasting'
-      ? entry?.fastingDaysThisYear ?? sharedStats?.totalFastingDays ?? 0
-      : entry?.meditationMinutesThisYear ?? sharedStats?.totalMeditationMinutes ?? 0;
+  const weekMed = safeNonNegInt(entry?.meditationMinutesThisWeek);
+  const weekFast = safeNonNegInt(entry?.fastingDaysThisWeek);
+  const monthMed = safeNonNegInt(entry?.meditationMinutesThisMonth);
+  const monthFast = safeNonNegInt(entry?.fastingDaysThisMonth);
+  const yearMed = safeNonNegInt(entry?.meditationMinutesThisYear ?? sharedStats?.totalMeditationMinutes);
+  const yearFast = safeNonNegInt(entry?.fastingDaysThisYear ?? sharedStats?.totalFastingDays);
+
+  const weekVal = metric === 'fasting' ? weekFast : weekMed;
+  const monthVal = metric === 'fasting' ? monthFast : monthMed;
+  const yearVal = metric === 'fasting' ? yearFast : yearMed;
 
   const weekLabel = isHant ? '本週' : isZh ? '本周' : tx(language, 'This Week');
   const monthLabel = isZh ? '本月' : tx(language, 'This Month');
@@ -289,24 +293,24 @@ export function buildPracticeCurveRenderSeries({
       shortLabel: weekLabel,
       fullLabel: weekLabel,
       value: weekVal,
-      meditationMinutes: entry?.meditationMinutesThisWeek ?? 0,
-      fastingDays: entry?.fastingDaysThisWeek ?? 0,
+      meditationMinutes: weekMed,
+      fastingDays: weekFast,
     },
     {
       key: 'month',
       shortLabel: monthLabel,
       fullLabel: monthLabel,
       value: monthVal,
-      meditationMinutes: entry?.meditationMinutesThisMonth ?? 0,
-      fastingDays: entry?.fastingDaysThisMonth ?? 0,
+      meditationMinutes: monthMed,
+      fastingDays: monthFast,
     },
     {
       key: 'year',
       shortLabel: yearLabel,
       fullLabel: yearLabel,
       value: yearVal,
-      meditationMinutes: entry?.meditationMinutesThisYear ?? sharedStats?.totalMeditationMinutes ?? 0,
-      fastingDays: entry?.fastingDaysThisYear ?? sharedStats?.totalFastingDays ?? 0,
+      meditationMinutes: yearMed,
+      fastingDays: yearFast,
       isCurrent: true,
     },
   ];
@@ -338,12 +342,17 @@ export function buildBezierCurveGeometry(
   padBottom = 22,
   scaleMax?: number,
 ): BezierCurveGeometry {
-  const baselineY = Math.max(padTop + 10, height - padBottom);
-  const midY = (padTop + baselineY) / 2;
+  const safeWidth = Number.isFinite(width) && width > 0 ? width : 300;
+  const safeHeight = Number.isFinite(height) && height > 0 ? height : 120;
+  const safePadX = Number.isFinite(padX) && padX >= 0 ? Math.min(padX, safeWidth * 0.4) : 14;
+  const safePadTop = Number.isFinite(padTop) && padTop >= 0 ? padTop : 16;
+  const safePadBottom = Number.isFinite(padBottom) && padBottom >= 0 ? padBottom : 22;
+  const baselineY = Math.max(safePadTop + 10, safeHeight - safePadBottom);
+  const midY = (safePadTop + baselineY) / 2;
 
   if (!values || values.length === 0) {
-    const linePath = `M ${padX.toFixed(1)} ${baselineY.toFixed(1)} L ${(width - padX).toFixed(1)} ${baselineY.toFixed(1)}`;
-    const areaPath = `${linePath} L ${(width - padX).toFixed(1)} ${baselineY.toFixed(1)} L ${padX.toFixed(1)} ${baselineY.toFixed(1)} Z`;
+    const linePath = `M ${safePadX.toFixed(1)} ${baselineY.toFixed(1)} L ${(safeWidth - safePadX).toFixed(1)} ${baselineY.toFixed(1)}`;
+    const areaPath = `${linePath} L ${(safeWidth - safePadX).toFixed(1)} ${baselineY.toFixed(1)} L ${safePadX.toFixed(1)} ${baselineY.toFixed(1)} Z`;
     return { linePath, areaPath, baselineY, midY, coords: [] };
   }
 
@@ -353,12 +362,12 @@ export function buildBezierCurveGeometry(
     scaleMax && Number.isFinite(scaleMax) ? scaleMax : 0,
     ...safeValues,
   );
-  const usableW = Math.max(10, width - padX * 2);
-  const usableH = Math.max(10, baselineY - padTop);
+  const usableW = Math.max(10, safeWidth - safePadX * 2);
+  const usableH = Math.max(10, baselineY - safePadTop);
 
   const coords: BezierCurveCoord[] = safeValues.map((safeVal, idx) => {
     const ratioX = safeValues.length === 1 ? 0.5 : idx / (safeValues.length - 1);
-    const x = padX + ratioX * usableW;
+    const x = safePadX + ratioX * usableW;
     const ratioY = safeVal > 0 ? safeVal / maxVal : 0;
     const y = baselineY - ratioY * usableH;
     return {
@@ -370,8 +379,8 @@ export function buildBezierCurveGeometry(
 
   if (coords.length === 1) {
     const pt = coords[0];
-    const linePath = `M ${padX.toFixed(1)} ${pt.y.toFixed(1)} L ${(width - padX).toFixed(1)} ${pt.y.toFixed(1)}`;
-    const areaPath = `${linePath} L ${(width - padX).toFixed(1)} ${baselineY.toFixed(1)} L ${padX.toFixed(1)} ${baselineY.toFixed(1)} Z`;
+    const linePath = `M ${safePadX.toFixed(1)} ${pt.y.toFixed(1)} L ${(safeWidth - safePadX).toFixed(1)} ${pt.y.toFixed(1)}`;
+    const areaPath = `${linePath} L ${(safeWidth - safePadX).toFixed(1)} ${baselineY.toFixed(1)} L ${safePadX.toFixed(1)} ${baselineY.toFixed(1)} Z`;
     return { linePath, areaPath, baselineY, midY, coords };
   }
 
@@ -383,9 +392,9 @@ export function buildBezierCurveGeometry(
     const p3 = coords[Math.min(coords.length - 1, i + 2)];
 
     const cp1x = clamp(p1.x + (p2.x - p0.x) / 6, p1.x, p2.x);
-    const cp1y = clamp(p1.y + (p2.y - p0.y) / 6, padTop, baselineY);
+    const cp1y = clamp(p1.y + (p2.y - p0.y) / 6, safePadTop, baselineY);
     const cp2x = clamp(p2.x - (p3.x - p1.x) / 6, p1.x, p2.x);
-    const cp2y = clamp(p2.y - (p3.y - p1.y) / 6, padTop, baselineY);
+    const cp2y = clamp(p2.y - (p3.y - p1.y) / 6, safePadTop, baselineY);
 
     linePath += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
   }

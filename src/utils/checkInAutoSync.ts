@@ -69,7 +69,9 @@ export function deriveAutoCheckInState(params: {
     existingCheckIn,
   } = params;
 
-  const todayPractices = practiceRecords.filter((r) => r.date === today);
+  const safePractices = Array.isArray(practiceRecords) ? practiceRecords : [];
+  const safeWater = Array.isArray(waterRecords) ? waterRecords : [];
+  const todayPractices = safePractices.filter((r) => r && r.date === today);
   const todayStillMind = stillMindState?.logs?.[today];
   const usedStillMind = Boolean(
     todayStillMind &&
@@ -143,8 +145,8 @@ export function deriveAutoCheckInState(params: {
   const scriptureListening =
     hasListeningRecord || Boolean(existingCheckIn?.scriptureListening);
 
-  const todayWaterTotal = waterRecords
-    .filter((r) => r.date === today)
+  const todayWaterTotal = safeWater
+    .filter((r) => r && r.date === today)
     .reduce((sum, r) => sum + finitePos(r.amount), 0);
   const waterMl = mapWaterTotalToPreset(todayWaterTotal);
 
@@ -177,7 +179,8 @@ function formatMeditationSummaryLine(
   minutes: number,
   language: Language
 ): string {
-  const isZh = language === 'zh' || language === 'zh-Hant';
+  const isHant = language === 'zh-Hant';
+  const isZh = language === 'zh' || isHant;
   if (language === 'es') {
     const label = type === 'single_leg' ? 'Medio loto' : 'Loto completo';
     return `🧘 Meditación (${label}) ${minutes}min`;
@@ -186,25 +189,30 @@ function formatMeditationSummaryLine(
     const label = type === 'single_leg' ? 'Single-leg' : 'Cross-legged';
     return `🧘 Meditation (${label}) ${minutes}min`;
   }
-  const label = type === 'single_leg' ? '单盘' : '双盘';
-  return `🧘 打坐(${label}) ${minutes}分钟`;
+  const label = isHant
+    ? (type === 'single_leg' ? '單盤' : '雙盤')
+    : (type === 'single_leg' ? '单盘' : '双盘');
+  return isHant ? `🧘 打坐(${label}) ${minutes}分鐘` : `🧘 打坐(${label}) ${minutes}分钟`;
 }
 
 function formatChantingSummaryLine(language: Language): string {
   if (language === 'es') return '📿 Mantra / Canto (+10 pts Zen)';
-  if (language === 'zh' || language === 'zh-Hant') return '📿 诵经 (+10功德)';
+  if (language === 'zh-Hant') return '📿 誦經 (+10功德)';
+  if (language === 'zh') return '📿 诵经 (+10功德)';
   return '📿 Mantra / Chanting (+10 Zen pts)';
 }
 
 function formatListeningSummaryLine(language: Language): string {
   if (language === 'es') return '🎧 Audio de Sabiduría (+5 pts Zen)';
-  if (language === 'zh' || language === 'zh-Hant') return '🎧 听经 (+5功德)';
+  if (language === 'zh-Hant') return '🎧 聽經 (+5功德)';
+  if (language === 'zh') return '🎧 听经 (+5功德)';
   return '🎧 Wisdom Audio (+5 Zen pts)';
 }
 
 function formatStandingSummaryLine(minutes: number, language: Language): string {
   if (language === 'es') return `🧍 Qigong de Pie ${minutes}min`;
-  if (language === 'zh' || language === 'zh-Hant') return `🧍 站桩 ${minutes}分钟`;
+  if (language === 'zh-Hant') return `🧍 站樁 ${minutes}分鐘`;
+  if (language === 'zh') return `🧍 站桩 ${minutes}分钟`;
   return `🧍 Standing Qigong ${minutes}min`;
 }
 
@@ -280,14 +288,15 @@ export function computeMissingPracticeAdditions(params: {
   };
 }): MissingPracticeAdditions {
   const { today, existingPractices, desired } = params;
-  const todayPractices = existingPractices.filter((r) => r.date === today);
+  const safeExisting = Array.isArray(existingPractices) ? existingPractices : [];
+  const todayPractices = safeExisting.filter((r) => r && r.date === today);
 
   const existingMedTotal = todayPractices
     .filter((r) => r.type === 'meditation')
-    .reduce((sum, r) => sum + (r.duration && r.duration > 0 ? r.duration : 0), 0);
+    .reduce((sum, r) => sum + finitePos(r.duration), 0);
   const existingStandTotal = todayPractices
     .filter((r) => r.type === 'standing_meditation')
-    .reduce((sum, r) => sum + (r.duration && r.duration > 0 ? r.duration : 0), 0);
+    .reduce((sum, r) => sum + finitePos(r.duration), 0);
 
   const hasChantingToday = todayPractices.some(
     (r) => r.type === 'scripture_chanting'
@@ -296,9 +305,9 @@ export function computeMissingPracticeAdditions(params: {
     (r) => r.type === 'scripture_listening'
   );
 
-  const desiredMedMins = desired.meditation ? desired.meditationMinutes || 0 : 0;
+  const desiredMedMins = desired.meditation ? finitePos(desired.meditationMinutes) : 0;
   const desiredStandMins = desired.standingMeditation
-    ? desired.standingMeditationMinutes || 0
+    ? finitePos(desired.standingMeditationMinutes)
     : 0;
 
   return {
