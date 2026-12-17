@@ -17366,6 +17366,40 @@ async function main() {
     );
   });
 
+  await runSection('323. Sprint 231 — Zero Unguarded void updateSettings & Background Bootstrap Rejection Safety (AppContext, SettingsScreen & TempleMapScreen)', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const appCtxSrc = fs.readFileSync(path.join(repoRoot, 'src/context/AppContext.tsx'), 'utf8');
+    assert.ok(
+      appCtxSrc.includes('void setupNotifications().catch(() => {});') &&
+        appCtxSrc.includes('void saveWeightToAppleHealth(weight, Date.now()).catch(() => {});') &&
+        appCtxSrc.includes('void saveWaterToAppleHealth(safeAmount, Date.now()).catch(() => {});') &&
+        /fetchStoreKitProducts\(\)[\s\S]*\.catch\(\(\) => \{\}\)/.test(appCtxSrc) &&
+        /syncNativeEntitlements\(savedProState\)[\s\S]*\.catch\(\(\) => \{\}\)/.test(appCtxSrc) &&
+        /syncAppleHealthMetrics\(\)[\s\S]*\.catch\(\(\) => \{\}\)/.test(appCtxSrc) &&
+        /saveWidgetSnapshot\(\{[\s\S]*\}\)\.catch\(\(\) => \{\}\);/.test(appCtxSrc),
+      'AppContext.tsx missing rejection catch guards on bootstrap/health/widget calls'
+    );
+
+    for (const rel of ['src/screens/SettingsScreen.tsx', 'src/screens/TempleMapScreen.tsx']) {
+      const src = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+      const unguardedUpdateCalls = Array.from(src.matchAll(/void updateSettings\([\s\S]*?\);/g)).filter(
+        (m) => !m[0].includes('.catch(')
+      );
+      assert.equal(
+        unguardedUpdateCalls.length,
+        0,
+        `${rel} still has ${unguardedUpdateCalls.length} unguarded void updateSettings(...) call(s)`
+      );
+    }
+
+    const settingsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/SettingsScreen.tsx'), 'utf8');
+    assert.ok(
+      settingsSrc.includes('void syncToICloud().catch(() => {});'),
+      'SettingsScreen.tsx missing catch guard on syncToICloud()'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

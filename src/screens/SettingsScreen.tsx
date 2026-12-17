@@ -373,7 +373,7 @@ export const SettingsScreen: React.FC = () => {
     const clampedH = Number.isFinite(rawH) ? Math.min(23, Math.max(0, rawH)) : 20;
     const clampedM = Number.isFinite(rawM) ? Math.min(59, Math.max(0, rawM)) : 0;
     const formatted = `${String(clampedH).padStart(2, '0')}:${String(clampedM).padStart(2, '0')}`;
-    void updateSettings({ reminderTime: formatted });
+    void updateSettings({ reminderTime: formatted }).catch(() => {});
     setShowTimePicker(false);
   };
 
@@ -753,7 +753,7 @@ export const SettingsScreen: React.FC = () => {
             accessibilityLabel={isHant ? '首頁極簡專注視圖' : isZh ? '首页极简专注视图' : tx(language, "🏠 Home Focus Mode")}
             onValueChange={(val) => {
               void Haptics.selectionAsync().catch(() => {});
-              void updateSettings({ homeFocusMode: val });
+              void updateSettings({ homeFocusMode: val }).catch(() => {});
             }}
             trackColor={{ false: '#ccc', true: colors.primary }}
             thumbColor="#fff"
@@ -780,7 +780,7 @@ export const SettingsScreen: React.FC = () => {
             accessibilityLabel={isHant ? '傳統過午修行風格' : isZh ? '传统过午修行风格' : tx(language, "Traditional Practice Style")}
             onValueChange={(val) => {
               void Haptics.selectionAsync().catch(() => {});
-              void updateSettings({ traditionalMode: val });
+              void updateSettings({ traditionalMode: val }).catch(() => {});
             }}
             trackColor={{ false: '#ccc', true: colors.primary }}
             thumbColor="#fff"
@@ -810,7 +810,7 @@ export const SettingsScreen: React.FC = () => {
               void updateSettings({
                 athleteMode: val,
                 athleteDayPhase: settings.athleteDayPhase || 'training',
-              });
+              }).catch(() => {});
             }}
             trackColor={{ false: '#ccc', true: colors.primary }}
             thumbColor="#fff"
@@ -848,7 +848,7 @@ export const SettingsScreen: React.FC = () => {
               void updateSettings({
                 vitalityProfile: isFemale ? 'female_cycle' : 'classic_male',
                 ...(isFemale ? {} : { cyclePauseActive: false, cyclePauseUntilDate: undefined }),
-              });
+              }).catch(() => {});
               if (isFemale) {
                 Alert.alert(
                   isHant
@@ -898,7 +898,7 @@ export const SettingsScreen: React.FC = () => {
                 cyclePauseActive: val,
                 cyclePauseUntilDate: val ? addLocalDays(today, 6) : undefined,
                 vitalityProfile: val ? 'female_cycle' : settings.vitalityProfile,
-              });
+              }).catch(() => {});
             }}
             trackColor={{ false: '#ccc', true: colors.primary }}
             thumbColor="#fff"
@@ -987,7 +987,7 @@ export const SettingsScreen: React.FC = () => {
                       ...(settings.smartNotifications || {}),
                       cravingGuard: val,
                     },
-                  });
+                  }).catch(() => {});
                 }}
                 trackColor={{ false: '#ccc', true: colors.primary }}
                 thumbColor="#fff"
@@ -1019,7 +1019,7 @@ export const SettingsScreen: React.FC = () => {
                       ...(settings.smartNotifications || {}),
                       streakRescue: val,
                     },
-                  });
+                  }).catch(() => {});
                 }}
                 trackColor={{ false: '#ccc', true: colors.primary }}
                 thumbColor="#fff"
@@ -1187,7 +1187,7 @@ export const SettingsScreen: React.FC = () => {
                       );
                       return;
                     }
-                    void updateSettings({ themeSkin: skin.id });
+                    void updateSettings({ themeSkin: skin.id }).catch(() => {});
                   }}
                   style={{
                     flexDirection: 'row',
@@ -1294,9 +1294,9 @@ export const SettingsScreen: React.FC = () => {
                 accessibilityLabel={isHant ? 'iCloud 私有自動備份' : isZh ? 'iCloud 私有自动备份' : tx(language, "☁️ iCloud Auto Backup")}
                 onValueChange={(val) => {
                   void Haptics.selectionAsync().catch(() => {});
-                  void updateSettings({ autoCloudSync: val, iCloudAutoSync: val });
+                  void updateSettings({ autoCloudSync: val, iCloudAutoSync: val }).catch(() => {});
                   if (val) {
-                    void syncToICloud();
+                    void syncToICloud().catch(() => {});
                   }
                 }}
                 trackColor={{ false: colors.divider, true: safeHexAlpha(primaryHex, '80') }}
@@ -1662,7 +1662,7 @@ export const SettingsScreen: React.FC = () => {
                   accessibilityLabel={optLabel}
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {});
-                    void updateSettings({ thirdTabMode: opt.id });
+                    void updateSettings({ thirdTabMode: opt.id }).catch(() => {});
                   }}
                   style={{
                     paddingHorizontal: 12,
@@ -2076,7 +2076,7 @@ export const SettingsScreen: React.FC = () => {
               style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
               onPress={() => {
                 void Haptics.selectionAsync().catch(() => {});
-                void updateSettings({ weightUnit: 'kg' });
+                void updateSettings({ weightUnit: 'kg' }).catch(() => {});
                 setShowWeightUnitPicker(false);
               }}
             >
@@ -2095,7 +2095,7 @@ export const SettingsScreen: React.FC = () => {
               style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
               onPress={() => {
                 void Haptics.selectionAsync().catch(() => {});
-                void updateSettings({ weightUnit: 'lb' });
+                void updateSettings({ weightUnit: 'lb' }).catch(() => {});
                 setShowWeightUnitPicker(false);
               }}
             >

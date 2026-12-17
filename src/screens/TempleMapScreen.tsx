@@ -275,7 +275,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const handleToggleHomeLay = () => {
     void Haptics.selectionAsync().catch(() => {});
     if (affiliation?.role === 'home_lay') {
-      void updateSettings({ templeAffiliation: null });
+      void updateSettings({ templeAffiliation: null }).catch(() => {});
       return;
     }
     setShowCustomStatusEditor(false);
@@ -285,7 +285,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
         dharmaTitle: normalizeDharmaTitle(dharmaInput),
         updatedAt: Date.now(),
       },
-    });
+    }).catch(() => {});
   };
 
   const handleSaveCustomStatus = (overrideText?: string) => {
@@ -1429,7 +1429,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                 },
               ]}
               onPress={() => {
-                void updateSettings({ selectedPilgrimageRouteId: route.id });
+                void updateSettings({ selectedPilgrimageRouteId: route.id }).catch(() => {});
                 const firstSite = route.stops[0]?.siteId;
                 if (firstSite) {
                   setSelectedId(firstSite);
@@ -1498,7 +1498,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                   setRegion(stop.site.region);
                 }
                 if (stop.unlocked) {
-                  void updateSettings({ selectedStampId: isPinned ? undefined : stop.stampId });
+                  void updateSettings({ selectedStampId: isPinned ? undefined : stop.stampId }).catch(() => {});
                 }
               }}
             >
@@ -1585,7 +1585,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {});
                     setShowCustomStatusEditor(false);
-                    void updateSettings({ templeAffiliation: null });
+                    void updateSettings({ templeAffiliation: null }).catch(() => {});
                   }}
                 >
                   <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>

@@ -800,7 +800,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (savedSettings.enableNotifications) {
         const agreed = await AsyncStorage.getItem('@guowu_terms_agreed');
         if (agreed === 'true') {
-          void setupNotifications();
+          void setupNotifications().catch(() => {});
         }
       }
       proStateRef.current = savedProState;
@@ -808,21 +808,27 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setIsBillingEnabled(billingSupport.enabled);
 
       if (billingSupport.enabled) {
-        void fetchStoreKitProducts().then((items) => {
-          if (items.length > 0) setProProducts(items);
-        });
-        void syncNativeEntitlements(savedProState).then((synced) => {
-          proStateRef.current = synced;
-          setProState(synced);
-        });
+        void fetchStoreKitProducts()
+          .then((items) => {
+            if (items.length > 0) setProProducts(items);
+          })
+          .catch(() => {});
+        void syncNativeEntitlements(savedProState)
+          .then((synced) => {
+            proStateRef.current = synced;
+            setProState(synced);
+          })
+          .catch(() => {});
       }
 
       if (savedSettings.appleHealthEnabled && Platform.OS === 'ios') {
-        void syncAppleHealthMetrics().then((metrics) => {
-          if (metrics.authorized) {
-            setHealthMetrics(metrics);
-          }
-        });
+        void syncAppleHealthMetrics()
+          .then((metrics) => {
+            if (metrics.authorized) {
+              setHealthMetrics(metrics);
+            }
+          })
+          .catch(() => {});
       }
     } catch (error) {
       console.error('Error initializing data:', error);
@@ -1309,7 +1315,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const updatedRecords = await getWeightRecords();
     setWeightRecords(updatedRecords);
     if (Platform.OS === 'ios' && settings.appleHealthEnabled) {
-      void saveWeightToAppleHealth(weight, Date.now());
+      void saveWeightToAppleHealth(weight, Date.now()).catch(() => {});
     }
   };
 
@@ -1345,7 +1351,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       );
     setTodayWater(water);
     if (Platform.OS === 'ios' && settings.appleHealthEnabled) {
-      void saveWaterToAppleHealth(safeAmount, Date.now());
+      void saveWaterToAppleHealth(safeAmount, Date.now()).catch(() => {});
     }
   };
 
@@ -2646,7 +2652,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         cutoffHour: settings.customCutoffHour,
         fastingHours: settings.customFastingHours,
       },
-    });
+    }).catch(() => {});
 
     const watchSnapshot = buildWatchSyncSnapshot({
       tier: settings.fastingTier || 'classic',
