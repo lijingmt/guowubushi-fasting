@@ -29,6 +29,7 @@ const AppContent: React.FC = () => {
   const trialTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    mountedRef.current = true;
     void checkWelcomeStatus();
     // Immediately purge any locally cached revoked audio files on app launch
     void purgeRevokedOfflineClassics().catch(() => {});

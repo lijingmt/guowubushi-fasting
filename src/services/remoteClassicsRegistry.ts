@@ -125,11 +125,11 @@ export async function loadCachedRemoteClassics(): Promise<LoadedRemoteClassics> 
   await purgeRevokedOfflineClassics(revokedIds);
 
   if (!cachedIndex || !Array.isArray(cachedIndex.volumes)) {
-    return { tracks: [], texts: {}, volumeCount: 0, revokedIds };
+    return { tracks: [], texts: Object.create(null), volumeCount: 0, revokedIds };
   }
 
   const tracks: DynamicClassicEntry[] = [];
-  const texts: Record<string, string> = {};
+  const texts: Record<string, string> = Object.create(null);
   const seen = new Set<string>();
   let volumeCount = 0;
 
@@ -190,7 +190,7 @@ async function runSyncRemoteClassicsRegistry(): Promise<
 
   let anyUpdated = deletedFiles > 0;
   const nextTracks: DynamicClassicEntry[] = [];
-  const nextTexts: Record<string, string> = {};
+  const nextTexts: Record<string, string> = Object.create(null);
   const seenIds = new Set<string>();
   let volumeCount = 0;
 

@@ -276,7 +276,7 @@ const CustomStackHeader: React.FC<NativeStackHeaderProps> = ({
           paddingHorizontal: 8,
         }}
       >
-        <View style={{ width: 82, alignItems: 'flex-start', justifyContent: 'center' }}>
+        <View style={{ width: 96, alignItems: 'flex-start', justifyContent: 'center' }}>
           {canReturn && (
             <TouchableOpacity
               accessibilityRole="button"
@@ -298,7 +298,7 @@ const CustomStackHeader: React.FC<NativeStackHeaderProps> = ({
                 alignItems: 'flex-start',
               }}
             >
-              <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '600', color: colors.primary }}>
+              <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '600', color: colors.primary }} adjustsFontSizeToFit minimumFontScale={0.82}>
                 {backLabel}
               </Text>
             </TouchableOpacity>
@@ -319,7 +319,7 @@ const CustomStackHeader: React.FC<NativeStackHeaderProps> = ({
           {titleText}
         </Text>
 
-        <View style={{ width: 82 }} />
+        <View style={{ width: 96 }} />
       </View>
     </View>
   );

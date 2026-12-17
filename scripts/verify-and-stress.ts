@@ -18823,6 +18823,48 @@ async function main() {
     }
   );
 
+  await runSection(
+    '349. Sprint 257 — MeditationVoice Audio-Mutex Preemption Guard, App StrictMode Mount Reset, 15-Lang Stack Back-Label Fit & Null-Proto Remote Registry',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const voiceSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/meditationVoice.ts'),
+        'utf8'
+      );
+      assert.ok(
+        voiceSrc.includes("import { getActiveAudioChannel } from './audioCoordinator';") &&
+          voiceSrc.includes('function isAudioChannelPreempted(): boolean') &&
+          (voiceSrc.match(/isAudioChannelPreempted\(\)/g) || []).length >= 7,
+        'meditationVoice.ts missing audioCoordinator preemption checkpoints'
+      );
+
+      const appSrc = fs.readFileSync(path.join(repoRoot, 'App.tsx'), 'utf8');
+      assert.ok(
+        /useEffect\(\(\)\s*=>\s*\{\s*mountedRef\.current\s*=\s*true;/.test(appSrc),
+        'App.tsx missing StrictMode mountedRef.current = true reset inside mount effect'
+      );
+
+      const tabsSrc = fs.readFileSync(path.join(repoRoot, 'src/navigation/Tabs.tsx'), 'utf8');
+      assert.ok(
+        (tabsSrc.match(/width:\s*96/g) || []).length >= 2 &&
+          tabsSrc.includes('adjustsFontSizeToFit') &&
+          tabsSrc.includes('minimumFontScale={0.82}'),
+        'Tabs.tsx missing symmetric width: 96 back-label slots or minimumFontScale={0.82}'
+      );
+
+      const regSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/remoteClassicsRegistry.ts'),
+        'utf8'
+      );
+      assert.ok(
+        regSrc.includes('const texts: Record<string, string> = Object.create(null);') &&
+          regSrc.includes('const nextTexts: Record<string, string> = Object.create(null);'),
+        'remoteClassicsRegistry.ts missing Object.create(null) initialization for remote text maps'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

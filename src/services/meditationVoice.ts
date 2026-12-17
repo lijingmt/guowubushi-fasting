@@ -3,7 +3,13 @@ import * as Speech from 'expo-speech';
 import { NativeModules, Platform } from 'react-native';
 import { getBundledMeditationVoiceAsset } from '../utils/meditationVoiceAssets';
 import { getCachedOrDownloadVoiceUri } from './audioAssetCache';
+import { getActiveAudioChannel } from './audioCoordinator';
 import { pickBestVoiceFromList } from '../utils/meditationVoiceScript';
+
+function isAudioChannelPreempted(): boolean {
+  const active = getActiveAudioChannel();
+  return active !== null && active !== 'meditation';
+}
 
 interface NativeSoftSpeechModule {
   speak: (
@@ -128,7 +134,7 @@ export async function speakMeditationOutline(params: {
 }): Promise<void> {
   const seq = ++voicePlaybackSeq;
   await stopVoiceOutputsOnly();
-  if (seq !== voicePlaybackSeq) return;
+  if (seq !== voicePlaybackSeq || isAudioChannelPreempted()) return;
 
   let startFired = false;
   let doneFired = false;
@@ -175,12 +181,12 @@ export async function speakMeditationOutline(params: {
     }
   }
 
-  if (seq !== voicePlaybackSeq) return;
+  if (seq !== voicePlaybackSeq || isAudioChannelPreempted()) return;
 
   if (soundSource != null) {
     try {
       const { sound } = await Audio.Sound.createAsync(soundSource, { shouldPlay: true, volume: vol });
-      if (seq !== voicePlaybackSeq) {
+      if (seq !== voicePlaybackSeq || isAudioChannelPreempted()) {
         await sound.stopAsync().catch(() => {});
         await sound.unloadAsync().catch(() => {});
         return;
@@ -214,7 +220,7 @@ export async function speakMeditationOutline(params: {
     }
   }
 
-  if (seq !== voicePlaybackSeq) return;
+  if (seq !== voicePlaybackSeq || isAudioChannelPreempted()) return;
   if (!params.text || !params.text.trim()) {
     tryDoneOnce(() => {
       if (seq === voicePlaybackSeq) params.onDone?.();
@@ -234,7 +240,7 @@ export async function speakMeditationOutline(params: {
         0.86,
         0.96
       );
-      if (seq !== voicePlaybackSeq) return;
+      if (seq !== voicePlaybackSeq || isAudioChannelPreempted()) return;
       if (spoken) {
         tryDoneOnce(() => {
           if (seq === voicePlaybackSeq) params.onDone?.();
@@ -246,11 +252,11 @@ export async function speakMeditationOutline(params: {
     }
   }
 
-  if (seq !== voicePlaybackSeq) return;
+  if (seq !== voicePlaybackSeq || isAudioChannelPreempted()) return;
 
   try {
     const voice = await resolveBestNeuralVoice(params.bcp47Locale);
-    if (seq !== voicePlaybackSeq) return;
+    if (seq !== voicePlaybackSeq || isAudioChannelPreempted()) return;
     safeOnStart();
     Speech.speak(params.text, {
       language: params.bcp47Locale,
