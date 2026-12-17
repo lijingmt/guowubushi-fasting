@@ -23795,6 +23795,34 @@ async function main() {
     }
   );
 
+  await runSection(
+    '469. Sprint 377 — CantongqiBookModal & 25-Chapter Classic Reader Traditional Chinese (zh-Hant) Parity',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const modalSrc = fs.readFileSync(path.join(repoRoot, 'src/components/CantongqiBookModal.tsx'), 'utf8');
+      const { CANTONGQI_BOOK_CHAPTERS } = require('../src/data/cantongqiBook');
+      const { toZhHantCantongqiText } = require('../src/utils/cantongqi');
+
+      assert.strictEqual(CANTONGQI_BOOK_CHAPTERS.length, 25);
+      const allHant = CANTONGQI_BOOK_CHAPTERS
+        .map((c: any) => `${c.chapterLabelZh} ${c.titleZh} ${c.originalZh} ${c.modernZh} ${c.practiceKeyZh || ''}`)
+        .map((s: string) => toZhHantCantongqiText(s))
+        .join(' ');
+
+      assert.ok(allHant.includes('斗樞') && allHant.includes('步斗宿') && !allHant.includes('鬥樞'));
+      assert.ok(allHant.includes('丑時') && !allHant.includes('醜時'));
+      assert.ok(allHant.includes('暮蒙') && !allHant.includes('暮矇'));
+      assert.ok(allHant.includes('復甦') && allHant.includes('天干') && !allHant.includes('天乾'));
+      assert.ok(
+        !/[万与专业举东丝两严丧个临为义乐习乡书乱争于亏仅从众会伪传伤体余侠倾养内农冲决净准减几刚创别划则剥剧办务动劲劳势医华参双发变叠叶后听启响唤嚣压却历厉国图圆坏块圣坚堕垫声壳处备复头奋壮学宁实宝宫宽宾寝对导将尘尽尝层属岭巅师带帘并广废应开弃张弥弯强归当录彻怀忧态忆总恼悬惊惫惯愿懒戏战户执扩扰护担择换据摄撑敛数断无时昼显晓晕暂术机杀杂权条来松极构栖枢标样档梦欢残毕气泽浅浊济浓渊涤润涩渐温游滞满滤潜灭灯灵炉烂点炼烦烧热爱状犹环现琐电畅疗痴盖盘睁码确禅离积称稳穷窜窝竖笔筑签简紧纠纪约纯纳纷纸纽线练细终经结绕给绝统继绪续绳维绵绷缓纬缚纲罗缠耸肠肾胀胁胜胶脉脏脐脑脚脱腾节苏荣药营蓝虑虚虫蚀补袜见观规视觉讫计认让议讯记设诀识诊诉译话询语诱请读课调谈谢诫负责贤账质贪贴贵费赶趋转轮软轻载较轴辏辐辔辖辙边达过运还这进远违迟迹适选邻释里针钟铃铅锁锋键镜长门闭闲间闷闻阀阅阖阳阴陆阶际随隐难静顶顺须颈颌频题颜额风飘飞饥饭饮饱饿馋驼鱼鸟鸣鸿麦黄齐龙]/.test(
+          allHant
+        ),
+        'Simplified leak found in CantongqiBook 25 chapters zh-Hant output'
+      );
+      assert.ok(modalSrc.includes('const zhText = (s: string) => (isHant ? toZhHantCantongqiText(s) : s);'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

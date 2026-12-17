@@ -18,7 +18,7 @@ import {
   type CantongqiChapter,
   type CantongqiVolume,
 } from '../data/cantongqiBook';
-import { CANTONGQI_DISCLAIMER } from '../utils/cantongqi';
+import { CANTONGQI_DISCLAIMER, toZhHantCantongqiText } from '../utils/cantongqi';
 import { tx } from '../i18n/uiPhrasebook';
 
 type ReaderMode = 'zh' | 'zh_en' | 'en' | 'es';
@@ -46,6 +46,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isChineseLanguage(language) || isHant;
   const isEs = langLower === 'es' || langLower.startsWith('es-');
+  const zhText = (s: string) => (isHant ? toZhHantCantongqiText(s) : s);
 
   const [volumeFilter, setVolumeFilter] = useState<VolumeFilter>('all');
   const [readerMode, setReaderMode] = useState<ReaderMode>(() =>
@@ -145,18 +146,18 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
         <>
           <View style={[styles.originalBox, { backgroundColor: colors.backgroundSecondary, borderLeftColor: colors.primary }]}>
             <Text style={[styles.originalLabel, { color: colors.primary }]}>【原文】</Text>
-            <Text style={[styles.classicalText, { color: colors.text }]}>{ch.originalZh}</Text>
+            <Text style={[styles.classicalText, { color: colors.text }]}>{zhText(ch.originalZh)}</Text>
           </View>
           <Text style={[styles.bodyText, { color: colors.text }]}>
             <Text style={{ fontWeight: '800' }}>{isHant ? '【白話精解】' : '【白话精解】'}</Text>
-            {ch.modernZh}
+            {zhText(ch.modernZh)}
           </Text>
           <Text style={[styles.enSubText, { color: colors.textSecondary }]}>
             EN: {ch.translationEn}
           </Text>
           <View style={[styles.keyTipBox, { backgroundColor: colors.backgroundSecondary }]}>
             <Text style={[styles.keyTipText, { color: colors.primary }]}>
-              {isHant ? `☯️ 修煉要訣：${ch.practiceKeyZh}` : `☯️ 修炼要诀：${ch.practiceKeyZh}`}
+              {isHant ? `☯️ 修煉要訣：${zhText(ch.practiceKeyZh)}` : `☯️ 修炼要诀：${ch.practiceKeyZh}`}
             </Text>
           </View>
         </>
@@ -167,15 +168,15 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
       <>
         <View style={[styles.originalBox, { backgroundColor: colors.backgroundSecondary, borderLeftColor: colors.primary }]}>
           <Text style={[styles.originalLabel, { color: colors.primary }]}>【原文】</Text>
-          <Text style={[styles.classicalText, { color: colors.text }]}>{ch.originalZh}</Text>
+          <Text style={[styles.classicalText, { color: colors.text }]}>{zhText(ch.originalZh)}</Text>
         </View>
         <Text style={[styles.bodyText, { color: colors.text }]}>
           <Text style={{ fontWeight: '800' }}>{isHant ? '【白話精解】' : '【白话精解】'}</Text>
-          {ch.modernZh}
+          {zhText(ch.modernZh)}
         </Text>
         <View style={[styles.keyTipBox, { backgroundColor: colors.backgroundSecondary }]}>
           <Text style={[styles.keyTipText, { color: colors.primary }]}>
-            {isHant ? `☯️ 修煉要訣：${ch.practiceKeyZh}` : `☯️ 修炼要诀：${ch.practiceKeyZh}`}
+            {isHant ? `☯️ 修煉要訣：${zhText(ch.practiceKeyZh)}` : `☯️ 修炼要诀：${ch.practiceKeyZh}`}
           </Text>
         </View>
       </>
@@ -370,7 +371,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
           >
             <Text style={[styles.topSafetyText, { color: isDarkMode ? '#FFC2D1' : '#8D243C' }]}>
               {isZh
-                ? CANTONGQI_DISCLAIMER.shortZh
+                ? zhText(CANTONGQI_DISCLAIMER.shortZh)
                 : isEs
                 ? CANTONGQI_DISCLAIMER.shortEs
                 : tx(language, CANTONGQI_DISCLAIMER.shortEn)}
@@ -399,7 +400,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
               >
                 <View style={styles.chapterMetaRow}>
                   <Text style={[styles.chapterTag, { color: colors.primary }]}>
-                    {isZh ? ch.chapterLabelZh : isEs ? ch.chapterLabelEs : tx(language, ch.chapterLabelEn)}
+                    {isZh ? zhText(ch.chapterLabelZh) : isEs ? ch.chapterLabelEs : tx(language, ch.chapterLabelEn)}
                   </Text>
                   {isHighlighted && (
                     <View style={[styles.jumpBadge, { backgroundColor: colors.primary }]}>
@@ -413,7 +414,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
                 </View>
 
                 <Text style={[styles.chapterTitle, { color: colors.text }]}>
-                  {isZh ? ch.titleZh : isEs ? ch.titleEs : tx(language, ch.titleEn)}
+                  {isZh ? zhText(ch.titleZh) : isEs ? ch.titleEs : tx(language, ch.titleEn)}
                 </Text>
 
                 {renderChapterBody(ch)}

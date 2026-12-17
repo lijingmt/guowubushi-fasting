@@ -695,7 +695,7 @@ export const CantongqiScreen: React.FC = () => {
                 <View style={{ flexDirection: 'row', gap: rs(8) }}>
                   <TouchableOpacity
                     accessibilityRole="button"
-                    accessibilityLabel={isZh ? primaryChapter.titleZh : isEs ? primaryChapter.titleEs : tx(language, primaryChapter.titleEn)}
+                    accessibilityLabel={isZh ? zhText(primaryChapter.titleZh) : isEs ? primaryChapter.titleEs : tx(language, primaryChapter.titleEn)}
                     style={[
                       styles.bookJumpBtn,
                       { flex: 1, borderColor: colors.primary, backgroundColor: safeHexAlpha(colors.primary, '12') },
@@ -703,12 +703,12 @@ export const CantongqiScreen: React.FC = () => {
                     onPress={() =>
                       openBookAt(
                         hourEntry.chapterId,
-                        `${hourEntry.timeRange} · ${isZh ? primaryChapter.titleZh : isEs ? primaryChapter.titleEs : tx(language, primaryChapter.titleEn)}`
+                        `${hourEntry.timeRange} · ${isZh ? zhText(primaryChapter.titleZh) : isEs ? primaryChapter.titleEs : tx(language, primaryChapter.titleEn)}`
                       )
                     }
                   >
                     <Text numberOfLines={1} style={[styles.bookJumpText, { color: colors.primary }]}>
-                      📖 {isHant ? `直達原文：${primaryChapter.titleZh}` : isZh ? `直达原文：${primaryChapter.titleZh}` : isEs ? `Texto: ${primaryChapter.titleEs}` : txf(language, "Read: {0}", tx(language, primaryChapter.titleEn))}
+                      📖 {isHant ? `直達原文：${zhText(primaryChapter.titleZh)}` : isZh ? `直达原文：${primaryChapter.titleZh}` : isEs ? `Texto: ${primaryChapter.titleEs}` : txf(language, "Read: {0}", tx(language, primaryChapter.titleEn))}
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -721,7 +721,7 @@ export const CantongqiScreen: React.FC = () => {
                     onPress={() =>
                       openBookAt(
                         hourEntry.secondaryChapterId,
-                        `${hourEntry.timeRange} · ${isZh ? secondaryChapter.titleZh : isEs ? secondaryChapter.titleEs : tx(language, secondaryChapter.titleEn)}`
+                        `${hourEntry.timeRange} · ${isZh ? zhText(secondaryChapter.titleZh) : isEs ? secondaryChapter.titleEs : tx(language, secondaryChapter.titleEn)}`
                       )
                     }
                   >
@@ -1246,21 +1246,21 @@ export const CantongqiScreen: React.FC = () => {
                   <TouchableOpacity
                     key={ch.id}
                     accessibilityRole="button"
-                    accessibilityLabel={isZh ? ch.titleZh : isEs ? ch.titleEs : tx(language, ch.titleEn)}
+                    accessibilityLabel={isZh ? zhText(ch.titleZh) : isEs ? ch.titleEs : tx(language, ch.titleEn)}
                     style={[styles.chapterIndexRow, { backgroundColor: colors.backgroundSecondary }]}
                     onPress={() =>
-                      openBookAt(ch.id, isZh ? ch.chapterLabelZh : isEs ? ch.chapterLabelEs : tx(language, ch.chapterLabelEn))
+                      openBookAt(ch.id, isZh ? zhText(ch.chapterLabelZh) : isEs ? ch.chapterLabelEs : tx(language, ch.chapterLabelEn))
                     }
                   >
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: colors.primary }}>
-                        {isZh ? ch.chapterLabelZh : isEs ? ch.chapterLabelEs : tx(language, ch.chapterLabelEn)}
+                        {isZh ? zhText(ch.chapterLabelZh) : isEs ? ch.chapterLabelEs : tx(language, ch.chapterLabelEn)}
                       </Text>
                       <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.text }}>
-                        {isZh ? ch.titleZh : isEs ? ch.titleEs : tx(language, ch.titleEn)}
+                        {isZh ? zhText(ch.titleZh) : isEs ? ch.titleEs : tx(language, ch.titleEn)}
                       </Text>
                       <Text numberOfLines={1} style={{ fontSize: fs(11), color: colors.textSecondary, marginTop: vs(1) }}>
-                        {ch.originalZh}
+                        {isZh ? zhText(ch.originalZh) : ch.originalZh}
                       </Text>
                     </View>
                     <Text style={{ fontSize: fs(13), color: colors.primary, fontWeight: '800' }}>📖 ›</Text>
