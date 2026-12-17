@@ -4,6 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import {
   getPhysiologicalTimelineProgress,
+  toZhHantPhysiologicalText,
   type PhysiologicalNodeId,
 } from '../utils/physiologicalTimeline';
 import { fs, rs, vs } from '../theme/responsive';
@@ -49,10 +50,12 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
   const inspectedNode =
     progress.nodes.find((n) => n.id === selectedId) || progress.activeNode;
 
+  const zhText = (s: string) => (isHant ? toZhHantPhysiologicalText(s) : s);
+
   const getTitle = (n: typeof inspectedNode) =>
-    isZh ? n.titleZh : isEs ? n.titleEs : tx(language, n.titleEn);
+    isZh ? zhText(n.titleZh) : isEs ? n.titleEs : tx(language, n.titleEn);
   const getSubtitle = (n: typeof inspectedNode) =>
-    isZh ? n.subtitleZh : isEs ? n.subtitleEs : tx(language, n.subtitleEn);
+    isZh ? zhText(n.subtitleZh) : isEs ? n.subtitleEs : tx(language, n.subtitleEn);
 
   const safeHoursToNext =
     Number.isFinite(progress.hoursToNext) ? Math.max(0, Math.floor(progress.hoursToNext)) : 0;
@@ -61,7 +64,7 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
 
   const nextText = progress.nextNode
     ? isHant
-      ? `距下一階段「${progress.nextNode.titleZh}」還剩 ${
+      ? `距下一階段「${zhText(progress.nextNode.titleZh)}」還剩 ${
           safeHoursToNext > 0 ? `${safeHoursToNext}小時` : ''
         }${safeMinutesToNext}分鐘`
       : isZh
@@ -227,13 +230,13 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
         </View>
 
         <Text style={[styles.detailBody, { color: colors.textSecondary }]}>
-          {isZh ? inspectedNode.scienceZh : isEs ? inspectedNode.scienceEs : tx(language, inspectedNode.scienceEn)}
+          {isZh ? zhText(inspectedNode.scienceZh) : isEs ? inspectedNode.scienceEs : tx(language, inspectedNode.scienceEn)}
         </Text>
         <Text style={[styles.easternLine, { color: colors.primary }]}>
-          🎋 {isZh ? inspectedNode.easternZh : isEs ? inspectedNode.easternEs : tx(language, inspectedNode.easternEn)}
+          🎋 {isZh ? zhText(inspectedNode.easternZh) : isEs ? inspectedNode.easternEs : tx(language, inspectedNode.easternEn)}
         </Text>
         <Text style={[styles.tipLine, { color: colors.text }]}>
-          💡 {isZh ? inspectedNode.tipZh : isEs ? inspectedNode.tipEs : tx(language, inspectedNode.tipEn)}
+          💡 {isZh ? zhText(inspectedNode.tipZh) : isEs ? inspectedNode.tipEs : tx(language, inspectedNode.tipEn)}
         </Text>
       </View>
     </View>

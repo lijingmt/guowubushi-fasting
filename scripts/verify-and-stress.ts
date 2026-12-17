@@ -23650,6 +23650,33 @@ async function main() {
     }
   );
 
+  await runSection(
+    '465. Sprint 373 — PhysiologicalTimeline Traditional Chinese (zh-Hant) Node & Guidance Parity',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const cardSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PhysiologicalTimelineCard.tsx'), 'utf8');
+      const { PHYSIOLOGICAL_NODES, toZhHantPhysiologicalText } = require('../src/utils/physiologicalTimeline');
+
+      assert.strictEqual(PHYSIOLOGICAL_NODES.length, 5);
+      const allHant = PHYSIOLOGICAL_NODES
+        .map((n: any) =>
+          toZhHantPhysiologicalText(
+            `${n.titleZh} ${n.subtitleZh} ${n.scienceZh} ${n.easternZh} ${n.tipZh}`
+          )
+        )
+        .join(' ');
+      assert.ok(allHant.includes('胰島素') && allHant.includes('餐後') && allHant.includes('復食'));
+      assert.ok(allHant.includes('運化餘地') && allHant.includes('不復添薪'));
+      assert.ok(
+        !/[与专为产体余储养净准减几动号后启备复头导岛开强损换敛断无旧时汤温烦热气点盐稳线细结缓肠肿胀脏脑腾补觉让调转轻达过运进选钟错镜长间阳阴陈静饥饿馋鱼黄]/.test(
+          allHant
+        ),
+        `Simplified leak in PhysiologicalTimeline zh-Hant output: ${allHant}`
+      );
+      assert.ok(cardSrc.includes('const zhText = (s: string) => (isHant ? toZhHantPhysiologicalText(s) : s);'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

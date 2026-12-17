@@ -178,3 +178,92 @@ export function getPhysiologicalTimelineProgress(
     overallProgressPct,
   };
 }
+
+const PHYSIO_HANT_CHAR_MAP: Record<string, string> = {
+  '与': '與',
+  '专': '專',
+  '为': '為',
+  '产': '產',
+  '体': '體',
+  '余': '餘',
+  '储': '儲',
+  '养': '養',
+  '净': '淨',
+  '准': '準',
+  '减': '減',
+  '几': '幾',
+  '动': '動',
+  '号': '號',
+  '后': '後',
+  '启': '啟',
+  '备': '備',
+  '复': '復',
+  '头': '頭',
+  '导': '導',
+  '岛': '島',
+  '开': '開',
+  '强': '強',
+  '损': '損',
+  '换': '換',
+  '敛': '斂',
+  '断': '斷',
+  '无': '無',
+  '旧': '舊',
+  '时': '時',
+  '汤': '湯',
+  '温': '溫',
+  '烦': '煩',
+  '热': '熱',
+  '气': '氣',
+  '点': '點',
+  '盐': '鹽',
+  '稳': '穩',
+  '线': '線',
+  '细': '細',
+  '结': '結',
+  '缓': '緩',
+  '肠': '腸',
+  '肿': '腫',
+  '胀': '脹',
+  '脏': '臟',
+  '脑': '腦',
+  '腾': '騰',
+  '补': '補',
+  '觉': '覺',
+  '让': '讓',
+  '调': '調',
+  '转': '轉',
+  '轻': '輕',
+  '达': '達',
+  '过': '過',
+  '运': '運',
+  '进': '進',
+  '选': '選',
+  '钟': '鐘',
+  '错': '錯',
+  '镜': '鏡',
+  '长': '長',
+  '间': '間',
+  '阳': '陽',
+  '阴': '陰',
+  '陈': '陳',
+  '静': '靜',
+  '饥': '饑',
+  '饿': '餓',
+  '馋': '饞',
+  '鱼': '魚',
+  '黄': '黃',
+};
+
+/**
+ * Converts PhysiologicalTimeline Simplified Chinese copy into Traditional Chinese
+ * for `zh-Hant` callers while leaving Simplified / non-CJK inputs untouched.
+ */
+export function toZhHantPhysiologicalText(input: string): string {
+  if (!input) return input;
+  let out = '';
+  for (const ch of input) {
+    out += PHYSIO_HANT_CHAR_MAP[ch] ?? ch;
+  }
+  return out;
+}
