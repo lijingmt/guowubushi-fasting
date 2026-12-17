@@ -343,7 +343,12 @@ import {
 import { getThemeColors, safeHexAlpha, THEME_SKINS } from '../src/theme/colors';
 import { POSTER_STYLES } from '../src/utils/posterStyles';
 import { buildRefeedRitual, localizeRefeedRitual } from '../src/utils/refeedRitual';
-import { analyzeCravingTide } from '../src/utils/cravingTide';
+import {
+  CRAVING_TRIGGERS,
+  analyzeCravingTide,
+  localizeCravingTideInsight,
+  localizeCravingTrigger,
+} from '../src/utils/cravingTide';
 import { computeResponsiveLayout } from '../src/utils/responsiveLayout';
 import {
   CHALDEAN_ORDER,
@@ -33724,6 +33729,134 @@ async function main() {
       assert.ok(
         welcomeSrc.includes('localizeOnboardingBlueprint'),
         'WelcomeScreen.tsx missing localizeOnboardingBlueprint wiring'
+      );
+    }
+  );
+
+  await runSection(
+    '684. Sprint 592 — Craving Tide Insights & Craving Trigger Chips Full 15-Language Parity (+ in-ID Alias)',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const jaKanaRe = /[ぁ-んァ-ン]/;
+      const leakedEnFragments = ['of cravings peak during', 'Trigger:', 'Brew warm tea'];
+
+      const emptyTide = analyzeCravingTide([]);
+      const popTide = analyzeCravingTide([
+        {
+          id: 'c1',
+          date: '2026-12-10',
+          hour: 20,
+          shichenIndex: 10,
+          trigger: 'stress',
+          survived: true,
+          durationSec: 180,
+          timestamp: 1,
+        },
+        {
+          id: 'c2',
+          date: '2026-12-11',
+          hour: 21,
+          shichenIndex: 11,
+          trigger: 'stress',
+          survived: true,
+          durationSec: 120,
+          timestamp: 2,
+        },
+      ]);
+
+      const enEmpty = localizeCravingTideInsight(emptyTide, 'en');
+      const enPop = localizeCravingTideInsight(popTide, 'en');
+
+      for (const loc of locales) {
+        const emptyLoc = localizeCravingTideInsight(emptyTide, loc as never);
+        const popLoc = localizeCravingTideInsight(popTide, loc as never);
+        assert.ok(emptyLoc.trim().length > 0, `${loc} empty craving insight empty`);
+        assert.ok(popLoc.trim().length > 0, `${loc} pop craving insight empty`);
+
+        if (loc === 'ja') {
+          assert.ok(jaKanaRe.test(emptyLoc), `ja empty insight missing kana: ${emptyLoc}`);
+          assert.ok(jaKanaRe.test(popLoc), `ja pop insight missing kana: ${popLoc}`);
+        } else if (loc !== 'zh' && loc !== 'zh-Hant') {
+          assert.strictEqual(cjkRe.test(emptyLoc), false, `${loc} empty leaked CJK: ${emptyLoc}`);
+          assert.strictEqual(cjkRe.test(popLoc), false, `${loc} pop leaked CJK: ${popLoc}`);
+        }
+
+        if (loc !== 'en') {
+          assert.notEqual(emptyLoc, enEmpty, `${loc} empty insight leaked EN: ${emptyLoc}`);
+          assert.notEqual(popLoc, enPop, `${loc} pop insight leaked EN: ${popLoc}`);
+          for (const frag of leakedEnFragments) {
+            assert.strictEqual(
+              popLoc.includes(frag),
+              false,
+              `${loc} pop insight leaked EN fragment "${frag}": ${popLoc}`
+            );
+          }
+        }
+
+        for (const tr of CRAVING_TRIGGERS) {
+          const enTr = localizeCravingTrigger(tr, 'en');
+          const trLoc = localizeCravingTrigger(tr, loc as never);
+          assert.ok(trLoc.trim().length > 0, `${loc} trigger ${tr.id} empty`);
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(trLoc), `ja trigger ${tr.id} missing kana: ${trLoc}`);
+          } else if (loc !== 'zh' && loc !== 'zh-Hant') {
+            assert.strictEqual(cjkRe.test(trLoc), false, `${loc} trigger ${tr.id} leaked CJK: ${trLoc}`);
+          }
+          if (loc !== 'en' && !(loc === 'es' && tr.id === 'social')) {
+            assert.notEqual(trLoc, enTr, `${loc} trigger ${tr.id} leaked EN: ${trLoc}`);
+          }
+        }
+      }
+
+      assert.strictEqual(
+        localizeCravingTideInsight(emptyTide, 'in-ID' as never),
+        localizeCravingTideInsight(emptyTide, 'id' as never)
+      );
+      assert.strictEqual(
+        localizeCravingTideInsight(popTide, 'in-ID' as never),
+        localizeCravingTideInsight(popTide, 'id' as never)
+      );
+      for (const tr of CRAVING_TRIGGERS) {
+        assert.strictEqual(
+          localizeCravingTrigger(tr, 'in-ID' as never),
+          localizeCravingTrigger(tr, 'id' as never),
+          `in-ID trigger mismatch for ${tr.id}`
+        );
+      }
+
+      const statsSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/StatsScreen.tsx'),
+        'utf8'
+      );
+      const modalSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/HungerRescueModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        statsSrc.includes('localizeCravingTideInsight'),
+        'StatsScreen.tsx missing localizeCravingTideInsight'
+      );
+      assert.ok(
+        modalSrc.includes('localizeCravingTrigger'),
+        'HungerRescueModal.tsx missing localizeCravingTrigger'
       );
     }
   );

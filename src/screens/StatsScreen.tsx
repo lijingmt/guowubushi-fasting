@@ -37,7 +37,11 @@ import type { SharedStats } from '../types';
 import { ACHIEVEMENTS } from '../constants/achievements';
 import { getLocalDateString, isChineseLanguage, parseLocalDate } from '../utils/date';
 import { computeWellnessSummary } from '../utils/backup';
-import { analyzeCravingTide, toZhHantCravingTideText } from '../utils/cravingTide';
+import {
+  analyzeCravingTide,
+  localizeCravingTideInsight,
+  toZhHantCravingTideText,
+} from '../utils/cravingTide';
 import { isProWellnessWindow } from '../utils/proCatalog';
 import { getProtectedDates } from '../utils/fastingRhythm';
 import { build30DayHeatmap, computeTargetWeightProgress } from '../utils/stats';
@@ -1406,7 +1410,7 @@ export const StatsScreen: React.FC = React.memo(() => {
               );
             })()}
             <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textSecondary, marginTop: 6, width: '100%' }}>
-              {isZh ? zhCraving(cravingTide.insightZh) : isEs ? cravingTide.insightEs : tx(language, cravingTide.insightEn)}
+              {isZh ? zhCraving(cravingTide.insightZh) : localizeCravingTideInsight(cravingTide, language)}
             </Text>
           </Card>
 

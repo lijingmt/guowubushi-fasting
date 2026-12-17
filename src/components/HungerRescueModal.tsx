@@ -16,7 +16,11 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { isChineseLanguage } from '../utils/date';
-import { CRAVING_TRIGGERS, toZhHantCravingTideText } from '../utils/cravingTide';
+import {
+  CRAVING_TRIGGERS,
+  localizeCravingTrigger,
+  toZhHantCravingTideText,
+} from '../utils/cravingTide';
 import type { CravingTrigger } from '../types';
 import {
   startScripturePlayback,
@@ -567,7 +571,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = React.memo(({
             <View accessibilityRole="tablist" style={styles.triggerRow}>
               {CRAVING_TRIGGERS.map((tr) => {
                 const active = selectedTrigger === tr.id;
-                const trLabel = isZh ? zhCraving(tr.zh) : isEs ? tr.es : tx(language, tr.en);
+                const trLabel = isZh ? zhCraving(tr.zh) : localizeCravingTrigger(tr, language);
                 return (
                   <TouchableOpacity
                     key={tr.id}

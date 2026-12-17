@@ -1,4 +1,11 @@
+import type { Language } from '../i18n/translations';
+import { tx } from '../i18n/uiPhrasebook';
 import type { CravingEvent, CravingTrigger } from '../types';
+import {
+  isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
+} from './date';
 import { getChineseShichen } from './fastingRhythm';
 
 export interface CravingTriggerMeta {
@@ -192,4 +199,229 @@ const CRAVING_TIDE_HANT_REGEX = new RegExp(`[${Object.keys(CRAVING_TIDE_HANT_CHA
 export function toZhHantCravingTideText(text: string): string {
   if (!text) return '';
   return text.replace(CRAVING_TIDE_HANT_REGEX, (ch) => CRAVING_TIDE_HANT_CHAR_MAP[ch] ?? ch);
+}
+
+type CravingExtendedLocaleKey =
+  | 'ja'
+  | 'ko'
+  | 'fr'
+  | 'de'
+  | 'pt'
+  | 'it'
+  | 'ru'
+  | 'ar'
+  | 'hi'
+  | 'th'
+  | 'vi'
+  | 'id';
+
+interface CravingTideLocaleBundle {
+  triggers: Record<CravingTrigger, string>;
+  emptyInsight: string;
+  keepLoggingInsight: string;
+  peakInsight: (peakSharePct: number, peakLabel: string, triggerLabel: string) => string;
+}
+
+const CRAVING_TIDE_COPY: Record<CravingExtendedLocaleKey, CravingTideLocaleBundle> = {
+  ja: {
+    triggers: {
+      physical: 'からだの空腹',
+      stress: 'ストレス・気分',
+      habit: '夜ふかし習慣',
+      social: '会食・つきあい',
+    },
+    emptyInsight: '「食欲SOS」で食べたくなったきっかけにタグを付けると、十二時辰ごとの食欲の波が見えてきます。',
+    keepLoggingInsight: '「食欲SOS」の記録を続けると、食欲が高まりやすい時間帯が見えてきます。',
+    peakInsight: (pct, peakLabel, triggerLabel) =>
+      `食欲の波の ${pct}% が「${peakLabel}」に集中（主なきっかけ：${triggerLabel}）。30分ほど前に温かいお茶をいれて心を落ち着けましょう。`,
+  },
+  ko: {
+    triggers: {
+      physical: '신체적 배고픔',
+      stress: '스트레스·감정',
+      habit: '야식 습관',
+      social: '모임·사교 식사',
+    },
+    emptyInsight: '홈 화면의 ‘공복 구조’에서 원인을 태그하면 12시진별 식욕의 흐름을 그래프로 볼 수 있어요.',
+    keepLoggingInsight: '‘공복 구조’ 세션을 계속 기록하면 식욕이 몰리는 시간대를 찾을 수 있어요.',
+    peakInsight: (pct, peakLabel, triggerLabel) =>
+      `식욕 파동의 ${pct}%가 ${peakLabel}에 집중됩니다 · 주된 원인: ${triggerLabel}. 30분 전에 따뜻한 차를 미리 준비해 보세요.`,
+  },
+  fr: {
+    triggers: {
+      physical: 'Faim physique',
+      stress: 'Stress / Émotion',
+      habit: 'Habitude tardive',
+      social: 'Repas social',
+    },
+    emptyInsight: 'Indiquez ce qui a déclenché votre envie dans Calmer une Fringale pour cartographier votre marée circadienne.',
+    keepLoggingInsight: 'Continuez à noter vos séances pour repérer votre créneau de pointe.',
+    peakInsight: (pct, peakLabel, triggerLabel) =>
+      `${pct} % des envies culminent durant ${peakLabel} · Déclencheur : ${triggerLabel}. Infusez un thé chaud 30 min avant.`,
+  },
+  de: {
+    triggers: {
+      physical: 'Echter Hunger',
+      stress: 'Stress / Druck',
+      habit: 'Abendgewohnheit',
+      social: 'Geselligkeit',
+    },
+    emptyInsight: 'Markieren Sie im Heißhunger-Helfer den Auslöser, um Ihre 12-Shichen-Gelüstekurve sichtbar zu machen.',
+    keepLoggingInsight: 'Notieren Sie weiter Ihre Impulse, um Ihr Spitzenfenster zu erkennen.',
+    peakInsight: (pct, peakLabel, triggerLabel) =>
+      `${pct} % des Heißhungers treten in ${peakLabel} auf · Auslöser: ${triggerLabel}. Kochen Sie 30 Min. vorher warmen Tee.`,
+  },
+  pt: {
+    triggers: {
+      physical: 'Fome física',
+      stress: 'Estresse',
+      habit: 'Hábito noturno',
+      social: 'Convívio',
+    },
+    emptyInsight: 'Marque o gatilho do desejo no Resgate da Fome para mapear sua maré dos 12 Shichen.',
+    keepLoggingInsight: 'Continue registrando suas sessões para identificar seu horário de pico.',
+    peakInsight: (pct, peakLabel, triggerLabel) =>
+      `${pct}% dos desejos atingem o pico em ${peakLabel} · Gatilho: ${triggerLabel}. Prepare um chá morno 30 min antes.`,
+  },
+  it: {
+    triggers: {
+      physical: 'Fame fisica',
+      stress: 'Stress emotivo',
+      habit: 'Abitudine serale',
+      social: 'Socialità',
+    },
+    emptyInsight: 'Segna la causa della voglia in Soccorso Fame per tracciare la tua marea nei 12 Shichen.',
+    keepLoggingInsight: 'Continua a registrare le sessioni per individuare la tua fascia di picco.',
+    peakInsight: (pct, peakLabel, triggerLabel) =>
+      `Il ${pct}% delle voglie raggiunge il picco in ${peakLabel} · Causa: ${triggerLabel}. Prepara una tisana calda 30 min prima.`,
+  },
+  ru: {
+    triggers: {
+      physical: 'Физический голод',
+      stress: 'Стресс и эмоции',
+      habit: 'Поздняя привычка',
+      social: 'Застолье и общение',
+    },
+    emptyInsight: 'Отмечайте причину тяги к еде в «Помощи при голоде», чтобы построить карту приливов по 12 стражам.',
+    keepLoggingInsight: 'Продолжайте отмечать приступы тяги, чтобы выявить пиковые часы.',
+    peakInsight: (pct, peakLabel, triggerLabel) =>
+      `${pct}% тяги к еде приходится на ${peakLabel} · Причина: ${triggerLabel}. Заварите тёплый чай за 30 мин.`,
+  },
+  ar: {
+    triggers: {
+      physical: 'جوع جسدي',
+      stress: 'توتر وانفعال',
+      habit: 'عادة ليلية',
+      social: 'لقاء اجتماعي',
+    },
+    emptyInsight: 'حدّد سبب الرغبة في الأكل داخل أداة تهدئة الجوع لرسم مدّ الشهية عبر الـ12 فترة زمنية.',
+    keepLoggingInsight: 'واصل تسجيل نوبات الرغبة لاكتشاف وقت الذروة لديك.',
+    peakInsight: (pct, peakLabel, triggerLabel) =>
+      `تتركز ${pct}% من الرغبات خلال ${peakLabel} · السبب: ${triggerLabel}. حضّر شاياً دافئاً قبلها بـ30 دقيقة.`,
+  },
+  hi: {
+    triggers: {
+      physical: 'शारीरिक भूख',
+      stress: 'तनाव और भावना',
+      habit: 'देर रात की आदत',
+      social: 'सामाजिक संगति',
+    },
+    emptyInsight: '12 प्रहर की क्रेविंग तरंग देखने के लिए ‘क्रेविंग सहायता’ में कारण टैग करें।',
+    keepLoggingInsight: 'अपना चरम समय पहचानने के लिए क्रेविंग सत्र दर्ज करते रहें।',
+    peakInsight: (pct, peakLabel, triggerLabel) =>
+      `${pct}% क्रेविंग ${peakLabel} के दौरान चरम पर होती है · कारण: ${triggerLabel}। 30 मि पहले गुनगुनी चाय तैयार रखें।`,
+  },
+  th: {
+    triggers: {
+      physical: 'หิวทางกาย',
+      stress: 'ความเครียด/อารมณ์',
+      habit: 'ความเคยชินยามดึก',
+      social: 'สังสรรค์กับเพื่อน',
+    },
+    emptyInsight: 'ติดแท็กสาเหตุในฟีเจอร์ช่วยรับมือความอยาก เพื่อวาดกราฟคลื่นความหิวตามยาม 12 ชั่วยาม',
+    keepLoggingInsight: 'บันทึกต่อไปเรื่อยๆ เพื่อหาช่วงเวลาที่ความอยากพุ่งสูงสุดของคุณ',
+    peakInsight: (pct, peakLabel, triggerLabel) =>
+      `${pct}% ของความอยากอาหารเกิดสูงสุดช่วง ${peakLabel} · สาเหตุหลัก: ${triggerLabel} ลองชงชาอุ่นๆ ล่วงหน้า 30 นาที`,
+  },
+  vi: {
+    triggers: {
+      physical: 'Đói sinh lý',
+      stress: 'Căng thẳng cảm xúc',
+      habit: 'Thói quen đêm khuya',
+      social: 'Ăn uống giao lưu',
+    },
+    emptyInsight: 'Hãy gắn thẻ nguyên nhân trong mục Vượt cơn thèm để lập biểu đồ thủy triều 12 thời thần.',
+    keepLoggingInsight: 'Tiếp tục ghi nhận các lần vượt cơn thèm để nhận diện khung giờ cao điểm.',
+    peakInsight: (pct, peakLabel, triggerLabel) =>
+      `${pct}% cơn thèm tập trung vào ${peakLabel} · Tác nhân: ${triggerLabel}. Hãy pha trà ấm trước 30 phút.`,
+  },
+  id: {
+    triggers: {
+      physical: 'Lapar fisik',
+      stress: 'Stres',
+      habit: 'Kebiasaan malam',
+      social: 'Sosial',
+    },
+    emptyInsight: 'Tandai pemicu mengidam di Atasi Mengidam untuk memetakan pasang surut 12-Shichen Anda.',
+    keepLoggingInsight: 'Terus catat sesi Atasi Mengidam untuk menemukan jam puncak Anda.',
+    peakInsight: (pct, peakLabel, triggerLabel) =>
+      `${pct}% mengidam memuncak saat ${peakLabel} · Pemicu: ${triggerLabel}. Seduh teh hangat 30 menit sebelumnya.`,
+  },
+};
+
+function resolveCravingExtendedLocale(
+  language: Language | string
+): CravingExtendedLocaleKey | null {
+  const base = String(language || 'en')
+    .trim()
+    .toLowerCase()
+    .replace(/_/g, '-')
+    .split('-')[0];
+  const normalized = base === 'in' ? 'id' : base;
+  return Object.prototype.hasOwnProperty.call(CRAVING_TIDE_COPY, normalized)
+    ? (normalized as CravingExtendedLocaleKey)
+    : null;
+}
+
+export function localizeCravingTrigger(
+  trigger: CravingTriggerMeta | CravingTrigger,
+  language: Language | string
+): string {
+  const meta =
+    typeof trigger === 'string'
+      ? CRAVING_TRIGGERS.find((t) => t.id === trigger) || CRAVING_TRIGGERS[0]
+      : trigger;
+  if (isTraditionalChineseLanguage(language)) return toZhHantCravingTideText(meta.zh);
+  if (isChineseLanguage(language)) return meta.zh;
+  if (isSpanishLanguage(language)) return meta.es;
+  const ext = resolveCravingExtendedLocale(language);
+  if (ext) return CRAVING_TIDE_COPY[ext].triggers[meta.id];
+  return meta.en;
+}
+
+export function localizeCravingTideInsight(
+  analysis: CravingTideAnalysis,
+  language: Language | string
+): string {
+  if (isTraditionalChineseLanguage(language)) {
+    return toZhHantCravingTideText(analysis.insightZh);
+  }
+  if (isChineseLanguage(language)) {
+    return analysis.insightZh;
+  }
+  if (isSpanishLanguage(language)) {
+    return analysis.insightEs;
+  }
+  const ext = resolveCravingExtendedLocale(language);
+  if (!ext) return analysis.insightEn;
+  const copy = CRAVING_TIDE_COPY[ext];
+  if (analysis.totalEvents === 0) return copy.emptyInsight;
+  if (!analysis.peakBucket) return copy.keepLoggingInsight;
+  const bucketName =
+    ext === 'id' ? analysis.peakBucket.nameEn : tx(language, analysis.peakBucket.nameEn);
+  const peakLabel = `${bucketName} (${analysis.peakBucket.range})`;
+  const triggerLabel = analysis.dominantTrigger
+    ? copy.triggers[analysis.dominantTrigger.id]
+    : copy.triggers.physical;
+  return copy.peakInsight(analysis.peakSharePct, peakLabel, triggerLabel);
 }
