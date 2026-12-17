@@ -531,8 +531,12 @@ export const SettingsScreen: React.FC = () => {
     records.push(generateCheckInRecord(yesterday, false));
     records.push(generateCheckInRecord(today, false));
 
-    await AsyncStorage.setItem('@guowu_checkin_records', JSON.stringify(records));
-    Alert.alert('🧊 冰冻场景', '已生成冰冻火苗数据！\n\n连续打卡10天后，昨天和今天未打卡。\n\n下拉刷新查看效果！');
+    try {
+      await AsyncStorage.setItem('@guowu_checkin_records', JSON.stringify(records));
+      Alert.alert('🧊 冰冻场景', '已生成冰冻火苗数据！\n\n连续打卡10天后，昨天和今天未打卡。\n\n下拉刷新查看效果！');
+    } catch {
+      /* ignore storage errors */
+    }
   };
 
   const mockGracePeriod = async () => {
@@ -546,8 +550,12 @@ export const SettingsScreen: React.FC = () => {
     records.push(generateCheckInRecord(yesterday, false));
     records.push(generateCheckInRecord(today, true));
 
-    await AsyncStorage.setItem('@guowu_checkin_records', JSON.stringify(records));
-    Alert.alert('🛡️ 宽限期场景', '已生成宽限期数据！\n\n连续打卡9天，昨天未打卡但今天打卡（使用宽限期）。\n\n下拉刷新查看效果！');
+    try {
+      await AsyncStorage.setItem('@guowu_checkin_records', JSON.stringify(records));
+      Alert.alert('🛡️ 宽限期场景', '已生成宽限期数据！\n\n连续打卡9天，昨天未打卡但今天打卡（使用宽限期）。\n\n下拉刷新查看效果！');
+    } catch {
+      /* ignore storage errors */
+    }
   };
 
   const mockStreakBroken = async () => {
@@ -563,13 +571,21 @@ export const SettingsScreen: React.FC = () => {
     records.push(generateCheckInRecord(yesterday, false));
     records.push(generateCheckInRecord(today, true));
 
-    await AsyncStorage.setItem('@guowu_checkin_records', JSON.stringify(records));
-    Alert.alert('💔 连胜中断', '已生成连胜中断数据！\n\n之前连胜10天，但前天和昨天都未打卡（超过宽限期）。\n\n下拉刷新查看效果！');
+    try {
+      await AsyncStorage.setItem('@guowu_checkin_records', JSON.stringify(records));
+      Alert.alert('💔 连胜中断', '已生成连胜中断数据！\n\n之前连胜10天，但前天和昨天都未打卡（超过宽限期）。\n\n下拉刷新查看效果！');
+    } catch {
+      /* ignore storage errors */
+    }
   };
 
   const clearMockData = async () => {
-    await AsyncStorage.removeItem('@guowu_checkin_records');
-    Alert.alert('🗑️ 数据已清除', '所有打卡数据已删除！');
+    try {
+      await AsyncStorage.removeItem('@guowu_checkin_records');
+      Alert.alert('🗑️ 数据已清除', '所有打卡数据已删除！');
+    } catch {
+      /* ignore storage errors */
+    }
   };
 
   const handleCloseMyCardModal = useCallback(() => {

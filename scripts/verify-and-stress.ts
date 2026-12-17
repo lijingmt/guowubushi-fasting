@@ -25887,6 +25887,26 @@ async function main() {
     }
   );
 
+  // 531. AppContext Notification zh-Hant Parity & Dev/Milestone AsyncStorage Resilience
+  await runSection(
+    '531. AppContext Notification zh-Hant Parity & Dev/Milestone AsyncStorage Resilience',
+    async () => {
+      const appCtxSrc = fs.readFileSync(path.join(process.cwd(), 'src/context/AppContext.tsx'), 'utf8');
+      const settingsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/SettingsScreen.tsx'), 'utf8');
+
+      assert.ok(appCtxSrc.includes('toZhHantFastingRhythmText(activeTier.nameZh)'));
+      assert.ok(appCtxSrc.includes('溫潤慢嚥復食'));
+      assert.ok(appCtxSrc.includes('AsyncStorage.setItem(FASTING_MILESTONE_IDS_KEY, JSON.stringify(scheduledIds)).catch(() => {})'));
+
+      const mockSectionStart = settingsSrc.indexOf('const mockFrozenFlame');
+      const mockSectionEnd = settingsSrc.indexOf('const handleCloseMyCardModal');
+      assert.ok(mockSectionStart !== -1 && mockSectionEnd !== -1);
+      const mockSection = settingsSrc.slice(mockSectionStart, mockSectionEnd);
+      const tryCount = (mockSection.match(/\btry\s*\{/g) || []).length;
+      assert.strictEqual(tryCount, 4, `Expected 4 try/catch storage guards in SettingsScreen mock helpers, found ${tryCount}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

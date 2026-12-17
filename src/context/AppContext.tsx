@@ -58,6 +58,7 @@ import {
   computeFastingMilestoneTriggers,
   getChineseShichen,
   getProtectedDates,
+  toZhHantFastingRhythmText,
 } from '../utils/fastingRhythm';
 import { maybeRequestStoreReview } from '../services/storeReview';
 import { syncSmartNotifications } from '../services/smartNotifications';
@@ -971,7 +972,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         identifier: CUTOFF_REMINDER_IDENTIFIER,
         content: {
           title: isHant
-            ? `即將進入${activeTier.nameZh}止食窗`
+            ? `即將進入${toZhHantFastingRhythmText(activeTier.nameZh)}止食窗`
             : isZh
             ? `即将进入${activeTier.nameZh}止食窗`
             : `${activeTier.nameEn} Window Approaching`,
@@ -1106,7 +1107,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               ? 'Tu cuerpo empieza a usar reservas de grasa como energía. Bebe agua tibia.'
               : 'Glycogen is low and fat oxidation is picking up. Sip warm water or plain tea!'
             : isHant
-            ? '細胞自噬與淨空清明感增強，靜心守護，結束時記得溫潤慢嚥複食。'
+            ? '細胞自噬與淨空清明感增強，靜心守護，結束時記得溫潤慢嚥復食。'
             : isZh
             ? '细胞自噬与净空清明感增强，静心守护，结束时记得温润慢咽复食。'
             : isEs
@@ -1130,7 +1131,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
     }
     if (scheduledIds.length > 0) {
-      await AsyncStorage.setItem(FASTING_MILESTONE_IDS_KEY, JSON.stringify(scheduledIds));
+      await AsyncStorage.setItem(FASTING_MILESTONE_IDS_KEY, JSON.stringify(scheduledIds)).catch(() => {});
     }
   };
 
