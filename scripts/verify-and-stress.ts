@@ -23743,6 +23743,58 @@ async function main() {
     }
   );
 
+  await runSection(
+    '468. Sprint 376 — Cantongqi Traditional Chinese (zh-Hant) Schedule, NaJia & Disclaimer Parity',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const cantongqiScreenSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/CantongqiScreen.tsx'), 'utf8');
+      const {
+        CANTONGQI_24H_GUIDE,
+        CANTONGQI_CORE_PRINCIPLES,
+        CANTONGQI_DAILY_ANCHORS,
+        CANTONGQI_DISCLAIMER,
+        CANTONGQI_SLOTS,
+        HEART_KIDNEY_ALCHEMY_STEPS,
+        getFirePhaseMeta,
+        getLunarNaJiaInfo,
+        toZhHantCantongqiText,
+      } = require('../src/utils/cantongqi');
+
+      const allPieces: string[] = [
+        CANTONGQI_DISCLAIMER.shortZh,
+        CANTONGQI_DISCLAIMER.fullZh,
+        ...(['rising', 'bathe_morning', 'retire', 'bathe_evening'] as const).map((p) => getFirePhaseMeta(p).labelZh),
+        ...CANTONGQI_SLOTS.map((s: any) =>
+          `${s.branchZh} ${s.hexagramZh} ${s.focusPointZh} ${s.classicQuoteZh} ${s.practiceTitleZh} ${s.practiceSummaryZh} ${s.modernBridgeZh} ${s.femaleGentleNoteZh} ${s.actionZh} ${s.focusZh}`
+        ),
+        ...CANTONGQI_24H_GUIDE.map((e: any) =>
+          `${e.keLabelZh} ${e.heartFireZh} ${e.kidneyWaterZh} ${e.hourlyActionZh} ${e.outline.postureZh} ${e.outline.breathDetailZh} ${e.outline.mindMethodZh} ${e.outline.stepsZh.join(' ')} ${e.outline.tabooZh}`
+        ),
+        ...[1, 5, 11, 15, 22, 29].map((d) => {
+          const l = getLunarNaJiaInfo(new Date(2026, 11, d, 12, 0));
+          return `${l.phaseTitleZh} ${l.stemZh} ${l.observationZh} ${l.guidanceZh}`;
+        }),
+        ...CANTONGQI_DAILY_ANCHORS.map((a: any) => `${a.titleZh} ${a.subtitleZh}`),
+        ...HEART_KIDNEY_ALCHEMY_STEPS.map((st: any) => `${st.titleZh} ${st.summaryZh}`),
+        ...CANTONGQI_CORE_PRINCIPLES.map((c: any) => `${c.titleZh} ${c.summaryZh}`),
+      ];
+      const allHant = allPieces.map((p) => toZhHantCantongqiText(p)).join(' ');
+
+      assert.ok(allHant.includes('丑時') && !allHant.includes('醜時'), 'Must preserve 丑時 without 醜 substitution');
+      assert.ok(allHant.includes('暮蒙') && !allHant.includes('暮矇'), 'Must preserve 暮蒙 without 矇 substitution');
+      assert.ok(!allHant.includes('隻') && !allHant.includes('掌麵'), 'Must not corrupt 只->隻 or 掌面->掌麵');
+      assert.ok(allHant.includes('農曆') && allHant.includes('干擾') && allHant.includes('乾淨') && allHant.includes('看錶'));
+      assert.strictEqual(toZhHantCantongqiText('干燥干扰天干回复看表'), '乾燥干擾天干回覆看錶');
+      assert.ok(
+        !/[万与专业东丝两严丧个临为义习乡书乱争于亏仅从传伤体余倾养内农冲决净准减几刚创别则剥剧办务动劲劳势医参双发变叠叶后听启响唤嚣压国圆坏块坚垫声壳处备复头奋宁实宫宽寝导将尘尽层属岭巅带并应开弃张弥弯强归当录彻忧态忆总恼悬惊惫惯愿懒戏战户执扰护担择换摄撑敛数断时显晓晕暂术机杂来松极构枢标样档梦欢残毕气泽浅浊济浓涤润涩渐温游滞满滤潜灭灯灵炉点炼烦烧热状犹环现琐电畅疗盖盘睁确禅离积稳窝竖笔签简紧纠约纯纳纷纸纽线练细终经结绕给绝统继绪续绳绵绷缓缚缠耸肠肾胁胜胶脉脏脐脑脚脱节营蓝虑虚虫补袜见观视觉计认让议讯记设诀识诊译话询语诱请读课调谢负责账质贪贴贵费赶跃转软轻载较边过运还这进远违迹适选里针钟铃锁锋键镜长门闭闲间闷闻阀阅阳阴阶际随难静顶顺须颈颌频题颜额风飞饥饭饮饱饿馋驼鱼鸟鸣黄龙]/.test(
+          allHant
+        ),
+        'Simplified leak found in Cantongqi zh-Hant output'
+      );
+      assert.ok(cantongqiScreenSrc.includes('const zhText = (s: string) => (isHant ? toZhHantCantongqiText(s) : s);'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -37,6 +37,7 @@ import {
   getCantongqiSlotByIndex,
   getFirePhaseMeta,
   getLunarNaJiaInfo,
+  toZhHantCantongqiText,
   type CantongqiDailyAnchorId,
   type CantongqiSitSuitability,
 } from '../utils/cantongqi';
@@ -60,6 +61,7 @@ export const CantongqiScreen: React.FC = () => {
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isChineseLanguage(language) || isHant;
   const isEs = langLower === 'es' || langLower.startsWith('es-');
+  const zhText = (s: string) => (isHant ? toZhHantCantongqiText(s) : s);
   const langKey = isZh ? 'zh' : isEs ? 'es' : 'en';
   const togglingAnchorRef = useRef(false);
   const isMountedRef = useRef(true);
@@ -328,7 +330,7 @@ export const CantongqiScreen: React.FC = () => {
             onPress={() =>
               openBookAt(
                 hourEntry.chapterId,
-                `${hourEntry.timeRange} · ${isZh ? hourEntry.keLabelZh : isEs ? hourEntry.keLabelEs : tx(language, hourEntry.keLabelEn)}`
+                `${hourEntry.timeRange} · ${isZh ? zhText(hourEntry.keLabelZh) : isEs ? hourEntry.keLabelEs : tx(language, hourEntry.keLabelEn)}`
               )
             }
           >
@@ -357,7 +359,7 @@ export const CantongqiScreen: React.FC = () => {
         >
           <Text style={[styles.topDisclaimerText, { color: isDarkMode ? '#FFD1DF' : '#8D243C' }]}>
             {isZh
-              ? CANTONGQI_DISCLAIMER.shortZh
+              ? zhText(CANTONGQI_DISCLAIMER.shortZh)
               : isEs
               ? CANTONGQI_DISCLAIMER.shortEs
               : tx(language, CANTONGQI_DISCLAIMER.shortEn)}
@@ -472,7 +474,7 @@ export const CantongqiScreen: React.FC = () => {
                     <View style={[styles.badgePill, { backgroundColor: fireMeta.color }]}>
                       <Text style={styles.badgePillText}>
                         {fireMeta.icon}{' '}
-                        {isZh ? fireMeta.labelZh : isEs ? fireMeta.labelEs : tx(language, fireMeta.labelEn)}
+                        {isZh ? zhText(fireMeta.labelZh) : isEs ? fireMeta.labelEs : tx(language, fireMeta.labelEn)}
                       </Text>
                     </View>
                     <View style={[styles.badgePill, { backgroundColor: suitabilityBadge.bg }]}>
@@ -482,11 +484,11 @@ export const CantongqiScreen: React.FC = () => {
                     </View>
                   </View>
                   <Text style={[styles.slotHeadline, { color: colors.text }]}>
-                    {isZh ? hourEntry.keLabelZh : isEs ? hourEntry.keLabelEs : tx(language, hourEntry.keLabelEn)} ·{' '}
-                    {isZh ? slot.hexagramZh : isEs ? slot.hexagramEs : tx(language, slot.hexagramEn)}
+                    {isZh ? zhText(hourEntry.keLabelZh) : isEs ? hourEntry.keLabelEs : tx(language, hourEntry.keLabelEn)} ·{' '}
+                    {isZh ? zhText(slot.hexagramZh) : isEs ? slot.hexagramEs : tx(language, slot.hexagramEn)}
                   </Text>
                   <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: vs(1) }}>
-                    {isZh ? slot.practiceTitleZh : isEs ? slot.practiceTitleEs : tx(language, slot.practiceTitleEn)}
+                    {isZh ? zhText(slot.practiceTitleZh) : isEs ? slot.practiceTitleEs : tx(language, slot.practiceTitleEn)}
                   </Text>
                 </View>
               </View>
@@ -507,7 +509,7 @@ export const CantongqiScreen: React.FC = () => {
                     {isHant ? '🔥 心火（離 · 神）' : isZh ? '🔥 心火（离 · 神）' : isEs ? '🔥 Fuego Cardíaco' : tx(language, "🔥 Heart-Fire (Li)")}
                   </Text>
                   <Text style={[styles.paramVal, { color: isDarkMode ? '#FDE4D3' : '#5A2A12' }]}>
-                    {isZh ? hourEntry.heartFireZh : isEs ? hourEntry.heartFireEs : tx(language, hourEntry.heartFireEn)}
+                    {isZh ? zhText(hourEntry.heartFireZh) : isEs ? hourEntry.heartFireEs : tx(language, hourEntry.heartFireEn)}
                   </Text>
                 </View>
                 <View
@@ -524,7 +526,7 @@ export const CantongqiScreen: React.FC = () => {
                     {isHant ? '💧 腎水（坎 · 精）' : isZh ? '💧 肾水（坎 · 精）' : isEs ? '💧 Agua Renal' : tx(language, "💧 Kidney-Water (Kan)")}
                   </Text>
                   <Text style={[styles.paramVal, { color: isDarkMode ? '#D6F0FD' : '#163D57' }]}>
-                    {isZh ? hourEntry.kidneyWaterZh : isEs ? hourEntry.kidneyWaterEs : tx(language, hourEntry.kidneyWaterEn)}
+                    {isZh ? zhText(hourEntry.kidneyWaterZh) : isEs ? hourEntry.kidneyWaterEs : tx(language, hourEntry.kidneyWaterEn)}
                   </Text>
                 </View>
               </View>
@@ -546,7 +548,7 @@ export const CantongqiScreen: React.FC = () => {
                     {isHant ? '🪑 坐姿與手式' : isZh ? '🪑 坐姿与手式' : isEs ? '🪑 Postura y Manos' : tx(language, "🪑 Posture & Hands")}
                   </Text>
                   <Text style={[styles.outlineFieldText, { color: colors.textSecondary }]}>
-                    {isZh ? hourEntry.outline.postureZh : isEs ? hourEntry.outline.postureEs : tx(language, hourEntry.outline.postureEn)}
+                    {isZh ? zhText(hourEntry.outline.postureZh) : isEs ? hourEntry.outline.postureEs : tx(language, hourEntry.outline.postureEn)}
                   </Text>
                 </View>
 
@@ -555,7 +557,7 @@ export const CantongqiScreen: React.FC = () => {
                     {isHant ? '🌬️ 呼吸火候' : isZh ? '🌬️ 呼吸火候' : isEs ? '🌬️ Ritmo Respiratorio' : tx(language, "🌬️ Breath & Fire Timing")}
                   </Text>
                   <Text style={[styles.outlineFieldText, { color: colors.textSecondary }]}>
-                    {isZh ? hourEntry.outline.breathDetailZh : isEs ? hourEntry.outline.breathDetailEs : tx(language, hourEntry.outline.breathDetailEn)}
+                    {isZh ? zhText(hourEntry.outline.breathDetailZh) : isEs ? hourEntry.outline.breathDetailEs : tx(language, hourEntry.outline.breathDetailEn)}
                   </Text>
                 </View>
 
@@ -564,7 +566,7 @@ export const CantongqiScreen: React.FC = () => {
                     {isHant ? '☯️ 心腎意守' : isZh ? '☯️ 心肾意守' : isEs ? '☯️ Contemplación' : tx(language, "☯️ Mind-Body Contemplation")}
                   </Text>
                   <Text style={[styles.outlineFieldText, { color: colors.textSecondary }]}>
-                    {isZh ? hourEntry.outline.mindMethodZh : isEs ? hourEntry.outline.mindMethodEs : tx(language, hourEntry.outline.mindMethodEn)}
+                    {isZh ? zhText(hourEntry.outline.mindMethodZh) : isEs ? hourEntry.outline.mindMethodEs : tx(language, hourEntry.outline.mindMethodEn)}
                   </Text>
                 </View>
 
@@ -573,7 +575,7 @@ export const CantongqiScreen: React.FC = () => {
                     {isHant ? '📝 四步打坐綱要（順序行持）' : isZh ? '📝 四步打坐纲要（顺序行持）' : isEs ? '📝 4 Pasos de Práctica' : tx(language, "📝 4-Step Sit Outline")}
                   </Text>
                   {(isZh
-                    ? hourEntry.outline.stepsZh
+                    ? hourEntry.outline.stepsZh.map(zhText)
                     : isEs
                     ? hourEntry.outline.stepsEs
                     : hourEntry.outline.stepsEn.map((s) => tx(language, s))
@@ -587,7 +589,7 @@ export const CantongqiScreen: React.FC = () => {
                 <View style={[styles.tabooBox, { backgroundColor: isDarkMode ? '#3A1925' : '#FFF1F3' }]}>
                   <Text style={[styles.tabooText, { color: isDarkMode ? '#FFD1DF' : '#9C254A' }]}>
                     🚫 {isHant ? '本小時禁忌：' : isZh ? '本小时禁忌：' : isEs ? 'Evitar ahora: ' : tx(language, "Hour Caution: ")}
-                    {isZh ? hourEntry.outline.tabooZh : isEs ? hourEntry.outline.tabooEs : tx(language, hourEntry.outline.tabooEn)}
+                    {isZh ? zhText(hourEntry.outline.tabooZh) : isEs ? hourEntry.outline.tabooEs : tx(language, hourEntry.outline.tabooEn)}
                   </Text>
                 </View>
               </View>
@@ -603,7 +605,7 @@ export const CantongqiScreen: React.FC = () => {
                   ]}
                 >
                   <Text style={[styles.femaleSafeText, { color: isDarkMode ? '#FFD1DF' : '#9C254A' }]}>
-                    🌸 {isZh ? slot.femaleGentleNoteZh : isEs ? slot.femaleGentleNoteEs : tx(language, slot.femaleGentleNoteEn)}
+                    🌸 {isZh ? zhText(slot.femaleGentleNoteZh) : isEs ? slot.femaleGentleNoteEs : tx(language, slot.femaleGentleNoteEn)}
                   </Text>
                 </View>
               )}
@@ -611,7 +613,7 @@ export const CantongqiScreen: React.FC = () => {
               {/* 自选打坐时长（5分 ~ 3小时） */}
               <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(6) }}>
                 {isHant
-                  ? `⏱️ 選擇打坐時長（本小時默認 ${formatMeditationDurationLabel(hourEntry.outline.recommendedMin, 'zh')} · 最長 3 小時）：`
+                  ? `⏱️ 選擇打坐時長（本小時默認 ${formatMeditationDurationLabel(hourEntry.outline.recommendedMin, language)} · 最長 3 小時）：`
                   : isZh
                   ? `⏱️ 选择打坐时长（本小时默认 ${formatMeditationDurationLabel(hourEntry.outline.recommendedMin, 'zh')} · 最长 3 小时）：`
                   : isEs
@@ -769,7 +771,7 @@ export const CantongqiScreen: React.FC = () => {
                     >
                       <TouchableOpacity
                         accessibilityRole="button"
-                        accessibilityLabel={isZh ? anchor.titleZh : isEs ? anchor.titleEs : tx(language, anchor.titleEn)}
+                        accessibilityLabel={isZh ? zhText(anchor.titleZh) : isEs ? anchor.titleEs : tx(language, anchor.titleEn)}
                         style={{ flex: 1 }}
                         activeOpacity={0.8}
                         onPress={() => {
@@ -778,20 +780,20 @@ export const CantongqiScreen: React.FC = () => {
                         }}
                       >
                         <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.text }}>
-                          {anchor.icon} {isZh ? anchor.titleZh : isEs ? anchor.titleEs : tx(language, anchor.titleEn)} ·{' '}
+                          {anchor.icon} {isZh ? zhText(anchor.titleZh) : isEs ? anchor.titleEs : tx(language, anchor.titleEn)} ·{' '}
                           <Text style={{ fontSize: fs(11), fontWeight: '600', color: colors.textLight }}>
                             {anchor.timeWindow}
                           </Text>
                         </Text>
                         <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: vs(2), lineHeight: fs(16) }}>
-                          {isZh ? anchor.subtitleZh : isEs ? anchor.subtitleEs : tx(language, anchor.subtitleEn)}
+                          {isZh ? zhText(anchor.subtitleZh) : isEs ? anchor.subtitleEs : tx(language, anchor.subtitleEn)}
                         </Text>
                       </TouchableOpacity>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
                         <TouchableOpacity
                           accessibilityRole="checkbox"
                           accessibilityState={{ checked: done }}
-                          accessibilityLabel={isZh ? anchor.titleZh : isEs ? anchor.titleEs : tx(language, anchor.titleEn)}
+                          accessibilityLabel={isZh ? zhText(anchor.titleZh) : isEs ? anchor.titleEs : tx(language, anchor.titleEn)}
                           hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                           style={[
                             styles.checkBtn,
@@ -890,7 +892,7 @@ export const CantongqiScreen: React.FC = () => {
                       key={item.shichenIndex}
                       accessibilityRole="tab"
                       accessibilityState={{ selected }}
-                      accessibilityLabel={`${isZh ? item.branchZh : item.branchEs.split(' ')[0]} · ${isZh ? item.hexagramZh.split(' · ')[1] || item.hexagramZh : tx(language, item.hexagramEn).split(' ')[0]}`}
+                      accessibilityLabel={`${isZh ? zhText(item.branchZh) : item.branchEs.split(' ')[0]} · ${isZh ? zhText(item.hexagramZh.split(' · ')[1] || item.hexagramZh) : tx(language, item.hexagramEn).split(' ')[0]}`}
                       activeOpacity={0.8}
                       style={[
                         styles.cell12,
@@ -917,8 +919,8 @@ export const CantongqiScreen: React.FC = () => {
                         adjustsFontSizeToFit
                         minimumFontScale={0.8}
                       >
-                        {isZh ? item.branchZh : item.branchEs.split(' ')[0]} ·{' '}
-                        {isZh ? item.hexagramZh.split(' · ')[1] || item.hexagramZh : tx(language, item.hexagramEn).split(' ')[0]}
+                        {isZh ? zhText(item.branchZh) : item.branchEs.split(' ')[0]} ·{' '}
+                        {isZh ? zhText(item.hexagramZh.split(' · ')[1] || item.hexagramZh) : tx(language, item.hexagramEn).split(' ')[0]}
                       </Text>
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: vs(2) }}>
                         <Text style={{ fontSize: fs(10), color: colors.textLight }}>{item.range.slice(0, 5)}</Text>
@@ -958,7 +960,7 @@ export const CantongqiScreen: React.FC = () => {
                       <TouchableOpacity
                         accessibilityRole="button"
                         accessibilityState={{ expanded }}
-                        accessibilityLabel={`${entry.timeRange} ${entrySlot.hexagramSymbol} ${isZh ? entry.keLabelZh.split('（')[0] : isEs ? entry.keLabelEs : tx(language, entry.keLabelEn)}`}
+                        accessibilityLabel={`${entry.timeRange} ${entrySlot.hexagramSymbol} ${isZh ? zhText(entry.keLabelZh.split('（')[0]) : isEs ? entry.keLabelEs : tx(language, entry.keLabelEn)}`}
                         activeOpacity={0.82}
                         onPress={() => {
                           void Haptics.selectionAsync().catch(() => {});
@@ -971,7 +973,7 @@ export const CantongqiScreen: React.FC = () => {
                               {entry.timeRange}
                             </Text>
                             <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.text }}>
-                              {entrySlot.hexagramSymbol} {isZh ? entry.keLabelZh.split('（')[0] : isEs ? entry.keLabelEs : tx(language, entry.keLabelEn)}
+                              {entrySlot.hexagramSymbol} {isZh ? zhText(entry.keLabelZh.split('（')[0]) : isEs ? entry.keLabelEs : tx(language, entry.keLabelEn)}
                             </Text>
                             <View style={{ backgroundColor: suit.bg, borderRadius: rs(5), paddingHorizontal: rs(6), paddingVertical: vs(1) }}>
                               <Text style={{ fontSize: fs(9.5), fontWeight: '800', color: suit.fg }}>{suit.label}</Text>
@@ -989,7 +991,7 @@ export const CantongqiScreen: React.FC = () => {
                           </Text>
                         </View>
                         <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: vs(4), lineHeight: fs(16.5) }}>
-                          {isZh ? entry.hourlyActionZh : isEs ? entry.hourlyActionEs : tx(language, entry.hourlyActionEn)}
+                          {isZh ? zhText(entry.hourlyActionZh) : isEs ? entry.hourlyActionEs : tx(language, entry.hourlyActionEn)}
                         </Text>
                       </TouchableOpacity>
 
@@ -997,19 +999,19 @@ export const CantongqiScreen: React.FC = () => {
                         <View style={[styles.expandedOutline, { borderTopColor: colors.border }]}>
                           <Text style={{ fontSize: fs(11.5), color: colors.text, lineHeight: fs(17) }}>
                             <Text style={{ fontWeight: '800' }}>{isZh ? '🪑 坐姿：' : '🪑 '}</Text>
-                            {isZh ? entry.outline.postureZh : isEs ? entry.outline.postureEs : tx(language, entry.outline.postureEn)}
+                            {isZh ? zhText(entry.outline.postureZh) : isEs ? entry.outline.postureEs : tx(language, entry.outline.postureEn)}
                           </Text>
                           <Text style={{ fontSize: fs(11.5), color: colors.text, lineHeight: fs(17) }}>
                             <Text style={{ fontWeight: '800' }}>{isZh ? '🌬️ 火候：' : '🌬️ '}</Text>
-                            {isZh ? entry.outline.breathDetailZh : isEs ? entry.outline.breathDetailEs : tx(language, entry.outline.breathDetailEn)}
+                            {isZh ? zhText(entry.outline.breathDetailZh) : isEs ? entry.outline.breathDetailEs : tx(language, entry.outline.breathDetailEn)}
                           </Text>
                           <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, lineHeight: fs(17) }}>
                             <Text style={{ fontWeight: '800', color: colors.text }}>{isZh ? '☯️ 意守：' : '☯️ '}</Text>
-                            {isZh ? entry.outline.mindMethodZh : isEs ? entry.outline.mindMethodEs : tx(language, entry.outline.mindMethodEn)}
+                            {isZh ? zhText(entry.outline.mindMethodZh) : isEs ? entry.outline.mindMethodEs : tx(language, entry.outline.mindMethodEn)}
                           </Text>
                           <View style={{ backgroundColor: colors.card, borderRadius: rs(8), padding: rs(8), gap: vs(2) }}>
                             {(isZh
-                              ? entry.outline.stepsZh
+                              ? entry.outline.stepsZh.map(zhText)
                               : isEs
                               ? entry.outline.stepsEs
                               : entry.outline.stepsEn.map((s) => tx(language, s))
@@ -1020,7 +1022,7 @@ export const CantongqiScreen: React.FC = () => {
                             ))}
                           </View>
                           <Text style={[styles.tabooText, { color: isDarkMode ? '#FFD1DF' : '#9C254A' }]}>
-                            🚫 {isZh ? entry.outline.tabooZh : isEs ? entry.outline.tabooEs : tx(language, entry.outline.tabooEn)}
+                            🚫 {isZh ? zhText(entry.outline.tabooZh) : isEs ? entry.outline.tabooEs : tx(language, entry.outline.tabooEn)}
                           </Text>
 
                           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6), marginTop: vs(4) }}>
@@ -1053,7 +1055,7 @@ export const CantongqiScreen: React.FC = () => {
                               onPress={() =>
                                 openBookAt(
                                   entry.chapterId,
-                                  `${entry.timeRange} · ${isZh ? entry.keLabelZh.split('（')[0] : tx(language, entry.keLabelEn)}`
+                                  `${entry.timeRange} · ${isZh ? zhText(entry.keLabelZh.split('（')[0]) : tx(language, entry.keLabelEn)}`
                                 )
                               }
                             >
@@ -1105,10 +1107,10 @@ export const CantongqiScreen: React.FC = () => {
                   <Text style={{ fontSize: fs(24) }}>{lunar.trigramSymbol}</Text>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                      {isZh ? lunar.phaseTitleZh : isEs ? lunar.phaseTitleEs : tx(language, lunar.phaseTitleEn)}
+                      {isZh ? zhText(lunar.phaseTitleZh) : isEs ? lunar.phaseTitleEs : tx(language, lunar.phaseTitleEn)}
                     </Text>
                     <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary }}>
-                      {isHant ? `月體納甲 · ${lunar.stemZh}` : isZh ? `月体纳甲 · ${lunar.stemZh}` : isEs ? 'Ciclo NaJia Lunar' : tx(language, "Cantongqi Lunar NaJia")}
+                      {isHant ? `月體納甲 · ${zhText(lunar.stemZh)}` : isZh ? `月体纳甲 · ${lunar.stemZh}` : isEs ? 'Ciclo NaJia Lunar' : tx(language, "Cantongqi Lunar NaJia")}
                     </Text>
                   </View>
                 </View>
@@ -1116,7 +1118,7 @@ export const CantongqiScreen: React.FC = () => {
                   accessibilityRole="button"
                   accessibilityLabel={isHant ? '📖 納甲原文' : isZh ? '📖 纳甲原文' : isEs ? '📖 Texto' : tx(language, "📖 Passage")}
                   style={[styles.miniOutlineBtn, { flexShrink: 0, borderColor: colors.primary }]}
-                  onPress={() => openBookAt(lunar.chapterId, isZh ? lunar.phaseTitleZh : tx(language, lunar.phaseTitleEn))}
+                  onPress={() => openBookAt(lunar.chapterId, isZh ? zhText(lunar.phaseTitleZh) : tx(language, lunar.phaseTitleEn))}
                 >
                   <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }} numberOfLines={1}>
                     {isHant ? '📖 納甲原文' : isZh ? '📖 纳甲原文' : isEs ? '📖 Texto' : tx(language, "📖 Passage")}
@@ -1124,10 +1126,10 @@ export const CantongqiScreen: React.FC = () => {
                 </TouchableOpacity>
               </View>
               <Text style={{ fontSize: fs(12), color: colors.textSecondary, lineHeight: fs(17.5), marginTop: vs(4) }}>
-                {isZh ? lunar.observationZh : isEs ? lunar.observationEs : tx(language, lunar.observationEn)}
+                {isZh ? zhText(lunar.observationZh) : isEs ? lunar.observationEs : tx(language, lunar.observationEn)}
               </Text>
               <Text style={{ fontSize: fs(12), color: colors.text, fontWeight: '700', marginTop: vs(4), lineHeight: fs(17.5) }}>
-                💡 {isZh ? lunar.guidanceZh : isEs ? lunar.guidanceEs : tx(language, lunar.guidanceEn)}
+                💡 {isZh ? zhText(lunar.guidanceZh) : isEs ? lunar.guidanceEs : tx(language, lunar.guidanceEn)}
               </Text>
             </Card>
 
@@ -1159,13 +1161,13 @@ export const CantongqiScreen: React.FC = () => {
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8), marginBottom: vs(4) }}>
                       <Text style={{ flex: 1, flexShrink: 1, fontSize: fs(13), fontWeight: '800', color: colors.text }}>
-                        {st.icon} {isZh ? st.titleZh : isEs ? st.titleEs : tx(language, st.titleEn)}
+                        {st.icon} {isZh ? zhText(st.titleZh) : isEs ? st.titleEs : tx(language, st.titleEn)}
                       </Text>
                       <TouchableOpacity
                         accessibilityRole="button"
                         accessibilityLabel={isZh ? '📖 原文' : isEs ? '📖 Ver' : tx(language, "📖 Text")}
                         style={[styles.miniOutlineBtn, { flexShrink: 0, borderColor: colors.primary }]}
-                        onPress={() => openBookAt(st.chapterId, isZh ? st.titleZh : tx(language, st.titleEn))}
+                        onPress={() => openBookAt(st.chapterId, isZh ? zhText(st.titleZh) : tx(language, st.titleEn))}
                       >
                         <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: colors.primary }} numberOfLines={1}>
                           {isZh ? '📖 原文' : isEs ? '📖 Ver' : tx(language, "📖 Text")}
@@ -1173,7 +1175,7 @@ export const CantongqiScreen: React.FC = () => {
                       </TouchableOpacity>
                     </View>
                     <Text style={{ fontSize: fs(12), lineHeight: fs(17.5), color: colors.textSecondary }}>
-                      {isZh ? st.summaryZh : isEs ? st.summaryEs : tx(language, st.summaryEn)}
+                      {isZh ? zhText(st.summaryZh) : isEs ? st.summaryEs : tx(language, st.summaryEn)}
                     </Text>
                   </View>
                 ))}
@@ -1189,10 +1191,10 @@ export const CantongqiScreen: React.FC = () => {
                 {CANTONGQI_CORE_PRINCIPLES.map((card) => (
                   <View key={card.id} style={{ backgroundColor: colors.backgroundSecondary, borderRadius: rs(12), padding: rs(11) }}>
                     <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.text, marginBottom: vs(3) }}>
-                      {card.icon} {isZh ? card.titleZh : isEs ? card.titleEs : tx(language, card.titleEn)}
+                      {card.icon} {isZh ? zhText(card.titleZh) : isEs ? card.titleEs : tx(language, card.titleEn)}
                     </Text>
                     <Text style={{ fontSize: fs(12), lineHeight: fs(17.5), color: colors.textSecondary }}>
-                      {isZh ? card.summaryZh : isEs ? card.summaryEs : tx(language, card.summaryEn)}
+                      {isZh ? zhText(card.summaryZh) : isEs ? card.summaryEs : tx(language, card.summaryEn)}
                     </Text>
                   </View>
                 ))}
@@ -1283,7 +1285,7 @@ export const CantongqiScreen: React.FC = () => {
               </Text>
               <Text style={[styles.disclaimerBody, { color: isDarkMode ? '#F4C6D4' : colors.textSecondary }]}>
                 {isZh
-                  ? CANTONGQI_DISCLAIMER.fullZh
+                  ? zhText(CANTONGQI_DISCLAIMER.fullZh)
                   : isEs
                   ? CANTONGQI_DISCLAIMER.fullEs
                   : tx(language, CANTONGQI_DISCLAIMER.fullEn)}
