@@ -78,12 +78,76 @@ export const normalizeRetentionState = (state?: Partial<RetentionState> | null):
   };
 };
 
-const isHant = (language: UserSettings['language']) => isTraditionalChineseLanguage(language);
-const isZh = (language: UserSettings['language']) => isChineseLanguage(language);
+const isHant = (language: UserSettings['language'] | string) => isTraditionalChineseLanguage(language);
+const isZh = (language: UserSettings['language'] | string) => isChineseLanguage(language);
 
-const copy = (language: UserSettings['language']) => {
+type RetentionExtendedLocale =
+  | 'ja'
+  | 'ko'
+  | 'fr'
+  | 'de'
+  | 'pt'
+  | 'it'
+  | 'ru'
+  | 'ar'
+  | 'hi'
+  | 'th'
+  | 'vi'
+  | 'id';
+
+function resolveRetentionExtendedLocale(language: unknown): string {
+  const raw = typeof language === 'string' ? language.trim().toLowerCase().replace(/_/g, '-') : '';
+  const base = raw.split('-')[0];
+  return base === 'in' ? 'id' : base;
+}
+
+export const GROWTH_TITLES_I18N: Record<
+  RetentionExtendedLocale,
+  readonly [string, string, string, string, string, string, string, string, string, string]
+> = {
+  ja: ['はじまりの心', '道への入門', '戒をまもる', '澄んだ心', 'たゆまぬ精進', '揺るがぬ定力', '澄みわたる心', 'のびやかな自在', '調和の円融', '揺るがぬ不退'],
+  ko: ['초심', '입문', '지계', '맑은 마음', '정진', '선정력', '명정', '자재', '원융', '불퇴'],
+  fr: ['Débutant', 'Initié', 'Constant', 'Esprit clair', 'Assidu', 'Ancré', 'Rayonnant', 'Serein', 'Unifié', 'Inébranlable'],
+  de: ['Anfänger', 'Lehrling', 'Standhaft', 'Klarer Geist', 'Fleißig', 'Verankert', 'Strahlend', 'Gelassen', 'Vereint', 'Unerschütterlich'],
+  pt: ['Iniciante', 'Iniciado', 'Firme', 'Mente Clara', 'Diligente', 'Ancorado', 'Radiante', 'Sereno', 'Unificado', 'Inabalável'],
+  it: ['Principiante', 'Iniziato', 'Saldo', 'Mente Limpida', 'Diligente', 'Radicato', 'Radioso', 'Sereno', 'Armonico', 'Incrollabile'],
+  ru: ['Новичок', 'Ученик', 'Стойкий', 'Ясный ум', 'Усердный', 'Устойчивый', 'Сияющий', 'Безмятежный', 'Гармоничный', 'Непоколебимый'],
+  ar: ['مبتدئ', 'مقبل', 'ثابت', 'صافي القلب', 'مجتهد', 'راسخ', 'مشرق', 'مطمئن', 'متناغم', 'لا يتزعزع'],
+  hi: ['प्रारंभिक', 'प्रवेश', 'दृढ़', 'निर्मल मन', 'उद्यमी', 'स्थिर', 'दीप्त', 'प्रशांत', 'एकरस', 'अटल'],
+  th: ['ผู้เริ่มต้น', 'เข้าสู่แนวทาง', 'มั่นคง', 'ใจกระจ่าง', 'พากเพียร', 'ตั้งมั่น', 'ผ่องแผ้ว', 'อิสระสงบ', 'กลมกลืน', 'ไม่หวั่นไหว'],
+  vi: ['Sơ tâm', 'Nhập môn', 'Trì giới', 'Thanh tâm', 'Tinh tấn', 'Định lực', 'Minh tịnh', 'Tự tại', 'Viên dung', 'Bất thối'],
+  id: ['Pemula', 'Perintis', 'Teguh', 'Hati Jernih', 'Tekun', 'Mantap', 'Benderang', 'Tenang', 'Selaras', 'Tak Tergoyahkan'],
+};
+
+const copy = (language: UserSettings['language'] | string) => {
   const hant = isHant(language);
   const zh = isZh(language);
+  if (!zh && resolveRetentionExtendedLocale(language) === 'id') {
+    return {
+      checkinTitle: 'Selesaikan check-in puasa',
+      checkinDesc: 'Jaga target utama harian dan beruntun Anda.',
+      checkinAction: 'Check-in',
+      waterTitle: 'Capai target air minum',
+      waterDesc: 'Tetap terhidrasi dengan baik pada hari makan ringan.',
+      waterAction: 'Tambah air',
+      mealTitle: 'Catat makanan',
+      mealDesc: 'Catat sarapan atau makan siang untuk kesadaran lebih baik.',
+      mealAction: 'Catat makan',
+      meditationTitle: 'Latih 3 menit berkesadaran',
+      meditationDesc: 'Meditasi, berdiri tenang, melafal, atau mendengarkan dihitung.',
+      meditationAction: 'Berlatih',
+      fastingTitle: 'Mulai sesi puasa',
+      fastingDesc: 'Sesi singkat membantu menjaga ritme harian.',
+      fastingAction: 'Mulai',
+      shareTitle: 'Bagikan kartu hari ini',
+      shareDesc: 'Ubah kemajuan menjadi komitmen yang nyata.',
+      shareAction: 'Bagikan',
+      friendTitle: 'Semangati seorang teman',
+      friendDesc: 'Dorongan kecil membantu kedua pihak tetap konsisten.',
+      friendAction: 'Semangati',
+      reward: 'energi',
+    };
+  }
   return {
     checkinTitle: hant ? '完成過午不食打卡' : zh ? '完成过午不食打卡' : tx(language, 'Complete fasting check-in'),
     checkinDesc: hant ? '守住今天的主線目標，連續天數會被保護。' : zh ? '守住今天的主线目标，连续天数会被保护。' : tx(language, 'Protect the main daily goal and your streak.'),
@@ -112,7 +176,7 @@ const copy = (language: UserSettings['language']) => {
 
 interface DailyTaskInput {
   date: string;
-  language: UserSettings['language'];
+  language: UserSettings['language'] | string;
   settings: UserSettings;
   checkInRecords: DailyCheckIn[];
   mealRecords: MealRecord[];
@@ -368,7 +432,7 @@ export const buildGrowthProfile = (
   stats: UserStats,
   retentionState: RetentionState,
   weeklySummary: WeeklySummary,
-  language: UserSettings['language'],
+  language: UserSettings['language'] | string,
 ): GrowthProfile => {
   const lifetimeEnergy = Math.round(
     safePos(retentionState?.totalEnergy) +
@@ -392,6 +456,8 @@ export const buildGrowthProfile = (
       : 1;
   const hant = isHant(language);
   const zh = isZh(language);
+  const extLocale = resolveRetentionExtendedLocale(language);
+  const isId = !zh && extLocale === 'id';
   const sentCount = Object.values(retentionState?.friendEncouragementsSent || {}).reduce(
     (sum, users) => sum + (Array.isArray(users) ? users.length : 0),
     0,
@@ -404,8 +470,8 @@ export const buildGrowthProfile = (
   const badges: GrowthBadge[] = [
     {
       id: 'streak7',
-      title: hant ? '七日火苗' : zh ? '七日火苗' : tx(language, '7-day flame'),
-      description: hant ? '連續完成 7 天過午不食。' : zh ? '连续完成 7 天过午不食。' : tx(language, 'Complete a 7-day fasting streak.'),
+      title: hant ? '七日火苗' : zh ? '七日火苗' : isId ? 'Nyala 7 hari' : tx(language, '7-day flame'),
+      description: hant ? '連續完成 7 天過午不食。' : zh ? '连续完成 7 天过午不食。' : isId ? 'Selesaikan beruntun puasa 7 hari.' : tx(language, 'Complete a 7-day fasting streak.'),
       icon: '🔥',
       unlocked: safeLongestStreak >= 7,
       progress: Math.min(safeLongestStreak, 7),
@@ -413,8 +479,8 @@ export const buildGrowthProfile = (
     },
     {
       id: 'streak30',
-      title: hant ? '月度不退' : zh ? '月度不退' : tx(language, '30-day discipline'),
-      description: hant ? '最長連續達到 30 天。' : zh ? '最长连续达到 30 天。' : tx(language, 'Reach a 30-day streak.'),
+      title: hant ? '月度不退' : zh ? '月度不退' : isId ? 'Disiplin 30 hari' : tx(language, '30-day discipline'),
+      description: hant ? '最長連續達到 30 天。' : zh ? '最长连续达到 30 天。' : isId ? 'Capai beruntun 30 hari.' : tx(language, 'Reach a 30-day streak.'),
       icon: '🏆',
       unlocked: safeLongestStreak >= 30,
       progress: Math.min(safeLongestStreak, 30),
@@ -422,8 +488,8 @@ export const buildGrowthProfile = (
     },
     {
       id: 'meditation120',
-      title: hant ? '靜心兩小時' : zh ? '静心两小时' : tx(language, '120 mindful minutes'),
-      description: hant ? '累計打坐或站樁 120 分鐘。' : zh ? '累计打坐或站桩 120 分钟。' : tx(language, 'Practice 120 total minutes.'),
+      title: hant ? '靜心兩小時' : zh ? '静心两小时' : isId ? '120 menit tenang' : tx(language, '120 mindful minutes'),
+      description: hant ? '累計打坐或站樁 120 分鐘。' : zh ? '累计打坐或站桩 120 分钟。' : isId ? 'Berlatih total 120 menit.' : tx(language, 'Practice 120 total minutes.'),
       icon: '🧘',
       unlocked: safeMindMinutes >= 120,
       progress: Math.min(safeMindMinutes, 120),
@@ -431,8 +497,8 @@ export const buildGrowthProfile = (
     },
     {
       id: 'water7',
-      title: hant ? '清水七日' : zh ? '清水七日' : tx(language, 'Hydrated week'),
-      description: hant ? '近 7 天有 7 天飲水達標。' : zh ? '近 7 天有 7 天饮水达标。' : tx(language, 'Reach the water goal for 7 days.'),
+      title: hant ? '清水七日' : zh ? '清水七日' : isId ? 'Pekan terhidrasi' : tx(language, 'Hydrated week'),
+      description: hant ? '近 7 天有 7 天飲水達標。' : zh ? '近 7 天有 7 天饮水达标。' : isId ? 'Capai target air minum selama 7 hari.' : tx(language, 'Reach the water goal for 7 days.'),
       icon: '💧',
       unlocked: safeWaterGoalDays >= 7,
       progress: Math.min(safeWaterGoalDays, 7),
@@ -440,8 +506,8 @@ export const buildGrowthProfile = (
     },
     {
       id: 'social3',
-      title: hant ? '互相提醒' : zh ? '互相提醒' : tx(language, 'Social nudge'),
-      description: hant ? '累計鼓勵好友 3 次。' : zh ? '累计鼓励好友 3 次。' : tx(language, 'Encourage friends 3 times.'),
+      title: hant ? '互相提醒' : zh ? '互相提醒' : isId ? 'Dorongan teman' : tx(language, 'Social nudge'),
+      description: hant ? '累計鼓勵好友 3 次。' : zh ? '累计鼓励好友 3 次。' : isId ? 'Semangati teman sebanyak 3 kali.' : tx(language, 'Encourage friends 3 times.'),
       icon: '🤝',
       unlocked: sentCount >= 3,
       progress: Math.min(sentCount, 3),
@@ -456,7 +522,9 @@ export const buildGrowthProfile = (
     ? growthTitles[titleIdx]
     : isSpanishLanguage(language)
     ? growthTitlesEs[titleIdx]
-    : tx(language, growthTitlesEn[titleIdx]);
+    : Object.prototype.hasOwnProperty.call(GROWTH_TITLES_I18N, extLocale)
+    ? GROWTH_TITLES_I18N[extLocale as RetentionExtendedLocale][titleIdx]
+    : growthTitlesEn[titleIdx];
   return {
     level,
     title: resolvedTitle,
@@ -472,10 +540,11 @@ export const buildMilestoneRewards = (
   stats: UserStats,
   weeklySummary: WeeklySummary,
   retentionState: RetentionState,
-  language: UserSettings['language'],
+  language: UserSettings['language'] | string,
 ): RetentionMilestone[] => {
   const hant = isHant(language);
   const zh = isZh(language);
+  const isId = !zh && resolveRetentionExtendedLocale(language) === 'id';
   const claimed = new Set(Array.isArray(retentionState?.claimedMilestones) ? retentionState.claimedMilestones : []);
   const safeLongestStreak = safePos(stats?.longestStreak);
   const safeMindMinutes =
@@ -509,8 +578,8 @@ export const buildMilestoneRewards = (
   return [
     make(
       'streak_3',
-      hant ? '三日成勢' : zh ? '三日成势' : tx(language, '3-day rhythm'),
-      hant ? '連續 3 天完成過午不食。' : zh ? '连续 3 天完成过午不食。' : tx(language, 'Complete a 3-day fasting streak.'),
+      hant ? '三日成勢' : zh ? '三日成势' : isId ? 'Ritme 3 hari' : tx(language, '3-day rhythm'),
+      hant ? '連續 3 天完成過午不食。' : zh ? '连续 3 天完成过午不食。' : isId ? 'Selesaikan beruntun puasa 3 hari.' : tx(language, 'Complete a 3-day fasting streak.'),
       '✨',
       safeLongestStreak,
       3,
@@ -519,8 +588,8 @@ export const buildMilestoneRewards = (
     ),
     make(
       'streak_7',
-      hant ? '七日穩住' : zh ? '七日稳住' : tx(language, '7-day steady'),
-      hant ? '連續 7 天完成過午不食。' : zh ? '连续 7 天完成过午不食。' : tx(language, 'Complete a 7-day streak.'),
+      hant ? '七日穩住' : zh ? '七日稳住' : isId ? 'Mantap 7 hari' : tx(language, '7-day steady'),
+      hant ? '連續 7 天完成過午不食。' : zh ? '连续 7 天完成过午不食。' : isId ? 'Selesaikan beruntun 7 hari.' : tx(language, 'Complete a 7-day streak.'),
       '🔥',
       safeLongestStreak,
       7,
@@ -529,8 +598,8 @@ export const buildMilestoneRewards = (
     ),
     make(
       'streak_14',
-      hant ? '雙週清醒' : zh ? '双周清醒' : tx(language, '14-day clarity'),
-      hant ? '連續 14 天完成過午不食。' : zh ? '连续 14 天完成过午不食。' : tx(language, 'Complete a 14-day streak.'),
+      hant ? '雙週清醒' : zh ? '双周清醒' : isId ? 'Jernih 14 hari' : tx(language, '14-day clarity'),
+      hant ? '連續 14 天完成過午不食。' : zh ? '连续 14 天完成过午不食。' : isId ? 'Selesaikan beruntun 14 hari.' : tx(language, 'Complete a 14-day streak.'),
       '🌿',
       safeLongestStreak,
       14,
@@ -539,8 +608,8 @@ export const buildMilestoneRewards = (
     ),
     make(
       'streak_30',
-      hant ? '月度不退' : zh ? '月度不退' : tx(language, '30-day discipline'),
-      hant ? '連續 30 天完成過午不食。' : zh ? '连续 30 天完成过午不食。' : tx(language, 'Complete a 30-day streak.'),
+      hant ? '月度不退' : zh ? '月度不退' : isId ? 'Disiplin 30 hari' : tx(language, '30-day discipline'),
+      hant ? '連續 30 天完成過午不食。' : zh ? '连续 30 天完成过午不食。' : isId ? 'Selesaikan beruntun 30 hari.' : tx(language, 'Complete a 30-day streak.'),
       '🏆',
       safeLongestStreak,
       30,
@@ -549,8 +618,8 @@ export const buildMilestoneRewards = (
     ),
     make(
       'meditation_120',
-      hant ? '靜心兩小時' : zh ? '静心两小时' : tx(language, '120 mindful minutes'),
-      hant ? '累計打坐和站樁達到 120 分鐘。' : zh ? '累计打坐和站桩达到 120 分钟。' : tx(language, 'Reach 120 mindful practice minutes.'),
+      hant ? '靜心兩小時' : zh ? '静心两小时' : isId ? '120 menit tenang' : tx(language, '120 mindful minutes'),
+      hant ? '累計打坐和站樁達到 120 分鐘。' : zh ? '累计打坐和站桩达到 120 分钟。' : isId ? 'Capai 120 menit latihan berkesadaran.' : tx(language, 'Reach 120 mindful practice minutes.'),
       '🧘',
       safeMindMinutes,
       120,
@@ -559,8 +628,8 @@ export const buildMilestoneRewards = (
     ),
     make(
       'weekly_5star_5',
-      hant ? '五星週節奏' : zh ? '五星周节奏' : tx(language, 'Five-star week'),
-      hant ? '近 7 天拿到 5 個滿星日。' : zh ? '近 7 天拿到 5 个满星日。' : tx(language, 'Earn five perfect days in the last week.'),
+      hant ? '五星週節奏' : zh ? '五星周节奏' : isId ? 'Pekan lima bintang' : tx(language, 'Five-star week'),
+      hant ? '近 7 天拿到 5 個滿星日。' : zh ? '近 7 天拿到 5 个满星日。' : isId ? 'Raih lima hari sempurna dalam sepekan terakhir.' : tx(language, 'Earn five perfect days in the last week.'),
       '⭐',
       safePerfectDays,
       5,

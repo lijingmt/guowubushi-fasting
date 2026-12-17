@@ -35348,6 +35348,208 @@ async function main() {
     }
   );
 
+  await runSection(
+    '697. Sprint 605 — Retention Level Titles (Zero Delete/Virility Mistranslations) & Indonesian 16-Locale Parity',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const jaKanaRe = /[\u3040-\u30ff]/;
+      const koHangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+      const ruRe = /[\u0400-\u04ff]/;
+
+      const level4DeleteMistranslations = new Set([
+        'クリア',
+        '지우기',
+        'Effacer',
+        'Leeren',
+        'Limpar',
+        'Cancella',
+        'Очистить',
+        'مسح',
+        'साफ़ करें',
+        'ล้าง',
+        'Xóa',
+      ]);
+      const thresholds = [0, 80, 220, 500, 900, 1500, 2400, 3600, 5200, 7500];
+      const baseSettings = {
+        reminderTime: '21:00',
+        dailyCalorieGoal: 2000,
+        dailyWaterGoal: 2000,
+        enableNotifications: true,
+        weightUnit: 'kg' as const,
+        theme: 'auto' as const,
+        language: 'en' as const,
+      };
+      const zeroStats = computeUserStats({
+        checkInRecords: [],
+        weightRecords: [],
+        practiceRecords: [],
+        fastingStats: { totalSessions: 0, totalMinutes: 0, currentStreak: 0, longestStreak: 0 },
+        today: '2026-12-17',
+      });
+      const zeroWeekly = buildWeeklySummary({
+        language: 'en',
+        settings: baseSettings,
+        checkInRecords: [],
+        mealRecords: [],
+        waterRecords: [],
+        practiceRecords: [],
+        fastingSessions: [],
+        activeFasting: null,
+        retentionState: DEFAULT_RETENTION_STATE,
+        endDate: '2026-12-17',
+      });
+
+      const enTitles = thresholds.map(
+        (totalEnergy) =>
+          buildGrowthProfile(zeroStats, { ...DEFAULT_RETENTION_STATE, totalEnergy }, zeroWeekly, 'en').title
+      );
+
+      for (const loc of locales) {
+        const titles = thresholds.map((totalEnergy, idx) => {
+          const prof = buildGrowthProfile(
+            zeroStats,
+            { ...DEFAULT_RETENTION_STATE, totalEnergy },
+            zeroWeekly,
+            loc
+          );
+          assert.strictEqual(prof.level, idx + 1, `${loc} energy ${totalEnergy} level mismatch`);
+          assert.ok(prof.title.trim().length > 0, `${loc} level ${idx + 1} empty`);
+          if (loc !== 'en') {
+            assert.notStrictEqual(prof.title, enTitles[idx], `${loc} level ${idx + 1} fell back to EN: ${prof.title}`);
+          }
+          if (idx === 3) {
+            assert.strictEqual(
+              level4DeleteMistranslations.has(prof.title),
+              false,
+              `${loc} Level 4 used UI delete-button mistranslation: ${prof.title}`
+            );
+          }
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(prof.title), `ja level ${idx + 1} missing kana: ${prof.title}`);
+          } else if (loc === 'ko') {
+            assert.ok(koHangulRe.test(prof.title) && !cjkRe.test(prof.title), `ko level ${idx + 1} invalid script: ${prof.title}`);
+            if (idx === 5) {
+              assert.strictEqual(prof.title, '선정력');
+              assert.notStrictEqual(prof.title, '정력');
+            }
+          } else if (loc === 'ar') {
+            assert.ok(arRe.test(prof.title), `ar level ${idx + 1} missing Arabic: ${prof.title}`);
+          } else if (loc === 'hi') {
+            assert.ok(hiRe.test(prof.title), `hi level ${idx + 1} missing Devanagari: ${prof.title}`);
+          } else if (loc === 'th') {
+            assert.ok(thRe.test(prof.title), `th level ${idx + 1} missing Thai: ${prof.title}`);
+          } else if (loc === 'ru') {
+            assert.ok(ruRe.test(prof.title), `ru level ${idx + 1} missing Cyrillic: ${prof.title}`);
+          }
+          return prof.title;
+        });
+        assert.strictEqual(titles.length, 10);
+      }
+
+      // zh-Hans-TW vs zh-TW parity on growth titles
+      assert.strictEqual(
+        buildGrowthProfile(zeroStats, { ...DEFAULT_RETENTION_STATE, totalEnergy: 80 }, zeroWeekly, 'zh-Hans-TW').title,
+        '入门'
+      );
+      assert.strictEqual(
+        buildGrowthProfile(zeroStats, { ...DEFAULT_RETENTION_STATE, totalEnergy: 80 }, zeroWeekly, 'zh-TW').title,
+        '入門'
+      );
+      assert.strictEqual(
+        buildGrowthProfile(zeroStats, { ...DEFAULT_RETENTION_STATE, totalEnergy: 900 }, zeroWeekly, 'zh-Hans-TW').title,
+        '精进'
+      );
+      assert.strictEqual(
+        buildGrowthProfile(zeroStats, { ...DEFAULT_RETENTION_STATE, totalEnergy: 900 }, zeroWeekly, 'zh-TW').title,
+        '精進'
+      );
+
+      // Indonesian id & in-ID parity across tasks, badges & milestones
+      const enTasks = buildDailyTasks({
+        date: '2026-12-17',
+        language: 'en',
+        settings: baseSettings,
+        checkInRecords: [],
+        mealRecords: [],
+        waterRecords: [],
+        practiceRecords: [],
+        fastingSessions: [],
+        activeFasting: null,
+        retentionState: DEFAULT_RETENTION_STATE,
+      });
+      const idTasks = buildDailyTasks({
+        date: '2026-12-17',
+        language: 'id',
+        settings: baseSettings,
+        checkInRecords: [],
+        mealRecords: [],
+        waterRecords: [],
+        practiceRecords: [],
+        fastingSessions: [],
+        activeFasting: null,
+        retentionState: DEFAULT_RETENTION_STATE,
+      });
+      const inIdTasks = buildDailyTasks({
+        date: '2026-12-17',
+        language: 'in-ID',
+        settings: baseSettings,
+        checkInRecords: [],
+        mealRecords: [],
+        waterRecords: [],
+        practiceRecords: [],
+        fastingSessions: [],
+        activeFasting: null,
+        retentionState: DEFAULT_RETENTION_STATE,
+      });
+      assert.deepStrictEqual(inIdTasks, idTasks, 'in-ID daily tasks mismatch');
+      idTasks.forEach((task, idx) => {
+        assert.notStrictEqual(task.title, enTasks[idx].title, `id task ${task.id} title fell back to EN`);
+        assert.notStrictEqual(task.description, enTasks[idx].description, `id task ${task.id} desc fell back to EN`);
+        assert.notStrictEqual(task.actionLabel, enTasks[idx].actionLabel, `id task ${task.id} action fell back to EN`);
+        assert.notStrictEqual(task.rewardText, enTasks[idx].rewardText, `id task ${task.id} reward fell back to EN`);
+      });
+
+      const enProfile = buildGrowthProfile(zeroStats, DEFAULT_RETENTION_STATE, zeroWeekly, 'en');
+      const idProfile = buildGrowthProfile(zeroStats, DEFAULT_RETENTION_STATE, zeroWeekly, 'id');
+      const inIdProfile = buildGrowthProfile(zeroStats, DEFAULT_RETENTION_STATE, zeroWeekly, 'in-ID');
+      assert.deepStrictEqual(inIdProfile, idProfile, 'in-ID growth profile mismatch');
+      idProfile.badges.forEach((b, idx) => {
+        assert.notStrictEqual(b.title, enProfile.badges[idx].title, `id badge ${b.id} title fell back to EN`);
+        assert.notStrictEqual(b.description, enProfile.badges[idx].description, `id badge ${b.id} desc fell back to EN`);
+      });
+
+      const enMilestones = buildMilestoneRewards(zeroStats, zeroWeekly, DEFAULT_RETENTION_STATE, 'en');
+      const idMilestones = buildMilestoneRewards(zeroStats, zeroWeekly, DEFAULT_RETENTION_STATE, 'id');
+      const inIdMilestones = buildMilestoneRewards(zeroStats, zeroWeekly, DEFAULT_RETENTION_STATE, 'in-ID');
+      assert.deepStrictEqual(inIdMilestones, idMilestones, 'in-ID milestones mismatch');
+      idMilestones.forEach((m, idx) => {
+        assert.notStrictEqual(m.title, enMilestones[idx].title, `id milestone ${m.id} title fell back to EN`);
+        assert.notStrictEqual(m.description, enMilestones[idx].description, `id milestone ${m.id} desc fell back to EN`);
+      });
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
