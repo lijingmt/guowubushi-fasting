@@ -7909,6 +7909,29 @@ async function main() {
     assert.ok(roleMatches.length >= 10, `Expected >= 10 accessible buttons in FastingTimerCard, got ${roleMatches.length}`);
   });
 
+  await runSection('131. Universal Tabular-Nums Live Clocks & BreathworkNapModal Safe-Area/A11y Parity', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const clockFiles = [
+      'src/screens/MeditationScreen.tsx',
+      'src/screens/BedtimeListeningScreen.tsx',
+      'src/components/FastingTimerCard.tsx',
+      'src/components/HungerRescueModal.tsx',
+      'src/components/AudioGuideLibraryModal.tsx',
+      'src/components/BreathworkNapModal.tsx',
+      'src/components/StillMind7DayModal.tsx',
+      'src/components/VitalityTransmutationModal.tsx',
+    ];
+    for (const rel of clockFiles) {
+      const s = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+      assert.ok(s.includes('tabular-nums'), `${rel} missing fontVariant: ['tabular-nums'] on live clock`);
+    }
+
+    const breathSrc = fs.readFileSync(path.join(rootDir, 'src/components/BreathworkNapModal.tsx'), 'utf8');
+    assert.ok(breathSrc.includes('useSafeAreaInsets') && breathSrc.includes('insets.bottom'), 'BreathworkNapModal missing safe-area bottom insets');
+    assert.ok(breathSrc.includes('accessibilityRole="tablist"') && breathSrc.includes('accessibilityRole="tab"'), 'BreathworkNapModal missing tablist/tab roles');
+    assert.ok(breathSrc.includes('hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}'), 'BreathworkNapModal close button missing hitSlop');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

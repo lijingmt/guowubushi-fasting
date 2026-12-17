@@ -497,6 +497,7 @@ const styles = StyleSheet.create({
     fontSize: fs(30),
     fontWeight: '900',
     color: '#F6F2E9',
+    fontVariant: ['tabular-nums'],
   },
   breathText: {
     fontSize: fs(13),

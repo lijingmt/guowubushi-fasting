@@ -2690,7 +2690,7 @@ export const BedtimeListeningScreen: React.FC = () => {
               <View style={{ width: `${playbackProgressPct}%`, height: '100%', backgroundColor: colors.primary }} />
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
+              <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
                 {`${formatMmSs(positionMs)} / ${formatMmSs(effectiveDurMs)}${
                   loadingPct !== null
                     ? isZh

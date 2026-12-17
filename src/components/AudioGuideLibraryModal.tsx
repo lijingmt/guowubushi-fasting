@@ -400,7 +400,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
 
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: rs(6) }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
-                <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
+                <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
                   {`${formatMs(positionMs)} / ${durationMs > 0 ? formatMs(durationMs) : selectedGuide.durationLabel}${
                     downloadPct !== null
                       ? ` · ${isZh ? `缓存 ${downloadPct}%` : txf(language, 'Caching {0}%', downloadPct)}`

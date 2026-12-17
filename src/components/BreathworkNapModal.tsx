@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Audio } from 'expo-av';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Language } from '../i18n/translations';
 import {
   BEGINNER_POSTURE_GUIDES,
@@ -54,6 +55,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
   language,
 }) => {
   const rl = useResponsiveLayout();
+  const insets = useSafeAreaInsets();
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isEs = language === 'es';
 
@@ -290,6 +292,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
             borderTopLeftRadius: rs(24),
             borderTopRightRadius: rs(24),
             padding: rs(18),
+            paddingBottom: Math.max(rs(18), insets.bottom + vs(10)),
           }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: vs(10) }}>
@@ -301,7 +304,13 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                 : isZh ? '🌙 午休小憩与渐强柔钟' : isEs ? '🌙 Siesta Suave' : tx(language, "🌙 Power Nap & Chime")}
             </Text>
             <TouchableOpacity
-              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              onPress={() => {
+                Haptics.selectionAsync();
+                onClose();
+              }}
               style={{
                 paddingHorizontal: rs(10),
                 paddingVertical: vs(5),
@@ -315,7 +324,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
             </TouchableOpacity>
           </View>
 
-          <View style={{ flexDirection: 'row', gap: rs(6), marginBottom: vs(12) }}>
+          <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(6), marginBottom: vs(12) }}>
             {(
               [
                 { id: 'breathwork' as const, zh: '🌬️ 呼吸动画', en: '🌬️ Breathe' },
@@ -324,10 +333,15 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
               ]
             ).map((opt) => {
               const active = tab === opt.id;
+              const optLabel = isZh ? opt.zh : tx(language, opt.en);
               return (
                 <TouchableOpacity
                   key={opt.id}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={optLabel}
                   onPress={() => {
+                    Haptics.selectionAsync();
                     stopAllAudioAndTimers();
                     setTab(opt.id);
                   }}
@@ -343,7 +357,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                   }}
                 >
                   <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
-                    {isZh ? opt.zh : tx(language, opt.en)}
+                    {optLabel}
                   </Text>
                 </TouchableOpacity>
               );
@@ -444,7 +458,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                 </View>
 
                 {breathRunning && (
-                  <Text style={{ textAlign: 'center', fontSize: fs(13), fontWeight: '700', color: colors.textSecondary }}>
+                  <Text style={{ textAlign: 'center', fontSize: fs(13), fontWeight: '700', color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
                     {isZh
                       ? `剩余 ${formatMmSs(Math.max(0, breathMinutes * 60 - breathElapsedSec))}`
                       : txf(language, "Remaining {0}", formatMmSs(Math.max(0, breathMinutes * 60 - breathElapsedSec)))}
@@ -554,7 +568,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                     gap: vs(6),
                   }}
                 >
-                  <Text style={{ fontSize: fs(36), fontWeight: '800', color: colors.primary }}>
+                  <Text style={{ fontSize: fs(36), fontWeight: '800', color: colors.primary, fontVariant: ['tabular-nums'] }}>
                     {formatMmSs(napRunning ? napRemainingSec : napMinutes * 60)}
                   </Text>
                   <Text style={{ fontSize: fs(12), color: colors.textSecondary, textAlign: 'center' }}>

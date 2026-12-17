@@ -4702,6 +4702,7 @@ const styles = StyleSheet.create({
   timerValue: {
     fontSize: fs(48),
     fontWeight: 'bold',
+    fontVariant: ['tabular-nums'],
   },
   timerLabel: {
     fontSize: fs(14),
