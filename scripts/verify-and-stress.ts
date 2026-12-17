@@ -9679,6 +9679,117 @@ async function main() {
     );
   });
 
+  await runSection('177. Sprint 85: Harden Listening Resume, Scripture Stats, Timed Reader & Poster Localization', () => {
+    // 1. listeningState NaN/Infinity guards and non-ZH poster localization
+    const resumeMap = upsertResumeMap(
+      {
+        corrupt: {
+          id: 'corrupt',
+          positionMs: 12000,
+          durationMs: 60000,
+          updatedAt: Number.NaN,
+        },
+      },
+      {
+        id: 'track_a',
+        positionMs: 25000,
+        durationMs: Number.NaN,
+        updatedAt: Number.POSITIVE_INFINITY,
+      }
+    );
+    assert.strictEqual(resumeMap.track_a.durationMs, 0);
+    assert.ok(Number.isFinite(resumeMap.track_a.updatedAt) && resumeMap.track_a.updatedAt > 0);
+    const latest = getLatestResumableEntry(resumeMap);
+    assert.ok(latest && latest.id === 'track_a');
+
+    assert.strictEqual(
+      getResumePercent({ id: 'x', positionMs: Number.NaN, durationMs: 10000, updatedAt: 1 }),
+      0
+    );
+    assert.strictEqual(
+      getResumePercent({ id: 'x', positionMs: 5000, durationMs: Number.POSITIVE_INFINITY, updatedAt: 1 }),
+      0
+    );
+
+    const enPoster = buildListeningPosterCopy({
+      titleZh: 'Heart Sutra',
+      authorZh: 'Xuanzang',
+      verseText: 'Form is emptiness',
+      plays: 128,
+      positionMs: 95000,
+      isZh: false,
+    });
+    assert.ok(!/[\u4e00-\u9fff]/.test(enPoster.metaLine), 'Non-ZH poster metaLine must not contain CJK');
+    assert.ok(!/[\u4e00-\u9fff]/.test(enPoster.footerLine), 'Non-ZH poster footerLine must not contain CJK');
+    assert.ok(enPoster.metaLine.includes('1:35') && enPoster.metaLine.includes('128 plays'));
+
+    const nanPoster = buildListeningPosterCopy({
+      titleZh: 'Heart Sutra',
+      authorZh: 'Xuanzang',
+      verseText: 'Form is emptiness',
+      plays: Number.NaN,
+      positionMs: Number.NaN,
+      isZh: false,
+    });
+    assert.strictEqual(nanPoster.metaLine, 'Xuanzang');
+
+    // 2. scriptureListeningStats NaN/Infinity guards
+    assert.strictEqual(
+      finalizePassTracker({
+        trackId: 'heart_sutra',
+        durationMs: Number.NaN,
+        listenedMs: 10000,
+        lastPositionMs: 10000,
+        creditedInCurrentPass: false,
+      }),
+      null
+    );
+    assert.strictEqual(
+      finalizePassTracker({
+        trackId: 'heart_sutra',
+        durationMs: 60000,
+        listenedMs: Number.POSITIVE_INFINITY,
+        lastPositionMs: 10000,
+        creditedInCurrentPass: false,
+      }),
+      null
+    );
+
+    const corruptedStats: any = {
+      heart_sutra: {
+        trackId: 'heart_sutra',
+        completedCount: Number.NaN,
+        totalListenedSeconds: Number.POSITIVE_INFINITY,
+        bestCoveragePct: Number.NaN,
+        lastCoveragePct: Number.NaN,
+      },
+    };
+    const applied = applyScripturePassResult(
+      corruptedStats,
+      {
+        trackId: 'heart_sutra',
+        completed: true,
+        coveragePct: 92,
+        listenedSeconds: 180,
+      },
+      1700000000000
+    );
+    assert.strictEqual(applied.heart_sutra?.completedCount, 1);
+    assert.strictEqual(applied.heart_sutra?.totalListenedSeconds, 180);
+    assert.strictEqual(applied.heart_sutra?.bestCoveragePct, 92);
+
+    const summary = buildScriptureListeningSummary(corruptedStats, 'en');
+    assert.strictEqual(summary.totalCompletions, 0);
+    assert.strictEqual(summary.totalListenedMinutes, 0);
+
+    // 3. syncedClassicReader finite guard
+    const timedLines = splitClassicIntoTimedLines('First line\nSecond line\nThird line');
+    assert.ok(timedLines.length >= 2);
+    assert.strictEqual(getActiveTimedLineIndex(timedLines, Number.NaN, 10000), 0);
+    assert.strictEqual(getActiveTimedLineIndex(timedLines, 5000, Number.NaN), 0);
+    assert.strictEqual(getActiveTimedLineIndex(timedLines, 5000, Number.POSITIVE_INFINITY), 0);
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -127,7 +127,14 @@ export function getActiveTimedLineIndex(
   durationMs: number
 ): number {
   if (!lines.length) return 0;
-  if (durationMs <= 0 || positionMs <= 0) return 0;
+  if (
+    !Number.isFinite(durationMs) ||
+    !Number.isFinite(positionMs) ||
+    durationMs <= 0 ||
+    positionMs <= 0
+  ) {
+    return 0;
+  }
   const ratio = Math.max(0, Math.min(0.99999, positionMs / durationMs));
   for (let i = 0; i < lines.length; i++) {
     if (ratio >= lines[i].startRatio && ratio < lines[i].endRatio) {

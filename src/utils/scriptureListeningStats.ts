@@ -149,6 +149,14 @@ export function advancePassTracker(
   };
 }
 
+function safeNonNeg(n: unknown): number {
+  return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function safePct(n: unknown): number {
+  return Math.min(100, Math.round(safeNonNeg(n)));
+}
+
 /**
  * Flushes an interrupted/stopped listening pass. Only grants a completion credit
  * if the accumulated continuous listening coverage reached >= 80% of track duration.
@@ -156,7 +164,13 @@ export function advancePassTracker(
 export function finalizePassTracker(
   tracker: ScripturePassTracker | null
 ): ScripturePassEvent | null {
-  if (!tracker || tracker.durationMs <= 0 || tracker.listenedMs <= 0) {
+  if (
+    !tracker ||
+    !Number.isFinite(tracker.durationMs) ||
+    !Number.isFinite(tracker.listenedMs) ||
+    tracker.durationMs <= 0 ||
+    tracker.listenedMs <= 0
+  ) {
     return null;
   }
   const ratio = tracker.listenedMs / tracker.durationMs;
@@ -187,14 +201,17 @@ export function applyScripturePassResult(
   };
 
   const completedIncrement = event.completed ? 1 : 0;
+  const safeNow = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const safeEventSeconds = Math.round(safeNonNeg(event.listenedSeconds));
+  const safeEventPct = safePct(event.coveragePct);
   const nextStat: ScriptureTrackStat = {
     trackId: event.trackId,
-    completedCount: existing.completedCount + completedIncrement,
-    totalListenedSeconds: existing.totalListenedSeconds + Math.max(0, event.listenedSeconds),
-    bestCoveragePct: Math.max(existing.bestCoveragePct, event.coveragePct),
-    lastCoveragePct: event.coveragePct,
-    lastListenedAt: nowMs,
-    lastCompletedAt: event.completed ? nowMs : existing.lastCompletedAt,
+    completedCount: safeNonNeg(existing.completedCount) + completedIncrement,
+    totalListenedSeconds: safeNonNeg(existing.totalListenedSeconds) + safeEventSeconds,
+    bestCoveragePct: Math.max(safePct(existing.bestCoveragePct), safeEventPct),
+    lastCoveragePct: safeEventPct,
+    lastListenedAt: safeNow,
+    lastCompletedAt: event.completed ? safeNow : existing.lastCompletedAt,
   };
 
   return {
@@ -214,10 +231,10 @@ export function buildScriptureListeningSummary(
   const rawEntries = ALL_SCRIPTURE_TRACK_IDS.map((trackId) => {
     const meta = getScriptureMeta(trackId);
     const stat = safeMap[trackId];
-    const completedCount = stat?.completedCount || 0;
-    const totalListenedSeconds = stat?.totalListenedSeconds || 0;
-    const bestCoveragePct = stat?.bestCoveragePct || 0;
-    const lastCoveragePct = stat?.lastCoveragePct || 0;
+    const completedCount = safeNonNeg(stat?.completedCount);
+    const totalListenedSeconds = safeNonNeg(stat?.totalListenedSeconds);
+    const bestCoveragePct = safePct(stat?.bestCoveragePct);
+    const lastCoveragePct = safePct(stat?.lastCoveragePct);
     const tradition: ScriptureTradition = meta.tradition || 'buddhist';
 
     return {

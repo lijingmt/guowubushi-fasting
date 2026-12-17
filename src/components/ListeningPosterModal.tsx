@@ -54,6 +54,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
     verseText,
     plays,
     positionMs,
+    isZh,
   });
 
   const todayStr = (() => {
@@ -120,7 +121,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
             <Text numberOfLines={2} style={styles.classicTitle}>
               {isZh ? copy.headline : titleZh}
             </Text>
-            <Text style={styles.metaText}>{isZh ? copy.metaLine : authorZh}</Text>
+            <Text style={styles.metaText}>{copy.metaLine}</Text>
 
             <View style={styles.quoteBox}>
               <View style={[styles.quoteAccent, { backgroundColor: '#9E382E' }]} />

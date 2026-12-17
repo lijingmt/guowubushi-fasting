@@ -65,15 +65,26 @@ export function upsertResumeMap(
     delete next[entry.id];
     return next;
   }
+  const safeDurationMs = Number.isFinite(entry.durationMs)
+    ? Math.max(0, Math.floor(entry.durationMs))
+    : 0;
+  const safeUpdatedAt =
+    Number.isFinite(entry.updatedAt) && entry.updatedAt > 0
+      ? entry.updatedAt
+      : Date.now();
   next[entry.id] = {
     id: entry.id,
     positionMs: Math.floor(entry.positionMs),
-    durationMs: Math.max(0, Math.floor(entry.durationMs || 0)),
-    updatedAt: entry.updatedAt || Date.now(),
+    durationMs: safeDurationMs,
+    updatedAt: safeUpdatedAt,
   };
   const entries = Object.values(next);
   if (entries.length > maxEntries) {
-    entries.sort((a, b) => b.updatedAt - a.updatedAt);
+    entries.sort(
+      (a, b) =>
+        (Number.isFinite(b.updatedAt) ? b.updatedAt : 0) -
+        (Number.isFinite(a.updatedAt) ? a.updatedAt : 0)
+    );
     const trimmed: Record<string, ClassicResumeEntry> = {};
     for (const item of entries.slice(0, maxEntries)) {
       trimmed[item.id] = item;
@@ -88,8 +99,11 @@ export function getLatestResumableEntry(
 ): ClassicResumeEntry | null {
   let latest: ClassicResumeEntry | null = null;
   for (const item of Object.values(map)) {
+    if (!item) continue;
     if (!shouldPersistResumePosition(item.positionMs, item.durationMs)) continue;
-    if (!latest || item.updatedAt > latest.updatedAt) {
+    const itemTs = Number.isFinite(item.updatedAt) ? item.updatedAt : 0;
+    const latestTs = latest && Number.isFinite(latest.updatedAt) ? latest.updatedAt : -1;
+    if (!latest || itemTs > latestTs) {
       latest = item;
     }
   }
@@ -97,7 +111,15 @@ export function getLatestResumableEntry(
 }
 
 export function getResumePercent(entry: ClassicResumeEntry): number {
-  if (!entry || entry.durationMs <= 0 || entry.positionMs <= 0) return 0;
+  if (
+    !entry ||
+    !Number.isFinite(entry.durationMs) ||
+    !Number.isFinite(entry.positionMs) ||
+    entry.durationMs <= 0 ||
+    entry.positionMs <= 0
+  ) {
+    return 0;
+  }
   return Math.min(99, Math.max(1, Math.round((entry.positionMs / entry.durationMs) * 100)));
 }
 
@@ -121,24 +143,30 @@ export function buildListeningPosterCopy(params: {
   verseText: string;
   plays: number;
   positionMs: number;
+  isZh?: boolean;
 }): {
   headline: string;
   verse: string;
   metaLine: string;
   footerLine: string;
 } {
+  const isZh = params.isZh !== false;
   const cleanVerse = (params.verseText || '').trim() || params.titleZh;
-  const sec = Math.max(0, Math.floor((params.positionMs || 0) / 1000));
+  const safePosMs = Number.isFinite(params.positionMs) ? Math.max(0, params.positionMs) : 0;
+  const safePlays = Number.isFinite(params.plays) ? Math.max(0, Math.floor(params.plays)) : 0;
+  const sec = Math.max(0, Math.floor(safePosMs / 1000));
   const mm = Math.floor(sec / 60);
   const ss = String(sec % 60).padStart(2, '0');
-  const posPart = sec >= 5 ? ` · 已诵至 ${mm}:${ss}` : '';
+  const posPart = sec >= 5 ? (isZh ? ` · 已诵至 ${mm}:${ss}` : ` · ${mm}:${ss}`) : '';
   const playsPart =
-    params.plays > 0 ? ` · 全站共听 ${params.plays} 次` : '';
+    safePlays > 0 ? (isZh ? ` · 全站共听 ${safePlays} 次` : ` · ${safePlays} plays`) : '';
 
   return {
     headline: params.titleZh,
     verse: cleanVerse.length > 120 ? `${cleanVerse.slice(0, 118)}…` : cleanVerse,
     metaLine: `${params.authorZh}${posPart}${playsPart}`,
-    footerLine: '过午不食 · 2,000 集佛道儒医经典永久免费离线听 · guowubushi.net',
+    footerLine: isZh
+      ? '过午不食 · 2,000 集佛道儒医经典永久免费离线听 · guowubushi.net'
+      : 'NoonFast · Calm circadian fasting & mindful eastern classics · guowubushi.net',
   };
 }
