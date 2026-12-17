@@ -29,6 +29,7 @@ import {
   PRO_YEARLY_ID,
   TEA_TIP_FALLBACKS,
   getTeaSupporterBadge,
+  toZhHantProCatalogText,
   type PaidTier,
 } from '../utils/proCatalog';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
@@ -61,6 +62,7 @@ export const ProStoreModal: React.FC = () => {
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isChineseLanguage(language) || isHant;
   const isEs = langLower === 'es' || langLower.startsWith('es-');
+  const zhPro = (s: string) => (isHant ? toZhHantProCatalogText(s) : s);
   const [activeTierTab, setActiveTierTab] = useState<PaidTier>('pro');
   const [selectedPlanId, setSelectedPlanId] = useState<string>(PRO_YEARLY_ID);
   const actionBusyRef = useRef(false);
@@ -489,8 +491,8 @@ export const ProStoreModal: React.FC = () => {
                           {currentPlanIds.map((planId) => {
                             const fb = currentFallbacks[planId];
                             const selected = selectedPlanId === planId;
-                            const badge = isZh ? fb.badgeZh : isEs ? fb.badgeEs : (fb.badgeEn ? tx(language, fb.badgeEn) : undefined);
-                            const planTitle = isZh ? fb.titleZh : isEs ? fb.titleEs : tx(language, fb.titleEn);
+                            const badge = isZh ? (fb.badgeZh ? zhPro(fb.badgeZh) : undefined) : isEs ? fb.badgeEs : (fb.badgeEn ? tx(language, fb.badgeEn) : undefined);
+                            const planTitle = isZh ? zhPro(fb.titleZh) : isEs ? fb.titleEs : tx(language, fb.titleEn);
                             const planPrice = getPriceText(planId);
                             return (
                               <TouchableOpacity
@@ -529,7 +531,7 @@ export const ProStoreModal: React.FC = () => {
                                   {planPrice}
                                 </Text>
                                 <Text style={[styles.planSub, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                                  {isZh ? fb.periodLabelZh : isEs ? fb.periodLabelEs : (fb.periodLabelEn ? tx(language, fb.periodLabelEn) : '')}
+                                  {isZh ? (fb.periodLabelZh ? zhPro(fb.periodLabelZh) : '') : isEs ? fb.periodLabelEs : (fb.periodLabelEn ? tx(language, fb.periodLabelEn) : '')}
                                 </Text>
                                 {getMonthlyEquivalentText(planId) ? (
                                   <Text style={[styles.planMonthlyHint, { color: colors.primary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
@@ -629,7 +631,7 @@ export const ProStoreModal: React.FC = () => {
                         ? `Probar 7 días gratis (luego ${getPriceText(selectedPlanId)}/año)`
                         : txf(language, "Start 7-Day Free Trial (then {0}/yr)", getPriceText(selectedPlanId))
                       : isHant
-                      ? `訂閱${selectedFallback.titleZh} (${getPriceText(selectedPlanId)})`
+                      ? `訂閱${zhPro(selectedFallback.titleZh)} (${getPriceText(selectedPlanId)})`
                       : isZh
                       ? `订阅${selectedFallback.titleZh} (${getPriceText(selectedPlanId)})`
                       : txf(language, "Subscribe {0} ({1})", isEs ? selectedFallback.titleEs : tx(language, selectedFallback.titleEn), getPriceText(selectedPlanId));
@@ -699,13 +701,13 @@ export const ProStoreModal: React.FC = () => {
                   ? 'Propinas 100% voluntarias sin bloquear funciones.'
                   : tx(language, "100% voluntary indie support — unlocks no hidden gates.")}
                 {supporterBadge
-                  ? ` (${isZh ? supporterBadge.titleZh : isEs ? supporterBadge.titleEs : tx(language, supporterBadge.titleEn)} ×${safeTeaCount})`
+                  ? ` (${isZh ? zhPro(supporterBadge.titleZh) : isEs ? supporterBadge.titleEs : tx(language, supporterBadge.titleEn)} ×${safeTeaCount})`
                   : ''}
               </Text>
 
               <View style={styles.teaRow}>
                 {TEA_TIP_FALLBACKS.map((tip) => {
-                  const tipTitle = isZh ? tip.titleZh : isEs ? tip.titleEs : tx(language, tip.titleEn);
+                  const tipTitle = isZh ? zhPro(tip.titleZh) : isEs ? tip.titleEs : tx(language, tip.titleEn);
                   const tipPrice = getPriceText(tip.id);
                   return (
                     <TouchableOpacity
@@ -820,7 +822,7 @@ export const ProStoreModal: React.FC = () => {
               </Text>
               <Text style={[styles.thankBody, { color: colors.textSecondary }]}>
                 {isHant
-                  ? `已收到您的誠摯茶禮，感謝支持《過午不食》堅持零廣告獨立更新！「${supporterBadge?.titleZh || '🍵 清茶知音'}」榮譽小印已在您的個人檔案點亮。`
+                  ? `已收到您的誠摯茶禮，感謝支持《過午不食》堅持零廣告獨立更新！「${supporterBadge ? toZhHantProCatalogText(supporterBadge.titleZh) : '🍵 清茶知音'}」榮譽小印已在您的個人檔案點亮。`
                   : isZh
                   ? `已收到您的诚挚茶礼，感谢支持《过午不食》坚持零广告独立更新！「${supporterBadge?.titleZh || '🍵 清茶知音'}」荣誉小印已在您的个人档案点亮。`
                   : isEs

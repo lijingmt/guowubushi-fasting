@@ -303,3 +303,51 @@ export function mergeVerifiedPurchaseWithSync<
   }
   return synced;
 }
+
+const PRO_CATALOG_HANT_CHAR_MAP: Record<string, string> = {
+  与: '與',
+  东: '東',
+  个: '個',
+  会: '會',
+  净: '淨',
+  双: '雙',
+  发: '發',
+  员: '員',
+  壶: '壺',
+  学: '學',
+  广: '廣',
+  开: '開',
+  护: '護',
+  挚: '摯',
+  无: '無',
+  暂: '暫',
+  气: '氣',
+  独: '獨',
+  礼: '禮',
+  签: '籤',
+  节: '節',
+  荐: '薦',
+  试: '試',
+  诚: '誠',
+  请: '請',
+  谢: '謝',
+  费: '費',
+  赏: '賞',
+  赞: '讚',
+  轨: '軌',
+  过: '過',
+  锁: '鎖',
+  长: '長',
+  随: '隨',
+  项: '項',
+};
+
+const PRO_CATALOG_HANT_REGEX = new RegExp(`[${Object.keys(PRO_CATALOG_HANT_CHAR_MAP).join('')}]`, 'g');
+
+/**
+ * Converts Pro/Lite catalog & tea supporter Chinese copy to Traditional Chinese cleanly.
+ */
+export function toZhHantProCatalogText(text: string): string {
+  if (!text) return '';
+  return text.replace(PRO_CATALOG_HANT_REGEX, (ch) => PRO_CATALOG_HANT_CHAR_MAP[ch] ?? ch);
+}

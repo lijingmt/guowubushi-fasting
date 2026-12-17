@@ -24249,6 +24249,56 @@ async function main() {
     }
   );
 
+  // 481. ProCatalog, ProStoreModal & SettingsScreen zh-Hant parity
+  await runSection(
+    '481. ProCatalog, ProStoreModal & SettingsScreen zh-Hant parity (日籤/雙軌混音/同修護持)',
+    async () => {
+      const {
+        ALL_SUBSCRIPTION_FALLBACKS,
+        TEA_TIP_FALLBACKS,
+        getTeaSupporterBadge,
+        toZhHantProCatalogText,
+      } = require('../src/utils/proCatalog');
+      const modalSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/components/ProStoreModal.tsx'),
+        'utf8'
+      );
+      const settingsSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/SettingsScreen.tsx'),
+        'utf8'
+      );
+
+      const allHant = [
+        ...Object.values(ALL_SUBSCRIPTION_FALLBACKS).flatMap((p: any) => [
+          p.titleZh,
+          p.descZh,
+          p.periodLabelZh || '',
+          p.badgeZh || '',
+        ]),
+        ...TEA_TIP_FALLBACKS.flatMap((t: any) => [t.titleZh, t.descZh]),
+        ...[1, 3].map((n) => getTeaSupporterBadge(n)?.titleZh || ''),
+      ]
+        .map((s) => toZhHantProCatalogText(s))
+        .join(' ');
+
+      assert.ok(allHant.includes('雙軌混音') && allHant.includes('節氣日籤'));
+      assert.ok(allHant.includes('同修護持') && allHant.includes('隨用隨停'));
+      assert.ok(allHant.includes('免費試用') && allHant.includes('雅致清修'));
+      assert.ok(
+        !/[与东个会净双发员壶学广开护挚无暂气独礼签节荐试诚请谢费赏赞轨过锁长随项]/.test(
+          allHant
+        ),
+        'Simplified leak found in ProCatalog zh-Hant output'
+      );
+      assert.ok(modalSrc.includes('const zhPro = (s: string) => (isHant ? toZhHantProCatalogText(s) : s);'));
+      assert.ok(modalSrc.includes('zhPro(fb.titleZh)'));
+      assert.ok(modalSrc.includes('zhPro(supporterBadge.titleZh)'));
+      assert.ok(modalSrc.includes('zhPro(tip.titleZh)'));
+      assert.ok(modalSrc.includes('toZhHantProCatalogText(supporterBadge.titleZh)'));
+      assert.ok(settingsSrc.includes('toZhHantProCatalogText(teaBadge.titleZh)'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -49,7 +49,7 @@ import { getHealthConnectStatus, openAndroidHealthConnect } from '../services/na
 import { vs, useResponsiveLayout } from '../theme/responsive';
 import { safeHexAlpha, THEME_SKINS } from '../theme/colors';
 import { FASTING_GOALS, FASTING_TIERS, PAUSE_REASONS, toZhHantFastingRhythmText } from '../utils/fastingRhythm';
-import { getTeaSupporterBadge, isProSkin } from '../utils/proCatalog';
+import { getTeaSupporterBadge, isProSkin, toZhHantProCatalogText } from '../utils/proCatalog';
 import { parseAndValidateBackupPayload } from '../utils/backup';
 import { computePilgrimageProgress } from '../utils/pilgrimage';
 import { getSacredSiteById } from '../data/sacredSites';
@@ -643,7 +643,7 @@ export const SettingsScreen: React.FC = () => {
                   }}
                 >
                   <Text style={{ fontSize: 10.5, fontWeight: '800', color: teaBadgeColor }}>
-                    {isZh ? teaBadge.titleZh : isEs ? teaBadge.titleEs : tx(language, teaBadge.titleEn)}
+                    {isZh ? (isHant ? toZhHantProCatalogText(teaBadge.titleZh) : teaBadge.titleZh) : isEs ? teaBadge.titleEs : tx(language, teaBadge.titleEn)}
                   </Text>
                 </View>
                 );
