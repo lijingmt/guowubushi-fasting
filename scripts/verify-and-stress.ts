@@ -9200,7 +9200,12 @@ async function main() {
       });
       assert.strictEqual(plan.schedule.length, 2, `Expected 2 notifications for ${lang}`);
       for (const item of plan.schedule) {
-        assert.strictEqual(cjkRe.test(`${item.title} ${item.body}`), false, `SmartNotification leaked CJK for ${lang}`);
+        const text = `${item.title} ${item.body}`;
+        if (lang === 'ja') {
+          assert.ok(/[ぁ-んァ-ン]/.test(text), `SmartNotification missing Japanese kana for ja: ${text}`);
+        } else {
+          assert.strictEqual(cjkRe.test(text), false, `SmartNotification leaked CJK for ${lang}`);
+        }
       }
     }
 
@@ -32086,6 +32091,134 @@ async function main() {
         statsSrc.includes('Number.isFinite(w.waistCm) && w.waistCm > 0'),
         'StatsScreen.tsx missing finite waistSeries waistCm guard'
       );
+    }
+  );
+
+  // ── 665. Full 15-Language Parity for Smart Notifications (Craving Guard & Streak Rescue) & Android Notification Channel ──
+  await runSection(
+    '665. Full 15-Language Parity for Smart Notifications (Craving Guard & Streak Rescue) & Android Notification Channel',
+    async () => {
+      const { planSmartNotifications } = require('../src/utils/smartNotificationPlanner');
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ];
+      const peakCravings = [
+        { id: 'c1', timestamp: Date.now(), hour: 21, durationSec: 180, survived: true },
+        { id: 'c2', timestamp: Date.now() - 3600000, hour: 21, durationSec: 180, survived: true },
+      ];
+      const enPeak = planSmartNotifications({
+        enabled: true,
+        cravingGuardEnabled: true,
+        streakRescueEnabled: true,
+        language: 'en',
+        cravingEvents: peakCravings,
+        todayCheckedIn: false,
+        currentStreak: 5,
+        pausePassesRemaining: 2,
+      });
+      const enDefault = planSmartNotifications({
+        enabled: true,
+        cravingGuardEnabled: true,
+        streakRescueEnabled: true,
+        language: 'en',
+        cravingEvents: [],
+        todayCheckedIn: false,
+        currentStreak: 1,
+        pausePassesRemaining: 0,
+      });
+      assert.equal(enPeak.schedule.length, 2);
+      assert.equal(enDefault.schedule.length, 2);
+
+      for (const loc of locales) {
+        const peak = planSmartNotifications({
+          enabled: true,
+          cravingGuardEnabled: true,
+          streakRescueEnabled: true,
+          language: loc,
+          cravingEvents: peakCravings,
+          todayCheckedIn: false,
+          currentStreak: 5,
+          pausePassesRemaining: 2,
+        });
+        const def = planSmartNotifications({
+          enabled: true,
+          cravingGuardEnabled: true,
+          streakRescueEnabled: true,
+          language: loc,
+          cravingEvents: [],
+          todayCheckedIn: false,
+          currentStreak: 1,
+          pausePassesRemaining: 0,
+        });
+        assert.equal(peak.schedule.length, 2, `${loc} peak schedule length != 2`);
+        assert.equal(def.schedule.length, 2, `${loc} default schedule length != 2`);
+        for (const idx of [0, 1]) {
+          assert.ok(peak.schedule[idx].title.trim().length > 0 && peak.schedule[idx].body.trim().length > 0);
+          assert.ok(def.schedule[idx].title.trim().length > 0 && def.schedule[idx].body.trim().length > 0);
+          if (loc !== 'en') {
+            assert.notEqual(peak.schedule[idx].title, enPeak.schedule[idx].title, `${loc} leaked EN peak title`);
+            assert.notEqual(peak.schedule[idx].body, enPeak.schedule[idx].body, `${loc} leaked EN peak body`);
+            assert.notEqual(def.schedule[idx].title, enDefault.schedule[idx].title, `${loc} leaked EN default title`);
+            assert.notEqual(def.schedule[idx].body, enDefault.schedule[idx].body, `${loc} leaked EN default body`);
+          }
+        }
+      }
+
+      const idAlias = planSmartNotifications({
+        enabled: true,
+        cravingGuardEnabled: true,
+        streakRescueEnabled: true,
+        language: 'in-ID',
+        cravingEvents: peakCravings,
+        todayCheckedIn: false,
+        currentStreak: 5,
+        pausePassesRemaining: 2,
+      });
+      const idDirect = planSmartNotifications({
+        enabled: true,
+        cravingGuardEnabled: true,
+        streakRescueEnabled: true,
+        language: 'id',
+        cravingEvents: peakCravings,
+        todayCheckedIn: false,
+        currentStreak: 5,
+        pausePassesRemaining: 2,
+      });
+      assert.deepEqual(idAlias.schedule, idDirect.schedule, 'in-ID legacy Indonesian tag must map cleanly to id');
+
+      const notifSrc = fs.readFileSync(path.join(process.cwd(), 'src/services/smartNotifications.ts'), 'utf8');
+      for (const token of [
+        'NoonFast リマインダー',
+        'NoonFast 알림',
+        'Rappels NoonFast',
+        'NoonFast Erinnerungen',
+        'Lembretes NoonFast',
+        'Promemoria NoonFast',
+        'Напоминания NoonFast',
+        'تذكيرات NoonFast',
+        'NoonFast रिमाइंडर',
+        'การแจ้งเตือน NoonFast',
+        'Nhắc nhở NoonFast',
+        'Pengingat NoonFast',
+        'Recordatorios de NoonFast',
+      ]) {
+        assert.ok(notifSrc.includes(token), `smartNotifications.ts missing Android channel label: ${token}`);
+      }
     }
   );
 

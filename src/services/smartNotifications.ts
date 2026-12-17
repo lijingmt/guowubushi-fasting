@@ -9,15 +9,39 @@ import {
 export const ANDROID_REMINDER_CHANNEL_ID = 'guowu_reminders';
 let configuredAndroidChannelName: string | null = null;
 
+const ANDROID_CHANNEL_NAMES: Record<string, string> = {
+  'zh-hant': '過午不食提醒',
+  zh: '过午不食提醒',
+  en: 'NoonFast Reminders',
+  es: 'Recordatorios de NoonFast',
+  ja: 'NoonFast リマインダー',
+  ko: 'NoonFast 알림',
+  fr: 'Rappels NoonFast',
+  de: 'NoonFast Erinnerungen',
+  pt: 'Lembretes NoonFast',
+  it: 'Promemoria NoonFast',
+  ru: 'Напоминания NoonFast',
+  ar: 'تذكيرات NoonFast',
+  hi: 'NoonFast रिमाइंडर',
+  th: 'การแจ้งเตือน NoonFast',
+  vi: 'Nhắc nhở NoonFast',
+  id: 'Pengingat NoonFast',
+};
+
+function resolveAndroidChannelName(language?: string): string {
+  if (isTraditionalChineseLanguage(language)) return ANDROID_CHANNEL_NAMES['zh-hant'];
+  if (isChineseLanguage(language)) return ANDROID_CHANNEL_NAMES.zh;
+  const norm = typeof language === 'string' ? language.trim().toLowerCase().replace(/_/g, '-') : '';
+  const base = norm.split('-')[0];
+  if (base === 'in') return ANDROID_CHANNEL_NAMES.id;
+  return ANDROID_CHANNEL_NAMES[base] ?? ANDROID_CHANNEL_NAMES.en;
+}
+
 export async function ensureAndroidNotificationChannel(
   language?: string
 ): Promise<string | undefined> {
   if (Platform.OS !== 'android') return undefined;
-  const name = isTraditionalChineseLanguage(language)
-    ? '過午不食提醒'
-    : isChineseLanguage(language)
-    ? '过午不食提醒'
-    : 'NoonFast Reminders';
+  const name = resolveAndroidChannelName(language);
   if (configuredAndroidChannelName !== name) {
     try {
       await Notifications.setNotificationChannelAsync(ANDROID_REMINDER_CHANNEL_ID, {
