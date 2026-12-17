@@ -27208,6 +27208,42 @@ async function main() {
     }
   );
 
+  // 573. 100% Switch iOS Dark-Mode Background Parity & App-Locale iCloud Sync Timestamp
+  await runSection(
+    '573. 100% Switch iOS Dark-Mode Background Parity & App-Locale iCloud Sync Timestamp',
+    async () => {
+      const checkInSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/CheckInCard.tsx'), 'utf8');
+      const checkInSwitchBgMatches = checkInSrc.match(/ios_backgroundColor=\{colors\.divider\}/g) ?? [];
+      assert.ok(
+        checkInSwitchBgMatches.length >= 5,
+        `CheckInCard expected >= 5 ios_backgroundColor switches, got ${checkInSwitchBgMatches.length}`
+      );
+
+      const readerSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/ScriptureReaderModal.tsx'), 'utf8');
+      assert.ok(
+        readerSrc.includes('ios_backgroundColor={colors.divider}'),
+        'ScriptureReaderModal Switch missing ios_backgroundColor'
+      );
+
+      const settingsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/SettingsScreen.tsx'), 'utf8');
+      assert.ok(
+        settingsSrc.includes('const lastSyncFormatter = useMemo(') &&
+          settingsSrc.includes('new Intl.DateTimeFormat(loc,') &&
+          settingsSrc.includes('[cloudSyncStatus.lastSyncedAt, isHant, isZh, language, lastSyncFormatter]'),
+        'SettingsScreen formattedLastSync missing app-locale Intl.DateTimeFormat'
+      );
+      const settingsSwitchBgMatches = settingsSrc.match(/ios_backgroundColor=\{colors\.border\}/g) ?? [];
+      assert.ok(
+        settingsSwitchBgMatches.length >= 9,
+        `SettingsScreen expected >= 9 ios_backgroundColor switches, got ${settingsSwitchBgMatches.length}`
+      );
+      assert.ok(
+        !settingsSrc.includes("trackColor={{ false: colors.divider, true: safeHexAlpha(primaryHex, '80') }}"),
+        'SettingsScreen iCloud Switch should reuse switchTrackColor'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

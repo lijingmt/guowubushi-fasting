@@ -376,11 +376,23 @@ export const SettingsScreen: React.FC = React.memo(() => {
     [importJsonText]
   );
 
+  const lastSyncFormatter = useMemo(() => {
+    const loc = isHant ? 'zh-TW' : isZh ? 'zh-CN' : language;
+    try {
+      return new Intl.DateTimeFormat(loc, { dateStyle: 'short', timeStyle: 'short' });
+    } catch {
+      return null;
+    }
+  }, [isHant, isZh, language]);
+
   const formattedLastSync = useMemo(() => {
     if (!cloudSyncStatus.lastSyncedAt) return null;
     const ts = new Date(cloudSyncStatus.lastSyncedAt);
-    return Number.isFinite(ts.getTime()) ? ts.toLocaleString() : null;
-  }, [cloudSyncStatus.lastSyncedAt]);
+    if (!Number.isFinite(ts.getTime())) return null;
+    if (lastSyncFormatter) return lastSyncFormatter.format(ts);
+    const loc = isHant ? 'zh-TW' : isZh ? 'zh-CN' : language;
+    return ts.toLocaleString(loc);
+  }, [cloudSyncStatus.lastSyncedAt, isHant, isZh, language, lastSyncFormatter]);
 
   const handleToggleNotifications = async (value: boolean) => {
     if (togglingNotifRef.current) return;
@@ -1418,7 +1430,8 @@ export const SettingsScreen: React.FC = React.memo(() => {
                     void syncToICloud().catch(() => {});
                   }
                 }}
-                trackColor={{ false: colors.divider, true: safeHexAlpha(primaryHex, '80') }}
+                trackColor={switchTrackColor}
+                ios_backgroundColor={colors.border}
                 thumbColor={settings.autoCloudSync !== false && settings.iCloudAutoSync !== false ? colors.primary : colors.textLight}
               />
             </View>

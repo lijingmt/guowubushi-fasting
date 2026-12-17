@@ -263,6 +263,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = React.m
           setShowPinyin(v);
         }}
         trackColor={{ false: colors.divider, true: colors.primary }}
+        ios_backgroundColor={colors.divider}
         thumbColor="#FFF"
       />
       <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(4), marginLeft: rs(6), flexShrink: 0 }}>

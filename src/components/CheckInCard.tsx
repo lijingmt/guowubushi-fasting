@@ -744,6 +744,7 @@ export const CheckInCard: React.FC = React.memo(() => {
                       value={isAbstinence}
                       onValueChange={setIsAbstinence}
                       trackColor={{ false: colors.divider, true: colors.primary }}
+                      ios_backgroundColor={colors.divider}
                       thumbColor="#fff"
                     />
                   </View>
@@ -826,6 +827,7 @@ export const CheckInCard: React.FC = React.memo(() => {
                     value={isMeditation}
                     onValueChange={setIsMeditation}
                     trackColor={{ false: colors.divider, true: colors.info }}
+                    ios_backgroundColor={colors.divider}
                     thumbColor="#fff"
                   />
                 </View>
@@ -967,6 +969,7 @@ export const CheckInCard: React.FC = React.memo(() => {
                     value={isStandingMeditation}
                     onValueChange={setIsStandingMeditation}
                     trackColor={{ false: colors.divider, true: colors.warning }}
+                    ios_backgroundColor={colors.divider}
                     thumbColor="#fff"
                   />
                 </View>
@@ -1048,6 +1051,7 @@ export const CheckInCard: React.FC = React.memo(() => {
                       value={isScriptureChanting}
                       onValueChange={setIsScriptureChanting}
                       trackColor={{ false: colors.divider, true: colors.primary }}
+                      ios_backgroundColor={colors.divider}
                       thumbColor="#fff"
                     />
                   </View>
@@ -1067,6 +1071,7 @@ export const CheckInCard: React.FC = React.memo(() => {
                       value={isScriptureListening}
                       onValueChange={setIsScriptureListening}
                       trackColor={{ false: colors.divider, true: colors.success }}
+                      ios_backgroundColor={colors.divider}
                       thumbColor="#fff"
                     />
                   </View>
