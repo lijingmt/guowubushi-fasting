@@ -19879,6 +19879,42 @@ async function main() {
     }
   );
 
+  await runSection(
+    '365. Sprint 273 — MeditationScreen Mid-Session Language/NowPlaying Voice-Yield Zero-Overlap & Async Mount Guards',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const medSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/MeditationScreen.tsx'),
+        'utf8'
+      );
+      const pausedYieldMatches =
+        medSrc.match(/startPausedForVoice:\s*activeVoiceYieldRef\.current\s*===\s*'stage_pause'/g) || [];
+      const duckedYieldMatches =
+        medSrc.match(
+          /startDuckedForVoice:\s*isSpeakingIntroRef\.current\s*&&\s*activeVoiceYieldRef\.current\s*===\s*'stage_duck'/g
+        ) || [];
+
+      assert.ok(
+        medSrc.includes('const isSpeakingIntroRef = useRef<boolean>(false);') &&
+          medSrc.includes('isSpeakingIntroRef.current = isSpeakingIntro;'),
+        'MeditationScreen.tsx missing isSpeakingIntroRef synchronized ref'
+      );
+      assert.ok(
+        pausedYieldMatches.length >= 4 && duckedYieldMatches.length >= 4,
+        `MeditationScreen.tsx expected >=4 stage_pause (${pausedYieldMatches.length}) and >=4 stage_duck (${duckedYieldMatches.length}) yield guards across language reload, NowPlaying resume & switcher`
+      );
+      assert.ok(
+        /const completeSession = async \(\) => \{[\s\S]*if \(isMountedRef\.current\) \{\s*if \(\s*finishedMode === 'vitality_transmutation'/.test(
+          medSrc
+        ) &&
+          /const stopTimer = async[\s\S]*if \(isMountedRef\.current\) \{\s*setIsTimerRunning\(false\);\s*setHasActiveSession\(false\);\s*setTimeLeft\(0\);/.test(
+            medSrc
+          ),
+        'MeditationScreen.tsx missing isMountedRef.current post-await guards in completeSession or stopTimer'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

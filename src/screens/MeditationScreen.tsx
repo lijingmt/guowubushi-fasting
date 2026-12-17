@@ -339,6 +339,8 @@ export const MeditationScreen = () => {
   isScripturePausedInSessionRef.current = isScripturePausedInSession;
   const isPreviewingScriptureRef = useRef<boolean>(false);
   isPreviewingScriptureRef.current = isPreviewingScripture;
+  const isSpeakingIntroRef = useRef<boolean>(false);
+  isSpeakingIntroRef.current = isSpeakingIntro;
   const languageRef = useRef<Language>(language);
   languageRef.current = language;
   const prevAudioLangRef = useRef<Language>(language);
@@ -450,6 +452,9 @@ export const MeditationScreen = () => {
             if (isMountedRef.current) setActiveMixTrackId(trackId);
           },
           {
+            startPausedForVoice: activeVoiceYieldRef.current === 'stage_pause',
+            startDuckedForVoice:
+              isSpeakingIntroRef.current && activeVoiceYieldRef.current === 'stage_duck',
             mokugyoTempo: mokugyoTempoRef.current,
             playbackRate: scriptureRateRef.current,
             onDownloadProgress: (pct) => {
@@ -493,6 +498,9 @@ export const MeditationScreen = () => {
               if (isMountedRef.current) setActiveMixTrackId(trackId);
             },
             {
+              startPausedForVoice: activeVoiceYieldRef.current === 'stage_pause',
+              startDuckedForVoice:
+                isSpeakingIntroRef.current && activeVoiceYieldRef.current === 'stage_duck',
               mokugyoTempo: mokugyoTempoRef.current,
               playbackRate: scriptureRateRef.current,
               onDownloadProgress: (pct) => {
@@ -1141,6 +1149,9 @@ export const MeditationScreen = () => {
               if (isMountedRef.current) setActiveMixTrackId(trackId);
             },
             {
+              startPausedForVoice: activeVoiceYieldRef.current === 'stage_pause',
+              startDuckedForVoice:
+                isSpeakingIntroRef.current && activeVoiceYieldRef.current === 'stage_duck',
               mokugyoTempo: mokugyoTempoRef.current,
               playbackRate: scriptureRateRef.current,
               onDownloadProgress: (pct) => {
@@ -1542,12 +1553,16 @@ export const MeditationScreen = () => {
         void startScripturePlayback(
           scriptureIdRef.current,
           scriptureVolumeRef.current,
-          (trackId) => setActiveMixTrackId(trackId),
+          (trackId) => {
+            if (isMountedRef.current) setActiveMixTrackId(trackId);
+          },
           {
             startPausedForVoice: voiceGuideEnabledRef.current,
             mokugyoTempo: mokugyoTempoRef.current,
             playbackRate: scriptureRateRef.current,
-            onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+            onDownloadProgress: (pct) => {
+              if (isMountedRef.current) setScriptureDownloadPct(pct);
+            },
             language: languageRef.current,
           }
         );
@@ -1672,14 +1687,18 @@ export const MeditationScreen = () => {
     void startScripturePlayback(
       nextId,
       scriptureVolumeRef.current,
-      (trackId) => setActiveMixTrackId(trackId),
+      (trackId) => {
+        if (isMountedRef.current) setActiveMixTrackId(trackId);
+      },
       {
         startPausedForVoice: activeVoiceYieldRef.current === 'stage_pause',
         startDuckedForVoice:
-          isSpeakingIntro && activeVoiceYieldRef.current === 'stage_duck',
+          isSpeakingIntroRef.current && activeVoiceYieldRef.current === 'stage_duck',
         mokugyoTempo: mokugyoTempoRef.current,
         playbackRate: scriptureRateRef.current,
-        onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+        onDownloadProgress: (pct) => {
+          if (isMountedRef.current) setScriptureDownloadPct(pct);
+        },
         language: languageRef.current,
       }
     );
@@ -1751,12 +1770,18 @@ export const MeditationScreen = () => {
 
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 
-    if (finishedMode === 'vitality_transmutation' && canStartMeditationMode('vitality_transmutation', settings.vitalityProfile)) {
-      setVitalityCompletedSec(totalSecs);
-      setVitalityModalInitialStep('seal');
-      setShowVitalityModal(true);
-    } else if (finishedMode === 'cantongqi_alchemy') {
+    if (finishedMode === 'cantongqi_alchemy') {
       void persistCantongqiCompletion(cantongqiShichenRef.current);
+    }
+    if (isMountedRef.current) {
+      if (
+        finishedMode === 'vitality_transmutation' &&
+        canStartMeditationMode('vitality_transmutation', settings.vitalityProfile)
+      ) {
+        setVitalityCompletedSec(totalSecs);
+        setVitalityModalInitialStep('seal');
+        setShowVitalityModal(true);
+      }
     }
   };
   completeSessionRef.current = completeSession;
@@ -1830,20 +1855,23 @@ export const MeditationScreen = () => {
         await playBellSound();
       }
 
-      setIsTimerRunning(false);
-      setHasActiveSession(false);
-      setTimeLeft(0);
-
-      if (
-        finishedMode === 'vitality_transmutation' &&
-        elapsedSecs >= 60 &&
-        canStartMeditationMode('vitality_transmutation', settings.vitalityProfile)
-      ) {
-        setVitalityCompletedSec(elapsedSecs);
-        setVitalityModalInitialStep('seal');
-        setShowVitalityModal(true);
-      } else if (finishedMode === 'cantongqi_alchemy' && elapsedSecs >= 60) {
+      if (finishedMode === 'cantongqi_alchemy' && elapsedSecs >= 60) {
         void persistCantongqiCompletion(cantongqiShichenRef.current);
+      }
+      if (isMountedRef.current) {
+        setIsTimerRunning(false);
+        setHasActiveSession(false);
+        setTimeLeft(0);
+
+        if (
+          finishedMode === 'vitality_transmutation' &&
+          elapsedSecs >= 60 &&
+          canStartMeditationMode('vitality_transmutation', settings.vitalityProfile)
+        ) {
+          setVitalityCompletedSec(elapsedSecs);
+          setVitalityModalInitialStep('seal');
+          setShowVitalityModal(true);
+        }
       }
     } finally {
       stoppingRef.current = false;
@@ -3315,7 +3343,9 @@ export const MeditationScreen = () => {
                               void startScripturePlayback(
                                 scriptureIdRef.current,
                                 scriptureVolumeRef.current,
-                                (trackId) => setActiveMixTrackId(trackId),
+                                (trackId) => {
+                                  if (isMountedRef.current) setActiveMixTrackId(trackId);
+                                },
                                 {
                                   mokugyoTempo: mokugyoTempoRef.current,
                                   playbackRate: scriptureRateRef.current,
