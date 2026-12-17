@@ -28143,6 +28143,82 @@ async function main() {
     }
   );
 
+  // 590. Global 100% Loop/Spring Reduce-Motion & Linking/Haptics Rejection-Safety Invariant
+  await runSection(
+    '590. Global 100% Loop/Spring Reduce-Motion & Linking/Haptics Rejection-Safety Invariant',
+    async () => {
+      const root = process.cwd();
+      const srcRoot = path.join(root, 'src');
+      const allSrcFiles: string[] = [];
+      const walkSrc = (dir: string) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const fullPath = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            walkSrc(fullPath);
+          } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
+            allSrcFiles.push(fullPath);
+          }
+        }
+      };
+      walkSrc(srcRoot);
+
+      const loopSpringRe = /\b(?:Animated\.loop|Animated\.spring|withRepeat|withSpring)\s*\(/;
+      let loopSpringCount = 0;
+
+      const isAsyncCallGuarded = (content: string, matchIdx: number) => {
+        const forwardWindow = content.slice(matchIdx, matchIdx + 360);
+        if (forwardWindow.includes('.catch(')) return true;
+        const lookbehindWindow = content.slice(Math.max(0, matchIdx - 420), matchIdx);
+        const lastTry = lookbehindWindow.lastIndexOf('try');
+        if (lastTry !== -1 && /try\s*\{/.test(lookbehindWindow.slice(lastTry))) {
+          return true;
+        }
+        return false;
+      };
+
+      const asyncCallRe = /\b(?:Linking\.openURL|Haptics\.(?:impactAsync|notificationAsync|selectionAsync))\s*\(/g;
+
+      for (const filePath of allSrcFiles) {
+        const rel = path.relative(root, filePath);
+        const content = fs.readFileSync(filePath, 'utf8');
+
+        if (loopSpringRe.test(content)) {
+          loopSpringCount += 1;
+          assert.ok(
+            content.includes('useReduceMotion('),
+            `${rel} uses loop/spring motion without useReduceMotion()`
+          );
+        }
+
+        asyncCallRe.lastIndex = 0;
+        let match: RegExpExecArray | null;
+        while ((match = asyncCallRe.exec(content)) !== null) {
+          assert.ok(
+            isAsyncCallGuarded(content, match.index),
+            `${rel} has unguarded async call ${match[0]} at index ${match.index}`
+          );
+        }
+      }
+
+      assert.ok(
+        loopSpringCount >= 5,
+        `Expected >= 5 loop/spring animated components using useReduceMotion(), found ${loopSpringCount}`
+      );
+
+      for (const orbModal of [
+        'src/components/HungerRescueModal.tsx',
+        'src/components/BreathworkNapModal.tsx',
+        'src/components/VitalityTransmutationModal.tsx',
+      ]) {
+        const orbSrc = fs.readFileSync(path.join(root, orbModal), 'utf8');
+        assert.ok(
+          orbSrc.includes('useReduceMotion('),
+          `${orbModal} must wire useReduceMotion()`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
