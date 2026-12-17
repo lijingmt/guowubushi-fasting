@@ -894,6 +894,7 @@ export const CantongqiScreen: React.FC = () => {
                       activeOpacity={0.8}
                       style={[
                         styles.cell12,
+                        rl.isNarrowCover && { width: '48.5%' },
                         {
                           backgroundColor: selected ? safeHexAlpha(pMeta.color, '18') : colors.backgroundSecondary,
                           borderColor: selected ? pMeta.color : nowHere ? colors.primary : 'transparent',
@@ -910,7 +911,12 @@ export const CantongqiScreen: React.FC = () => {
                         <Text style={{ fontSize: fs(15), color: pMeta.color }}>{item.hexagramSymbol}</Text>
                         <Text style={{ fontSize: fs(11) }}>{pMeta.icon}</Text>
                       </View>
-                      <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.text, marginTop: vs(2) }}>
+                      <Text
+                        style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.text, marginTop: vs(2) }}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.8}
+                      >
                         {isZh ? item.branchZh : item.branchEs.split(' ')[0]} ·{' '}
                         {isZh ? item.hexagramZh.split(' · ')[1] || item.hexagramZh : tx(language, item.hexagramEn).split(' ')[0]}
                       </Text>
@@ -1017,14 +1023,26 @@ export const CantongqiScreen: React.FC = () => {
                             🚫 {isZh ? entry.outline.tabooZh : isEs ? entry.outline.tabooEs : tx(language, entry.outline.tabooEn)}
                           </Text>
 
-                          <View style={{ flexDirection: 'row', gap: rs(6), marginTop: vs(4) }}>
+                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6), marginTop: vs(4) }}>
                             <TouchableOpacity
                               accessibilityRole="button"
                               accessibilityLabel={isHant ? `照此靜坐 (${entry.outline.recommendedMin}m)` : isZh ? `照此静坐 (${entry.outline.recommendedMin}m)` : isEs ? `Meditar (${entry.outline.recommendedMin}m)` : txf(language, "Sit ({0}m)", entry.outline.recommendedMin)}
-                              style={[styles.miniActionBtn, { backgroundColor: pMeta.color, flex: 1 }]}
+                              style={[
+                                styles.miniActionBtn,
+                                {
+                                  backgroundColor: pMeta.color,
+                                  flex: 1,
+                                  minWidth: rl.isNarrowCover ? '100%' : rs(112),
+                                },
+                              ]}
                               onPress={() => launchSitForHour(entry.hour, entry.outline.recommendedMin)}
                             >
-                              <Text style={{ color: '#FFF', fontSize: fs(11.5), fontWeight: '800' }}>
+                              <Text
+                                style={{ color: '#FFF', fontSize: fs(11.5), fontWeight: '800' }}
+                                numberOfLines={1}
+                                adjustsFontSizeToFit
+                                minimumFontScale={0.82}
+                              >
                                 🧘 {isHant ? `照此靜坐 (${entry.outline.recommendedMin}m)` : isZh ? `照此静坐 (${entry.outline.recommendedMin}m)` : isEs ? `Meditar (${entry.outline.recommendedMin}m)` : txf(language, "Sit ({0}m)", entry.outline.recommendedMin)}
                               </Text>
                             </TouchableOpacity>
@@ -1039,7 +1057,12 @@ export const CantongqiScreen: React.FC = () => {
                                 )
                               }
                             >
-                              <Text style={{ color: colors.primary, fontSize: fs(11.5), fontWeight: '800' }}>
+                              <Text
+                                style={{ color: colors.primary, fontSize: fs(11.5), fontWeight: '800' }}
+                                numberOfLines={1}
+                                adjustsFontSizeToFit
+                                minimumFontScale={0.82}
+                              >
                                 📖 {isZh ? '原文' : isEs ? 'Texto' : tx(language, "Passage")}
                               </Text>
                             </TouchableOpacity>
@@ -1053,7 +1076,12 @@ export const CantongqiScreen: React.FC = () => {
                                 setSectionTab('hourly');
                               }}
                             >
-                              <Text style={{ color: colors.textSecondary, fontSize: fs(11.5), fontWeight: '800' }}>
+                              <Text
+                                style={{ color: colors.textSecondary, fontSize: fs(11.5), fontWeight: '800' }}
+                                numberOfLines={1}
+                                adjustsFontSizeToFit
+                                minimumFontScale={0.82}
+                              >
                                 {isHant ? '設為主視圖' : isZh ? '设为主视图' : tx(language, "Focus")}
                               </Text>
                             </TouchableOpacity>
@@ -1072,10 +1100,10 @@ export const CantongqiScreen: React.FC = () => {
           <>
             {/* 今日月体纳甲 */}
             <Card style={styles.sectionCard}>
-              <View style={styles.sectionHeader}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1 }}>
+              <View style={[styles.sectionHeader, { gap: rs(8) }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1, minWidth: 0 }}>
                   <Text style={{ fontSize: fs(24) }}>{lunar.trigramSymbol}</Text>
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={[styles.sectionTitle, { color: colors.text }]}>
                       {isZh ? lunar.phaseTitleZh : isEs ? lunar.phaseTitleEs : tx(language, lunar.phaseTitleEn)}
                     </Text>
@@ -1087,10 +1115,10 @@ export const CantongqiScreen: React.FC = () => {
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel={isHant ? '📖 納甲原文' : isZh ? '📖 纳甲原文' : isEs ? '📖 Texto' : tx(language, "📖 Passage")}
-                  style={[styles.miniOutlineBtn, { borderColor: colors.primary }]}
+                  style={[styles.miniOutlineBtn, { flexShrink: 0, borderColor: colors.primary }]}
                   onPress={() => openBookAt(lunar.chapterId, isZh ? lunar.phaseTitleZh : tx(language, lunar.phaseTitleEn))}
                 >
-                  <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
+                  <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }} numberOfLines={1}>
                     {isHant ? '📖 納甲原文' : isZh ? '📖 纳甲原文' : isEs ? '📖 Texto' : tx(language, "📖 Passage")}
                   </Text>
                 </TouchableOpacity>
@@ -1130,16 +1158,16 @@ export const CantongqiScreen: React.FC = () => {
                     style={{ backgroundColor: colors.backgroundSecondary, borderRadius: rs(12), padding: rs(11) }}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8), marginBottom: vs(4) }}>
-                      <Text style={{ flex: 1, fontSize: fs(13), fontWeight: '800', color: colors.text }}>
+                      <Text style={{ flex: 1, flexShrink: 1, fontSize: fs(13), fontWeight: '800', color: colors.text }}>
                         {st.icon} {isZh ? st.titleZh : isEs ? st.titleEs : tx(language, st.titleEn)}
                       </Text>
                       <TouchableOpacity
                         accessibilityRole="button"
                         accessibilityLabel={isZh ? '📖 原文' : isEs ? '📖 Ver' : tx(language, "📖 Text")}
-                        style={[styles.miniOutlineBtn, { borderColor: colors.primary }]}
+                        style={[styles.miniOutlineBtn, { flexShrink: 0, borderColor: colors.primary }]}
                         onPress={() => openBookAt(st.chapterId, isZh ? st.titleZh : tx(language, st.titleEn))}
                       >
-                        <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: colors.primary }}>
+                        <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: colors.primary }} numberOfLines={1}>
                           {isZh ? '📖 原文' : isEs ? '📖 Ver' : tx(language, "📖 Text")}
                         </Text>
                       </TouchableOpacity>

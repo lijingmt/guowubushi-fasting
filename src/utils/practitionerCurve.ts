@@ -370,6 +370,8 @@ export function buildPracticeCurveRenderSeries({
 /**
  * Generates smooth Catmull-Rom cubic Bezier SVG paths and coordinates clamped inside plot bounds.
  */
+const round1 = (v: number): number => Math.round(v * 10) / 10;
+
 export function buildBezierCurveGeometry(
   values: number[],
   width: number,
@@ -387,55 +389,72 @@ export function buildBezierCurveGeometry(
   const baselineY = Math.max(safePadTop + 10, safeHeight - safePadBottom);
   const midY = (safePadTop + baselineY) / 2;
 
-  if (!values || values.length === 0) {
-    const linePath = `M ${safePadX.toFixed(1)} ${baselineY.toFixed(1)} L ${(safeWidth - safePadX).toFixed(1)} ${baselineY.toFixed(1)}`;
-    const areaPath = `${linePath} L ${(safeWidth - safePadX).toFixed(1)} ${baselineY.toFixed(1)} L ${safePadX.toFixed(1)} ${baselineY.toFixed(1)} Z`;
+  const n = values ? values.length : 0;
+  if (n === 0) {
+    const px = round1(safePadX);
+    const rx = round1(safeWidth - safePadX);
+    const by = round1(baselineY);
+    const linePath = `M ${px} ${by} L ${rx} ${by}`;
+    const areaPath = `${linePath} L ${rx} ${by} L ${px} ${by} Z`;
     return { linePath, areaPath, baselineY, midY, coords: [] };
   }
 
-  const safeValues = values.map((val) => (Number.isFinite(val) && val > 0 ? val : 0));
-  const baseMax = Math.max(1, scaleMax && Number.isFinite(scaleMax) ? scaleMax : 0);
-  const maxVal = safeValues.reduce((acc, v) => (v > acc ? v : acc), baseMax);
+  let maxVal = Math.max(1, scaleMax && Number.isFinite(scaleMax) ? scaleMax : 0);
+  const safeValues = new Array<number>(n);
+  for (let i = 0; i < n; i++) {
+    const raw = values[i];
+    const v = Number.isFinite(raw) && raw > 0 ? raw : 0;
+    safeValues[i] = v;
+    if (v > maxVal) maxVal = v;
+  }
+
   const usableW = Math.max(10, safeWidth - safePadX * 2);
   const usableH = Math.max(10, baselineY - safePadTop);
+  const invDenom = n === 1 ? 0 : 1 / (n - 1);
+  const invMax = 1 / maxVal;
 
-  const coords: BezierCurveCoord[] = safeValues.map((safeVal, idx) => {
-    const ratioX = safeValues.length === 1 ? 0.5 : idx / (safeValues.length - 1);
+  const coords = new Array<BezierCurveCoord>(n);
+  for (let idx = 0; idx < n; idx++) {
+    const safeVal = safeValues[idx];
+    const ratioX = n === 1 ? 0.5 : idx * invDenom;
     const x = safePadX + ratioX * usableW;
-    const ratioY = safeVal > 0 ? safeVal / maxVal : 0;
-    const y = baselineY - ratioY * usableH;
-    return {
-      x: Number(x.toFixed(1)),
-      y: Number(y.toFixed(1)),
+    const y = safeVal > 0 ? baselineY - (safeVal * invMax) * usableH : baselineY;
+    coords[idx] = {
+      x: round1(x),
+      y: round1(y),
       value: safeVal,
     };
-  });
+  }
 
-  if (coords.length === 1) {
+  if (n === 1) {
     const pt = coords[0];
-    const linePath = `M ${safePadX.toFixed(1)} ${pt.y.toFixed(1)} L ${(safeWidth - safePadX).toFixed(1)} ${pt.y.toFixed(1)}`;
-    const areaPath = `${linePath} L ${(safeWidth - safePadX).toFixed(1)} ${baselineY.toFixed(1)} L ${safePadX.toFixed(1)} ${baselineY.toFixed(1)} Z`;
+    const px = round1(safePadX);
+    const rx = round1(safeWidth - safePadX);
+    const by = round1(baselineY);
+    const linePath = `M ${px} ${pt.y} L ${rx} ${pt.y}`;
+    const areaPath = `${linePath} L ${rx} ${by} L ${px} ${by} Z`;
     return { linePath, areaPath, baselineY, midY, coords };
   }
 
   let linePath = `M ${coords[0].x} ${coords[0].y}`;
-  for (let i = 0; i < coords.length - 1; i++) {
-    const p0 = coords[Math.max(0, i - 1)];
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = coords[i > 0 ? i - 1 : 0];
     const p1 = coords[i];
     const p2 = coords[i + 1];
-    const p3 = coords[Math.min(coords.length - 1, i + 2)];
+    const p3 = coords[i + 2 < n ? i + 2 : n - 1];
 
-    const cp1x = clamp(p1.x + (p2.x - p0.x) / 6, p1.x, p2.x);
-    const cp1y = clamp(p1.y + (p2.y - p0.y) / 6, safePadTop, baselineY);
-    const cp2x = clamp(p2.x - (p3.x - p1.x) / 6, p1.x, p2.x);
-    const cp2y = clamp(p2.y - (p3.y - p1.y) / 6, safePadTop, baselineY);
+    const cp1x = round1(clamp(p1.x + (p2.x - p0.x) / 6, p1.x, p2.x));
+    const cp1y = round1(clamp(p1.y + (p2.y - p0.y) / 6, safePadTop, baselineY));
+    const cp2x = round1(clamp(p2.x - (p3.x - p1.x) / 6, p1.x, p2.x));
+    const cp2y = round1(clamp(p2.y - (p3.y - p1.y) / 6, safePadTop, baselineY));
 
-    linePath += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+    linePath += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2.x} ${p2.y}`;
   }
 
   const first = coords[0];
-  const last = coords[coords.length - 1];
-  const areaPath = `${linePath} L ${last.x.toFixed(1)} ${baselineY.toFixed(1)} L ${first.x.toFixed(1)} ${baselineY.toFixed(1)} Z`;
+  const last = coords[n - 1];
+  const by = round1(baselineY);
+  const areaPath = `${linePath} L ${last.x} ${by} L ${first.x} ${by} Z`;
 
   return { linePath, areaPath, baselineY, midY, coords };
 }
@@ -448,21 +467,48 @@ export function alignCompareCurveValues(
   primaryPoints: readonly PracticeCurvePlotPoint[],
   comparePoints: readonly PracticeCurvePlotPoint[],
 ): number[] {
-  if (
-    !Array.isArray(primaryPoints) ||
-    !Array.isArray(comparePoints) ||
-    primaryPoints.length === 0 ||
-    comparePoints.length === 0
-  ) {
+  const n = Array.isArray(primaryPoints) ? primaryPoints.length : 0;
+  const m = Array.isArray(comparePoints) ? comparePoints.length : 0;
+  if (n === 0 || m === 0) {
     return [];
   }
+
+  // Zero-Map fast path when primary and compare buckets share identical ordered keys (typical 30d/12w/12m charts)
+  if (n === m) {
+    const aligned = new Array<number>(n);
+    let keysMatch = true;
+    let hasPositive = false;
+    for (let i = 0; i < n; i++) {
+      const pPt = primaryPoints[i];
+      const cPt = comparePoints[i];
+      if (!pPt || !cPt || pPt.key !== cPt.key) {
+        keysMatch = false;
+        break;
+      }
+      const val = Number.isFinite(cPt.value) && cPt.value > 0 ? cPt.value : 0;
+      if (val > 0) hasPositive = true;
+      aligned[i] = val;
+    }
+    if (keysMatch) {
+      return hasPositive ? aligned : [];
+    }
+  }
+
   const byKey = new Map<string, number>();
-  for (const pt of comparePoints) {
+  for (let i = 0; i < m; i++) {
+    const pt = comparePoints[i];
     if (!pt) continue;
     byKey.set(pt.key, Number.isFinite(pt.value) && pt.value > 0 ? pt.value : 0);
   }
-  const aligned = primaryPoints.map((pt) => (pt ? byKey.get(pt.key) ?? 0 : 0));
-  return aligned.some((v) => v > 0) ? aligned : [];
+  const aligned = new Array<number>(n);
+  let hasPositive = false;
+  for (let i = 0; i < n; i++) {
+    const pt = primaryPoints[i];
+    const val = pt ? byKey.get(pt.key) ?? 0 : 0;
+    if (val > 0) hasPositive = true;
+    aligned[i] = val;
+  }
+  return hasPositive ? aligned : [];
 }
 
 /**

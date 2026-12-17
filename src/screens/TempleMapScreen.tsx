@@ -2264,13 +2264,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: rs(8),
     marginBottom: vs(10),
   },
   detailTitle: {
+    flex: 1,
+    flexShrink: 1,
     fontSize: fs(18),
     fontWeight: '900',
   },
   closeButton: {
+    flexShrink: 0,
     width: rs(36),
     height: rs(36),
     borderRadius: rs(18),
@@ -2367,6 +2371,7 @@ const styles = StyleSheet.create({
   },
   dharmaInput: {
     flex: 1,
+    minWidth: 0,
     borderWidth: 1,
     borderRadius: rs(9),
     paddingHorizontal: rs(10),
@@ -2374,6 +2379,7 @@ const styles = StyleSheet.create({
     fontSize: fs(12),
   },
   saveTitleBtn: {
+    flexShrink: 0,
     borderWidth: 1,
     borderRadius: rs(9),
     paddingHorizontal: rs(10),

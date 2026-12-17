@@ -22380,6 +22380,71 @@ async function main() {
     }
   );
 
+  await runSection(
+    '423. Sprint 331 — CantongqiScreen Narrow-Cover 12-Shichen 2-Col Grid & Wrapped Action Row + TempleMap DetailHeader & DharmaInput Fit',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const cantongqiSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/CantongqiScreen.tsx'),
+        'utf8'
+      );
+      const templeSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/TempleMapScreen.tsx'),
+        'utf8'
+      );
+
+      assert.ok(
+        cantongqiSrc.includes("rl.isNarrowCover && { width: '48.5%' }") &&
+          cantongqiSrc.includes("minWidth: rl.isNarrowCover ? '100%' : rs(112)") &&
+          cantongqiSrc.includes('[styles.miniOutlineBtn, { flexShrink: 0, borderColor: colors.primary }]')
+      );
+      assert.ok(
+        templeSrc.includes('detailHeader: {\n    flexDirection: \'row\',\n    alignItems: \'center\',\n    justifyContent: \'space-between\',\n    gap: rs(8),') &&
+          templeSrc.includes('detailTitle: {\n    flex: 1,\n    flexShrink: 1,') &&
+          templeSrc.includes('closeButton: {\n    flexShrink: 0,') &&
+          templeSrc.includes('saveTitleBtn: {\n    flexShrink: 0,')
+      );
+
+      // Verify fast-path and fallback-path parity in practitionerCurve.ts
+      const mkSeries = (vals: Array<[string, number]>) =>
+        vals.map(([key, value]) => ({
+          key,
+          shortLabel: key,
+          fullLabel: key,
+          value,
+          meditationMinutes: value,
+        }));
+      assert.deepEqual(
+        alignCompareCurveValues(
+          mkSeries([['d1', 10], ['d2', 20], ['d3', 30]]),
+          mkSeries([['d1', 5], ['d2', Number.NaN], ['d3', 15]])
+        ),
+        [5, 0, 15]
+      );
+      assert.deepEqual(
+        alignCompareCurveValues(
+          mkSeries([['d1', 10], ['d2', 20], ['d3', 30]]),
+          mkSeries([['d3', 15], ['d2', 0], ['d1', 5]])
+        ),
+        [5, 0, 15]
+      );
+      assert.deepEqual(
+        alignCompareCurveValues(
+          mkSeries([['d1', 10], ['d2', 20]]),
+          mkSeries([['d1', 0], ['d2', -5]])
+        ),
+        []
+      );
+      const fastGeom = buildBezierCurveGeometry([10, 25, 15, 40], 292, 118, 12, 16, 18);
+      assert.ok(
+        fastGeom.coords.length === 4 &&
+          fastGeom.linePath.startsWith('M ') &&
+          !fastGeom.linePath.includes('NaN') &&
+          !fastGeom.areaPath.includes('NaN')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
