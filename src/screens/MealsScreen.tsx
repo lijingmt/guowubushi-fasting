@@ -51,6 +51,7 @@ import {
 } from '../utils/refeedFoodLibrary';
 import type { MealQualityTag, MealRecord } from '../types';
 import { useResponsiveLayout } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 export const MealsScreen: React.FC = () => {
@@ -101,6 +102,8 @@ export const MealsScreen: React.FC = () => {
   const [lastDeletedMeal, setLastDeletedMeal] = useState<MealRecord | null>(null);
   const undoDeleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const submittingMealRef = useRef(false);
+  const scanBusyRef = useRef(false);
+  const photoAnalyzeSeqRef = useRef(0);
   const isMountedRef = useRef(true);
 
   useEffect(() => {
@@ -186,28 +189,34 @@ export const MealsScreen: React.FC = () => {
   );
 
   const runBarcodeOrLabelScan = async (source: 'camera' | 'library') => {
+    if (scanBusyRef.current) return;
+    scanBusyRef.current = true;
     try {
       const perm =
         source === 'camera'
           ? await ImagePicker.requestCameraPermissionsAsync()
           : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!isMountedRef.current) return;
       if (!perm.granted) {
-        Alert.alert(
-          isHant ? '需要相機/相冊權限' : isZh ? '需要相机/相册权限' : tx(language, "Permission Required"),
-          isHant ? '請在系統設置中開啟權限以識別食品條碼與營養成分表。' : isZh ? '请在系统设置中开启权限以识别食品条码与营养成分表。' : tx(language, "Enable permission to scan food packages.")
-        );
+        if (isMountedRef.current) {
+          Alert.alert(
+            isHant ? '需要相機/相冊權限' : isZh ? '需要相机/相册权限' : tx(language, "Permission Required"),
+            isHant ? '請在系統設置中開啟權限以識別食品條碼與營養成分表。' : isZh ? '请在系统设置中开启权限以识别食品条码与营养成分表。' : tx(language, "Enable permission to scan food packages.")
+          );
+        }
         return;
       }
       const res =
         source === 'camera'
           ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85 })
           : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
-      if (res.canceled || !res.assets?.[0]?.uri) return;
+      if (!isMountedRef.current || res.canceled || !res.assets?.[0]?.uri) return;
 
       setScanningBarcode(true);
       setScanStatusText(isHant ? '正在識別條形碼 / 二維碼與包裝營養成分表…' : isZh ? '正在识别条形码 / 二维码与包装营养成分表…' : tx(language, "Scanning barcode & nutrition label…"));
       setScanAttribution(null);
       const outcome = await scanFoodPhotoForBarcodeOrLabel(res.assets[0].uri, isZh);
+      if (!isMountedRef.current) return;
       if (outcome.barcodes[0]) {
         setBarcodeInput(outcome.barcodes[0]);
         setScanDraftBarcode(outcome.barcodes[0]);
@@ -266,7 +275,10 @@ export const MealsScreen: React.FC = () => {
         }
       }
     } finally {
-      setScanningBarcode(false);
+      scanBusyRef.current = false;
+      if (isMountedRef.current) {
+        setScanningBarcode(false);
+      }
     }
   };
 
@@ -276,11 +288,14 @@ export const MealsScreen: React.FC = () => {
       Alert.alert(isZh ? '提示' : tx(language, "Notice"), isHant ? '請輸入至少 8 位食品條形碼數字（如 690...）' : isZh ? '请输入至少 8 位食品条形码数字（如 690...）' : tx(language, "Enter at least 8 digits."));
       return;
     }
+    if (scanBusyRef.current) return;
+    scanBusyRef.current = true;
     setScanningBarcode(true);
     setScanDraftBarcode(clean);
     setScanStatusText(isHant ? '正在本機緩存與 Open Food Facts 查詢…' : isZh ? '正在本机缓存与 Open Food Facts 查询…' : tx(language, "Looking up barcode…"));
     try {
       const hit = await lookupFoodByBarcode(clean);
+      if (!isMountedRef.current) return;
       if (hit) {
         setScanDraftName(hit.name);
         setScanDraftKcal(String(hit.calories));
@@ -303,7 +318,10 @@ export const MealsScreen: React.FC = () => {
         );
       }
     } finally {
-      setScanningBarcode(false);
+      scanBusyRef.current = false;
+      if (isMountedRef.current) {
+        setScanningBarcode(false);
+      }
     }
   };
 
@@ -328,15 +346,19 @@ export const MealsScreen: React.FC = () => {
   };
 
   const runOnDeviceVisionForUri = async (uri: string) => {
+    const seq = ++photoAnalyzeSeqRef.current;
     setMealPhotoUri(uri);
     setAnalyzingPhoto(true);
     setPhotoAnalysis(null);
     try {
       const analysis = await analyzeMealPhoto(uri);
+      if (!isMountedRef.current || seq !== photoAnalyzeSeqRef.current) return;
       setPhotoAnalysis(analysis);
       applyPhotoAnalysisResult(analysis);
     } finally {
-      setAnalyzingPhoto(false);
+      if (isMountedRef.current && seq === photoAnalyzeSeqRef.current) {
+        setAnalyzingPhoto(false);
+      }
     }
   };
 
@@ -568,8 +590,8 @@ export const MealsScreen: React.FC = () => {
               paddingVertical: 5,
               borderRadius: 8,
               borderWidth: 1,
-              borderColor: colors.primary + '40',
-              backgroundColor: colors.primary + '10',
+              borderColor: safeHexAlpha(colors.primary, '40'),
+              backgroundColor: safeHexAlpha(colors.primary, '10'),
             }}
             onPress={async () => {
               void Haptics.selectionAsync().catch(() => {});
@@ -595,8 +617,8 @@ export const MealsScreen: React.FC = () => {
             style={[
               styles.deleteButton,
               {
-                backgroundColor: colors.error + '1A',
-                borderColor: colors.error + '44',
+                backgroundColor: safeHexAlpha(colors.error, '1A', '#D94F4F'),
+                borderColor: safeHexAlpha(colors.error, '44', '#D94F4F'),
                 borderWidth: 1,
               },
             ]}
@@ -693,7 +715,7 @@ export const MealsScreen: React.FC = () => {
               paddingHorizontal: 10,
               paddingVertical: 4,
               borderRadius: 999,
-              backgroundColor: colors.primary + '1A',
+              backgroundColor: safeHexAlpha(colors.primary, '1A'),
             }}
           >
             <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }}>
@@ -733,7 +755,7 @@ export const MealsScreen: React.FC = () => {
                       borderRadius: 8,
                       borderWidth: 1,
                       borderColor: active ? colors.primary : colors.border,
-                      backgroundColor: active ? colors.primary + '18' : colors.backgroundSecondary,
+                      backgroundColor: active ? safeHexAlpha(colors.primary, '18') : colors.backgroundSecondary,
                     }}
                   >
                     <Text style={{ fontSize: 10.5, fontWeight: '800', fontVariant: ['tabular-nums'], color: active ? colors.primary : colors.textSecondary }}>
@@ -903,7 +925,7 @@ export const MealsScreen: React.FC = () => {
                   paddingHorizontal: 10,
                   paddingVertical: 5,
                   borderRadius: 10,
-                  backgroundColor: colors.primary + '18',
+                  backgroundColor: safeHexAlpha(colors.primary, '18'),
                 }}
               >
                 <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }}>
@@ -946,8 +968,8 @@ export const MealsScreen: React.FC = () => {
                     paddingVertical: 8,
                     borderRadius: 12,
                     borderWidth: 1,
-                    borderColor: colors.primary + '36',
-                    backgroundColor: colors.primary + '0C',
+                    borderColor: safeHexAlpha(colors.primary, '36'),
+                    backgroundColor: safeHexAlpha(colors.primary, '0C'),
                   }}
                 >
                   <Text style={{ fontSize: 12.5, fontWeight: '800', color: colors.text }}>{fav.name}</Text>
@@ -996,7 +1018,7 @@ export const MealsScreen: React.FC = () => {
                 ? `💪 Proteína ${satietySummary.totalProteinGrams}g / ${satietySummary.proteinGoalGrams}g`
                 : txf(language, "💪 Protein {0}g / {1}g", satietySummary.totalProteinGrams, satietySummary.proteinGoalGrams)}
             </Text>
-            <View style={{ flexShrink: 0, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: colors.primary + '1C' }}>
+            <View style={{ flexShrink: 0, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: safeHexAlpha(colors.primary, '1C') }}>
               <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }} numberOfLines={1}>
                 {isHant ? `飽腹評級 ${satietySummary.grade}` : isZh ? `饱腹评级 ${satietySummary.grade}` : txf(language, "Satiety {0}", satietySummary.grade)}
               </Text>
@@ -1038,7 +1060,7 @@ export const MealsScreen: React.FC = () => {
                 paddingHorizontal: 9,
                 paddingVertical: 5,
                 borderRadius: 12,
-                backgroundColor: colors.primary + '14',
+                backgroundColor: safeHexAlpha(colors.primary, '14'),
               }}
             >
               <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }} numberOfLines={1}>
@@ -1057,7 +1079,7 @@ export const MealsScreen: React.FC = () => {
                 paddingHorizontal: 10,
                 paddingVertical: 5,
                 borderRadius: 12,
-                backgroundColor: colors.primary + '18',
+                backgroundColor: safeHexAlpha(colors.primary, '18'),
               }}
             >
               <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }} numberOfLines={1}>
@@ -1091,7 +1113,7 @@ export const MealsScreen: React.FC = () => {
                   borderRadius: 10,
                   borderWidth: 1,
                   borderColor: active ? colors.primary : colors.border,
-                  backgroundColor: active ? colors.primary + '18' : colors.backgroundSecondary,
+                  backgroundColor: active ? safeHexAlpha(colors.primary, '18') : colors.backgroundSecondary,
                   alignItems: 'center',
                 }}
               >
@@ -1169,8 +1191,8 @@ export const MealsScreen: React.FC = () => {
             paddingVertical: 10,
             borderRadius: 12,
             borderWidth: 1,
-            borderColor: colors.primary + '55',
-            backgroundColor: colors.primary + '14',
+            borderColor: safeHexAlpha(colors.primary, '55'),
+            backgroundColor: safeHexAlpha(colors.primary, '14'),
             marginBottom: 12,
           }}
         >
@@ -1347,8 +1369,8 @@ export const MealsScreen: React.FC = () => {
                         padding: 10,
                         borderRadius: 10,
                         borderWidth: 1,
-                        borderColor: colors.primary + '44',
-                        backgroundColor: colors.primary + '12',
+                        borderColor: safeHexAlpha(colors.primary, '44'),
+                        backgroundColor: safeHexAlpha(colors.primary, '12'),
                       }}
                     >
                       <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }}>
@@ -1461,7 +1483,7 @@ export const MealsScreen: React.FC = () => {
                         borderRadius: 16,
                         borderWidth: 1,
                         borderColor: active ? colors.primary : colors.border,
-                        backgroundColor: active ? colors.primary + '1C' : colors.backgroundSecondary,
+                        backgroundColor: active ? safeHexAlpha(colors.primary, '1C') : colors.backgroundSecondary,
                       }}
                     >
                       <Text style={{ fontSize: 12, fontWeight: '700', color: active ? colors.primary : colors.text }}>

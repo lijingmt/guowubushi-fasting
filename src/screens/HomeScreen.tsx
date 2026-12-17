@@ -35,6 +35,7 @@ import { captureRef } from 'react-native-view-shot';
 import { shareAsync, isAvailableAsync } from 'expo-sharing';
 import { useNavigation } from '@react-navigation/native';
 import { useResponsiveLayout } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 export const HomeScreen: React.FC = () => {
@@ -608,10 +609,10 @@ export const HomeScreen: React.FC = () => {
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                backgroundColor: colors.primary + '14',
+                backgroundColor: safeHexAlpha(colors.primary, '14'),
                 borderRadius: rs(12),
                 borderWidth: 1,
-                borderColor: colors.primary + '36',
+                borderColor: safeHexAlpha(colors.primary, '36'),
                 paddingHorizontal: rs(12),
                 paddingVertical: vs(8),
                 marginBottom: vs(10),
@@ -661,7 +662,7 @@ export const HomeScreen: React.FC = () => {
               padding: rs(12),
               marginBottom: vs(12),
               borderWidth: 1,
-              borderColor: colors.primary + '36',
+              borderColor: safeHexAlpha(colors.primary, '36'),
             }}
           >
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: vs(8), gap: rs(6) }}>
@@ -733,7 +734,7 @@ export const HomeScreen: React.FC = () => {
                         borderRadius: rs(7),
                         borderWidth: 1,
                         borderColor: active ? colors.primary : colors.border,
-                        backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
+                        backgroundColor: active ? safeHexAlpha(colors.primary, '16') : colors.backgroundSecondary,
                       }}
                       onPress={() => {
                         void Haptics.selectionAsync().catch(() => {});
@@ -800,7 +801,7 @@ export const HomeScreen: React.FC = () => {
                   paddingVertical: vs(8),
                   paddingHorizontal: rs(10),
                   borderRadius: rs(10),
-                  backgroundColor: campCheckedToday ? colors.success + '18' : colors.primary,
+                  backgroundColor: campCheckedToday ? safeHexAlpha(colors.success, '18', '#2E7D32') : colors.primary,
                   borderWidth: campCheckedToday ? 1 : 0,
                   borderColor: colors.success,
                   alignItems: 'center',
@@ -837,8 +838,8 @@ export const HomeScreen: React.FC = () => {
                     paddingHorizontal: rs(10),
                     borderRadius: rs(10),
                     borderWidth: 1,
-                    borderColor: colors.primary + '55',
-                    backgroundColor: colors.primary + '12',
+                    borderColor: safeHexAlpha(colors.primary, '55'),
+                    backgroundColor: safeHexAlpha(colors.primary, '12'),
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
@@ -924,7 +925,7 @@ export const HomeScreen: React.FC = () => {
           paddingHorizontal: rs(14),
           marginBottom: vs(12),
           borderWidth: 1,
-          borderColor: colors.success + '44',
+          borderColor: safeHexAlpha(colors.success, '44', '#2E7D32'),
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -974,7 +975,7 @@ export const HomeScreen: React.FC = () => {
           {
             backgroundColor: colors.card,
             borderWidth: 1,
-            borderColor: colors.primary + '36',
+            borderColor: safeHexAlpha(colors.primary, '36'),
           },
         ]}
       >
@@ -1023,7 +1024,7 @@ export const HomeScreen: React.FC = () => {
             paddingHorizontal: rs(8),
             borderRadius: rs(12),
             borderWidth: 1,
-            borderColor: colors.primary + '36',
+            borderColor: safeHexAlpha(colors.primary, '36'),
             backgroundColor: colors.card,
             alignItems: 'center',
           }}
@@ -1046,7 +1047,7 @@ export const HomeScreen: React.FC = () => {
             paddingHorizontal: rs(8),
             borderRadius: rs(12),
             borderWidth: 1,
-            borderColor: colors.primary + '36',
+            borderColor: safeHexAlpha(colors.primary, '36'),
             backgroundColor: colors.card,
             alignItems: 'center',
           }}
@@ -1069,7 +1070,7 @@ export const HomeScreen: React.FC = () => {
               paddingHorizontal: rs(8),
               borderRadius: rs(12),
               borderWidth: 1,
-              borderColor: colors.primary + '36',
+              borderColor: safeHexAlpha(colors.primary, '36'),
               backgroundColor: colors.card,
               alignItems: 'center',
             }}
@@ -1100,8 +1101,8 @@ export const HomeScreen: React.FC = () => {
             marginBottom: vs(12),
             borderRadius: rs(12),
             borderWidth: 1,
-            borderColor: colors.primary + '38',
-            backgroundColor: colors.primary + '0D',
+            borderColor: safeHexAlpha(colors.primary, '38'),
+            backgroundColor: safeHexAlpha(colors.primary, '0D'),
           }}
         >
           <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: '800', color: colors.text, flex: 1 }}>
@@ -1731,7 +1732,7 @@ export const HomeScreen: React.FC = () => {
                       borderRadius: rs(10),
                       borderWidth: 1,
                       borderColor: active ? colors.primary : colors.border,
-                      backgroundColor: active ? colors.primary + '1C' : colors.backgroundSecondary,
+                      backgroundColor: active ? safeHexAlpha(colors.primary, '1C') : colors.backgroundSecondary,
                     }}
                   >
                     <View

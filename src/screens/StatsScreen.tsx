@@ -18,6 +18,7 @@ import { LineChart, BarChart } from 'react-native-chart-kit';
 import Svg, { Circle as SvgCircle, Line as SvgLine, Path as SvgPath, Text as SvgText } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { safeHexAlpha } from '../theme/colors';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
 import { AchievementShareCard } from '../components/AchievementShareCard';
@@ -171,12 +172,15 @@ export const StatsScreen: React.FC = () => {
       practiceRecords
     );
     const meditationRecords = practiceRecords.filter((r) => r.type === 'meditation');
-    const totalMeditationMinutes = meditationRecords.reduce((sum, r) => sum + (r.duration || 0), 0);
+    const totalMeditationMinutes = meditationRecords.reduce((sum, r) => {
+      const safeDur = typeof r.duration === 'number' && Number.isFinite(r.duration) && r.duration > 0 ? r.duration : 0;
+      return sum + safeDur;
+    }, 0);
     const meditationSessionCount = meditationRecords.length;
-    const longestMeditationSession = meditationRecords.reduce(
-      (max, r) => Math.max(max, r.duration || 0),
-      0
-    );
+    const longestMeditationSession = meditationRecords.reduce((max, r) => {
+      const safeDur = typeof r.duration === 'number' && Number.isFinite(r.duration) && r.duration > 0 ? r.duration : 0;
+      return Math.max(max, safeDur);
+    }, 0);
     const totalMeditationDays = new Set(meditationRecords.map((r) => r.date)).size;
 
     return {
@@ -218,7 +222,7 @@ export const StatsScreen: React.FC = () => {
   }, [isProUnlocked, wellnessWindow]);
 
   // 准备图表数据 - 最近7天的打卡记录
-  const getLast7DaysData = () => {
+  const weekData = useMemo(() => {
     const days: string[] = [];
     const completed: number[] = [];
 
@@ -234,10 +238,10 @@ export const StatsScreen: React.FC = () => {
     }
 
     return { labels: days, data: completed };
-  };
+  }, [checkInRecords, t.weekdayShort]);
 
   // 准备体重变化数据（按用户单位换算）
-  const getWeightData = () => {
+  const weightData = useMemo(() => {
     const recentWeights = [...weightRecords]
       .filter((r) => Number.isFinite(r.weight) && r.weight > 0)
       .sort((a, b) => a.date.localeCompare(b.date))
@@ -251,10 +255,7 @@ export const StatsScreen: React.FC = () => {
         useLb ? Number((r.weight * 2.20462).toFixed(1)) : Number(r.weight.toFixed(1))
       ),
     };
-  };
-
-  const weekData = getLast7DaysData();
-  const weightData = getWeightData();
+  }, [weightRecords, useLb]);
   const heatmap30 = useMemo(() => {
     const today = getLocalDateString();
     const protectedDates = getProtectedDates(settings, today, 45);
@@ -567,7 +568,7 @@ export const StatsScreen: React.FC = () => {
               style={[
                 styles.chartCard,
                 {
-                  borderColor: colors.primary + '55',
+                  borderColor: safeHexAlpha(colors.primary, '55'),
                   borderWidth: 1,
                   backgroundColor: colors.card,
                 },
@@ -581,7 +582,7 @@ export const StatsScreen: React.FC = () => {
                     borderRadius: 19,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    backgroundColor: colors.primary + '16',
+                    backgroundColor: safeHexAlpha(colors.primary, '16'),
                     flexShrink: 0,
                   }}
                 >
@@ -645,7 +646,7 @@ export const StatsScreen: React.FC = () => {
               style={[
                 styles.chartCard,
                 {
-                  borderColor: colors.primary + '44',
+                  borderColor: safeHexAlpha(colors.primary, '44'),
                   borderWidth: 1,
                   backgroundColor: colors.card,
                 },
@@ -659,7 +660,7 @@ export const StatsScreen: React.FC = () => {
                     borderRadius: 18,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    backgroundColor: colors.primary + '14',
+                    backgroundColor: safeHexAlpha(colors.primary, '14'),
                     flexShrink: 0,
                   }}
                 >
@@ -693,7 +694,7 @@ export const StatsScreen: React.FC = () => {
                     paddingHorizontal: 10,
                     paddingVertical: 5,
                     borderRadius: 12,
-                    backgroundColor: colors.primary + '1A',
+                    backgroundColor: safeHexAlpha(colors.primary, '1A'),
                   }}
                 >
                   <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }} numberOfLines={1}>
@@ -721,7 +722,7 @@ export const StatsScreen: React.FC = () => {
                 {isHant ? '✨ 個人節律深度歸因洞察' : isZh ? '✨ 个人节律深度归因洞察' : isEs ? '✨ Análisis Personalizado' : tx(language, "✨ Personal Rhythm Insights")}
               </Text>
               {personalInsightsReport.plateauDetected && (
-                <View style={{ flexShrink: 0, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: colors.warning + '22' }}>
+                <View style={{ flexShrink: 0, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: safeHexAlpha(colors.warning, '22', '#C48329') }}>
                   <Text style={{ fontSize: 10.5, fontWeight: '800', color: colors.warning }} numberOfLines={1}>
                     {isHant ? '平台期提示' : isZh ? '平台期提示' : tx(language, "Plateau Tip")}
                   </Text>
@@ -737,7 +738,7 @@ export const StatsScreen: React.FC = () => {
                     padding: 10,
                     borderRadius: 12,
                     borderWidth: 1,
-                    borderColor: insight.isPlateauAlert ? colors.warning + '66' : colors.border,
+                    borderColor: insight.isPlateauAlert ? safeHexAlpha(colors.warning, '66', '#C48329') : colors.border,
                     backgroundColor: colors.backgroundSecondary,
                     marginBottom: 8,
                   }}
@@ -856,7 +857,7 @@ export const StatsScreen: React.FC = () => {
               <Text style={[styles.chartTitle, { color: colors.text, marginBottom: 0 }]}>
                 {isHant ? '近 30 日修行熱力圖' : isZh ? '近 30 日修行热力图' : isEs ? 'Mapa de 30 Días' : tx(language, "30-Day Consistency Heatmap")}
               </Text>
-              <Text style={[styles.heatmapRateBadge, { color: colors.primary, backgroundColor: colors.primary + '16' }]}>
+              <Text style={[styles.heatmapRateBadge, { color: colors.primary, backgroundColor: safeHexAlpha(colors.primary, '16') }]}>
                 {heatmap30.completedCount}/30 · {heatmap30.ratePercent}%
               </Text>
             </View>
@@ -866,9 +867,9 @@ export const StatsScreen: React.FC = () => {
                   cell.status === 'completed'
                     ? colors.primary
                     : cell.status === 'protected'
-                    ? colors.info + '36'
+                    ? safeHexAlpha(colors.info, '36', '#4A7C9B')
                     : cell.status === 'missed'
-                    ? colors.error + '24'
+                    ? safeHexAlpha(colors.error, '24', '#D94F4F')
                     : colors.backgroundSecondary;
                 const txtColor =
                   cell.status === 'completed'
@@ -901,7 +902,7 @@ export const StatsScreen: React.FC = () => {
                 </Text>
               </View>
               <View style={styles.heatmapLegendItem}>
-                <View style={[styles.heatmapDot, { backgroundColor: colors.info + '55' }]} />
+                <View style={[styles.heatmapDot, { backgroundColor: safeHexAlpha(colors.info, '55', '#4A7C9B') }]} />
                 <Text style={[styles.heatmapLegendText, { color: colors.textSecondary }]}>
                   {isHant ? '休養/護航' : isZh ? '休养/护航' : isEs ? 'Pausa' : tx(language, "Protected")}
                 </Text>
@@ -921,9 +922,9 @@ export const StatsScreen: React.FC = () => {
                 paddingVertical: 10,
                 paddingHorizontal: 14,
                 borderRadius: 10,
-                backgroundColor: colors.primary + '14',
+                backgroundColor: safeHexAlpha(colors.primary, '14'),
                 borderWidth: 1,
-                borderColor: colors.primary + '40',
+                borderColor: safeHexAlpha(colors.primary, '40'),
                 alignItems: 'center',
               }}
               onPress={() => {
@@ -1594,7 +1595,7 @@ export const StatsScreen: React.FC = () => {
                 borderRadius: 20,
                 padding: 20,
                 borderWidth: 1,
-                borderColor: colors.primary + '44',
+                borderColor: safeHexAlpha(colors.primary, '44'),
               }}
             >
               <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary, letterSpacing: 0.5 }}>

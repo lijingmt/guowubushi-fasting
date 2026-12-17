@@ -6493,7 +6493,7 @@ async function main() {
 
     const mealsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/MealsScreen.tsx'), 'utf8');
     assert.ok(!mealsSrc.includes("backgroundColor: '#FFEBEE'"), 'MealsScreen must not hardcode light #FFEBEE background');
-    assert.ok(mealsSrc.includes("colors.error + '1A'"), 'MealsScreen delete button must use theme-safe tinted error color');
+    assert.ok(mealsSrc.includes("safeHexAlpha(colors.error, '1A'") || mealsSrc.includes("colors.error + '1A'"), 'MealsScreen delete button must use theme-safe tinted error color');
   });
 
   await runSection('101. Unified FriendListItem Avatars & 15-Language Daily UX Parity (Coach, Analytics, Breathwork, Health)', () => {
@@ -13584,6 +13584,36 @@ async function main() {
       !/colors\.\w+ \+ '[0-9A-Fa-f]{2}'/.test(medSrc) &&
       (medSrc.match(/releaseAudioChannel\('meditation'\)/g) || []).length >= 10,
       'MeditationScreen.tsx missing centralized safeHexAlpha, preview channel release, or still contains raw hex concat'
+    );
+  });
+
+  await runSection('248. Sprint 156 — MealsScreen Scan/Vision Race Guards, StatsScreen NaN/Memo Hardening & Zero Raw Hex in Core Screens', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const mealsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MealsScreen.tsx'), 'utf8');
+    assert.ok(
+      mealsSrc.includes('scanBusyRef') &&
+      mealsSrc.includes('photoAnalyzeSeqRef') &&
+      mealsSrc.includes("import { safeHexAlpha } from '../theme/colors';") &&
+      !/colors\.\w+ \+ '[0-9A-Fa-f]{2}'/.test(mealsSrc),
+      'MealsScreen.tsx missing scanBusyRef, photoAnalyzeSeqRef, safeHexAlpha, or still contains raw hex concat'
+    );
+
+    const statsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/StatsScreen.tsx'), 'utf8');
+    assert.ok(
+      statsSrc.includes("import { safeHexAlpha } from '../theme/colors';") &&
+      statsSrc.includes('const weekData = useMemo(') &&
+      statsSrc.includes('const weightData = useMemo(') &&
+      statsSrc.includes('Number.isFinite(r.duration)') &&
+      !/colors\.\w+ \+ '[0-9A-Fa-f]{2}'/.test(statsSrc),
+      'StatsScreen.tsx missing safeHexAlpha, memoized weekData/weightData, duration finite guard, or still contains raw hex concat'
+    );
+
+    const homeSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/HomeScreen.tsx'), 'utf8');
+    assert.ok(
+      homeSrc.includes("import { safeHexAlpha } from '../theme/colors';") &&
+      !/colors\.\w+ \+ '[0-9A-Fa-f]{2}'/.test(homeSrc),
+      'HomeScreen.tsx missing safeHexAlpha or still contains raw hex concat'
     );
   });
 
