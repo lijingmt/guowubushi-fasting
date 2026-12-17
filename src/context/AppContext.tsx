@@ -440,6 +440,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // 单次禁食
   const [activeFasting, setActiveFasting] = useState<ActiveFastingState | null>(null);
   const [fastingSessions, setFastingSessions] = useState<FastingSession[]>([]);
+  const fastingActionLockRef = useRef(false);
 
   // 统计
   const [stats, setStats] = useState<UserStats>({
@@ -1434,161 +1435,201 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // 开始单次禁食会话
   const startFastingSession = async (durationHours: number) => {
-    const now = Date.now();
-    const endTime = now + durationHours * 60 * 60 * 1000;
-    const sessionId = `fasting_${now}`;
-    const today = getLocalDateString();
+    if (fastingActionLockRef.current) return;
+    fastingActionLockRef.current = true;
+    try {
+      const safeDurationHours = Number.isFinite(durationHours)
+        ? Math.max(1, Math.min(168, Math.round(durationHours * 10) / 10))
+        : 16;
+      const now = Date.now();
+      const endTime = now + safeDurationHours * 60 * 60 * 1000;
+      const sessionId = `fasting_${now}`;
+      const today = getLocalDateString();
 
-    if (__DEV__) {
-      console.log('Starting fasting session:', { durationHours, startTime: now, endTime });
-    }
-
-    // 创建会话记录
-    const session: FastingSession = {
-      id: sessionId,
-      startTime: now,
-      endTime,
-      durationHours,
-      status: 'active',
-      date: today,
-    };
-
-    // 创建活跃状态
-    const activeState: ActiveFastingState = {
-      sessionId,
-      startTime: now,
-      endTime,
-      durationHours,
-    };
-
-    // 保存到存储
-    await saveFastingSession(session);
-    await saveActiveFastingState(activeState);
-
-    // 调度完成通知
-    if (settings.enableNotifications && Platform.OS !== 'web') {
-      try {
-        const triggerDate = new Date(endTime);
-        if (__DEV__) {
-          console.log('Scheduling notification at:', triggerDate.toISOString());
-          console.log('Current time:', new Date().toISOString());
-        }
-
-        await cancelStoredNotification(FASTING_NOTIFICATION_ID_KEY);
-        const identifier = await Notifications.scheduleNotificationAsync({
-          content: {
-            title: (language === 'zh' || language === 'zh-Hant') ? '🎉 禁食结束！' : tx(language, 'Fasting Complete!'),
-            body: (language === 'zh' || language === 'zh-Hant')
-              ? `恭喜！你已完成${durationHours}小时禁食`
-              : txf(language, "Congratulations! You've completed {0} hours of fasting", durationHours),
-            sound: 'default',
-            priority: Notifications.AndroidNotificationPriority.HIGH,
-          },
-          trigger: {
-            type: Notifications.SchedulableTriggerInputTypes.DATE,
-            date: triggerDate,
-          },
-        });
-        activeState.notificationId = identifier;
-        await saveActiveFastingState(activeState);
-        await AsyncStorage.setItem(FASTING_NOTIFICATION_ID_KEY, identifier);
-        await scheduleFastingMilestoneNotifications(now, durationHours);
-      } catch (error) {
-        console.error('Error scheduling notification:', error);
+      if (__DEV__) {
+        console.log('Starting fasting session:', { durationHours: safeDurationHours, startTime: now, endTime });
       }
-    }
 
-    // 更新状态
-    setActiveFasting(activeState);
-    const updatedSessions = await getFastingSessions();
-    setFastingSessions(updatedSessions);
+      // 创建会话记录
+      const session: FastingSession = {
+        id: sessionId,
+        startTime: now,
+        endTime,
+        durationHours: safeDurationHours,
+        status: 'active',
+        date: today,
+      };
+
+      // 创建活跃状态
+      const activeState: ActiveFastingState = {
+        sessionId,
+        startTime: now,
+        endTime,
+        durationHours: safeDurationHours,
+      };
+
+      // 保存到存储
+      await saveFastingSession(session);
+      await saveActiveFastingState(activeState);
+
+      // 调度完成通知
+      if (settings.enableNotifications && Platform.OS !== 'web') {
+        try {
+          const triggerDate = new Date(endTime);
+          if (__DEV__) {
+            console.log('Scheduling notification at:', triggerDate.toISOString());
+            console.log('Current time:', new Date().toISOString());
+          }
+
+          await cancelStoredNotification(FASTING_NOTIFICATION_ID_KEY);
+          const identifier = await Notifications.scheduleNotificationAsync({
+            content: {
+              title:
+                language === 'zh-Hant'
+                  ? '🎉 禁食結束！'
+                  : language === 'zh'
+                  ? '🎉 禁食结束！'
+                  : tx(language, 'Fasting Complete!'),
+              body:
+                language === 'zh-Hant'
+                  ? `恭喜！你已完成${safeDurationHours}小時禁食`
+                  : language === 'zh'
+                  ? `恭喜！你已完成${safeDurationHours}小时禁食`
+                  : txf(language, "Congratulations! You've completed {0} hours of fasting", safeDurationHours),
+              sound: 'default',
+              priority: Notifications.AndroidNotificationPriority.HIGH,
+            },
+            trigger: {
+              type: Notifications.SchedulableTriggerInputTypes.DATE,
+              date: triggerDate,
+            },
+          });
+          activeState.notificationId = identifier;
+          await saveActiveFastingState(activeState);
+          await AsyncStorage.setItem(FASTING_NOTIFICATION_ID_KEY, identifier);
+          await scheduleFastingMilestoneNotifications(now, safeDurationHours);
+        } catch (error) {
+          console.error('Error scheduling notification:', error);
+        }
+      }
+
+      // 更新状态
+      setActiveFasting(activeState);
+      const updatedSessions = await getFastingSessions();
+      setFastingSessions(updatedSessions);
+    } finally {
+      fastingActionLockRef.current = false;
+    }
   };
 
   // 取消禁食会话
   const cancelFastingSession = async () => {
-    if (!activeFasting) return;
+    if (!activeFasting || fastingActionLockRef.current) return;
+    fastingActionLockRef.current = true;
+    try {
+      // 更新会话状态为取消
+      await updateFastingSessionStatus(activeFasting.sessionId, 'cancelled', Date.now());
+      await saveActiveFastingState(null);
 
-    // 更新会话状态为取消
-    await updateFastingSessionStatus(activeFasting.sessionId, 'cancelled', Date.now());
-    await saveActiveFastingState(null);
-
-    // 取消通知
-    if (Platform.OS !== 'web') {
-      try {
-        await cancelStoredNotification(FASTING_NOTIFICATION_ID_KEY);
-        await cancelFastingMilestoneNotifications();
-        // 重新调度每日提醒
-        await scheduleDailyReminder();
-      } catch (error) {
-        console.error('Error cancelling notifications:', error);
-      }
-    }
-
-    // 更新状态
-    setActiveFasting(null);
-    const updatedSessions = await getFastingSessions();
-    setFastingSessions(updatedSessions);
-  };
-
-  // 完成禁食会话
-  const completeFastingSession = async () => {
-    if (!activeFasting) return;
-    const elapsedHours = (Date.now() - activeFasting.startTime) / 3600_000;
-
-    // 更新会话状态为完成
-    await updateFastingSessionStatus(activeFasting.sessionId, 'completed', Date.now());
-    await saveActiveFastingState(null);
-
-    // 立即显示完成通知
-    if (settings.enableNotifications && Platform.OS !== 'web') {
-      try {
-        await cancelStoredNotification(FASTING_NOTIFICATION_ID_KEY);
-        await cancelFastingMilestoneNotifications();
-        await Notifications.scheduleNotificationAsync({
-          content: {
-            title: (language === 'zh' || language === 'zh-Hant') ? '🎉 禁食结束！' : tx(language, 'Fasting Complete!'),
-            body: (language === 'zh' || language === 'zh-Hant')
-              ? `恭喜！你已完成${activeFasting.durationHours}小时禁食`
-              : txf(language, "Congratulations! You've completed {0} hours of fasting", activeFasting.durationHours),
-            sound: true,
-          },
-          trigger: null, // Show immediately
-        });
-        // 重新调度每日提醒
-        await scheduleDailyReminder();
-      } catch (error) {
-        console.error('Error presenting completion notification:', error);
-      }
-    } else {
-      // 如果没有启用通知，仍然需要清理已调度的通知
+      // 取消通知
       if (Platform.OS !== 'web') {
         try {
           await cancelStoredNotification(FASTING_NOTIFICATION_ID_KEY);
           await cancelFastingMilestoneNotifications();
+          // 重新调度每日提醒
           await scheduleDailyReminder();
         } catch (error) {
-          console.error('Error cancelling scheduled notification:', error);
+          console.error('Error cancelling notifications:', error);
         }
       }
-    }
 
-    if (elapsedHours >= 12) {
-      void maybeRequestStoreReview('fast_12h');
+      // 更新状态
+      setActiveFasting(null);
+      const updatedSessions = await getFastingSessions();
+      setFastingSessions(updatedSessions);
+    } finally {
+      fastingActionLockRef.current = false;
     }
+  };
 
-    // 更新状态
-    setActiveFasting(null);
-    const updatedSessions = await getFastingSessions();
-    setFastingSessions(updatedSessions);
+  // 完成禁食会话
+  const completeFastingSession = async () => {
+    if (!activeFasting || fastingActionLockRef.current) return;
+    fastingActionLockRef.current = true;
+    try {
+      const elapsedHours = Number.isFinite(activeFasting.startTime)
+        ? Math.max(0, (Date.now() - activeFasting.startTime) / 3600_000)
+        : 0;
+
+      // 更新会话状态为完成
+      await updateFastingSessionStatus(activeFasting.sessionId, 'completed', Date.now());
+      await saveActiveFastingState(null);
+
+      // 立即显示完成通知
+      if (settings.enableNotifications && Platform.OS !== 'web') {
+        try {
+          await cancelStoredNotification(FASTING_NOTIFICATION_ID_KEY);
+          await cancelFastingMilestoneNotifications();
+          await Notifications.scheduleNotificationAsync({
+            content: {
+              title:
+                language === 'zh-Hant'
+                  ? '🎉 禁食結束！'
+                  : language === 'zh'
+                  ? '🎉 禁食结束！'
+                  : tx(language, 'Fasting Complete!'),
+              body:
+                language === 'zh-Hant'
+                  ? `恭喜！你已完成${activeFasting.durationHours}小時禁食`
+                  : language === 'zh'
+                  ? `恭喜！你已完成${activeFasting.durationHours}小时禁食`
+                  : txf(language, "Congratulations! You've completed {0} hours of fasting", activeFasting.durationHours),
+              sound: true,
+            },
+            trigger: null, // Show immediately
+          });
+          // 重新调度每日提醒
+          await scheduleDailyReminder();
+        } catch (error) {
+          console.error('Error presenting completion notification:', error);
+        }
+      } else {
+        // 如果没有启用通知，仍然需要清理已调度的通知
+        if (Platform.OS !== 'web') {
+          try {
+            await cancelStoredNotification(FASTING_NOTIFICATION_ID_KEY);
+            await cancelFastingMilestoneNotifications();
+            await scheduleDailyReminder();
+          } catch (error) {
+            console.error('Error cancelling scheduled notification:', error);
+          }
+        }
+      }
+
+      if (elapsedHours >= 12) {
+        void maybeRequestStoreReview('fast_12h').catch(() => {});
+      }
+
+      // 更新状态
+      setActiveFasting(null);
+      const updatedSessions = await getFastingSessions();
+      setFastingSessions(updatedSessions);
+    } finally {
+      fastingActionLockRef.current = false;
+    }
   };
 
   // 补改当前活跃断食的开始时间与目标时长（支持前移或后调）
   const adjustActiveFastingStartTime = async (newStartTime: number, newDurationHours?: number) => {
     if (!activeFasting) return;
     const now = Date.now();
-    const clampedStart = Math.max(now - 72 * 3600 * 1000, Math.min(now - 60000, newStartTime));
+    const safeStartInput = Number.isFinite(newStartTime) ? newStartTime : activeFasting.startTime;
+    const clampedStart = Math.max(now - 72 * 3600 * 1000, Math.min(now - 60000, safeStartInput));
     const targetHours =
-      typeof newDurationHours === 'number' && newDurationHours >= 1 && newDurationHours <= 168
+      typeof newDurationHours === 'number' &&
+      Number.isFinite(newDurationHours) &&
+      newDurationHours >= 1 &&
+      newDurationHours <= 168
         ? newDurationHours
         : activeFasting.durationHours;
     const newEnd = clampedStart + targetHours * 60 * 60 * 1000;

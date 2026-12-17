@@ -13092,6 +13092,57 @@ async function main() {
     );
   });
 
+  await runSection('237. Sprint 145 — Fasting Lifecycle Locks/Bounds, UI Timer Hygiene, Mount Guards & zh-Hant Parity', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const ctxSrc = fs.readFileSync(path.join(repoRoot, 'src/context/AppContext.tsx'), 'utf8');
+    assert.ok(
+      ctxSrc.includes('fastingActionLockRef') &&
+      ctxSrc.includes('safeDurationHours') &&
+      ctxSrc.includes('safeStartInput') &&
+      ctxSrc.includes('🎉 禁食結束！') &&
+      ctxSrc.includes("maybeRequestStoreReview('fast_12h').catch"),
+      'AppContext.tsx missing fastingActionLockRef, safeDurationHours/safeStartInput, zh-Hant complete copy, or storeReview catch'
+    );
+
+    const fastSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FastingScreen.tsx'), 'utf8');
+    assert.ok(
+      fastSrc.includes('shareTimerRef') &&
+      fastSrc.includes('clearTimeout(shareTimerRef.current)') &&
+      fastSrc.includes('isMountedRef') &&
+      !fastSrc.includes('await new Promise(resolve => setTimeout(resolve, 300))'),
+      'FastingScreen.tsx missing cleaned shareTimerRef, isMountedRef, or still has uncleaned setTimeout'
+    );
+
+    const homeSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/HomeScreen.tsx'), 'utf8');
+    assert.ok(
+      homeSrc.includes('shareTimerRef') &&
+      homeSrc.includes('clearTimeout(shareTimerRef.current)') &&
+      homeSrc.includes('isMountedRef') &&
+      homeSrc.includes("'過午不食-成就.png'") &&
+      !homeSrc.includes('await new Promise(resolve => setTimeout(resolve, 300))'),
+      'HomeScreen.tsx missing cleaned shareTimerRef, isMountedRef, zh-Hant poster filename, or still has uncleaned setTimeout'
+    );
+
+    const fdSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FriendDetailScreen.tsx'), 'utf8');
+    assert.ok(
+      fdSrc.includes('isMountedRef') && /isMountedRef\.current[\s\S]*setRefreshing\(false\)/.test(fdSrc),
+      'FriendDetailScreen.tsx missing isMountedRef guard'
+    );
+
+    const frSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FriendsScreen.tsx'), 'utf8');
+    assert.ok(
+      frSrc.includes('isMountedRef') && /Clipboard\.setStringAsync[\s\S]*isMountedRef\.current/.test(frSrc),
+      'FriendsScreen.tsx missing isMountedRef guard after Clipboard copy'
+    );
+
+    const ctSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/CantongqiScreen.tsx'), 'utf8');
+    assert.ok(
+      ctSrc.includes('isMountedRef') && /loadTodayLog[\s\S]*isMountedRef\.current/.test(ctSrc),
+      'CantongqiScreen.tsx missing isMountedRef guard in loadTodayLog'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

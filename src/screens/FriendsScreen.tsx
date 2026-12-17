@@ -60,6 +60,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   const [refreshing, setRefreshing] = useState(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMountedRef = useRef(true);
   const encouragingIdsRef = useRef<Set<string>>(new Set());
   const giftingRef = useRef(false);
   const today = getLocalDateString();
@@ -77,8 +78,10 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     return counts;
   }, [friends, language]);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
       if (refreshTimerRef.current) {
         clearTimeout(refreshTimerRef.current);
         refreshTimerRef.current = null;
@@ -87,9 +90,8 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
         clearTimeout(copyTimerRef.current);
         copyTimerRef.current = null;
       }
-    },
-    []
-  );
+    };
+  }, []);
 
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
@@ -103,7 +105,9 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     refreshTimerRef.current = setTimeout(() => {
       refreshTimerRef.current = null;
-      setRefreshing(false);
+      if (isMountedRef.current) {
+        setRefreshing(false);
+      }
     }, 700);
   }, [isConnected, connect, friends, getFriendStats]);
 
@@ -267,12 +271,15 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
               if (!userId) return;
               try {
                 await Clipboard.setStringAsync(userId);
+                if (!isMountedRef.current) return;
                 void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
                 setCopiedCode(true);
                 if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
                 copyTimerRef.current = setTimeout(() => {
                   copyTimerRef.current = null;
-                  setCopiedCode(false);
+                  if (isMountedRef.current) {
+                    setCopiedCode(false);
+                  }
                 }, 2000);
               } catch {
                 // ignore clipboard failure

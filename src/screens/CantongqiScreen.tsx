@@ -60,6 +60,14 @@ export const CantongqiScreen: React.FC = () => {
   const isEs = language === 'es';
   const langKey = isZh ? 'zh' : isEs ? 'es' : 'en';
   const togglingAnchorRef = useRef(false);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const [now, setNow] = useState(() => new Date());
   const currentHour = now.getHours();
@@ -85,6 +93,7 @@ export const CantongqiScreen: React.FC = () => {
     try {
       const today = getLocalDateString();
       const raw = await AsyncStorage.getItem(CANTONGQI_DAILY_LOG_KEY);
+      if (!isMountedRef.current) return;
       if (!raw) {
         setDayLog({ anchors: [], shichens: [] });
         return;
@@ -96,7 +105,9 @@ export const CantongqiScreen: React.FC = () => {
         shichens: Array.isArray(entry?.shichens) ? entry.shichens : [],
       });
     } catch {
-      setDayLog({ anchors: [], shichens: [] });
+      if (isMountedRef.current) {
+        setDayLog({ anchors: [], shichens: [] });
+      }
     }
   }, []);
 
@@ -156,7 +167,9 @@ export const CantongqiScreen: React.FC = () => {
         shichens: existingShichens,
       };
       map[today] = nextEntry;
-      setDayLog(nextEntry);
+      if (isMountedRef.current) {
+        setDayLog(nextEntry);
+      }
       await AsyncStorage.setItem(CANTONGQI_DAILY_LOG_KEY, JSON.stringify(map));
     } catch {
       // Ignore storage write error

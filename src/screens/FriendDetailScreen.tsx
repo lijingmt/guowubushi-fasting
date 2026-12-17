@@ -54,16 +54,18 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const [cheered, setCheered] = useState(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cheeringRef = useRef(false);
+  const isMountedRef = useRef(true);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
       if (refreshTimerRef.current) {
         clearTimeout(refreshTimerRef.current);
         refreshTimerRef.current = null;
       }
-    },
-    []
-  );
+    };
+  }, []);
 
   const stats = friendStatsMap[friendId] || null;
   const isHant = language === 'zh-Hant';
@@ -158,7 +160,9 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
     if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     refreshTimerRef.current = setTimeout(() => {
       refreshTimerRef.current = null;
-      setRefreshing(false);
+      if (isMountedRef.current) {
+        setRefreshing(false);
+      }
     }, 700);
   }, [friendId, getFriendStats]);
 
@@ -192,7 +196,9 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
     try {
       await sendFriendEncouragement(friendId, displayName, 'cheer');
     } catch {
-      setCheered(false);
+      if (isMountedRef.current) {
+        setCheered(false);
+      }
     } finally {
       cheeringRef.current = false;
     }

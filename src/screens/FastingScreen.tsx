@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform, Share } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { FastingTimerCard } from '../components/FastingTimerCard';
@@ -42,7 +42,20 @@ export const FastingScreen: React.FC = () => {
   const rl = useResponsiveLayout();
   const shareCardRef = useRef<View>(null);
   const sharingRef = useRef(false);
+  const isMountedRef = useRef(true);
+  const shareTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showSharePreview, setShowSharePreview] = useState(false);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (shareTimerRef.current) {
+        clearTimeout(shareTimerRef.current);
+        shareTimerRef.current = null;
+      }
+    };
+  }, []);
   const [showShareCardModal, setShowShareCardModal] = useState(false);
   const [showHungerRescue, setShowHungerRescue] = useState(false);
 
@@ -89,7 +102,14 @@ export const FastingScreen: React.FC = () => {
       : txf(language, "I've completed {0} fasting sessions, {1} minutes total!", safeSessions, safeTotalMinutes);
     try {
       // Small delay to ensure card is fully rendered
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await new Promise<void>((resolve) => {
+        if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
+        shareTimerRef.current = setTimeout(() => {
+          shareTimerRef.current = null;
+          resolve();
+        }, 300);
+      });
+      if (!isMountedRef.current) return;
 
       const uri = await captureRef(shareCardRef, {
         format: 'png',
@@ -106,14 +126,18 @@ export const FastingScreen: React.FC = () => {
       } else {
         await Share.share({ message: fallbackMessage });
       }
-      setShowShareCardModal(false);
+      if (isMountedRef.current) {
+        setShowShareCardModal(false);
+      }
     } catch {
       try {
         await Share.share({ message: fallbackMessage });
       } catch {
         // user dismissed share sheet
       }
-      setShowShareCardModal(false);
+      if (isMountedRef.current) {
+        setShowShareCardModal(false);
+      }
     } finally {
       sharingRef.current = false;
     }
@@ -150,7 +174,7 @@ export const FastingScreen: React.FC = () => {
               try {
                 if (navigator.canShare(shareData)) {
                   await navigator.share(shareData);
-                  setShowSharePreview(false);
+                  if (isMountedRef.current) setShowSharePreview(false);
                   return;
                 }
               } catch (err: unknown) {
@@ -170,7 +194,7 @@ export const FastingScreen: React.FC = () => {
             link.href = url;
             link.click();
             URL.revokeObjectURL(url);
-            setShowSharePreview(false);
+            if (isMountedRef.current) setShowSharePreview(false);
           }
         }, 'image/png');
       } catch (err) {

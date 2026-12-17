@@ -92,8 +92,20 @@ export const HomeScreen: React.FC = () => {
   const [courseExpanded, setCourseExpanded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const shareTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMountedRef = useRef(true);
 
-  useEffect(() => () => clearModalSwapTimer(modalSwapTimerRef), []);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      clearModalSwapTimer(modalSwapTimerRef);
+      if (shareTimerRef.current) {
+        clearTimeout(shareTimerRef.current);
+        shareTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -104,7 +116,9 @@ export const HomeScreen: React.FC = () => {
         await syncAppleHealth();
       }
     } finally {
-      setRefreshing(false);
+      if (isMountedRef.current) {
+        setRefreshing(false);
+      }
     }
   };
   const courseLesson = useMemo(
@@ -227,7 +241,14 @@ export const HomeScreen: React.FC = () => {
     };
     const shareMessage = `🔥 ${getMessage()}`;
     try {
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await new Promise<void>((resolve) => {
+        if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
+        shareTimerRef.current = setTimeout(() => {
+          shareTimerRef.current = null;
+          resolve();
+        }, 300);
+      });
+      if (!isMountedRef.current) return;
       const uri = await captureRef(shareCardRef, {
         format: 'png',
         quality: 1,
@@ -256,7 +277,9 @@ export const HomeScreen: React.FC = () => {
         // user dismissed share sheet
       }
     } finally {
-      setShowShareCardModal(false);
+      if (isMountedRef.current) {
+        setShowShareCardModal(false);
+      }
       sharingRef.current = false;
     }
   };
@@ -278,11 +301,13 @@ export const HomeScreen: React.FC = () => {
           if (blob) {
             // Try Web Share API first (mobile devices)
             if (navigator.share && navigator.canShare) {
-              const fileName = isZh ? '过午不食-成就.png' : tx(language, "guowu-fasting-card.png");
+              const fileName = isHant ? '過午不食-成就.png' : isZh ? '过午不食-成就.png' : tx(language, "guowu-fasting-card.png");
               const file = new File([blob], fileName, { type: 'image/png' });
               const shareData = {
-                title: (language === 'zh' || language === 'zh-Hant') ? '过午不食' : tx(language, "Fasting"),
-                text: (language === 'zh' || language === 'zh-Hant')
+                title: isHant ? '過午不食' : isZh ? '过午不食' : tx(language, "Fasting"),
+                text: isHant
+                  ? `我已經堅持過午不食${stats.currentStreak}天，節省做飯和用餐時間各${stats.completedDays}小時！`
+                  : isZh
                   ? `我已经坚持过午不食${stats.currentStreak}天，节省做饭和用餐时间各${stats.completedDays}小时！`
                   : txf(language, "I've been fasting for {0} days, saved {1}h cooking and eating time!", stats.currentStreak, stats.completedDays),
                 files: [file],
@@ -292,7 +317,7 @@ export const HomeScreen: React.FC = () => {
                 if (navigator.canShare(shareData)) {
                   await navigator.share(shareData);
                   await recordShareAction('daily');
-                  setShowSharePreview(false);
+                  if (isMountedRef.current) setShowSharePreview(false);
                   return;
                 }
               } catch (err: unknown) {
@@ -308,7 +333,7 @@ export const HomeScreen: React.FC = () => {
             // Fallback: download the image
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
-            link.download = isZh ? '过午不食-成就.png' : tx(language, "guowu-fasting-card.png");
+            link.download = isHant ? '過午不食-成就.png' : isZh ? '过午不食-成就.png' : tx(language, "guowu-fasting-card.png");
             link.href = url;
             link.click();
             URL.revokeObjectURL(url);
