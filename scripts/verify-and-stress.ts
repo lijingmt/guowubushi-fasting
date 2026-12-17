@@ -33,6 +33,10 @@ import {
 } from '../src/utils/retention';
 import { calculatePeriodStats } from '../src/utils/leaderboardStats';
 import {
+  CALLSIGN_ADJ_EN,
+  CALLSIGN_NOUN_EN,
+  CALLSIGN_PREFIX_ZH,
+  CALLSIGN_SUFFIX_ZH,
   buildLeaderboardDisplayRows,
   getAvatarVisual,
   getDeterministicCallsign,
@@ -7209,6 +7213,52 @@ async function main() {
           );
         }
       });
+    }
+  });
+
+  await runSection('113. 1,024-Space Combinatorial Zen Callsigns, Low-Collision Distribution & Expanded Placeholder Guard', () => {
+    assert.equal(CALLSIGN_PREFIX_ZH.length, 32);
+    assert.equal(CALLSIGN_SUFFIX_ZH.length, 32);
+    assert.equal(CALLSIGN_ADJ_EN.length, 32);
+    assert.equal(CALLSIGN_NOUN_EN.length, 32);
+    assert.equal(CALLSIGN_PREFIX_ZH.length * CALLSIGN_SUFFIX_ZH.length, 1024);
+
+    // Ensure 0 overlapping Hanzi characters between prefix and suffix pools
+    const prefixChars = new Set(CALLSIGN_PREFIX_ZH.join(''));
+    const charOverlap = CALLSIGN_SUFFIX_ZH.filter((suf) => Array.from(suf).some((c) => prefixChars.has(c)));
+    assert.deepEqual(charOverlap, [], `Unexpected Hanzi overlap: ${charOverlap.join(',')}`);
+
+    // Collision resistance on 100 distinct unnamed practitioner userIds (expect >= 88 unique callsigns)
+    const testUserIds = Array.from({ length: 100 }, (_, i) => `user_${1700000000000 + i * 7919}_${(i * 3571).toString(36)}`);
+    for (const lang of ['zh', 'en', 'ja'] as Language[]) {
+      const unique = new Set(testUserIds.map((id) => getDeterministicCallsign(id, lang)));
+      assert.ok(unique.size >= 88, `Expected >=88 unique callsigns in ${lang} for 100 users, got ${unique.size}`);
+    }
+
+    // Expanded placeholder rejection + valid nickname preservation
+    for (const placeholder of ['', '   ', 'Anonymous', 'anon', 'Guest', 'User', 'default', 'Unknown', 'null', '修行人', '道友', '无名', '訪客']) {
+      assert.equal(isPlaceholderNickname(placeholder), true, `Expected placeholder true for ${JSON.stringify(placeholder)}`);
+    }
+    for (const valid of ['无痕', 'Cloud Zen', 'Clear', 'Sora']) {
+      assert.equal(isPlaceholderNickname(valid), false, `Expected placeholder false for ${JSON.stringify(valid)}`);
+    }
+
+    // 12-language phrasebook completeness for all 64 callsign words + 15-lang runtime generation
+    const rootDir = path.resolve(__dirname, '..');
+    const phrasebook = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/i18n/uiPhrasebook.json'), 'utf8'));
+    for (const word of [...CALLSIGN_ADJ_EN, ...CALLSIGN_NOUN_EN]) {
+      for (const [lang, dict] of Object.entries(phrasebook)) {
+        const val = (dict as Record<string, string>)[word];
+        assert.ok(typeof val === 'string' && val.trim().length > 0, `Missing callsign word ${word} in ${lang}`);
+      }
+    }
+    const all15: Language[] = ['zh', 'zh-Hant', 'en', 'es', 'ja', 'ko', 'fr', 'de', 'pt', 'ru', 'ar', 'it', 'hi', 'vi', 'th'];
+    for (const lang of all15) {
+      const name = getDeterministicCallsign('user_sample_8899', lang);
+      assert.ok(name.trim().length >= 2, `Empty callsign in ${lang}`);
+      if (lang !== 'zh' && lang !== 'zh-Hant' && lang !== 'ja') {
+        assert.ok(!/[\u4e00-\u9fff]/.test(name), `CJK leak in ${lang} callsign: ${name}`);
+      }
     }
   });
 

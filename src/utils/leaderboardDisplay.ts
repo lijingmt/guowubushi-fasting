@@ -13,32 +13,49 @@ export interface LeaderboardDisplayRow {
   avatarInitial: string;
 }
 
-const CALLSIGNS_ZH = [
-  '松风行者', '竹影居士', '云水行者', '晨露行者',
-  '青莲居士', '山月行者', '静澜行者', '明心行者',
-  '清泉居士', '霜林行者', '听雨行者', '拂尘居士',
-  '归云行者', '寒山行者', '素心居士', '微澜行者',
-  '知止行者', '观自在者', '空谷行者', '秋水居士',
-  '净土行者', '守中行者', '栖霞居士', '澄明行者',
+export const CALLSIGN_PREFIX_ZH = [
+  '松风', '竹影', '云水', '晨露', '青莲', '山月', '静澜', '明心',
+  '清泉', '霜林', '听雨', '拂尘', '归云', '寒山', '素心', '微澜',
+  '知止', '空谷', '秋水', '栖霞', '澄明', '幽篁', '白鹭', '沧浪',
+  '碧落', '疏钟', '烟波', '霁月', '雪霁', '兰舟', '鹤鸣', '翠微',
 ] as const;
 
-const CALLSIGNS_ZH_HANT = [
-  '松風行者', '竹影居士', '雲水行者', '晨露行者',
-  '青蓮居士', '山月行者', '靜瀾行者', '明心行者',
-  '清泉居士', '霜林行者', '聽雨行者', '拂塵居士',
-  '歸雲行者', '寒山行者', '素心居士', '微瀾行者',
-  '知止行者', '觀自在者', '空谷行者', '秋水居士',
-  '淨土行者', '守中行者', '棲霞居士', '澄明行者',
+export const CALLSIGN_SUFFIX_ZH = [
+  '行者', '居士', '道友', '散人', '禅客', '逸士', '隐者', '雅客',
+  '真修', '守一', '忘机', '问津', '踏歌', '观海', '悟道', '茶侣',
+  '琴客', '墨客', '诗侣', '游仙', '樵夫', '钓叟', '高士', '达者',
+  '野客', '溪友', '石翁', '梅侣', '亭客', '轩主', '斋主', '阁主',
 ] as const;
 
-const CALLSIGNS_EN = [
-  'Pine Wind', 'Bamboo Shade', 'Cloud Stream', 'Morning Dew',
-  'Blue Lotus', 'Mountain Moon', 'Still Wave', 'Clear Mind',
-  'Pure Spring', 'Frost Grove', 'Rain Listener', 'Quiet Path',
-  'Returning Cloud', 'Cold Mountain', 'Simple Heart', 'Gentle Ripple',
-  'Calm Harbor', 'Mindful Walker', 'Hollow Valley', 'Autumn Water',
-  'Serene Lamp', 'Centered Soul', 'Evening Mist', 'Lucid Dawn',
+const CALLSIGN_PREFIX_ZH_HANT = [
+  '松風', '竹影', '雲水', '晨露', '青蓮', '山月', '靜瀾', '明心',
+  '清泉', '霜林', '聽雨', '拂塵', '歸雲', '寒山', '素心', '微瀾',
+  '知止', '空谷', '秋水', '棲霞', '澄明', '幽篁', '白鷺', '滄浪',
+  '碧落', '疏鐘', '煙波', '霽月', '雪霽', '蘭舟', '鶴鳴', '翠微',
 ] as const;
+
+const CALLSIGN_SUFFIX_ZH_HANT = [
+  '行者', '居士', '道友', '散人', '禪客', '逸士', '隱者', '雅客',
+  '真修', '守一', '忘機', '問津', '踏歌', '觀海', '悟道', '茶侶',
+  '琴客', '墨客', '詩侶', '遊仙', '樵夫', '釣叟', '高士', '達者',
+  '野客', '溪友', '石翁', '梅侶', '亭客', '軒主', '齋主', '閣主',
+] as const;
+
+export const CALLSIGN_ADJ_EN = [
+  'Calm', 'Still', 'Lucid', 'Pine', 'Lotus', 'Bamboo', 'Morning', 'Autumn',
+  'Mountain', 'Valley', 'River', 'Cloud', 'Misty', 'Gentle', 'Quiet', 'Serene',
+  'Azure', 'Pure', 'Amber', 'Jade', 'Silver', 'Willow', 'Cedar', 'Frost',
+  'Moonlit', 'Golden', 'Dawn', 'Dusk', 'Hollow', 'Hidden', 'Noble', 'Peaceful',
+] as const;
+
+export const CALLSIGN_NOUN_EN = [
+  'Walker', 'Sage', 'Seeker', 'Monk', 'Hermit', 'Guest', 'Listener', 'Pilgrim',
+  'Scholar', 'Traveler', 'Keeper', 'Watcher', 'Poet', 'Breeze', 'Stream', 'Lantern',
+  'Bell', 'Harbor', 'Grove', 'Peak', 'Shore', 'Path', 'Spring', 'Mirror',
+  'Crane', 'Reed', 'Pebble', 'Orchid', 'Plum', 'Cloudlet', 'Courtyard', 'Pavilion',
+] as const;
+
+const NOUN_FIRST_LANGS = new Set<string>(['es', 'fr', 'pt', 'it', 'ar', 'vi', 'th']);
 
 const EASTERN_AVATAR_PALETTE: ReadonlyArray<{ bgColor: string; textColor: string }> = [
   { bgColor: '#DDF0E4', textColor: '#1E5F3E' }, // Celadon
@@ -51,13 +68,19 @@ const EASTERN_AVATAR_PALETTE: ReadonlyArray<{ bgColor: string; textColor: string
   { bgColor: '#E4ECEF', textColor: '#2E5361' }, // Slate tea
 ];
 
-function fnv1aHash(input: string): number {
-  let hash = 0x811c9dc5;
+function hashUserId32(input: string): number {
+  let h = 0x811c9dc5;
   for (let i = 0; i < input.length; i++) {
-    hash ^= input.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
   }
-  return hash >>> 0;
+  // Murmur3 32-bit finalizer for strong bit avalanche across both halves
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return h >>> 0;
 }
 
 /**
@@ -71,17 +94,29 @@ export function getUserShortTag(userId: string): string {
 }
 
 /**
- * Map a userId to a deterministic, peaceful callsign when no custom nickname is set.
+ * Map a userId to a deterministic, peaceful 1,024-space combinatorial callsign when no custom nickname is set.
  */
 export function getDeterministicCallsign(userId: string, language: Language): string {
-  const idx = fnv1aHash(userId || 'anon') % CALLSIGNS_EN.length;
+  const h = hashUserId32(userId || 'anon');
+  const pIdx = (h >>> 16) % CALLSIGN_PREFIX_ZH.length;
+  const sIdx = (h & 0xffff) % CALLSIGN_SUFFIX_ZH.length;
   if (language === 'zh') {
-    return CALLSIGNS_ZH[idx];
+    return `${CALLSIGN_PREFIX_ZH[pIdx]}${CALLSIGN_SUFFIX_ZH[sIdx]}`;
   }
   if (language === 'zh-Hant') {
-    return CALLSIGNS_ZH_HANT[idx];
+    return `${CALLSIGN_PREFIX_ZH_HANT[pIdx]}${CALLSIGN_SUFFIX_ZH_HANT[sIdx]}`;
   }
-  return tx(language, CALLSIGNS_EN[idx]);
+  const adjEn = CALLSIGN_ADJ_EN[pIdx];
+  const nounEn = CALLSIGN_NOUN_EN[sIdx];
+  if (language === 'en') {
+    return `${adjEn} ${nounEn}`;
+  }
+  const adjLoc = tx(language, adjEn);
+  const nounLoc = tx(language, nounEn);
+  if (language === 'ja') {
+    return `${adjLoc}・${nounLoc}`;
+  }
+  return NOUN_FIRST_LANGS.has(language) ? `${nounLoc} ${adjLoc}` : `${adjLoc} ${nounLoc}`;
 }
 
 const PLACEHOLDER_NICKNAMES = new Set([
@@ -93,6 +128,25 @@ const PLACEHOLDER_NICKNAMES = new Set([
   '匿名用户',
   '匿名用戶',
   'practitioner',
+  'guest',
+  'user',
+  'default',
+  'unknown',
+  'null',
+  'undefined',
+  '访客',
+  '訪客',
+  '游客',
+  '遊客',
+  '修行人',
+  '修行者',
+  '道友',
+  '同修',
+  '无名',
+  '無名',
+  '未知',
+  '用户',
+  '用戶',
 ]);
 
 /**
@@ -124,7 +178,7 @@ export function getAvatarVisual(
   userId: string,
   displayName: string
 ): { bgColor: string; textColor: string; initial: string } {
-  const paletteIdx = fnv1aHash(`avatar:${userId || displayName}`) % EASTERN_AVATAR_PALETTE.length;
+  const paletteIdx = hashUserId32(`avatar:${userId || displayName}`) % EASTERN_AVATAR_PALETTE.length;
   const palette = EASTERN_AVATAR_PALETTE[paletteIdx];
   const trimmed = (displayName || '').trim();
   const initial = trimmed ? Array.from(trimmed)[0].toUpperCase() : '禅';
