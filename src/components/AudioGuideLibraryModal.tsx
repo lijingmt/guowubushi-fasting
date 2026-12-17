@@ -17,6 +17,7 @@ import type { ScriptureTrackId } from '../utils/meditationScriptures';
 import {
   SCRIPTURE_AUDIO_GUIDES,
   getAudioGuidesByCategory,
+  toZhHantAudioGuideText,
   type AudioGuideCategory,
   type ScriptureAudioGuide,
 } from '../data/scriptureAudioGuides';
@@ -72,6 +73,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
       langLower.startsWith('zh-hk') ||
       langLower.startsWith('zh-mo'));
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const zhGuide = (s: string) => (isHant ? toZhHantAudioGuideText(s) : s);
   const [category, setCategory] = useState<AudioGuideCategory>(initialCategory);
   const [selectedGuide, setSelectedGuide] = useState<ScriptureAudioGuide>(
     SCRIPTURE_AUDIO_GUIDES[0]
@@ -525,10 +527,10 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: rs(8) }}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text numberOfLines={1} style={{ fontSize: fs(14), fontWeight: '800', color: colors.text }}>
-                  {isZh ? selectedGuide.titleZh : tx(language, selectedGuide.titleEn)}
+                  {isZh ? zhGuide(selectedGuide.titleZh) : tx(language, selectedGuide.titleEn)}
                 </Text>
                 <Text numberOfLines={2} style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: 2 }}>
-                  {isZh ? selectedGuide.subtitleZh : tx(language, selectedGuide.subtitleEn)}
+                  {isZh ? zhGuide(selectedGuide.subtitleZh) : tx(language, selectedGuide.subtitleEn)}
                 </Text>
               </View>
               <View style={{ flexDirection: 'row', gap: rs(6), alignItems: 'center' }}>
@@ -541,7 +543,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                     void Haptics.selectionAsync().catch(() => {});
                     try {
                       const bundled = getBundledGuideAsset(selectedGuide.cdnFile) ?? undefined;
-                      const localizedTitle = isZh ? selectedGuide.titleZh : tx(language, selectedGuide.titleEn);
+                      const localizedTitle = isZh ? zhGuide(selectedGuide.titleZh) : tx(language, selectedGuide.titleEn);
                       const ext = bundled !== undefined ? '.m4a' : '.mp3';
                       await shareOfflineClassicAudio(
                         'guide',
@@ -787,11 +789,11 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                 </View>
               </View>
               <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.text, lineHeight: 18 }}>
-                {isZh ? selectedGuide.takeawayZh : tx(language, selectedGuide.takeawayEn)}
+                {isZh ? zhGuide(selectedGuide.takeawayZh) : tx(language, selectedGuide.takeawayEn)}
               </Text>
               {showTranscript && (
                 <Text style={{ fontSize: fs(12.5), color: colors.textSecondary, lineHeight: 20, marginTop: vs(4) }}>
-                  {selectedGuide.scriptZh}
+                  {zhGuide(selectedGuide.scriptZh)}
                 </Text>
               )}
             </View>
@@ -810,7 +812,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
 
             {items.map((g, idx) => {
               const active = g.id === selectedGuide.id;
-              const rowTitle = `${idx + 1}. ${isZh ? g.titleZh : tx(language, g.titleEn)}`;
+              const rowTitle = `${idx + 1}. ${isZh ? zhGuide(g.titleZh) : tx(language, g.titleEn)}`;
               return (
                 <TouchableOpacity
                   key={g.id}
@@ -838,7 +840,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                       {rowTitle}
                     </Text>
                     <Text numberOfLines={1} style={{ fontSize: fs(11), color: colors.textSecondary, marginTop: 2 }}>
-                      {isZh ? g.subtitleZh : tx(language, g.subtitleEn)}
+                      {isZh ? zhGuide(g.subtitleZh) : tx(language, g.subtitleEn)}
                     </Text>
                   </View>
                   <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>

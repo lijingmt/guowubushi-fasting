@@ -19104,7 +19104,7 @@ async function main() {
             guideSrc
           ) &&
           guideSrc.includes(
-            'const localizedTitle = isZh ? selectedGuide.titleZh : tx(language, selectedGuide.titleEn);'
+            'const localizedTitle = isZh ? zhGuide(selectedGuide.titleZh) : tx(language, selectedGuide.titleEn);'
           ) &&
           guideSrc.includes("const ext = bundled !== undefined ? '.m4a' : '.mp3';"),
         'AudioGuideLibraryModal.tsx missing localized transcript default, category switch unload, resume unmount guard, or localized share filename'
@@ -24631,6 +24631,60 @@ async function main() {
         'Simplified leak found in CALORIE_REFERENCES zh-Hant output'
       );
       assert.ok(mealsSrc.includes('toZhHantCalorieRefText(name)'));
+    }
+  );
+
+  // 489. ScriptureAudioGuides & AudioGuideLibraryModal zh-Hant parity
+  await runSection(
+    '489. ScriptureAudioGuides & AudioGuideLibraryModal zh-Hant parity (18 guides + 4 bedtime talks)',
+    async () => {
+      const {
+        SCRIPTURE_AUDIO_GUIDES,
+        toZhHantAudioGuideText,
+      } = require('../src/data/scriptureAudioGuides');
+      const modalSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/components/AudioGuideLibraryModal.tsx'),
+        'utf8'
+      );
+
+      const allHant = SCRIPTURE_AUDIO_GUIDES.flatMap((g: any) => [
+        g.titleZh,
+        g.subtitleZh,
+        g.takeawayZh,
+        g.scriptZh,
+      ])
+        .map((s: string) => toZhHantAudioGuideText(s))
+        .join(' ');
+
+      assert.ok(allHant.includes('南无阿彌陀佛') && allHant.includes('南无觀世音菩薩') && !allHant.includes('南無'));
+      assert.ok(allHant.includes('五臟六腑') && !allHant.includes('五髒'));
+      assert.ok(allHant.includes('神采') && !allHant.includes('神採'));
+      assert.ok(allHant.includes('深沉') && !allHant.includes('深沈'));
+      assert.ok(allHant.includes('標籤') && allHant.includes('《周易參同契》'));
+      assert.ok(allHant.includes('小週期') && allHant.includes('反覆') && allHant.includes('遣其欲，而心自靜'));
+      assert.ok(allHant.includes('低谷') && allHant.includes('畫卷') && allHant.includes('鬆開') && allHant.includes('多餘') && allHant.includes('繫住'));
+
+      const cleaned = allHant
+        .replace(/南无/g, '')
+        .replace(/神采/g, '')
+        .replace(/深沉|沉沉|昏沉|沉悶/g, '')
+        .replace(/《周易參同契》/g, '')
+        .replace(/遣其欲/g, '')
+        .replace(/低谷|畫卷|鏡面|畫面|桌面|外面|下面|面前|扑面|只有|只要|不只|只是|一隻/g, '');
+      assert.ok(
+        !/[万与业东丝两严丧个临为举么义乐习书买乱于亏云亲亿仅从们价众优会传体余关兴养内写冲决况净凉减几则刚创别剂剧办务动劲劳势匀区医华单卖卧却厉压厌厘参双发变号后吓听咙响噜嚣围圆圣场坏坚声处复够头奋奥学宁宝实宽对寻导寿尔尘尽层师带帮干并庄应废开弃张弥弹强归当怀态总恋恒恼惊惩惫惯愤愿懒户扑执扬扰抚护担拢拣拥拧择挂挤损换搅摇敛数断无时昼显暂机杂条来极标树样梦松楼槛欢气汉汤没泄洒浊浑浓涌润涨渐渔温湾滞满滩潇灵炉点炼烦热爱牵状玑现琐画畅盘着确祸禅种积稳笃签简籁紧纠系级纯纲纳线细终经结绕绘给绝统继绩绪续维绵绷缓编缘缠缩罗罚聋职联聩肠胜脏脑脚脱腭腾节药营萨蕴虑虚补见观视觉誉计订认讨让记讲讶许诀证评识诉译试话该语误说诵请诸读谁调谅谈谢负责贤账质贪贫贴贵费赌践车转软轰轴轻较辈辑辞辩边辽迁过运还这进远里连适选逻遥邮针钟钻铭键锻镜长门闪闭问闲间闷闸闹闻阅阔阳阴阵际随隐难静韵项顺须顾顿颈颗题风飘饥饭饮饱饿馋马验鲲鸟鸣鹏黄齿]/.test(
+          cleaned
+        ),
+        'Simplified leak found in ScriptureAudioGuides zh-Hant output'
+      );
+
+      assert.ok(modalSrc.includes('const zhGuide = (s: string) => (isHant ? toZhHantAudioGuideText(s) : s);'));
+      assert.ok(modalSrc.includes('zhGuide(selectedGuide.titleZh)'));
+      assert.ok(modalSrc.includes('zhGuide(selectedGuide.subtitleZh)'));
+      assert.ok(modalSrc.includes('zhGuide(selectedGuide.takeawayZh)'));
+      assert.ok(modalSrc.includes('zhGuide(selectedGuide.scriptZh)'));
+      assert.ok(modalSrc.includes('zhGuide(g.titleZh)'));
+      assert.ok(modalSrc.includes('zhGuide(g.subtitleZh)'));
     }
   );
 
