@@ -376,6 +376,19 @@ export const MealsScreen: React.FC = () => {
     return SEASONAL_REFEED_RECIPES.find((r) => r.seasonKey === key) || SEASONAL_REFEED_RECIPES[0];
   }, [todayKey]);
 
+  const formattedTodayHeader = useMemo(() => {
+    const loc = isHant ? 'zh-TW' : isZh ? 'zh-CN' : language;
+    try {
+      return new Intl.DateTimeFormat(loc, {
+        month: 'long',
+        day: 'numeric',
+        weekday: 'long',
+      }).format(new Date());
+    } catch {
+      return new Date().toLocaleDateString();
+    }
+  }, [isHant, isZh, language, todayKey]);
+
   const applyPhotoAnalysisResult = (analysis: MealPhotoAnalysisResult) => {
     const dish = analysis.primaryDish;
     setMealName(isZh ? zhMealPhoto(dish.nameZh) : isEs ? dish.nameEs : tx(language, dish.nameEn));
@@ -729,18 +742,7 @@ export const MealsScreen: React.FC = () => {
       <View style={styles.header}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t.meals}</Text>
         <Text style={[styles.date, { color: colors.textSecondary }]}>
-          {(() => {
-            const loc = isHant ? 'zh-TW' : isZh ? 'zh-CN' : language;
-            try {
-              return new Intl.DateTimeFormat(loc, {
-                month: 'long',
-                day: 'numeric',
-                weekday: 'long',
-              }).format(new Date());
-            } catch {
-              return new Date().toLocaleDateString();
-            }
-          })()}
+          {formattedTodayHeader}
         </Text>
       </View>
 

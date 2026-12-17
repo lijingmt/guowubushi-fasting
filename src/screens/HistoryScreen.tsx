@@ -95,6 +95,18 @@ export const HistoryScreen: React.FC = () => {
     [checkInRecords]
   );
 
+  const intlDateFormatter = useMemo(() => {
+    try {
+      return new Intl.DateTimeFormat(language, {
+        month: 'short',
+        day: 'numeric',
+        weekday: 'short',
+      });
+    } catch {
+      return null;
+    }
+  }, [language]);
+
   const formatDate = useCallback(
     (dateStr: string) => {
       try {
@@ -110,11 +122,10 @@ export const HistoryScreen: React.FC = () => {
           return `${day}/${month} · ${ES_WEEKDAYS[dow]}`;
         }
         try {
-          return new Intl.DateTimeFormat(language, {
-            month: 'short',
-            day: 'numeric',
-            weekday: 'short',
-          }).format(d);
+          if (intlDateFormatter) {
+            return intlDateFormatter.format(d);
+          }
+          return `${EN_MONTHS[d.getMonth()]} ${day} · ${EN_WEEKDAYS[dow]}`;
         } catch {
           return `${EN_MONTHS[d.getMonth()]} ${day} · ${EN_WEEKDAYS[dow]}`;
         }
@@ -122,7 +133,7 @@ export const HistoryScreen: React.FC = () => {
         return dateStr;
       }
     },
-    [isZh, isEs, language]
+    [isZh, isEs, intlDateFormatter]
   );
 
   const showFasts = filter === 'all' || filter === 'fasts';

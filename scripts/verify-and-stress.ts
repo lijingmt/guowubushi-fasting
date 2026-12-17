@@ -26390,6 +26390,32 @@ async function main() {
     }
   );
 
+  // 549. Cached Intl.DateTimeFormat Allocation Hygiene (HistoryScreen, MealsScreen)
+  await runSection(
+    '549. Cached Intl.DateTimeFormat Allocation Hygiene (HistoryScreen, MealsScreen)',
+    async () => {
+      const historySrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/HistoryScreen.tsx'), 'utf8');
+      const mealsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/MealsScreen.tsx'), 'utf8');
+
+      assert.ok(historySrc.includes('const intlDateFormatter = useMemo('));
+      assert.ok(historySrc.includes('intlDateFormatter.format(d)'));
+      assert.ok(mealsSrc.includes('const formattedTodayHeader = useMemo('));
+      assert.ok(mealsSrc.includes('{formattedTodayHeader}'));
+
+      const screensDir = path.join(process.cwd(), 'src/screens');
+      for (const fname of fs.readdirSync(screensDir).filter((f) => f.endsWith('.tsx'))) {
+        const src = fs.readFileSync(path.join(screensDir, fname), 'utf8');
+        for (const m of src.matchAll(/new Intl\.DateTimeFormat\(/g)) {
+          const before = src.slice(Math.max(0, (m.index ?? 0) - 180), m.index ?? 0);
+          assert.ok(
+            before.includes('useMemo('),
+            `src/screens/${fname} allocates Intl.DateTimeFormat outside useMemo`
+          );
+        }
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
