@@ -23,8 +23,8 @@ class GuowuWearTileService : TileService() {
     val hant = st.isHant
     val cal = Calendar.getInstance()
     val hour = cal.get(Calendar.HOUR_OF_DAY)
-    val shichen = if (zh) WearChineseTime.shichenZh(hour) else WearChineseTime.shichenEn(hour)
-    val hex = WearChineseTime.hexagramShort(hour)
+    val shichen = if (zh) WearChineseTime.shichenZh(hour, hant) else WearChineseTime.shichenEn(hour)
+    val hex = WearChineseTime.hexagramShort(hour, hant)
     val symbol = WearChineseTime.hexagramSymbol(hour)
     val headerLine = if (zh) "$symbol $shichen · $hex" else "$symbol $shichen · NoonFast"
     val phase = st.currentPhase()

@@ -95,14 +95,14 @@ struct CantongqiWatchHour: Codable, Identifiable, Equatable {
     return lines
   }
 
-  func suitabilityLabel(_ zh: Bool) -> String {
+  func suitabilityLabel(_ zh: Bool, isHant: Bool = false) -> String {
     switch suitability {
     case "recommended":
-      return zh ? "黄金佳时" : "Optimal Sit"
+      return isHant ? "黃金佳時" : (zh ? "黄金佳时" : "Optimal Sit")
     case "sleep_priority":
-      return zh ? "安眠养元" : "Sleep First"
+      return isHant ? "安眠養元" : (zh ? "安眠养元" : "Sleep First")
     default:
-      return zh ? "顺势轻调" : "Light Sit"
+      return isHant ? "順勢輕調" : (zh ? "顺势轻调" : "Light Sit")
     }
   }
 
@@ -173,6 +173,7 @@ enum CantongqiWatchCatalog {
 
 enum ChineseTimeHelper {
   static let shichensZh = ["子时", "丑时", "寅时", "卯时", "辰时", "巳时", "午时", "未时", "申时", "酉时", "戌时", "亥时"]
+  static let shichensZhHant = ["子時", "丑時", "寅時", "卯時", "辰時", "巳時", "午時", "未時", "申時", "酉時", "戌時", "亥時"]
   static let shichensEn = ["Zi", "Chou", "Yin", "Mao", "Chen", "Si", "Wu", "Wei", "Shen", "You", "Xu", "Hai"]
 
   static func shichenIndex(forHour hour: Int) -> Int {
@@ -181,8 +182,9 @@ enum ChineseTimeHelper {
     return (h + 1) / 2
   }
 
-  static func shichenZh(forHour hour: Int) -> String {
-    shichensZh[shichenIndex(forHour: hour)]
+  static func shichenZh(forHour hour: Int, isHant: Bool = false) -> String {
+    let idx = shichenIndex(forHour: hour)
+    return isHant ? shichensZhHant[idx] : shichensZh[idx]
   }
 
   static func shichenEn(forHour hour: Int) -> String {
@@ -198,21 +200,21 @@ enum WatchMeditationMode: String, CaseIterable, Identifiable {
 
   var id: String { rawValue }
 
-  func title(_ zh: Bool) -> String {
+  func title(_ zh: Bool, isHant: Bool = false) -> String {
     switch self {
-    case .cantongqi: return zh ? "参同契·按时" : "Cantongqi"
-    case .vitality: return zh ? "炼精化气" : "Vitality Sit"
-    case .earOrgan: return zh ? "耳根圆通" : "Ear-Organ"
-    case .stillness: return zh ? "静坐调息" : "Stillness"
+    case .cantongqi: return isHant ? "參同契·按時" : (zh ? "参同契·按时" : "Cantongqi")
+    case .vitality: return isHant ? "煉精化氣" : (zh ? "炼精化气" : "Vitality Sit")
+    case .earOrgan: return isHant ? "耳根圓通" : (zh ? "耳根圆通" : "Ear-Organ")
+    case .stillness: return isHant ? "靜坐調息" : (zh ? "静坐调息" : "Stillness")
     }
   }
 
-  func subtitle(_ zh: Bool) -> String {
+  func subtitle(_ zh: Bool, isHant: Bool = false) -> String {
     switch self {
-    case .cantongqi: return zh ? "心火肾水 · 24h纲要" : "24h Fire Clock Outline"
-    case .vitality: return zh ? "收摄培元 · 最长3h" : "Nourish · Up to 3h"
-    case .earOrgan: return zh ? "返闻自性 · 最长3h" : "Listen · Up to 3h"
-    case .stillness: return zh ? "止观安神 · 轻盈" : "Calm Breath Focus"
+    case .cantongqi: return isHant ? "心火腎水 · 24h綱要" : (zh ? "心火肾水 · 24h纲要" : "24h Fire Clock Outline")
+    case .vitality: return isHant ? "收攝培元 · 最長3h" : (zh ? "收摄培元 · 最长3h" : "Nourish · Up to 3h")
+    case .earOrgan: return isHant ? "返聞自性 · 最長3h" : (zh ? "返闻自性 · 最长3h" : "Listen · Up to 3h")
+    case .stillness: return isHant ? "止觀安神 · 輕盈" : (zh ? "止观安神 · 轻盈" : "Calm Breath Focus")
     }
   }
 

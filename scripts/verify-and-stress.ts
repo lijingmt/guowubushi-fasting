@@ -22910,6 +22910,38 @@ async function main() {
     }
   );
 
+  await runSection(
+    '442. Sprint 350 — Watch & Wear Model Traditional Chinese (zh-Hant) Shichen, Hexagram, Mode & Suitability Parity',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const watchModelsSrc = fs.readFileSync(
+        path.join(repoRoot, 'ios/GuowuWatch/WatchModels.swift'),
+        'utf8'
+      );
+      const wearModelsSrc = fs.readFileSync(
+        path.join(repoRoot, 'android/wear/src/main/java/com/guowu/fasting/wear/WearModels.kt'),
+        'utf8'
+      );
+      const wearTileSrc = fs.readFileSync(
+        path.join(repoRoot, 'android/wear/src/main/java/com/guowu/fasting/wear/GuowuWearTileService.kt'),
+        'utf8'
+      );
+
+      assert.ok(
+        watchModelsSrc.includes('shichensZhHant') &&
+          watchModelsSrc.includes('黃金佳時') &&
+          watchModelsSrc.includes('煉精化氣')
+      );
+      assert.ok(
+        wearModelsSrc.includes('hexZhHant') &&
+          wearModelsSrc.includes('黃金佳時') &&
+          wearModelsSrc.includes('煉精化氣') &&
+          wearTileSrc.includes('WearChineseTime.shichenZh(hour, hant)') &&
+          wearTileSrc.includes('WearChineseTime.hexagramShort(hour, hant)')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

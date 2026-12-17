@@ -75,10 +75,10 @@ data class CantongqiWearHour(
     return lines
   }
 
-  fun suitabilityLabel(zh: Boolean): String = when (suitability) {
-    "recommended" -> if (zh) "黄金佳时" else "Optimal Sit"
-    "sleep_priority" -> if (zh) "安眠养元" else "Sleep First"
-    else -> if (zh) "顺势轻调" else "Light Sit"
+  fun suitabilityLabel(zh: Boolean, hant: Boolean = false): String = when (suitability) {
+    "recommended" -> if (hant) "黃金佳時" else if (zh) "黄金佳时" else "Optimal Sit"
+    "sleep_priority" -> if (hant) "安眠養元" else if (zh) "安眠养元" else "Sleep First"
+    else -> if (hant) "順勢輕調" else if (zh) "顺势轻调" else "Light Sit"
   }
 
   fun suitabilityColorArgb(): Int = when (suitability) {
@@ -90,9 +90,11 @@ data class CantongqiWearHour(
 
 object WearChineseTime {
   private val shichensZh = listOf("子时", "丑时", "寅时", "卯时", "辰时", "巳时", "午时", "未时", "申时", "酉时", "戌时", "亥时")
+  private val shichensZhHant = listOf("子時", "丑時", "寅時", "卯時", "辰時", "巳時", "午時", "未時", "申時", "酉時", "戌時", "亥時")
   private val shichensEn = listOf("Zi", "Chou", "Yin", "Mao", "Chen", "Si", "Wu", "Wei", "Shen", "You", "Xu", "Hai")
   private val charsZh = listOf("子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥")
   private val hexZh = listOf("复卦", "临卦", "泰卦", "大壮", "夬卦", "乾卦", "姤卦", "遁卦", "否卦", "观卦", "剥卦", "坤卦")
+  private val hexZhHant = listOf("復卦", "臨卦", "泰卦", "大壯", "夬卦", "乾卦", "姤卦", "遁卦", "否卦", "觀卦", "剝卦", "坤卦")
   private val hexSymbols = listOf("䷗", "䷒", "䷊", "䷡", "䷪", "䷀", "䷫", "䷠", "䷋", "䷓", "䷖", "䷁")
 
   fun shichenIndex(hour: Int): Int {
@@ -100,10 +102,16 @@ object WearChineseTime {
     return if (h == 23 || h == 0) 0 else (h + 1) / 2
   }
 
-  fun shichenZh(hour: Int): String = shichensZh[shichenIndex(hour)]
+  fun shichenZh(hour: Int, hant: Boolean = false): String {
+    val idx = shichenIndex(hour)
+    return if (hant) shichensZhHant[idx] else shichensZh[idx]
+  }
   fun shichenEn(hour: Int): String = shichensEn[shichenIndex(hour)]
   fun shichenChar(hour: Int): String = charsZh[shichenIndex(hour)]
-  fun hexagramShort(hour: Int): String = hexZh[shichenIndex(hour)]
+  fun hexagramShort(hour: Int, hant: Boolean = false): String {
+    val idx = shichenIndex(hour)
+    return if (hant) hexZhHant[idx] else hexZh[idx]
+  }
   fun hexagramSymbol(hour: Int): String = hexSymbols[shichenIndex(hour)]
 }
 
@@ -212,18 +220,18 @@ enum class WearMeditationMode(val raw: String, val accentArgb: Int) {
   EAR_ORGAN("ear_organ", 0xFF6AB8F5.toInt()),
   STILLNESS("stillness", 0xFF8FD6AD.toInt());
 
-  fun title(zh: Boolean): String = when (this) {
-    CANTONGQI -> if (zh) "参同契" else "Cantongqi"
-    VITALITY -> if (zh) "炼精化气" else "Vitality"
-    EAR_ORGAN -> if (zh) "耳根圆通" else "Ear-Organ"
-    STILLNESS -> if (zh) "静坐调息" else "Stillness"
+  fun title(zh: Boolean, hant: Boolean = false): String = when (this) {
+    CANTONGQI -> if (hant) "參同契" else if (zh) "参同契" else "Cantongqi"
+    VITALITY -> if (hant) "煉精化氣" else if (zh) "炼精化气" else "Vitality"
+    EAR_ORGAN -> if (hant) "耳根圓通" else if (zh) "耳根圆通" else "Ear-Organ"
+    STILLNESS -> if (hant) "靜坐調息" else if (zh) "静坐调息" else "Stillness"
   }
 
-  fun subtitle(zh: Boolean): String = when (this) {
-    CANTONGQI -> if (zh) "心火肾水 · 24h纲要" else "24h Fire Clock Outline"
-    VITALITY -> if (zh) "收摄培元 · 最长3h" else "Nourish · Up to 3h"
-    EAR_ORGAN -> if (zh) "返闻自性 · 最长3h" else "Listen · Up to 3h"
-    STILLNESS -> if (zh) "止观安神 · 轻盈" else "Calm Breath Focus"
+  fun subtitle(zh: Boolean, hant: Boolean = false): String = when (this) {
+    CANTONGQI -> if (hant) "心火腎水 · 24h綱要" else if (zh) "心火肾水 · 24h纲要" else "24h Fire Clock Outline"
+    VITALITY -> if (hant) "收攝培元 · 最長3h" else if (zh) "收摄培元 · 最长3h" else "Nourish · Up to 3h"
+    EAR_ORGAN -> if (hant) "返聞自性 · 最長3h" else if (zh) "返闻自性 · 最长3h" else "Listen · Up to 3h"
+    STILLNESS -> if (hant) "止觀安神 · 輕盈" else if (zh) "止观安神 · 轻盈" else "Calm Breath Focus"
   }
 
   companion object {
