@@ -27982,6 +27982,31 @@ async function main() {
     }
   );
 
+  // 587. OS Reduce-Motion Hook & Continuous Ambient Animation Parity
+  await runSection(
+    '587. OS Reduce-Motion Hook & Continuous Ambient Animation Parity',
+    async () => {
+      const hookSrc = fs.readFileSync(path.join(process.cwd(), 'src/hooks/useReduceMotion.ts'), 'utf8');
+      assert.ok(hookSrc.includes('AccessibilityInfo.isReduceMotionEnabled()'));
+      assert.ok(hookSrc.includes("AccessibilityInfo.addEventListener('reduceMotionChanged'"));
+      assert.ok(hookSrc.includes('.remove'));
+
+      const medAnimSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/MeditationAnimation.tsx'), 'utf8');
+      assert.ok(medAnimSrc.includes('useReduceMotion') && medAnimSrc.includes('if (reduceMotion)'));
+
+      const incenseSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/IncenseBurnTimer.tsx'), 'utf8');
+      assert.ok(incenseSrc.includes('useReduceMotion') && incenseSrc.includes('if (reduceMotion)'));
+
+      const lampSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/HeartLampPool.tsx'), 'utf8');
+      assert.ok(lampSrc.includes('useReduceMotion'));
+      const reduceMotionChecks = lampSrc.match(/if \(reduceMotion\)/g) ?? [];
+      assert.ok(
+        reduceMotionChecks.length >= 2,
+        'HeartLampPool should honor reduceMotion in both lamp pulse loop and tap ripple'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

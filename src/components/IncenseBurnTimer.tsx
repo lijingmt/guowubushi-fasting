@@ -6,6 +6,7 @@ import { useApp } from '../context/AppContext';
 import { fs, rs, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 
 interface IncenseBurnTimerProps {
   totalSeconds: number;
@@ -27,6 +28,7 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = React.memo(({
   isZh,
 }) => {
   const { language } = useApp();
+  const reduceMotion = useReduceMotion();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const rawIncenseId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -42,6 +44,11 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = React.memo(({
     if (!isRunning) {
       smokeAnim.setValue(0);
       glowAnim.setValue(0.6);
+      return;
+    }
+    if (reduceMotion) {
+      smokeAnim.setValue(0);
+      glowAnim.setValue(0.85);
       return;
     }
     const smokeLoop = Animated.loop(
@@ -64,7 +71,7 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = React.memo(({
       smokeLoop.stop();
       glowLoop.stop();
     };
-  }, [glowAnim, isRunning, smokeAnim]);
+  }, [glowAnim, isRunning, reduceMotion, smokeAnim]);
 
   useEffect(() => {
     isMountedRef.current = true;

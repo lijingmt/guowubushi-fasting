@@ -10,6 +10,7 @@ import { isChineseLanguage } from '../utils/date';
 import { fs, rs, vs } from '../theme/responsive';
 import { tx, txf } from '../i18n/uiPhrasebook';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 import { resolvePractitionerName } from '../utils/leaderboardDisplay';
 import { getActiveAudioChannel } from '../services/audioCoordinator';
 
@@ -45,6 +46,7 @@ function getNextCollectiveSession(now: Date): { zh: string; zhHant: string; en: 
  */
 export const HeartLampPool: React.FC = React.memo(() => {
   const { language } = useApp();
+  const reduceMotion = useReduceMotion();
   const {
     onlineUsers,
     onlineCount,
@@ -90,13 +92,6 @@ export const HeartLampPool: React.FC = React.memo(() => {
 
   useEffect(() => {
     isMountedRef.current = true;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, { toValue: 1, duration: 1800, useNativeDriver: true }),
-        Animated.timing(pulseAnim, { toValue: 0.6, duration: 1800, useNativeDriver: true }),
-      ])
-    );
-    loop.start();
     return () => {
       isMountedRef.current = false;
       bellSeqRef.current += 1;
@@ -104,7 +99,6 @@ export const HeartLampPool: React.FC = React.memo(() => {
         clearTimeout(hintTimerRef.current);
         hintTimerRef.current = null;
       }
-      loop.stop();
       rippleAnimRef.current?.stop();
       rippleAnimRef.current = null;
       if (bellRef.current) {
@@ -115,9 +109,27 @@ export const HeartLampPool: React.FC = React.memo(() => {
         void s.unloadAsync().catch(() => {});
       }
     };
-  }, [pulseAnim]);
+  }, []);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      pulseAnim.setValue(0.9);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 1, duration: 1800, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 0.6, duration: 1800, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+    };
+  }, [pulseAnim, reduceMotion]);
 
   const playRipple = () => {
+    if (reduceMotion) return;
     rippleAnimRef.current?.stop();
     rippleScale.setValue(0.35);
     rippleOpacity.setValue(0.85);

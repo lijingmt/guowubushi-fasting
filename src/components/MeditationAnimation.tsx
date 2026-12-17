@@ -9,6 +9,7 @@ import Animated, {
   withTiming,
   Easing,
 } from 'react-native-reanimated';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 
 interface MeditationAnimationProps {
   soundType: 'rain' | 'ocean' | 'insects' | 'birds';
@@ -195,8 +196,13 @@ const Firefly = React.memo(({ index, screenWidth }: { index: number; screenWidth
 
 export const MeditationAnimation: React.FC<MeditationAnimationProps> = React.memo(({ soundType, color }) => {
   const { width, height } = useWindowDimensions();
+  const reduceMotion = useReduceMotion();
   const safeWidth = Number.isFinite(width) && width > 0 ? width : 390;
   const safeHeight = Number.isFinite(height) && height > 0 ? height : 844;
+
+  if (reduceMotion) {
+    return null;
+  }
 
   if (soundType === 'rain') {
     return (
