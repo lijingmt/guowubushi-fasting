@@ -241,6 +241,7 @@ class ActiveMeditationActivity : Activity() {
   }
 
   override fun onStop() {
+    isCantongqiBackdropActive = false
     scrollHandler.removeCallbacks(scrollTick)
     MeditationForegroundService.removeListener(listener)
     endDialog?.dismiss()
@@ -250,7 +251,9 @@ class ActiveMeditationActivity : Activity() {
 
   private fun renderSnapshot(snap: WearMeditationSnapshot) {
     if (isFinishing || isDestroyed) return
-    val zh = WearSyncManager.getState(this).isZh
+    val st = WearSyncManager.getState(this)
+    val zh = st.isZh
+    val hant = st.isHant
     val summary = snap.completedSummary
 
     if (summary != null && !snap.isActive) {
@@ -261,16 +264,18 @@ class ActiveMeditationActivity : Activity() {
       progressRing.visibility = View.GONE
       summaryTitle.setTextColor(summary.mode.accentArgb)
       summaryTitle.text = if (summary.completedFully) {
-        if (zh) "功德圆满 · 收功" else "Session Complete"
+        if (hant) "功德圓滿 · 收功" else if (zh) "功德圆满 · 收功" else "Session Complete"
       } else {
         if (zh) "收功保存" else "Saved"
       }
-      summaryDetail.text = if (zh) {
+      summaryDetail.text = if (hant) {
+        "${summary.mode.title(true)} · ${summary.actualMinutes} 分鐘\n已同步回手機記錄"
+      } else if (zh) {
         "${summary.mode.title(true)} · ${summary.actualMinutes} 分钟\n已同步回手机记录"
       } else {
         "${summary.mode.title(false)} · ${summary.actualMinutes} min\nSynced to Phone"
       }
-      summaryDoneBtn.text = if (zh) "缓慢睁眼 · 完成" else "Done"
+      summaryDoneBtn.text = if (hant) "緩緩睜眼 · 完成" else if (zh) "缓慢睁眼 · 完成" else "Done"
       summaryDoneBtn.background = roundedBg(summary.mode.accentArgb, 18)
       return
     }
@@ -317,7 +322,7 @@ class ActiveMeditationActivity : Activity() {
     }
     timeText.text = WearTimeFormatter.hms(snap.remainingSec)
     stageCueText.text = when {
-      snap.isPaused -> if (zh) "已暂停" else "Paused"
+      snap.isPaused -> if (hant) "已暫停" else if (zh) "已暂停" else "Paused"
       snap.mode == WearMeditationMode.CANTONGQI && steps.isNotEmpty() -> steps[stageIdx]
       else -> snap.mode.subtitle(zh)
     }

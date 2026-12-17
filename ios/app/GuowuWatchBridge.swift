@@ -93,6 +93,18 @@ final class GuowuWatchSessionManager: NSObject, WCSessionDelegate {
     return existing
   }
 
+  private func enqueuePendingActionLocked(_ jsonString: String, isSyncRequest: Bool) {
+    var pending = UserDefaults.standard.stringArray(forKey: pendingActionsKey) ?? []
+    if isSyncRequest && pending.contains(where: { $0.contains("\"sync_request\"") }) {
+      return
+    }
+    pending.append(jsonString)
+    if pending.count > 60 {
+      pending = Array(pending.suffix(60))
+    }
+    UserDefaults.standard.set(pending, forKey: pendingActionsKey)
+  }
+
   private func handleInboundDictionary(_ payload: [String: Any]) {
     let isSyncRequest = (payload["type"] as? String) == "sync_request"
     if isSyncRequest {
@@ -112,22 +124,22 @@ final class GuowuWatchSessionManager: NSObject, WCSessionDelegate {
     let listening = hasListeners
     if let activeBridge, listening {
       queueLock.unlock()
-      DispatchQueue.main.async {
+      DispatchQueue.main.async { [weak self] in
+        guard let self = self else { return }
+        self.queueLock.lock()
+        let stillReady = (self.bridge === activeBridge && self.hasListeners)
+        if !stillReady {
+          self.enqueuePendingActionLocked(jsonString, isSyncRequest: isSyncRequest)
+          self.queueLock.unlock()
+          return
+        }
+        self.queueLock.unlock()
         activeBridge.emitActionJson(jsonString)
       }
       return
     }
 
-    var pending = UserDefaults.standard.stringArray(forKey: pendingActionsKey) ?? []
-    if isSyncRequest && pending.contains(where: { $0.contains("\"sync_request\"") }) {
-      queueLock.unlock()
-      return
-    }
-    pending.append(jsonString)
-    if pending.count > 60 {
-      pending = Array(pending.suffix(60))
-    }
-    UserDefaults.standard.set(pending, forKey: pendingActionsKey)
+    enqueuePendingActionLocked(jsonString, isSyncRequest: isSyncRequest)
     queueLock.unlock()
   }
 

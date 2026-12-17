@@ -22811,6 +22811,31 @@ async function main() {
     }
   );
 
+  await runSection(
+    '438. Sprint 346 — iOS GuowuWatchBridge Main-Thread Re-Check & Wear ActiveMeditationActivity Wake Scroll Reset + zh-Hant',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const iosBridgeSrc = fs.readFileSync(
+        path.join(repoRoot, 'ios/app/GuowuWatchBridge.swift'),
+        'utf8'
+      );
+      const actSrc = fs.readFileSync(
+        path.join(repoRoot, 'android/wear/src/main/java/com/guowu/fasting/wear/ActiveMeditationActivity.kt'),
+        'utf8'
+      );
+
+      assert.ok(
+        iosBridgeSrc.includes('private func enqueuePendingActionLocked(') &&
+          iosBridgeSrc.includes('let stillReady = (self.bridge === activeBridge && self.hasListeners)')
+      );
+      assert.ok(
+        /override fun onStop\(\) \{\s*isCantongqiBackdropActive = false/.test(actSrc) &&
+          actSrc.includes('功德圓滿 · 收功') &&
+          actSrc.includes('緩緩睜眼 · 完成')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
