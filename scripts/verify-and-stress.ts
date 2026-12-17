@@ -23304,6 +23304,57 @@ async function main() {
     }
   );
 
+  await runSection(
+    '456. Sprint 364 — SyncedClassicReader Acoustic Margin Clamping & BedtimeListeningScreen Mounted State Guards',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const bedtimeSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/BedtimeListeningScreen.tsx'),
+        'utf8'
+      );
+      const {
+        getActiveTimedLineIndex,
+        getTimedLineSeekPositionMs,
+      } = require('../src/utils/syncedClassicReader');
+
+      const sampleLines = [
+        { index: 0, text: '持诵要点：音节示例', startRatio: 0, endRatio: 0, isEditorial: true },
+        { index: 1, text: '观自在菩萨。', startRatio: 0, endRatio: 0.5 },
+        { index: 2, text: '照见五蕴皆空。', startRatio: 0.5, endRatio: 1 },
+      ];
+      // When durationMs is 0 or invalid, return first spoken non-editorial line (1)
+      assert.strictEqual(getActiveTimedLineIndex(sampleLines, 0, 0), 1);
+      // Extreme lead/tail margins clamp to <= 45% each, leaving [4500, 5500] (1000ms) speechSpan
+      assert.strictEqual(
+        getActiveTimedLineIndex(sampleLines, 4900, 10000, {
+          leadSilenceMs: 9000,
+          tailSilenceMs: 9000,
+        }),
+        1
+      );
+      assert.strictEqual(
+        getActiveTimedLineIndex(sampleLines, 5100, 10000, {
+          leadSilenceMs: 9000,
+          tailSilenceMs: 9000,
+        }),
+        2
+      );
+      assert.strictEqual(
+        getTimedLineSeekPositionMs(sampleLines[2], 10000, {
+          leadSilenceMs: 9000,
+          tailSilenceMs: 9000,
+        }),
+        5000
+      );
+
+      assert.ok(
+        bedtimeSrc.includes('if (mountedRef.current) setPosterModalVisible(true);') &&
+          bedtimeSrc.includes('if (mountedRef.current) setReaderModalVisible(true);') &&
+          bedtimeSrc.includes('if (mountedRef.current) {\n      setIsPlaying(false);')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

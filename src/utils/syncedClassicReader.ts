@@ -199,6 +199,29 @@ function resolveFirstSpokenIndex(lines: readonly TimedClassicLine[], startFrom =
   return 0;
 }
 
+function resolveAcousticMargins(
+  durationMs: number,
+  options?: SyncedTimingOptions
+): { lead: number; tail: number; offset: number; speechSpan: number } {
+  const rawLead =
+    options && typeof options.leadSilenceMs === 'number' && Number.isFinite(options.leadSilenceMs) && options.leadSilenceMs > 0
+      ? options.leadSilenceMs
+      : 0;
+  const rawTail =
+    options && typeof options.tailSilenceMs === 'number' && Number.isFinite(options.tailSilenceMs) && options.tailSilenceMs > 0
+      ? options.tailSilenceMs
+      : 0;
+  const offset =
+    options && typeof options.syncOffsetMs === 'number' && Number.isFinite(options.syncOffsetMs)
+      ? options.syncOffsetMs
+      : 0;
+  const safeDur = Number.isFinite(durationMs) && durationMs > 0 ? durationMs : 0;
+  const lead = safeDur > 0 ? Math.min(rawLead, Math.floor(safeDur * 0.45)) : 0;
+  const tail = safeDur > 0 ? Math.min(rawTail, Math.floor(safeDur * 0.45)) : 0;
+  const speechSpan = Math.max(1, safeDur - lead - tail);
+  return { lead, tail, offset, speechSpan };
+}
+
 export function getActiveTimedLineIndex(
   lines: readonly TimedClassicLine[],
   positionMs: number,
@@ -211,21 +234,10 @@ export function getActiveTimedLineIndex(
     !Number.isFinite(positionMs) ||
     durationMs <= 0
   ) {
-    return 0;
+    return resolveFirstSpokenIndex(lines, 0);
   }
   const hasOpts = options !== undefined;
-  const lead =
-    hasOpts && typeof options.leadSilenceMs === 'number' && Number.isFinite(options.leadSilenceMs) && options.leadSilenceMs > 0
-      ? options.leadSilenceMs
-      : 0;
-  const tail =
-    hasOpts && typeof options.tailSilenceMs === 'number' && Number.isFinite(options.tailSilenceMs) && options.tailSilenceMs > 0
-      ? options.tailSilenceMs
-      : 0;
-  const offset =
-    hasOpts && typeof options.syncOffsetMs === 'number' && Number.isFinite(options.syncOffsetMs)
-      ? options.syncOffsetMs
-      : 0;
+  const { lead, offset, speechSpan } = resolveAcousticMargins(durationMs, options);
   const effectivePos = positionMs + offset;
   if (!hasOpts && effectivePos <= 0) {
     return resolveFirstSpokenIndex(lines, 0);
@@ -233,7 +245,6 @@ export function getActiveTimedLineIndex(
   if (hasOpts && effectivePos <= lead) {
     return resolveFirstSpokenIndex(lines, 0);
   }
-  const speechSpan = Math.max(1, durationMs - lead - tail);
   const ratio = Math.max(0, Math.min(0.99999, (effectivePos - lead) / speechSpan));
   let lo = 0;
   let hi = lines.length - 1;
@@ -259,19 +270,7 @@ export function getTimedLineSeekPositionMs(
   options?: SyncedTimingOptions
 ): number {
   if (!line || !Number.isFinite(durationMs) || durationMs <= 0) return 0;
-  const lead =
-    options && typeof options.leadSilenceMs === 'number' && Number.isFinite(options.leadSilenceMs) && options.leadSilenceMs > 0
-      ? options.leadSilenceMs
-      : 0;
-  const tail =
-    options && typeof options.tailSilenceMs === 'number' && Number.isFinite(options.tailSilenceMs) && options.tailSilenceMs > 0
-      ? options.tailSilenceMs
-      : 0;
-  const offset =
-    options && typeof options.syncOffsetMs === 'number' && Number.isFinite(options.syncOffsetMs)
-      ? options.syncOffsetMs
-      : 0;
-  const speechSpan = Math.max(1, durationMs - lead - tail);
+  const { lead, offset, speechSpan } = resolveAcousticMargins(durationMs, options);
   const ratio = Number.isFinite(line.startRatio) ? Math.max(0, Math.min(1, line.startRatio)) : 0;
   const rawMs = Math.round(lead + ratio * speechSpan - offset);
   return Math.max(0, Math.min(Math.max(0, durationMs - 300), rawMs));

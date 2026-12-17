@@ -533,7 +533,7 @@ export const BedtimeListeningScreen: React.FC = () => {
       setReaderModalVisible(false);
       posterTimerRef.current = setTimeout(() => {
         posterTimerRef.current = null;
-        setPosterModalVisible(true);
+        if (mountedRef.current) setPosterModalVisible(true);
       }, 320);
       return;
     }
@@ -550,7 +550,7 @@ export const BedtimeListeningScreen: React.FC = () => {
       reopenReaderAfterPosterRef.current = false;
       posterTimerRef.current = setTimeout(() => {
         posterTimerRef.current = null;
-        setReaderModalVisible(true);
+        if (mountedRef.current) setReaderModalVisible(true);
       }, 320);
     }
   }, []);
@@ -937,13 +937,17 @@ export const BedtimeListeningScreen: React.FC = () => {
       clearInterval(sleepIntervalRef.current);
       sleepIntervalRef.current = null;
     }
-    setSleepRemSec(null);
+    if (mountedRef.current) {
+      setSleepRemSec(null);
+    }
     const s = mainSoundRef.current;
     mainSoundRef.current = null;
     isPlayingRef.current = false;
-    setIsPlaying(false);
-    setPositionMs(0);
-    setDurationMs(0);
+    if (mountedRef.current) {
+      setIsPlaying(false);
+      setPositionMs(0);
+      setDurationMs(0);
+    }
     lastScrolledLineRef.current = -1;
     lastNowPlayingRef.current = { key: '', at: 0 };
     if (!opts?.skipClearNowPlaying) {
