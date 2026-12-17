@@ -1533,7 +1533,8 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
           styles.scrollContent,
           {
             paddingTop: embedded ? vs(10) : vs(14),
-            paddingHorizontal: rl.horizontalPadding,
+            paddingLeft: Math.max(rl.horizontalPadding, insets.left),
+            paddingRight: Math.max(rl.horizontalPadding, insets.right),
             paddingBottom: Math.max(vs(100), insets.bottom + vs(90)),
             maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
             width: '100%',

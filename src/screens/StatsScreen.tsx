@@ -461,7 +461,8 @@ export const StatsScreen: React.FC = () => {
             maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
             width: '100%',
             alignSelf: 'center',
-            paddingHorizontal: rl.horizontalPadding,
+            paddingLeft: Math.max(rl.horizontalPadding, insets.left),
+            paddingRight: Math.max(rl.horizontalPadding, insets.right),
             paddingBottom: Math.max(28, insets.bottom + 20),
           },
         ]}

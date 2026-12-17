@@ -966,7 +966,8 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
               styles.tabRow,
               {
                 backgroundColor: colors.card,
-                paddingHorizontal: rl.horizontalPadding,
+                paddingLeft: Math.max(rl.horizontalPadding, insets.left),
+                paddingRight: Math.max(rl.horizontalPadding, insets.right),
                 paddingTop: embedded ? vs(10) : Math.max(insets.top + vs(10), vs(20)),
               },
             ]}
@@ -1296,7 +1297,8 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         contentContainerStyle={[
           styles.listContent,
           {
-            paddingHorizontal: rl.horizontalPadding,
+            paddingLeft: Math.max(rl.horizontalPadding, insets.left),
+            paddingRight: Math.max(rl.horizontalPadding, insets.right),
             paddingBottom: Math.max(vs(24), insets.bottom + vs(16)),
             maxWidth: rl.isDualColumn ? Math.min(rl.contentMaxWidth, 820) : rl.singleColumnMaxWidth,
             width: '100%',

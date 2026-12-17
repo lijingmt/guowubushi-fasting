@@ -25432,6 +25432,24 @@ async function main() {
     }
   );
 
+  // 514. Secondary Stack Screens Batch 1 Landscape Safe-Area Insets (Leaderboard/Stats/Meals/Fasting/TempleMap)
+  await runSection(
+    '514. Secondary Stack Screens Batch 1 Landscape Safe-Area Insets (Leaderboard/Stats/Meals/Fasting/TempleMap)',
+    async () => {
+      for (const file of [
+        'LeaderboardScreen.tsx',
+        'StatsScreen.tsx',
+        'MealsScreen.tsx',
+        'FastingScreen.tsx',
+        'TempleMapScreen.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(process.cwd(), 'src/screens', file), 'utf8');
+        assert.ok(src.includes('insets.left'), `${file} missing insets.left`);
+        assert.ok(src.includes('insets.right'), `${file} missing insets.right`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
