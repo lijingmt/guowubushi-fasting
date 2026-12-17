@@ -282,6 +282,18 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
         );
         return;
       }
+      if (!isConnected) {
+        connect();
+        Alert.alert(
+          t.error,
+          isHant
+            ? '目前離線，正在重連共修雲端，請稍後再試。'
+            : isZh
+            ? '当前离线，正在重连共修云端，请稍后再试。'
+            : tx(language, "Offline · Tap to reconnect")
+        );
+        return;
+      }
       const ok = await giftRepairCard(friendUserId);
       if (!isMountedRef.current) return;
       if (ok) {

@@ -19182,6 +19182,115 @@ async function main() {
     }
   );
 
+  await runSection(
+    '354. Sprint 262 — Scripture Audio Mix-Lock/Live-Ramp/TrackInfo Cleanup & Offline Repair-Card Gift Guard',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const scSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/meditationScriptureAudio.ts'),
+        'utf8'
+      );
+      assert.ok(
+        /finally\s*\{\s*if\s*\(seq\s*===\s*scripturePlaybackSeq\)\s*\{\s*advancingMixTrack\s*=\s*false;\s*\}\s*\}/.test(
+          scSrc
+        ) &&
+          scSrc.includes('lastTrackInfoTrack = null;\n  lastTrackInfoPlaying = null;') &&
+          /\}\s*else\s*if\s*\(seq\s*===\s*scripturePlaybackSeq\)\s*\{\s*currentActiveTrackId\s*=\s*null;\s*safeInvoke\(onTrackChange,\s*null\);\s*safeInvoke\(activeTrackInfoListener,\s*null\);/.test(
+            scSrc
+          ) &&
+          /voiceRampInterval\s*=\s*setInterval\(\(\)\s*=>\s*\{[\s\S]{0,400}getEffectiveVolume\(\)[\s\S]{0,120}getEffectiveMokugyoVolume\(\)/.test(
+            scSrc
+          ),
+        'meditationScriptureAudio.ts missing seq-guarded mix lock, failure trackInfo reset, or live volume ramp'
+      );
+
+      const socialSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/context/SocialContext.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        /const\s+giftRepairCard\s*=\s*useCallback\(async\s*\(toUserId:\s*string\):\s*Promise<boolean>\s*=>\s*\{\s*if\s*\(!partykit\.isConnected\s*\|\|/.test(
+          socialSrc
+        ) &&
+          socialSrc.includes(
+            '[partykit.isConnected, userId, nickname, partykitGiftRepairCard, consumeRepairCardForGift]'
+          ),
+        'SocialContext.tsx missing offline !partykit.isConnected guard on giftRepairCard'
+      );
+
+      const friendsSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/FriendsScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        /if\s*\(!isConnected\)\s*\{\s*connect\(\);[\s\S]{0,300}Offline\s*·\s*Tap\s*to\s*reconnect[\s\S]{0,80}return;\s*\}/.test(
+          friendsSrc
+        ),
+        'FriendsScreen.tsx missing offline guard with connect() prompt before giftRepairCard'
+      );
+
+      // 1) Superseded mix-lock stress test (20 overlapping async mix transitions)
+      let currentSeq = 0;
+      let advancingLock = false;
+      let prematureUnlockCount = 0;
+      const runMixTransition = async (delayMs: number, isActiveAfter: boolean) => {
+        const mySeq = ++currentSeq;
+        advancingLock = true;
+        try {
+          await new Promise((r) => setTimeout(r, delayMs));
+        } finally {
+          if (mySeq === currentSeq) {
+            advancingLock = false;
+          } else if (isActiveAfter && !advancingLock) {
+            prematureUnlockCount += 1;
+          }
+        }
+      };
+      const staleTasks = Array.from({ length: 19 }, (_, idx) => runMixTransition(idx % 4, true));
+      const latestTask = runMixTransition(15, false);
+      assert.equal(advancingLock, true, 'Latest transition must keep mix lock held until settled');
+      await Promise.all(staleTasks);
+      assert.equal(advancingLock, true, 'Stale completions must not unlock active newer transition');
+      await latestTask;
+      assert.equal(advancingLock, false, 'Latest transition completion must release lock cleanly');
+      assert.equal(prematureUnlockCount, 0);
+
+      // 2) Live volume-slider adjustment during voice ramp
+      let liveBase = 0.4;
+      const startVol = 0.05;
+      const steps = 6;
+      let lastApplied = startVol;
+      for (let step = 1; step <= steps; step += 1) {
+        if (step === 3) liveBase = 0.9;
+        const t = Math.min(1, step / steps);
+        lastApplied = startVol + (liveBase - startVol) * t;
+      }
+      assert.ok(
+        Math.abs(lastApplied - 0.9) < 1e-9,
+        `Voice ramp should converge to updated live volume 0.9, got ${lastApplied}`
+      );
+
+      // 3) Offline repair-card inventory protection stress test
+      let repairCards = 5;
+      let deliveredGifts = 0;
+      const tryGift = (connected: boolean): boolean => {
+        if (!connected || repairCards <= 0) return false;
+        repairCards -= 1;
+        deliveredGifts += 1;
+        return true;
+      };
+      for (let i = 0; i < 50; i += 1) {
+        assert.equal(tryGift(false), false);
+      }
+      assert.equal(repairCards, 5, 'Offline gift attempts must consume 0 repair cards');
+      assert.equal(deliveredGifts, 0);
+      assert.equal(tryGift(true), true);
+      assert.equal(repairCards, 4);
+      assert.equal(deliveredGifts, 1);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

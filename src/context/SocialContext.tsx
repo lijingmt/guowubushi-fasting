@@ -358,12 +358,12 @@ export function SocialProvider({ children }: { children: ReactNode }) {
   }, [userId, partykitLightBuddyLamp]);
 
   const giftRepairCard = useCallback(async (toUserId: string): Promise<boolean> => {
-    if (!userId || !toUserId || toUserId === userId) return false;
+    if (!partykit.isConnected || !userId || !toUserId || toUserId === userId) return false;
     const consumed = await consumeRepairCardForGift();
     if (!consumed) return false;
     partykitGiftRepairCard(userId, nickname, toUserId);
     return true;
-  }, [userId, nickname, partykitGiftRepairCard, consumeRepairCardForGift]);
+  }, [partykit.isConnected, userId, nickname, partykitGiftRepairCard, consumeRepairCardForGift]);
 
   const processedGiftIdsRef = useRef<Set<string>>(new Set());
   useEffect(() => {

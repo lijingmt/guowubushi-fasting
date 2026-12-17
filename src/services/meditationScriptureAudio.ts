@@ -722,7 +722,9 @@ async function playNextMixTrack(
   } catch {
     return false;
   } finally {
-    advancingMixTrack = false;
+    if (seq === scripturePlaybackSeq) {
+      advancingMixTrack = false;
+    }
   }
 }
 
@@ -779,6 +781,8 @@ export async function startScripturePlayback(
   const prevMokugyo = activeMokugyoSound;
   activeScriptureSound = null;
   activeMokugyoSound = null;
+  lastTrackInfoTrack = null;
+  lastTrackInfoPlaying = null;
   await Promise.all([unloadSoundSafely(prevVoice), unloadSoundSafely(prevMokugyo)]);
 
   if (seq !== scripturePlaybackSeq) {
@@ -827,12 +831,16 @@ export async function startScripturePlayback(
           runGentleFadeIn(seq);
         }
       } catch {
-        currentActiveTrackId = null;
-        safeInvoke(activeTrackListener, null);
+        if (seq === scripturePlaybackSeq) {
+          currentActiveTrackId = null;
+          safeInvoke(activeTrackListener, null);
+          safeInvoke(activeTrackInfoListener, null);
+        }
       }
-    } else {
+    } else if (seq === scripturePlaybackSeq) {
       currentActiveTrackId = null;
       safeInvoke(onTrackChange, null);
+      safeInvoke(activeTrackInfoListener, null);
     }
   }
 
@@ -996,8 +1004,6 @@ export async function setScriptureDuckedForVoice(ducked: boolean): Promise<void>
       return;
     }
 
-    const targetScriptureVol = getEffectiveVolume();
-    const targetMokugyoVol = getEffectiveMokugyoVolume();
     let step = 0;
 
     voiceRampInterval = setInterval(() => {
@@ -1007,6 +1013,8 @@ export async function setScriptureDuckedForVoice(ducked: boolean): Promise<void>
       }
       step += 1;
       const t = Math.min(1, step / VOICE_RAMP_STEPS);
+      const targetScriptureVol = getEffectiveVolume();
+      const targetMokugyoVol = getEffectiveMokugyoVolume();
       const nextScripture = startScriptureVol + (targetScriptureVol - startScriptureVol) * t;
       const nextMokugyo = startMokugyoVol + (targetMokugyoVol - startMokugyoVol) * t;
 
