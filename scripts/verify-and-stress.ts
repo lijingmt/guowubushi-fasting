@@ -7740,6 +7740,23 @@ async function main() {
     assert.ok(medAnalytics.includes('accessibilityRole="button"'), 'MeditationAnalyticsCard share pill missing button accessibilityRole');
   });
 
+  await runSection('125. Deep-Link Stack Route Coverage & zh-Hant Stack Title Parity', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const tabsSrc = fs.readFileSync(path.join(rootDir, 'src/navigation/Tabs.tsx'), 'utf8');
+    for (const routeMapping of [
+      "Stats: 'stats'",
+      "History: 'history'",
+      "Meals: 'meals'",
+      "Friends: 'friends'",
+      "Leaderboard: 'leaderboard'",
+      "Retention: 'retention'",
+      "Fasting: 'fasting'",
+    ]) {
+      assert.ok(tabsSrc.includes(routeMapping), `TAB_LINKING missing ${routeMapping}`);
+    }
+    assert.ok(!tabsSrc.includes("language === 'zh' ? '今日修行'"), 'Retention stack title must use isZh for zh-Hant parity');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -76,6 +76,13 @@ const TAB_LINKING: LinkingOptions<any> = {
           Settings: 'settings',
         },
       },
+      Stats: 'stats',
+      History: 'history',
+      Meals: 'meals',
+      Friends: 'friends',
+      Leaderboard: 'leaderboard',
+      Retention: 'retention',
+      Fasting: 'fasting',
     },
   },
 };
@@ -339,7 +346,7 @@ export const AppNavigator = () => {
         <Stack.Screen
           name="Retention"
           component={RetentionScreen as any}
-          options={{ title: language === 'zh' ? '今日修行' : tx(language, "Daily Practice") }}
+          options={{ title: isZh ? '今日修行' : tx(language, "Daily Practice") }}
         />
         <Stack.Screen
           name="TempleMapDetail"
