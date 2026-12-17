@@ -1211,6 +1211,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
               onChangeText={setNicknameDraft}
               placeholder={ui.nicknamePlaceholder}
               placeholderTextColor={colors.textSecondary}
+              accessibilityLabel={ui.nicknamePlaceholder}
               maxLength={20}
               autoFocus
               returnKeyType="done"

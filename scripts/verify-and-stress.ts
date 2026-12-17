@@ -13820,6 +13820,38 @@ async function main() {
     );
   });
 
+  await runSection('254. Sprint 162 — Global 100% TextInput & Switch VoiceOver Accessibility Invariant', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const srcRoot = path.join(repoRoot, 'src');
+    const offenders: string[] = [];
+
+    const walkTsx = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walkTsx(full);
+        } else if (entry.name.endsWith('.tsx')) {
+          const text = fs.readFileSync(full, 'utf8');
+          for (const tagRegex of [/<TextInput[\s\S]*?\/>/g, /<Switch[\s\S]*?\/>/g]) {
+            const matches = text.match(tagRegex) || [];
+            for (const tag of matches) {
+              if (!tag.includes('accessibilityLabel')) {
+                const line = text.slice(0, text.indexOf(tag)).split('\n').length;
+                offenders.push(`${path.relative(repoRoot, full)}:${line}`);
+              }
+            }
+          }
+        }
+      }
+    };
+    walkTsx(srcRoot);
+    assert.deepEqual(
+      offenders,
+      [],
+      `Found TextInput/Switch missing accessibilityLabel: ${offenders.join(', ')}`
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

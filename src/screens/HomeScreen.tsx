@@ -1520,6 +1520,10 @@ export const HomeScreen: React.FC = () => {
               returnKeyType="done"
               placeholder="2000"
               placeholderTextColor={colors.textLight}
+              accessibilityLabel={isHant ? '設定每日卡路里目標' : isZh ? '设置每日卡路里目标' : tx(language, "Set Daily Calorie Goal")}
+              onSubmitEditing={() => {
+                void handleSaveCalorieGoal();
+              }}
               autoFocus
             />
             <View style={styles.modalButtonRow}>
@@ -1580,6 +1584,10 @@ export const HomeScreen: React.FC = () => {
               returnKeyType="done"
               placeholder="2000"
               placeholderTextColor={colors.textLight}
+              accessibilityLabel={isHant ? '設定每日飲水目標' : isZh ? '设置每日饮水目标' : tx(language, "Set Daily Water Goal")}
+              onSubmitEditing={() => {
+                void handleSaveWaterGoal();
+              }}
               autoFocus
             />
             <View style={styles.modalButtonRow}>

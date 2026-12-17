@@ -339,6 +339,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
             onChangeText={setAddCode}
             placeholder={t.enterFriendCode}
             placeholderTextColor={colors.textSecondary}
+            accessibilityLabel={t.enterFriendCode}
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="send"

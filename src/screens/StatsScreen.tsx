@@ -1500,6 +1500,7 @@ export const StatsScreen: React.FC = () => {
               returnKeyType="done"
               placeholder={isZh ? '例如 60.0（留空清除）' : useLb ? 'e.g. 135.0' : 'e.g. 60.0'}
               placeholderTextColor={colors.textLight}
+              accessibilityLabel={isHant ? `設定目標體重 (${useLb ? 'lb' : 'kg'})` : isZh ? `设定目标体重 (${useLb ? 'lb' : 'kg'})` : isEs ? `Peso Objetivo (${useLb ? 'lb' : 'kg'})` : txf(language, "Set Target Weight ({0})", useLb ? 'lb' : 'kg')}
               style={{
                 borderWidth: 1,
                 borderColor: colors.border,

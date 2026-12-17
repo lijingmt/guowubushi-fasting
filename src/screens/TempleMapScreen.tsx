@@ -975,6 +975,9 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
           onChangeText={setQuery}
           placeholder={copy.search}
           placeholderTextColor={colors.textLight}
+          accessibilityLabel={copy.search}
+          autoCorrect={false}
+          autoCapitalize="none"
           returnKeyType="search"
           style={[styles.searchInput, { color: colors.text }]}
         />
@@ -1109,6 +1112,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               returnKeyType="done"
               placeholder={affiliationCopy.dharmaPlaceholder}
               placeholderTextColor={colors.textLight}
+              accessibilityLabel={affiliationCopy.dharmaPlaceholder}
               style={[
                 styles.dharmaInput,
                 {
@@ -1691,6 +1695,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                 returnKeyType="done"
                 placeholder={affiliationCopy.dharmaPlaceholder}
                 placeholderTextColor={colors.textLight}
+                accessibilityLabel={affiliationCopy.dharmaPlaceholder}
                 style={[
                   styles.dharmaInput,
                   {
@@ -1709,6 +1714,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                   returnKeyType="done"
                   placeholder={affiliationCopy.customPlaceholder}
                   placeholderTextColor={colors.textLight}
+                  accessibilityLabel={affiliationCopy.customPlaceholder}
                   style={[
                     styles.dharmaInput,
                     {

@@ -2188,6 +2188,7 @@ export const SettingsScreen: React.FC = () => {
                     returnKeyType="done"
                     placeholder={affCopy.dharmaPlaceholder}
                     placeholderTextColor={colors.textLight}
+                    accessibilityLabel={affCopy.dharmaPlaceholder}
                     style={{
                       borderWidth: 1,
                       borderColor: colors.border,
@@ -2208,6 +2209,7 @@ export const SettingsScreen: React.FC = () => {
                     returnKeyType="done"
                     placeholder={affCopy.customPlaceholder}
                     placeholderTextColor={colors.textLight}
+                    accessibilityLabel={affCopy.customPlaceholder}
                     style={{
                       borderWidth: 1,
                       borderColor: colors.border,
@@ -2490,6 +2492,7 @@ export const SettingsScreen: React.FC = () => {
               multiline
               placeholder={isHant ? '在此貼上匯出的 JSON 備份文字...' : isZh ? '在此粘贴导出的 JSON 备份文本...' : tx(language, "Paste exported backup JSON here...")}
               placeholderTextColor={colors.textLight}
+              accessibilityLabel={isHant ? '匯入 JSON 備份文字' : isZh ? '导入 JSON 备份文本' : tx(language, "Paste exported backup JSON here...")}
               value={importJsonText}
               onChangeText={setImportJsonText}
             />
@@ -2600,6 +2603,7 @@ export const SettingsScreen: React.FC = () => {
               returnKeyType="done"
               placeholder={isHant ? '昨夜睡眠時長（小時，如 7.5）' : isZh ? '昨夜睡眠时长（小时，如 7.5）' : tx(language, "Sleep hours (e.g. 7.5)")}
               placeholderTextColor={colors.textLight}
+              accessibilityLabel={isHant ? '昨夜睡眠時長' : isZh ? '昨夜睡眠时长' : tx(language, "Sleep hours (e.g. 7.5)")}
               style={{
                 borderWidth: 1,
                 borderColor: colors.border,
@@ -2617,6 +2621,7 @@ export const SettingsScreen: React.FC = () => {
               returnKeyType="done"
               placeholder={isHant ? '靜息心率 RHR（bpm，如 62）' : isZh ? '静息心率 RHR（bpm，如 62）' : tx(language, "Resting HR (bpm, e.g. 62)")}
               placeholderTextColor={colors.textLight}
+              accessibilityLabel={isHant ? '靜息心率 RHR' : isZh ? '静息心率 RHR' : tx(language, "Resting HR (bpm, e.g. 62)")}
               style={{
                 borderWidth: 1,
                 borderColor: colors.border,
@@ -2634,6 +2639,7 @@ export const SettingsScreen: React.FC = () => {
               returnKeyType="done"
               placeholder={isHant ? '心率變異性 HRV（ms，如 55）' : isZh ? '心率变异性 HRV（ms，如 55）' : tx(language, "HRV SDNN (ms, e.g. 55)")}
               placeholderTextColor={colors.textLight}
+              accessibilityLabel={isHant ? '心率變異性 HRV' : isZh ? '心率变异性 HRV' : tx(language, "HRV SDNN (ms, e.g. 55)")}
               style={{
                 borderWidth: 1,
                 borderColor: colors.border,
@@ -2651,6 +2657,7 @@ export const SettingsScreen: React.FC = () => {
               returnKeyType="done"
               placeholder={isHant ? '今日步數（如 8500）' : isZh ? '今日步数（如 8500）' : tx(language, "Today steps (e.g. 8500)")}
               placeholderTextColor={colors.textLight}
+              accessibilityLabel={isHant ? '今日步數' : isZh ? '今日步数' : tx(language, "Today steps (e.g. 8500)")}
               style={{
                 borderWidth: 1,
                 borderColor: colors.border,
@@ -2738,6 +2745,7 @@ export const SettingsScreen: React.FC = () => {
               autoFocus
               placeholder={myCardRow.baseName}
               placeholderTextColor={colors.textLight}
+              accessibilityLabel={isHant ? '設置修行法號 / 暱稱' : isZh ? '设置修行法号 / 昵称' : tx(language, 'Edit Nickname')}
               style={{
                 borderWidth: 1.5,
                 borderColor: colors.primary,
