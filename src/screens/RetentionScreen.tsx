@@ -299,7 +299,14 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
           onPress={handleClaimDaily}
           disabled={claimedToday}
         >
-          <Text style={styles.primaryButtonText}>{claimedToday ? text.claimed : text.claim}</Text>
+          <Text
+            style={styles.primaryButtonText}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.82}
+          >
+            {claimedToday ? text.claimed : text.claim}
+          </Text>
         </TouchableOpacity>
       </Card>
 
@@ -322,7 +329,9 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
                     <Text style={[styles.taskTitle, { color: colors.text }]}>{task.title}</Text>
                     <Text style={[styles.taskDesc, { color: colors.textSecondary }]}>{task.description}</Text>
                   </View>
-                  <Text style={[styles.rewardText, { color: colors.primary }]}>{task.rewardText}</Text>
+                  <Text style={[styles.rewardText, { color: colors.primary }]} numberOfLines={1}>
+                    {task.rewardText}
+                  </Text>
                 </View>
                 <View style={[styles.taskProgressTrack, { backgroundColor: colors.divider }]}>
                   <View style={[styles.taskProgressFill, { backgroundColor: task.completed ? colors.success : colors.primary, width: `${clampPct(pct)}%` }]} />
@@ -357,7 +366,14 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
               style={[styles.outlineButton, { borderColor: colors.warning }]}
               onPress={handleRepair}
             >
-              <Text style={[styles.outlineButtonText, { color: colors.warning }]}>{text.repairAction}</Text>
+              <Text
+                style={[styles.outlineButtonText, { color: colors.warning }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.82}
+              >
+                {text.repairAction}
+              </Text>
             </TouchableOpacity>
           </Card>
 
@@ -600,6 +616,7 @@ const styles = StyleSheet.create({
     marginTop: vs(3),
   },
   rewardText: {
+    flexShrink: 0,
     fontSize: fs(11),
     fontWeight: '800',
   },
@@ -627,8 +644,10 @@ const styles = StyleSheet.create({
   },
   flexOne: {
     flex: 1,
+    minWidth: 0,
   },
   cardCount: {
+    flexShrink: 0,
     fontSize: fs(34),
     fontWeight: '900',
     fontVariant: ['tabular-nums'],
@@ -638,6 +657,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: rs(10),
     paddingVertical: vs(12),
+    paddingHorizontal: rs(10),
     alignItems: 'center',
   },
   outlineButtonText: {
@@ -661,6 +681,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   weekScore: {
+    flexShrink: 0,
     fontSize: fs(26),
     fontWeight: '900',
     fontVariant: ['tabular-nums'],

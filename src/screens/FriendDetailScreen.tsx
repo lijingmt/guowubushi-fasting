@@ -472,6 +472,9 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
                 styles.encourageBtnText,
                 { color: alreadyEncouragedToday ? colors.textSecondary : '#fff' },
               ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.82}
             >
               {alreadyEncouragedToday
                 ? isHant
@@ -494,7 +497,12 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
             style={[styles.removeBtn, { borderColor: colors.error || '#f44336' }]}
             onPress={handleRemove}
           >
-            <Text style={[styles.removeBtnText, { color: colors.error || '#f44336' }]}>
+            <Text
+              style={[styles.removeBtnText, { color: colors.error || '#f44336' }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.82}
+            >
               {t.removeFriend}
             </Text>
           </TouchableOpacity>

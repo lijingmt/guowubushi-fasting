@@ -144,11 +144,12 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
       tagCounts.set(tagKey, (tagCounts.get(tagKey) || 0) + 1);
     }
     const assignedDisambiguators = new Set<string>();
-    const map = new Map<string, { baseName: string; displayName: string }>();
+    const map = new Map<string, { baseName: string; displayName: string; disambiguator?: string }>();
     resolved.forEach((item, idx) => {
       const key = normalizeNicknameForCompare(item.baseName);
       const isDup = (friendNameCounts.get(key) || 0) > 1;
       let displayName = item.baseName;
+      let disambiguator: string | undefined;
       if (isDup) {
         const shortTag = getUserShortTag(item.userId);
         const hasTagCollision = (tagCounts.get(`${key}::${shortTag}`) || 0) > 1;
@@ -158,9 +159,10 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           candidate = `#${hashTag}-${idx + 1}`;
         }
         assignedDisambiguators.add(`${key}::${candidate}`);
+        disambiguator = candidate;
         displayName = `${item.baseName} ${candidate}`;
       }
-      map.set(item.userId, { baseName: item.baseName, displayName });
+      map.set(item.userId, { baseName: item.baseName, displayName, disambiguator });
     });
     return map;
   }, [friends, language]);
@@ -502,7 +504,9 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                   style={[styles.acceptBtn, { backgroundColor: colors.success || '#4CAF50' }]}
                   onPress={() => handleAccept(req.id, req.fromUserId)}
                 >
-                  <Text style={styles.actionBtnText}>{t.accept}</Text>
+                  <Text style={styles.actionBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                    {t.accept}
+                  </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -511,7 +515,9 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                   style={[styles.rejectBtn, { backgroundColor: colors.error || '#f44336' }]}
                   onPress={() => handleReject(req.id, req.fromUserId)}
                 >
-                  <Text style={styles.actionBtnText}>{t.reject}</Text>
+                  <Text style={styles.actionBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                    {t.reject}
+                  </Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -521,11 +527,16 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
 
       {/* 7天/21天双人结伴挑战 */}
       <Card variant="compact" style={styles.sectionGap}>
-        <View style={styles.buddyHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: 0 }]}>
+        <View style={[styles.buddyHeader, { gap: rs(8) }]}>
+          <Text
+            style={[styles.sectionTitle, { flex: 1, flexShrink: 1, color: colors.text, marginBottom: 0 }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.82}
+          >
             🏮 {isHant ? '雙人結伴過午挑戰' : isZh ? '双人结伴过午挑战' : tx(language, "7-Day / 21-Day Buddy Pact")}
           </Text>
-          <Text style={[styles.buddyCardBadge, { color: colors.primary }]}>
+          <Text style={[styles.buddyCardBadge, { flexShrink: 0, color: colors.primary }]} numberOfLines={1}>
             {isHant ? `護航卡 ${retentionState.repairCards} 張` : isZh ? `护航卡 ${retentionState.repairCards} 张` : txf(language, "{0} Cards", retentionState.repairCards)}
           </Text>
         </View>
@@ -664,10 +675,29 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                       {isOnline && <View style={[styles.avatarOnlineDot, { borderColor: colors.card, backgroundColor: onlineDotColor }]} />}
                     </View>
                     <View style={styles.friendInfo}>
-                      <Text style={[styles.friendName, { color: colors.text }]} numberOfLines={1}>
-                        {friendDisplayName}
-                      </Text>
-                      <Text style={[styles.friendStatus, { color: isOnline ? onlineDotColor : colors.textSecondary }]}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
+                        <Text style={[styles.friendName, { flexShrink: 1, color: colors.text }]} numberOfLines={1}>
+                          {baseFriendName}
+                        </Text>
+                        {resolvedFriend?.disambiguator ? (
+                          <View
+                            style={{
+                              flexShrink: 0,
+                              paddingHorizontal: rs(6),
+                              paddingVertical: vs(1),
+                              borderRadius: rs(6),
+                              borderWidth: 1,
+                              borderColor: colors.border,
+                              backgroundColor: colors.backgroundSecondary,
+                            }}
+                          >
+                            <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+                              {resolvedFriend.disambiguator}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+                      <Text style={[styles.friendStatus, { color: isOnline ? onlineDotColor : colors.textSecondary }]} numberOfLines={1}>
                         {liveStatusLabel}
                       </Text>
                     </View>
@@ -681,10 +711,15 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     accessibilityRole="button"
                     accessibilityLabel={isZh ? `移除 ${friendDisplayName}` : `${tx(language, 'Remove')} ${friendDisplayName}`}
                     hitSlop={HIT_SLOP}
-                    style={[styles.removeMiniBtn, { borderColor: colors.border }]}
+                    style={[styles.removeMiniBtn, { flexShrink: 0, borderColor: colors.border }]}
                     onPress={() => handleRemoveFriend(friend.userId, friendDisplayName)}
                   >
-                    <Text style={[styles.removeMiniText, { color: colors.textSecondary }]}>
+                    <Text
+                      style={[styles.removeMiniText, { color: colors.textSecondary }]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.8}
+                    >
                       {isZh ? '移除' : tx(language, "Remove")}
                     </Text>
                   </TouchableOpacity>
@@ -700,7 +735,12 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     onPress={() => handleEncourage(friend.userId, friendDisplayName)}
                     disabled={encouraged}
                   >
-                    <Text style={[styles.encourageBtnText, { color: encouraged ? colors.textSecondary : '#fff' }]}>
+                    <Text
+                      style={[styles.encourageBtnText, { color: encouraged ? colors.textSecondary : '#fff' }]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.8}
+                    >
                       {encouraged ? (isHant ? '已鼓勵' : isZh ? '已鼓励' : tx(language, "Sent")) : (isHant ? '鼓勵' : isZh ? '鼓励' : tx(language, "Cheer"))}
                     </Text>
                   </TouchableOpacity>
@@ -723,7 +763,12 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                       );
                     }}
                   >
-                    <Text style={[styles.removeMiniText, { color: colors.primary }]}>
+                    <Text
+                      style={[styles.removeMiniText, { color: colors.primary }]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.8}
+                    >
                       {isHant ? '7天結伴' : isZh ? '7天结伴' : tx(language, "7d Pact")}
                     </Text>
                   </TouchableOpacity>
@@ -746,7 +791,12 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                       );
                     }}
                   >
-                    <Text style={[styles.removeMiniText, { color: colors.info }]}>
+                    <Text
+                      style={[styles.removeMiniText, { color: colors.info }]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.8}
+                    >
                       {isHant ? '21天結伴' : isZh ? '21天结伴' : tx(language, "21d Pact")}
                     </Text>
                   </TouchableOpacity>
@@ -759,7 +809,12 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                       void handleGiftRepairCard(friend.userId, friendDisplayName);
                     }}
                   >
-                    <Text style={[styles.removeMiniText, { color: colors.warning }]}>
+                    <Text
+                      style={[styles.removeMiniText, { color: colors.warning }]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.8}
+                    >
                       {isHant ? '贈護航卡' : isZh ? '赠护航卡' : tx(language, "Gift Card")}
                     </Text>
                   </TouchableOpacity>

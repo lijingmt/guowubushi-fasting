@@ -22309,6 +22309,40 @@ async function main() {
     }
   );
 
+  await runSection(
+    '421. Sprint 329 — FriendsScreen Disambiguator Pill & Buddy/Action Shrink + FriendDetailScreen & RetentionScreen Narrow-Cover Fit',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const friendsSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/FriendsScreen.tsx'),
+        'utf8'
+      );
+      const detailSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/FriendDetailScreen.tsx'),
+        'utf8'
+      );
+      const retentionSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/RetentionScreen.tsx'),
+        'utf8'
+      );
+
+      assert.ok(
+        friendsSrc.includes('resolvedFriend?.disambiguator') &&
+          friendsSrc.includes('{baseFriendName}') &&
+          friendsSrc.includes('[styles.buddyHeader, { gap: rs(8) }]') &&
+          friendsSrc.includes('[styles.removeMiniBtn, { flexShrink: 0, borderColor: colors.border }]')
+      );
+      assert.ok(
+        (detailSrc.match(/adjustsFontSizeToFit[\s\S]{0,60}minimumFontScale=\{0\.82\}/g) || []).length >= 2
+      );
+      assert.ok(
+        retentionSrc.includes("flexOne: {\n    flex: 1,\n    minWidth: 0,") &&
+          retentionSrc.includes("cardCount: {\n    flexShrink: 0,") &&
+          retentionSrc.includes("weekScore: {\n    flexShrink: 0,")
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
