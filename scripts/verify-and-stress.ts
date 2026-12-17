@@ -25625,6 +25625,27 @@ async function main() {
     }
   );
 
+  // 522. SettingsScreen Inline Modals Batch 1 (Landscape Insets & ScrollView)
+  await runSection(
+    '522. SettingsScreen Inline Modals Batch 1 (Landscape Insets & ScrollView)',
+    async () => {
+      const settingsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/SettingsScreen.tsx'), 'utf8');
+      for (const modalKey of [
+        'visible={showTimePicker}',
+        'visible={showLanguagePicker}',
+        'visible={showThemePicker}',
+        'visible={showWeightUnitPicker}',
+        'visible={showAffiliationModal}',
+      ]) {
+        const start = settingsSrc.indexOf(modalKey);
+        assert.ok(start !== -1, `Missing ${modalKey}`);
+        const block = settingsSrc.slice(start, settingsSrc.indexOf('</Modal>', start));
+        assert.ok(block.includes('insets.left') && block.includes('insets.right'), `${modalKey} missing insets.left/right`);
+        assert.ok(block.includes('<ScrollView'), `${modalKey} missing <ScrollView>`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

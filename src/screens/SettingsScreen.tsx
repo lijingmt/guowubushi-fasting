@@ -1930,14 +1930,15 @@ export const SettingsScreen: React.FC = () => {
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalOverlay}
+          style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
             onPress={() => setShowTimePicker(false)}
           />
-          <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 460), marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 460), maxHeight: '88%', marginBottom: Math.max(0, insets.bottom) }]}>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <Text style={[styles.modalTitle, { color: colors.text }]}>{t.setReminderTime}</Text>
 
             <View style={styles.timeInputContainer}>
@@ -1992,6 +1993,7 @@ export const SettingsScreen: React.FC = () => {
                 <Text style={[styles.modalButtonText, { color: '#fff' }]}>{t.ok}</Text>
               </TouchableOpacity>
             </View>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>
@@ -2007,7 +2009,7 @@ export const SettingsScreen: React.FC = () => {
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowLanguagePicker(false)}
       >
-        <View style={styles.modalOverlay}>
+        <View style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
@@ -2071,13 +2073,14 @@ export const SettingsScreen: React.FC = () => {
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowThemePicker(false)}
       >
-        <View style={styles.modalOverlay}>
+        <View style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
             onPress={() => setShowThemePicker(false)}
           />
-          <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 460), marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 460), maxHeight: '88%', marginBottom: Math.max(0, insets.bottom) }]}>
+            <ScrollView showsVerticalScrollIndicator={false}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>{t.theme}</Text>
 
             <TouchableOpacity
@@ -2142,6 +2145,7 @@ export const SettingsScreen: React.FC = () => {
             >
               <Text style={[styles.modalButtonText, { color: colors.text }]}>{t.cancel}</Text>
             </TouchableOpacity>
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -2157,13 +2161,14 @@ export const SettingsScreen: React.FC = () => {
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowWeightUnitPicker(false)}
       >
-        <View style={styles.modalOverlay}>
+        <View style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
             onPress={() => setShowWeightUnitPicker(false)}
           />
-          <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 460), marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 460), maxHeight: '88%', marginBottom: Math.max(0, insets.bottom) }]}>
+            <ScrollView showsVerticalScrollIndicator={false}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>{t.weightUnit}</Text>
 
             <TouchableOpacity
@@ -2215,6 +2220,7 @@ export const SettingsScreen: React.FC = () => {
             >
               <Text style={[styles.cancelButtonText, { color: colors.text }]}>{t.cancel}</Text>
             </TouchableOpacity>
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -2232,7 +2238,7 @@ export const SettingsScreen: React.FC = () => {
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalOverlay}
+          style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
           <Pressable
             accessible={false}
