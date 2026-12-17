@@ -482,7 +482,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
       const label = getRiteLabel(todaySiteCheckIn ? todaySiteCheckIn.rite : selectedRite);
       const traditionLabel = getTraditionLabel(selectedSite.tradition);
       const message = isHant
-        ? `我在「過午不食」地圖打卡了${traditionLabel}道場「${zhText(selectedSite.name)}」：${label}。\n${zhText(selectedSite.city)} · ${zhText(selectedSite.address)}\n願今日清淨、節制、向善。`
+        ? `我在「過午不食」地圖打卡了${traditionLabel}道場「${localizedSite.displayName}」：${label}。\n${localizedSite.cityLabel} · ${localizedSite.address}\n願今日清淨、節制、向善。`
         : isZh
         ? `我在「过午不食」地图打卡了${traditionLabel}道场「${selectedSite.name}」：${label}。\n${selectedSite.city} · ${selectedSite.address}\n愿今日清净、节制、向善。`
         : txf(language, "I checked in at {0} on NoonFast: {1}.\n{2} · {3}\nA quiet moment for discipline and kindness.", localizedSite.displayName, label, localizedSite.cityLabel, localizedSite.address);

@@ -23823,6 +23823,40 @@ async function main() {
     }
   );
 
+  await runSection(
+    '470. Sprint 378 — SacredSiteLocale Traditional Chinese (zh-Hant) & Script-Priority (zh-Hans-TW) Parity',
+    () => {
+      const { SACRED_SITES } = require('../src/data/sacredSites');
+      const { getLocalizedSacredSite, toZhHantSacredSiteText } = require('../src/utils/sacredSiteLocale');
+
+      assert.strictEqual(SACRED_SITES.length, 175);
+      const hantJoined = SACRED_SITES
+        .map((s: any) => {
+          const l = getLocalizedSacredSite(s, 'zh-Hant' as any);
+          return `${l.displayName} ${l.cityLabel} ${l.address} ${l.founded} ${l.steward} ${l.description} ${l.pilgrimageFocus} ${l.etiquette}`;
+        })
+        .join(' ');
+
+      assert.ok(hantJoined.includes('天后宮') && !hantJoined.includes('天後宮'));
+      assert.ok(hantJoined.includes('西林后路') && hantJoined.includes('斯里蘭卡') && !hantJoined.includes('斯裡蘭卡'));
+      assert.ok(hantJoined.includes('延曆寺') && hantJoined.includes('瀋陽') && hantJoined.includes('聯繫'));
+      assert.ok(hantJoined.includes('拜斗台') && !hantJoined.includes('拜鬥'));
+      assert.ok(hantJoined.includes('舍利') && hantJoined.includes('精舍'));
+      assert.strictEqual(toZhHantSacredSiteText('沈阳天后宫前后干擾'), '瀋陽天后宮前後干擾');
+
+      const hansTwSite = getLocalizedSacredSite(SACRED_SITES[0], 'zh-Hans-TW' as any);
+      assert.strictEqual(hansTwSite.address, SACRED_SITES[0].address);
+      const enSite = getLocalizedSacredSite(SACRED_SITES[0], 'en' as any);
+      assert.ok(!/[\u4e00-\u9fff]/.test(`${enSite.displayName} ${enSite.description} ${enSite.address}`));
+      assert.ok(
+        !/[万与业丛东丝严临丽举义乌乐习乡于云亚产亲从仓仪众优会传伦体侣兰关兴养冈写农冲净准凉凑凤则刚创别刹办务动势区医华协单卢卧卫历厢县参双发变叙叠号吴员响哗园围国图圆圣场块坛坝墙处备复头奖妈宁宝实审宫宾对寻导寿尔尽层属岁岗岛岭崂巅师带并广庄庆应庙开张弥强当录征径忆怀态总惊愿户扩扬扰护报挂挡挤摄数斋无旧时显晒来极枫构栏树栖检楼槟欧殡气汇汉沧浅测济浓涂温游湾湿满滩灯灵炉点炼烂烧热状狭献玛环现电画畅疗监盖盘着礼禅离积称稳筑签粤紧红约级纪纯纳纵纸纽线练组细织终经结绕绘络统继绪续维缅缆缘网罗联肃胜脉脚脱艺节苏范药莲获萨蓝虚补装见观规视览觉触订认让训议记讲许论设访证诃诏译诗诞语说诵请读课调谈谨贞贡财贤质贴贵资赏赛赣跃践车轨轮轴载较辆边辽达迁过迈运进远连适选遗邻郑释銮针钟铁铜银铸错锡镇镰长门闭问间闻闽阁阅阔队阳阴阶际陈陕随隐难雾静韩顶顺顿预题额风飞饰饶馆马验鱼鲁鲤鸟鸡鸣鹤鹫鹰齐龄龙龛]/.test(
+          hantJoined
+        ),
+        'Simplified leak found in SacredSiteLocale zh-Hant output'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
