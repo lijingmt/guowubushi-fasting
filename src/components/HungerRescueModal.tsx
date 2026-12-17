@@ -11,6 +11,7 @@ import {
 import Svg, { Circle } from 'react-native-svg';
 import { Audio } from 'expo-av';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { isChineseLanguage } from '../utils/date';
 import { CRAVING_TRIGGERS } from '../utils/cravingTide';
@@ -44,6 +45,7 @@ function getBreathPhase(secInCycle: number, isZh: boolean, language: string): st
  */
 export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, onClose }) => {
   const { language, addWater, recordHungerRescue, recordCravingEvent, hungerRescueCount, addPractice, isBillingEnabled, openProStore } = useApp();
+  const insets = useSafeAreaInsets();
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
 
@@ -210,7 +212,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <View style={styles.card}>
+        <View style={[styles.card, { marginBottom: Math.max(0, insets.bottom) }]}>
           <View style={styles.topRow}>
             <Text style={styles.badge}>
               {isZh
@@ -223,22 +225,29 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
               accessibilityRole="button"
               accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              onPress={onClose}
+              onPress={() => {
+                Haptics.selectionAsync();
+                onClose();
+              }}
               style={styles.closeBtn}
             >
               <Text style={styles.closeText}>✕</Text>
             </TouchableOpacity>
           </View>
 
-          <View style={{ flexDirection: 'row', gap: rs(8), width: '100%', marginTop: vs(8) }}>
+          <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(8), width: '100%', marginTop: vs(8) }}>
             {([
               { id: 'zen2m' as const, zh: '⚡ 2分钟·化饿为禅速渡', en: '⚡ 2m Zen Alchemist' },
               { id: 'wave15m' as const, zh: '🕯 15分钟·深渡抗饿波', en: '🕯 15m Deep Wave' },
             ]).map((m) => {
               const active = rescueMode === m.id;
+              const modeLabel = isZh ? m.zh : tx(language, m.en);
               return (
                 <TouchableOpacity
                   key={m.id}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={modeLabel}
                   onPress={() => {
                     Haptics.selectionAsync();
                     setRescueMode(m.id);
@@ -255,7 +264,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
                   }}
                 >
                   <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '800', color: active ? '#F6E3BC' : '#9CB2A7' }}>
-                    {isZh ? m.zh : tx(language, m.en)}
+                    {modeLabel}
                   </Text>
                 </TouchableOpacity>
               );

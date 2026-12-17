@@ -11,6 +11,7 @@ import {
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Language } from '../i18n/translations';
 import {
   getScriptureMeta,
@@ -18,6 +19,7 @@ import {
   type ScriptureTrackId,
 } from '../utils/meditationScriptures';
 import { SCRIPTURE_DAILY_VERSES } from '../utils/scriptureInsights';
+import { getLocalDateString } from '../utils/date';
 import { fs, rs, vs } from '../theme/responsive';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
@@ -41,6 +43,7 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
   colors,
   language,
 }) => {
+  const insets = useSafeAreaInsets();
   const cardRef = useRef<View | null>(null);
   const [sharing, setSharing] = useState(false);
 
@@ -73,7 +76,16 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <View style={[styles.wrap, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View
+          style={[
+            styles.wrap,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              marginBottom: Math.max(0, insets.bottom),
+            },
+          ]}
+        >
           <View ref={cardRef} collapsable={false} style={styles.poster}>
             <View style={styles.posterHeader}>
               <Text style={styles.posterKicker}>
@@ -105,12 +117,14 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
               <Text style={styles.footerMeta}>
                 {isZh ? `过午不食 · 本经已圆满 ${completedCount} 遍` : txf(language, "NoonFast · {0} pass(es)", completedCount)}
               </Text>
-              <Text style={styles.footerDate}>{new Date().toISOString().slice(0, 10)}</Text>
+              <Text style={styles.footerDate}>{getLocalDateString()}</Text>
             </View>
           </View>
 
           <View style={styles.actions}>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ busy: sharing, disabled: sharing }}
               onPress={() => {
                 Haptics.selectionAsync();
                 void handleShare();
@@ -127,7 +141,13 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
               )}
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '合十收持' : tx(language, 'Close')}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={() => {
+                Haptics.selectionAsync();
+                onClose();
+              }}
               style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
             >
               <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.text }}>

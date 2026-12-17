@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { buildRefeedRitual } from '../utils/refeedRitual';
 import { isChineseLanguage } from '../utils/date';
@@ -31,6 +32,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
   onClose,
 }) => {
   const { colors, language, addMeal } = useApp();
+  const insets = useSafeAreaInsets();
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
   const plan = useMemo(() => buildRefeedRitual(fastingHours, new Date()), [fastingHours]);
@@ -73,7 +75,16 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              marginBottom: Math.max(0, insets.bottom),
+            },
+          ]}
+        >
           <View style={styles.topRow}>
             <View style={[styles.termBadge, { backgroundColor: plan.solarTermColor + '1A' }]}>
               <Text style={[styles.termBadgeText, { color: plan.solarTermColor }]}>
@@ -84,7 +95,10 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
               accessibilityRole="button"
               accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              onPress={onClose}
+              onPress={() => {
+                Haptics.selectionAsync();
+                onClose();
+              }}
               style={styles.closeBtn}
             >
               <Text style={[styles.closeText, { color: colors.textSecondary }]}>✕</Text>
@@ -108,6 +122,8 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
               return (
                 <TouchableOpacity
                   key={step.id}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: done }}
                   style={[
                     styles.stepCard,
                     {
@@ -149,6 +165,8 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
           </ScrollView>
 
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ disabled: loggedMeal }}
             style={[
               styles.logBtn,
               { backgroundColor: loggedMeal ? colors.success : colors.primary },
@@ -167,7 +185,15 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.laterBtn} onPress={onClose}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
+            style={styles.laterBtn}
+            onPress={() => {
+              Haptics.selectionAsync();
+              onClose();
+            }}
+          >
             <Text style={[styles.laterText, { color: colors.textSecondary }]}>
               {isZh ? '稍后自己吃 · 完成仪式' : isEs ? 'Listo · Cerrar' : tx(language, "Done · Close")}
             </Text>

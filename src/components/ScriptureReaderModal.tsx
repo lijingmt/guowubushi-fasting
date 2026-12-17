@@ -436,6 +436,8 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
             </TouchableOpacity>
             {onOpenAudioGuide && (
               <TouchableOpacity
+                accessibilityRole="button"
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 onPress={() => {
                   Haptics.selectionAsync();
                   onOpenAudioGuide(trackId);
@@ -449,6 +451,8 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
             )}
             {onOpenVerseSeal && (
               <TouchableOpacity
+                accessibilityRole="button"
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 onPress={() => {
                   Haptics.selectionAsync();
                   onOpenVerseSeal(trackId);
@@ -461,7 +465,13 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
               </TouchableOpacity>
             )}
             <TouchableOpacity
-              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={() => {
+                Haptics.selectionAsync();
+                onClose();
+              }}
               style={[styles.closeBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
             >
               <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.text }}>

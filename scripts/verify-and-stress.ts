@@ -7955,6 +7955,27 @@ async function main() {
     }
   });
 
+  await runSection('133. ScriptureVerseSeal Local-Date Fix & 4-Modal Safe-Area/A11y Parity', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const sealSrc = fs.readFileSync(path.join(rootDir, 'src/components/ScriptureVerseSealModal.tsx'), 'utf8');
+    assert.ok(sealSrc.includes('getLocalDateString()'), 'ScriptureVerseSealModal missing getLocalDateString()');
+    assert.ok(!sealSrc.includes('toISOString().slice(0, 10)'), 'ScriptureVerseSealModal must not use UTC toISOString().slice(0, 10)');
+    assert.ok(sealSrc.includes('useSafeAreaInsets') && sealSrc.includes('insets.bottom'), 'ScriptureVerseSealModal missing safe-area bottom insets');
+    assert.ok(sealSrc.includes('hitSlop'), 'ScriptureVerseSealModal missing hitSlop');
+    assert.ok(sealSrc.includes('accessibilityState={{ busy: sharing, disabled: sharing }}'), 'ScriptureVerseSealModal missing busy/disabled state');
+
+    const readerSrc = fs.readFileSync(path.join(rootDir, 'src/components/ScriptureReaderModal.tsx'), 'utf8');
+    assert.ok(readerSrc.includes('hitSlop') && readerSrc.includes('accessibilityRole="button"'), 'ScriptureReaderModal missing hitSlop/button a11y');
+
+    const hungerSrc = fs.readFileSync(path.join(rootDir, 'src/components/HungerRescueModal.tsx'), 'utf8');
+    assert.ok(hungerSrc.includes('useSafeAreaInsets') && hungerSrc.includes('insets.bottom'), 'HungerRescueModal missing safe-area bottom insets');
+    assert.ok(hungerSrc.includes('accessibilityRole="tablist"') && hungerSrc.includes('accessibilityRole="tab"'), 'HungerRescueModal missing tablist/tab a11y');
+
+    const refeedSrc = fs.readFileSync(path.join(rootDir, 'src/components/RefeedRitualModal.tsx'), 'utf8');
+    assert.ok(refeedSrc.includes('useSafeAreaInsets') && refeedSrc.includes('insets.bottom'), 'RefeedRitualModal missing safe-area bottom insets');
+    assert.ok(refeedSrc.includes('accessibilityRole="checkbox"') && refeedSrc.includes('accessibilityState={{ checked: done }}'), 'RefeedRitualModal missing checkbox a11y');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
