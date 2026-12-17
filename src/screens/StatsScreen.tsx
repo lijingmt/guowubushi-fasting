@@ -45,7 +45,11 @@ import {
 import { isProWellnessWindow } from '../utils/proCatalog';
 import { getProtectedDates } from '../utils/fastingRhythm';
 import { build30DayHeatmap, computeTargetWeightProgress } from '../utils/stats';
-import { generatePersonalInsights, toZhHantPersonalInsightsText } from '../utils/personalInsights';
+import {
+  generatePersonalInsights,
+  localizePersonalInsightCard,
+  toZhHantPersonalInsightsText,
+} from '../utils/personalInsights';
 import { buildWeeklyInsightReport } from '../utils/weeklyInsightReport';
 import { WeeklyInsightReportModal } from '../components/WeeklyInsightReportModal';
 import { ScriptureStatsModal } from '../components/ScriptureStatsModal';
@@ -804,6 +808,7 @@ export const StatsScreen: React.FC = React.memo(() => {
             </View>
             {personalInsightsReport.insights.map((insight) => {
               const locked = insight.tier === 'pro' && !isProUnlocked;
+              const locInsight = localizePersonalInsightCard(insight, language);
               return (
                 <View
                   key={insight.id}
@@ -818,7 +823,7 @@ export const StatsScreen: React.FC = React.memo(() => {
                 >
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                     <Text style={{ flex: 1, flexShrink: 1, fontSize: 12, fontWeight: '800', minWidth: 0, color: colors.primary }} numberOfLines={1}>
-                      {insight.icon} {isZh ? zhInsight(insight.badgeZh) : isEs ? insight.badgeEs : tx(language, insight.badgeEn)}
+                      {insight.icon} {isZh ? zhInsight(insight.badgeZh) : locInsight.badge}
                     </Text>
                     <View style={{ flexShrink: 0, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: colors.card }}>
                       <Text style={{ fontSize: 11, fontWeight: '800', color: colors.text }} numberOfLines={1}>
@@ -854,10 +859,10 @@ export const StatsScreen: React.FC = React.memo(() => {
                   ) : (
                     <>
                       <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.text, lineHeight: 18 }}>
-                        {isZh ? zhInsight(insight.headlineZh) : isEs ? insight.headlineEs : tx(language, insight.headlineEn)}
+                        {isZh ? zhInsight(insight.headlineZh) : locInsight.headline}
                       </Text>
                       <Text style={{ fontSize: 11.5, color: colors.textSecondary, marginTop: 3, lineHeight: 16 }}>
-                        💡 {isZh ? zhInsight(insight.actionZh) : isEs ? insight.actionEs : tx(language, insight.actionEn)}
+                        💡 {isZh ? zhInsight(insight.actionZh) : locInsight.action}
                       </Text>
                     </>
                   )}

@@ -379,7 +379,10 @@ import {
   buildOnboardingBlueprint,
   localizeOnboardingBlueprint,
 } from '../src/utils/onboardingBlueprint';
-import { generatePersonalInsights } from '../src/utils/personalInsights';
+import {
+  generatePersonalInsights,
+  localizePersonalInsightCard,
+} from '../src/utils/personalInsights';
 import { classifyMealFromVisionSignals } from '../src/utils/mealPhotoAnalyzer';
 import {
   CHINESE_VOICE_DIALECTS,
@@ -33857,6 +33860,168 @@ async function main() {
       assert.ok(
         modalSrc.includes('localizeCravingTrigger'),
         'HungerRescueModal.tsx missing localizeCravingTrigger'
+      );
+    }
+  );
+
+  await runSection(
+    '685. Sprint 593 — Personal Rhythm Insights Full 15-Language Parity (All 4 Cards x Active/Plateau/Empty States + in-ID)',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const jaKanaRe = /[ぁ-んァ-ン]/;
+      const leakedEnFragments = [
+        'Fasting days average',
+        'Your fasting days hold',
+        'You beat ',
+        'Weight held steady',
+        'Recent weight shift',
+        'total fast days',
+        'timed fasts completed',
+      ];
+
+      // Fixture 1: Active delta + plateau + craving peak + >=3 timed fasts
+      const fixtureActive = generatePersonalInsights({
+        checkInRecords: [
+          { id: 'c1', date: '2026-12-01', completed: true, brokeAfterNoon: false, checkInTime: 1 },
+          { id: 'c2', date: '2026-12-02', completed: true, brokeAfterNoon: false, checkInTime: 2 },
+        ],
+        wellnessRecords: [
+          { id: 'w1', date: '2026-12-01', energy: 5, hunger: 2, mood: 5, sleep: 5, timestamp: 1 },
+          { id: 'w2', date: '2026-12-02', energy: 4, hunger: 2, mood: 4, sleep: 4, timestamp: 2 },
+          { id: 'w3', date: '2026-12-03', energy: 2, hunger: 4, mood: 3, sleep: 3, timestamp: 3 },
+        ],
+        weightRecords: [
+          { id: 'wt1', date: '2026-12-01', weight: 65.0 },
+          { id: 'wt2', date: '2026-12-04', weight: 65.1 },
+          { id: 'wt3', date: '2026-12-08', weight: 65.0 },
+        ],
+        cravingEvents: [
+          {
+            id: 'cr1',
+            date: '2026-12-02',
+            hour: 20,
+            shichenIndex: 10,
+            trigger: 'stress',
+            survived: true,
+            durationSec: 120,
+            timestamp: 1,
+          },
+        ],
+        practiceRecords: [{ id: 'p1', date: '2026-12-02', type: 'meditation', duration: 15, timestamp: 1 }],
+        fastingSessions: [
+          { id: 'f1', date: '2026-12-01', startTime: 1, endTime: 2, durationHours: 16, status: 'completed' },
+          { id: 'f2', date: '2026-12-02', startTime: 1, endTime: 2, durationHours: 16, status: 'completed' },
+          { id: 'f3', date: '2026-12-03', startTime: 1, endTime: 2, durationHours: 16, status: 'completed' },
+        ],
+        currentStreak: 5,
+        pausePassesUsed: 1,
+        weightUnit: 'kg',
+      });
+
+      // Fixture 2: Steady energy + weight trend
+      const fixtureSteadyTrend = generatePersonalInsights({
+        checkInRecords: [
+          { id: 'c1', date: '2026-12-01', completed: true, brokeAfterNoon: false, checkInTime: 1 },
+          { id: 'c2', date: '2026-12-02', completed: true, brokeAfterNoon: false, checkInTime: 2 },
+        ],
+        wellnessRecords: [
+          { id: 'w1', date: '2026-12-01', energy: 4, hunger: 2, mood: 4, sleep: 4, timestamp: 1 },
+          { id: 'w2', date: '2026-12-02', energy: 4, hunger: 2, mood: 4, sleep: 4, timestamp: 2 },
+        ],
+        weightRecords: [
+          { id: 'wt1', date: '2026-12-01', weight: 66.0 },
+          { id: 'wt2', date: '2026-12-10', weight: 64.2 },
+        ],
+        cravingEvents: [],
+        practiceRecords: [],
+        fastingSessions: [],
+        currentStreak: 2,
+        pausePassesUsed: 0,
+        weightUnit: 'kg',
+      });
+
+      // Fixture 3: Empty onboarding state
+      const fixtureEmpty = generatePersonalInsights({
+        checkInRecords: [],
+        wellnessRecords: [],
+        weightRecords: [],
+        cravingEvents: [],
+        practiceRecords: [],
+        fastingSessions: [],
+        currentStreak: 0,
+        pausePassesUsed: 0,
+        weightUnit: 'kg',
+      });
+
+      const fixtures = [
+        { name: 'active', report: fixtureActive },
+        { name: 'steadyTrend', report: fixtureSteadyTrend },
+        { name: 'empty', report: fixtureEmpty },
+      ];
+
+      for (const { name, report } of fixtures) {
+        const enCards = report.insights.map((c) => localizePersonalInsightCard(c, 'en'));
+        for (const loc of locales) {
+          const locCards = report.insights.map((c) => localizePersonalInsightCard(c, loc as never));
+          assert.strictEqual(locCards.length, 4, `${loc} ${name} expected 4 insight cards`);
+          locCards.forEach((card, idx) => {
+            for (const f of [card.badge, card.headline, card.action]) {
+              assert.ok(f.trim().length > 0, `${loc} ${name}[${idx}] empty field`);
+              if (loc === 'ja') {
+                assert.ok(jaKanaRe.test(f), `ja ${name}[${idx}] missing kana: ${f}`);
+              } else if (loc !== 'zh' && loc !== 'zh-Hant') {
+                assert.strictEqual(cjkRe.test(f), false, `${loc} ${name}[${idx}] leaked CJK: ${f}`);
+              }
+            }
+            if (loc !== 'en') {
+              assert.notEqual(card.badge, enCards[idx].badge, `${loc} ${name}[${idx}] badge leaked EN`);
+              assert.notEqual(
+                card.headline,
+                enCards[idx].headline,
+                `${loc} ${name}[${idx}] headline leaked EN`
+              );
+              assert.notEqual(card.action, enCards[idx].action, `${loc} ${name}[${idx}] action leaked EN`);
+              for (const frag of leakedEnFragments) {
+                assert.strictEqual(
+                  card.headline.includes(frag) || card.action.includes(frag),
+                  false,
+                  `${loc} ${name}[${idx}] leaked EN fragment "${frag}": ${card.headline} | ${card.action}`
+                );
+              }
+            }
+          });
+        }
+
+        const idCards = report.insights.map((c) => localizePersonalInsightCard(c, 'id' as never));
+        const inIdCards = report.insights.map((c) => localizePersonalInsightCard(c, 'in-ID' as never));
+        assert.deepStrictEqual(inIdCards, idCards, `in-ID personal insights mismatch in ${name}`);
+      }
+
+      const statsSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/StatsScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        statsSrc.includes('localizePersonalInsightCard'),
+        'StatsScreen.tsx missing localizePersonalInsightCard wiring'
       );
     }
   );
