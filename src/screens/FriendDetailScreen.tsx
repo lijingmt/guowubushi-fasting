@@ -267,7 +267,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
     }, 700);
   }, [friendId, getFriendStats, isConnected, connect]);
 
-  const handleRemove = () => {
+  const handleRemove = useCallback(() => {
     if (!friendId) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     Alert.alert(
@@ -287,7 +287,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
         },
       ]
     );
-  };
+  }, [friendId, t.removeFriend, t.removeFriendConfirm, isZh, isHant, language, removeFriend, navigation]);
 
   const handleEncourage = async () => {
     const targetFriendId = friendId;
@@ -519,7 +519,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
             onRetryRemote={canRetryRemote ? onRefresh : undefined}
             language={language}
             colors={colors}
-            containerStyle={[styles.curveContainer, rl.isDualColumn && { marginTop: 0 }]}
+            containerStyle={rl.isDualColumn ? styles.curveContainerDual : styles.curveContainer}
             onScrubChange={setIsScrubbingCurve}
           />
         </View>
@@ -652,6 +652,9 @@ const styles = StyleSheet.create({
   },
   curveContainer: {
     marginTop: vs(14),
+  },
+  curveContainerDual: {
+    marginTop: 0,
   },
   removeBtn: {
     marginTop: vs(16),

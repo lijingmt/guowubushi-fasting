@@ -26084,6 +26084,40 @@ async function main() {
     }
   );
 
+  // 540. Global Context & Sub-Component Stability Invariant
+  await runSection(
+    '540. Global Context & Sub-Component Stability Invariant',
+    async () => {
+      const appCtx = fs.readFileSync(path.join(process.cwd(), 'src/context/AppContext.tsx'), 'utf8');
+      const socialCtx = fs.readFileSync(path.join(process.cwd(), 'src/context/SocialContext.tsx'), 'utf8');
+      assert.ok(appCtx.includes('latestActionsRef') && appCtx.includes('stableActions = useMemo('));
+      assert.ok(socialCtx.includes('latestSocialActionsRef') && socialCtx.includes('stableSocialActions = useMemo('));
+
+      const memoChecks: Array<[string, string[]]> = [
+        ['src/components/FastingTimerCard.tsx', ['FastingDisclaimerModal', 'FastingSetupModal', 'DisclaimerCheckbox']],
+        ['src/components/MeditationAnimation.tsx', ['RainDrop', 'OceanWave', 'Firefly']],
+        ['src/screens/RetentionScreen.tsx', ['SummaryItem']],
+        ['src/screens/TempleMapScreen.tsx', ['InfoTile']],
+        ['src/screens/SettingsScreen.tsx', ['SettingItemRow', 'SettingsDivider']],
+        ['src/screens/JourneyScreen.tsx', ['JourneyBuddiesTabButton']],
+      ];
+      for (const [relPath, names] of memoChecks) {
+        const src = fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
+        for (const name of names) {
+          assert.ok(
+            new RegExp(`const ${name}(?:\\s*:\\s*[^=]+)?\\s*=\\s*React\\.memo`).test(src),
+            `${relPath} missing React.memo on ${name}`
+          );
+        }
+      }
+
+      const fdSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/FriendDetailScreen.tsx'), 'utf8');
+      assert.ok(fdSrc.includes('const handleRemove = useCallback('));
+      assert.ok(fdSrc.includes('styles.curveContainerDual'));
+      assert.ok(!fdSrc.includes('containerStyle={[styles.curveContainer'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
