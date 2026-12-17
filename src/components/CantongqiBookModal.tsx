@@ -191,7 +191,13 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = React.memo(
       <View
         style={[
           styles.container,
-          { backgroundColor: colors.background, paddingTop: Math.max(insets.top, vs(12)) },
+          {
+            backgroundColor: colors.background,
+            paddingTop: Math.max(insets.top, vs(12)),
+            paddingBottom: insets.bottom,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          },
         ]}
       >
         {/* 顶部栏 */}

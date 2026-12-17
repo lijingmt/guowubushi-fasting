@@ -1620,7 +1620,16 @@ export const StatsScreen: React.FC = () => {
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowShareModal(false)}
       >
-        <View style={[styles.shareModalContainer, { backgroundColor: colors.background }]}>
+        <View
+          style={[
+            styles.shareModalContainer,
+            {
+              backgroundColor: colors.background,
+              paddingLeft: insets.left,
+              paddingRight: insets.right,
+            },
+          ]}
+        >
           <View
             style={[
               styles.shareModalHeader,

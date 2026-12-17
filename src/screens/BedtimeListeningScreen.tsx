@@ -3287,6 +3287,8 @@ export const BedtimeListeningScreen: React.FC = () => {
             backgroundColor: colors.background,
             paddingTop: Math.max(insets.top + 8, vs(18)),
             paddingBottom: Math.max(insets.bottom + 8, vs(14)),
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
           }}
         >
           {/* Modal Top Header */}

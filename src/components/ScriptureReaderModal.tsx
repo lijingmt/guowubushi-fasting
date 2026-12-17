@@ -518,6 +518,8 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = React.m
             backgroundColor: colors.background,
             paddingTop: Math.max(insets.top, rl.isCompactHeight ? vs(8) : vs(14)),
             paddingBottom: Math.max(insets.bottom, rl.isCompactHeight ? vs(8) : vs(14)),
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
           },
         ]}
       >

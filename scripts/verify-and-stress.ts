@@ -25395,6 +25395,24 @@ async function main() {
     }
   );
 
+  // 512. Full-Screen Readers, Welcome & Share Modals Landscape Safe-Area Insets
+  await runSection(
+    '512. Full-Screen Readers, Welcome & Share Modals Landscape Safe-Area Insets',
+    async () => {
+      for (const rel of [
+        'src/components/ScriptureReaderModal.tsx',
+        'src/components/CantongqiBookModal.tsx',
+        'src/components/WelcomeScreen.tsx',
+        'src/screens/BedtimeListeningScreen.tsx',
+        'src/screens/StatsScreen.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+        assert.ok(src.includes('insets.left'), `${rel} missing insets.left`);
+        assert.ok(src.includes('insets.right'), `${rel} missing insets.right`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
