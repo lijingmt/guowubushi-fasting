@@ -4,6 +4,7 @@ import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 're
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { fs, rs, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface IncenseBurnTimerProps {
@@ -26,7 +27,8 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
   isZh,
 }) => {
   const { language } = useApp();
-  const isHant = language === 'zh-Hant';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
   const rawIncenseId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const censerGradId = `censerGrad_${rawIncenseId}`;
   const stickGradId = `stickGrad_${rawIncenseId}`;
@@ -175,7 +177,7 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
           </Defs>
 
           {/* Subtle Song porcelain halo */}
-          <Circle cx={80} cy={96} r={74} stroke={safePrimary + '24'} strokeWidth={1.2} fill="none" />
+          <Circle cx={80} cy={96} r={74} stroke={safeHexAlpha(safePrimary, '24', '#2E7D32')} strokeWidth={1.2} fill="none" />
 
           {/* Remaining agarwood incense stick */}
           <Rect x={77.5} y={tipY} width={5} height={stickHeight} rx={2.5} fill={`url(#${stickGradId})`} />
@@ -189,7 +191,7 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
           )}
 
           {/* Celadon incense burner */}
-          <Ellipse cx={80} cy={150} rx={28} ry={7} fill="#E4DCD0" stroke={safePrimary + '55'} strokeWidth={1.2} />
+          <Ellipse cx={80} cy={150} rx={28} ry={7} fill="#E4DCD0" stroke={safeHexAlpha(safePrimary, '55', '#2E7D32')} strokeWidth={1.2} />
           <Path
             d="M48 150 Q52 178 80 180 Q108 178 112 150 Z"
             fill={`url(#${censerGradId})`}

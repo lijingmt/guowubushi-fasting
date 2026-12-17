@@ -46,7 +46,8 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
   isZh = true,
 }) => {
   const { language } = useApp();
-  const isHant = language === 'zh-Hant';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
   const insets = useSafeAreaInsets();
   const cardRef = useRef<View | null>(null);
   const [sharing, setSharing] = useState(false);
@@ -88,6 +89,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
     try {
       const uri = await captureRef(cardRef.current, { format: 'png', quality: 0.96 });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      if (!isMountedRef.current) return;
       const canShare = await Sharing.isAvailableAsync();
       if (canShare) {
         await Sharing.shareAsync(uri, {
@@ -100,10 +102,12 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
         });
       }
     } catch {
-      Alert.alert(
-        isHant ? '導出失敗' : isZh ? '导出失败' : tx(language, "Export Failed"),
-        isHant ? '請稍後重試截圖分享' : isZh ? '请稍后重试截图分享' : tx(language, "Please try sharing again shortly.")
-      );
+      if (isMountedRef.current) {
+        Alert.alert(
+          isHant ? '導出失敗' : isZh ? '导出失败' : tx(language, "Export Failed"),
+          isHant ? '請稍後重試截圖分享' : isZh ? '请稍后重试截图分享' : tx(language, "Please try sharing again shortly.")
+        );
+      }
     } finally {
       sharingRef.current = false;
       if (isMountedRef.current) {

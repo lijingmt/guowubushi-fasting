@@ -35,6 +35,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
   const sharingRef = useRef(false);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
       mountedRef.current = false;
     };
@@ -55,11 +56,13 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
       perfect_month: '🎯',
       total_100: '🌈',
     };
-    return emojiMap[key] || '🏅';
+    return Object.prototype.hasOwnProperty.call(emojiMap, key) ? emojiMap[key] : '🏅';
   };
 
-  const isZh = language === 'zh' || language === 'zh-Hant';
-  const isHant = language === 'zh-Hant';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const safeStreak = safeNum(stats.currentStreak);
   const safeCompleted = safeNum(stats.totalCompletedDays);
   const safeMealsSkipped = safeNum(stats.totalMealsSkipped);
@@ -81,7 +84,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
       perfect_month: { zh: '完美一月', zhHant: '完美一月', en: 'Perfect Month' },
       total_100: { zh: '百日达成', zhHant: '百日達成', en: '100 Days Total' },
     };
-    const title = titles[key];
+    const title = Object.prototype.hasOwnProperty.call(titles, key) ? titles[key] : undefined;
     if (!title) return key;
     return isZh ? (isHant ? title.zhHant : title.zh) : tx(language, title.en);
   };
@@ -106,6 +109,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
       if (!uri) {
         throw new Error('captureRef returned empty URI');
       }
+      if (!mountedRef.current) return;
 
       const sourceFile = new File(uri);
       const destFile = new File(Paths.cache, 'achievement.png');
@@ -113,13 +117,15 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
         destFile.delete();
       }
       await sourceFile.copy(destFile);
+      if (!mountedRef.current) return;
 
       await shareAsync(destFile.uri, {
         mimeType: 'image/png',
-        dialogTitle: isZh ? '分享成就' : language === 'es' ? 'Compartir logro' : tx(language, "Share Achievement"),
+        dialogTitle: isZh ? '分享成就' : isEs ? 'Compartir logro' : tx(language, "Share Achievement"),
       });
     } catch (error) {
       console.error('Error sharing achievement:', error);
+      if (!mountedRef.current) return;
       const fallbackUrl =
         Platform.OS === 'ios'
           ? 'https://apps.apple.com/app/id6762360504'
@@ -200,7 +206,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
           <View style={styles.secondaryStatItem}>
             <Text style={styles.secondaryStatIcon}>🏆</Text>
             <Text style={styles.secondaryStatText}>
-              {safeLongestStreak} {isZh ? (isHant ? '天最長' : '天最长') : language === 'es' ? 'días máximo' : tx(language, "days best")}
+              {safeLongestStreak} {isZh ? (isHant ? '天最長' : '天最长') : isEs ? 'días máximo' : tx(language, "days best")}
             </Text>
           </View>
         </View>
@@ -211,7 +217,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
             <Text style={styles.achievementsTitle}>
               {isZh
                 ? (isHant ? `已解鎖 ${safeAchievements.length} 個成就` : `已解锁 ${safeAchievements.length} 个成就`)
-                : language === 'es'
+                : isEs
                 ? `${safeAchievements.length} logros`
                 : txf(language, "{0} Achievements Unlocked", safeAchievements.length)}
             </Text>
@@ -243,7 +249,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
   const shareLabel =
     isZh
       ? '📤 分享成就'
-      : language === 'es'
+      : isEs
       ? '📤 Compartir'
       : tx(language, 'Share Achievement');
 

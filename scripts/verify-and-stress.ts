@@ -17289,6 +17289,53 @@ async function main() {
     );
   });
 
+  await runSection('321. Sprint 229 — AchievementShareCard, ListeningPoster, IncenseBurnTimer, WelcomeScreen & ScriptureQuickPicker Proto-Safety, Mount Guards, safeHexAlpha & Regional BCP-47', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const achSrc = fs.readFileSync(path.join(repoRoot, 'src/components/AchievementShareCard.tsx'), 'utf8');
+    assert.ok(
+      achSrc.includes("langLower.startsWith('zh-tw')") &&
+        achSrc.includes('Object.prototype.hasOwnProperty.call(emojiMap, key)') &&
+        achSrc.includes('Object.prototype.hasOwnProperty.call(titles, key)') &&
+        /useEffect\(\(\)\s*=>\s*\{\s*mountedRef\.current\s*=\s*true;/.test(achSrc) &&
+        /captureRef\(viewRef[\s\S]*if\s*\(!mountedRef\.current\)\s*return;[\s\S]*await\s+sourceFile\.copy\(destFile\);\s*if\s*\(!mountedRef\.current\)\s*return;/.test(
+          achSrc
+        ),
+      'AchievementShareCard.tsx missing regional zh-TW, prototype-safe emojiMap/titles, StrictMode mount reset, or post-capture mount guards'
+    );
+
+    const posterModalSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ListeningPosterModal.tsx'), 'utf8');
+    assert.ok(
+      posterModalSrc.includes("langLower.startsWith('zh-tw')") &&
+        /captureRef\(cardRef\.current[\s\S]*if\s*\(!isMountedRef\.current\)\s*return;[\s\S]*Sharing\.isAvailableAsync\(\)/.test(
+          posterModalSrc
+        ) &&
+        /catch\s*\{\s*if\s*\(isMountedRef\.current\)\s*\{\s*Alert\.alert\(/.test(posterModalSrc),
+      'ListeningPosterModal.tsx missing regional zh-TW or post-capture/catch mount guards'
+    );
+
+    const incenseSrc = fs.readFileSync(path.join(repoRoot, 'src/components/IncenseBurnTimer.tsx'), 'utf8');
+    assert.ok(
+      incenseSrc.includes("langLower.startsWith('zh-tw')") &&
+        incenseSrc.includes("safeHexAlpha(safePrimary, '24'") &&
+        incenseSrc.includes("safeHexAlpha(safePrimary, '55'"),
+      'IncenseBurnTimer.tsx missing regional zh-TW or safeHexAlpha SVG colors'
+    );
+
+    const welcomeSrc = fs.readFileSync(path.join(repoRoot, 'src/components/WelcomeScreen.tsx'), 'utf8');
+    assert.ok(
+      welcomeSrc.includes("langLower.startsWith('zh-tw')") &&
+        welcomeSrc.includes("isZh ? 'eastern_zen' : 'secular_modern'"),
+      'WelcomeScreen.tsx missing regional zh-TW or initial persona regional resolution'
+    );
+
+    const pickerSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ScriptureQuickPicker.tsx'), 'utf8');
+    assert.ok(
+      pickerSrc.includes("safeHexAlpha(accent, '1C'") && !pickerSrc.includes("accent + '1C'"),
+      'ScriptureQuickPicker.tsx missing safeHexAlpha(accent, 1C) replacement'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -196,7 +196,7 @@ export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = ({
                 borderRadius: rs(999),
                 borderWidth: 1,
                 borderColor: active ? accent : colors.border,
-                backgroundColor: active ? accent + '1C' : colors.card,
+                backgroundColor: active ? safeHexAlpha(accent, '1C') : colors.card,
               }}
             >
               <Text
@@ -254,7 +254,7 @@ export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = ({
                     borderRadius: rs(999),
                     borderWidth: 1,
                     borderColor: active ? accent : colors.border,
-                    backgroundColor: active ? accent + '1C' : colors.card,
+                    backgroundColor: active ? safeHexAlpha(accent, '1C') : colors.card,
                   }}
                 >
                   <Text

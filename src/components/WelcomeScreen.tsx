@@ -51,11 +51,15 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 }) => {
   const rl = useResponsiveLayout();
   const insets = useSafeAreaInsets();
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [selectedGoal, setSelectedGoal] = useState<FastingGoal>('mindful_discipline');
   const [selectedTier, setSelectedTier] = useState<FastingTier>('intermediate');
   const [selectedPersona, setSelectedPersona] = useState<'eastern_zen' | 'secular_modern'>(() =>
-    language === 'zh' || language === 'zh-Hant' ? 'eastern_zen' : 'secular_modern'
+    isZh ? 'eastern_zen' : 'secular_modern'
   );
   const [selectedChallenge, setSelectedChallenge] = useState<OnboardingChallenge>('late_cravings');
   const [agreed, setAgreed] = useState(false);
@@ -76,9 +80,6 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
     scrollRef.current?.scrollTo({ y: 0, animated: true });
   }, [step]);
 
-  const isHant = language === 'zh-Hant';
-  const isZh = language === 'zh' || isHant;
-  const isEs = language === 'es';
   const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#265947';
 
   const handleGoalSelect = (goalId: FastingGoal) => {
