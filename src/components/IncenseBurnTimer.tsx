@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Animated, Easing, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
@@ -27,6 +27,9 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
 }) => {
   const { language } = useApp();
   const isHant = language === 'zh-Hant';
+  const rawIncenseId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const censerGradId = `censerGrad_${rawIncenseId}`;
+  const stickGradId = `stickGrad_${rawIncenseId}`;
   const [peekTime, setPeekTime] = useState(false);
   const smokeAnim = useRef(new Animated.Value(0)).current;
   const glowAnim = useRef(new Animated.Value(0.6)).current;
@@ -161,11 +164,11 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
 
         <Svg width={160} height={192} viewBox="0 0 160 192">
           <Defs>
-            <LinearGradient id="censerGrad" x1="0" y1="0" x2="1" y2="1">
+            <LinearGradient id={censerGradId} x1="0" y1="0" x2="1" y2="1">
               <Stop offset="0%" stopColor={safePrimary} stopOpacity="0.92" />
               <Stop offset="100%" stopColor="#1B3C32" stopOpacity="1" />
             </LinearGradient>
-            <LinearGradient id="stickGrad" x1="0" y1="0" x2="0" y2="1">
+            <LinearGradient id={stickGradId} x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0%" stopColor="#8E6C48" stopOpacity="1" />
               <Stop offset="100%" stopColor="#5D4226" stopOpacity="1" />
             </LinearGradient>
@@ -175,7 +178,7 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
           <Circle cx={80} cy={96} r={74} stroke={safePrimary + '24'} strokeWidth={1.2} fill="none" />
 
           {/* Remaining agarwood incense stick */}
-          <Rect x={77.5} y={tipY} width={5} height={stickHeight} rx={2.5} fill="url(#stickGrad)" />
+          <Rect x={77.5} y={tipY} width={5} height={stickHeight} rx={2.5} fill={`url(#${stickGradId})`} />
 
           {/* Glowing ember tip */}
           {isRunning && (
@@ -189,7 +192,7 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
           <Ellipse cx={80} cy={150} rx={28} ry={7} fill="#E4DCD0" stroke={safePrimary + '55'} strokeWidth={1.2} />
           <Path
             d="M48 150 Q52 178 80 180 Q108 178 112 150 Z"
-            fill="url(#censerGrad)"
+            fill={`url(#${censerGradId})`}
           />
           <Ellipse cx={80} cy={180} rx={18} ry={3.5} fill="#142C24" opacity={0.45} />
         </Svg>

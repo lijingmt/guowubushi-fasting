@@ -67,6 +67,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
     plays,
     positionMs,
     isZh,
+    language,
   });
 
   const todayStr = (() => {
@@ -260,6 +261,7 @@ const styles = StyleSheet.create({
     fontSize: fs(11),
     fontWeight: '700',
     color: '#7C6D59',
+    fontVariant: ['tabular-nums'],
   },
   classicTitle: {
     fontSize: fs(19),
@@ -271,6 +273,7 @@ const styles = StyleSheet.create({
     fontSize: fs(11.5),
     fontWeight: '600',
     color: '#6B5D4A',
+    fontVariant: ['tabular-nums'],
   },
   quoteBox: {
     flexDirection: 'row',

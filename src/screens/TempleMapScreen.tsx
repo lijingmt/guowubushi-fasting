@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Linking,
@@ -169,6 +169,11 @@ const spreadMapPoints = (sites: SacredSite[]): Record<string, { x: number; y: nu
 
 export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const insets = useSafeAreaInsets();
+  const rawSvgId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const atlasBackdropId = `atlasBackdrop_${rawSvgId}`;
+  const oceanFillId = `oceanFill_${rawSvgId}`;
+  const landFillId = `landFill_${rawSvgId}`;
+  const globeClipId = `globeClip_${rawSvgId}`;
   const { colors, isDarkMode, language, recordShareAction, stats, settings, updateSettings } = useApp();
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isHant = language === 'zh-Hant';
@@ -661,28 +666,28 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               <Animated.View style={[styles.mapTransformLayer, mapContentStyle, animatedMapStyle]}>
                 <Svg width={mapContentStyle.width} height={mapContentStyle.height} viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}>
                   <Defs>
-                    <SvgLinearGradient id="atlasBackdrop" x1="0" y1="0" x2="1" y2="1">
+                    <SvgLinearGradient id={atlasBackdropId} x1="0" y1="0" x2="1" y2="1">
                       <Stop offset="0" stopColor={isDarkTheme ? '#121A22' : '#F6F1E6'} />
                       <Stop offset="1" stopColor={isDarkTheme ? '#18232E' : '#EFE7D8'} />
                     </SvgLinearGradient>
-                    <RadialGradient id="oceanFill" cx="50%" cy="46%" rx="56%" ry="52%">
+                    <RadialGradient id={oceanFillId} cx="50%" cy="46%" rx="56%" ry="52%">
                       <Stop offset="0" stopColor={isDarkTheme ? '#21394A' : '#DFEFF6'} />
                       <Stop offset="0.62" stopColor={isDarkTheme ? '#182C3B' : '#C6DFEC'} />
                       <Stop offset="1" stopColor={isDarkTheme ? '#12212D' : '#B2D0E2'} />
                     </RadialGradient>
-                    <SvgLinearGradient id="landFill" x1="0" y1="0" x2="0" y2="1">
+                    <SvgLinearGradient id={landFillId} x1="0" y1="0" x2="0" y2="1">
                       <Stop offset="0" stopColor={isDarkTheme ? '#3C5646' : '#DFE9D2'} />
                       <Stop offset="1" stopColor={isDarkTheme ? '#2D4337' : '#C6D8B6'} />
                     </SvgLinearGradient>
-                    <ClipPath id="globeClip">
+                    <ClipPath id={globeClipId}>
                       <Path d={WORLD_GLOBE_PATH} />
                     </ClipPath>
                   </Defs>
 
-                  <Rect x="0" y="0" width={MAP_WIDTH} height={MAP_HEIGHT} rx="24" fill="url(#atlasBackdrop)" />
+                  <Rect x="0" y="0" width={MAP_WIDTH} height={MAP_HEIGHT} rx="24" fill={`url(#${atlasBackdropId})`} />
 
-                  <G clipPath="url(#globeClip)">
-                    <Path d={WORLD_GLOBE_PATH} fill="url(#oceanFill)" />
+                  <G clipPath={`url(#${globeClipId})`}>
+                    <Path d={WORLD_GLOBE_PATH} fill={`url(#${oceanFillId})`} />
 
                     <G opacity={isDarkTheme ? 0.2 : 0.22}>
                       {WORLD_GRATICULE_LAT_PATHS.map((d, idx) => (
@@ -732,7 +737,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
                         <Path
                           key={`land-${idx}`}
                           d={d}
-                          fill="url(#landFill)"
+                          fill={`url(#${landFillId})`}
                           stroke={isDarkTheme ? '#6F9378' : '#719169'}
                           strokeWidth="1.05"
                           strokeLinejoin="round"

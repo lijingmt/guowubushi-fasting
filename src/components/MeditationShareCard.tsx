@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -82,6 +82,8 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
   practitionerBadge = null,
 }) => {
   const insets = useSafeAreaInsets();
+  const rawShareGradId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const shareCurveGradId = `medShareCurveGrad_${rawShareGradId}`;
   const viewRef = useRef<View>(null);
   const [posterStyle, setPosterStyle] = useState<PosterStyleId>(initialPosterStyle);
   const [isSharing, setIsSharing] = useState(false);
@@ -432,20 +434,22 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
             viewBox={`0 0 ${MINI_CHART_W} ${MINI_CHART_H}`}
           >
             <Defs>
-              <SvgLinearGradient id="medShareCurveGrad" x1="0" y1="0" x2="0" y2="1">
+              <SvgLinearGradient id={shareCurveGradId} x1="0" y1="0" x2="0" y2="1">
                 <Stop offset="0%" stopColor={palette.titleColor} stopOpacity={0.28} />
                 <Stop offset="100%" stopColor={palette.titleColor} stopOpacity={0.02} />
               </SvgLinearGradient>
             </Defs>
-            <SvgLine
-              x1={8}
-              y1={miniCurve.baselineY}
-              x2={MINI_CHART_W - 8}
-              y2={miniCurve.baselineY}
-              stroke={palette.border}
-              strokeWidth={1}
-            />
-            <Path d={miniCurve.areaPath} fill="url(#medShareCurveGrad)" />
+            {Number.isFinite(miniCurve.baselineY) ? (
+              <SvgLine
+                x1={8}
+                y1={miniCurve.baselineY}
+                x2={MINI_CHART_W - 8}
+                y2={miniCurve.baselineY}
+                stroke={palette.border}
+                strokeWidth={1}
+              />
+            ) : null}
+            <Path d={miniCurve.areaPath} fill={`url(#${shareCurveGradId})`} />
             <Path
               d={miniCurve.linePath}
               stroke={palette.titleColor}
@@ -454,7 +458,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
               fill="none"
             />
             {miniCurve.coords.map((pt, idx) =>
-              pt.minutes > 0 || pt.isToday ? (
+              (pt.minutes > 0 || pt.isToday) && Number.isFinite(pt.x) && Number.isFinite(pt.y) ? (
                 <Circle
                   key={`share-pt-${idx}`}
                   cx={pt.x}

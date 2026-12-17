@@ -150,28 +150,45 @@ export function buildListeningPosterCopy(params: {
   plays: number;
   positionMs: number;
   isZh?: boolean;
+  language?: string;
 }): {
   headline: string;
   verse: string;
   metaLine: string;
   footerLine: string;
 } {
-  const isZh = params.isZh !== false;
+  const isHant = params.language === 'zh-Hant';
+  const isZh = params.language ? params.language === 'zh' || isHant : params.isZh !== false;
   const cleanVerse = (params.verseText || '').trim() || params.titleZh;
   const safePosMs = Number.isFinite(params.positionMs) ? Math.max(0, params.positionMs) : 0;
   const safePlays = Number.isFinite(params.plays) ? Math.max(0, Math.floor(params.plays)) : 0;
   const sec = Math.max(0, Math.floor(safePosMs / 1000));
   const mm = Math.floor(sec / 60);
   const ss = String(sec % 60).padStart(2, '0');
-  const posPart = sec >= 5 ? (isZh ? ` · 已诵至 ${mm}:${ss}` : ` · ${mm}:${ss}`) : '';
+  const posPart =
+    sec >= 5
+      ? isHant
+        ? ` · 已誦至 ${mm}:${ss}`
+        : isZh
+        ? ` · 已诵至 ${mm}:${ss}`
+        : ` · ${mm}:${ss}`
+      : '';
   const playsPart =
-    safePlays > 0 ? (isZh ? ` · 全站共听 ${safePlays} 次` : ` · ${safePlays} plays`) : '';
+    safePlays > 0
+      ? isHant
+        ? ` · 全站共聽 ${safePlays} 次`
+        : isZh
+        ? ` · 全站共听 ${safePlays} 次`
+        : ` · ${safePlays} plays`
+      : '';
 
   return {
     headline: params.titleZh,
     verse: cleanVerse.length > 120 ? `${cleanVerse.slice(0, 118)}…` : cleanVerse,
     metaLine: `${params.authorZh}${posPart}${playsPart}`,
-    footerLine: isZh
+    footerLine: isHant
+      ? '過午不食 · 2,000 集佛道儒醫經典離線靜聽 · guowubushi.net'
+      : isZh
       ? '过午不食 · 2,000 集佛道儒医经典离线静听 · guowubushi.net'
       : 'NoonFast · Calm circadian fasting & mindful eastern classics · guowubushi.net',
   };

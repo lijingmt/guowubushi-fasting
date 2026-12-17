@@ -14774,6 +14774,69 @@ async function main() {
     );
   });
 
+  await runSection('272. Sprint 180 — Global Unique SVG Defs ID Invariant, MeditationShareCard Finite Guards & ListeningPoster zh-Hant Parity', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    // 1. Runtime test: Traditional Chinese poster copy
+    const hantPoster = buildListeningPosterCopy({
+      titleZh: '心經',
+      authorZh: '玄奘',
+      verseText: '觀自在菩薩，行深般若波羅蜜多時。',
+      plays: 88,
+      positionMs: 65000,
+      isZh: true,
+      language: 'zh-Hant',
+    });
+    assert.ok(
+      hantPoster.metaLine.includes('已誦至 1:05') &&
+        hantPoster.metaLine.includes('全站共聽 88 次') &&
+        hantPoster.footerLine.includes('離線靜聽'),
+      `Expected zh-Hant poster copy, got meta="${hantPoster.metaLine}" footer="${hantPoster.footerLine}"`
+    );
+
+    // 2. Global recursive src/ scan: ZERO static literal id="..." on SVG gradient / clipPath defs
+    const staticDefHits: string[] = [];
+    const scanDefs = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          scanDefs(full);
+        } else if (entry.name.endsWith('.tsx')) {
+          const lines = fs.readFileSync(full, 'utf8').split('\n');
+          const relPath = path.relative(repoRoot, full);
+          for (let i = 0; i < lines.length; i += 1) {
+            if (/<(?:SvgLinearGradient|LinearGradient|RadialGradient|ClipPath)[^>]*\bid=['"]/.test(lines[i])) {
+              staticDefHits.push(`${relPath}:${i + 1}`);
+            }
+          }
+        }
+      }
+    };
+    scanDefs(path.join(repoRoot, 'src'));
+    assert.deepEqual(
+      staticDefHits,
+      [],
+      `Found static SVG Defs IDs that should be scoped via useId(): ${staticDefHits.join(', ')}`
+    );
+
+    // 3. MeditationShareCard finite SVG guards
+    const shareCardSrc = fs.readFileSync(path.join(repoRoot, 'src/components/MeditationShareCard.tsx'), 'utf8');
+    assert.ok(
+      shareCardSrc.includes('Number.isFinite(miniCurve.baselineY)') &&
+        shareCardSrc.includes('Number.isFinite(pt.x) && Number.isFinite(pt.y)'),
+      'MeditationShareCard.tsx missing finite SVG coordinate guards'
+    );
+
+    // 4. ListeningPosterModal language forwarding & tabular-nums
+    const posterModalSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ListeningPosterModal.tsx'), 'utf8');
+    assert.ok(
+      posterModalSrc.includes('language,') &&
+        posterModalSrc.includes('buildListeningPosterCopy') &&
+        (posterModalSrc.match(/fontVariant:\s*\['tabular-nums'\]/g) || []).length >= 2,
+      'ListeningPosterModal.tsx missing language forwarding to buildListeningPosterCopy or tabular-nums styles'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
