@@ -8661,6 +8661,40 @@ async function main() {
     );
   });
 
+  await runSection('153. Sprint 61: Leaderboard Podium Memoization & Jump-to-Me, FriendDetail Loading/Sync & Friends Live Activity', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const lbSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+    assert.ok(
+      lbSrc.includes('podiumHeaderElement') &&
+      lbSrc.includes('ListHeaderComponent={podiumHeaderElement}') &&
+      lbSrc.includes("isDarkMode ? '#4ADE80' : '#16A34A'") &&
+      lbSrc.includes('myListIndex >= 3'),
+      'LeaderboardScreen.tsx missing memoized podiumHeaderElement, dark-mode online dot, or myListIndex >= 3 jump guard'
+    );
+
+    const detailSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FriendDetailScreen.tsx'), 'utf8');
+    assert.ok(
+      detailSrc.includes('ActivityIndicator') &&
+      detailSrc.includes('alreadyEncouragedToday') &&
+      detailSrc.includes('friendEncouragementsSent') &&
+      detailSrc.includes("isDarkMode ? '#4ADE80' : '#16A34A'") &&
+      detailSrc.includes('accessibilityState={{ disabled: alreadyEncouragedToday }}') &&
+      detailSrc.includes("fontVariant: ['tabular-nums']"),
+      'FriendDetailScreen.tsx missing loading spinner, synced cheer state, dark-mode online contrast, or tabular-nums'
+    );
+
+    const friendsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FriendsScreen.tsx'), 'utf8');
+    assert.ok(
+      friendsSrc.includes('liveStatusLabel') &&
+      friendsSrc.includes("onlineUser.activity === 'meditation'") &&
+      friendsSrc.includes("isDarkMode ? '#4ADE80' : '#16A34A'") &&
+      friendsSrc.includes('accessibilityState={{ disabled: encouraged }}') &&
+      friendsSrc.includes("fontVariant: ['tabular-nums']"),
+      'FriendsScreen.tsx missing liveStatusLabel, dark-mode online contrast, cheer disabled state, or tabular-nums'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

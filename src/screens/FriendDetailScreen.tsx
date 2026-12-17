@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import {
+  ActivityIndicator,
   View,
   Text,
   StyleSheet,
@@ -17,6 +18,7 @@ import { Card } from '../components/Card';
 import { PractitionerCurveChart } from '../components/PractitionerCurveChart';
 import { rs, vs, fs } from '../theme/responsive';
 import { tx } from '../i18n/uiPhrasebook';
+import { getLocalDateString } from '../utils/date';
 import { getAvatarVisual, resolvePractitionerName } from '../utils/leaderboardDisplay';
 import { formatMeditationDurationParts, getMeditationRankBadge } from '../utils/meditationShareFormat';
 import { buildPractitionerCurvePayload } from '../utils/practitionerCurve';
@@ -33,7 +35,10 @@ interface Props {
 
 export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const { userId: friendId, nickname } = route.params;
-  const { colors, t, language, checkInRecords, practiceRecords, stats: myAppStats } = useApp();
+  const { colors, t, language, isDarkMode, retentionState, checkInRecords, practiceRecords, stats: myAppStats } = useApp();
+  const onlineDotColor = isDarkMode ? '#4ADE80' : '#16A34A';
+  const onlinePillBg = isDarkMode ? 'rgba(74, 222, 128, 0.16)' : '#2E7D321F';
+  const today = getLocalDateString();
   const {
     getFriendStats,
     friendStatsMap,
@@ -71,6 +76,8 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   );
   const isOnline = Boolean(onlineUser);
   const isLoadingRemote = !stats && !statsNotFoundMap[friendId];
+  const alreadyEncouragedToday =
+    cheered || (retentionState.friendEncouragementsSent[today] || []).includes(friendId);
 
   const myCompareStats = useMemo<SharedStats>(() => {
     const localCurve = buildPractitionerCurvePayload(checkInRecords, practiceRecords);
@@ -165,7 +172,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   };
 
   const handleEncourage = async () => {
-    if (cheered) return;
+    if (alreadyEncouragedToday) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setCheered(true);
     await sendFriendEncouragement(friendId, displayName, 'cheer');
@@ -207,7 +214,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
           <Text style={[styles.avatarText, { color: avatarVisual.textColor }]}>
             {avatarVisual.initial}
           </Text>
-          {isOnline && <View style={[styles.avatarOnlineDot, { borderColor: colors.background }]} />}
+          {isOnline && <View style={[styles.avatarOnlineDot, { borderColor: colors.background, backgroundColor: onlineDotColor }]} />}
         </View>
         <View style={styles.profileMeta}>
           <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
@@ -223,8 +230,8 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
                 </View>
               )}
               {isOnline && (
-                <View style={styles.onlinePill}>
-                  <Text style={styles.onlinePillText}>{liveActivityLabel}</Text>
+                <View style={[styles.onlinePill, { backgroundColor: onlinePillBg }]}>
+                  <Text style={[styles.onlinePillText, { color: onlineDotColor }]}>{liveActivityLabel}</Text>
                 </View>
               )}
             </View>
@@ -254,6 +261,10 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
             </Card>
           ))}
         </View>
+      ) : isLoadingRemote ? (
+        <Card variant="compact">
+          <ActivityIndicator size="small" color={colors.primary} style={{ paddingVertical: vs(20) }} />
+        </Card>
       ) : (
         <Card variant="compact">
           <Text style={[styles.noStats, { color: colors.textSecondary }]}>
@@ -273,9 +284,10 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
       />
 
       <TouchableOpacity
+        activeOpacity={0.82}
         accessibilityRole="button"
         accessibilityLabel={
-          cheered
+          alreadyEncouragedToday
             ? isHant
               ? '✨ 已隨喜致意'
               : isZh
@@ -285,20 +297,21 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
             ? '鼓励好友坚持今日修行'
             : tx(language, 'Encourage today')
         }
-        disabled={cheered}
+        accessibilityState={{ disabled: alreadyEncouragedToday }}
+        disabled={alreadyEncouragedToday}
         style={[
           styles.encourageBtn,
-          { backgroundColor: cheered ? colors.divider : colors.primary },
+          { backgroundColor: alreadyEncouragedToday ? colors.divider : colors.primary },
         ]}
         onPress={handleEncourage}
       >
         <Text
           style={[
             styles.encourageBtnText,
-            { color: cheered ? colors.textSecondary : '#fff' },
+            { color: alreadyEncouragedToday ? colors.textSecondary : '#fff' },
           ]}
         >
-          {cheered
+          {alreadyEncouragedToday
             ? isHant
               ? '✨ 已隨喜致意'
               : isZh
@@ -311,6 +324,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
       </TouchableOpacity>
 
       <TouchableOpacity
+        activeOpacity={0.82}
         accessibilityRole="button"
         accessibilityLabel={t.removeFriend}
         style={[styles.removeBtn, { borderColor: colors.error || '#f44336' }]}
@@ -417,6 +431,7 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: fs(17),
     fontWeight: 'bold',
+    fontVariant: ['tabular-nums'],
   },
   statLabel: {
     fontSize: fs(11),

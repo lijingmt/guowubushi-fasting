@@ -26,7 +26,8 @@ import { getAvatarVisual, resolvePractitionerName } from '../utils/leaderboardDi
 const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
 
 export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
-  const { colors, t, language, retentionState } = useApp();
+  const { colors, t, language, isDarkMode, retentionState } = useApp();
+  const onlineDotColor = isDarkMode ? '#4ADE80' : '#16A34A';
   const {
     isConnected,
     connect,
@@ -360,7 +361,23 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           </Text>
         ) : (
           friends.map((friend) => {
-            const isOnline = onlineUsers.some((u) => u.id === friend.userId);
+            const onlineUser = onlineUsers.find((u) => u.id === friend.userId) || null;
+            const isOnline = Boolean(onlineUser);
+            const liveStatusLabel = !onlineUser
+              ? t.offlineStatus
+              : onlineUser.activity === 'meditation'
+              ? isZh
+                ? '🧘 正在打坐'
+                : `🧘 ${tx(language, 'Meditating now')}`
+              : onlineUser.activity === 'fasting'
+              ? isZh
+                ? '🌙 正在过午'
+                : `🌙 ${tx(language, 'Fasting now')}`
+              : onlineUser.activity === 'checkin'
+              ? isZh
+                ? '✅ 刚刚打卡'
+                : `✅ ${tx(language, 'Practicing now')}`
+              : t.onlineStatus;
             const encouraged = encouragedToday.includes(friend.userId);
             const friendDisplayName = resolvePractitionerName(friend.nickname, friend.userId, language);
             const visual = getAvatarVisual(friend.userId, friendDisplayName);
@@ -375,14 +392,14 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                   >
                     <View style={[styles.avatar, { backgroundColor: visual.bgColor }]}>
                       <Text style={[styles.avatarText, { color: visual.textColor }]}>{visual.initial}</Text>
-                      {isOnline && <View style={[styles.avatarOnlineDot, { borderColor: colors.card }]} />}
+                      {isOnline && <View style={[styles.avatarOnlineDot, { borderColor: colors.card, backgroundColor: onlineDotColor }]} />}
                     </View>
                     <View style={styles.friendInfo}>
                       <Text style={[styles.friendName, { color: colors.text }]} numberOfLines={1}>
                         {friendDisplayName}
                       </Text>
-                      <Text style={[styles.friendStatus, { color: isOnline ? colors.success : colors.textSecondary }]}>
-                        {isOnline ? t.onlineStatus : t.offlineStatus}
+                      <Text style={[styles.friendStatus, { color: isOnline ? onlineDotColor : colors.textSecondary }]}>
+                        {liveStatusLabel}
                       </Text>
                     </View>
                   </TouchableOpacity>
@@ -403,6 +420,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                   <TouchableOpacity
                     accessibilityRole="button"
                     accessibilityLabel={encouraged ? tx(language, "Sent") : tx(language, "Cheer")}
+                    accessibilityState={{ disabled: encouraged }}
                     hitSlop={HIT_SLOP}
                     style={[styles.encourageBtn, { backgroundColor: encouraged ? colors.divider : colors.primary }]}
                     onPress={() => handleEncourage(friend.userId, friendDisplayName)}
@@ -510,6 +528,7 @@ const styles = StyleSheet.create({
     fontSize: fs(14),
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
     flex: 1,
+    fontVariant: ['tabular-nums'],
   },
   copyBtn: {
     borderRadius: rs(8),
@@ -674,6 +693,7 @@ const styles = StyleSheet.create({
   buddyCardBadge: {
     fontSize: fs(12),
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   buddyRow: {
     flexDirection: 'row',

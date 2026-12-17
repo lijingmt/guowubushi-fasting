@@ -46,6 +46,7 @@ interface LeaderboardRowItemProps {
   isMe: boolean;
   isFriend: boolean;
   isOnline: boolean;
+  onlineDotColor: string;
   valueLabel: string;
   youLabel: string;
   friendStatsLabel: string;
@@ -63,6 +64,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
     isMe,
     isFriend,
     isOnline,
+    onlineDotColor,
     valueLabel,
     youLabel,
     friendStatsLabel,
@@ -107,7 +109,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
         <View style={[styles.avatarCircle, { backgroundColor: avatarBg }]}>
           <Text style={[styles.avatarInitial, { color: avatarText }]}>{avatarInitial}</Text>
           {isOnline && (
-            <View style={[styles.rowOnlineDot, { borderColor: colors.card }]} />
+            <View style={[styles.rowOnlineDot, { borderColor: colors.card, backgroundColor: onlineDotColor }]} />
           )}
         </View>
 
@@ -179,7 +181,8 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
 
 export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const insets = useSafeAreaInsets();
-  const { t, colors, stats, checkInRecords, practiceRecords, language } = useApp();
+  const { t, colors, stats, checkInRecords, practiceRecords, language, isDarkMode } = useApp();
+  const onlineDotColor = isDarkMode ? '#4ADE80' : '#16A34A';
   const social = useSocial();
   const navigation = useNavigation<any>();
   const flatListRef = useRef<FlatList<LeaderboardDisplayRow>>(null);
@@ -573,6 +576,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
 
   const handleJumpToMe = useCallback(() => {
     if (myListIndex < 0 || !flatListRef.current) return;
+    Haptics.selectionAsync();
     flatListRef.current.scrollToIndex({
       index: myListIndex,
       animated: true,
@@ -587,6 +591,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         isMe={item.entry.userId === social.userId}
         isFriend={friendIdSet.has(item.entry.userId)}
         isOnline={onlineUserIdSet.has(item.entry.userId)}
+        onlineDotColor={onlineDotColor}
         valueLabel={getEntryValue(item.entry)}
         youLabel={t.you}
         friendStatsLabel={t.friendStats}
@@ -602,6 +607,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       social.userId,
       friendIdSet,
       onlineUserIdSet,
+      onlineDotColor,
       getEntryValue,
       t.you,
       t.friendStats,
@@ -614,7 +620,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
     ]
   );
 
-  const renderPodiumHeader = () => {
+  const podiumHeaderElement = useMemo(() => {
     if (podiumRows.length < 3) return null;
     // Standard Olympic podium order: #2 (left), #1 (center elevated), #3 (right)
     const ordered = [podiumRows[1], podiumRows[0], podiumRows[2]];
@@ -665,7 +671,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                   {row.avatarInitial}
                 </Text>
                 {isOnline && (
-                  <View style={[styles.podiumOnlineDot, { borderColor: colors.card }]} />
+                  <View style={[styles.podiumOnlineDot, { borderColor: colors.card, backgroundColor: onlineDotColor }]} />
                 )}
               </View>
               <Text style={[styles.podiumName, { color: colors.text }]} numberOfLines={1}>
@@ -695,7 +701,17 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         })}
       </View>
     );
-  };
+  }, [
+    podiumRows,
+    social.userId,
+    friendIdSet,
+    onlineUserIdSet,
+    getEntryValue,
+    handleOpenPractitionerCard,
+    colors,
+    onlineDotColor,
+    ui.viewCurve,
+  ]);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -903,7 +919,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
               </Text>
             </TouchableOpacity>
 
-            {myListIndex >= 0 && podiumRows.length === 3 && (
+            {myListIndex >= 0 && (podiumRows.length === 3 || myListIndex >= 3) && (
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={ui.jumpToMe}
@@ -988,7 +1004,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         keyExtractor={(item) => item.entry.userId}
         renderItem={renderItem}
         showsVerticalScrollIndicator={false}
-        ListHeaderComponent={renderPodiumHeader}
+        ListHeaderComponent={podiumHeaderElement}
         contentContainerStyle={[
           styles.listContent,
           { paddingBottom: Math.max(vs(24), insets.bottom + vs(16)) },
@@ -1285,6 +1301,7 @@ const styles = StyleSheet.create({
   myRankSubLabel: {
     fontSize: fs(12),
     marginTop: vs(2),
+    fontVariant: ['tabular-nums'],
   },
   myProfileActions: {
     flexDirection: 'row',
@@ -1484,6 +1501,7 @@ const styles = StyleSheet.create({
   streakSubText: {
     fontSize: fs(11),
     marginTop: vs(2),
+    fontVariant: ['tabular-nums'],
   },
   valueContainer: {
     flexDirection: 'row',
