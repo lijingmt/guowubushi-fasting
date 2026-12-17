@@ -167,8 +167,8 @@ export function buildDailyCoachInsight({
       id: 'athlete_phase',
       icon: phaseMeta.icon,
       badge: isHant ? '職業運動員節律 · 專業模式' : isZh ? '职业运动员节律 · 专业模式' : tx(language, 'Pro Athlete Mode'),
-      title: isHant ? hantCopy.title : isZh ? phaseMeta.titleZh : isEs ? phaseMeta.titleEs : phaseMeta.titleEn,
-      body: isHant ? hantCopy.body : isZh ? phaseMeta.fastingRuleZh : isEs ? phaseMeta.fastingRuleEs : phaseMeta.fastingRuleEn,
+      title: isHant ? hantCopy.title : isZh ? phaseMeta.titleZh : isEs ? phaseMeta.titleEs : tx(language, phaseMeta.titleEn),
+      body: isHant ? hantCopy.body : isZh ? phaseMeta.fastingRuleZh : isEs ? phaseMeta.fastingRuleEs : tx(language, phaseMeta.fastingRuleEn),
       actionLabel: isHant ? '練賽前無念專注' : isZh ? '练赛前无念专注' : tx(language, 'Pre-Start Still Mind'),
       actionType: 'still_mind',
     };
@@ -313,7 +313,7 @@ export function buildDailyCoachInsight({
             language,
             '{0} days steady — ready for {1} ({2})',
             safeCompletedDays,
-            isEs ? targetMeta.nameEs : targetMeta.nameEn,
+            isEs ? targetMeta.nameEs : tx(language, targetMeta.nameEn),
             targetMeta.ratio,
           ),
       body: isHant
@@ -323,7 +323,7 @@ export function buildDailyCoachInsight({
         : txf(
             language,
             'Your circadian rhythm is adapting cleanly. Try {0} on weekdays via the Sundial tier selector.',
-            isEs ? targetMeta.windowEs : targetMeta.windowEn,
+            isEs ? targetMeta.windowEs : tx(language, targetMeta.windowEn),
           ),
       actionLabel: isHant ? '開啟單次斷食計時' : isZh ? '开启单次断食计时' : tx(language, 'Open Fasting Timer'),
       actionType: 'fasting_timer',
@@ -348,7 +348,7 @@ export function buildDailyCoachInsight({
         : txf(
             language,
             'Morning nourishment · {0}',
-            isEs ? FASTING_TIERS[curTier].windowEs : FASTING_TIERS[curTier].windowEn,
+            isEs ? FASTING_TIERS[curTier].windowEs : tx(language, FASTING_TIERS[curTier].windowEn),
           )
       : isHant
       ? `晚間淨腹安神 · 穩守 ${safeCurrentStreak} 天連勝`

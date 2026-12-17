@@ -32440,7 +32440,7 @@ async function main() {
         SHICHEN_TODO_SLOTS,
       } = require('../src/utils/shichenNavigator');
 
-      for (const lang of ['ja', 'ko', 'fr', 'de', 'pt', 'it', 'ru', 'ar', 'hi', 'th', 'vi']) {
+      for (const lang of ['ja', 'ko', 'fr', 'de', 'pt', 'it', 'ru', 'ar', 'hi', 'th', 'vi'] as const) {
         const payloads = buildShichenNotificationPayloads('office', lang);
         assert.equal(payloads.length, SHICHEN_TODO_SLOTS.length);
         for (let idx = 0; idx < SHICHEN_TODO_SLOTS.length; idx++) {
@@ -32508,6 +32508,84 @@ async function main() {
         /if \(lastSyncedNotifLangRef\.current !== language\)[\s\S]{0,220}syncShichenTodoNotifications/.test(cardSrc),
         'ShichenNavigatorCard must re-sync Shichen reminders on language change'
       );
+    }
+  );
+
+  // ── 670. RhythmCoach 15-Language Parity for Athlete Phases & Fasting Tier Names/Windows ──
+  await runSection(
+    '670. RhythmCoach 15-Language Parity for Athlete Phases & Fasting Tier Names/Windows',
+    async () => {
+      const { FASTING_TIERS } = require('../src/utils/fastingRhythm');
+      const enAthlete = buildDailyCoachInsight({
+        now: new Date(2026, 5, 10, 14, 0, 0),
+        language: 'en',
+        settings: { athleteMode: true, athleteDayPhase: 'training' } as never,
+        stats: { currentStreak: 3, completedDays: 5 } as never,
+        checkInRecords: [],
+        wellnessRecords: [],
+        cravingEvents: [],
+        vitalityTodayCount: 1,
+      });
+
+      for (const lang of ['ja', 'ko', 'fr', 'de', 'pt', 'it', 'ru', 'ar', 'hi', 'th', 'vi'] as const) {
+        const athleteTip = buildDailyCoachInsight({
+          now: new Date(2026, 5, 10, 14, 0, 0),
+          language: lang,
+          settings: { athleteMode: true, athleteDayPhase: 'training' } as never,
+          stats: { currentStreak: 3, completedDays: 5 } as never,
+          checkInRecords: [],
+          wellnessRecords: [],
+          cravingEvents: [],
+          vitalityTodayCount: 1,
+        });
+        assert.notEqual(athleteTip.title, enAthlete.title, `${lang} athlete title leaked EN`);
+        assert.notEqual(athleteTip.body, enAthlete.body, `${lang} athlete body leaked EN`);
+
+        const upgradeTip = buildDailyCoachInsight({
+          now: new Date(2026, 5, 10, 14, 0, 0),
+          language: lang,
+          settings: { fastingTier: 'beginner' } as never,
+          stats: { currentStreak: 3, completedDays: 35 } as never,
+          checkInRecords: [],
+          wellnessRecords: [],
+          cravingEvents: [],
+          vitalityTodayCount: 1,
+        });
+        assert.ok(
+          !upgradeTip.title.includes(FASTING_TIERS.classic.nameEn),
+          `${lang} tier upgrade title leaked EN tier name: ${upgradeTip.title}`
+        );
+        assert.ok(
+          !upgradeTip.body.includes(FASTING_TIERS.classic.windowEn),
+          `${lang} tier upgrade body leaked EN tier window: ${upgradeTip.body}`
+        );
+
+        const morningTip = buildDailyCoachInsight({
+          now: new Date(2026, 5, 10, 9, 0, 0),
+          language: lang,
+          settings: { fastingTier: 'classic', vitalityProfile: 'calm' } as never,
+          stats: { currentStreak: 3, completedDays: 35 } as never,
+          checkInRecords: [],
+          wellnessRecords: [],
+          cravingEvents: [],
+          vitalityTodayCount: 1,
+        });
+        assert.ok(
+          !morningTip.title.includes(FASTING_TIERS.classic.windowEn),
+          `${lang} morning momentum title leaked EN tier window: ${morningTip.title}`
+        );
+      }
+
+      const coachSrc = fs.readFileSync(path.join(process.cwd(), 'src/utils/rhythmCoach.ts'), 'utf8');
+      for (const token of [
+        'tx(language, phaseMeta.titleEn)',
+        'tx(language, phaseMeta.fastingRuleEn)',
+        'tx(language, targetMeta.nameEn)',
+        'tx(language, targetMeta.windowEn)',
+        'tx(language, FASTING_TIERS[curTier].windowEn)',
+      ]) {
+        assert.ok(coachSrc.includes(token), `rhythmCoach.ts missing localized lookup: ${token}`);
+      }
     }
   );
 
