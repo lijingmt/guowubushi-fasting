@@ -1428,6 +1428,7 @@ export const StatsScreen: React.FC = () => {
             <View style={{ width: 20 }} />
           </View>
           <ScrollView
+            showsVerticalScrollIndicator={false}
             style={styles.shareModalContent}
             contentContainerStyle={styles.shareModalScrollContent}
           >

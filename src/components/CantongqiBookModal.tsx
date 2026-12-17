@@ -177,8 +177,14 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
             </Text>
           </View>
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             style={[styles.closeBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
-            onPress={onClose}
+            onPress={() => {
+              Haptics.selectionAsync();
+              onClose();
+            }}
           >
             <Text style={[styles.closeText, { color: colors.text }]}>
               {isZh ? '关闭 ✕' : '✕'}
@@ -254,6 +260,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
         <ScrollView
           ref={scrollRef}
           style={{ flex: 1 }}
+          showsVerticalScrollIndicator={false}
           contentContainerStyle={[
             styles.scrollContent,
             { paddingBottom: Math.max(insets.bottom, vs(24)) + vs(16) },

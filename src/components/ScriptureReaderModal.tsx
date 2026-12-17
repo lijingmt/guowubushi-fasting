@@ -209,7 +209,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
             styles.bodyContent,
             rl.isDualColumn && { paddingHorizontal: rs(12), paddingTop: vs(4) },
           ]}
-          showsVerticalScrollIndicator={true}
+          showsVerticalScrollIndicator={false}
         >
           {verseNotes.length === 0 ? (
             <View style={{ paddingVertical: vs(32), alignItems: 'center', gap: vs(8) }}>
@@ -276,7 +276,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
           styles.bodyContent,
           rl.isDualColumn && { paddingHorizontal: rs(12), paddingTop: vs(4) },
         ]}
-        showsVerticalScrollIndicator={true}
+        showsVerticalScrollIndicator={false}
       >
         {doc.paragraphs.map((para, pIdx) => {
           const isCurrent = pIdx === activeParagraphIdx;

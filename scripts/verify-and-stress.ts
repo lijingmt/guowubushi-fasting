@@ -7696,6 +7696,50 @@ async function main() {
     }
   });
 
+  await runSection('124. Universal App-Wide ScrollIndicator, Modal Close HitSlop & MeditationAnalyticsCard A11y Audit', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const walkTsx = (dir: string): string[] => {
+      const out: string[] = [];
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) out.push(...walkTsx(full));
+        else if (entry.name.endsWith('.tsx')) out.push(full);
+      }
+      return out;
+    };
+
+    const uiFiles = [
+      ...walkTsx(path.join(rootDir, 'src/screens')),
+      ...walkTsx(path.join(rootDir, 'src/components')),
+    ];
+    let checkedScrollViews = 0;
+    for (const file of uiFiles) {
+      const src = fs.readFileSync(file, 'utf8');
+      const rel = path.relative(rootDir, file);
+      for (const m of src.matchAll(/<ScrollView\s+([\s\S]*?)>/g)) {
+        const before = src.slice(Math.max(0, (m.index ?? 0) - 24), m.index ?? 0);
+        if (/(useRef|createRef|RefObject)\s*$/.test(before)) continue;
+        checkedScrollViews += 1;
+        const attrs = m[1];
+        assert.ok(
+          attrs.includes('horizontal') || attrs.includes('showsVerticalScrollIndicator={false}'),
+          `${rel} has vertical <ScrollView> missing showsVerticalScrollIndicator={false}: ${attrs.slice(0, 80)}`
+        );
+      }
+    }
+    assert.ok(checkedScrollViews >= 20, `Expected at least 20 ScrollViews audited, got ${checkedScrollViews}`);
+
+    const cantongqiModal = fs.readFileSync(path.join(rootDir, 'src/components/CantongqiBookModal.tsx'), 'utf8');
+    assert.ok(cantongqiModal.includes('hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}'), 'CantongqiBookModal close button missing hitSlop');
+    assert.ok(cantongqiModal.includes('accessibilityRole="button"'), 'CantongqiBookModal close button missing accessibilityRole="button"');
+
+    const medAnalytics = fs.readFileSync(path.join(rootDir, 'src/components/MeditationAnalyticsCard.tsx'), 'utf8');
+    assert.ok(medAnalytics.includes('accessibilityRole="tablist"'), 'MeditationAnalyticsCard missing tablist accessibilityRole');
+    assert.ok(medAnalytics.includes('accessibilityRole="tab"'), 'MeditationAnalyticsCard missing tab accessibilityRole');
+    assert.ok(medAnalytics.includes('accessibilityState={{ selected: active }}'), 'MeditationAnalyticsCard missing tab accessibilityState');
+    assert.ok(medAnalytics.includes('accessibilityRole="button"'), 'MeditationAnalyticsCard share pill missing button accessibilityRole');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

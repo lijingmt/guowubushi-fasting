@@ -122,6 +122,9 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
         </View>
 
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={copy.sharePill}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           onPress={() => {
             Haptics.selectionAsync();
             onOpenShare();
@@ -223,6 +226,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
             📈 {copy.curveTitle}
           </Text>
           <View
+            accessibilityRole="tablist"
             style={[
               styles.windowSwitch,
               { backgroundColor: colors.backgroundSecondary, borderColor: colors.border },
@@ -230,9 +234,13 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
           >
             {([7, 14] as const).map((days) => {
               const active = windowDays === days;
+              const tabLabel = days === 7 ? copy.window7 : copy.window14;
               return (
                 <TouchableOpacity
                   key={days}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={tabLabel}
                   onPress={() => {
                     if (windowDays === days) return;
                     Haptics.selectionAsync();
