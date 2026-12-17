@@ -25814,6 +25814,32 @@ async function main() {
     }
   );
 
+  // 528. Secondary Stack Screens Batch 2 & 100% Content Screen VoiceOver Headings Invariant
+  await runSection(
+    '528. Secondary Stack Screens Batch 2 & 100% Content Screen VoiceOver Headings Invariant',
+    async () => {
+      const screensDir = path.join(process.cwd(), 'src/screens');
+      const screenFiles = fs.readdirSync(screensDir).filter((f) => f.endsWith('.tsx')).sort();
+      const missing: string[] = [];
+      let checked = 0;
+
+      for (const f of screenFiles) {
+        if (f === 'JourneyScreen.tsx') continue; // pure segmented container delegating to sub-screens
+        checked += 1;
+        const src = fs.readFileSync(path.join(screensDir, f), 'utf8');
+        if (!src.includes('accessibilityRole="header"')) {
+          missing.push(f);
+        }
+      }
+
+      const tabsSrc = fs.readFileSync(path.join(process.cwd(), 'src/navigation/Tabs.tsx'), 'utf8');
+      assert.ok(tabsSrc.includes('accessibilityRole="header"'), 'Tabs.tsx CustomStackHeader missing header role');
+      assert.strictEqual(checked, 15, `Expected 15 content screens, found ${checked}`);
+      assert.deepStrictEqual(missing, [], `Content screens missing accessibilityRole="header": ${missing.join(', ')}`);
+      console.log(`   -> Verified accessibilityRole="header" across all ${checked} content screens + Tabs.tsx`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

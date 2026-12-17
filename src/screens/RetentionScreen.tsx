@@ -249,7 +249,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
         end={{ x: 1, y: 1 }}
       >
         <Text style={styles.heroEyebrow}>{text.title}</Text>
-        <Text style={styles.heroTitle}>{growthProfile.title}</Text>
+        <Text accessibilityRole="header" style={styles.heroTitle}>{growthProfile.title}</Text>
         <Text style={styles.heroSubtitle}>{text.subtitle}</Text>
 
         <View style={styles.heroStats}>
@@ -278,7 +278,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
       <Card style={styles.section}>
         <View style={styles.sectionHeader}>
           <View style={[styles.flexOne, { paddingRight: rs(8) }]}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>{text.todayStars}</Text>
+            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>{text.todayStars}</Text>
             <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
               {isHant
                 ? `${dailyRating.completedCount}/${dailyRating.taskCount}項完成，${pendingTasks.length}項待辦`
@@ -356,7 +356,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
           <Card style={styles.section}>
             <View style={styles.sectionHeader}>
               <View style={styles.flexOne}>
-                <Text style={[styles.sectionTitle, { color: colors.text }]}>{text.repairTitle}</Text>
+                <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>{text.repairTitle}</Text>
                 <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>{text.repairDesc}</Text>
               </View>
               <Text style={[styles.cardCount, { color: colors.primary }]}>{retentionState.repairCards}</Text>

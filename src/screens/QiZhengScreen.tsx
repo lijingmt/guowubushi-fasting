@@ -293,7 +293,7 @@ export const QiZhengScreen: React.FC = () => {
               <Text style={styles.glyphBadgeText}>{selected.luminary.glyph}</Text>
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[styles.detailTitle, { color: colors.text }]} numberOfLines={2}>
+              <Text accessibilityRole="header" style={[styles.detailTitle, { color: colors.text }]} numberOfLines={2}>
                 {isZh ? zhText(`${selected.hourLabel} · ${selected.luminary.nameZh}`) : `${tx(language, selected.hourLabelEn)} · ${tx(language, selected.luminary.nameEn)}`}
               </Text>
               <Text style={[styles.detailSub, { color: colors.textSecondary }]}>

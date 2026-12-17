@@ -419,7 +419,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
       >
         {/* My friend code */}
         <Card variant="compact" style={rl.isDualColumn ? { flex: 1, minWidth: 0 } : undefined}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>{t.friendCode}</Text>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>{t.friendCode}</Text>
           <View style={styles.codeRow}>
             <Text selectable style={[styles.codeValue, { color: colors.primary }]}>{userId}</Text>
             <TouchableOpacity
@@ -457,7 +457,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
 
         {/* Add friend */}
         <Card variant="compact" style={rl.isDualColumn ? { flex: 1, minWidth: 0 } : styles.sectionGap}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>{t.addFriend}</Text>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>{t.addFriend}</Text>
           <View style={styles.addRow}>
             <TextInput
               style={[styles.addInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
@@ -490,7 +490,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
       {/* Pending friend requests */}
       {friendRequests.length > 0 && (
         <Card variant="compact" style={styles.sectionGap}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>
             {t.pendingRequests} ({friendRequests.length})
           </Text>
           {friendRequests.map((req) => (

@@ -208,7 +208,7 @@ export const HistoryScreen: React.FC = () => {
       >
       {showFasts && sortedFastSessions.length > 0 && (
         <View style={rl.isDualColumn && showCheckIns ? { flex: 1, minWidth: 0, marginBottom: 20 } : { marginBottom: 20 }}>
-          <Text style={[styles.title, { color: colors.text, fontSize: 20, marginBottom: 10 }]}>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.text, fontSize: 20, marginBottom: 10 }]}>
             {isHant ? '⏱️ 單次斷食歷史（可改起止時間）' : isZh ? '⏱️ 单次断食历史（可改起止时间）' : isEs ? '⏱️ Historial de Ayunos (Editable)' : tx(language, "⏱️ Fasting Sessions (Editable)")}
           </Text>
           {sortedFastSessions.map((session) => {
@@ -279,7 +279,7 @@ export const HistoryScreen: React.FC = () => {
 
       {showCheckIns && (
         <View style={rl.isDualColumn && showFasts && sortedFastSessions.length > 0 ? { flex: 1, minWidth: 0 } : undefined}>
-          <Text style={[styles.title, { color: colors.text }]}>{t.checkInHistory}</Text>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t.checkInHistory}</Text>
 
           {sortedRecords.length === 0 ? (
             <Card style={styles.emptyCard}>
@@ -375,7 +375,7 @@ export const HistoryScreen: React.FC = () => {
               }}
             >
               <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-              <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: 8 }}>
+              <Text accessibilityRole="header" style={{ fontSize: 17, fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: 8 }}>
                 {isHant ? '✏️ 修改歷史斷食起止時間' : isZh ? '✏️ 修改历史断食起止时间' : tx(language, "✏️ Edit Fast Window")}
               </Text>
               {(() => {

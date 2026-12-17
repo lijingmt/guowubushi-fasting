@@ -373,7 +373,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
         </View>
         <View style={styles.profileMeta}>
           <View style={styles.titleRow}>
-            <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+            <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]} numberOfLines={1}>
               {displayName}
             </Text>
             {disambiguatorTag ? (
