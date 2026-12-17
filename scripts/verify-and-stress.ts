@@ -28496,6 +28496,72 @@ async function main() {
     }
   );
 
+  // 596. Global Locale-Arg Propagation (Barcode/HeatCount) & Zero (t as any) / (settings as any) Casts Invariant
+  await runSection(
+    '596. Global Locale-Arg Propagation (Barcode/HeatCount) & Zero (t as any) / (settings as any) Casts Invariant',
+    async () => {
+      const root = process.cwd();
+      const srcRoot = path.join(root, 'src');
+      const allSrcFiles: string[] = [];
+      const walkSrc = (dir: string) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const fullPath = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            walkSrc(fullPath);
+          } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
+            allSrcFiles.push(fullPath);
+          }
+        }
+      };
+      walkSrc(srcRoot);
+
+      let barcodeCallCount = 0;
+      let uiHeatCallCount = 0;
+
+      for (const filePath of allSrcFiles) {
+        const rel = path.relative(root, filePath);
+        const content = fs.readFileSync(filePath, 'utf8');
+
+        assert.ok(!content.includes('(t as any)'), `${rel} must not cast translations via (t as any)`);
+        assert.ok(!content.includes('(settings as any)'), `${rel} must not cast AppSettings via (settings as any)`);
+
+        const barcodeRe = /\blookupFoodByBarcode\s*\(([^)]*)\)/g;
+        let bm: RegExpExecArray | null;
+        while ((bm = barcodeRe.exec(content)) !== null) {
+          const beforeMatch = content.slice(Math.max(0, bm.index - 32), bm.index);
+          if (/function\s+$/.test(beforeMatch)) continue;
+          barcodeCallCount += 1;
+          assert.ok(
+            bm[1].includes(','),
+            `${rel} calls lookupFoodByBarcode without explicit isZh second argument: lookupFoodByBarcode(${bm[1]})`
+          );
+        }
+
+        if (rel.startsWith('src/screens/') || rel.startsWith('src/components/')) {
+          const heatRe = /\bformatHeatCount\s*\(([^;]*?)\)/g;
+          let hm: RegExpExecArray | null;
+          while ((hm = heatRe.exec(content)) !== null) {
+            uiHeatCallCount += 1;
+            const args = hm[1].split(',').length;
+            assert.ok(
+              args >= 3,
+              `${rel} calls formatHeatCount without 3rd isHant argument: formatHeatCount(${hm[1]})`
+            );
+          }
+        }
+      }
+
+      assert.ok(barcodeCallCount >= 2, `Expected >= 2 lookupFoodByBarcode calls, found ${barcodeCallCount}`);
+      assert.ok(uiHeatCallCount >= 3, `Expected >= 3 UI formatHeatCount calls, found ${uiHeatCallCount}`);
+
+      assert.strictEqual(formatHeatCount(12500, true, true), '1.3萬次聽');
+      assert.strictEqual(formatHeatCount(12500, true, false), '1.3万次听');
+      assert.strictEqual(formatHeatCount(12500, false, false), '12.5k plays');
+      assert.strictEqual(formatMeditationDurationLabel(90, 'zh-Hant'), '1.5 小時');
+      assert.strictEqual(formatMeditationDurationLabel(30, 'zh-Hant'), '30 分鐘');
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
