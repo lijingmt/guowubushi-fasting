@@ -6,6 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 import { responsiveSize, fs, rs, vs, responsive, useResponsiveLayout } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { MeditationType } from '../types';
@@ -69,6 +70,7 @@ export const CheckInCard: React.FC = React.memo(() => {
 
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
+  const reduceMotion = useReduceMotion();
   const weightUnit = settings.weightUnit; // 'kg' or 'lb'
   const weightMin = weightUnit === 'lb' ? WEIGHT_LB_MIN : WEIGHT_KG_MIN;
   const weightMax = weightUnit === 'lb' ? WEIGHT_LB_MAX : WEIGHT_KG_MAX;
@@ -114,6 +116,7 @@ export const CheckInCard: React.FC = React.memo(() => {
   const mountedRef = useRef(true);
   const submittingRef = useRef(false);
   const unfreezeAnimRef = useRef<Animated.CompositeAnimation | null>(null);
+  const unfreezeReduceMotionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const weightScrollRef = useRef<any>(null);
   const weightScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const weightUnitRef = useRef(weightUnit);
@@ -139,6 +142,10 @@ export const CheckInCard: React.FC = React.memo(() => {
     return () => {
       mountedRef.current = false;
       unfreezeAnimRef.current?.stop();
+      if (unfreezeReduceMotionTimerRef.current) {
+        clearTimeout(unfreezeReduceMotionTimerRef.current);
+        unfreezeReduceMotionTimerRef.current = null;
+      }
       if (weightScrollTimerRef.current) {
         clearTimeout(weightScrollTimerRef.current);
         weightScrollTimerRef.current = null;
@@ -258,6 +265,23 @@ export const CheckInCard: React.FC = React.memo(() => {
 
   const startUnfreezeAnimation = () => {
     unfreezeAnimRef.current?.stop();
+    if (unfreezeReduceMotionTimerRef.current) {
+      clearTimeout(unfreezeReduceMotionTimerRef.current);
+      unfreezeReduceMotionTimerRef.current = null;
+    }
+    if (reduceMotion) {
+      setShowUnfreezeAnimation(true);
+      setUnfreezeStage('fire');
+      fireOpacity.setValue(1);
+      fireScale.setValue(1);
+      unfreezeReduceMotionTimerRef.current = setTimeout(() => {
+        unfreezeReduceMotionTimerRef.current = null;
+        if (mountedRef.current) {
+          setShowUnfreezeAnimation(false);
+        }
+      }, 650);
+      return;
+    }
     setShowUnfreezeAnimation(true);
     setUnfreezeStage('ice');
 

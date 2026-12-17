@@ -32,6 +32,7 @@ import {
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { ALL_MODAL_ORIENTATIONS, clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 import { tx, txf } from '../i18n/uiPhrasebook';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 
 interface HungerRescueModalProps {
   visible: boolean;
@@ -54,6 +55,7 @@ function getBreathPhase(secInCycle: number, isZh: boolean, isHant: boolean, lang
  */
 export const HungerRescueModal: React.FC<HungerRescueModalProps> = React.memo(({ visible, onClose }) => {
   const { language, addWater, recordHungerRescue, recordCravingEvent, hungerRescueCount, addPractice, isBillingEnabled, openProStore } = useApp();
+  const reduceMotion = useReduceMotion();
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
@@ -210,6 +212,17 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = React.memo(({
       }
     }, 1000);
 
+    return () => {
+      clearInterval(timer);
+      void stopAllAudio();
+    };
+  }, [visible, rescueMode]);
+
+  useEffect(() => {
+    if (!visible || reduceMotion) {
+      breathScale.setValue(1);
+      return;
+    }
     const breathLoop = Animated.loop(
       Animated.sequence([
         Animated.timing(breathScale, { toValue: 1.18, duration: 4000, useNativeDriver: true }),
@@ -218,13 +231,10 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = React.memo(({
       ])
     );
     breathLoop.start();
-
     return () => {
-      clearInterval(timer);
       breathLoop.stop();
-      void stopAllAudio();
     };
-  }, [visible, breathScale, rescueMode]);
+  }, [visible, breathScale, reduceMotion]);
 
   const toggleRainSound = async () => {
     if (togglingRainRef.current) return;

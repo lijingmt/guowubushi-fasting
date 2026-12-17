@@ -45,6 +45,7 @@ import {
   type ScriptureId,
 } from '../utils/meditationScriptures';
 import { tx, txf } from '../i18n/uiPhrasebook';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 
 interface VitalityTransmutationModalProps {
   visible: boolean;
@@ -82,6 +83,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
   } = useApp();
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
+  const reduceMotion = useReduceMotion();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isChineseLanguage(language) || isHant;
@@ -212,6 +214,11 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
       orbAnimRef.current = null;
       return;
     }
+    if (reduceMotion) {
+      orbAnimRef.current?.stop();
+      orbAnimRef.current = null;
+      orbAnim.setValue(0.5);
+    }
     const phase = snapshot.breathPhase;
     if (lastPhaseRef.current !== phase) {
       lastPhaseRef.current = phase;
@@ -222,21 +229,23 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
           ? Haptics.ImpactFeedbackStyle.Medium
           : Haptics.ImpactFeedbackStyle.Soft
       ).catch(() => {});
-      orbAnimRef.current?.stop();
-      const anim = Animated.timing(orbAnim, {
-        toValue: phase === 'exhale' ? 0 : 1,
-        duration: phase === 'inhale' ? 3800 : phase === 'hold' ? 3800 : 7600,
-        easing: Easing.inOut(Easing.sin),
-        useNativeDriver: true,
-      });
-      orbAnimRef.current = anim;
-      anim.start();
+      if (!reduceMotion) {
+        orbAnimRef.current?.stop();
+        const anim = Animated.timing(orbAnim, {
+          toValue: phase === 'exhale' ? 0 : 1,
+          duration: phase === 'inhale' ? 3800 : phase === 'hold' ? 3800 : 7600,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        });
+        orbAnimRef.current = anim;
+        anim.start();
+      }
     }
     return () => {
       orbAnimRef.current?.stop();
       orbAnimRef.current = null;
     };
-  }, [isRunning, step, snapshot.breathPhase, orbAnim]);
+  }, [isRunning, step, snapshot.breathPhase, orbAnim, reduceMotion]);
 
   const orbScale = orbAnim.interpolate({
     inputRange: [0, 1],

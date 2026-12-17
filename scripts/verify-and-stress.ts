@@ -28101,6 +28101,48 @@ async function main() {
     }
   );
 
+  // 589. OS Reduce-Motion Breathing Orbs & Unfreeze Overlay Parity
+  await runSection(
+    '589. OS Reduce-Motion Breathing Orbs & Unfreeze Overlay Parity',
+    async () => {
+      const root = process.cwd();
+      const hungerSrc = fs.readFileSync(path.join(root, 'src/components/HungerRescueModal.tsx'), 'utf8');
+      assert.ok(
+        hungerSrc.includes('useReduceMotion') &&
+        hungerSrc.includes('if (!visible || reduceMotion)') &&
+        hungerSrc.includes('[visible, rescueMode]') &&
+        hungerSrc.includes('[visible, breathScale, reduceMotion]'),
+        'HungerRescueModal.tsx must honor useReduceMotion in an isolated breathLoop effect without restarting endAt/audio'
+      );
+
+      const breathSrc = fs.readFileSync(path.join(root, 'src/components/BreathworkNapModal.tsx'), 'utf8');
+      assert.ok(
+        breathSrc.includes('useReduceMotion') &&
+        breathSrc.includes('if (reduceMotion)') &&
+        breathSrc.includes('orbAnimRef.current?.stop()') &&
+        breathSrc.includes('orbAnimRef.current = null'),
+        'BreathworkNapModal.tsx must honor useReduceMotion for orbScale while preserving orbAnimRef cleanup'
+      );
+
+      const vitalitySrc = fs.readFileSync(path.join(root, 'src/components/VitalityTransmutationModal.tsx'), 'utf8');
+      assert.ok(
+        vitalitySrc.includes('useReduceMotion') &&
+        vitalitySrc.includes('if (reduceMotion)') &&
+        vitalitySrc.includes('orbAnimRef.current?.stop()'),
+        'VitalityTransmutationModal.tsx must honor useReduceMotion for orbAnim while preserving orbAnimRef cleanup'
+      );
+
+      const checkInSrc = fs.readFileSync(path.join(root, 'src/components/CheckInCard.tsx'), 'utf8');
+      assert.ok(
+        checkInSrc.includes('useReduceMotion') &&
+        checkInSrc.includes('if (reduceMotion)') &&
+        checkInSrc.includes('unfreezeReduceMotionTimerRef') &&
+        checkInSrc.includes('clearTimeout(unfreezeReduceMotionTimerRef.current)'),
+        'CheckInCard.tsx must honor useReduceMotion in startUnfreezeAnimation with unmount timer cleanup'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

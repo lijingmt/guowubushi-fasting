@@ -27,6 +27,7 @@ import {
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 import {
   claimAudioChannel,
   getActiveAudioChannel,
@@ -67,6 +68,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(
 }) => {
   const rl = useResponsiveLayout();
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
   const langLower = (language || '').toLowerCase().replace(/_/g, '-');
   const isHant =
     !langLower.startsWith('zh-hans') &&
@@ -236,6 +238,11 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(
   useEffect(() => {
     orbAnimRef.current?.stop();
     if (!breathRunning) {
+      if (reduceMotion) {
+        orbAnimRef.current = null;
+        orbScale.setValue(0.78);
+        return;
+      }
       const resetAnim = Animated.timing(orbScale, {
         toValue: 0.78,
         duration: 450,
@@ -248,14 +255,19 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(
         orbAnimRef.current = null;
       };
     }
-    const phaseAnim = Animated.timing(orbScale, {
-      toValue: visualStep.orbScale,
-      duration: 920,
-      easing: Easing.inOut(Easing.sin),
-      useNativeDriver: true,
-    });
-    orbAnimRef.current = phaseAnim;
-    phaseAnim.start();
+    if (reduceMotion) {
+      orbAnimRef.current = null;
+      orbScale.setValue(1);
+    } else {
+      const phaseAnim = Animated.timing(orbScale, {
+        toValue: visualStep.orbScale,
+        duration: 920,
+        easing: Easing.inOut(Easing.sin),
+        useNativeDriver: true,
+      });
+      orbAnimRef.current = phaseAnim;
+      phaseAnim.start();
+    }
 
     if (hapticOn && visualStep.haptic) {
       if (visualStep.haptic === 'light') {
@@ -270,7 +282,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(
       orbAnimRef.current?.stop();
       orbAnimRef.current = null;
     };
-  }, [breathRunning, visualStep.orbScale, visualStep.haptic, hapticOn]);
+  }, [breathRunning, visualStep.orbScale, visualStep.haptic, hapticOn, orbScale, reduceMotion]);
 
   const startBreathwork = () => {
     void stopAllAudioAndTimers();
