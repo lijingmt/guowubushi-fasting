@@ -1,9 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { useSocial } from '../context/SocialContext';
 import { useApp } from '../context/AppContext';
+import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { Card } from './Card';
 import { PractitionerCardModal } from './PractitionerCardModal';
 import { rs, vs, fs } from '../theme/responsive';
@@ -18,7 +19,10 @@ import {
   type LeaderboardDisplayRow,
 } from '../utils/leaderboardDisplay';
 import { formatMeditationDurationParts } from '../utils/meditationShareFormat';
+import { tx } from '../i18n/uiPhrasebook';
 import type { LeaderboardEntry, OnlineUser } from '../types';
+
+const ONLINE_VISIBLE_LIMIT = 20;
 
 const ACTIVITY_ICON: Record<OnlineUser['activity'], string> = {
   meditation: '🧘',
@@ -42,7 +46,10 @@ export const OnlineMeditatorsList: React.FC = () => {
   const [selectedRow, setSelectedRow] = useState<LeaderboardDisplayRow | null>(null);
   const [cardVisible, setCardVisible] = useState(false);
   const [sentRequestIds, setSentRequestIds] = useState<Record<string, boolean>>({});
+  const [showAllOnline, setShowAllOnline] = useState(false);
   const [, setMinuteTick] = useState(0);
+  const isHant = language === 'zh-Hant';
+  const isZh = language === 'zh' || isHant;
 
   const friendIdSet = useMemo(() => new Set(friends.map((f) => f.userId)), [friends]);
 
@@ -91,13 +98,18 @@ export const OnlineMeditatorsList: React.FC = () => {
     });
   }, [onlineUsers, language]);
 
-  useEffect(() => {
-    if (resolvedRows.length === 0) return;
-    const tid = setInterval(() => {
+  useForegroundInterval(
+    () => {
       setMinuteTick((n) => n + 1);
-    }, 60000);
-    return () => clearInterval(tid);
-  }, [resolvedRows.length]);
+    },
+    60000,
+    resolvedRows.length > 0
+  );
+
+  const displayedOnlineRows = useMemo(
+    () => (showAllOnline ? resolvedRows : resolvedRows.slice(0, ONLINE_VISIBLE_LIMIT)),
+    [showAllOnline, resolvedRows]
+  );
 
   const { medYearlyMap, fastYearlyMap } = useMemo(() => {
     const medYearly = leaderboardData?.meditation?.yearly || [];
@@ -230,7 +242,7 @@ export const OnlineMeditatorsList: React.FC = () => {
         </Text>
       ) : (
         <View>
-          {resolvedRows.map((item, idx) => (
+          {displayedOnlineRows.map((item, idx) => (
             <TouchableOpacity
               key={item.user.id}
               activeOpacity={0.78}
@@ -274,6 +286,31 @@ export const OnlineMeditatorsList: React.FC = () => {
               <Text style={[styles.curveHint, { color: colors.primary }]}>📈</Text>
             </TouchableOpacity>
           ))}
+          {!showAllOnline && resolvedRows.length > ONLINE_VISIBLE_LIMIT && (() => {
+            const showAllLabel = `${isHant ? '顯示全部' : isZh ? '显示全部' : tx(language, 'Show All')} (${resolvedRows.length})`;
+            return (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={showAllLabel}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                onPress={() => {
+                  void Haptics.selectionAsync().catch(() => {});
+                  setShowAllOnline(true);
+                }}
+                style={[
+                  styles.showAllBtn,
+                  {
+                    borderColor: colors.border,
+                    backgroundColor: colors.backgroundSecondary,
+                  },
+                ]}
+              >
+                <Text style={[styles.showAllText, { color: colors.primary }]}>
+                  {showAllLabel}
+                </Text>
+              </TouchableOpacity>
+            );
+          })()}
         </View>
       )}
 
@@ -351,6 +388,7 @@ const styles = StyleSheet.create({
   },
   userNameWrap: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     marginRight: rs(6),
@@ -375,5 +413,19 @@ const styles = StyleSheet.create({
   },
   curveHint: {
     fontSize: fs(11),
+  },
+  showAllBtn: {
+    marginTop: vs(8),
+    paddingVertical: vs(7),
+    paddingHorizontal: rs(12),
+    borderRadius: rs(10),
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  showAllText: {
+    fontSize: fs(12),
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
 });

@@ -328,6 +328,9 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
   const onRefresh = useCallback(async () => {
     void Haptics.selectionAsync().catch(() => {});
     setRefreshing(true);
+    if (!social.isConnected) {
+      social.connect();
+    }
     social.requestLeaderboard(category, period);
     if (refreshTimerRef.current) {
       clearTimeout(refreshTimerRef.current);
@@ -338,7 +341,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         setRefreshing(false);
       }
     }, 1000);
-  }, [category, period, social]);
+  }, [category, period, social.isConnected, social.connect, social.requestLeaderboard]);
 
   const onlineUserIdSet = useMemo(
     () => new Set((social.onlineUsers || []).map((u) => u.id).filter(Boolean)),

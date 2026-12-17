@@ -14682,6 +14682,37 @@ async function main() {
     );
   });
 
+  await runSection('270. Sprint 178 — OnlineMeditators Foreground Tick & Pagination, FriendsScreen Request/Buddy Disambiguation & Midnight Refresh, Leaderboard Offline Pull-to-Refresh', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const onlineSrc = fs.readFileSync(path.join(repoRoot, 'src/components/OnlineMeditatorsList.tsx'), 'utf8');
+    assert.ok(
+      onlineSrc.includes('useForegroundInterval') &&
+        onlineSrc.includes('ONLINE_VISIBLE_LIMIT') &&
+        onlineSrc.includes('showAllOnline') &&
+        onlineSrc.includes("tx(language, 'Show All')") &&
+        onlineSrc.includes('minWidth: 0') &&
+        !onlineSrc.includes('setInterval('),
+      'OnlineMeditatorsList.tsx missing foreground interval, 20-row pagination, Show All label, or still uses raw setInterval'
+    );
+
+    const friendsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FriendsScreen.tsx'), 'utf8');
+    assert.ok(
+      friendsSrc.includes('useForegroundInterval') &&
+        friendsSrc.includes('requestDisplayMap') &&
+        friendsSrc.includes('friendDisplayMap.get(partnerId)?.displayName') &&
+        friendsSrc.includes('curveHintPill'),
+      'FriendsScreen.tsx missing midnight rollover interval, request/buddy disambiguation, or curveHintPill affordance'
+    );
+
+    const lbSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+    assert.ok(
+      /const onRefresh[\s\S]*if\s*\(\s*!social\.isConnected\s*\)\s*\{\s*social\.connect\(\);/.test(lbSrc) &&
+        lbSrc.includes('[category, period, social.isConnected, social.connect, social.requestLeaderboard]'),
+      'LeaderboardScreen.tsx missing offline reconnect in onRefresh or tightened dependencies'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

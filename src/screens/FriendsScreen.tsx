@@ -16,6 +16,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { useSocial } from '../context/SocialContext';
 import { useApp } from '../context/AppContext';
+import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { Card } from '../components/Card';
 import { safeHexAlpha } from '../theme/colors';
 import { rs, vs, fs } from '../theme/responsive';
@@ -66,7 +67,11 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   const isMountedRef = useRef(true);
   const encouragingIdsRef = useRef<Set<string>>(new Set());
   const giftingRef = useRef(false);
-  const today = getLocalDateString();
+  const [today, setToday] = useState(() => getLocalDateString());
+  useForegroundInterval(() => {
+    const current = getLocalDateString();
+    setToday((prev) => (prev === current ? prev : current));
+  }, 60000);
   const encouragedToday = retentionState.friendEncouragementsSent[today] || [];
   const normalizedAddCode = stripInvisibleChars(addCode).trim();
   const canSendRequest = normalizedAddCode.length > 0;
@@ -75,6 +80,42 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     () => new Map((onlineUsers || []).filter((u) => u?.id).map((u) => [u.id, u])),
     [onlineUsers]
   );
+
+  const requestDisplayMap = useMemo(() => {
+    const resolved = friendRequests.map((req) => ({
+      reqId: req.id,
+      userId: req.fromUserId,
+      baseName: resolvePractitionerName(req.fromNickname, req.fromUserId, language),
+    }));
+    const counts = new Map<string, number>();
+    const tagCounts = new Map<string, number>();
+    for (const item of resolved) {
+      const key = normalizeNicknameForCompare(item.baseName);
+      counts.set(key, (counts.get(key) || 0) + 1);
+      const shortTag = getUserShortTag(item.userId);
+      const tagKey = `${key}::${shortTag}`;
+      tagCounts.set(tagKey, (tagCounts.get(tagKey) || 0) + 1);
+    }
+    const assignedDisambiguators = new Set<string>();
+    const map = new Map<string, string>();
+    resolved.forEach((item, idx) => {
+      const key = normalizeNicknameForCompare(item.baseName);
+      let displayName = item.baseName;
+      if ((counts.get(key) || 0) > 1) {
+        const shortTag = getUserShortTag(item.userId);
+        const hasTagCollision = (tagCounts.get(`${key}::${shortTag}`) || 0) > 1;
+        const hashTag = getUserHashTag(item.userId);
+        let candidate = hasTagCollision ? `#${hashTag}` : `#${shortTag}`;
+        if (assignedDisambiguators.has(`${key}::${candidate}`)) {
+          candidate = `#${hashTag}-${idx + 1}`;
+        }
+        assignedDisambiguators.add(`${key}::${candidate}`);
+        displayName = `${item.baseName} ${candidate}`;
+      }
+      map.set(item.reqId, displayName);
+    });
+    return map;
+  }, [friendRequests, language]);
 
   const friendDisplayMap = useMemo(() => {
     const resolved = friends.map((f) => ({
@@ -367,8 +408,8 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           </Text>
           {friendRequests.map((req) => (
             <View key={req.id} style={[styles.requestRow, { borderBottomColor: colors.border }]}>
-              <Text style={[styles.requestName, { color: colors.text }]}>
-                {resolvePractitionerName(req.fromNickname, req.fromUserId, language)}
+              <Text style={[styles.requestName, { color: colors.text }]} numberOfLines={1}>
+                {requestDisplayMap.get(req.id) || resolvePractitionerName(req.fromNickname, req.fromUserId, language)}
               </Text>
               <View style={styles.requestActions}>
                 <TouchableOpacity
@@ -418,15 +459,17 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
             const partnerId = challenge.users.find((id) => id !== userId) || challenge.users[0];
             const rawPartnerName =
               challenge.nicknames?.[partnerId] || friends.find((f) => f.userId === partnerId)?.nickname;
-            const partnerName = resolvePractitionerName(rawPartnerName, partnerId, language);
+            const partnerName =
+              friendDisplayMap.get(partnerId)?.displayName ||
+              resolvePractitionerName(rawPartnerName, partnerId, language);
             const myDates = challenge.litDates?.[userId] || [];
             const partnerDates = challenge.litDates?.[partnerId] || [];
             const myLitToday = myDates.includes(today);
             const partnerLitToday = partnerDates.includes(today);
             return (
               <View key={challenge.id} style={[styles.buddyRow, { borderColor: colors.border, backgroundColor: colors.backgroundSecondary }]}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.friendName, { color: colors.text }]}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[styles.friendName, { color: colors.text }]} numberOfLines={1}>
                     {isHant
                       ? `${challenge.durationDays}天過午搭子 · ${partnerName}`
                       : isZh
@@ -527,6 +570,9 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                       <Text style={[styles.friendStatus, { color: isOnline ? onlineDotColor : colors.textSecondary }]}>
                         {liveStatusLabel}
                       </Text>
+                    </View>
+                    <View style={[styles.curveHintPill, { backgroundColor: safeHexAlpha(primaryHex, '14', '#2D6A4F') }]}>
+                      <Text style={[styles.curveHintText, { color: colors.primary }]}>📈 ›</Text>
                     </View>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -707,6 +753,8 @@ const styles = StyleSheet.create({
   requestName: {
     fontSize: fs(15),
     flex: 1,
+    minWidth: 0,
+    marginRight: rs(8),
   },
   requestActions: {
     flexDirection: 'row',
@@ -777,6 +825,17 @@ const styles = StyleSheet.create({
   friendInfo: {
     flex: 1,
     minWidth: 0,
+  },
+  curveHintPill: {
+    borderRadius: rs(8),
+    paddingHorizontal: rs(7),
+    paddingVertical: vs(3),
+    marginLeft: rs(6),
+    marginRight: rs(6),
+  },
+  curveHintText: {
+    fontSize: fs(11),
+    fontWeight: '700',
   },
   friendName: {
     fontSize: fs(15),
