@@ -8342,6 +8342,60 @@ async function main() {
     assert.ok(nutritionSrc.includes('accessibilityRole="button"'), 'SeasonalNutritionCard ritual CTA missing accessibilityRole="button"');
   });
 
+  await runSection('145. Sprint 53: ScriptureReader/Stats CJK Leak Fixes + HungerRescue & BreathworkNap Full A11y Parity', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const readerSrc = fs.readFileSync(path.join(rootDir, 'src/components/ScriptureReaderModal.tsx'), 'utf8');
+    assert.ok(
+      readerSrc.includes("isZh\n            ? (sz === 'sm' ? '小' : sz === 'md' ? '中' : '大')\n            : (sz === 'sm' ? 'S' : sz === 'md' ? 'M' : 'L')"),
+      'ScriptureReaderModal font-size buttons must localize S/M/L for non-Chinese locales'
+    );
+    assert.ok(
+      readerSrc.includes('accessibilityRole="tablist"') &&
+      readerSrc.includes('accessibilityRole="tab"') &&
+      readerSrc.includes('accessibilityRole="button"'),
+      'ScriptureReaderModal missing tablist/tab/button VoiceOver roles'
+    );
+
+    const statsModalSrc = fs.readFileSync(path.join(rootDir, 'src/components/ScriptureStatsModal.tsx'), 'utf8');
+    assert.ok(
+      !statsModalSrc.includes('{`≥${thresholdPct}% = 1遍`}') &&
+      statsModalSrc.includes('isZh ? `≥${thresholdPct}% = 1遍` : `≥${thresholdPct}% = 1×`'),
+      'ScriptureStatsModal poster threshold badge must localize for non-Chinese locales'
+    );
+    assert.ok(
+      statsModalSrc.includes('isZh ? entry.titleZh : entry.label'),
+      'ScriptureStatsModal leaderboard row must localize entry label for non-Chinese locales'
+    );
+    assert.ok(
+      statsModalSrc.includes('accessibilityState={{ busy: sharing, disabled: sharing }}') &&
+      statsModalSrc.includes('accessibilityRole="tablist"') &&
+      statsModalSrc.includes('accessibilityRole="tab"') &&
+      statsModalSrc.includes("fontVariant: ['tabular-nums']"),
+      'ScriptureStatsModal missing busy share state, tablist/tab roles, or tabular-nums'
+    );
+
+    const hungerSrc = fs.readFileSync(path.join(rootDir, 'src/components/HungerRescueModal.tsx'), 'utf8');
+    assert.ok(
+      hungerSrc.includes('accessibilityRole="switch"') &&
+      hungerSrc.includes('accessibilityRole="tablist"') &&
+      hungerSrc.includes('accessibilityRole="tab"') &&
+      hungerSrc.includes('accessibilityRole="button"') &&
+      hungerSrc.includes('accessibilityState={{ disabled: waterAdded, selected: waterAdded }}'),
+      'HungerRescueModal missing switch/tablist/tab/button or waterAdded accessibility state'
+    );
+
+    const breathSrc = fs.readFileSync(path.join(rootDir, 'src/components/BreathworkNapModal.tsx'), 'utf8');
+    assert.ok(
+      breathSrc.includes('accessibilityRole="radio"') &&
+      breathSrc.includes('accessibilityRole="switch"') &&
+      breathSrc.includes('accessibilityRole="tablist"') &&
+      breathSrc.includes('accessibilityRole="tab"') &&
+      breathSrc.includes('accessibilityRole="button"') &&
+      breathSrc.includes("fontVariant: ['tabular-nums']"),
+      'BreathworkNapModal missing radio/switch/tablist/tab/button roles or tabular-nums'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

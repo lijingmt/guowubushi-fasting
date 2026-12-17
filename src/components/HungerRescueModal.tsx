@@ -330,12 +330,16 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
             <Text style={styles.triggerHeading}>
               {isZh ? '觉察念头（一键标记原因）' : isEs ? '¿Qué detonó el antojo?' : tx(language, "Spot the trigger")}
             </Text>
-            <View style={styles.triggerRow}>
+            <View accessibilityRole="tablist" style={styles.triggerRow}>
               {CRAVING_TRIGGERS.map((tr) => {
                 const active = selectedTrigger === tr.id;
+                const trLabel = isZh ? tr.zh : isEs ? tr.es : tx(language, tr.en);
                 return (
                   <TouchableOpacity
                     key={tr.id}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={trLabel}
                     style={[styles.triggerChip, active && styles.triggerChipActive]}
                     onPress={() => {
                       Haptics.selectionAsync();
@@ -343,7 +347,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
                     }}
                   >
                     <Text style={[styles.triggerText, active && styles.triggerTextActive]}>
-                      {tr.icon} {isZh ? tr.zh : isEs ? tr.es : tx(language, tr.en)}
+                      {tr.icon} {trLabel}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -353,6 +357,13 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
 
           <View style={styles.toolsRow}>
             <TouchableOpacity
+              accessibilityRole="switch"
+              accessibilityState={{ checked: rainPlaying }}
+              accessibilityLabel={
+                rainPlaying
+                  ? isZh ? '🌧️ 停止雨声' : isEs ? '🌧️ Lluvia Off' : tx(language, "🌧️ Rain Off")
+                  : isZh ? '🌧️ 听雨声' : isEs ? '🌧️ Lluvia' : tx(language, "🌧️ Rain")
+              }
               style={[styles.toolBtn, rainPlaying && styles.toolBtnActive]}
               onPress={toggleRainSound}
             >
@@ -363,6 +374,9 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="switch"
+              accessibilityState={{ checked: hapticBreath }}
+              accessibilityLabel={isZh ? (hapticBreath ? '🪷 闭眼触振开' : '🪷 闭眼触振关') : isEs ? '🪷 Vibración' : tx(language, "🪷 Haptic Guide")}
               style={[styles.toolBtn, hapticBreath && styles.toolBtnActive]}
               onPress={() => {
                 Haptics.selectionAsync();
@@ -373,7 +387,12 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
                 {isZh ? (hapticBreath ? '🪷 闭眼触振开' : '🪷 闭眼触振关') : isEs ? '🪷 Vibración' : tx(language, "🪷 Haptic Guide")}
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.toolBtn} onPress={playBell}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '🔔 一磬' : tx(language, "🔔 Bell")}
+              style={styles.toolBtn}
+              onPress={playBell}
+            >
               <Text style={styles.toolBtnText}>
                 {isZh ? '🔔 一磬' : tx(language, "🔔 Bell")}
               </Text>
@@ -381,6 +400,13 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
           </View>
 
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ disabled: waterAdded, selected: waterAdded }}
+            accessibilityLabel={
+              waterAdded
+                ? isZh ? '✓ 已记录 +250ml 温水' : isEs ? '✓ +250 ml Registrados' : tx(language, "✓ Logged +250ml Water")
+                : isZh ? '💧 先喝一杯温水 (+250ml)' : isEs ? '💧 Beber Agua Tibia (+250 ml)' : tx(language, "💧 Drink Warm Water (+250ml)")
+            }
             style={[styles.waterBtn, waterAdded && styles.waterBtnDone]}
             onPress={handleDrinkWater}
             disabled={waterAdded}
@@ -392,7 +418,12 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.winBtn} onPress={handleOvercameCraving}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={isZh ? '🪷 我稳住了！（完成本轮急救）' : isEs ? '🪷 ¡Antojo Superado! (Registrar)' : tx(language, "🪷 Craving Passed! (Log Win)")}
+            style={styles.winBtn}
+            onPress={handleOvercameCraving}
+          >
             <Text style={styles.winBtnText}>
               {isZh ? '🪷 我稳住了！（完成本轮急救）' : isEs ? '🪷 ¡Antojo Superado! (Registrar)' : tx(language, "🪷 Craving Passed! (Log Win)")}
             </Text>
@@ -400,6 +431,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
 
           {isBillingEnabled && (
             <TouchableOpacity
+              accessibilityRole="button"
               style={{ marginTop: vs(10), paddingVertical: vs(4) }}
               onPress={() => {
                 Haptics.selectionAsync();

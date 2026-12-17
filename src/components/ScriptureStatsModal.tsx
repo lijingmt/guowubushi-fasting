@@ -255,15 +255,16 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                 <Text style={{ fontSize: fs(13.5), fontWeight: '800', color: colors.text }}>
                   {isZh ? '📿 7日 / 21日 / 108遍发愿圆满环' : tx(language, "📿 Scripture Completion Vow Ring")}
                 </Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6) }}>
+                <ScrollView horizontal accessibilityRole="tablist" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6) }}>
                   {ALL_SCRIPTURE_TRACK_IDS.map((tid) => {
                     const meta = getScriptureMeta(tid);
                     const active = vowTrack === tid;
                     return (
                       <TouchableOpacity
                         key={tid}
-                        accessibilityRole="button"
+                        accessibilityRole="tab"
                         accessibilityState={{ selected: active }}
+                        accessibilityLabel={getScriptureShortLabel(meta, language)}
                         onPress={() => {
                           Haptics.selectionAsync();
                           setVowTrack(tid);
@@ -286,28 +287,39 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                 </ScrollView>
 
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flexWrap: 'wrap' }}>
-                  {([7, 21, 108] as const).map((cnt) => {
-                    const active = vowTarget === cnt;
-                    return (
-                      <TouchableOpacity
-                        key={cnt}
-                        onPress={() => setVowTarget(cnt)}
-                        style={{
-                          paddingHorizontal: rs(12),
-                          paddingVertical: vs(6),
-                          borderRadius: rs(10),
-                          borderWidth: 1,
-                          backgroundColor: active ? colors.primary + '1C' : colors.backgroundSecondary,
-                          borderColor: active ? colors.primary : colors.border,
-                        }}
-                      >
-                        <Text style={{ fontSize: fs(12), fontWeight: '800', color: active ? colors.primary : colors.text }}>
-                          {isZh ? `${cnt} 遍小愿` : txf(language, "{0}x Vow", cnt)}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
+                  <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flexWrap: 'wrap' }}>
+                    {([7, 21, 108] as const).map((cnt) => {
+                      const active = vowTarget === cnt;
+                      const vowLabel = isZh ? `${cnt} 遍小愿` : txf(language, "{0}x Vow", cnt);
+                      return (
+                        <TouchableOpacity
+                          key={cnt}
+                          accessibilityRole="tab"
+                          accessibilityState={{ selected: active }}
+                          accessibilityLabel={vowLabel}
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            setVowTarget(cnt);
+                          }}
+                          style={{
+                            paddingHorizontal: rs(12),
+                            paddingVertical: vs(6),
+                            borderRadius: rs(10),
+                            borderWidth: 1,
+                            backgroundColor: active ? colors.primary + '1C' : colors.backgroundSecondary,
+                            borderColor: active ? colors.primary : colors.border,
+                          }}
+                        >
+                          <Text style={{ fontSize: fs(12), fontWeight: '800', fontVariant: ['tabular-nums'], color: active ? colors.primary : colors.text }}>
+                            {vowLabel}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={isZh ? '+ 立愿启修' : tx(language, "+ Add Vow")}
                     onPress={() => {
                       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                       const nextVow = createScriptureVow(vowTrack, vowTarget, statsMap);
@@ -347,12 +359,16 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                       }}
                     >
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.text }}>
+                        <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.text, fontVariant: ['tabular-nums'] }}>
                           {`${getScriptureShortLabel(meta, language)} · ${prog.completed}/${prog.target} ${isZh ? '遍' : 'x'}`}
                           {prog.fulfilled ? (isZh ? ' · ✨ 圆满' : tx(language, " · Fulfilled")) : ''}
                         </Text>
                         <TouchableOpacity
+                          accessibilityRole="button"
+                          accessibilityLabel={isZh ? '撤愿' : tx(language, "Del")}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                           onPress={() => {
+                            Haptics.selectionAsync();
                             setVows((prev) => {
                               const next = prev.filter((item) => item.id !== vow.id);
                               void saveScriptureVows(next);
@@ -394,8 +410,8 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                       </Text>
                     </View>
                     <View style={styles.thresholdBadge}>
-                      <Text style={{ fontSize: fs(10), fontWeight: '800', color: '#265947' }}>
-                        {`≥${thresholdPct}% = 1遍`}
+                      <Text style={{ fontSize: fs(10), fontWeight: '800', color: '#265947', fontVariant: ['tabular-nums'] }}>
+                        {isZh ? `≥${thresholdPct}% = 1遍` : `≥${thresholdPct}% = 1×`}
                       </Text>
                     </View>
                   </View>
@@ -469,6 +485,9 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                 </View>
 
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityState={{ busy: sharing, disabled: sharing }}
+                  accessibilityLabel={isZh ? '生成 / 分享听经覆盖打卡海报' : isEs ? 'Compartir Logro' : tx(language, "Share Check-In Poster")}
                   onPress={handleShare}
                   disabled={sharing}
                   style={[styles.shareBtn, { backgroundColor: colors.primary }]}
@@ -492,6 +511,9 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
                     {onOpenVerseSeal && (
                       <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel={isZh ? '一偈印' : tx(language, "Seal")}
+                        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                         onPress={() => {
                           Haptics.selectionAsync();
                           onOpenVerseSeal(summary.topTrack?.trackId || 'heart_sutra');
@@ -510,16 +532,20 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                         </Text>
                       </TouchableOpacity>
                     )}
-                    <View style={{ flexDirection: 'row', gap: rs(5) }}>
+                    <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(5) }}>
                       {([
                         { id: 'all' as const, zh: '全部', en: 'All', es: 'Todos' },
                         { id: 'buddhist' as const, zh: '佛法', en: 'Buddhist', es: 'Bud.' },
                         { id: 'daoist' as const, zh: '道家', en: 'Daoist', es: 'Tao.' },
                       ]).map((tab) => {
                         const active = traditionTab === tab.id;
+                        const tabLabel = isZh ? tab.zh : isEs ? tab.es : tx(language, tab.en);
                         return (
                           <TouchableOpacity
                             key={tab.id}
+                            accessibilityRole="tab"
+                            accessibilityState={{ selected: active }}
+                            accessibilityLabel={tabLabel}
                             onPress={() => {
                               Haptics.selectionAsync();
                               setTraditionTab(tab.id);
@@ -534,7 +560,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                             }}
                           >
                             <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: active ? '#FFF' : colors.textSecondary }}>
-                              {isZh ? tab.zh : isEs ? tab.es : tx(language, tab.en)}
+                              {tabLabel}
                             </Text>
                           </TouchableOpacity>
                         );
@@ -555,6 +581,8 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                     return (
                       <TouchableOpacity
                         key={entry.trackId}
+                        accessibilityRole="button"
+                        accessibilityLabel={isZh ? entry.titleZh : entry.label}
                         activeOpacity={onSelectScripture ? 0.78 : 1}
                         onPress={() => {
                           if (!onSelectScripture) return;
@@ -578,9 +606,9 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                         <View style={{ flex: 1, flexShrink: 1 }}>
                           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(6) }}>
                             <Text numberOfLines={1} style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.text, flex: 1 }}>
-                              {entry.titleZh}
+                              {isZh ? entry.titleZh : entry.label}
                             </Text>
-                            <Text style={{ fontSize: fs(12), fontWeight: '800', color: entry.completedCount > 0 ? colors.primary : colors.textSecondary, flexShrink: 0 }}>
+                            <Text style={{ fontSize: fs(12), fontWeight: '800', fontVariant: ['tabular-nums'], color: entry.completedCount > 0 ? colors.primary : colors.textSecondary, flexShrink: 0 }}>
                               {entry.completedCount > 0
                                 ? isZh
                                   ? `${entry.completedCount} 遍`
@@ -684,6 +712,7 @@ const styles = StyleSheet.create({
     fontSize: fs(16.5),
     fontWeight: '900',
     color: '#265947',
+    fontVariant: ['tabular-nums'],
   },
   kpiLbl: {
     fontSize: fs(9.5),
@@ -738,6 +767,7 @@ const styles = StyleSheet.create({
     fontSize: fs(13),
     fontWeight: '800',
     textAlign: 'center',
+    fontVariant: ['tabular-nums'],
   },
   barTrack: {
     height: vs(5),

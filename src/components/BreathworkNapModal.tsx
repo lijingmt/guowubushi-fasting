@@ -395,6 +395,12 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                         </Text>
                       ))}
                       <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          guide.recommendedProtocol === 'office_423'
+                            ? isZh ? '立即体验工位 4-2-3 养神 ›' : tx(language, "Try 4-2-3 Desk Breath ›")
+                            : isZh ? '立即体验道家 4-0-8 吐纳 ›' : tx(language, "Try Daoist 4-0-8 Breath ›")
+                        }
                         onPress={() => {
                           Haptics.selectionAsync();
                           setProtocolId(guide.recommendedProtocol);
@@ -468,9 +474,13 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                 <View style={{ gap: vs(6) }}>
                   {BREATHWORK_PROTOCOLS.map((proto) => {
                     const active = proto.id === protocolId;
+                    const protoTitle = isZh ? proto.titleZh : isEs ? proto.titleEs : tx(language, proto.titleEn);
                     return (
                       <TouchableOpacity
                         key={proto.id}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: active, disabled: breathRunning }}
+                        accessibilityLabel={protoTitle}
                         disabled={breathRunning}
                         onPress={() => {
                           Haptics.selectionAsync();
@@ -485,7 +495,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                         }}
                       >
                         <Text style={{ fontSize: fs(13), fontWeight: '800', color: active ? colors.primary : colors.text }}>
-                          {isZh ? proto.titleZh : isEs ? proto.titleEs : tx(language, proto.titleEn)}
+                          {protoTitle}
                         </Text>
                         <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: 2 }}>
                           {isZh ? proto.subtitleZh : isEs ? proto.subtitleEs : tx(language, proto.subtitleEn)}
@@ -496,12 +506,18 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                 </View>
 
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: rs(8) }}>
-                  <View style={{ flexDirection: 'row', gap: rs(6) }}>
+                  <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(6) }}>
                     {[1, 2, 3, 5].map((m) => (
                       <TouchableOpacity
                         key={m}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: breathMinutes === m, disabled: breathRunning }}
+                        accessibilityLabel={`${m}m`}
                         disabled={breathRunning}
-                        onPress={() => setBreathMinutes(m)}
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          setBreathMinutes(m);
+                        }}
                         style={{
                           paddingHorizontal: rs(10),
                           paddingVertical: vs(6),
@@ -511,14 +527,20 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                           backgroundColor: breathMinutes === m ? colors.primary + '16' : colors.backgroundSecondary,
                         }}
                       >
-                        <Text style={{ fontSize: fs(12), fontWeight: '700', color: breathMinutes === m ? colors.primary : colors.textSecondary }}>
+                        <Text style={{ fontSize: fs(12), fontWeight: '700', fontVariant: ['tabular-nums'], color: breathMinutes === m ? colors.primary : colors.textSecondary }}>
                           {m}m
                         </Text>
                       </TouchableOpacity>
                     ))}
                   </View>
                   <TouchableOpacity
-                    onPress={() => setHapticOn((prev) => !prev)}
+                    accessibilityRole="switch"
+                    accessibilityState={{ checked: hapticOn }}
+                    accessibilityLabel={hapticOn ? (isZh ? '📳 触觉震动 开' : tx(language, "📳 Haptics ON")) : (isZh ? '触觉 关' : tx(language, "Haptics OFF"))}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setHapticOn((prev) => !prev);
+                    }}
                     style={{
                       paddingHorizontal: rs(10),
                       paddingVertical: vs(6),
@@ -533,7 +555,9 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                 </View>
 
                 <TouchableOpacity
+                  accessibilityRole="button"
                   onPress={() => {
+                    Haptics.selectionAsync();
                     if (breathRunning) {
                       stopAllAudioAndTimers();
                     } else {
@@ -585,12 +609,16 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                 <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary }}>
                   {isZh ? '小憩时长' : tx(language, "Nap Duration")}
                 </Text>
-                <View style={{ flexDirection: 'row', gap: rs(8) }}>
+                <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(8) }}>
                   {POWER_NAP_DURATIONS_MIN.map((m) => {
                     const active = napMinutes === m;
+                    const durLabel = isZh ? `${m} 分钟` : txf(language, "{0} min", m);
                     return (
                       <TouchableOpacity
                         key={m}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: active, disabled: napRunning }}
+                        accessibilityLabel={durLabel}
                         disabled={napRunning}
                         onPress={() => {
                           Haptics.selectionAsync();
@@ -607,8 +635,8 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                           alignItems: 'center',
                         }}
                       >
-                        <Text style={{ fontSize: fs(13), fontWeight: '800', color: active ? colors.primary : colors.text }}>
-                          {isZh ? `${m} 分钟` : txf(language, "{0} min", m)}
+                        <Text style={{ fontSize: fs(13), fontWeight: '800', fontVariant: ['tabular-nums'], color: active ? colors.primary : colors.text }}>
+                          {durLabel}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -618,12 +646,16 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                 <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary }}>
                   {isZh ? '伴眠白噪音' : tx(language, "Ambient Backdrop")}
                 </Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8) }}>
+                <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8) }}>
                   {AMBIENT_OPTIONS.map((opt) => {
                     const active = napAmbient === opt.id;
+                    const optLabel = isZh ? opt.zh : tx(language, opt.en);
                     return (
                       <TouchableOpacity
                         key={opt.id}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: active, disabled: napRunning }}
+                        accessibilityLabel={optLabel}
                         disabled={napRunning}
                         onPress={() => {
                           Haptics.selectionAsync();
@@ -639,7 +671,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                         }}
                       >
                         <Text style={{ fontSize: fs(12), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
-                          {isZh ? opt.zh : tx(language, opt.en)}
+                          {optLabel}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -647,7 +679,9 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                 </View>
 
                 <TouchableOpacity
+                  accessibilityRole="button"
                   onPress={() => {
+                    Haptics.selectionAsync();
                     if (napRunning) {
                       stopAllAudioAndTimers();
                     } else {
