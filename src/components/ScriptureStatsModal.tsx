@@ -100,11 +100,13 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
   useEffect(() => {
     if (!visible) return;
     let active = true;
-    void loadScriptureVows().then((list) => {
-      if (active && isMountedRef.current) {
-        setVows(list);
-      }
-    });
+    void loadScriptureVows()
+      .then((list) => {
+        if (active && isMountedRef.current) {
+          setVows(list);
+        }
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -323,7 +325,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                 <View style={{ height: 1, backgroundColor: colors.divider, marginVertical: vs(2) }} />
 
                 <Text style={{ fontSize: fs(13.5), fontWeight: '800', color: colors.text }}>
-                  {isZh ? '📿 7日 / 21日 / 108遍发愿圆满环' : tx(language, "📿 Scripture Completion Vow Ring")}
+                  {isHant ? '📿 7日 / 21日 / 108遍發願圓滿環' : isZh ? '📿 7日 / 21日 / 108遍发愿圆满环' : tx(language, "📿 Scripture Completion Vow Ring")}
                 </Text>
                 <ScrollView horizontal accessibilityRole="tablist" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6) }}>
                   {ALL_SCRIPTURE_TRACK_IDS.map((tid) => {
@@ -395,7 +397,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                       const nextVow = createScriptureVow(vowTrack, vowTarget, statsMap);
                       setVows((prev) => {
                         const updated = [nextVow, ...prev].slice(0, 12);
-                        void saveScriptureVows(updated);
+                        void saveScriptureVows(updated).catch(() => {});
                         return updated;
                       });
                     }}
@@ -442,7 +444,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                             Haptics.selectionAsync().catch(() => {});
                             setVows((prev) => {
                               const next = prev.filter((item) => item.id !== vow.id);
-                              void saveScriptureVows(next);
+                              void saveScriptureVows(next).catch(() => {});
                               return next;
                             });
                           }}
@@ -477,7 +479,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
                       <ZenIcon name="lotus" size={17} color="#265947" />
                       <Text style={{ fontSize: fs(13), fontWeight: '800', color: '#265947' }}>
-                        {isZh ? '过午不食 · 佛道经典听修打卡' : isEs ? 'NoonFast · Sutras' : tx(language, "NoonFast · Classics")}
+                        {isHant ? '過午不食 · 佛道經典聽修打卡' : isZh ? '过午不食 · 佛道经典听修打卡' : isEs ? 'NoonFast · Sutras' : tx(language, "NoonFast · Classics")}
                       </Text>
                     </View>
                     <View style={styles.thresholdBadge}>
@@ -490,15 +492,15 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                   <View style={styles.kpiRow}>
                     <View style={styles.kpiCell}>
                       <Text style={styles.kpiVal}>{`${summary.coveredClassics}/${summary.totalClassics}`}</Text>
-                      <Text style={styles.kpiLbl}>{isZh ? '经典覆盖部数' : tx(language, "Classics Covered")}</Text>
+                      <Text style={styles.kpiLbl}>{isHant ? '經典覆蓋部數' : isZh ? '经典覆盖部数' : tx(language, "Classics Covered")}</Text>
                     </View>
                     <View style={styles.kpiCell}>
                       <Text style={styles.kpiVal}>{`${summary.coveragePercent}%`}</Text>
-                      <Text style={styles.kpiLbl}>{isZh ? '全藏覆盖率' : tx(language, "Coverage %")}</Text>
+                      <Text style={styles.kpiLbl}>{isHant ? '全藏覆蓋率' : isZh ? '全藏覆盖率' : tx(language, "Coverage %")}</Text>
                     </View>
                     <View style={styles.kpiCell}>
                       <Text style={styles.kpiVal}>{`${summary.totalCompletions}`}</Text>
-                      <Text style={styles.kpiLbl}>{isZh ? '累计完整遍数' : tx(language, "Full Passes")}</Text>
+                      <Text style={styles.kpiLbl}>{isHant ? '累計完整遍數' : isZh ? '累计完整遍数' : tx(language, "Full Passes")}</Text>
                     </View>
                   </View>
 
@@ -518,9 +520,13 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                   <View style={styles.topChampionBanner}>
                     <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: '#FFFFFF' }}>
                       {summary.topTrack && summary.topTrack.completedCount > 0
-                        ? isZh
+                        ? isHant
+                          ? `🏆 當前榜首：${summary.topTrack.label} · 圓滿 ${summary.topTrack.completedCount} 遍`
+                          : isZh
                           ? `🏆 当前榜首：${summary.topTrack.label} · 圆满 ${summary.topTrack.completedCount} 遍`
                           : txf(language, "🏆 #1 Classic: {0} ({1}x)", summary.topTrack.label, summary.topTrack.completedCount)
+                        : isHant
+                        ? '聽完任意一部經文的 80% 即解鎖榜首勳章'
                         : isZh
                         ? '听完任意一部经文的 80% 即解锁榜首勋章'
                         : tx(language, "Listen ≥80% of any classic to claim #1 Rank")}
@@ -558,7 +564,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityState={{ busy: sharing, disabled: sharing }}
-                  accessibilityLabel={isZh ? '生成 / 分享听经覆盖打卡海报' : isEs ? 'Compartir Logro' : tx(language, "Share Check-In Poster")}
+                  accessibilityLabel={isHant ? '生成 / 分享聽經覆蓋打卡海報' : isZh ? '生成 / 分享听经覆盖打卡海报' : isEs ? 'Compartir Logro' : tx(language, "Share Check-In Poster")}
                   onPress={handleShare}
                   disabled={sharing}
                   style={[styles.shareBtn, { backgroundColor: colors.primary }]}
@@ -569,7 +575,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
                     <ZenIcon name="share" size={16} color="#FFF" />
                   )}
                   <Text style={{ fontSize: fs(13.5), fontWeight: '800', color: '#FFFFFF' }}>
-                    {isZh ? '生成 / 分享听经覆盖打卡海报' : isEs ? 'Compartir Logro' : tx(language, "Share Check-In Poster")}
+                    {isHant ? '生成 / 分享聽經覆蓋打卡海報' : isZh ? '生成 / 分享听经覆盖打卡海报' : isEs ? 'Compartir Logro' : tx(language, "Share Check-In Poster")}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -577,7 +583,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
               <View style={rl.isDualColumn ? { flex: 1 } : { marginTop: vs(12) }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: vs(8), gap: rs(6) }}>
                   <Text style={{ fontSize: fs(13.5), fontWeight: '800', color: colors.text }}>
-                    {isZh ? '全藏经文听经排行榜' : isEs ? 'Ranking de Sutras' : tx(language, "Scripture Leaderboard")}
+                    {isHant ? '全藏經文聽經排行榜' : isZh ? '全藏经文听经排行榜' : isEs ? 'Ranking de Sutras' : tx(language, "Scripture Leaderboard")}
                   </Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
                     {onOpenVerseSeal && (

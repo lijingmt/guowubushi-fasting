@@ -55,11 +55,13 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
   const completedSitRef = useRef(false);
   const finishingRef = useRef(false);
   const isMountedRef = useRef(true);
+  const sitEndAtRef = useRef<number | null>(null);
 
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      sitEndAtRef.current = null;
     };
   }, []);
 
@@ -67,10 +69,12 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
     const justOpened = visible && !wasVisibleRef.current;
     wasVisibleRef.current = visible;
     if (!visible) {
+      sitEndAtRef.current = null;
       setIsSitting(false);
       return;
     }
     if (justOpened) {
+      sitEndAtRef.current = null;
       setSelectedDay(stillMindProgress.currentDay || 1);
       setIsSitting(false);
       setSecondsLeft(sitMinutes * 60);
@@ -82,16 +86,27 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
   }, [visible, stillMindProgress.currentDay, sitMinutes]);
 
   useEffect(() => {
-    if (!visible || !isSitting) return;
-    const timer = setInterval(() => {
-      setSecondsLeft((prev) => Math.max(0, prev - 1));
-    }, 1000);
+    if (!visible || !isSitting) {
+      sitEndAtRef.current = null;
+      return;
+    }
+    if (sitEndAtRef.current === null) {
+      sitEndAtRef.current = Date.now() + sitMinutes * 60 * 1000;
+    }
+    const tick = () => {
+      if (sitEndAtRef.current === null) return;
+      const nextLeft = Math.max(0, Math.ceil((sitEndAtRef.current - Date.now()) / 1000));
+      setSecondsLeft(nextLeft);
+    };
+    tick();
+    const timer = setInterval(tick, 500);
     return () => clearInterval(timer);
-  }, [visible, isSitting]);
+  }, [visible, isSitting, sitMinutes]);
 
   useEffect(() => {
     if (!visible || !isSitting || secondsLeft > 0 || completedSitRef.current) return;
     completedSitRef.current = true;
+    sitEndAtRef.current = null;
     setIsSitting(false);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     void completeStillMindPractice(sitMinutes);
@@ -110,7 +125,11 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
     if (meta) {
       setLastReleaseCue(isZh ? meta.releaseZh : isEs ? meta.releaseEs : tx(language, meta.releaseEn));
     }
-    await logStillMindCatch(tag);
+    try {
+      await logStillMindCatch(tag);
+    } catch {
+      // ignore storage errors
+    }
   };
 
   const formatTimer = (sec: number) => {
@@ -235,16 +254,22 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
             </View>
 
             <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
-              {isZh ? '定心之锚（念起即念阿弥陀佛 · 以一念代万念）' : isEs ? 'Ancla Mental (Namo Amitabha)' : tx(language, "Focus Anchor (Free)")}
+              {isHant
+                ? '定心之錨（念起即念阿彌陀佛 · 以一念代萬念）'
+                : isZh
+                ? '定心之锚（念起即念阿弥陀佛 · 以一念代万念）'
+                : isEs
+                ? 'Ancla Mental (Namo Amitabha)'
+                : tx(language, "Focus Anchor (Free)")}
             </Text>
             <View accessibilityRole="tablist" style={styles.anchorRow}>
               {([
-                { id: 'pure_anchor' as StillMindAnchor, zh: '🙏 念阿弥陀佛', en: '🙏 Namo Amitabha', es: '🙏 Namo Amitabha' },
-                { id: 'breath_count' as StillMindAnchor, zh: '🌬️ 数息观住', en: '🌬️ Breath Count', es: '🌬️ Contar Respiro' },
-                { id: 'mental_noting' as StillMindAnchor, zh: '🏷️ 念起标记', en: '🏷️ Mental Noting', es: '🏷️ Etiquetar' },
+                { id: 'pure_anchor' as StillMindAnchor, zhHant: '🙏 念阿彌陀佛', zh: '🙏 念阿弥陀佛', en: '🙏 Namo Amitabha', es: '🙏 Namo Amitabha' },
+                { id: 'breath_count' as StillMindAnchor, zhHant: '🌬️ 數息觀住', zh: '🌬️ 数息观住', en: '🌬️ Breath Count', es: '🌬️ Contar Respiro' },
+                { id: 'mental_noting' as StillMindAnchor, zhHant: '🏷️ 念起標記', zh: '🏷️ 念起标记', en: '🏷️ Mental Noting', es: '🏷️ Etiquetar' },
               ]).map((a) => {
                 const active = stillMindState.anchor === a.id;
-                const anchorLabel = isZh ? a.zh : isEs ? a.es : tx(language, a.en);
+                const anchorLabel = isHant ? a.zhHant : isZh ? a.zh : isEs ? a.es : tx(language, a.en);
                 return (
                   <TouchableOpacity
                     key={a.id}
@@ -281,7 +306,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
             {stillMindState.anchor === 'pure_anchor' && (
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={isZh ? '🙏 默念一声「阿弥陀佛」转念' : isEs ? '🙏 Recitar "Namo Amitabha"' : tx(language, '🙏 Recite "Namo Amitabha"')}
+                accessibilityLabel={isHant ? '🙏 默念一聲「阿彌陀佛」轉念' : isZh ? '🙏 默念一声「阿弥陀佛」转念' : isEs ? '🙏 Recitar "Namo Amitabha"' : tx(language, '🙏 Recite "Namo Amitabha"')}
                 style={[
                   styles.chantBtn,
                   {
@@ -382,6 +407,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                       onPress={() => {
                         Haptics.selectionAsync().catch(() => {});
                         completedSitRef.current = false;
+                        sitEndAtRef.current = null;
                         setIsSitting(false);
                         setSitMinutes(m);
                         setSecondsLeft(m * 60);
@@ -406,11 +432,18 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                   style={[styles.primaryBtn, { backgroundColor: colors.primary, flex: 1 }]}
                   onPress={() => {
                     Haptics.selectionAsync().catch(() => {});
-                    if (!isSitting && secondsLeft <= 0) {
-                      completedSitRef.current = false;
-                      setSecondsLeft(sitMinutes * 60);
+                    if (isSitting) {
+                      sitEndAtRef.current = null;
+                      setIsSitting(false);
+                    } else {
+                      const nextSec = secondsLeft <= 0 ? sitMinutes * 60 : secondsLeft;
+                      if (secondsLeft <= 0) {
+                        completedSitRef.current = false;
+                        setSecondsLeft(nextSec);
+                      }
+                      sitEndAtRef.current = Date.now() + nextSec * 1000;
+                      setIsSitting(true);
                     }
-                    setIsSitting((prev) => !prev);
                   }}
                 >
                   <Text style={styles.primaryBtnText}>
@@ -439,6 +472,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                   onPress={async () => {
                     if (finishingRef.current) return;
                     finishingRef.current = true;
+                    sitEndAtRef.current = null;
                     setFinishing(true);
                     try {
                       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -455,8 +489,8 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                 >
                   <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: stillMindProgress.todayDone ? colors.success : colors.primary }}>
                     {stillMindProgress.todayDone
-                      ? isZh ? '今日 ✓' : tx(language, "Done ✓")
-                      : isZh ? '完成今日' : tx(language, "Finish")}
+                      ? isHant ? '今日 ✓' : isZh ? '今日 ✓' : tx(language, "Done ✓")
+                      : isHant ? '完成今日' : isZh ? '完成今日' : tx(language, "Finish")}
                   </Text>
                 </TouchableOpacity>
               </View>

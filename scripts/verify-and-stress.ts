@@ -12692,6 +12692,71 @@ async function main() {
     );
   });
 
+  await runSection('232. Sprint 140 — Interactive Modals Wall-Clock Timers, Ref Hygiene, Async Guards & zh-Hant Parity', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const compDir = path.join(repoRoot, 'src/components');
+
+    const stillSrc = fs.readFileSync(path.join(compDir, 'StillMind7DayModal.tsx'), 'utf8');
+    assert.ok(
+      stillSrc.includes('sitEndAtRef') &&
+      stillSrc.includes('定心之錨') &&
+      /handleCatchDistraction[\s\S]*catch \{/.test(stillSrc),
+      'StillMind7DayModal.tsx missing wall-clock sitEndAtRef, zh-Hant anchor copy, or catch around logStillMindCatch'
+    );
+
+    const vitSrc = fs.readFileSync(path.join(compDir, 'VitalityTransmutationModal.tsx'), 'utf8');
+    assert.ok(
+      vitSrc.includes('runStartWallMsRef') &&
+      vitSrc.includes('runStartElapsedRef') &&
+      vitSrc.includes('女性週期護航') &&
+      vitSrc.includes('吸氣升清'),
+      'VitalityTransmutationModal.tsx missing wall-clock timer refs or zh-Hant copy parity'
+    );
+
+    const cantBookSrc = fs.readFileSync(path.join(compDir, 'CantongqiBookModal.tsx'), 'utf8');
+    assert.ok(
+      cantBookSrc.includes('Number.isFinite(y)') &&
+      cantBookSrc.includes('中英對照') &&
+      !/const filteredChapters = useMemo\(\(\) => \{\s*chapterYMapRef\.current = \{\}/.test(cantBookSrc),
+      'CantongqiBookModal.tsx missing finite scroll guard, zh-Hant mode label, or clean useMemo'
+    );
+
+    const readerSrc = fs.readFileSync(path.join(compDir, 'ScriptureReaderModal.tsx'), 'utf8');
+    assert.ok(
+      readerSrc.includes('safeParagraphs') &&
+      readerSrc.includes('Number.isFinite(targetY)') &&
+      readerSrc.includes('saveVerseNotes(next).catch'),
+      'ScriptureReaderModal.tsx missing safeParagraphs, finite scroll target guard, or saveVerseNotes catch'
+    );
+
+    const statsSrc = fs.readFileSync(path.join(compDir, 'ScriptureStatsModal.tsx'), 'utf8');
+    assert.ok(
+      statsSrc.includes('經典覆蓋部數') &&
+      statsSrc.includes('全藏經文聽經排行榜') &&
+      statsSrc.includes('saveScriptureVows(updated).catch'),
+      'ScriptureStatsModal.tsx missing zh-Hant poster/leaderboard copy or saveScriptureVows catch'
+    );
+
+    const refeedSrc = fs.readFileSync(path.join(compDir, 'RefeedRitualModal.tsx'), 'utf8');
+    assert.ok(
+      refeedSrc.includes('safeTermColor') &&
+      /handleLogFirstBite[\s\S]*catch \{/.test(refeedSrc),
+      'RefeedRitualModal.tsx missing safeTermColor guard or catch in handleLogFirstBite'
+    );
+
+    const sealSrc = fs.readFileSync(path.join(compDir, 'ScriptureVerseSealModal.tsx'), 'utf8');
+    assert.ok(
+      /catch \{[\s\S]*isMountedRef\.current[\s\S]*Alert\.alert\(/.test(sealSrc),
+      'ScriptureVerseSealModal.tsx missing isMountedRef guard before Alert.alert'
+    );
+
+    const weeklySrc = fs.readFileSync(path.join(compDir, 'WeeklyInsightReportModal.tsx'), 'utf8');
+    assert.ok(
+      /safeCravings =[\s\S]*Math\.max\(0,/.test(weeklySrc),
+      'WeeklyInsightReportModal.tsx missing non-negative Math.max guard on safeCravings'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

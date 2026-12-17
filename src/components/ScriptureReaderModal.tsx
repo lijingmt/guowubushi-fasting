@@ -91,11 +91,13 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
   useEffect(() => {
     if (!visible) return;
     let active = true;
-    void loadVerseNotes().then((notes) => {
-      if (active && isMountedRef.current) {
-        setVerseNotes(notes);
-      }
-    });
+    void loadVerseNotes()
+      .then((notes) => {
+        if (active && isMountedRef.current) {
+          setVerseNotes(notes);
+        }
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -109,12 +111,14 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
     }
   }, [trackId, visible]);
 
+  const safeParagraphs = Array.isArray(doc?.paragraphs) ? doc.paragraphs : [];
+
   const activeParagraphIdx = useMemo(() => {
     if (!isPlayingThisTrack || typeof liveProgressRatio !== 'number' || !Number.isFinite(liveProgressRatio)) {
       return -1;
     }
-    return estimateActiveParagraphIndex(liveProgressRatio, doc.paragraphs);
-  }, [doc.paragraphs, isPlayingThisTrack, liveProgressRatio]);
+    return estimateActiveParagraphIndex(liveProgressRatio, safeParagraphs);
+  }, [safeParagraphs, isPlayingThisTrack, liveProgressRatio]);
 
   useEffect(() => {
     if (
@@ -125,7 +129,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
     ) {
       lastAutoScrolledParaRef.current = activeParagraphIdx;
       const targetY = paraYMapRef.current[activeParagraphIdx];
-      if (typeof targetY === 'number' && bodyScrollRef.current) {
+      if (typeof targetY === 'number' && Number.isFinite(targetY) && bodyScrollRef.current) {
         bodyScrollRef.current.scrollTo({ y: Math.max(0, targetY - 24), animated: true });
       }
     }
@@ -136,16 +140,26 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
     const clean = stripRubyMarkers(rawPara);
     setVerseNotes((prev) => {
       const next = toggleVerseBookmark(prev, trackId, pIdx, clean);
-      void saveVerseNotes(next);
+      void saveVerseNotes(next).catch(() => {});
       return next;
     });
   };
-  const filteredReaderTracks = READER_TRACKS.filter((tid) => {
-    if (traditionFilter === 'all') return true;
-    return getScriptureMeta(tid).tradition === traditionFilter;
-  });
-  const buddhistCount = READER_TRACKS.filter((tid) => getScriptureMeta(tid).tradition === 'buddhist').length;
-  const daoistCount = READER_TRACKS.filter((tid) => getScriptureMeta(tid).tradition === 'daoist').length;
+  const filteredReaderTracks = useMemo(
+    () =>
+      READER_TRACKS.filter((tid) => {
+        if (traditionFilter === 'all') return true;
+        return getScriptureMeta(tid).tradition === traditionFilter;
+      }),
+    [traditionFilter]
+  );
+  const buddhistCount = useMemo(
+    () => READER_TRACKS.filter((tid) => getScriptureMeta(tid).tradition === 'buddhist').length,
+    []
+  );
+  const daoistCount = useMemo(
+    () => READER_TRACKS.filter((tid) => getScriptureMeta(tid).tradition === 'daoist').length,
+    []
+  );
   const bodySize = fontScale === 'lg' ? fs(19) : fontScale === 'sm' ? fs(14) : fs(16.5);
   const lineHeight = fontScale === 'lg' ? fs(34) : fontScale === 'sm' ? fs(25) : fs(30);
 
@@ -227,6 +241,13 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
         </Text>
       </View>
       <Switch
+        accessibilityLabel={
+          isHant
+            ? '多音字注音'
+            : isZh
+            ? '多音字注音'
+            : tx(language, 'Show Pinyin Polyphone Notes')
+        }
         value={showPinyin}
         onValueChange={(v) => {
           Haptics.selectionAsync().catch(() => {});
@@ -327,7 +348,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                         Haptics.selectionAsync().catch(() => {});
                         setVerseNotes((prev) => {
                           const next = prev.filter((n) => n.id !== note.id);
-                          void saveVerseNotes(next);
+                          void saveVerseNotes(next).catch(() => {});
                           return next;
                         });
                       }}
@@ -358,7 +379,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {doc.paragraphs.map((para, pIdx) => {
+        {safeParagraphs.map((para, pIdx) => {
           const isCurrent = pIdx === activeParagraphIdx;
           const isBookmarked = verseNotes.some(
             (n) => n.trackId === trackId && n.paragraphIndex === pIdx
@@ -406,7 +427,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                   onPress={() => {
                     if (!onSeekParagraphRatio || !isPlayingThisTrack) return;
                     Haptics.selectionAsync().catch(() => {});
-                    onSeekParagraphRatio(estimateParagraphSeekRatio(pIdx, doc.paragraphs));
+                    onSeekParagraphRatio(estimateParagraphSeekRatio(pIdx, safeParagraphs));
                   }}
                 >
                   <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: isCurrent ? colors.primary : colors.textLight }}>

@@ -94,10 +94,12 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
         });
       }
     } catch {
-      Alert.alert(
-        isHant ? '分享失敗' : isZh ? '分享失败' : tx(language, "Share Failed"),
-        isHant ? '請稍後再試。' : isZh ? '请稍后再试。' : tx(language, "Please try again.")
-      );
+      if (isMountedRef.current) {
+        Alert.alert(
+          isHant ? '分享失敗' : isZh ? '分享失败' : tx(language, "Share Failed"),
+          isHant ? '請稍後再試。' : isZh ? '请稍后再试。' : tx(language, "Please try again.")
+        );
+      }
     } finally {
       sharingRef.current = false;
       if (isMountedRef.current) {

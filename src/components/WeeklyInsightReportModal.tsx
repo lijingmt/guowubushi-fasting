@@ -64,9 +64,9 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
     ? Math.max(0, Math.min(100, Math.round(report.meditationDayFastRatePct)))
     : 0;
   const safeCravings =
-    (Number.isFinite(report.totalStillMindChants) ? report.totalStillMindChants : 0) +
-    (Number.isFinite(report.totalStillMindCatches) ? report.totalStillMindCatches : 0) +
-    (Number.isFinite(report.cravingRescueCount) ? report.cravingRescueCount : 0);
+    (Number.isFinite(report.totalStillMindChants) ? Math.max(0, report.totalStillMindChants) : 0) +
+    (Number.isFinite(report.totalStillMindCatches) ? Math.max(0, report.totalStillMindCatches) : 0) +
+    (Number.isFinite(report.cravingRescueCount) ? Math.max(0, report.cravingRescueCount) : 0);
 
   const medCompact = formatMeditationDurationParts(safeMedMinutes, language).compact;
   const fastDaysText = `${safeFastDays} ${isZh ? '天' : tx(language, 'days')}`;
@@ -99,7 +99,7 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
         });
       } else {
         await Share.share({
-          message: `${report.headline}\n${report.insightBody}`,
+          message: `${report?.headline || ''}\n${report?.insightBody || ''}`,
         });
       }
     } catch {

@@ -63,17 +63,23 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
   }, [visible, initialChapterId, isZh, isEs]);
 
   const filteredChapters = useMemo(() => {
-    chapterYMapRef.current = {};
     if (volumeFilter === 'all') return CANTONGQI_BOOK_CHAPTERS;
     return CANTONGQI_BOOK_CHAPTERS.filter((c) => c.volume === volumeFilter);
   }, [volumeFilter]);
+
+  useEffect(() => {
+    chapterYMapRef.current = {};
+    if (visible && !initialChapterId) {
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }
+  }, [visible, volumeFilter, initialChapterId]);
 
   useEffect(() => {
     if (!visible || !initialChapterId) return;
     if (!filteredChapters.some((c) => c.id === initialChapterId)) return;
     const timer = setTimeout(() => {
       const y = chapterYMapRef.current[initialChapterId];
-      if (typeof y === 'number') {
+      if (typeof y === 'number' && Number.isFinite(y)) {
         scrollRef.current?.scrollTo({ y: Math.max(0, y - 10), animated: true });
       }
     }, 220);
@@ -212,8 +218,8 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
         <View style={styles.controlsBar}>
           <ScrollView horizontal accessibilityRole="tablist" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6) }}>
             {([
-              { id: 'zh' as const, label: '中文精注' },
-              { id: 'zh_en' as const, label: '中英对照' },
+              { id: 'zh' as const, label: isHant ? '中文精註' : '中文精注' },
+              { id: 'zh_en' as const, label: isHant ? '中英對照' : '中英对照' },
               { id: 'en' as const, label: 'English' },
               { id: 'es' as const, label: 'Español' },
             ]).map((m) => {

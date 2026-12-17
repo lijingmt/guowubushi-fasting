@@ -102,11 +102,14 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
   const sealingRef = useRef(false);
   const completedRef = useRef(false);
   const isMountedRef = useRef(true);
+  const runStartWallMsRef = useRef<number | null>(null);
+  const runStartElapsedRef = useRef<number>(0);
 
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      runStartWallMsRef.current = null;
       orbAnimRef.current?.stop();
       orbAnimRef.current = null;
     };
@@ -122,6 +125,8 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
   useEffect(() => {
     let active = true;
     if (!visible) {
+      runStartWallMsRef.current = null;
+      runStartElapsedRef.current = 0;
       setIsRunning(false);
       setElapsedSec(0);
       setStep('session');
@@ -133,6 +138,8 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
       orbAnimRef.current = null;
       orbAnim.setValue(0);
     } else {
+      runStartWallMsRef.current = null;
+      runStartElapsedRef.current = 0;
       setIsRunning(false);
       setElapsedSec(0);
       setStep(initialStep === 'seal' ? 'seal' : 'session');
@@ -151,10 +158,20 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
   }, [visible, initialStep, orbAnim]);
 
   useEffect(() => {
-    if (!visible || !isRunning || step !== 'session') return;
-    const interval = setInterval(() => {
-      setElapsedSec((prev) => Math.min(durationSec, prev + 1));
-    }, 1000);
+    if (!visible || !isRunning || step !== 'session') {
+      runStartWallMsRef.current = null;
+      return;
+    }
+    if (runStartWallMsRef.current === null) {
+      runStartWallMsRef.current = Date.now();
+    }
+    const tick = () => {
+      if (runStartWallMsRef.current === null) return;
+      const deltaSec = Math.floor(Math.max(0, Date.now() - runStartWallMsRef.current) / 1000);
+      setElapsedSec(Math.min(durationSec, runStartElapsedRef.current + deltaSec));
+    };
+    tick();
+    const interval = setInterval(tick, 500);
     return () => clearInterval(interval);
   }, [visible, isRunning, step, durationSec]);
 
@@ -162,6 +179,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
     if (!visible || !isRunning || step !== 'session') return;
     if (elapsedSec >= durationSec && !completedRef.current) {
       completedRef.current = true;
+      runStartWallMsRef.current = null;
       setIsRunning(false);
       setStep('seal');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -214,10 +232,10 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
 
   const breathCueLabel =
     snapshot.breathPhase === 'inhale'
-      ? isZh ? `吸气升清 · ${snapshot.breathSecondsLeft}s` : isEs ? `Inhala · ${snapshot.breathSecondsLeft}s` : txf(language, "Inhale Calmly · {0}s", snapshot.breathSecondsLeft)
+      ? isHant ? `吸氣升清 · ${snapshot.breathSecondsLeft}s` : isZh ? `吸气升清 · ${snapshot.breathSecondsLeft}s` : isEs ? `Inhala · ${snapshot.breathSecondsLeft}s` : txf(language, "Inhale Calmly · {0}s", snapshot.breathSecondsLeft)
       : snapshot.breathPhase === 'hold'
-      ? isZh ? `停息凝神 · ${snapshot.breathSecondsLeft}s` : isEs ? `Mantén · ${snapshot.breathSecondsLeft}s` : txf(language, "Hold & Center · {0}s", snapshot.breathSecondsLeft)
-      : isZh ? `长呼降燥 · ${snapshot.breathSecondsLeft}s` : isEs ? `Exhala Lento · ${snapshot.breathSecondsLeft}s` : txf(language, "Slow Release · {0}s", snapshot.breathSecondsLeft);
+      ? isHant ? `停息凝神 · ${snapshot.breathSecondsLeft}s` : isZh ? `停息凝神 · ${snapshot.breathSecondsLeft}s` : isEs ? `Mantén · ${snapshot.breathSecondsLeft}s` : txf(language, "Hold & Center · {0}s", snapshot.breathSecondsLeft)
+      : isHant ? `長呼降燥 · ${snapshot.breathSecondsLeft}s` : isZh ? `长呼降燥 · ${snapshot.breathSecondsLeft}s` : isEs ? `Exhala Lento · ${snapshot.breathSecondsLeft}s` : txf(language, "Slow Release · {0}s", snapshot.breathSecondsLeft);
 
   const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -238,6 +256,8 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
       return;
     }
     completedRef.current = false;
+    runStartWallMsRef.current = null;
+    runStartElapsedRef.current = 0;
     setIsRunning(false);
     setElapsedSec(0);
     setDurationSec(secs);
@@ -245,6 +265,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
 
   const handleFinishEarly = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    runStartWallMsRef.current = null;
     setIsRunning(false);
     setStep('seal');
   };
@@ -268,6 +289,8 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
       if (isMountedRef.current) {
         setStep('done');
       }
+    } catch {
+      // Allow modal UI to recover cleanly
     } finally {
       sealingRef.current = false;
       if (isMountedRef.current) {
@@ -292,7 +315,11 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
           <View style={styles.headerRow}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.eyebrow, { color: colors.primary }]}>
-                {isZh
+                {isHant
+                  ? !maleResetAllowed
+                    ? '🌸 女性週期護航 · 安全禁用煉精化氣'
+                    : `🌅 晨起煉精化氣 · 連續 ${vitalityStats.currentStreak} 天`
+                  : isZh
                   ? !maleResetAllowed
                     ? '🌸 女性周期护航 · 安全禁用炼精化气'
                     : `🌅 晨起炼精化气 · 连续 ${vitalityStats.currentStreak} 天`
@@ -305,7 +332,11 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                   : txf(language, "🌅 MALE URGE SURFING · {0}D STREAK", vitalityStats.currentStreak)}
               </Text>
               <Text style={[styles.title, { color: colors.text }]}>
-                {isZh
+                {isHant
+                  ? !maleResetAllowed
+                    ? '女性生理安全護航'
+                    : '清晨元氣轉化靜坐'
+                  : isZh
                   ? !maleResetAllowed
                     ? '女性生理安全护航'
                     : '清晨元气转化静坐'
@@ -320,7 +351,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
             </View>
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+              accessibilityLabel={isHant ? '關閉' : isZh ? '关闭' : tx(language, 'Close')}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary }]}
               onPress={() => {
@@ -335,11 +366,11 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
           <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
             <View accessibilityRole="tablist" style={styles.modeRow}>
               {([
-                { id: 'classic_male' as const, zh: '☯️ 男性专属 · 炼精化气', en: '☯️ Male · Vitality', es: '☯️ Masculino' },
-                { id: 'female_cycle' as const, zh: '🌸 女性护航 · 已禁用', en: '🌸 Female · Disabled', es: '🌸 Femenino' },
+                { id: 'classic_male' as const, zhHant: '☯️ 男性專屬 · 煉精化氣', zh: '☯️ 男性专属 · 炼精化气', en: '☯️ Male · Vitality', es: '☯️ Masculino' },
+                { id: 'female_cycle' as const, zhHant: '🌸 女性護航 · 已禁用', zh: '🌸 女性护航 · 已禁用', en: '🌸 Female · Disabled', es: '🌸 Femenino' },
               ]).map((item) => {
                 const active = profile === item.id;
-                const itemLabel = isZh ? item.zh : isEs ? item.es : tx(language, item.en);
+                const itemLabel = isHant ? item.zhHant : isZh ? item.zh : isEs ? item.es : tx(language, item.en);
                 return (
                   <TouchableOpacity
                     key={item.id}
@@ -355,6 +386,8 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     ]}
                     onPress={() => {
                       Haptics.selectionAsync().catch(() => {});
+                      runStartWallMsRef.current = null;
+                      runStartElapsedRef.current = 0;
                       setIsRunning(false);
                       setElapsedSec(0);
                       void updateSettings({ vitalityProfile: item.id });
@@ -381,7 +414,9 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                 >
                   <View style={styles.safetyPill}>
                     <Text style={styles.safetyPillText}>
-                      {isZh
+                      {isHant
+                        ? '⛔ 安全提示 · 女性禁止練習「煉精化氣」'
+                        : isZh
                         ? '⛔ 安全提示 · 女性禁止练习「炼精化气」'
                         : isEs
                         ? '⛔ AVISO DE SEGURIDAD · DESACTIVADO'
@@ -390,8 +425,8 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                   </View>
                   <Text style={[styles.safetyHeadline, { color: isDarkMode ? '#FFD1DF' : '#8E1F40' }]}>
                     {isCyclePaused
-                      ? isZh ? '生理期温养护航中（7日免费）' : isEs ? 'Descanso Menstrual Activo' : tx(language, "Period Rest Sanctuary Active")
-                      : isZh ? '已全面锁定女性「炼精化气」入口' : isEs ? 'Práctica bloqueada por seguridad' : tx(language, "Upward Jing-to-Qi Reset Blocked")}
+                      ? isHant ? '生理期溫養護航中（7日免費）' : isZh ? '生理期温养护航中（7日免费）' : isEs ? 'Descanso Menstrual Activo' : tx(language, "Period Rest Sanctuary Active")
+                      : isHant ? '已全面鎖定女性「煉精化氣」入口' : isZh ? '已全面锁定女性「炼精化气」入口' : isEs ? 'Práctica bloqueada por seguridad' : tx(language, "Upward Jing-to-Qi Reset Blocked")}
                   </Text>
                   <Text style={[styles.safetyBody, { color: isDarkMode ? '#F4B8CA' : '#6E233A' }]}>
                     {isCyclePaused
@@ -500,7 +535,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                   </View>
 
                   <Text style={[styles.durationHeading, { color: colors.textSecondary }]}>
-                    {isZh ? '选择炼精化气打坐时长（最长支持 3 小时）' : isEs ? 'Elige duración (hasta 3h)' : tx(language, "Choose Seated Duration (up to 3h)")}
+                    {isHant ? '選擇煉精化氣打坐時長（最長支持 3 小時）' : isZh ? '选择炼精化气打坐时长（最长支持 3 小时）' : isEs ? 'Elige duración (hasta 3h)' : tx(language, "Choose Seated Duration (up to 3h)")}
                   </Text>
                   <View accessibilityRole="tablist" style={[styles.modeRow, { flexWrap: 'wrap', gap: rs(6) }]}>
                     {VITALITY_SEATED_DURATIONS_MIN.map((mins) => {
@@ -620,7 +655,9 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                       const active = durationSec === secs;
                       const modeText =
                         secs === 180
-                          ? isZh ? '3 分钟 · 快速平复' : isEs ? '3 min · Rápido' : tx(language, "3 min · Quick Reset")
+                          ? isHant ? '3 分鐘 · 快速平復' : isZh ? '3 分钟 · 快速平复' : isEs ? '3 min · Rápido' : tx(language, "3 min · Quick Reset")
+                          : isHant
+                          ? `5 分鐘 · 深度化氣${locked ? ' 🔒' : ''}`
                           : isZh
                           ? `5 分钟 · 深度化气${locked ? ' 🔒' : ''}`
                           : isEs
@@ -719,15 +756,22 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                       style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
                       onPress={() => {
                         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-                        setIsRunning((prev) => !prev);
+                        if (isRunning) {
+                          runStartWallMsRef.current = null;
+                          setIsRunning(false);
+                        } else {
+                          runStartElapsedRef.current = elapsedSec;
+                          runStartWallMsRef.current = Date.now();
+                          setIsRunning(true);
+                        }
                       }}
                     >
                       <Text style={styles.primaryBtnText}>
                         {isRunning
-                          ? isZh ? '⏸ 暂停静观' : isEs ? '⏸ Pausar' : tx(language, "⏸ Pause")
+                          ? isHant ? '⏸ 暫停靜觀' : isZh ? '⏸ 暂停静观' : isEs ? '⏸ Pausar' : tx(language, "⏸ Pause")
                           : elapsedSec > 0
-                          ? isZh ? '▶ 继续化气' : isEs ? '▶ Continuar' : tx(language, "▶ Resume")
-                          : isZh ? '▶ 开始 4-4-8 化气呼吸' : isEs ? '▶ Iniciar 4-4-8' : tx(language, "▶ Start 4-4-8 Breathwork")}
+                          ? isHant ? '▶ 繼續化氣' : isZh ? '▶ 继续化气' : isEs ? '▶ Continuar' : tx(language, "▶ Resume")
+                          : isHant ? '▶ 開始 4-4-8 化氣呼吸' : isZh ? '▶ 开始 4-4-8 化气呼吸' : isEs ? '▶ Iniciar 4-4-8' : tx(language, "▶ Start 4-4-8 Breathwork")}
                       </Text>
                     </TouchableOpacity>
                     {elapsedSec >= 30 && (
@@ -737,7 +781,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                         onPress={handleFinishEarly}
                       >
                         <Text style={[styles.secondaryBtnText, { color: colors.text }]}>
-                          {isZh ? '完成并立志 →' : isEs ? 'Fijar Meta →' : tx(language, "Anchor Focus →")}
+                          {isHant ? '完成並立志 →' : isZh ? '完成并立志 →' : isEs ? 'Fijar Meta →' : tx(language, "Anchor Focus →")}
                         </Text>
                       </TouchableOpacity>
                     )}
@@ -747,7 +791,9 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
             ) : step === 'seal' ? (
               <View style={{ paddingTop: vs(8) }}>
                 <Text style={[styles.sealPrompt, { color: colors.text }]}>
-                  {isZh
+                  {isHant
+                    ? '躁氣已歸清淨。選擇你今天要將這股清明元氣投入的正事：'
+                    : isZh
                     ? '躁气已归清净。选择你今天要将这股清明元气投入的正事：'
                     : isEs
                     ? 'Energía centrada. Elige en qué enfoque dirigirás tu claridad hoy:'

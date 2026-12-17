@@ -39,6 +39,10 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
   const isEs = language === 'es';
   const safeFastingHours = Number.isFinite(fastingHours) && fastingHours > 0 ? fastingHours : 16;
   const plan = useMemo(() => buildRefeedRitual(safeFastingHours, new Date()), [safeFastingHours, visible]);
+  const safeTermColor =
+    typeof plan.solarTermColor === 'string' && plan.solarTermColor.startsWith('#')
+      ? plan.solarTermColor
+      : colors.primary;
   const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
   const [loggedMeal, setLoggedMeal] = useState(false);
   const [logging, setLogging] = useState(false);
@@ -105,6 +109,8 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
           ? `Registrado: ${mealName} (~${plan.suggestedCalories} kcal).`
           : txf(language, "Logged {0} (~{1} kcal) in Today's Meals.", mealName, plan.suggestedCalories)
       );
+    } catch {
+      // Ignore transient meal log failures cleanly
     } finally {
       loggingRef.current = false;
       if (isMountedRef.current) {
@@ -151,8 +157,8 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
           ]}
         >
           <View style={styles.topRow}>
-            <View style={[styles.termBadge, { backgroundColor: plan.solarTermColor + '1A' }]}>
-              <Text style={[styles.termBadgeText, { color: plan.solarTermColor }]}>
+            <View style={[styles.termBadge, { backgroundColor: safeTermColor + '1A' }]}>
+              <Text style={[styles.termBadgeText, { color: safeTermColor }]}>
                 {isHant
                   ? `${plan.solarTermZh}開食儀式`
                   : isZh
