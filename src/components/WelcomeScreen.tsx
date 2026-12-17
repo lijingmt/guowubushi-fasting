@@ -77,6 +77,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   const isHant = language === 'zh-Hant';
   const isZh = language === 'zh' || isHant;
   const isEs = language === 'es';
+  const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#265947';
 
   const handleGoalSelect = (goalId: FastingGoal) => {
     Haptics.selectionAsync().catch(() => {});
@@ -314,7 +315,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           ))}
         </View>
 
-        <View style={[styles.emblem, { backgroundColor: colors.primary + '16', borderColor: colors.primary + '44' }]}>
+        <View style={[styles.emblem, { backgroundColor: primaryHex + '16', borderColor: primaryHex + '44' }]}>
           <Text style={styles.emblemIcon}>{step === 1 ? '🌿' : step === 2 ? '⏳' : step === 3 ? '🪷' : '✨'}</Text>
         </View>
 
@@ -358,7 +359,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       styles.optionCard,
                       rl.isDualColumn && { width: rl.columnWidth },
                       {
-                        backgroundColor: active ? colors.primary + '14' : colors.card,
+                        backgroundColor: active ? primaryHex + '14' : colors.card,
                         borderColor: active ? colors.primary : colors.border,
                       },
                     ]}
@@ -427,7 +428,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       borderRadius: rs(14),
                       padding: rs(10),
                       borderColor: active ? colors.primary : colors.border,
-                      backgroundColor: active ? colors.primary + '14' : colors.card,
+                      backgroundColor: active ? primaryHex + '14' : colors.card,
                     }}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), marginBottom: vs(4) }}>
@@ -489,7 +490,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     style={[
                       styles.tierCard,
                       {
-                        backgroundColor: active ? colors.primary + '14' : colors.card,
+                        backgroundColor: active ? primaryHex + '14' : colors.card,
                         borderColor: active ? colors.primary : colors.border,
                       },
                     ]}
@@ -503,7 +504,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       <Text style={[styles.optionTitle, { color: colors.text }]}>
                         {tierLabel}
                       </Text>
-                      <View style={[styles.ratioBadge, { backgroundColor: colors.primary + '20' }]}>
+                      <View style={[styles.ratioBadge, { backgroundColor: primaryHex + '20' }]}>
                         <Text style={[styles.ratioText, { color: colors.primary }]}>{tier.ratio}</Text>
                       </View>
                     </View>
@@ -534,7 +535,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       borderRadius: rs(12),
                       borderWidth: 1,
                       borderColor: active ? colors.primary : colors.border,
-                      backgroundColor: active ? colors.primary + '16' : colors.card,
+                      backgroundColor: active ? primaryHex + '16' : colors.card,
                     }}
                     onPress={() => {
                       Haptics.selectionAsync().catch(() => {});

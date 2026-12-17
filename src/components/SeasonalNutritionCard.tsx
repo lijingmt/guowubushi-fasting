@@ -34,6 +34,7 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
     : /^#[0-9A-Fa-f]{6}$/.test(colors.primary)
     ? colors.primary
     : '#265947';
+  const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#265947';
   const targetFastHours =
     typeof settings?.customFastingHours === 'number' &&
     Number.isFinite(settings.customFastingHours) &&
@@ -107,7 +108,7 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
               ? '🍵 Ritual de Reapertura (3 Pasos) →'
               : tx(language, '🍵 Start 3-Step Mindful Refeed Ritual →')
           }
-          style={[styles.ritualBtn, { backgroundColor: colors.primary + '16', borderColor: colors.primary + '44' }]}
+          style={[styles.ritualBtn, { backgroundColor: primaryHex + '16', borderColor: primaryHex + '44' }]}
           onPress={() => {
             Haptics.selectionAsync().catch(() => {});
             setShowRefeed(true);
@@ -137,7 +138,7 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
         </Text>
         <View style={styles.chipsWrap}>
           {drinks.map((drink, idx) => (
-            <View key={`${drink}_${idx}`} style={[styles.chip, { backgroundColor: colors.primary + '14' }]}>
+            <View key={`${drink}_${idx}`} style={[styles.chip, { backgroundColor: primaryHex + '14' }]}>
               <Text style={[styles.chipText, { color: colors.primary }]}>{drink}</Text>
             </View>
           ))}

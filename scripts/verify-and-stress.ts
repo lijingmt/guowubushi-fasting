@@ -45,6 +45,7 @@ import {
   getAdjacentPractitionerPrefetchIds,
   getAvatarVisual,
   getDeterministicCallsign,
+  getUserHashTag,
   getUserShortTag,
   isPlaceholderNickname,
   normalizeNicknameForCompare,
@@ -13425,6 +13426,58 @@ async function main() {
       medSrc.includes("'🎧 雙軌氛圍混音台'"),
       'MeditationScreen.tsx missing safeHexAlpha or zh-Hant parity strings'
     );
+  });
+
+  await runSection('244. Sprint 152 — Collision-Free Online Meditator Disambiguation, Final zh-Hant Parity & Card Hex Safety', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const h1 = getUserHashTag('user_a_9999');
+    const h2 = getUserHashTag('user_b_9999');
+    assert.ok(/^[A-Z0-9]{4}$/.test(h1) && /^[A-Z0-9]{4}$/.test(h2), 'getUserHashTag must return 4-char uppercase alphanumeric');
+    assert.notEqual(h1, h2, 'Distinct userIds sharing tail-4 must yield distinct hash tags');
+    assert.ok(/^[A-Z0-9]{4}$/.test(getUserHashTag('')), 'Empty userId fallback must return 4-char tag');
+
+    const omSrc = fs.readFileSync(path.join(repoRoot, 'src/components/OnlineMeditatorsList.tsx'), 'utf8');
+    assert.ok(
+      omSrc.includes('getUserHashTag') &&
+      omSrc.includes('tagCounts') &&
+      omSrc.includes('assignedDisambiguators'),
+      'OnlineMeditatorsList.tsx missing collision-free tag tracking'
+    );
+
+    const mealsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MealsScreen.tsx'), 'utf8');
+    assert.ok(
+      mealsSrc.includes("'✅ 已命中本機條碼緩存'") &&
+      mealsSrc.includes("'需要相機權限'") &&
+      mealsSrc.includes("'搜豆腐、鱸魚、羅漢齋、小米粥、牛肉...'"),
+      'MealsScreen.tsx missing final zh-Hant parity strings'
+    );
+
+    const medSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    assert.ok(
+      medSrc.includes("'聲景與語音'") &&
+      medSrc.includes("'切換混音'") &&
+      medSrc.includes('`疊加副音軌 · 音量 ${Math.round(secondaryVolume * 100)}%`'),
+      'MeditationScreen.tsx missing final zh-Hant parity strings'
+    );
+
+    const vitSrc = fs.readFileSync(path.join(repoRoot, 'src/components/VitalityTransmutationModal.tsx'), 'utf8');
+    assert.ok(
+      vitSrc.includes("'神清氣爽，今日可成'"),
+      'VitalityTransmutationModal.tsx missing zh-Hant done title'
+    );
+
+    for (const rel of [
+      'src/components/SeasonalNutritionCard.tsx',
+      'src/components/PhysiologicalTimelineCard.tsx',
+      'src/components/WelcomeScreen.tsx',
+    ]) {
+      const src = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+      assert.ok(
+        src.includes('primaryHex') && !src.includes("colors.primary + '"),
+        `${rel} missing primaryHex or still contains raw colors.primary hex concat`
+      );
+    }
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

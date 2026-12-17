@@ -852,10 +852,12 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
               <View style={styles.doneBox}>
                 <Text style={{ fontSize: fs(42), marginBottom: vs(8) }}>🪷</Text>
                 <Text style={[styles.doneTitle, { color: colors.text }]}>
-                  {isZh ? '神清气爽，今日可成' : isEs ? 'Mente Clara y Fuerte' : tx(language, "Clear Mind, Steady Drive")}
+                  {isHant ? '神清氣爽，今日可成' : isZh ? '神清气爽，今日可成' : isEs ? 'Mente Clara y Fuerte' : tx(language, "Clear Mind, Steady Drive")}
                 </Text>
                 <Text style={[styles.doneBody, { color: colors.textSecondary }]}>
-                  {isZh
+                  {isHant
+                    ? `已完成 ${vitalityStats.totalCount} 次元氣轉化（連續 ${vitalityStats.currentStreak} 天）。現在直接投入你選定的正事吧！`
+                    : isZh
                     ? `已完成 ${vitalityStats.totalCount} 次元气转化（连续 ${vitalityStats.currentStreak} 天）。现在直接投入你选定的正事吧！`
                     : isEs
                     ? `Llevas ${vitalityStats.totalCount} sesiones completadas (${vitalityStats.currentStreak} días). ¡Hora de actuar!`

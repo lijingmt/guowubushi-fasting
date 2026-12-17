@@ -2188,7 +2188,9 @@ export const MeditationScreen = () => {
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel={
-                    backgroundSound === 'none' ? (isZh ? '声景与语音' : tx(language, "Sound/Voice")) : getSoundLabel(backgroundSound)
+                    backgroundSound === 'none'
+                      ? (isHant ? '聲景與語音' : isZh ? '声景与语音' : tx(language, "Sound/Voice"))
+                      : getSoundLabel(backgroundSound)
                   }
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {});
@@ -2210,7 +2212,7 @@ export const MeditationScreen = () => {
                 >
                   <ZenIcon name="sound" size={15} color={colors.primary} />
                   <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.text, flex: 1 }}>
-                    {backgroundSound === 'none' ? (isZh ? '声景与语音' : tx(language, "Sound/Voice")) : getSoundLabel(backgroundSound)}
+                    {backgroundSound === 'none' ? (isHant ? '聲景與語音' : isZh ? '声景与语音' : tx(language, "Sound/Voice")) : getSoundLabel(backgroundSound)}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -4202,7 +4204,7 @@ export const MeditationScreen = () => {
 
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={isZh ? '切换混音' : tx(language, "Mixer")}
+                accessibilityLabel={isHant ? '切換混音' : isZh ? '切换混音' : tx(language, "Mixer")}
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 style={{
                   backgroundColor: colors.backgroundSecondary,
@@ -4217,7 +4219,7 @@ export const MeditationScreen = () => {
                 }}
               >
                 <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textSecondary }}>
-                  🎧 {isZh ? '背景音' : isEs ? 'Fondo' : tx(language, "Sound")}: {getSoundLabel(backgroundSound)} · {isZh ? '切换混音' : isEs ? 'Cambiar' : tx(language, "Mixer")} ›
+                  🎧 {isZh ? '背景音' : isEs ? 'Fondo' : tx(language, "Sound")}: {getSoundLabel(backgroundSound)} · {isHant ? '切換混音' : isZh ? '切换混音' : isEs ? 'Cambiar' : tx(language, "Mixer")} ›
                 </Text>
               </TouchableOpacity>
 
@@ -4559,7 +4561,11 @@ export const MeditationScreen = () => {
               ))}
 
               <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.text, marginTop: vs(10), marginBottom: vs(6) }}>
-                {isZh ? `叠加副音轨 · 音量 ${Math.round(secondaryVolume * 100)}%` : txf(language, "Layer B · Vol {0}%", Math.round(secondaryVolume * 100))}
+                {isHant
+                  ? `疊加副音軌 · 音量 ${Math.round(secondaryVolume * 100)}%`
+                  : isZh
+                  ? `叠加副音轨 · 音量 ${Math.round(secondaryVolume * 100)}%`
+                  : txf(language, "Layer B · Vol {0}%", Math.round(secondaryVolume * 100))}
                 {!isLiteUnlocked ? ' (Lite 🔒)' : ''}
               </Text>
               <View style={{ flexDirection: 'row', gap: rs(6), marginBottom: vs(8) }}>

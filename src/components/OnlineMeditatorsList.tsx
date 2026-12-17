@@ -9,6 +9,7 @@ import { PractitionerCardModal } from './PractitionerCardModal';
 import { rs, vs, fs } from '../theme/responsive';
 import {
   getAvatarVisual,
+  getUserHashTag,
   getUserShortTag,
   isPlaceholderNickname,
   normalizeNicknameForCompare,
@@ -50,15 +51,31 @@ export const OnlineMeditatorsList: React.FC = () => {
     });
 
     const counts = new Map<string, number>();
+    const tagCounts = new Map<string, number>();
     for (const item of baseList) {
       const key = normalizeNicknameForCompare(item.baseName);
       counts.set(key, (counts.get(key) || 0) + 1);
+      const shortTag = getUserShortTag(item.user.id);
+      const tagKey = `${key}::${shortTag}`;
+      tagCounts.set(tagKey, (tagCounts.get(tagKey) || 0) + 1);
     }
 
-    return baseList.map(({ user, baseName, isUnnamed }) => {
+    const assignedDisambiguators = new Set<string>();
+    return baseList.map(({ user, baseName, isUnnamed }, idx) => {
       const key = normalizeNicknameForCompare(baseName);
       const isDup = (counts.get(key) || 0) > 1;
-      const disambiguator = isDup ? `#${getUserShortTag(user.id)}` : null;
+      let disambiguator: string | null = null;
+      if (isDup) {
+        const shortTag = getUserShortTag(user.id);
+        const hasTagCollision = (tagCounts.get(`${key}::${shortTag}`) || 0) > 1;
+        const hashTag = getUserHashTag(user.id);
+        let candidate = hasTagCollision ? `#${hashTag}` : `#${shortTag}`;
+        if (assignedDisambiguators.has(`${key}::${candidate}`)) {
+          candidate = `#${hashTag}-${idx + 1}`;
+        }
+        assignedDisambiguators.add(`${key}::${candidate}`);
+        disambiguator = candidate;
+      }
       const visual = getAvatarVisual(user.id, baseName);
       return { user, baseName, isUnnamed, disambiguator, visual };
     });

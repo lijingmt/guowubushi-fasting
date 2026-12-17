@@ -26,6 +26,7 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
   const isHant = language === 'zh-Hant';
   const isZh = language === 'zh' || isHant;
   const isEs = language === 'es';
+  const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#265947';
 
   const safeElapsedHours = Number.isFinite(elapsedHours) && elapsedHours >= 0 ? elapsedHours : 0;
   const safeTargetHours =
@@ -104,7 +105,7 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
             ? `🧬 Ritmo Metabólico (${safeElapsedHours.toFixed(1)}h)`
             : txf(language, "🧬 Body Stage Timeline ({0}h)", safeElapsedHours.toFixed(1))}
         </Text>
-        <View style={[styles.pctBadge, { backgroundColor: colors.primary + '1C' }]}>
+        <View style={[styles.pctBadge, { backgroundColor: primaryHex + '1C' }]}>
           <Text style={[styles.pctBadgeText, { color: colors.primary }]} numberOfLines={1}>
             {safePct}%
           </Text>

@@ -289,13 +289,15 @@ export const MealsScreen: React.FC = () => {
         setScanAttribution(hit.attribution || null);
         setScanStatusText(
           hit.source === 'local_cache'
-            ? isZh ? '✅ 已命中本机条码缓存' : tx(language, "✅ Local cache hit")
+            ? isHant ? '✅ 已命中本機條碼緩存' : isZh ? '✅ 已命中本机条码缓存' : tx(language, "✅ Local cache hit")
             : isZh ? '✅ 已命中 Open Food Facts' : tx(language, "✅ Open Food Facts hit")
         );
       } else {
         setScanAttribution(null);
         setScanStatusText(
-          isZh
+          isHant
+            ? `未查到 ${clean}。可點上方「拍照識營養表」直接拍背面，保存後本機下次掃碼秒出！`
+            : isZh
             ? `未查到 ${clean}。可点上方「拍照识营养表」直接拍背面，保存后本机下次扫码秒出！`
             : txf(language, "No match for {0}. Snap the nutrition facts label to cache locally!", clean)
         );
@@ -363,8 +365,10 @@ export const MealsScreen: React.FC = () => {
         const perm = await ImagePicker.requestCameraPermissionsAsync();
         if (!perm.granted) {
           Alert.alert(
-            isZh ? '需要相机权限' : isEs ? 'Permiso de Cámara' : tx(language, "Camera Permission Needed"),
-            isZh
+            isHant ? '需要相機權限' : isZh ? '需要相机权限' : isEs ? 'Permiso de Cámara' : tx(language, "Camera Permission Needed"),
+            isHant
+              ? '請在系統設置中開啟相機權限以便拍照記錄餐食。'
+              : isZh
               ? '请在系统设置中开启相机权限以便拍照记录餐食。'
               : isEs
               ? 'Habilita la cámara en Ajustes para fotografiar tus comidas.'
@@ -754,7 +758,7 @@ export const MealsScreen: React.FC = () => {
             <TextInput
               value={refeedQuery}
               onChangeText={setRefeedQuery}
-              placeholder={isZh ? '搜豆腐、鲈鱼、罗汉斋、小米粥、牛肉...' : tx(language, "Search tofu, bass, broth, eggs...")}
+              placeholder={isHant ? '搜豆腐、鱸魚、羅漢齋、小米粥、牛肉...' : isZh ? '搜豆腐、鲈鱼、罗汉斋、小米粥、牛肉...' : tx(language, "Search tofu, bass, broth, eggs...")}
               placeholderTextColor={colors.textLight}
               returnKeyType="search"
               style={{

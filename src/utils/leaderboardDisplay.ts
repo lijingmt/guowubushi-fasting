@@ -93,6 +93,14 @@ export function getUserShortTag(userId: string): string {
   return cleaned.slice(-4).toUpperCase().padStart(4, '0');
 }
 
+export function getUserHashTag(userId: string): string {
+  return hashUserId32(userId || 'anon')
+    .toString(36)
+    .toUpperCase()
+    .slice(0, 4)
+    .padStart(4, '0');
+}
+
 /**
  * Map a userId to a deterministic, peaceful 1,024-space combinatorial callsign when no custom nickname is set.
  */
@@ -263,11 +271,7 @@ export function buildLeaderboardDisplayRows(
     if (isDuplicate) {
       const shortTag = getUserShortTag(item.entry.userId);
       const hasTagCollision = (tagCounts.get(`${norm}::${shortTag}`) || 0) > 1;
-      const hashTag = hashUserId32(item.entry.userId)
-        .toString(36)
-        .toUpperCase()
-        .slice(0, 4)
-        .padStart(4, '0');
+      const hashTag = getUserHashTag(item.entry.userId);
       let candidate = hasTagCollision ? `#${hashTag}` : `#${shortTag}`;
       if (assignedDisambiguators.has(`${norm}::${candidate}`)) {
         candidate = `#${hashTag}-${item.rank}`;
