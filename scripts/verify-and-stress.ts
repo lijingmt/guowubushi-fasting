@@ -29997,6 +29997,99 @@ async function main() {
     }
   );
 
+  // 624. Global 100% App-Wide Modal Header Role (>= 51 Modals) & Pressable A11y Parity (>= 48 Pressables) Invariant
+  await runSection(
+    '624. Global 100% App-Wide Modal Header Role (>= 51 Modals) & Pressable A11y Parity (>= 48 Pressables) Invariant',
+    async () => {
+      const root = process.cwd();
+      const walkTs = (dir: string, out: string[] = []): string[] => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const fullPath = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            walkTs(fullPath, out);
+          } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
+            out.push(fullPath);
+          }
+        }
+        return out;
+      };
+      const findPressableTags = (src: string): Array<{ line: number; text: string }> => {
+        const re = /<Pressable(?=[\s/>])/g;
+        const tags: Array<{ line: number; text: string }> = [];
+        let m: RegExpExecArray | null;
+        while ((m = re.exec(src))) {
+          const lineStart = src.lastIndexOf('\n', m.index) + 1;
+          if (/^\s*\/\//.test(src.slice(lineStart, m.index))) continue;
+          let i = m.index + 10;
+          let depth = 0;
+          let inStr: string | null = null;
+          while (i < src.length) {
+            const ch = src[i];
+            if (inStr) {
+              if (ch === '\\') {
+                i += 2;
+                continue;
+              }
+              if (ch === inStr) inStr = null;
+            } else {
+              if (ch === '"' || ch === "'" || ch === '`') inStr = ch;
+              else if (ch === '{') depth++;
+              else if (ch === '}') depth = Math.max(0, depth - 1);
+              else if (ch === '>' && depth === 0) {
+                const line = src.slice(0, m.index).split('\n').length;
+                tags.push({ line, text: src.slice(m.index, i + 1) });
+                break;
+              }
+            }
+            i++;
+          }
+        }
+        return tags;
+      };
+
+      const uiFiles = [...walkTs(path.join(root, 'src/screens')), ...walkTs(path.join(root, 'src/components'))];
+      let modalTotal = 0;
+      let pressableTotal = 0;
+      for (const filePath of uiFiles) {
+        const rel = path.relative(root, filePath);
+        const src = fs.readFileSync(filePath, 'utf8');
+
+        let idx = 0;
+        let mNum = 0;
+        while (true) {
+          const start = src.indexOf('<Modal', idx);
+          if (start === -1) break;
+          const lineStart = src.lastIndexOf('\n', start) + 1;
+          if (/^\s*\/\//.test(src.slice(lineStart, start))) {
+            idx = start + 6;
+            continue;
+          }
+          const end = src.indexOf('</Modal>', start);
+          if (end === -1) break;
+          mNum++;
+          modalTotal++;
+          const block = src.slice(start, end + 8);
+          assert.ok(
+            block.includes('accessibilityRole="header"'),
+            `${rel} Modal #${mNum} missing accessibilityRole="header"`
+          );
+          idx = end + 8;
+        }
+
+        for (const tag of findPressableTags(src)) {
+          pressableTotal++;
+          assert.ok(
+            tag.text.includes('accessible={false}') || tag.text.includes('accessibilityLabel='),
+            `${rel}:${tag.line} <Pressable> missing accessible={false} or accessibilityLabel`
+          );
+        }
+      }
+
+      assert.ok(modalTotal >= 51, `Expected >= 51 <Modal> blocks across UI files, got ${modalTotal}`);
+      assert.ok(pressableTotal >= 48, `Expected >= 48 <Pressable> tags across UI files, got ${pressableTotal}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
