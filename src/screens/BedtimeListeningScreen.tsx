@@ -2880,9 +2880,14 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
               }}
             >
               <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.text }}>
-                {isHant
-                  ? `${syncPhaseLabel} · 雲端源 GitHub 開源歸檔 (${CLOUD_RELEASE_BASE.includes('github.com') ? '免發版雲端同步' : '鏡像'}) · 快取 ${(syncSnap.cloudBytes / 1048576).toFixed(1)} MB`
-                  : `${syncPhaseLabel} · 云端源 GitHub 开源归档 (${CLOUD_RELEASE_BASE.includes('github.com') ? '免发版云端同步' : '镜像'}) · 缓存 ${(syncSnap.cloudBytes / 1048576).toFixed(1)} MB`}
+                {(() => {
+                  const safeCloudMb = (
+                    (Number.isFinite(syncSnap.cloudBytes) && syncSnap.cloudBytes > 0 ? syncSnap.cloudBytes : 0) / 1048576
+                  ).toFixed(1);
+                  return isHant
+                    ? `${syncPhaseLabel} · 雲端源 GitHub 開源歸檔 (${CLOUD_RELEASE_BASE.includes('github.com') ? '免發版雲端同步' : '鏡像'}) · 快取 ${safeCloudMb} MB`
+                    : `${syncPhaseLabel} · 云端源 GitHub 开源归档 (${CLOUD_RELEASE_BASE.includes('github.com') ? '免发版云端同步' : '镜像'}) · 缓存 ${safeCloudMb} MB`;
+                })()}
               </Text>
               <View style={{ height: 5, borderRadius: 999, backgroundColor: colors.backgroundSecondary, overflow: 'hidden' }}>
                 <View style={{ width: `${syncProgressPct}%`, height: '100%', backgroundColor: colors.primary }} />

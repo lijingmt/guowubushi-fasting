@@ -31848,6 +31848,73 @@ async function main() {
     }
   );
 
+  // ── 660. BedtimeListening Finite Cloud-Bytes Guard + Global Zero useEffect(async) & FlatList Virtualization Invariant ──
+  await runSection(
+    '660. BedtimeListening Finite Cloud-Bytes Guard + Global Zero useEffect(async) & FlatList Virtualization Invariant',
+    async () => {
+      const root = process.cwd();
+      const walkTs = (dir: string, acc: string[] = []): string[] => {
+        if (!fs.existsSync(dir)) return acc;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walkTs(full, acc);
+          else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) acc.push(full);
+        }
+        return acc;
+      };
+      const allFiles = [path.join(root, 'App.tsx'), ...walkTs(path.join(root, 'src'))];
+      assert.ok(allFiles.length >= 150, `Expected >= 150 TypeScript files audited, got ${allFiles.length}`);
+
+      let flatListCount = 0;
+      const requiredFlatListProps = [
+        'keyExtractor=',
+        'keyboardShouldPersistTaps=',
+        'windowSize=',
+        'initialNumToRender=',
+        'maxToRenderPerBatch=',
+      ];
+
+      for (const filePath of allFiles) {
+        const rel = path.relative(root, filePath);
+        const raw = fs.readFileSync(filePath, 'utf8');
+        const stripped = raw
+          .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ''))
+          .replace(/\/\/.*$/gm, '');
+        const lines = stripped.split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          assert.ok(
+            !/\buseEffect\s*\(\s*async\b/.test(lines[i]),
+            `${rel}:${i + 1} contains forbidden async useEffect callback`
+          );
+          if (/^\s*<FlatList(?:\s|$)/.test(lines[i])) {
+            flatListCount++;
+            const snippet = lines.slice(i, Math.min(lines.length, i + 36)).join('\n');
+            for (const prop of requiredFlatListProps) {
+              assert.ok(
+                snippet.includes(prop),
+                `${rel}:${i + 1} <FlatList> missing required performance/keying prop ${prop}`
+              );
+            }
+          }
+        }
+      }
+      assert.ok(flatListCount >= 2, `Expected >= 2 rendered <FlatList> components, got ${flatListCount}`);
+
+      const bedtimeSrc = fs.readFileSync(
+        path.join(root, 'src/screens/BedtimeListeningScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        bedtimeSrc.includes('Number.isFinite(syncSnap.cloudBytes)'),
+        'BedtimeListeningScreen.tsx missing Number.isFinite(syncSnap.cloudBytes) guard'
+      );
+      assert.ok(
+        !bedtimeSrc.includes('(syncSnap.cloudBytes / 1048576).toFixed(1)'),
+        'BedtimeListeningScreen.tsx still has unguarded (syncSnap.cloudBytes / 1048576).toFixed(1)'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
