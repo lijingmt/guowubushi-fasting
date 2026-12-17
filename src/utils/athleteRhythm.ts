@@ -230,9 +230,11 @@ export function computeAthleteCampStreak(
   if (!campCheckIns) return 0;
   let streak = 0;
   let cursor = campCheckIns[today] ? today : addLocalDays(today, -1);
-  while (campCheckIns[cursor]) {
+  while (campCheckIns[cursor] && streak < 3650) {
     streak += 1;
-    cursor = addLocalDays(cursor, -1);
+    const nextCursor = addLocalDays(cursor, -1);
+    if (nextCursor === cursor) break;
+    cursor = nextCursor;
   }
   return streak;
 }

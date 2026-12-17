@@ -79,7 +79,15 @@ export async function loadMeditationPresets(): Promise<MeditationPreset[]> {
     if (!Array.isArray(parsed)) return [...BUILTIN_MEDITATION_PRESETS];
     const custom = parsed.filter(
       (p): p is MeditationPreset =>
-        Boolean(p && typeof p.id === 'string' && typeof p.nameZh === 'string' && !p.isBuiltIn)
+        Boolean(
+          p &&
+            typeof p.id === 'string' &&
+            typeof p.nameZh === 'string' &&
+            typeof p.durationMin === 'number' &&
+            Number.isFinite(p.durationMin) &&
+            p.durationMin > 0 &&
+            !p.isBuiltIn
+        )
     );
     return [...BUILTIN_MEDITATION_PRESETS, ...custom.slice(0, MAX_CUSTOM_PRESETS)];
   } catch {
@@ -92,19 +100,32 @@ export async function saveCustomMeditationPreset(
 ): Promise<MeditationPreset[]> {
   const existing = await loadMeditationPresets();
   const customOnly = existing.filter((p) => !p.isBuiltIn);
+  const safeDurationMin =
+    typeof preset.durationMin === 'number' && Number.isFinite(preset.durationMin) && preset.durationMin > 0
+      ? Math.round(preset.durationMin)
+      : 15;
   const nextItem: MeditationPreset = {
     ...preset,
+    durationMin: safeDurationMin,
     id: `custom_preset_${Date.now()}`,
     isBuiltIn: false,
   };
   const nextCustom = [nextItem, ...customOnly].slice(0, MAX_CUSTOM_PRESETS);
-  await AsyncStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(nextCustom));
+  try {
+    await AsyncStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(nextCustom));
+  } catch {
+    // Non-fatal storage error
+  }
   return [...BUILTIN_MEDITATION_PRESETS, ...nextCustom];
 }
 
 export async function deleteCustomMeditationPreset(id: string): Promise<MeditationPreset[]> {
   const existing = await loadMeditationPresets();
   const nextCustom = existing.filter((p) => !p.isBuiltIn && p.id !== id);
-  await AsyncStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(nextCustom));
+  try {
+    await AsyncStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(nextCustom));
+  } catch {
+    // Non-fatal storage error
+  }
   return [...BUILTIN_MEDITATION_PRESETS, ...nextCustom];
 }

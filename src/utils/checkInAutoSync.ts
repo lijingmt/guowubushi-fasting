@@ -41,8 +41,12 @@ export interface AutoCheckInState {
 
 const WATER_PRESETS = [500, 1000, 1500, 2000, 2500] as const;
 
+function finitePos(n: unknown): number {
+  return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : 0;
+}
+
 function mapWaterTotalToPreset(totalMl: number): number | null {
-  if (totalMl <= 0) return null;
+  if (!Number.isFinite(totalMl) || totalMl <= 0) return null;
   if (totalMl >= 2500) return 2500;
   if (totalMl >= 2000) return 2000;
   if (totalMl >= 1500) return 1500;
@@ -104,23 +108,18 @@ export function deriveAutoCheckInState(params: {
     latestSubtype || existingCheckIn?.meditationType || 'cross_leg';
 
   const recordedMeditationSum = meditationPractices.reduce(
-    (sum, r) => sum + (r.duration && r.duration > 0 ? r.duration : 0),
+    (sum, r) => sum + finitePos(r.duration),
     0
   );
-  const stillMindMinutes = todayStillMind?.minutesPracticed || 0;
+  const stillMindMinutes = finitePos(todayStillMind?.minutesPracticed);
+  const existingMedMin = finitePos(existingCheckIn?.meditationMinutes);
   let meditationMinutes: number | null = null;
   if (recordedMeditationSum > 0) {
-    meditationMinutes = Math.max(
-      recordedMeditationSum,
-      existingCheckIn?.meditationMinutes || 0
-    );
+    meditationMinutes = Math.max(recordedMeditationSum, existingMedMin);
   } else if (stillMindMinutes > 0) {
-    meditationMinutes = Math.max(
-      stillMindMinutes,
-      existingCheckIn?.meditationMinutes || 0
-    );
-  } else if (existingCheckIn?.meditationMinutes && existingCheckIn.meditationMinutes > 0) {
-    meditationMinutes = existingCheckIn.meditationMinutes;
+    meditationMinutes = Math.max(stillMindMinutes, existingMedMin);
+  } else if (existingMedMin > 0) {
+    meditationMinutes = existingMedMin;
   } else if (meditation) {
     meditationMinutes = 5;
   }
@@ -128,13 +127,16 @@ export function deriveAutoCheckInState(params: {
   const standingMeditation =
     standingPractices.length > 0 || Boolean(existingCheckIn?.standingMeditation);
   const recordedStandingSum = standingPractices.reduce(
-    (sum, r) => sum + (r.duration && r.duration > 0 ? r.duration : 0),
+    (sum, r) => sum + finitePos(r.duration),
     0
   );
+  const existingStandingMin = finitePos(existingCheckIn?.standingMeditationMinutes);
   const standingMeditationMinutes =
     recordedStandingSum > 0
       ? recordedStandingSum
-      : existingCheckIn?.standingMeditationMinutes || null;
+      : existingStandingMin > 0
+      ? existingStandingMin
+      : null;
 
   const scriptureChanting =
     hasChantingRecord || usedStillMind || Boolean(existingCheckIn?.scriptureChanting);
@@ -143,7 +145,7 @@ export function deriveAutoCheckInState(params: {
 
   const todayWaterTotal = waterRecords
     .filter((r) => r.date === today)
-    .reduce((sum, r) => sum + r.amount, 0);
+    .reduce((sum, r) => sum + finitePos(r.amount), 0);
   const waterMl = mapWaterTotalToPreset(todayWaterTotal);
 
   const autoSources: AutoCheckInSource[] = [];

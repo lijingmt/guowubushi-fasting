@@ -122,7 +122,8 @@ export function computeBreathVisualStep(
   const proto =
     BREATHWORK_PROTOCOLS.find((p) => p.id === protocolId) || BREATHWORK_PROTOCOLS[0];
   const cycle = proto.inhaleSec + proto.holdInSec + proto.exhaleSec + proto.holdOutSec;
-  const s = Math.max(0, Math.floor(elapsedSec)) % Math.max(1, cycle);
+  const safeElapsed = Number.isFinite(elapsedSec) ? Math.max(0, Math.floor(elapsedSec)) : 0;
+  const s = safeElapsed % Math.max(1, cycle);
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isEs = language === 'es';
 
@@ -196,7 +197,8 @@ export function buildNapWakeSchedule(durationMin: number): {
   fadeOutStartSecRemaining: number;
   gentleChimeVolumes: readonly number[];
 } {
-  const safeMin = Math.max(1, Math.min(60, Math.round(durationMin)));
+  const finiteMin = Number.isFinite(durationMin) ? durationMin : 20;
+  const safeMin = Math.max(1, Math.min(60, Math.round(finiteMin)));
   return {
     totalSeconds: safeMin * 60,
     fadeOutStartSecRemaining: 12,

@@ -116,7 +116,8 @@ export function searchRefeedFoods(
     return (
       item.nameZh.toLowerCase().includes(q) ||
       item.nameEn.toLowerCase().includes(q) ||
-      item.refeedTipZh.toLowerCase().includes(q)
+      item.refeedTipZh.toLowerCase().includes(q) ||
+      item.refeedTipEn.toLowerCase().includes(q)
     );
   });
 }

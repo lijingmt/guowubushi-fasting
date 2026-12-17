@@ -10057,6 +10057,55 @@ async function main() {
     assert.strictEqual(vitStats.currentStreak, 1);
   });
 
+  await runSection('182. Sprint 90: Harden Athlete Streak, Breathwork, Auto Check-In Water/Duration, Presets & Refeed Search', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    // 1. athleteRhythm malformed date loop safety
+    assert.strictEqual(computeAthleteCampStreak({ invalid: true }, 'invalid'), 1);
+
+    // 2. breathworkStudio NaN guards
+    const stepNaN = computeBreathVisualStep(Number.NaN, 'box_4444', 'en');
+    assert.strictEqual(stepNaN.phase, 'inhale');
+    assert.ok(Number.isFinite(stepNaN.phaseRemainingSec) && !stepNaN.label.includes('NaN'));
+    assert.strictEqual(buildNapWakeSchedule(Number.NaN).totalSeconds, 1200);
+
+    // 3. checkInAutoSync NaN water / Infinity meditation duration guards
+    const auto = deriveAutoCheckInState({
+      today: '2026-12-16',
+      practiceRecords: [
+        {
+          id: 'p1',
+          date: '2026-12-16',
+          type: 'meditation',
+          duration: Number.POSITIVE_INFINITY,
+          timestamp: 1700000000000,
+        },
+      ],
+      waterRecords: [
+        {
+          id: 'w1',
+          date: '2026-12-16',
+          amount: Number.NaN,
+          time: '14:00',
+        },
+      ],
+    });
+    assert.strictEqual(auto.waterMl, null);
+    assert.strictEqual(auto.meditationMinutes, 5);
+
+    // 4. refeedFoodLibrary English tip search parity
+    const crispHits = searchRefeedFoods('alertness');
+    assert.ok(crispHits.some((f) => f.id === 'steamed_sea_bass'));
+
+    // 5. meditationPresets validation & storage try/catch
+    const presetsSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/meditationPresets.ts'), 'utf8');
+    assert.ok(
+      presetsSrc.includes('Number.isFinite(p.durationMin)') &&
+      presetsSrc.includes('try {\n    await AsyncStorage.setItem(PRESETS_STORAGE_KEY'),
+      'meditationPresets.ts missing finite durationMin filter or AsyncStorage.setItem try/catch'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
