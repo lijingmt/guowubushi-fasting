@@ -690,11 +690,11 @@ export const HomeScreen: React.FC = () => {
               borderColor: safeHexAlpha(colors.primary, '36'),
             }}
           >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: vs(8), gap: rs(6) }}>
-              <Text style={{ flex: 1, flexShrink: 1, fontSize: fs(12), fontWeight: '800', color: colors.primary }} numberOfLines={1}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', marginBottom: vs(8), gap: rs(6) }}>
+              <Text style={{ flex: 1, flexShrink: 1, fontSize: fs(12), fontWeight: '800', color: colors.primary }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                 {isHant ? '🏆 職業運動員 · 封訓專業模式' : isZh ? '🏆 职业运动员 · 封训专业模式' : isEs ? '🏆 Modo Atleta Pro' : tx(language, "🏆 Pro Athlete · Fight Camp")}
               </Text>
-              <Text style={{ flexShrink: 0, fontSize: fs(11), fontWeight: '700', color: colors.warning }} numberOfLines={1}>
+              <Text style={{ flexShrink: 1, fontSize: fs(11), fontWeight: '700', color: colors.warning }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                 {isZh ? campCountdown.badgeZh : isEs ? campCountdown.badgeEs : tx(language, campCountdown.badgeEn)}
               </Text>
             </View>
@@ -723,7 +723,7 @@ export const HomeScreen: React.FC = () => {
                       void updateSettings({ athleteDayPhase: p.id }).catch(() => {});
                     }}
                   >
-                    <Text style={{ fontSize: fs(11), fontWeight: '700', color: active ? p.badgeColor : colors.text }} numberOfLines={1}>
+                    <Text style={{ fontSize: fs(11), fontWeight: '700', color: active ? p.badgeColor : colors.text }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                       {p.icon} {phaseLabel}
                     </Text>
                   </TouchableOpacity>
@@ -734,6 +734,7 @@ export const HomeScreen: React.FC = () => {
             <View
               style={{
                 flexDirection: 'row',
+                flexWrap: 'wrap',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 marginTop: vs(8),
@@ -843,6 +844,8 @@ export const HomeScreen: React.FC = () => {
               >
                 <Text
                   numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.78}
                   style={{
                     fontSize: fs(11.5),
                     fontWeight: '800',
@@ -873,7 +876,12 @@ export const HomeScreen: React.FC = () => {
                     setShowVitalityModal(true);
                   }}
                 >
-                  <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.78}
+                    style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}
+                  >
                     {isHant ? '🌅 煉精化氣' : isZh ? '🌅 炼精化气' : isEs ? '🌅 Vitalidad' : tx(language, "🌅 Vitality Reset")}
                   </Text>
                 </TouchableOpacity>
@@ -896,7 +904,12 @@ export const HomeScreen: React.FC = () => {
                     setShowVitalityModal(true);
                   }}
                 >
-                  <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: isDarkMode ? '#FFD1DF' : '#B02A50' }}>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.78}
+                    style={{ fontSize: fs(11.5), fontWeight: '800', color: isDarkMode ? '#FFD1DF' : '#B02A50' }}
+                  >
                     {isHant ? '⛔ 女性禁用化氣' : isZh ? '⛔ 女性禁用化气' : isEs ? '⛔ Desactivado' : tx(language, "⛔ Disabled · Safe")}
                   </Text>
                 </TouchableOpacity>
@@ -1054,7 +1067,7 @@ export const HomeScreen: React.FC = () => {
             alignItems: 'center',
           }}
         >
-          <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
             {isZh ? '🌬️ 呼吸光球' : tx(language, "🌬️ Breath")}
           </Text>
         </TouchableOpacity>
@@ -1077,7 +1090,7 @@ export const HomeScreen: React.FC = () => {
             alignItems: 'center',
           }}
         >
-          <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
             {isZh ? '🌙 20分小憩' : tx(language, "🌙 Power Nap")}
           </Text>
         </TouchableOpacity>
@@ -1100,7 +1113,7 @@ export const HomeScreen: React.FC = () => {
               alignItems: 'center',
             }}
           >
-            <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
               {isHant ? '🎧 經典導讀' : '🎧 经典导读'}
             </Text>
           </TouchableOpacity>
@@ -1368,6 +1381,8 @@ export const HomeScreen: React.FC = () => {
               >
                 <Text
                   numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.78}
                   style={{
                     fontSize: fs(13),
                     fontWeight: '700',
@@ -1841,6 +1856,7 @@ export const HomeScreen: React.FC = () => {
                 {pilgrimage.unlockedStamps.slice(0, 8).map((stamp) => {
                   const selected = settings.selectedStampId === stamp.stampId;
                   const stampLabel = isZh ? stamp.stampTextZh : tx(language, stamp.stampTextEn);
+                  const stampAccent = isDarkMode ? '#F87171' : '#B93A32';
                   return (
                     <TouchableOpacity
                       key={stamp.stampId}
@@ -1856,11 +1872,11 @@ export const HomeScreen: React.FC = () => {
                         paddingVertical: vs(6),
                         borderRadius: rs(10),
                         borderWidth: 1,
-                        borderColor: selected ? '#B93A32' : colors.border,
+                        borderColor: selected ? stampAccent : colors.border,
                         backgroundColor: selected ? '#B93A3222' : colors.backgroundSecondary,
                       }}
                     >
-                      <Text style={{ fontSize: fs(11), fontWeight: '700', color: selected ? '#B93A32' : colors.text }}>
+                      <Text style={{ fontSize: fs(11), fontWeight: '700', color: selected ? stampAccent : colors.text }}>
                         🏮 {stampLabel}
                       </Text>
                     </TouchableOpacity>
@@ -1880,7 +1896,12 @@ export const HomeScreen: React.FC = () => {
                   setShowShareCardModal(false);
                 }}
               >
-                <Text style={[styles.shareCardModalButtonText, { color: colors.text }]}>
+                <Text
+                  style={[styles.shareCardModalButtonText, { color: colors.text }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                >
                   {isZh ? '取消' : tx(language, "Cancel")}
                 </Text>
               </TouchableOpacity>
@@ -1893,7 +1914,12 @@ export const HomeScreen: React.FC = () => {
                   void handleNativeShare();
                 }}
               >
-                <Text style={styles.shareCardModalButtonTextShare}>
+                <Text
+                  style={styles.shareCardModalButtonTextShare}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                >
                   📤 {isZh ? '分享' : tx(language, "Share")}
                 </Text>
               </TouchableOpacity>
@@ -2150,8 +2176,10 @@ const createResponsiveStyles = () => {
     },
     waterHeader: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       justifyContent: 'space-between',
       alignItems: 'center',
+      gap: rs(6),
       marginBottom: vs(12),
     },
     waterTitle: {

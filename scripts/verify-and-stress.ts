@@ -22161,6 +22161,23 @@ async function main() {
     }
   );
 
+  await runSection(
+    '416. Sprint 324 — HomeScreen Narrow-Cover Athlete/Utility/Hydration/Share Fit & Dark-Mode Stamp Contrast',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const homeSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/HomeScreen.tsx'), 'utf8');
+
+      assert.match(homeSrc, /waterHeader:\s*\{[\s\S]*?flexWrap:\s*'wrap'[\s\S]*?gap:\s*rs\(6\)/);
+      assert.ok(homeSrc.includes('minimumFontScale={0.75}'));
+      assert.ok((homeSrc.match(/adjustsFontSizeToFit[\s\S]{0,160}minimumFontScale=\{0\.78\}/g) || []).length >= 7);
+      assert.ok(homeSrc.includes("const stampAccent = isDarkMode ? '#F87171' : '#B93A32';"));
+      assert.ok(
+        homeSrc.includes('styles.shareCardModalButtonText, { color: colors.text }]') &&
+          /styles\.shareCardModalButtonTextShare[\s\S]{0,120}minimumFontScale=\{0\.8\}/.test(homeSrc)
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
