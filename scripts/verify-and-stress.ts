@@ -18,6 +18,7 @@ import uiPhrasebookJson from '../src/i18n/uiPhrasebook.json';
 import {
   claimAudioChannel,
   getActiveAudioChannel,
+  getAudioClaimGeneration,
   registerAudioChannel,
   releaseAudioChannel,
   resetAudioCoordinatorForTest,
@@ -8692,6 +8693,54 @@ async function main() {
       friendsSrc.includes('accessibilityState={{ disabled: encouraged }}') &&
       friendsSrc.includes("fontVariant: ['tabular-nums']"),
       'FriendsScreen.tsx missing liveStatusLabel, dark-mode online contrast, cheer disabled state, or tabular-nums'
+    );
+  });
+
+  await runSection('154. Sprint 62: Meditation Live Activity Fix, Async Audio Mutex Generation Guard, Splash Launch Fix & Prod Log Hygiene', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    // Runtime test: claimAudioChannel race preemption with monotonic generation guard
+    resetAudioCoordinatorForTest();
+    try {
+      const unsub = registerAudioChannel('listening', () => new Promise((r) => setTimeout(r, 25)));
+      const p1 = claimAudioChannel('meditation');
+      const p2 = claimAudioChannel('breathwork');
+      const [won1, won2] = await Promise.all([p1, p2]);
+      assert.strictEqual(won1, false, 'Preempted meditation claim must return false');
+      assert.strictEqual(won2, true, 'Winning breathwork claim must return true');
+      assert.strictEqual(getActiveAudioChannel(), 'breathwork');
+      assert.ok(getAudioClaimGeneration() >= 2, 'claimGeneration must increment monotonically');
+      unsub();
+    } finally {
+      resetAudioCoordinatorForTest();
+    }
+
+    const medSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    const startIdx = medSrc.indexOf('const startTimer = async');
+    const intervalIdx = medSrc.indexOf('timerRef.current = setInterval', startIdx);
+    assert.ok(startIdx > 0 && intervalIdx > startIdx, 'MeditationScreen startTimer async signature or timerRef missing');
+    const startTimerBody = medSrc.slice(startIdx, intervalIdx);
+    assert.ok(
+      startTimerBody.includes("const stillAudioOwner = await claimAudioChannel('meditation')") &&
+      !startTimerBody.includes('active: false') &&
+      medSrc.includes('`${activeScriptureTitleEn} · NoonFast`'),
+      'MeditationScreen startTimer still contains Live Activity active:false self-clear or lacks async audio mutex / localized Now Playing'
+    );
+
+    const splashSrc = fs.readFileSync(path.join(repoRoot, 'src/components/SplashScreen.tsx'), 'utf8');
+    assert.ok(
+      splashSrc.includes('onFinishedRef') &&
+      splashSrc.includes('didFinishRef') &&
+      splashSrc.includes('accessibilityRole="button"') &&
+      !splashSrc.includes('过午不食 · Circadian Zen') &&
+      !splashSrc.includes('过午不食 · Ayuno'),
+      'SplashScreen missing ref-stabilized timer, tap-to-skip button role, or still leaks CJK in non-zh subtitle'
+    );
+
+    const appSrc = fs.readFileSync(path.join(repoRoot, 'App.tsx'), 'utf8');
+    assert.ok(
+      appSrc.includes('handleSplashFinished = useCallback('),
+      'App.tsx missing memoized handleSplashFinished callback'
     );
   });
 

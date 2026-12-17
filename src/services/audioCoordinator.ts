@@ -4,6 +4,7 @@ type InterruptHandler = () => void | Promise<void>;
 
 const registeredChannels = new Map<AudioChannelId, InterruptHandler>();
 let activeChannel: AudioChannelId | null = null;
+let claimGeneration = 0;
 
 /**
  * Register a cleanup/stop callback for an audio-playing screen or modal.
@@ -27,8 +28,10 @@ export function registerAudioChannel(
 
 /**
  * Claim exclusive playback for `channel`, interrupting every other registered channel.
+ * Returns `false` if another channel claimed focus while awaiting interruption cleanup.
  */
-export async function claimAudioChannel(channel: AudioChannelId): Promise<void> {
+export async function claimAudioChannel(channel: AudioChannelId): Promise<boolean> {
+  const myGen = ++claimGeneration;
   activeChannel = channel;
   const tasks: Array<Promise<void>> = [];
   for (const [otherChannel, handler] of registeredChannels.entries()) {
@@ -42,6 +45,7 @@ export async function claimAudioChannel(channel: AudioChannelId): Promise<void> 
   if (tasks.length > 0) {
     await Promise.allSettled(tasks);
   }
+  return activeChannel === channel && claimGeneration === myGen;
 }
 
 /**
@@ -57,7 +61,12 @@ export function getActiveAudioChannel(): AudioChannelId | null {
   return activeChannel;
 }
 
+export function getAudioClaimGeneration(): number {
+  return claimGeneration;
+}
+
 export function resetAudioCoordinatorForTest(): void {
   registeredChannels.clear();
   activeChannel = null;
+  claimGeneration = 0;
 }

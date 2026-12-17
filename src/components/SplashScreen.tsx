@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Image, Animated } from 'react-native';
+import React, { useCallback, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, Image, Animated, TouchableOpacity } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { getLocales } from 'expo-localization';
 import { resolveDeviceLocale, type DeviceLocaleInput } from '../utils/locale';
@@ -14,30 +14,43 @@ function detectSplashLocale() {
 
 export const SplashScreen: React.FC<{ onFinished: () => void }> = ({ onFinished }) => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
+  const onFinishedRef = useRef(onFinished);
+  onFinishedRef.current = onFinished;
+  const didFinishRef = useRef(false);
   const { language } = detectSplashLocale();
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isEs = language === 'es';
+
+  const finishOnce = useCallback(() => {
+    if (didFinishRef.current) return;
+    didFinishRef.current = true;
+    onFinishedRef.current();
+  }, []);
 
   useEffect(() => {
     // Fade in animation
     Animated.timing(fadeAnim, {
       toValue: 1,
-      duration: 500,
+      duration: 350,
       useNativeDriver: true,
     }).start();
 
-    // Auto finish after 2 seconds
-    const timer = setTimeout(() => {
-      onFinished();
-    }, 2000);
+    // Auto finish after 1.1 seconds without resetting on parent re-renders
+    const timer = setTimeout(finishOnce, 1100);
 
     return () => {
       clearTimeout(timer);
     };
-  }, [onFinished]);
+  }, [fadeAnim, finishOnce]);
 
   return (
-    <View style={styles.container}>
+    <TouchableOpacity
+      activeOpacity={1}
+      accessibilityRole="button"
+      accessibilityLabel={isZh ? '进入应用' : 'Enter NoonFast'}
+      onPress={finishOnce}
+      style={styles.container}
+    >
       <StatusBar style="light" />
       <Animated.View style={[styles.content, { opacity: fadeAnim }]}>
         <Image
@@ -50,11 +63,11 @@ export const SplashScreen: React.FC<{ onFinished: () => void }> = ({ onFinished 
         </Text>
         {!isZh && (
           <Text style={styles.subtitle}>
-            {isEs ? '过午不食 · Ayuno Circadiano Zen' : '过午不食 · Circadian Zen'}
+            {isEs ? 'Ayuno Circadiano Zen' : 'Circadian Zen'}
           </Text>
         )}
       </Animated.View>
-    </View>
+    </TouchableOpacity>
   );
 };
 

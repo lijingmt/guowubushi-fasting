@@ -1224,7 +1224,7 @@ export const MeditationScreen = () => {
     }
   };
 
-  const startTimer = (
+  const startTimer = async (
     overrideDurationMin?: number,
     overrideMode?: MeditationModeId,
     overrideSound?: BackgroundSound
@@ -1236,7 +1236,8 @@ export const MeditationScreen = () => {
       return;
     }
 
-    void claimAudioChannel('meditation');
+    const stillAudioOwner = await claimAudioChannel('meditation');
+    if (!stillAudioOwner) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
 
     if (timerRef.current) {
@@ -1299,8 +1300,8 @@ export const MeditationScreen = () => {
     });
     if (scriptureIdRef.current !== 'none') {
       void updateNowPlayingInfo({
-        title: `${activeScriptureTitleZh} · 禅修打坐`,
-        artist: '过午不食 · NoonFast',
+        title: isZh ? `${activeScriptureTitleZh} · 禅修打坐` : `${activeScriptureTitleEn} · NoonFast`,
+        artist: isZh ? '过午不食 · NoonFast' : 'NoonFast',
         durationSec: totalSeconds,
         elapsedSec: 0,
         isPlaying: true,
@@ -1350,18 +1351,6 @@ export const MeditationScreen = () => {
     setIsScripturePausedInSession(false);
     setShowActiveScripturePanel(false);
     setActiveMixTrackId(null);
-    void syncMeditationLiveActivity({
-      active: false,
-      startTimeMs: 0,
-      endTimeMs: 0,
-      durationMinutes: 0,
-      stageTitleZh: '',
-      stageTitleEn: '',
-      subtitleZh: '',
-      subtitleEn: '',
-      language,
-    });
-    void clearNowPlayingInfo();
     if (scriptureAvailableRef.current && scriptureIdRef.current !== 'none') {
       void startScripturePlayback(
         scriptureIdRef.current,

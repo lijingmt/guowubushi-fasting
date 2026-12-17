@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -57,11 +57,13 @@ const AppContent: React.FC = () => {
     setShowWelcome(!agreed);
   };
 
+  const handleSplashFinished = useCallback(() => {
+    setShowSplash(false);
+  }, []);
+
   // 显示启动画面
   if (showSplash) {
-    return <SplashScreen onFinished={() => {
-      setShowSplash(false);
-    }} />;
+    return <SplashScreen onFinished={handleSplashFinished} />;
   }
 
   // 等待初始化完成
