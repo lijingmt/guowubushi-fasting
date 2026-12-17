@@ -131,6 +131,7 @@ final class GuowuHealthKit: NSObject {
     }
 
     let group = DispatchGroup()
+    let stateLock = NSLock()
     var latestWeightKg: Double?
     var bodyFatPct: Double?
     var todaySteps: Double?
@@ -148,7 +149,10 @@ final class GuowuHealthKit: NSObject {
       let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
       let query = HKSampleQuery(sampleType: weightType, predicate: nil, limit: 1, sortDescriptors: [sort]) { _, samples, _ in
         if let sample = samples?.first as? HKQuantitySample {
-          latestWeightKg = (sample.quantity.doubleValue(for: .gramUnit(with: .kilo)) * 10).rounded() / 10
+          let val = (sample.quantity.doubleValue(for: .gramUnit(with: .kilo)) * 10).rounded() / 10
+          stateLock.lock()
+          latestWeightKg = val
+          stateLock.unlock()
         }
         group.leave()
       }
@@ -161,7 +165,10 @@ final class GuowuHealthKit: NSObject {
       let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
       let query = HKSampleQuery(sampleType: fatType, predicate: nil, limit: 1, sortDescriptors: [sort]) { _, samples, _ in
         if let sample = samples?.first as? HKQuantitySample {
-          bodyFatPct = (sample.quantity.doubleValue(for: .percent()) * 1000).rounded() / 10
+          let val = (sample.quantity.doubleValue(for: .percent()) * 1000).rounded() / 10
+          stateLock.lock()
+          bodyFatPct = val
+          stateLock.unlock()
         }
         group.leave()
       }
@@ -176,7 +183,10 @@ final class GuowuHealthKit: NSObject {
       let predicate = HKQuery.predicateForSamples(withStart: startOfDay, end: now, options: .strictStartDate)
       let query = HKStatisticsQuery(quantityType: stepType, quantitySamplePredicate: predicate, options: .cumulativeSum) { _, stats, _ in
         if let sum = stats?.sumQuantity() {
-          todaySteps = sum.doubleValue(for: .count()).rounded()
+          let val = sum.doubleValue(for: .count()).rounded()
+          stateLock.lock()
+          todaySteps = val
+          stateLock.unlock()
         }
         group.leave()
       }
@@ -191,7 +201,10 @@ final class GuowuHealthKit: NSObject {
       let predicate = HKQuery.predicateForSamples(withStart: startOfDay, end: now, options: .strictStartDate)
       let query = HKStatisticsQuery(quantityType: energyType, quantitySamplePredicate: predicate, options: .cumulativeSum) { _, stats, _ in
         if let sum = stats?.sumQuantity() {
-          activeCaloriesKcal = sum.doubleValue(for: .kilocalorie()).rounded()
+          let val = sum.doubleValue(for: .kilocalorie()).rounded()
+          stateLock.lock()
+          activeCaloriesKcal = val
+          stateLock.unlock()
         }
         group.leave()
       }
@@ -208,7 +221,10 @@ final class GuowuHealthKit: NSObject {
       let query = HKSampleQuery(sampleType: rhrType, predicate: predicate, limit: 1, sortDescriptors: [sort]) { _, samples, _ in
         if let sample = samples?.first as? HKQuantitySample {
           let unit = HKUnit.count().unitDivided(by: .minute())
-          restingHeartRateBpm = sample.quantity.doubleValue(for: unit).rounded()
+          let val = sample.quantity.doubleValue(for: unit).rounded()
+          stateLock.lock()
+          restingHeartRateBpm = val
+          stateLock.unlock()
         }
         group.leave()
       }
@@ -224,7 +240,10 @@ final class GuowuHealthKit: NSObject {
       let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
       let query = HKSampleQuery(sampleType: hrvType, predicate: predicate, limit: 1, sortDescriptors: [sort]) { _, samples, _ in
         if let sample = samples?.first as? HKQuantitySample {
-          hrvMs = sample.quantity.doubleValue(for: .secondUnit(with: .milli)).rounded()
+          let val = sample.quantity.doubleValue(for: .secondUnit(with: .milli)).rounded()
+          stateLock.lock()
+          hrvMs = val
+          stateLock.unlock()
         }
         group.leave()
       }
@@ -242,7 +261,10 @@ final class GuowuHealthKit: NSObject {
         for case let sample as HKCategorySample in samples ?? [] {
           totalSecs += max(0, sample.endDate.timeIntervalSince(sample.startDate))
         }
-        mindfulMinutes7d = (totalSecs / 60.0).rounded()
+        let val = (totalSecs / 60.0).rounded()
+        stateLock.lock()
+        mindfulMinutes7d = val
+        stateLock.unlock()
         group.leave()
       }
       store.execute(query)
@@ -256,6 +278,8 @@ final class GuowuHealthKit: NSObject {
       let predicate = HKQuery.predicateForSamples(withStart: start14d, end: now, options: .strictStartDate)
       let query = HKSampleQuery(sampleType: sleepType, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
         let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"
         var secondsMap: [String: Double] = [:]
 
@@ -277,15 +301,21 @@ final class GuowuHealthKit: NSObject {
         }
 
         let todayKey = formatter.string(from: now)
+        var localSleepByDate: [String: Double] = [:]
         for (dayKey, secs) in secondsMap {
           let hrs = ((secs / 3600.0) * 10).rounded() / 10
-          sleepByDate[dayKey] = hrs
+          localSleepByDate[dayKey] = hrs
         }
-        if let todaySleep = sleepByDate[todayKey] {
-          lastNightSleepHours = todaySleep
-        } else if let latestDay = sleepByDate.keys.sorted().last {
-          lastNightSleepHours = sleepByDate[latestDay]
+        var localLastNight: Double?
+        if let todaySleep = localSleepByDate[todayKey] {
+          localLastNight = todaySleep
+        } else if let latestDay = localSleepByDate.keys.sorted().last {
+          localLastNight = localSleepByDate[latestDay]
         }
+        stateLock.lock()
+        sleepByDate = localSleepByDate
+        lastNightSleepHours = localLastNight
+        stateLock.unlock()
         group.leave()
       }
       store.execute(query)
@@ -299,11 +329,15 @@ final class GuowuHealthKit: NSObject {
       let predicate = HKQuery.predicateForSamples(withStart: start5d, end: now, options: .strictStartDate)
       let query = HKSampleQuery(sampleType: menstrualType, predicate: predicate, limit: 1, sortDescriptors: nil) { _, samples, _ in
         if let first = samples?.first as? HKCategorySample {
+          let detected: Bool
           if #available(iOS 18.0, *) {
-            recentMenstrualFlowDetected = (first.value != HKCategoryValueVaginalBleeding.none.rawValue)
+            detected = (first.value != HKCategoryValueVaginalBleeding.none.rawValue)
           } else {
-            recentMenstrualFlowDetected = (first.value != HKCategoryValueMenstrualFlow.none.rawValue)
+            detected = (first.value != HKCategoryValueMenstrualFlow.none.rawValue)
           }
+          stateLock.lock()
+          recentMenstrualFlowDetected = detected
+          stateLock.unlock()
         }
         group.leave()
       }
@@ -311,6 +345,7 @@ final class GuowuHealthKit: NSObject {
     }
 
     group.notify(queue: .main) {
+      stateLock.lock()
       var result: [String: Any] = [
         "sleepByDate": sleepByDate,
         "recentMenstrualFlowDetected": recentMenstrualFlowDetected,
@@ -323,6 +358,7 @@ final class GuowuHealthKit: NSObject {
       if let hrvMs { result["hrvMs"] = hrvMs }
       if let mindfulMinutes7d { result["mindfulMinutes7d"] = mindfulMinutes7d }
       if let lastNightSleepHours { result["lastNightSleepHours"] = lastNightSleepHours }
+      stateLock.unlock()
       resolve(result)
     }
   }
@@ -572,6 +608,7 @@ final class GuowuMealVision: NSObject {
 final class GuowuSoftSpeech: NSObject, AVSpeechSynthesizerDelegate {
   private let synthesizer = AVSpeechSynthesizer()
   private var pendingResolve: RCTPromiseResolveBlock?
+  private var activeUtterance: AVSpeechUtterance?
 
   override init() {
     super.init()
@@ -598,12 +635,18 @@ final class GuowuSoftSpeech: NSObject, AVSpeechSynthesizerDelegate {
         resolve(false)
         return
       }
+      self.activeUtterance = nil
       if let prev = self.pendingResolve {
         self.pendingResolve = nil
         prev(false)
       }
       if self.synthesizer.isSpeaking {
         self.synthesizer.stopSpeaking(at: .immediate)
+      }
+
+      if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        resolve(false)
+        return
       }
 
       let utterance = AVSpeechUtterance(string: text)
@@ -615,6 +658,7 @@ final class GuowuSoftSpeech: NSObject, AVSpeechSynthesizerDelegate {
       utterance.pitchMultiplier = Float(max(0.75, min(1.25, pitch)))
       utterance.preUtteranceDelay = 0.08
 
+      self.activeUtterance = utterance
       self.pendingResolve = resolve
       self.synthesizer.speak(utterance)
     }
@@ -630,6 +674,7 @@ final class GuowuSoftSpeech: NSObject, AVSpeechSynthesizerDelegate {
         resolve(true)
         return
       }
+      self.activeUtterance = nil
       if self.synthesizer.isSpeaking {
         self.synthesizer.stopSpeaking(at: .immediate)
       }
@@ -642,6 +687,8 @@ final class GuowuSoftSpeech: NSObject, AVSpeechSynthesizerDelegate {
   }
 
   func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+    guard utterance === activeUtterance else { return }
+    activeUtterance = nil
     if let resolve = pendingResolve {
       pendingResolve = nil
       resolve(true)
@@ -649,6 +696,8 @@ final class GuowuSoftSpeech: NSObject, AVSpeechSynthesizerDelegate {
   }
 
   func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+    guard utterance === activeUtterance else { return }
+    activeUtterance = nil
     if let resolve = pendingResolve {
       pendingResolve = nil
       resolve(false)

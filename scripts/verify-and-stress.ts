@@ -9261,6 +9261,32 @@ async function main() {
     assert.strictEqual(weekly.meditationMinutes, 15);
   });
 
+  await runSection('165. Sprint 73: Android HealthConnect Deadlock Fix + iOS HealthKit Lock/POSIX Date & SoftSpeech Utterance Identity Guard', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const hcSrc = fs.readFileSync(
+      path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuHealthConnectModule.kt'),
+      'utf8'
+    );
+    assert.ok(
+      hcSrc.includes('callbackExecutor = Executors.newFixedThreadPool(2)') &&
+      hcSrc.includes('Api34HealthConnectReader.readAll(reactContext, callbackExecutor)') &&
+      hcSrc.includes('override fun invalidate()') &&
+      hcSrc.includes('executor.isShutdown'),
+      'GuowuHealthConnectModule.kt missing callbackExecutor deadlock fix, shutdown guard, or invalidate()'
+    );
+
+    const hkSrc = fs.readFileSync(path.join(repoRoot, 'ios/app/GuowuHealthKit.swift'), 'utf8');
+    assert.ok(
+      hkSrc.includes('let stateLock = NSLock()') &&
+      hkSrc.includes('Locale(identifier: "en_US_POSIX")') &&
+      hkSrc.includes('Calendar(identifier: .gregorian)') &&
+      hkSrc.includes('private var activeUtterance: AVSpeechUtterance?') &&
+      hkSrc.includes('guard utterance === activeUtterance else { return }'),
+      'GuowuHealthKit.swift missing stateLock, POSIX/Gregorian sleep formatter, or SoftSpeech activeUtterance identity guard'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
