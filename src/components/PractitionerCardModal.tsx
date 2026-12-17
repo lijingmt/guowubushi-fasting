@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Modal,
   Platform,
   Pressable,
@@ -358,12 +359,27 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
 
   const handleCheer = async () => {
     if (isMe || isCheered || cheeringRef.current) return;
+    if (!social.isConnected) {
+      social.connect();
+      Alert.alert(
+        t.error,
+        isHant
+          ? '目前離線，正在重連共修雲端，請稍後再試。'
+          : isZh
+          ? '当前离线，正在重连共修云端，请稍后再试。'
+          : tx(language, 'Offline · Tap to reconnect')
+      );
+      return;
+    }
     const targetUserId = entry.userId;
     cheeringRef.current = true;
     try {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setCheered(true);
-      await social.sendFriendEncouragement(targetUserId, row.baseName, 'cheer');
+      const ok = await social.sendFriendEncouragement(targetUserId, row.baseName, 'cheer');
+      if (!ok && isMountedRef.current && activeUserIdRef.current === targetUserId) {
+        setCheered(false);
+      }
     } catch {
       if (isMountedRef.current && activeUserIdRef.current === targetUserId) {
         setCheered(false);
@@ -377,6 +393,18 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
 
   const handleAddFriend = () => {
     if (isMe || isFriend || friendRequested) return;
+    if (!social.isConnected) {
+      social.connect();
+      Alert.alert(
+        t.error,
+        isHant
+          ? '目前離線，正在重連共修雲端，請稍後再試。'
+          : isZh
+          ? '当前离线，正在重连共修云端，请稍后再试。'
+          : tx(language, 'Offline · Tap to reconnect')
+      );
+      return;
+    }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setFriendRequested(true);
     void Promise.resolve(social.sendFriendRequest(entry.userId)).catch(() => {});
@@ -744,7 +772,10 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                       onPress={() => {
                         Haptics.selectionAsync().catch(() => {});
                         onClose();
-                        onOpenFriendDetail(entry.userId, row.baseName);
+                        onOpenFriendDetail(
+                          entry.userId,
+                          row.disambiguator ? `${row.baseName} ${row.disambiguator}` : row.baseName
+                        );
                       }}
                     >
                       <Text style={styles.primaryActionText} numberOfLines={1}>

@@ -209,6 +209,18 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
       Alert.alert(t.error, isHant ? '已經是好友了' : isZh ? '已经是好友了' : tx(language, "Already friends"));
       return;
     }
+    if (!isConnected) {
+      connect();
+      Alert.alert(
+        t.error,
+        isHant
+          ? '目前離線，正在重連共修雲端，請稍後再試。'
+          : isZh
+          ? '当前离线，正在重连共修云端，请稍后再试。'
+          : tx(language, "Offline · Tap to reconnect")
+      );
+      return;
+    }
     void Promise.resolve(sendFriendRequest(code)).catch(() => {});
     setAddCode('');
     Alert.alert(t.success, t.requestSent);
@@ -246,11 +258,23 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     if (!friendUserId || encouragedToday.includes(friendUserId) || encouragingIdsRef.current.has(friendUserId)) {
       return;
     }
+    if (!isConnected) {
+      connect();
+      Alert.alert(
+        t.error,
+        isHant
+          ? '目前離線，正在重連共修雲端，請稍後再試。'
+          : isZh
+          ? '当前离线，正在重连共修云端，请稍后再试。'
+          : tx(language, "Offline · Tap to reconnect")
+      );
+      return;
+    }
     encouragingIdsRef.current.add(friendUserId);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     try {
-      await sendFriendEncouragement(friendUserId, friendNickname, 'cheer');
-      if (!isMountedRef.current) return;
+      const ok = await sendFriendEncouragement(friendUserId, friendNickname, 'cheer');
+      if (!isMountedRef.current || !ok) return;
       Alert.alert(
         t.success,
         isHant

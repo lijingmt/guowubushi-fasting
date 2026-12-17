@@ -88,6 +88,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
     onSelectPractitioner,
   }) => {
     const { entry, rank, baseName, disambiguator, avatarBg, avatarText, avatarInitial } = item;
+    const fullDisplayName = disambiguator ? `${baseName} ${disambiguator}` : baseName;
     const rankDisplay = rank <= 3 ? TROPHIES[rank - 1] : `#${rank}`;
     const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors?.primary || '') ? colors.primary : '#2D6A4F';
     const successHex = /^#[0-9A-Fa-f]{6}$/.test(colors?.success || '') ? colors.success : '#2E7D32';
@@ -96,7 +97,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
       <TouchableOpacity
         activeOpacity={0.78}
         accessibilityRole="button"
-        accessibilityLabel={`${rankDisplay} ${baseName}${disambiguator ? ` ${disambiguator}` : ''}, ${valueLabel}`}
+        accessibilityLabel={`${rankDisplay} ${fullDisplayName}, ${valueLabel}`}
         onPress={() => onSelectPractitioner(item)}
         style={[
           styles.row,
@@ -164,10 +165,10 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
             {isFriend ? (
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={`${friendStatsLabel} ${baseName}`}
+                accessibilityLabel={`${friendStatsLabel} ${fullDisplayName}`}
                 hitSlop={ACTION_HIT_SLOP}
                 style={[styles.actionButton, { backgroundColor: safeHexAlpha(primaryHex, '20') }]}
-                onPress={() => onViewFriend(entry, baseName)}
+                onPress={() => onViewFriend(entry, fullDisplayName)}
               >
                 <Text style={[styles.actionText, { color: colors.primary }]}>
                   {friendStatsLabel}
@@ -176,7 +177,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
             ) : (
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={isRequestSent ? `${requestSentLabel} ${baseName}` : `${addAsFriendLabel} ${baseName}`}
+                accessibilityLabel={isRequestSent ? `${requestSentLabel} ${fullDisplayName}` : `${addAsFriendLabel} ${fullDisplayName}`}
                 accessibilityState={{ disabled: isRequestSent }}
                 disabled={isRequestSent}
                 hitSlop={ACTION_HIT_SLOP}
@@ -472,12 +473,24 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
   const handleAddFriend = useCallback(
     (entry: LeaderboardEntry) => {
       if (Object.prototype.hasOwnProperty.call(sentRequestIds, entry.userId) && sentRequestIds[entry.userId]) return;
+      if (!social.isConnected) {
+        social.connect();
+        Alert.alert(
+          t.error,
+          isHant
+            ? '目前離線，正在重連共修雲端，請稍後再試。'
+            : isZh
+            ? '当前离线，正在重连共修云端，请稍后再试。'
+            : tx(language, 'Offline · Tap to reconnect')
+        );
+        return;
+      }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setSentRequestIds((prev) => Object.assign(Object.create(null), prev, { [entry.userId]: true }));
       void Promise.resolve(social.sendFriendRequest(entry.userId)).catch(() => {});
       Alert.alert(t.success, t.requestSent);
     },
-    [sentRequestIds, social, t.success, t.requestSent]
+    [sentRequestIds, social, t.error, t.success, t.requestSent, isHant, isZh, language]
   );
 
   const handleViewFriend = useCallback(
@@ -623,7 +636,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       entry: localEntry,
       rank: myDisplayRow?.rank || 0,
       baseName: myProfileDisplay.displayName,
-      disambiguator: null,
+      disambiguator: myDisplayRow?.disambiguator ?? null,
       isUnnamed: !myProfileDisplay.hasCustomNickname,
       avatarBg: myProfileDisplay.visual.bgColor,
       avatarText: myProfileDisplay.visual.textColor,
@@ -636,6 +649,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
     practiceRecords,
     stats?.currentStreak,
     myDisplayRow?.rank,
+    myDisplayRow?.disambiguator,
     myProfileDisplay,
   ]);
 

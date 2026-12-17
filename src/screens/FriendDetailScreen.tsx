@@ -290,11 +290,26 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const handleEncourage = async () => {
     const targetFriendId = friendId;
     if (!targetFriendId || alreadyEncouragedToday || cheeringRef.current) return;
+    if (!isConnected) {
+      connect();
+      Alert.alert(
+        t.error,
+        isHant
+          ? '目前離線，正在重連共修雲端，請稍後再試。'
+          : isZh
+          ? '当前离线，正在重连共修云端，请稍后再试。'
+          : tx(language, 'Offline · Tap to reconnect')
+      );
+      return;
+    }
     cheeringRef.current = true;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setCheered(true);
     try {
-      await sendFriendEncouragement(targetFriendId, displayName, 'cheer');
+      const ok = await sendFriendEncouragement(targetFriendId, displayName, 'cheer');
+      if (!ok && isMountedRef.current && activeFriendIdRef.current === targetFriendId) {
+        setCheered(false);
+      }
     } catch {
       if (isMountedRef.current && activeFriendIdRef.current === targetFriendId) {
         setCheered(false);

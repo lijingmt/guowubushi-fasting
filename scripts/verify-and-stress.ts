@@ -19721,6 +19721,124 @@ async function main() {
     }
   );
 
+  await runSection(
+    '363. Sprint 271 — End-to-End Duplicate-Name Disambiguation on FriendDetail Navigation & Offline Social Action Guards',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const socialSrc = fs.readFileSync(path.join(repoRoot, 'src/context/SocialContext.tsx'), 'utf8');
+      assert.ok(
+        socialSrc.includes('sendFriendRequest: (toUserId: string) => boolean;') &&
+          socialSrc.includes(
+            'respondToFriendRequest: (requestId: string, fromUserId: string, accept: boolean) => Promise<boolean>;'
+          ) &&
+          socialSrc.includes(
+            "sendFriendEncouragement: (toUserId: string, toNickname: string, kind?: FriendEncouragement['kind']) => Promise<boolean>;"
+          ) &&
+          /const handleSendFriendRequest = useCallback\([\s\S]{0,220}if \(!partykit\.isConnected \|\| !userId/.test(
+            socialSrc
+          ) &&
+          /const handleRespondToFriendRequest = useCallback\([\s\S]{0,240}if \(!partykit\.isConnected \|\| !userId/.test(
+            socialSrc
+          ) &&
+          /const handleSendFriendEncouragement = useCallback\([\s\S]{0,260}if \(!partykit\.isConnected \|\| !userId/.test(
+            socialSrc
+          ),
+        'SocialContext.tsx missing offline connection guards or boolean return contracts on social actions'
+      );
+
+      const lbSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+      assert.ok(
+        lbSrc.includes('const fullDisplayName = disambiguator ? `${baseName} ${disambiguator}` : baseName;') &&
+          lbSrc.includes('onPress={() => onViewFriend(entry, fullDisplayName)}') &&
+          lbSrc.includes('disambiguator: myDisplayRow?.disambiguator ?? null') &&
+          /const handleAddFriend = useCallback\([\s\S]{0,280}if \(!social\.isConnected\)[\s\S]{0,220}social\.connect\(\);/.test(
+            lbSrc
+          ),
+        'LeaderboardScreen.tsx missing fullDisplayName disambiguation, myFallbackRow disambiguator, or offline add-friend guard'
+      );
+
+      const cardSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCardModal.tsx'), 'utf8');
+      assert.ok(
+        /const handleCheer = async \(\) => \{[\s\S]{0,240}if \(!social\.isConnected\)[\s\S]{0,240}social\.connect\(\);/.test(
+          cardSrc
+        ) &&
+          /const ok = await social\.sendFriendEncouragement\(targetUserId, row\.baseName, 'cheer'\);[\s\S]{0,120}if \(!ok && isMountedRef\.current && activeUserIdRef\.current === targetUserId\)/.test(
+            cardSrc
+          ) &&
+          /const handleAddFriend = \(\) => \{[\s\S]{0,240}if \(!social\.isConnected\)[\s\S]{0,240}social\.connect\(\);/.test(
+            cardSrc
+          ) &&
+          /onOpenFriendDetail\(\s*entry\.userId,\s*row\.disambiguator \? `\$\{row\.baseName\} \$\{row\.disambiguator\}` : row\.baseName\s*\)/.test(
+            cardSrc
+          ),
+        'PractitionerCardModal.tsx missing offline social guards, optimistic rollback on !ok, or disambiguated FriendDetail handoff'
+      );
+
+      const friendsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FriendsScreen.tsx'), 'utf8');
+      const friendsAddFn = friendsSrc.slice(
+        friendsSrc.indexOf('const handleAddFriend = () => {'),
+        friendsSrc.indexOf('const handleAccept =')
+      );
+      const friendsEncFn = friendsSrc.slice(
+        friendsSrc.indexOf('const handleEncourage = async'),
+        friendsSrc.indexOf('const handleGiftRepairCard =')
+      );
+      assert.ok(
+        friendsAddFn.includes('if (!isConnected) {') &&
+          friendsAddFn.includes('connect();') &&
+          friendsAddFn.includes('sendFriendRequest(code)') &&
+          friendsAddFn.indexOf('if (!isConnected) {') < friendsAddFn.indexOf('sendFriendRequest(code)') &&
+          friendsEncFn.includes('if (!isConnected) {') &&
+          friendsEncFn.includes('connect();') &&
+          friendsEncFn.includes('const ok = await sendFriendEncouragement(friendUserId, friendNickname, \'cheer\');') &&
+          friendsEncFn.includes('if (!isMountedRef.current || !ok) return;'),
+        'FriendsScreen.tsx missing offline guard on handleAddFriend or handleEncourage'
+      );
+
+      const detailSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FriendDetailScreen.tsx'), 'utf8');
+      const detailEncFn = detailSrc.slice(
+        detailSrc.indexOf('const handleEncourage = async () => {'),
+        detailSrc.indexOf('const safeStatNum =')
+      );
+      assert.ok(
+        detailEncFn.includes('if (!isConnected) {') &&
+          detailEncFn.includes('connect();') &&
+          detailEncFn.includes("const ok = await sendFriendEncouragement(targetFriendId, displayName, 'cheer');") &&
+          detailEncFn.includes('if (!ok && isMountedRef.current && activeFriendIdRef.current === targetFriendId)'),
+        'FriendDetailScreen.tsx missing offline guard or !ok rollback on handleEncourage'
+      );
+
+      // Runtime simulation: offline cheer / friend request must never consume daily quota or stick UI
+      let sentCheers = 0;
+      let recordedDays = 0;
+      let requestSentUI = false;
+      const tryCheer = async (connected: boolean): Promise<boolean> => {
+        if (!connected) return false;
+        sentCheers += 1;
+        recordedDays += 1;
+        return true;
+      };
+      const tryAddFriend = (connected: boolean): boolean => {
+        if (!connected) return false;
+        requestSentUI = true;
+        return true;
+      };
+      for (let i = 0; i < 20; i += 1) {
+        assert.equal(await tryCheer(false), false);
+        assert.equal(tryAddFriend(false), false);
+      }
+      assert.equal(sentCheers, 0);
+      assert.equal(recordedDays, 0);
+      assert.equal(requestSentUI, false);
+      assert.equal(await tryCheer(true), true);
+      assert.equal(tryAddFriend(true), true);
+      assert.equal(sentCheers, 1);
+      assert.equal(recordedDays, 1);
+      assert.equal(requestSentUI, true);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

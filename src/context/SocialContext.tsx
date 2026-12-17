@@ -65,10 +65,10 @@ interface SocialContextType {
   friends: Friend[];
   friendRequests: FriendRequest[];
   friendEncouragements: FriendEncouragement[];
-  sendFriendRequest: (toUserId: string) => void;
-  respondToFriendRequest: (requestId: string, fromUserId: string, accept: boolean) => void;
+  sendFriendRequest: (toUserId: string) => boolean;
+  respondToFriendRequest: (requestId: string, fromUserId: string, accept: boolean) => Promise<boolean>;
   removeFriend: (userId: string) => void;
-  sendFriendEncouragement: (toUserId: string, toNickname: string, kind?: FriendEncouragement['kind']) => Promise<void>;
+  sendFriendEncouragement: (toUserId: string, toNickname: string, kind?: FriendEncouragement['kind']) => Promise<boolean>;
 
   shareMyStats: (stats: SharedStats) => void;
   getFriendStats: (userId: string) => void;
@@ -276,13 +276,14 @@ export function SocialProvider({ children }: { children: ReactNode }) {
     }
   }, [userId, partykitUpdateNickname]);
 
-  const handleSendFriendRequest = useCallback((toUserId: string) => {
-    if (!userId || !toUserId || toUserId === userId) return;
+  const handleSendFriendRequest = useCallback((toUserId: string): boolean => {
+    if (!partykit.isConnected || !userId || !toUserId || toUserId === userId) return false;
     partykitSendFriendRequest(userId, nickname, toUserId);
-  }, [userId, nickname, partykitSendFriendRequest]);
+    return true;
+  }, [partykit.isConnected, userId, nickname, partykitSendFriendRequest]);
 
-  const handleRespondToFriendRequest = useCallback(async (requestId: string, fromUserId: string, accept: boolean) => {
-    if (!userId || !fromUserId) return;
+  const handleRespondToFriendRequest = useCallback(async (requestId: string, fromUserId: string, accept: boolean): Promise<boolean> => {
+    if (!partykit.isConnected || !userId || !fromUserId) return false;
     partykitRespondToFriendRequest(requestId, fromUserId, userId, accept);
 
     if (accept) {
@@ -298,7 +299,8 @@ export function SocialProvider({ children }: { children: ReactNode }) {
         return [...prev, newFriend];
       });
     }
-  }, [userId, partykitRespondToFriendRequest]);
+    return true;
+  }, [partykit.isConnected, userId, partykitRespondToFriendRequest]);
 
   const handleRemoveFriend = useCallback(async (friendUserId: string) => {
     setFriends((prev) => prev.filter((f) => f.userId !== friendUserId));
@@ -313,8 +315,8 @@ export function SocialProvider({ children }: { children: ReactNode }) {
     toUserId: string,
     toNickname: string,
     kind: FriendEncouragement['kind'] = 'cheer',
-  ) => {
-    if (!userId || !toUserId || toUserId === userId) return;
+  ): Promise<boolean> => {
+    if (!partykit.isConnected || !userId || !toUserId || toUserId === userId) return false;
     partykitSendFriendEncouragement(
       userId,
       nickname,
@@ -324,7 +326,8 @@ export function SocialProvider({ children }: { children: ReactNode }) {
       kind === 'streak' ? 'Keep the streak going' : 'Practice together today'
     );
     await recordFriendEncouragement(toUserId);
-  }, [userId, nickname, partykitSendFriendEncouragement, recordFriendEncouragement]);
+    return true;
+  }, [partykit.isConnected, userId, nickname, partykitSendFriendEncouragement, recordFriendEncouragement]);
 
   const shareMyStats = useCallback((stats: SharedStats) => {
     shareStatsToServer(stats);
