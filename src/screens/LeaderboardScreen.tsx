@@ -1386,7 +1386,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalBackdrop}
+          style={[styles.modalBackdrop, { paddingLeft: Math.max(rs(24), insets.left), paddingRight: Math.max(rs(24), insets.right) }]}
         >
           <Pressable
             accessible={false}

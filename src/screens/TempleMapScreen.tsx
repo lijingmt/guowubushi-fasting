@@ -1807,7 +1807,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
 
       {detailOpen && (
       <Modal visible={detailOpen} transparent statusBarTranslucent animationType="fade" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={() => setDetailOpen(false)}>
-        <View style={styles.detailOverlay}>
+        <View style={[styles.detailOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}

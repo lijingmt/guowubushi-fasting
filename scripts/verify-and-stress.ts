@@ -25567,6 +25567,39 @@ async function main() {
     }
   );
 
+  // 520. Inline Screen Modal Overlays Landscape Safe-Area Clearance
+  await runSection(
+    '520. Inline Screen Modal Overlays Landscape Safe-Area Clearance',
+    async () => {
+      const homeSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/HomeScreen.tsx'),
+        'utf8'
+      );
+      const mealsSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/MealsScreen.tsx'),
+        'utf8'
+      );
+      const lbSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/LeaderboardScreen.tsx'),
+        'utf8'
+      );
+      const mapSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/TempleMapScreen.tsx'),
+        'utf8'
+      );
+      const homeModalMatches =
+        homeSrc.match(/\[styles\.modalOverlay, \{ paddingLeft: insets\.left, paddingRight: insets\.right \}\]/g) || [];
+      assert.strictEqual(homeModalMatches.length, 2, 'HomeScreen should harden both modalOverlay overlays');
+      assert.ok(homeSrc.includes('[styles.sharePreviewOverlay, { paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right) }]'));
+      assert.ok(homeSrc.includes('[styles.shareCardModalOverlay, { paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right) }]'));
+      const mealsModalMatches =
+        mealsSrc.match(/\[styles\.modalOverlay, \{ paddingLeft: insets\.left, paddingRight: insets\.right \}\]/g) || [];
+      assert.strictEqual(mealsModalMatches.length, 2, 'MealsScreen should harden both modalOverlay overlays');
+      assert.ok(lbSrc.includes('[styles.modalBackdrop, { paddingLeft: Math.max(rs(24), insets.left), paddingRight: Math.max(rs(24), insets.right) }]'));
+      assert.ok(mapSrc.includes('[styles.detailOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

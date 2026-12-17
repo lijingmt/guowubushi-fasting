@@ -1333,7 +1333,7 @@ export const MealsScreen: React.FC = () => {
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalOverlay}
+          style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
           <Pressable
             accessible={false}
@@ -1695,7 +1695,7 @@ export const MealsScreen: React.FC = () => {
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={[styles.modalOverlay]}
+          style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
           <Pressable
             accessible={false}
