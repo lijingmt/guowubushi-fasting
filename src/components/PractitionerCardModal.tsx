@@ -120,7 +120,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
 
   // Self: always build live local SharedStats + 30d/24m curve instantly
   const resolvedStats: SharedStats | null = useMemo(() => {
-    if (!entry) return null;
+    if (!visible || !entry) return null;
     if (isMe) {
       const localCurve = buildPractitionerCurvePayload(checkInRecords, practiceRecords);
       let practitionerTag: string | undefined;
@@ -163,6 +163,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     }
     return social.friendStatsMap[entry.userId] || null;
   }, [
+    visible,
     entry,
     isMe,
     social.friendStatsMap,
@@ -279,6 +280,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     [isZh, isHant, language]
   );
 
+  if (!visible) return null;
   if (!row || !entry) return null;
 
   const rankBadge =
@@ -344,6 +346,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
           result: 'tmpfile',
         });
         if (uri && (await isAvailableAsync())) {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
           await shareAsync(uri, {
             mimeType: 'image/png',
             dialogTitle: labels.cardHeader,
@@ -474,7 +477,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                 onPress={() => {
                   void handleShareCard();
                 }}
-                style={[styles.topIconBtn, { backgroundColor: primaryHex + '16' }]}
+                style={[styles.topIconBtn, { backgroundColor: safeHexAlpha(primaryHex, '16') }]}
               >
                 {sharing ? (
                   <ActivityIndicator size="small" color={colors.primary} />
@@ -538,14 +541,14 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                     </View>
                   )}
                   {isMe && (
-                    <View style={[styles.mePill, { backgroundColor: primaryHex + '1F' }]}>
+                    <View style={[styles.mePill, { backgroundColor: safeHexAlpha(primaryHex, '1F') }]}>
                       <Text style={[styles.mePillText, { color: colors.primary }]}>{t.you}</Text>
                     </View>
                   )}
                 </View>
 
                 <View style={styles.badgesRow}>
-                  <View style={[styles.stagePill, { backgroundColor: primaryHex + '16', borderColor: primaryHex + '44' }]}>
+                  <View style={[styles.stagePill, { backgroundColor: safeHexAlpha(primaryHex, '16'), borderColor: safeHexAlpha(primaryHex, '44') }]}>
                     <Text style={[styles.stagePillText, { color: colors.primary }]}>
                       {rankBadge ? `${rankBadge} · ${medStageBadge}` : `🪷 ${medStageBadge}`}
                     </Text>
@@ -646,7 +649,10 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                   accessibilityRole="button"
                   accessibilityLabel={labels.close}
                   style={[styles.primaryActionBtn, { backgroundColor: colors.primary }]}
-                  onPress={onClose}
+                  onPress={() => {
+                    Haptics.selectionAsync().catch(() => {});
+                    onClose();
+                  }}
                 >
                   <Text style={styles.primaryActionText}>{labels.close}</Text>
                 </TouchableOpacity>
@@ -661,7 +667,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                   style={[
                     styles.secondaryActionBtn,
                     {
-                      backgroundColor: isCheered ? primaryHex + '16' : colors.backgroundSecondary,
+                      backgroundColor: isCheered ? safeHexAlpha(primaryHex, '16') : colors.backgroundSecondary,
                       borderColor: isCheered ? colors.primary : colors.border,
                     },
                   ]}
@@ -685,6 +691,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
                       accessibilityLabel={labels.viewProfile}
                       style={[styles.primaryActionBtn, { backgroundColor: colors.primary }]}
                       onPress={() => {
+                        Haptics.selectionAsync().catch(() => {});
                         onClose();
                         onOpenFriendDetail(entry.userId, row.baseName);
                       }}
@@ -793,6 +800,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.3,
     flexShrink: 1,
+    minWidth: 0,
   },
   closeBtn: {
     width: rs(28),
@@ -851,20 +859,24 @@ const styles = StyleSheet.create({
     fontSize: fs(17),
     fontWeight: '800',
     flexShrink: 1,
+    minWidth: 0,
   },
   tagPill: {
     paddingHorizontal: rs(6),
     paddingVertical: vs(2),
     borderRadius: rs(6),
+    flexShrink: 0,
   },
   tagPillText: {
     fontSize: fs(10.5),
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   mePill: {
     paddingHorizontal: rs(6),
     paddingVertical: vs(2),
     borderRadius: rs(6),
+    flexShrink: 0,
   },
   mePillText: {
     fontSize: fs(10.5),
@@ -886,6 +898,7 @@ const styles = StyleSheet.create({
   stagePillText: {
     fontSize: fs(11),
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   onlinePill: {
     paddingHorizontal: rs(7),

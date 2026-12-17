@@ -121,7 +121,14 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
   useEffect(() => {
     lastScrubIdxRef.current = -1;
     setSelectedIndex(null);
+    onScrubChangeRef.current?.(false);
   }, [timeframe, metric, entry?.userId, sharedStats?.userId]);
+
+  useEffect(() => {
+    if (!compareStats) {
+      setShowCompare(false);
+    }
+  }, [compareStats]);
 
   useEffect(() => {
     if (series.hasRealCurve) {
@@ -281,7 +288,10 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
   const consistencySummary = useMemo(() => {
     if (!series.hasRealCurve || series.totalCount <= 0) return null;
     if (metric === 'meditation') {
-      const sumMed = series.points.reduce((acc, p) => acc + p.meditationMinutes, 0);
+      const sumMed = series.points.reduce(
+        (acc, p) => acc + (Number.isFinite(p.meditationMinutes) && p.meditationMinutes > 0 ? p.meditationMinutes : 0),
+        0
+      );
       const avgActive = series.activeCount > 0 ? Math.round(sumMed / series.activeCount) : 0;
       const avgCompact = formatMeditationDurationParts(avgActive, language).compact;
       return `${labels.avgLabel}: ${avgCompact}`;
@@ -331,9 +341,13 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                 {
                   backgroundColor:
                     momentum.trend === 'up' || momentum.trend === 'new'
-                      ? '#2E7D321C'
+                      ? isDark
+                        ? 'rgba(74, 222, 128, 0.16)'
+                        : '#2E7D321C'
                       : momentum.trend === 'down'
-                      ? '#C68B331C'
+                      ? isDark
+                        ? 'rgba(234, 184, 94, 0.16)'
+                        : '#C68B331C'
                       : colors.card,
                   borderColor:
                     momentum.trend === 'steady' ? colors.border : 'transparent',

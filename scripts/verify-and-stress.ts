@@ -15258,6 +15258,34 @@ async function main() {
     );
   });
 
+  await runSection('284. Sprint 192 — PractitionerCardModal Hidden-Skip/Haptics/safeHexAlpha/Tag-Overflow & PractitionerCurveChart Compare/Scrub Reset + Dark Momentum Pill', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const cardSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCardModal.tsx'), 'utf8');
+    assert.ok(
+      cardSrc.includes('if (!visible) return null;') &&
+        cardSrc.includes('if (!visible || !entry) return null;') &&
+        cardSrc.includes("safeHexAlpha(primaryHex, '16')") &&
+        !cardSrc.includes("primaryHex + '") &&
+        /captureRef\([\s\S]*NotificationFeedbackType\.Success/.test(cardSrc) &&
+        /Haptics\.selectionAsync\(\)\.catch\(\(\) => \{\}\);\s*onClose\(\);\s*onOpenFriendDetail/.test(cardSrc) &&
+        /nameText:[\s\S]*minWidth:\s*0[\s\S]*tagPill:[\s\S]*flexShrink:\s*0[\s\S]*tagPillText:[\s\S]*fontVariant:\s*\['tabular-nums'\]/.test(
+          cardSrc
+        ),
+      'PractitionerCardModal.tsx missing hidden skip, safeHexAlpha, haptics, or duplicate-tag layout/typography guards'
+    );
+
+    const chartSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCurveChart.tsx'), 'utf8');
+    assert.ok(
+      chartSrc.includes('if (!compareStats) {\n      setShowCompare(false);\n    }') &&
+        /setSelectedIndex\(null\);\s*onScrubChangeRef\.current\?\.\(false\);/.test(chartSrc) &&
+        chartSrc.includes('Number.isFinite(p.meditationMinutes)') &&
+        chartSrc.includes("'rgba(74, 222, 128, 0.16)'") &&
+        chartSrc.includes("'rgba(234, 184, 94, 0.16)'"),
+      'PractitionerCurveChart.tsx missing compare reset, scrub-lock release, finite avg guard, or dark-mode momentum pill colors'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
