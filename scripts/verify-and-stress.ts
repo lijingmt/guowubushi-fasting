@@ -32706,6 +32706,40 @@ async function main() {
     }
   );
 
+  // ── 674. Multilingual Meditation Duration Units & Localized Meditation Live Activity / NowPlaying Titles ──
+  await runSection(
+    '674. Multilingual Meditation Duration Units & Localized Meditation Live Activity / NowPlaying Titles',
+    async () => {
+      assert.strictEqual(formatMeditationDurationLabel(90, 'ja'), '1.5時間');
+      assert.strictEqual(formatMeditationDurationLabel(30, 'ja'), '30分');
+      assert.strictEqual(formatMeditationDurationLabel(90, 'ko'), '1.5시간');
+      assert.strictEqual(formatMeditationDurationLabel(30, 'ko'), '30분');
+      assert.strictEqual(
+        formatMeditationDurationLabel(90, 'in-ID'),
+        formatMeditationDurationLabel(90, 'id')
+      );
+      assert.strictEqual(formatMeditationDurationLabel(90, 'id'), '1.5 jam');
+
+      for (const loc of ['ja', 'ko', 'de', 'ru', 'ar', 'hi', 'th', 'vi', 'id']) {
+        assert.notEqual(formatMeditationDurationLabel(90, loc), '1.5h', `${loc} 90m matched EN`);
+        assert.notEqual(formatMeditationDurationLabel(30, loc), '30m', `${loc} 30m matched EN`);
+      }
+
+      assert.strictEqual(formatMeditationDurationLabel(Number.NaN, 'ja'), '0分');
+      assert.strictEqual(formatMeditationDurationLabel(-5, 'ko'), '0분');
+
+      const medSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/MeditationScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        medSrc.includes('const localizedModeTitle = tx(languageRef.current, modeMeta.titleEn);') &&
+          medSrc.includes('stageTitleEn: localizedModeTitle,'),
+        'MeditationScreen must pass localizedModeTitle into syncMeditationLiveActivity'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

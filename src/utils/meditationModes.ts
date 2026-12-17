@@ -327,6 +327,18 @@ export function getMeditationModeStageAt(
 export const VITALITY_SEATED_DURATIONS_MIN = [5, 15, 30, 60, 90, 120, 180] as const;
 export const EAR_ORGAN_DURATIONS_MIN = [15, 30, 60, 90, 120, 180] as const;
 
+const MEDITATION_DURATION_UNITS: Record<string, { h: string; m: string }> = {
+  ja: { h: '時間', m: '分' },
+  ko: { h: '시간', m: '분' },
+  de: { h: ' Std', m: ' Min' },
+  ru: { h: ' ч', m: ' мин' },
+  ar: { h: ' س', m: ' د' },
+  hi: { h: ' घं', m: ' मि' },
+  th: { h: ' ชม.', m: ' น.' },
+  vi: { h: ' giờ', m: ' phút' },
+  id: { h: ' jam', m: ' mnt' },
+};
+
 export function formatMeditationDurationLabel(
   mins: number,
   lang: string = 'zh'
@@ -337,13 +349,18 @@ export function formatMeditationDurationLabel(
     !/^zh[-_]hans\b/i.test(rawLang) &&
     (rawLang === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(rawLang));
   const isZh = rawLang === 'zh' || isHant || /^zh(?:[-_]|$)/i.test(rawLang);
+  const base = rawLang.toLowerCase().replace(/_/g, '-').split('-')[0];
+  const langKey = base === 'in' ? 'id' : base;
+  const customUnits = MEDITATION_DURATION_UNITS[langKey];
   if (safeMins >= 60) {
     const hours = Number((safeMins / 60).toFixed(1));
     if (isHant) return `${hours} 小時`;
-    return isZh ? `${hours} 小时` : `${hours}h`;
+    if (isZh) return `${hours} 小时`;
+    return customUnits ? `${hours}${customUnits.h}` : `${hours}h`;
   }
   if (isHant) return `${safeMins} 分鐘`;
-  return isZh ? `${safeMins} 分钟` : `${safeMins}m`;
+  if (isZh) return `${safeMins} 分钟`;
+  return customUnits ? `${safeMins}${customUnits.m}` : `${safeMins}m`;
 }
 
 /**

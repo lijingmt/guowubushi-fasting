@@ -1571,17 +1571,21 @@ export const MeditationScreen: React.FC = React.memo(() => {
         scriptureIdRef.current !== 'none'
           ? getScriptureShortLabel(getScriptureMeta(scriptureIdRef.current), isHant ? 'zh-Hant' : 'zh')
           : zhMode(modeMeta.titleZh);
+      const localizedModeTitle = tx(languageRef.current, modeMeta.titleEn);
       const activeScriptureTitleEn =
         scriptureIdRef.current !== 'none'
-          ? getScriptureShortLabel(getScriptureMeta(scriptureIdRef.current), 'en')
-          : modeMeta.titleEn;
+          ? tx(
+              languageRef.current,
+              getScriptureShortLabel(getScriptureMeta(scriptureIdRef.current), languageRef.current)
+            )
+          : localizedModeTitle;
       void syncMeditationLiveActivity({
         active: true,
         startTimeMs: sessionStartMsRef.current,
         endTimeMs: endTimeRef.current,
         durationMinutes: durationMin,
         stageTitleZh: zhMode(modeMeta.titleZh),
-        stageTitleEn: modeMeta.titleEn,
+        stageTitleEn: localizedModeTitle,
         subtitleZh: activeScriptureTitleZh,
         subtitleEn: activeScriptureTitleEn,
         language: languageRef.current,
