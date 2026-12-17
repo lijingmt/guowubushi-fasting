@@ -171,6 +171,7 @@ import {
   DISTRACTION_TAGS,
   SEVEN_DAY_STILL_MIND_CURRICULUM,
   computeStillMindProgress,
+  type StillMindState,
 } from '../src/utils/stillMindChallenge';
 import { buildDailyCoachInsight } from '../src/utils/rhythmCoach';
 import {
@@ -21665,6 +21666,82 @@ async function main() {
         language: 'en',
       });
       assert.notStrictEqual(staleCoach.id, 'fatigue_flex');
+    }
+  );
+
+  await runSection(
+    '407. Sprint 315 — Still-Mind Cycle-2 Wrapping, Weekly Insight Non-Zero Comparison Guard & Duplicate-Safe Check-In Task',
+    () => {
+      const sevenDayLogs: StillMindState['logs'] = {};
+      for (let d = 10; d <= 16; d++) {
+        const ds = `2026-12-${d}`;
+        sevenDayLogs[ds] = {
+          date: ds,
+          dayNumber: d - 9,
+          caughtCount: 3,
+          minutesPracticed: 10,
+          tags: {},
+          completed: true,
+        };
+      }
+      const sm7: StillMindState = {
+        active: true,
+        startDate: '2026-12-10',
+        anchor: 'pure_anchor',
+        completedCycles: 1,
+        logs: sevenDayLogs,
+      };
+      const onDay7 = computeStillMindProgress(sm7, '2026-12-16');
+      assert.strictEqual(onDay7.currentDay, 7);
+      assert.strictEqual(onDay7.consecutiveDays, 7);
+
+      const onDay8BeforeDone = computeStillMindProgress(sm7, '2026-12-17');
+      assert.strictEqual(onDay8BeforeDone.currentDay, 1);
+      assert.strictEqual(onDay8BeforeDone.consecutiveDays, 7);
+
+      const allMedReport = buildWeeklyInsightReport({
+        today: '2026-12-17',
+        checkInRecords: [
+          { id: 'c1', date: '2026-12-16', completed: true, brokeAfterNoon: false, checkInTime: 1 },
+          { id: 'c2', date: '2026-12-17', completed: true, brokeAfterNoon: false, checkInTime: 2 },
+        ],
+        practiceRecords: [
+          { id: 'm1', date: '2026-12-16', type: 'meditation', duration: 15, timestamp: 1 },
+          { id: 'm2', date: '2026-12-17', type: 'meditation', duration: 15, timestamp: 2 },
+        ],
+        fastingSessions: [],
+        cravingEvents: [],
+        language: 'zh',
+      });
+      assert.strictEqual(allMedReport.nonMeditationDaysCount, 0);
+      assert.ok(!allMedReport.headline.includes('非打坐日'));
+
+      const dupTasks = buildDailyTasks({
+        date: '2026-12-17',
+        language: 'zh',
+        settings: {
+          reminderTime: '21:00',
+          dailyCalorieGoal: 2000,
+          dailyWaterGoal: 2000,
+          enableNotifications: true,
+          weightUnit: 'kg',
+          theme: 'auto',
+          language: 'zh',
+        },
+        checkInRecords: [
+          { id: 'd1', date: '2026-12-17', completed: false, brokeAfterNoon: false, checkInTime: 1 },
+          { id: 'd2', date: '2026-12-17', completed: true, brokeAfterNoon: false, checkInTime: 2 },
+        ],
+        mealRecords: [],
+        waterRecords: [],
+        practiceRecords: [],
+        fastingSessions: [],
+        activeFasting: null,
+        retentionState: DEFAULT_RETENTION_STATE,
+      });
+      const checkInTask = dupTasks.find((t) => t.id === 'checkin');
+      assert.strictEqual(checkInTask?.completed, true);
+      assert.strictEqual(checkInTask?.progress, 1);
     }
   );
 

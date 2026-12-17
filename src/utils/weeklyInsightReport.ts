@@ -211,9 +211,10 @@ export function buildWeeklyInsightReport(params: {
 
   let headline = '';
   let insightBody = '';
+  const hasValidComparison = medDaysTotal > 0 && nonMedDaysTotal > 0 && correlationDeltaPct > 0;
   if (isHant) {
     headline =
-      medDaysTotal > 0 && correlationDeltaPct > 0
+      hasValidComparison
         ? `打坐日的過午不食完成率高達 ${meditationDayFastRatePct}%（比非打坐日高 +${correlationDeltaPct}%）`
         : `本週完成過午不食 ${fastingDaysCompleted} 天 · 禪修 ${totalMeditationMinutes} 分鐘`;
     insightBody =
@@ -222,7 +223,7 @@ export function buildWeeklyInsightReport(params: {
         : `本週已完成 ${fastingDaysCompleted} 天過午不食，成功化解嘴饞衝動 ${windowCravings.length} 次。下週建議每日午後搭配 10–15 分鐘雙盤打坐或《南無阿彌陀佛》靜聽，可穩固自律心流。`;
   } else if (isZh) {
     headline =
-      medDaysTotal > 0 && correlationDeltaPct > 0
+      hasValidComparison
         ? `打坐日的过午不食完成率高达 ${meditationDayFastRatePct}%（比非打坐日高 +${correlationDeltaPct}%）`
         : `本周完成过午不食 ${fastingDaysCompleted} 天 · 禅修 ${totalMeditationMinutes} 分钟`;
     insightBody =
@@ -231,7 +232,7 @@ export function buildWeeklyInsightReport(params: {
         : `本周已完成 ${fastingDaysCompleted} 天过午不食，成功化解嘴馋冲动 ${windowCravings.length} 次。下周建议每日午后搭配 10–15 分钟双盘打坐或《南无阿弥陀佛》静听，可稳固自律心流。`;
   } else if (isEs) {
     headline =
-      medDaysTotal > 0 && correlationDeltaPct > 0
+      hasValidComparison
         ? `${meditationDayFastRatePct}% éxito de ayuno en días de meditación (+${correlationDeltaPct}%)`
         : `${fastingDaysCompleted} días de ayuno · ${totalMeditationMinutes} min de calma esta semana`;
     insightBody =
@@ -240,7 +241,7 @@ export function buildWeeklyInsightReport(params: {
         : `Completaste ${fastingDaysCompleted} días de ayuno y superaste ${windowCravings.length} antojos. Añade 10 min de respiración tranquila para potenciar tu constancia.`;
   } else {
     headline =
-      medDaysTotal > 0 && correlationDeltaPct > 0
+      hasValidComparison
         ? `${meditationDayFastRatePct}% fasting completion on meditation days (+${correlationDeltaPct}%)`
         : `${fastingDaysCompleted} fasting days · ${totalMeditationMinutes}m meditation this week`;
     insightBody =

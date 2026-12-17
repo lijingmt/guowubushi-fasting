@@ -136,7 +136,7 @@ export const buildDailyTasks = ({
   const safeMeals = Array.isArray(mealRecords) ? mealRecords : [];
   const safePractices = Array.isArray(practiceRecords) ? practiceRecords : [];
   const safeSessions = Array.isArray(fastingSessions) ? fastingSessions : [];
-  const checkIn = safeCheckIns.find((r) => r && r.date === date);
+  const hasCompletedCheckIn = safeCheckIns.some((r) => Boolean(r && r.date === date && r.completed));
   const waterMl = safeWater
     .filter((r) => r && r.date === date)
     .reduce((sum, item) => sum + safePos(item.amount), 0);
@@ -172,8 +172,8 @@ export const buildDailyTasks = ({
       description: c.checkinDesc,
       icon: '🔥',
       weight: 35,
-      completed: Boolean(checkIn?.completed),
-      progress: checkIn?.completed ? 1 : 0,
+      completed: hasCompletedCheckIn,
+      progress: hasCompletedCheckIn ? 1 : 0,
       goal: 1,
       actionLabel: c.checkinAction,
       target: 'Home',

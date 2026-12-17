@@ -1,4 +1,4 @@
-import { addLocalDays, diffLocalDays, getLocalDateString } from './date';
+import { addLocalDays, getLocalDateString } from './date';
 
 export type DistractionTag = 'greed' | 'anger' | 'delusion' | 'pride' | 'doubt' | 'anxiety';
 export type StillMindAnchor = 'pure_anchor' | 'breath_count' | 'mental_noting';
@@ -309,10 +309,14 @@ export function computeStillMindProgress(
   }
 
   // Current challenge day advances based on completed consecutive streak (wraps cleanly into next cycle after 7)
-  const elapsedOffset = safeState.startDate ? Math.max(0, diffLocalDays(safeToday, safeState.startDate)) : 0;
   const completedCount = Object.values(logs).filter((l) => Boolean(l?.completed)).length;
-  const rawDay = Math.max(consecutiveDays + (todayDone ? 0 : 1), Math.min(7, (completedCount % 7) + (todayDone ? 0 : 1)), 1);
-  const currentDay = Math.min(7, Math.max(1, rawDay || elapsedOffset % 7 + 1));
+  const cycleDay =
+    consecutiveDays > 0
+      ? todayDone
+        ? ((consecutiveDays - 1) % 7) + 1
+        : (consecutiveDays % 7) + 1
+      : (completedCount % 7) + (todayDone ? 0 : 1);
+  const currentDay = Math.min(7, Math.max(1, cycleDay || 1));
 
   return {
     active: Boolean(safeState.active),
