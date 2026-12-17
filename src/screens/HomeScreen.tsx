@@ -377,7 +377,11 @@ export const HomeScreen: React.FC = React.memo(() => {
             link.download = isHant ? '過午不食-成就.png' : isZh ? '过午不食-成就.png' : tx(language, "guowu-fasting-card.png");
             link.href = url;
             link.click();
-            URL.revokeObjectURL(url);
+            setTimeout(() => {
+              try {
+                URL.revokeObjectURL(url);
+              } catch {}
+            }, 1000);
             await recordShareAction('daily').catch(() => {});
             if (isMountedRef.current) setShowSharePreview(false);
           }

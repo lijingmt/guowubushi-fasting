@@ -32222,6 +32222,59 @@ async function main() {
     }
   );
 
+  // ── 666. WebKit Safe Blob URL Revocation + Global Zero UTC toISOString().slice/split & Zero Ungated Production console.* Invariant ──
+  await runSection(
+    '666. WebKit Safe Blob URL Revocation + Global Zero UTC toISOString().slice/split & Zero Ungated Production console.* Invariant',
+    async () => {
+      const root = process.cwd();
+      const walkTs = (dir: string, acc: string[] = []): string[] => {
+        if (!fs.existsSync(dir)) return acc;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walkTs(full, acc);
+          else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) acc.push(full);
+        }
+        return acc;
+      };
+      const allFiles = [path.join(root, 'App.tsx'), ...walkTs(path.join(root, 'src'))];
+      assert.ok(allFiles.length >= 150, `Expected >= 150 TypeScript files audited, got ${allFiles.length}`);
+
+      for (const filePath of allFiles) {
+        const rel = path.relative(root, filePath);
+        const raw = fs.readFileSync(filePath, 'utf8');
+        const stripped = raw
+          .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ''))
+          .replace(/\/\/.*$/gm, '')
+          .replace(/(['"`])(?:\\.|(?!\1)[^\\\n])*\1/g, '""');
+        assert.ok(
+          !/toISOString\(\)\.(slice|split)/.test(stripped),
+          `${rel} contains forbidden UTC-drift toISOString().slice/split call`
+        );
+
+        const lines = raw.split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          if (/^\s*(\/\/|\*)/.test(line)) continue;
+          if (/\bconsole\.(log|warn|error)\(/.test(line)) {
+            const ctx = lines.slice(Math.max(0, i - 4), i + 1).join('\n');
+            assert.ok(
+              ctx.includes('__DEV__'),
+              `${rel}:${i + 1} contains ungated production console call: ${line.trim()}`
+            );
+          }
+        }
+      }
+
+      for (const rel of ['src/screens/FastingScreen.tsx', 'src/screens/HomeScreen.tsx']) {
+        const src = fs.readFileSync(path.join(root, rel), 'utf8');
+        assert.ok(
+          /link\.click\(\);\s*setTimeout\(\(\) => \{\s*try \{\s*URL\.revokeObjectURL\(url\);/.test(src),
+          `${rel} must defer URL.revokeObjectURL(url) via setTimeout after link.click()`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
