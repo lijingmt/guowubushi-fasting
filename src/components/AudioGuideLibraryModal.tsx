@@ -23,6 +23,7 @@ import {
   type AudioGuideCategory,
   type ScriptureAudioGuide,
 } from '../data/scriptureAudioGuides';
+import { localizeScriptureAudioGuide } from '../utils/audioGuideLocale';
 import {
   evictCachedGuide,
   getCachedOrDownloadGuideUri,
@@ -536,10 +537,10 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = Rea
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: rs(8) }}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text accessibilityRole="header" numberOfLines={1} style={{ fontSize: fs(14), fontWeight: '800', color: colors.text }}>
-                  {isZh ? zhGuide(selectedGuide.titleZh) : tx(language, selectedGuide.titleEn)}
+                  {isZh ? zhGuide(selectedGuide.titleZh) : localizeScriptureAudioGuide(selectedGuide, language).title}
                 </Text>
                 <Text numberOfLines={2} style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: 2 }}>
-                  {isZh ? zhGuide(selectedGuide.subtitleZh) : tx(language, selectedGuide.subtitleEn)}
+                  {isZh ? zhGuide(selectedGuide.subtitleZh) : localizeScriptureAudioGuide(selectedGuide, language).subtitle}
                 </Text>
               </View>
               <View style={{ flexDirection: 'row', gap: rs(6), alignItems: 'center' }}>
@@ -552,7 +553,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = Rea
                     void Haptics.selectionAsync().catch(() => {});
                     try {
                       const bundled = getBundledGuideAsset(selectedGuide.cdnFile) ?? undefined;
-                      const localizedTitle = isZh ? zhGuide(selectedGuide.titleZh) : tx(language, selectedGuide.titleEn);
+                      const localizedTitle = localizeScriptureAudioGuide(selectedGuide, language).title;
                       const ext = bundled !== undefined ? '.m4a' : '.mp3';
                       await shareOfflineClassicAudio(
                         'guide',
@@ -828,7 +829,8 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = Rea
 
             {items.map((g, idx) => {
               const active = g.id === selectedGuide.id;
-              const rowTitle = `${idx + 1}. ${isZh ? zhGuide(g.titleZh) : tx(language, g.titleEn)}`;
+              const gCopy = localizeScriptureAudioGuide(g, language);
+              const rowTitle = `${idx + 1}. ${isZh ? zhGuide(g.titleZh) : gCopy.title}`;
               return (
                 <TouchableOpacity
                   key={g.id}
@@ -856,7 +858,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = Rea
                       {rowTitle}
                     </Text>
                     <Text numberOfLines={1} style={{ fontSize: fs(11), color: colors.textSecondary, marginTop: 2 }}>
-                      {isZh ? zhGuide(g.subtitleZh) : tx(language, g.subtitleEn)}
+                      {isZh ? zhGuide(g.subtitleZh) : gCopy.subtitle}
                     </Text>
                   </View>
                   <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>

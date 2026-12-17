@@ -338,6 +338,7 @@ import {
   localizeAudioGuideCategoryTab,
   type AudioGuideCategory,
 } from '../src/data/scriptureAudioGuides';
+import { localizeScriptureAudioGuide } from '../src/utils/audioGuideLocale';
 import {
   CLASSIC_AUDIO_MIRROR_MANIFEST,
   GITHUB_RELEASE_BASE,
@@ -19193,9 +19194,12 @@ async function main() {
           /await\s+currentSound\.playAsync\(\);\s*if\s*\(!isMountedRef\.current\)\s*\{\s*await\s+currentSound\.pauseAsync\(\)\.catch\(\(\)\s*=>\s*\{\}\);\s*releaseAudioChannel\('audio_guide',\s*claimGen\);/.test(
             guideSrc
           ) &&
-          guideSrc.includes(
-            'const localizedTitle = isZh ? zhGuide(selectedGuide.titleZh) : tx(language, selectedGuide.titleEn);'
-          ) &&
+          (guideSrc.includes(
+            'const localizedTitle = localizeScriptureAudioGuide(selectedGuide, language).title;'
+          ) ||
+            guideSrc.includes(
+              'const localizedTitle = isZh ? zhGuide(selectedGuide.titleZh) : tx(language, selectedGuide.titleEn);'
+            )) &&
           guideSrc.includes("const ext = bundled !== undefined ? '.m4a' : '.mp3';"),
         'AudioGuideLibraryModal.tsx missing localized transcript default, category switch unload, resume unmount guard, or localized share filename'
       );
@@ -36778,6 +36782,133 @@ async function main() {
       assert.strictEqual(guideSrc.includes("en: '📖 18 Classic Guides'"), false, 'AudioGuideLibraryModal still contains inline Classic Guides');
       assert.ok(vitSrc.includes('localizeVitalityProfileTab'), 'VitalityTransmutationModal missing localizeVitalityProfileTab');
       assert.strictEqual(vitSrc.includes('tx(language, item.en)'), false, 'VitalityTransmutationModal still calls tx(language, item.en)');
+    }
+  );
+
+  await runSection(
+    '707. Sprint 615 — All 22 Scripture Audio Guides & Bedtime Zen Talks Titles/Subtitles 16-Locale Parity',
+    () => {
+      assert.strictEqual(SCRIPTURE_AUDIO_GUIDES.length, 22, 'expected 22 audio guides');
+      const locales16 = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+
+      const jaKanaRe = /[\u3040-\u30ff]/;
+      const hangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+      const ruRe = /[\u0400-\u04ff]/;
+
+      for (const loc of locales16) {
+        const isChinese = loc === 'zh' || loc === 'zh-Hant';
+        for (const guide of SCRIPTURE_AUDIO_GUIDES) {
+          const copy = localizeScriptureAudioGuide(guide, loc);
+          const enCopy = localizeScriptureAudioGuide(guide, 'en');
+          assert.ok(copy.title.trim().length > 0, `empty guide title ${loc}:${guide.id}`);
+          assert.ok(copy.subtitle.trim().length > 0, `empty guide subtitle ${loc}:${guide.id}`);
+          if (!isChinese) {
+            assert.strictEqual(copy.title.includes('Guowu'), false, `${loc}:${guide.id} title contains Guowu`);
+            assert.strictEqual(copy.subtitle.includes('Guowu'), false, `${loc}:${guide.id} subtitle contains Guowu`);
+          }
+          if (loc !== 'en') {
+            assert.notStrictEqual(copy.title, enCopy.title, `${loc}:${guide.id} title fell back to EN`);
+            assert.notStrictEqual(copy.subtitle, enCopy.subtitle, `${loc}:${guide.id} subtitle fell back to EN`);
+          }
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(copy.title), `ja:${guide.id} title missing Kana: ${copy.title}`);
+            assert.ok(jaKanaRe.test(copy.subtitle), `ja:${guide.id} subtitle missing Kana: ${copy.subtitle}`);
+          } else if (loc === 'ko') {
+            assert.ok(hangulRe.test(copy.title) && !cjkRe.test(copy.title), `ko:${guide.id} title invalid Hangul/CJK: ${copy.title}`);
+            assert.ok(hangulRe.test(copy.subtitle) && !cjkRe.test(copy.subtitle), `ko:${guide.id} subtitle invalid Hangul/CJK: ${copy.subtitle}`);
+          } else if (loc === 'ar') {
+            assert.ok(arRe.test(copy.title) && arRe.test(copy.subtitle), `ar:${guide.id} missing Arabic`);
+          } else if (loc === 'hi') {
+            assert.ok(hiRe.test(copy.title) && hiRe.test(copy.subtitle), `hi:${guide.id} missing Devanagari`);
+          } else if (loc === 'th') {
+            assert.ok(thRe.test(copy.title) && thRe.test(copy.subtitle), `th:${guide.id} missing Thai`);
+          } else if (loc === 'ru') {
+            assert.ok(ruRe.test(copy.title) && ruRe.test(copy.subtitle), `ru:${guide.id} missing Cyrillic`);
+          }
+        }
+      }
+
+      // BCP-47 variant parity: zh-Hans-TW vs zh-TW (preserving 南无 in amitabha chant)
+      const diamondGuide = SCRIPTURE_AUDIO_GUIDES.find((g) => g.id === 'guide_diamond_sutra');
+      const amitabhaGuide = SCRIPTURE_AUDIO_GUIDES.find((g) => g.id === 'guide_amitabha_chant');
+      assert.ok(diamondGuide && amitabhaGuide, 'missing diamond or amitabha guide');
+      assert.strictEqual(
+        localizeScriptureAudioGuide(diamondGuide, 'zh-Hans-TW').title,
+        '《金刚般若波罗蜜经》白话导读'
+      );
+      assert.strictEqual(
+        localizeScriptureAudioGuide(diamondGuide, 'zh-TW').title,
+        '《金剛般若波羅蜜經》白話導讀'
+      );
+      assert.ok(
+        localizeScriptureAudioGuide(amitabhaGuide, 'zh-TW').title.includes('南无'),
+        'zh-TW amitabha guide failed to preserve 南无'
+      );
+
+      // Legacy in-ID alias matches id identically across all 22 guides
+      for (const guide of SCRIPTURE_AUDIO_GUIDES) {
+        assert.deepStrictEqual(
+          localizeScriptureAudioGuide(guide, 'in-ID'),
+          localizeScriptureAudioGuide(guide, 'id'),
+          `in-ID mismatch for ${guide.id}`
+        );
+      }
+
+      // Prototype-pollution / unknown ID guard
+      assert.deepStrictEqual(
+        localizeScriptureAudioGuide(
+          {
+            id: '__proto__',
+            titleZh: 'testZh',
+            titleEn: 'Fallback Title',
+            subtitleZh: 'subZh',
+            subtitleEn: 'Fallback Subtitle',
+          },
+          'id'
+        ),
+        { title: 'Fallback Title', subtitle: 'Fallback Subtitle' }
+      );
+
+      // Static wiring check on AudioGuideLibraryModal
+      const guideSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/AudioGuideLibraryModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        guideSrc.includes('localizeScriptureAudioGuide'),
+        'AudioGuideLibraryModal missing localizeScriptureAudioGuide'
+      );
+      assert.strictEqual(
+        guideSrc.includes('tx(language, g.titleEn)'),
+        false,
+        'AudioGuideLibraryModal still calls tx(language, g.titleEn)'
+      );
+      assert.strictEqual(
+        guideSrc.includes('tx(language, selectedGuide.titleEn)'),
+        false,
+        'AudioGuideLibraryModal still calls tx(language, selectedGuide.titleEn)'
+      );
     }
   );
 
