@@ -11644,6 +11644,49 @@ async function main() {
     );
   });
 
+  await runSection('219. Sprint 127: Harden storage, smartNotifications, nowPlaying, nativeHealth & useForegroundInterval', () => {
+    const repoRoot = process.cwd();
+
+    const storageSrc = fs.readFileSync(path.join(repoRoot, 'src/services/storage.ts'), 'utf8');
+    assert.ok(
+      storageSrc.includes('inFlightUserIdPromise') &&
+      storageSrc.includes('rescueCountWriteChain') &&
+      storageSrc.includes('!Array.isArray(parsed.logs)') &&
+      storageSrc.includes('if (!Number.isFinite(weight) || weight <= 0) return;'),
+      'storage.ts missing inFlightUserIdPromise, rescueCountWriteChain, parsed.logs array guard, or saveLastWeight bounds'
+    );
+
+    const smartSrc = fs.readFileSync(path.join(repoRoot, 'src/services/smartNotifications.ts'), 'utf8');
+    assert.ok(
+      smartSrc.includes('let smartNotifSeq = 0;') &&
+      smartSrc.includes('let shichenNotifSeq = 0;') &&
+      smartSrc.includes('if (seq !== smartNotifSeq)'),
+      'smartNotifications.ts missing generation sequence guards'
+    );
+
+    const npSrc = fs.readFileSync(path.join(repoRoot, 'src/services/nowPlaying.ts'), 'utf8');
+    assert.ok(
+      npSrc.includes('try { handler(event.command); } catch {}') &&
+      npSrc.includes('new NativeEventEmitter'),
+      'nowPlaying.ts missing isolated handler or NativeEventEmitter try/catch'
+    );
+
+    const healthSrc = fs.readFileSync(path.join(repoRoot, 'src/services/nativeHealth.ts'), 'utf8');
+    assert.ok(
+      healthSrc.includes('function sanitizeSleepByDate') &&
+      healthSrc.includes('inFlightAppleHealthSync') &&
+      healthSrc.includes('inFlightHealthConnectSync') &&
+      healthSrc.includes('finiteNum(patch.lastNightSleepHours)'),
+      'nativeHealth.ts missing sanitizeSleepByDate, in-flight sync dedupe, or finiteNum manual metric sanitization'
+    );
+
+    const fgSrc = fs.readFileSync(path.join(repoRoot, 'src/hooks/useForegroundInterval.ts'), 'utf8');
+    assert.ok(
+      fgSrc.includes('!Number.isFinite(delayMs)'),
+      'useForegroundInterval.ts missing finite delayMs guard'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

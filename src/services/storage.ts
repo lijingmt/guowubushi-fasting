@@ -217,7 +217,11 @@ export const saveWeightRecord = async (record: WeightRecord): Promise<void> => {
       records.push(record);
     }
     // 按日期排序
-    records.sort((a, b) => a.date.localeCompare(b.date));
+    records.sort((a, b) =>
+      typeof a.date === 'string' && typeof b.date === 'string'
+        ? a.date.localeCompare(b.date)
+        : String(a.date || '').localeCompare(String(b.date || ''))
+    );
     await AsyncStorage.setItem(KEYS.WEIGHT_RECORDS, JSON.stringify(records));
   } catch (error) {
     console.error('Error saving weight record:', error);
@@ -403,6 +407,7 @@ export const getLastWeight = async (): Promise<number | null> => {
 };
 
 export const saveLastWeight = async (weight: number): Promise<void> => {
+  if (!Number.isFinite(weight) || weight <= 0) return;
   try {
     await AsyncStorage.setItem(KEYS.LAST_WEIGHT, weight.toString());
   } catch (error) {
@@ -465,7 +470,9 @@ export const saveFastingSession = async (session: FastingSession): Promise<void>
       sessions.push(session);
     }
     // 按开始时间排序
-    sessions.sort((a, b) => a.startTime - b.startTime);
+    sessions.sort((a, b) =>
+      (Number.isFinite(a.startTime) ? a.startTime : 0) - (Number.isFinite(b.startTime) ? b.startTime : 0)
+    );
     await AsyncStorage.setItem(KEYS.FASTING_SESSIONS, JSON.stringify(sessions));
   } catch (error) {
     console.error('Error saving fasting session:', error);
@@ -585,7 +592,7 @@ export const calculateFastingStats = async (): Promise<{
 
     // 计算连续天数
     const sessionDates = Array.from(
-      new Set(completedSessions.map((s) => s.date))
+      new Set(completedSessions.map((s) => s.date).filter((d): d is string => typeof d === 'string' && d.length >= 8))
     ).sort((a, b) => b.localeCompare(a)); // 降序
 
     const today = getLocalDateString();
@@ -680,6 +687,7 @@ export const getLastFastingDuration = async (): Promise<number> => {
 };
 
 export const saveLastFastingDuration = async (hours: number): Promise<void> => {
+  if (!Number.isFinite(hours) || hours < 1 || hours > 72) return;
   try {
     await AsyncStorage.setItem(KEYS.LAST_FASTING_DURATION, hours.toString());
   } catch (error) {
@@ -729,7 +737,9 @@ export const saveSacredSiteCheckIn = async (record: SacredSiteCheckIn): Promise<
     } else {
       nextRecords.unshift(record);
     }
-    nextRecords.sort((a, b) => b.timestamp - a.timestamp);
+    nextRecords.sort((a, b) =>
+      (Number.isFinite(b.timestamp) ? b.timestamp : 0) - (Number.isFinite(a.timestamp) ? a.timestamp : 0)
+    );
     await AsyncStorage.setItem(KEYS.SACRED_SITE_CHECKINS, JSON.stringify(nextRecords));
     return nextRecords;
   } catch (error) {
@@ -740,19 +750,27 @@ export const saveSacredSiteCheckIn = async (record: SacredSiteCheckIn): Promise<
 
 // ============ 社交相关 ============
 
+let inFlightUserIdPromise: Promise<string> | null = null;
+
 // 获取或创建用户ID（首次生成UUID，之后保持不变）
 export const getOrCreateUserId = async (): Promise<string> => {
-  try {
-    let id = await AsyncStorage.getItem(KEYS.USER_ID);
-    if (!id) {
-      id = Date.now().toString(36) + Math.random().toString(36).substring(2, 10);
-      await AsyncStorage.setItem(KEYS.USER_ID, id);
+  if (inFlightUserIdPromise) return inFlightUserIdPromise;
+  inFlightUserIdPromise = (async () => {
+    try {
+      let id = await AsyncStorage.getItem(KEYS.USER_ID);
+      if (!id) {
+        id = Date.now().toString(36) + Math.random().toString(36).substring(2, 10);
+        await AsyncStorage.setItem(KEYS.USER_ID, id);
+      }
+      return id;
+    } catch (error) {
+      console.error('Error getting user ID:', error);
+      return Date.now().toString(36) + Math.random().toString(36).substring(2, 10);
     }
-    return id;
-  } catch (error) {
-    console.error('Error getting user ID:', error);
-    return Date.now().toString(36) + Math.random().toString(36).substring(2, 10);
-  }
+  })().finally(() => {
+    inFlightUserIdPromise = null;
+  });
+  return inFlightUserIdPromise;
 };
 
 export const getUserId = async (): Promise<string | null> => {
@@ -840,7 +858,11 @@ export const saveWellnessRecord = async (record: WellnessRecord): Promise<Wellne
     } else {
       next.push(record);
     }
-    next.sort((a, b) => a.date.localeCompare(b.date));
+    next.sort((a, b) =>
+      typeof a.date === 'string' && typeof b.date === 'string'
+        ? a.date.localeCompare(b.date)
+        : String(a.date || '').localeCompare(String(b.date || ''))
+    );
     await AsyncStorage.setItem(KEYS.WELLNESS_RECORDS, JSON.stringify(next));
     return next;
   } catch (error) {
@@ -880,10 +902,17 @@ export const getHungerRescueCount = async (): Promise<number> => {
   }
 };
 
+let rescueCountWriteChain: Promise<void> = Promise.resolve();
+
 export const incrementHungerRescueCount = async (): Promise<number> => {
-  const next = (await getHungerRescueCount()) + 1;
-  await AsyncStorage.setItem(KEYS.HUNGER_RESCUE_COUNT, String(next)).catch(() => {});
-  return next;
+  const run = async (): Promise<number> => {
+    const next = (await getHungerRescueCount()) + 1;
+    await AsyncStorage.setItem(KEYS.HUNGER_RESCUE_COUNT, String(next)).catch(() => {});
+    return next;
+  };
+  const task = rescueCountWriteChain.then(run, run);
+  rescueCountWriteChain = task.then(() => undefined, () => undefined);
+  return task;
 };
 
 export const getVitalityResetRecords = async (): Promise<VitalityResetRecord[]> => {
@@ -922,7 +951,7 @@ export const getStillMindState = async (): Promise<StillMindState> => {
     return {
       ...DEFAULT_STILL_MIND_STATE,
       ...parsed,
-      logs: parsed.logs && typeof parsed.logs === 'object' ? parsed.logs : {},
+      logs: parsed.logs && typeof parsed.logs === 'object' && !Array.isArray(parsed.logs) ? parsed.logs : {},
     };
   } catch (error) {
     console.error('Error getting still mind state:', error);

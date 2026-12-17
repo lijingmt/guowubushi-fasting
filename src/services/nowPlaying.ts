@@ -55,14 +55,18 @@ export function subscribeNowPlayingCommands(
   if (Platform.OS !== 'ios' || !NativeModules.GuowuNowPlaying) {
     return () => {};
   }
-  const emitter = new NativeEventEmitter(NativeModules.GuowuNowPlaying);
-  const sub = emitter.addListener(
-    'GuowuNowPlayingCommand',
-    (event: { command?: NowPlayingCommandType }) => {
-      if (event?.command) {
-        handler(event.command);
+  try {
+    const emitter = new NativeEventEmitter(NativeModules.GuowuNowPlaying);
+    const sub = emitter.addListener(
+      'GuowuNowPlayingCommand',
+      (event: { command?: NowPlayingCommandType }) => {
+        if (event?.command) {
+          try { handler(event.command); } catch {}
+        }
       }
-    }
-  );
-  return () => sub.remove();
+    );
+    return () => sub.remove();
+  } catch {
+    return () => {};
+  }
 }

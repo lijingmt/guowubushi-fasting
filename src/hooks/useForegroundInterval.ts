@@ -14,7 +14,7 @@ export function useForegroundInterval(
   savedCallback.current = callback;
 
   useEffect(() => {
-    if (!enabled || delayMs <= 0) return;
+    if (!enabled || !Number.isFinite(delayMs) || delayMs <= 0) return;
 
     let interval: ReturnType<typeof setInterval> | null = null;
     const start = () => {

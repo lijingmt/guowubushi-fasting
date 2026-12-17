@@ -9,6 +9,20 @@ const finiteNum = (v: unknown): number | null =>
 const finiteRound = (v: unknown): number | null =>
   typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null;
 
+function sanitizeSleepByDate(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 24) {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+let inFlightAppleHealthSync: Promise<NativeHealthMetrics> | null = null;
+let inFlightHealthConnectSync: Promise<NativeHealthMetrics> | null = null;
+
 export interface NativeHealthMetrics {
   available: boolean;
   authorized: boolean;
@@ -98,9 +112,41 @@ export async function syncAppleHealthMetrics(): Promise<NativeHealthMetrics> {
       syncedAt: Date.now(),
     };
   }
-  try {
-    const ok = await authorizeAppleHealth();
-    if (!ok) {
+  if (inFlightAppleHealthSync) return inFlightAppleHealthSync;
+  inFlightAppleHealthSync = (async (): Promise<NativeHealthMetrics> => {
+    try {
+      const ok = await authorizeAppleHealth();
+      if (!ok) {
+        return {
+          available: true,
+          authorized: false,
+          latestWeightKg: null,
+          lastNightSleepHours: null,
+          todaySteps: null,
+          sleepByDate: {},
+          syncedAt: Date.now(),
+        };
+      }
+      const raw = await nativeModule.syncLatestMetrics();
+      const metrics: NativeHealthMetrics = {
+        available: true,
+        authorized: true,
+        latestWeightKg: finiteNum(raw?.latestWeightKg),
+        bodyFatPct: finiteNum(raw?.bodyFatPct),
+        lastNightSleepHours: finiteNum(raw?.lastNightSleepHours),
+        todaySteps: finiteRound(raw?.todaySteps),
+        activeCaloriesKcal: finiteRound(raw?.activeCaloriesKcal),
+        restingHeartRateBpm: finiteRound(raw?.restingHeartRateBpm),
+        hrvMs: finiteRound(raw?.hrvMs),
+        mindfulMinutes7d: finiteRound(raw?.mindfulMinutes7d),
+        recentMenstrualFlowDetected: Boolean(raw?.recentMenstrualFlowDetected),
+        source: 'apple_health',
+        sleepByDate: sanitizeSleepByDate(raw?.sleepByDate),
+        syncedAt: Date.now(),
+      };
+      await AsyncStorage.setItem(LOCAL_HEALTH_METRICS_KEY, JSON.stringify(metrics)).catch(() => {});
+      return metrics;
+    } catch {
       return {
         available: true,
         authorized: false,
@@ -111,39 +157,10 @@ export async function syncAppleHealthMetrics(): Promise<NativeHealthMetrics> {
         syncedAt: Date.now(),
       };
     }
-    const raw = await nativeModule.syncLatestMetrics();
-    const metrics: NativeHealthMetrics = {
-      available: true,
-      authorized: true,
-      latestWeightKg: finiteNum(raw?.latestWeightKg),
-      bodyFatPct: finiteNum(raw?.bodyFatPct),
-      lastNightSleepHours: finiteNum(raw?.lastNightSleepHours),
-      todaySteps: finiteRound(raw?.todaySteps),
-      activeCaloriesKcal: finiteRound(raw?.activeCaloriesKcal),
-      restingHeartRateBpm: finiteRound(raw?.restingHeartRateBpm),
-      hrvMs: finiteRound(raw?.hrvMs),
-      mindfulMinutes7d: finiteRound(raw?.mindfulMinutes7d),
-      recentMenstrualFlowDetected: Boolean(raw?.recentMenstrualFlowDetected),
-      source: 'apple_health',
-      sleepByDate:
-        raw?.sleepByDate && typeof raw.sleepByDate === 'object' && !Array.isArray(raw.sleepByDate)
-          ? raw.sleepByDate
-          : {},
-      syncedAt: Date.now(),
-    };
-    await AsyncStorage.setItem(LOCAL_HEALTH_METRICS_KEY, JSON.stringify(metrics)).catch(() => {});
-    return metrics;
-  } catch {
-    return {
-      available: true,
-      authorized: false,
-      latestWeightKg: null,
-      lastNightSleepHours: null,
-      todaySteps: null,
-      sleepByDate: {},
-      syncedAt: Date.now(),
-    };
-  }
+  })().finally(() => {
+    inFlightAppleHealthSync = null;
+  });
+  return inFlightAppleHealthSync;
 }
 
 export async function loadLocalHealthMetrics(): Promise<NativeHealthMetrics | null> {
@@ -173,12 +190,30 @@ export async function saveManualLocalHealthMetrics(
     authorized: existing?.authorized ?? false,
     latestWeightKg: existing?.latestWeightKg ?? null,
     sleepByDate: existing?.sleepByDate ?? {},
-    lastNightSleepHours: patch.lastNightSleepHours ?? existing?.lastNightSleepHours ?? null,
-    todaySteps: patch.todaySteps ?? existing?.todaySteps ?? null,
-    restingHeartRateBpm: patch.restingHeartRateBpm ?? existing?.restingHeartRateBpm ?? null,
-    hrvMs: patch.hrvMs ?? existing?.hrvMs ?? null,
-    activeCaloriesKcal: patch.activeCaloriesKcal ?? existing?.activeCaloriesKcal ?? null,
-    bodyFatPct: patch.bodyFatPct ?? existing?.bodyFatPct ?? null,
+    lastNightSleepHours:
+      patch.lastNightSleepHours !== undefined
+        ? finiteNum(patch.lastNightSleepHours)
+        : (existing?.lastNightSleepHours ?? null),
+    todaySteps:
+      patch.todaySteps !== undefined
+        ? finiteRound(patch.todaySteps)
+        : (existing?.todaySteps ?? null),
+    restingHeartRateBpm:
+      patch.restingHeartRateBpm !== undefined
+        ? finiteRound(patch.restingHeartRateBpm)
+        : (existing?.restingHeartRateBpm ?? null),
+    hrvMs:
+      patch.hrvMs !== undefined
+        ? finiteRound(patch.hrvMs)
+        : (existing?.hrvMs ?? null),
+    activeCaloriesKcal:
+      patch.activeCaloriesKcal !== undefined
+        ? finiteRound(patch.activeCaloriesKcal)
+        : (existing?.activeCaloriesKcal ?? null),
+    bodyFatPct:
+      patch.bodyFatPct !== undefined
+        ? finiteNum(patch.bodyFatPct)
+        : (existing?.bodyFatPct ?? null),
     mindfulMinutes7d: existing?.mindfulMinutes7d ?? null,
     source: 'local_manual',
     syncedAt: Date.now(),
@@ -264,36 +299,39 @@ export async function syncAndroidHealthConnectMetrics(): Promise<NativeHealthMet
       syncedAt: Date.now(),
     };
   }
-  try {
-    const raw = await androidHealthConnectModule.syncLatestMetrics();
-    const metrics: NativeHealthMetrics = {
-      available: Boolean(raw?.available),
-      authorized: Boolean(raw?.authorized),
-      latestWeightKg: finiteNum(raw?.latestWeightKg),
-      lastNightSleepHours: finiteNum(raw?.lastNightSleepHours),
-      todaySteps: finiteRound(raw?.todaySteps),
-      restingHeartRateBpm: finiteRound(raw?.restingHeartRateBpm),
-      hrvMs: finiteRound(raw?.hrvMs),
-      source: 'health_connect',
-      sleepByDate:
-        raw?.sleepByDate && typeof raw.sleepByDate === 'object' && !Array.isArray(raw.sleepByDate)
-          ? raw.sleepByDate
-          : {},
-      syncedAt: Date.now(),
-    };
-    if (metrics.authorized) {
-      await AsyncStorage.setItem(LOCAL_HEALTH_METRICS_KEY, JSON.stringify(metrics)).catch(() => {});
+  if (inFlightHealthConnectSync) return inFlightHealthConnectSync;
+  inFlightHealthConnectSync = (async (): Promise<NativeHealthMetrics> => {
+    try {
+      const raw = await androidHealthConnectModule.syncLatestMetrics!();
+      const metrics: NativeHealthMetrics = {
+        available: Boolean(raw?.available),
+        authorized: Boolean(raw?.authorized),
+        latestWeightKg: finiteNum(raw?.latestWeightKg),
+        lastNightSleepHours: finiteNum(raw?.lastNightSleepHours),
+        todaySteps: finiteRound(raw?.todaySteps),
+        restingHeartRateBpm: finiteRound(raw?.restingHeartRateBpm),
+        hrvMs: finiteRound(raw?.hrvMs),
+        source: 'health_connect',
+        sleepByDate: sanitizeSleepByDate(raw?.sleepByDate),
+        syncedAt: Date.now(),
+      };
+      if (metrics.authorized) {
+        await AsyncStorage.setItem(LOCAL_HEALTH_METRICS_KEY, JSON.stringify(metrics)).catch(() => {});
+      }
+      return metrics;
+    } catch {
+      return {
+        available: true,
+        authorized: false,
+        latestWeightKg: null,
+        lastNightSleepHours: null,
+        todaySteps: null,
+        sleepByDate: {},
+        syncedAt: Date.now(),
+      };
     }
-    return metrics;
-  } catch {
-    return {
-      available: true,
-      authorized: false,
-      latestWeightKg: null,
-      lastNightSleepHours: null,
-      todaySteps: null,
-      sleepByDate: {},
-      syncedAt: Date.now(),
-    };
-  }
+  })().finally(() => {
+    inFlightHealthConnectSync = null;
+  });
+  return inFlightHealthConnectSync;
 }

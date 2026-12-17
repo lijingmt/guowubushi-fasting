@@ -12,16 +12,21 @@ function clampTriggerTime(hour: number, minute: number): { hour: number; minute:
   };
 }
 
+let smartNotifSeq = 0;
+let shichenNotifSeq = 0;
+
 /**
  * Syncs local Craving Guard and Streak Rescue notifications via expo-notifications.
  * Never prompts for permission unexpectedly; only schedules if permission is already granted.
  */
 export async function syncSmartNotifications(input: SmartNotificationInput): Promise<void> {
   if (Platform.OS === 'web') return;
+  const seq = ++smartNotifSeq;
 
   const plan = planSmartNotifications(input);
 
   for (const id of plan.cancelIds) {
+    if (seq !== smartNotifSeq) return;
     try {
       await Notifications.cancelScheduledNotificationAsync(id);
     } catch {
@@ -29,18 +34,20 @@ export async function syncSmartNotifications(input: SmartNotificationInput): Pro
     }
   }
 
-  if (plan.schedule.length === 0) return;
+  if (seq !== smartNotifSeq || plan.schedule.length === 0) return;
 
   try {
     const permissions = await Notifications.getPermissionsAsync();
-    if (permissions.status !== 'granted') return;
+    if (seq !== smartNotifSeq || permissions.status !== 'granted') return;
 
     for (const item of plan.schedule) {
+      if (seq !== smartNotifSeq) return;
       try {
         await Notifications.cancelScheduledNotificationAsync(item.identifier);
       } catch {
         // Ignore missing ID before re-scheduling
       }
+      if (seq !== smartNotifSeq) return;
 
       const { hour, minute } = clampTriggerTime(item.hour, item.minute);
       await Notifications.scheduleNotificationAsync({
@@ -57,6 +64,10 @@ export async function syncSmartNotifications(input: SmartNotificationInput): Pro
           minute,
         },
       });
+      if (seq !== smartNotifSeq) {
+        await Notifications.cancelScheduledNotificationAsync(item.identifier).catch(() => {});
+        return;
+      }
     }
   } catch (error) {
     console.warn('syncSmartNotifications failed:', error);
@@ -90,8 +101,10 @@ export async function syncShichenTodoNotifications(
   requestPermissionIfNeeded = false
 ): Promise<boolean> {
   if (Platform.OS === 'web') return false;
+  const seq = ++shichenNotifSeq;
 
   for (const slotId of SHICHEN_TODO_NOTIFICATION_SLOTS) {
+    if (seq !== shichenNotifSeq) return false;
     try {
       await Notifications.cancelScheduledNotificationAsync(`guowu_shichen_todo_${slotId}`);
     } catch {
@@ -99,22 +112,25 @@ export async function syncShichenTodoNotifications(
     }
   }
 
-  if (!enabled || items.length === 0) return false;
+  if (seq !== shichenNotifSeq || !enabled || items.length === 0) return false;
 
   try {
     let permissions = await Notifications.getPermissionsAsync();
+    if (seq !== shichenNotifSeq) return false;
     if (permissions.status !== 'granted' && requestPermissionIfNeeded) {
       permissions = await Notifications.requestPermissionsAsync();
     }
-    if (permissions.status !== 'granted') return false;
+    if (seq !== shichenNotifSeq || permissions.status !== 'granted') return false;
 
     for (const item of items) {
+      if (seq !== shichenNotifSeq) return false;
       const identifier = `guowu_shichen_todo_${item.id}`;
       try {
         await Notifications.cancelScheduledNotificationAsync(identifier);
       } catch {
         // Ignore missing ID before re-scheduling
       }
+      if (seq !== shichenNotifSeq) return false;
       const { hour, minute } = clampTriggerTime(item.hour, item.minute);
       await Notifications.scheduleNotificationAsync({
         identifier,
@@ -130,6 +146,10 @@ export async function syncShichenTodoNotifications(
           minute,
         },
       });
+      if (seq !== shichenNotifSeq) {
+        await Notifications.cancelScheduledNotificationAsync(identifier).catch(() => {});
+        return false;
+      }
     }
     return true;
   } catch (error) {
