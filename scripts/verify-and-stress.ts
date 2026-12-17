@@ -22631,6 +22631,33 @@ async function main() {
     }
   );
 
+  await runSection(
+    '431. Sprint 339 — ScriptureVerseSealModal Scrollable Compact Container/Fit & AudioGuideLibraryModal Header Shrink Guard',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const sealSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/ScriptureVerseSealModal.tsx'),
+        'utf8'
+      );
+      const guideSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/AudioGuideLibraryModal.tsx'),
+        'utf8'
+      );
+
+      assert.ok(
+        sealSrc.includes("maxHeight: '88%'") &&
+          sealSrc.includes('<ScrollView') &&
+          sealSrc.includes('adjustsFontSizeToFit') &&
+          sealSrc.includes('footerMeta: {\n    fontSize: fs(11),')
+      );
+      assert.ok(
+        guideSrc.includes("flex: 1, minWidth: 0, paddingRight: rs(4)") &&
+          guideSrc.includes("flexShrink: 0,") &&
+          guideSrc.includes('adjustsFontSizeToFit minimumFontScale={0.82}')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

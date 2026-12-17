@@ -4,6 +4,7 @@ import {
   Alert,
   Modal,
   Pressable,
+  ScrollView,
   Share,
   StyleSheet,
   Text,
@@ -133,11 +134,17 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
               backgroundColor: colors.card,
               borderColor: colors.border,
               maxWidth: Math.min(rl.modalMaxWidth, 500),
+              maxHeight: '88%',
               marginBottom: Math.max(0, insets.bottom),
             },
           ]}
         >
-          <View ref={cardRef} collapsable={false} style={styles.poster}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            bounces={false}
+            contentContainerStyle={{ gap: vs(14) }}
+          >
+          <View ref={cardRef} collapsable={false} style={[styles.poster, rl.isNarrowCover && { padding: rs(14) }]}>
             <View style={styles.posterHeader}>
               <Text style={styles.posterKicker}>
                 {meta.tradition === 'daoist'
@@ -195,7 +202,9 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
               {sharing ? (
                 <ActivityIndicator size="small" color="#FFF" />
               ) : (
-                <Text style={styles.primaryBtnText}>{shareBtnLabel}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82} style={styles.primaryBtnText}>
+                  {shareBtnLabel}
+                </Text>
               )}
             </TouchableOpacity>
             <TouchableOpacity
@@ -208,11 +217,12 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
               }}
               style={[styles.closeBtn, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
             >
-              <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.text }}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82} style={{ fontSize: fs(13), fontWeight: '700', color: colors.text }}>
                 {isZh ? '合十收持' : tx(language, "Close")}
               </Text>
             </TouchableOpacity>
           </View>
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -253,6 +263,8 @@ const styles = StyleSheet.create({
     fontSize: fs(11.5),
     fontWeight: '700',
     color: '#2B5B4A',
+    flex: 1,
+    flexShrink: 1,
   },
   sealBadge: {
     backgroundColor: '#A93226',
@@ -261,6 +273,7 @@ const styles = StyleSheet.create({
     borderRadius: rs(6),
     borderWidth: 1,
     borderColor: '#E8D2AA',
+    flexShrink: 0,
   },
   sealBadgeText: {
     color: '#FFF9F0',
@@ -293,18 +306,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: rs(8),
     marginTop: vs(6),
   },
   footerMeta: {
     fontSize: fs(11),
     fontWeight: '700',
     color: '#7B6F5C',
+    flex: 1,
+    flexShrink: 1,
   },
   footerDate: {
     fontSize: fs(11),
     color: '#7B6F5C',
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
+    flexShrink: 0,
   },
   actions: {
     gap: vs(8),

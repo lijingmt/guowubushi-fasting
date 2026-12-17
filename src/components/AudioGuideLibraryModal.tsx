@@ -431,8 +431,8 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
             paddingBottom: Math.max(rs(18), insets.bottom + vs(10)),
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: vs(6) }}>
-            <View style={{ flex: 1, paddingRight: rs(8) }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8), marginBottom: vs(6) }}>
+            <View style={{ flex: 1, minWidth: 0, paddingRight: rs(4) }}>
               <Text style={{ fontSize: fs(16.5), fontWeight: '800', color: colors.text }}>
                 {isHant ? '🎧 18經典白話有聲導讀 · 枕邊夜話' : isZh ? '🎧 18经典白话有声导读 · 枕边夜话' : tx(language, "🎧 Classic Audio Guides & Night Talks")}
               </Text>
@@ -453,9 +453,10 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                 paddingVertical: vs(5),
                 borderRadius: rs(10),
                 backgroundColor: colors.backgroundSecondary,
+                flexShrink: 0,
               }}
             >
-              <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary }}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82} style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary }}>
                 {isHant ? '關閉' : isZh ? '关闭' : tx(language, "Close")}
               </Text>
             </TouchableOpacity>
