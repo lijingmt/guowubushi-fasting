@@ -26340,6 +26340,17 @@ async function main() {
     }
   );
 
+  // 547. StatsScreen O(N) weekData, waistRecords & chartConfig Memoization
+  await runSection(
+    '547. StatsScreen O(N) weekData, waistRecords & chartConfig Memoization',
+    async () => {
+      const statsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/StatsScreen.tsx'), 'utf8');
+      assert.ok(statsSrc.includes('const completedDates = new Set<string>();'));
+      assert.ok(statsSrc.includes('const waistRecords = useMemo('));
+      assert.ok(statsSrc.includes('const chartConfig = useMemo('));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -255,6 +255,10 @@ export const StatsScreen: React.FC = () => {
 
   // 准备图表数据 - 最近7天的打卡记录
   const weekData = useMemo(() => {
+    const completedDates = new Set<string>();
+    for (const r of checkInRecords) {
+      if (r.completed) completedDates.add(r.date);
+    }
     const days: string[] = [];
     const completed: number[] = [];
 
@@ -264,9 +268,7 @@ export const StatsScreen: React.FC = () => {
       const dateStr = getLocalDateString(date);
       const dayName = t.weekdayShort[date.getDay()];
       days.push(dayName);
-
-      const record = checkInRecords.find((r) => r.date === dateStr);
-      completed.push(record?.completed ? 1 : 0);
+      completed.push(completedDates.has(dateStr) ? 1 : 0);
     }
 
     return { labels: days, data: completed };
@@ -414,10 +416,14 @@ export const StatsScreen: React.FC = () => {
       arr.length > 0 ? Number((arr.reduce((s, n) => s + n, 0) / arr.length).toFixed(1)) : null;
     return { fastingAvg: avgArr(fastHrs), ordinaryAvg: avgArr(restHrs) };
   }, [healthMetrics, checkInRecords]);
-  const waistRecords = wellnessRecords
-    .filter((r) => typeof r.waistCm === 'number' && Number.isFinite(r.waistCm) && r.waistCm > 0)
-    .slice(-10)
-    .reverse();
+  const waistRecords = useMemo(
+    () =>
+      wellnessRecords
+        .filter((r) => typeof r.waistCm === 'number' && Number.isFinite(r.waistCm) && r.waistCm > 0)
+        .slice(-10)
+        .reverse(),
+    [wellnessRecords]
+  );
 
   const unlockedAchievements = useMemo(
     () => ACHIEVEMENTS.filter((a) => a.condition(stats)),
@@ -444,22 +450,25 @@ export const StatsScreen: React.FC = () => {
     ]
   );
 
-  const chartConfig = {
-    backgroundColor: colors.background,
-    backgroundGradientFrom: colors.background,
-    backgroundGradientTo: colors.background,
-    decimalPlaces: 1,
-    color: (opacity = 1) => colorWithOpacity(colors.primary, opacity),
-    labelColor: (opacity = 1) => isDarkMode ? `rgba(255, 255, 255, ${opacity})` : `rgba(0, 0, 0, ${opacity})`,
-    style: {
-      borderRadius: 16,
-    },
-    propsForDots: {
-      r: '4',
-      strokeWidth: '2',
-      stroke: colors.primary,
-    },
-  };
+  const chartConfig = useMemo(
+    () => ({
+      backgroundColor: colors.background,
+      backgroundGradientFrom: colors.background,
+      backgroundGradientTo: colors.background,
+      decimalPlaces: 1,
+      color: (opacity = 1) => colorWithOpacity(colors.primary, opacity),
+      labelColor: (opacity = 1) => (isDarkMode ? `rgba(255, 255, 255, ${opacity})` : `rgba(0, 0, 0, ${opacity})`),
+      style: {
+        borderRadius: 16,
+      },
+      propsForDots: {
+        r: '4',
+        strokeWidth: '2',
+        stroke: colors.primary,
+      },
+    }),
+    [colors.background, colors.primary, isDarkMode]
+  );
 
   return (
     <ScrollView
