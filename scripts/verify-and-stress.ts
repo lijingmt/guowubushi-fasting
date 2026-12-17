@@ -27690,6 +27690,74 @@ async function main() {
     }
   );
 
+  // 582. Chart/Dial/Map Svg Hiding & 100% App-Wide Svg Screen-Reader Invariant
+  await runSection(
+    '582. Chart/Dial/Map Svg Hiding & 100% App-Wide Svg Screen-Reader Invariant',
+    async () => {
+      const walkTsx = (dir: string): string[] => {
+        const out: string[] = [];
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) out.push(...walkTsx(full));
+          else if (full.endsWith('.tsx')) out.push(full);
+        }
+        return out;
+      };
+      const stripComments = (src: string): string =>
+        src
+          .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+          .replace(/\/\/[^\n]*/g, (m) => ' '.repeat(m.length));
+
+      const findOpeningTags = (src: string, tagName: string): Array<{ index: number; tag: string }> => {
+        const results: Array<{ index: number; tag: string }> = [];
+        const re = new RegExp(`<${tagName}\\b(?=[\\s/>])`, 'g');
+        let m: RegExpExecArray | null;
+        while ((m = re.exec(src))) {
+          let i = m.index + m[0].length;
+          let brace = 0;
+          let inStr: string | null = null;
+          while (i < src.length) {
+            const ch = src[i];
+            if (inStr) {
+              if (ch === '\\') {
+                i += 2;
+                continue;
+              }
+              if (ch === inStr) inStr = null;
+            } else {
+              if (ch === '"' || ch === '\'' || ch === '`') inStr = ch;
+              else if (ch === '{') brace++;
+              else if (ch === '}') brace = Math.max(0, brace - 1);
+              else if (ch === '>' && brace === 0) {
+                results.push({ index: m.index, tag: src.slice(m.index, i + 1) });
+                break;
+              }
+            }
+            i++;
+          }
+        }
+        return results;
+      };
+
+      let totalSvgs = 0;
+      for (const absPath of walkTsx(path.join(process.cwd(), 'src'))) {
+        const rel = path.relative(process.cwd(), absPath);
+        const clean = stripComments(fs.readFileSync(absPath, 'utf8'));
+        for (const { index, tag } of findOpeningTags(clean, 'Svg')) {
+          totalSvgs++;
+          const line = clean.slice(0, index).split('\n').length;
+          const hidden = tag.includes('accessible={false}') && tag.includes('importantForAccessibility="no-hide-descendants"');
+          const labeled = tag.includes('accessibilityLabel');
+          assert.ok(
+            hidden || labeled,
+            `${rel}:${line} <Svg> missing accessible={false}+importantForAccessibility="no-hide-descendants" or accessibilityLabel`
+          );
+        }
+      }
+      assert.ok(totalSvgs >= 19, `Expected >= 19 <Svg> elements checked app-wide, got ${totalSvgs}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

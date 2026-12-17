@@ -1383,7 +1383,7 @@ export const StatsScreen: React.FC = React.memo(() => {
               });
               const pathD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
               return (
-                <Svg width={svgW} height={svgH} viewBox={`0 0 ${svgW} ${svgH}`}>
+                <Svg width={svgW} height={svgH} viewBox={`0 0 ${svgW} ${svgH}`} accessible={false} importantForAccessibility="no-hide-descendants">
                   <SvgLine x1="12" y1="68" x2={svgW - 12} y2="68" stroke={colors.divider} strokeWidth="1" />
                   <SvgPath d={pathD} stroke={colors.primary} strokeWidth="2.2" fill="none" />
                   {pts.map((p, idx) => (

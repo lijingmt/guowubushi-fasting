@@ -298,7 +298,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
 
         <View style={[styles.mainRow, rl.isNarrowCover && { gap: rs(10) }]}>
           <View style={styles.dialContainer}>
-            <Svg width={size} height={size}>
+            <Svg width={size} height={size} accessible={false} importantForAccessibility="no-hide-descendants">
               <Circle
                 cx={size / 2}
                 cy={size / 2}

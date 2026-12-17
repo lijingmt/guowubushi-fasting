@@ -388,6 +388,8 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = R
 
         <View style={[styles.chartWrap, { position: 'relative' }]}>
           <Svg
+            accessible={false}
+            importantForAccessibility="no-hide-descendants"
             width="100%"
             height={chartHeight}
             viewBox={`0 0 ${chartWidth} ${chartHeight}`}

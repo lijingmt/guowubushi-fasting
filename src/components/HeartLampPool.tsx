@@ -267,7 +267,7 @@ export const HeartLampPool: React.FC = React.memo(() => {
           ]}
         />
         <Animated.View style={[styles.pondCanvas, { opacity: pulseAnim }]}>
-          <Svg width="100%" height={108} viewBox="0 0 280 108">
+          <Svg width="100%" height={108} viewBox="0 0 280 108" accessible={false} importantForAccessibility="no-hide-descendants">
             <Path d="M25 86 Q140 72 255 86" stroke="#2F594C" strokeWidth={1.2} fill="none" />
             <Path d="M55 96 Q140 85 225 96" stroke="#26473D" strokeWidth={1} fill="none" />
             {lamps.map((lamp) => (

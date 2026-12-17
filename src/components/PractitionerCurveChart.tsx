@@ -554,6 +554,8 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = Rea
         <View style={styles.chartStage}>
           <View style={[styles.svgContainer, { height: chartHeight }]}>
             <Svg
+              accessible={false}
+              importantForAccessibility="no-hide-descendants"
               width="100%"
               height={chartHeight}
               viewBox={`0 0 ${chartWidth} ${chartHeight}`}

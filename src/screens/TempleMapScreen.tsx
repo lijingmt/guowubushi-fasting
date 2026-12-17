@@ -681,7 +681,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo(({ e
           <GestureDetector gesture={mapGesture}>
             <View style={styles.pinchLayer} collapsable={false}>
               <Animated.View style={[styles.mapTransformLayer, mapContentStyle, animatedMapStyle]}>
-                <Svg width={mapContentStyle.width} height={mapContentStyle.height} viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}>
+                <Svg width={mapContentStyle.width} height={mapContentStyle.height} viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} accessible={false} importantForAccessibility="no-hide-descendants">
                   <Defs>
                     <SvgLinearGradient id={atlasBackdropId} x1="0" y1="0" x2="1" y2="1">
                       <Stop offset="0" stopColor={isDarkTheme ? '#121A22' : '#F6F1E6'} />

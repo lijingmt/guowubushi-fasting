@@ -154,7 +154,7 @@ export const QiZhengScreen: React.FC = React.memo(() => {
 
       {/* 24h 双环 SVG 盘 + 24 个可点时刻 */}
       <View style={{ width: dialSize, height: dialSize, alignSelf: 'center', marginVertical: vs(6) }}>
-        <Svg width={dialSize} height={dialSize}>
+        <Svg width={dialSize} height={dialSize} accessible={false} importantForAccessibility="no-hide-descendants">
           <Circle cx={cx} cy={cy} r={outerR + 14} stroke={colors.border} strokeWidth={1} fill="none" />
           <Circle cx={cx} cy={cy} r={innerR + 10} stroke={colors.divider} strokeWidth={1} fill="none" strokeDasharray="3 3" />
           <Line
