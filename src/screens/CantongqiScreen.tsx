@@ -52,7 +52,7 @@ interface CantongqiDayLog {
 type CantongqiSectionTab = 'hourly' | 'schedule24' | 'library';
 type ScheduleFilter = 'all' | 'recommended' | 'sleep_priority' | 'shichen12';
 
-export const CantongqiScreen: React.FC = () => {
+export const CantongqiScreen: React.FC = React.memo(() => {
   const { colors, isDarkMode, language, settings } = useApp();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
@@ -1329,7 +1329,7 @@ export const CantongqiScreen: React.FC = () => {
       />
     </>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {

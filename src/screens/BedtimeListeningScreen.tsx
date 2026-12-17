@@ -311,7 +311,7 @@ const RATES = [0.8, 1.0, 1.25] as const;
 const SLEEP_MINUTES = [0, 15, 30, 60] as const;
 const extractClassicItemId = (item: ClassicCatalogEntry) => item.id;
 
-export const BedtimeListeningScreen: React.FC = () => {
+export const BedtimeListeningScreen: React.FC = React.memo(() => {
   const rl = useResponsiveLayout();
   const insets = useSafeAreaInsets();
   const { colors, language, isDarkMode } = useApp();
@@ -4172,4 +4172,4 @@ export const BedtimeListeningScreen: React.FC = () => {
       />
     </View>
   );
-};
+});

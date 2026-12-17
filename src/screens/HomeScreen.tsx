@@ -51,7 +51,7 @@ const HOME_STAT_COLORS = {
   hours: ['#8A6D3B', '#6B532C'] as const,
 };
 
-export const HomeScreen: React.FC = () => {
+export const HomeScreen: React.FC = React.memo(() => {
   const rl = useResponsiveLayout();
   const {
     t,
@@ -2085,7 +2085,7 @@ export const HomeScreen: React.FC = () => {
     />
     </View>
   );
-};
+});
 
 // 创建响应式样式
 const createResponsiveStyles = () => {

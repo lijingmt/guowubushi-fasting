@@ -211,7 +211,7 @@ const MIXER_PRESETS: Array<{
   { id: 'pine_mist', zh: '清幽山寺', zhHant: '清幽山寺', en: 'Pine Mist', es: 'Bruma Bosque', soundA: 'birds', volA: 0.5, soundB: 'rain', volB: 0.25 },
 ];
 
-export const MeditationScreen = () => {
+export const MeditationScreen: React.FC = React.memo(() => {
   const insets = useSafeAreaInsets();
   const {
     t,
@@ -5362,7 +5362,7 @@ export const MeditationScreen = () => {
       />
     </ScrollView>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {

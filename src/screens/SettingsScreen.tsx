@@ -143,7 +143,7 @@ const SettingsDivider = React.memo<{ color: string }>(({ color }) => (
   <View style={[styles.divider, { backgroundColor: color }]} />
 ));
 
-export const SettingsScreen: React.FC = () => {
+export const SettingsScreen: React.FC = React.memo(() => {
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
   const {
     t,
@@ -3196,7 +3196,7 @@ export const SettingsScreen: React.FC = () => {
       />
     </ScrollView>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {

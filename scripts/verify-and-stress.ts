@@ -26572,6 +26572,29 @@ async function main() {
     }
   );
 
+  // 556. Core Tab Screens React.memo Isolation (All 7 Core Tab Screens)
+  await runSection(
+    '556. Core Tab Screens React.memo Isolation (All 7 Core Tab Screens)',
+    async () => {
+      const coreTabs = [
+        'HomeScreen',
+        'MeditationScreen',
+        'BedtimeListeningScreen',
+        'CantongqiScreen',
+        'MealsScreen',
+        'JourneyScreen',
+        'SettingsScreen',
+      ];
+      for (const name of coreTabs) {
+        const src = fs.readFileSync(path.join(process.cwd(), `src/screens/${name}.tsx`), 'utf8');
+        assert.ok(
+          new RegExp(`export const ${name}(?::\\s*[^=]+)?\\s*=\\s*React\\.memo\\(`).test(src),
+          `${name}.tsx is missing React.memo wrapper`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

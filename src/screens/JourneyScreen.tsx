@@ -60,7 +60,7 @@ const JourneyBuddiesTabButton = React.memo(
   }
 );
 
-export const JourneyScreen: React.FC = () => {
+export const JourneyScreen: React.FC = React.memo(() => {
   const { colors, language } = useApp();
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
@@ -194,7 +194,7 @@ export const JourneyScreen: React.FC = () => {
       </View>
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {

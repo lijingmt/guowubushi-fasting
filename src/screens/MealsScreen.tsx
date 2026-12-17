@@ -60,7 +60,7 @@ import { safeHexAlpha } from '../theme/colors';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
-export const MealsScreen: React.FC = () => {
+export const MealsScreen: React.FC = React.memo(() => {
   const rl = useResponsiveLayout();
   const {
     t,
@@ -1950,7 +1950,7 @@ export const MealsScreen: React.FC = () => {
       )}
     </ScrollView>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {
