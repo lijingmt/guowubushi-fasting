@@ -28253,6 +28253,102 @@ async function main() {
     }
   );
 
+  // 592. Global 100% Dynamic-URI Image onError & Vertical keyboardShouldPersistTaps Dismiss-Mode Invariant
+  await runSection(
+    '592. Global 100% Dynamic-URI Image onError & Vertical keyboardShouldPersistTaps Dismiss-Mode Invariant',
+    async () => {
+      const root = process.cwd();
+      const srcRoot = path.join(root, 'src');
+      const allSrcFiles: string[] = [];
+      const walkSrc = (dir: string) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const fullPath = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            walkSrc(fullPath);
+          } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
+            allSrcFiles.push(fullPath);
+          }
+        }
+      };
+      walkSrc(srcRoot);
+
+      const extractOpeningTags = (src: string, tagName: string): string[] => {
+        const tags: string[] = [];
+        const needle = `<${tagName}`;
+        let pos = 0;
+        while ((pos = src.indexOf(needle, pos)) !== -1) {
+          const nextChar = src[pos + needle.length];
+          if (nextChar && !/[\s/>]/.test(nextChar)) {
+            pos += needle.length;
+            continue;
+          }
+          let depth = 0;
+          let inQuote: string | null = null;
+          let end = -1;
+          for (let i = pos + needle.length; i < src.length; i += 1) {
+            const ch = src[i];
+            if (inQuote) {
+              if (ch === '\\') {
+                i += 1;
+                continue;
+              }
+              if (ch === inQuote) inQuote = null;
+              continue;
+            }
+            if (ch === '"' || ch === "'" || ch === '`') {
+              inQuote = ch;
+            } else if (ch === '{') {
+              depth += 1;
+            } else if (ch === '}') {
+              depth = Math.max(0, depth - 1);
+            } else if (ch === '>' && depth === 0) {
+              end = i;
+              break;
+            }
+          }
+          if (end === -1) break;
+          tags.push(src.slice(pos, end + 1));
+          pos = end + 1;
+        }
+        return tags;
+      };
+
+      let dynamicImageCount = 0;
+      let verticalKeyboardScrollCount = 0;
+
+      for (const filePath of allSrcFiles) {
+        const rel = path.relative(root, filePath);
+        const content = fs.readFileSync(filePath, 'utf8');
+
+        for (const imgTag of extractOpeningTags(content, 'Image')) {
+          if (/\buri\s*:/.test(imgTag)) {
+            dynamicImageCount += 1;
+            assert.ok(
+              imgTag.includes('onError='),
+              `${rel} has dynamic URI <Image> without onError handler`
+            );
+          }
+        }
+
+        for (const svTag of extractOpeningTags(content, 'ScrollView')) {
+          if (svTag.includes('keyboardShouldPersistTaps=') && !svTag.includes('horizontal')) {
+            verticalKeyboardScrollCount += 1;
+            assert.ok(
+              svTag.includes('keyboardDismissMode='),
+              `${rel} has vertical <ScrollView> with keyboardShouldPersistTaps but missing keyboardDismissMode`
+            );
+          }
+        }
+      }
+
+      assert.ok(dynamicImageCount >= 3, `Expected >= 3 dynamic URI <Image> tags, found ${dynamicImageCount}`);
+      assert.ok(
+        verticalKeyboardScrollCount >= 13,
+        `Expected >= 13 vertical keyboardShouldPersistTaps <ScrollView> tags, found ${verticalKeyboardScrollCount}`
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
