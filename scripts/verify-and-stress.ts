@@ -28772,6 +28772,97 @@ async function main() {
     }
   );
 
+  // 600. Global Zero Hardcoded 'zh' in getScriptureShortLabel & Lock-Screen zh-Hant Parity Invariant
+  await runSection(
+    "600. Global Zero Hardcoded 'zh' in getScriptureShortLabel & Lock-Screen zh-Hant Parity Invariant",
+    async () => {
+      const root = process.cwd();
+      const { getScriptureMeta } = await import('../src/utils/meditationScriptures');
+
+      const allSrcFiles: string[] = [];
+      const walkSrc = (dir: string) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const fullPath = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            walkSrc(fullPath);
+          } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
+            allSrcFiles.push(fullPath);
+          }
+        }
+      };
+      walkSrc(path.join(root, 'src'));
+
+      let shortLabelCallCount = 0;
+      const needle = 'getScriptureShortLabel(';
+
+      for (const filePath of allSrcFiles) {
+        const rel = path.relative(root, filePath);
+        const content = fs.readFileSync(filePath, 'utf8');
+        let pos = 0;
+        while ((pos = content.indexOf(needle, pos)) !== -1) {
+          const prev = pos > 0 ? content[pos - 1] : '';
+          if (/[A-Za-z0-9_$]/.test(prev)) {
+            pos += needle.length;
+            continue;
+          }
+          const prefix = content.slice(Math.max(0, pos - 24), pos);
+          if (/function\s+$/.test(prefix)) {
+            pos += needle.length;
+            continue;
+          }
+          let depth = 1;
+          let end = -1;
+          for (let i = pos + needle.length; i < content.length; i += 1) {
+            const ch = content[i];
+            if (ch === '(') depth += 1;
+            else if (ch === ')') {
+              depth -= 1;
+              if (depth === 0) {
+                end = i;
+                break;
+              }
+            }
+          }
+          if (end === -1) break;
+          shortLabelCallCount += 1;
+          const argsBody = content.slice(pos + needle.length, end);
+          assert.ok(
+            !/,\s*['"]zh['"]\s*$/.test(argsBody),
+            `${rel} hardcodes 'zh' in getScriptureShortLabel(${argsBody}) instead of language or zh-Hant-aware locale`
+          );
+          pos = end + 1;
+        }
+      }
+
+      assert.ok(
+        shortLabelCallCount >= 15,
+        `Expected >= 15 getScriptureShortLabel calls across src/, found ${shortLabelCallCount}`
+      );
+
+      for (const rel of [
+        'src/screens/MeditationScreen.tsx',
+        'src/screens/BedtimeListeningScreen.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(root, rel), 'utf8');
+        const npIdx = src.indexOf('updateNowPlayingInfo({');
+        assert.ok(npIdx > 0, `${rel} missing updateNowPlayingInfo call`);
+        const windowSrc = src.slice(Math.max(0, npIdx - 1200), npIdx + 450);
+        assert.ok(
+          windowSrc.includes('過午不食') || src.includes('過午不食 · ${allClassicsRef.current.length}集立體聲藏經閣'),
+          `${rel} Lock-Screen Now Playing missing Traditional Chinese 過午不食 label`
+        );
+      }
+
+      for (const trackId of ['diamond_sutra', 'daode_jing', 'heart_sutra', 'all_mix'] as const) {
+        const meta = getScriptureMeta(trackId);
+        assert.strictEqual(getScriptureShortLabel(meta, 'zh-Hant'), meta.shortZhHant);
+        assert.strictEqual(getScriptureShortLabel(meta, 'zh'), meta.shortZh);
+      }
+      assert.strictEqual(getScriptureShortLabel(getScriptureMeta('diamond_sutra'), 'zh-Hant'), '金剛經');
+      assert.strictEqual(getScriptureShortLabel(getScriptureMeta('diamond_sutra'), 'zh'), '金刚经');
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
