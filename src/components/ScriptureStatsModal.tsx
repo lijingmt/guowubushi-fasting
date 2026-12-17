@@ -131,12 +131,10 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
 
   const maxCount = useMemo(
     () =>
-      Math.max(
-        1,
-        ...summary.leaderboard.map((e) =>
-          Number.isFinite(e.completedCount) && e.completedCount >= 0 ? e.completedCount : 0
-        )
-      ),
+      summary.leaderboard.reduce((acc, e) => {
+        const count = Number.isFinite(e.completedCount) && e.completedCount >= 0 ? e.completedCount : 0;
+        return count > acc ? count : acc;
+      }, 1),
     [summary.leaderboard]
   );
 

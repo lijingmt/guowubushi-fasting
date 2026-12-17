@@ -14958,6 +14958,85 @@ async function main() {
     );
   });
 
+  await runSection('277. Sprint 185 — Global Stack-Safe Math.max/min Spread Audit & Ritual/Scripture Modal Polish', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    // 1. Walk all .ts/.tsx files under src/ and assert zero top-level `...` spreads inside Math.max/min(...)
+    const walkTsFiles = (dir: string): string[] => {
+      let results: string[] = [];
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) results = results.concat(walkTsFiles(full));
+        else if (/\.tsx?$/.test(entry.name)) results.push(full);
+      }
+      return results;
+    };
+
+    const spreadViolations: string[] = [];
+    for (const file of walkTsFiles(path.join(repoRoot, 'src'))) {
+      const src = fs.readFileSync(file, 'utf8');
+      const re = /\bMath\.(?:max|min)\s*\(/g;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(src)) !== null) {
+        let pos = m.index + m[0].length;
+        let depth = 1;
+        let hasTopLevelSpread = false;
+        while (pos < src.length && depth > 0) {
+          const ch = src[pos];
+          if (ch === '(') depth++;
+          else if (ch === ')') depth--;
+          else if (depth === 1 && src.startsWith('...', pos)) {
+            hasTopLevelSpread = true;
+            break;
+          }
+          pos++;
+        }
+        if (hasTopLevelSpread) {
+          const line = src.slice(0, m.index).split('\n').length;
+          spreadViolations.push(`${path.relative(repoRoot, file)}:${line}`);
+        }
+      }
+    }
+    assert.deepEqual(
+      spreadViolations,
+      [],
+      `Found unsafe Math.max/min(...spread) calls: ${spreadViolations.join(', ')}`
+    );
+
+    // 2. Runtime stack-safety check on buildBezierCurveGeometry with 10,000 values
+    const largeValues = Array.from({ length: 10000 }, (_, i) => (i % 90) + 1);
+    const largeCurve = buildBezierCurveGeometry(largeValues, 320, 140);
+    assert.equal(largeCurve.coords.length, 10000);
+    assert.ok(Number.isFinite(largeCurve.coords[9999].x) && Number.isFinite(largeCurve.coords[9999].y));
+
+    // 3. RefeedRitualModal checks
+    const refeedSrc = fs.readFileSync(path.join(repoRoot, 'src/components/RefeedRitualModal.tsx'), 'utf8');
+    assert.ok(
+      refeedSrc.includes("safeHexAlpha(safeTermColor, '1A', colors.primary)") &&
+        !refeedSrc.includes("safeTermColor + '1A'") &&
+        refeedSrc.includes("now.getHours() < 17 ? 'lunch' : 'dinner'"),
+      'RefeedRitualModal.tsx missing safeHexAlpha term badge or evening dinner meal type'
+    );
+
+    // 4. StillMind7DayModal checks
+    const stillSrc = fs.readFileSync(path.join(repoRoot, 'src/components/StillMind7DayModal.tsx'), 'utf8');
+    assert.ok(
+      stillSrc.includes('ActivityIndicator') &&
+        /await completeStillMindPractice\(sitMinutes\);\s*\}\s*catch/.test(stillSrc) &&
+        stillSrc.includes('flex: 1, minWidth: 0'),
+      'StillMind7DayModal.tsx missing ActivityIndicator loading feedback, catch guard, or header minWidth: 0'
+    );
+
+    // 5. ScriptureVerseSealModal checks
+    const sealSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ScriptureVerseSealModal.tsx'), 'utf8');
+    assert.ok(
+      sealSrc.includes('if (!visible) return null;') &&
+        /captureRef\([\s\S]*Haptics\.notificationAsync\(Haptics\.NotificationFeedbackType\.Success\)/.test(sealSrc) &&
+        /footerDate:[\s\S]*fontVariant:\s*\['tabular-nums'\]/.test(sealSrc),
+      'ScriptureVerseSealModal.tsx missing hidden early return, capture success haptic, or footerDate tabular-nums'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

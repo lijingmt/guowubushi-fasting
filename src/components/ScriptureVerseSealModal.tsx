@@ -59,6 +59,7 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
   }, []);
 
   const gatha = trackId ? SCRIPTURE_DAILY_VERSES[trackId] : undefined;
+  if (!visible) return null;
   if (!trackId || !gatha) return null;
 
   const isHant = language === 'zh-Hant';
@@ -86,6 +87,7 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
     setSharing(true);
     try {
       const uri = await captureRef(cardRef.current, { format: 'png', quality: 0.96 });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       const available = await Sharing.isAvailableAsync();
       if (available) {
         await Sharing.shareAsync(uri, { mimeType: 'image/png' });
@@ -294,6 +296,7 @@ const styles = StyleSheet.create({
     fontSize: fs(11),
     color: '#7B6F5C',
     fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   actions: {
     gap: vs(8),

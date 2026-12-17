@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Modal,
   Pressable,
   ScrollView,
@@ -160,7 +161,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
           ]}
         >
           <View style={styles.headerRow}>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0, marginRight: rs(10) }}>
               <Text style={[styles.eyebrow, { color: colors.primary }]}>
                 {isHant
                   ? `🪷 核心心法 · 一念代萬念 · 永久免費 · 連貫 ${stillMindProgress.consecutiveDays}/7 天`
@@ -486,6 +487,8 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                       completedSitRef.current = true;
                       setIsSitting(false);
                       await completeStillMindPractice(sitMinutes);
+                    } catch {
+                      // ignore storage errors
                     } finally {
                       finishingRef.current = false;
                       if (isMountedRef.current) {
@@ -494,11 +497,15 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                     }
                   }}
                 >
-                  <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: stillMindProgress.todayDone ? colors.success : colors.primary }}>
-                    {stillMindProgress.todayDone
-                      ? isHant ? '今日 ✓' : isZh ? '今日 ✓' : tx(language, "Done ✓")
-                      : isHant ? '完成今日' : isZh ? '完成今日' : tx(language, "Finish")}
-                  </Text>
+                  {finishing ? (
+                    <ActivityIndicator size="small" color={stillMindProgress.todayDone ? colors.success : colors.primary} />
+                  ) : (
+                    <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: stillMindProgress.todayDone ? colors.success : colors.primary }}>
+                      {stillMindProgress.todayDone
+                        ? isHant ? '今日 ✓' : isZh ? '今日 ✓' : tx(language, "Done ✓")
+                        : isHant ? '完成今日' : isZh ? '完成今日' : tx(language, "Finish")}
+                    </Text>
+                  )}
                 </TouchableOpacity>
               </View>
             </View>

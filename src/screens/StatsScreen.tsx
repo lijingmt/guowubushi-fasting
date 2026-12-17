@@ -1285,7 +1285,10 @@ export const StatsScreen: React.FC = () => {
             {(() => {
               const svgW = Math.min(320, rl.chartWidth);
               const svgH = 92;
-              const maxCount = Math.max(1, ...cravingTide.buckets.map((b) => b.count));
+              const maxCount = cravingTide.buckets.reduce(
+                (acc, b) => (Number.isFinite(b.count) && b.count > acc ? b.count : acc),
+                1
+              );
               const pts = cravingTide.buckets.map((b, i) => {
                 const x = 14 + (i / 11) * (svgW - 28);
                 const y = 66 - (b.count / maxCount) * 48;

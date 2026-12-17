@@ -393,11 +393,8 @@ export function buildBezierCurveGeometry(
   }
 
   const safeValues = values.map((val) => (Number.isFinite(val) && val > 0 ? val : 0));
-  const maxVal = Math.max(
-    1,
-    scaleMax && Number.isFinite(scaleMax) ? scaleMax : 0,
-    ...safeValues,
-  );
+  const baseMax = Math.max(1, scaleMax && Number.isFinite(scaleMax) ? scaleMax : 0);
+  const maxVal = safeValues.reduce((acc, v) => (v > acc ? v : acc), baseMax);
   const usableW = Math.max(10, safeWidth - safePadX * 2);
   const usableH = Math.max(10, baselineY - safePadTop);
 

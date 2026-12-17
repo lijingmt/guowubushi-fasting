@@ -90,7 +90,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
         time: `${hh}:${mm}`,
         name: mealName,
         calories: plan.suggestedCalories,
-        type: now.getHours() < 11 ? 'breakfast' : 'lunch',
+        type: now.getHours() < 11 ? 'breakfast' : now.getHours() < 17 ? 'lunch' : 'dinner',
         notes: `${plan.fastingHours}h Refeed`,
       });
       if (!isMountedRef.current) return;
@@ -164,7 +164,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
           ]}
         >
           <View style={styles.topRow}>
-            <View style={[styles.termBadge, { backgroundColor: safeTermColor + '1A' }]}>
+            <View style={[styles.termBadge, { backgroundColor: safeHexAlpha(safeTermColor, '1A', colors.primary) }]}>
               <Text style={[styles.termBadgeText, { color: safeTermColor }]}>
                 {isHant
                   ? `${plan.solarTermZh}開食儀式`
