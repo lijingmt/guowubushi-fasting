@@ -341,7 +341,7 @@ export const CantongqiScreen: React.FC = () => {
                 </Text>
               </View>
             </View>
-            <Text style={[styles.title, { color: colors.text }]}>
+            <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
               {isHant ? '參同契 · 24時丹道' : isZh ? '参同契 · 24时丹道' : isEs ? 'Cantongqi · Alquimia 24h' : tx(language, "Cantongqi · 24h Alchemy")}
             </Text>
           </View>
@@ -752,7 +752,7 @@ export const CantongqiScreen: React.FC = () => {
             {/* 今日简修 4 枢纽打卡 */}
             <Card style={styles.sectionCard}>
               <View style={styles.sectionHeader}>
-                <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>
                   {isHant ? '🪷 今日簡修 4 樞紐（日常只需擇 1~4 刻）' : isZh ? '🪷 今日简修 4 枢纽（日常只需择 1~4 刻）' : isEs ? '🪷 4 Anclas Diarias Simples' : tx(language, "🪷 4 Simple Daily Anchors")}
                 </Text>
                 <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.primary, fontVariant: ['tabular-nums'] }}>
@@ -848,7 +848,7 @@ export const CantongqiScreen: React.FC = () => {
 
         {sectionTab === 'schedule24' && (
           <Card style={styles.sectionCard}>
-            <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: vs(4) }]}>
+            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text, marginBottom: vs(4) }]}>
               {isHant ? '📋 24 小時逐時丹道綱要總表' : isZh ? '📋 24 小时逐时丹道纲要总表' : isEs ? '📋 Horario Completo 24h' : tx(language, "📋 Complete 24-Hour Meditation Outline")}
             </Text>
             <Text style={[styles.sectionSub, { color: colors.textSecondary }]}>

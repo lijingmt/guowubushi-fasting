@@ -1536,7 +1536,7 @@ export const HomeScreen: React.FC = () => {
         ]}
       >
       <View style={styles.header}>
-        <Text style={[styles.greeting, { color: colors.text }]}>{t.welcome}</Text>
+        <Text accessibilityRole="header" style={[styles.greeting, { color: colors.text }]}>{t.welcome}</Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
           {isZh
             ? settings.traditionalMode
@@ -1638,7 +1638,7 @@ export const HomeScreen: React.FC = () => {
             onPress={() => setShowCalorieModal(false)}
           />
           <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 480), marginBottom: Math.max(0, insets.bottom) }]}>
-            <Text style={[styles.modalTitle, { color: colors.text }]}>
+            <Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '設定每日卡路里目標' : isZh ? '设置每日卡路里目标' : tx(language, "Set Daily Calorie Goal")}
             </Text>
             <Text style={[styles.modalHint, { color: colors.textSecondary }]}>
@@ -1711,7 +1711,7 @@ export const HomeScreen: React.FC = () => {
             onPress={() => setShowWaterModal(false)}
           />
           <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 480), marginBottom: Math.max(0, insets.bottom) }]}>
-            <Text style={[styles.modalTitle, { color: colors.text }]}>
+            <Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '設定每日飲水目標' : isZh ? '设置每日饮水目标' : tx(language, "Set Daily Water Goal")}
             </Text>
             <Text style={[styles.modalHint, { color: colors.textSecondary }]}>
@@ -1782,7 +1782,7 @@ export const HomeScreen: React.FC = () => {
           />
           <View style={[styles.sharePreviewContent, { maxHeight: '92%', marginBottom: Math.max(0, insets.bottom) }]}>
             <ScrollView style={{ width: '100%' }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false}>
-            <Text style={[styles.sharePreviewTitle, { color: '#FFFFFF' }]}>
+            <Text accessibilityRole="header" style={[styles.sharePreviewTitle, { color: '#FFFFFF' }]}>
               {isZh ? '分享成就' : tx(language, "Share Achievement")}
             </Text>
 
@@ -1859,7 +1859,7 @@ export const HomeScreen: React.FC = () => {
             ]}
           >
             <ScrollView style={{ width: '100%' }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false} nestedScrollEnabled>
-            <Text style={styles.shareCardModalTitle}>
+            <Text accessibilityRole="header" style={styles.shareCardModalTitle}>
               {isHant ? '每日節氣日簽' : isZh ? '每日节气日签' : tx(language, "Daily Zen Card")}
             </Text>
 

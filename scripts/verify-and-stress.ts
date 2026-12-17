@@ -25773,6 +25773,30 @@ async function main() {
     }
   );
 
+  // 526. Fire-and-Forget AsyncStorage Hardening & Core Tab Screens VoiceOver Headings
+  await runSection(
+    '526. Fire-and-Forget AsyncStorage Hardening & Core Tab Screens VoiceOver Headings',
+    async () => {
+      const bedtimeSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+      assert.ok(
+        bedtimeSrc.includes("void AsyncStorage.setItem(ALLOW_CELLULAR_KEY, next ? '1' : '0').catch(() => {});"),
+        'BedtimeListeningScreen ALLOW_CELLULAR_KEY write should catch AsyncStorage rejections'
+      );
+
+      for (const rel of [
+        'src/navigation/Tabs.tsx',
+        'src/screens/HomeScreen.tsx',
+        'src/screens/MeditationScreen.tsx',
+        'src/screens/BedtimeListeningScreen.tsx',
+        'src/screens/CantongqiScreen.tsx',
+        'src/screens/SettingsScreen.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+        assert.ok(src.includes('accessibilityRole="header"'), `${rel} missing accessibilityRole="header"`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

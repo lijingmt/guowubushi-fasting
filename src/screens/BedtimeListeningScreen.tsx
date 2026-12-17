@@ -2477,6 +2477,7 @@ export const BedtimeListeningScreen: React.FC = () => {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), flex: 1, minWidth: 0 }}>
               <ZenIcon name="scroll" size={20} color={colors.primary} />
               <Text
+                accessibilityRole="header"
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.78}
@@ -2634,7 +2635,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                     void Haptics.selectionAsync().catch(() => {});
                     const next = !allowCellular;
                     setAllowCellular(next);
-                    void AsyncStorage.setItem(ALLOW_CELLULAR_KEY, next ? '1' : '0');
+                    void AsyncStorage.setItem(ALLOW_CELLULAR_KEY, next ? '1' : '0').catch(() => {});
                     if (next) {
                       void triggerSyncCycle(true);
                     }
@@ -3330,7 +3331,7 @@ export const BedtimeListeningScreen: React.FC = () => {
               </Text>
             </TouchableOpacity>
             <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
-              <Text numberOfLines={1} style={{ fontSize: fs(15), fontWeight: '800', color: colors.text }}>
+              <Text accessibilityRole="header" numberOfLines={1} style={{ fontSize: fs(15), fontWeight: '800', color: colors.text }}>
                 {isZh ? selectedItem.titleZh : selectedItem.titleEn}
               </Text>
               <Text numberOfLines={1} style={{ fontSize: fs(10.5), color: colors.textSecondary, marginTop: 1 }}>

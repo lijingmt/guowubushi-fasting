@@ -595,7 +595,7 @@ export const SettingsScreen: React.FC = () => {
         },
       ]}
     >
-      <Text style={[styles.title, { color: colors.text }]}>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
         {isHant ? '我的修行檔案' : isZh ? '我的修行档案' : t.settings}
       </Text>
 
@@ -754,7 +754,7 @@ export const SettingsScreen: React.FC = () => {
 
       {isBillingEnabled && (
         <>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textSecondary }]}>
             {isHant ? '清修會員與隨喜奉茶' : isZh ? '清修会员与随喜奉茶' : isEs ? 'Membresía NoonFast y Té' : tx(language, "NoonFast Membership & Tea")}
           </Text>
           <Card>
@@ -796,7 +796,7 @@ export const SettingsScreen: React.FC = () => {
       )}
 
       {/* 节律与模式 */}
-      <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+      <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textSecondary }]}>
         {isHant ? '節律與模式' : isZh ? '节律与模式' : isEs ? 'Ritmo y Modo' : tx(language, "Rhythm & Mode")}
       </Text>
       <Card>
@@ -1016,7 +1016,7 @@ export const SettingsScreen: React.FC = () => {
       </Card>
 
       {/* 打卡提醒设置 */}
-      <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t.checkInReminder}</Text>
+      <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t.checkInReminder}</Text>
       <Card>
         <View style={styles.settingItem}>
           <Text style={[styles.settingLabel, { color: colors.text }]}>{t.enableDailyReminder}</Text>
@@ -1111,7 +1111,7 @@ export const SettingsScreen: React.FC = () => {
       </Card>
 
       {/* 数据记录 */}
-      <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+      <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textSecondary }]}>
         {isHant ? '數據記錄' : isZh ? '数据记录' : isEs ? 'Registros' : tx(language, "Records")}
       </Text>
       <Card>
@@ -1142,7 +1142,7 @@ export const SettingsScreen: React.FC = () => {
       </Card>
 
       {/* Social / Community */}
-      <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+      <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textSecondary }]}>
         {isHant ? '同修社區' : isZh ? '同修社区' : isEs ? 'Comunidad' : tx(language, "Community")}
       </Text>
       <Card>
@@ -1203,7 +1203,7 @@ export const SettingsScreen: React.FC = () => {
       </Card>
 
       {/* 通用设置 */}
-      <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t.generalSettings}</Text>
+      <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t.generalSettings}</Text>
       <Card>
         <SettingItemRow
           colors={colors}
@@ -1312,7 +1312,7 @@ export const SettingsScreen: React.FC = () => {
 
       {Platform.OS === 'ios' && (
         <>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textSecondary }]}>
             {isHant ? 'Apple 生態聯動' : isZh ? 'Apple 生态联动' : isEs ? 'Ecosistema Apple' : tx(language, "Apple Ecosystem Sync")}
           </Text>
           <Card>
@@ -1464,7 +1464,7 @@ export const SettingsScreen: React.FC = () => {
       )}
 
       {/* 100% 本机隐私健康个性化（绝不上云） */}
-      <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+      <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textSecondary }]}>
         {isHant ? '隱私優先 · 本機健康輔助決策' : isZh ? '隐私优先 · 本机健康辅助决策' : isEs ? 'Salud Local (Cero Nube)' : tx(language, "Privacy-First Local Health Coaching")}
       </Text>
       <Card>
@@ -1607,7 +1607,7 @@ export const SettingsScreen: React.FC = () => {
       </Card>
 
       {/* 已上线亮点 & 永久免费承诺 */}
-      <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+      <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textSecondary }]}>
         {isHant ? '清淨修行體驗' : isZh ? '清净修行体验' : isEs ? 'Experiencia Consciente' : tx(language, "Mindful Experience")}
       </Text>
       <Card>
@@ -1626,7 +1626,7 @@ export const SettingsScreen: React.FC = () => {
       </Card>
 
       {/* 本地备份与迁移 */}
-      <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+      <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textSecondary }]}>
         {isHant ? '數據備份與恢復' : isZh ? '数据备份与恢复' : isEs ? 'Copia de Seguridad y Restauración' : tx(language, "Backup & Restore")}
       </Text>
       <Card>
@@ -1776,7 +1776,7 @@ export const SettingsScreen: React.FC = () => {
       </Card>
 
       {/* 关于 */}
-      <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t.about}</Text>
+      <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t.about}</Text>
       <Card>
         <SettingItemRow
           colors={colors}
@@ -1851,7 +1851,7 @@ export const SettingsScreen: React.FC = () => {
       {/* 开发者测试选项 - 仅开发模式显示 */}
       {IS_DEV && (
         <>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textSecondary }]}>
             🧪 开发者测试
           </Text>
           <Card>

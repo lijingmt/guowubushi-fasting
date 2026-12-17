@@ -2447,7 +2447,7 @@ export const MeditationScreen = () => {
     >
       {/* 标题和统计 */}
       <View style={[styles.header, { paddingHorizontal: rl.horizontalPadding }]}>
-        <Text style={[styles.title, { color: colors.text }]}>{getScreenTitle()}</Text>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{getScreenTitle()}</Text>
         <View style={[styles.statsCard, { backgroundColor: colors.card }]}>
           <Text style={[styles.statsValue, { color: colors.primary }]}>{getTotalTime()}</Text>
           <Text style={[styles.statsLabel, { color: colors.textSecondary }]}>
@@ -3367,7 +3367,7 @@ export const MeditationScreen = () => {
 
       {/* 打坐计时器 */}
       <View style={[styles.section, { paddingHorizontal: rl.horizontalPadding }]}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>{getTimerLabel()}</Text>
+        <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>{getTimerLabel()}</Text>
 
         {/* 背景音乐双轨混音选择 + 闭眼触觉观息 */}
         {!hasActiveSession && !focusStageMode && (
@@ -5003,7 +5003,7 @@ export const MeditationScreen = () => {
             onPress={() => setShowSoundPicker(false)}
           />
           <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 480), maxHeight: '86%', marginBottom: Math.max(0, insets.bottom) }]}>
-            <Text style={[styles.modalTitle, { color: colors.text }]}>
+            <Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '🎧 雙軌氛圍混音台' : isZh ? '🎧 双轨氛围混音台' : isEs ? '🎧 Mezclador Ambiental' : tx(language, "🎧 Dual Ambient Mixer")}
             </Text>
 
