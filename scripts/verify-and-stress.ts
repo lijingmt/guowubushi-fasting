@@ -26056,6 +26056,18 @@ async function main() {
     }
   );
 
+  // 538. SocialContext Dead Code Removal & Stable Action References
+  await runSection(
+    '538. SocialContext Dead Code Removal & Stable Action References',
+    async () => {
+      const socialSrc = fs.readFileSync(path.join(process.cwd(), 'src/context/SocialContext.tsx'), 'utf8');
+      assert.ok(!socialSrc.includes('const isFriend ='), 'Unused isFriend callback should be removed');
+      assert.ok(socialSrc.includes('latestSocialActionsRef'));
+      assert.ok(socialSrc.includes('const stableSocialActions = useMemo('));
+      assert.ok(socialSrc.includes('...stableSocialActions,'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

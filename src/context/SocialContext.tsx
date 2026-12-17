@@ -526,9 +526,79 @@ export function SocialProvider({ children }: { children: ReactNode }) {
       });
   }, [userId, partykit.friendEncouragements, recordReceivedFriendEncouragement]);
 
-  const isFriend = useCallback((otherUserId: string) => {
-    return friends.some((f) => f.userId === otherUserId);
-  }, [friends]);
+  const latestSocialActionsRef = useRef({
+    updateNickname,
+    sendFriendRequest: handleSendFriendRequest,
+    respondToFriendRequest: handleRespondToFriendRequest,
+    removeFriend: handleRemoveFriend,
+    sendFriendEncouragement: handleSendFriendEncouragement,
+    shareMyStats,
+    getFriendStats,
+    connect,
+    disconnect,
+    goOnline,
+    goOffline,
+    publishLeaderboardStats,
+    requestLeaderboard,
+    sendSilentGesture,
+    startBuddyChallenge,
+    lightBuddyLamp,
+    giftRepairCard,
+  });
+  latestSocialActionsRef.current = {
+    updateNickname,
+    sendFriendRequest: handleSendFriendRequest,
+    respondToFriendRequest: handleRespondToFriendRequest,
+    removeFriend: handleRemoveFriend,
+    sendFriendEncouragement: handleSendFriendEncouragement,
+    shareMyStats,
+    getFriendStats,
+    connect,
+    disconnect,
+    goOnline,
+    goOffline,
+    publishLeaderboardStats,
+    requestLeaderboard,
+    sendSilentGesture,
+    startBuddyChallenge,
+    lightBuddyLamp,
+    giftRepairCard,
+  };
+
+  const stableSocialActions = useMemo(
+    () => ({
+      updateNickname: (name: string) => latestSocialActionsRef.current.updateNickname(name),
+      sendFriendRequest: (toUserId: string) => latestSocialActionsRef.current.sendFriendRequest(toUserId),
+      respondToFriendRequest: (requestId: string, fromUserId: string, accept: boolean) =>
+        latestSocialActionsRef.current.respondToFriendRequest(requestId, fromUserId, accept),
+      removeFriend: (friendUserId: string) => latestSocialActionsRef.current.removeFriend(friendUserId),
+      sendFriendEncouragement: (
+        toUserId: string,
+        toNickname: string,
+        kind?: FriendEncouragement['kind']
+      ) => latestSocialActionsRef.current.sendFriendEncouragement(toUserId, toNickname, kind),
+      shareMyStats: (stats: SharedStats) => latestSocialActionsRef.current.shareMyStats(stats),
+      getFriendStats: (friendUserId: string) => latestSocialActionsRef.current.getFriendStats(friendUserId),
+      connect: () => latestSocialActionsRef.current.connect(),
+      disconnect: () => latestSocialActionsRef.current.disconnect(),
+      goOnline: (activity: OnlineUser['activity']) => latestSocialActionsRef.current.goOnline(activity),
+      goOffline: () => latestSocialActionsRef.current.goOffline(),
+      publishLeaderboardStats: (entry: LeaderboardEntry) =>
+        latestSocialActionsRef.current.publishLeaderboardStats(entry),
+      requestLeaderboard: (
+        category: 'fasting' | 'meditation',
+        period: 'weekly' | 'monthly' | 'yearly'
+      ) => latestSocialActionsRef.current.requestLeaderboard(category, period),
+      sendSilentGesture: (gesture: SilentGestureType) =>
+        latestSocialActionsRef.current.sendSilentGesture(gesture),
+      startBuddyChallenge: (toUserId: string, toNickname: string, durationDays: 7 | 21) =>
+        latestSocialActionsRef.current.startBuddyChallenge(toUserId, toNickname, durationDays),
+      lightBuddyLamp: (partnerUserId: string, date?: string) =>
+        latestSocialActionsRef.current.lightBuddyLamp(partnerUserId, date),
+      giftRepairCard: (toUserId: string) => latestSocialActionsRef.current.giftRepairCard(toUserId),
+    }),
+    []
+  );
 
   const value: SocialContextType = useMemo(
     () => ({
@@ -540,32 +610,16 @@ export function SocialProvider({ children }: { children: ReactNode }) {
       friendRequests: partykit.friendRequests,
       friendEncouragements: partykit.friendEncouragements,
       friends,
-      updateNickname,
-      sendFriendRequest: handleSendFriendRequest,
-      respondToFriendRequest: handleRespondToFriendRequest,
-      removeFriend: handleRemoveFriend,
-      sendFriendEncouragement: handleSendFriendEncouragement,
-      shareMyStats,
-      getFriendStats,
       friendStatsMap: partykit.friendStatsMap,
       statsNotFoundMap: partykit.statsNotFoundMap,
-      connect,
-      disconnect,
-      goOnline,
-      goOffline,
       leaderboardData: partykit.leaderboardData,
       totalParticipants: partykit.totalParticipants,
-      publishLeaderboardStats,
-      requestLeaderboard,
       silentRoomCounts: partykit.silentRoomCounts,
       silentRoomTodayCounts: partykit.silentRoomTodayCounts,
       recentSilentGestures: partykit.recentSilentGestures,
-      sendSilentGesture,
       buddyChallenges: partykit.buddyChallenges,
       pendingRepairGifts: partykit.pendingRepairGifts,
-      startBuddyChallenge,
-      lightBuddyLamp,
-      giftRepairCard,
+      ...stableSocialActions,
     }),
     [
       partykit.isConnected,
@@ -576,32 +630,16 @@ export function SocialProvider({ children }: { children: ReactNode }) {
       partykit.friendRequests,
       partykit.friendEncouragements,
       friends,
-      updateNickname,
-      handleSendFriendRequest,
-      handleRespondToFriendRequest,
-      handleRemoveFriend,
-      handleSendFriendEncouragement,
-      shareMyStats,
-      getFriendStats,
       partykit.friendStatsMap,
       partykit.statsNotFoundMap,
-      connect,
-      disconnect,
-      goOnline,
-      goOffline,
       partykit.leaderboardData,
       partykit.totalParticipants,
-      publishLeaderboardStats,
-      requestLeaderboard,
       partykit.silentRoomCounts,
       partykit.silentRoomTodayCounts,
       partykit.recentSilentGestures,
-      sendSilentGesture,
       partykit.buddyChallenges,
       partykit.pendingRepairGifts,
-      startBuddyChallenge,
-      lightBuddyLamp,
-      giftRepairCard,
+      stableSocialActions,
     ]
   );
 
