@@ -24688,6 +24688,102 @@ async function main() {
     }
   );
 
+  // 490. 100% App-Wide Brace-Aware VoiceOver / accessibilityLabel Coverage Invariant
+  await runSection(
+    '490. 100% App-Wide Brace-Aware VoiceOver / accessibilityLabel Coverage Invariant (all screens & components)',
+    async () => {
+      const findOpeningTagEnd = (src: string, startIdx: number): number => {
+        let depth = 0;
+        let inSingle = false;
+        let inDouble = false;
+        let inBack = false;
+        for (let i = startIdx; i < src.length; i += 1) {
+          const ch = src[i];
+          const prev = i > 0 ? src[i - 1] : '';
+          if (inSingle) {
+            if (ch === "'" && prev !== '\\') inSingle = false;
+            continue;
+          }
+          if (inDouble) {
+            if (ch === '"' && prev !== '\\') inDouble = false;
+            continue;
+          }
+          if (inBack) {
+            if (ch === '`' && prev !== '\\') inBack = false;
+            continue;
+          }
+          if (ch === "'") {
+            inSingle = true;
+            continue;
+          }
+          if (ch === '"') {
+            inDouble = true;
+            continue;
+          }
+          if (ch === '`') {
+            inBack = true;
+            continue;
+          }
+          if (ch === '{') depth += 1;
+          else if (ch === '}') depth = Math.max(0, depth - 1);
+          else if (ch === '>' && depth === 0) return i;
+        }
+        return -1;
+      };
+
+      const walkTsx = (dir: string): string[] => {
+        const out: string[] = [];
+        for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, ent.name);
+          if (ent.isDirectory()) out.push(...walkTsx(full));
+          else if (ent.name.endsWith('.tsx')) out.push(full);
+        }
+        return out;
+      };
+
+      const files = [
+        ...walkTsx(path.join(process.cwd(), 'src/screens')),
+        ...walkTsx(path.join(process.cwd(), 'src/components')),
+      ];
+      const missing: string[] = [];
+      let checkedCount = 0;
+
+      for (const file of files) {
+        const src = fs.readFileSync(file, 'utf8');
+        for (const tag of ['<TouchableOpacity', '<Pressable']) {
+          let idx = 0;
+          while ((idx = src.indexOf(tag, idx)) !== -1) {
+            const nextChar = src[idx + tag.length] || '';
+            if (!/[\s>]/.test(nextChar)) {
+              idx += tag.length;
+              continue;
+            }
+            const end = findOpeningTagEnd(src, idx);
+            if (end < 0) break;
+            const openTag = src.slice(idx, end + 1);
+            const isInteractive = tag === '<TouchableOpacity' || /\bonPress=/.test(openTag);
+            const isExcluded = /accessible=\{false\}/.test(openTag);
+            if (isInteractive && !isExcluded) {
+              checkedCount += 1;
+              if (!/\baccessibilityLabel=/.test(openTag)) {
+                const lineNum = src.slice(0, idx).split('\n').length;
+                missing.push(`${path.relative(process.cwd(), file)}:${lineNum} (${tag})`);
+              }
+            }
+            idx = end + 1;
+          }
+        }
+      }
+
+      assert.ok(checkedCount > 200, `Expected >200 interactive controls, got ${checkedCount}`);
+      assert.equal(
+        missing.length,
+        0,
+        `Interactive buttons missing accessibilityLabel: ${missing.join(', ')}`
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
