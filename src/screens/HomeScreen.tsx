@@ -1644,6 +1644,7 @@ export const HomeScreen: React.FC = React.memo(() => {
         onRequestClose={() => setShowCalorieModal(false)}
       >
         <KeyboardAvoidingView
+          accessibilityViewIsModal
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
@@ -1719,6 +1720,7 @@ export const HomeScreen: React.FC = React.memo(() => {
         onRequestClose={() => setShowWaterModal(false)}
       >
         <KeyboardAvoidingView
+          accessibilityViewIsModal
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
@@ -1793,7 +1795,7 @@ export const HomeScreen: React.FC = React.memo(() => {
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowSharePreview(false)}
       >
-        <View style={[styles.sharePreviewOverlay, { paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right) }]}>
+        <View accessibilityViewIsModal style={[styles.sharePreviewOverlay, { paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right) }]}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
@@ -1859,7 +1861,7 @@ export const HomeScreen: React.FC = React.memo(() => {
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowShareCardModal(false)}
       >
-        <View style={[styles.shareCardModalOverlay, { paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right) }]}>
+        <View accessibilityViewIsModal style={[styles.shareCardModalOverlay, { paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right) }]}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}

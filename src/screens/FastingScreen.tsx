@@ -435,7 +435,7 @@ export const FastingScreen: React.FC = React.memo(() => {
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowSharePreview(false)}
       >
-        <View style={[styles.sharePreviewOverlay, { paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right) }]}>
+        <View accessibilityViewIsModal style={[styles.sharePreviewOverlay, { paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right) }]}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
@@ -577,7 +577,7 @@ export const FastingScreen: React.FC = React.memo(() => {
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowShareCardModal(false)}
       >
-        <View style={[styles.shareCardModalOverlay, { paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right) }]}>
+        <View accessibilityViewIsModal style={[styles.shareCardModalOverlay, { paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right) }]}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}

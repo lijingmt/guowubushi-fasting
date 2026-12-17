@@ -1342,6 +1342,7 @@ export const MealsScreen: React.FC = React.memo(() => {
         onRequestClose={() => setShowAddModal(false)}
       >
         <KeyboardAvoidingView
+          accessibilityViewIsModal
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >
@@ -1715,6 +1716,7 @@ export const MealsScreen: React.FC = React.memo(() => {
         onRequestClose={() => setShowBarcodeModal(false)}
       >
         <KeyboardAvoidingView
+          accessibilityViewIsModal
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={[styles.modalOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}
         >

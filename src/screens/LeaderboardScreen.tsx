@@ -1426,6 +1426,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = React.memo(({
           onRequestClose={() => setNicknameModalVisible(false)}
         >
         <KeyboardAvoidingView
+          accessibilityViewIsModal
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={[styles.modalBackdrop, { paddingLeft: Math.max(rs(24), insets.left), paddingRight: Math.max(rs(24), insets.right) }]}
         >

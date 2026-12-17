@@ -1579,6 +1579,7 @@ export const StatsScreen: React.FC = React.memo(() => {
         onRequestClose={() => setShowTargetModal(false)}
       >
         <KeyboardAvoidingView
+          accessibilityViewIsModal
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 22, paddingLeft: Math.max(22, insets.left), paddingRight: Math.max(22, insets.right) }}
         >
@@ -1656,6 +1657,7 @@ export const StatsScreen: React.FC = React.memo(() => {
         onRequestClose={() => setShowShareModal(false)}
       >
         <View
+          accessibilityViewIsModal
           style={[
             styles.shareModalContainer,
             {
@@ -1721,7 +1723,7 @@ export const StatsScreen: React.FC = React.memo(() => {
         supportedOrientations={ALL_MODAL_ORIENTATIONS}
         onRequestClose={() => setShowReportModal(false)}
       >
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.58)', justifyContent: 'center', alignItems: 'center', padding: 20, paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right) }}>
+        <View accessibilityViewIsModal style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.58)', justifyContent: 'center', alignItems: 'center', padding: 20, paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right) }}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}

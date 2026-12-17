@@ -3339,6 +3339,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
         onRequestClose={() => setReaderModalVisible(false)}
       >
         <View
+          accessibilityViewIsModal
           style={{
             flex: 1,
             backgroundColor: colors.background,

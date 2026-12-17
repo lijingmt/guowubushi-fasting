@@ -1815,7 +1815,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo(({ e
 
       {detailOpen && (
       <Modal visible={detailOpen} transparent statusBarTranslucent animationType="fade" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={() => setDetailOpen(false)}>
-        <View style={[styles.detailOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+        <View accessibilityViewIsModal style={[styles.detailOverlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
