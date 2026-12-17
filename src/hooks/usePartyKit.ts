@@ -16,6 +16,7 @@ import type {
 } from '../types';
 
 const PARTYKIT_URL = 'wss://partykit.guowubushi.net/party/meditation-room';
+const CONNECT_TIMEOUT_MS = 12_000;
 const QUEUEABLE_MESSAGE_TYPES = new Set([
   'updateNickname',
   'publish',
@@ -180,6 +181,7 @@ export function usePartyKit(): UsePartyKitReturn {
   const pendingOnlineRef = useRef<{ userId: string; nickname: string; activity: OnlineUser['activity'] } | null>(null);
   const lastOnlineRef = useRef<{ userId: string; nickname: string; activity: OnlineUser['activity'] } | null>(null);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const connectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reconnectDelayRef = useRef(1000);
   const isMountedRef = useRef(true);
   const isBackgroundRef = useRef(AppState.currentState === 'background');
@@ -255,6 +257,13 @@ export function usePartyKit(): UsePartyKitReturn {
     }, 300);
   }, []);
 
+  const clearConnectTimeout = useCallback(() => {
+    if (connectTimeoutRef.current) {
+      clearTimeout(connectTimeoutRef.current);
+      connectTimeoutRef.current = null;
+    }
+  }, []);
+
   const clearReconnect = useCallback(() => {
     if (reconnectTimerRef.current) {
       clearTimeout(reconnectTimerRef.current);
@@ -263,7 +272,7 @@ export function usePartyKit(): UsePartyKitReturn {
   }, []);
 
   const connect = useCallback((userId: string, _nickname: string) => {
-    if (!userId || !isMountedRef.current || isBackgroundRef.current) return;
+    if (!userId || !isMountedRef.current) return;
     if (
       wsRef.current &&
       userIdRef.current === userId &&
@@ -275,7 +284,9 @@ export function usePartyKit(): UsePartyKitReturn {
     }
     userIdRef.current = userId;
     isIntentionalCloseRef.current = false;
+    if (isBackgroundRef.current) return;
     clearReconnect();
+    clearConnectTimeout();
 
     if (wsRef.current) {
       closeSocketSilently(wsRef.current);
@@ -286,8 +297,42 @@ export function usePartyKit(): UsePartyKitReturn {
       const ws = new WebSocket(PARTYKIT_URL);
       wsRef.current = ws;
 
+      connectTimeoutRef.current = setTimeout(() => {
+        connectTimeoutRef.current = null;
+        if (wsRef.current === ws && ws.readyState === WebSocket.CONNECTING) {
+          closeSocketSilently(ws);
+          wsRef.current = null;
+          if (isMountedRef.current) {
+            setIsConnected(false);
+          }
+          if (
+            isMountedRef.current &&
+            !isBackgroundRef.current &&
+            !isIntentionalCloseRef.current &&
+            userIdRef.current
+          ) {
+            const delay = reconnectDelayRef.current;
+            const jitteredDelay = Math.round(delay * (0.85 + Math.random() * 0.3));
+            reconnectTimerRef.current = setTimeout(() => {
+              reconnectTimerRef.current = null;
+              if (
+                !isMountedRef.current ||
+                isBackgroundRef.current ||
+                isIntentionalCloseRef.current ||
+                !userIdRef.current
+              ) {
+                return;
+              }
+              reconnectDelayRef.current = Math.min(delay * 2, 30000);
+              connect(userIdRef.current, '');
+            }, jitteredDelay);
+          }
+        }
+      }, CONNECT_TIMEOUT_MS);
+
       ws.onopen = () => {
         if (wsRef.current !== ws || !isMountedRef.current) return;
+        clearConnectTimeout();
         debugLog('[PartyKit] Connected');
         setIsConnected(true);
         reconnectDelayRef.current = 1000;
@@ -480,7 +525,7 @@ export function usePartyKit(): UsePartyKitReturn {
                 );
                 setStatsNotFoundMap((prev) => {
                   if (!Object.prototype.hasOwnProperty.call(prev, statsUid) || !prev[statsUid]) return prev;
-                  const next = { ...prev };
+                  const next: Record<string, boolean> = Object.assign(Object.create(null), prev);
                   delete next[statsUid];
                   return next;
                 });
@@ -597,6 +642,7 @@ export function usePartyKit(): UsePartyKitReturn {
 
       ws.onclose = () => {
         if (wsRef.current !== ws) return;
+        clearConnectTimeout();
         debugLog('[PartyKit] Disconnected');
         wsRef.current = null;
         if (isMountedRef.current) {
@@ -656,18 +702,19 @@ export function usePartyKit(): UsePartyKitReturn {
         }, jitteredDelay);
       }
     }
-  }, [clearReconnect, saveLeaderboardCache]);
+  }, [clearConnectTimeout, clearReconnect, saveLeaderboardCache]);
 
   const disconnect = useCallback(() => {
     isIntentionalCloseRef.current = true;
     clearReconnect();
+    clearConnectTimeout();
     reconnectDelayRef.current = 30000;
     if (wsRef.current) {
       closeSocketSilently(wsRef.current);
       wsRef.current = null;
     }
     setIsConnected(false);
-  }, [clearReconnect]);
+  }, [clearConnectTimeout, clearReconnect]);
 
   const send = useCallback((data: Record<string, unknown>) => {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
@@ -797,6 +844,7 @@ export function usePartyKit(): UsePartyKitReturn {
       if (nextState === 'background') {
         isBackgroundRef.current = true;
         clearReconnect();
+        clearConnectTimeout();
         // Don't send offline - user is still meditating/fasting
         // Just close the WebSocket silently to save battery
         if (wsRef.current) {
@@ -806,8 +854,14 @@ export function usePartyKit(): UsePartyKitReturn {
         }
       } else if (nextState === 'active') {
         isBackgroundRef.current = false;
-        // Reconnect and re-send online status automatically
-        if (userIdRef.current && !wsRef.current && !isIntentionalCloseRef.current) {
+        // Reconnect if missing or left in CLOSING/CLOSED state by OS backgrounding
+        if (
+          userIdRef.current &&
+          !isIntentionalCloseRef.current &&
+          (!wsRef.current ||
+            wsRef.current.readyState === WebSocket.CLOSED ||
+            wsRef.current.readyState === WebSocket.CLOSING)
+        ) {
           reconnectDelayRef.current = 1000;
           connect(userIdRef.current, '');
         }
@@ -816,7 +870,7 @@ export function usePartyKit(): UsePartyKitReturn {
 
     const sub = AppState.addEventListener('change', handleAppState);
     return () => sub.remove();
-  }, [clearReconnect, connect]);
+  }, [clearConnectTimeout, clearReconnect, connect]);
 
   useEffect(() => {
     if (friendEncouragements.length > 0) {
@@ -830,6 +884,7 @@ export function usePartyKit(): UsePartyKitReturn {
       isMountedRef.current = false;
       isIntentionalCloseRef.current = true;
       clearReconnect();
+      clearConnectTimeout();
       if (cacheSaveTimerRef.current) {
         clearTimeout(cacheSaveTimerRef.current);
         cacheSaveTimerRef.current = null;
@@ -839,7 +894,7 @@ export function usePartyKit(): UsePartyKitReturn {
         wsRef.current = null;
       }
     };
-  }, [clearReconnect]);
+  }, [clearConnectTimeout, clearReconnect]);
 
   return useMemo(
     () => ({

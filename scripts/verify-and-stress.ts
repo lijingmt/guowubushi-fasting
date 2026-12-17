@@ -20680,6 +20680,49 @@ async function main() {
     }
   );
 
+  await runSection(
+    '382. Sprint 290 — Meditation Voice Corrupt-Cache Eviction & PartyKit WebSocket Handoff/Background Recovery',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const audioCacheSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/audioAssetCache.ts'),
+        'utf8'
+      );
+      assert.ok(audioCacheSrc.includes('export async function evictCachedVoice'));
+
+      const voiceSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/meditationVoice.ts'),
+        'utf8'
+      );
+      assert.ok(voiceSrc.includes('evictCachedVoice'));
+      assert.ok(voiceSrc.includes('isLocalFileUri'));
+      const evictCalls = voiceSrc.match(/evictCachedVoice\(/g) || [];
+      assert.ok(
+        evictCalls.length >= 2,
+        `Expected >= 2 evictCachedVoice call sites (status.error + catch), found ${evictCalls.length}`
+      );
+
+      const partySrc = fs.readFileSync(
+        path.join(repoRoot, 'src/hooks/usePartyKit.ts'),
+        'utf8'
+      );
+      assert.ok(partySrc.includes('CONNECT_TIMEOUT_MS'));
+      assert.ok(partySrc.includes('connectTimeoutRef'));
+      assert.ok(partySrc.includes('clearConnectTimeout'));
+      assert.match(
+        partySrc,
+        /userIdRef\.current\s*=\s*userId;[\s\S]*?if\s*\(isBackgroundRef\.current\)\s*return;/
+      );
+      assert.match(
+        partySrc,
+        /setStatsNotFoundMap\(\(prev\)\s*=>\s*\{[\s\S]*?Object\.assign\(Object\.create\(null\),\s*prev\)/
+      );
+      assert.ok(partySrc.includes('WebSocket.CLOSED'));
+      assert.ok(partySrc.includes('WebSocket.CLOSING'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

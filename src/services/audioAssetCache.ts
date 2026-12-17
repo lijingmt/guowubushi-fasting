@@ -598,6 +598,16 @@ export async function shareOfflineClassicAudio(
   }
 }
 
+export async function evictCachedVoice(language: string, clipKey: string): Promise<void> {
+  if (Platform.OS === 'web' || !VOICE_CACHE_DIR) return;
+  const localPath = getLocalVoicePath(language, clipKey);
+  if (!localPath) return;
+  await Promise.all([
+    FileSystem.deleteAsync(localPath, { idempotent: true }).catch(() => {}),
+    FileSystem.deleteAsync(`${localPath}.tmp`, { idempotent: true }).catch(() => {}),
+  ]);
+}
+
 export async function evictCachedScripture(id: ScriptureTrackId): Promise<void> {
   if (Platform.OS === 'web' || !SCRIPTURE_CACHE_DIR) return;
   const meta = getScriptureMeta(id);

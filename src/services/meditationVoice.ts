@@ -2,9 +2,10 @@ import { Audio } from 'expo-av';
 import * as Speech from 'expo-speech';
 import { NativeModules, Platform } from 'react-native';
 import { getBundledMeditationVoiceAsset } from '../utils/meditationVoiceAssets';
-import { getCachedOrDownloadVoiceUri } from './audioAssetCache';
+import { evictCachedVoice, getCachedOrDownloadVoiceUri } from './audioAssetCache';
 import { getActiveAudioChannel } from './audioCoordinator';
 import { pickBestVoiceFromList } from '../utils/meditationVoiceScript';
+import { isLocalFileUri } from '../utils/audioDownloadGuard';
 
 function isAudioChannelPreempted(): boolean {
   const active = getActiveAudioChannel();
@@ -209,6 +210,9 @@ export async function speakMeditationOutline(params: {
             activeVoiceSound = null;
           }
           void sound.unloadAsync().catch(() => {});
+          if (isLocalFileUri(soundSource) && params.language && params.clipKey) {
+            void evictCachedVoice(params.language, params.clipKey);
+          }
           tryDoneOnce(() => {
             if (seq === voicePlaybackSeq) params.onDone?.();
           });
@@ -216,6 +220,9 @@ export async function speakMeditationOutline(params: {
       });
       return;
     } catch {
+      if (isLocalFileUri(soundSource) && params.language && params.clipKey) {
+        void evictCachedVoice(params.language, params.clipKey);
+      }
       await stopActiveVoiceAudio();
     }
   }
