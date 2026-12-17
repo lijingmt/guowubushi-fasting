@@ -126,17 +126,17 @@ class MeditationForegroundService : Service() {
 
     fun togglePause(context: Context) {
       val i = Intent(context, MeditationForegroundService::class.java).apply { action = ACTION_TOGGLE_PAUSE }
-      context.startService(i)
+      try { context.startService(i) } catch (_: Throwable) {}
     }
 
     fun toggleMute(context: Context) {
       val i = Intent(context, MeditationForegroundService::class.java).apply { action = ACTION_TOGGLE_MUTE }
-      context.startService(i)
+      try { context.startService(i) } catch (_: Throwable) {}
     }
 
     fun stopEarly(context: Context) {
       val i = Intent(context, MeditationForegroundService::class.java).apply { action = ACTION_STOP_EARLY }
-      context.startService(i)
+      try { context.startService(i) } catch (_: Throwable) {}
     }
 
     fun dismissSummary(context: Context) {
@@ -146,7 +146,7 @@ class MeditationForegroundService : Service() {
 
     fun triggerCheckNow(context: Context) {
       val i = Intent(context, MeditationForegroundService::class.java).apply { action = ACTION_ALARM_CHECK }
-      context.startService(i)
+      try { context.startService(i) } catch (_: Throwable) {}
     }
 
     private fun notifyListeners() {
@@ -278,6 +278,7 @@ class MeditationForegroundService : Service() {
       }
       pauseStartMs = 0L
       snapshot = snapshot.copy(isPaused = false)
+      acquireWakeLock((snapshot.remainingSec + 120) * 1000L)
       scheduleAlarm(snapshot.remainingSec * 1000L)
       WearHaptics.tapStart(this)
       WearAudioManager.resumeAmbient()

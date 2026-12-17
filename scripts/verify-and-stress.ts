@@ -21501,6 +21501,38 @@ async function main() {
     }
   );
 
+  await runSection(
+    '403. Sprint 311 — Google Play Billing Offline-Safe Entitlements & Batch Ack + Wear OS Stale-Snapshot Guard & Safe Service Resume',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const billingSrc = fs.readFileSync(
+        path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuPlayBillingModule.kt'),
+        'utf8'
+      );
+      assert.ok(billingSrc.includes('queryPurchasesStrict'));
+      assert.ok(billingSrc.includes('if (!subsOk)'));
+      assert.ok(billingSrc.includes('PLAY_BILLING_UNAVAILABLE'));
+      assert.ok(billingSrc.includes('if (other === purchase || other.purchaseState != Purchase.PurchaseState.PURCHASED) continue'));
+
+      const wearSyncSrc = fs.readFileSync(
+        path.join(repoRoot, 'android/wear/src/main/java/com/guowu/fasting/wear/WearSyncManager.kt'),
+        'utf8'
+      );
+      assert.ok(wearSyncSrc.includes('isStaleSnapshot'));
+      assert.ok(wearSyncSrc.includes('incoming.targetDurationHours.coerceIn(1.0, 72.0)'));
+      assert.ok(wearSyncSrc.includes('durationHours.coerceIn(1.0, 72.0)'));
+      assert.ok(wearSyncSrc.includes('stampNow: Boolean = true'));
+
+      const wearFgSrc = fs.readFileSync(
+        path.join(repoRoot, 'android/wear/src/main/java/com/guowu/fasting/wear/MeditationForegroundService.kt'),
+        'utf8'
+      );
+      assert.ok(wearFgSrc.includes('acquireWakeLock((snapshot.remainingSec + 120) * 1000L)'));
+      assert.ok(wearFgSrc.includes('try { context.startService(i) } catch (_: Throwable) {}'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

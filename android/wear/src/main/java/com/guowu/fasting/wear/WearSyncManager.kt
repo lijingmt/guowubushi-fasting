@@ -61,17 +61,20 @@ object WearSyncManager {
     val incoming = WearWatchState.fromJsonString(rawJson) ?: return
     synchronized(stateLock) {
       val current = getMutableStateLocked(context)
+      val isStaleSnapshot = incoming.updatedAt > 0L && current.updatedAt > 0L && incoming.updatedAt < current.updatedAt - 2000L
 
-      current.updatedAt = incoming.updatedAt
-      if (incoming.mode == "fasting" || incoming.mode == "eating") {
-        current.mode = incoming.mode
+      if (!isStaleSnapshot) {
+        current.updatedAt = maxOf(current.updatedAt, incoming.updatedAt)
+        if (incoming.mode == "fasting" || incoming.mode == "eating") {
+          current.mode = incoming.mode
+        }
+        current.fastStartEpochMs = incoming.fastStartEpochMs
+        current.fastEndEpochMs = incoming.fastEndEpochMs
+        if (incoming.targetDurationHours.isFinite() && incoming.targetDurationHours > 0.0) {
+          current.targetDurationHours = incoming.targetDurationHours.coerceIn(1.0, 72.0)
+        }
       }
       current.cutoffHour = incoming.cutoffHour.coerceIn(0, 23)
-      current.fastStartEpochMs = incoming.fastStartEpochMs
-      current.fastEndEpochMs = incoming.fastEndEpochMs
-      if (incoming.targetDurationHours.isFinite() && incoming.targetDurationHours > 0.0) {
-        current.targetDurationHours = incoming.targetDurationHours
-      }
       current.stageTitleZh = incoming.stageTitleZh
       current.stageTitleEn = incoming.stageTitleEn
       current.shichenZh = incoming.shichenZh
@@ -87,7 +90,7 @@ object WearSyncManager {
         current.subscriptionTier = incoming.subscriptionTier
       }
 
-      saveAndNotifyLocked(context, current)
+      saveAndNotifyLocked(context, current, stampNow = false)
     }
   }
 
@@ -96,7 +99,7 @@ object WearSyncManager {
   }
 
   fun startFasting(context: Context, durationHours: Double = 16.0) {
-    val safeHours = if (durationHours.isFinite() && durationHours > 0.0) durationHours else 16.0
+    val safeHours = if (durationHours.isFinite() && durationHours > 0.0) durationHours.coerceIn(1.0, 72.0) else 16.0
     synchronized(stateLock) {
       val st = getMutableStateLocked(context)
       val nowMs = System.currentTimeMillis()
@@ -195,8 +198,10 @@ object WearSyncManager {
     })
   }
 
-  private fun saveAndNotifyLocked(context: Context, state: WearWatchState) {
-    state.updatedAt = System.currentTimeMillis()
+  private fun saveAndNotifyLocked(context: Context, state: WearWatchState, stampNow: Boolean = true) {
+    if (stampNow || state.updatedAt <= 0L) {
+      state.updatedAt = System.currentTimeMillis()
+    }
     val snapshotCopy = state.copy()
     cachedState = snapshotCopy
     context.applicationContext

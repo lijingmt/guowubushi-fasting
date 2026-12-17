@@ -286,21 +286,30 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
     }
   }
 
-  private fun queryPurchasesSync(client: BillingClient, productType: String): List<Purchase> {
+  private fun queryPurchasesStrict(client: BillingClient, productType: String): Pair<Boolean, List<Purchase>> {
     val latch = CountDownLatch(1)
+    val okRef = AtomicBoolean(false)
     val foundRef = AtomicReference<List<Purchase>>(emptyList())
     val params = QueryPurchasesParams.newBuilder()
       .setProductType(productType)
       .build()
-    client.queryPurchasesAsync(params) { billingResult, list ->
-      if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-        foundRef.set(list)
+    try {
+      client.queryPurchasesAsync(params) { billingResult, list ->
+        if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
+          okRef.set(true)
+          foundRef.set(list)
+        }
+        latch.countDown()
       }
-      latch.countDown()
+      val completed = latch.await(10, TimeUnit.SECONDS)
+      return (completed && okRef.get()) to foundRef.get()
+    } catch (_: Throwable) {
+      return false to emptyList()
     }
-    latch.await(10, TimeUnit.SECONDS)
-    return foundRef.get()
   }
+
+  private fun queryPurchasesSync(client: BillingClient, productType: String): List<Purchase> =
+    queryPurchasesStrict(client, productType).second
 
   private fun querySubPurchasesSync(client: BillingClient): List<Purchase> =
     queryPurchasesSync(client, BillingClient.ProductType.SUBS)
@@ -473,6 +482,22 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
     val purchase = purchases.firstOrNull { it.products.contains(fallbackProductId) } ?: purchases.first()
     val pid = purchase.products.firstOrNull() ?: fallbackProductId
 
+    val batchClient = getOrCreateClient()
+    for (other in purchases) {
+      if (other === purchase || other.purchaseState != Purchase.PurchaseState.PURCHASED) continue
+      if (other.products.any { teaTipProductIds.contains(it) }) {
+        val consumeParams = ConsumeParams.newBuilder()
+          .setPurchaseToken(other.purchaseToken)
+          .build()
+        batchClient.consumeAsync(consumeParams) { _, _ -> }
+      } else if (!other.isAcknowledged) {
+        val ackParams = AcknowledgePurchaseParams.newBuilder()
+          .setPurchaseToken(other.purchaseToken)
+          .build()
+        batchClient.acknowledgePurchase(ackParams) { }
+      }
+    }
+
     if (purchase.purchaseState == Purchase.PurchaseState.PENDING) {
       promise?.resolve(Arguments.createMap().apply {
         putString("status", "pending")
@@ -543,7 +568,11 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
   }
 
   private fun buildEntitlementsSummary(client: BillingClient): com.facebook.react.bridge.WritableMap {
-    val activeSubs = querySubPurchasesSync(client).filter {
+    val (subsOk, rawSubs) = queryPurchasesStrict(client, BillingClient.ProductType.SUBS)
+    if (!subsOk) {
+      throw IllegalStateException("Google Play subscription query failed or timed out")
+    }
+    val activeSubs = rawSubs.filter {
       it.purchaseState == Purchase.PurchaseState.PURCHASED
     }
     val activeIds = mutableListOf<String>()
@@ -607,13 +636,7 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
 
     ensureConnected { ready ->
       if (!ready || invalidated) {
-        promise.resolve(Arguments.createMap().apply {
-          putString("tier", "free")
-          putBoolean("isLite", false)
-          putBoolean("isPro", false)
-          putArray("activeProductIds", Arguments.createArray())
-          putNull("expiresAtMs")
-        })
+        promise.reject("PLAY_BILLING_UNAVAILABLE", "Google Play Billing service not ready")
         return@ensureConnected
       }
       Thread {
