@@ -330,6 +330,7 @@ export const MeditationScreen = () => {
   isPreviewingScriptureRef.current = isPreviewingScripture;
   const languageRef = useRef<Language>(language);
   languageRef.current = language;
+  const prevAudioLangRef = useRef<Language>(language);
   const [intlMeditationTrackIds, setIntlMeditationTrackIds] = useState<Set<string>>(() => new Set());
   const intlMeditationTrackIdsRef = useRef<Set<string>>(intlMeditationTrackIds);
   intlMeditationTrackIdsRef.current = intlMeditationTrackIds;
@@ -384,6 +385,22 @@ export const MeditationScreen = () => {
   }, [selectedDuration]);
 
   useEffect(() => {
+    const prevLang = prevAudioLangRef.current;
+    prevAudioLangRef.current = language;
+    const isZhPrev = prevLang === 'zh' || prevLang === 'zh-Hant';
+    const isZhNext = language === 'zh' || language === 'zh-Hant';
+    const audioLangChanged =
+      prevLang !== language &&
+      (isZhPrev !== isZhNext ||
+        (!isZhNext && normalizeIntlAudioLang(prevLang) !== normalizeIntlAudioLang(language)));
+
+    const shouldReloadActiveScripture = () =>
+      audioLangChanged &&
+      (isTimerRunningRef.current || isPreviewingScriptureRef.current) &&
+      scriptureIdRef.current !== 'none' &&
+      !isScripturePausedInSessionRef.current &&
+      getActiveAudioChannel() === 'meditation';
+
     setScriptureLanguage(language);
     if (!hasExplicitDialectRef.current) {
       const next = getDefaultChineseVoiceDialect(language);
@@ -394,6 +411,19 @@ export const MeditationScreen = () => {
       const empty = new Set<string>();
       intlMeditationTrackIdsRef.current = empty;
       setIntlMeditationTrackIds(empty);
+      if (shouldReloadActiveScripture()) {
+        void startScripturePlayback(
+          scriptureIdRef.current,
+          scriptureVolumeRef.current,
+          (trackId) => setActiveMixTrackId(trackId),
+          {
+            mokugyoTempo: mokugyoTempoRef.current,
+            playbackRate: scriptureRateRef.current,
+            onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+            language,
+          }
+        );
+      }
       return;
     }
     let alive = true;
@@ -419,6 +449,19 @@ export const MeditationScreen = () => {
             setScriptureId(resolved);
             void persistMixer({ scriptureId: resolved });
           }
+        }
+        if (shouldReloadActiveScripture()) {
+          void startScripturePlayback(
+            scriptureIdRef.current,
+            scriptureVolumeRef.current,
+            (trackId) => setActiveMixTrackId(trackId),
+            {
+              mokugyoTempo: mokugyoTempoRef.current,
+              playbackRate: scriptureRateRef.current,
+              onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+              language,
+            }
+          );
         }
       })
       .catch(() => {});
@@ -969,9 +1012,12 @@ export const MeditationScreen = () => {
           : zhLoc
           ? meta.titleZh
           : getScriptureShortLabel(meta, lang);
-      const traditionLabel = zhLoc
-        ? `${meta.tradition === 'daoist' ? '道家经典' : '佛法经典'} · 过午不食`
-        : `${meta.tradition === 'daoist' ? 'Daoist Classic' : 'Buddhist Classic'} · NoonFast`;
+      const traditionLabel =
+        lang === 'zh-Hant'
+          ? `${meta.tradition === 'daoist' ? '道家經典' : '佛法經典'} · 過午不食`
+          : zhLoc
+          ? `${meta.tradition === 'daoist' ? '道家经典' : '佛法经典'} · 过午不食`
+          : `${meta.tradition === 'daoist' ? 'Daoist Classic' : 'Buddhist Classic'} · NoonFast`;
       const rawText = zhLoc ? MEDITATION_CLASSICS_TEXTS[info.trackId] : '';
       const timed = rawText ? splitClassicIntoTimedLines(rawText) : [];
       const activeIdx = timed.length > 0
@@ -997,6 +1043,10 @@ export const MeditationScreen = () => {
         if (!isTimerRunningRef.current && !isPreviewingScriptureRef.current) return;
         void (async () => {
           if (!(await claimAudioChannel('meditation'))) return;
+          if (!isTimerRunningRef.current && !isPreviewingScriptureRef.current) {
+            releaseAudioChannel('meditation');
+            return;
+          }
           const switchedTrack = await skipScriptureTrack(cmd, (pct) => setScriptureDownloadPct(pct));
           if (!switchedTrack) {
             if (!isTimerRunningRef.current) releaseAudioChannel('meditation');
@@ -1031,7 +1081,10 @@ export const MeditationScreen = () => {
       } else if (cmd === 'play' || (cmd === 'toggle' && isScripturePausedInSessionRef.current)) {
         void (async () => {
           if (!(await claimAudioChannel('meditation'))) return;
-          if (!isTimerRunningRef.current && !isPreviewingScriptureRef.current) return;
+          if (!isTimerRunningRef.current && !isPreviewingScriptureRef.current) {
+            releaseAudioChannel('meditation');
+            return;
+          }
           setIsScripturePausedInSession(false);
           void startScripturePlayback(
             scriptureIdRef.current,
@@ -1536,6 +1589,10 @@ export const MeditationScreen = () => {
     }
     if (!(await claimAudioChannel('meditation'))) return;
     if (scriptureIdRef.current !== nextId) return;
+    if (!isTimerRunningRef.current) {
+      releaseAudioChannel('meditation');
+      return;
+    }
     setIsScripturePausedInSession(false);
     void startScripturePlayback(
       nextId,

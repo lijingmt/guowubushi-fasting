@@ -15037,6 +15037,41 @@ async function main() {
     );
   });
 
+  await runSection('278. Sprint 186 — BedtimeListening Concurrency/EOF Replay/NaN-Safe Formatters & Meditation Live-Language Scripture Reload + Channel Release Guards', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const listeningSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    assert.ok(
+      listeningSrc.includes('togglingPlayPauseRef') &&
+        listeningSrc.includes('status.didJustFinish') &&
+        listeningSrc.includes('await currentMain.setPositionAsync(0)') &&
+        listeningSrc.includes('if (mainSoundRef.current !== sound) return;') &&
+        /if\s*\(woodenFishGenRef\.current\s*!==\s*myGen\s*\|\|\s*!isPlayingRef\.current\s*\|\|\s*!woodenFishOnRef\.current\s*\|\|\s*!mountedRef\.current\)/.test(
+          listeningSrc
+        ) &&
+        /if\s*\(ambientGenRef\.current\s*!==\s*myGen\s*\|\|\s*!isPlayingRef\.current\s*\|\|\s*ambientModeRef\.current\s*!==\s*mode\s*\|\|\s*!mountedRef\.current\)/.test(
+          listeningSrc
+        ) &&
+        /getStatusAsync\(\)[\s\S]*?\.catch\(\(\) => \{\}\)/.test(listeningSrc) &&
+        /const formatMmSs[\s\S]*?Number\.isFinite\(ms\)/.test(listeningSrc),
+      'BedtimeListeningScreen.tsx missing togglingPlayPauseRef, EOF replay-from-0, seek snapshot guard, unmount checks, or finite time formatter'
+    );
+
+    const medSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    assert.ok(
+      medSrc.includes('prevAudioLangRef') &&
+        medSrc.includes('audioLangChanged') &&
+        medSrc.includes('shouldReloadActiveScripture') &&
+        medSrc.includes("getActiveAudioChannel() === 'meditation'") &&
+        medSrc.includes('道家經典') &&
+        medSrc.includes('過午不食') &&
+        /handleSelectScriptureInSession[\s\S]*?if\s*\(!isTimerRunningRef\.current\)\s*\{\s*releaseAudioChannel\('meditation'\);\s*return;\s*\}/.test(
+          medSrc
+        ),
+      'MeditationScreen.tsx missing live-language scripture reload, zh-Hant traditionLabel, or post-claim channel release guard'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
