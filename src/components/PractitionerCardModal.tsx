@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ALL_MODAL_ORIENTATIONS } from '../utils/modalTransition';
 import {
   ActivityIndicator,
   Alert,
@@ -473,6 +474,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = React
       transparent
       statusBarTranslucent
       animationType="fade"
+      supportedOrientations={ALL_MODAL_ORIENTATIONS}
       onRequestClose={onClose}
     >
       <View style={[styles.backdrop, rl.isNarrowCover && { paddingHorizontal: rs(8) }]}>

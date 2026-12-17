@@ -60,7 +60,7 @@ import {
   getOrDownloadIntlClassicUri,
   loadIntlClassicsForLanguage,
 } from '../services/intlClassicsSync';
-import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
+import { ALL_MODAL_ORIENTATIONS, clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 import type { PresetBackgroundSound } from '../utils/meditationPresets';
 import { ZenIcon } from './ZenIcon';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
@@ -382,7 +382,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = Rea
       : scriptureId;
 
   return (
-    <Modal visible={Boolean(activeSheet)} transparent statusBarTranslucent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={Boolean(activeSheet)} transparent statusBarTranslucent animationType="slide" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={[

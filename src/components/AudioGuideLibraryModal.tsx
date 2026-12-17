@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ALL_MODAL_ORIENTATIONS } from '../utils/modalTransition';
 import {
   ActivityIndicator,
   Modal,
@@ -423,7 +424,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = Rea
   if (!visible) return null;
 
   return (
-    <Modal visible={visible} transparent statusBarTranslucent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent statusBarTranslucent animationType="slide" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'flex-end', alignItems: 'center' }}>
         <Pressable
           accessible={false}

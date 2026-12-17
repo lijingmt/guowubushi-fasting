@@ -29,7 +29,7 @@ import {
   releaseAudioChannel,
 } from '../services/audioCoordinator';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
-import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
+import { ALL_MODAL_ORIENTATIONS, clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface HungerRescueModalProps {
@@ -403,7 +403,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = React.memo(({
   if (!visible) return null;
 
   return (
-    <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent statusBarTranslucent animationType="fade" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={onClose}>
       <View style={styles.overlay}>
         <Pressable
           accessible={false}

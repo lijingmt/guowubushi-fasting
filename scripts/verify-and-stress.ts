@@ -25185,6 +25185,38 @@ async function main() {
     }
   );
 
+  // 506. ALL_MODAL_ORIENTATIONS & Component Modals Batch 1 Orientation Parity
+  await runSection(
+    '506. ALL_MODAL_ORIENTATIONS & Component Modals Batch 1 Orientation Parity',
+    async () => {
+      const { ALL_MODAL_ORIENTATIONS } = await import('../src/utils/modalTransition');
+      assert.deepStrictEqual(ALL_MODAL_ORIENTATIONS, [
+        'portrait',
+        'portrait-upside-down',
+        'landscape',
+        'landscape-left',
+        'landscape-right',
+      ]);
+      const batch1 = [
+        'AudioGuideLibraryModal.tsx',
+        'BreathworkNapModal.tsx',
+        'CantongqiBookModal.tsx',
+        'HungerRescueModal.tsx',
+        'ListeningPosterModal.tsx',
+        'MeditationConfigSheets.tsx',
+        'MeditationShareCard.tsx',
+        'PractitionerCardModal.tsx',
+      ];
+      for (const f of batch1) {
+        const src = fs.readFileSync(path.join(process.cwd(), 'src/components', f), 'utf8');
+        assert.ok(
+          src.includes('supportedOrientations={ALL_MODAL_ORIENTATIONS}'),
+          `${f} missing supportedOrientations={ALL_MODAL_ORIENTATIONS}`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

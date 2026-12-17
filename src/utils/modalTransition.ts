@@ -1,6 +1,15 @@
 import type { MutableRefObject } from 'react';
+import type { ModalProps } from 'react-native';
 
 export const IOS_MODAL_SWAP_DELAY_MS = 320;
+
+export const ALL_MODAL_ORIENTATIONS: NonNullable<ModalProps['supportedOrientations']> = [
+  'portrait',
+  'portrait-upside-down',
+  'landscape',
+  'landscape-left',
+  'landscape-right',
+];
 
 /**
  * Defers presenting a second React Native <Modal> until iOS UIKit finishes
