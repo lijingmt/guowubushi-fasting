@@ -4,6 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { buildDailyCoachInsight, type CoachActionType } from '../utils/rhythmCoach';
 import { fs, rs, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 
 interface RhythmCoachCardProps {
   onAction: (actionType: CoachActionType) => void;
@@ -37,13 +38,13 @@ export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = ({ onAction }) =>
         styles.card,
         {
           backgroundColor: colors.card,
-          borderColor: safePrimary + '36',
+          borderColor: safeHexAlpha(safePrimary, '36'),
         },
       ]}
     >
       <View style={styles.topRow}>
-        <View style={[styles.badgePill, { backgroundColor: safePrimary + '14' }]}>
-          <Text style={[styles.badgeText, { color: colors.primary }]}>
+        <View style={[styles.badgePill, { backgroundColor: safeHexAlpha(safePrimary, '14') }]}>
+          <Text numberOfLines={1} style={[styles.badgeText, { color: colors.primary }]}>
             {insight.icon} {insight.badge}
           </Text>
         </View>
@@ -60,14 +61,14 @@ export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = ({ onAction }) =>
         accessibilityRole="button"
         accessibilityLabel={insight.actionLabel}
         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-        style={[styles.actionBtn, { borderColor: safePrimary + '55', backgroundColor: safePrimary + '10' }]}
+        style={[styles.actionBtn, { borderColor: safeHexAlpha(safePrimary, '55'), backgroundColor: safeHexAlpha(safePrimary, '10') }]}
         onPress={() => {
           Haptics.selectionAsync().catch(() => {});
           onAction(insight.actionType);
         }}
         activeOpacity={0.82}
       >
-        <Text style={[styles.actionBtnText, { color: colors.primary }]}>{insight.actionLabel} ›</Text>
+        <Text numberOfLines={1} style={[styles.actionBtnText, { color: colors.primary }]}>{insight.actionLabel} ›</Text>
       </TouchableOpacity>
     </View>
   );

@@ -65,6 +65,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
   const busyRef = useRef(false);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       clearModalSwapTimer(modalSwapTimerRef);
@@ -153,6 +154,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
       const fastKey = `${activeFasting.startTime}:${activeFasting.endTime}`;
       if (completingFastKeyRef.current === fastKey) return;
       completingFastKeyRef.current = fastKey;
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       const rawHours = Number.isFinite(activeFasting.startTime)
         ? (Date.now() - activeFasting.startTime) / (1000 * 60 * 60)
         : (activeFasting.durationHours || 16);
@@ -180,6 +182,8 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
       } else {
         setShowDisclaimerModal(true);
       }
+    } catch {
+      /* ignore transient errors */
     } finally {
       busyRef.current = false;
     }
@@ -191,6 +195,8 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     try {
       await cancelFastingSession();
+    } catch {
+      /* ignore transient errors */
     } finally {
       busyRef.current = false;
     }
@@ -250,6 +256,8 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
         setPendingQuickStart(true);
         setShowDisclaimerModal(true);
       }
+    } catch {
+      /* ignore transient errors */
     } finally {
       busyRef.current = false;
     }
@@ -385,6 +393,8 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                             note: todayWellness?.note,
                           });
                           if (mountedRef.current) setShowPostFastMood(false);
+                        } catch {
+                          /* ignore transient errors */
                         } finally {
                           busyRef.current = false;
                         }
@@ -438,6 +448,8 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                           void Haptics.selectionAsync().catch(() => {});
                           try {
                             await adjustActiveFastingStartTime(activeFasting.startTime - mins * 60000);
+                          } catch {
+                            /* ignore transient errors */
                           } finally {
                             busyRef.current = false;
                           }
@@ -599,6 +611,8 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                         ? (isHant ? `已記錄 1 次 ${backfillHours} 小時輕斷食。` : `已记录 1 次 ${backfillHours} 小时轻断食。`)
                         : txf(language, "Logged a {0}h fasting session.", backfillHours)
                     );
+                  } catch {
+                    /* ignore transient errors */
                   } finally {
                     busyRef.current = false;
                   }
@@ -727,6 +741,8 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                     if (!mountedRef.current) return;
                     setShowEditActiveModal(false);
                     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                  } catch {
+                    /* ignore transient errors */
                   } finally {
                     busyRef.current = false;
                   }
@@ -764,6 +780,8 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
               // 显示时长选择（避免 iOS 双弹窗切换死锁）
               scheduleModalSwap(modalSwapTimerRef, () => setShowSetupModal(true));
             }
+          } catch {
+            /* ignore transient errors */
           } finally {
             busyRef.current = false;
           }
@@ -783,6 +801,8 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
             if (mountedRef.current) setLastFastingDuration(hours);
             await startFastingSession(hours);
             if (mountedRef.current) setShowSetupModal(false);
+          } catch {
+            /* ignore transient errors */
           } finally {
             busyRef.current = false;
           }
@@ -1200,6 +1220,8 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
           Alert.alert(getSuccessTitle(), getSuccessMessage());
         }
       }, 100);
+    } catch {
+      /* ignore transient errors */
     } finally {
       startingRef.current = false;
     }

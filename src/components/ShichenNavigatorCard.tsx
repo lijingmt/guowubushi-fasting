@@ -158,7 +158,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.78}
-          style={{ flex: 1, flexShrink: 1, fontSize: fs(14), fontWeight: '800', color: colors.text }}
+          style={{ flex: 1, flexShrink: 1, minWidth: 0, fontSize: fs(14), fontWeight: '800', color: colors.text }}
         >
           {isHant
             ? '🧭 時辰動態待辦導航'
@@ -173,6 +173,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
           accessibilityRole="tablist"
           style={{
             flexDirection: 'row',
+            flexShrink: 0,
             backgroundColor: colors.backgroundSecondary,
             borderRadius: rs(999),
             padding: 2,
@@ -305,7 +306,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
               }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(6) }}>
-                <Text style={{ fontSize: fs(10.5), fontWeight: '700', fontVariant: ['tabular-nums'], color: item.isCurrent ? colors.primary : colors.textSecondary }}>
+                <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, fontSize: fs(10.5), fontWeight: '700', fontVariant: ['tabular-nums'], color: item.isCurrent ? colors.primary : colors.textSecondary }}>
                   {item.timeLabel}
                   {item.isCurrent ? (isHant ? ' · 當前' : isZh ? ' · 当前' : tx(language, " · Now")) : ''}
                   {item.isRerouted ? (isHant ? ' · 新路線' : isZh ? ' · 新路线' : tx(language, " · Rerouted")) : ''}
@@ -319,6 +320,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
                     onLaunchAction(item.actionType);
                   }}
                   style={{
+                    flexShrink: 0,
                     paddingHorizontal: rs(8),
                     paddingVertical: vs(3),
                     borderRadius: rs(8),

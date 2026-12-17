@@ -15112,6 +15112,40 @@ async function main() {
     );
   });
 
+  await runSection('280. Sprint 188 — FastingTimerCard Rejection-Safety/Completion Haptic, RhythmCoachCard safeHexAlpha/Pill Wrap & ShichenNavigatorCard Narrow-Layout Guards', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const fastingSrc = fs.readFileSync(path.join(repoRoot, 'src/components/FastingTimerCard.tsx'), 'utf8');
+    const catchBeforeFinallyMatches = fastingSrc.match(/\}\s*catch\s*\{\s*\/\* ignore transient errors \*\/\s*\}\s*finally\s*\{/g) || [];
+    assert.ok(
+      /useEffect\(\(\) => \{\s*mountedRef\.current = true;/.test(fastingSrc) &&
+        /completingFastKeyRef\.current = fastKey;\s*void Haptics\.notificationAsync\(Haptics\.NotificationFeedbackType\.Success\)/.test(
+          fastingSrc
+        ) &&
+        catchBeforeFinallyMatches.length >= 10,
+      `FastingTimerCard.tsx missing StrictMode mount reset, completion haptic, or >=10 guarded try/catch/finally blocks (found ${catchBeforeFinallyMatches.length})`
+    );
+
+    const coachSrc = fs.readFileSync(path.join(repoRoot, 'src/components/RhythmCoachCard.tsx'), 'utf8');
+    assert.ok(
+      coachSrc.includes('const safePrimary =') &&
+        coachSrc.includes("safeHexAlpha(safePrimary, '36')") &&
+        coachSrc.includes("safeHexAlpha(safePrimary, '55')") &&
+        !coachSrc.includes("safePrimary + '") &&
+        /badgeText[\s\S]*numberOfLines=\{1\}/.test(coachSrc) &&
+        /numberOfLines=\{1\}[^>]*actionBtnText/.test(coachSrc),
+      'RhythmCoachCard.tsx missing safeHexAlpha colors or single-line pill truncation'
+    );
+
+    const shichenSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ShichenNavigatorCard.tsx'), 'utf8');
+    assert.ok(
+      shichenSrc.includes('flex: 1, flexShrink: 1, minWidth: 0') &&
+        /accessibilityRole="tablist"[\s\S]*flexShrink:\s*0/.test(shichenSrc) &&
+        shichenSrc.includes('numberOfLines={1} style={{ flex: 1, minWidth: 0'),
+      'ShichenNavigatorCard.tsx missing narrow-viewport header or row minWidth/flexShrink guards'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
