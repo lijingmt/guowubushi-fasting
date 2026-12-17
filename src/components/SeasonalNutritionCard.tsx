@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
@@ -26,6 +26,7 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = React
   const isEs = langLower === 'es' || langLower.startsWith('es-');
   const zhText = (s: string) => (isHant ? toZhHantSolarTermText(s) : s);
   const [todayKey, setTodayKey] = useState(() => getLocalDateString());
+  const handleCloseRefeed = useCallback(() => setShowRefeed(false), []);
   useForegroundInterval(() => {
     const next = getLocalDateString();
     setTodayKey((prev) => (prev === next ? prev : next));
@@ -135,7 +136,7 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = React
       <RefeedRitualModal
         visible={showRefeed}
         fastingHours={targetFastHours}
-        onClose={() => setShowRefeed(false)}
+        onClose={handleCloseRefeed}
       />
 
       <View style={styles.drinksRow}>

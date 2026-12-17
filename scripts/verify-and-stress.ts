@@ -26168,6 +26168,28 @@ async function main() {
     }
   );
 
+  // 543. BedtimeListeningScreen FlatList Tick Shield & Modal Callback Stabilization
+  await runSection(
+    '543. BedtimeListeningScreen FlatList Tick Shield & Modal Callback Stabilization',
+    async () => {
+      const btSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+      const snSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/SeasonalNutritionCard.tsx'), 'utf8');
+      const vtSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/VitalityTransmutationModal.tsx'), 'utf8');
+
+      assert.ok(btSrc.includes('const extractClassicItemId ='));
+      assert.ok(btSrc.includes('const renderClassicItem = useCallback('));
+      assert.ok(btSrc.includes('keyExtractor={extractClassicItemId}'));
+      assert.ok(btSrc.includes('renderItem={renderClassicItem}'));
+      assert.ok(btSrc.includes('contentContainerStyle={flatListContentStyle}'));
+
+      assert.ok(snSrc.includes('const handleCloseRefeed = useCallback('));
+      assert.ok(snSrc.includes('onClose={handleCloseRefeed}'));
+
+      assert.ok(vtSrc.includes('const handleSelectScripture = useCallback('));
+      assert.ok(vtSrc.includes('const handleSelectTempo = useCallback('));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

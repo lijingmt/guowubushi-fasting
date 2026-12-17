@@ -309,6 +309,7 @@ type FilterTab =
 
 const RATES = [0.8, 1.0, 1.25] as const;
 const SLEEP_MINUTES = [0, 15, 30, 60] as const;
+const extractClassicItemId = (item: ClassicCatalogEntry) => item.id;
 
 export const BedtimeListeningScreen: React.FC = () => {
   const rl = useResponsiveLayout();
@@ -2449,6 +2450,254 @@ export const BedtimeListeningScreen: React.FC = () => {
     </View>
   );
 
+  const playItemRef = useRef(playItem);
+  playItemRef.current = playItem;
+
+  const flatListColumnWrapperStyle = useMemo(
+    () => (rl.isDualColumn ? { gap: rl.hingeGutter } : undefined),
+    [rl.isDualColumn, rl.hingeGutter]
+  );
+
+  const flatListContentStyle = useMemo(
+    () => ({
+      paddingLeft: Math.max(rl.horizontalPadding, insets.left),
+      paddingRight: Math.max(rl.horizontalPadding, insets.right),
+      paddingBottom: vs(18),
+      maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
+      width: '100%' as const,
+      alignSelf: 'center' as const,
+      gap: vs(7),
+    }),
+    [
+      rl.horizontalPadding,
+      rl.isDualColumn,
+      rl.contentMaxWidth,
+      rl.singleColumnMaxWidth,
+      insets.left,
+      insets.right,
+    ]
+  );
+
+  const listEmptyElement = useMemo(
+    () => (
+      <View
+        style={{
+          paddingVertical: vs(32),
+          alignItems: 'center',
+          gap: vs(10),
+        }}
+      >
+        <Text style={{ fontSize: fs(13.5), fontWeight: '700', color: colors.textSecondary, textAlign: 'center' }}>
+          {searchQuery.trim().length > 0
+            ? isHant
+              ? `目前分類下未找到匹配 “${searchQuery}” 的經典`
+              : isZh
+              ? `当前分类下未找到匹配 “${searchQuery}” 的经典`
+              : txf(language, "No tracks matching \"{0}\"", searchQuery)
+            : filter === 'favorites'
+            ? isHant
+              ? '暫無收藏經典，輕點曲目右側 ☆ 即可收藏'
+              : isZh
+              ? '暂无收藏经典，轻点曲目右侧 ☆ 即可收藏'
+              : tx(language, "No favorites yet — tap ☆ on any track")
+            : filter === 'recent'
+            ? isHant
+              ? '暫無最近聆聽記錄'
+              : isZh
+              ? '暂无最近聆听记录'
+              : tx(language, "No recent listening history yet")
+            : isHant
+            ? '目前分類下暫無可播放經典'
+            : isZh
+            ? '当前分类下暂无可播放经典'
+            : tx(language, "No playable tracks in this category")}
+        </Text>
+        {(searchQuery.trim().length > 0 || filter !== 'all') && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={isHant ? `查看全部 ${totalCatalogCount} 部` : isZh ? `清空搜索，查看全部 ${totalCatalogCount} 部` : `${intlUi.filterAll} (${totalCatalogCount})`}
+            onPress={() => {
+              void Haptics.selectionAsync().catch(() => {});
+              setSearchQuery('');
+              setFilter('all');
+            }}
+            style={{
+              paddingHorizontal: rs(14),
+              paddingVertical: vs(8),
+              borderRadius: rs(999),
+              backgroundColor: colors.primary,
+            }}
+          >
+            <Text style={{ fontSize: fs(12), fontWeight: '800', color: '#FFF' }}>
+              {isHant ? `查看全部 ${totalCatalogCount} 部` : isZh ? `清空搜索，查看全部 ${totalCatalogCount} 部` : `${intlUi.filterAll} (${totalCatalogCount})`}
+            </Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    ),
+    [colors.textSecondary, colors.primary, searchQuery, filter, totalCatalogCount, intlUi, language, isHant, isZh]
+  );
+
+  const renderClassicItem = useCallback(
+    ({ item, index }: { item: ClassicCatalogEntry; index: number }) => {
+      const active = item.id === selectedItem.id;
+      const isSynced = syncedFilenames.has(item.filename);
+      const statusBadge = isHant
+        ? item.bundled
+          ? '📦 離線'
+          : isSynced
+          ? '✅ 已同步'
+          : '☁️ Wi-Fi同步中'
+        : isZh
+        ? item.bundled
+          ? '📦 离线'
+          : isSynced
+          ? '✅ 已同步'
+          : '☁️ Wi-Fi同步中'
+        : isSynced
+        ? `✅ ${intlUi.offlineReadyTag}`
+        : `☁️ ${intlUi.streamTag}`;
+      const durLabel = formatDurationLabel(item.durationSec);
+      const plays = heatCounts[item.id] || 0;
+      const todayPlays = heatTodayCounts[item.id] || 0;
+      const heatLabel = formatHeatCount(plays, isZh);
+      const resumeEntry = resumeMap[item.id];
+      const isFav = favoriteIdSet.has(item.id);
+      const showRankBadge = filter === 'hot' && !searchQuery.trim() && index < 50;
+      const isTop3 = showRankBadge && index < 3;
+
+      return (
+        <View
+          style={{
+            flex: rl.isDualColumn ? 1 : undefined,
+            minWidth: 0,
+            maxWidth: rl.isDualColumn ? rl.columnWidth : undefined,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: rs(8),
+            padding: rs(11),
+            borderRadius: rs(13),
+            borderWidth: 1,
+            borderColor: active ? colors.primary : colors.border,
+            backgroundColor: active ? safeHexAlpha(colors.primary, '12') : colors.card,
+          }}
+        >
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            accessibilityLabel={isZh ? item.titleZh : item.titleEn}
+            onPress={() => {
+              void Haptics.selectionAsync().catch(() => {});
+              void playItemRef.current(item);
+            }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: rs(9), flex: 1 }}
+          >
+            <View
+              style={{
+                width: rs(30),
+                height: rs(30),
+                borderRadius: rs(999),
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: active
+                  ? colors.primary
+                  : isTop3
+                  ? '#D97706'
+                  : safeHexAlpha(colors.primary, '16'),
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: fs(showRankBadge && !(active && isPlaying) ? 10.5 : 12),
+                  fontWeight: '800',
+                  color: active || isTop3 ? '#FFF' : colors.primary,
+                }}
+              >
+                {active && isPlaying ? '♪' : showRankBadge ? `#${index + 1}` : '▶'}
+              </Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text
+                numberOfLines={1}
+                style={{
+                  fontSize: fs(13.5),
+                  fontWeight: '800',
+                  color: active ? colors.primary : colors.text,
+                }}
+              >
+                {isZh ? item.titleZh : item.titleEn}
+              </Text>
+              <Text numberOfLines={1} style={{ fontSize: fs(11), color: colors.textSecondary, marginTop: 2 }}>
+                {`${statusBadge} · ${durLabel} · ${item.authorZh}${
+                  resumeEntry ? ` · ${isHant ? '續播' : isZh ? '续播' : intlUi.resumeShortTag} ${formatMmSs(resumeEntry.positionMs)}` : ''
+                }${
+                  heatLabel ? ` · 🔥 ${heatLabel}${todayPlays > 0 ? `(${isZh ? '今日' : intlUi.todayPlaysLabel}+${todayPlays})` : ''}` : ''
+                }`}
+              </Text>
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ selected: isFav }}
+            accessibilityLabel={isHant ? '收藏經典' : isZh ? '收藏经典' : tx(language, 'Favorite')}
+            hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+            onPress={() => toggleFavorite(item.id)}
+            style={{
+              paddingHorizontal: rs(7),
+              paddingVertical: vs(6),
+              borderRadius: rs(9),
+              borderWidth: 1,
+              borderColor: isFav ? '#D97706' : colors.border,
+              backgroundColor: isFav ? '#D9770618' : colors.backgroundSecondary,
+            }}
+          >
+            <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: isFav ? '#D97706' : colors.textSecondary }}>
+              {isFav ? '★' : '☆'}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={isHant ? '傳經分享' : isZh ? '传经分享' : intlUi.shareBtn}
+            hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+            onPress={() => void handleShareClassicAudio(item)}
+            style={{
+              paddingHorizontal: rs(9),
+              paddingVertical: vs(6),
+              borderRadius: rs(9),
+              borderWidth: 1,
+              borderColor: safeHexAlpha(colors.primary, '36'),
+              backgroundColor: colors.backgroundSecondary,
+            }}
+          >
+            <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary }}>
+              {isHant ? '📤 傳經' : isZh ? '📤 传经' : `📤 ${intlUi.shareBtn}`}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      );
+    },
+    [
+      selectedItem.id,
+      syncedFilenames,
+      isHant,
+      isZh,
+      intlUi,
+      heatCounts,
+      heatTodayCounts,
+      resumeMap,
+      favoriteIdSet,
+      filter,
+      searchQuery,
+      rl.isDualColumn,
+      rl.columnWidth,
+      colors,
+      isPlaying,
+      language,
+      toggleFavorite,
+      handleShareClassicAudio,
+    ]
+  );
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       {/* ZONE 1: STICKY TOP HEADER (Search + Category Pills Always Visible) */}
@@ -2796,8 +3045,8 @@ export const BedtimeListeningScreen: React.FC = () => {
         key={rl.isDualColumn ? 'classics-dual' : 'classics-single'}
         data={filteredItems}
         numColumns={rl.isDualColumn ? 2 : 1}
-        columnWrapperStyle={rl.isDualColumn ? { gap: rl.hingeGutter } : undefined}
-        keyExtractor={(item) => item.id}
+        columnWrapperStyle={flatListColumnWrapperStyle}
+        keyExtractor={extractClassicItemId}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={listHeaderElement}
         keyboardDismissMode="on-drag"
@@ -2806,208 +3055,9 @@ export const BedtimeListeningScreen: React.FC = () => {
         maxToRenderPerBatch={12}
         windowSize={7}
         removeClippedSubviews={Platform.OS === 'android'}
-        contentContainerStyle={{
-          paddingLeft: Math.max(rl.horizontalPadding, insets.left),
-          paddingRight: Math.max(rl.horizontalPadding, insets.right),
-          paddingBottom: vs(18),
-          maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
-          width: '100%',
-          alignSelf: 'center',
-          gap: vs(7),
-        }}
-        ListEmptyComponent={
-          <View
-            style={{
-              paddingVertical: vs(32),
-              alignItems: 'center',
-              gap: vs(10),
-            }}
-          >
-            <Text style={{ fontSize: fs(13.5), fontWeight: '700', color: colors.textSecondary, textAlign: 'center' }}>
-              {searchQuery.trim().length > 0
-                ? isHant
-                  ? `目前分類下未找到匹配 “${searchQuery}” 的經典`
-                  : isZh
-                  ? `当前分类下未找到匹配 “${searchQuery}” 的经典`
-                  : txf(language, "No tracks matching \"{0}\"", searchQuery)
-                : filter === 'favorites'
-                ? isHant
-                  ? '暫無收藏經典，輕點曲目右側 ☆ 即可收藏'
-                  : isZh
-                  ? '暂无收藏经典，轻点曲目右侧 ☆ 即可收藏'
-                  : tx(language, "No favorites yet — tap ☆ on any track")
-                : filter === 'recent'
-                ? isHant
-                  ? '暫無最近聆聽記錄'
-                  : isZh
-                  ? '暂无最近聆听记录'
-                  : tx(language, "No recent listening history yet")
-                : isHant
-                ? '目前分類下暫無可播放經典'
-                : isZh
-                ? '当前分类下暂无可播放经典'
-                : tx(language, "No playable tracks in this category")}
-            </Text>
-            {(searchQuery.trim().length > 0 || filter !== 'all') && (
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={isHant ? `查看全部 ${totalCatalogCount} 部` : isZh ? `清空搜索，查看全部 ${totalCatalogCount} 部` : `${intlUi.filterAll} (${totalCatalogCount})`}
-                onPress={() => {
-                  void Haptics.selectionAsync().catch(() => {});
-                  setSearchQuery('');
-                  setFilter('all');
-                }}
-                style={{
-                  paddingHorizontal: rs(14),
-                  paddingVertical: vs(8),
-                  borderRadius: rs(999),
-                  backgroundColor: colors.primary,
-                }}
-              >
-                <Text style={{ fontSize: fs(12), fontWeight: '800', color: '#FFF' }}>
-                  {isHant ? `查看全部 ${totalCatalogCount} 部` : isZh ? `清空搜索，查看全部 ${totalCatalogCount} 部` : `${intlUi.filterAll} (${totalCatalogCount})`}
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        }
-        renderItem={({ item, index }) => {
-          const active = item.id === selectedItem.id;
-          const isSynced = syncedFilenames.has(item.filename);
-          const statusBadge = isHant
-            ? item.bundled
-              ? '📦 離線'
-              : isSynced
-              ? '✅ 已同步'
-              : '☁️ Wi-Fi同步中'
-            : isZh
-            ? item.bundled
-              ? '📦 离线'
-              : isSynced
-              ? '✅ 已同步'
-              : '☁️ Wi-Fi同步中'
-            : isSynced
-            ? `✅ ${intlUi.offlineReadyTag}`
-            : `☁️ ${intlUi.streamTag}`;
-          const durLabel = formatDurationLabel(item.durationSec);
-          const plays = heatCounts[item.id] || 0;
-          const todayPlays = heatTodayCounts[item.id] || 0;
-          const heatLabel = formatHeatCount(plays, isZh);
-          const resumeEntry = resumeMap[item.id];
-          const isFav = favoriteIdSet.has(item.id);
-          const showRankBadge = filter === 'hot' && !searchQuery.trim() && index < 50;
-          const isTop3 = showRankBadge && index < 3;
-
-          return (
-            <View
-              style={{
-                flex: rl.isDualColumn ? 1 : undefined,
-                minWidth: 0,
-                maxWidth: rl.isDualColumn ? rl.columnWidth : undefined,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: rs(8),
-                padding: rs(11),
-                borderRadius: rs(13),
-                borderWidth: 1,
-                borderColor: active ? colors.primary : colors.border,
-                backgroundColor: active ? safeHexAlpha(colors.primary, '12') : colors.card,
-              }}
-            >
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                accessibilityLabel={isZh ? item.titleZh : item.titleEn}
-                onPress={() => {
-                  void Haptics.selectionAsync().catch(() => {});
-                  void playItem(item);
-                }}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: rs(9), flex: 1 }}
-              >
-                <View
-                  style={{
-                    width: rs(30),
-                    height: rs(30),
-                    borderRadius: rs(999),
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: active
-                      ? colors.primary
-                      : isTop3
-                      ? '#D97706'
-                      : safeHexAlpha(colors.primary, '16'),
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontSize: fs(showRankBadge && !(active && isPlaying) ? 10.5 : 12),
-                      fontWeight: '800',
-                      color: active || isTop3 ? '#FFF' : colors.primary,
-                    }}
-                  >
-                    {active && isPlaying ? '♪' : showRankBadge ? `#${index + 1}` : '▶'}
-                  </Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text
-                    numberOfLines={1}
-                    style={{
-                      fontSize: fs(13.5),
-                      fontWeight: '800',
-                      color: active ? colors.primary : colors.text,
-                    }}
-                  >
-                    {isZh ? item.titleZh : item.titleEn}
-                  </Text>
-                  <Text numberOfLines={1} style={{ fontSize: fs(11), color: colors.textSecondary, marginTop: 2 }}>
-                    {`${statusBadge} · ${durLabel} · ${item.authorZh}${
-                      resumeEntry ? ` · ${isHant ? '續播' : isZh ? '续播' : intlUi.resumeShortTag} ${formatMmSs(resumeEntry.positionMs)}` : ''
-                    }${
-                      heatLabel ? ` · 🔥 ${heatLabel}${todayPlays > 0 ? `(${isZh ? '今日' : intlUi.todayPlaysLabel}+${todayPlays})` : ''}` : ''
-                    }`}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityState={{ selected: isFav }}
-                accessibilityLabel={isHant ? '收藏經典' : isZh ? '收藏经典' : tx(language, 'Favorite')}
-                hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-                onPress={() => toggleFavorite(item.id)}
-                style={{
-                  paddingHorizontal: rs(7),
-                  paddingVertical: vs(6),
-                  borderRadius: rs(9),
-                  borderWidth: 1,
-                  borderColor: isFav ? '#D97706' : colors.border,
-                  backgroundColor: isFav ? '#D9770618' : colors.backgroundSecondary,
-                }}
-              >
-                <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: isFav ? '#D97706' : colors.textSecondary }}>
-                  {isFav ? '★' : '☆'}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={isHant ? '傳經分享' : isZh ? '传经分享' : intlUi.shareBtn}
-                hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
-                onPress={() => void handleShareClassicAudio(item)}
-                style={{
-                  paddingHorizontal: rs(9),
-                  paddingVertical: vs(6),
-                  borderRadius: rs(9),
-                  borderWidth: 1,
-                  borderColor: safeHexAlpha(colors.primary, '36'),
-                  backgroundColor: colors.backgroundSecondary,
-                }}
-              >
-                <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary }}>
-                  {isHant ? '📤 傳經' : isZh ? '📤 传经' : `📤 ${intlUi.shareBtn}`}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          );
-        }}
+        contentContainerStyle={flatListContentStyle}
+        ListEmptyComponent={listEmptyElement}
+        renderItem={renderClassicItem}
       />
 
       {/* ZONE 3: DOCKED BOTTOM MINI-PLAYER BAR */}

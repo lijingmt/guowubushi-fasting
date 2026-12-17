@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -128,6 +128,16 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
   );
   const maleResetAllowed = isVitalityResetAllowed(profile);
   const activeStages = VITALITY_STAGES;
+
+  const handleSelectScripture = useCallback((nextId: ScriptureId) => {
+    setScriptureId(nextId);
+    void savePersistedScripturePrefs({ scriptureId: nextId }).catch(() => {});
+  }, []);
+
+  const handleSelectTempo = useCallback((nextTempo: MokugyoTempoId) => {
+    setMokugyoTempo(nextTempo);
+    void savePersistedScripturePrefs({ mokugyoTempo: nextTempo }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -650,14 +660,8 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     scriptureId={scriptureId}
                     mokugyoTempo={mokugyoTempo}
                     accentColor={colors.primary}
-                    onSelectScripture={(nextId) => {
-                      setScriptureId(nextId);
-                      void savePersistedScripturePrefs({ scriptureId: nextId }).catch(() => {});
-                    }}
-                    onSelectTempo={(nextTempo) => {
-                      setMokugyoTempo(nextTempo);
-                      void savePersistedScripturePrefs({ mokugyoTempo: nextTempo }).catch(() => {});
-                    }}
+                    onSelectScripture={handleSelectScripture}
+                    onSelectTempo={handleSelectTempo}
                   />
 
                   {(() => {
