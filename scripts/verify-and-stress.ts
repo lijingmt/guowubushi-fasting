@@ -22053,6 +22053,64 @@ async function main() {
     }
   );
 
+  await runSection(
+    '414. Sprint 322 — MindBodyResonance 21-Day Chronological Window, Integer Step Pill & PersonalInsights Valid-Date/Same-Day Weight Determinism',
+    () => {
+      // 1) buildMindBodyResonance: reverse-chronological 25 dates capped to latest 21 unique valid dates, plus __proto__ rejection
+      const reverseDates = Array.from({ length: 25 }, (_, i) => {
+        const day = String(25 - i).padStart(2, '0');
+        return `2026-12-${day}`;
+      });
+      const resReport = buildMindBodyResonance({
+        fastingSessions: [],
+        checkInRecords: reverseDates.map((d, idx) => ({
+          id: `c_${idx}`,
+          date: d,
+          completed: true,
+          brokeAfterNoon: false,
+          checkInTime: 1700000000000 + idx,
+        })),
+        practiceRecords: reverseDates.map((d, idx) => ({
+          id: `p_${idx}`,
+          date: d,
+          type: 'meditation',
+          duration: 15,
+          timestamp: 1700000000000 + idx,
+        })),
+        wellnessRecords: [{ date: '__proto__', sleep: 8 } as any],
+        language: 'en',
+      });
+      assert.strictEqual(resReport.syncedPracticeDays, 21);
+      assert.strictEqual(resReport.sleepDeltaHours, null);
+
+      // 2) buildLocalHealthAdvice: floating-point steps formatted as whole integer without decimal point
+      const stepAdvice = buildLocalHealthAdvice({ todaySteps: 8432.6 }, 'en');
+      const stepsPill = stepAdvice.signalPills.find((p) => p.id === 'steps');
+      assert.ok(stepsPill);
+      assert.strictEqual(stepsPill.value.includes('.'), false);
+      assert.strictEqual(stepsPill.value, Math.round(8432.6).toLocaleString());
+
+      // 3) generatePersonalInsights: ignore invalid weight date & deterministic same-day tie-breaking
+      const insightsReport = generatePersonalInsights({
+        checkInRecords: [],
+        weightRecords: [
+          { id: 'w_invalid', date: '9999-99-99', weight: 999 },
+          { id: 'w_2', date: '2026-12-10', weight: 70.0 },
+          { id: 'w_1', date: '2026-12-10', weight: 72.0 },
+          { id: 'w_3', date: '2026-12-12', weight: 69.0 },
+        ],
+        wellnessRecords: [],
+        cravingEvents: [],
+        practiceRecords: [],
+        currentStreak: 0,
+        weightUnit: 'kg',
+      });
+      const weightCard = insightsReport.insights.find((c) => c.id === 'weight_plateau');
+      assert.ok(weightCard);
+      assert.strictEqual(weightCard.metricPill, '-3kg');
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

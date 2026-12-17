@@ -91,7 +91,7 @@ export function buildLocalHealthAdvice(
     signalPills.push({
       id: 'steps',
       label: isZhHant ? '步數' : isZh ? '步数' : tx(language, 'Steps'),
-      value: `${steps.toLocaleString()}`,
+      value: `${Math.round(steps).toLocaleString()}`,
     });
   }
   if (kcal !== null) {

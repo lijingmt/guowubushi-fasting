@@ -7,7 +7,7 @@ import type {
   WellnessRecord,
 } from '../types';
 import { analyzeCravingTide } from './cravingTide';
-import { diffLocalDays } from './date';
+import { diffLocalDays, isValidDateString } from './date';
 
 export interface PersonalInsightCard {
   id: string;
@@ -183,13 +183,12 @@ export function generatePersonalInsights(input: {
     .filter(
       (w) =>
         Boolean(w) &&
-        typeof w.date === 'string' &&
-        w.date.length >= 8 &&
+        isValidDateString(w.date) &&
         typeof w.weight === 'number' &&
         Number.isFinite(w.weight) &&
         w.weight > 0
     )
-    .sort((a, b) => a.date.localeCompare(b.date));
+    .sort((a, b) => a.date.localeCompare(b.date) || String(a.id || '').localeCompare(String(b.id || '')));
   let plateauDetected = false;
   let plateauDays = 0;
 

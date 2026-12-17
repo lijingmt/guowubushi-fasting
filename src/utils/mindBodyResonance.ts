@@ -5,6 +5,7 @@ import {
   isChineseLanguage,
   isSpanishLanguage,
   isTraditionalChineseLanguage,
+  isValidDateString,
 } from './date';
 import type { LocalHealthSignalSnapshot } from './localHealthAdvisor';
 
@@ -46,21 +47,36 @@ export function buildMindBodyResonance(params: {
   const checkInRecords = Array.isArray(params?.checkInRecords) ? params.checkInRecords : [];
   const wellnessRecords = Array.isArray(params?.wellnessRecords) ? params.wellnessRecords : [];
 
-  const recentFasts = fastingSessions.filter((s) => Boolean(s) && s.status === 'completed').slice(-21);
-  const completedCheckIns = checkInRecords
-    .filter((c) => Boolean(c) && c.completed && typeof c.date === 'string')
+  const recentFasts = fastingSessions
+    .filter((s) => Boolean(s) && s.status === 'completed' && isValidDateString(s.date))
+    .sort((a, b) => a.date.localeCompare(b.date))
     .slice(-21);
-  const mindfulDays = new Set(
-    practiceRecords
-      .filter((p) => Boolean(p) && p.type === 'meditation' && typeof p.date === 'string')
-      .map((p) => p.date)
+  const completedCheckInDates = Array.from(
+    new Set(
+      checkInRecords
+        .filter((c) => Boolean(c) && c.completed && isValidDateString(c.date))
+        .map((c) => c.date)
+    )
+  )
+    .sort()
+    .slice(-21);
+  const recentFastingDateList = Array.from(
+    new Set<string>([...completedCheckInDates, ...recentFasts.map((s) => s.date)])
+  )
+    .sort()
+    .slice(-21);
+  const fastingDates = new Set<string>(recentFastingDateList);
+  const mindfulDays = new Set<string>(
+    Array.from(
+      new Set(
+        practiceRecords
+          .filter((p) => Boolean(p) && p.type === 'meditation' && isValidDateString(p.date))
+          .map((p) => p.date)
+      )
+    )
+      .sort()
+      .slice(-21)
   );
-  const fastingDates = new Set<string>(completedCheckIns.map((c) => c.date));
-  for (const s of recentFasts) {
-    if (typeof s.date === 'string' && s.date.length > 0) {
-      fastingDates.add(s.date);
-    }
-  }
   const syncedDates = new Set(
     Array.from(mindfulDays).filter((d) => fastingDates.has(d))
   );
@@ -76,8 +92,7 @@ export function buildMindBodyResonance(params: {
   for (const w of wellnessRecords) {
     if (
       w &&
-      typeof w.date === 'string' &&
-      w.date.length > 0 &&
+      isValidDateString(w.date) &&
       typeof w.sleep === 'number' &&
       Number.isFinite(w.sleep)
     ) {
