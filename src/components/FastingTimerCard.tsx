@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { AppState, View, Text, StyleSheet, Pressable, TouchableOpacity, Modal, Alert, ScrollView } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { responsiveSize, fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
@@ -111,7 +111,11 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
       const diff = activeFasting.endTime - now;
 
       if (!Number.isFinite(diff) || diff <= 0) {
-        setTimeLeft({ hours: 0, minutes: 0, seconds: 0 });
+        setTimeLeft((prev) =>
+          prev.hours === 0 && prev.minutes === 0 && prev.seconds === 0
+            ? prev
+            : { hours: 0, minutes: 0, seconds: 0 }
+        );
         return;
       }
 
@@ -119,7 +123,11 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
       const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
       const seconds = Math.floor((diff % (1000 * 60)) / 1000);
 
-      setTimeLeft({ hours, minutes, seconds });
+      setTimeLeft((prev) =>
+        prev.hours === hours && prev.minutes === minutes && prev.seconds === seconds
+          ? prev
+          : { hours, minutes, seconds }
+      );
     };
 
     updateTimeLeft();
@@ -297,6 +305,68 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
     }
   };
 
+  const handleCloseDisclaimer = useCallback(() => {
+    setShowDisclaimerModal(false);
+    setPendingQuickStart(false);
+  }, []);
+
+  const handleAgreeDisclaimer = useCallback(async () => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    try {
+      await saveFastingDisclaimerAgreed(true);
+      if (!mountedRef.current) return;
+      setDisclaimerAgreed(true);
+      setShowDisclaimerModal(false);
+      if (pendingQuickStart) {
+        // 快速开始模式
+        setPendingQuickStart(false);
+        await startFastingSession(lastFastingDuration);
+      } else {
+        // 显示时长选择（避免 iOS 双弹窗切换死锁）
+        scheduleModalSwap(modalSwapTimerRef, () => setShowSetupModal(true));
+      }
+    } catch {
+      /* ignore transient errors */
+    } finally {
+      busyRef.current = false;
+    }
+  }, [pendingQuickStart, lastFastingDuration, startFastingSession]);
+
+  const handleCloseSetup = useCallback(() => {
+    setShowSetupModal(false);
+  }, []);
+
+  const handleStartSetup = useCallback(
+    async (hours: number) => {
+      if (busyRef.current) return;
+      busyRef.current = true;
+      try {
+        await saveLastFastingDuration(hours);
+        if (mountedRef.current) setLastFastingDuration(hours);
+        await startFastingSession(hours);
+        if (mountedRef.current) setShowSetupModal(false);
+      } catch {
+        /* ignore transient errors */
+      } finally {
+        busyRef.current = false;
+      }
+    },
+    [startFastingSession]
+  );
+
+  const handleRequireProSetup = useCallback(
+    (hint: string) => {
+      setShowSetupModal(false);
+      scheduleModalSwap(modalSwapTimerRef, () => openProStore(hint, 'pro'));
+    },
+    [openProStore]
+  );
+
+  const handleCloseRefeed = useCallback(() => {
+    setShowRefeedModal(false);
+  }, []);
+
   return (
     <>
       <View style={[styles.container, { backgroundColor: colors.card }]}>
@@ -451,7 +521,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
           <>
             {(() => {
               const elapsedHrs = Number.isFinite(activeFasting.startTime)
-                ? Math.max(0, (Date.now() - activeFasting.startTime) / (1000 * 60 * 60))
+                ? Math.round(Math.max(0, (Date.now() - activeFasting.startTime) / (1000 * 60 * 60)) * 10) / 10
                 : 0;
               return (
                 <>
@@ -840,71 +910,37 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
       )}
       </View>
 
-      <FastingDisclaimerModal
-        visible={showDisclaimerModal}
-        onClose={() => {
-          setShowDisclaimerModal(false);
-          setPendingQuickStart(false);
-        }}
-        onAgree={async () => {
-          if (busyRef.current) return;
-          busyRef.current = true;
-          try {
-            await saveFastingDisclaimerAgreed(true);
-            if (!mountedRef.current) return;
-            setDisclaimerAgreed(true);
-            setShowDisclaimerModal(false);
-            if (pendingQuickStart) {
-              // 快速开始模式
-              setPendingQuickStart(false);
-              await startFastingSession(lastFastingDuration);
-            } else {
-              // 显示时长选择（避免 iOS 双弹窗切换死锁）
-              scheduleModalSwap(modalSwapTimerRef, () => setShowSetupModal(true));
-            }
-          } catch {
-            /* ignore transient errors */
-          } finally {
-            busyRef.current = false;
-          }
-        }}
-        colors={colors}
-        language={language}
-      />
+      {showDisclaimerModal && (
+        <FastingDisclaimerModal
+          visible={showDisclaimerModal}
+          onClose={handleCloseDisclaimer}
+          onAgree={handleAgreeDisclaimer}
+          colors={colors}
+          language={language}
+        />
+      )}
 
-      <FastingSetupModal
-        visible={showSetupModal}
-        onClose={() => setShowSetupModal(false)}
-        onStart={async (hours) => {
-          if (busyRef.current) return;
-          busyRef.current = true;
-          try {
-            await saveLastFastingDuration(hours);
-            if (mountedRef.current) setLastFastingDuration(hours);
-            await startFastingSession(hours);
-            if (mountedRef.current) setShowSetupModal(false);
-          } catch {
-            /* ignore transient errors */
-          } finally {
-            busyRef.current = false;
-          }
-        }}
-        colors={colors}
-        language={language}
-        initialHours={lastFastingDuration}
-        isProUnlocked={isProUnlocked}
-        isBillingEnabled={isBillingEnabled}
-        onRequirePro={(hint) => {
-          setShowSetupModal(false);
-          scheduleModalSwap(modalSwapTimerRef, () => openProStore(hint, 'pro'));
-        }}
-      />
+      {showSetupModal && (
+        <FastingSetupModal
+          visible={showSetupModal}
+          onClose={handleCloseSetup}
+          onStart={handleStartSetup}
+          colors={colors}
+          language={language}
+          initialHours={lastFastingDuration}
+          isProUnlocked={isProUnlocked}
+          isBillingEnabled={isBillingEnabled}
+          onRequirePro={handleRequireProSetup}
+        />
+      )}
 
-      <RefeedRitualModal
-        visible={showRefeedModal}
-        fastingHours={refeedHours}
-        onClose={() => setShowRefeedModal(false)}
-      />
+      {showRefeedModal && (
+        <RefeedRitualModal
+          visible={showRefeedModal}
+          fastingHours={refeedHours}
+          onClose={handleCloseRefeed}
+        />
+      )}
     </>
   );
 });
@@ -918,7 +954,7 @@ interface FastingDisclaimerModalProps {
   language: Language;
 }
 
-const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
+const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = React.memo(({
   visible,
   onClose,
   onAgree,
@@ -1188,15 +1224,15 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
       </View>
     </Modal>
   );
-};
+});
 
 // 单个复选框组件
-const DisclaimerCheckbox: React.FC<{
+const DisclaimerCheckbox = React.memo<{
   checked: boolean;
   onPress: () => void;
   text: string;
   colors: any;
-}> = ({ checked, onPress, text, colors }) => (
+}>(({ checked, onPress, text, colors }) => (
   <TouchableOpacity
     accessibilityRole="checkbox"
     accessibilityState={{ checked }}
@@ -1209,7 +1245,7 @@ const DisclaimerCheckbox: React.FC<{
     </View>
     <Text style={[styles.disclaimerCheckboxText, { color: colors.text }]}>{text}</Text>
   </TouchableOpacity>
-);
+));
 
 interface FastingSetupModalProps {
   visible: boolean;
@@ -1223,7 +1259,7 @@ interface FastingSetupModalProps {
   onRequirePro: (hint: string) => void;
 }
 
-const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
+const FastingSetupModal: React.FC<FastingSetupModalProps> = React.memo(({
   visible,
   onClose,
   onStart,
@@ -1472,7 +1508,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
       </View>
     </Modal>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {

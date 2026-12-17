@@ -26018,6 +26018,22 @@ async function main() {
     }
   );
 
+  // 536. FastingTimerCard 1-Second Tick Re-Render Shield & Modal Sub-Component Memoization
+  await runSection(
+    '536. FastingTimerCard 1-Second Tick Re-Render Shield & Modal Sub-Component Memoization',
+    async () => {
+      const timerSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/FastingTimerCard.tsx'), 'utf8');
+      assert.ok(timerSrc.includes('setTimeLeft((prev) =>'));
+      assert.ok(timerSrc.includes('Math.round(') && timerSrc.includes('* 10) / 10'));
+      assert.ok(timerSrc.includes('const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = React.memo('));
+      assert.ok(timerSrc.includes('const DisclaimerCheckbox = React.memo<'));
+      assert.ok(timerSrc.includes('const FastingSetupModal: React.FC<FastingSetupModalProps> = React.memo('));
+      assert.ok(timerSrc.includes('{showDisclaimerModal && ('));
+      assert.ok(timerSrc.includes('{showSetupModal && ('));
+      assert.ok(timerSrc.includes('{showRefeedModal && ('));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
