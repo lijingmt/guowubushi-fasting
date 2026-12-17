@@ -921,6 +921,10 @@ export const MeditationScreen: React.FC = React.memo(() => {
 
     let step = 0;
     const stepMs = Math.max(50, Math.floor(BG_CROSSFADE_MS / BG_CROSSFADE_STEPS));
+    if (fadeIntervalRef.current) {
+      clearInterval(fadeIntervalRef.current);
+      fadeIntervalRef.current = null;
+    }
     fadeIntervalRef.current = setInterval(() => {
       if (audioSessionIdRef.current !== sessionId) {
         if (fadeIntervalRef.current) {
@@ -1621,6 +1625,10 @@ export const MeditationScreen: React.FC = React.memo(() => {
           }
           void prefetchMeditationVoiceClips(stageClips);
         }
+        if (voiceIntroTimeoutRef.current) {
+          clearTimeout(voiceIntroTimeoutRef.current);
+          voiceIntroTimeoutRef.current = null;
+        }
         voiceIntroTimeoutRef.current = setTimeout(() => {
           if (isTimerRunningRef.current && voiceGuideEnabledRef.current) {
             void triggerVoiceOutline(mode, durationMin);
@@ -1661,6 +1669,10 @@ export const MeditationScreen: React.FC = React.memo(() => {
         void stopScripturePlayback();
       }
 
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
       timerRef.current = setInterval(() => {
         const remaining = Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000));
         setTimeLeft(remaining);

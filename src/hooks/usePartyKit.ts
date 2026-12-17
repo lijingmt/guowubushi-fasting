@@ -285,8 +285,6 @@ export function usePartyKit(): UsePartyKitReturn {
     userIdRef.current = userId;
     isIntentionalCloseRef.current = false;
     if (isBackgroundRef.current) return;
-    clearReconnect();
-    clearConnectTimeout();
 
     const scheduleReconnect = () => {
       if (
@@ -314,6 +312,9 @@ export function usePartyKit(): UsePartyKitReturn {
         connect(userIdRef.current, '');
       }, jitteredDelay);
     };
+
+    clearReconnect();
+    clearConnectTimeout();
 
     if (wsRef.current) {
       closeSocketSilently(wsRef.current);

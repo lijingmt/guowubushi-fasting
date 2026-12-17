@@ -30930,6 +30930,42 @@ async function main() {
     }
   );
 
+  // 642. Global 100% Ref-Stored setTimeout/setInterval Clear-Before-Overwrite Invariant Across Entire src/
+  await runSection(
+    '642. Global 100% Ref-Stored setTimeout/setInterval Clear-Before-Overwrite Invariant Across Entire src/',
+    async () => {
+      const root = process.cwd();
+      const walkTs = (dir: string, acc: string[] = []): string[] => {
+        if (!fs.existsSync(dir)) return acc;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walkTs(full, acc);
+          else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) acc.push(full);
+        }
+        return acc;
+      };
+
+      const clearHelpers = ['clearModalSwapTimer', 'clearConnectTimeout', 'clearReconnect'];
+      let auditedTimers = 0;
+      for (const filePath of walkTs(path.join(root, 'src'))) {
+        const rel = path.relative(root, filePath);
+        const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          const m = lines[i].match(/([a-zA-Z0-9_]+Ref\.current)\s*=\s*(setTimeout|setInterval)\s*\(/);
+          if (!m) continue;
+          auditedTimers++;
+          const refName = m[1];
+          const clearFn = m[2] === 'setTimeout' ? 'clearTimeout' : 'clearInterval';
+          const prev = lines.slice(Math.max(0, i - 14), i).join('\n');
+          const hasClear = prev.includes(`${clearFn}(${refName})`) || clearHelpers.some((h) => prev.includes(h));
+          assert.ok(hasClear, `${rel}:${i + 1} overwrites ${refName} via ${m[2]} without prior ${clearFn}()`);
+        }
+      }
+
+      assert.ok(auditedTimers >= 15, `Expected >= 15 ref-stored timer assignments audited across src/, got ${auditedTimers}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -1091,6 +1091,10 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
         }
         woodenFishSoundRef.current = sound;
         const beatMs = Math.max(350, Math.round(60000 / Math.max(30, tempoOpt.bpm || 100)));
+        if (woodenFishIntervalRef.current) {
+          clearInterval(woodenFishIntervalRef.current);
+          woodenFishIntervalRef.current = null;
+        }
         woodenFishIntervalRef.current = setInterval(() => {
           const s = woodenFishSoundRef.current;
           if (!s || !isPlayingRef.current || !woodenFishOnRef.current || getActiveAudioChannel() !== 'listening') return;
@@ -1269,6 +1273,10 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
         }
         ambientSoundRef.current = sound;
         const intervalMs = cfg.intervalMs || 2200;
+        if (ambientIntervalRef.current) {
+          clearInterval(ambientIntervalRef.current);
+          ambientIntervalRef.current = null;
+        }
         ambientIntervalRef.current = setInterval(() => {
           const s = ambientSoundRef.current;
           if (!s || !isPlayingRef.current || ambientModeRef.current !== mode || getActiveAudioChannel() !== 'listening') return;
