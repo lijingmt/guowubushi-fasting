@@ -476,18 +476,22 @@ export const MeditationScreen = () => {
             void persistMixer({ scriptureId: resolved });
           }
         }
-        if (shouldReloadActiveScripture()) {
+        if (shouldReloadActiveScripture() && isMountedRef.current) {
           void startScripturePlayback(
             scriptureIdRef.current,
             scriptureVolumeRef.current,
-            (trackId) => setActiveMixTrackId(trackId),
+            (trackId) => {
+              if (isMountedRef.current) setActiveMixTrackId(trackId);
+            },
             {
               mokugyoTempo: mokugyoTempoRef.current,
               playbackRate: scriptureRateRef.current,
-              onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+              onDownloadProgress: (pct) => {
+                if (isMountedRef.current) setScriptureDownloadPct(pct);
+              },
               language,
             }
-          );
+          ).catch(() => {});
         }
       })
       .catch(() => {});
@@ -1002,7 +1006,11 @@ export const MeditationScreen = () => {
     }).catch(console.error);
 
     loadSettings();
-    void loadMeditationPresets().then(setPresets);
+    void loadMeditationPresets()
+      .then((list) => {
+        if (isMountedRef.current) setPresets(list);
+      })
+      .catch(() => {});
 
     setScriptureProgressListener((evt) => {
       setLiveScriptureProgress(evt);
@@ -1928,7 +1936,7 @@ export const MeditationScreen = () => {
   const getBackgroundSoundLabel = () => {
     if (isHant) return '背景音樂';
     if (isZh) return '背景音乐';
-    if (language === 'es') return 'Sonido de Fondo';
+    if (isEs) return 'Sonido de Fondo';
     return tx(language, 'Background Sound');
   };
 
@@ -1945,26 +1953,26 @@ export const MeditationScreen = () => {
   const getStatsLabel = () => {
     if (isHant) return '累計打坐';
     if (isZh) return '累计打坐';
-    if (language === 'es') return 'Meditación Total';
+    if (isEs) return 'Meditación Total';
     return tx(language, 'Total Meditation');
   };
 
   const getMeditatingLabel = () => {
     if (isZh) return '打坐中...';
-    if (language === 'es') return 'Meditando...';
+    if (isEs) return 'Meditando...';
     return tx(language, 'Meditating...');
   };
 
   const getStopLabel = () => {
     if (isZh) return '停止';
-    if (language === 'es') return 'Detener';
+    if (isEs) return 'Detener';
     return tx(language, 'Stop');
   };
 
   const getStartLabel = () => {
     if (isHant) return '開始打坐';
     if (isZh) return '开始打坐';
-    if (language === 'es') return 'Comenzar';
+    if (isEs) return 'Comenzar';
     return tx(language, 'Start Meditation');
   };
 
@@ -3144,12 +3152,12 @@ export const MeditationScreen = () => {
                 }}
               >
                 <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary, marginBottom: vs(8) }}>
-                  {language === 'zh-Hant' ? '🗣️ 語音腔調 / 方言切換' : '🗣️ 语音腔调 / 方言切换'}
+                  {isHant ? '🗣️ 語音腔調 / 方言切換' : '🗣️ 语音腔调 / 方言切换'}
                 </Text>
                 <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
                   {CHINESE_VOICE_DIALECTS.map((d) => {
                     const active = voiceDialect === d.id;
-                    const label = language === 'zh-Hant' ? d.labelZhHant : d.labelZh;
+                    const label = isHant ? d.labelZhHant : d.labelZh;
                     return (
                       <TouchableOpacity
                         key={d.id}
@@ -3903,9 +3911,11 @@ export const MeditationScreen = () => {
                               accessibilityLabel={dir === 'previous' ? (isHant ? '上一經' : isZh ? '上一经' : '⏮') : isHant ? '下一經' : isZh ? '下一经' : '⏭'}
                               onPress={() => {
                                 void Haptics.selectionAsync().catch(() => {});
-                                void skipScriptureTrack(dir, (pct) => setScriptureDownloadPct(pct)).then(
-                                  (switched) => {
-                                    if (!switched) return;
+                                void skipScriptureTrack(dir, (pct) => {
+                                  if (isMountedRef.current) setScriptureDownloadPct(pct);
+                                })
+                                  .then((switched) => {
+                                    if (!switched || !isMountedRef.current) return;
                                     setIsScripturePausedInSession(false);
                                     setActiveMixTrackId(switched);
                                     if (scriptureIdRef.current !== 'all_mix') {
@@ -3916,8 +3926,8 @@ export const MeditationScreen = () => {
                                     void recordTodayScriptureListeningOnce(
                                       scriptureIdRef.current === 'all_mix' ? 'all_mix' : switched
                                     );
-                                  }
-                                );
+                                  })
+                                  .catch(() => {});
                               }}
                               style={{
                                 paddingHorizontal: rs(8),
@@ -4467,7 +4477,7 @@ export const MeditationScreen = () => {
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityState={{ expanded: showSocial }}
-          accessibilityLabel={`${social.onlineCount} ${isZh ? '人打坐中' : language === 'es' ? 'meditando' : tx(language, 'meditating')}`}
+          accessibilityLabel={`${social.onlineCount} ${isZh ? '人打坐中' : isEs ? 'meditando' : tx(language, 'meditating')}`}
           style={[styles.socialToggle, { backgroundColor: colors.card }]}
           onPress={() => {
             void Haptics.selectionAsync().catch(() => {});
@@ -4475,7 +4485,7 @@ export const MeditationScreen = () => {
           }}
         >
           <Text style={[styles.socialToggleText, { color: colors.text }]}>
-            👥 {social.onlineCount} {(language === 'zh' || language === 'zh-Hant') ? '人打坐中' : language === 'es' ? 'meditando' : tx(language, 'meditating')}
+            👥 {social.onlineCount} {isZh ? '人打坐中' : isEs ? 'meditando' : tx(language, 'meditating')}
           </Text>
           <Text style={[styles.socialToggleArrow, { color: colors.textSecondary }]}>
             {showSocial ? '▼' : '▶'}
@@ -4507,7 +4517,7 @@ export const MeditationScreen = () => {
 
       {/* 音效来源说明 */}
       <Text style={[styles.attributionText, { color: colors.textLight }]}>
-        {isHant ? '部分音效來源' : isZh ? '部分音效来源' : language === 'es' ? 'Algunas fuentes de sonido' : tx(language, "Some Sound Effects")}: Pixabay (royalty-free)
+        {isHant ? '部分音效來源' : isZh ? '部分音效来源' : isEs ? 'Algunas fuentes de sonido' : tx(language, "Some Sound Effects")}: Pixabay (royalty-free)
       </Text>
 
       {isBillingEnabled && (

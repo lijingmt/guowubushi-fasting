@@ -723,7 +723,7 @@ export const BedtimeListeningScreen: React.FC = () => {
           try {
             const parsed = JSON.parse(rawResume) as Record<string, ClassicResumeEntry>;
             if (parsed && typeof parsed === 'object') {
-              const filtered: Record<string, ClassicResumeEntry> = {};
+              const filtered: Record<string, ClassicResumeEntry> = Object.create(null);
               for (const [k, v] of Object.entries(parsed)) {
                 if (!revokedIdsRef.current.has(k)) filtered[k] = v;
               }

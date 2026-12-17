@@ -17444,6 +17444,47 @@ async function main() {
     );
   });
 
+  await runSection('325. Sprint 233 — AppContext/MeditationScreen .then() Catch & Mount Safety + Bedtime Null-Proto Resume Map + Meditation/Fasting Complete Regional BCP-47', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const appCtxSrc = fs.readFileSync(path.join(repoRoot, 'src/context/AppContext.tsx'), 'utf8');
+    assert.ok(
+      /fetchStoreKitProducts\(\)[\s\S]*openProStore[\s\S]*fetchStoreKitProducts\(\)[\s\S]*\.catch\(\(\) => \{\}\)/.test(
+        appCtxSrc
+      ) &&
+        /restoreFromICloud\(\)\s*\.then\(\(res\) => \{\s*Alert\.alert\('iCloud', res\.message\);\s*\}\)\s*\.catch\(\(\) => \{\}\)/.test(
+          appCtxSrc
+        ),
+      'AppContext.tsx missing catch guards on openProStore/restoreFromICloud .then chains'
+    );
+
+    const medSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    assert.ok(
+      medSrc.includes('if (shouldReloadActiveScripture() && isMountedRef.current)') &&
+        /loadMeditationPresets\(\)\s*\.then\(\(list\) => \{\s*if \(isMountedRef\.current\) setPresets\(list\);\s*\}\)\s*\.catch\(\(\) => \{\}\)/.test(
+          medSrc
+        ) &&
+        /skipScriptureTrack[\s\S]*if \(!switched \|\| !isMountedRef\.current\) return;[\s\S]*\.catch\(\(\) => \{\}\)/.test(
+          medSrc
+        ) &&
+        !medSrc.includes("language === 'es'") &&
+        !medSrc.includes("language === 'zh-Hant'"),
+      'MeditationScreen.tsx missing .then() catch/mount guards or still contains inline language === es/zh-Hant'
+    );
+
+    const fastSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FastingScreen.tsx'), 'utf8');
+    assert.ok(
+      !fastSrc.includes("language === 'es'") && !fastSrc.includes("language === 'zh-Hant'"),
+      'FastingScreen.tsx still contains inline language === es or zh-Hant'
+    );
+
+    const bedSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    assert.ok(
+      bedSrc.includes('const filtered: Record<string, ClassicResumeEntry> = Object.create(null);'),
+      'BedtimeListeningScreen.tsx missing null-prototype filtered resume map'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

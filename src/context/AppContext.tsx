@@ -2439,9 +2439,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setProStorePreferredTier(preferredTier);
     setProStoreVisible(true);
     if (isBillingEnabled && proProducts.length === 0) {
-      void fetchStoreKitProducts().then((items) => {
-        if (items.length > 0) setProProducts(items);
-      });
+      void fetchStoreKitProducts()
+        .then((items) => {
+          if (items.length > 0) setProProducts(items);
+        })
+        .catch(() => {});
     }
   };
 
@@ -2872,9 +2874,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             {
               text: isHant ? '立即恢復' : isZh ? '立即恢复' : tx(language, 'Restore'),
               onPress: () => {
-                void restoreFromICloud().then((res) => {
-                  Alert.alert('iCloud', res.message);
-                });
+                void restoreFromICloud()
+                  .then((res) => {
+                    Alert.alert('iCloud', res.message);
+                  })
+                  .catch(() => {});
               },
             },
           ]
