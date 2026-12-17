@@ -109,6 +109,9 @@ export const WellnessCard: React.FC = () => {
   return (
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        accessibilityLabel={isZh ? '身心体感与腰围' : isEs ? 'Cuerpo-Mente y Cintura' : tx(language, 'Mind-Body & Waist')}
         style={styles.headerRow}
         onPress={() => {
           Haptics.selectionAsync();
@@ -153,12 +156,15 @@ export const WellnessCard: React.FC = () => {
                   {r.lowHint} → {r.highHint}
                 </Text>
               </View>
-              <View style={styles.dotsRow}>
+              <View accessibilityRole="tablist" style={styles.dotsRow}>
                 {SCORE_LEVELS.map((num) => {
                   const active = r.val === num;
                   return (
                     <TouchableOpacity
                       key={num}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: active }}
+                      accessibilityLabel={`${r.label} ${num}/5`}
                       style={[
                         styles.scoreBtn,
                         {
@@ -204,6 +210,8 @@ export const WellnessCard: React.FC = () => {
           </View>
 
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={isZh ? '保存今日体感' : isEs ? 'Guardar Registro' : tx(language, 'Save Daily Log')}
             style={[styles.saveBtn, { backgroundColor: colors.primary }]}
             onPress={handleSave}
           >
@@ -238,6 +246,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: fs(14),
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   chevron: {
     fontSize: fs(12),
@@ -281,6 +290,7 @@ const styles = StyleSheet.create({
   scoreBtnText: {
     fontSize: fs(12),
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   waistRow: {
     flexDirection: 'row',

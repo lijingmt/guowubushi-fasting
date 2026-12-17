@@ -59,6 +59,8 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
           {isZh ? guide.refeedFirstBiteZh : tx(language, guide.refeedFirstBiteEn)}
         </Text>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={isZh ? '🍵 开启 3 步温润开食仪式 →' : isEs ? '🍵 Ritual de Reapertura (3 Pasos) →' : tx(language, '🍵 Start 3-Step Mindful Refeed Ritual →')}
           style={[styles.ritualBtn, { backgroundColor: colors.primary + '16', borderColor: colors.primary + '44' }]}
           onPress={() => {
             Haptics.selectionAsync();

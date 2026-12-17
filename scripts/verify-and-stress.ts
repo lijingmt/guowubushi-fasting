@@ -8298,6 +8298,50 @@ async function main() {
     assert.ok(stillSrc.includes("fontVariant: ['tabular-nums']"), 'StillMind7DayModal missing tabular-nums');
   });
 
+  await runSection('144. Sprint 52: CantongqiBookModal, CheckInCard, WellnessCard, RhythmCoach & SeasonalNutrition Dark-Mode & A11y', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const cantBookSrc = fs.readFileSync(path.join(rootDir, 'src/components/CantongqiBookModal.tsx'), 'utf8');
+    assert.ok(
+      cantBookSrc.includes('isDarkMode,') &&
+      cantBookSrc.includes("isDarkMode ? '#183726' : '#E7F6EC'") &&
+      cantBookSrc.includes("isDarkMode ? '#3A1925' : '#FFF5F6'"),
+      'CantongqiBookModal missing dark-mode freePill or topSafetyBanner adaptation'
+    );
+    assert.ok(
+      cantBookSrc.includes('accessibilityRole="tablist"') &&
+      cantBookSrc.includes('accessibilityRole="tab"') &&
+      cantBookSrc.includes('accessibilityRole="button"'),
+      'CantongqiBookModal missing tablist/tab/button VoiceOver roles'
+    );
+
+    const checkInSrc = fs.readFileSync(path.join(rootDir, 'src/components/CheckInCard.tsx'), 'utf8');
+    assert.ok(
+      checkInSrc.includes('accessibilityRole="tablist"') &&
+      checkInSrc.includes('accessibilityRole="tab"') &&
+      checkInSrc.includes('accessibilityRole="radio"') &&
+      checkInSrc.includes('accessibilityState={{ expanded: showTraditionalOptions }}'),
+      'CheckInCard missing tablist/tab/radio or expanded VoiceOver roles'
+    );
+    const checkInTabCount = (checkInSrc.match(/fontVariant:\s*\['tabular-nums'\]/g) || []).length;
+    assert.ok(checkInTabCount >= 4, `Expected >= 4 tabular-nums styles in CheckInCard, got ${checkInTabCount}`);
+
+    const wellnessSrc = fs.readFileSync(path.join(rootDir, 'src/components/WellnessCard.tsx'), 'utf8');
+    assert.ok(
+      wellnessSrc.includes('accessibilityState={{ expanded }}') &&
+      wellnessSrc.includes('accessibilityRole="tablist"') &&
+      wellnessSrc.includes('accessibilityRole="tab"') &&
+      wellnessSrc.includes('accessibilityRole="button"') &&
+      wellnessSrc.includes("fontVariant: ['tabular-nums']"),
+      'WellnessCard missing expanded/tablist/tab/button or tabular-nums'
+    );
+
+    const coachSrc = fs.readFileSync(path.join(rootDir, 'src/components/RhythmCoachCard.tsx'), 'utf8');
+    assert.ok(coachSrc.includes('accessibilityRole="button"'), 'RhythmCoachCard CTA missing accessibilityRole="button"');
+
+    const nutritionSrc = fs.readFileSync(path.join(rootDir, 'src/components/SeasonalNutritionCard.tsx'), 'utf8');
+    assert.ok(nutritionSrc.includes('accessibilityRole="button"'), 'SeasonalNutritionCard ritual CTA missing accessibilityRole="button"');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

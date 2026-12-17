@@ -484,8 +484,13 @@ export const CheckInCard: React.FC = () => {
 
           {/* Edit/Re-check button */}
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '修改打卡' : language === 'es' ? 'Editar registro' : tx(language, 'Edit Check-in')}
             style={[styles.editCheckInButton, { backgroundColor: colors.card, borderColor: colors.border }]}
-            onPress={openCheckInModal}
+            onPress={() => {
+              Haptics.selectionAsync();
+              openCheckInModal();
+            }}
             activeOpacity={0.7}
           >
             <Text style={[styles.editCheckInButtonText, { color: colors.textSecondary }]}>
@@ -511,6 +516,8 @@ export const CheckInCard: React.FC = () => {
 
     return (
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={`${t.checkInToday} · ${t.checkInQuestion}`}
         style={styles.checkInButton}
         onPress={openCheckInModal}
         activeOpacity={0.9}
@@ -633,10 +640,13 @@ export const CheckInCard: React.FC = () => {
               {/* Water selection */}
               <View style={styles.waterSection}>
                 <Text style={[styles.waterLabel, { color: colors.textSecondary }]}>💧 {t.todaysWater}</Text>
-                <View style={styles.waterOptionsContainer}>
+                <View accessibilityRole="tablist" style={styles.waterOptionsContainer}>
                   {waterOptions.map((option) => (
                     <TouchableOpacity
                       key={option.value}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: selectedWater === option.value }}
+                      accessibilityLabel={option.label}
                       style={[
                         styles.waterOption,
                         { backgroundColor: colors.backgroundSecondary, borderColor: colors.border },
@@ -710,8 +720,11 @@ export const CheckInCard: React.FC = () => {
                     {/* 打坐类型 */}
                     <View style={styles.subOptionSection}>
                       <Text style={[styles.subOptionLabel, { color: colors.textSecondary }]}>{t.meditationType}</Text>
-                      <View style={styles.optionButtonsRow}>
+                      <View accessibilityRole="tablist" style={styles.optionButtonsRow}>
                         <TouchableOpacity
+                          accessibilityRole="tab"
+                          accessibilityState={{ selected: meditationType === 'cross_leg' }}
+                          accessibilityLabel={t.meditationCrossLeg}
                           style={[
                             styles.optionButton,
                             { backgroundColor: colors.divider, borderColor: colors.border },
@@ -736,6 +749,9 @@ export const CheckInCard: React.FC = () => {
                           </Text>
                         </TouchableOpacity>
                         <TouchableOpacity
+                          accessibilityRole="tab"
+                          accessibilityState={{ selected: meditationType === 'single_leg' }}
+                          accessibilityLabel={t.meditationSingleLeg}
                           style={[
                             styles.optionButton,
                             { backgroundColor: colors.divider, borderColor: colors.border },
@@ -764,11 +780,14 @@ export const CheckInCard: React.FC = () => {
                     {/* 打坐时长 */}
                     <View style={styles.subOptionSection}>
                       <Text style={[styles.subOptionLabel, { color: colors.textSecondary }]}>{t.meditationMinutes}</Text>
-                      <View style={styles.timeOptionsContainer}>
+                      <View accessibilityRole="tablist" style={styles.timeOptionsContainer}>
                         {selectedMeditationTime !== null &&
                           !TIME_OPTIONS.some((o) => o.value === selectedMeditationTime) && (
                             <TouchableOpacity
                               key={`custom-${selectedMeditationTime}`}
+                              accessibilityRole="tab"
+                              accessibilityState={{ selected: true }}
+                              accessibilityLabel={`${selectedMeditationTime}${t.minutes}`}
                               style={[
                                 styles.timeOption,
                                 { backgroundColor: colors.info + '1F', borderColor: colors.info },
@@ -792,6 +811,9 @@ export const CheckInCard: React.FC = () => {
                         {TIME_OPTIONS.map((option) => (
                           <TouchableOpacity
                             key={option.value}
+                            accessibilityRole="tab"
+                            accessibilityState={{ selected: selectedMeditationTime === option.value }}
+                            accessibilityLabel={`${option.label}${t.minutes}`}
                             style={[
                               styles.timeOption,
                               { backgroundColor: colors.divider, borderColor: colors.border },
@@ -836,10 +858,13 @@ export const CheckInCard: React.FC = () => {
                 {isStandingMeditation && (
                   <View style={styles.subOptionSection}>
                     <Text style={[styles.subOptionLabel, { color: colors.textSecondary }]}>{t.standingMeditationMinutes}</Text>
-                    <View style={styles.timeOptionsContainer}>
+                    <View accessibilityRole="tablist" style={styles.timeOptionsContainer}>
                       {TIME_OPTIONS.map((option) => (
                         <TouchableOpacity
                           key={option.value}
+                          accessibilityRole="tab"
+                          accessibilityState={{ selected: selectedStandingTime === option.value }}
+                          accessibilityLabel={`${option.label}${t.minutes}`}
                           style={[
                             styles.timeOption,
                             { backgroundColor: colors.divider, borderColor: colors.border },
@@ -871,7 +896,12 @@ export const CheckInCard: React.FC = () => {
 
               {!settings.traditionalMode && (
                 <TouchableOpacity
-                  onPress={() => setShowTraditionalOptions(!showTraditionalOptions)}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: showTraditionalOptions }}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setShowTraditionalOptions(!showTraditionalOptions);
+                  }}
                   style={{
                     alignSelf: 'flex-start',
                     paddingVertical: vs(6),
@@ -970,12 +1000,24 @@ export const CheckInCard: React.FC = () => {
               <>
                 {/* Weight Picker Mode */}
                 <View style={styles.pickerHeader}>
-                  <TouchableOpacity onPress={() => setModalMode('checkIn')}>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={t.cancel}
+                    hitSlop={{ top: 10, bottom: 10, left: 12, right: 12 }}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setModalMode('checkIn');
+                    }}
+                  >
                     <Text style={[styles.pickerCancelText, { color: colors.textSecondary }]}>{t.cancel}</Text>
                   </TouchableOpacity>
                   <Text style={[styles.pickerTitle, { color: colors.text }]}>{t.todaysWeight}</Text>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={t.ok}
+                    hitSlop={{ top: 10, bottom: 10, left: 12, right: 12 }}
                     onPress={() => {
+                      Haptics.selectionAsync();
                       setWeight(tempWeight.toString());
                       setModalMode('checkIn');
                     }}
@@ -1009,8 +1051,14 @@ export const CheckInCard: React.FC = () => {
                       return (
                         <TouchableOpacity
                           key={value}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: value === tempWeight }}
+                          accessibilityLabel={`${value} ${weightUnit === 'lb' ? 'lb' : t.kg}`}
                           style={styles.wheelPickerItem}
-                          onPress={() => setTempWeight(value)}
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            setTempWeight(value);
+                          }}
                         >
                           <Text style={[
                             styles.wheelPickerItemText,
@@ -1186,6 +1234,7 @@ const createResponsiveStyles = () => {
         default: fs(28),
       }),
       fontWeight: 'bold',
+      fontVariant: ['tabular-nums'],
       color: '#fff',
     },
     streakDays: {
@@ -1389,6 +1438,7 @@ const createResponsiveStyles = () => {
       fontSize: responsiveSize.fontSize.sm,
       marginTop: rs(8),
       fontWeight: '600',
+      fontVariant: ['tabular-nums'],
     },
     notesInput: {
       width: '100%',
@@ -1476,6 +1526,7 @@ const createResponsiveStyles = () => {
     weightSelectorText: {
       fontSize: responsiveSize.fontSize.xl,
       fontWeight: '600',
+      fontVariant: ['tabular-nums'],
     },
     weightSelectorArrow: {
       fontSize: responsiveSize.fontSize.sm,
@@ -1543,6 +1594,7 @@ const createResponsiveStyles = () => {
     wheelPickerItemText: {
       fontSize: responsiveSize.fontSize.xl,
       fontWeight: '500',
+      fontVariant: ['tabular-nums'],
     },
     wheelPickerItemSelectedText: {
       fontSize: responsiveSize.fontSize['2xl'],

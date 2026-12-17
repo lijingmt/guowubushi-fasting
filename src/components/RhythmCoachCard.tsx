@@ -52,6 +52,8 @@ export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = ({ onAction }) =>
       </Text>
 
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={insight.actionLabel}
         style={[styles.actionBtn, { borderColor: colors.primary + '55', backgroundColor: colors.primary + '10' }]}
         onPress={() => {
           Haptics.selectionAsync();

@@ -38,7 +38,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
   highlightContextLabel,
   onStartSitForShichen,
 }) => {
-  const { colors, language } = useApp();
+  const { colors, isDarkMode, language } = useApp();
   const insets = useSafeAreaInsets();
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
@@ -166,8 +166,8 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
               <Text style={[styles.headerEyebrow, { color: colors.primary }]}>
                 {isZh ? '东汉 · 魏伯阳原著' : isEs ? 'Wei Boyang · Dinastía Han' : tx(language, "Wei Boyang · Eastern Han")}
               </Text>
-              <View style={styles.freePill}>
-                <Text style={styles.freePillText}>
+              <View style={[styles.freePill, { backgroundColor: isDarkMode ? '#183726' : '#E7F6EC' }]}>
+                <Text style={[styles.freePillText, { color: isDarkMode ? '#7EE2A8' : '#1E7E46' }]}>
                   {isZh ? '🆓 100% 永久免费' : isEs ? '🆓 100% GRATIS' : tx(language, "🆓 100% FREE")}
                 </Text>
               </View>
@@ -194,7 +194,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
 
         {/* 多语言阅读模式切换 */}
         <View style={styles.controlsBar}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6) }}>
+          <ScrollView horizontal accessibilityRole="tablist" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6) }}>
             {([
               { id: 'zh' as const, label: '中文精注' },
               { id: 'zh_en' as const, label: '中英对照' },
@@ -205,6 +205,9 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
               return (
                 <TouchableOpacity
                   key={m.id}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={m.label}
                   style={[
                     styles.filterChip,
                     {
@@ -225,7 +228,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
             })}
           </ScrollView>
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6), marginTop: vs(6) }}>
+          <ScrollView horizontal accessibilityRole="tablist" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6), marginTop: vs(6) }}>
             {([
               { id: 'all' as const, zh: '全本 (25)', en: 'All (25)', es: 'Todo (25)' },
               { id: 'upper' as const, zh: '上篇·易理纳甲', en: 'Upper·Yijing', es: 'Vol. Superior' },
@@ -233,9 +236,13 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
               { id: 'lower' as const, zh: '下篇·水火鼎器', en: 'Lower·Alchemy', es: 'Vol. Inferior' },
             ]).map((v) => {
               const active = volumeFilter === v.id;
+              const volLabel = isZh ? v.zh : isEs ? v.es : tx(language, v.en);
               return (
                 <TouchableOpacity
                   key={v.id}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={volLabel}
                   style={[
                     styles.filterChip,
                     {
@@ -249,7 +256,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
                   }}
                 >
                   <Text style={[styles.filterText, { color: active ? colors.primary : colors.textSecondary }]}>
-                    {isZh ? v.zh : isEs ? v.es : tx(language, v.en)}
+                    {volLabel}
                   </Text>
                 </TouchableOpacity>
               );
@@ -267,8 +274,16 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
           ]}
         >
           {/* 顶部免责与免费提示 */}
-          <View style={styles.topSafetyBanner}>
-            <Text style={styles.topSafetyText}>
+          <View
+            style={[
+              styles.topSafetyBanner,
+              {
+                backgroundColor: isDarkMode ? '#3A1925' : '#FFF5F6',
+                borderColor: isDarkMode ? '#9E3F58' : '#E59AA8',
+              },
+            ]}
+          >
+            <Text style={[styles.topSafetyText, { color: isDarkMode ? '#FFC2D1' : '#8D243C' }]}>
               {isZh
                 ? CANTONGQI_DISCLAIMER.shortZh
                 : isEs
@@ -317,8 +332,17 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
 
                 {ch.linkedShichenIndices && ch.linkedShichenIndices.length > 0 && onStartSitForShichen && (
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      isZh
+                        ? '🧘 依本卦当下直入打坐 →'
+                        : isEs
+                        ? '🧘 Meditar con este pasaje →'
+                        : tx(language, '🧘 Meditate with This Passage →')
+                    }
                     style={[styles.sitNowBtn, { borderColor: colors.primary, backgroundColor: colors.primary + '12' }]}
                     onPress={() => {
+                      Haptics.selectionAsync();
                       onClose();
                       onStartSitForShichen(ch.linkedShichenIndices![0]);
                     }}
