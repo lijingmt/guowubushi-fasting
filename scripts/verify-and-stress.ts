@@ -18777,6 +18777,52 @@ async function main() {
     }
   );
 
+  await runSection(
+    '348. Sprint 256 — ScriptureQuickPicker Multilingual Audio Filtering + Leaderboard & OnlineMeditators Fetch Dedupe & Rejection Safety',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const pickerSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/ScriptureQuickPicker.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        pickerSrc.includes('loadIntlClassicsForLanguage') &&
+          pickerSrc.includes('normalizeIntlAudioLang') &&
+          pickerSrc.includes('scriptureUi.chineseOnlyNotice && (isZh || intlTrackIds.size === 0)') &&
+          pickerSrc.includes("item.id === 'none' || item.id === 'all_mix' || intlTrackIds.has(item.id)"),
+        'ScriptureQuickPicker missing multilingual intl track filtering or localized disclaimer suppression'
+      );
+
+      const lbSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/LeaderboardScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        /handleOpenPractitionerCard[\s\S]{0,600}Object\.prototype\.hasOwnProperty\.call\(social\.friendStatsMap,\s*targetUid\)/.test(
+          lbSrc
+        ) &&
+          lbSrc.includes('Promise.resolve(social.sendFriendRequest(entry.userId)).catch(() => {})') &&
+          lbSrc.includes('Promise.resolve(social.updateNickname(trimmed)).catch(() => {})') &&
+          lbSrc.includes('Promise.resolve(social.respondToFriendRequest(req.id, req.fromUserId, true)).catch(() => {})') &&
+          lbSrc.includes('const safeTotalParticipants =') &&
+          lbSrc.includes('{nicknameModalVisible && ('),
+        'LeaderboardScreen missing stats fetch dedupe, rejection-safe social calls, safeTotalParticipants clamp, or conditional nickname modal mount'
+      );
+
+      const onlineSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/OnlineMeditatorsList.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        /handleSelectOnlineUser[\s\S]{0,600}Object\.prototype\.hasOwnProperty\.call\(friendStatsMap,\s*targetUid\)/.test(
+          onlineSrc
+        ),
+        'OnlineMeditatorsList missing friendStatsMap fetch dedupe in handleSelectOnlineUser'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -1,8 +1,11 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
+import { isChineseLanguage } from '../utils/date';
+import { normalizeIntlAudioLang } from '../data/intlClassicsCatalog';
+import { loadIntlClassicsForLanguage } from '../services/intlClassicsSync';
 import { fs, rs, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import {
@@ -119,6 +122,24 @@ export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = ({
   accentColor,
 }) => {
   const { colors, language } = useApp();
+  const isZh = isChineseLanguage(language);
+  const [intlTrackIds, setIntlTrackIds] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => {
+    if (isZh) {
+      setIntlTrackIds(new Set());
+      return;
+    }
+    let active = true;
+    void loadIntlClassicsForLanguage(normalizeIntlAudioLang(language))
+      .then((loaded) => {
+        if (!active) return;
+        setIntlTrackIds(new Set((loaded.tracks || []).map((t) => t.id)));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isZh, language]);
   const rawAccent = accentColor || colors.primary;
   const accent = /^#[0-9A-Fa-f]{6}$/.test(rawAccent)
     ? rawAccent
@@ -167,7 +188,7 @@ export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = ({
         )}
       </View>
 
-      {scriptureUi.chineseOnlyNotice && (
+      {scriptureUi.chineseOnlyNotice && (isZh || intlTrackIds.size === 0) && (
         <View
           style={{
             backgroundColor: safeHexAlpha(colors.warning, '14', '#C48329'),
@@ -186,7 +207,10 @@ export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = ({
       )}
 
       <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
-        {MEDITATION_SCRIPTURES.map((item) => {
+        {MEDITATION_SCRIPTURES.filter((item) => {
+          if (isZh || intlTrackIds.size === 0) return true;
+          return item.id === 'none' || item.id === 'all_mix' || intlTrackIds.has(item.id);
+        }).map((item) => {
           const active = scriptureId === item.id;
           const label = getScriptureShortLabel(item, language);
           return (

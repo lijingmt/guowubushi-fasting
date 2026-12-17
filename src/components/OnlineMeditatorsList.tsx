@@ -218,14 +218,21 @@ export const OnlineMeditatorsList: React.FC = () => {
       const row = cardRows[idx];
       if (!row) return;
       void Haptics.selectionAsync().catch(() => {});
-      if (row.entry.userId !== userId) {
-        getFriendStats(row.entry.userId);
+      const targetUid = row.entry.userId;
+      const hasStats =
+        Object.prototype.hasOwnProperty.call(friendStatsMap, targetUid) &&
+        Boolean(friendStatsMap[targetUid]);
+      const isNotFound =
+        Object.prototype.hasOwnProperty.call(statsNotFoundMap, targetUid) &&
+        Boolean(statsNotFoundMap[targetUid]);
+      if (targetUid && targetUid !== userId && !hasStats && !isNotFound) {
+        getFriendStats(targetUid);
       }
       setSelectedRow(row);
       setCardVisible(true);
       prefetchNeighborCurves(idx);
     },
-    [cardRows, userId, getFriendStats, prefetchNeighborCurves]
+    [cardRows, userId, friendStatsMap, statsNotFoundMap, getFriendStats, prefetchNeighborCurves]
   );
 
   const handleStepCard = useCallback(

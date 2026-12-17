@@ -310,7 +310,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         practiceRecords,
         stats.currentStreak,
       );
-      social.publishLeaderboardStats(entry);
+      void Promise.resolve(social.publishLeaderboardStats(entry)).catch(() => {});
     }
   }, [
     social.isConnected,
@@ -426,6 +426,13 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       ? Math.max(1, Math.min(99, Math.ceil((myDisplayRow.rank / displayRows.length) * 100)))
       : null;
 
+  const safeTotalParticipants =
+    typeof social.totalParticipants === 'number' &&
+    Number.isFinite(social.totalParticipants) &&
+    social.totalParticipants >= 0
+      ? Math.floor(social.totalParticipants)
+      : 0;
+
   const myProfileDisplay = useMemo(() => {
     const uid = social.userId || 'local';
     const hasCustomNickname = !isPlaceholderNickname(social.nickname);
@@ -467,7 +474,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       if (Object.prototype.hasOwnProperty.call(sentRequestIds, entry.userId) && sentRequestIds[entry.userId]) return;
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setSentRequestIds((prev) => Object.assign(Object.create(null), prev, { [entry.userId]: true }));
-      social.sendFriendRequest(entry.userId);
+      void Promise.resolve(social.sendFriendRequest(entry.userId)).catch(() => {});
       Alert.alert(t.success, t.requestSent);
     },
     [sentRequestIds, social, t.success, t.requestSent]
@@ -559,10 +566,17 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       void Haptics.selectionAsync().catch(() => {});
       setSelectedRow(row);
       setPractitionerCardVisible(true);
-      if (row.entry.userId && row.entry.userId !== social.userId) {
-        social.getFriendStats(row.entry.userId);
+      const targetUid = row.entry.userId;
+      const hasStats =
+        Object.prototype.hasOwnProperty.call(social.friendStatsMap, targetUid) &&
+        Boolean(social.friendStatsMap[targetUid]);
+      const isNotFound =
+        Object.prototype.hasOwnProperty.call(social.statsNotFoundMap, targetUid) &&
+        Boolean(social.statsNotFoundMap[targetUid]);
+      if (targetUid && targetUid !== social.userId && !hasStats && !isNotFound) {
+        social.getFriendStats(targetUid);
       }
-      const idx = filteredRows.findIndex((r) => r.entry.userId === row.entry.userId);
+      const idx = filteredRows.findIndex((r) => r.entry.userId === targetUid);
       if (idx >= 0) {
         prefetchNeighborCurves(idx);
       }
@@ -641,7 +655,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       .slice(0, 20);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setNicknameModalVisible(false);
-    social.updateNickname(trimmed);
+    void Promise.resolve(social.updateNickname(trimmed)).catch(() => {});
     if (social.userId && stats) {
       const updatedEntry = calculatePeriodStats(
         social.userId,
@@ -650,7 +664,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         practiceRecords,
         stats.currentStreak,
       );
-      social.publishLeaderboardStats(updatedEntry);
+      void Promise.resolve(social.publishLeaderboardStats(updatedEntry)).catch(() => {});
     }
   }, [nicknameDraft, social, stats, checkInRecords, practiceRecords]);
 
@@ -841,7 +855,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                   style={[styles.friendRequestBtn, { backgroundColor: colors.success }]}
                   onPress={() => {
                     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-                    social.respondToFriendRequest(req.id, req.fromUserId, true);
+                    void Promise.resolve(social.respondToFriendRequest(req.id, req.fromUserId, true)).catch(() => {});
                   }}
                 >
                   <Text style={styles.friendRequestBtnText}>{t.accept}</Text>
@@ -853,7 +867,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                   style={[styles.friendRequestBtn, { backgroundColor: colors.error || '#F44336' }]}
                   onPress={() => {
                     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-                    social.respondToFriendRequest(req.id, req.fromUserId, false);
+                    void Promise.resolve(social.respondToFriendRequest(req.id, req.fromUserId, false)).catch(() => {});
                   }}
                 >
                   <Text style={styles.friendRequestBtnText}>{t.reject}</Text>
@@ -1016,7 +1030,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
               <Text style={{ color: myDisplayRow ? colors.primary : colors.textSecondary, fontWeight: '700' }}>
                 {myDisplayRow ? `#${myDisplayRow.rank}` : t.notRanked}
               </Text>
-              {social.isConnected ? ` · ${social.totalParticipants} ${t.totalParticipants}` : ''}
+              {social.isConnected ? ` · ${safeTotalParticipants} ${t.totalParticipants}` : ''}
               {myTopPercent !== null ? ` · ${ui.topPct(myTopPercent)}` : ''}
             </Text>
           </View>
@@ -1219,13 +1233,14 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       />
 
       {/* Inline Nickname Setup / Edit Modal */}
-      <Modal
-        visible={nicknameModalVisible}
-        transparent
-        statusBarTranslucent
-        animationType="fade"
-        onRequestClose={() => setNicknameModalVisible(false)}
-      >
+      {nicknameModalVisible && (
+        <Modal
+          visible={nicknameModalVisible}
+          transparent
+          statusBarTranslucent
+          animationType="fade"
+          onRequestClose={() => setNicknameModalVisible(false)}
+        >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalBackdrop}
@@ -1338,7 +1353,8 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
             </View>
           </View>
         </KeyboardAvoidingView>
-      </Modal>
+        </Modal>
+      )}
     </View>
   );
 };
