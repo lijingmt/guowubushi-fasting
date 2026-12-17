@@ -8102,6 +8102,31 @@ async function main() {
     assert.ok((medSrc.match(/fontVariant:\s*\['tabular-nums'\]/g) || []).length >= 3, 'MeditationScreen missing tabular-nums on statsValue/durationValue/timerValue');
   });
 
+  await runSection('138. HomeScreen & FastingScreen Contrast, Calorie Layout, Modal Safe-Area & A11y Parity', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const homeSrc = fs.readFileSync(path.join(rootDir, 'src/screens/HomeScreen.tsx'), 'utf8');
+    assert.ok(homeSrc.includes("isDarkMode ? '#3A1925' : '#FFF0F4'"), 'HomeScreen female disabled button missing dark mode color');
+    assert.ok(homeSrc.includes('accessibilityState={{ expanded: showAllHomeCards }}'), 'HomeScreen focus drawer missing expanded a11y');
+    assert.ok(homeSrc.includes('accessibilityRole="tablist"') && homeSrc.includes('accessibilityRole="tab"'), 'HomeScreen missing tablist/tab VoiceOver roles');
+    assert.ok(
+      !/<Text[^>]*calorieAmount[^>]*>(?:(?!<\/Text>)[\s\S]){0,160}<TouchableOpacity/.test(homeSrc),
+      'HomeScreen must not nest TouchableOpacity inside <Text>'
+    );
+    const homeInsetsCount = (homeSrc.match(/marginBottom:\s*Math\.max\(0,\s*insets\.bottom\)/g) || []).length;
+    assert.ok(homeInsetsCount >= 4, `Expected >= 4 modal safe-area bottom margins in HomeScreen, got ${homeInsetsCount}`);
+    const homeTabularCount = (homeSrc.match(/fontVariant:\s*\['tabular-nums'\]/g) || []).length;
+    assert.ok(homeTabularCount >= 3, `Expected >= 3 tabular-nums in HomeScreen, got ${homeTabularCount}`);
+    assert.ok(homeSrc.includes("styles.sharePreviewTitle, { color: '#FFFFFF' }"), 'HomeScreen sharePreviewTitle must be crisp white over dark overlay');
+
+    const fastSrc = fs.readFileSync(path.join(rootDir, 'src/screens/FastingScreen.tsx'), 'utf8');
+    assert.ok(fastSrc.includes("styles.sharePreviewTitle, { color: '#FFFFFF' }"), 'FastingScreen sharePreviewTitle must be crisp white over dark overlay');
+    assert.ok(fastSrc.includes("styles.shareCardModalTitle, { color: '#FFFFFF' }"), 'FastingScreen shareCardModalTitle must be crisp white over dark overlay');
+    const fastInsetsCount = (fastSrc.match(/marginBottom:\s*Math\.max\(0,\s*insets\.bottom\)/g) || []).length;
+    assert.ok(fastInsetsCount >= 2, `Expected >= 2 modal safe-area bottom margins in FastingScreen, got ${fastInsetsCount}`);
+    assert.ok(fastSrc.includes("fontVariant: ['tabular-nums']"), 'FastingScreen shareMainStatValue missing tabular-nums');
+    assert.ok((fastSrc.match(/accessibilityRole="button"/g) || []).length >= 5, 'FastingScreen missing button VoiceOver roles on share modal controls');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

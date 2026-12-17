@@ -333,8 +333,8 @@ export const FastingScreen: React.FC = () => {
         onRequestClose={() => setShowSharePreview(false)}
       >
         <View style={styles.sharePreviewOverlay}>
-          <View style={styles.sharePreviewContent}>
-            <Text style={[styles.sharePreviewTitle, { color: colors.text }]}>
+          <View style={[styles.sharePreviewContent, { marginBottom: Math.max(0, insets.bottom) }]}>
+            <Text style={[styles.sharePreviewTitle, { color: '#FFFFFF' }]}>
               {(language === 'zh' || language === 'zh-Hant') ? '分享禁食成就' : language === 'es' ? 'Compartir Logro de Ayuno' : tx(language, "Share Fasting Achievement")}
             </Text>
 
@@ -422,16 +422,26 @@ export const FastingScreen: React.FC = () => {
             {/* Action buttons */}
             <View style={styles.sharePreviewActions}>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '关闭' : tx(language, "Close")}
                 style={[styles.sharePreviewButton, styles.sharePreviewButtonCancel, { backgroundColor: colors.divider }]}
-                onPress={() => setShowSharePreview(false)}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setShowSharePreview(false);
+                }}
               >
                 <Text style={[styles.sharePreviewButtonText, { color: colors.text }]}>
                   {(language === 'zh' || language === 'zh-Hant') ? '关闭' : tx(language, "Close")}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '分享' : tx(language, "Share")}
                 style={[styles.sharePreviewButton, styles.sharePreviewButtonDownload, { backgroundColor: colors.primary }]}
-                onPress={handleDownloadImage}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  handleDownloadImage();
+                }}
               >
                 <Text style={styles.sharePreviewButtonTextDownload}>
                   📤 {(language === 'zh' || language === 'zh-Hant') ? '分享' : tx(language, "Share")}
@@ -439,7 +449,7 @@ export const FastingScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
 
-            <Text style={[styles.sharePreviewHint, { color: colors.textSecondary }]}>
+            <Text style={[styles.sharePreviewHint, { color: 'rgba(255, 255, 255, 0.85)' }]}>
               {(language === 'zh' || language === 'zh-Hant') ? '提示：也可以直接截图分享' : tx(language, "Tip: You can also take a screenshot")}
             </Text>
           </View>
@@ -455,8 +465,8 @@ export const FastingScreen: React.FC = () => {
         onRequestClose={() => setShowShareCardModal(false)}
       >
         <View style={styles.shareCardModalOverlay}>
-          <View style={styles.shareCardModalContent}>
-            <Text style={[styles.shareCardModalTitle, { color: colors.text }]}>
+          <View style={[styles.shareCardModalContent, { marginBottom: Math.max(0, insets.bottom) }]}>
+            <Text style={[styles.shareCardModalTitle, { color: '#FFFFFF' }]}>
               {(language === 'zh' || language === 'zh-Hant') ? '分享禁食成就' : language === 'es' ? 'Compartir Logro de Ayuno' : tx(language, "Share Fasting Achievement")}
             </Text>
 
@@ -539,16 +549,26 @@ export const FastingScreen: React.FC = () => {
             {/* Action buttons */}
             <View style={styles.shareCardModalActions}>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '取消' : tx(language, "Cancel")}
                 style={[styles.shareCardModalButton, styles.shareCardModalButtonCancel, { backgroundColor: colors.divider }]}
-                onPress={() => setShowShareCardModal(false)}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setShowShareCardModal(false);
+                }}
               >
                 <Text style={[styles.shareCardModalButtonText, { color: colors.text }]}>
                   {(language === 'zh' || language === 'zh-Hant') ? '取消' : tx(language, "Cancel")}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '分享' : tx(language, "Share")}
                 style={[styles.shareCardModalButton, styles.shareCardModalButtonShare, { backgroundColor: colors.primary }]}
-                onPress={handleNativeShare}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  handleNativeShare();
+                }}
               >
                 <Text style={styles.shareCardModalButtonTextShare}>
                   📤 {(language === 'zh' || language === 'zh-Hant') ? '分享' : tx(language, "Share")}
@@ -773,6 +793,7 @@ const createStyles = () => {
     shareMainStatValue: {
       fontSize: 28,
       fontWeight: 'bold',
+      fontVariant: ['tabular-nums'],
       color: '#fff',
     },
     shareMainStatLabel: {
