@@ -180,16 +180,17 @@ type BackgroundSound = 'none' | 'insects' | 'ocean' | 'rain' | 'birds';
 type LocalizedSoundLabel = Record<'zh' | 'en' | 'es', string> & Partial<Record<Language, string>>;
 
 const BACKGROUND_SOUNDS: Record<BackgroundSound, LocalizedSoundLabel> = {
-  none: { zh: '无', en: 'None', es: 'Ninguno' },
-  insects: { zh: '🦗 虫鸣', en: '🦗 Insects', es: '🦗 Insectos' },
-  ocean: { zh: '🌊 海潮', en: '🌊 Ocean', es: '🌊 Océano' },
-  rain: { zh: '🌧️ 雨声', en: '🌧️ Rain', es: '🌧️ Lluvia' },
-  birds: { zh: '🐦 鸟鸣', en: '🐦 Birds', es: '🐦 Pájaros' },
+  none: { zh: '无', 'zh-Hant': '無', en: 'None', es: 'Ninguno' },
+  insects: { zh: '🦗 虫鸣', 'zh-Hant': '🦗 蟲鳴', en: '🦗 Insects', es: '🦗 Insectos' },
+  ocean: { zh: '🌊 海潮', 'zh-Hant': '🌊 海潮', en: '🌊 Ocean', es: '🌊 Océano' },
+  rain: { zh: '🌧️ 雨声', 'zh-Hant': '🌧️ 雨聲', en: '🌧️ Rain', es: '🌧️ Lluvia' },
+  birds: { zh: '🐦 鸟鸣', 'zh-Hant': '🐦 鳥鳴', en: '🐦 Birds', es: '🐦 Pájaros' },
 };
 
 const MIXER_PRESETS: Array<{
   id: string;
   zh: string;
+  zhHant: string;
   en: string;
   es: string;
   soundA: BackgroundSound;
@@ -197,9 +198,9 @@ const MIXER_PRESETS: Array<{
   soundB: BackgroundSound;
   volB: number;
 }> = [
-  { id: 'rainy_temple', zh: '雨夜古刹', en: 'Rainy Temple', es: 'Templo Lluvia', soundA: 'rain', volA: 0.5, soundB: 'insects', volB: 0.25 },
-  { id: 'dawn_coast', zh: '晨林听涛', en: 'Dawn Coast', es: 'Costa Alba', soundA: 'ocean', volA: 0.5, soundB: 'birds', volB: 0.5 },
-  { id: 'pine_mist', zh: '清幽山寺', en: 'Pine Mist', es: 'Bruma Bosque', soundA: 'birds', volA: 0.5, soundB: 'rain', volB: 0.25 },
+  { id: 'rainy_temple', zh: '雨夜古刹', zhHant: '雨夜古剎', en: 'Rainy Temple', es: 'Templo Lluvia', soundA: 'rain', volA: 0.5, soundB: 'insects', volB: 0.25 },
+  { id: 'dawn_coast', zh: '晨林听涛', zhHant: '晨林聽濤', en: 'Dawn Coast', es: 'Costa Alba', soundA: 'ocean', volA: 0.5, soundB: 'birds', volB: 0.5 },
+  { id: 'pine_mist', zh: '清幽山寺', zhHant: '清幽山寺', en: 'Pine Mist', es: 'Bruma Bosque', soundA: 'birds', volA: 0.5, soundB: 'rain', volB: 0.25 },
 ];
 
 export const MeditationScreen = () => {
@@ -227,6 +228,7 @@ export const MeditationScreen = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const isZh = language === 'zh' || language === 'zh-Hant';
+  const isHant = language === 'zh-Hant';
   const isEs = language === 'es';
   const [selectedDuration, setSelectedDuration] = useState(15);
   const [earOrganDurationMin, setEarOrganDurationMin] = useState<number>(30);
@@ -360,6 +362,15 @@ export const MeditationScreen = () => {
   const activeTotalSecRef = useRef<number>(900);
   const lastLaunchTokenRef = useRef<number>(0);
   const completingRef = useRef(false);
+  const hapticBreathEnabledRef = useRef<boolean>(false);
+  hapticBreathEnabledRef.current = hapticBreathEnabled;
+  const startingTimerRef = useRef(false);
+  const stoppingRef = useRef(false);
+  const practiceRecordsRef = useRef(practiceRecords);
+  practiceRecordsRef.current = practiceRecords;
+  const addPracticeRef = useRef(addPractice);
+  addPracticeRef.current = addPractice;
+  const completeSessionRef = useRef<() => Promise<void>>(async () => {});
   const scrollRef = useRef<ScrollView>(null);
   const getSoundLabel = (sound: BackgroundSound) => (
     BACKGROUND_SOUNDS[sound][language] || BACKGROUND_SOUNDS[sound].en
@@ -490,18 +501,20 @@ export const MeditationScreen = () => {
       setMokugyoTempo(params.mokugyoTempo);
     }
     void saveSettings(targetDuration);
-    setTimeout(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), 80);
+    const scrollTid = setTimeout(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), 80);
 
     if (params.autoStart) {
       startTimer(targetDuration, requestedMode, resolvedSound);
     }
+    return () => clearTimeout(scrollTid);
   }, [route?.params, settings.vitalityProfile]);
 
   // 播放钟声（用于完成和暂停）
   const playBellSound = async () => {
     try {
       if (bellSoundRef.current) {
-        await bellSoundRef.current.unloadAsync();
+        await bellSoundRef.current.unloadAsync().catch(() => {});
+        bellSoundRef.current = null;
       }
       const { sound } = await Audio.Sound.createAsync(
         require('../../assets/sounds/temple_bell.mp3'),
@@ -510,7 +523,10 @@ export const MeditationScreen = () => {
       bellSoundRef.current = sound;
       sound.setOnPlaybackStatusUpdate((status) => {
         if (status.isLoaded && status.didJustFinish) {
-          sound.unloadAsync();
+          if (bellSoundRef.current === sound) {
+            bellSoundRef.current = null;
+          }
+          void sound.unloadAsync().catch(() => {});
         }
       });
     } catch (error) {
@@ -548,12 +564,12 @@ export const MeditationScreen = () => {
         { shouldPlay: true, volume: 0.42 }
       );
       woodenFishSoundRef.current = sound;
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => {});
 
       for (let i = 1; i < count; i += 1) {
         const tid = setTimeout(() => {
           if (woodenFishSoundRef.current !== sound) return;
-          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => {});
           void sound.setPositionAsync(0).then(() => sound.playAsync()).catch(() => {});
         }, i * 520);
         stageCueTimeoutsRef.current.push(tid);
@@ -894,10 +910,15 @@ export const MeditationScreen = () => {
   };
 
   useEffect(() => {
+    let kbTid: ReturnType<typeof setTimeout> | null = null;
     const showSub = Keyboard.addListener('keyboardDidShow', () => {
-      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+      if (kbTid) clearTimeout(kbTid);
+      kbTid = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
     });
-    return () => showSub.remove();
+    return () => {
+      if (kbTid) clearTimeout(kbTid);
+      showSub.remove();
+    };
   }, []);
 
   useEffect(() => {
@@ -1065,7 +1086,7 @@ export const MeditationScreen = () => {
       const remaining = Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000));
       if (remaining <= 0) {
         setTimeLeft(0);
-        void completeSession();
+        void completeSessionRef.current();
       } else {
         setTimeLeft(remaining);
       }
@@ -1093,9 +1114,15 @@ export const MeditationScreen = () => {
       stageTitleEn: '',
       subtitleZh: '',
       subtitleEn: '',
-      language,
+      language: languageRef.current,
     });
     void clearNowPlayingInfo();
+    releaseAudioChannel('meditation');
+    const bell = bellSoundRef.current;
+    bellSoundRef.current = null;
+    if (bell) {
+      void bell.unloadAsync().catch(() => {});
+    }
     void clearVoiceIntro();
     void clearWoodenFishCues();
     void stopScripturePlayback();
@@ -1106,16 +1133,29 @@ export const MeditationScreen = () => {
     try {
       const savedDuration = await AsyncStorage.getItem(MEDITATION_DURATION_KEY);
       if (savedDuration) {
-        setSelectedDuration(parseInt(savedDuration, 10));
+        const parsedDur = parseInt(savedDuration, 10);
+        if (Number.isFinite(parsedDur) && parsedDur > 0 && parsedDur <= 600) {
+          setSelectedDuration(parsedDur);
+          selectedDurationRef.current = parsedDur;
+        }
       }
       const savedMixer = await AsyncStorage.getItem(MEDITATION_MIXER_KEY);
       if (savedMixer) {
         const parsed = JSON.parse(savedMixer);
         if (parsed.soundA) setBackgroundSound(parsed.soundA);
         if (parsed.soundB) setSecondarySound(parsed.soundB);
-        if (typeof parsed.volA === 'number') setPrimaryVolume(parsed.volA);
-        if (typeof parsed.volB === 'number') setSecondaryVolume(parsed.volB);
-        if (typeof parsed.hapticBreath === 'boolean') setHapticBreathEnabled(parsed.hapticBreath);
+        if (typeof parsed.volA === 'number' && Number.isFinite(parsed.volA)) {
+          const clampedVolA = Math.min(1, Math.max(0, parsed.volA));
+          setPrimaryVolume(clampedVolA);
+          primaryVolumeRef.current = clampedVolA;
+        }
+        if (typeof parsed.volB === 'number' && Number.isFinite(parsed.volB)) {
+          setSecondaryVolume(Math.min(1, Math.max(0, parsed.volB)));
+        }
+        if (typeof parsed.hapticBreath === 'boolean') {
+          setHapticBreathEnabled(parsed.hapticBreath);
+          hapticBreathEnabledRef.current = parsed.hapticBreath;
+        }
         if (parsed.timerVisualMode === 'digital' || parsed.timerVisualMode === 'incense') {
           setTimerVisualMode(parsed.timerVisualMode);
         }
@@ -1148,9 +1188,10 @@ export const MeditationScreen = () => {
           scriptureIdRef.current = parsed.scriptureId;
           setScriptureId(parsed.scriptureId);
         }
-        if (typeof parsed.scriptureVolume === 'number') {
-          scriptureVolumeRef.current = parsed.scriptureVolume;
-          setScriptureVolumeState(parsed.scriptureVolume);
+        if (typeof parsed.scriptureVolume === 'number' && Number.isFinite(parsed.scriptureVolume)) {
+          const clampedScVol = Math.min(1, Math.max(0, parsed.scriptureVolume));
+          scriptureVolumeRef.current = clampedScVol;
+          setScriptureVolumeState(clampedScVol);
         }
         if (isValidScripturePlaybackRate(parsed.scriptureRate)) {
           scriptureRateRef.current = parsed.scriptureRate;
@@ -1236,6 +1277,7 @@ export const MeditationScreen = () => {
     overrideMode?: MeditationModeId,
     overrideSound?: BackgroundSound
   ) => {
+    if (startingTimerRef.current) return;
     const mode = overrideMode ?? activeModeRef.current;
     if (!canStartMeditationMode(mode, settings.vitalityProfile)) {
       setVitalityModalInitialStep('session');
@@ -1243,229 +1285,234 @@ export const MeditationScreen = () => {
       return;
     }
 
-    const stillAudioOwner = await claimAudioChannel('meditation');
-    if (!stillAudioOwner) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    startingTimerRef.current = true;
+    try {
+      const stillAudioOwner = await claimAudioChannel('meditation');
+      if (!stillAudioOwner) return;
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
 
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
 
-    const durationMin = overrideDurationMin ?? selectedDurationRef.current;
-    const totalSeconds = durationMin * 60;
-    const modeMeta = getMeditationModeMeta(mode);
-    const fallbackCantongqiSound: BackgroundSound =
-      mode === 'cantongqi_alchemy'
-        ? getCantongqiSlotByIndex(cantongqiShichenRef.current).recommendedSound
-        : modeMeta.recommendedSound;
-    const effectiveSoundA: BackgroundSound =
-      backgroundSound !== 'none' ? backgroundSound : (overrideSound ?? fallbackCantongqiSound);
+      const durationMin = overrideDurationMin ?? selectedDurationRef.current;
+      const totalSeconds = durationMin * 60;
+      const modeMeta = getMeditationModeMeta(mode);
+      const fallbackCantongqiSound: BackgroundSound =
+        mode === 'cantongqi_alchemy'
+          ? getCantongqiSlotByIndex(cantongqiShichenRef.current).recommendedSound
+          : modeMeta.recommendedSound;
+      const effectiveSoundA: BackgroundSound =
+        backgroundSound !== 'none' ? backgroundSound : (overrideSound ?? fallbackCantongqiSound);
 
-    if (effectiveSoundA !== backgroundSound) {
-      setBackgroundSound(effectiveSoundA);
-      void persistMixer({ soundA: effectiveSoundA });
-    }
+      if (effectiveSoundA !== backgroundSound) {
+        setBackgroundSound(effectiveSoundA);
+        void persistMixer({ soundA: effectiveSoundA });
+      }
 
-    activeModeRef.current = mode;
-    setActiveMode(mode);
-    completingRef.current = false;
-    selectedDurationRef.current = durationMin;
-    setSelectedDuration(durationMin);
-    activeTotalSecRef.current = totalSeconds;
-    sessionStartMsRef.current = Date.now();
-    hapticTickRef.current = 0;
-    lastStageIndexRef.current = 0;
-    endTimeRef.current = Date.now() + totalSeconds * 1000;
-    isTimerRunningRef.current = true;
-    setTimeLeft(totalSeconds);
-    setHasActiveSession(true);
-    setIsTimerRunning(true);
+      activeModeRef.current = mode;
+      setActiveMode(mode);
+      completingRef.current = false;
+      selectedDurationRef.current = durationMin;
+      setSelectedDuration(durationMin);
+      activeTotalSecRef.current = totalSeconds;
+      sessionStartMsRef.current = Date.now();
+      hapticTickRef.current = 0;
+      lastStageIndexRef.current = 0;
+      endTimeRef.current = Date.now() + totalSeconds * 1000;
+      isTimerRunningRef.current = true;
+      setTimeLeft(totalSeconds);
+      setHasActiveSession(true);
+      setIsTimerRunning(true);
 
-    // 开始时播放钟声
-    playBellSound();
+      // 开始时播放钟声
+      void playBellSound();
 
-    // 同步锁屏灵动岛（iOS Live Activity）与锁屏播放器控制（Now Playing）
-    const activeScriptureTitleZh =
-      scriptureIdRef.current !== 'none'
-        ? getScriptureShortLabel(getScriptureMeta(scriptureIdRef.current), 'zh')
-        : modeMeta.titleZh;
-    const activeScriptureTitleEn =
-      scriptureIdRef.current !== 'none'
-        ? getScriptureShortLabel(getScriptureMeta(scriptureIdRef.current), 'en')
-        : modeMeta.titleEn;
-    void syncMeditationLiveActivity({
-      active: true,
-      startTimeMs: sessionStartMsRef.current,
-      endTimeMs: endTimeRef.current,
-      durationMinutes: durationMin,
-      stageTitleZh: modeMeta.titleZh,
-      stageTitleEn: modeMeta.titleEn,
-      subtitleZh: activeScriptureTitleZh,
-      subtitleEn: activeScriptureTitleEn,
-      language,
-    });
-    if (scriptureIdRef.current !== 'none') {
-      void updateNowPlayingInfo({
-        title: isZh ? `${activeScriptureTitleZh} · 禅修打坐` : `${activeScriptureTitleEn} · NoonFast`,
-        artist: isZh ? '过午不食 · NoonFast' : 'NoonFast',
-        durationSec: totalSeconds,
-        elapsedSec: 0,
-        isPlaying: true,
+      // 同步锁屏灵动岛（iOS Live Activity）与锁屏播放器控制（Now Playing）
+      const activeScriptureTitleZh =
+        scriptureIdRef.current !== 'none'
+          ? getScriptureShortLabel(getScriptureMeta(scriptureIdRef.current), 'zh')
+          : modeMeta.titleZh;
+      const activeScriptureTitleEn =
+        scriptureIdRef.current !== 'none'
+          ? getScriptureShortLabel(getScriptureMeta(scriptureIdRef.current), 'en')
+          : modeMeta.titleEn;
+      void syncMeditationLiveActivity({
+        active: true,
+        startTimeMs: sessionStartMsRef.current,
+        endTimeMs: endTimeRef.current,
+        durationMinutes: durationMin,
+        stageTitleZh: modeMeta.titleZh,
+        stageTitleEn: modeMeta.titleEn,
+        subtitleZh: activeScriptureTitleZh,
+        subtitleEn: activeScriptureTitleEn,
+        language: languageRef.current,
       });
-    }
-
-    // 钟声余韵 1.6s 后按当前语言播报第 1 阶段详情，并预缓存第 2/3/4 阶段音频
-    void clearVoiceIntro({ keepScriptureYield: voiceGuideEnabledRef.current });
-    if (voiceGuideEnabledRef.current) {
-      activeVoiceYieldRef.current = 'stage_pause';
-      if (mode !== 'standard') {
-        const stageClips: Array<{ clipKey: string; language: string; clipUrl: string }> = [];
-        const assetLangKey = resolveVoiceAssetLanguageKey(language, voiceDialectRef.current);
-        const intro = buildMeditationVoiceIntro({
-          mode,
-          durationMin,
-          language,
-          cantongqiHour: cantongqiHourRef.current,
+      if (scriptureIdRef.current !== 'none') {
+        void updateNowPlayingInfo({
+          title: isZh ? `${activeScriptureTitleZh} · 禅修打坐` : `${activeScriptureTitleEn} · NoonFast`,
+          artist: isZh ? '过午不食 · NoonFast' : 'NoonFast',
+          durationSec: totalSeconds,
+          elapsedSec: 0,
+          isPlaying: true,
         });
-        stageClips.push({ clipKey: intro.clipKey, language: assetLangKey, clipUrl: intro.clipUrl });
-        for (const stIdx of [1, 2, 3]) {
-          const cue = buildStageTransitionVoiceCue({
+      }
+
+      // 钟声余韵 1.6s 后按当前语言播报第 1 阶段详情，并预缓存第 2/3/4 阶段音频
+      void clearVoiceIntro({ keepScriptureYield: voiceGuideEnabledRef.current });
+      if (voiceGuideEnabledRef.current) {
+        activeVoiceYieldRef.current = 'stage_pause';
+        if (mode !== 'standard') {
+          const stageClips: Array<{ clipKey: string; language: string; clipUrl: string }> = [];
+          const assetLangKey = resolveVoiceAssetLanguageKey(languageRef.current, voiceDialectRef.current);
+          const intro = buildMeditationVoiceIntro({
             mode,
-            stageIndex: stIdx,
-            language,
+            durationMin,
+            language: languageRef.current,
             cantongqiHour: cantongqiHourRef.current,
           });
-          if (cue) stageClips.push({ clipKey: cue.clipKey, language: assetLangKey, clipUrl: cue.clipUrl });
+          stageClips.push({ clipKey: intro.clipKey, language: assetLangKey, clipUrl: intro.clipUrl });
+          for (const stIdx of [1, 2, 3]) {
+            const cue = buildStageTransitionVoiceCue({
+              mode,
+              stageIndex: stIdx,
+              language: languageRef.current,
+              cantongqiHour: cantongqiHourRef.current,
+            });
+            if (cue) stageClips.push({ clipKey: cue.clipKey, language: assetLangKey, clipUrl: cue.clipUrl });
+          }
+          void prefetchMeditationVoiceClips(stageClips);
         }
-        void prefetchMeditationVoiceClips(stageClips);
+        voiceIntroTimeoutRef.current = setTimeout(() => {
+          if (isTimerRunningRef.current && voiceGuideEnabledRef.current) {
+            void triggerVoiceOutline(mode, durationMin);
+          } else {
+            activeVoiceYieldRef.current = 'none';
+            void setScripturePausedForVoice(false);
+          }
+        }, 1600);
       }
-      voiceIntroTimeoutRef.current = setTimeout(() => {
-        if (isTimerRunningRef.current && voiceGuideEnabledRef.current) {
-          void triggerVoiceOutline(mode, durationMin);
-        } else {
-          activeVoiceYieldRef.current = 'none';
-          void setScripturePausedForVoice(false);
-        }
-      }, 1600);
-    }
 
-    // 开始播放双轨混音背景音乐
-    playBackgroundSound(effectiveSoundA, secondarySound, primaryVolume, secondaryVolume);
+      // 开始播放双轨混音背景音乐
+      void playBackgroundSound(effectiveSoundA, secondarySound, primaryVolume, secondaryVolume);
 
-    // 第 1 阶段开场语音期间先暂停经文，待第 1 阶段语音结束后自然开诵（零重叠）
-    setIsPreviewingScripture(false);
-    setIsScripturePausedInSession(false);
-    setShowActiveScripturePanel(false);
-    setActiveMixTrackId(null);
-    if (scriptureAvailableRef.current && scriptureIdRef.current !== 'none') {
-      void startScripturePlayback(
-        scriptureIdRef.current,
-        scriptureVolumeRef.current,
-        (trackId) => setActiveMixTrackId(trackId),
-        {
-          startPausedForVoice: voiceGuideEnabledRef.current,
-          mokugyoTempo: mokugyoTempoRef.current,
-          playbackRate: scriptureRateRef.current,
-          onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
-          language: languageRef.current,
-        }
-      );
-      void recordTodayScriptureListeningOnce(scriptureIdRef.current);
-    } else {
-      void stopScripturePlayback();
-    }
-
-    timerRef.current = setInterval(() => {
-      const remaining = Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000));
-      setTimeLeft(remaining);
-      hapticTickRef.current += 1;
-      if (hapticBreathEnabled) {
-        const cue = getBreathHapticCue(hapticTickRef.current, breathHapticPresetRef.current);
-        if (cue.haptic === 'light') {
-          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        } else if (cue.haptic === 'medium') {
-          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-        } else if (cue.haptic === 'heavy') {
-          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-        }
-      }
-      if (remaining > 0) {
-        const elapsedSecs = Math.max(0, totalSeconds - remaining);
-        const currentStageIdx =
-          mode === 'cantongqi_alchemy'
-            ? getCantongqiHourStageAt(cantongqiHourRef.current, elapsedSecs, totalSeconds).stepIndex
-            : getMeditationModeStageAt(mode, elapsedSecs, totalSeconds).stageIndex;
-        const strikes = getStageTransitionWoodenFishStrikes(lastStageIndexRef.current, currentStageIdx);
-        if (currentStageIdx >= 0) {
-          lastStageIndexRef.current = currentStageIdx;
-        }
-        if (strikes > 0) {
-          const fishEnabled = stageWoodenFishEnabledRef.current;
-          const pendingStageCue = voiceGuideEnabledRef.current
-            ? buildStageTransitionVoiceCue({
-                mode,
-                stageIndex: currentStageIdx,
-                language,
-                cantongqiHour: cantongqiHourRef.current,
-              })
-            : null;
-          const isMiddleStage = currentStageIdx === 1 || currentStageIdx === 2;
-          if (pendingStageCue) {
-            if (isMiddleStage) {
-              // 中间2个阶段（第2/3阶段）：背景持续播放，并将经文音量压至最低
-              activeVoiceYieldRef.current = 'stage_duck';
-              void setScriptureDuckedForVoice(true);
-            } else {
-              // 收工阶段（第4阶段）：严格暂停读经确保零重叠
-              activeVoiceYieldRef.current = 'stage_pause';
-              void setScripturePausedForVoice(true);
-            }
+      // 第 1 阶段开场语音期间先暂停经文，待第 1 阶段语音结束后自然开诵（零重叠）
+      setIsPreviewingScripture(false);
+      setIsScripturePausedInSession(false);
+      setShowActiveScripturePanel(false);
+      setActiveMixTrackId(null);
+      if (scriptureAvailableRef.current && scriptureIdRef.current !== 'none') {
+        void startScripturePlayback(
+          scriptureIdRef.current,
+          scriptureVolumeRef.current,
+          (trackId) => setActiveMixTrackId(trackId),
+          {
+            startPausedForVoice: voiceGuideEnabledRef.current,
+            mokugyoTempo: mokugyoTempoRef.current,
+            playbackRate: scriptureRateRef.current,
+            onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+            language: languageRef.current,
           }
-          if (fishEnabled) {
-            void playWoodenFishStrikes(strikes);
-          }
-          if (voiceGuideEnabledRef.current) {
-            if (voiceIntroTimeoutRef.current) {
-              clearTimeout(voiceIntroTimeoutRef.current);
-              voiceIntroTimeoutRef.current = null;
-            }
-            const voiceDelayMs = fishEnabled ? (strikes - 1) * 520 + 650 : 0;
-            voiceIntroTimeoutRef.current = setTimeout(() => {
-              if (isTimerRunningRef.current && voiceGuideEnabledRef.current) {
-                void triggerStageVoiceCue(mode, currentStageIdx);
-              } else if (pendingStageCue) {
-                activeVoiceYieldRef.current = 'none';
-                if (isMiddleStage) {
-                  void setScriptureDuckedForVoice(false);
-                } else {
-                  void setScripturePausedForVoice(false);
-                }
-              }
-            }, voiceDelayMs);
-          }
-        }
+        );
+        void recordTodayScriptureListeningOnce(scriptureIdRef.current);
       } else {
-        void completeSession();
+        void stopScripturePlayback();
       }
-    }, 1000);
+
+      timerRef.current = setInterval(() => {
+        const remaining = Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000));
+        setTimeLeft(remaining);
+        hapticTickRef.current += 1;
+        if (hapticBreathEnabledRef.current) {
+          const cue = getBreathHapticCue(hapticTickRef.current, breathHapticPresetRef.current);
+          if (cue.haptic === 'light') {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+          } else if (cue.haptic === 'medium') {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+          } else if (cue.haptic === 'heavy') {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+          }
+        }
+        if (remaining > 0) {
+          const elapsedSecs = Math.max(0, totalSeconds - remaining);
+          const currentStageIdx =
+            mode === 'cantongqi_alchemy'
+              ? getCantongqiHourStageAt(cantongqiHourRef.current, elapsedSecs, totalSeconds).stepIndex
+              : getMeditationModeStageAt(mode, elapsedSecs, totalSeconds).stageIndex;
+          const strikes = getStageTransitionWoodenFishStrikes(lastStageIndexRef.current, currentStageIdx);
+          if (currentStageIdx >= 0) {
+            lastStageIndexRef.current = currentStageIdx;
+          }
+          if (strikes > 0) {
+            const fishEnabled = stageWoodenFishEnabledRef.current;
+            const pendingStageCue = voiceGuideEnabledRef.current
+              ? buildStageTransitionVoiceCue({
+                  mode,
+                  stageIndex: currentStageIdx,
+                  language: languageRef.current,
+                  cantongqiHour: cantongqiHourRef.current,
+                })
+              : null;
+            const isMiddleStage = currentStageIdx === 1 || currentStageIdx === 2;
+            if (pendingStageCue) {
+              if (isMiddleStage) {
+                // 中间2个阶段（第2/3阶段）：背景持续播放，并将经文音量压至最低
+                activeVoiceYieldRef.current = 'stage_duck';
+                void setScriptureDuckedForVoice(true);
+              } else {
+                // 收工阶段（第4阶段）：严格暂停读经确保零重叠
+                activeVoiceYieldRef.current = 'stage_pause';
+                void setScripturePausedForVoice(true);
+              }
+            }
+            if (fishEnabled) {
+              void playWoodenFishStrikes(strikes);
+            }
+            if (voiceGuideEnabledRef.current) {
+              if (voiceIntroTimeoutRef.current) {
+                clearTimeout(voiceIntroTimeoutRef.current);
+                voiceIntroTimeoutRef.current = null;
+              }
+              const voiceDelayMs = fishEnabled ? (strikes - 1) * 520 + 650 : 0;
+              voiceIntroTimeoutRef.current = setTimeout(() => {
+                if (isTimerRunningRef.current && voiceGuideEnabledRef.current) {
+                  void triggerStageVoiceCue(mode, currentStageIdx);
+                } else if (pendingStageCue) {
+                  activeVoiceYieldRef.current = 'none';
+                  if (isMiddleStage) {
+                    void setScriptureDuckedForVoice(false);
+                  } else {
+                    void setScripturePausedForVoice(false);
+                  }
+                }
+              }, voiceDelayMs);
+            }
+          }
+        } else {
+          void completeSessionRef.current();
+        }
+      }, 1000);
+    } finally {
+      startingTimerRef.current = false;
+    }
   };
 
   const recordTodayScriptureListeningOnce = async (trackId: ScriptureId) => {
     if (trackId === 'none') return;
     const today = getLocalDateString();
-    const alreadyLogged = practiceRecords.some(
+    const alreadyLogged = practiceRecordsRef.current.some(
       (r) => r.date === today && r.type === 'scripture_listening'
     );
     if (!alreadyLogged) {
-      await addPractice('scripture_listening', undefined, undefined, {
+      await addPracticeRef.current('scripture_listening', undefined, undefined, {
         scriptureId: trackId,
       });
     }
   };
 
   const handleSelectScriptureInSession = async (nextId: ScriptureId) => {
-    Haptics.selectionAsync();
+    void Haptics.selectionAsync().catch(() => {});
     scriptureIdRef.current = nextId;
     setScriptureId(nextId);
     void persistMixer({ scriptureId: nextId });
@@ -1508,7 +1555,7 @@ export const MeditationScreen = () => {
   };
 
   const completeSession = async () => {
-    if (completingRef.current || !isTimerRunningRef.current) return;
+    if (completingRef.current || !isTimerRunningRef.current || stoppingRef.current) return;
     completingRef.current = true;
     isTimerRunningRef.current = false;
     endTimeRef.current = 0;
@@ -1538,7 +1585,7 @@ export const MeditationScreen = () => {
       stageTitleEn: '',
       subtitleZh: '',
       subtitleEn: '',
-      language,
+      language: languageRef.current,
     });
     void clearNowPlayingInfo();
     releaseAudioChannel('meditation');
@@ -1547,7 +1594,7 @@ export const MeditationScreen = () => {
     await stopScripturePlayback();
     await stopBackgroundSound();
 
-    await addPractice('meditation', selectedDurationRef.current, undefined, {
+    await addPracticeRef.current('meditation', selectedDurationRef.current, undefined, {
       mode: finishedMode,
       scriptureId: scriptureIdRef.current !== 'none' ? scriptureIdRef.current : undefined,
     });
@@ -1558,7 +1605,7 @@ export const MeditationScreen = () => {
     // 播放钟声
     await playBellSound();
 
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 
     if (finishedMode === 'vitality_transmutation' && canStartMeditationMode('vitality_transmutation', settings.vitalityProfile)) {
       setVitalityCompletedSec(totalSecs);
@@ -1568,88 +1615,94 @@ export const MeditationScreen = () => {
       void persistCantongqiCompletion(cantongqiShichenRef.current);
     }
   };
+  completeSessionRef.current = completeSession;
 
   const stopTimer = async (opts?: { playEndBell?: boolean; skipClearNowPlaying?: boolean }) => {
-    const explicitOpts =
-      opts && typeof opts === 'object' && ('playEndBell' in opts || 'skipClearNowPlaying' in opts)
-        ? opts
-        : undefined;
-    const skipClearNowPlaying = Boolean(explicitOpts?.skipClearNowPlaying);
-    const playEndBell = explicitOpts?.playEndBell !== false;
+    if (stoppingRef.current || completingRef.current) return;
+    stoppingRef.current = true;
+    try {
+      const explicitOpts =
+        opts && typeof opts === 'object' && ('playEndBell' in opts || 'skipClearNowPlaying' in opts)
+          ? opts
+          : undefined;
+      const skipClearNowPlaying = Boolean(explicitOpts?.skipClearNowPlaying);
+      const playEndBell = explicitOpts?.playEndBell !== false;
 
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
 
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-
-    const finishedMode = activeModeRef.current;
-    const totalSecs = activeTotalSecRef.current || selectedDurationRef.current * 60;
-    const durationMins = selectedDurationRef.current;
-    const remaining = endTimeRef.current > 0
-      ? Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000))
-      : timeLeft;
-    isTimerRunningRef.current = false;
-    endTimeRef.current = 0;
-
-    // 停止背景音乐、阶段木鱼队列、经典诵经与语音播报
-    lastStageIndexRef.current = null;
-    setIsPreviewingScripture(false);
-    setIsScripturePausedInSession(false);
-    setShowActiveScripturePanel(false);
-    setActiveMixTrackId(null);
-    void syncMeditationLiveActivity({
-      active: false,
-      startTimeMs: 0,
-      endTimeMs: 0,
-      durationMinutes: 0,
-      stageTitleZh: '',
-      stageTitleEn: '',
-      subtitleZh: '',
-      subtitleEn: '',
-      language,
-    });
-    if (!skipClearNowPlaying) {
-      void clearNowPlayingInfo();
-      releaseAudioChannel('meditation');
-    }
-    await clearVoiceIntro();
-    await clearWoodenFishCues();
-    await stopScripturePlayback();
-    await stopBackgroundSound();
-
-    const elapsedSecs = Math.max(0, totalSecs - remaining);
-    const elapsedMinutes = Math.round(elapsedSecs / 60);
-    if (elapsedMinutes > 0) {
-      await addPractice('meditation', elapsedMinutes, undefined, {
-        mode: finishedMode,
-        scriptureId: scriptureIdRef.current !== 'none' ? scriptureIdRef.current : undefined,
-      });
-      if (settings.appleHealthEnabled && sessionStartMsRef.current > 0) {
-        void saveMindfulMinutesToAppleHealth(sessionStartMsRef.current, Date.now());
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
       }
-    }
 
-    // 播放钟声提示暂停（被打断切换至其他音频频道时不额外敲钟重叠）
-    if (playEndBell) {
-      await playBellSound();
-    }
+      const finishedMode = activeModeRef.current;
+      const totalSecs = activeTotalSecRef.current || selectedDurationRef.current * 60;
+      const remaining = endTimeRef.current > 0
+        ? Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000))
+        : timeLeft;
+      isTimerRunningRef.current = false;
+      endTimeRef.current = 0;
 
-    setIsTimerRunning(false);
-    setHasActiveSession(false);
-    setTimeLeft(0);
+      // 停止背景音乐、阶段木鱼队列、经典诵经与语音播报
+      lastStageIndexRef.current = null;
+      setIsPreviewingScripture(false);
+      setIsScripturePausedInSession(false);
+      setShowActiveScripturePanel(false);
+      setActiveMixTrackId(null);
+      void syncMeditationLiveActivity({
+        active: false,
+        startTimeMs: 0,
+        endTimeMs: 0,
+        durationMinutes: 0,
+        stageTitleZh: '',
+        stageTitleEn: '',
+        subtitleZh: '',
+        subtitleEn: '',
+        language: languageRef.current,
+      });
+      if (!skipClearNowPlaying) {
+        void clearNowPlayingInfo();
+        releaseAudioChannel('meditation');
+      }
+      await clearVoiceIntro();
+      await clearWoodenFishCues();
+      await stopScripturePlayback();
+      await stopBackgroundSound();
 
-    if (
-      finishedMode === 'vitality_transmutation' &&
-      elapsedSecs >= 60 &&
-      canStartMeditationMode('vitality_transmutation', settings.vitalityProfile)
-    ) {
-      setVitalityCompletedSec(elapsedSecs);
-      setVitalityModalInitialStep('seal');
-      setShowVitalityModal(true);
-    } else if (finishedMode === 'cantongqi_alchemy' && elapsedSecs >= 60) {
-      void persistCantongqiCompletion(cantongqiShichenRef.current);
+      const elapsedSecs = Math.max(0, totalSecs - remaining);
+      const elapsedMinutes = Math.round(elapsedSecs / 60);
+      if (elapsedMinutes > 0) {
+        await addPracticeRef.current('meditation', elapsedMinutes, undefined, {
+          mode: finishedMode,
+          scriptureId: scriptureIdRef.current !== 'none' ? scriptureIdRef.current : undefined,
+        });
+        if (settings.appleHealthEnabled && sessionStartMsRef.current > 0) {
+          void saveMindfulMinutesToAppleHealth(sessionStartMsRef.current, Date.now());
+        }
+      }
+
+      // 播放钟声提示暂停（被打断切换至其他音频频道时不额外敲钟重叠）
+      if (playEndBell) {
+        await playBellSound();
+      }
+
+      setIsTimerRunning(false);
+      setHasActiveSession(false);
+      setTimeLeft(0);
+
+      if (
+        finishedMode === 'vitality_transmutation' &&
+        elapsedSecs >= 60 &&
+        canStartMeditationMode('vitality_transmutation', settings.vitalityProfile)
+      ) {
+        setVitalityCompletedSec(elapsedSecs);
+        setVitalityModalInitialStep('seal');
+        setShowVitalityModal(true);
+      } else if (finishedMode === 'cantongqi_alchemy' && elapsedSecs >= 60) {
+        void persistCantongqiCompletion(cantongqiShichenRef.current);
+      }
+    } finally {
+      stoppingRef.current = false;
     }
   };
 
@@ -1663,17 +1716,19 @@ export const MeditationScreen = () => {
     if (elapsedSecs >= 120 && remaining > 30) {
       const elapsedMins = Math.max(1, Math.round(elapsedSecs / 60));
       Alert.alert(
-        isZh ? '结束本次打坐？' : tx(language, 'End Meditation Early?'),
-        isZh
+        isHant ? '結束本次打坐？' : isZh ? '结束本次打坐？' : tx(language, 'End Meditation Early?'),
+        isHant
+          ? `已靜坐 ${elapsedMins} 分鐘，確認提前結束並儲存本次修行記錄嗎？`
+          : isZh
           ? `已静坐 ${elapsedMins} 分钟，确认提前结束并保存本次修行记录吗？`
           : txf(language, 'You have meditated {0} min. End now and save this session?', elapsedMins),
         [
           {
-            text: isZh ? '继续静坐' : tx(language, 'Keep Sitting'),
+            text: isHant ? '繼續靜坐' : isZh ? '继续静坐' : tx(language, 'Keep Sitting'),
             style: 'cancel',
           },
           {
-            text: isZh ? '结束并保存' : tx(language, 'End & Save'),
+            text: isHant ? '結束並儲存' : isZh ? '结束并保存' : tx(language, 'End & Save'),
             style: 'destructive',
             onPress: () => {
               void stopTimer();
@@ -1704,7 +1759,7 @@ export const MeditationScreen = () => {
   };
 
   const applyPreset = (preset: MeditationPreset) => {
-    Haptics.selectionAsync();
+    void Haptics.selectionAsync().catch(() => {});
     const resolvedScriptureId = resolvePreferredMeditationScriptureIdForLanguage(
       preset.scriptureId,
       intlMeditationTrackIdsRef.current,
@@ -1766,17 +1821,20 @@ export const MeditationScreen = () => {
   };
 
   const getTimerLabel = () => {
+    if (isHant) return '打坐時長';
     if (isZh) return '打坐时长';
     return t.meditationMinutes || tx(language, 'Duration');
   };
 
   const getBackgroundSoundLabel = () => {
+    if (isHant) return '背景音樂';
     if (isZh) return '背景音乐';
     if (language === 'es') return 'Sonido de Fondo';
     return tx(language, 'Background Sound');
   };
 
   const getMinutesLabel = () => {
+    if (isHant) return '分鐘';
     if (isZh) return '分钟';
     return t.minutes || tx(language, 'min');
   };
@@ -1786,6 +1844,7 @@ export const MeditationScreen = () => {
   };
 
   const getStatsLabel = () => {
+    if (isHant) return '累計打坐';
     if (isZh) return '累计打坐';
     if (language === 'es') return 'Meditación Total';
     return tx(language, 'Total Meditation');
@@ -1804,6 +1863,7 @@ export const MeditationScreen = () => {
   };
 
   const getStartLabel = () => {
+    if (isHant) return '開始打坐';
     if (isZh) return '开始打坐';
     if (language === 'es') return 'Comenzar';
     return tx(language, 'Start Meditation');
@@ -1870,7 +1930,7 @@ export const MeditationScreen = () => {
               accessibilityRole="button"
               accessibilityLabel={isZh ? '4-0-8 呼吸动画' : tx(language, "🌬️ 4-0-8 Breath")}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setBreathworkInitialProtocol(settings.lifestyleMode === 'office' ? 'office_423' : 'dao_408');
                 setBreathworkInitialTab('breathwork');
                 setShowBreathworkModal(true);
@@ -1894,7 +1954,7 @@ export const MeditationScreen = () => {
               accessibilityRole="button"
               accessibilityLabel={isZh ? '免盘腿坐姿' : tx(language, "🪑 Chair Sit")}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setBreathworkInitialProtocol('office_423');
                 setBreathworkInitialTab('posture');
                 setShowBreathworkModal(true);
@@ -1918,7 +1978,7 @@ export const MeditationScreen = () => {
               accessibilityRole="button"
               accessibilityLabel={isZh ? '20分小憩' : tx(language, "🌙 Power Nap")}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setBreathworkInitialTab('nap');
                 setShowBreathworkModal(true);
               }}
@@ -1941,7 +2001,7 @@ export const MeditationScreen = () => {
               accessibilityRole="button"
               accessibilityLabel={isZh ? '免费导读' : tx(language, "🎧 Free Guides")}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setAudioGuideInitialTrackId(undefined);
                 setAudioGuideInitialCategory('classic_guide');
                 setShowAudioGuidesModal(true);
@@ -1988,7 +2048,7 @@ export const MeditationScreen = () => {
                   accessibilityLabel={isZh ? '保存当前预设' : tx(language, "+ Save")}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     setActiveConfigSheet('savePresetSheet');
                   }}
                   style={{
@@ -2057,7 +2117,7 @@ export const MeditationScreen = () => {
                       : tx(language, getMeditationModeMeta(activeMode).titleEn)
                   }
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     setActiveConfigSheet('modeSheet');
                   }}
                   style={{
@@ -2092,7 +2152,7 @@ export const MeditationScreen = () => {
                       : `${getScriptureShortLabel(activeScriptureMeta, language)}${scriptureRate !== 1 ? ` · ${formatScriptureRateLabel(scriptureRate)}` : ''}`
                   }
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     setActiveConfigSheet('scriptureSheet');
                   }}
                   style={{
@@ -2125,7 +2185,7 @@ export const MeditationScreen = () => {
                     backgroundSound === 'none' ? (isZh ? '声景与语音' : tx(language, "Sound/Voice")) : getSoundLabel(backgroundSound)
                   }
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     setActiveConfigSheet('soundSheet');
                   }}
                   style={{
@@ -2164,7 +2224,7 @@ export const MeditationScreen = () => {
                   }
                   hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     setFocusStageMode((prev) => !prev);
                   }}
                   style={{ paddingVertical: vs(2) }}
@@ -2185,7 +2245,7 @@ export const MeditationScreen = () => {
                   accessibilityLabel={isZh ? '经文多音字注音' : tx(language, "Annotated Reader")}
                   hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     const target =
                       activeMixTrackId ??
                       (scriptureId !== 'none' && scriptureId !== 'all_mix'
@@ -2214,7 +2274,7 @@ export const MeditationScreen = () => {
                         : txf(language, "Classics {0}/{1}", covSummary.coveredClassics, covSummary.totalClassics)
                     }
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       setShowScriptureStatsModal(true);
                     }}
                     style={{
@@ -2260,7 +2320,7 @@ export const MeditationScreen = () => {
                     accessibilityRole="button"
                     accessibilityLabel="18经典白话有声导读 & 枕边夜话"
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       setAudioGuideInitialTrackId(
                         scriptureId !== 'none' && scriptureId !== 'all_mix' ? scriptureId : undefined
                       );
@@ -2292,7 +2352,7 @@ export const MeditationScreen = () => {
                     accessibilityRole="button"
                     accessibilityLabel="睡前听经馆"
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       navigation.navigate('BedtimeListening');
                     }}
                     style={{
@@ -2335,7 +2395,7 @@ export const MeditationScreen = () => {
                         )
                   }
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     setActiveConfigSheet('scriptureSheet');
                   }}
                   style={{
@@ -2400,7 +2460,7 @@ export const MeditationScreen = () => {
               }}
               activeOpacity={0.85}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setVitalityModalInitialStep('session');
                 setShowVitalityModal(true);
               }}
@@ -2473,7 +2533,7 @@ export const MeditationScreen = () => {
               }}
               activeOpacity={0.85}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setVitalityModalInitialStep('session');
                 setShowVitalityModal(true);
               }}
@@ -2529,7 +2589,7 @@ export const MeditationScreen = () => {
             }}
             activeOpacity={0.85}
             onPress={() => {
-              Haptics.selectionAsync();
+              void Haptics.selectionAsync().catch(() => {});
               setShowStillMindModal(true);
             }}
           >
@@ -2603,7 +2663,7 @@ export const MeditationScreen = () => {
               accessibilityLabel={isZh ? '👂 耳根圆通 · 楞严观音打坐' : isEs ? '👂 Conciencia Auditiva · Śūraṅgama' : tx(language, "👂 Ear-Organ Awareness (Śūraṅgama)")}
               activeOpacity={0.85}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 const nextMode: MeditationModeId = activeMode === 'ear_organ_perfect' ? 'standard' : 'ear_organ_perfect';
                 activeModeRef.current = nextMode;
                 setActiveMode(nextMode);
@@ -2666,7 +2726,7 @@ export const MeditationScreen = () => {
                         backgroundColor: active ? colors.primary : colors.backgroundSecondary,
                       }}
                       onPress={() => {
-                        Haptics.selectionAsync();
+                        void Haptics.selectionAsync().catch(() => {});
                         setEarOrganDurationMin(mins);
                       }}
                     >
@@ -2769,7 +2829,7 @@ export const MeditationScreen = () => {
               style={[styles.soundSelector, { backgroundColor: colors.card, marginBottom: 0 }]}
               onPress={() => {
                 const next = !hapticBreathEnabled;
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setHapticBreathEnabled(next);
                 void persistMixer({ hapticBreath: next });
               }}
@@ -2794,7 +2854,7 @@ export const MeditationScreen = () => {
                       accessibilityState={{ selected: active }}
                       accessibilityLabel={presetLabel}
                       onPress={() => {
-                        Haptics.selectionAsync();
+                        void Haptics.selectionAsync().catch(() => {});
                         breathHapticPresetRef.current = pid;
                         setBreathHapticPreset(pid);
                         void persistMixer({ breathHapticPreset: pid });
@@ -2838,7 +2898,7 @@ export const MeditationScreen = () => {
                   accessibilityRole="button"
                   accessibilityLabel={isZh ? '试听' : isEs ? 'Probar' : tx(language, "Test")}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     void playWoodenFishStrikes(1);
                   }}
                   style={{
@@ -2858,7 +2918,7 @@ export const MeditationScreen = () => {
                   accessibilityLabel={isZh ? '🪵 4阶段木鱼提示音 (1/2/3声)' : isEs ? '🪵 Pez de Madera (1/2/3)' : tx(language, "🪵 Stage Wooden Fish (1/2/3)")}
                   onPress={() => {
                     const next = !stageWoodenFishEnabled;
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     stageWoodenFishEnabledRef.current = next;
                     setStageWoodenFishEnabled(next);
                     if (!next) {
@@ -2888,7 +2948,7 @@ export const MeditationScreen = () => {
                   accessibilityRole="button"
                   accessibilityLabel={isSpeakingIntro ? voiceUi.stopBtn : voiceUi.testBtn}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     if (isSpeakingIntro) {
                       void clearVoiceIntro();
                     } else {
@@ -2918,7 +2978,7 @@ export const MeditationScreen = () => {
                   accessibilityLabel={voiceUi.label}
                   onPress={() => {
                     const next = !voiceGuideEnabled;
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     voiceGuideEnabledRef.current = next;
                     setVoiceGuideEnabled(next);
                     if (!next) {
@@ -2962,7 +3022,7 @@ export const MeditationScreen = () => {
                         accessibilityState={{ selected: active }}
                         accessibilityLabel={label}
                         onPress={() => {
-                          Haptics.selectionAsync();
+                          void Haptics.selectionAsync().catch(() => {});
                           hasExplicitDialectRef.current = true;
                           voiceDialectRef.current = d.id;
                           setVoiceDialect(d.id);
@@ -3025,7 +3085,7 @@ export const MeditationScreen = () => {
                           accessibilityRole="button"
                           accessibilityLabel={`${scriptureUi.volumeLabel} ${Math.round(scriptureVolume * 100)}%`}
                           onPress={() => {
-                            Haptics.selectionAsync();
+                            void Haptics.selectionAsync().catch(() => {});
                             const curIdx = SCRIPTURE_VOLUME_STEPS.findIndex(
                               (v) => Math.abs(v - scriptureVolume) < 0.05
                             );
@@ -3054,7 +3114,7 @@ export const MeditationScreen = () => {
                           accessibilityState={{ selected: isPreviewingScripture }}
                           accessibilityLabel={isPreviewingScripture ? scriptureUi.stopLabel : scriptureUi.previewLabel}
                           onPress={async () => {
-                            Haptics.selectionAsync();
+                            void Haptics.selectionAsync().catch(() => {});
                             if (isPreviewingScripture) {
                               setIsPreviewingScripture(false);
                               setActiveMixTrackId(null);
@@ -3139,7 +3199,7 @@ export const MeditationScreen = () => {
                         accessibilityState={{ selected: active }}
                         accessibilityLabel={label}
                         onPress={async () => {
-                          Haptics.selectionAsync();
+                          void Haptics.selectionAsync().catch(() => {});
                           scriptureIdRef.current = item.id;
                           setScriptureId(item.id);
                           void persistMixer({ scriptureId: item.id });
@@ -3218,7 +3278,7 @@ export const MeditationScreen = () => {
                             accessibilityState={{ selected: active }}
                             accessibilityLabel={tempoLabel}
                             onPress={() => {
-                              Haptics.selectionAsync();
+                              void Haptics.selectionAsync().catch(() => {});
                               mokugyoTempoRef.current = t.id;
                               setMokugyoTempo(t.id);
                               void setScriptureMokugyoTempo(t.id);
@@ -3329,7 +3389,7 @@ export const MeditationScreen = () => {
                       accessibilityState={{ selected: active }}
                       accessibilityLabel={optLabel}
                       onPress={() => {
-                        Haptics.selectionAsync();
+                        void Haptics.selectionAsync().catch(() => {});
                         setTimerVisualMode(modeOpt.id);
                         void persistMixer({ timerVisualMode: modeOpt.id });
                       }}
@@ -3381,7 +3441,7 @@ export const MeditationScreen = () => {
                   accessibilityLabel={voiceGuideEnabled ? voiceUi.pillOn : voiceUi.pillOff}
                   onPress={() => {
                     const next = !voiceGuideEnabled;
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     voiceGuideEnabledRef.current = next;
                     setVoiceGuideEnabled(next);
                     if (!next) {
@@ -3440,7 +3500,7 @@ export const MeditationScreen = () => {
                     accessibilityState={{ expanded: showActiveScripturePanel }}
                     accessibilityLabel={scriptureUi.sectionTitle}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       setShowActiveScripturePanel((prev) => !prev);
                     }}
                     style={{
@@ -3532,7 +3592,7 @@ export const MeditationScreen = () => {
                     accessibilityRole="button"
                     accessibilityLabel={scriptureUi.mokugyoTempoLabel}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       const idx = MOKUGYO_TEMPO_OPTIONS.findIndex((o) => o.id === mokugyoTempoRef.current);
                       const next = MOKUGYO_TEMPO_OPTIONS[(idx + 1) % MOKUGYO_TEMPO_OPTIONS.length];
                       mokugyoTempoRef.current = next.id;
@@ -3573,7 +3633,7 @@ export const MeditationScreen = () => {
                   accessibilityRole="button"
                   accessibilityLabel={isZh ? '经文注音' : tx(language, "Reader")}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     const target =
                       activeMixTrackId ??
                       (scriptureId !== 'none' && scriptureId !== 'all_mix'
@@ -3635,7 +3695,7 @@ export const MeditationScreen = () => {
                             accessibilityRole="button"
                             accessibilityLabel={`${scriptureUi.volumeLabel} ${Math.round(scriptureVolume * 100)}%`}
                             onPress={() => {
-                              Haptics.selectionAsync();
+                              void Haptics.selectionAsync().catch(() => {});
                               const curIdx = SCRIPTURE_VOLUME_STEPS.findIndex(
                                 (v) => Math.abs(v - scriptureVolume) < 0.05
                               );
@@ -3663,7 +3723,7 @@ export const MeditationScreen = () => {
                             accessibilityRole="button"
                             accessibilityLabel={formatScriptureRateLabel(scriptureRate)}
                             onPress={() => {
-                              Haptics.selectionAsync();
+                              void Haptics.selectionAsync().catch(() => {});
                               const curRateIdx = SCRIPTURE_PLAYBACK_RATES.findIndex(
                                 (r) => Math.abs(r - scriptureRate) < 0.01
                               );
@@ -3693,7 +3753,7 @@ export const MeditationScreen = () => {
                               accessibilityRole="button"
                               accessibilityLabel={dir === 'previous' ? (isZh ? '上一经' : '⏮') : isZh ? '下一经' : '⏭'}
                               onPress={() => {
-                                Haptics.selectionAsync();
+                                void Haptics.selectionAsync().catch(() => {});
                                 void skipScriptureTrack(dir, (pct) => setScriptureDownloadPct(pct)).then(
                                   (switched) => {
                                     if (!switched) return;
@@ -3729,7 +3789,7 @@ export const MeditationScreen = () => {
                             accessibilityState={{ selected: isScripturePausedInSession }}
                             accessibilityLabel={isScripturePausedInSession ? scriptureUi.resumeBtnLabel : scriptureUi.muteBtnLabel}
                             onPress={async () => {
-                              Haptics.selectionAsync();
+                              void Haptics.selectionAsync().catch(() => {});
                               const nextPaused = !isScripturePausedInSession;
                               setIsScripturePausedInSession(nextPaused);
                               if (nextPaused) {
@@ -3780,7 +3840,7 @@ export const MeditationScreen = () => {
                         accessibilityRole="button"
                         accessibilityLabel={scriptureUi.collapseBtnLabel}
                         onPress={() => {
-                          Haptics.selectionAsync();
+                          void Haptics.selectionAsync().catch(() => {});
                           setShowActiveScripturePanel(false);
                         }}
                         style={{
@@ -3885,7 +3945,7 @@ export const MeditationScreen = () => {
                               accessibilityState={{ selected: active }}
                               accessibilityLabel={tempoLabel}
                               onPress={() => {
-                                Haptics.selectionAsync();
+                                void Haptics.selectionAsync().catch(() => {});
                                 mokugyoTempoRef.current = t.id;
                                 setMokugyoTempo(t.id);
                                 void setScriptureMokugyoTempo(t.id);
@@ -3962,7 +4022,7 @@ export const MeditationScreen = () => {
                       accessibilityLabel={isZh ? '阶梯切入自动敲木鱼（2/3/4阶段为1/2/3声）' : isEs ? 'Aviso con pez de madera (1/2/3 toques)' : tx(language, "Wooden fish chime at stages 2–4 (1/2/3)")}
                       onPress={() => {
                         const next = !stageWoodenFishEnabled;
-                        Haptics.selectionAsync();
+                        void Haptics.selectionAsync().catch(() => {});
                         stageWoodenFishEnabledRef.current = next;
                         setStageWoodenFishEnabled(next);
                         if (!next) {
@@ -4108,7 +4168,7 @@ export const MeditationScreen = () => {
                   marginBottom: vs(14),
                 }}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   setShowSoundPicker(true);
                 }}
               >
@@ -4155,7 +4215,7 @@ export const MeditationScreen = () => {
                     accessibilityLabel={isZh ? '切回常规' : isEs ? 'Clásico' : tx(language, "Reset ✕")}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       activeModeRef.current = 'standard';
                       setActiveMode('standard');
                     }}
@@ -4183,7 +4243,7 @@ export const MeditationScreen = () => {
                         : { backgroundColor: colors.card },
                     ]}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       setSelectedDuration(duration);
                       saveSettings(duration);
                     }}
@@ -4220,11 +4280,11 @@ export const MeditationScreen = () => {
             >
               <Text style={styles.startButtonText}>
                 {activeMode === 'ear_organ_perfect'
-                  ? (isZh ? '👂 开始耳根圆通打坐' : isEs ? '👂 Iniciar Escucha' : tx(language, "👂 Start Ear-Organ Sit"))
+                  ? (isHant ? '👂 開始耳根圓通打坐' : isZh ? '👂 开始耳根圆通打坐' : isEs ? '👂 Iniciar Escucha' : tx(language, "👂 Start Ear-Organ Sit"))
                   : activeMode === 'vitality_transmutation'
-                  ? (isZh ? '🌅 开始炼精化气打坐' : isEs ? '🌅 Iniciar Meditación Vital' : tx(language, "🌅 Start Vitality Sit"))
+                  ? (isHant ? '🌅 開始煉精化氣打坐' : isZh ? '🌅 开始炼精化气打坐' : isEs ? '🌅 Iniciar Meditación Vital' : tx(language, "🌅 Start Vitality Sit"))
                   : activeMode === 'cantongqi_alchemy'
-                  ? (isZh ? '☯️ 开始参同契顺时打坐' : isEs ? '☯️ Iniciar Cantongqi' : tx(language, "☯️ Start Cantongqi Sit"))
+                  ? (isHant ? '☯️ 開始參同契順時打坐' : isZh ? '☯️ 开始参同契顺时打坐' : isEs ? '☯️ Iniciar Cantongqi' : tx(language, "☯️ Start Cantongqi Sit"))
                   : getStartLabel()}
               </Text>
             </TouchableOpacity>
@@ -4261,7 +4321,7 @@ export const MeditationScreen = () => {
           accessibilityLabel={`${social.onlineCount} ${isZh ? '人打坐中' : language === 'es' ? 'meditando' : tx(language, 'meditating')}`}
           style={[styles.socialToggle, { backgroundColor: colors.card }]}
           onPress={() => {
-            Haptics.selectionAsync();
+            void Haptics.selectionAsync().catch(() => {});
             setShowSocial(!showSocial);
           }}
         >
@@ -4287,7 +4347,7 @@ export const MeditationScreen = () => {
         accessibilityLabel={meditationShareCopy.bottomShareCta}
         style={[styles.shareButton, { backgroundColor: colors.primary }]}
         onPress={() => {
-          Haptics.selectionAsync();
+          void Haptics.selectionAsync().catch(() => {});
           setShowShareModal(true);
         }}
       >
@@ -4311,7 +4371,7 @@ export const MeditationScreen = () => {
           }
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           onPress={() => {
-            Haptics.selectionAsync();
+            void Haptics.selectionAsync().catch(() => {});
             openProStore();
           }}
           style={{ alignItems: 'center', marginTop: vs(8), marginBottom: vs(6) }}
@@ -4347,7 +4407,7 @@ export const MeditationScreen = () => {
               </Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6), marginBottom: vs(12) }}>
                 {MIXER_PRESETS.map((preset) => {
-                  const presetTitle = isZh ? preset.zh : isEs ? preset.es : tx(language, preset.en);
+                  const presetTitle = isHant ? preset.zhHant : isZh ? preset.zh : isEs ? preset.es : tx(language, preset.en);
                   return (
                     <TouchableOpacity
                       key={preset.id}
@@ -4362,7 +4422,7 @@ export const MeditationScreen = () => {
                         backgroundColor: colors.primary + '14',
                       }}
                       onPress={() => {
-                        Haptics.selectionAsync();
+                        void Haptics.selectionAsync().catch(() => {});
                         if (!isLiteUnlocked) {
                           setShowSoundPicker(false);
                           scheduleModalSwap(modalSwapTimerRef, () =>
@@ -4411,7 +4471,7 @@ export const MeditationScreen = () => {
                       backgroundColor: primaryVolume === vol ? colors.primary : colors.backgroundSecondary,
                     }}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       setPrimaryVolume(vol);
                       void persistMixer({ volA: vol });
                       syncLiveAudioIfRunning(backgroundSound, secondarySound, vol, secondaryVolume);
@@ -4435,7 +4495,7 @@ export const MeditationScreen = () => {
                     backgroundSound === sound && { backgroundColor: colors.primary + '20' },
                   ]}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     setBackgroundSound(sound);
                     void persistMixer({ soundA: sound });
                     syncLiveAudioIfRunning(sound, secondarySound, primaryVolume, secondaryVolume);
@@ -4469,7 +4529,7 @@ export const MeditationScreen = () => {
                       backgroundColor: secondaryVolume === vol ? colors.primary : colors.backgroundSecondary,
                     }}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       if (!isLiteUnlocked) {
                         setShowSoundPicker(false);
                         scheduleModalSwap(modalSwapTimerRef, () =>
@@ -4505,7 +4565,7 @@ export const MeditationScreen = () => {
                     isLiteUnlocked && secondarySound === sound && { backgroundColor: colors.primary + '20' },
                   ]}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     if (!isLiteUnlocked && sound !== 'none') {
                       setShowSoundPicker(false);
                       scheduleModalSwap(modalSwapTimerRef, () =>
@@ -4540,7 +4600,7 @@ export const MeditationScreen = () => {
               accessibilityLabel={isZh ? '完成混音' : isEs ? 'Listo' : tx(language, "Done")}
               style={[styles.modalCloseButton, { backgroundColor: colors.primary }]}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setShowSoundPicker(false);
               }}
             >
@@ -4749,6 +4809,7 @@ export const MeditationScreen = () => {
         }}
         hapticBreathEnabled={hapticBreathEnabled}
         onToggleHapticBreath={(next) => {
+          hapticBreathEnabledRef.current = next;
           setHapticBreathEnabled(next);
           void persistMixer({ hapticBreath: next });
         }}
@@ -4798,9 +4859,13 @@ export const MeditationScreen = () => {
           setScriptureId(tid);
           void persistMixer({ scriptureId: tid });
         }}
-        onStartLiturgy={(items: LiturgyItem[]) => {
+        onStartLiturgy={async (items: LiturgyItem[]) => {
           setShowScriptureStatsModal(false);
           if (items.length === 0) return;
+          if (!(await claimAudioChannel('meditation'))) return;
+          if (isSpeakingIntro) {
+            await clearVoiceIntro();
+          }
           scriptureIdRef.current = items[0].trackId;
           setScriptureId(items[0].trackId);
           setIsPreviewingScripture(true);
@@ -4812,8 +4877,10 @@ export const MeditationScreen = () => {
               mokugyoTempo: mokugyoTempoRef.current,
               playbackRate: scriptureRateRef.current,
               onDownloadProgress: (pct) => setScriptureDownloadPct(pct),
+              language: languageRef.current,
             }
           );
+          void recordTodayScriptureListeningOnce(items[0].trackId);
         }}
         onOpenVerseSeal={(tid) => {
           setShowScriptureStatsModal(false);

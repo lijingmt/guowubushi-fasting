@@ -11320,6 +11320,29 @@ async function main() {
     );
   });
 
+  await runSection('211. Sprint 119: Harden MeditationScreen (liturgy audio claim & language, start/stop locks, live refs, bell cleanup & caught haptics)', () => {
+    const repoRoot = process.cwd();
+    const medSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MeditationScreen.tsx'), 'utf8');
+    const medClaimCount = (medSrc.match(/claimAudioChannel\('meditation'\)/g) || []).length;
+    const unguardedHaptics = medSrc
+      .split('\n')
+      .filter((l) => l.includes('Haptics.') && !l.includes('.catch(') && !l.trim().startsWith('import '));
+    assert.ok(
+      medClaimCount >= 10 &&
+      medSrc.includes('startingTimerRef') &&
+      medSrc.includes('stoppingRef') &&
+      medSrc.includes('hapticBreathEnabledRef') &&
+      medSrc.includes('completeSessionRef') &&
+      medSrc.includes('practiceRecordsRef') &&
+      medSrc.includes('if (stoppingRef.current || completingRef.current) return;') &&
+      medSrc.includes('onStartLiturgy={async (items: LiturgyItem[])') &&
+      medSrc.includes("'打坐冥想'") &&
+      medSrc.includes("'打坐時長'") &&
+      unguardedHaptics.length === 0,
+      `MeditationScreen.tsx missing claims (${medClaimCount}), locks/refs, zh-Hant parity, or has ${unguardedHaptics.length} unguarded Haptics calls`
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
