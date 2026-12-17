@@ -24826,6 +24826,37 @@ async function main() {
     }
   );
 
+  // 492. PractitionerCurveChart Narrow-Cover / Foldable Layout Resilience
+  await runSection(
+    '492. PractitionerCurveChart Narrow-Cover / Foldable Layout Resilience (flexWrap/minWidth/adjustsFontSizeToFit)',
+    async () => {
+      const curveSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/components/PractitionerCurveChart.tsx'),
+        'utf8'
+      );
+
+      assert.ok(
+        /topRow:\s*\{[^}]*flexWrap:\s*'wrap'/.test(curveSrc) &&
+          /controlsRow:\s*\{[^}]*flexWrap:\s*'wrap'/.test(curveSrc) &&
+          /footerRow:\s*\{[^}]*flexWrap:\s*'wrap'/.test(curveSrc) &&
+          /segmented:\s*\{[^}]*flexWrap:\s*'wrap'/.test(curveSrc) &&
+          /rhythmHeader:\s*\{[^}]*flexWrap:\s*'wrap'/.test(curveSrc),
+        'PractitionerCurveChart rows must allow wrapping on narrow cover displays'
+      );
+      assert.ok(
+        /segmentBtn:\s*\{[^}]*minWidth:\s*0/.test(curveSrc) &&
+          /inspectorPill:\s*\{[^}]*minWidth:\s*0/.test(curveSrc) &&
+          /footerStat:\s*\{[^}]*flexShrink:\s*1/.test(curveSrc),
+        'PractitionerCurveChart pills & stats must allow flex shrinking without clipping'
+      );
+      const fitMatches = curveSrc.match(/adjustsFontSizeToFit/g) || [];
+      assert.ok(
+        fitMatches.length >= 8,
+        `Expected >=8 adjustsFontSizeToFit props across segments/footer/compare, got ${fitMatches.length}`
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

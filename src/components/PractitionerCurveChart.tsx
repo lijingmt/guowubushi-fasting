@@ -420,6 +420,9 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                     styles.segmentText,
                     { color: timeframe === '30d' ? colors.primary : colors.textSecondary },
                   ]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.78}
                 >
                   {labels.d30}
                 </Text>
@@ -444,6 +447,9 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                     styles.segmentText,
                     { color: timeframe === 'journey' ? colors.primary : colors.textSecondary },
                   ]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.78}
                 >
                   {labels.journey}
                 </Text>
@@ -474,6 +480,9 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                 styles.segmentText,
                 { color: metric === 'meditation' ? colors.primary : colors.textSecondary },
               ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}
             >
               🧘 {labels.meditation}
             </Text>
@@ -496,6 +505,9 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                 styles.segmentText,
                 { color: metric === 'fasting' ? fastingGold : colors.textSecondary },
               ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}
             >
               🌙 {labels.fasting}
             </Text>
@@ -810,17 +822,32 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
               : { paddingHorizontal: rs(2), paddingVertical: vs(1) }
           }
         >
-          <Text style={[styles.footerStat, { color: colors.textSecondary }]}>
+          <Text
+            style={[styles.footerStat, { color: colors.textSecondary }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+          >
             {peakIdx >= 0 ? '★ ' : ''}
             {labels.peak}: <Text style={{ color: strokeColor, fontWeight: '700' }}>{formatMetricValue(series.peakValue, metric)}</Text>
           </Text>
         </TouchableOpacity>
         {consistencySummary && (
-          <Text style={[styles.footerStat, { color: colors.textSecondary }]}>
+          <Text
+            style={[styles.footerStat, { color: colors.textSecondary }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+          >
             <Text style={{ color: colors.text, fontWeight: '700' }}>{consistencySummary}</Text>
           </Text>
         )}
-        <Text style={[styles.footerStat, { color: colors.textSecondary }]}>
+        <Text
+          style={[styles.footerStat, { color: colors.textSecondary }]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.78}
+        >
           {labels.active}:{' '}
           <Text style={{ color: colors.text, fontWeight: '700' }}>
             {series.activeCount}/{series.totalCount}
@@ -855,6 +882,8 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                 { color: isComparing ? compareColor : colors.textSecondary },
               ]}
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}
             >
               ⚖️ {labels.vsMe}
             </Text>
@@ -932,6 +961,8 @@ const styles = StyleSheet.create({
   },
   segmented: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    maxWidth: '100%',
     borderRadius: rs(10),
     borderWidth: 1,
     padding: rs(2),
@@ -941,6 +972,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: rs(8),
     paddingVertical: vs(4),
     borderRadius: rs(8),
+    minWidth: 0,
+    flexShrink: 1,
   },
   segmentText: {
     fontSize: fs(11),
@@ -956,12 +989,14 @@ const styles = StyleSheet.create({
   },
   inspectorPill: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: rs(6),
     paddingHorizontal: rs(8),
     paddingVertical: vs(4),
     borderRadius: rs(8),
     borderWidth: 1,
+    minWidth: 0,
     flexShrink: 1,
     maxWidth: '100%',
   },
@@ -1028,13 +1063,16 @@ const styles = StyleSheet.create({
   },
   rhythmHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: rs(6),
     marginBottom: vs(5),
   },
   rhythmTitle: {
     fontSize: fs(10.5),
     fontWeight: '600',
+    flexShrink: 1,
   },
   rhythmStatus: {
     fontSize: fs(10.5),
@@ -1062,6 +1100,7 @@ const styles = StyleSheet.create({
   footerStat: {
     fontSize: fs(11.5),
     fontVariant: ['tabular-nums'],
+    flexShrink: 1,
   },
   compareBtn: {
     paddingHorizontal: rs(8),
