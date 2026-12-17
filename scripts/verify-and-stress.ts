@@ -281,6 +281,8 @@ import {
   POWER_NAP_DURATIONS_MIN,
   buildNapWakeSchedule,
   computeBreathVisualStep,
+  localizeBeginnerPostureGuide,
+  localizeBreathworkProtocol,
 } from '../src/utils/breathworkStudio';
 import {
   SHICHEN_TODO_SLOTS,
@@ -34739,6 +34741,142 @@ async function main() {
       assert.ok(sundialSrc.includes('localizeCleanFastDrink'), 'SundialCompassCard missing localizeCleanFastDrink');
       assert.ok(mealsSrc.includes('localizeMealQualityTag'), 'MealsScreen missing localizeMealQualityTag');
       assert.ok(mealsSrc.includes('localizeMealQualityGrade'), 'MealsScreen missing localizeMealQualityGrade');
+    }
+  );
+
+  await runSection(
+    '692. Sprint 600 — Beginner Posture Guides & Breathwork Protocols Full 15-Language + zh-Hant + id Parity',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const jaKanaRe = /[\u3040-\u30ff]/;
+      const koHangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+      const ruRe = /[\u0400-\u04ff]/;
+      const hantLeakRe =
+        /[与专两余养冲减动双变叠叹后复头宁对尽处异来松时气温烦满着盘练缓经约纳节虑贴轻边适钟长闭阶静颈顺饥饿馋]/;
+
+      for (const loc of locales) {
+        for (const guide of BEGINNER_POSTURE_GUIDES) {
+          const copy = localizeBeginnerPostureGuide(guide, loc);
+          assert.ok(copy.title.trim().length > 0, `${loc} guide ${guide.id} title empty`);
+          assert.ok(copy.badge.trim().length > 0, `${loc} guide ${guide.id} badge empty`);
+          assert.strictEqual(copy.steps.length, 3, `${loc} guide ${guide.id} steps length mismatch`);
+
+          if (loc !== 'en') {
+            assert.notStrictEqual(copy.title, guide.titleEn, `${loc} guide ${guide.id} title fell back to EN`);
+            assert.notStrictEqual(copy.badge, guide.badgeEn, `${loc} guide ${guide.id} badge fell back to EN`);
+          }
+
+          const allStrings = [copy.title, copy.badge, ...copy.steps];
+          for (const [idx, s] of allStrings.entries()) {
+            assert.ok(s.trim().length > 0, `${loc} guide ${guide.id}[${idx}] empty`);
+            if (idx >= 2 && loc !== 'en') {
+              assert.notStrictEqual(s, guide.stepsEn[idx - 2], `${loc} guide ${guide.id} step ${idx - 1} fell back to EN`);
+            }
+            if (loc === 'zh-Hant') {
+              assert.strictEqual(hantLeakRe.test(s), false, `zh-Hant guide ${guide.id} leak: ${s}`);
+            } else if (loc === 'ja') {
+              assert.ok(jaKanaRe.test(s), `ja guide ${guide.id}[${idx}] missing kana: ${s}`);
+            } else if (loc === 'ko') {
+              assert.ok(koHangulRe.test(s) && !cjkRe.test(s), `ko guide ${guide.id}[${idx}] invalid script: ${s}`);
+            } else if (loc === 'ar') {
+              assert.ok(arRe.test(s), `ar guide ${guide.id}[${idx}] missing Arabic`);
+            } else if (loc === 'hi') {
+              assert.ok(hiRe.test(s), `hi guide ${guide.id}[${idx}] missing Devanagari`);
+            } else if (loc === 'th') {
+              assert.ok(thRe.test(s), `th guide ${guide.id}[${idx}] missing Thai`);
+            } else if (loc === 'ru') {
+              assert.ok(ruRe.test(s), `ru guide ${guide.id}[${idx}] missing Cyrillic`);
+            }
+          }
+        }
+
+        for (const proto of BREATHWORK_PROTOCOLS) {
+          const copy = localizeBreathworkProtocol(proto, loc);
+          assert.ok(copy.title.trim().length > 0 && copy.subtitle.trim().length > 0, `${loc} proto ${proto.id} empty`);
+          if (loc !== 'en') {
+            assert.notStrictEqual(copy.title, proto.titleEn, `${loc} proto ${proto.id} title fell back to EN`);
+            assert.notStrictEqual(copy.subtitle, proto.subtitleEn, `${loc} proto ${proto.id} subtitle fell back to EN`);
+          }
+          const combined = `${copy.title} ${copy.subtitle}`;
+          if (loc === 'zh-Hant') {
+            assert.strictEqual(hantLeakRe.test(combined), false, `zh-Hant proto ${proto.id} leak: ${combined}`);
+          } else if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(copy.title) && jaKanaRe.test(copy.subtitle), `ja proto ${proto.id} missing kana: ${combined}`);
+          } else if (loc === 'ko') {
+            assert.ok(koHangulRe.test(copy.title) && !cjkRe.test(combined), `ko proto ${proto.id} invalid script: ${combined}`);
+          } else if (loc === 'ar') {
+            assert.ok(arRe.test(copy.title) && arRe.test(copy.subtitle), `ar proto ${proto.id} missing Arabic`);
+          } else if (loc === 'hi') {
+            assert.ok(hiRe.test(copy.title) && hiRe.test(copy.subtitle), `hi proto ${proto.id} missing Devanagari`);
+          } else if (loc === 'th') {
+            assert.ok(thRe.test(copy.title) && thRe.test(copy.subtitle), `th proto ${proto.id} missing Thai`);
+          } else if (loc === 'ru') {
+            assert.ok(ruRe.test(copy.title) && ruRe.test(copy.subtitle), `ru proto ${proto.id} missing Cyrillic`);
+          }
+        }
+      }
+
+      // BCP-47 variant parity: zh-Hans-TW stays Simplified while zh-TW uses Traditional
+      assert.strictEqual(
+        localizeBeginnerPostureGuide(BEGINNER_POSTURE_GUIDES[0], 'zh-Hans-TW').title,
+        '工位靠椅静坐（免盘腿）'
+      );
+      assert.strictEqual(
+        localizeBeginnerPostureGuide(BEGINNER_POSTURE_GUIDES[0], 'zh-TW').title,
+        '工位靠椅靜坐（免盤腿）'
+      );
+      assert.strictEqual(
+        localizeBreathworkProtocol(BREATHWORK_PROTOCOLS[0], 'zh-Hans-TW').title,
+        '道家 4-0-8 · 舒缓吐纳'
+      );
+      assert.strictEqual(
+        localizeBreathworkProtocol(BREATHWORK_PROTOCOLS[0], 'zh-TW').title,
+        '道家 4-0-8 · 舒緩吐納'
+      );
+
+      // Legacy in-ID alias matches id identically
+      for (const guide of BEGINNER_POSTURE_GUIDES) {
+        assert.deepStrictEqual(
+          localizeBeginnerPostureGuide(guide, 'in-ID'),
+          localizeBeginnerPostureGuide(guide, 'id'),
+          `in-ID guide ${guide.id} mismatch`
+        );
+      }
+      for (const proto of BREATHWORK_PROTOCOLS) {
+        assert.deepStrictEqual(
+          localizeBreathworkProtocol(proto, 'in-ID'),
+          localizeBreathworkProtocol(proto, 'id'),
+          `in-ID proto ${proto.id} mismatch`
+        );
+      }
+
+      const modalSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/BreathworkNapModal.tsx'),
+        'utf8'
+      );
+      assert.ok(modalSrc.includes('localizeBeginnerPostureGuide'), 'BreathworkNapModal missing localizeBeginnerPostureGuide');
+      assert.ok(modalSrc.includes('localizeBreathworkProtocol'), 'BreathworkNapModal missing localizeBreathworkProtocol');
     }
   );
 

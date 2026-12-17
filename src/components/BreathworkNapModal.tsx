@@ -21,6 +21,8 @@ import {
   POWER_NAP_DURATIONS_MIN,
   buildNapWakeSchedule,
   computeBreathVisualStep,
+  localizeBeginnerPostureGuide,
+  localizeBreathworkProtocol,
   toZhHantBreathworkText,
   type BreathworkProtocolId,
 } from '../utils/breathworkStudio';
@@ -558,11 +560,8 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(
             {tab === 'posture' ? (
               <View style={{ gap: vs(12), paddingBottom: vs(12) }}>
                 {BEGINNER_POSTURE_GUIDES.map((guide) => {
-                  const steps = isZh
-                    ? guide.stepsZh.map(zhText)
-                    : isEs
-                    ? guide.stepsEs
-                    : guide.stepsEn.map((s) => tx(language, s));
+                  const guideCopy = localizeBeginnerPostureGuide(guide, language);
+                  const steps = guideCopy.steps;
                   return (
                     <View
                       key={guide.id}
@@ -577,10 +576,10 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8) }}>
                         <Text accessibilityRole="header" style={{ flex: 1, fontSize: fs(14), fontWeight: '800', color: colors.text }}>
-                          {guide.icon} {isZh ? zhText(guide.titleZh) : isEs ? guide.titleEs : tx(language, guide.titleEn)}
+                          {guide.icon} {guideCopy.title}
                         </Text>
                         <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.primary }}>
-                          {isZh ? zhText(guide.badgeZh) : isEs ? guide.badgeEs : tx(language, guide.badgeEn)}
+                          {guideCopy.badge}
                         </Text>
                       </View>
                       {steps.map((step, sIdx) => (
@@ -676,7 +675,8 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(
                 <View style={{ gap: vs(6) }}>
                   {BREATHWORK_PROTOCOLS.map((proto) => {
                     const active = proto.id === protocolId;
-                    const protoTitle = isZh ? zhText(proto.titleZh) : isEs ? proto.titleEs : tx(language, proto.titleEn);
+                    const protoCopy = localizeBreathworkProtocol(proto, language);
+                    const protoTitle = protoCopy.title;
                     return (
                       <TouchableOpacity
                         key={proto.id}
@@ -700,7 +700,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(
                           {protoTitle}
                         </Text>
                         <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: 2 }}>
-                          {isZh ? zhText(proto.subtitleZh) : isEs ? proto.subtitleEs : tx(language, proto.subtitleEn)}
+                          {protoCopy.subtitle}
                         </Text>
                       </TouchableOpacity>
                     );
