@@ -30,6 +30,7 @@ import {
   cancelActiveBackgroundClassicsSync,
   computeClassicsSyncSummaryFromSet,
   downloadSingleClassic,
+  evictCachedCloudClassic,
   getCloudClassicLocalUri,
   getDownloadedClassicFilenameSet,
   purgeRevokedOfflineClassics,
@@ -58,11 +59,13 @@ import {
   type IntlClassicTrack,
 } from '../data/intlClassicsCatalog';
 import {
+  evictCachedIntlClassic,
   getIntlDownloadedFilenameSet,
   getOrDownloadIntlClassicUri,
   loadIntlClassicsForLanguage,
   shareIntlClassicAudio,
 } from '../services/intlClassicsSync';
+import { isLocalFileUri } from '../utils/audioDownloadGuard';
 import {
   clearNowPlayingInfo,
   subscribeNowPlayingCommands,
@@ -1498,11 +1501,14 @@ export const BedtimeListeningScreen: React.FC = () => {
       }
 
       let source: any = null;
+      let cachedSourceKind: 'intl' | 'cloud' | null = null;
+      let matchedIntlTrack: IntlClassicTrack | undefined;
       const bundled = getBundledClassicAsset(item.filename);
       if (bundled !== null && isZh) {
         source = bundled;
       } else if (!isZh && intlTrackById.has(item.id)) {
-        const downloadedIntl = await getOrDownloadIntlClassicUri(intlTrackById.get(item.id)!, (pct) => {
+        matchedIntlTrack = intlTrackById.get(item.id)!;
+        const downloadedIntl = await getOrDownloadIntlClassicUri(matchedIntlTrack, (pct) => {
           if (reqId === playRequestIdRef.current && mountedRef.current) setLoadingPct(pct);
         });
         if (reqId !== playRequestIdRef.current) {
@@ -1512,6 +1518,7 @@ export const BedtimeListeningScreen: React.FC = () => {
         }
         if (downloadedIntl) {
           source = { uri: downloadedIntl };
+          cachedSourceKind = 'intl';
           if (mountedRef.current) {
             setSyncedFilenames((prev) => {
               const next = new Set(prev);
@@ -1529,6 +1536,7 @@ export const BedtimeListeningScreen: React.FC = () => {
         }
         if (syncedUri) {
           source = { uri: syncedUri };
+          cachedSourceKind = 'cloud';
         } else {
           const downloadedUri = await downloadSingleClassic(item, (pct) => {
             if (reqId === playRequestIdRef.current && mountedRef.current) setLoadingPct(pct);
@@ -1540,6 +1548,7 @@ export const BedtimeListeningScreen: React.FC = () => {
           }
           if (downloadedUri) {
             source = { uri: downloadedUri };
+            cachedSourceKind = 'cloud';
             if (mountedRef.current) {
               setSyncedFilenames((prev) => {
                 const next = new Set(prev);
@@ -1593,7 +1602,7 @@ export const BedtimeListeningScreen: React.FC = () => {
           ? savedResume.positionMs
           : 0;
 
-      const { sound } = await Audio.Sound.createAsync(source, {
+      const createOptions = {
         shouldPlay: true,
         positionMillis: initialPosMs,
         rate: rateRef.current,
@@ -1601,7 +1610,50 @@ export const BedtimeListeningScreen: React.FC = () => {
         volume: 1.0,
         isLooping: singleLoopRef.current,
         progressUpdateIntervalMillis: 150,
-      });
+      };
+      let sound: Audio.Sound;
+      try {
+        ({ sound } = await Audio.Sound.createAsync(source, createOptions));
+      } catch (createErr) {
+        if (cachedSourceKind === null || !isLocalFileUri(source)) {
+          throw createErr;
+        }
+        if (cachedSourceKind === 'intl' && matchedIntlTrack) {
+          await evictCachedIntlClassic(matchedIntlTrack.filename);
+        } else if (cachedSourceKind === 'cloud') {
+          await evictCachedCloudClassic(item.filename);
+        }
+        if (mountedRef.current) {
+          setSyncedFilenames((prev) => {
+            if (!prev.has(item.filename)) return prev;
+            const next = new Set(prev);
+            next.delete(item.filename);
+            return next;
+          });
+        }
+        if (reqId !== playRequestIdRef.current || !mountedRef.current) {
+          throw createErr;
+        }
+        const retryUri =
+          cachedSourceKind === 'intl' && matchedIntlTrack
+            ? await getOrDownloadIntlClassicUri(matchedIntlTrack, (pct) => {
+                if (reqId === playRequestIdRef.current && mountedRef.current) setLoadingPct(pct);
+              })
+            : await downloadSingleClassic(item, (pct) => {
+                if (reqId === playRequestIdRef.current && mountedRef.current) setLoadingPct(pct);
+              });
+        if (!retryUri || reqId !== playRequestIdRef.current || !mountedRef.current) {
+          throw createErr;
+        }
+        ({ sound } = await Audio.Sound.createAsync({ uri: retryUri }, createOptions));
+        if (mountedRef.current) {
+          setSyncedFilenames((prev) => {
+            const next = new Set(prev);
+            next.add(item.filename);
+            return next;
+          });
+        }
+      }
       if (
         reqId !== playRequestIdRef.current || !mountedRef.current ||
         getAudioClaimGeneration() !== claimGen ||

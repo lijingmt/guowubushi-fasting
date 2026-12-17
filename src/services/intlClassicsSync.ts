@@ -8,6 +8,7 @@ import {
   type IntlClassicLanguage,
   type IntlClassicTrack,
 } from '../data/intlClassicsCatalog';
+import { isAcceptableAudioDownloadHeaders } from '../utils/audioDownloadGuard';
 
 const INTL_DIR =
   Platform.OS === 'web' || !FileSystem.documentDirectory
@@ -356,7 +357,7 @@ export async function getOrDownloadIntlClassicUri(
             }, DOWNLOAD_TIMEOUT_MS);
           });
           const res = await Promise.race([resumable.downloadAsync(), timeoutPromise]);
-          if (res && res.status >= 200 && res.status < 300) {
+          if (res && res.status >= 200 && res.status < 300 && isAcceptableAudioDownloadHeaders(res.headers)) {
             const info = await FileSystem.getInfoAsync(tmp);
             if (info.exists && typeof info.size === 'number' && info.size >= 16384) {
               await FileSystem.deleteAsync(dest, { idempotent: true });
@@ -390,6 +391,17 @@ export async function getOrDownloadIntlClassicUri(
 
   inFlightIntlDownloads.set(track.filename, downloadPromise);
   return downloadPromise;
+}
+
+export async function evictCachedIntlClassic(filename: string): Promise<void> {
+  if (!filename) return;
+  cachedDownloadedIntlFiles.delete(filename);
+  if (Platform.OS === 'web' || !INTL_DIR || !isSafeFilename(filename)) return;
+  const dest = `${INTL_DIR}${filename}`;
+  await Promise.all([
+    FileSystem.deleteAsync(dest, { idempotent: true }).catch(() => {}),
+    FileSystem.deleteAsync(`${dest}.tmp`, { idempotent: true }).catch(() => {}),
+  ]);
 }
 
 export async function shareIntlClassicAudio(track: IntlClassicTrack): Promise<boolean> {

@@ -963,7 +963,8 @@ const createStyles = () => {
       marginBottom: 20,
     },
     sharePreviewCard: {
-      width: 320,
+      width: '100%',
+      maxWidth: 320,
       height: 450,
       borderRadius: 20,
       overflow: 'hidden',
@@ -1026,7 +1027,8 @@ const createStyles = () => {
       marginBottom: 20,
     },
     shareCardModalCard: {
-      width: 320,
+      width: '100%',
+      maxWidth: 320,
       height: 480,
       borderRadius: 20,
       padding: 24,

@@ -5,9 +5,11 @@ import {
   type IntlClassicTrack,
 } from '../data/intlClassicsCatalog';
 import {
+  evictCachedIntlClassic,
   getOrDownloadIntlClassicUri,
   loadIntlClassicsForLanguage,
 } from './intlClassicsSync';
+import { isLocalFileUri } from '../utils/audioDownloadGuard';
 import type {
   MokugyoTempoId,
   ScriptureId,
@@ -31,7 +33,7 @@ import {
   getBundledMokugyoTempoAsset,
   getBundledScriptureAsset,
 } from '../utils/meditationScriptureAssets';
-import { getCachedOrDownloadScriptureUri } from './audioAssetCache';
+import { evictCachedScripture, getCachedOrDownloadScriptureUri } from './audioAssetCache';
 import {
   advancePassTracker,
   createPassTracker,
@@ -430,11 +432,27 @@ async function applyCurrentVolumes(): Promise<void> {
   ]);
 }
 
+interface ResolvedScriptureSource {
+  source: number | { uri: string };
+  resolvedTrackId: ScriptureTrackId;
+  cacheKind?: 'intl' | 'scripture';
+  intlFilename?: string;
+}
+
+async function evictResolvedIfCorruptLocal(resolved: ResolvedScriptureSource): Promise<void> {
+  if (!isLocalFileUri(resolved.source)) return;
+  if (resolved.cacheKind === 'intl' && resolved.intlFilename) {
+    await evictCachedIntlClassic(resolved.intlFilename);
+  } else if (resolved.cacheKind === 'scripture') {
+    await evictCachedScripture(resolved.resolvedTrackId);
+  }
+}
+
 async function resolveScriptureSoundSource(
   trackId: ScriptureTrackId,
   onDownloadProgress?: (pct: number) => void,
   language: Language = currentScriptureLanguage
-): Promise<{ source: number | { uri: string }; resolvedTrackId: ScriptureTrackId } | null> {
+): Promise<ResolvedScriptureSource | null> {
   if (!isChineseLocale(language)) {
     const intlMap = await loadNativeIntlMapForLang(language);
     if (intlMap.size > 0) {
@@ -459,7 +477,12 @@ async function resolveScriptureSoundSource(
           ? resolvedId
           : trackId
       ) as ScriptureTrackId;
-      return { source: { uri: intlUri }, resolvedTrackId: matchedTrackId };
+      return {
+        source: { uri: intlUri },
+        resolvedTrackId: matchedTrackId,
+        cacheKind: 'intl',
+        intlFilename: matched.filename,
+      };
     }
     return null;
   }
@@ -468,7 +491,7 @@ async function resolveScriptureSoundSource(
     return { source: bundled, resolvedTrackId: trackId };
   }
   const cachedUri = await getCachedOrDownloadScriptureUri(trackId, onDownloadProgress);
-  return cachedUri ? { source: { uri: cachedUri }, resolvedTrackId: trackId } : null;
+  return cachedUri ? { source: { uri: cachedUri }, resolvedTrackId: trackId, cacheKind: 'scripture' } : null;
 }
 
 function runGentleFadeIn(seq: number): void {
@@ -611,7 +634,7 @@ async function playNextMixTrack(
     };
 
     let nextTrack = forcedTrack;
-    let source: number | { uri: string } | null = null;
+    let chosenResolved: ResolvedScriptureSource | null = null;
     if (forcedTrack) {
       const resolved = await resolveScriptureSoundSource(
         forcedTrack,
@@ -620,7 +643,7 @@ async function playNextMixTrack(
       );
       if (!resolved || seq !== scripturePlaybackSeq) return false;
       nextTrack = resolved.resolvedTrackId;
-      source = resolved.source;
+      chosenResolved = resolved;
     } else {
       const maxAttempts = 3;
       for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
@@ -639,21 +662,27 @@ async function playNextMixTrack(
         if (seq !== scripturePlaybackSeq) return false;
         if (resolved) {
           nextTrack = resolved.resolvedTrackId;
-          source = resolved.source;
+          chosenResolved = resolved;
           break;
         }
       }
-      if (!nextTrack || !source) return false;
+      if (!nextTrack || !chosenResolved) return false;
     }
-    if (!nextTrack || !source) return false;
+    if (!nextTrack || !chosenResolved) return false;
 
-    const { sound } = await Audio.Sound.createAsync(source, {
-      shouldPlay: !pausedForVoice,
-      isLooping: false,
-      rate: currentPlaybackRate,
-      shouldCorrectPitch: true,
-      volume: pausedForVoice ? getEffectiveVolume() : getEffectiveVolume() * 0.2,
-    });
+    let sound: Audio.Sound;
+    try {
+      ({ sound } = await Audio.Sound.createAsync(chosenResolved.source, {
+        shouldPlay: !pausedForVoice,
+        isLooping: false,
+        rate: currentPlaybackRate,
+        shouldCorrectPitch: true,
+        volume: pausedForVoice ? getEffectiveVolume() : getEffectiveVolume() * 0.2,
+      }));
+    } catch {
+      await evictResolvedIfCorruptLocal(chosenResolved);
+      return false;
+    }
     if (seq !== scripturePlaybackSeq) {
       await unloadSoundSafely(sound);
       return false;
@@ -831,6 +860,7 @@ export async function startScripturePlayback(
           runGentleFadeIn(seq);
         }
       } catch {
+        await evictResolvedIfCorruptLocal(resolved);
         if (seq === scripturePlaybackSeq) {
           currentActiveTrackId = null;
           safeInvoke(activeTrackListener, null);

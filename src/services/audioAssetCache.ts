@@ -20,6 +20,7 @@ import {
 } from '../data/bundledClassicsRequires';
 import { getCloudClassicLocalUri } from './classicsSyncManager';
 import { SCRIPTURE_AUDIO_GUIDES } from '../data/scriptureAudioGuides';
+import { isAcceptableAudioDownloadHeaders } from '../utils/audioDownloadGuard';
 
 export const AUDIO_CDN_BASE = 'https://guowubushi.net/audio';
 const MIRROR_DOWNLOAD_TIMEOUT_MS = 25_000;
@@ -154,7 +155,7 @@ export async function getCachedOrDownloadVoiceUri(
       await ensureDir(`${VOICE_CACHE_DIR}${language}/`);
       const resumable = FileSystem.createDownloadResumable(getVoiceCdnUrl(language, clipKey), tmpPath);
       const result = await downloadResumableWithTimeout(resumable);
-      if (result && result.status >= 200 && result.status < 300) {
+      if (result && result.status >= 200 && result.status < 300 && isAcceptableAudioDownloadHeaders(result.headers)) {
         const tmpInfo = await FileSystem.getInfoAsync(tmpPath);
         if (tmpInfo.exists && typeof tmpInfo.size === 'number' && tmpInfo.size > 1000) {
           await FileSystem.deleteAsync(localPath, { idempotent: true });
@@ -241,7 +242,7 @@ export async function getCachedOrDownloadScriptureUri(
             }
           );
           const res = await downloadResumableWithTimeout(resumable);
-          if (res && res.status >= 200 && res.status < 300) {
+          if (res && res.status >= 200 && res.status < 300 && isAcceptableAudioDownloadHeaders(res.headers)) {
             const tmpInfo = await FileSystem.getInfoAsync(tmpPath);
             if (tmpInfo.exists && typeof tmpInfo.size === 'number' && tmpInfo.size > MIN_SCRIPTURE_CACHE_BYTES) {
               await FileSystem.deleteAsync(localPath, { idempotent: true });
@@ -328,7 +329,7 @@ export async function getCachedOrDownloadGuideUri(
             }
           );
           const res = await downloadResumableWithTimeout(resumable);
-          if (res && res.status >= 200 && res.status < 300) {
+          if (res && res.status >= 200 && res.status < 300 && isAcceptableAudioDownloadHeaders(res.headers)) {
             const tmpInfo = await FileSystem.getInfoAsync(tmpPath);
             if (tmpInfo.exists && typeof tmpInfo.size === 'number' && tmpInfo.size > 20000) {
               await FileSystem.deleteAsync(localPath, { idempotent: true });
@@ -595,6 +596,27 @@ export async function shareOfflineClassicAudio(
   } catch {
     return false;
   }
+}
+
+export async function evictCachedScripture(id: ScriptureTrackId): Promise<void> {
+  if (Platform.OS === 'web' || !SCRIPTURE_CACHE_DIR) return;
+  const meta = getScriptureMeta(id);
+  if (!meta.assetFile) return;
+  const localPath = getLocalScripturePath(meta.assetFile);
+  if (!localPath) return;
+  await Promise.all([
+    FileSystem.deleteAsync(localPath, { idempotent: true }).catch(() => {}),
+    FileSystem.deleteAsync(`${localPath}.tmp`, { idempotent: true }).catch(() => {}),
+  ]);
+}
+
+export async function evictCachedGuide(cdnFile: string): Promise<void> {
+  if (Platform.OS === 'web' || !GUIDE_CACHE_DIR || !isSafePathSegment(cdnFile)) return;
+  const localPath = `${GUIDE_CACHE_DIR}${cdnFile}`;
+  await Promise.all([
+    FileSystem.deleteAsync(localPath, { idempotent: true }).catch(() => {}),
+    FileSystem.deleteAsync(`${localPath}.tmp`, { idempotent: true }).catch(() => {}),
+  ]);
 }
 
 export async function clearAudioCache(): Promise<void> {

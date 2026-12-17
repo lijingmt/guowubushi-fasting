@@ -20,7 +20,12 @@ import {
   type AudioGuideCategory,
   type ScriptureAudioGuide,
 } from '../data/scriptureAudioGuides';
-import { getCachedOrDownloadGuideUri, shareOfflineClassicAudio } from '../services/audioAssetCache';
+import {
+  evictCachedGuide,
+  getCachedOrDownloadGuideUri,
+  shareOfflineClassicAudio,
+} from '../services/audioAssetCache';
+import { isLocalFileUri } from '../utils/audioDownloadGuard';
 import { getBundledGuideAsset } from '../data/bundledClassicsRequires';
 import {
   claimAudioChannel,
@@ -233,10 +238,33 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
         }
         source = { uri };
       }
-      const { sound } = await Audio.Sound.createAsync(
-        source,
-        { shouldPlay: true, rate: rateRef.current, shouldCorrectPitch: true, volume: 1.0 }
-      );
+      const guidePlaybackOptions = {
+        shouldPlay: true,
+        rate: rateRef.current,
+        shouldCorrectPitch: true,
+        volume: 1.0,
+      };
+      let sound: Audio.Sound;
+      try {
+        ({ sound } = await Audio.Sound.createAsync(source, guidePlaybackOptions));
+      } catch (createErr) {
+        if (!isLocalFileUri(source)) {
+          throw createErr;
+        }
+        await evictCachedGuide(guide.cdnFile);
+        if (reqId !== playRequestIdRef.current || !isMountedRef.current) {
+          throw createErr;
+        }
+        const retryUri = await getCachedOrDownloadGuideUri(guide.cdnFile, (pct) => {
+          if (reqId === playRequestIdRef.current && isMountedRef.current) {
+            setDownloadPct(pct);
+          }
+        });
+        if (!retryUri || reqId !== playRequestIdRef.current || !isMountedRef.current) {
+          throw createErr;
+        }
+        ({ sound } = await Audio.Sound.createAsync({ uri: retryUri }, guidePlaybackOptions));
+      }
       if (
         reqId !== playRequestIdRef.current ||
         !isMountedRef.current ||

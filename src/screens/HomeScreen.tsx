@@ -2328,7 +2328,8 @@ const createResponsiveStyles = () => {
       marginBottom: 20,
     },
     sharePreviewCard: {
-      width: 320,
+      width: '100%',
+      maxWidth: 320,
       height: 450,
       borderRadius: 20,
       overflow: 'hidden',

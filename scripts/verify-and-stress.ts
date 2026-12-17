@@ -20580,6 +20580,106 @@ async function main() {
     }
   );
 
+  await runSection(
+    '381. Sprint 289 — Audio Cache Captive-Portal Guard, Corrupt-File Self-Healing & Narrow-Cover Share Card Fit',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const { isAcceptableAudioDownloadHeaders, isLocalFileUri } = await import(
+        '../src/utils/audioDownloadGuard'
+      );
+
+      assert.strictEqual(isAcceptableAudioDownloadHeaders(undefined), true);
+      assert.strictEqual(isAcceptableAudioDownloadHeaders({}), true);
+      assert.strictEqual(isAcceptableAudioDownloadHeaders({ 'Content-Type': 'audio/mp4' }), true);
+      assert.strictEqual(isAcceptableAudioDownloadHeaders({ 'content-type': 'audio/mpeg' }), true);
+      assert.strictEqual(
+        isAcceptableAudioDownloadHeaders({ 'Content-Type': 'application/octet-stream' }),
+        true
+      );
+      assert.strictEqual(isAcceptableAudioDownloadHeaders({ 'Content-Type': 'video/mp4' }), true);
+
+      assert.strictEqual(
+        isAcceptableAudioDownloadHeaders({ 'Content-Type': 'text/html; charset=utf-8' }),
+        false
+      );
+      assert.strictEqual(isAcceptableAudioDownloadHeaders({ 'content-type': 'TEXT/HTML' }), false);
+      assert.strictEqual(
+        isAcceptableAudioDownloadHeaders({ 'Content-Type': 'application/xhtml+xml' }),
+        false
+      );
+      assert.strictEqual(
+        isAcceptableAudioDownloadHeaders({ 'Content-Type': 'application/json' }),
+        false
+      );
+      assert.strictEqual(isAcceptableAudioDownloadHeaders({ 'Content-Type': 'text/plain' }), false);
+      assert.strictEqual(isAcceptableAudioDownloadHeaders({ 'Content-Type': 'text/xml' }), false);
+
+      assert.strictEqual(isLocalFileUri({ uri: 'file:///var/mobile/test.m4a' }), true);
+      assert.strictEqual(isLocalFileUri({ uri: '/data/user/0/test.mp3' }), true);
+      assert.strictEqual(isLocalFileUri(42), false);
+      assert.strictEqual(isLocalFileUri(null), false);
+      assert.strictEqual(isLocalFileUri({ uri: 'https://guowubushi.net/audio/a.m4a' }), false);
+
+      const audioCacheSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/audioAssetCache.ts'),
+        'utf8'
+      );
+      assert.ok(audioCacheSrc.includes('isAcceptableAudioDownloadHeaders'));
+      assert.ok(audioCacheSrc.includes('export async function evictCachedScripture'));
+      assert.ok(audioCacheSrc.includes('export async function evictCachedGuide'));
+
+      const classicsSyncSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/classicsSyncManager.ts'),
+        'utf8'
+      );
+      assert.ok(classicsSyncSrc.includes('isAcceptableAudioDownloadHeaders'));
+      assert.ok(classicsSyncSrc.includes('export async function evictCachedCloudClassic'));
+
+      const intlSyncSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/intlClassicsSync.ts'),
+        'utf8'
+      );
+      assert.ok(intlSyncSrc.includes('isAcceptableAudioDownloadHeaders'));
+      assert.ok(intlSyncSrc.includes('export async function evictCachedIntlClassic'));
+
+      const listeningSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/BedtimeListeningScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(listeningSrc.includes('evictCachedCloudClassic'));
+      assert.ok(listeningSrc.includes('evictCachedIntlClassic'));
+      assert.ok(listeningSrc.includes('isLocalFileUri'));
+
+      const guideModalSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/AudioGuideLibraryModal.tsx'),
+        'utf8'
+      );
+      assert.ok(guideModalSrc.includes('evictCachedGuide'));
+      assert.ok(guideModalSrc.includes('isLocalFileUri'));
+
+      const scriptureAudioSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/meditationScriptureAudio.ts'),
+        'utf8'
+      );
+      assert.ok(scriptureAudioSrc.includes('evictResolvedIfCorruptLocal'));
+      assert.ok(scriptureAudioSrc.includes('evictCachedScripture'));
+      assert.ok(scriptureAudioSrc.includes('evictCachedIntlClassic'));
+
+      const fastingSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/FastingScreen.tsx'),
+        'utf8'
+      );
+      assert.match(fastingSrc, /sharePreviewCard:\s*\{[\s\S]*?maxWidth:\s*320/);
+      assert.match(fastingSrc, /shareCardModalCard:\s*\{[\s\S]*?maxWidth:\s*320/);
+
+      const homeSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/HomeScreen.tsx'),
+        'utf8'
+      );
+      assert.match(homeSrc, /sharePreviewCard:\s*\{[\s\S]*?maxWidth:\s*320/);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

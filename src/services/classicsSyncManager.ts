@@ -11,6 +11,7 @@ import {
   type DynamicClassicEntry,
 } from '../utils/remoteClassicsValidator';
 import { getDeviceNetworkType, type DeviceNetworkType } from './networkStatus';
+import { isAcceptableAudioDownloadHeaders } from '../utils/audioDownloadGuard';
 
 const CLASSICS_SYNC_DIR =
   Platform.OS === 'web' || !FileSystem.documentDirectory
@@ -298,7 +299,7 @@ export async function downloadSingleClassic(
         try {
           await FileSystem.deleteAsync(tmp, { idempotent: true });
           const res = await downloadWithTimeout(url, tmp, DOWNLOAD_TIMEOUT_MS, emitProgress);
-          if (res && res.status >= 200 && res.status < 300) {
+          if (res && res.status >= 200 && res.status < 300 && isAcceptableAudioDownloadHeaders(res.headers)) {
             const info = await FileSystem.getInfoAsync(tmp);
             if (info.exists && typeof info.size === 'number' && info.size >= 30720) {
               await FileSystem.deleteAsync(dest, { idempotent: true });
@@ -444,6 +445,19 @@ export async function startBackgroundClassicsSync({
   } else {
     onUpdate({ phase: 'paused', networkType, ...finalSummary });
   }
+}
+
+export async function evictCachedCloudClassic(filename: string): Promise<void> {
+  if (!filename) return;
+  downloadedCacheSet.delete(filename);
+  downloadedBytesMap.delete(filename);
+  if (Platform.OS === 'web' || !CLASSICS_SYNC_DIR) return;
+  const dest = getCloudClassicPath(filename);
+  if (!dest) return;
+  await Promise.all([
+    FileSystem.deleteAsync(dest, { idempotent: true }).catch(() => {}),
+    FileSystem.deleteAsync(`${dest}.tmp`, { idempotent: true }).catch(() => {}),
+  ]);
 }
 
 export async function clearSyncedCloudClassics(): Promise<void> {
