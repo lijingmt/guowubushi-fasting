@@ -48,8 +48,7 @@ export interface BezierCurveGeometry {
   coords: BezierCurveCoord[];
 }
 
-const VALID_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const VALID_MONTH_RE = /^\d{4}-\d{2}$/;
+const VALID_MONTH_RE = /^\d{4}-(?:0[1-9]|1[0-2])$/;
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
@@ -65,6 +64,7 @@ function enumerateMonthsInclusive(startMonth: string, endMonth: string): string[
   }
   const [sy, sm] = startMonth.split('-').map(Number);
   const [ey, em] = endMonth.split('-').map(Number);
+  if (sm < 1 || sm > 12 || em < 1 || em > 12) return [];
   let y = sy;
   let m = sm;
   const out: string[] = [];
@@ -105,14 +105,14 @@ export function buildPractitionerCurvePayload(
 
   let earliestDate: string | undefined;
   const considerDate = (d: string) => {
-    if (!VALID_DATE_RE.test(d) || d > safeToday) return;
+    if (!isValidDateString(d) || d > safeToday) return;
     if (!earliestDate || d < earliestDate) {
       earliestDate = d;
     }
   };
 
   for (const rec of safeCheckIns) {
-    if (!rec || !rec.completed || !VALID_DATE_RE.test(rec.date) || rec.date > safeToday) continue;
+    if (!rec || !rec.completed || !isValidDateString(rec.date) || rec.date > safeToday) continue;
     completedFastingByDate.add(rec.date);
     considerDate(rec.date);
     const month = rec.date.slice(0, 7);
@@ -125,7 +125,7 @@ export function buildPractitionerCurvePayload(
   }
 
   for (const rec of safePractices) {
-    if (!rec || rec.type !== 'meditation' || !VALID_DATE_RE.test(rec.date) || rec.date > safeToday) continue;
+    if (!rec || rec.type !== 'meditation' || !isValidDateString(rec.date) || rec.date > safeToday) continue;
     const mins = typeof rec.duration === 'number' && Number.isFinite(rec.duration) && rec.duration > 0
       ? Math.round(rec.duration)
       : 0;
@@ -182,13 +182,14 @@ export function buildPracticeCurveRenderSeries({
   metric: PracticeCurveMetric;
   language: string;
 }): PracticeCurveRenderSeries {
-  const isHant = language === 'zh-Hant';
-  const isZh = language === 'zh' || isHant;
+  const rawLang = typeof language === 'string' ? language.trim() : '';
+  const isHant = rawLang === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(rawLang);
+  const isZh = rawLang === 'zh' || isHant || /^zh(?:[-_]|$)/i.test(rawLang);
 
   const dailyMap = new Map<string, PracticeCurveDayPoint>();
   if (Array.isArray(sharedStats?.dailyCurve)) {
     for (const d of sharedStats!.dailyCurve) {
-      if (!d || !VALID_DATE_RE.test(d.date)) continue;
+      if (!d || !isValidDateString(d.date)) continue;
       const prev = dailyMap.get(d.date);
       if (!prev) {
         dailyMap.set(d.date, {
@@ -447,12 +448,20 @@ export function alignCompareCurveValues(
   primaryPoints: readonly PracticeCurvePlotPoint[],
   comparePoints: readonly PracticeCurvePlotPoint[],
 ): number[] {
-  if (primaryPoints.length === 0 || comparePoints.length === 0) return [];
+  if (
+    !Array.isArray(primaryPoints) ||
+    !Array.isArray(comparePoints) ||
+    primaryPoints.length === 0 ||
+    comparePoints.length === 0
+  ) {
+    return [];
+  }
   const byKey = new Map<string, number>();
   for (const pt of comparePoints) {
+    if (!pt) continue;
     byKey.set(pt.key, Number.isFinite(pt.value) && pt.value > 0 ? pt.value : 0);
   }
-  const aligned = primaryPoints.map((pt) => byKey.get(pt.key) ?? 0);
+  const aligned = primaryPoints.map((pt) => (pt ? byKey.get(pt.key) ?? 0 : 0));
   return aligned.some((v) => v > 0) ? aligned : [];
 }
 
@@ -466,15 +475,17 @@ export function resolveCurveScrubIndex(
   pointCount: number,
   paddingRatio = 12 / 292
 ): number {
-  if (!Number.isFinite(pointCount) || pointCount <= 0) return -1;
-  if (pointCount === 1) return 0;
+  const safeCount = Number.isFinite(pointCount) ? Math.floor(pointCount) : 0;
+  if (safeCount <= 0) return -1;
+  if (safeCount === 1) return 0;
   if (!Number.isFinite(containerWidth) || containerWidth <= 0 || !Number.isFinite(locationX)) {
-    return pointCount - 1;
+    return safeCount - 1;
   }
-  const padPx = Math.max(0, Math.min(containerWidth * 0.25, containerWidth * paddingRatio));
+  const safePadRatio = Number.isFinite(paddingRatio) && paddingRatio >= 0 ? paddingRatio : 12 / 292;
+  const padPx = Math.max(0, Math.min(containerWidth * 0.25, containerWidth * safePadRatio));
   const usableW = Math.max(1, containerWidth - padPx * 2);
   const ratio = Math.max(0, Math.min(1, (locationX - padPx) / usableW));
-  return Math.round(ratio * (pointCount - 1));
+  return Math.round(ratio * (safeCount - 1));
 }
 
 export interface PracticeMomentum {
@@ -492,11 +503,12 @@ export function computePracticeMomentum(
   points: PracticeCurvePlotPoint[],
   metric: PracticeCurveMetric
 ): PracticeMomentum {
-  if (!points || points.length < 14) {
+  if (!Array.isArray(points) || points.length < 14) {
     return { trend: 'none', recentTotal: 0, priorTotal: 0, deltaPct: null };
   }
   const sumWindow = (slice: PracticeCurvePlotPoint[]) =>
     slice.reduce((acc, pt) => {
+      if (!pt) return acc;
       if (metric === 'fasting') return acc + (pt.fastingDone ? 1 : 0);
       const mins = Number.isFinite(pt.meditationMinutes) && pt.meditationMinutes > 0 ? pt.meditationMinutes : 0;
       return acc + mins;

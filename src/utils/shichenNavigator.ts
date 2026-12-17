@@ -334,8 +334,9 @@ export const SHICHEN_TODO_SLOTS: readonly ShichenSlotBlueprint[] = [
 ] as const;
 
 function pickLang(language: Language, zh: string, en: string, es: string): string {
-  if (language === 'zh' || language === 'zh-Hant') return zh;
-  if (language === 'es') return es;
+  const raw = typeof language === 'string' ? language.trim() : '';
+  if (raw === 'zh' || raw === 'zh-Hant' || /^zh(?:[-_]|$)/i.test(raw)) return zh;
+  if (raw === 'es' || /^es[-_]/i.test(raw)) return es;
   return tx(language, en);
 }
 
@@ -361,17 +362,26 @@ export interface BuildShichenNavigationInput {
  * Computes the 12-Shichen daily to-do schedule and dynamically recalculates
  * downstream recovery steps whenever an earlier item is marked 'missed'.
  */
-export function buildShichenNavigationPlan({
-  mode,
-  statuses,
-  nowHour,
-  language = 'zh',
-}: BuildShichenNavigationInput): ShichenNavigationPlan {
-  const currentSlotId = resolveCurrentShichenSlotId(nowHour);
-  const safeStatuses = statuses && typeof statuses === 'object' ? statuses : {};
+export function buildShichenNavigationPlan(
+  input: BuildShichenNavigationInput,
+): ShichenNavigationPlan {
+  const safeInput = input && typeof input === 'object' ? input : ({} as Partial<BuildShichenNavigationInput>);
+  const safeMode: LifestyleMode = safeInput.mode === 'office' ? 'office' : 'leisure';
+  const safeLang = (safeInput.language || 'zh') as Language;
+  const currentSlotId = resolveCurrentShichenSlotId(safeInput.nowHour ?? 12);
+  const safeStatuses = safeInput.statuses && typeof safeInput.statuses === 'object' ? safeInput.statuses : {};
+
+  const getSlotStatus = (id: ShichenSlotId): ShichenTodoStatus => {
+    const rawStatus = Object.prototype.hasOwnProperty.call(safeStatuses, id)
+      ? safeStatuses[id]
+      : undefined;
+    return rawStatus === 'done' || rawStatus === 'missed' || rawStatus === 'pending'
+      ? rawStatus
+      : 'pending';
+  };
 
   const missedSet = new Set<ShichenSlotId>(
-    SHICHEN_TODO_SLOTS.filter((s) => safeStatuses[s.id] === 'missed').map((s) => s.id)
+    SHICHEN_TODO_SLOTS.filter((s) => getSlotStatus(s.id) === 'missed').map((s) => s.id)
   );
 
   let reroutedCount = 0;
@@ -380,16 +390,16 @@ export function buildShichenNavigationPlan({
   let latestRerouteHeadline: string | null = null;
 
   const items: ShichenTodoItem[] = SHICHEN_TODO_SLOTS.map((slot) => {
-    const cfg = mode === 'office' ? slot.office : slot.leisure;
-    const status: ShichenTodoStatus = safeStatuses[slot.id] || 'pending';
+    const cfg = safeMode === 'office' ? slot.office : slot.leisure;
+    const status: ShichenTodoStatus = getSlotStatus(slot.id);
     if (status === 'done') {
       completedCount += 1;
       calmMinutesEarned += cfg.calmMinutes;
     }
 
-    let title = pickLang(language, cfg.titleZh, cfg.titleEn, cfg.titleEs);
-    let subtitle = pickLang(language, cfg.subtitleZh, cfg.subtitleEn, cfg.subtitleEs);
-    let actionLabel = pickLang(language, cfg.actionZh, cfg.actionEn, cfg.actionEs);
+    let title = pickLang(safeLang, cfg.titleZh, cfg.titleEn, cfg.titleEs);
+    let subtitle = pickLang(safeLang, cfg.subtitleZh, cfg.subtitleEn, cfg.subtitleEs);
+    let actionLabel = pickLang(safeLang, cfg.actionZh, cfg.actionEn, cfg.actionEs);
     let actionType: ShichenActionType = cfg.actionType;
     let isRerouted = false;
     let rerouteReason: string | undefined;
@@ -398,53 +408,53 @@ export function buildShichenNavigationPlan({
       if (slot.id === 'wu_noon' && missedSet.has('mao_chen')) {
         isRerouted = true;
         rerouteReason = pickLang(
-          language,
+          safeLang,
           '早段偏航重算：午饭先喝温水少油，停食宽限 +30 分钟',
           'Morning reroute: hydrate first before lunch & allow +30m cutoff grace',
           'Reajuste matinal: hidrátate antes de comer (+30m margen)'
         );
         title = pickLang(
-          language,
+          safeLang,
           '🧭 补救：先喝温水再午餐 · 停食顺延 30 分钟',
           '🧭 Recovery: Warm Water Lunch + 30m Grace Cutoff',
           '🧭 Ajuste: Agua Antes de Comer + 30m Margen'
         );
         subtitle = rerouteReason;
-        actionLabel = pickLang(language, '补水', '+250ml', '+250ml');
+        actionLabel = pickLang(safeLang, '补水', '+250ml', '+250ml');
         actionType = 'water';
       } else if (slot.id === 'shen_water' && missedSet.has('wu_noon')) {
         isRerouted = true;
         rerouteReason = pickLang(
-          language,
+          safeLang,
           '午后晚食重算：不内疚！改为温水 500ml + 4-0-8 吐纳助消化',
           'Late-lunch reroute: zero guilt — 500ml water + 4-0-8 breath to settle digestion',
           'Reajuste tarde: cero culpa — agua tibia + respiración 4-0-8'
         );
         title = pickLang(
-          language,
+          safeLang,
           '🧭 补救路线：不纠结晚吃，温水消食 + 4-0-8 舒胃 3 分钟',
           '🧭 Recovery Route: Warm Water + 3m 4-0-8 Digestion Reset',
           '🧭 Nueva Ruta: Agua Tibia + 3m Respiración 4-0-8'
         );
         subtitle = rerouteReason;
-        actionLabel = pickLang(language, '4-0-8 补救', '4-0-8 Reset', '4-0-8');
+        actionLabel = pickLang(safeLang, '4-0-8 补救', '4-0-8 Reset', '4-0-8');
         actionType = 'breath_408';
       } else if (slot.id === 'you_calm' && (missedSet.has('shen_water') || missedSet.has('wu_noon'))) {
         isRerouted = true;
         rerouteReason = pickLang(
-          language,
+          safeLang,
           '酉时护航重算：改为 2 分钟工位闭目 4-2-3 呼吸，立刻止损减压',
           'Afternoon reroute: quick 2m eyes-closed 4-2-3 desk reset',
           'Reajuste vespertino: 2 min de calma 4-2-3 con ojos cerrados'
         );
         title = pickLang(
-          language,
+          safeLang,
           '🧭 补救路线：工位闭目 4-2-3 养神 2 分钟，卸掉疲惫',
           '🧭 Recovery Route: 2m Eyes-Closed 4-2-3 Desk Reset',
           '🧭 Nueva Ruta: 2m Ojos Cerrados 4-2-3'
         );
         subtitle = rerouteReason;
-        actionLabel = pickLang(language, '4-2-3 养神', '4-2-3 Desk', '4-2-3');
+        actionLabel = pickLang(safeLang, '4-2-3 养神', '4-2-3 Desk', '4-2-3');
         actionType = 'breath_423';
       } else if (
         (slot.id === 'xu_winddown' || slot.id === 'hai_sleep') &&
@@ -452,28 +462,28 @@ export function buildShichenNavigationPlan({
       ) {
         isRerouted = true;
         rerouteReason = pickLang(
-          language,
+          safeLang,
           '夜间止损重算：取消硬性静坐，改为躺平 4-0-8 + 睡前听经保明日状态',
           'Night reroute: skip formal sitting — lie back with 4-0-8 breath & audio for tomorrow',
           'Reajuste nocturno: sin postura rígida — recuéstate con audio y 4-0-8'
         );
         if (slot.id === 'xu_winddown') {
           title = pickLang(
-            language,
+            safeLang,
             '🧭 补救路线：明早起重新对齐 · 今晚轻练 3 分钟 4-0-8',
             '🧭 Recovery Route: Light 3m 4-0-8 to Reset Tomorrow',
             '🧭 Nueva Ruta: 3m 4-0-8 para Reiniciar Mañana'
           );
-          actionLabel = pickLang(language, '4-0-8 呼吸', '4-0-8 Breath', '4-0-8');
+          actionLabel = pickLang(safeLang, '4-0-8 呼吸', '4-0-8 Breath', '4-0-8');
           actionType = 'breath_408';
         } else {
           title = pickLang(
-            language,
+            safeLang,
             '🧭 补救路线：免盘腿直接躺听 5 分钟，养足精神明天重启',
             '🧭 Recovery Route: Lie Down & Listen 5m — Fresh Start Tomorrow',
             '🧭 Nueva Ruta: Escucha 5m Acostado y Reinicia Mañana'
           );
-          actionLabel = pickLang(language, '睡前听经', 'Sleep Audio', 'Audio');
+          actionLabel = pickLang(safeLang, '睡前听经', 'Sleep Audio', 'Audio');
           actionType = 'listening';
         }
         subtitle = rerouteReason;
@@ -493,7 +503,7 @@ export function buildShichenNavigationPlan({
       endHour: slot.endHour,
       notifyHour: slot.notifyHour,
       notifyMinute: slot.notifyMinute,
-      timeLabel: pickLang(language, slot.timeLabel, slot.timeLabelEn, slot.timeLabelEs),
+      timeLabel: pickLang(safeLang, slot.timeLabel, slot.timeLabelEn, slot.timeLabelEs),
       organZh: slot.organZh,
       organEn: slot.organEn,
       organEs: slot.organEs,
@@ -511,26 +521,26 @@ export function buildShichenNavigationPlan({
   const headline =
     completedCount > 0
       ? pickLang(
-          language,
+          safeLang,
           `✨ 今日已获益：完成 ${completedCount}/${items.length} 项 · 静心 +${calmMinutesEarned} 分钟${reroutedCount > 0 ? ' · 已自动重算路线' : ''}`,
           `✨ Today's Gain: ${completedCount}/${items.length} done · +${calmMinutesEarned}m calm${reroutedCount > 0 ? ' · Rerouted' : ''}`,
           `✨ Logro Hoy: ${completedCount}/${items.length} · +${calmMinutesEarned}m calma${reroutedCount > 0 ? ' · Ajustado' : ''}`
         )
       : pickLang(
-          language,
-          mode === 'office'
+          safeLang,
+          safeMode === 'office'
             ? '💼 工位免盘腿模式 · 先完成当前这 1 小步，3 分钟见效'
             : '🌿 休养正念模式 · 顺应当前时辰，先点开眼前这一步',
-          mode === 'office'
+          safeMode === 'office'
             ? '💼 Desk-Friendly Mode · Tap today’s next 3-min micro-step'
             : '🌿 Mindful Rhythm Mode · Start the current meridian step below',
-          mode === 'office'
+          safeMode === 'office'
             ? '💼 Modo Oficina · Haz solo el paso actual de 3 min'
             : '🌿 Modo Descanso · Empieza por el paso actual'
         );
 
   return {
-    mode,
+    mode: safeMode,
     currentSlotId,
     items,
     rerouteHeadline: latestRerouteHeadline,
@@ -548,19 +558,21 @@ export function buildShichenNotificationPayloads(
   mode: LifestyleMode,
   language: Language = 'zh'
 ): Array<{ id: string; hour: number; minute: number; title: string; body: string }> {
+  const safeMode: LifestyleMode = mode === 'office' ? 'office' : 'leisure';
+  const safeLang = (language || 'zh') as Language;
   return SHICHEN_TODO_SLOTS.map((slot) => {
-    const cfg = mode === 'office' ? slot.office : slot.leisure;
+    const cfg = safeMode === 'office' ? slot.office : slot.leisure;
     return {
       id: slot.id,
       hour: slot.notifyHour,
       minute: slot.notifyMinute,
       title: pickLang(
-        language,
+        safeLang,
         `🧭 ${slot.organZh} · ${cfg.titleZh}`,
         `🧭 ${slot.organEn} · ${cfg.titleEn}`,
         `🧭 ${slot.organEs} · ${cfg.titleEs}`
       ),
-      body: pickLang(language, cfg.subtitleZh, cfg.subtitleEn, cfg.subtitleEs),
+      body: pickLang(safeLang, cfg.subtitleZh, cfg.subtitleEn, cfg.subtitleEs),
     };
   });
 }

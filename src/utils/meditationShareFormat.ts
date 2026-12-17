@@ -1,6 +1,19 @@
 import type { Language } from '../i18n/translations';
 import { tx } from '../i18n/uiPhrasebook';
 
+const isHantLang = (lang: unknown): boolean => {
+  const s = typeof lang === 'string' ? lang.trim() : '';
+  return s === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(s);
+};
+const isZhLang = (lang: unknown): boolean => {
+  const s = typeof lang === 'string' ? lang.trim() : '';
+  return s === 'zh' || isHantLang(s) || /^zh(?:[-_]|$)/i.test(s);
+};
+const isEsLang = (lang: unknown): boolean => {
+  const s = typeof lang === 'string' ? lang.trim() : '';
+  return s === 'es' || /^es[-_]/i.test(s);
+};
+
 export interface FormattedMeditationDuration {
   totalMinutes: number;
   hours: number;
@@ -55,8 +68,8 @@ export function formatMeditationDurationParts(
   const safeLang = language || 'en';
   const hours = Math.floor(safe / 60);
   const minutes = safe % 60;
-  const isZhHant = safeLang === 'zh-Hant';
-  const isZh = safeLang === 'zh' || isZhHant;
+  const isZhHant = isHantLang(safeLang);
+  const isZh = isZhLang(safeLang);
 
   const hoursUnit = isZhHant ? '小時' : isZh ? '小时' : tx(safeLang, 'h');
   const minutesUnit = isZhHant ? '分鐘' : isZh ? '分钟' : tx(safeLang, 'min');
@@ -109,13 +122,13 @@ export function getMeditationRankBadge(
   language: Language | string
 ): string {
   const tier = resolveTierIndex(totalMinutes);
-  if (language === 'zh-Hant') {
+  if (isHantLang(language)) {
     return ['初入靜門', '調息漸穩', '止觀清澄', '定慧雙融'][tier];
   }
-  if (language === 'zh') {
+  if (isZhLang(language)) {
     return ['初入静门', '调息渐稳', '止观清澄', '定慧双融'][tier];
   }
-  if (language === 'es') {
+  if (isEsLang(language)) {
     return ['Primer Quietud', 'Aliento Sereno', 'Mente Clara', 'Calma Profunda'][tier];
   }
   return tx(
@@ -129,7 +142,7 @@ export function getMeditationShareQuote(
   language: Language | string
 ): MeditationShareQuote {
   const tier = resolveTierIndex(totalMinutes);
-  if (language === 'zh-Hant') {
+  if (isHantLang(language)) {
     const zhHantQuotes: MeditationShareQuote[] = [
       { quote: '一念靜心，萬緣放下。', source: '靜坐初階' },
       { quote: '行亦禪，坐亦禪，語默動靜體安然。', source: '永嘉證道歌' },
@@ -138,7 +151,7 @@ export function getMeditationShareQuote(
     ];
     return zhHantQuotes[tier];
   }
-  if (language === 'zh') {
+  if (isZhLang(language)) {
     const zhQuotes: MeditationShareQuote[] = [
       { quote: '一念静心，万缘放下。', source: '静坐初阶' },
       { quote: '行亦禅，坐亦禅，语默动静体安然。', source: '永嘉证道歌' },
@@ -147,7 +160,7 @@ export function getMeditationShareQuote(
     ];
     return zhQuotes[tier];
   }
-  if (language === 'es') {
+  if (isEsLang(language)) {
     const esQuotes: MeditationShareQuote[] = [
       { quote: 'Un aliento sereno calma mil pensamientos.', source: 'Nota de Calma' },
       { quote: 'Caminando o sentado, la quietud habita en ti.', source: 'Verso Zen' },
@@ -166,7 +179,7 @@ export function getMeditationShareQuote(
 }
 
 export function getMeditationShareCopy(language: Language | string): MeditationShareCopy {
-  if (language === 'zh-Hant') {
+  if (isHantLang(language)) {
     return {
       modalTitle: '靜坐禪錄 · 分享雅箋',
       brandTitle: '過午不食 · 靜坐禪錄',
@@ -191,7 +204,7 @@ export function getMeditationShareCopy(language: Language | string): MeditationS
       bottomShareCta: '生成我的靜坐禪卡',
     };
   }
-  if (language === 'zh') {
+  if (isZhLang(language)) {
     return {
       modalTitle: '静坐禅录 · 分享雅笺',
       brandTitle: '过午不食 · 静坐禅录',
@@ -216,7 +229,7 @@ export function getMeditationShareCopy(language: Language | string): MeditationS
       bottomShareCta: '生成我的静坐禅卡',
     };
   }
-  if (language === 'es') {
+  if (isEsLang(language)) {
     return {
       modalTitle: 'Registro Zen · Compartir',
       brandTitle: 'NoonFast · Registro Zen',

@@ -1,11 +1,8 @@
 import type { DailyCheckIn, PracticeRecord, LeaderboardEntry } from '../types';
-import { getLocalDateString, getLocalWeekKey } from './date';
+import { getLocalDateString, getLocalWeekKey, isValidDateString } from './date';
 
 const safePositiveDuration = (duration: unknown): number =>
   typeof duration === 'number' && Number.isFinite(duration) && duration > 0 ? duration : 0;
-
-const isValidDateStr = (d: unknown): d is string =>
-  typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
 
 export function calculatePeriodStats(
   userId: string,
@@ -20,10 +17,10 @@ export function calculatePeriodStats(
   const safeNickname = typeof nickname === 'string' ? nickname : '';
   const today = getLocalDateString(safeNow);
   const safeCheckIns = Array.isArray(checkInRecords)
-    ? checkInRecords.filter((r) => Boolean(r) && typeof r === 'object' && isValidDateStr(r.date))
+    ? checkInRecords.filter((r) => Boolean(r) && typeof r === 'object' && isValidDateString(r.date))
     : [];
   const safePractices = Array.isArray(practiceRecords)
-    ? practiceRecords.filter((r) => Boolean(r) && typeof r === 'object' && isValidDateStr(r.date))
+    ? practiceRecords.filter((r) => Boolean(r) && typeof r === 'object' && isValidDateString(r.date))
     : [];
 
   // Week: Monday to Sunday (DST-safe via YYYY-MM-DD calendar arithmetic)
@@ -69,14 +66,14 @@ export function calculatePeriodStats(
     (r) => r.date >= yearStartStr && r.date <= today
   );
 
-  const meditationMinutesThisWeek = weekMeditation.reduce(
-    (sum, r) => sum + safePositiveDuration(r.duration), 0
+  const meditationMinutesThisWeek = Math.round(
+    weekMeditation.reduce((sum, r) => sum + safePositiveDuration(r.duration), 0)
   );
-  const meditationMinutesThisMonth = monthMeditation.reduce(
-    (sum, r) => sum + safePositiveDuration(r.duration), 0
+  const meditationMinutesThisMonth = Math.round(
+    monthMeditation.reduce((sum, r) => sum + safePositiveDuration(r.duration), 0)
   );
-  const meditationMinutesThisYear = yearMeditation.reduce(
-    (sum, r) => sum + safePositiveDuration(r.duration), 0
+  const meditationMinutesThisYear = Math.round(
+    yearMeditation.reduce((sum, r) => sum + safePositiveDuration(r.duration), 0)
   );
 
   const meditationDaysThisMonth = new Set(monthMeditation.map((r) => r.date)).size;

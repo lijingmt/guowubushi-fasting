@@ -16323,6 +16323,78 @@ async function main() {
     assert.equal(realFoodVision.confidence, 'high');
   });
 
+  await runSection('302. Sprint 210 — PractitionerCurve Calendar/Scrub Guards, LeaderboardStats Calendar Strictness, Meditation Regional i18n & ShichenNavigator Resilience', async () => {
+    // 1) practitionerCurve.ts: calendar-strict dates/months, regional zh-TW label, null-safe compare/momentum, NaN paddingRatio scrub
+    const curvePayload = buildPractitionerCurvePayload(
+      [
+        { id: 'c_bad', date: '2026-02-31', completed: true, brokeAfterNoon: false, checkInTime: 1700000000000 },
+        { id: 'c_ok', date: '2026-12-16', completed: true, brokeAfterNoon: false, checkInTime: 1700000000000 },
+      ],
+      [],
+      '2026-12-17'
+    );
+    assert.equal(curvePayload.practiceStartDate, '2026-12-16');
+
+    const twSeries = buildPracticeCurveRenderSeries({
+      entry: { userId: 'u_tw', nickname: 'T', fastingDaysThisWeek: 3 } as any,
+      sharedStats: {
+        monthlyCurve: [
+          { month: '2026-00', fastingDays: 5, meditationMinutes: 50 },
+          { month: '2026-13', fastingDays: 5, meditationMinutes: 50 },
+        ],
+      } as any,
+      timeframe: 'journey',
+      metric: 'fasting',
+      language: 'zh-TW',
+    });
+    assert.equal(twSeries.hasMonthlyCurve, false);
+    assert.equal(twSeries.isPeriodFallback, true);
+    assert.equal(twSeries.points[0]?.shortLabel, '本週');
+
+    const scrubIdx = resolveCurveScrubIndex(50, 300, 10, Number.NaN);
+    assert.equal(Number.isInteger(scrubIdx) && scrubIdx >= 0 && scrubIdx <= 9, true);
+    assert.deepEqual(alignCompareCurveValues(null as any, []), []);
+    assert.equal(computePracticeMomentum(null as any, 'meditation').trend, 'none');
+
+    // 2) leaderboardStats.ts: strict calendar filter & rounded fractional durations
+    const lbStats = calculatePeriodStats(
+      'u_lb',
+      'Nick',
+      [{ id: 'c_bad_cal', date: '2026-02-31', completed: true, brokeAfterNoon: false, checkInTime: 1700000000000 }],
+      [
+        { id: 'p1', type: 'meditation', date: '2026-12-17', duration: 15.4, timestamp: 1700000000000 },
+        { id: 'p2', type: 'meditation', date: '2026-12-17', duration: 15.4, timestamp: 1700000000000 },
+      ],
+      3,
+      new Date(2026, 11, 17, 12, 0)
+    );
+    assert.equal(lbStats.fastingDaysThisWeek, 0);
+    assert.equal(lbStats.meditationMinutesThisWeek, 31);
+
+    // 3) meditationModes.ts & meditationShareFormat.ts: regional zh-TW / zh-HK / es-MX parity
+    assert.equal(formatMeditationDurationLabel(90, 'zh-TW'), '1.5 小時');
+    assert.equal(formatMeditationDurationLabel(15, 'zh-HK'), '15 分鐘');
+
+    assert.equal(formatMeditationDurationParts(90, 'zh-TW').compact, '1時30分');
+    assert.equal(getMeditationRankBadge(120, 'zh-TW'), '調息漸穩');
+    assert.equal(getMeditationShareCopy('zh-TW').brandTitle, '過午不食 · 靜坐禪錄');
+    assert.equal(getMeditationRankBadge(120, 'es-MX' as any), 'Aliento Sereno');
+
+    // 4) shichenNavigator.ts: null-safe input, clamped slot status, regional es-MX
+    const nullPlan = buildShichenNavigationPlan(null as any);
+    assert.equal(nullPlan.mode, 'leisure');
+    assert.equal(nullPlan.items.length, 6);
+
+    const bogusPlan = buildShichenNavigationPlan({
+      mode: 'office',
+      statuses: { mao_chen: 'bogus' as any, wu_noon: 'done' },
+      nowHour: 12,
+      language: 'es-MX' as any,
+    });
+    assert.equal(bogusPlan.items.find((i) => i.id === 'mao_chen')?.status, 'pending');
+    assert.equal(bogusPlan.benefitSummary.headline.includes('Logro Hoy'), true);
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
