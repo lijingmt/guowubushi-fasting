@@ -36,9 +36,10 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
 }) => {
   const { colors, language, addMeal } = useApp();
   const insets = useSafeAreaInsets();
-  const isHant = language === 'zh-Hant';
-  const isZh = isChineseLanguage(language);
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isChineseLanguage(language) || isHant;
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const safeFastingHours = Number.isFinite(fastingHours) && fastingHours > 0 ? fastingHours : 16;
   const plan = useMemo(() => buildRefeedRitual(safeFastingHours, new Date()), [safeFastingHours, visible]);
   const safeTermColor =
@@ -69,7 +70,10 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
 
   const toggleStep = (id: string) => {
     Haptics.selectionAsync().catch(() => {});
-    setCheckedSteps((prev) => ({ ...prev, [id]: !prev[id] }));
+    setCheckedSteps((prev) => {
+      const wasDone = Object.prototype.hasOwnProperty.call(prev, id) && Boolean(prev[id]);
+      return { ...prev, [id]: !wasDone };
+    });
   };
 
   const handleLogFirstBite = async () => {
@@ -202,7 +206,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
 
           <ScrollView style={styles.stepsList} showsVerticalScrollIndicator={false}>
             {plan.steps.map((step) => {
-              const done = Boolean(checkedSteps[step.id]);
+              const done = Object.prototype.hasOwnProperty.call(checkedSteps, step.id) && Boolean(checkedSteps[step.id]);
               const stepTitle = isZh ? step.titleZh : isEs ? step.titleEs : tx(language, step.titleEn);
               return (
                 <TouchableOpacity

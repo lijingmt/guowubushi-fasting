@@ -17076,6 +17076,46 @@ async function main() {
     );
   });
 
+  await runSection('316. Sprint 224 — ScriptureReader, VitalityTransmutation, RefeedRitual & CantongqiBook Proto-Safety, Catch/Mount Guards & Regional BCP-47', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const readerSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ScriptureReaderModal.tsx'), 'utf8');
+    assert.ok(
+      readerSrc.includes("langLower.startsWith('zh-tw')") &&
+        readerSrc.includes('Object.prototype.hasOwnProperty.call(SCRIPTURE_ANNOTATED_TEXTS, trackId)') &&
+        readerSrc.includes('Object.prototype.hasOwnProperty.call(paraYMapRef.current, activeParagraphIdx)') &&
+        readerSrc.includes('Object.prototype.hasOwnProperty.call(SCRIPTURE_ANNOTATED_TEXTS, note.trackId)'),
+      'ScriptureReaderModal.tsx missing regional zh-TW or prototype-safe annotated text/paraYMap guards'
+    );
+
+    const vitSrc = fs.readFileSync(path.join(repoRoot, 'src/components/VitalityTransmutationModal.tsx'), 'utf8');
+    assert.ok(
+      vitSrc.includes("langLower.startsWith('zh-tw')") &&
+        vitSrc.includes('if (!isMountedRef.current || runStartWallMsRef.current === null) return;') &&
+        vitSrc.includes("updateSettings({ vitalityProfile: item.id }).catch(() => {})") &&
+        vitSrc.includes("updateSettings({ cyclePauseActive: false, cyclePauseUntilDate: undefined }).catch(() => {})") &&
+        vitSrc.includes('savePersistedScripturePrefs({ scriptureId: nextId }).catch(() => {})') &&
+        vitSrc.includes('savePersistedScripturePrefs({ mokugyoTempo: nextTempo }).catch(() => {})'),
+      'VitalityTransmutationModal.tsx missing regional zh-TW, interval mount guard, or async catch guards'
+    );
+
+    const refeedSrc = fs.readFileSync(path.join(repoRoot, 'src/components/RefeedRitualModal.tsx'), 'utf8');
+    assert.ok(
+      refeedSrc.includes("langLower.startsWith('zh-tw')") &&
+        refeedSrc.includes('Object.prototype.hasOwnProperty.call(prev, id)') &&
+        refeedSrc.includes('Object.prototype.hasOwnProperty.call(checkedSteps, step.id)'),
+      'RefeedRitualModal.tsx missing regional zh-TW or prototype-safe checkedSteps guards'
+    );
+
+    const cantSrc = fs.readFileSync(path.join(repoRoot, 'src/components/CantongqiBookModal.tsx'), 'utf8');
+    assert.ok(
+      cantSrc.includes("langLower.startsWith('zh-tw')") &&
+        cantSrc.includes('if (!isMountedRef.current || !visible || !initialChapterId || hasAutoScrolledRef.current) return;') &&
+        cantSrc.includes('Object.prototype.hasOwnProperty.call(chapterYMapRef.current, initialChapterId)'),
+      'CantongqiBookModal.tsx missing regional zh-TW, mounted auto-scroll guard, or prototype-safe chapterYMap lookup'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

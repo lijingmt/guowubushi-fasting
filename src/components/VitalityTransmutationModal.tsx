@@ -79,9 +79,10 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
     recordVitalityReset,
   } = useApp();
   const insets = useSafeAreaInsets();
-  const isHant = language === 'zh-Hant';
-  const isZh = isChineseLanguage(language);
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isChineseLanguage(language) || isHant;
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const profile: VitalityProfile = settings.vitalityProfile || 'classic_male';
   const today = getLocalDateString();
   const isCyclePaused = Boolean(
@@ -148,11 +149,13 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
       setSealing(false);
       sealingRef.current = false;
       completedRef.current = false;
-      void loadPersistedScripturePrefs().then((prefs) => {
-        if (!active || !isMountedRef.current) return;
-        setScriptureId(prefs.scriptureId);
-        setMokugyoTempo(prefs.mokugyoTempo);
-      });
+      void loadPersistedScripturePrefs()
+        .then((prefs) => {
+          if (!active || !isMountedRef.current) return;
+          setScriptureId(prefs.scriptureId);
+          setMokugyoTempo(prefs.mokugyoTempo);
+        })
+        .catch(() => {});
     }
     return () => {
       active = false;
@@ -168,7 +171,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
       runStartWallMsRef.current = Date.now();
     }
     const tick = () => {
-      if (runStartWallMsRef.current === null) return;
+      if (!isMountedRef.current || runStartWallMsRef.current === null) return;
       const deltaSec = Math.floor(Math.max(0, Date.now() - runStartWallMsRef.current) / 1000);
       setElapsedSec(Math.min(durationSec, runStartElapsedRef.current + deltaSec));
     };
@@ -397,7 +400,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                       runStartElapsedRef.current = 0;
                       setIsRunning(false);
                       setElapsedSec(0);
-                      void updateSettings({ vitalityProfile: item.id });
+                      void updateSettings({ vitalityProfile: item.id }).catch(() => {});
                     }}
                   >
                     <Text style={[styles.modeChipText, { color: active ? colors.primary : colors.textSecondary }]}>
@@ -472,12 +475,12 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                       onPress={() => {
                         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
                         if (isCyclePaused) {
-                          void updateSettings({ cyclePauseActive: false, cyclePauseUntilDate: undefined });
+                          void updateSettings({ cyclePauseActive: false, cyclePauseUntilDate: undefined }).catch(() => {});
                         } else {
                           void updateSettings({
                             cyclePauseActive: true,
                             cyclePauseUntilDate: addLocalDays(today, 6),
-                          });
+                          }).catch(() => {});
                         }
                       }}
                     >
@@ -630,11 +633,11 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     accentColor={colors.primary}
                     onSelectScripture={(nextId) => {
                       setScriptureId(nextId);
-                      void savePersistedScripturePrefs({ scriptureId: nextId });
+                      void savePersistedScripturePrefs({ scriptureId: nextId }).catch(() => {});
                     }}
                     onSelectTempo={(nextTempo) => {
                       setMokugyoTempo(nextTempo);
-                      void savePersistedScripturePrefs({ mokugyoTempo: nextTempo });
+                      void savePersistedScripturePrefs({ mokugyoTempo: nextTempo }).catch(() => {});
                     }}
                   />
 

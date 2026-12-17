@@ -41,9 +41,10 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
 }) => {
   const { colors, isDarkMode, language } = useApp();
   const insets = useSafeAreaInsets();
-  const isHant = language === 'zh-Hant';
-  const isZh = isChineseLanguage(language);
-  const isEs = language === 'es';
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isChineseLanguage(language) || isHant;
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
 
   const [volumeFilter, setVolumeFilter] = useState<VolumeFilter>('all');
   const [readerMode, setReaderMode] = useState<ReaderMode>(() =>
@@ -54,10 +55,20 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
   const scrollRef = useRef<ScrollView>(null);
   const chapterYMapRef = useRef<Record<string, number>>({});
   const hasAutoScrolledRef = useRef(false);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const tryScrollToInitialChapter = () => {
-    if (!visible || !initialChapterId || hasAutoScrolledRef.current) return;
-    const y = chapterYMapRef.current[initialChapterId];
+    if (!isMountedRef.current || !visible || !initialChapterId || hasAutoScrolledRef.current) return;
+    const y = Object.prototype.hasOwnProperty.call(chapterYMapRef.current, initialChapterId)
+      ? chapterYMapRef.current[initialChapterId]
+      : undefined;
     if (typeof y === 'number' && Number.isFinite(y)) {
       hasAutoScrolledRef.current = true;
       scrollRef.current?.scrollTo({ y: Math.max(0, y - 10), animated: true });

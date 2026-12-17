@@ -77,10 +77,13 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
   const lastAutoScrolledParaRef = useRef<number>(-1);
   const isMountedRef = useRef(true);
 
-  const doc = SCRIPTURE_ANNOTATED_TEXTS[trackId] || SCRIPTURE_ANNOTATED_TEXTS.amitabha_chant;
-  const isHant = language === 'zh-Hant';
-  const isZh = language === 'zh' || isHant;
-  const isEs = language === 'es';
+  const doc = Object.prototype.hasOwnProperty.call(SCRIPTURE_ANNOTATED_TEXTS, trackId)
+    ? SCRIPTURE_ANNOTATED_TEXTS[trackId]
+    : SCRIPTURE_ANNOTATED_TEXTS.amitabha_chant;
+  const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
+  const isHant = langLower === 'zh-hant' || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo');
+  const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -129,7 +132,9 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
       activeParagraphIdx !== lastAutoScrolledParaRef.current
     ) {
       lastAutoScrolledParaRef.current = activeParagraphIdx;
-      const targetY = paraYMapRef.current[activeParagraphIdx];
+      const targetY = Object.prototype.hasOwnProperty.call(paraYMapRef.current, activeParagraphIdx)
+        ? paraYMapRef.current[activeParagraphIdx]
+        : undefined;
       if (typeof targetY === 'number' && Number.isFinite(targetY) && bodyScrollRef.current) {
         bodyScrollRef.current.scrollTo({ y: Math.max(0, targetY - 24), animated: true });
       }
@@ -317,7 +322,9 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
             </View>
           ) : (
             verseNotes.map((note) => {
-              const noteDoc = SCRIPTURE_ANNOTATED_TEXTS[note.trackId];
+              const noteDoc = Object.prototype.hasOwnProperty.call(SCRIPTURE_ANNOTATED_TEXTS, note.trackId)
+                ? SCRIPTURE_ANNOTATED_TEXTS[note.trackId]
+                : undefined;
               return (
                 <View
                   key={note.id}
