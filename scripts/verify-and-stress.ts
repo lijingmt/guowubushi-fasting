@@ -24094,6 +24094,38 @@ async function main() {
     }
   );
 
+  await runSection(
+    '477. Sprint 385 — RefeedFoodLibrary & MealsScreen Traditional Chinese (zh-Hant) Parity',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const mealsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MealsScreen.tsx'), 'utf8');
+      const {
+        REFEED_FOOD_LIBRARY,
+        SEASONAL_REFEED_RECIPES,
+        toZhHantRefeedFoodText,
+      } = require('../src/utils/refeedFoodLibrary');
+
+      const recipes = SEASONAL_REFEED_RECIPES
+        ? Object.values(SEASONAL_REFEED_RECIPES)
+        : [];
+      const allHant = [
+        ...REFEED_FOOD_LIBRARY.map((f: any) => `${f.nameZh} ${f.refeedTipZh}`),
+        ...recipes.map((r: any) => `${r.titleZh} ${r.ingredientsZh} ${r.tipZh}`),
+      ]
+        .map((s) => toZhHantRefeedFoodText(s))
+        .join(' ');
+
+      assert.ok(allHant.includes('清湯牛肉麵') && allHant.includes('薑絲白菜粉絲清湯') && allHant.includes('10隻') && allHant.includes('6隻'));
+      assert.ok(
+        !/[与丝丰为亚仪优传伤体云养冲减办务动单卤双只叶后嘱国坚复姜开强担斋断时杂极标气汤润淀温湿满炖点烧热猪现盐盘离稳类粮纤组经给绝统维绿罗肠胶腻莲萝葱虚虾补议贝负质轻达过适选酱钟钾铁镁长阳阴难面顾颗饥饭饮饱饺饼饿鱼鲈鲜鸡麦黄齐]/.test(
+          allHant
+        ),
+        'Simplified leak found in RefeedFoodLibrary zh-Hant output'
+      );
+      assert.ok(mealsSrc.includes('const zhRefeed = (s: string) => (isHant ? toZhHantRefeedFoodText(s) : s);'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

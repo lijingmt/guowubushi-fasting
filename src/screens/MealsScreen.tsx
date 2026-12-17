@@ -49,6 +49,7 @@ import {
   getSuggestedMealTypeForRefeed,
   scaleRefeedFood,
   searchRefeedFoods,
+  toZhHantRefeedFoodText,
   type RefeedFoodCategory,
 } from '../utils/refeedFoodLibrary';
 import type { MealQualityTag, MealRecord } from '../types';
@@ -83,6 +84,7 @@ export const MealsScreen: React.FC = () => {
   const isEs = langLower === 'es' || langLower.startsWith('es-');
   const zhText = (s: string) => (isHant ? toZhHantFastingRhythmText(s) : s);
   const zhSatiety = (s: string) => (isHant ? toZhHantMealSatietyText(s) : s);
+  const zhRefeed = (s: string) => (isHant ? toZhHantRefeedFoodText(s) : s);
   const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#2D6A4F';
   const insets = useSafeAreaInsets();
   const [showAddModal, setShowAddModal] = useState(false);
@@ -743,7 +745,7 @@ export const MealsScreen: React.FC = () => {
       <Card style={{ marginBottom: 16 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
           <Text style={{ flex: 1, flexShrink: 1, fontSize: 14, fontWeight: '800', color: colors.text }}>
-            {isHant ? `🍲 當季破斷食復食推薦 · ${seasonalRefeedRecipe.titleZh}` : isZh ? `🍲 当季破断食复食推荐 · ${seasonalRefeedRecipe.titleZh}` : `🍲 ${tx(language, seasonalRefeedRecipe.titleEn)}`}
+            {isHant ? `🍲 當季破斷食復食推薦 · ${zhRefeed(seasonalRefeedRecipe.titleZh)}` : isZh ? `🍲 当季破断食复食推荐 · ${seasonalRefeedRecipe.titleZh}` : `🍲 ${tx(language, seasonalRefeedRecipe.titleEn)}`}
           </Text>
           <TouchableOpacity
             accessibilityRole="button"
@@ -755,7 +757,7 @@ export const MealsScreen: React.FC = () => {
               try {
                 const qualityTags: MealQualityTag[] = ['protein', 'whole_food'];
                 await addMeal({
-                  name: isZh ? seasonalRefeedRecipe.titleZh : tx(language, seasonalRefeedRecipe.titleEn),
+                  name: isZh ? zhRefeed(seasonalRefeedRecipe.titleZh) : tx(language, seasonalRefeedRecipe.titleEn),
                   calories: seasonalRefeedRecipe.calories,
                   proteinGrams: seasonalRefeedRecipe.proteinGrams,
                   satietyScore: computeMealSatietyScore({
@@ -787,10 +789,10 @@ export const MealsScreen: React.FC = () => {
           </TouchableOpacity>
         </View>
         <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.textSecondary, marginBottom: 4 }}>
-          {isZh ? seasonalRefeedRecipe.ingredientsZh : tx(language, seasonalRefeedRecipe.ingredientsEn)}
+          {isZh ? zhRefeed(seasonalRefeedRecipe.ingredientsZh) : tx(language, seasonalRefeedRecipe.ingredientsEn)}
         </Text>
         <Text style={{ fontSize: 11.5, color: colors.primary }}>
-          {isZh ? seasonalRefeedRecipe.tipZh : tx(language, seasonalRefeedRecipe.tipEn)}
+          {isZh ? zhRefeed(seasonalRefeedRecipe.tipZh) : tx(language, seasonalRefeedRecipe.tipEn)}
         </Text>
 
         <View style={{ marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.divider, gap: 8 }}>
@@ -915,10 +917,10 @@ export const MealsScreen: React.FC = () => {
                 <TouchableOpacity
                   key={food.id}
                   accessibilityRole="button"
-                  accessibilityLabel={isZh ? food.nameZh : tx(language, food.nameEn)}
+                  accessibilityLabel={isZh ? zhRefeed(food.nameZh) : tx(language, food.nameEn)}
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {});
-                    setMealName((isZh ? food.nameZh : tx(language, food.nameEn)) + (isZh ? scaled.labelSuffixZh : tx(language, scaled.labelSuffixEn)));
+                    setMealName((isZh ? zhRefeed(food.nameZh) : tx(language, food.nameEn)) + (isZh ? scaled.labelSuffixZh : tx(language, scaled.labelSuffixEn)));
                     setMealCalories(String(scaled.calories));
                     setMealProtein(String(scaled.proteinGrams));
                     setMealType(getSuggestedMealTypeForRefeed());
@@ -936,7 +938,7 @@ export const MealsScreen: React.FC = () => {
                   }}
                 >
                   <Text numberOfLines={1} style={{ fontSize: 12.5, fontWeight: '800', color: colors.text }}>
-                    {(isZh ? food.nameZh : tx(language, food.nameEn)) + (isZh ? scaled.labelSuffixZh : tx(language, scaled.labelSuffixEn))}
+                    {(isZh ? zhRefeed(food.nameZh) : tx(language, food.nameEn)) + (isZh ? scaled.labelSuffixZh : tx(language, scaled.labelSuffixEn))}
                   </Text>
                   <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primary }}>
                     {isZh
@@ -944,7 +946,7 @@ export const MealsScreen: React.FC = () => {
                       : `${scaled.calories} kcal · ${scaled.proteinGrams}g ${tx(language, 'Protein (g)').replace(/\s*[(\uff08].*?[)\uff09]/, '').trim()}`}
                   </Text>
                   <Text numberOfLines={2} style={{ fontSize: 10.5, color: colors.textSecondary }}>
-                    {isZh ? food.refeedTipZh : tx(language, food.refeedTipEn)}
+                    {isZh ? zhRefeed(food.refeedTipZh) : tx(language, food.refeedTipEn)}
                   </Text>
                 </TouchableOpacity>
               );
