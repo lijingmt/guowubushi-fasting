@@ -14,6 +14,7 @@ import * as Haptics from 'expo-haptics';
 import type { Language } from '../i18n/translations';
 import type { WeeklyInsightReport } from '../utils/weeklyInsightReport';
 import { ZenIcon } from './ZenIcon';
+import { formatMeditationDurationParts } from '../utils/meditationShareFormat';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { tx } from '../i18n/uiPhrasebook';
 
@@ -38,6 +39,8 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
 
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isEs = language === 'es';
+  const medCompact = formatMeditationDurationParts(report.totalMeditationMinutes, language).compact;
+  const fastDaysText = `${report.fastingDaysCompleted} ${isZh ? '天' : tx(language, 'days')}`;
 
   const handleShare = async () => {
     if (sharing || !posterRef.current) return;
@@ -106,13 +109,13 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
                         </Text>
                       </View>
                       <View style={styles.kpiBox}>
-                        <Text style={styles.kpiValue}>{`${report.totalMeditationMinutes}m`}</Text>
+                        <Text style={styles.kpiValue}>{medCompact}</Text>
                         <Text style={styles.kpiLabel}>
                           {isZh ? '本周累计打坐' : isEs ? 'Minutos Zen' : tx(language, "Mindful Min")}
                         </Text>
                       </View>
                       <View style={styles.kpiBox}>
-                        <Text style={styles.kpiValue}>{`${report.fastingDaysCompleted}d`}</Text>
+                        <Text style={styles.kpiValue}>{fastDaysText}</Text>
                         <Text style={styles.kpiLabel}>
                           {isZh ? '本周过午打卡' : isEs ? 'Días Ayuno' : tx(language, "Fasting Days")}
                         </Text>
@@ -158,13 +161,13 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
                       </Text>
                     </View>
                     <View style={styles.kpiBox}>
-                      <Text style={styles.kpiValue}>{`${report.totalMeditationMinutes}m`}</Text>
+                      <Text style={styles.kpiValue}>{medCompact}</Text>
                       <Text style={styles.kpiLabel}>
                         {isZh ? '本周累计打坐' : isEs ? 'Minutos Zen' : tx(language, "Mindful Minutes")}
                       </Text>
                     </View>
                     <View style={styles.kpiBox}>
-                      <Text style={styles.kpiValue}>{`${report.fastingDaysCompleted}d`}</Text>
+                      <Text style={styles.kpiValue}>{fastDaysText}</Text>
                       <Text style={styles.kpiLabel}>
                         {isZh ? '本周过午打卡' : isEs ? 'Días Ayuno' : tx(language, "Fasting Days")}
                       </Text>

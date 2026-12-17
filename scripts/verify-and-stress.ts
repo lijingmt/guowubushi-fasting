@@ -7380,6 +7380,28 @@ async function main() {
     }
   });
 
+  await runSection('118. Memoized SocialContext/PartyKit Providers & 15-Language Duration Formatting', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const pkSrc = fs.readFileSync(path.join(rootDir, 'src/hooks/usePartyKit.ts'), 'utf8');
+    assert.ok(pkSrc.includes('return useMemo('), 'usePartyKit missing return useMemo');
+
+    const socialSrc = fs.readFileSync(path.join(rootDir, 'src/context/SocialContext.tsx'), 'utf8');
+    assert.ok(
+      socialSrc.includes('useMemo<SocialContextType>(') || socialSrc.includes('const value: SocialContextType = useMemo('),
+      'SocialContext missing memoized Provider value'
+    );
+
+    for (const rel of [
+      'src/components/WeeklyInsightReportModal.tsx',
+      'src/screens/RetentionScreen.tsx',
+      'src/components/OnlineMeditatorsList.tsx',
+    ]) {
+      const s = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+      assert.ok(s.includes('formatMeditationDurationParts'), `${rel} missing formatMeditationDurationParts`);
+      assert.ok(!s.includes('${report.totalMeditationMinutes}m') && !s.includes('${weeklySummary.meditationMinutes}m'), `${rel} still hardcodes raw m suffix`);
+    }
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

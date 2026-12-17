@@ -7,6 +7,7 @@ import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
 import type { DailyTask } from '../types';
 import { fs, layout, responsiveSize, rs, vs } from '../theme/responsive';
+import { formatMeditationDurationParts } from '../utils/meditationShareFormat';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface Props {
@@ -277,7 +278,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
         <View style={styles.summaryGrid}>
           <SummaryItem label={zh ? '过午' : tx(language, 'Fasting')} value={`${weeklySummary.checkInDays}/7`} color={colors.primary} labelColor={colors.textSecondary} />
           <SummaryItem label={zh ? '满星' : tx(language, 'Perfect')} value={`${weeklySummary.perfectDays}`} color="#F5B942" labelColor={colors.textSecondary} />
-          <SummaryItem label={zh ? '修行' : tx(language, 'Practice')} value={`${weeklySummary.meditationMinutes}m`} color={colors.success} labelColor={colors.textSecondary} />
+          <SummaryItem label={zh ? '修行' : tx(language, 'Practice')} value={formatMeditationDurationParts(weeklySummary.meditationMinutes, language).compact} color={colors.success} labelColor={colors.textSecondary} />
           <SummaryItem label={zh ? '饮水' : tx(language, 'Water')} value={`${weeklySummary.waterGoalDays}/7`} color={colors.info} labelColor={colors.textSecondary} />
         </View>
         <TouchableOpacity
