@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -18,6 +18,7 @@ import { PractitionerCurveChart } from '../components/PractitionerCurveChart';
 import { rs, vs, fs } from '../theme/responsive';
 import { tx } from '../i18n/uiPhrasebook';
 import { getAvatarVisual, resolvePractitionerName } from '../utils/leaderboardDisplay';
+import { formatMeditationDurationParts, getMeditationRankBadge } from '../utils/meditationShareFormat';
 
 interface Props {
   route: {
@@ -31,10 +32,19 @@ interface Props {
 export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const { userId: friendId, nickname } = route.params;
   const { colors, t, language } = useApp();
-  const { getFriendStats, friendStatsMap, removeFriend, sendFriendEncouragement } = useSocial();
+  const {
+    getFriendStats,
+    friendStatsMap,
+    statsNotFoundMap,
+    onlineUsers,
+    leaderboardData,
+    removeFriend,
+    sendFriendEncouragement,
+  } = useSocial();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const [refreshing, setRefreshing] = useState(false);
+  const [cheered, setCheered] = useState(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -50,9 +60,54 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const stats = friendStatsMap[friendId] || null;
   const displayName = resolvePractitionerName(nickname, friendId, language);
   const avatarVisual = getAvatarVisual(friendId, displayName);
-  const isZh = language === 'zh' || language === 'zh-Hant';
+  const isHant = language === 'zh-Hant';
+  const isZh = language === 'zh' || isHant;
+
+  const onlineUser = useMemo(
+    () => onlineUsers.find((u) => u.id === friendId) || null,
+    [onlineUsers, friendId]
+  );
+  const isOnline = Boolean(onlineUser);
+  const isLoadingRemote = !stats && !statsNotFoundMap[friendId];
+
+  const lbEntry = useMemo(
+    () =>
+      leaderboardData.meditation.yearly.find((e) => e.userId === friendId) ||
+      leaderboardData.fasting.yearly.find((e) => e.userId === friendId) ||
+      null,
+    [leaderboardData, friendId]
+  );
+
+  const liveActivityLabel =
+    onlineUser?.activity === 'meditation'
+      ? isZh
+        ? '🧘 正在打坐'
+        : language === 'en'
+        ? '🧘 Meditating now'
+        : tx(language, 'Meditating now')
+      : onlineUser?.activity === 'fasting'
+      ? isHant
+        ? '🌙 正在過午'
+        : isZh
+        ? '🌙 正在过午'
+        : language === 'en'
+        ? '🌙 Fasting now'
+        : tx(language, 'Fasting now')
+      : onlineUser?.activity === 'checkin'
+      ? isHant
+        ? '✅ 剛剛打卡'
+        : isZh
+        ? '✅ 刚刚打卡'
+        : language === 'en'
+        ? '✅ Practicing now'
+        : tx(language, 'Practicing now')
+      : `● ${isHant ? '正在共修' : isZh ? '正在共修' : tx(language, 'Online Now')}`;
+
+  const medStageBadge = stats ? getMeditationRankBadge(stats.totalMeditationMinutes, language) : null;
+  const sinceText = stats?.practiceStartDate ? stats.practiceStartDate.slice(0, 7) : null;
 
   useEffect(() => {
+    setCheered(false);
     getFriendStats(friendId);
   }, [friendId, getFriendStats]);
 
@@ -89,21 +144,26 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   };
 
   const handleEncourage = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    await sendFriendEncouragement(friendId, displayName, 'cheer');
+    if (cheered) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    Alert.alert(
-      isZh ? '已鼓励' : tx(language, 'Sent'),
-      isZh ? '今日社交任务已记录。' : tx(language, 'Daily social task recorded.')
-    );
+    setCheered(true);
+    await sendFriendEncouragement(friendId, displayName, 'cheer');
   };
 
   const statItems = stats
     ? [
         { label: isZh ? '连胜天数' : tx(language, 'Streak'), value: `${stats.streak}`, icon: '🔥' },
-        { label: isZh ? '总打坐时长' : tx(language, 'Total Time'), value: `${stats.totalMeditationMinutes}m`, icon: '⏱️' },
+        {
+          label: isZh ? '总打坐时长' : tx(language, 'Total Time'),
+          value: formatMeditationDurationParts(stats.totalMeditationMinutes, language).compact,
+          icon: '⏱️',
+        },
         { label: isZh ? '打坐次数' : tx(language, 'Sessions'), value: `${stats.meditationSessionCount}`, icon: '🧘' },
-        { label: isZh ? '最长单次' : tx(language, 'Longest'), value: `${stats.longestMeditationSession}m`, icon: '🏆' },
+        {
+          label: isZh ? '最长单次' : tx(language, 'Longest'),
+          value: formatMeditationDurationParts(stats.longestMeditationSession, language).compact,
+          icon: '🏆',
+        },
         { label: isZh ? '打坐天数' : tx(language, 'Days'), value: `${stats.totalMeditationDays}`, icon: '📅' },
         { label: isZh ? '功德值' : tx(language, 'Merit'), value: `${stats.totalMerit}`, icon: '✨' },
       ]
@@ -125,13 +185,37 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
           <Text style={[styles.avatarText, { color: avatarVisual.textColor }]}>
             {avatarVisual.initial}
           </Text>
+          {isOnline && <View style={[styles.avatarOnlineDot, { borderColor: colors.background }]} />}
         </View>
         <View style={styles.profileMeta}>
           <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
             {displayName}
           </Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            {t.friendStats}
+          {(medStageBadge || isOnline) && (
+            <View style={styles.badgesRow}>
+              {medStageBadge && (
+                <View style={[styles.stagePill, { backgroundColor: colors.primary + '16', borderColor: colors.primary + '44' }]}>
+                  <Text style={[styles.stagePillText, { color: colors.primary }]}>
+                    🪷 {medStageBadge}
+                  </Text>
+                </View>
+              )}
+              {isOnline && (
+                <View style={styles.onlinePill}>
+                  <Text style={styles.onlinePillText}>{liveActivityLabel}</Text>
+                </View>
+              )}
+            </View>
+          )}
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]} numberOfLines={1}>
+            {stats?.practitionerTag || sinceText
+              ? [
+                  stats?.practitionerTag,
+                  sinceText ? `${isHant ? '啟程' : isZh ? '始于' : tx(language, 'Since')} ${sinceText}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
+              : t.friendStats}
           </Text>
         </View>
       </View>
@@ -157,7 +241,9 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
       )}
 
       <PractitionerCurveChart
+        entry={lbEntry}
         sharedStats={stats}
+        isLoadingRemote={isLoadingRemote}
         language={language}
         colors={colors}
         containerStyle={styles.curveContainer}
@@ -165,12 +251,39 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
 
       <TouchableOpacity
         accessibilityRole="button"
-        accessibilityLabel={isZh ? '鼓励好友坚持今日修行' : tx(language, 'Encourage today')}
-        style={[styles.encourageBtn, { backgroundColor: colors.primary }]}
+        accessibilityLabel={
+          cheered
+            ? isHant
+              ? '✨ 已隨喜致意'
+              : isZh
+              ? '✨ 已随喜致意'
+              : tx(language, 'Cheered')
+            : isZh
+            ? '鼓励好友坚持今日修行'
+            : tx(language, 'Encourage today')
+        }
+        disabled={cheered}
+        style={[
+          styles.encourageBtn,
+          { backgroundColor: cheered ? colors.divider : colors.primary },
+        ]}
         onPress={handleEncourage}
       >
-        <Text style={styles.encourageBtnText}>
-          {isZh ? '鼓励好友坚持今日修行' : tx(language, 'Encourage today')}
+        <Text
+          style={[
+            styles.encourageBtnText,
+            { color: cheered ? colors.textSecondary : '#fff' },
+          ]}
+        >
+          {cheered
+            ? isHant
+              ? '✨ 已隨喜致意'
+              : isZh
+              ? '✨ 已随喜致意'
+              : tx(language, 'Cheered')
+            : isZh
+            ? '🙏 鼓励好友坚持今日修行'
+            : tx(language, 'Encourage today')}
         </Text>
       </TouchableOpacity>
 
@@ -201,12 +314,51 @@ const styles = StyleSheet.create({
     marginBottom: vs(18),
   },
   avatarCircle: {
+    position: 'relative',
     width: rs(56),
     height: rs(56),
     borderRadius: rs(28),
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: rs(14),
+  },
+  avatarOnlineDot: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: rs(13),
+    height: rs(13),
+    borderRadius: rs(6.5),
+    backgroundColor: '#2E7D32',
+    borderWidth: 2,
+  },
+  badgesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: rs(6),
+    marginTop: vs(4),
+    marginBottom: vs(4),
+  },
+  stagePill: {
+    paddingHorizontal: rs(8),
+    paddingVertical: vs(2),
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  stagePillText: {
+    fontSize: fs(11),
+    fontWeight: '700',
+  },
+  onlinePill: {
+    paddingHorizontal: rs(8),
+    paddingVertical: vs(2),
+    borderRadius: 999,
+    backgroundColor: '#2E7D321F',
+  },
+  onlinePillText: {
+    fontSize: fs(11),
+    fontWeight: '700',
+    color: '#2E7D32',
   },
   avatarText: {
     fontSize: fs(24),

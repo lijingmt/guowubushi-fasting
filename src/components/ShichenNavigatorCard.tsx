@@ -38,9 +38,13 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
     AsyncStorage.getItem(storageKey)
       .then((raw) => {
         if (!mounted || !raw) return;
-        const parsed = JSON.parse(raw) as Partial<Record<ShichenSlotId, ShichenTodoStatus>>;
-        if (parsed && typeof parsed === 'object') {
-          setStatuses(parsed);
+        try {
+          const parsed = JSON.parse(raw) as Partial<Record<ShichenSlotId, ShichenTodoStatus>>;
+          if (parsed && typeof parsed === 'object') {
+            setStatuses(parsed);
+          }
+        } catch {
+          // ignore corrupted shichen cache
         }
       })
       .catch(() => {});

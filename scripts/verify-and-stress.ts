@@ -7305,6 +7305,40 @@ async function main() {
     }
   });
 
+  await runSection('115. FriendDetailScreen Practitioner Parity & Universal JSON.parse Fault Isolation', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const fdSrc = fs.readFileSync(path.join(rootDir, 'src/screens/FriendDetailScreen.tsx'), 'utf8');
+    assert.ok(fdSrc.includes('onlineUsers'), 'FriendDetailScreen missing onlineUsers');
+    assert.ok(fdSrc.includes('liveActivityLabel'), 'FriendDetailScreen missing liveActivityLabel');
+    assert.ok(fdSrc.includes('getMeditationRankBadge'), 'FriendDetailScreen missing getMeditationRankBadge');
+    assert.ok(fdSrc.includes('formatMeditationDurationParts'), 'FriendDetailScreen missing formatMeditationDurationParts');
+    assert.ok(fdSrc.includes('statsNotFoundMap'), 'FriendDetailScreen missing statsNotFoundMap');
+    assert.ok(fdSrc.includes('isLoadingRemote={isLoadingRemote}'), 'FriendDetailScreen missing isLoadingRemote prop');
+    assert.ok(fdSrc.includes('setCheered(true)'), 'FriendDetailScreen missing inline cheered state');
+
+    const srcRoot = path.join(rootDir, 'src');
+    const walkAll = (dir: string, out: string[] = []) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walkAll(full, out);
+        else if (/\.(ts|tsx)$/.test(entry.name)) out.push(full);
+      }
+      return out;
+    };
+    for (const filePath of walkAll(srcRoot)) {
+      const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+      lines.forEach((line, idx) => {
+        if (line.includes('JSON.parse(')) {
+          const ctx = lines.slice(Math.max(0, idx - 15), Math.min(lines.length, idx + 8)).join('\n');
+          assert.ok(
+            ctx.includes('try'),
+            `${path.relative(rootDir, filePath)}:${idx + 1} has unguarded JSON.parse`
+          );
+        }
+      });
+    }
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
