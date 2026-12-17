@@ -231,6 +231,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = React.memo(
               </View>
             </View>
             <Text
+              accessibilityRole="header"
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.82}
@@ -420,7 +421,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = React.memo(
                   )}
                 </View>
 
-                <Text style={[styles.chapterTitle, { color: colors.text }]}>
+                <Text accessibilityRole="header" style={[styles.chapterTitle, { color: colors.text }]}>
                   {isZh ? zhText(ch.titleZh) : isEs ? ch.titleEs : tx(language, ch.titleEn)}
                 </Text>
 

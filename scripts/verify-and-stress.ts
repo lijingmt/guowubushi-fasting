@@ -25840,6 +25840,28 @@ async function main() {
     }
   );
 
+  // 529. Modal Components Batch 1 VoiceOver Headings
+  await runSection(
+    '529. Modal Components Batch 1 VoiceOver Headings',
+    async () => {
+      for (const rel of [
+        'src/components/AudioGuideLibraryModal.tsx',
+        'src/components/BreathworkNapModal.tsx',
+        'src/components/CantongqiBookModal.tsx',
+        'src/components/CheckInCard.tsx',
+        'src/components/FastingTimerCard.tsx',
+        'src/components/HungerRescueModal.tsx',
+        'src/components/ListeningPosterModal.tsx',
+        'src/components/MeditationConfigSheets.tsx',
+        'src/components/MeditationShareCard.tsx',
+        'src/components/PractitionerCardModal.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+        assert.ok(src.includes('accessibilityRole="header"'), `${rel} missing accessibilityRole="header"`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -721,7 +721,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
             />
             <View style={{ width: '100%', maxWidth: Math.min(rl.modalMaxWidth, 500), maxHeight: '88%', borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }}>
               <ScrollView showsVerticalScrollIndicator={false}>
-              <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(10) }}>
+              <Text accessibilityRole="header" style={{ fontSize: fs(17), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(10) }}>
                 {isZh ? (isHant ? '✏️ 調整當前斷食起止' : '✏️ 调整当前断食起止') : tx(language, "✏️ Edit Active Fast")}
               </Text>
               <Text style={{ fontSize: fs(12.5), color: colors.textSecondary, textAlign: 'center', marginBottom: vs(10) }}>
@@ -1073,7 +1073,7 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
           onPress={onClose}
         />
         <View style={[styles.disclaimerContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), marginBottom: Math.max(0, insets.bottom) }]}>
-          <Text style={[styles.disclaimerTitle, { color: colors.text }]}>{terms.title}</Text>
+          <Text accessibilityRole="header" style={[styles.disclaimerTitle, { color: colors.text }]}>{terms.title}</Text>
           <Text style={[styles.disclaimerSubtitle, { color: colors.textSecondary }]}>
             {terms.subtitle}
           </Text>
@@ -1359,7 +1359,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
         />
         <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 500), maxHeight: '88%', marginBottom: Math.max(0, insets.bottom) }]}>
           <ScrollView showsVerticalScrollIndicator={false}>
-          <Text style={[styles.modalTitle, { color: colors.text }]}>{getModalTitle()}</Text>
+          <Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>{getModalTitle()}</Text>
 
           <View accessibilityRole="tablist" style={styles.hoursGrid}>
             {EXTENDED_FASTING_PROTOCOLS.map((proto) => {

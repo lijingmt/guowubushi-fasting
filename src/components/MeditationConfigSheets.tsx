@@ -418,7 +418,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = Rea
           <View style={[styles.header, { borderBottomColor: colors.divider }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1, minWidth: 0 }}>
               <ZenIcon name={sheetIcon} size={20} color={colors.primary} />
-              <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
+              <Text accessibilityRole="header" numberOfLines={1} style={[styles.title, { color: colors.text }]}>
                 {sheetTitle}
               </Text>
             </View>

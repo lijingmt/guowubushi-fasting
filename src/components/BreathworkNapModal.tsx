@@ -453,6 +453,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8), marginBottom: vs(10) }}>
             <Text
+              accessibilityRole="header"
               style={{ flex: 1, flexShrink: 1, fontSize: fs(17), fontWeight: '800', color: colors.text }}
               numberOfLines={1}
               adjustsFontSizeToFit
@@ -553,7 +554,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(
                       }}
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8) }}>
-                        <Text style={{ flex: 1, fontSize: fs(14), fontWeight: '800', color: colors.text }}>
+                        <Text accessibilityRole="header" style={{ flex: 1, fontSize: fs(14), fontWeight: '800', color: colors.text }}>
                           {guide.icon} {isZh ? zhText(guide.titleZh) : isEs ? guide.titleEs : tx(language, guide.titleEn)}
                         </Text>
                         <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.primary }}>

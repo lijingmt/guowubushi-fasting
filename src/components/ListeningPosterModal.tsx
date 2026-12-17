@@ -179,7 +179,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = React.m
               <Text style={styles.dateText}>{todayStr}</Text>
             </View>
 
-            <Text numberOfLines={2} style={styles.classicTitle}>
+            <Text accessibilityRole="header" numberOfLines={2} style={styles.classicTitle}>
               {isZh ? copy.headline : titleZh}
             </Text>
             <Text style={styles.metaText}>{copy.metaLine}</Text>

@@ -486,7 +486,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = React.memo(({
             })}
           </View>
 
-          <Text style={styles.title}>
+          <Text accessibilityRole="header" style={styles.title}>
             {rescueMode === 'zen2m'
               ? isHant
                 ? '化餓為禪 2 分鐘 · 讓飢餓變成定力'

@@ -628,7 +628,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = React.mem
         >
           {/* High-contrast Modal Header */}
           <View style={styles.modalHeader}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.84} style={[styles.modalTitle, { color: colors.text }]}>
+            <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.84} style={[styles.modalTitle, { color: colors.text }]}>
               {copy.modalTitle}
             </Text>
             <TouchableOpacity

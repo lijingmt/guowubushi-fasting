@@ -445,7 +445,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = Rea
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8), marginBottom: vs(6) }}>
             <View style={{ flex: 1, minWidth: 0, paddingRight: rs(4) }}>
-              <Text style={{ fontSize: fs(16.5), fontWeight: '800', color: colors.text }}>
+              <Text accessibilityRole="header" style={{ fontSize: fs(16.5), fontWeight: '800', color: colors.text }}>
                 {isHant ? '🎧 18經典白話有聲導讀 · 枕邊夜話' : isZh ? '🎧 18经典白话有声导读 · 枕边夜话' : tx(language, "🎧 Classic Audio Guides & Night Talks")}
               </Text>
               <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.success || '#2E7D32', marginTop: 2 }}>
@@ -535,7 +535,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = Rea
           >
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: rs(8) }}>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ fontSize: fs(14), fontWeight: '800', color: colors.text }}>
+                <Text accessibilityRole="header" numberOfLines={1} style={{ fontSize: fs(14), fontWeight: '800', color: colors.text }}>
                   {isZh ? zhGuide(selectedGuide.titleZh) : tx(language, selectedGuide.titleEn)}
                 </Text>
                 <Text numberOfLines={2} style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: 2 }}>

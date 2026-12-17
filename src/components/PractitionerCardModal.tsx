@@ -508,7 +508,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = React
         >
           {/* Top bar */}
           <View style={styles.topBar}>
-            <Text style={[styles.topLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+            <Text accessibilityRole="header" style={[styles.topLabel, { color: colors.textSecondary }]} numberOfLines={1}>
               🪷 {labels.cardHeader}
             </Text>
             <View style={styles.topActions}>

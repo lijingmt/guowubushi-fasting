@@ -689,7 +689,7 @@ export const CheckInCard: React.FC = React.memo(() => {
                   keyboardShouldPersistTaps="handled"
                   keyboardDismissMode="on-drag"
                 >
-                  <Text style={[styles.modalTitle, { color: colors.text }]}>{t.checkInToday}</Text>
+                  <Text accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>{t.checkInToday}</Text>
                   <Text style={[styles.modalQuestion, { color: colors.text }]}>
                     {t.checkInQuestion}
                   </Text>
@@ -783,7 +783,7 @@ export const CheckInCard: React.FC = React.memo(() => {
               </View>
 
               {/* === 修行部分 === */}
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>✨ {t.practiceTitle}</Text>
+              <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>✨ {t.practiceTitle}</Text>
               {autoState.hasAutoPractice && (
                 <View
                   style={{
