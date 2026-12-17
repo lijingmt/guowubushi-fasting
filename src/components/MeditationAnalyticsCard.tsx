@@ -249,7 +249,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
           >
             {totalCompact}
           </Text>
-          <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>
+          <Text style={[styles.kpiLabel, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
             {copy.totalLabel}
           </Text>
         </View>
@@ -264,7 +264,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
           >
             {todayCompact}
           </Text>
-          <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>
+          <Text style={[styles.kpiLabel, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
             {copy.todayLabel}
           </Text>
         </View>
@@ -272,13 +272,13 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
         <View style={[styles.kpiDivider, { backgroundColor: colors.divider }]} />
 
         <View style={styles.kpiCol}>
-          <Text style={[styles.kpiVal, { color: colors.text }]}>
+          <Text style={[styles.kpiVal, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
             {summary.currentStreakDays}
             <Text style={[styles.kpiUnit, { color: colors.textSecondary }]}>
               {copy.streakUnit}
             </Text>
           </Text>
-          <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>
+          <Text style={[styles.kpiLabel, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
             {copy.streakLabel}
           </Text>
         </View>
@@ -286,14 +286,14 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
         <View style={[styles.kpiDivider, { backgroundColor: colors.divider }]} />
 
         <View style={styles.kpiCol}>
-          <Text style={[styles.kpiVal, { color: colors.text }]}>
+          <Text style={[styles.kpiVal, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
             {summary.sessionCount}
           </Text>
-          <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>
+          <Text style={[styles.kpiLabel, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
             {copy.sessionsLabel}
           </Text>
           {summary.longestSession > 0 ? (
-            <Text style={[styles.kpiSub, { color: colors.textLight }]}>
+            <Text style={[styles.kpiSub, { color: colors.textLight }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
               {copy.longestPrefix} {longestCompact}
             </Text>
           ) : null}
@@ -707,6 +707,7 @@ const styles = StyleSheet.create({
   },
   titleRow: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
@@ -727,6 +728,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   sharePill: {
+    flexShrink: 0,
     borderWidth: 1,
     borderRadius: rs(12),
     paddingHorizontal: rs(10),
@@ -784,8 +786,10 @@ const styles = StyleSheet.create({
   },
   sectionHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: rs(8),
     marginBottom: vs(4),
   },
   sectionTitle: {
@@ -810,8 +814,10 @@ const styles = StyleSheet.create({
   },
   curveMetaRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: rs(6),
     marginBottom: vs(4),
   },
   curveMetaText: {

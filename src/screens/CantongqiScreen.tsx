@@ -306,8 +306,8 @@ export const CantongqiScreen: React.FC = () => {
       >
         {/* 独立页头：标题 + 永久免费徽章 + 原典直达 */}
         <View style={styles.headerRow}>
-          <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), marginBottom: vs(2) }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rs(6), marginBottom: vs(2) }}>
               <Text style={[styles.eyebrow, { color: colors.primary }]}>
                 {isHant ? '☯️ 魏伯陽 · 周易參同契獨立修持館' : isZh ? '☯️ 魏伯阳 · 周易参同契独立修持馆' : isEs ? '☯️ WEI BOYANG · CANTONGQI' : tx(language, "☯️ WEI BOYANG · CANTONGQI SANCTUARY")}
               </Text>
@@ -439,7 +439,7 @@ export const CantongqiScreen: React.FC = () => {
                     selectHour(currentHour);
                   }}
                 >
-                  <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: fireMeta.color, fontVariant: ['tabular-nums'] }}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={{ fontSize: fs(11.5), fontWeight: '800', color: fireMeta.color, fontVariant: ['tabular-nums'] }}>
                     {isNowHour
                       ? `${clockLabel} · ${isZh ? '此刻' : isEs ? 'Ahora' : tx(language, "Now")} (${hourEntry.timeRange})`
                       : `${hourEntry.timeRange} · ${isZh ? '回此刻' : isEs ? 'Volver' : tx(language, "Now")}`}
@@ -1309,6 +1309,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   bookHeaderBtn: {
+    flexShrink: 0,
     borderRadius: rs(11),
     paddingHorizontal: rs(11),
     paddingVertical: vs(8),
@@ -1363,6 +1364,7 @@ const styles = StyleSheet.create({
     marginBottom: vs(10),
   },
   hourNavBtn: {
+    flexShrink: 0,
     borderRadius: rs(8),
     paddingHorizontal: rs(9),
     paddingVertical: vs(5),
@@ -1374,6 +1376,7 @@ const styles = StyleSheet.create({
   },
   nowPill: {
     flex: 1,
+    minWidth: 0,
     borderWidth: 1,
     borderRadius: rs(999),
     paddingHorizontal: rs(10),

@@ -21141,6 +21141,50 @@ async function main() {
     }
   );
 
+  await runSection(
+    '393. Sprint 301 — Cantongqi, CantongqiBookModal & MeditationAnalytics Narrow-Cover Hardening',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const ctqSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/CantongqiScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(ctqSrc.includes("flex: 1, minWidth: 0"));
+      assert.match(ctqSrc, /headerRow:\s*\{[\s\S]*?flexDirection:\s*'row'/);
+      assert.ok(ctqSrc.includes("flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rs(6), marginBottom: vs(2)"));
+      assert.match(ctqSrc, /bookHeaderBtn:\s*\{[\s\S]*?flexShrink:\s*0/);
+      assert.match(ctqSrc, /hourNavBtn:\s*\{[\s\S]*?flexShrink:\s*0/);
+      assert.match(ctqSrc, /nowPill:\s*\{[\s\S]*?minWidth:\s*0/);
+      assert.match(
+        ctqSrc,
+        /styles\.nowPill[\s\S]*?numberOfLines=\{1\}\s+adjustsFontSizeToFit\s+minimumFontScale=\{0\.78\}/
+      );
+
+      const bookSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/CantongqiBookModal.tsx'),
+        'utf8'
+      );
+      assert.ok(bookSrc.includes("flex: 1, minWidth: 0"));
+      assert.ok(bookSrc.includes("flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rs(6), marginBottom: vs(2)"));
+      assert.match(bookSrc, /closeBtn:\s*\{[\s\S]*?flexShrink:\s*0/);
+
+      const analyticsSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/MeditationAnalyticsCard.tsx'),
+        'utf8'
+      );
+      assert.match(analyticsSrc, /titleRow:\s*\{[\s\S]*?minWidth:\s*0/);
+      assert.match(analyticsSrc, /sharePill:\s*\{[\s\S]*?flexShrink:\s*0/);
+      assert.match(analyticsSrc, /sectionHeader:\s*\{[\s\S]*?flexWrap:\s*'wrap'/);
+      assert.match(analyticsSrc, /curveMetaRow:\s*\{[\s\S]*?flexWrap:\s*'wrap'/);
+      const fitMatches = analyticsSrc.match(/adjustsFontSizeToFit/g) || [];
+      assert.ok(
+        fitMatches.length >= 9,
+        `Expected >= 9 adjustsFontSizeToFit in MeditationAnalyticsCard, found ${fitMatches.length}`
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

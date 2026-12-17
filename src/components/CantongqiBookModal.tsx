@@ -205,8 +205,8 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
             },
           ]}
         >
-          <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), marginBottom: vs(2) }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rs(6), marginBottom: vs(2) }}>
               <Text style={[styles.headerEyebrow, { color: colors.primary }]}>
                 {isHant
                   ? '東漢 · 魏伯陽原著'
@@ -485,6 +485,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   closeBtn: {
+    flexShrink: 0,
     borderWidth: 1,
     borderRadius: rs(10),
     paddingHorizontal: rs(11),
