@@ -160,6 +160,7 @@ const MAX_REPAIR_GIFTS_PER_USER = 20;
 const MAX_PENDING_FRIEND_REQUESTS = 50;
 const SILENT_GESTURE_COOLDOWN_MS = 1000;
 const ENCOURAGEMENT_COOLDOWN_MS = 1000;
+const REPAIR_GIFT_COOLDOWN_MS = 1000;
 const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
 const ONLINE_STALE_MS = 5 * 60 * 1000;
 const LEADERBOARD_BROADCAST_DELAY_MS = 1000;
@@ -201,6 +202,7 @@ export default class FastingServer implements Party.Server {
   private silentRoomBroadcastTimer: ReturnType<typeof setTimeout> | null = null;
   private connectionLastGestureAt: Record<string, number> = {};
   private connectionLastEncouragementAt: Record<string, number> = {};
+  private connectionLastGiftAt: Record<string, number> = {};
   private classicPlayThrottle: Record<string, number> = {};
 
   constructor(readonly room: Party.Room) {}
@@ -847,12 +849,31 @@ export default class FastingServer implements Party.Server {
           if (!this.bindOrVerifySender(sender, fromUserId)) break;
           if (!this.state.friendPairs[this.getPairKey(fromUserId, toUserId)]) break;
 
+          const now = Date.now();
+          const giftThrottleKey = `${sender.id}:${toUserId}`;
+          const lastGiftAt = this.connectionLastGiftAt[giftThrottleKey] || 0;
+          if (now - lastGiftAt < REPAIR_GIFT_COOLDOWN_MS) {
+            break;
+          }
+          const giftKeys = Object.keys(this.connectionLastGiftAt);
+          if (giftKeys.length >= MAX_CLASSIC_THROTTLE_KEYS) {
+            for (const k of giftKeys) {
+              if (now - this.connectionLastGiftAt[k] >= REPAIR_GIFT_COOLDOWN_MS) {
+                delete this.connectionLastGiftAt[k];
+              }
+            }
+            if (Object.keys(this.connectionLastGiftAt).length >= MAX_CLASSIC_THROTTLE_KEYS) {
+              this.connectionLastGiftAt = {};
+            }
+          }
+          this.connectionLastGiftAt[giftThrottleKey] = now;
+
           const gift: RepairCardGift = {
-            id: Date.now().toString(36) + Math.random().toString(36).substring(2, 6),
+            id: now.toString(36) + Math.random().toString(36).substring(2, 6),
             fromUserId: fromUserId.substring(0, 100),
             fromNickname: this.sanitizeNickname(data.payload?.fromNickname),
             toUserId: toUserId.substring(0, 100),
-            timestamp: Date.now(),
+            timestamp: now,
           };
           const existing = this.state.pendingRepairCardGifts[toUserId] || [];
           const next = [...existing, gift].slice(-MAX_REPAIR_GIFTS_PER_USER);
@@ -879,16 +900,29 @@ export default class FastingServer implements Party.Server {
     const userId = this.state.connectionUsers[connection.id];
     delete this.state.connectionUsers[connection.id];
     delete this.connectionLastGestureAt[connection.id];
-    const encPrefix = `${connection.id}:`;
+    const connPrefix = `${connection.id}:`;
     for (const k of Object.keys(this.connectionLastEncouragementAt)) {
-      if (k.startsWith(encPrefix)) {
+      if (k.startsWith(connPrefix)) {
         delete this.connectionLastEncouragementAt[k];
       }
     }
-    if (userId && !this.hasActiveConnectionForUser(userId)) {
-      delete this.state.onlineUsers[userId];
+    for (const k of Object.keys(this.connectionLastGiftAt)) {
+      if (k.startsWith(connPrefix)) {
+        delete this.connectionLastGiftAt[k];
+      }
     }
-    this.scheduleOnlineBroadcast();
+    let removedOnline = false;
+    if (
+      userId &&
+      !this.hasActiveConnectionForUser(userId) &&
+      Object.prototype.hasOwnProperty.call(this.state.onlineUsers, userId)
+    ) {
+      delete this.state.onlineUsers[userId];
+      removedOnline = true;
+    }
+    if (removedOnline) {
+      this.scheduleOnlineBroadcast();
+    }
   }
 
   async onRequest(req: Party.Request) {

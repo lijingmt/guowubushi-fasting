@@ -47,8 +47,8 @@ export async function lookupFoodByBarcode(
   if (existing) return existing;
 
   const job = (async (): Promise<ParsedNutritionResult | null> => {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000);
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
     try {
       const resp = await fetch(
         `https://world.openfoodfacts.org/api/v0/product/${encodeURIComponent(clean)}.json`,
@@ -57,7 +57,7 @@ export async function lookupFoodByBarcode(
             Accept: 'application/json',
             'User-Agent': OFF_USER_AGENT,
           },
-          signal: controller.signal,
+          ...(controller ? { signal: controller.signal } : {}),
         }
       );
       if (!resp.ok) return null;
@@ -70,7 +70,7 @@ export async function lookupFoodByBarcode(
     } catch {
       return null;
     } finally {
-      clearTimeout(timeoutId);
+      if (timeoutId) clearTimeout(timeoutId);
     }
   })().finally(() => {
     inFlightBarcodeLookups.delete(reqKey);
@@ -96,14 +96,16 @@ export async function scanFoodPhotoForBarcodeOrLabel(
 
   try {
     const raw = await nativeVision.scanFoodBarcodeAndLabel(uri);
+    const rawBarcodes = Array.isArray(raw?.barcodes) ? raw.barcodes : [];
+    const rawQrPayloads = Array.isArray(raw?.qrPayloads) ? raw.qrPayloads : [];
     const { barcodes, qrTexts } = extractBarcodeCandidates([
-      ...(raw?.barcodes || []),
-      ...(raw?.qrPayloads || []),
+      ...rawBarcodes,
+      ...rawQrPayloads,
     ]);
     const recognizedText = String(raw?.recognizedText || '').trim();
 
-    if (barcodes.length > 0) {
-      const hit = await lookupFoodByBarcode(barcodes[0], isZh);
+    for (const code of barcodes.slice(0, 3)) {
+      const hit = await lookupFoodByBarcode(code, isZh);
       if (hit) {
         return {
           matched: hit,

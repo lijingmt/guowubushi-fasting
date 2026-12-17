@@ -9,11 +9,17 @@ const finiteNum = (v: unknown): number | null =>
 const finiteRound = (v: unknown): number | null =>
   typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null;
 
+const clampFinite = (v: unknown, min: number, max: number, round = false): number | null => {
+  const n = round ? finiteRound(v) : finiteNum(v);
+  if (n === null) return null;
+  return Math.max(min, Math.min(max, n));
+};
+
 function sanitizeSleepByDate(raw: unknown): Record<string, number> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const out: Record<string, number> = {};
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-    if (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 24) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 24) {
       out[k] = v;
     }
   }
@@ -131,14 +137,14 @@ export async function syncAppleHealthMetrics(): Promise<NativeHealthMetrics> {
       const metrics: NativeHealthMetrics = {
         available: true,
         authorized: true,
-        latestWeightKg: finiteNum(raw?.latestWeightKg),
-        bodyFatPct: finiteNum(raw?.bodyFatPct),
-        lastNightSleepHours: finiteNum(raw?.lastNightSleepHours),
-        todaySteps: finiteRound(raw?.todaySteps),
-        activeCaloriesKcal: finiteRound(raw?.activeCaloriesKcal),
-        restingHeartRateBpm: finiteRound(raw?.restingHeartRateBpm),
-        hrvMs: finiteRound(raw?.hrvMs),
-        mindfulMinutes7d: finiteRound(raw?.mindfulMinutes7d),
+        latestWeightKg: clampFinite(raw?.latestWeightKg, 20, 350),
+        bodyFatPct: clampFinite(raw?.bodyFatPct, 2, 75),
+        lastNightSleepHours: clampFinite(raw?.lastNightSleepHours, 0, 24),
+        todaySteps: clampFinite(raw?.todaySteps, 0, 200000, true),
+        activeCaloriesKcal: clampFinite(raw?.activeCaloriesKcal, 0, 20000, true),
+        restingHeartRateBpm: clampFinite(raw?.restingHeartRateBpm, 25, 220, true),
+        hrvMs: clampFinite(raw?.hrvMs, 0, 500, true),
+        mindfulMinutes7d: clampFinite(raw?.mindfulMinutes7d, 0, 10080, true),
         recentMenstrualFlowDetected: Boolean(raw?.recentMenstrualFlowDetected),
         source: 'apple_health',
         sleepByDate: sanitizeSleepByDate(raw?.sleepByDate),
@@ -168,9 +174,13 @@ export async function loadLocalHealthMetrics(): Promise<NativeHealthMetrics | nu
     const raw = await AsyncStorage.getItem(LOCAL_HEALTH_METRICS_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? (parsed as NativeHealthMetrics)
-      : null;
+    if (!(parsed && typeof parsed === 'object' && !Array.isArray(parsed))) return null;
+    const obj = parsed as NativeHealthMetrics;
+    return {
+      ...obj,
+      sleepByDate: sanitizeSleepByDate(obj.sleepByDate),
+      syncedAt: typeof obj.syncedAt === 'number' && Number.isFinite(obj.syncedAt) ? obj.syncedAt : Date.now(),
+    };
   } catch {
     return null;
   }
@@ -189,32 +199,33 @@ export async function saveManualLocalHealthMetrics(
     available: existing?.available ?? Platform.OS === 'ios',
     authorized: existing?.authorized ?? false,
     latestWeightKg: existing?.latestWeightKg ?? null,
-    sleepByDate: existing?.sleepByDate ?? {},
+    sleepByDate: sanitizeSleepByDate(existing?.sleepByDate),
     lastNightSleepHours:
       patch.lastNightSleepHours !== undefined
-        ? finiteNum(patch.lastNightSleepHours)
+        ? clampFinite(finiteNum(patch.lastNightSleepHours), 0, 24)
         : (existing?.lastNightSleepHours ?? null),
     todaySteps:
       patch.todaySteps !== undefined
-        ? finiteRound(patch.todaySteps)
+        ? clampFinite(patch.todaySteps, 0, 200000, true)
         : (existing?.todaySteps ?? null),
     restingHeartRateBpm:
       patch.restingHeartRateBpm !== undefined
-        ? finiteRound(patch.restingHeartRateBpm)
+        ? clampFinite(patch.restingHeartRateBpm, 25, 220, true)
         : (existing?.restingHeartRateBpm ?? null),
     hrvMs:
       patch.hrvMs !== undefined
-        ? finiteRound(patch.hrvMs)
+        ? clampFinite(patch.hrvMs, 0, 500, true)
         : (existing?.hrvMs ?? null),
     activeCaloriesKcal:
       patch.activeCaloriesKcal !== undefined
-        ? finiteRound(patch.activeCaloriesKcal)
+        ? clampFinite(patch.activeCaloriesKcal, 0, 20000, true)
         : (existing?.activeCaloriesKcal ?? null),
     bodyFatPct:
       patch.bodyFatPct !== undefined
-        ? finiteNum(patch.bodyFatPct)
+        ? clampFinite(patch.bodyFatPct, 2, 75)
         : (existing?.bodyFatPct ?? null),
     mindfulMinutes7d: existing?.mindfulMinutes7d ?? null,
+    recentMenstrualFlowDetected: existing?.recentMenstrualFlowDetected,
     source: 'local_manual',
     syncedAt: Date.now(),
   };
@@ -306,11 +317,11 @@ export async function syncAndroidHealthConnectMetrics(): Promise<NativeHealthMet
       const metrics: NativeHealthMetrics = {
         available: Boolean(raw?.available),
         authorized: Boolean(raw?.authorized),
-        latestWeightKg: finiteNum(raw?.latestWeightKg),
-        lastNightSleepHours: finiteNum(raw?.lastNightSleepHours),
-        todaySteps: finiteRound(raw?.todaySteps),
-        restingHeartRateBpm: finiteRound(raw?.restingHeartRateBpm),
-        hrvMs: finiteRound(raw?.hrvMs),
+        latestWeightKg: clampFinite(raw?.latestWeightKg, 20, 350),
+        lastNightSleepHours: clampFinite(raw?.lastNightSleepHours, 0, 24),
+        todaySteps: clampFinite(raw?.todaySteps, 0, 200000, true),
+        restingHeartRateBpm: clampFinite(raw?.restingHeartRateBpm, 25, 220, true),
+        hrvMs: clampFinite(raw?.hrvMs, 0, 500, true),
         source: 'health_connect',
         sleepByDate: sanitizeSleepByDate(raw?.sleepByDate),
         syncedAt: Date.now(),

@@ -23,6 +23,21 @@ const sanitizeObjectArray = <T>(arr: unknown): T[] =>
 
 const sanitizeTypedArray = <T>(arr: T[] | undefined): T[] => sanitizeObjectArray<T>(arr);
 
+const FORBIDDEN_BACKUP_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function stripProtoKeys<T>(value: T): T {
+  if (!value || typeof value !== 'object') return value;
+  if (Array.isArray(value)) {
+    return value.map((item) => stripProtoKeys(item)) as unknown as T;
+  }
+  const clean: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (FORBIDDEN_BACKUP_KEYS.has(k)) continue;
+    clean[k] = stripProtoKeys(v);
+  }
+  return clean as T;
+}
+
 /**
  * Serializes local user records into a portable versioned JSON backup string.
  */
@@ -103,14 +118,14 @@ export function parseAndValidateBackupPayload(rawJson: string): BackupParseResul
         : Date.now(),
     appVersion: typeof candidate.appVersion === 'string' ? candidate.appVersion.slice(0, 32) : '1.0.78',
     data: {
-      settings: d.settings,
+      settings: d.settings ? stripProtoKeys(d.settings) : d.settings,
       checkInRecords: sanitizeTypedArray(d.checkInRecords),
       mealRecords: sanitizeTypedArray(d.mealRecords),
       weightRecords: sanitizeTypedArray(d.weightRecords),
       waterRecords: sanitizeTypedArray(d.waterRecords),
       practiceRecords: sanitizeTypedArray(d.practiceRecords),
       fastingSessions: sanitizeTypedArray(d.fastingSessions),
-      retentionState: d.retentionState,
+      retentionState: d.retentionState ? stripProtoKeys(d.retentionState) : d.retentionState,
       sacredSiteCheckIns: sanitizeTypedArray(d.sacredSiteCheckIns),
       wellnessRecords: sanitizeTypedArray(d.wellnessRecords),
       cravingEvents: sanitizeObjectArray<CravingEvent>(d.cravingEvents),
@@ -118,7 +133,9 @@ export function parseAndValidateBackupPayload(rawJson: string): BackupParseResul
         typeof d.hungerRescueCount === 'number' && Number.isFinite(d.hungerRescueCount)
           ? Math.max(0, Math.floor(d.hungerRescueCount))
           : 0,
-      scriptureListeningStats: d.scriptureListeningStats,
+      scriptureListeningStats: d.scriptureListeningStats
+        ? stripProtoKeys(d.scriptureListeningStats)
+        : d.scriptureListeningStats,
     },
   };
 
@@ -172,9 +189,26 @@ export function computeWellnessSummary(
 ): WellnessSummary {
   const safeToday = /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : getLocalDateString();
   const safeWindowDays: 7 | 30 | 90 = windowDays === 30 || windowDays === 90 ? windowDays : 7;
-  const safeRecords = Array.isArray(records)
-    ? records.filter((r) => Boolean(r) && typeof r === 'object' && typeof r.date === 'string' && r.date.length >= 8)
+  const rawRecords = Array.isArray(records)
+    ? records.filter(
+        (r) =>
+          Boolean(r) &&
+          typeof r === 'object' &&
+          typeof r.date === 'string' &&
+          /^\d{4}-\d{2}-\d{2}$/.test(r.date) &&
+          r.date <= safeToday
+      )
     : [];
+  const byDate = new Map<string, WellnessRecord>();
+  for (const r of rawRecords) {
+    const prev = byDate.get(r.date);
+    const rTs = typeof r.timestamp === 'number' && Number.isFinite(r.timestamp) ? r.timestamp : 0;
+    const prevTs = prev && typeof prev.timestamp === 'number' && Number.isFinite(prev.timestamp) ? prev.timestamp : 0;
+    if (!prev || rTs >= prevTs) {
+      byDate.set(r.date, r);
+    }
+  }
+  const safeRecords = Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
   const safeCheckIns = Array.isArray(checkIns)
     ? checkIns.filter((c) => Boolean(c) && typeof c === 'object' && typeof c.date === 'string')
     : [];
@@ -206,10 +240,10 @@ export function computeWellnessSummary(
   const sample = inWindow.length > 0 ? inWindow : safeRecords;
 
   const allWaistRecords = [...safeRecords]
-    .filter((r) => typeof r.waistCm === 'number' && Number.isFinite(r.waistCm) && r.waistCm > 0)
+    .filter((r) => typeof r.waistCm === 'number' && Number.isFinite(r.waistCm) && r.waistCm >= 30 && r.waistCm <= 250)
     .sort((a, b) => a.date.localeCompare(b.date));
   const windowWaistRecords = [...sample]
-    .filter((r) => typeof r.waistCm === 'number' && Number.isFinite(r.waistCm) && r.waistCm > 0)
+    .filter((r) => typeof r.waistCm === 'number' && Number.isFinite(r.waistCm) && r.waistCm >= 30 && r.waistCm <= 250)
     .sort((a, b) => a.date.localeCompare(b.date));
   const waistSeries = windowWaistRecords.map((r) => ({
     date: r.date,

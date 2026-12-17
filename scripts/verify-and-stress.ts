@@ -14583,6 +14583,105 @@ async function main() {
     }
   });
 
+  await runSection('269. Sprint 177 — NativeHealth Bounds & Menstrual Flag, Backup/Wellness Integrity, Multi-Barcode Scan & PartyKit Gift Throttle', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    // 1. Prototype-key stripping in parseAndValidateBackupPayload
+    const rawPollutedJson =
+      '{"schemaVersion":1,"exportedAt":1700000000,"appVersion":"1.0.78","data":{"settings":{"theme":"zen","__proto__":{"polluted":true}}}}';
+    const parsedBackup = parseAndValidateBackupPayload(rawPollutedJson);
+    assert.equal(parsedBackup.ok, true);
+    if (parsedBackup.ok) {
+      const settingsObj = parsedBackup.payload.data.settings as unknown as Record<string, unknown>;
+      assert.equal(settingsObj.theme, 'zen');
+      assert.equal(Object.prototype.hasOwnProperty.call(settingsObj, '__proto__'), false);
+      assert.equal((settingsObj as any).polluted, undefined);
+    }
+
+    // 2. Wellness deduplication, future-date exclusion & realistic waist bounds
+    const wSummary = computeWellnessSummary(
+      [
+        { id: 'w1', date: '2026-12-15', energy: 2, hunger: 2, mood: 2, sleep: 2, waistCm: 80, timestamp: 100 },
+        { id: 'w1_dup', date: '2026-12-15', energy: 4, hunger: 3, mood: 4, sleep: 5, waistCm: 79, timestamp: 200 },
+        { id: 'w_future', date: '2099-01-01', energy: 5, hunger: 5, mood: 5, sleep: 5, waistCm: 70, timestamp: 300 },
+        { id: 'w_bogus_waist', date: '2026-12-16', energy: 4, hunger: 4, mood: 4, sleep: 5, waistCm: 999, timestamp: 250 },
+      ],
+      [],
+      '2026-12-16',
+      7
+    );
+    assert.equal(wSummary.totalRecords, 2, 'Duplicate/future wellness records must collapse to 2 valid days');
+    assert.equal(wSummary.avgEnergy, 4, 'Latest same-day wellness timestamp should win');
+    assert.equal(wSummary.latestWaistCm, 79, 'Unrealistic waistCm >= 250 must be ignored');
+
+    // 3. PartyKit rapid duplicate giftRepairCard throttle & non-online onClose broadcast avoidance
+    const room = new MockRoom();
+    const server = new FastingServer(room as any);
+    await server.onStart();
+    const aConn = new MockConnection('giftA');
+    const bConn = new MockConnection('giftB');
+    const idleConn = new MockConnection('idleC');
+    room.addConnection(aConn);
+    room.addConnection(bConn);
+    room.addConnection(idleConn);
+
+    await server.onMessage(
+      JSON.stringify({ type: 'getBuddyState', userId: 'userB' }),
+      bConn as any
+    );
+    await server.onMessage(
+      JSON.stringify({ type: 'friendRequest', payload: { fromUserId: 'userA', fromNickname: 'A', toUserId: 'userB' } }),
+      aConn as any
+    );
+    const reqMsg = bConn.sent.find((m) => m.type === 'friendRequestReceived');
+    assert.ok(reqMsg?.request?.id);
+    await server.onMessage(
+      JSON.stringify({
+        type: 'friendResponse',
+        payload: { requestId: reqMsg.request.id, fromUserId: 'userA', toUserId: 'userB', status: 'accepted' },
+      }),
+      bConn as any
+    );
+    bConn.sent.length = 0;
+
+    await server.onMessage(
+      JSON.stringify({ type: 'giftRepairCard', payload: { fromUserId: 'userA', fromNickname: 'A', toUserId: 'userB' } }),
+      aConn as any
+    );
+    await server.onMessage(
+      JSON.stringify({ type: 'giftRepairCard', payload: { fromUserId: 'userA', fromNickname: 'A', toUserId: 'userB' } }),
+      aConn as any
+    );
+    const deliveredGifts = bConn.sent.filter((m) => m.type === 'repairCardGiftReceived');
+    assert.equal(deliveredGifts.length, 1, 'Rapid duplicate giftRepairCard must be throttled to 1 delivery');
+
+    // idleC bound to userC (not in onlineUsers) should not trigger onlineBroadcastTimer on disconnect
+    await server.onMessage(
+      JSON.stringify({ type: 'claimRepairCardGifts', userId: 'userC' }),
+      idleConn as any
+    );
+    await server.onClose(idleConn as any);
+    assert.equal((server as any).onlineBroadcastTimer, null, 'Disconnecting non-online user should not schedule online broadcast');
+
+    // 4. NativeHealth & FoodScanner source assertions
+    const healthSrc = fs.readFileSync(path.join(repoRoot, 'src/services/nativeHealth.ts'), 'utf8');
+    assert.ok(
+      healthSrc.includes('recentMenstrualFlowDetected: existing?.recentMenstrualFlowDetected') &&
+        healthSrc.includes('clampFinite') &&
+        healthSrc.includes('/^\\d{4}-\\d{2}-\\d{2}$/.test(k)') &&
+        healthSrc.includes('sleepByDate: sanitizeSleepByDate(obj.sleepByDate)'),
+      'nativeHealth.ts missing menstrual flag preservation, clampFinite bounds, or loadLocalHealthMetrics normalization'
+    );
+
+    const scannerSrc = fs.readFileSync(path.join(repoRoot, 'src/services/foodScanner.ts'), 'utf8');
+    assert.ok(
+      scannerSrc.includes('barcodes.slice(0, 3)') &&
+        scannerSrc.includes("typeof AbortController !== 'undefined'") &&
+        scannerSrc.includes('Array.isArray(raw?.barcodes)'),
+      'foodScanner.ts missing multi-barcode fallback loop, AbortController guard, or raw array check'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
