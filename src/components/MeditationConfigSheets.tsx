@@ -53,6 +53,12 @@ import {
   downloadAllScripturesForOffline,
   getAudioCacheStats,
 } from '../services/audioAssetCache';
+import { normalizeIntlAudioLang } from '../data/intlClassicsCatalog';
+import {
+  getIntlDownloadedFilenameSet,
+  getOrDownloadIntlClassicUri,
+  loadIntlClassicsForLanguage,
+} from '../services/intlClassicsSync';
 import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
 import type { PresetBackgroundSound } from '../utils/meditationPresets';
 import { ZenIcon } from './ZenIcon';
@@ -180,13 +186,33 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
       if (!downloadingAllRef.current) {
         setDownloadAllProgress(null);
       }
-      void getAudioCacheStats()
-        .then((stats) => {
-          if (active && isMountedRef.current) {
-            setCachedTracks(stats.cachedScriptureIds);
-          }
-        })
-        .catch(() => {});
+      if (isZh) {
+        void getAudioCacheStats()
+          .then((stats) => {
+            if (active && isMountedRef.current) {
+              setCachedTracks(stats.cachedScriptureIds);
+            }
+          })
+          .catch(() => {});
+      } else {
+        const intlLang = normalizeIntlAudioLang(language);
+        void Promise.all([
+          loadIntlClassicsForLanguage(intlLang),
+          getIntlDownloadedFilenameSet(),
+        ])
+          .then(([loaded, downloadedSet]) => {
+            if (!active || !isMountedRef.current) return;
+            const trackSet = new Set<string>(ALL_SCRIPTURE_TRACK_IDS);
+            const cachedIds: ScriptureTrackId[] = [];
+            for (const track of loaded.tracks || []) {
+              if (downloadedSet.has(track.filename) && trackSet.has(track.id)) {
+                cachedIds.push(track.id as ScriptureTrackId);
+              }
+            }
+            setCachedTracks(cachedIds);
+          })
+          .catch(() => {});
+      }
     }
     if (activeSheet === 'savePresetSheet') {
       setPresetName('');
@@ -194,11 +220,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
     return () => {
       active = false;
     };
-  }, [activeSheet]);
-
-  if (!activeSheet) return null;
-
-  const cachedTrackSet = new Set<ScriptureTrackId>(cachedTracks);
+  }, [activeSheet, isZh, language]);
 
   const visibleTracks = MEDITATION_SCRIPTURES.filter((item) => {
     if (item.id === 'none' || item.id === 'all_mix') return false;
@@ -210,6 +232,19 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
   const totalTracksCount = visibleTracks.length;
   const buddhistCount = visibleTracks.filter((item) => item.tradition === 'buddhist').length;
   const daoistCount = visibleTracks.filter((item) => item.tradition === 'daoist').length;
+
+  useEffect(() => {
+    if (
+      (traditionFilter === 'buddhist' && buddhistCount === 0) ||
+      (traditionFilter === 'daoist' && daoistCount === 0)
+    ) {
+      setTraditionFilter('all');
+    }
+  }, [traditionFilter, buddhistCount, daoistCount]);
+
+  if (!activeSheet) return null;
+
+  const cachedTrackSet = new Set<ScriptureTrackId>(cachedTracks);
   const safeVolumePct = Number.isFinite(scriptureVolume)
     ? Math.max(0, Math.min(100, Math.round(scriptureVolume * 100)))
     : 0;
@@ -229,27 +264,56 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
       isHant ? '準備下載...' : isZh ? '准备下载...' : tx(language, "Downloading...")
     );
     try {
-      const count = await downloadAllScripturesForOffline((done, total) => {
+      if (!isZh) {
+        const intlLang = normalizeIntlAudioLang(language);
+        const loaded = await loadIntlClassicsForLanguage(intlLang);
         if (!isMountedRef.current) return;
+        const visibleIdSet = new Set<string>(visibleTracks.map((t) => t.id));
+        const filtered = (loaded.tracks || []).filter((t) => visibleIdSet.has(t.id));
+        const targetTracks = filtered.length > 0 ? filtered : loaded.tracks || [];
+        for (let i = 0; i < targetTracks.length; i += 1) {
+          if (!isMountedRef.current) return;
+          setDownloadAllProgress(
+            txf(language, "Caching {0}/{1}...", i, targetTracks.length)
+          );
+          await getOrDownloadIntlClassicUri(targetTracks[i]);
+          if (!isMountedRef.current) return;
+          setDownloadAllProgress(
+            txf(language, "Caching {0}/{1}...", i + 1, targetTracks.length)
+          );
+        }
+        const downloadedSet = await getIntlDownloadedFilenameSet();
+        if (!isMountedRef.current) return;
+        const validTrackSet = new Set<string>(ALL_SCRIPTURE_TRACK_IDS);
+        const refreshedIds: ScriptureTrackId[] = [];
+        for (const track of targetTracks) {
+          if (downloadedSet.has(track.filename) && validTrackSet.has(track.id)) {
+            refreshedIds.push(track.id as ScriptureTrackId);
+          }
+        }
+        setCachedTracks(refreshedIds);
+        setDownloadAllProgress(
+          txf(language, "✓ All {0} scriptures cached offline", targetTracks.length || totalTracksCount)
+        );
+      } else {
+        const count = await downloadAllScripturesForOffline((done, total) => {
+          if (!isMountedRef.current) return;
+          setDownloadAllProgress(
+            isHant
+              ? `正在緩存 ${done}/${total} 部長經文...`
+              : `正在缓存 ${done}/${total} 部长经文...`
+          );
+        });
+        if (!isMountedRef.current) return;
+        const stats = await getAudioCacheStats();
+        if (!isMountedRef.current) return;
+        setCachedTracks(stats.cachedScriptureIds);
         setDownloadAllProgress(
           isHant
-            ? `正在緩存 ${done}/${total} 部長經文...`
-            : isZh
-            ? `正在缓存 ${done}/${total} 部长经文...`
-            : txf(language, "Caching {0}/{1}...", done, total)
+            ? `✓ 全部 ${ALL_SCRIPTURE_TRACK_IDS.length} 部經文已離線就緒（新緩存 ${count} 部）`
+            : `✓ 全部 ${ALL_SCRIPTURE_TRACK_IDS.length} 部经文已离线就绪（新缓存 ${count} 部）`
         );
-      });
-      if (!isMountedRef.current) return;
-      const stats = await getAudioCacheStats();
-      if (!isMountedRef.current) return;
-      setCachedTracks(stats.cachedScriptureIds);
-      setDownloadAllProgress(
-        isHant
-          ? `✓ 全部 ${ALL_SCRIPTURE_TRACK_IDS.length} 部經文已離線就緒（新緩存 ${count} 部）`
-          : isZh
-          ? `✓ 全部 ${ALL_SCRIPTURE_TRACK_IDS.length} 部经文已离线就绪（新缓存 ${count} 部）`
-          : txf(language, "✓ All {0} scriptures cached offline", ALL_SCRIPTURE_TRACK_IDS.length)
-      );
+      }
     } catch {
       if (isMountedRef.current) {
         setDownloadAllProgress(
@@ -307,7 +371,11 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
       : 'preset';
 
   const readerTargetTrack: ScriptureTrackId =
-    scriptureId === 'none' || scriptureId === 'all_mix' ? 'diamond_sutra' : scriptureId;
+    scriptureId === 'none' || scriptureId === 'all_mix'
+      ? !isZh && availableIntlTrackIds && availableIntlTrackIds.size > 0 && !availableIntlTrackIds.has('diamond_sutra')
+        ? ((visibleTracks[0]?.id as ScriptureTrackId | undefined) || 'diamond_sutra')
+        : 'diamond_sutra'
+      : scriptureId;
 
   return (
     <Modal visible={Boolean(activeSheet)} transparent statusBarTranslucent animationType="slide" onRequestClose={onClose}>
@@ -565,7 +633,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                   }).map((item) => {
                     const active = scriptureId === item.id;
                     const isTrack = item.id !== 'none' && item.id !== 'all_mix';
-                    const bundled = isScriptureBundled(item.id);
+                    const bundled = isZh && isScriptureBundled(item.id);
                     const cached = isTrack && cachedTrackSet.has(item.id as ScriptureTrackId);
                     const rawSizeMb =
                       isTrack && Object.prototype.hasOwnProperty.call(SCRIPTURE_FILE_SIZES_MB, item.id)

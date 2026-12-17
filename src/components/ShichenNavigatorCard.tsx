@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import type { LifestyleMode } from '../types';
-import { getLocalDateString, isChineseLanguage } from '../utils/date';
+import { addLocalDays, getLocalDateString, isChineseLanguage } from '../utils/date';
 import { fs, rs, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import {
@@ -17,6 +17,10 @@ import {
 import { syncShichenTodoNotifications } from '../services/smartNotifications';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { tx, txf } from '../i18n/uiPhrasebook';
+
+const SHICHEN_STORAGE_PREFIX = 'guowu_shichen_nav_v1_';
+const createEmptyStatuses = (): Partial<Record<ShichenSlotId, ShichenTodoStatus>> =>
+  Object.create(null);
 
 interface ShichenNavigatorCardProps {
   onLaunchAction: (actionType: ShichenActionType) => void;
@@ -33,12 +37,14 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
   const [now, setNow] = useState(() => new Date());
   useForegroundInterval(() => setNow(new Date()), 60000);
   const todayStr = getLocalDateString(now);
-  const storageKey = `guowu_shichen_nav_v1_${todayStr}`;
+  const storageKey = `${SHICHEN_STORAGE_PREFIX}${todayStr}`;
 
   const mode: LifestyleMode = settings.lifestyleMode || 'office';
   const notifEnabled = Boolean(settings.shichenTodoNotifications);
 
-  const [statuses, setStatuses] = useState<Partial<Record<ShichenSlotId, ShichenTodoStatus>>>({});
+  const [statuses, setStatuses] = useState<Partial<Record<ShichenSlotId, ShichenTodoStatus>>>(
+    createEmptyStatuses
+  );
   const [showAllSlots, setShowAllSlots] = useState(false);
   const togglingReminderRef = useRef(false);
   const isMountedRef = useRef(true);
@@ -52,24 +58,45 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
 
   useEffect(() => {
     let mounted = true;
-    setStatuses({});
+    setStatuses(createEmptyStatuses());
     AsyncStorage.getItem(storageKey)
       .then((raw) => {
         if (!mounted || !isMountedRef.current || !raw) return;
         try {
           const parsed = JSON.parse(raw) as Partial<Record<ShichenSlotId, ShichenTodoStatus>>;
           if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-            setStatuses(parsed);
+            const clean = createEmptyStatuses();
+            for (const key of Object.keys(parsed)) {
+              const val = (parsed as Record<string, unknown>)[key];
+              if (val === 'done' || val === 'missed' || val === 'pending') {
+                (clean as Record<string, ShichenTodoStatus>)[key] = val;
+              }
+            }
+            setStatuses(clean);
           }
         } catch {
           // ignore corrupted shichen cache
         }
       })
       .catch(() => {});
+
+    const cutoffKey = `${SHICHEN_STORAGE_PREFIX}${addLocalDays(todayStr, -14)}`;
+    void AsyncStorage.getAllKeys()
+      .then((keys) => {
+        const stale = keys.filter(
+          (k) => k.startsWith(SHICHEN_STORAGE_PREFIX) && k < cutoffKey
+        );
+        if (stale.length > 0) {
+          return AsyncStorage.multiRemove(stale);
+        }
+        return undefined;
+      })
+      .catch(() => {});
+
     return () => {
       mounted = false;
     };
-  }, [storageKey]);
+  }, [storageKey, todayStr]);
 
   const persistStatuses = (next: Partial<Record<ShichenSlotId, ShichenTodoStatus>>) => {
     void AsyncStorage.setItem(storageKey, JSON.stringify(next)).catch(() => {});
@@ -80,7 +107,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
     setStatuses((prev) => {
       const cur = Object.prototype.hasOwnProperty.call(prev, slotId) ? prev[slotId] || 'pending' : 'pending';
       const nextVal: ShichenTodoStatus = cur === target ? 'pending' : target;
-      const next = { ...prev, [slotId]: nextVal };
+      const next = Object.assign(createEmptyStatuses(), prev, { [slotId]: nextVal });
       persistStatuses(next);
       return next;
     });

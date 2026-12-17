@@ -29,6 +29,8 @@ import {
   getMeditationRankBadge,
 } from '../utils/meditationShareFormat';
 import { resolveCurveScrubIndex } from '../utils/practitionerCurve';
+import { getLocalDateString } from '../utils/date';
+import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { fs, rs, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 
@@ -65,6 +67,11 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
 }) => {
   const [windowDays, setWindowDays] = useState<7 | 14>(14);
   const [selectedDayIdx, setSelectedDayIdx] = useState<number | null>(null);
+  const [todayKey, setTodayKey] = useState(() => getLocalDateString());
+  useForegroundInterval(() => {
+    const next = getLocalDateString();
+    setTodayKey((prev) => (prev === next ? prev : next));
+  }, 60000);
   const copy = getMeditationAnalyticsCopy(language);
   const safeNonNeg = (n: number): number => (Number.isFinite(n) && n >= 0 ? n : 0);
   const safeHex = (hex: string): string => (/^#[0-9A-Fa-f]{6}$/.test(hex) ? hex : '#265947');
@@ -78,6 +85,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
   const analytics = useMemo(
     () =>
       buildMeditationAnalytics(practiceRecords, {
+        today: todayKey,
         windowDays,
         fallbackTotalMinutes: safeNonNeg(totalMinutes),
         fallbackSessionCount: safeNonNeg(sessionCount),
@@ -85,7 +93,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
         language,
         maxItinerary: 4,
       }),
-    [practiceRecords, windowDays, totalMinutes, sessionCount, longestSession, language]
+    [practiceRecords, todayKey, windowDays, totalMinutes, sessionCount, longestSession, language]
   );
 
   const { summary, typeBreakdown, frequencySeries, recentItinerary } = analytics;
@@ -94,7 +102,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
   useEffect(() => {
     lastScrubIdxRef.current = -1;
     setSelectedDayIdx(null);
-  }, [windowDays, frequencySeries.length]);
+  }, [windowDays, frequencySeries.length, todayKey]);
 
   const panResponder = useRef(
     PanResponder.create({

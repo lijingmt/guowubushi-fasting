@@ -18563,6 +18563,55 @@ async function main() {
     }
   );
 
+  await runSection(
+    '345. Sprint 253 — MeditationConfigSheets Intl Offline Audio Caching, MeditationAnalyticsCard Midnight Rollover & ShichenNavigatorCard Null-Proto/Storage Pruning',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const cfgSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/MeditationConfigSheets.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        cfgSrc.includes('normalizeIntlAudioLang') &&
+          cfgSrc.includes('loadIntlClassicsForLanguage') &&
+          cfgSrc.includes('getIntlDownloadedFilenameSet') &&
+          cfgSrc.includes('getOrDownloadIntlClassicUri') &&
+          cfgSrc.includes('const bundled = isZh && isScriptureBundled(item.id);') &&
+          /traditionFilter === 'buddhist' && buddhistCount === 0/.test(cfgSrc) &&
+          /!isZh && availableIntlTrackIds && availableIntlTrackIds\.size > 0 && !availableIntlTrackIds\.has\('diamond_sutra'\)/.test(
+            cfgSrc
+          ),
+        'MeditationConfigSheets missing intl offline audio cache hydration/download, !isZh badge accuracy, traditionFilter reset, or intl readerTargetTrack fallback'
+      );
+
+      const analyticsSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/MeditationAnalyticsCard.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        analyticsSrc.includes('useForegroundInterval') &&
+          analyticsSrc.includes('const [todayKey, setTodayKey] = useState(() => getLocalDateString());') &&
+          analyticsSrc.includes('today: todayKey') &&
+          analyticsSrc.includes('[windowDays, frequencySeries.length, todayKey]'),
+        'MeditationAnalyticsCard missing foreground midnight todayKey rollover or scrub reset dependency'
+      );
+
+      const shichenSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/ShichenNavigatorCard.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        shichenSrc.includes("const SHICHEN_STORAGE_PREFIX = 'guowu_shichen_nav_v1_';") &&
+          shichenSrc.includes('Object.create(null)') &&
+          shichenSrc.includes("if (val === 'done' || val === 'missed' || val === 'pending')") &&
+          shichenSrc.includes('AsyncStorage.getAllKeys()') &&
+          shichenSrc.includes('AsyncStorage.multiRemove(stale)'),
+        'ShichenNavigatorCard missing null-prototype statuses, hydrated status validation, or 14-day AsyncStorage pruning'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
