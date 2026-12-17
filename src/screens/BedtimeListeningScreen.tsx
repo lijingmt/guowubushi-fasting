@@ -1160,8 +1160,8 @@ export const BedtimeListeningScreen: React.FC = () => {
 
   const playItem = async (item: ClassicCatalogEntry, seekRatio?: number, fromStart = false) => {
     const reqId = ++playRequestIdRef.current;
-    await claimAudioChannel('listening');
-    if (reqId !== playRequestIdRef.current) return;
+    const stillOwner = await claimAudioChannel('listening');
+    if (!stillOwner || reqId !== playRequestIdRef.current) return;
     setSelectedItem(item);
     lineYMapRef.current = {};
     lastScrolledLineRef.current = -1;
@@ -1475,7 +1475,7 @@ export const BedtimeListeningScreen: React.FC = () => {
         persistResumePosition(selectedItem.id, status.positionMillis || positionMs, dur, true);
         await Promise.all([mainSoundRef.current.pauseAsync(), syncAccompanimentWithPlayback(false)]);
       } else {
-        await claimAudioChannel('listening');
+        if (!(await claimAudioChannel('listening'))) return;
         isPlayingRef.current = true;
         setIsPlaying(true);
         await mainSoundRef.current.playAsync();

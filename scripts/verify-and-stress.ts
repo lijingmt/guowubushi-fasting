@@ -8744,6 +8744,55 @@ async function main() {
     );
   });
 
+  await runSection('155. Sprint 63: 100% App-Wide Awaited Audio Mutex & AudioGuideLibrary Zombie-Playback Prevention', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const walkTs = (dir: string): string[] => {
+      let out: string[] = [];
+      for (const f of fs.readdirSync(dir)) {
+        const p = path.join(dir, f);
+        if (fs.statSync(p).isDirectory()) out = out.concat(walkTs(p));
+        else if (p.endsWith('.ts') || p.endsWith('.tsx')) out.push(p);
+      }
+      return out;
+    };
+
+    const unawaitedCalls: string[] = [];
+    for (const file of walkTs(path.join(repoRoot, 'src'))) {
+      const src = fs.readFileSync(file, 'utf8');
+      if (src.includes('void claimAudioChannel(')) {
+        unawaitedCalls.push(path.relative(repoRoot, file));
+      }
+    }
+    assert.deepStrictEqual(unawaitedCalls, [], `Found unawaited void claimAudioChannel calls: ${unawaitedCalls.join(', ')}`);
+
+    const guideSrc = fs.readFileSync(path.join(repoRoot, 'src/components/AudioGuideLibraryModal.tsx'), 'utf8');
+    const playGuideIdx = guideSrc.indexOf('const playGuide = async');
+    const unloadInPlayIdx = guideSrc.indexOf('await unloadPlayer();', playGuideIdx);
+    const claimInPlayIdx = guideSrc.indexOf("await claimAudioChannel('audio_guide')", playGuideIdx);
+    assert.ok(
+      playGuideIdx > 0 &&
+      unloadInPlayIdx > playGuideIdx &&
+      claimInPlayIdx > unloadInPlayIdx &&
+      guideSrc.includes('playRequestIdRef') &&
+      guideSrc.includes('await sound.stopAsync().catch(() => {})'),
+      'AudioGuideLibraryModal missing unload-before-claim ordering or zombie playback reqId guard'
+    );
+
+    const bedtimeSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    assert.ok(
+      bedtimeSrc.includes("const stillOwner = await claimAudioChannel('listening')") &&
+      bedtimeSrc.includes("if (!(await claimAudioChannel('listening'))) return;"),
+      'BedtimeListeningScreen missing preemption return guards on claimAudioChannel'
+    );
+
+    const breathSrc = fs.readFileSync(path.join(repoRoot, 'src/components/BreathworkNapModal.tsx'), 'utf8');
+    assert.ok(
+      breathSrc.includes("const stillOwner = await claimAudioChannel('breathwork')") &&
+      breathSrc.includes('if (!stillOwner) return;'),
+      'BreathworkNapModal missing preemption return guard on claimAudioChannel'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

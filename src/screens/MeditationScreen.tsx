@@ -3052,7 +3052,7 @@ export const MeditationScreen = () => {
                               if (!isTimerRunningRef.current) releaseAudioChannel('meditation');
                               void stopScripturePlayback();
                             } else {
-                              void claimAudioChannel('meditation');
+                              if (!(await claimAudioChannel('meditation'))) return;
                               if (isSpeakingIntro) {
                                 await clearVoiceIntro();
                               }
@@ -3129,7 +3129,7 @@ export const MeditationScreen = () => {
                         accessibilityRole="tab"
                         accessibilityState={{ selected: active }}
                         accessibilityLabel={label}
-                        onPress={() => {
+                        onPress={async () => {
                           Haptics.selectionAsync();
                           scriptureIdRef.current = item.id;
                           setScriptureId(item.id);
@@ -3140,9 +3140,9 @@ export const MeditationScreen = () => {
                             if (!isTimerRunningRef.current) releaseAudioChannel('meditation');
                             void stopScripturePlayback();
                           } else if (isPreviewingScripture) {
-                            void claimAudioChannel('meditation');
+                            if (!(await claimAudioChannel('meditation'))) return;
                             if (isSpeakingIntro) {
-                              void clearVoiceIntro();
+                              await clearVoiceIntro();
                             }
                             void startScripturePlayback(
                               item.id,
@@ -3727,7 +3727,7 @@ export const MeditationScreen = () => {
                                 setActiveMixTrackId(null);
                                 void stopScripturePlayback();
                               } else {
-                                void claimAudioChannel('meditation');
+                                if (!(await claimAudioChannel('meditation'))) return;
                                 if (isSpeakingIntro) {
                                   await clearVoiceIntro();
                                 }
@@ -4611,7 +4611,7 @@ export const MeditationScreen = () => {
           setActiveMode(m);
         }}
         scriptureId={scriptureId}
-        onSelectScripture={(nextId) => {
+        onSelectScripture={async (nextId) => {
           scriptureIdRef.current = nextId;
           setScriptureId(nextId);
           void persistMixer({ scriptureId: nextId });
@@ -4621,7 +4621,10 @@ export const MeditationScreen = () => {
             if (!isTimerRunningRef.current) releaseAudioChannel('meditation');
             void stopScripturePlayback();
           } else if (isPreviewingScripture) {
-            void claimAudioChannel('meditation');
+            if (!(await claimAudioChannel('meditation'))) return;
+            if (isSpeakingIntro) {
+              await clearVoiceIntro();
+            }
             void startScripturePlayback(
               nextId,
               scriptureVolumeRef.current,
@@ -4647,14 +4650,17 @@ export const MeditationScreen = () => {
           void persistMixer({ scriptureVolume: nextVol });
         }}
         isPreviewingScripture={isPreviewingScripture}
-        onTogglePreviewScripture={() => {
+        onTogglePreviewScripture={async () => {
           if (isPreviewingScripture) {
             setIsPreviewingScripture(false);
             setActiveMixTrackId(null);
             if (!isTimerRunningRef.current) releaseAudioChannel('meditation');
             void stopScripturePlayback();
           } else {
-            void claimAudioChannel('meditation');
+            if (!(await claimAudioChannel('meditation'))) return;
+            if (isSpeakingIntro) {
+              await clearVoiceIntro();
+            }
             setIsPreviewingScripture(true);
             void startScripturePlayback(
               scriptureIdRef.current,
@@ -4688,7 +4694,7 @@ export const MeditationScreen = () => {
         sleepTimerRemainingMs={sleepTimerState.remainingMs}
         onSelectSleepTimer={async (nextMode: ScriptureSleepTimerId) => {
           if (nextMode !== 'off' && !isTimerRunningRef.current && !isPreviewingScripture && scriptureIdRef.current !== 'none') {
-            void claimAudioChannel('meditation');
+            if (!(await claimAudioChannel('meditation'))) return;
             if (isSpeakingIntro) {
               await clearVoiceIntro();
             }

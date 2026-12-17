@@ -213,7 +213,8 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
 
   const startPowerNap = async () => {
     stopAllAudioAndTimers();
-    await claimAudioChannel('breathwork');
+    const stillOwner = await claimAudioChannel('breathwork');
+    if (!stillOwner) return;
     setNapCompletedBanner(false);
     const schedule = buildNapWakeSchedule(napMinutes);
     let remaining = schedule.totalSeconds;

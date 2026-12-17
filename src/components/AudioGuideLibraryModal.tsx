@@ -71,13 +71,16 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
   const soundRef = useRef<Audio.Sound | null>(null);
   const sleepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const unloadRef = useRef<() => Promise<void>>(async () => {});
+  const playRequestIdRef = useRef(0);
 
   const unloadPlayer = async () => {
+    playRequestIdRef.current += 1;
     if (sleepTimerRef.current) {
       clearInterval(sleepTimerRef.current);
       sleepTimerRef.current = null;
     }
     setSleepRemSec(null);
+    setDownloadPct(null);
     const s = soundRef.current;
     soundRef.current = null;
     setIsPlaying(false);
@@ -146,10 +149,12 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
   };
 
   const playGuide = async (guide: ScriptureAudioGuide) => {
-    await claimAudioChannel('audio_guide');
     setSelectedGuide(guide);
     setLoadError(null);
     await unloadPlayer();
+    const reqId = ++playRequestIdRef.current;
+    const stillOwner = await claimAudioChannel('audio_guide');
+    if (!stillOwner || reqId !== playRequestIdRef.current) return;
     setDownloadPct(5);
     try {
       await Audio.setAudioModeAsync({
@@ -157,10 +162,22 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
         staysActiveInBackground: true,
         shouldDuckAndroid: true,
       });
+      if (reqId !== playRequestIdRef.current) {
+        setDownloadPct(null);
+        return;
+      }
       const bundled = getBundledGuideAsset(guide.cdnFile);
       let source: any = bundled !== null ? bundled : null;
       if (source === null) {
-        const uri = await getCachedOrDownloadGuideUri(guide.cdnFile, (pct) => setDownloadPct(pct));
+        const uri = await getCachedOrDownloadGuideUri(guide.cdnFile, (pct) => {
+          if (reqId === playRequestIdRef.current) {
+            setDownloadPct(pct);
+          }
+        });
+        if (reqId !== playRequestIdRef.current) {
+          setDownloadPct(null);
+          return;
+        }
         if (!uri) {
           setDownloadPct(null);
           setLoadError(
@@ -176,6 +193,12 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
         source,
         { shouldPlay: true, rate, shouldCorrectPitch: true, volume: 1.0 }
       );
+      if (reqId !== playRequestIdRef.current) {
+        await sound.stopAsync().catch(() => {});
+        await sound.unloadAsync().catch(() => {});
+        setDownloadPct(null);
+        return;
+      }
       soundRef.current = sound;
       setDownloadPct(null);
       setIsPlaying(true);
@@ -192,8 +215,10 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
         startSleepCountdown(sleepMin);
       }
     } catch {
-      setDownloadPct(null);
-      setLoadError(isZh ? '加载失败，请检查网络连接。' : tx(language, "Failed to load audio guide."));
+      if (reqId === playRequestIdRef.current) {
+        setDownloadPct(null);
+        setLoadError(isZh ? '加载失败，请检查网络连接。' : tx(language, "Failed to load audio guide."));
+      }
     }
   };
 
@@ -213,7 +238,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
         await soundRef.current.pauseAsync();
         releaseAudioChannel('audio_guide');
       } else {
-        await claimAudioChannel('audio_guide');
+        if (!(await claimAudioChannel('audio_guide'))) return;
         await soundRef.current.playAsync();
       }
     } catch {
