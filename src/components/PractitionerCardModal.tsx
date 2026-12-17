@@ -251,9 +251,9 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     setRemoteTimedOut(false);
     if (!social.isConnected) {
       social.connect();
+      social.getFriendStats(userId);
     }
     setRetryNonce((n) => n + 1);
-    social.getFriendStats(userId);
   };
 
   const myCompareStats: SharedStats | null = useMemo(() => {
@@ -378,7 +378,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     if (isMe || isFriend || friendRequested) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setFriendRequested(true);
-    social.sendFriendRequest(entry.userId);
+    void Promise.resolve(social.sendFriendRequest(entry.userId)).catch(() => {});
     onFriendRequestSent?.(entry.userId);
   };
 

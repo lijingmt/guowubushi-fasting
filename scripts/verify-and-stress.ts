@@ -18280,6 +18280,48 @@ async function main() {
     }
   );
 
+  await runSection(
+    '339. Sprint 247 — Global Zero Unguarded console.error Across Entire src/ Tree + PractitionerCardModal Deduplicated Retry & Rejection Safety',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const unguardedAllSrcErrors: string[] = [];
+      const scanAllSrc = (relDir: string) => {
+        const dirPath = path.join(repoRoot, relDir);
+        for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+          const full = path.join(dirPath, entry.name);
+          if (entry.isDirectory()) {
+            scanAllSrc(path.join(relDir, entry.name));
+          } else if (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) {
+            const lines = fs.readFileSync(full, 'utf8').split('\n');
+            for (let i = 0; i < lines.length; i += 1) {
+              if (!lines[i].includes('console.error')) continue;
+              if (lines[i].includes('__DEV__')) continue;
+              let prevIdx = i - 1;
+              while (prevIdx >= 0 && lines[prevIdx].trim() === '') prevIdx -= 1;
+              if (prevIdx >= 0 && lines[prevIdx].includes('if (__DEV__)')) continue;
+              unguardedAllSrcErrors.push(`${path.relative(repoRoot, full)}:${i + 1}`);
+            }
+          }
+        }
+      };
+      scanAllSrc('src');
+      assert.deepStrictEqual(unguardedAllSrcErrors, []);
+
+      const cardSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/PractitionerCardModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        cardSrc.includes('void Promise.resolve(social.sendFriendRequest(entry.userId)).catch(() => {});') &&
+          /const handleRetryRemoteCurve = \(\) => \{[\s\S]*if \(!social\.isConnected\) \{\s*social\.connect\(\);\s*social\.getFriendStats\(userId\);\s*\}\s*setRetryNonce\(\(n\) => n \+ 1\);\s*\};/.test(
+            cardSrc
+          ),
+        'PractitionerCardModal missing deduplicated retry getFriendStats or sendFriendRequest rejection guard'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

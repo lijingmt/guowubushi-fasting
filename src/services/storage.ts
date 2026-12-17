@@ -98,7 +98,7 @@ export const getSettings = async (): Promise<UserSettings> => {
 
     return merged;
   } catch (error) {
-    console.error('Error getting settings:', error);
+    if (__DEV__) console.error('Error getting settings:', error);
     return DEFAULT_SETTINGS;
   }
 };
@@ -108,7 +108,7 @@ export const saveSettings = async (settings: UserSettings): Promise<void> =>
     try {
       await AsyncStorage.setItem(KEYS.SETTINGS, JSON.stringify(settings));
     } catch (error) {
-      console.error('Error saving settings:', error);
+      if (__DEV__) console.error('Error saving settings:', error);
     }
   });
 
@@ -118,7 +118,7 @@ export const getCheckInRecords = async (): Promise<DailyCheckIn[]> => {
     const data = await AsyncStorage.getItem(KEYS.CHECKIN_RECORDS);
     return parseStoredArray(data);
   } catch (error) {
-    console.error('Error getting checkin records:', error);
+    if (__DEV__) console.error('Error getting checkin records:', error);
     return [];
   }
 };
@@ -135,7 +135,7 @@ export const saveCheckInRecord = async (record: DailyCheckIn): Promise<void> =>
       }
       await AsyncStorage.setItem(KEYS.CHECKIN_RECORDS, JSON.stringify(records));
     } catch (error) {
-      console.error('Error saving checkin record:', error);
+      if (__DEV__) console.error('Error saving checkin record:', error);
     }
   });
 
@@ -145,7 +145,7 @@ export const getTodayCheckIn = async (): Promise<DailyCheckIn | null> => {
     const today = getLocalDateString();
     return records.find((r) => r.date === today) || null;
   } catch (error) {
-    console.error('Error getting today checkin:', error);
+    if (__DEV__) console.error('Error getting today checkin:', error);
     return null;
   }
 };
@@ -161,7 +161,7 @@ export const getMealRecords = async (): Promise<MealRecord[]> => {
     const data = await AsyncStorage.getItem(KEYS.MEAL_RECORDS);
     return parseStoredArray(data);
   } catch (error) {
-    console.error('Error getting meal records:', error);
+    if (__DEV__) console.error('Error getting meal records:', error);
     return [];
   }
 };
@@ -178,7 +178,7 @@ export const saveMealRecord = async (record: MealRecord): Promise<void> =>
       }
       await AsyncStorage.setItem(KEYS.MEAL_RECORDS, JSON.stringify(records));
     } catch (error) {
-      console.error('Error saving meal record:', error);
+      if (__DEV__) console.error('Error saving meal record:', error);
     }
   });
 
@@ -189,7 +189,7 @@ export const deleteMealRecord = async (id: string): Promise<void> =>
       const filtered = records.filter((r) => r.id !== id);
       await AsyncStorage.setItem(KEYS.MEAL_RECORDS, JSON.stringify(filtered));
     } catch (error) {
-      console.error('Error deleting meal record:', error);
+      if (__DEV__) console.error('Error deleting meal record:', error);
     }
   });
 
@@ -199,7 +199,7 @@ export const getTodayMeals = async (): Promise<MealRecord[]> => {
     const today = getLocalDateString();
     return records.filter((r) => r.date === today);
   } catch (error) {
-    console.error('Error getting today meals:', error);
+    if (__DEV__) console.error('Error getting today meals:', error);
     return [];
   }
 };
@@ -212,7 +212,7 @@ export const getTodayCalories = async (): Promise<number> => {
       0
     );
   } catch (error) {
-    console.error('Error getting today calories:', error);
+    if (__DEV__) console.error('Error getting today calories:', error);
     return 0;
   }
 };
@@ -223,7 +223,7 @@ export const getWeightRecords = async (): Promise<WeightRecord[]> => {
     const data = await AsyncStorage.getItem(KEYS.WEIGHT_RECORDS);
     return parseStoredArray(data);
   } catch (error) {
-    console.error('Error getting weight records:', error);
+    if (__DEV__) console.error('Error getting weight records:', error);
     return [];
   }
 };
@@ -246,7 +246,7 @@ export const saveWeightRecord = async (record: WeightRecord): Promise<void> =>
       );
       await AsyncStorage.setItem(KEYS.WEIGHT_RECORDS, JSON.stringify(records));
     } catch (error) {
-      console.error('Error saving weight record:', error);
+      if (__DEV__) console.error('Error saving weight record:', error);
     }
   });
 
@@ -257,7 +257,7 @@ export const deleteWeightRecord = async (id: string): Promise<void> =>
       const filtered = records.filter((r) => r.id !== id);
       await AsyncStorage.setItem(KEYS.WEIGHT_RECORDS, JSON.stringify(filtered));
     } catch (error) {
-      console.error('Error deleting weight record:', error);
+      if (__DEV__) console.error('Error deleting weight record:', error);
     }
   });
 
@@ -267,7 +267,7 @@ export const getWaterRecords = async (): Promise<WaterRecord[]> => {
     const data = await AsyncStorage.getItem(KEYS.WATER_RECORDS);
     return parseStoredArray(data);
   } catch (error) {
-    console.error('Error getting water records:', error);
+    if (__DEV__) console.error('Error getting water records:', error);
     return [];
   }
 };
@@ -284,7 +284,7 @@ export const saveWaterRecord = async (record: WaterRecord): Promise<void> =>
       }
       await AsyncStorage.setItem(KEYS.WATER_RECORDS, JSON.stringify(records));
     } catch (error) {
-      console.error('Error saving water record:', error);
+      if (__DEV__) console.error('Error saving water record:', error);
     }
   });
 
@@ -295,7 +295,7 @@ export const deleteWaterRecord = async (id: string): Promise<void> =>
       const filtered = records.filter((r) => r.id !== id);
       await AsyncStorage.setItem(KEYS.WATER_RECORDS, JSON.stringify(filtered));
     } catch (error) {
-      console.error('Error deleting water record:', error);
+      if (__DEV__) console.error('Error deleting water record:', error);
     }
   });
 
@@ -307,7 +307,7 @@ export const deleteTodayWaterRecords = async (): Promise<void> =>
       const filtered = records.filter((r) => r.date !== today);
       await AsyncStorage.setItem(KEYS.WATER_RECORDS, JSON.stringify(filtered));
     } catch (error) {
-      console.error('Error deleting today water records:', error);
+      if (__DEV__) console.error('Error deleting today water records:', error);
     }
   });
 
@@ -322,7 +322,7 @@ export const getTodayWaterIntake = async (): Promise<number> => {
         0
       );
   } catch (error) {
-    console.error('Error getting today water intake:', error);
+    if (__DEV__) console.error('Error getting today water intake:', error);
     return 0;
   }
 };
@@ -346,7 +346,7 @@ export const getHealthSyncStatus = async (): Promise<HealthSyncStatus> => {
     }
     return parsed as HealthSyncStatus;
   } catch (error) {
-    console.error('Error getting health sync status:', error);
+    if (__DEV__) console.error('Error getting health sync status:', error);
     return {
       healthKitEnabled: false,
       googleFitEnabled: false,
@@ -358,7 +358,7 @@ export const saveHealthSyncStatus = async (status: HealthSyncStatus): Promise<vo
   try {
     await AsyncStorage.setItem(KEYS.HEALTH_SYNC, JSON.stringify(status));
   } catch (error) {
-    console.error('Error saving health sync status:', error);
+    if (__DEV__) console.error('Error saving health sync status:', error);
   }
 };
 
@@ -368,7 +368,7 @@ export const getPracticeRecords = async (): Promise<PracticeRecord[]> => {
     const data = await AsyncStorage.getItem(KEYS.PRACTICE_RECORDS);
     return parseStoredArray(data);
   } catch (error) {
-    console.error('Error getting practice records:', error);
+    if (__DEV__) console.error('Error getting practice records:', error);
     return [];
   }
 };
@@ -385,7 +385,7 @@ export const savePracticeRecord = async (record: PracticeRecord): Promise<void> 
       }
       await AsyncStorage.setItem(KEYS.PRACTICE_RECORDS, JSON.stringify(records));
     } catch (error) {
-      console.error('Error saving practice record:', error);
+      if (__DEV__) console.error('Error saving practice record:', error);
     }
   });
 
@@ -396,7 +396,7 @@ export const deletePracticeRecord = async (id: string): Promise<void> =>
       const filtered = records.filter((r) => r.id !== id);
       await AsyncStorage.setItem(KEYS.PRACTICE_RECORDS, JSON.stringify(filtered));
     } catch (error) {
-      console.error('Error deleting practice record:', error);
+      if (__DEV__) console.error('Error deleting practice record:', error);
     }
   });
 
@@ -408,7 +408,7 @@ export const deleteTodayPracticeRecords = async (): Promise<void> =>
       const filtered = records.filter((r) => r.date !== today);
       await AsyncStorage.setItem(KEYS.PRACTICE_RECORDS, JSON.stringify(filtered));
     } catch (error) {
-      console.error('Error deleting today practice records:', error);
+      if (__DEV__) console.error('Error deleting today practice records:', error);
     }
   });
 
@@ -418,7 +418,7 @@ export const getTodayPracticeRecords = async (): Promise<PracticeRecord[]> => {
     const today = getLocalDateString();
     return records.filter((r) => r.date === today);
   } catch (error) {
-    console.error('Error getting today practice records:', error);
+    if (__DEV__) console.error('Error getting today practice records:', error);
     return [];
   }
 };
@@ -430,7 +430,7 @@ export const getLastWeight = async (): Promise<number | null> => {
     const parsed = data ? parseFloat(data) : Number.NaN;
     return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
   } catch (error) {
-    console.error('Error getting last weight:', error);
+    if (__DEV__) console.error('Error getting last weight:', error);
     return null;
   }
 };
@@ -440,7 +440,7 @@ export const saveLastWeight = async (weight: number): Promise<void> => {
   try {
     await AsyncStorage.setItem(KEYS.LAST_WEIGHT, weight.toString());
   } catch (error) {
-    console.error('Error saving last weight:', error);
+    if (__DEV__) console.error('Error saving last weight:', error);
   }
 };
 
@@ -471,7 +471,7 @@ export const clearAllData = async (): Promise<void> => {
       await AsyncStorage.removeItem(key);
     }
   } catch (error) {
-    console.error('Error clearing data:', error);
+    if (__DEV__) console.error('Error clearing data:', error);
   }
 };
 
@@ -483,7 +483,7 @@ export const getFastingSessions = async (): Promise<FastingSession[]> => {
     const data = await AsyncStorage.getItem(KEYS.FASTING_SESSIONS);
     return parseStoredArray(data);
   } catch (error) {
-    console.error('Error getting fasting sessions:', error);
+    if (__DEV__) console.error('Error getting fasting sessions:', error);
     return [];
   }
 };
@@ -505,7 +505,7 @@ export const saveFastingSession = async (session: FastingSession): Promise<void>
       );
       await AsyncStorage.setItem(KEYS.FASTING_SESSIONS, JSON.stringify(sessions));
     } catch (error) {
-      console.error('Error saving fasting session:', error);
+      if (__DEV__) console.error('Error saving fasting session:', error);
     }
   });
 
@@ -516,7 +516,7 @@ export const getTodayFastingSessions = async (): Promise<FastingSession[]> => {
     const today = getLocalDateString();
     return sessions.filter((s) => s.date === today);
   } catch (error) {
-    console.error('Error getting today fasting sessions:', error);
+    if (__DEV__) console.error('Error getting today fasting sessions:', error);
     return [];
   }
 };
@@ -546,7 +546,7 @@ export const getActiveFastingState = async (): Promise<ActiveFastingState | null
     }
     return state;
   } catch (error) {
-    console.error('Error getting active fasting state:', error);
+    if (__DEV__) console.error('Error getting active fasting state:', error);
     return null;
   }
 };
@@ -560,7 +560,7 @@ export const saveActiveFastingState = async (state: ActiveFastingState | null): 
       await AsyncStorage.removeItem(KEYS.ACTIVE_FASTING_STATE);
     }
   } catch (error) {
-    console.error('Error saving active fasting state:', error);
+    if (__DEV__) console.error('Error saving active fasting state:', error);
   }
 };
 
@@ -592,7 +592,7 @@ export const updateFastingSessionStatus = async (
         await AsyncStorage.setItem(KEYS.FASTING_SESSIONS, JSON.stringify(sessions));
       }
     } catch (error) {
-      console.error('Error updating fasting session status:', error);
+      if (__DEV__) console.error('Error updating fasting session status:', error);
     }
   });
 
@@ -672,7 +672,7 @@ export const calculateFastingStats = async (): Promise<{
       longestStreak,
     };
   } catch (error) {
-    console.error('Error calculating fasting stats:', error);
+    if (__DEV__) console.error('Error calculating fasting stats:', error);
     return {
       totalSessions: 0,
       totalMinutes: 0,
@@ -694,7 +694,7 @@ export const getFastingDisclaimerAgreed = async (): Promise<boolean> => {
     const data = await AsyncStorage.getItem(KEYS.FASTING_DISCLAIMER_AGREED);
     return data === 'true';
   } catch (error) {
-    console.error('Error getting disclaimer agreement:', error);
+    if (__DEV__) console.error('Error getting disclaimer agreement:', error);
     return false;
   }
 };
@@ -703,7 +703,7 @@ export const saveFastingDisclaimerAgreed = async (agreed: boolean): Promise<void
   try {
     await AsyncStorage.setItem(KEYS.FASTING_DISCLAIMER_AGREED, agreed ? 'true' : 'false');
   } catch (error) {
-    console.error('Error saving disclaimer agreement:', error);
+    if (__DEV__) console.error('Error saving disclaimer agreement:', error);
   }
 };
 
@@ -714,7 +714,7 @@ export const getLastFastingDuration = async (): Promise<number> => {
     const parsed = data ? parseInt(data, 10) : Number.NaN;
     return Number.isFinite(parsed) && parsed >= 1 && parsed <= 72 ? parsed : 8; // 默认8小时
   } catch (error) {
-    console.error('Error getting last fasting duration:', error);
+    if (__DEV__) console.error('Error getting last fasting duration:', error);
     return 8;
   }
 };
@@ -724,7 +724,7 @@ export const saveLastFastingDuration = async (hours: number): Promise<void> => {
   try {
     await AsyncStorage.setItem(KEYS.LAST_FASTING_DURATION, hours.toString());
   } catch (error) {
-    console.error('Error saving last fasting duration:', error);
+    if (__DEV__) console.error('Error saving last fasting duration:', error);
   }
 };
 
@@ -735,7 +735,7 @@ export const getRetentionState = async (): Promise<RetentionState> => {
     const data = await AsyncStorage.getItem(KEYS.RETENTION_STATE);
     return normalizeRetentionState(data ? JSON.parse(data) : null);
   } catch (error) {
-    console.error('Error getting retention state:', error);
+    if (__DEV__) console.error('Error getting retention state:', error);
     return normalizeRetentionState(null);
   }
 };
@@ -745,7 +745,7 @@ export const saveRetentionState = async (state: RetentionState): Promise<void> =
     try {
       await AsyncStorage.setItem(KEYS.RETENTION_STATE, JSON.stringify(normalizeRetentionState(state)));
     } catch (error) {
-      console.error('Error saving retention state:', error);
+      if (__DEV__) console.error('Error saving retention state:', error);
     }
   });
 
@@ -756,7 +756,7 @@ export const getSacredSiteCheckIns = async (): Promise<SacredSiteCheckIn[]> => {
     const data = await AsyncStorage.getItem(KEYS.SACRED_SITE_CHECKINS);
     return parseStoredArray(data);
   } catch (error) {
-    console.error('Error getting sacred site check-ins:', error);
+    if (__DEV__) console.error('Error getting sacred site check-ins:', error);
     return [];
   }
 };
@@ -778,7 +778,7 @@ export const saveSacredSiteCheckIn = async (record: SacredSiteCheckIn): Promise<
       await AsyncStorage.setItem(KEYS.SACRED_SITE_CHECKINS, JSON.stringify(nextRecords));
       return nextRecords;
     } catch (error) {
-      console.error('Error saving sacred site check-in:', error);
+      if (__DEV__) console.error('Error saving sacred site check-in:', error);
       return getSacredSiteCheckIns();
     }
   });
@@ -799,7 +799,7 @@ export const getOrCreateUserId = async (): Promise<string> => {
       }
       return id;
     } catch (error) {
-      console.error('Error getting user ID:', error);
+      if (__DEV__) console.error('Error getting user ID:', error);
       return Date.now().toString(36) + Math.random().toString(36).substring(2, 10);
     }
   })().finally(() => {
@@ -812,7 +812,7 @@ export const getUserId = async (): Promise<string | null> => {
   try {
     return await AsyncStorage.getItem(KEYS.USER_ID);
   } catch (error) {
-    console.error('Error getting user ID:', error);
+    if (__DEV__) console.error('Error getting user ID:', error);
     return null;
   }
 };
@@ -822,7 +822,7 @@ export const getNickname = async (): Promise<string> => {
   try {
     return (await AsyncStorage.getItem(KEYS.NICKNAME)) || '';
   } catch (error) {
-    console.error('Error getting nickname:', error);
+    if (__DEV__) console.error('Error getting nickname:', error);
     return '';
   }
 };
@@ -831,7 +831,7 @@ export const saveNickname = async (nickname: string): Promise<void> => {
   try {
     await AsyncStorage.setItem(KEYS.NICKNAME, nickname);
   } catch (error) {
-    console.error('Error saving nickname:', error);
+    if (__DEV__) console.error('Error saving nickname:', error);
   }
 };
 
@@ -841,7 +841,7 @@ export const getFriendsList = async (): Promise<Friend[]> => {
     const data = await AsyncStorage.getItem(KEYS.FRIENDS_LIST);
     return parseStoredArray(data);
   } catch (error) {
-    console.error('Error getting friends list:', error);
+    if (__DEV__) console.error('Error getting friends list:', error);
     return [];
   }
 };
@@ -858,7 +858,7 @@ export const saveFriend = async (friend: Friend): Promise<void> =>
       }
       await AsyncStorage.setItem(KEYS.FRIENDS_LIST, JSON.stringify(friends));
     } catch (error) {
-      console.error('Error saving friend:', error);
+      if (__DEV__) console.error('Error saving friend:', error);
     }
   });
 
@@ -869,7 +869,7 @@ export const removeFriend = async (userId: string): Promise<void> =>
       const filtered = friends.filter((f) => f.userId !== userId);
       await AsyncStorage.setItem(KEYS.FRIENDS_LIST, JSON.stringify(filtered));
     } catch (error) {
-      console.error('Error removing friend:', error);
+      if (__DEV__) console.error('Error removing friend:', error);
     }
   });
 
@@ -880,7 +880,7 @@ export const getWellnessRecords = async (): Promise<WellnessRecord[]> => {
     const data = await AsyncStorage.getItem(KEYS.WELLNESS_RECORDS);
     return parseStoredArray(data);
   } catch (error) {
-    console.error('Error getting wellness records:', error);
+    if (__DEV__) console.error('Error getting wellness records:', error);
     return [];
   }
 };
@@ -904,7 +904,7 @@ export const saveWellnessRecord = async (record: WellnessRecord): Promise<Wellne
       await AsyncStorage.setItem(KEYS.WELLNESS_RECORDS, JSON.stringify(next));
       return next;
     } catch (error) {
-      console.error('Error saving wellness record:', error);
+      if (__DEV__) console.error('Error saving wellness record:', error);
       return getWellnessRecords();
     }
   });
@@ -914,7 +914,7 @@ export const getCravingEvents = async (): Promise<CravingEvent[]> => {
     const data = await AsyncStorage.getItem(KEYS.CRAVING_EVENTS);
     return parseStoredArray(data);
   } catch (error) {
-    console.error('Error getting craving events:', error);
+    if (__DEV__) console.error('Error getting craving events:', error);
     return [];
   }
 };
@@ -927,7 +927,7 @@ export const saveCravingEvent = async (event: CravingEvent): Promise<CravingEven
       await AsyncStorage.setItem(KEYS.CRAVING_EVENTS, JSON.stringify(next));
       return next;
     } catch (error) {
-      console.error('Error saving craving event:', error);
+      if (__DEV__) console.error('Error saving craving event:', error);
       return getCravingEvents();
     }
   });
@@ -959,7 +959,7 @@ export const getVitalityResetRecords = async (): Promise<VitalityResetRecord[]> 
     const data = await AsyncStorage.getItem(KEYS.VITALITY_RESETS);
     return parseStoredArray(data);
   } catch (error) {
-    console.error('Error getting vitality reset records:', error);
+    if (__DEV__) console.error('Error getting vitality reset records:', error);
     return [];
   }
 };
@@ -974,7 +974,7 @@ export const saveVitalityResetRecord = async (
       await AsyncStorage.setItem(KEYS.VITALITY_RESETS, JSON.stringify(next));
       return next;
     } catch (error) {
-      console.error('Error saving vitality reset record:', error);
+      if (__DEV__) console.error('Error saving vitality reset record:', error);
       return getVitalityResetRecords();
     }
   });
@@ -994,7 +994,7 @@ export const getStillMindState = async (): Promise<StillMindState> => {
       logs: parsed.logs && typeof parsed.logs === 'object' && !Array.isArray(parsed.logs) ? parsed.logs : {},
     };
   } catch (error) {
-    console.error('Error getting still mind state:', error);
+    if (__DEV__) console.error('Error getting still mind state:', error);
     return DEFAULT_STILL_MIND_STATE;
   }
 };
@@ -1004,7 +1004,7 @@ export const saveStillMindState = async (state: StillMindState): Promise<StillMi
     try {
       await AsyncStorage.setItem(KEYS.STILL_MIND_STATE, JSON.stringify(state));
     } catch (error) {
-      console.error('Error saving still mind state:', error);
+      if (__DEV__) console.error('Error saving still mind state:', error);
     }
     return state;
   });
@@ -1024,7 +1024,7 @@ export const saveScriptureListeningStats = async (stats: Record<string, any>): P
   try {
     await AsyncStorage.setItem(KEYS.SCRIPTURE_LISTENING_STATS, JSON.stringify(stats));
   } catch (error) {
-    console.error('Error saving scripture listening stats:', error);
+    if (__DEV__) console.error('Error saving scripture listening stats:', error);
   }
 };
 

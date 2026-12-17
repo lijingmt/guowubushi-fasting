@@ -618,7 +618,7 @@ export function usePartyKit(): UsePartyKitReturn {
         // onclose will fire after onerror
       };
     } catch (err) {
-      console.error('[PartyKit] Connection error:', err);
+      if (__DEV__) console.error('[PartyKit] Connection error:', err);
       wsRef.current = null;
       if (
         isMountedRef.current &&

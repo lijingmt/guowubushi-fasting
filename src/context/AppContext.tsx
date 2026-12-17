@@ -836,7 +836,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           .catch(() => {});
       }
     } catch (error) {
-      console.error('Error initializing data:', error);
+      if (__DEV__) console.error('Error initializing data:', error);
     } finally {
       setIsLoading(false);
     }
@@ -975,7 +975,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
       await AsyncStorage.setItem(CUTOFF_REMINDER_NOTIFICATION_ID_KEY, cutoffIdentifier);
     } catch (error) {
-      console.error('Error scheduling daily reminder:', error);
+      if (__DEV__) console.error('Error scheduling daily reminder:', error);
     }
   };
 
@@ -1005,14 +1005,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           try {
             await Notifications.cancelScheduledNotificationAsync(identifier);
           } catch (error) {
-            console.error('Error cancelling daily reminder notification:', error);
+            if (__DEV__) console.error('Error cancelling daily reminder notification:', error);
           }
         })
       );
       await AsyncStorage.removeItem(DAILY_REMINDER_NOTIFICATION_ID_KEY);
       await AsyncStorage.removeItem(CUTOFF_REMINDER_NOTIFICATION_ID_KEY);
     } catch (error) {
-      console.error('Error cancelling daily reminder notifications:', error);
+      if (__DEV__) console.error('Error cancelling daily reminder notifications:', error);
     }
   };
 
@@ -1025,7 +1025,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         await AsyncStorage.removeItem(storageKey);
       }
     } catch (error) {
-      console.error('Error cancelling stored notification:', error);
+      if (__DEV__) console.error('Error cancelling stored notification:', error);
     }
   };
 
@@ -1043,7 +1043,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
       await AsyncStorage.removeItem(FASTING_MILESTONE_IDS_KEY);
     } catch (error) {
-      console.error('Error cancelling milestone notifications:', error);
+      if (__DEV__) console.error('Error cancelling milestone notifications:', error);
     }
   };
 
@@ -1105,7 +1105,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         });
         scheduledIds.push(id);
       } catch (error) {
-        console.error(`Error scheduling ${m.hours}h milestone notification:`, error);
+        if (__DEV__) console.error(`Error scheduling ${m.hours}h milestone notification:`, error);
       }
     }
     if (scheduledIds.length > 0) {
@@ -1553,7 +1553,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           await AsyncStorage.setItem(FASTING_NOTIFICATION_ID_KEY, identifier);
           await scheduleFastingMilestoneNotifications(now, safeDurationHours);
         } catch (error) {
-          console.error('Error scheduling notification:', error);
+          if (__DEV__) console.error('Error scheduling notification:', error);
         }
       }
 
@@ -1583,7 +1583,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           // 重新调度每日提醒
           await scheduleDailyReminder();
         } catch (error) {
-          console.error('Error cancelling notifications:', error);
+          if (__DEV__) console.error('Error cancelling notifications:', error);
         }
       }
 
@@ -1635,7 +1635,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           // 重新调度每日提醒
           await scheduleDailyReminder();
         } catch (error) {
-          console.error('Error presenting completion notification:', error);
+          if (__DEV__) console.error('Error presenting completion notification:', error);
         }
       } else {
         // 如果没有启用通知，仍然需要清理已调度的通知
@@ -1645,7 +1645,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             await cancelFastingMilestoneNotifications();
             await scheduleDailyReminder();
           } catch (error) {
-            console.error('Error cancelling scheduled notification:', error);
+            if (__DEV__) console.error('Error cancelling scheduled notification:', error);
           }
         }
       }
@@ -1733,7 +1733,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             updatedActive.notificationId = identifier;
             await AsyncStorage.setItem(FASTING_NOTIFICATION_ID_KEY, identifier);
           } catch (error) {
-            console.error('Error rescheduling fasting completion notification:', error);
+            if (__DEV__) console.error('Error rescheduling fasting completion notification:', error);
           }
         }
         await saveActiveFastingState(updatedActive);
@@ -2808,7 +2808,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         try {
           await watchActionHandlerRef.current(item);
         } catch (err) {
-          console.error('Error processing Watch inbound action:', err);
+          if (__DEV__) console.error('Error processing Watch inbound action:', err);
         }
       }
     };
@@ -2824,7 +2824,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           try {
             await widgetActionHandlerRef.current(raw);
           } catch (err) {
-            console.error('Error processing Widget action:', err);
+            if (__DEV__) console.error('Error processing Widget action:', err);
           }
         }
       }
