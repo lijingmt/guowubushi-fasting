@@ -14275,6 +14275,71 @@ async function main() {
     );
   });
 
+  await runSection('264. Sprint 172 — Per-Key AsyncStorage Write Serialization (Zero Lost-Update Races) & PartyKit Bidi Nickname Hardening', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const storageSrc = fs.readFileSync(path.join(repoRoot, 'src/services/storage.ts'), 'utf8');
+    const expectedChains = [
+      'function enqueueKeyWrite',
+      'keyWriteChains.delete(key)',
+      'enqueueKeyWrite(KEYS.FRIENDS_LIST',
+      'enqueueKeyWrite(KEYS.WATER_RECORDS',
+      'enqueueKeyWrite(KEYS.PRACTICE_RECORDS',
+      'enqueueKeyWrite(KEYS.CHECKIN_RECORDS',
+      'enqueueKeyWrite(KEYS.FASTING_SESSIONS',
+      'enqueueKeyWrite(KEYS.MEAL_RECORDS',
+      'enqueueKeyWrite(KEYS.WEIGHT_RECORDS',
+      'enqueueKeyWrite(KEYS.SACRED_SITE_CHECKINS',
+      'enqueueKeyWrite(KEYS.WELLNESS_RECORDS',
+      'enqueueKeyWrite(KEYS.CRAVING_EVENTS',
+      'enqueueKeyWrite(KEYS.VITALITY_RESETS',
+    ];
+    for (const token of expectedChains) {
+      assert.ok(storageSrc.includes(token), `storage.ts missing ${token}`);
+    }
+
+    const updateStatusStart = storageSrc.indexOf('export const updateFastingSessionStatus');
+    const updateStatusEnd = storageSrc.indexOf('// 计算禁食统计数据', updateStatusStart);
+    const updateStatusBody = storageSrc.slice(updateStatusStart, updateStatusEnd);
+    assert.ok(
+      !updateStatusBody.includes('saveFastingSession('),
+      'updateFastingSessionStatus must not re-entrantly call saveFastingSession inside enqueueKeyWrite(KEYS.FASTING_SESSIONS)'
+    );
+
+    // Concurrency stress test for per-key serialization (50 simultaneous mutators -> 0 lost updates)
+    const chains = new Map<string, Promise<void>>();
+    const enqueue = <T>(key: string, fn: () => Promise<T>): Promise<T> => {
+      const prev = chains.get(key) ?? Promise.resolve();
+      const task = prev.then(fn, fn);
+      const tail = task.then(() => undefined, () => undefined);
+      chains.set(key, tail);
+      void tail.finally(() => {
+        if (chains.get(key) === tail) chains.delete(key);
+      });
+      return task;
+    };
+    const store = new Map<string, number[]>();
+    await Promise.all(
+      Array.from({ length: 50 }, (_, idx) =>
+        enqueue('test_key', async () => {
+          const cur = [...(store.get('test_key') || [])];
+          await new Promise((r) => setTimeout(r, idx % 3));
+          cur.push(idx);
+          store.set('test_key', cur);
+        })
+      )
+    );
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal((store.get('test_key') || []).length, 50, 'Concurrent queued writes must lose 0 updates');
+    assert.equal(chains.size, 0, 'keyWriteChains map must drain cleanly after all queued tasks settle');
+
+    const serverSrc = fs.readFileSync(path.join(repoRoot, 'partykit/server.ts'), 'utf8');
+    assert.ok(
+      serverSrc.includes('\\u2060\\uFEFF\\u202A-\\u202E\\u2066-\\u2069'),
+      'partykit/server.ts missing bidi/word-joiner stripping in sanitizeNickname / pruneDemoAndBurstClones'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

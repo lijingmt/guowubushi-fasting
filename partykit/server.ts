@@ -213,7 +213,12 @@ export default class FastingServer implements Party.Server {
 
   sanitizeNickname(value: unknown, fallback = ""): string {
     if (typeof value !== "string") return fallback;
-    const cleaned = value.replace(/[\u200B-\u200D\uFEFF]/g, "").trim().substring(0, 40);
+    const cleaned = value
+      .replace(/[\u200B-\u200D\u2060\uFEFF\u202A-\u202E\u2066-\u2069]/g, "")
+      .replace(/[\r\n\t]+/g, " ")
+      .replace(/\s{2,}/g, " ")
+      .trim()
+      .substring(0, 40);
     return cleaned || fallback;
   }
 
@@ -1131,7 +1136,7 @@ export default class FastingServer implements Party.Server {
       const nick = (entry.nickname || "").trim();
       if (!nick) continue;
       const sig = [
-        nick.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF\s]+/g, "").toLowerCase(),
+        nick.normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF\u202A-\u202E\u2066-\u2069\s]+/g, "").toLowerCase(),
         entry.fastingDaysThisWeek,
         entry.fastingDaysThisMonth,
         entry.fastingDaysThisYear,

@@ -59,6 +59,21 @@ function parseStoredArray<T = any>(raw: string | null): T[] {
   }
 }
 
+const keyWriteChains = new Map<string, Promise<void>>();
+
+function enqueueKeyWrite<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const prev = keyWriteChains.get(key) ?? Promise.resolve();
+  const task = prev.then(fn, fn);
+  const tail = task.then(() => undefined, () => undefined);
+  keyWriteChains.set(key, tail);
+  void tail.finally(() => {
+    if (keyWriteChains.get(key) === tail) {
+      keyWriteChains.delete(key);
+    }
+  });
+  return task;
+}
+
 // 设置相关
 export const getSettings = async (): Promise<UserSettings> => {
   try {
@@ -105,20 +120,21 @@ export const getCheckInRecords = async (): Promise<DailyCheckIn[]> => {
   }
 };
 
-export const saveCheckInRecord = async (record: DailyCheckIn): Promise<void> => {
-  try {
-    const records = await getCheckInRecords();
-    const existingIndex = records.findIndex((r) => r.date === record.date);
-    if (existingIndex >= 0) {
-      records[existingIndex] = record;
-    } else {
-      records.push(record);
+export const saveCheckInRecord = async (record: DailyCheckIn): Promise<void> =>
+  enqueueKeyWrite(KEYS.CHECKIN_RECORDS, async () => {
+    try {
+      const records = await getCheckInRecords();
+      const existingIndex = records.findIndex((r) => r.date === record.date);
+      if (existingIndex >= 0) {
+        records[existingIndex] = record;
+      } else {
+        records.push(record);
+      }
+      await AsyncStorage.setItem(KEYS.CHECKIN_RECORDS, JSON.stringify(records));
+    } catch (error) {
+      console.error('Error saving checkin record:', error);
     }
-    await AsyncStorage.setItem(KEYS.CHECKIN_RECORDS, JSON.stringify(records));
-  } catch (error) {
-    console.error('Error saving checkin record:', error);
-  }
-};
+  });
 
 export const getTodayCheckIn = async (): Promise<DailyCheckIn | null> => {
   try {
@@ -147,30 +163,32 @@ export const getMealRecords = async (): Promise<MealRecord[]> => {
   }
 };
 
-export const saveMealRecord = async (record: MealRecord): Promise<void> => {
-  try {
-    const records = await getMealRecords();
-    const index = records.findIndex((r) => r.id === record.id);
-    if (index >= 0) {
-      records[index] = record;
-    } else {
-      records.push(record);
+export const saveMealRecord = async (record: MealRecord): Promise<void> =>
+  enqueueKeyWrite(KEYS.MEAL_RECORDS, async () => {
+    try {
+      const records = await getMealRecords();
+      const index = records.findIndex((r) => r.id === record.id);
+      if (index >= 0) {
+        records[index] = record;
+      } else {
+        records.push(record);
+      }
+      await AsyncStorage.setItem(KEYS.MEAL_RECORDS, JSON.stringify(records));
+    } catch (error) {
+      console.error('Error saving meal record:', error);
     }
-    await AsyncStorage.setItem(KEYS.MEAL_RECORDS, JSON.stringify(records));
-  } catch (error) {
-    console.error('Error saving meal record:', error);
-  }
-};
+  });
 
-export const deleteMealRecord = async (id: string): Promise<void> => {
-  try {
-    const records = await getMealRecords();
-    const filtered = records.filter((r) => r.id !== id);
-    await AsyncStorage.setItem(KEYS.MEAL_RECORDS, JSON.stringify(filtered));
-  } catch (error) {
-    console.error('Error deleting meal record:', error);
-  }
-};
+export const deleteMealRecord = async (id: string): Promise<void> =>
+  enqueueKeyWrite(KEYS.MEAL_RECORDS, async () => {
+    try {
+      const records = await getMealRecords();
+      const filtered = records.filter((r) => r.id !== id);
+      await AsyncStorage.setItem(KEYS.MEAL_RECORDS, JSON.stringify(filtered));
+    } catch (error) {
+      console.error('Error deleting meal record:', error);
+    }
+  });
 
 export const getTodayMeals = async (): Promise<MealRecord[]> => {
   try {
@@ -207,36 +225,38 @@ export const getWeightRecords = async (): Promise<WeightRecord[]> => {
   }
 };
 
-export const saveWeightRecord = async (record: WeightRecord): Promise<void> => {
-  try {
-    const records = await getWeightRecords();
-    const index = records.findIndex((r) => r.id === record.id);
-    if (index >= 0) {
-      records[index] = record;
-    } else {
-      records.push(record);
+export const saveWeightRecord = async (record: WeightRecord): Promise<void> =>
+  enqueueKeyWrite(KEYS.WEIGHT_RECORDS, async () => {
+    try {
+      const records = await getWeightRecords();
+      const index = records.findIndex((r) => r.id === record.id);
+      if (index >= 0) {
+        records[index] = record;
+      } else {
+        records.push(record);
+      }
+      // 按日期排序
+      records.sort((a, b) =>
+        typeof a.date === 'string' && typeof b.date === 'string'
+          ? a.date.localeCompare(b.date)
+          : String(a.date || '').localeCompare(String(b.date || ''))
+      );
+      await AsyncStorage.setItem(KEYS.WEIGHT_RECORDS, JSON.stringify(records));
+    } catch (error) {
+      console.error('Error saving weight record:', error);
     }
-    // 按日期排序
-    records.sort((a, b) =>
-      typeof a.date === 'string' && typeof b.date === 'string'
-        ? a.date.localeCompare(b.date)
-        : String(a.date || '').localeCompare(String(b.date || ''))
-    );
-    await AsyncStorage.setItem(KEYS.WEIGHT_RECORDS, JSON.stringify(records));
-  } catch (error) {
-    console.error('Error saving weight record:', error);
-  }
-};
+  });
 
-export const deleteWeightRecord = async (id: string): Promise<void> => {
-  try {
-    const records = await getWeightRecords();
-    const filtered = records.filter((r) => r.id !== id);
-    await AsyncStorage.setItem(KEYS.WEIGHT_RECORDS, JSON.stringify(filtered));
-  } catch (error) {
-    console.error('Error deleting weight record:', error);
-  }
-};
+export const deleteWeightRecord = async (id: string): Promise<void> =>
+  enqueueKeyWrite(KEYS.WEIGHT_RECORDS, async () => {
+    try {
+      const records = await getWeightRecords();
+      const filtered = records.filter((r) => r.id !== id);
+      await AsyncStorage.setItem(KEYS.WEIGHT_RECORDS, JSON.stringify(filtered));
+    } catch (error) {
+      console.error('Error deleting weight record:', error);
+    }
+  });
 
 // 饮水记录相关
 export const getWaterRecords = async (): Promise<WaterRecord[]> => {
@@ -249,41 +269,44 @@ export const getWaterRecords = async (): Promise<WaterRecord[]> => {
   }
 };
 
-export const saveWaterRecord = async (record: WaterRecord): Promise<void> => {
-  try {
-    const records = await getWaterRecords();
-    const index = records.findIndex((r) => r.id === record.id);
-    if (index >= 0) {
-      records[index] = record;
-    } else {
-      records.push(record);
+export const saveWaterRecord = async (record: WaterRecord): Promise<void> =>
+  enqueueKeyWrite(KEYS.WATER_RECORDS, async () => {
+    try {
+      const records = await getWaterRecords();
+      const index = records.findIndex((r) => r.id === record.id);
+      if (index >= 0) {
+        records[index] = record;
+      } else {
+        records.push(record);
+      }
+      await AsyncStorage.setItem(KEYS.WATER_RECORDS, JSON.stringify(records));
+    } catch (error) {
+      console.error('Error saving water record:', error);
     }
-    await AsyncStorage.setItem(KEYS.WATER_RECORDS, JSON.stringify(records));
-  } catch (error) {
-    console.error('Error saving water record:', error);
-  }
-};
+  });
 
-export const deleteWaterRecord = async (id: string): Promise<void> => {
-  try {
-    const records = await getWaterRecords();
-    const filtered = records.filter((r) => r.id !== id);
-    await AsyncStorage.setItem(KEYS.WATER_RECORDS, JSON.stringify(filtered));
-  } catch (error) {
-    console.error('Error deleting water record:', error);
-  }
-};
+export const deleteWaterRecord = async (id: string): Promise<void> =>
+  enqueueKeyWrite(KEYS.WATER_RECORDS, async () => {
+    try {
+      const records = await getWaterRecords();
+      const filtered = records.filter((r) => r.id !== id);
+      await AsyncStorage.setItem(KEYS.WATER_RECORDS, JSON.stringify(filtered));
+    } catch (error) {
+      console.error('Error deleting water record:', error);
+    }
+  });
 
-export const deleteTodayWaterRecords = async (): Promise<void> => {
-  try {
-    const records = await getWaterRecords();
-    const today = getLocalDateString();
-    const filtered = records.filter((r) => r.date !== today);
-    await AsyncStorage.setItem(KEYS.WATER_RECORDS, JSON.stringify(filtered));
-  } catch (error) {
-    console.error('Error deleting today water records:', error);
-  }
-};
+export const deleteTodayWaterRecords = async (): Promise<void> =>
+  enqueueKeyWrite(KEYS.WATER_RECORDS, async () => {
+    try {
+      const records = await getWaterRecords();
+      const today = getLocalDateString();
+      const filtered = records.filter((r) => r.date !== today);
+      await AsyncStorage.setItem(KEYS.WATER_RECORDS, JSON.stringify(filtered));
+    } catch (error) {
+      console.error('Error deleting today water records:', error);
+    }
+  });
 
 export const getTodayWaterIntake = async (): Promise<number> => {
   try {
@@ -347,41 +370,44 @@ export const getPracticeRecords = async (): Promise<PracticeRecord[]> => {
   }
 };
 
-export const savePracticeRecord = async (record: PracticeRecord): Promise<void> => {
-  try {
-    const records = await getPracticeRecords();
-    const index = records.findIndex((r) => r.id === record.id);
-    if (index >= 0) {
-      records[index] = record;
-    } else {
-      records.push(record);
+export const savePracticeRecord = async (record: PracticeRecord): Promise<void> =>
+  enqueueKeyWrite(KEYS.PRACTICE_RECORDS, async () => {
+    try {
+      const records = await getPracticeRecords();
+      const index = records.findIndex((r) => r.id === record.id);
+      if (index >= 0) {
+        records[index] = record;
+      } else {
+        records.push(record);
+      }
+      await AsyncStorage.setItem(KEYS.PRACTICE_RECORDS, JSON.stringify(records));
+    } catch (error) {
+      console.error('Error saving practice record:', error);
     }
-    await AsyncStorage.setItem(KEYS.PRACTICE_RECORDS, JSON.stringify(records));
-  } catch (error) {
-    console.error('Error saving practice record:', error);
-  }
-};
+  });
 
-export const deletePracticeRecord = async (id: string): Promise<void> => {
-  try {
-    const records = await getPracticeRecords();
-    const filtered = records.filter((r) => r.id !== id);
-    await AsyncStorage.setItem(KEYS.PRACTICE_RECORDS, JSON.stringify(filtered));
-  } catch (error) {
-    console.error('Error deleting practice record:', error);
-  }
-};
+export const deletePracticeRecord = async (id: string): Promise<void> =>
+  enqueueKeyWrite(KEYS.PRACTICE_RECORDS, async () => {
+    try {
+      const records = await getPracticeRecords();
+      const filtered = records.filter((r) => r.id !== id);
+      await AsyncStorage.setItem(KEYS.PRACTICE_RECORDS, JSON.stringify(filtered));
+    } catch (error) {
+      console.error('Error deleting practice record:', error);
+    }
+  });
 
-export const deleteTodayPracticeRecords = async (): Promise<void> => {
-  try {
-    const records = await getPracticeRecords();
-    const today = getLocalDateString();
-    const filtered = records.filter((r) => r.date !== today);
-    await AsyncStorage.setItem(KEYS.PRACTICE_RECORDS, JSON.stringify(filtered));
-  } catch (error) {
-    console.error('Error deleting today practice records:', error);
-  }
-};
+export const deleteTodayPracticeRecords = async (): Promise<void> =>
+  enqueueKeyWrite(KEYS.PRACTICE_RECORDS, async () => {
+    try {
+      const records = await getPracticeRecords();
+      const today = getLocalDateString();
+      const filtered = records.filter((r) => r.date !== today);
+      await AsyncStorage.setItem(KEYS.PRACTICE_RECORDS, JSON.stringify(filtered));
+    } catch (error) {
+      console.error('Error deleting today practice records:', error);
+    }
+  });
 
 export const getTodayPracticeRecords = async (): Promise<PracticeRecord[]> => {
   try {
@@ -460,24 +486,25 @@ export const getFastingSessions = async (): Promise<FastingSession[]> => {
 };
 
 // 保存禁食会话记录
-export const saveFastingSession = async (session: FastingSession): Promise<void> => {
-  try {
-    const sessions = await getFastingSessions();
-    const existingIndex = sessions.findIndex((s) => s.id === session.id);
-    if (existingIndex >= 0) {
-      sessions[existingIndex] = session;
-    } else {
-      sessions.push(session);
+export const saveFastingSession = async (session: FastingSession): Promise<void> =>
+  enqueueKeyWrite(KEYS.FASTING_SESSIONS, async () => {
+    try {
+      const sessions = await getFastingSessions();
+      const existingIndex = sessions.findIndex((s) => s.id === session.id);
+      if (existingIndex >= 0) {
+        sessions[existingIndex] = session;
+      } else {
+        sessions.push(session);
+      }
+      // 按开始时间排序
+      sessions.sort((a, b) =>
+        (Number.isFinite(a.startTime) ? a.startTime : 0) - (Number.isFinite(b.startTime) ? b.startTime : 0)
+      );
+      await AsyncStorage.setItem(KEYS.FASTING_SESSIONS, JSON.stringify(sessions));
+    } catch (error) {
+      console.error('Error saving fasting session:', error);
     }
-    // 按开始时间排序
-    sessions.sort((a, b) =>
-      (Number.isFinite(a.startTime) ? a.startTime : 0) - (Number.isFinite(b.startTime) ? b.startTime : 0)
-    );
-    await AsyncStorage.setItem(KEYS.FASTING_SESSIONS, JSON.stringify(sessions));
-  } catch (error) {
-    console.error('Error saving fasting session:', error);
-  }
-};
+  });
 
 // 获取今天的禁食会话记录
 export const getTodayFastingSessions = async (): Promise<FastingSession[]> => {
@@ -539,28 +566,32 @@ export const updateFastingSessionStatus = async (
   id: string,
   status: FastingSession['status'],
   completedAt?: number
-): Promise<void> => {
-  try {
-    const sessions = await getFastingSessions();
-    const session = sessions.find((s) => s.id === id);
-    if (session) {
-      session.status = status;
-      if (completedAt && Number.isFinite(completedAt)) {
-        session.completedAt = completedAt;
-        // 计算实际时长（分钟）
-        if (Number.isFinite(session.startTime)) {
-          session.actualDurationMinutes = Math.max(
-            1,
-            Math.round((completedAt - session.startTime) / 60000)
-          );
+): Promise<void> =>
+  enqueueKeyWrite(KEYS.FASTING_SESSIONS, async () => {
+    try {
+      const sessions = await getFastingSessions();
+      const session = sessions.find((s) => s.id === id);
+      if (session) {
+        session.status = status;
+        if (completedAt && Number.isFinite(completedAt)) {
+          session.completedAt = completedAt;
+          // 计算实际时长（分钟）
+          if (Number.isFinite(session.startTime)) {
+            session.actualDurationMinutes = Math.max(
+              1,
+              Math.round((completedAt - session.startTime) / 60000)
+            );
+          }
         }
+        sessions.sort((a, b) =>
+          (Number.isFinite(a.startTime) ? a.startTime : 0) - (Number.isFinite(b.startTime) ? b.startTime : 0)
+        );
+        await AsyncStorage.setItem(KEYS.FASTING_SESSIONS, JSON.stringify(sessions));
       }
-      await saveFastingSession(session);
+    } catch (error) {
+      console.error('Error updating fasting session status:', error);
     }
-  } catch (error) {
-    console.error('Error updating fasting session status:', error);
-  }
-};
+  });
 
 // 计算禁食统计数据
 export const calculateFastingStats = async (): Promise<{
@@ -727,26 +758,27 @@ export const getSacredSiteCheckIns = async (): Promise<SacredSiteCheckIn[]> => {
   }
 };
 
-export const saveSacredSiteCheckIn = async (record: SacredSiteCheckIn): Promise<SacredSiteCheckIn[]> => {
-  try {
-    const records = await getSacredSiteCheckIns();
-    const existingIndex = records.findIndex((item) => item.siteId === record.siteId && item.date === record.date);
-    const nextRecords = [...records];
-    if (existingIndex >= 0) {
-      nextRecords[existingIndex] = record;
-    } else {
-      nextRecords.unshift(record);
+export const saveSacredSiteCheckIn = async (record: SacredSiteCheckIn): Promise<SacredSiteCheckIn[]> =>
+  enqueueKeyWrite(KEYS.SACRED_SITE_CHECKINS, async () => {
+    try {
+      const records = await getSacredSiteCheckIns();
+      const existingIndex = records.findIndex((item) => item.siteId === record.siteId && item.date === record.date);
+      const nextRecords = [...records];
+      if (existingIndex >= 0) {
+        nextRecords[existingIndex] = record;
+      } else {
+        nextRecords.unshift(record);
+      }
+      nextRecords.sort((a, b) =>
+        (Number.isFinite(b.timestamp) ? b.timestamp : 0) - (Number.isFinite(a.timestamp) ? a.timestamp : 0)
+      );
+      await AsyncStorage.setItem(KEYS.SACRED_SITE_CHECKINS, JSON.stringify(nextRecords));
+      return nextRecords;
+    } catch (error) {
+      console.error('Error saving sacred site check-in:', error);
+      return getSacredSiteCheckIns();
     }
-    nextRecords.sort((a, b) =>
-      (Number.isFinite(b.timestamp) ? b.timestamp : 0) - (Number.isFinite(a.timestamp) ? a.timestamp : 0)
-    );
-    await AsyncStorage.setItem(KEYS.SACRED_SITE_CHECKINS, JSON.stringify(nextRecords));
-    return nextRecords;
-  } catch (error) {
-    console.error('Error saving sacred site check-in:', error);
-    return getSacredSiteCheckIns();
-  }
-};
+  });
 
 // ============ 社交相关 ============
 
@@ -811,30 +843,32 @@ export const getFriendsList = async (): Promise<Friend[]> => {
   }
 };
 
-export const saveFriend = async (friend: Friend): Promise<void> => {
-  try {
-    const friends = await getFriendsList();
-    const existingIndex = friends.findIndex((f) => f.userId === friend.userId);
-    if (existingIndex >= 0) {
-      friends[existingIndex] = friend;
-    } else {
-      friends.push(friend);
+export const saveFriend = async (friend: Friend): Promise<void> =>
+  enqueueKeyWrite(KEYS.FRIENDS_LIST, async () => {
+    try {
+      const friends = await getFriendsList();
+      const existingIndex = friends.findIndex((f) => f.userId === friend.userId);
+      if (existingIndex >= 0) {
+        friends[existingIndex] = friend;
+      } else {
+        friends.push(friend);
+      }
+      await AsyncStorage.setItem(KEYS.FRIENDS_LIST, JSON.stringify(friends));
+    } catch (error) {
+      console.error('Error saving friend:', error);
     }
-    await AsyncStorage.setItem(KEYS.FRIENDS_LIST, JSON.stringify(friends));
-  } catch (error) {
-    console.error('Error saving friend:', error);
-  }
-};
+  });
 
-export const removeFriend = async (userId: string): Promise<void> => {
-  try {
-    const friends = await getFriendsList();
-    const filtered = friends.filter((f) => f.userId !== userId);
-    await AsyncStorage.setItem(KEYS.FRIENDS_LIST, JSON.stringify(filtered));
-  } catch (error) {
-    console.error('Error removing friend:', error);
-  }
-};
+export const removeFriend = async (userId: string): Promise<void> =>
+  enqueueKeyWrite(KEYS.FRIENDS_LIST, async () => {
+    try {
+      const friends = await getFriendsList();
+      const filtered = friends.filter((f) => f.userId !== userId);
+      await AsyncStorage.setItem(KEYS.FRIENDS_LIST, JSON.stringify(filtered));
+    } catch (error) {
+      console.error('Error removing friend:', error);
+    }
+  });
 
 // ============ 身心体感与抗饿急救存储 ============
 
@@ -848,28 +882,29 @@ export const getWellnessRecords = async (): Promise<WellnessRecord[]> => {
   }
 };
 
-export const saveWellnessRecord = async (record: WellnessRecord): Promise<WellnessRecord[]> => {
-  try {
-    const existing = await getWellnessRecords();
-    const idx = existing.findIndex((r) => r.date === record.date);
-    const next = [...existing];
-    if (idx >= 0) {
-      next[idx] = record;
-    } else {
-      next.push(record);
+export const saveWellnessRecord = async (record: WellnessRecord): Promise<WellnessRecord[]> =>
+  enqueueKeyWrite(KEYS.WELLNESS_RECORDS, async () => {
+    try {
+      const existing = await getWellnessRecords();
+      const idx = existing.findIndex((r) => r.date === record.date);
+      const next = [...existing];
+      if (idx >= 0) {
+        next[idx] = record;
+      } else {
+        next.push(record);
+      }
+      next.sort((a, b) =>
+        typeof a.date === 'string' && typeof b.date === 'string'
+          ? a.date.localeCompare(b.date)
+          : String(a.date || '').localeCompare(String(b.date || ''))
+      );
+      await AsyncStorage.setItem(KEYS.WELLNESS_RECORDS, JSON.stringify(next));
+      return next;
+    } catch (error) {
+      console.error('Error saving wellness record:', error);
+      return getWellnessRecords();
     }
-    next.sort((a, b) =>
-      typeof a.date === 'string' && typeof b.date === 'string'
-        ? a.date.localeCompare(b.date)
-        : String(a.date || '').localeCompare(String(b.date || ''))
-    );
-    await AsyncStorage.setItem(KEYS.WELLNESS_RECORDS, JSON.stringify(next));
-    return next;
-  } catch (error) {
-    console.error('Error saving wellness record:', error);
-    return getWellnessRecords();
-  }
-};
+  });
 
 export const getCravingEvents = async (): Promise<CravingEvent[]> => {
   try {
@@ -881,17 +916,18 @@ export const getCravingEvents = async (): Promise<CravingEvent[]> => {
   }
 };
 
-export const saveCravingEvent = async (event: CravingEvent): Promise<CravingEvent[]> => {
-  try {
-    const existing = await getCravingEvents();
-    const next = [...existing, event].slice(-400);
-    await AsyncStorage.setItem(KEYS.CRAVING_EVENTS, JSON.stringify(next));
-    return next;
-  } catch (error) {
-    console.error('Error saving craving event:', error);
-    return getCravingEvents();
-  }
-};
+export const saveCravingEvent = async (event: CravingEvent): Promise<CravingEvent[]> =>
+  enqueueKeyWrite(KEYS.CRAVING_EVENTS, async () => {
+    try {
+      const existing = await getCravingEvents();
+      const next = [...existing, event].slice(-400);
+      await AsyncStorage.setItem(KEYS.CRAVING_EVENTS, JSON.stringify(next));
+      return next;
+    } catch (error) {
+      console.error('Error saving craving event:', error);
+      return getCravingEvents();
+    }
+  });
 
 export const getHungerRescueCount = async (): Promise<number> => {
   try {
@@ -927,17 +963,18 @@ export const getVitalityResetRecords = async (): Promise<VitalityResetRecord[]> 
 
 export const saveVitalityResetRecord = async (
   record: VitalityResetRecord
-): Promise<VitalityResetRecord[]> => {
-  try {
-    const existing = await getVitalityResetRecords();
-    const next = [...existing, record].slice(-400);
-    await AsyncStorage.setItem(KEYS.VITALITY_RESETS, JSON.stringify(next));
-    return next;
-  } catch (error) {
-    console.error('Error saving vitality reset record:', error);
-    return getVitalityResetRecords();
-  }
-};
+): Promise<VitalityResetRecord[]> =>
+  enqueueKeyWrite(KEYS.VITALITY_RESETS, async () => {
+    try {
+      const existing = await getVitalityResetRecords();
+      const next = [...existing, record].slice(-400);
+      await AsyncStorage.setItem(KEYS.VITALITY_RESETS, JSON.stringify(next));
+      return next;
+    } catch (error) {
+      console.error('Error saving vitality reset record:', error);
+      return getVitalityResetRecords();
+    }
+  });
 
 export const getStillMindState = async (): Promise<StillMindState> => {
   try {
