@@ -342,7 +342,7 @@ import {
 } from '../src/utils/backup';
 import { getThemeColors, safeHexAlpha, THEME_SKINS } from '../src/theme/colors';
 import { POSTER_STYLES } from '../src/utils/posterStyles';
-import { buildRefeedRitual } from '../src/utils/refeedRitual';
+import { buildRefeedRitual, localizeRefeedRitual } from '../src/utils/refeedRitual';
 import { analyzeCravingTide } from '../src/utils/cravingTide';
 import { computeResponsiveLayout } from '../src/utils/responsiveLayout';
 import {
@@ -33459,6 +33459,118 @@ async function main() {
           `in-ID scripture subtitle mismatch for ${item.id}`
         );
       }
+    }
+  );
+
+  await runSection(
+    '682. Sprint 590 — Mindful Refeed Ritual Full 15-Language Parity (Zero Dynamic tx() English Leakage & in-ID Alias)',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const jaKanaRe = /[ぁ-んァ-ン]/;
+      const leakedEnFragments = [
+        'Window Complete',
+        'Deep Reset Complete',
+        'Mindful First Meal',
+        'Warm Broth & Soft Egg',
+        'After a ',
+        'First bite:',
+      ];
+      const dt = new Date(2026, 11, 10, 12, 0);
+
+      for (const hrs of [16, 20] as const) {
+        const rawPlan = buildRefeedRitual(hrs, dt);
+        const enPlan = localizeRefeedRitual(rawPlan, 'en');
+
+        for (const loc of locales) {
+          const localized = localizeRefeedRitual(rawPlan, loc as never);
+          assert.ok(localized.headline.trim().length > 0, `${loc} ${hrs}h headline empty`);
+          assert.ok(localized.suggestedMeal.trim().length > 0, `${loc} ${hrs}h meal empty`);
+          assert.strictEqual(localized.steps.length, 3, `${loc} ${hrs}h expected 3 steps`);
+
+          const texts = [
+            localized.headline,
+            localized.suggestedMeal,
+            ...localized.steps.flatMap((s) => [s.title, s.desc]),
+          ];
+
+          for (const t of texts) {
+            assert.ok(t.trim().length > 0, `${loc} ${hrs}h refeed text empty`);
+            if (loc === 'ja') {
+              assert.ok(jaKanaRe.test(t), `ja ${hrs}h refeed text missing kana: ${t}`);
+            } else if (loc !== 'zh' && loc !== 'zh-Hant') {
+              assert.strictEqual(cjkRe.test(t), false, `${loc} ${hrs}h refeed leaked CJK: ${t}`);
+            }
+          }
+
+          if (loc !== 'en') {
+            assert.notEqual(localized.headline, enPlan.headline, `${loc} ${hrs}h headline leaked EN`);
+            assert.notEqual(
+              localized.suggestedMeal,
+              enPlan.suggestedMeal,
+              `${loc} ${hrs}h suggestedMeal leaked EN`
+            );
+            for (let i = 0; i < 3; i += 1) {
+              assert.notEqual(
+                localized.steps[i].title,
+                enPlan.steps[i].title,
+                `${loc} ${hrs}h step ${i} title leaked EN`
+              );
+              assert.notEqual(
+                localized.steps[i].desc,
+                enPlan.steps[i].desc,
+                `${loc} ${hrs}h step ${i} desc leaked EN`
+              );
+            }
+            for (const frag of leakedEnFragments) {
+              assert.strictEqual(
+                localized.headline.includes(frag),
+                false,
+                `${loc} ${hrs}h headline leaked EN fragment "${frag}": ${localized.headline}`
+              );
+              assert.strictEqual(
+                localized.suggestedMeal.includes(frag),
+                false,
+                `${loc} ${hrs}h meal leaked EN fragment "${frag}": ${localized.suggestedMeal}`
+              );
+              for (const s of localized.steps) {
+                assert.strictEqual(
+                  s.desc.includes(frag),
+                  false,
+                  `${loc} ${hrs}h step ${s.id} leaked EN fragment "${frag}": ${s.desc}`
+                );
+              }
+            }
+          }
+        }
+
+        const idPlan = localizeRefeedRitual(rawPlan, 'id' as never);
+        const inIdPlan = localizeRefeedRitual(rawPlan, 'in-ID' as never);
+        assert.deepStrictEqual(inIdPlan, idPlan, `in-ID refeed plan mismatch at ${hrs}h`);
+      }
+
+      const modalSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/RefeedRitualModal.tsx'),
+        'utf8'
+      );
+      assert.ok(modalSrc.includes('localizeRefeedRitual'), 'RefeedRitualModal missing localizeRefeedRitual');
     }
   );
 

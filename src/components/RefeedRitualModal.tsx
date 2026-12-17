@@ -14,7 +14,7 @@ import {
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
-import { buildRefeedRitual, toZhHantRefeedText } from '../utils/refeedRitual';
+import { buildRefeedRitual, localizeRefeedRitual, toZhHantRefeedText } from '../utils/refeedRitual';
 import { isChineseLanguage } from '../utils/date';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
@@ -45,6 +45,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = React.memo(({
   const zhText = (s: string) => (isHant ? toZhHantRefeedText(s) : s);
   const safeFastingHours = Number.isFinite(fastingHours) && fastingHours > 0 ? fastingHours : 16;
   const plan = useMemo(() => buildRefeedRitual(safeFastingHours, new Date()), [safeFastingHours, visible]);
+  const localizedPlan = useMemo(() => localizeRefeedRitual(plan, language), [plan, language]);
   const safeTermColor =
     typeof plan.solarTermColor === 'string' && plan.solarTermColor.startsWith('#')
       ? plan.solarTermColor
@@ -88,11 +89,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = React.memo(({
       const now = new Date();
       const hh = String(now.getHours()).padStart(2, '0');
       const mm = String(now.getMinutes()).padStart(2, '0');
-      const mealName = isZh
-        ? zhText(plan.suggestedMealZh)
-        : isEs
-        ? plan.suggestedMealEs
-        : tx(language, plan.suggestedMealEn);
+      const mealName = localizedPlan.suggestedMeal;
       await addMeal({
         time: `${hh}:${mm}`,
         name: mealName,
@@ -189,7 +186,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = React.memo(({
                   ? `${zhText(plan.solarTermZh)}開食儀式`
                   : isZh
                   ? `${plan.solarTermZh}开食仪式`
-                  : txf(language, "{0} Refeed", plan.solarTermEn)}
+                  : txf(language, "{0} Refeed", localizedPlan.solarTermLabel)}
               </Text>
             </View>
             <TouchableOpacity
@@ -207,7 +204,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = React.memo(({
           </View>
 
           <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-            {isZh ? zhText(plan.headlineZh) : isEs ? plan.headlineEs : tx(language, plan.headlineEn)}
+            {localizedPlan.headline}
           </Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
             {isHant
@@ -220,9 +217,9 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = React.memo(({
           </Text>
 
           <ScrollView style={styles.stepsList} showsVerticalScrollIndicator={false}>
-            {plan.steps.map((step) => {
+            {localizedPlan.steps.map((step) => {
               const done = Object.prototype.hasOwnProperty.call(checkedSteps, step.id) && Boolean(checkedSteps[step.id]);
-              const stepTitle = isZh ? zhText(step.titleZh) : isEs ? step.titleEs : tx(language, step.titleEn);
+              const stepTitle = step.title;
               return (
                 <TouchableOpacity
                   key={step.id}
@@ -262,7 +259,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = React.memo(({
                     </View>
                   </View>
                   <Text style={[styles.stepDesc, { color: colors.textSecondary }]}>
-                    {isZh ? zhText(step.descZh) : isEs ? step.descEs : tx(language, step.descEn)}
+                    {step.desc}
                   </Text>
                 </TouchableOpacity>
               );
