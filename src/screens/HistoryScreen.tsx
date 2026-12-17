@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_MODAL_ORIENTATIONS } from '../utils/modalTransition';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Pressable, Modal, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -47,7 +47,7 @@ export const HistoryScreen: React.FC = () => {
     };
   }, []);
 
-  const handleRefresh = async () => {
+  const handleRefresh = useCallback(async () => {
     if (refreshingRef.current) return;
     refreshingRef.current = true;
     setRefreshing(true);
@@ -62,7 +62,7 @@ export const HistoryScreen: React.FC = () => {
         setRefreshing(false);
       }
     }
-  };
+  }, [refreshStats]);
 
   const sortedFastSessions = useMemo(
     () =>
@@ -95,32 +95,35 @@ export const HistoryScreen: React.FC = () => {
     [checkInRecords]
   );
 
-  const formatDate = (dateStr: string) => {
-    try {
-      const d = parseLocalDate(dateStr);
-      if (Number.isNaN(d.getTime())) return dateStr;
-      const month = d.getMonth() + 1;
-      const day = d.getDate();
-      const dow = d.getDay();
-      if (isZh) {
-        return `${month}月${day}日 ${ZH_WEEKDAYS[dow]}`;
-      }
-      if (isEs) {
-        return `${day}/${month} · ${ES_WEEKDAYS[dow]}`;
-      }
+  const formatDate = useCallback(
+    (dateStr: string) => {
       try {
-        return new Intl.DateTimeFormat(language, {
-          month: 'short',
-          day: 'numeric',
-          weekday: 'short',
-        }).format(d);
+        const d = parseLocalDate(dateStr);
+        if (Number.isNaN(d.getTime())) return dateStr;
+        const month = d.getMonth() + 1;
+        const day = d.getDate();
+        const dow = d.getDay();
+        if (isZh) {
+          return `${month}月${day}日 ${ZH_WEEKDAYS[dow]}`;
+        }
+        if (isEs) {
+          return `${day}/${month} · ${ES_WEEKDAYS[dow]}`;
+        }
+        try {
+          return new Intl.DateTimeFormat(language, {
+            month: 'short',
+            day: 'numeric',
+            weekday: 'short',
+          }).format(d);
+        } catch {
+          return `${EN_MONTHS[d.getMonth()]} ${day} · ${EN_WEEKDAYS[dow]}`;
+        }
       } catch {
-        return `${EN_MONTHS[d.getMonth()]} ${day} · ${EN_WEEKDAYS[dow]}`;
+        return dateStr;
       }
-    } catch {
-      return dateStr;
-    }
-  };
+    },
+    [isZh, isEs, language]
+  );
 
   const showFasts = filter === 'all' || filter === 'fasts';
   const showCheckIns = filter === 'all' || filter === 'checkins';

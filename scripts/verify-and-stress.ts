@@ -25974,6 +25974,50 @@ async function main() {
     }
   );
 
+  // 535. Retention/History Stabilization & Production Logging / Network Timeout Hygiene Invariant
+  await runSection(
+    '535. Retention/History Stabilization & Production Logging / Network Timeout Hygiene Invariant',
+    async () => {
+      const retSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/RetentionScreen.tsx'), 'utf8');
+      const histSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/HistoryScreen.tsx'), 'utf8');
+      assert.ok(retSrc.includes('useMemo') && retSrc.includes('useCallback'));
+      assert.ok(histSrc.includes('useCallback'));
+
+      const ungatedConsole: string[] = [];
+      const walkSrc = (dir: string) => {
+        for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, ent.name);
+          if (ent.isDirectory()) walkSrc(full);
+          else if (ent.name.endsWith('.ts') || ent.name.endsWith('.tsx')) {
+            const lines = fs.readFileSync(full, 'utf8').split('\n');
+            for (let i = 0; i < lines.length; i++) {
+              if (/\bconsole\.(log|warn|error)\(/.test(lines[i])) {
+                const ctx = lines.slice(Math.max(0, i - 5), i + 1).join('\n');
+                if (!ctx.includes('__DEV__')) {
+                  ungatedConsole.push(`${path.relative(process.cwd(), full)}:${i + 1}`);
+                }
+              }
+            }
+          }
+        }
+      };
+      walkSrc(path.join(process.cwd(), 'src'));
+      assert.deepStrictEqual(ungatedConsole, [], `Ungated console.* calls found: ${ungatedConsole.join(', ')}`);
+
+      const servicesDir = path.join(process.cwd(), 'src/services');
+      const fetchServices = fs
+        .readdirSync(servicesDir)
+        .filter((f) => f.endsWith('.ts'))
+        .filter((f) => fs.readFileSync(path.join(servicesDir, f), 'utf8').includes('fetch('));
+      assert.strictEqual(fetchServices.length, 4, `Expected 4 fetch services, found ${fetchServices.join(', ')}`);
+      for (const f of fetchServices) {
+        const src = fs.readFileSync(path.join(servicesDir, f), 'utf8');
+        assert.ok(src.includes('AbortController') && src.includes('clearTimeout'), `${f} missing AbortController/clearTimeout`);
+      }
+      console.log(`   -> Verified 0 ungated console.* across src/ & 100% AbortController timeouts across ${fetchServices.length} fetch services`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { Alert, RefreshControl, Share, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -37,28 +37,31 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const zh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
 
-  const text = {
-    title: zh ? '今日修行' : tx(language, 'Daily Practice'),
-    subtitle: isHant ? '把大目標拆成能每天完成的小動作' : zh ? '把大目标拆成能每天完成的小动作' : tx(language, 'Small actions that compound daily'),
-    level: isHant ? '等級' : zh ? '等级' : tx(language, 'Level'),
-    available: zh ? '可用修行力' : tx(language, 'Available energy'),
-    repairCards: isHant ? '補簽卡' : zh ? '补签卡' : tx(language, 'Repair cards'),
-    todayStars: isHant ? '今日星級' : zh ? '今日星级' : tx(language, 'Today stars'),
-    claim: isHant ? '領取獎勵' : zh ? '领取奖励' : tx(language, 'Claim reward'),
-    claimed: isHant ? '已領' : zh ? '已领' : tx(language, 'Claimed'),
-    tasks: isHant ? '今日任務' : zh ? '今日任务' : tx(language, 'Daily tasks'),
-    repairTitle: isHant ? '連續保護' : zh ? '连续保护' : tx(language, 'Streak protection'),
-    repairDesc: isHant
-      ? '漏掉昨天時，可以消耗 1 張補簽卡恢復連續記錄。只支持補昨天，保證記錄真實。'
-      : zh
-      ? '漏掉昨天时，可以消耗 1 张补签卡恢复连续记录。只支持补昨天，保证记录真实。'
-      : tx(language, 'Use one card to repair yesterday only.'),
-    repairAction: isHant ? '使用補簽卡' : zh ? '使用补签卡' : tx(language, 'Use card'),
-    milestones: isHant ? '里程碑獎勵' : zh ? '里程碑奖励' : tx(language, 'Milestone rewards'),
-    weekly: isHant ? '本週總結' : zh ? '本周总结' : tx(language, 'Weekly summary'),
-    shareWeekly: isHant ? '分享週總結' : zh ? '分享周总结' : tx(language, 'Share weekly summary'),
-    badges: isHant ? '成長徽章' : zh ? '成长徽章' : tx(language, 'Growth badges'),
-  };
+  const text = useMemo(
+    () => ({
+      title: zh ? '今日修行' : tx(language, 'Daily Practice'),
+      subtitle: isHant ? '把大目標拆成能每天完成的小動作' : zh ? '把大目标拆成能每天完成的小动作' : tx(language, 'Small actions that compound daily'),
+      level: isHant ? '等級' : zh ? '等级' : tx(language, 'Level'),
+      available: zh ? '可用修行力' : tx(language, 'Available energy'),
+      repairCards: isHant ? '補簽卡' : zh ? '补签卡' : tx(language, 'Repair cards'),
+      todayStars: isHant ? '今日星級' : zh ? '今日星级' : tx(language, 'Today stars'),
+      claim: isHant ? '領取獎勵' : zh ? '领取奖励' : tx(language, 'Claim reward'),
+      claimed: isHant ? '已領' : zh ? '已领' : tx(language, 'Claimed'),
+      tasks: isHant ? '今日任務' : zh ? '今日任务' : tx(language, 'Daily tasks'),
+      repairTitle: isHant ? '連續保護' : zh ? '连续保护' : tx(language, 'Streak protection'),
+      repairDesc: isHant
+        ? '漏掉昨天時，可以消耗 1 張補簽卡恢復連續記錄。只支持補昨天，保證記錄真實。'
+        : zh
+        ? '漏掉昨天时，可以消耗 1 张补签卡恢复连续记录。只支持补昨天，保证记录真实。'
+        : tx(language, 'Use one card to repair yesterday only.'),
+      repairAction: isHant ? '使用補簽卡' : zh ? '使用补签卡' : tx(language, 'Use card'),
+      milestones: isHant ? '里程碑獎勵' : zh ? '里程碑奖励' : tx(language, 'Milestone rewards'),
+      weekly: isHant ? '本週總結' : zh ? '本周总结' : tx(language, 'Weekly summary'),
+      shareWeekly: isHant ? '分享週總結' : zh ? '分享周总结' : tx(language, 'Share weekly summary'),
+      badges: isHant ? '成長徽章' : zh ? '成长徽章' : tx(language, 'Growth badges'),
+    }),
+    [isHant, zh, language]
+  );
 
   const claimedStarsToday =
     retentionState.claimedDailyRewards &&
@@ -66,7 +69,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
       ? retentionState.claimedDailyRewards[dailyRating.date] || 0
       : 0;
   const claimedToday = claimedStarsToday >= dailyRating.stars && dailyRating.stars > 0;
-  const pendingTasks = dailyTasks.filter((task) => !task.completed);
+  const pendingTasks = useMemo(() => dailyTasks.filter((task) => !task.completed), [dailyTasks]);
   const [refreshing, setRefreshing] = React.useState(false);
   const busyRef = React.useRef(false);
   const refreshingRef = React.useRef(false);
@@ -79,7 +82,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
     };
   }, []);
 
-  const handleRefresh = async () => {
+  const handleRefresh = useCallback(async () => {
     if (refreshingRef.current) return;
     refreshingRef.current = true;
     setRefreshing(true);
@@ -94,12 +97,12 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
         setRefreshing(false);
       }
     }
-  };
+  }, [refreshStats]);
 
   const clampPct = (ratio: number) =>
     Number.isFinite(ratio) ? Math.max(0, Math.min(100, Math.round(ratio * 100))) : 0;
 
-  const handleClaimDaily = async () => {
+  const handleClaimDaily = useCallback(async () => {
     if (busyRef.current) return;
     busyRef.current = true;
     try {
@@ -113,9 +116,9 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
     } finally {
       busyRef.current = false;
     }
-  };
+  }, [claimDailyReward, isHant, zh, language]);
 
-  const handleRepair = async () => {
+  const handleRepair = useCallback(async () => {
     if (busyRef.current) return;
     busyRef.current = true;
     try {
@@ -129,7 +132,7 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
     } finally {
       busyRef.current = false;
     }
-  };
+  }, [useStreakRepairCard, isHant, zh, language]);
 
   const handleMilestone = async (milestoneId: string) => {
     if (busyRef.current) return;
