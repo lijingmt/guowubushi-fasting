@@ -424,8 +424,8 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
               {statItems.map((item) => (
                 <Card key={item.label} variant="compact" style={styles.statCard}>
                   <Text style={styles.statIcon}>{item.icon}</Text>
-                  <Text style={[styles.statValue, { color: colors.primary }]}>{item.value}</Text>
-                  <Text style={[styles.statLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+                  <Text style={[styles.statValue, { color: colors.primary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>{item.value}</Text>
+                  <Text style={[styles.statLabel, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                     {item.label}
                   </Text>
                 </Card>

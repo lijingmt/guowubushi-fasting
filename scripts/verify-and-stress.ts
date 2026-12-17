@@ -20969,6 +20969,38 @@ async function main() {
     }
   );
 
+  await runSection(
+    '389. Sprint 297 — FriendsScreen 100% Offline Action Guards & Narrow-Cover Friend/Detail Card Fit',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const friendsSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/FriendsScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(friendsSrc.includes('ensureConnectedOrAlert'));
+      const guardCalls = friendsSrc.match(/ensureConnectedOrAlert\(\)/g) || [];
+      assert.ok(
+        guardCalls.length >= 5,
+        `Expected >= 5 ensureConnectedOrAlert() calls in FriendsScreen, found ${guardCalls.length}`
+      );
+      assert.match(
+        friendsSrc,
+        /!rl\.isNarrowCover\s*&&\s*\(\s*<View\s+style=\{\[styles\.curveHintPill/
+      );
+
+      const detailSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/FriendDetailScreen.tsx'),
+        'utf8'
+      );
+      const fitMatches = detailSrc.match(/adjustsFontSizeToFit/g) || [];
+      assert.ok(
+        fitMatches.length >= 2,
+        `Expected >= 2 adjustsFontSizeToFit in FriendDetailScreen KPIs, found ${fitMatches.length}`
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

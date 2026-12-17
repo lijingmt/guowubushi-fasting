@@ -227,12 +227,28 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     Alert.alert(t.success, t.requestSent);
   };
 
+  const ensureConnectedOrAlert = (): boolean => {
+    if (isConnected) return true;
+    connect();
+    Alert.alert(
+      t.error,
+      isHant
+        ? '目前離線，正在重連共修雲端，請稍後再試。'
+        : isZh
+        ? '当前离线，正在重连共修云端，请稍后再试。'
+        : tx(language, "Offline · Tap to reconnect")
+    );
+    return false;
+  };
+
   const handleAccept = (requestId: string, fromUserId: string) => {
+    if (!ensureConnectedOrAlert()) return;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     void Promise.resolve(respondToFriendRequest(requestId, fromUserId, true)).catch(() => {});
   };
 
   const handleReject = (requestId: string, fromUserId: string) => {
+    if (!ensureConnectedOrAlert()) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     void Promise.resolve(respondToFriendRequest(requestId, fromUserId, false)).catch(() => {});
   };
@@ -579,6 +595,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                   style={[styles.encourageBtn, { backgroundColor: myLitToday ? colors.divider : colors.primary }]}
                   disabled={myLitToday}
                   onPress={() => {
+                    if (!ensureConnectedOrAlert()) return;
                     void Haptics.selectionAsync().catch(() => {});
                     void Promise.resolve(lightBuddyLamp(partnerId, today)).catch(() => {});
                   }}
@@ -654,9 +671,11 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                         {liveStatusLabel}
                       </Text>
                     </View>
-                    <View style={[styles.curveHintPill, { backgroundColor: safeHexAlpha(primaryHex, '14', '#2D6A4F') }]}>
-                      <Text style={[styles.curveHintText, { color: colors.primary }]}>📈 ›</Text>
-                    </View>
+                    {!rl.isNarrowCover && (
+                      <View style={[styles.curveHintPill, { backgroundColor: safeHexAlpha(primaryHex, '14', '#2D6A4F') }]}>
+                        <Text style={[styles.curveHintText, { color: colors.primary }]}>📈 ›</Text>
+                      </View>
+                    )}
                   </TouchableOpacity>
                   <TouchableOpacity
                     accessibilityRole="button"
@@ -691,6 +710,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     hitSlop={HIT_SLOP}
                     style={[styles.pactBtn, { borderColor: colors.primary, backgroundColor: safeHexAlpha(primaryHex, '12', '#2D6A4F') }]}
                     onPress={() => {
+                      if (!ensureConnectedOrAlert()) return;
                       void Haptics.selectionAsync().catch(() => {});
                       void Promise.resolve(startBuddyChallenge(friend.userId, friendDisplayName, 7)).catch(() => {});
                       Alert.alert(
@@ -713,6 +733,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     hitSlop={HIT_SLOP}
                     style={[styles.pactBtn, { borderColor: colors.info, backgroundColor: safeHexAlpha(colors.info, '12', '#4A7C9B') }]}
                     onPress={() => {
+                      if (!ensureConnectedOrAlert()) return;
                       void Haptics.selectionAsync().catch(() => {});
                       void Promise.resolve(startBuddyChallenge(friend.userId, friendDisplayName, 21)).catch(() => {});
                       Alert.alert(
