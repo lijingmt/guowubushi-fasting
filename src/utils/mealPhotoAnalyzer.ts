@@ -234,7 +234,7 @@ function scorePresetsByColorProfile(
   tagsEs: string[];
   extraTags: MealQualityTag[];
 } {
-  if (!profile) {
+  if (!profile || typeof profile !== 'object') {
     const isMorning = hourOfDay < 10;
     return {
       presetIds: isMorning
@@ -246,6 +246,9 @@ function scorePresetsByColorProfile(
       extraTags: ['protein', 'whole_food'],
     };
   }
+
+  const safeRatio = (v: unknown) =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
 
   const tagsZh: string[] = [];
   const tagsEn: string[] = [];
@@ -265,7 +268,7 @@ function scorePresetsByColorProfile(
     if (found) found.score += delta;
   };
 
-  if (profile.greenRatio >= 0.14) {
+  if (safeRatio(profile.greenRatio) >= 0.14) {
     tagsZh.push('富含绿叶时蔬');
     tagsEn.push('High Veggie Greens');
     tagsEs.push('Alta Fibra Verde');
@@ -274,7 +277,7 @@ function scorePresetsByColorProfile(
     boost('avocado_egg_toast', 2.2);
   }
 
-  if (profile.warmProteinRatio >= 0.2) {
+  if (safeRatio(profile.warmProteinRatio) >= 0.2) {
     tagsZh.push('熟肉/鱼鲜蛋白色泽');
     tagsEn.push('Warm Protein Tone');
     tagsEs.push('Tono Proteico');
@@ -283,7 +286,7 @@ function scorePresetsByColorProfile(
     boost('steamed_bass_rice', 2.5);
   }
 
-  if (profile.brothLightRatio >= 0.32 && profile.avgBrightness >= 0.56) {
+  if (safeRatio(profile.brothLightRatio) >= 0.32 && safeRatio(profile.avgBrightness) >= 0.56) {
     tagsZh.push('清淡汤羹/浅色碗餐');
     tagsEn.push('Light Broth / Bowl');
     tagsEs.push('Caldo Ligero');
@@ -291,7 +294,7 @@ function scorePresetsByColorProfile(
     boost('mushroom_tofu_soup', 3.4);
   }
 
-  if (profile.goldenCarbRatio >= 0.24) {
+  if (safeRatio(profile.goldenCarbRatio) >= 0.24) {
     tagsZh.push('谷物慢碳/烘烤色泽');
     tagsEn.push('Golden Grain / Roast');
     tagsEs.push('Grano o Tostado');
@@ -335,14 +338,17 @@ export function classifyMealFromVisionSignals(params: {
   hourOfDay?: number;
   engine?: VisionEngineType;
 }): MealPhotoAnalysisResult {
+  const safeParams = params && typeof params === 'object' ? params : {};
   const hourOfDay =
-    typeof params.hourOfDay === 'number' && Number.isFinite(params.hourOfDay)
-      ? Math.max(0, Math.min(23, Math.floor(params.hourOfDay)))
+    typeof safeParams.hourOfDay === 'number' && Number.isFinite(safeParams.hourOfDay)
+      ? Math.max(0, Math.min(23, Math.floor(safeParams.hourOfDay)))
       : 12;
-  const labels = (Array.isArray(params.labels) ? params.labels : []).filter(
+  const labels = (Array.isArray(safeParams.labels) ? safeParams.labels : []).filter(
     (l) => Boolean(l) && typeof l.identifier === 'string' && Number.isFinite(l.confidence) && l.confidence > 0
   );
-  const engine: VisionEngineType = params.engine || (labels.length > 0 ? 'apple_vision' : params.colorProfile ? 'android_hsv' : 'smart_preset');
+  const hasColorProfile = Boolean(safeParams.colorProfile && typeof safeParams.colorProfile === 'object');
+  const engine: VisionEngineType =
+    safeParams.engine || (labels.length > 0 ? 'apple_vision' : hasColorProfile ? 'android_hsv' : 'smart_preset');
 
   const presetScores = new Map<string, number>();
   const tagsZh: string[] = [];
@@ -350,6 +356,7 @@ export function classifyMealFromVisionSignals(params: {
   const tagsEs: string[] = [];
   const combinedQualityTags = new Set<MealQualityTag>();
   let customDishCandidate: { rule: LabelRule; score: number } | null = null;
+  let matchedFoodRuleCount = 0;
 
   for (const label of labels) {
     const token = label.identifier.toLowerCase();
@@ -357,6 +364,7 @@ export function classifyMealFromVisionSignals(params: {
     for (const rule of VISION_LABEL_RULES) {
       const matched = rule.keywords.some((kw) => token.includes(kw));
       if (!matched) continue;
+      matchedFoodRuleCount += 1;
 
       const contribution = conf * rule.weight;
       presetScores.set(rule.presetId, (presetScores.get(rule.presetId) || 0) + contribution);
@@ -375,7 +383,7 @@ export function classifyMealFromVisionSignals(params: {
     }
   }
 
-  const colorSignals = scorePresetsByColorProfile(params.colorProfile, hourOfDay);
+  const colorSignals = scorePresetsByColorProfile(safeParams.colorProfile, hourOfDay);
   for (let i = 0; i < colorSignals.presetIds.length; i += 1) {
     const pid = colorSignals.presetIds[i];
     const colorBoost = (3 - i) * 0.28;
@@ -418,7 +426,7 @@ export function classifyMealFromVisionSignals(params: {
   const finalProtein = topRuleDish ? topRuleDish.proteinGrams : topPreset.proteinGrams;
   const finalMealType = topRuleDish
     ? topRuleDish.mealType
-    : labels.length > 0
+    : matchedFoodRuleCount > 0
     ? topPreset.mealType
     : getTimeContextMealType(hourOfDay);
 
@@ -435,9 +443,9 @@ export function classifyMealFromVisionSignals(params: {
   });
 
   const confidence: MealPhotoAnalysisResult['confidence'] =
-    labels.length > 0 && rankedPresetIds.length > 0
+    matchedFoodRuleCount > 0
       ? 'high'
-      : params.colorProfile
+      : hasColorProfile
       ? 'medium'
       : 'estimated';
 

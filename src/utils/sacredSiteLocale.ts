@@ -237,9 +237,10 @@ function asciiOrFallback(str?: string): string {
  * Maps every SacredSite into fully localized UI copy so non-Chinese users see zero raw CJK leakage.
  */
 export function getLocalizedSacredSite(site: SacredSite, language: Language): LocalizedSacredSiteCopy {
-  const isHant = language === 'zh-Hant';
+  const rawLang = typeof language === 'string' ? language.trim() : '';
+  const isHant = rawLang === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(rawLang);
   const isZh = isChineseLanguage(language);
-  const isEs = language === 'es';
+  const isEs = rawLang === 'es' || /^es[-_]/i.test(rawLang);
 
   if (isZh) {
     return {
@@ -269,7 +270,13 @@ export function getLocalizedSacredSite(site: SacredSite, language: Language): Lo
     (hasOwn(CITY_EN, site.city) ? CITY_EN[site.city] : undefined) ||
     asciiOrFallback(site.city) ||
     countryLabel;
-  const locationJoin = [cityLabel, provinceEn, countryLabel].filter(Boolean).join(', ');
+  const locationParts: string[] = [];
+  for (const part of [cityLabel, provinceEn, countryLabel]) {
+    if (part && !locationParts.includes(part)) {
+      locationParts.push(part);
+    }
+  }
+  const locationJoin = locationParts.join(', ');
   const curated = hasOwn(FEATURED_EN, site.id) ? FEATURED_EN[site.id] : undefined;
 
   if (isEs) {

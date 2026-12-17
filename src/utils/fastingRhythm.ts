@@ -292,7 +292,10 @@ export function getSundialRhythmState(
   customWindow?: { cutoffHour?: number; fastingHours?: number }
 ): SundialRhythmState {
   const safeNow = now instanceof Date && Number.isFinite(now.getTime()) ? now : new Date();
-  const baseTier = FASTING_TIERS[tierId] || FASTING_TIERS.classic;
+  const baseTier =
+    typeof tierId === 'string' && Object.prototype.hasOwnProperty.call(FASTING_TIERS, tierId)
+      ? FASTING_TIERS[tierId]
+      : FASTING_TIERS.classic;
   const rawCutoff = customWindow?.cutoffHour;
   const rawFasting = customWindow?.fastingHours;
   const customCutoff =
@@ -395,8 +398,9 @@ export function getSundialRhythmState(
  * Recommends the highest unlocked tier for the user's completed days.
  */
 export function getRecommendedTier(completedDays: number): FastingTier {
-  if (completedDays >= FASTING_TIERS.classic.unlockDays) return 'classic';
-  if (completedDays >= FASTING_TIERS.intermediate.unlockDays) return 'intermediate';
+  const safeDays = typeof completedDays === 'number' && Number.isFinite(completedDays) ? completedDays : 0;
+  if (safeDays >= FASTING_TIERS.classic.unlockDays) return 'classic';
+  if (safeDays >= FASTING_TIERS.intermediate.unlockDays) return 'intermediate';
   return 'beginner';
 }
 
@@ -442,13 +446,21 @@ export function getEffectiveDaySchedule(
   >
 ): EffectiveDaySchedule {
   const safeDate = date instanceof Date && Number.isFinite(date.getTime()) ? date : new Date();
-  const fallbackTier: FastingTier = settings.fastingTier || 'classic';
+  const safeSettings =
+    settings && typeof settings === 'object' ? settings : ({} as Partial<UserSettings>);
+  const fallbackTier: FastingTier =
+    typeof safeSettings.fastingTier === 'string' &&
+    Object.prototype.hasOwnProperty.call(FASTING_TIERS, safeSettings.fastingTier)
+      ? safeSettings.fastingTier
+      : 'classic';
   const dateStr = getLocalDateString(safeDate);
 
+  const cycleUntil = safeSettings.cyclePauseUntilDate || '';
   if (
-    settings.cyclePauseActive &&
-    isValidDateString(settings.cyclePauseUntilDate || '') &&
-    dateStr <= settings.cyclePauseUntilDate!
+    safeSettings.cyclePauseActive &&
+    isValidDateString(cycleUntil) &&
+    dateStr >= addLocalDays(cycleUntil, -6) &&
+    dateStr <= cycleUntil
   ) {
     return {
       status: 'paused',
@@ -457,7 +469,7 @@ export function getEffectiveDaySchedule(
     };
   }
 
-  const pausePass = settings.pausePass;
+  const pausePass = safeSettings.pausePass;
   if (
     pausePass &&
     pausePass.active &&
@@ -474,7 +486,13 @@ export function getEffectiveDaySchedule(
   }
 
   const weekday = safeDate.getDay();
-  const scheduled = settings.weeklySchedule?.[weekday];
+  const weeklySchedule = safeSettings.weeklySchedule;
+  const scheduled =
+    weeklySchedule &&
+    typeof weeklySchedule === 'object' &&
+    Object.prototype.hasOwnProperty.call(weeklySchedule, String(weekday))
+      ? weeklySchedule[weekday]
+      : undefined;
   if (scheduled === 'rest') {
     return { status: 'rest', tierId: fallbackTier };
   }
@@ -496,6 +514,9 @@ export function getProtectedDates(
   referenceToday: string = getLocalDateString(),
   lookbackDays: number = 400
 ): string[] {
+  if (!settings || typeof settings !== 'object') {
+    return [];
+  }
   const protectedSet = new Set<string>();
   const safeRefToday = isValidDateString(referenceToday) ? referenceToday : getLocalDateString();
   const safeLookback = Number.isFinite(lookbackDays) ? Math.max(1, Math.min(730, Math.floor(lookbackDays))) : 400;
@@ -535,18 +556,19 @@ export function getProtectedDates(
   }
 
   const weekly = settings.weeklySchedule;
-  if (weekly) {
+  if (weekly && typeof weekly === 'object') {
     const restWeekdays = new Set<number>(
       Object.entries(weekly)
         .filter(([, val]) => val === 'rest')
         .map(([k]) => Number(k))
+        .filter((n) => Number.isInteger(n) && n >= 0 && n <= 6)
     );
     if (restWeekdays.size > 0) {
+      const refDay = parseLocalDate(safeRefToday).getDay();
       for (let i = 0; i <= safeLookback; i++) {
-        const dStr = addLocalDays(safeRefToday, -i);
-        const day = parseLocalDate(dStr).getDay();
+        const day = (((refDay - i) % 7) + 7) % 7;
         if (restWeekdays.has(day)) {
-          protectedSet.add(dStr);
+          protectedSet.add(addLocalDays(safeRefToday, -i));
         }
       }
     }

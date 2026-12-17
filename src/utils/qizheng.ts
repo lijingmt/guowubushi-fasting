@@ -400,7 +400,9 @@ export function getSeasonalElement(date: Date = new Date()): {
   labelEn: string;
   solarTerm: SolarTermInfo;
 } {
-  const solarTerm = getSolarTermInfo(date);
+  const safeDate =
+    date instanceof Date && Number.isFinite(date.getTime()) ? date : new Date();
+  const solarTerm = getSolarTermInfo(safeDate);
   let element: FiveElement = 'water';
   let labelZh = '冬令水旺';
   let labelEn = 'Winter · Water';
@@ -431,18 +433,26 @@ export function getSeasonalElement(date: Date = new Date()): {
  * Evaluates Five-Element seasonal prosperity (旺/相/休/囚/死) of a Luminary or Organ against the active season.
  */
 export function getWangXiangStatus(target: FiveElement, season: FiveElement): WangXiangStatus {
-  if (target === season) {
+  const safeTarget: FiveElement =
+    typeof target === 'string' && Object.prototype.hasOwnProperty.call(ELEMENT_LABELS, target)
+      ? target
+      : 'earth';
+  const safeSeason: FiveElement =
+    typeof season === 'string' && Object.prototype.hasOwnProperty.call(ELEMENT_LABELS, season)
+      ? season
+      : 'earth';
+  if (safeTarget === safeSeason) {
     return {
       state: 'wang',
       labelZh: '旺',
       labelEn: 'Peak (Wang)',
       shortEn: 'Peak',
       color: '#C84B31',
-      guidanceZh: `${ELEMENT_LABELS[target].zh}气当令正旺，宜清简调达、切忌亢盛过劳`,
-      guidanceEn: `${ELEMENT_LABELS[target].en} energy peaks cleanly; channel it with calm moderation`,
+      guidanceZh: `${ELEMENT_LABELS[safeTarget].zh}气当令正旺，宜清简调达、切忌亢盛过劳`,
+      guidanceEn: `${ELEMENT_LABELS[safeTarget].en} energy peaks cleanly; channel it with calm moderation`,
     };
   }
-  if (SHENG_MAP[season] === target) {
+  if (SHENG_MAP[safeSeason] === safeTarget) {
     return {
       state: 'xiang',
       labelZh: '相',
@@ -453,7 +463,7 @@ export function getWangXiangStatus(target: FiveElement, season: FiveElement): Wa
       guidanceEn: `Supported by the season; ideal for mindful breathwork & movement`,
     };
   }
-  if (SHENG_MAP[target] === season) {
+  if (SHENG_MAP[safeTarget] === safeSeason) {
     return {
       state: 'xiu',
       labelZh: '休',
@@ -464,7 +474,7 @@ export function getWangXiangStatus(target: FiveElement, season: FiveElement): Wa
       guidanceEn: `Nurturing phase; favor warm hydration and quiet rest`,
     };
   }
-  if (KE_MAP[target] === season) {
+  if (KE_MAP[safeTarget] === safeSeason) {
     return {
       state: 'qiu',
       labelZh: '囚',
@@ -534,7 +544,7 @@ export function getQiZhengHourSnapshot(
     }
   }
 
-  const dayRulerId = WEEKDAY_RULER[effectiveDay];
+  const dayRulerId = WEEKDAY_RULER[effectiveDay] || 'sun';
   const startIdx = CHALDEAN_ORDER.indexOf(dayRulerId);
   const safeStart = startIdx >= 0 ? startIdx : 0;
   const luminaryId = CHALDEAN_ORDER[(((safeStart + cycleStep) % 7) + 7) % 7];

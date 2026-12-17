@@ -16233,6 +16233,96 @@ async function main() {
     assert.equal(weeklyFallback.checkInDays, 1);
   });
 
+  await runSection('301. Sprint 209 — FastingRhythm Cycle-Window/Proto, QiZheng Element Safety, SacredSite Regional/Dedup & MealVision Non-Food Confidence', async () => {
+    // 1) fastingRhythm.ts: proto-safe tier lookup, 7-day cycle pause window, null settings, finite recommended tier
+    const protoSundial = getSundialRhythmState(new Date(2026, 11, 17, 14, 0), 'toString' as any);
+    assert.equal(protoSundial.tier.id, 'classic');
+    assert.equal(Number.isFinite(protoSundial.dialProgress), true);
+
+    const oldSchedule = getEffectiveDaySchedule(new Date(2025, 0, 1), {
+      fastingTier: 'classic',
+      cyclePauseActive: true,
+      cyclePauseUntilDate: '2026-12-20',
+    });
+    assert.equal(oldSchedule.status, 'active');
+
+    const recentPauseSchedule = getEffectiveDaySchedule(new Date(2026, 11, 16), {
+      fastingTier: 'classic',
+      cyclePauseActive: true,
+      cyclePauseUntilDate: '2026-12-20',
+    });
+    assert.equal(recentPauseSchedule.status, 'paused');
+
+    const nullSchedule = getEffectiveDaySchedule(new Date(), null as any);
+    assert.equal(nullSchedule.status, 'active');
+    assert.equal(nullSchedule.tierId, 'classic');
+    assert.deepEqual(getProtectedDates(null as any), []);
+    assert.equal(getRecommendedTier(Number.NaN), 'beginner');
+
+    // 2) qizheng.ts: proto-key & invalid element/Date guards
+    const safeWx = getWangXiangStatus('constructor' as any, 'unknown' as any);
+    assert.equal(safeWx.state, 'wang');
+    const safeSeason = getSeasonalElement(new Date(Number.NaN));
+    assert.ok(safeSeason.element && safeSeason.solarTerm);
+
+    // 3) sacredSiteLocale.ts: regional zh-TW/es-MX parity & location deduplication
+    const cjkSite: any = {
+      id: 'custom-jp',
+      name: '禅林',
+      country: '日本',
+      province: '',
+      city: '奈良市外',
+      tradition: 'buddhist',
+      importance: 'featured',
+      address: '奈良市',
+      description: '古刹',
+      pilgrimageFocus: '静修',
+      etiquette: '轻声',
+    };
+    const twCopy = getLocalizedSacredSite(cjkSite, 'zh-TW' as any);
+    assert.equal(twCopy.founded, '待補充');
+    assert.equal(twCopy.steward, '以寺觀公告為準');
+
+    const enDedup = getLocalizedSacredSite(cjkSite, 'en');
+    assert.equal(enDedup.address.includes('Japan, Japan'), false);
+    assert.equal(enDedup.description.includes('Japan, Japan'), false);
+
+    const esMxCopy = getLocalizedSacredSite(cjkSite, 'es-MX' as any);
+    assert.equal(esMxCopy.description.includes('ubicado en'), true);
+    assert.equal(esMxCopy.description.includes('Japón, Japón'), false);
+
+    // 4) mealPhotoAnalyzer.ts: null params guard & non-food label confidence fix
+    const nullVision = classifyMealFromVisionSignals(null as any);
+    assert.equal(nullVision.confidence, 'estimated');
+
+    const nonFoodMorning = classifyMealFromVisionSignals({
+      labels: [{ identifier: 'keyboard', confidence: 0.99 }],
+      hourOfDay: 8,
+    });
+    assert.equal(nonFoodMorning.confidence, 'estimated');
+    assert.equal(nonFoodMorning.primaryDish.mealType, 'breakfast');
+
+    const nonFoodWithColor = classifyMealFromVisionSignals({
+      labels: [{ identifier: 'keyboard', confidence: 0.99 }],
+      colorProfile: {
+        greenRatio: 0.2,
+        warmProteinRatio: 0.1,
+        goldenCarbRatio: 0.1,
+        brothLightRatio: 0.1,
+        avgBrightness: 0.5,
+        avgSaturation: 0.4,
+      },
+      hourOfDay: 8,
+    });
+    assert.equal(nonFoodWithColor.confidence, 'medium');
+
+    const realFoodVision = classifyMealFromVisionSignals({
+      labels: [{ identifier: 'salmon', confidence: 0.9 }],
+      hourOfDay: 13,
+    });
+    assert.equal(realFoodVision.confidence, 'high');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
