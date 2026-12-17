@@ -2100,7 +2100,7 @@ export const BedtimeListeningScreen: React.FC = () => {
           style={{
             flexDirection: 'row',
             alignItems: 'center',
-            gap: rs(8),
+            gap: rl.isNarrowCover ? rs(5) : rs(8),
             paddingHorizontal: rs(11),
             paddingVertical: vs(8),
             borderRadius: rs(12),
@@ -2899,7 +2899,7 @@ export const BedtimeListeningScreen: React.FC = () => {
           style={{
             flexDirection: 'row',
             alignItems: 'center',
-            gap: rs(8),
+            gap: rl.isNarrowCover ? rs(5) : rs(8),
             paddingHorizontal: rl.horizontalPadding,
             paddingVertical: vs(8),
             maxWidth: rl.isDualColumn ? rl.contentMaxWidth : rl.singleColumnMaxWidth,
@@ -2959,8 +2959,8 @@ export const BedtimeListeningScreen: React.FC = () => {
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             onPress={() => void togglePlayPause()}
             style={{
-              width: rs(36),
-              height: rs(36),
+              width: rl.isNarrowCover ? rs(32) : rs(36),
+              height: rl.isNarrowCover ? rs(32) : rs(36),
               borderRadius: rs(999),
               alignItems: 'center',
               justifyContent: 'center',
@@ -2976,27 +2976,29 @@ export const BedtimeListeningScreen: React.FC = () => {
             )}
           </TouchableOpacity>
 
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={isZh ? '下一首' : tx(language, 'Next ⏭')}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            onPress={() => {
-              void Haptics.selectionAsync().catch(() => {});
-              stepTrack(1);
-            }}
-            style={{
-              width: rs(32),
-              height: rs(32),
-              borderRadius: rs(999),
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: colors.backgroundSecondary,
-            }}
-          >
-            <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.text }}>
-              {'⏭'}
-            </Text>
-          </TouchableOpacity>
+          {!rl.isNarrowCover && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '下一首' : tx(language, 'Next ⏭')}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={() => {
+                void Haptics.selectionAsync().catch(() => {});
+                stepTrack(1);
+              }}
+              style={{
+                width: rs(32),
+                height: rs(32),
+                borderRadius: rs(999),
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: colors.backgroundSecondary,
+              }}
+            >
+              <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.text }}>
+                {'⏭'}
+              </Text>
+            </TouchableOpacity>
+          )}
 
           <TouchableOpacity
             accessibilityRole="button"
@@ -3006,7 +3008,7 @@ export const BedtimeListeningScreen: React.FC = () => {
             onPress={() => void toggleWoodenFish()}
             style={{
               flexShrink: 0,
-              paddingHorizontal: rs(8),
+              paddingHorizontal: rl.isNarrowCover ? rs(7) : rs(8),
               paddingVertical: vs(7),
               borderRadius: rs(10),
               borderWidth: 1,
@@ -3019,6 +3021,7 @@ export const BedtimeListeningScreen: React.FC = () => {
               style={{ fontSize: fs(11), fontWeight: '800', color: woodenFishOn ? '#B45309' : colors.textSecondary, fontVariant: ['tabular-nums'] }}
             >
               {(() => {
+                if (rl.isNarrowCover) return '🪵';
                 const activeBpm = LISTENING_MOKUGYO_TEMPOS.find((o) => o.id === woodenFishTempo)?.bpm ?? 100;
                 if (isHant) return woodenFishOn ? `🪵 ${activeBpm}拍` : '🪵 木魚';
                 if (isZh) return woodenFishOn ? `🪵 ${activeBpm}拍` : '🪵 木鱼';
@@ -3037,7 +3040,7 @@ export const BedtimeListeningScreen: React.FC = () => {
             }}
             style={{
               flexShrink: 0,
-              paddingHorizontal: rs(9),
+              paddingHorizontal: rl.isNarrowCover ? rs(7) : rs(9),
               paddingVertical: vs(7),
               borderRadius: rs(10),
               borderWidth: 1,
@@ -3046,7 +3049,7 @@ export const BedtimeListeningScreen: React.FC = () => {
             }}
           >
             <Text numberOfLines={1} style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
-              {isZh ? '📖 文稿' : `📖 ${intlUi.readerBtn}`}
+              {rl.isNarrowCover ? '📖' : isZh ? '📖 文稿' : `📖 ${intlUi.readerBtn}`}
             </Text>
           </TouchableOpacity>
         </View>

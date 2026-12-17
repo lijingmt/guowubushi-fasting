@@ -20562,6 +20562,24 @@ async function main() {
     }
   );
 
+  await runSection(
+    '380. Sprint 288 — Samsung Galaxy Z Fold Narrow-Cover (<= 360dp) Ergonomics Across Listening, Sundial & Leaderboard',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      for (const relPath of [
+        'src/screens/BedtimeListeningScreen.tsx',
+        'src/components/SundialCompassCard.tsx',
+        'src/screens/LeaderboardScreen.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(repoRoot, relPath), 'utf8');
+        assert.ok(
+          src.includes('isNarrowCover'),
+          `${relPath} missing isNarrowCover ergonomics`
+        );
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

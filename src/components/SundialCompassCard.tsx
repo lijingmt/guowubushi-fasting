@@ -126,8 +126,8 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
   const qiZheng = getQiZhengHourSnapshot(now);
   const recommendedTier = getRecommendedTier(stats.completedDays);
 
-  const size = rs(126);
-  const strokeWidth = rs(10);
+  const size = rl.isNarrowCover ? rs(100) : rs(126);
+  const strokeWidth = rl.isNarrowCover ? rs(8.5) : rs(10);
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const safeDialProgress = Number.isFinite(rhythm.dialProgress)
@@ -285,7 +285,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
           </View>
         )}
 
-        <View style={styles.mainRow}>
+        <View style={[styles.mainRow, rl.isNarrowCover && { gap: rs(10) }]}>
           <View style={styles.dialContainer}>
             <Svg width={size} height={size}>
               <Circle
@@ -315,7 +315,12 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                   ? isZh ? (isHant ? '進食窗口' : '进食窗口') : isEs ? 'Comiendo' : tx(language, "Eating")
                   : isZh ? (isHant ? '淨空輕斷' : '净空轻断') : isEs ? 'Ayunando' : tx(language, "Fasting")}
               </Text>
-              <Text style={[styles.dialValue, { color: colors.text }]}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.82}
+                style={[styles.dialValue, { color: colors.text }]}
+              >
                 {rhythm.mode === 'eating'
                   ? formatMinutesHm(rhythm.countdownMinutes, isZh)
                   : formatMinutesHm(rhythm.fastingElapsedMinutes, isZh)}

@@ -53,6 +53,7 @@ interface LeaderboardRowItemProps {
   isFriend: boolean;
   isRequestSent: boolean;
   isOnline: boolean;
+  isNarrowCover: boolean;
   onlineDotColor: string;
   topTenAccentColor: string;
   valueLabel: string;
@@ -74,6 +75,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
     isFriend,
     isRequestSent,
     isOnline,
+    isNarrowCover,
     onlineDotColor,
     topTenAccentColor,
     valueLabel,
@@ -101,6 +103,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
         onPress={() => onSelectPractitioner(item)}
         style={[
           styles.row,
+          isNarrowCover && { paddingHorizontal: rs(8) },
           {
             backgroundColor: isMe ? safeHexAlpha(primaryHex, '14') : colors.card,
             borderColor: isMe ? colors.primary : colors.border,
@@ -110,7 +113,7 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
           },
         ]}
       >
-        <View style={styles.rankContainer}>
+        <View style={[styles.rankContainer, isNarrowCover && { width: rs(28) }]}>
           <Text
             style={[
               styles.rankText,
@@ -121,7 +124,13 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
           </Text>
         </View>
 
-        <View style={[styles.avatarCircle, { backgroundColor: avatarBg }]}>
+        <View
+          style={[
+            styles.avatarCircle,
+            isNarrowCover && { width: rs(28), height: rs(28), borderRadius: rs(14), marginLeft: rs(2), marginRight: rs(6) },
+            { backgroundColor: avatarBg },
+          ]}
+        >
           <Text style={[styles.avatarInitial, { color: avatarText }]}>{avatarInitial}</Text>
           {isOnline && (
             <View style={[styles.rowOnlineDot, { borderColor: colors.card, backgroundColor: onlineDotColor }]} />
@@ -155,9 +164,11 @@ const LeaderboardRowItem = React.memo<LeaderboardRowItemProps>(
 
         <View style={styles.valueContainer}>
           <Text style={[styles.valueText, { color: colors.text }]}>{valueLabel}</Text>
-          <View style={[styles.curvePill, { backgroundColor: safeHexAlpha(primaryHex, '14') }]}>
-            <Text style={[styles.curveChevron, { color: colors.primary }]}>📈 ›</Text>
-          </View>
+          {!isNarrowCover && (
+            <View style={[styles.curvePill, { backgroundColor: safeHexAlpha(primaryHex, '14') }]}>
+              <Text style={[styles.curveChevron, { color: colors.primary }]}>📈 ›</Text>
+            </View>
+          )}
         </View>
 
         {!isMe && (
@@ -720,6 +731,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
             sentRequestIds[item.entry.userId]
         )}
         isOnline={onlineUserIdSet.has(item.entry.userId)}
+        isNarrowCover={rl.isNarrowCover}
         onlineDotColor={onlineDotColor}
         topTenAccentColor={topTenAccentColor}
         valueLabel={getEntryValue(item.entry)}
@@ -739,6 +751,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       friendIdSet,
       sentRequestIds,
       onlineUserIdSet,
+      rl.isNarrowCover,
       onlineDotColor,
       topTenAccentColor,
       getEntryValue,
