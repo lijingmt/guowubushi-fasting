@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import type { AppNavigationProp } from '../navigation/types';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { useSocial } from '../context/SocialContext';
@@ -241,7 +242,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = React.memo(({
   const topTenAccentColor = isDarkMode ? '#EAB85E' : '#D9A441';
   const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors?.primary || '') ? colors.primary : '#2D6A4F';
   const social = useSocial();
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<AppNavigationProp>();
   const flatListRef = useRef<FlatList<LeaderboardDisplayRow>>(null);
 
   const [category, setCategory] = useState<Category>('fasting');

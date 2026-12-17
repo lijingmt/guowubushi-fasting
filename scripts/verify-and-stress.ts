@@ -29236,6 +29236,35 @@ async function main() {
     }
   );
 
+  // 611. Strictly Typed AppNavigationProp & RouteProp Across All 9 Navigation-Hook UI Files
+  await runSection(
+    '611. Strictly Typed AppNavigationProp & RouteProp Across All 9 Navigation-Hook UI Files',
+    async () => {
+      const root = process.cwd();
+      const navTypesSrc = fs.readFileSync(path.join(root, 'src/navigation/types.ts'), 'utf8');
+      for (const symbol of ['export type RootTabParamList =', 'export type RootStackParamList =', 'export type AppNavigationProp =']) {
+        assert.ok(navTypesSrc.includes(symbol), `src/navigation/types.ts missing ${symbol}`);
+      }
+
+      const navHookFiles = [
+        'src/components/OnlineMeditatorsList.tsx',
+        'src/screens/CantongqiScreen.tsx',
+        'src/screens/FriendDetailScreen.tsx',
+        'src/screens/FriendsScreen.tsx',
+        'src/screens/HomeScreen.tsx',
+        'src/screens/LeaderboardScreen.tsx',
+        'src/screens/MeditationScreen.tsx',
+        'src/screens/RetentionScreen.tsx',
+        'src/screens/SettingsScreen.tsx',
+      ];
+      for (const rel of navHookFiles) {
+        const content = fs.readFileSync(path.join(root, rel), 'utf8');
+        assert.ok(!/:\s*any\b|<any>|\bany\[\]/.test(content), `${rel} must not contain ': any', '<any>', or 'any[]'`);
+        assert.ok(content.includes("'../navigation/types'"), `${rel} must import navigation types from ../navigation/types`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

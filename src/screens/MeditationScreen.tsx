@@ -15,7 +15,8 @@ import {
 } from 'react-native';
 import { Audio } from 'expo-av';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import type { AppNavigationProp, RootTabParamList } from '../navigation/types';
 import { useApp } from '../context/AppContext';
 import { useSocial } from '../context/SocialContext';
 import { fs, rs, vs, useResponsiveLayout } from '../theme/responsive';
@@ -233,8 +234,8 @@ export const MeditationScreen: React.FC = React.memo(() => {
   } = useApp();
   const rl = useResponsiveLayout();
   const social = useSocial();
-  const navigation = useNavigation<any>();
-  const route = useRoute<any>();
+  const navigation = useNavigation<AppNavigationProp>();
+  const route = useRoute<RouteProp<RootTabParamList, 'Meditation'>>();
   const langLower = (language || '').toLowerCase().replace(/_/g, '-');
   const isHant =
     !langLower.startsWith('zh-hans') &&

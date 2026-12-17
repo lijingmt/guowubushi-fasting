@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import type { AppNavigationProp } from '../navigation/types';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { useSocial } from '../context/SocialContext';
@@ -65,7 +66,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = React.memo(({ emb
       langLower.startsWith('zh-hk') ||
       langLower.startsWith('zh-mo'));
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<AppNavigationProp>();
 
   const [addCode, setAddCode] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);

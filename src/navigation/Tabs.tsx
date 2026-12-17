@@ -6,7 +6,6 @@ import {
   DefaultTheme,
   NavigationContainer,
   type LinkingOptions,
-  type NavigatorScreenParams,
 } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackHeaderProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -36,42 +35,13 @@ import { responsiveSize, fs, vs, rs, layout, responsive, useResponsiveLayout } f
 import type { Language } from '../i18n/translations';
 import { tx } from '../i18n/uiPhrasebook';
 
-export type RootTabParamList = {
-  Home: undefined;
-  Meditation:
-    | {
-        launchMode?: string;
-        durationMin?: number;
-        autoStart?: boolean;
-        launchToken?: number;
-        shichenIndex?: number;
-        hour?: number;
-        recommendedSound?: string;
-        scriptureId?: string;
-        mokugyoTempo?: string;
-      }
-    | undefined;
-  Listening: undefined;
-  Cantongqi: undefined;
-  Explore: undefined;
-  Settings: undefined;
-};
+import type {
+  RootStackParamList as NavRootStackParamList,
+  RootTabParamList as NavRootTabParamList,
+} from './types';
 
-export type RootStackParamList = {
-  Main: NavigatorScreenParams<RootTabParamList> | undefined;
-  Stats: undefined;
-  History: undefined;
-  Meals: undefined;
-  Friends: undefined;
-  FriendDetail: { userId: string; nickname: string };
-  Leaderboard: undefined;
-  Retention: undefined;
-  TempleMapDetail: undefined;
-  Fasting: undefined;
-  QiZheng: undefined;
-  CantongqiDetail: undefined;
-  BedtimeListening: undefined;
-};
+export type RootTabParamList = NavRootTabParamList;
+export type RootStackParamList = NavRootStackParamList;
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();

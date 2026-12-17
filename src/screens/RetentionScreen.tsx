@@ -2,6 +2,8 @@ import React, { useCallback, useMemo } from 'react';
 import { Alert, RefreshControl, Share, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/types';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { Card } from '../components/Card';
@@ -11,7 +13,7 @@ import { formatMeditationDurationParts } from '../utils/meditationShareFormat';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
 interface Props {
-  navigation: any;
+  navigation: NativeStackNavigationProp<RootStackParamList, 'Retention'>;
 }
 
 const RETENTION_HERO_GRADIENT = ['#173A33', '#2E7D5B', '#F0C24B'] as const;
@@ -176,11 +178,23 @@ export const RetentionScreen: React.FC<Props> = React.memo(({ navigation }) => {
       return;
     }
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    if (task.target === 'Meditation' || task.target === 'Home') {
-      navigation.navigate('Main', { screen: task.target });
+    if (task.target === 'Meditation') {
+      navigation.navigate('Main', { screen: 'Meditation' });
       return;
     }
-    navigation.navigate(task.target);
+    if (task.target === 'Home') {
+      navigation.navigate('Main', { screen: 'Home' });
+      return;
+    }
+    if (task.target === 'Meals') {
+      navigation.navigate('Meals');
+      return;
+    }
+    if (task.target === 'Fasting') {
+      navigation.navigate('Fasting');
+      return;
+    }
+    navigation.navigate('Friends');
   };
 
   const handleShareWeekly = async () => {

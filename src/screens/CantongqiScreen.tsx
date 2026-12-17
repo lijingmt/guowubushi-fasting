@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { AppNavigationProp } from '../navigation/types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
@@ -54,7 +55,7 @@ type ScheduleFilter = 'all' | 'recommended' | 'sleep_priority' | 'shichen12';
 
 export const CantongqiScreen: React.FC = React.memo(() => {
   const { colors, isDarkMode, language, settings } = useApp();
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<AppNavigationProp>();
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');

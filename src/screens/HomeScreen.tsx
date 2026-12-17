@@ -38,6 +38,7 @@ import { getPhysiologicalTimelineProgress } from '../utils/physiologicalTimeline
 import { captureRef } from 'react-native-view-shot';
 import { shareAsync, isAvailableAsync } from 'expo-sharing';
 import { useNavigation } from '@react-navigation/native';
+import type { AppNavigationProp } from '../navigation/types';
 import { useResponsiveLayout } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
@@ -80,7 +81,7 @@ export const HomeScreen: React.FC = React.memo(() => {
     stillMindProgress,
   } = useApp();
 
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<AppNavigationProp>();
   const insets = useSafeAreaInsets();
   const isZh = isChineseLanguage(language);
   const langLower = (language || '').toLowerCase().replace(/_/g, '-');

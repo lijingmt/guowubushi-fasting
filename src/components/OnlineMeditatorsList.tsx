@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import type { AppNavigationProp } from '../navigation/types';
 import * as Haptics from 'expo-haptics';
 import { useSocial } from '../context/SocialContext';
 import { useApp } from '../context/AppContext';
@@ -43,7 +44,7 @@ export const OnlineMeditatorsList: React.FC = React.memo(() => {
     statsNotFoundMap,
     leaderboardData,
   } = useSocial();
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<AppNavigationProp>();
 
   const [selectedRow, setSelectedRow] = useState<LeaderboardDisplayRow | null>(null);
   const [cardVisible, setCardVisible] = useState(false);

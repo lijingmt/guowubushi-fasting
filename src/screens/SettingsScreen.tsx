@@ -43,7 +43,7 @@ import {
   type LeaderboardDisplayRow,
 } from '../utils/leaderboardDisplay';
 import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { AppNavigationProp } from '../navigation/types';
 import { addLocalDays, getLocalDateString, isChineseLanguage } from '../utils/date';
 import { buildLocalHealthAdvice } from '../utils/localHealthAdvisor';
 import { getHealthConnectStatus, openAndroidHealthConnect } from '../services/nativeHealth';
@@ -146,7 +146,7 @@ const SettingsDivider = React.memo<{ color: string }>(({ color }) => (
 ));
 
 export const SettingsScreen: React.FC = React.memo(() => {
-  const navigation = useNavigation<NativeStackNavigationProp<any>>();
+  const navigation = useNavigation<AppNavigationProp>();
   const {
     t,
     settings,
@@ -762,10 +762,10 @@ export const SettingsScreen: React.FC = React.memo(() => {
         </View>
         <View style={styles.quickNavGrid}>
           {[
-            { label: isHant ? '📊 統計' : isZh ? '📊 统计' : tx(language, "📊 Stats"), route: 'Stats' },
-            { label: isHant ? '📅 歷史' : isZh ? '📅 历史' : tx(language, "📅 History"), route: 'History' },
-            { label: isHant ? '🍽️ 飲食' : isZh ? '🍽️ 饮食' : tx(language, "🍽️ Meals"), route: 'Meals' },
-            { label: isZh ? '✨ 今日修行' : tx(language, "✨ Practice"), route: 'Retention' },
+            { label: isHant ? '📊 統計' : isZh ? '📊 统计' : tx(language, "📊 Stats"), route: 'Stats', onPress: () => navigation.navigate('Stats') },
+            { label: isHant ? '📅 歷史' : isZh ? '📅 历史' : tx(language, "📅 History"), route: 'History', onPress: () => navigation.navigate('History') },
+            { label: isHant ? '🍽️ 飲食' : isZh ? '🍽️ 饮食' : tx(language, "🍽️ Meals"), route: 'Meals', onPress: () => navigation.navigate('Meals') },
+            { label: isZh ? '✨ 今日修行' : tx(language, "✨ Practice"), route: 'Retention', onPress: () => navigation.navigate('Retention') },
           ].map((item) => (
             <TouchableOpacity
               key={item.route}
@@ -774,7 +774,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
               style={[styles.quickNavBtn, { backgroundColor: colors.backgroundSecondary }]}
               onPress={() => {
                 void Haptics.selectionAsync().catch(() => {});
-                navigation.navigate(item.route);
+                item.onPress();
               }}
             >
               <Text
