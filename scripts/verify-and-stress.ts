@@ -23710,6 +23710,39 @@ async function main() {
     }
   );
 
+  await runSection(
+    '467. Sprint 375 — TempleMapScreen & Pilgrimage Traditional Chinese (zh-Hant) Parity',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const mapScreenSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/TempleMapScreen.tsx'), 'utf8');
+      const { SACRED_RITE_LABELS, SACRED_SITES, TRADITION_LABELS } = require('../src/data/sacredSites');
+      const { PILGRIMAGE_ROUTES, toZhHantPilgrimageText } = require('../src/utils/pilgrimage');
+
+      const allHant = [
+        ...PILGRIMAGE_ROUTES.map((r: any) =>
+          `${r.nameZh} ${r.stops.map((s: any) => s.stampTextZh).join(' ')}`
+        ),
+        ...Object.values(SACRED_RITE_LABELS).map((v: any) => v.zh),
+        ...Object.values(TRADITION_LABELS).map((v: any) => v.zh),
+        ...SACRED_SITES.map((s: any) => s.name),
+      ]
+        .map((s) => toZhHantPilgrimageText(s))
+        .join(' ');
+
+      assert.ok(allHant.includes('天台') && allHant.includes('五台') && !allHant.includes('天臺'));
+      assert.ok(allHant.includes('天后宮') && !allHant.includes('天後'));
+      assert.ok(allHant.includes('青松觀') && !allHant.includes('青鬆'));
+      assert.ok(allHant.includes('延曆寺') && allHant.includes('羅浮山沖虛觀'));
+      assert.ok(
+        !/[万东严乌乐云亚传会伦农冲刚务区华历参县双吴园国圣场宝宫寿尔崂广庄庙当弥愿扬报显极栖楼槟济灯灵烂盘矶礼禅经线终粤约纯纳纽绕维罗苏莲萨蓝虚观觉订访诵诃达遗郑钟銮银镇长门阁阳隐难静顶额风馆马鱼鲁鸣鹤鹫齐龙]/.test(
+          allHant
+        ),
+        `Simplified leak in Pilgrimage/SacredSites zh-Hant output`
+      );
+      assert.ok(mapScreenSrc.includes('const zhText = (s: string) => (isHant ? toZhHantPilgrimageText(s) : s);'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

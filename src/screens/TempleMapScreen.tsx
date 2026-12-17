@@ -55,7 +55,7 @@ import { useApp } from '../context/AppContext';
 import { getLocalDateString } from '../utils/date';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { getLocalizedSacredSite } from '../utils/sacredSiteLocale';
-import { PILGRIMAGE_ROUTES, computePilgrimageProgress } from '../utils/pilgrimage';
+import { PILGRIMAGE_ROUTES, computePilgrimageProgress, toZhHantPilgrimageText } from '../utils/pilgrimage';
 import {
   CUSTOM_STATUS_PRESETS,
   TEMPLE_AFFILIATION_ROLES,
@@ -181,6 +181,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const isEs = langLower === 'es' || langLower.startsWith('es-');
+  const zhText = (s: string) => (isHant ? toZhHantPilgrimageText(s) : s);
   const isDarkTheme = isDarkMode;
   const checkingInRef = useRef(false);
   const sharingRef = useRef(false);
@@ -198,7 +199,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
     const next = getTodayString();
     setToday((prev) => (prev === next ? prev : next));
   }, 60000);
-  const getSiteDisplayName = (site: SacredSite) => (isZh ? site.name : site.localName || site.name);
+  const getSiteDisplayName = (site: SacredSite) => (isZh ? zhText(site.name) : site.localName || site.name);
   const [region, setRegion] = useState<MapRegionFilter>('all');
   const [tradition, setTradition] = useState<FilterTradition>('all');
   const pilgrimage = useMemo(
@@ -422,7 +423,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
       ? SACRED_RITE_LABELS[rite]
       : undefined;
     if (!entry) return rite;
-    return isZh ? entry.zh : tx(language, entry.en);
+    return isZh ? zhText(entry.zh) : tx(language, entry.en);
   };
 
   const getTraditionLabel = (tr: SacredTradition) => {
@@ -430,7 +431,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
       ? TRADITION_LABELS[tr]
       : undefined;
     if (!entry) return String(tr);
-    return isZh ? entry.zh : tx(language, entry.en);
+    return isZh ? zhText(entry.zh) : tx(language, entry.en);
   };
 
   const handleSelectSite = (site: SacredSite) => {
@@ -452,7 +453,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
         date: today,
         timestamp: Date.now(),
         rite: selectedRite,
-        note: `${selectedSite.name} · ${label}`,
+        note: `${getSiteDisplayName(selectedSite)} · ${label}`,
       };
       const nextRecords = await saveSacredSiteCheckIn(record);
       if (!isMountedRef.current) return;
@@ -460,7 +461,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
       Alert.alert(
         isHant ? '已完成朝禮打卡' : isZh ? '已完成朝礼打卡' : tx(language, "Check-in saved"),
         isHant
-          ? `今天在「${selectedSite.name}」記錄了「${label}」。`
+          ? `今天在「${zhText(selectedSite.name)}」記錄了「${label}」。`
           : isZh
           ? `今天在「${selectedSite.name}」记录了「${label}」。`
           : txf(language, "Saved {0} at {1}.", label, localizedSite.displayName)
@@ -481,7 +482,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
       const label = getRiteLabel(todaySiteCheckIn ? todaySiteCheckIn.rite : selectedRite);
       const traditionLabel = getTraditionLabel(selectedSite.tradition);
       const message = isHant
-        ? `我在「過午不食」地圖打卡了${traditionLabel}道場「${selectedSite.name}」：${label}。\n${selectedSite.city} · ${selectedSite.address}\n願今日清淨、節制、向善。`
+        ? `我在「過午不食」地圖打卡了${traditionLabel}道場「${zhText(selectedSite.name)}」：${label}。\n${zhText(selectedSite.city)} · ${zhText(selectedSite.address)}\n願今日清淨、節制、向善。`
         : isZh
         ? `我在「过午不食」地图打卡了${traditionLabel}道场「${selectedSite.name}」：${label}。\n${selectedSite.city} · ${selectedSite.address}\n愿今日清净、节制、向善。`
         : txf(language, "I checked in at {0} on NoonFast: {1}.\n{2} · {3}\nA quiet moment for discipline and kindness.", localizedSite.displayName, label, localizedSite.cityLabel, localizedSite.address);
@@ -1406,7 +1407,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
           </Text>
           <Text style={[styles.sectionHint, { color: colors.textSecondary }]}>
             {isHant
-              ? `已行腳 ${pilgrimage.totalKm} km · 當前：${pilgrimage.currentStop.site.name}`
+              ? `已行腳 ${pilgrimage.totalKm} km · 當前：${zhText(pilgrimage.currentStop.site.name)}`
               : isZh
               ? `已行脚 ${pilgrimage.totalKm} km · 当前：${pilgrimage.currentStop.site.name}`
               : isEs
@@ -1429,7 +1430,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               key={route.id}
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
-              accessibilityLabel={isZh ? route.nameZh : tx(language, route.nameEn)}
+              accessibilityLabel={isZh ? zhText(route.nameZh) : tx(language, route.nameEn)}
               style={[
                 styles.filterChip,
                 {
@@ -1450,7 +1451,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               }}
             >
               <Text style={[styles.filterChipText, { color: active ? '#FFFFFF' : colors.text }]}>
-                {isZh ? route.nameZh : tx(language, route.nameEn)}
+                {isZh ? zhText(route.nameZh) : tx(language, route.nameEn)}
               </Text>
             </TouchableOpacity>
           );
@@ -1469,12 +1470,12 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
       <Text style={[styles.pilgrimageGoalText, { color: colors.textSecondary }]}>
         {pilgrimage.nextStop
           ? isHant
-            ? `距下一站「${pilgrimage.nextStop.site.name}」還差 ${pilgrimage.kmToNextStop} km（再堅持約 ${pilgrimage.daysToNextStop} 天過午即可抵達蓋印）`
+            ? `距下一站「${zhText(pilgrimage.nextStop.site.name)}」還差 ${pilgrimage.kmToNextStop} km（再堅持約 ${pilgrimage.daysToNextStop} 天過午即可抵達蓋印）`
             : isZh
             ? `距下一站「${pilgrimage.nextStop.site.name}」还差 ${pilgrimage.kmToNextStop} km（再坚持约 ${pilgrimage.daysToNextStop} 天过午即可抵达盖印）`
             : txf(language, "{0} km (~{1} days) to unlock {2}", pilgrimage.kmToNextStop, pilgrimage.daysToNextStop, getSiteDisplayName(pilgrimage.nextStop.site))
           : isHant
-          ? `本線圓滿！已集齊 ${pilgrimage.route.nameZh} 全部聖地印章`
+          ? `本線圓滿！已集齊 ${zhText(pilgrimage.route.nameZh)} 全部聖地印章`
           : isZh
           ? `本线圆满！已集齐 ${pilgrimage.route.nameZh} 全部圣地印章`
           : txf(language, "Trail complete! All seals collected on {0}", tx(language, pilgrimage.route.nameEn))}
@@ -1488,7 +1489,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               key={stop.stampId}
               accessibilityRole="button"
               accessibilityState={{ selected: isPinned }}
-              accessibilityLabel={`${isZh ? stop.stampTextZh : tx(language, stop.stampTextEn)} (${stop.distanceKm}km)`}
+              accessibilityLabel={`${isZh ? zhText(stop.stampTextZh) : tx(language, stop.stampTextEn)} (${stop.distanceKm}km)`}
               style={[
                 styles.stampPill,
                 {
@@ -1512,7 +1513,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
               }}
             >
               <Text style={[styles.stampPillText, { color: stop.unlocked ? (isPinned ? '#B93A32' : colors.text) : colors.textLight }]}>
-                {stop.unlocked ? '🏮' : '🔒'} {isZh ? stop.stampTextZh : tx(language, stop.stampTextEn)} ({stop.distanceKm}km)
+                {stop.unlocked ? '🏮' : '🔒'} {isZh ? zhText(stop.stampTextZh) : tx(language, stop.stampTextEn)} ({stop.distanceKm}km)
               </Text>
             </TouchableOpacity>
           );
