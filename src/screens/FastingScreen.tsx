@@ -20,6 +20,15 @@ import { tx, txf } from '../i18n/uiPhrasebook';
 const safeNonNegInt = (v: unknown) =>
   typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : 0;
 
+const FASTING_STAT_COLORS = {
+  sessions: ['#FF6B6B', '#FF8E53'] as const,
+  totalTime: ['#4CAF50', '#8BC34A'] as const,
+  streak: ['#FFA726', '#FB8C00'] as const,
+  longestStreak: ['#AB47BC', '#9C27B0'] as const,
+  calories: ['#C68B33', '#9F6D22'] as const,
+  weightLoss: ['#265947', '#3D7B65'] as const,
+};
+
 export const FastingScreen: React.FC = () => {
   const { colors, language, settings, stats, refreshStats } = useApp();
   const insets = useSafeAreaInsets();
@@ -352,14 +361,14 @@ export const FastingScreen: React.FC = () => {
             value={safeSessions}
             unit={getTimesLabel()}
             icon="⏳"
-            colors={['#FF6B6B', '#FF8E53']}
+            colors={FASTING_STAT_COLORS.sessions}
           />
           <StatCard
             title={getTotalTimeLabel()}
             value={formatMinutes(safeTotalMinutes)}
             unit={stats.totalSingleFastingMinutes >= 60 ? '' : getMinutesLabel()}
             icon="⏰"
-            colors={['#4CAF50', '#8BC34A']}
+            colors={FASTING_STAT_COLORS.totalTime}
           />
         </View>
 
@@ -369,14 +378,14 @@ export const FastingScreen: React.FC = () => {
             value={safeStreak}
             unit={getDaysLabel()}
             icon="🔥"
-            colors={['#FFA726', '#FB8C00']}
+            colors={FASTING_STAT_COLORS.streak}
           />
           <StatCard
             title={isHant ? '最長連續' : isZh ? '最长连续' : isEs ? 'Racha Más Larga' : tx(language, "Longest Streak")}
             value={safeLongestStreak}
             unit={getDaysLabel()}
             icon="🏆"
-            colors={['#AB47BC', '#9C27B0']}
+            colors={FASTING_STAT_COLORS.longestStreak}
           />
         </View>
 
@@ -386,14 +395,14 @@ export const FastingScreen: React.FC = () => {
             value={safeCaloriesSaved}
             unit="kcal"
             icon="🔥"
-            colors={['#C68B33', '#9F6D22']}
+            colors={FASTING_STAT_COLORS.calories}
           />
           <StatCard
             title={getWeightLossLabel()}
             value={displayedWeightLoss}
             unit={getWeightUnitLabel()}
             icon="⚖️"
-            colors={['#265947', '#3D7B65']}
+            colors={FASTING_STAT_COLORS.weightLoss}
           />
         </View>
 

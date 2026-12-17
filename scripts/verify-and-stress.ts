@@ -26239,6 +26239,40 @@ async function main() {
     }
   );
 
+  // 545. StatCard Memo Stability & Zero Inline Gradient Arrays
+  await runSection(
+    '545. StatCard Memo Stability & Zero Inline Gradient Arrays',
+    async () => {
+      const statCardSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/StatCard.tsx'), 'utf8');
+      const homeSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/HomeScreen.tsx'), 'utf8');
+      const fastingSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/FastingScreen.tsx'), 'utf8');
+
+      assert.ok(statCardSrc.includes('const DEFAULT_STAT_COLORS ='));
+      assert.ok(statCardSrc.includes('const STAT_CARD_SIZING ='));
+      assert.ok(homeSrc.includes('const HOME_STAT_COLORS ='));
+      assert.ok(fastingSrc.includes('const FASTING_STAT_COLORS ='));
+
+      const walkTsx = (dir: string): string[] => {
+        const out: string[] = [];
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) out.push(...walkTsx(full));
+          else if (full.endsWith('.tsx')) out.push(full);
+        }
+        return out;
+      };
+      for (const absPath of walkTsx(path.join(process.cwd(), 'src'))) {
+        const src = fs.readFileSync(absPath, 'utf8');
+        for (const m of src.matchAll(/<StatCard[\s\S]*?\/>/g)) {
+          assert.ok(
+            !m[0].includes('colors={['),
+            `${path.relative(process.cwd(), absPath)} passes inline colors={[ array to <StatCard>`
+          );
+        }
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

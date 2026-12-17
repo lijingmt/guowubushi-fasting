@@ -42,6 +42,15 @@ import { useResponsiveLayout } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
+const HOME_STAT_COLORS = {
+  days: ['#265947', '#3D7B65'] as const,
+  streak: ['#C68B33', '#9F6D22'] as const,
+  calories: ['#3B7A57', '#2D6044'] as const,
+  meals: ['#3E6B89', '#2C5069'] as const,
+  abstinence: ['#6D4C7D', '#523860'] as const,
+  hours: ['#8A6D3B', '#6B532C'] as const,
+};
+
 export const HomeScreen: React.FC = () => {
   const rl = useResponsiveLayout();
   const {
@@ -1329,14 +1338,14 @@ export const HomeScreen: React.FC = () => {
           value={stats.completedDays}
           unit={t.days}
           icon="📅"
-          colors={['#265947', '#3D7B65']}
+          colors={HOME_STAT_COLORS.days}
         />
         <StatCard
           title={t.longestStreakLabel}
           value={stats.longestStreak}
           unit={t.days}
           icon="🏆"
-          colors={['#C68B33', '#9F6D22']}
+          colors={HOME_STAT_COLORS.streak}
         />
       </View>
 
@@ -1346,14 +1355,14 @@ export const HomeScreen: React.FC = () => {
           value={stats.totalCaloriesSaved}
           unit={t.kcal}
           icon="💪"
-          colors={['#3B7A57', '#2D6044']}
+          colors={HOME_STAT_COLORS.calories}
         />
         <StatCard
           title={t.totalMealsSkipped}
           value={stats.totalMealsSkipped}
           unit={t.mealsUnit}
           icon="🍽️"
-          colors={['#3E6B89', '#2C5069']}
+          colors={HOME_STAT_COLORS.meals}
         />
       </View>
 
@@ -1363,14 +1372,14 @@ export const HomeScreen: React.FC = () => {
           value={stats.longestAbstinenceStreak}
           unit={t.dayUnit}
           icon="🙏"
-          colors={['#6D4C7D', '#523860']}
+          colors={HOME_STAT_COLORS.abstinence}
         />
         <StatCard
           title={t.totalHoursSaved}
           value={stats.totalHoursSaved}
           unit={t.hoursUnit}
           icon="⏰"
-          colors={['#8A6D3B', '#6B532C']}
+          colors={HOME_STAT_COLORS.hours}
         />
       </View>
 

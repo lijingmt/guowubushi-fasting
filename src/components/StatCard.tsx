@@ -12,45 +12,40 @@ interface StatCardProps {
   size?: 'small' | 'medium' | 'large';
 }
 
+const DEFAULT_STAT_COLORS = ['#6C63FF', '#4CAF50'] as const;
+const STAT_CARD_SIZING = {
+  small: {
+    icon: responsiveSize.fontSize.lg,
+    title: responsiveSize.fontSize.sm,
+    value: responsiveSize.fontSize['2xl'],
+    unit: responsiveSize.fontSize.sm,
+    padding: responsiveSize.spacing.md,
+  },
+  medium: {
+    icon: responsiveSize.fontSize.xl,
+    title: responsiveSize.fontSize.base,
+    value: responsiveSize.fontSize['3xl'],
+    unit: responsiveSize.fontSize.base,
+    padding: layout.cardPadding,
+  },
+  large: {
+    icon: responsiveSize.fontSize['3xl'],
+    title: responsiveSize.fontSize.base,
+    value: responsiveSize.fontSize['4xl'],
+    unit: responsiveSize.fontSize.base,
+    padding: responsiveSize.spacing.xl,
+  },
+} as const;
+
 export const StatCard: React.FC<StatCardProps> = React.memo(({
   title,
   value,
   unit,
   icon = '📊',
-  colors = ['#6C63FF', '#4CAF50'] as const,
+  colors = DEFAULT_STAT_COLORS,
   size = 'medium',
 }) => {
-  // 根据size确定字体大小
-  const getSizing = () => {
-    switch (size) {
-      case 'small':
-        return {
-          icon: responsiveSize.fontSize.lg,
-          title: responsiveSize.fontSize.sm,
-          value: responsiveSize.fontSize['2xl'],
-          unit: responsiveSize.fontSize.sm,
-          padding: responsiveSize.spacing.md,
-        };
-      case 'large':
-        return {
-          icon: responsiveSize.fontSize['3xl'],
-          title: responsiveSize.fontSize.base,
-          value: responsiveSize.fontSize['4xl'],
-          unit: responsiveSize.fontSize.base,
-          padding: responsiveSize.spacing.xl,
-        };
-      default:
-        return {
-          icon: responsiveSize.fontSize.xl,
-          title: responsiveSize.fontSize.base,
-          value: responsiveSize.fontSize['3xl'],
-          unit: responsiveSize.fontSize.base,
-          padding: layout.cardPadding,
-        };
-    }
-  };
-
-  const sizing = getSizing();
+  const sizing = STAT_CARD_SIZING[size] || STAT_CARD_SIZING.medium;
   const displayValue =
     typeof value === 'number'
       ? Number.isFinite(value)
