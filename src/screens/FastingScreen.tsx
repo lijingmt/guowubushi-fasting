@@ -1,49 +1,61 @@
 import React, { useMemo, useState, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform, Share } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { FastingTimerCard } from '../components/FastingTimerCard';
 import { HungerRescueModal } from '../components/HungerRescueModal';
 import { SeasonalNutritionCard } from '../components/SeasonalNutritionCard';
 import { Card } from '../components/Card';
 import { StatCard } from '../components/StatCard';
-import { responsiveSize, fs, rs, vs, useResponsiveLayout } from '../theme/responsive';
+import { useResponsiveLayout } from '../theme/responsive';
 import { formatMeditationDurationParts } from '../utils/meditationShareFormat';
 import { LinearGradient } from 'expo-linear-gradient';
 import { captureRef } from 'react-native-view-shot';
 import QRCode from 'react-native-qrcode-svg';
-import * as FileSystem from 'expo-file-system';
-import { shareAsync } from 'expo-sharing';
+import { shareAsync, isAvailableAsync } from 'expo-sharing';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tx, txf } from '../i18n/uiPhrasebook';
+
+const safeNonNegInt = (v: unknown) =>
+  typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : 0;
 
 export const FastingScreen: React.FC = () => {
   const { colors, language, settings, stats } = useApp();
   const insets = useSafeAreaInsets();
   const isZh = language === 'zh' || language === 'zh-Hant';
+  const isHant = language === 'zh-Hant';
   const useLb = !isZh && settings.weightUnit === 'lb';
+  const safeSessions = safeNonNegInt(stats.totalSingleFastingSessions);
+  const safeTotalMinutes = safeNonNegInt(stats.totalSingleFastingMinutes);
+  const safeStreak = safeNonNegInt(stats.currentSingleFastingStreak);
+  const safeLongestStreak = safeNonNegInt(stats.longestSingleFastingStreak);
+  const safeCaloriesSaved = safeNonNegInt(stats.fastingCaloriesSaved);
   const safeWeightLossKg = Number.isFinite(stats.fastingEstimatedWeightLoss)
     ? Math.max(0, stats.fastingEstimatedWeightLoss)
     : 0;
   const displayedWeightLoss = useLb
     ? Number((safeWeightLossKg * 2.20462).toFixed(2))
     : Number(safeWeightLossKg.toFixed(2));
+  const shareStoreHost =
+    Platform.OS === 'ios' ? 'apps.apple.com/app/id6762360504' : 'guowubushi.net';
+  const shareStoreUrl = `https://${shareStoreHost}`;
   const rl = useResponsiveLayout();
   const shareCardRef = useRef<View>(null);
+  const sharingRef = useRef(false);
   const [showSharePreview, setShowSharePreview] = useState(false);
   const [showShareCardModal, setShowShareCardModal] = useState(false);
   const [showHungerRescue, setShowHungerRescue] = useState(false);
 
-  const getScreenTitle = () => (isZh ? '单次禁食' : tx(language, 'Single Fasting'));
+  const getScreenTitle = () => (isHant ? '單次禁食' : isZh ? '单次禁食' : tx(language, 'Single Fasting'));
   const getTimesLabel = () => (isZh ? '次' : tx(language, 'times'));
-  const getStatsTitle = () => (isZh ? '你的统计' : tx(language, 'Your Stats'));
-  const getTotalSessionsLabel = () => (isZh ? '总次数' : tx(language, 'Total Sessions'));
-  const getTotalTimeLabel = () => (isZh ? '总时长' : tx(language, 'Total Time'));
-  const getStreakLabel = () => (isZh ? '连续天数' : tx(language, 'Day Streak'));
-  const getMinutesLabel = () => (isZh ? '分钟' : tx(language, 'minutes'));
+  const getStatsTitle = () => (isHant ? '你的統計' : isZh ? '你的统计' : tx(language, 'Your Stats'));
+  const getTotalSessionsLabel = () => (isHant ? '總次數' : isZh ? '总次数' : tx(language, 'Total Sessions'));
+  const getTotalTimeLabel = () => (isHant ? '總時長' : isZh ? '总时长' : tx(language, 'Total Time'));
+  const getStreakLabel = () => (isHant ? '連續天數' : isZh ? '连续天数' : tx(language, 'Day Streak'));
+  const getMinutesLabel = () => (isHant ? '分鐘' : isZh ? '分钟' : tx(language, 'minutes'));
   const getDaysLabel = () => (isZh ? '天' : tx(language, 'days'));
-  const getCaloriesSavedLabel = () => (isZh ? '节省卡路里' : tx(language, 'Calories Saved'));
-  const getWeightLossLabel = () => (isZh ? '预计减重' : tx(language, 'Est. Weight Loss'));
+  const getCaloriesSavedLabel = () => (isHant ? '節省卡路里' : isZh ? '节省卡路里' : tx(language, 'Calories Saved'));
+  const getWeightLossLabel = () => (isHant ? '預計減重' : isZh ? '预计减重' : tx(language, 'Est. Weight Loss'));
   const getWeightUnitLabel = () => (useLb ? 'lb' : isZh ? '公斤' : 'kg');
 
   const formatMinutes = (minutes: number): string => {
@@ -55,7 +67,7 @@ export const FastingScreen: React.FC = () => {
   };
 
   const handleShare = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
 
     // Web platform: show preview modal
     if (Platform.OS === 'web') {
@@ -67,53 +79,43 @@ export const FastingScreen: React.FC = () => {
     setShowShareCardModal(true);
   };
 
-  const openAppStore = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const appStoreUrl = 'https://apps.apple.com/app/id6762360504';
-    try {
-      await Linking.openURL(appStoreUrl);
-    } catch (error) {
-      console.error('Failed to open App Store:', error);
-    }
-  };
-
   const handleNativeShare = async () => {
+    if (sharingRef.current) return;
+    sharingRef.current = true;
+    const fallbackMessage = isHant
+      ? `我已經完成${safeSessions}次禁食，累計${safeTotalMinutes}分鐘！`
+      : isZh
+      ? `我已经完成${safeSessions}次禁食，累计${safeTotalMinutes}分钟！`
+      : txf(language, "I've completed {0} fasting sessions, {1} minutes total!", safeSessions, safeTotalMinutes);
     try {
-      if (__DEV__) {
-        console.log('Starting fasting share capture...');
-        console.log('shareCardRef current:', shareCardRef.current);
-      }
-
       // Small delay to ensure card is fully rendered
       await new Promise(resolve => setTimeout(resolve, 300));
 
-      // Capture the card with result: 'tmpfile' for iOS
       const uri = await captureRef(shareCardRef, {
         format: 'png',
         quality: 1,
         result: 'tmpfile',
       });
 
-      if (__DEV__) {
-        console.log('captureRef returned uri:', uri);
-      }
-
-      if (!uri) {
-        throw new Error('captureRef returned null URI');
-      }
-
-      await shareAsync(uri, {
-        mimeType: 'image/png',
-        dialogTitle: (language === 'zh' || language === 'zh-Hant') ? '分享禁食成就' : language === 'es' ? 'Compartir logro de ayuno' : tx(language, "Share Fasting Achievement"),
-      });
-
-      if (__DEV__) {
-        console.log('Share successful!');
+      const sharingAvailable = uri ? await isAvailableAsync() : false;
+      if (uri && sharingAvailable) {
+        await shareAsync(uri, {
+          mimeType: 'image/png',
+          dialogTitle: isZh ? '分享禁食成就' : language === 'es' ? 'Compartir logro de ayuno' : tx(language, "Share Fasting Achievement"),
+        });
+      } else {
+        await Share.share({ message: fallbackMessage });
       }
       setShowShareCardModal(false);
-    } catch (error) {
-      console.error('Share error:', error);
+    } catch {
+      try {
+        await Share.share({ message: fallbackMessage });
+      } catch {
+        // user dismissed share sheet
+      }
       setShowShareCardModal(false);
+    } finally {
+      sharingRef.current = false;
     }
   };
 
@@ -134,12 +136,14 @@ export const FastingScreen: React.FC = () => {
           if (blob) {
             // Try Web Share API first (mobile devices)
             if (navigator.share && navigator.canShare) {
-              const file = new File([blob], isZh ? '过午不食-禁食成就.png' : tx(language, "guowu-fasting-journey.png"), { type: 'image/png' });
+              const file = new File([blob], isHant ? '過午不食-禁食成就.png' : isZh ? '过午不食-禁食成就.png' : tx(language, "guowu-fasting-journey.png"), { type: 'image/png' });
               const shareData = {
-                title: (language === 'zh' || language === 'zh-Hant') ? '过午不食 - 禁食成就' : tx(language, "Fasting Achievement"),
-                text: (language === 'zh' || language === 'zh-Hant')
-                  ? `我已经完成${stats.totalSingleFastingSessions}次禁食，累计${stats.totalSingleFastingMinutes}分钟！`
-                  : txf(language, "I've completed {0} fasting sessions, {1} minutes total!", stats.totalSingleFastingSessions, stats.totalSingleFastingMinutes),
+                title: isHant ? '過午不食 - 禁食成就' : isZh ? '过午不食 - 禁食成就' : tx(language, "Fasting Achievement"),
+                text: isHant
+                  ? `我已經完成${safeSessions}次禁食，累計${safeTotalMinutes}分鐘！`
+                  : isZh
+                  ? `我已经完成${safeSessions}次禁食，累计${safeTotalMinutes}分钟！`
+                  : txf(language, "I've completed {0} fasting sessions, {1} minutes total!", safeSessions, safeTotalMinutes),
                 files: [file],
               };
 
@@ -162,7 +166,7 @@ export const FastingScreen: React.FC = () => {
             // Fallback: download the image
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
-            link.download = isZh ? '过午不食-禁食成就.png' : tx(language, "guowu-fasting-journey.png");
+            link.download = isHant ? '過午不食-禁食成就.png' : isZh ? '过午不食-禁食成就.png' : tx(language, "guowu-fasting-journey.png");
             link.href = url;
             link.click();
             URL.revokeObjectURL(url);
@@ -171,7 +175,7 @@ export const FastingScreen: React.FC = () => {
         }, 'image/png');
       } catch (err) {
         console.error('Failed to generate image:', err);
-        alert((language === 'zh' || language === 'zh-Hant') ? '请截图保存' : tx(language, "Please take a screenshot to save"));
+        alert(isHant ? '請截圖保存' : isZh ? '请截图保存' : tx(language, "Please take a screenshot to save"));
       }
     }
   };
@@ -199,7 +203,7 @@ export const FastingScreen: React.FC = () => {
         <View style={styles.header}>
           <Text style={[styles.title, { color: colors.text }]}>{getScreenTitle()}</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            ⏰ {(language === 'zh' || language === 'zh-Hant') ? '开始你的禁食之旅' : language === 'es' ? 'Comienza tu viaje de ayuno' : tx(language, "Start your fasting journey")}
+            ⏰ {isHant ? '開始你的禁食之旅' : isZh ? '开始你的禁食之旅' : language === 'es' ? 'Comienza tu viaje de ayuno' : tx(language, "Start your fasting journey")}
           </Text>
         </View>
 
@@ -209,7 +213,7 @@ export const FastingScreen: React.FC = () => {
         {/* Craving / Hunger Rescue Entry */}
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '此刻想吃东西？开启抗饿冲浪' : tx(language, "🌊 Craving Wave? Start 15m Rescue")}
+          accessibilityLabel={isHant ? '此刻想吃東西？開啟抗餓衝浪' : isZh ? '此刻想吃东西？开启抗饿冲浪' : tx(language, "🌊 Craving Wave? Start 15m Rescue")}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
@@ -224,20 +228,20 @@ export const FastingScreen: React.FC = () => {
           }}
           activeOpacity={0.85}
           onPress={() => {
-            Haptics.selectionAsync();
+            void Haptics.selectionAsync().catch(() => {});
             setShowHungerRescue(true);
           }}
         >
           <View style={{ flex: 1, paddingRight: 10 }}>
             <Text style={{ fontSize: 15, fontWeight: '700', color: '#F5EFE6' }}>
-              {(language === 'zh' || language === 'zh-Hant') ? '🌊 此刻想吃东西？开启抗饿冲浪' : tx(language, "🌊 Craving Wave? Start 15m Rescue")}
+              {isHant ? '🌊 此刻想吃東西？開啟抗餓衝浪' : isZh ? '🌊 此刻想吃东西？开启抗饿冲浪' : tx(language, "🌊 Craving Wave? Start 15m Rescue")}
             </Text>
             <Text style={{ fontSize: 12, color: '#B7C7C0', marginTop: 3 }}>
-              {(language === 'zh' || language === 'zh-Hant') ? '15分钟倒计时 · 4-4-6 呼吸引导 · 雨声伴行' : tx(language, "15m wave timer · 4-4-6 breathing · Rain ambience")}
+              {isHant ? '15分鐘倒計時 · 4-4-6 呼吸引導 · 雨聲伴行' : isZh ? '15分钟倒计时 · 4-4-6 呼吸引导 · 雨声伴行' : tx(language, "15m wave timer · 4-4-6 breathing · Rain ambience")}
             </Text>
           </View>
           <Text style={{ fontSize: 14, fontWeight: '700', color: '#E2C686' }}>
-            {(language === 'zh' || language === 'zh-Hant') ? '进入 ›' : tx(language, "Open ›")}
+            {isHant ? '進入 ›' : isZh ? '进入 ›' : tx(language, "Open ›")}
           </Text>
         </TouchableOpacity>
 
@@ -245,15 +249,15 @@ export const FastingScreen: React.FC = () => {
         <SeasonalNutritionCard compact />
 
         {/* Share button - only show if user has fasting data */}
-        {stats.totalSingleFastingSessions > 0 && (
+        {safeSessions > 0 && (
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '分享禁食成就' : language === 'es' ? 'Compartir Logro' : tx(language, "Share Achievement")}
+            accessibilityLabel={isZh ? '分享禁食成就' : language === 'es' ? 'Compartir Logro' : tx(language, "Share Achievement")}
             style={[styles.shareButton, { backgroundColor: colors.primary }]}
             onPress={handleShare}
           >
             <Text style={styles.shareButtonText}>
-              📱 {(language === 'zh' || language === 'zh-Hant') ? '分享禁食成就' : language === 'es' ? 'Compartir Logro' : tx(language, "Share Achievement")}
+              📱 {isZh ? '分享禁食成就' : language === 'es' ? 'Compartir Logro' : tx(language, "Share Achievement")}
             </Text>
           </TouchableOpacity>
         )}
@@ -264,14 +268,14 @@ export const FastingScreen: React.FC = () => {
         <View style={styles.statsRow}>
           <StatCard
             title={getTotalSessionsLabel()}
-            value={stats.totalSingleFastingSessions}
+            value={safeSessions}
             unit={getTimesLabel()}
             icon="⏳"
             colors={['#FF6B6B', '#FF8E53']}
           />
           <StatCard
             title={getTotalTimeLabel()}
-            value={formatMinutes(stats.totalSingleFastingMinutes)}
+            value={formatMinutes(safeTotalMinutes)}
             unit={stats.totalSingleFastingMinutes >= 60 ? '' : getMinutesLabel()}
             icon="⏰"
             colors={['#4CAF50', '#8BC34A']}
@@ -281,14 +285,14 @@ export const FastingScreen: React.FC = () => {
         <View style={styles.statsRow}>
           <StatCard
             title={getStreakLabel()}
-            value={stats.currentSingleFastingStreak}
+            value={safeStreak}
             unit={getDaysLabel()}
             icon="🔥"
             colors={['#FFA726', '#FB8C00']}
           />
           <StatCard
-            title={(language === 'zh' || language === 'zh-Hant') ? '最长连续' : language === 'es' ? 'Racha Más Larga' : tx(language, "Longest Streak")}
-            value={stats.longestSingleFastingStreak}
+            title={isHant ? '最長連續' : isZh ? '最长连续' : language === 'es' ? 'Racha Más Larga' : tx(language, "Longest Streak")}
+            value={safeLongestStreak}
             unit={getDaysLabel()}
             icon="🏆"
             colors={['#AB47BC', '#9C27B0']}
@@ -298,7 +302,7 @@ export const FastingScreen: React.FC = () => {
         <View style={styles.statsRow}>
           <StatCard
             title={getCaloriesSavedLabel()}
-            value={stats.fastingCaloriesSaved}
+            value={safeCaloriesSaved}
             unit="kcal"
             icon="🔥"
             colors={['#C68B33', '#9F6D22']}
@@ -315,10 +319,12 @@ export const FastingScreen: React.FC = () => {
         {/* Health Tips */}
         <Card style={styles.tipsCard}>
           <Text style={[styles.tipsTitle, { color: colors.warning }]}>
-            ⚠️ {(language === 'zh' || language === 'zh-Hant') ? '健康提示' : language === 'es' ? 'Consejos de Salud' : tx(language, "Health Tips")}
+            ⚠️ {isZh ? '健康提示' : language === 'es' ? 'Consejos de Salud' : tx(language, "Health Tips")}
           </Text>
           <Text style={[styles.tipsText, { color: colors.textSecondary }]}>
-            {(language === 'zh' || language === 'zh-Hant')
+            {isHant
+              ? '• 禁食期間多喝水\n• 感到不適請立即停止\n• 建議從短時間開始\n• 禁食前後避免暴飲暴食'
+              : isZh
               ? '• 禁食期间多喝水\n• 感到不适请立即停止\n• 建议从短时间开始\n• 禁食前后避免暴饮暴食'
               : language === 'es'
               ? '• Bebe mucha agua durante el ayuno\n• Detente inmediatamente si te sientes mal\n• Comienza con periodos cortos\n• Evita comer en exceso antes y después'
@@ -358,36 +364,36 @@ export const FastingScreen: React.FC = () => {
                     {isZh ? '禁食之路' : tx(language, 'My Fasting Journey')}
                   </Text>
                   <Text style={styles.shareSubtitle}>
-                    {isZh ? '通过禁食培养自律' : tx(language, 'Building self-discipline through fasting')}
+                    {isHant ? '通過禁食培養自律' : isZh ? '通过禁食培养自律' : tx(language, 'Building self-discipline through fasting')}
                   </Text>
 
                   {/* Main Stats */}
                   <View style={styles.shareMainStats}>
                     <View style={styles.shareMainStatItem}>
-                      <Text style={styles.shareMainStatValue}>{stats.totalSingleFastingSessions}</Text>
+                      <Text style={styles.shareMainStatValue}>{safeSessions}</Text>
                       <Text style={styles.shareMainStatLabel}>
-                        {isZh ? '禁食次数' : tx(language, 'Sessions')}
+                        {isHant ? '禁食次數' : isZh ? '禁食次数' : tx(language, 'Sessions')}
                       </Text>
                     </View>
                     <View style={styles.shareStatDivider} />
                     <View style={styles.shareMainStatItem}>
-                      <Text style={styles.shareMainStatValue}>{stats.currentSingleFastingStreak}</Text>
+                      <Text style={styles.shareMainStatValue}>{safeStreak}</Text>
                       <Text style={styles.shareMainStatLabel}>
-                        {isZh ? '连续' : tx(language, 'Streak')}
+                        {isHant ? '連續' : isZh ? '连续' : tx(language, 'Streak')}
                       </Text>
                     </View>
                     <View style={styles.shareStatDivider} />
                     <View style={styles.shareMainStatItem}>
-                      <Text style={styles.shareMainStatValue}>{stats.fastingCaloriesSaved}</Text>
+                      <Text style={styles.shareMainStatValue}>{safeCaloriesSaved}</Text>
                       <Text style={styles.shareMainStatLabel}>
-                        {isZh ? '节省热量' : tx(language, 'kcal Saved')}
+                        {isHant ? '節省熱量' : isZh ? '节省热量' : tx(language, 'kcal Saved')}
                       </Text>
                     </View>
                     <View style={styles.shareStatDivider} />
                     <View style={styles.shareMainStatItem}>
                       <Text style={styles.shareMainStatValue}>{displayedWeightLoss}</Text>
                       <Text style={styles.shareMainStatLabel}>
-                        {useLb ? tx(language, 'lb Loss') : isZh ? '减重公斤' : tx(language, 'kg Loss')}
+                        {useLb ? tx(language, 'lb Loss') : isHant ? '減重公斤' : isZh ? '减重公斤' : tx(language, 'kg Loss')}
                       </Text>
                     </View>
                   </View>
@@ -396,14 +402,14 @@ export const FastingScreen: React.FC = () => {
                   <View style={styles.qrCodeContainer}>
                     <View style={styles.qrCodeWrapper}>
                       <QRCode
-                        value="https://apps.apple.com/app/id6762360504"
+                        value={shareStoreUrl}
                         size={50}
                         color="#000"
                         backgroundColor="#fff"
                       />
                     </View>
                     <Text style={styles.qrCodeText}>
-                      {(language === 'zh' || language === 'zh-Hant') ? '扫码下载' : language === 'es' ? 'Escanea' : tx(language, "Scan to Download")}
+                      {isHant ? '掃碼下載' : isZh ? '扫码下载' : language === 'es' ? 'Escanea' : tx(language, "Scan to Download")}
                     </Text>
                   </View>
 
@@ -411,11 +417,11 @@ export const FastingScreen: React.FC = () => {
                   <View style={styles.shareFooter}>
                     <View style={styles.shareFooterLine} />
                     <Text style={styles.shareFooterText}>
-                      {(language === 'zh' || language === 'zh-Hant') ? '下载app：' : language === 'es' ? 'Descarga la app:' : tx(language, "Download the app:")}
+                      {isHant ? '下載app：' : isZh ? '下载app：' : language === 'es' ? 'Descarga la app:' : tx(language, "Download the app:")}
                     </Text>
-                    <Text style={styles.shareFooterLink}>apps.apple.com/app/id6762360504</Text>
+                    <Text style={styles.shareFooterLink}>{shareStoreHost}</Text>
                     <Text style={styles.shareFooterBrand}>
-                      {isZh ? '「过午不食」东方节律轻断食' : tx(language, "NoonFast · Circadian Zen Fasting")}
+                      {isHant ? '「過午不食」東方節律輕斷食' : isZh ? '「过午不食」东方节律轻断食' : tx(language, "NoonFast · Circadian Zen Fasting")}
                     </Text>
                   </View>
                 </View>
@@ -426,34 +432,34 @@ export const FastingScreen: React.FC = () => {
             <View style={styles.sharePreviewActions}>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '关闭' : tx(language, "Close")}
+                accessibilityLabel={isHant ? '關閉' : isZh ? '关闭' : tx(language, "Close")}
                 style={[styles.sharePreviewButton, styles.sharePreviewButtonCancel, { backgroundColor: colors.divider }]}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   setShowSharePreview(false);
                 }}
               >
                 <Text style={[styles.sharePreviewButtonText, { color: colors.text }]}>
-                  {(language === 'zh' || language === 'zh-Hant') ? '关闭' : tx(language, "Close")}
+                  {isHant ? '關閉' : isZh ? '关闭' : tx(language, "Close")}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '分享' : tx(language, "Share")}
+                accessibilityLabel={isZh ? '分享' : tx(language, "Share")}
                 style={[styles.sharePreviewButton, styles.sharePreviewButtonDownload, { backgroundColor: colors.primary }]}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   handleDownloadImage();
                 }}
               >
                 <Text style={styles.sharePreviewButtonTextDownload}>
-                  📤 {(language === 'zh' || language === 'zh-Hant') ? '分享' : tx(language, "Share")}
+                  📤 {isZh ? '分享' : tx(language, "Share")}
                 </Text>
               </TouchableOpacity>
             </View>
 
             <Text style={[styles.sharePreviewHint, { color: 'rgba(255, 255, 255, 0.85)' }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '提示：也可以直接截图分享' : tx(language, "Tip: You can also take a screenshot")}
+              {isHant ? '提示：也可以直接截圖分享' : isZh ? '提示：也可以直接截图分享' : tx(language, "Tip: You can also take a screenshot")}
             </Text>
           </View>
         </View>
@@ -470,7 +476,7 @@ export const FastingScreen: React.FC = () => {
         <View style={styles.shareCardModalOverlay}>
           <View style={[styles.shareCardModalContent, { marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.shareCardModalTitle, { color: '#FFFFFF' }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '分享禁食成就' : language === 'es' ? 'Compartir Logro de Ayuno' : tx(language, "Share Fasting Achievement")}
+              {isZh ? '分享禁食成就' : language === 'es' ? 'Compartir Logro de Ayuno' : tx(language, "Share Fasting Achievement")}
             </Text>
 
             {/* Share Card Preview */}
@@ -486,36 +492,36 @@ export const FastingScreen: React.FC = () => {
                   {isZh ? '禁食之路' : tx(language, 'My Fasting Journey')}
                 </Text>
                 <Text style={styles.shareSubtitle}>
-                  {isZh ? '通过禁食培养自律' : tx(language, 'Building self-discipline through fasting')}
+                  {isHant ? '通過禁食培養自律' : isZh ? '通过禁食培养自律' : tx(language, 'Building self-discipline through fasting')}
                 </Text>
 
                 {/* Main Stats */}
                 <View style={styles.shareMainStats}>
                   <View style={styles.shareMainStatItem}>
-                    <Text style={styles.shareMainStatValue}>{stats.totalSingleFastingSessions}</Text>
+                    <Text style={styles.shareMainStatValue}>{safeSessions}</Text>
                     <Text style={styles.shareMainStatLabel}>
-                      {isZh ? '禁食次数' : tx(language, 'Sessions')}
+                      {isHant ? '禁食次數' : isZh ? '禁食次数' : tx(language, 'Sessions')}
                     </Text>
                   </View>
                   <View style={styles.shareStatDivider} />
                   <View style={styles.shareMainStatItem}>
-                    <Text style={styles.shareMainStatValue}>{stats.currentSingleFastingStreak}</Text>
+                    <Text style={styles.shareMainStatValue}>{safeStreak}</Text>
                     <Text style={styles.shareMainStatLabel}>
-                      {isZh ? '连续' : tx(language, 'Streak')}
+                      {isHant ? '連續' : isZh ? '连续' : tx(language, 'Streak')}
                     </Text>
                   </View>
                   <View style={styles.shareStatDivider} />
                   <View style={styles.shareMainStatItem}>
-                    <Text style={styles.shareMainStatValue}>{stats.fastingCaloriesSaved}</Text>
+                    <Text style={styles.shareMainStatValue}>{safeCaloriesSaved}</Text>
                     <Text style={styles.shareMainStatLabel}>
-                      {isZh ? '节省热量' : tx(language, 'kcal Saved')}
+                      {isHant ? '節省熱量' : isZh ? '节省热量' : tx(language, 'kcal Saved')}
                     </Text>
                   </View>
                   <View style={styles.shareStatDivider} />
                   <View style={styles.shareMainStatItem}>
                     <Text style={styles.shareMainStatValue}>{displayedWeightLoss}</Text>
                     <Text style={styles.shareMainStatLabel}>
-                      {useLb ? tx(language, 'lb Loss') : isZh ? '减重公斤' : tx(language, 'kg Loss')}
+                      {useLb ? tx(language, 'lb Loss') : isHant ? '減重公斤' : isZh ? '减重公斤' : tx(language, 'kg Loss')}
                     </Text>
                   </View>
                 </View>
@@ -524,14 +530,14 @@ export const FastingScreen: React.FC = () => {
                 <View style={styles.qrCodeContainer}>
                   <View style={styles.qrCodeWrapper}>
                     <QRCode
-                      value="https://apps.apple.com/app/id6762360504"
+                      value={shareStoreUrl}
                       size={70}
                       color="#000"
                       backgroundColor="#fff"
                     />
                   </View>
                   <Text style={styles.qrCodeText}>
-                    {(language === 'zh' || language === 'zh-Hant') ? '扫码下载' : language === 'es' ? 'Escanea' : tx(language, "Scan to Download")}
+                    {isHant ? '掃碼下載' : isZh ? '扫码下载' : language === 'es' ? 'Escanea' : tx(language, "Scan to Download")}
                   </Text>
                 </View>
 
@@ -539,11 +545,11 @@ export const FastingScreen: React.FC = () => {
                 <View style={styles.shareFooter}>
                   <View style={styles.shareFooterLine} />
                   <Text style={styles.shareFooterText}>
-                    {(language === 'zh' || language === 'zh-Hant') ? '下载app：' : language === 'es' ? 'Descarga la app:' : tx(language, "Download the app:")}
+                    {isHant ? '下載app：' : isZh ? '下载app：' : language === 'es' ? 'Descarga la app:' : tx(language, "Download the app:")}
                   </Text>
-                  <Text style={styles.shareFooterLink}>apps.apple.com/app/id6762360504</Text>
+                  <Text style={styles.shareFooterLink}>{shareStoreHost}</Text>
                   <Text style={styles.shareFooterBrand}>
-                    {isZh ? '「过午不食」东方节律轻断食' : tx(language, 'NoonFast · Circadian Zen Fasting')}
+                    {isHant ? '「過午不食」東方節律輕斷食' : isZh ? '「过午不食」东方节律轻断食' : tx(language, 'NoonFast · Circadian Zen Fasting')}
                   </Text>
                 </View>
               </View>
@@ -553,28 +559,28 @@ export const FastingScreen: React.FC = () => {
             <View style={styles.shareCardModalActions}>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '取消' : tx(language, "Cancel")}
+                accessibilityLabel={isZh ? '取消' : tx(language, "Cancel")}
                 style={[styles.shareCardModalButton, styles.shareCardModalButtonCancel, { backgroundColor: colors.divider }]}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   setShowShareCardModal(false);
                 }}
               >
                 <Text style={[styles.shareCardModalButtonText, { color: colors.text }]}>
-                  {(language === 'zh' || language === 'zh-Hant') ? '取消' : tx(language, "Cancel")}
+                  {isZh ? '取消' : tx(language, "Cancel")}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={(language === 'zh' || language === 'zh-Hant') ? '分享' : tx(language, "Share")}
+                accessibilityLabel={isZh ? '分享' : tx(language, "Share")}
                 style={[styles.shareCardModalButton, styles.shareCardModalButtonShare, { backgroundColor: colors.primary }]}
                 onPress={() => {
-                  Haptics.selectionAsync();
-                  handleNativeShare();
+                  void Haptics.selectionAsync().catch(() => {});
+                  void handleNativeShare();
                 }}
               >
                 <Text style={styles.shareCardModalButtonTextShare}>
-                  📤 {(language === 'zh' || language === 'zh-Hant') ? '分享' : tx(language, "Share")}
+                  📤 {isZh ? '分享' : tx(language, "Share")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -603,36 +609,36 @@ export const FastingScreen: React.FC = () => {
               {isZh ? '禁食之路' : tx(language, 'My Fasting Journey')}
             </Text>
             <Text style={styles.shareSubtitle}>
-              {isZh ? '通过禁食培养自律' : tx(language, 'Building self-discipline through fasting')}
+              {isHant ? '通過禁食培養自律' : isZh ? '通过禁食培养自律' : tx(language, 'Building self-discipline through fasting')}
             </Text>
 
             {/* Main Stats */}
             <View style={styles.shareMainStats}>
               <View style={styles.shareMainStatItem}>
-                <Text style={styles.shareMainStatValue}>{stats.totalSingleFastingSessions}</Text>
+                <Text style={styles.shareMainStatValue}>{safeSessions}</Text>
                 <Text style={styles.shareMainStatLabel}>
-                  {isZh ? '禁食次数' : tx(language, 'Sessions')}
+                  {isHant ? '禁食次數' : isZh ? '禁食次数' : tx(language, 'Sessions')}
                 </Text>
               </View>
               <View style={styles.shareStatDivider} />
               <View style={styles.shareMainStatItem}>
-                <Text style={styles.shareMainStatValue}>{stats.currentSingleFastingStreak}</Text>
+                <Text style={styles.shareMainStatValue}>{safeStreak}</Text>
                 <Text style={styles.shareMainStatLabel}>
-                  {isZh ? '连续' : tx(language, 'Streak')}
+                  {isHant ? '連續' : isZh ? '连续' : tx(language, 'Streak')}
                 </Text>
               </View>
               <View style={styles.shareStatDivider} />
               <View style={styles.shareMainStatItem}>
-                <Text style={styles.shareMainStatValue}>{stats.fastingCaloriesSaved}</Text>
+                <Text style={styles.shareMainStatValue}>{safeCaloriesSaved}</Text>
                 <Text style={styles.shareMainStatLabel}>
-                  {isZh ? '节省热量' : tx(language, 'kcal Saved')}
+                  {isHant ? '節省熱量' : isZh ? '节省热量' : tx(language, 'kcal Saved')}
                 </Text>
               </View>
               <View style={styles.shareStatDivider} />
               <View style={styles.shareMainStatItem}>
                 <Text style={styles.shareMainStatValue}>{displayedWeightLoss}</Text>
                 <Text style={styles.shareMainStatLabel}>
-                  {useLb ? tx(language, 'lb Loss') : isZh ? '减重公斤' : tx(language, 'kg Loss')}
+                  {useLb ? tx(language, 'lb Loss') : isHant ? '減重公斤' : isZh ? '减重公斤' : tx(language, 'kg Loss')}
                 </Text>
               </View>
             </View>
@@ -641,14 +647,14 @@ export const FastingScreen: React.FC = () => {
             <View style={styles.qrCodeContainer}>
               <View style={styles.qrCodeWrapper}>
                 <QRCode
-                  value="https://apps.apple.com/app/id6762360504"
+                  value={shareStoreUrl}
                   size={70}
                   color="#000"
                   backgroundColor="#fff"
                 />
               </View>
               <Text style={styles.qrCodeText}>
-                {(language === 'zh' || language === 'zh-Hant') ? '扫码下载' : language === 'es' ? 'Escanea' : tx(language, "Scan to Download")}
+                {isHant ? '掃碼下載' : isZh ? '扫码下载' : language === 'es' ? 'Escanea' : tx(language, "Scan to Download")}
               </Text>
             </View>
 
@@ -656,11 +662,11 @@ export const FastingScreen: React.FC = () => {
             <View style={styles.shareFooter}>
               <View style={styles.shareFooterLine} />
               <Text style={styles.shareFooterText}>
-                {(language === 'zh' || language === 'zh-Hant') ? '下载app：' : language === 'es' ? 'Descarga la app:' : tx(language, "Download the app:")}
+                {isHant ? '下載app：' : isZh ? '下载app：' : language === 'es' ? 'Descarga la app:' : tx(language, "Download the app:")}
               </Text>
-              <Text style={styles.shareFooterLink}>apps.apple.com/app/id6762360504</Text>
+              <Text style={styles.shareFooterLink}>{shareStoreHost}</Text>
               <Text style={styles.shareFooterBrand}>
-                {isZh ? '「过午不食」东方节律轻断食' : tx(language, 'NoonFast · Circadian Zen Fasting')}
+                {isHant ? '「過午不食」東方節律輕斷食' : isZh ? '「过午不食」东方节律轻断食' : tx(language, 'NoonFast · Circadian Zen Fasting')}
               </Text>
             </View>
           </View>

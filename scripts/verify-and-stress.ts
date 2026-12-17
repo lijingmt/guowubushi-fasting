@@ -11198,6 +11198,42 @@ async function main() {
     );
   });
 
+  await runSection('206. Sprint 114: Harden HistoryScreen, FastingScreen & RetentionScreen', () => {
+    const repoRoot = process.cwd();
+
+    const historySrc = fs.readFileSync(path.join(repoRoot, 'src/screens/HistoryScreen.tsx'), 'utf8');
+    assert.ok(
+      historySrc.includes('savingEditRef') &&
+      historySrc.includes('validateEditedFastingWindow(editStartMs, editEndMs') &&
+      historySrc.includes('adjustsFontSizeToFit') &&
+      historySrc.includes("'⏱️ 單次斷食歷史（可改起止時間）'") &&
+      historySrc.includes('.catch(() => {})'),
+      'HistoryScreen.tsx missing savingEditRef, validated edit save, filter tab fitting, zh-Hant copy, or haptic catch'
+    );
+
+    const fastingSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FastingScreen.tsx'), 'utf8');
+    assert.ok(
+      fastingSrc.includes('shareStoreUrl') &&
+      fastingSrc.includes("Platform.OS === 'ios' ? 'apps.apple.com/app/id6762360504' : 'guowubushi.net'") &&
+      fastingSrc.includes('sharingRef') &&
+      fastingSrc.includes('isAvailableAsync') &&
+      fastingSrc.includes('Share.share(') &&
+      fastingSrc.includes('safeNonNegInt') &&
+      fastingSrc.includes("'單次禁食'") &&
+      !fastingSrc.includes('expo-file-system'),
+      'FastingScreen.tsx missing platform-compliant shareStoreUrl, sharingRef, isAvailableAsync fallback, safeNonNegInt, zh-Hant parity, or unused FileSystem cleanup'
+    );
+
+    const retentionSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/RetentionScreen.tsx'), 'utf8');
+    assert.ok(
+      retentionSrc.includes("'把大目標拆成能每天完成的小動作'") &&
+      retentionSrc.includes('accessibilityState={{ disabled: claimedToday }}') &&
+      retentionSrc.includes('accessibilityState={{ disabled: !milestone.reached || milestone.claimed }}') &&
+      retentionSrc.includes('.catch(() => {})'),
+      'RetentionScreen.tsx missing zh-Hant parity, disabled accessibilityState on claim/milestone buttons, or haptic catch'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
