@@ -48,6 +48,7 @@ const JourneyBuddiesTabButton = React.memo(
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.82}
+          maxFontSizeMultiplier={1.25}
           style={[
             styles.segmentText,
             { color: active ? '#FFFFFF' : inactiveTextColor },
@@ -162,6 +163,7 @@ export const JourneyScreen: React.FC = React.memo(() => {
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.82}
+                  maxFontSizeMultiplier={1.25}
                   style={[
                     styles.segmentText,
                     { color: active ? '#FFFFFF' : colors.textSecondary },

@@ -68,12 +68,14 @@ export const StatCard: React.FC<StatCardProps> = React.memo(({
       <Text
         accessibilityElementsHidden
         importantForAccessibility="no"
+        maxFontSizeMultiplier={1.2}
         style={[styles.icon, { fontSize: sizing.icon, marginBottom: responsiveSize.spacing.sm }]}
       >
         {icon}
       </Text>
       <Text
         numberOfLines={2}
+        maxFontSizeMultiplier={1.3}
         style={[styles.title, { fontSize: sizing.title, marginBottom: responsiveSize.spacing.xs }]}
       >
         {title}
@@ -83,6 +85,7 @@ export const StatCard: React.FC<StatCardProps> = React.memo(({
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.75}
+          maxFontSizeMultiplier={1.2}
           style={[styles.value, { fontSize: sizing.value }]}
         >
           {displayValue}
@@ -90,6 +93,7 @@ export const StatCard: React.FC<StatCardProps> = React.memo(({
         {unit && (
           <Text
             numberOfLines={1}
+            maxFontSizeMultiplier={1.3}
             style={[styles.unit, { fontSize: sizing.unit, marginLeft: responsiveSize.spacing.xs }]}
           >
             {unit}

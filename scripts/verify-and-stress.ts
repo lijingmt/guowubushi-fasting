@@ -26645,6 +26645,29 @@ async function main() {
     }
   );
 
+  // 559. Dynamic Type Bounds on Sundial Ring, StatCard & Journey Segment Bar
+  await runSection(
+    '559. Dynamic Type Bounds on Sundial Ring, StatCard & Journey Segment Bar',
+    async () => {
+      const sundialSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/SundialCompassCard.tsx'), 'utf8');
+      const statSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/StatCard.tsx'), 'utf8');
+      const journeySrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/JourneyScreen.tsx'), 'utf8');
+
+      assert.ok(
+        (sundialSrc.match(/maxFontSizeMultiplier=\{1\.15\}/g) || []).length >= 3,
+        'SundialCompassCard missing >= 3 maxFontSizeMultiplier={1.15}'
+      );
+      assert.ok(
+        statSrc.includes('maxFontSizeMultiplier={1.2}') && statSrc.includes('maxFontSizeMultiplier={1.3}'),
+        'StatCard missing Dynamic Type bounds'
+      );
+      assert.ok(
+        (journeySrc.match(/maxFontSizeMultiplier=\{1\.25\}/g) || []).length >= 2,
+        'JourneyScreen missing >= 2 maxFontSizeMultiplier={1.25}'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

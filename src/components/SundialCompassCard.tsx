@@ -321,7 +321,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
               />
             </Svg>
             <View style={styles.dialCenter}>
-              <Text style={[styles.dialTag, { color: colors.textSecondary }]}>
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.dialTag, { color: colors.textSecondary }]}>
                 {rhythm.mode === 'eating'
                   ? isZh ? (isHant ? '進食窗口' : '进食窗口') : isEs ? 'Comiendo' : tx(language, "Eating")
                   : isZh ? (isHant ? '淨空輕斷' : '净空轻断') : isEs ? 'Ayunando' : tx(language, "Fasting")}
@@ -330,13 +330,14 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.82}
+                maxFontSizeMultiplier={1.15}
                 style={[styles.dialValue, { color: colors.text }]}
               >
                 {rhythm.mode === 'eating'
                   ? formatMinutesHm(rhythm.countdownMinutes, isZh)
                   : formatMinutesHm(rhythm.fastingElapsedMinutes, isZh)}
               </Text>
-              <Text style={[styles.dialSub, { color: colors.textLight }]}>
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.dialSub, { color: colors.textLight }]}>
                 {rhythm.mode === 'eating'
                   ? isZh
                     ? (isHant ? `距 ${rhythm.tier.cutoffHour}:00 止食` : `距 ${rhythm.tier.cutoffHour}:00 止食`)
