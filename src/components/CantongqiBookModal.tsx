@@ -40,6 +40,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
 }) => {
   const { colors, isDarkMode, language } = useApp();
   const insets = useSafeAreaInsets();
+  const isHant = language === 'zh-Hant';
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
 
@@ -54,6 +55,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
 
   useEffect(() => {
     if (visible) {
+      chapterYMapRef.current = {};
       setVolumeFilter('all');
       setHighlightedId(initialChapterId);
       setReaderMode(isZh ? 'zh_en' : isEs ? 'es' : 'en');
@@ -61,12 +63,14 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
   }, [visible, initialChapterId, isZh, isEs]);
 
   const filteredChapters = useMemo(() => {
+    chapterYMapRef.current = {};
     if (volumeFilter === 'all') return CANTONGQI_BOOK_CHAPTERS;
     return CANTONGQI_BOOK_CHAPTERS.filter((c) => c.volume === volumeFilter);
   }, [volumeFilter]);
 
   useEffect(() => {
     if (!visible || !initialChapterId) return;
+    if (!filteredChapters.some((c) => c.id === initialChapterId)) return;
     const timer = setTimeout(() => {
       const y = chapterYMapRef.current[initialChapterId];
       if (typeof y === 'number') {
@@ -74,7 +78,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
       }
     }, 220);
     return () => clearTimeout(timer);
-  }, [visible, initialChapterId, volumeFilter]);
+  }, [visible, initialChapterId, volumeFilter, filteredChapters]);
 
   const renderChapterBody = (ch: CantongqiChapter) => {
     if (readerMode === 'en') {
@@ -117,7 +121,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
             <Text style={[styles.classicalText, { color: colors.text }]}>{ch.originalZh}</Text>
           </View>
           <Text style={[styles.bodyText, { color: colors.text }]}>
-            <Text style={{ fontWeight: '800' }}>【白话精解】</Text>
+            <Text style={{ fontWeight: '800' }}>{isHant ? '【白話精解】' : '【白话精解】'}</Text>
             {ch.modernZh}
           </Text>
           <Text style={[styles.enSubText, { color: colors.textSecondary }]}>
@@ -125,7 +129,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
           </Text>
           <View style={[styles.keyTipBox, { backgroundColor: colors.backgroundSecondary }]}>
             <Text style={[styles.keyTipText, { color: colors.primary }]}>
-              ☯️ 修炼要诀：{ch.practiceKeyZh}
+              {isHant ? `☯️ 修煉要訣：${ch.practiceKeyZh}` : `☯️ 修炼要诀：${ch.practiceKeyZh}`}
             </Text>
           </View>
         </>
@@ -139,12 +143,12 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
           <Text style={[styles.classicalText, { color: colors.text }]}>{ch.originalZh}</Text>
         </View>
         <Text style={[styles.bodyText, { color: colors.text }]}>
-          <Text style={{ fontWeight: '800' }}>【白话精解】</Text>
+          <Text style={{ fontWeight: '800' }}>{isHant ? '【白話精解】' : '【白话精解】'}</Text>
           {ch.modernZh}
         </Text>
         <View style={[styles.keyTipBox, { backgroundColor: colors.backgroundSecondary }]}>
           <Text style={[styles.keyTipText, { color: colors.primary }]}>
-            ☯️ 修炼要诀：{ch.practiceKeyZh}
+            {isHant ? `☯️ 修煉要訣：${ch.practiceKeyZh}` : `☯️ 修炼要诀：${ch.practiceKeyZh}`}
           </Text>
         </View>
       </>
@@ -164,30 +168,42 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), marginBottom: vs(2) }}>
               <Text style={[styles.headerEyebrow, { color: colors.primary }]}>
-                {isZh ? '东汉 · 魏伯阳原著' : isEs ? 'Wei Boyang · Dinastía Han' : tx(language, "Wei Boyang · Eastern Han")}
+                {isHant
+                  ? '東漢 · 魏伯陽原著'
+                  : isZh
+                  ? '东汉 · 魏伯阳原著'
+                  : isEs
+                  ? 'Wei Boyang · Dinastía Han'
+                  : tx(language, "Wei Boyang · Eastern Han")}
               </Text>
               <View style={[styles.freePill, { backgroundColor: isDarkMode ? '#183726' : '#E7F6EC' }]}>
                 <Text style={[styles.freePillText, { color: isDarkMode ? '#7EE2A8' : '#1E7E46' }]}>
-                  {isZh ? '🆓 100% 永久免费' : isEs ? '🆓 100% GRATIS' : tx(language, "🆓 100% FREE")}
+                  {isHant ? '🆓 100% 永久免費' : isZh ? '🆓 100% 永久免费' : isEs ? '🆓 100% GRATIS' : tx(language, "🆓 100% FREE")}
                 </Text>
               </View>
             </View>
             <Text style={[styles.headerTitle, { color: colors.text }]}>
-              {isZh ? '《周易参同契》原典译注' : isEs ? 'Zhouyi Cantongqi Bilingüe' : tx(language, "Cantongqi · Classical Text")}
+              {isHant
+                ? '《周易參同契》原典譯注'
+                : isZh
+                ? '《周易参同契》原典译注'
+                : isEs
+                ? 'Zhouyi Cantongqi Bilingüe'
+                : tx(language, "Cantongqi · Classical Text")}
             </Text>
           </View>
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+            accessibilityLabel={isHant ? '關閉' : isZh ? '关闭' : tx(language, 'Close')}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             style={[styles.closeBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
             onPress={() => {
-              Haptics.selectionAsync();
+              Haptics.selectionAsync().catch(() => {});
               onClose();
             }}
           >
             <Text style={[styles.closeText, { color: colors.text }]}>
-              {isZh ? '关闭 ✕' : '✕'}
+              {isHant ? '關閉 ✕' : isZh ? '关闭 ✕' : '✕'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -216,7 +232,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
                     },
                   ]}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    Haptics.selectionAsync().catch(() => {});
                     setReaderMode(m.id);
                   }}
                 >
@@ -230,13 +246,21 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
 
           <ScrollView horizontal accessibilityRole="tablist" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rs(6), marginTop: vs(6) }}>
             {([
-              { id: 'all' as const, zh: '全本 (25)', en: 'All (25)', es: 'Todo (25)' },
-              { id: 'upper' as const, zh: '上篇·易理纳甲', en: 'Upper·Yijing', es: 'Vol. Superior' },
-              { id: 'middle' as const, zh: '中篇·十二消息', en: 'Middle·12 Hours', es: 'Vol. Medio' },
-              { id: 'lower' as const, zh: '下篇·水火鼎器', en: 'Lower·Alchemy', es: 'Vol. Inferior' },
+              { id: 'all' as const, zh: `全本 (${CANTONGQI_BOOK_CHAPTERS.length})`, zhHant: `全本 (${CANTONGQI_BOOK_CHAPTERS.length})`, en: 'All', es: `Todo (${CANTONGQI_BOOK_CHAPTERS.length})` },
+              { id: 'upper' as const, zh: '上篇·易理纳甲', zhHant: '上篇·易理納甲', en: 'Upper·Yijing', es: 'Vol. Superior' },
+              { id: 'middle' as const, zh: '中篇·十二消息', zhHant: '中篇·十二消息', en: 'Middle·12 Hours', es: 'Vol. Medio' },
+              { id: 'lower' as const, zh: '下篇·水火鼎器', zhHant: '下篇·水火鼎器', en: 'Lower·Alchemy', es: 'Vol. Inferior' },
             ]).map((v) => {
               const active = volumeFilter === v.id;
-              const volLabel = isZh ? v.zh : isEs ? v.es : tx(language, v.en);
+              const volLabel = isHant
+                ? v.zhHant
+                : isZh
+                ? v.zh
+                : isEs
+                ? v.es
+                : v.id === 'all'
+                ? `${tx(language, v.en)} (${CANTONGQI_BOOK_CHAPTERS.length})`
+                : tx(language, v.en);
               return (
                 <TouchableOpacity
                   key={v.id}
@@ -251,7 +275,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
                     },
                   ]}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    Haptics.selectionAsync().catch(() => {});
                     setVolumeFilter(v.id);
                   }}
                 >
@@ -318,7 +342,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
                       <Text style={styles.jumpBadgeText}>
                         📍{' '}
                         {highlightContextLabel ||
-                          (isZh ? '当前直达段落' : isEs ? 'Pasaje Seleccionado' : tx(language, "Linked Passage"))}
+                          (isHant ? '當前直達段落' : isZh ? '当前直达段落' : isEs ? 'Pasaje Seleccionado' : tx(language, "Linked Passage"))}
                       </Text>
                     </View>
                   )}
@@ -334,7 +358,9 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
                   <TouchableOpacity
                     accessibilityRole="button"
                     accessibilityLabel={
-                      isZh
+                      isHant
+                        ? '🧘 依本卦當下直入打坐 →'
+                        : isZh
                         ? '🧘 依本卦当下直入打坐 →'
                         : isEs
                         ? '🧘 Meditar con este pasaje →'
@@ -342,13 +368,15 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = ({
                     }
                     style={[styles.sitNowBtn, { borderColor: colors.primary, backgroundColor: colors.primary + '12' }]}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      Haptics.selectionAsync().catch(() => {});
                       onClose();
                       onStartSitForShichen(ch.linkedShichenIndices![0]);
                     }}
                   >
                     <Text style={[styles.sitNowText, { color: colors.primary }]}>
-                      {isZh
+                      {isHant
+                        ? '🧘 依本卦當下直入打坐 →'
+                        : isZh
                         ? '🧘 依本卦当下直入打坐 →'
                         : isEs
                         ? '🧘 Meditar con este pasaje →'

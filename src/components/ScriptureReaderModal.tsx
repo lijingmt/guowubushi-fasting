@@ -27,6 +27,7 @@ import type { Language } from '../i18n/translations';
 import {
   ALL_SCRIPTURE_TRACK_IDS,
   getScriptureMeta,
+  getScriptureShortLabel,
   type ScriptureTrackId,
   type ScriptureTradition,
 } from '../utils/meditationScriptures';
@@ -73,18 +74,45 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
   const bodyScrollRef = useRef<ScrollView | null>(null);
   const paraYMapRef = useRef<Record<number, number>>({});
   const lastAutoScrolledParaRef = useRef<number>(-1);
+  const isMountedRef = useRef(true);
 
   const doc = SCRIPTURE_ANNOTATED_TEXTS[trackId] || SCRIPTURE_ANNOTATED_TEXTS.amitabha_chant;
-  const isZh = language === 'zh' || language === 'zh-Hant';
+  const isHant = language === 'zh-Hant';
+  const isZh = language === 'zh' || isHant;
   const isEs = language === 'es';
 
   useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!visible) return;
-    void loadVerseNotes().then(setVerseNotes);
+    let active = true;
+    void loadVerseNotes().then((notes) => {
+      if (active && isMountedRef.current) {
+        setVerseNotes(notes);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [visible]);
 
+  useEffect(() => {
+    paraYMapRef.current = {};
+    lastAutoScrolledParaRef.current = -1;
+    if (visible) {
+      bodyScrollRef.current?.scrollTo({ y: 0, animated: false });
+    }
+  }, [trackId, visible]);
+
   const activeParagraphIdx = useMemo(() => {
-    if (!isPlayingThisTrack || typeof liveProgressRatio !== 'number') return -1;
+    if (!isPlayingThisTrack || typeof liveProgressRatio !== 'number' || !Number.isFinite(liveProgressRatio)) {
+      return -1;
+    }
     return estimateActiveParagraphIndex(liveProgressRatio, doc.paragraphs);
   }, [doc.paragraphs, isPlayingThisTrack, liveProgressRatio]);
 
@@ -104,7 +132,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
   }, [activeParagraphIdx, readerTab, visible]);
 
   const handleToggleNote = (pIdx: number, rawPara: string) => {
-    Haptics.selectionAsync();
+    Haptics.selectionAsync().catch(() => {});
     const clean = stripRubyMarkers(rawPara);
     setVerseNotes((prev) => {
       const next = toggleVerseBookmark(prev, trackId, pIdx, clean);
@@ -116,26 +144,50 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
     if (traditionFilter === 'all') return true;
     return getScriptureMeta(tid).tradition === traditionFilter;
   });
+  const buddhistCount = READER_TRACKS.filter((tid) => getScriptureMeta(tid).tradition === 'buddhist').length;
+  const daoistCount = READER_TRACKS.filter((tid) => getScriptureMeta(tid).tradition === 'daoist').length;
   const bodySize = fontScale === 'lg' ? fs(19) : fontScale === 'sm' ? fs(14) : fs(16.5);
   const lineHeight = fontScale === 'lg' ? fs(34) : fontScale === 'sm' ? fs(25) : fs(30);
 
   const renderTraditionPills = () => (
     <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(6), marginBottom: rl.isDualColumn ? vs(4) : 0 }}>
       {([
-        { id: 'all' as const, zh: `全部 (${READER_TRACKS.length})`, en: `All (${READER_TRACKS.length})`, es: `Todos (${READER_TRACKS.length})` },
-        { id: 'buddhist' as const, zh: '佛法 (11)', en: 'Buddhist (11)', es: 'Budismo (11)' },
-        { id: 'daoist' as const, zh: '道家 (7)', en: 'Daoist (7)', es: 'Taoísmo (7)' },
+        {
+          id: 'all' as const,
+          label: isHant
+            ? `全部 (${READER_TRACKS.length})`
+            : isZh
+            ? `全部 (${READER_TRACKS.length})`
+            : isEs
+            ? `Todos (${READER_TRACKS.length})`
+            : `${tx(language, "All")} (${READER_TRACKS.length})`,
+        },
+        {
+          id: 'buddhist' as const,
+          label: isHant
+            ? `佛法 (${buddhistCount})`
+            : isZh
+            ? `佛法 (${buddhistCount})`
+            : `${tx(language, "Buddhist")} (${buddhistCount})`,
+        },
+        {
+          id: 'daoist' as const,
+          label: isHant
+            ? `道家 (${daoistCount})`
+            : isZh
+            ? `道家 (${daoistCount})`
+            : `${tx(language, "Daoist")} (${daoistCount})`,
+        },
       ]).map((tab) => {
         const active = traditionFilter === tab.id;
-        const tabLabel = isZh ? tab.zh : isEs ? tab.es : tx(language, tab.en);
         return (
           <TouchableOpacity
             key={tab.id}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            accessibilityLabel={tabLabel}
+            accessibilityLabel={tab.label}
             onPress={() => {
-              Haptics.selectionAsync();
+              Haptics.selectionAsync().catch(() => {});
               setTraditionFilter(tab.id);
             }}
             style={{
@@ -148,7 +200,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
             }}
           >
             <Text style={{ fontSize: fs(11), fontWeight: '700', color: active ? '#FFF' : colors.textSecondary }}>
-              {tabLabel}
+              {tab.label}
             </Text>
           </TouchableOpacity>
         );
@@ -167,13 +219,17 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1, flexShrink: 1 }}>
         <ZenIcon name="subtitle" size={16} color={colors.primary} />
         <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.text, flexShrink: 1 }}>
-          {isZh ? '多音字注音（如 给jǐ / 南ná无mó）' : tx(language, "Show Pinyin Polyphone Notes")}
+          {isHant
+            ? '多音字注音（如 給jǐ / 南ná無mó）'
+            : isZh
+            ? '多音字注音（如 给jǐ / 南ná无mó）'
+            : tx(language, "Show Pinyin Polyphone Notes")}
         </Text>
       </View>
       <Switch
         value={showPinyin}
         onValueChange={(v) => {
-          Haptics.selectionAsync();
+          Haptics.selectionAsync().catch(() => {});
           setShowPinyin(v);
         }}
         trackColor={{ false: colors.divider, true: colors.primary }}
@@ -192,7 +248,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
               accessibilityState={{ selected: active }}
               accessibilityLabel={sizeLabel}
               onPress={() => {
-                Haptics.selectionAsync();
+                Haptics.selectionAsync().catch(() => {});
                 setFontScale(sz);
               }}
               style={[
@@ -227,10 +283,14 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
           {verseNotes.length === 0 ? (
             <View style={{ paddingVertical: vs(32), alignItems: 'center', gap: vs(8) }}>
               <Text style={{ fontSize: fs(14), fontWeight: '700', color: colors.textSecondary }}>
-                {isZh ? '尚无经句朱批札记' : tx(language, "No saved verse notes yet")}
+                {isHant ? '尚無經句朱批札記' : isZh ? '尚无经句朱批札记' : tx(language, "No saved verse notes yet")}
               </Text>
               <Text style={{ fontSize: fs(12), color: colors.textLight, textAlign: 'center' }}>
-                {isZh ? '阅读时点击任一段落右上角「朱批」即可私密珍藏在本机。' : tx(language, "Tap Bookmark on any verse paragraph while reading to save it locally.")}
+                {isHant
+                  ? '閱讀時點擊任一段落右上角「朱批」即可私密珍藏在本機。'
+                  : isZh
+                  ? '阅读时点击任一段落右上角「朱批」即可私密珍藏在本机。'
+                  : tx(language, "Tap Bookmark on any verse paragraph while reading to save it locally.")}
               </Text>
             </View>
           ) : (
@@ -253,14 +313,18 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                 >
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: '#A93226' }}>
-                      {noteDoc?.titleZh || note.trackId}
+                      {isZh
+                        ? noteDoc?.titleZh || note.trackId
+                        : noteDoc
+                        ? tx(language, noteDoc.titleEn)
+                        : note.trackId}
                     </Text>
                     <TouchableOpacity
                       accessibilityRole="button"
                       accessibilityLabel={isZh ? '移除' : tx(language, "Remove")}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                       onPress={() => {
-                        Haptics.selectionAsync();
+                        Haptics.selectionAsync().catch(() => {});
                         setVerseNotes((prev) => {
                           const next = prev.filter((n) => n.id !== note.id);
                           void saveVerseNotes(next);
@@ -301,6 +365,19 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
           );
           const clean = stripRubyMarkers(para);
           const segs = showPinyin ? parseAnnotatedSegments(para) : null;
+          const seekLabel = isCurrent
+            ? isHant
+              ? '▶ 正在誦讀'
+              : isZh
+              ? '▶ 正在诵读'
+              : tx(language, "▶ Now Chanting")
+            : isPlayingThisTrack && onSeekParagraphRatio
+            ? isHant
+              ? `第 ${pIdx + 1} 段 · 點此隨音跳讀`
+              : isZh
+              ? `第 ${pIdx + 1} 段 · 点此随音跳读`
+              : txf(language, "Para {0} · Tap to seek", pIdx + 1)
+            : `· ${pIdx + 1} ·`;
 
           return (
             <View
@@ -323,24 +400,17 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: vs(2) }}>
                 <TouchableOpacity
                   accessibilityRole="button"
+                  accessibilityLabel={seekLabel}
                   accessibilityState={{ disabled: !onSeekParagraphRatio || !isPlayingThisTrack }}
                   disabled={!onSeekParagraphRatio || !isPlayingThisTrack}
                   onPress={() => {
                     if (!onSeekParagraphRatio || !isPlayingThisTrack) return;
-                    Haptics.selectionAsync();
+                    Haptics.selectionAsync().catch(() => {});
                     onSeekParagraphRatio(estimateParagraphSeekRatio(pIdx, doc.paragraphs));
                   }}
                 >
                   <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: isCurrent ? colors.primary : colors.textLight }}>
-                    {isCurrent
-                      ? isZh
-                        ? '▶ 正在诵读'
-                        : tx(language, "▶ Now Chanting")
-                      : isPlayingThisTrack && onSeekParagraphRatio
-                      ? isZh
-                        ? `第 ${pIdx + 1} 段 · 点此随音跳读`
-                        : txf(language, "Para {0} · Tap to seek", pIdx + 1)
-                      : `· ${pIdx + 1} ·`}
+                    {seekLabel}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -442,10 +512,10 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityState={{ selected: readerTab === 'notes' }}
-              accessibilityLabel={isZh ? `朱批(${verseNotes.length})` : txf(language, "Notes({0})", verseNotes.length)}
+              accessibilityLabel={isHant ? `朱批(${verseNotes.length})` : isZh ? `朱批(${verseNotes.length})` : txf(language, "Notes({0})", verseNotes.length)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               onPress={() => {
-                Haptics.selectionAsync();
+                Haptics.selectionAsync().catch(() => {});
                 setReaderTab((prev) => (prev === 'text' ? 'notes' : 'text'));
               }}
               style={[
@@ -463,24 +533,26 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
             {onOpenAudioGuide && (
               <TouchableOpacity
                 accessibilityRole="button"
+                accessibilityLabel={isHant ? '🎧 導讀' : isZh ? '🎧 导读' : tx(language, "🎧 Guide")}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  Haptics.selectionAsync().catch(() => {});
                   onOpenAudioGuide(trackId);
                 }}
                 style={[styles.closeBtn, { backgroundColor: colors.primary + '14', borderColor: colors.primary }]}
               >
                 <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
-                  {isZh ? '🎧 导读' : tx(language, "🎧 Guide")}
+                  {isHant ? '🎧 導讀' : isZh ? '🎧 导读' : tx(language, "🎧 Guide")}
                 </Text>
               </TouchableOpacity>
             )}
             {onOpenVerseSeal && (
               <TouchableOpacity
                 accessibilityRole="button"
+                accessibilityLabel={isZh ? '一偈' : tx(language, "Insight")}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  Haptics.selectionAsync().catch(() => {});
                   onOpenVerseSeal(trackId);
                 }}
                 style={[styles.closeBtn, { backgroundColor: colors.primary + '16', borderColor: colors.primary }]}
@@ -492,16 +564,16 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
             )}
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={isZh ? '关闭' : tx(language, 'Close')}
+              accessibilityLabel={isHant ? '關閉' : isZh ? '关闭' : tx(language, 'Close')}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               onPress={() => {
-                Haptics.selectionAsync();
+                Haptics.selectionAsync().catch(() => {});
                 onClose();
               }}
               style={[styles.closeBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
             >
               <Text style={{ fontSize: fs(13), fontWeight: '700', color: colors.text }}>
-                {isZh ? '关闭' : tx(language, "Close")}
+                {isHant ? '關閉' : isZh ? '关闭' : tx(language, "Close")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -532,14 +604,18 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                   {filteredReaderTracks.map((tid) => {
                     const item = SCRIPTURE_ANNOTATED_TEXTS[tid];
                     const active = tid === trackId;
+                    const displayTitle = isZh
+                      ? item.titleZh
+                      : getScriptureShortLabel(getScriptureMeta(tid), language);
+                    const displaySub = isZh ? item.subtitleZh : tx(language, item.titleEn);
                     return (
                       <TouchableOpacity
                         key={tid}
                         accessibilityRole="tab"
                         accessibilityState={{ selected: active }}
-                        accessibilityLabel={isZh ? item.titleZh : tx(language, item.titleEn)}
+                        accessibilityLabel={displayTitle}
                         onPress={() => {
-                          Haptics.selectionAsync();
+                          Haptics.selectionAsync().catch(() => {});
                           onSelectTrack(tid);
                         }}
                         style={{
@@ -559,10 +635,10 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                             color: active ? colors.primary : colors.text,
                           }}
                         >
-                          {item.titleZh}
+                          {displayTitle}
                         </Text>
                         <Text numberOfLines={1} style={{ fontSize: fs(10.5), color: colors.textSecondary, marginTop: vs(2) }}>
-                          {item.subtitleZh}
+                          {displaySub}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -590,14 +666,17 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                 {filteredReaderTracks.map((tid) => {
                   const item = SCRIPTURE_ANNOTATED_TEXTS[tid];
                   const active = tid === trackId;
+                  const chipLabel = isZh
+                    ? item.titleZh.replace(/[《》]/g, '').replace('六字洪名', '')
+                    : getScriptureShortLabel(getScriptureMeta(tid), language);
                   return (
                     <TouchableOpacity
                       key={tid}
                       accessibilityRole="tab"
                       accessibilityState={{ selected: active }}
-                      accessibilityLabel={isZh ? item.titleZh : tx(language, item.titleEn)}
+                      accessibilityLabel={chipLabel}
                       onPress={() => {
-                        Haptics.selectionAsync();
+                        Haptics.selectionAsync().catch(() => {});
                         onSelectTrack(tid);
                       }}
                       style={[
@@ -615,7 +694,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                           color: active ? colors.primary : colors.textSecondary,
                         }}
                       >
-                        {item.titleZh.replace(/[《》]/g, '').replace('六字洪名', '')}
+                        {chipLabel}
                       </Text>
                     </TouchableOpacity>
                   );

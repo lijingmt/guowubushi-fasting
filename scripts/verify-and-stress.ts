@@ -11020,6 +11020,44 @@ async function main() {
     );
   });
 
+  await runSection('201. Sprint 109: Harden MeditationConfigSheets, CantongqiBookModal & ScriptureReaderModal', () => {
+    const repoRoot = process.cwd();
+
+    const sheetsSrc = fs.readFileSync(path.join(repoRoot, 'src/components/MeditationConfigSheets.tsx'), 'utf8');
+    assert.ok(
+      sheetsSrc.includes('downloadingAllRef') &&
+      sheetsSrc.includes('visibleTracks') &&
+      sheetsSrc.includes('safeVolumePct') &&
+      sheetsSrc.includes('handleSavePreset') &&
+      sheetsSrc.includes('accessible={false}') &&
+      sheetsSrc.includes('tx(language, "Buddhist")') &&
+      sheetsSrc.includes('tx(language, "Daoist")') &&
+      !/\bsetTimeout\(/.test(sheetsSrc),
+      'MeditationConfigSheets.tsx missing downloadingAllRef, dynamic track counts, safeVolumePct, handleSavePreset, or phrasebook tabs'
+    );
+
+    const cantBookSrc = fs.readFileSync(path.join(repoRoot, 'src/components/CantongqiBookModal.tsx'), 'utf8');
+    assert.ok(
+      cantBookSrc.includes('chapterYMapRef.current = {}') &&
+      cantBookSrc.includes('filteredChapters.some((c) => c.id === initialChapterId)') &&
+      cantBookSrc.includes('CANTONGQI_BOOK_CHAPTERS.length') &&
+      cantBookSrc.includes('《周易參同契》原典譯注'),
+      'CantongqiBookModal.tsx missing Y-map reset, filtered-chapter scroll guard, dynamic count, or zh-Hant parity'
+    );
+
+    const readerSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ScriptureReaderModal.tsx'), 'utf8');
+    assert.ok(
+      readerSrc.includes('paraYMapRef.current = {}') &&
+      readerSrc.includes('Number.isFinite(liveProgressRatio)') &&
+      readerSrc.includes('getScriptureShortLabel(getScriptureMeta(tid), language)') &&
+      readerSrc.includes('tx(language, noteDoc.titleEn)') &&
+      readerSrc.includes('tx(language, "Buddhist")') &&
+      readerSrc.includes('tx(language, "Daoist")') &&
+      readerSrc.includes('尚無經句朱批札記'),
+      'ScriptureReaderModal.tsx missing scroll/para reset on track change, finite progress guard, non-Zh note/chip localization, or zh-Hant parity'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
