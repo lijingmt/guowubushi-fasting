@@ -49,7 +49,6 @@ import { DEFAULT_SETTINGS } from '../constants/achievements';
 import {
   getLocalDateString,
   isChineseLanguage,
-  isSpanishLanguage,
   isTraditionalChineseLanguage,
 } from '../utils/date';
 import { resolveDeviceLocale, type DeviceLocaleInput } from '../utils/locale';
@@ -67,6 +66,7 @@ import {
 } from '../services/smartNotifications';
 import {
   buildCutoffReminderCopy,
+  buildDailyReminderBody,
   buildFastingMilestoneCopy,
 } from '../utils/smartNotificationPlanner';
 import { computeUserStats } from '../utils/stats';
@@ -894,52 +894,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const minutes = Number.isFinite(rawM) ? Math.max(0, Math.min(59, Math.floor(rawM))) : 0;
       const isZh = isChineseLanguage(language);
       const isHant = isTraditionalChineseLanguage(language);
-      const isEs = isSpanishLanguage(language);
 
       // 根据宽限期和今日任务状态决定通知内容
-      const isInGracePeriod = stats.streakInGracePeriod;
-      const getNotificationMessage = () => {
-        if (isInGracePeriod) {
-          // 宽限期状态的特殊消息
-          if (isHant) {
-            return '今天過午不食完成了嗎？火苗已冰凍！趕快打卡，擊碎冰凍火苗！';
-          } else if (isZh) {
-            return '今天过午不食完成了吗？火苗已冰冻！赶快打卡，击碎冰冻火苗！';
-          } else if (isEs) {
-            return '¿Completaste el ayuno de hoy? ¡La llama está congelada! ¡Regístrate ahora para romper el hielo!';
-          }
-          return 'Did you complete your fasting today? Flame is frozen! Check in now to break the ice!';
-        }
-        const pendingTasks = dailyTasks.filter((task) => !task.completed);
-        const nextTask = pendingTasks[0];
-        if (dailyRating.stars >= 5) {
-          if (isHant) return `今天已滿星，連續${stats.currentStreak}天。睡前看一眼週總結，保持節奏。`;
-          if (isZh) return `今天已满星，连续${stats.currentStreak}天。睡前看一眼周总结，保持节奏。`;
-          if (isEs) return `Hoy ya tienes 5 estrellas. Revisa tu resumen semanal y mantén el ritmo.`;
-          return `Today is already 5-star. Review your weekly summary and keep the rhythm.`;
-        }
-        if (dailyRating.stars > 0 && nextTask) {
-          if (isHant) return `今日${dailyRating.stars}星，還差「${nextTask.title}」就更穩了。`;
-          if (isZh) return `今日${dailyRating.stars}星，还差「${nextTask.title}」就更稳了。`;
-          if (isEs) return `Hoy tienes ${dailyRating.stars} estrellas. Completa: ${nextTask.title}.`;
-          return `You have ${dailyRating.stars} stars today. Next: ${nextTask.title}.`;
-        }
-        if (stats.currentStreak >= 6) {
-          if (isHant) return `連續${stats.currentStreak}天了，今天補上主線打卡，不要讓節奏斷掉。`;
-          if (isZh) return `连续${stats.currentStreak}天了，今天补上主线打卡，不要让节奏断掉。`;
-          if (isEs) return `Llevas ${stats.currentStreak} días. Completa el check-in principal.`;
-          return `${stats.currentStreak}-day streak. Complete the main check-in today.`;
-        }
-        // 正常消息
-        if (isHant) {
-          return '今天過午不食完成了嗎？先完成主線打卡，再補一個小目標。';
-        } else if (isZh) {
-          return '今天过午不食完成了吗？先完成主线打卡，再补一个小目标。';
-        } else if (isEs) {
-          return '¿Completaste el ayuno de hoy? ¡Regístrate ahora!';
-        }
-        return 'Did you complete your fasting today? Check in now!';
-      };
+      const pendingTasks = dailyTasks.filter((task) => !task.completed);
+      const nextTask = pendingTasks[0];
+      const reminderBody = buildDailyReminderBody({
+        language,
+        isInGracePeriod: stats.streakInGracePeriod,
+        dailyStars: dailyRating.stars,
+        currentStreak: stats.currentStreak,
+        nextTaskTitle: nextTask?.title,
+      });
 
       const channelId = await ensureAndroidNotificationChannel(language);
       if (dailyReminderScheduleTokenRef.current !== scheduleToken) {
@@ -951,7 +916,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         identifier: DAILY_REMINDER_IDENTIFIER,
         content: {
           title: isHant ? '過午不食打卡' : isZh ? '过午不食打卡' : tx(language, 'Daily Check-In'),
-          body: getNotificationMessage(),
+          body: reminderBody,
           data: { kind: DAILY_REMINDER_NOTIFICATION_KIND },
           sound: 'default',
           priority: Notifications.AndroidNotificationPriority.HIGH,

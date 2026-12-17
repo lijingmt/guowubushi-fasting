@@ -22165,10 +22165,15 @@ async function main() {
           appCtxSrc.includes('const cutoffLabel ='),
         'Pre-cutoff reminder must honor customCutoffHour with wrap-safe modulo hour'
       );
+      const notifPlannerSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/utils/smartNotificationPlanner.ts'),
+        'utf8'
+      );
       assert.ok(
-        appCtxSrc.includes('今天過午不食完成了嗎？先完成主線打卡，再補一個小目標。') &&
-          appCtxSrc.includes('今天過午不食完成了嗎？火苗已冰凍！趕快打卡，擊碎冰凍火苗！'),
-        'getNotificationMessage missing zh-Hant reminder copy'
+        appCtxSrc.includes('buildDailyReminderBody(') &&
+          notifPlannerSrc.includes('今天過午不食完成了嗎？先完成主線打卡，再補一個小目標。') &&
+          notifPlannerSrc.includes('今天過午不食完成了嗎？火苗已冰凍！趕快打卡，擊碎冰凍火苗！'),
+        'buildDailyReminderBody missing zh-Hant reminder copy or AppContext wiring'
       );
     }
   );
@@ -32354,6 +32359,74 @@ async function main() {
         ),
         'adjustActiveFastingStartTime must reschedule fasting milestones cleanly'
       );
+    }
+  );
+
+  // ── 668. Full 15-Language Daily Check-In Reminder Notification Bodies (All 5 States x 16 Locales + NaN Safety) ──
+  await runSection(
+    '668. Full 15-Language Daily Check-In Reminder Notification Bodies (All 5 States x 16 Locales + NaN Safety)',
+    async () => {
+      const { buildDailyReminderBody } = require('../src/utils/smartNotificationPlanner');
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ];
+      const scenarios = [
+        { name: 'grace', isInGracePeriod: true, dailyStars: 0, currentStreak: 4, nextTaskTitle: 'Drink water' },
+        { name: 'fiveStar', isInGracePeriod: false, dailyStars: 5, currentStreak: 7 },
+        { name: 'nextTask', isInGracePeriod: false, dailyStars: 3, currentStreak: 2, nextTaskTitle: 'Mindful sit' },
+        { name: 'streak6', isInGracePeriod: false, dailyStars: 0, currentStreak: 8 },
+        { name: 'normal', isInGracePeriod: false, dailyStars: 0, currentStreak: 1 },
+      ];
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const jaKanaRe = /[ぁ-んァ-ン]/;
+
+      for (const sc of scenarios) {
+        const enText = buildDailyReminderBody({ ...sc, language: 'en' });
+        assert.ok(enText.trim().length > 0);
+        for (const loc of locales) {
+          const text = buildDailyReminderBody({ ...sc, language: loc });
+          assert.ok(text.trim().length > 0, `${loc} ${sc.name} returned empty reminder body`);
+          if (loc !== 'en') {
+            assert.notEqual(text, enText, `${loc} ${sc.name} leaked English reminder body`);
+          }
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(text), `ja ${sc.name} missing Japanese kana`);
+          } else if (loc !== 'zh' && loc !== 'zh-Hant') {
+            assert.strictEqual(cjkRe.test(text), false, `${loc} ${sc.name} leaked CJK`);
+          }
+        }
+        assert.strictEqual(
+          buildDailyReminderBody({ ...sc, language: 'in-ID' }),
+          buildDailyReminderBody({ ...sc, language: 'id' }),
+          `in-ID alias mismatch for ${sc.name}`
+        );
+      }
+
+      const nanMsg = buildDailyReminderBody({
+        language: 'en',
+        isInGracePeriod: false,
+        dailyStars: Number.NaN,
+        currentStreak: Number.NaN,
+      });
+      assert.ok(nanMsg.includes('Did you complete your fasting today?') && !nanMsg.includes('NaN'));
+
+      const appCtxSrc = fs.readFileSync(path.join(process.cwd(), 'src/context/AppContext.tsx'), 'utf8');
+      assert.ok(appCtxSrc.includes('buildDailyReminderBody('), 'AppContext missing buildDailyReminderBody');
     }
   );
 

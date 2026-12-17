@@ -632,3 +632,135 @@ export function buildFastingMilestoneCopy(
 
   return hours === 12 ? copy12[lang] : copy16[lang];
 }
+
+export interface DailyReminderBodyInput {
+  language: string;
+  isInGracePeriod: boolean;
+  dailyStars: number;
+  currentStreak: number;
+  nextTaskTitle?: string;
+}
+
+/**
+ * Builds 15-language localized notification body copy across all 5 daily reminder states.
+ */
+export function buildDailyReminderBody(input: DailyReminderBodyInput): string {
+  const lang = getLangKey(input.language);
+  const safeStars =
+    typeof input.dailyStars === 'number' && Number.isFinite(input.dailyStars) && input.dailyStars > 0
+      ? Math.floor(input.dailyStars)
+      : 0;
+  const safeStreak =
+    typeof input.currentStreak === 'number' && Number.isFinite(input.currentStreak) && input.currentStreak > 0
+      ? Math.floor(input.currentStreak)
+      : 0;
+  const cleanNextTask = typeof input.nextTaskTitle === 'string' ? input.nextTaskTitle.trim() : '';
+
+  if (input.isInGracePeriod) {
+    const graceCopy: Record<SmartNotifLang, string> = {
+      'zh-Hant': '今天過午不食完成了嗎？火苗已冰凍！趕快打卡，擊碎冰凍火苗！',
+      zh: '今天过午不食完成了吗？火苗已冰冻！赶快打卡，击碎冰冻火苗！',
+      es: '¿Completaste el ayuno de hoy? ¡La llama está congelada! ¡Regístrate ahora para romper el hielo!',
+      en: 'Did you complete your fasting today? Flame is frozen! Check in now to break the ice!',
+      ja: '今日の断食は完了しましたか？炎が凍結中です！今すぐ記録して氷を砕きましょう！',
+      ko: '오늘 단식을 완료하셨나요? 불꽃이 얼어붙었어요! 지금 체크인해 얼음을 깨세요!',
+      fr: 'Avez-vous terminé votre jeûne aujourd’hui ? La flamme est gelée ! Validez vite !',
+      de: 'Fasten heute geschafft? Deine Flamme ist vereist! Jetzt einchecken und das Eis brechen!',
+      pt: 'Concluiu seu jejum hoje? A chama congelou! Faça o check-in agora para quebrar o gelo!',
+      it: 'Hai completato il digiuno oggi? La fiamma è ghiacciata! Registrati ora per scioglierla!',
+      ru: 'Завершили сегодняшний пост? Пламя замёрзло! Отметьтесь сейчас, чтобы растопить лёд!',
+      ar: 'هل أنهيت صيام اليوم؟ الشعلة متجمّدة! سجّل الآن لكسر الجليد!',
+      hi: 'क्या आज का उपवास पूरा हुआ? लौ जम गई है! बर्फ तोड़ने के लिए अभी चेक-इन करें!',
+      th: 'วันนี้ทำภารกิจงดอาหารครบหรือยัง? เปลวไฟกำลังแช่แข็ง! เช็กอินเลยเพื่อละลายน้ำแข็ง!',
+      vi: 'Bạn đã hoàn thành nhịn ăn hôm nay chưa? Ngọn lửa đang đóng băng! Điểm danh ngay nhé!',
+      id: 'Sudah selesaikan puasa hari ini? Api sedang membeku! Check-in sekarang untuk mencairkannya!',
+    };
+    return graceCopy[lang];
+  }
+
+  if (safeStars >= 5) {
+    const fiveStarCopy: Record<SmartNotifLang, string> = {
+      'zh-Hant': `今天已滿星，連續${safeStreak}天。睡前看一眼週總結，保持節奏。`,
+      zh: `今天已满星，连续${safeStreak}天。睡前看一眼周总结，保持节奏。`,
+      es: `Hoy ya tienes 5 estrellas. Revisa tu resumen semanal y mantén el ritmo.`,
+      en: `Today is already 5-star. Review your weekly summary and keep the rhythm.`,
+      ja: `本日は満点達成（連続${safeStreak}日）。就寝前に週間まとめを確認してリズムを保ちましょう。`,
+      ko: `오늘 5성 달성! (${safeStreak}일 연속) 자기 전 주간 요약을 확인하며 리듬을 이어가세요.`,
+      fr: `5 étoiles atteintes aujourd’hui (${safeStreak} j). Consultez le bilan hebdo avant de dormir.`,
+      de: `Heute bereits 5 Sterne (${safeStreak} Tage)! Sieh dir den Wochenrückblick an und bleib dran.`,
+      pt: `Você já alcançou 5 estrelas hoje (${safeStreak} d). Veja o resumo semanal e mantenha o ritmo.`,
+      it: `Oggi hai già 5 stelle (${safeStreak} gg). Dai un’occhiata al riepilogo settimanale prima di dormire.`,
+      ru: `Сегодня уже 5 звёзд (${safeStreak} дн. подряд). Загляните в итоги недели перед сном.`,
+      ar: `أتممت 5 نجوم اليوم (${safeStreak} يوم متتالي). راجع ملخص الأسبوع وحافظ على وتيرتك.`,
+      hi: `आज पूरे 5 स्टार हो गए (${safeStreak} दिन लगातार)! सोने से पहले साप्ताहिक सारांश देखें।`,
+      th: `วันนี้ครบ 5 ดาวแล้ว (ต่อเนื่อง ${safeStreak} วัน) ดูสรุปรายสัปดาห์ก่อนนอนเพื่อรักษาจังหวะ`,
+      vi: `Hôm nay đã đạt 5 sao (liên tiếp ${safeStreak} ngày). Hãy xem tổng kết tuần trước khi ngủ.`,
+      id: `Hari ini sudah 5 bintang (rekor ${safeStreak} hari). Cek ringkasan mingguan dan jaga ritmemu.`,
+    };
+    return fiveStarCopy[lang];
+  }
+
+  if (safeStars > 0 && cleanNextTask) {
+    const nextTaskCopy: Record<SmartNotifLang, string> = {
+      'zh-Hant': `今日${safeStars}星，還差「${cleanNextTask}」就更穩了。`,
+      zh: `今日${safeStars}星，还差「${cleanNextTask}」就更稳了。`,
+      es: `Hoy tienes ${safeStars} estrellas. Completa: ${cleanNextTask}.`,
+      en: `You have ${safeStars} stars today. Next: ${cleanNextTask}.`,
+      ja: `本日は${safeStars}つ星です。次は「${cleanNextTask}」を完了しましょう。`,
+      ko: `오늘 ${safeStars}성 달성! 다음 목표: 「${cleanNextTask}」.`,
+      fr: `Vous avez ${safeStars} étoiles aujourd’hui. À suivre : ${cleanNextTask}.`,
+      de: `Heute ${safeStars} Sterne erreicht. Als Nächstes: ${cleanNextTask}.`,
+      pt: `Você tem ${safeStars} estrelas hoje. Próximo passo: ${cleanNextTask}.`,
+      it: `Hai ${safeStars} stelle oggi. Prossimo passo: ${cleanNextTask}.`,
+      ru: `У вас ${safeStars} зв. за сегодня. Далее: ${cleanNextTask}.`,
+      ar: `لديك ${safeStars} نجوم اليوم. الخطوة التالية: ${cleanNextTask}.`,
+      hi: `आज आपके ${safeStars} स्टार हैं। अगला लक्ष्य: ${cleanNextTask}.`,
+      th: `วันนี้คุณมี ${safeStars} ดาวแล้ว ถัดไป: ${cleanNextTask}`,
+      vi: `Hôm nay bạn có ${safeStars} sao. Tiếp theo: ${cleanNextTask}.`,
+      id: `Kamu punya ${safeStars} bintang hari ini. Berikutnya: ${cleanNextTask}.`,
+    };
+    return nextTaskCopy[lang];
+  }
+
+  if (safeStreak >= 6) {
+    const streak6Copy: Record<SmartNotifLang, string> = {
+      'zh-Hant': `連續${safeStreak}天了，今天補上主線打卡，不要讓節奏斷掉。`,
+      zh: `连续${safeStreak}天了，今天补上主线打卡，不要让节奏断掉。`,
+      es: `Llevas ${safeStreak} días. Completa el check-in principal.`,
+      en: `${safeStreak}-day streak. Complete the main check-in today.`,
+      ja: `連続${safeStreak}日達成中。今日のメイン記録を済ませて連続記録を繋ぎましょう。`,
+      ko: `${safeStreak}일 연속 기록 중입니다. 오늘 메인 체크인을 완료해 흐름을 이어가세요.`,
+      fr: `Série de ${safeStreak} jours ! Validez votre bilan principal aujourd’hui.`,
+      de: `${safeStreak}-Tage-Serie aktiv! Schließe heute noch den Haupt-Check-in ab.`,
+      pt: `Sequência de ${safeStreak} dias! Conclua o check-in principal hoje.`,
+      it: `Serie di ${safeStreak} giorni! Completa il check-in principale oggi.`,
+      ru: `Серия ${safeStreak} дн. подряд! Не забудьте основную отметку за сегодня.`,
+      ar: `سلسلة ${safeStreak} أيام متتالية! أكمل التسجيل الرئيسي اليوم للحفاظ عليها.`,
+      hi: `${safeStreak} दिनों की स्ट्रीक जारी है! लय बनाए रखने के लिए आज का मुख्य चेक-इन पूरा करें।`,
+      th: `ทำต่อเนื่อง ${safeStreak} วันแล้ว! เช็กอินหลักวันนี้เพื่อรักษาจังหวะไว้`,
+      vi: `Chuỗi ${safeStreak} ngày liên tiếp! Hãy hoàn thành điểm danh chính hôm nay nhé.`,
+      id: `Rekor ${safeStreak} hari beruntun! Selesaikan check-in utama hari ini agar ritme tetap terjaga.`,
+    };
+    return streak6Copy[lang];
+  }
+
+  const normalCopy: Record<SmartNotifLang, string> = {
+    'zh-Hant': '今天過午不食完成了嗎？先完成主線打卡，再補一個小目標。',
+    zh: '今天过午不食完成了吗？先完成主线打卡，再补一个小目标。',
+    es: '¿Completaste el ayuno de hoy? ¡Regístrate ahora!',
+    en: 'Did you complete your fasting today? Check in now!',
+    ja: '今日の断食は完了しましたか？まずはメインの記録から始めましょう！',
+    ko: '오늘 단식을 완료하셨나요? 지금 메인 체크인을 진행해 보세요!',
+    fr: 'Avez-vous terminé votre jeûne aujourd’hui ? Validez votre bilan !',
+    de: 'Hast du dein Fasten heute abgeschlossen? Checke jetzt ein!',
+    pt: 'Concluiu seu jejum hoje? Faça seu check-in agora!',
+    it: 'Hai completato il digiuno oggi? Registrati subito!',
+    ru: 'Завершили сегодняшний пост? Сделайте отметку прямо сейчас!',
+    ar: 'هل أكملت صيامك اليوم؟ سجّل الآن!',
+    hi: 'क्या आपने आज का उपवास पूरा किया? अभी चेक-इन करें!',
+    th: 'วันนี้คุณงดอาหารสำเร็จหรือยัง? เช็กอินเลยตอนนี้!',
+    vi: 'Hôm nay bạn đã hoàn thành nhịn ăn chưa? Hãy điểm danh ngay nhé!',
+    id: 'Sudah selesaikan puasa hari ini? Yuk check-in sekarang!',
+  };
+  return normalCopy[lang];
+}
