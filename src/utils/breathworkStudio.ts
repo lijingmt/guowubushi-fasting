@@ -124,18 +124,23 @@ export function computeBreathVisualStep(
   const cycle = proto.inhaleSec + proto.holdInSec + proto.exhaleSec + proto.holdOutSec;
   const safeElapsed = Number.isFinite(elapsedSec) ? Math.max(0, Math.floor(elapsedSec)) : 0;
   const s = safeElapsed % Math.max(1, cycle);
-  const isZh = language === 'zh' || language === 'zh-Hant';
+  const isHant = language === 'zh-Hant';
+  const isZh = language === 'zh' || isHant;
   const isEs = language === 'es';
+  const safeInhale = Math.max(1, proto.inhaleSec);
+  const safeExhale = Math.max(1, proto.exhaleSec);
 
   if (s < proto.inhaleSec) {
-    const progress = (s + 1) / proto.inhaleSec;
+    const progress = (s + 1) / safeInhale;
     return {
       phase: 'inhale',
       phaseDurationSec: proto.inhaleSec,
       phaseRemainingSec: proto.inhaleSec - s,
       orbScale: Number((0.72 + progress * 0.48).toFixed(3)),
       haptic: s === 0 ? 'light' : null,
-      label: isZh
+      label: isHant
+        ? `緩緩吸氣 · ${proto.inhaleSec - s}s`
+        : isZh
         ? `缓缓吸气 · ${proto.inhaleSec - s}s`
         : isEs
         ? `Inhala · ${proto.inhaleSec - s}s`
@@ -151,7 +156,9 @@ export function computeBreathVisualStep(
       phaseRemainingSec: proto.holdInSec - afterIn,
       orbScale: 1.2,
       haptic: afterIn === 0 ? 'medium' : null,
-      label: isZh
+      label: isHant
+        ? `輕屏止觀 · ${proto.holdInSec - afterIn}s`
+        : isZh
         ? `轻屏止观 · ${proto.holdInSec - afterIn}s`
         : isEs
         ? `Mantén · ${proto.holdInSec - afterIn}s`
@@ -161,14 +168,16 @@ export function computeBreathVisualStep(
 
   const afterHoldIn = afterIn - proto.holdInSec;
   if (afterHoldIn < proto.exhaleSec) {
-    const progress = (afterHoldIn + 1) / proto.exhaleSec;
+    const progress = (afterHoldIn + 1) / safeExhale;
     return {
       phase: 'exhale',
       phaseDurationSec: proto.exhaleSec,
       phaseRemainingSec: proto.exhaleSec - afterHoldIn,
       orbScale: Number((1.2 - progress * 0.48).toFixed(3)),
       haptic: afterHoldIn === 0 ? 'soft' : null,
-      label: isZh
+      label: isHant
+        ? `鬆肩長呼 · ${proto.exhaleSec - afterHoldIn}s`
+        : isZh
         ? `松肩长呼 · ${proto.exhaleSec - afterHoldIn}s`
         : isEs
         ? `Exhala · ${proto.exhaleSec - afterHoldIn}s`
@@ -184,7 +193,9 @@ export function computeBreathVisualStep(
     phaseRemainingSec: rem,
     orbScale: 0.72,
     haptic: null,
-    label: isZh
+    label: isHant
+      ? `靜懸放空 · ${rem}s`
+      : isZh
       ? `静悬放空 · ${rem}s`
       : isEs
       ? `Reposa · ${rem}s`

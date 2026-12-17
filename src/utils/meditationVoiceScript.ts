@@ -37,18 +37,18 @@ export function pickBestVoiceFromList(
   if (!voices || voices.length === 0 || !bcp47Locale || typeof bcp47Locale !== 'string') {
     return undefined;
   }
-  const targetLower = bcp47Locale.toLowerCase();
+  const targetLower = bcp47Locale.replace(/_/g, '-').toLowerCase();
   const primaryLang = targetLower.split('-')[0];
 
   const scored = voices
     .filter((v) => {
       if (!v || !v.identifier) return false;
-      const lang = (v.language || '').toLowerCase();
+      const lang = (v.language || '').replace(/_/g, '-').toLowerCase();
       return lang === targetLower || lang.startsWith(`${primaryLang}-`) || lang === primaryLang;
     })
     .map((v) => {
       let score = 0;
-      const lang = (v.language || '').toLowerCase();
+      const lang = (v.language || '').replace(/_/g, '-').toLowerCase();
       const name = (v.name || '').toLowerCase();
       const id = (v.identifier || '').toLowerCase();
       const quality = (v.quality || '').toLowerCase();
@@ -328,8 +328,9 @@ export function getMeditationVoiceClipUrl(params: {
   language: Language;
   cantongqiHour?: number;
 }): string {
-  const key = getMeditationVoiceClipKey(params);
-  return `${VOICE_CDN_BASE_URL}/${params.language}/${key}.mp3`;
+  const safeLang: Language = LANGUAGE_TO_BCP47[params.language] ? params.language : 'en';
+  const key = getMeditationVoiceClipKey({ ...params, language: safeLang });
+  return `${VOICE_CDN_BASE_URL}/${safeLang}/${key}.mp3`;
 }
 
 const OTHER_LANG_INTROS: Record<
@@ -490,14 +491,17 @@ export function buildMeditationVoiceIntro(params: {
     const entry = getCantongqiHourEntry(hour);
     const o = entry.outline;
     if (params.language === 'zh' || params.language === 'zh-Hant') {
-      const text = `第一阶段，${o.stepsZh[0]}。双盘打坐要点：${o.postureZh}。呼吸要点：${o.breathDetailZh}。请盘腿双盘打坐，轻闭双眼，安心入定。`;
+      const step0 = o.stepsZh[0] || '';
+      const text = `第一阶段，${step0}。双盘打坐要点：${o.postureZh}。呼吸要点：${o.breathDetailZh}。请盘腿双盘打坐，轻闭双眼，安心入定。`;
       return { text, bcp47Locale, clipKey, clipUrl };
     }
     if (params.language === 'es') {
-      const text = `Etapa uno: ${o.stepsEs[0]}. Postura de loto completo: ${o.postureEs}. Respiración: ${o.breathDetailEs}. Siéntate con piernas cruzadas en loto completo, cierra los ojos suavemente y descansa en calma.`;
+      const step0 = o.stepsEs[0] || '';
+      const text = `Etapa uno: ${step0}. Postura de loto completo: ${o.postureEs}. Respiración: ${o.breathDetailEs}. Siéntate con piernas cruzadas en loto completo, cierra los ojos suavemente y descansa en calma.`;
       return { text, bcp47Locale, clipKey, clipUrl };
     }
-    const text = `Stage one: ${o.stepsEn[0]}. Full-lotus seated posture: ${o.postureEn}. Breath: ${o.breathDetailEn}. Sit cross-legged in full lotus, gently close your eyes, and settle into stillness.`;
+    const step0 = o.stepsEn[0] || '';
+    const text = `Stage one: ${step0}. Full-lotus seated posture: ${o.postureEn}. Breath: ${o.breathDetailEn}. Sit cross-legged in full lotus, gently close your eyes, and settle into stillness.`;
     return { text, bcp47Locale, clipKey, clipUrl };
   }
 
@@ -782,7 +786,7 @@ export function buildStageTransitionVoiceCue(params: {
     const o = entry.outline;
     if (params.language === 'zh' || params.language === 'zh-Hant') {
       return {
-        text: `进入第${stageNum}阶段。${o.stepsZh[idx]}`,
+        text: `进入第${stageNum}阶段。${o.stepsZh[idx] || o.stepsZh[0] || ''}`,
         bcp47Locale,
         clipKey,
         clipUrl,
@@ -790,14 +794,14 @@ export function buildStageTransitionVoiceCue(params: {
     }
     if (params.language === 'es') {
       return {
-        text: `Etapa ${stageNum}. ${o.stepsEs[idx]}`,
+        text: `Etapa ${stageNum}. ${o.stepsEs[idx] || o.stepsEs[0] || ''}`,
         bcp47Locale,
         clipKey,
         clipUrl,
       };
     }
     return {
-      text: `Stage ${stageNum}. ${o.stepsEn[idx]}`,
+      text: `Stage ${stageNum}. ${o.stepsEn[idx] || o.stepsEn[0] || ''}`,
       bcp47Locale,
       clipKey,
       clipUrl,

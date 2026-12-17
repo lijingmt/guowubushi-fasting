@@ -876,7 +876,9 @@ export function buildShuffledScriptureQueue(
 ): ScriptureTrackId[] {
   const queue: ScriptureTrackId[] = [...ALL_SCRIPTURE_TRACK_IDS];
   for (let i = queue.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rng() * (i + 1));
+    const rawRand = rng();
+    const clampedRand = Number.isFinite(rawRand) ? Math.min(0.999999999, Math.max(0, rawRand)) : 0;
+    const j = Math.floor(clampedRand * (i + 1));
     const tmp = queue[i];
     queue[i] = queue[j];
     queue[j] = tmp;
@@ -903,12 +905,14 @@ export function getScriptureMeta(id: ScriptureId): MeditationScriptureOption {
 export function isValidScripturePlaybackRate(value: unknown): value is ScripturePlaybackRate {
   return (
     typeof value === 'number' &&
+    Number.isFinite(value) &&
     SCRIPTURE_PLAYBACK_RATES.some((r) => Math.abs(r - value) < 0.01)
   );
 }
 
 export function formatScriptureRateLabel(rate: ScripturePlaybackRate): string {
-  return rate === 1 ? '1.0x' : `${rate}x`;
+  const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 1;
+  return safeRate === 1 ? '1.0x' : `${safeRate}x`;
 }
 
 export function isValidScriptureSleepTimerId(value: unknown): value is ScriptureSleepTimerId {
@@ -935,7 +939,8 @@ export function getScriptureSleepTimerLabel(
 }
 
 export function formatSleepCountdown(remainingMs: number): string {
-  const totalSec = Math.max(0, Math.ceil(remainingMs / 1000));
+  const safeMs = Number.isFinite(remainingMs) ? remainingMs : 0;
+  const totalSec = Math.max(0, Math.ceil(safeMs / 1000));
   const mins = Math.floor(totalSec / 60);
   const secs = totalSec % 60;
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;

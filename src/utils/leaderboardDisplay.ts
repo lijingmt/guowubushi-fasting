@@ -166,7 +166,7 @@ const PLACEHOLDER_NICKNAMES = new Set([
 ]);
 
 export function stripInvisibleChars(raw: string | undefined | null): string {
-  return (raw || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+  return (raw || '').replace(/[\u200B-\u200D\u2060\uFEFF\u202A-\u202E\u2066-\u2069]/g, '').trim();
 }
 
 export function normalizeNicknameForCompare(raw: string | undefined | null): string {
@@ -221,6 +221,7 @@ export function buildLeaderboardDisplayRows(
   entries: LeaderboardEntry[],
   language: Language
 ): LeaderboardDisplayRow[] {
+  if (!Array.isArray(entries)) return [];
   const seenUserIds = new Set<string>();
   const uniqueEntries: LeaderboardEntry[] = [];
   for (const entry of entries) {
@@ -232,9 +233,13 @@ export function buildLeaderboardDisplayRows(
   const resolved = uniqueEntries.map((entry, idx) => {
     const isUnnamed = isPlaceholderNickname(entry.nickname);
     const baseName = resolvePractitionerName(entry.nickname, entry.userId, language);
+    const safeRank =
+      typeof entry.rank === 'number' && Number.isFinite(entry.rank) && entry.rank >= 1
+        ? Math.floor(entry.rank)
+        : idx + 1;
     return {
       entry,
-      rank: entry.rank || idx + 1,
+      rank: safeRank,
       baseName,
       isUnnamed,
     };
@@ -295,14 +300,16 @@ export function getAdjacentPractitionerPrefetchIds(
   loadedMap: Record<string, unknown>,
   notFoundMap: Record<string, boolean>,
 ): string[] {
-  if (currentIndex < 0 || currentIndex >= rows.length) return [];
+  if (!Array.isArray(rows) || !Number.isInteger(currentIndex) || currentIndex < 0 || currentIndex >= rows.length) {
+    return [];
+  }
   const candidates = [currentIndex - 1, currentIndex + 1];
   const ids: string[] = [];
   for (const idx of candidates) {
     if (idx < 0 || idx >= rows.length) continue;
     const uid = rows[idx]?.entry?.userId;
     if (!uid || uid === selfUserId) continue;
-    if (loadedMap[uid] || notFoundMap[uid]) continue;
+    if (loadedMap?.[uid] || notFoundMap?.[uid]) continue;
     if (!ids.includes(uid)) ids.push(uid);
   }
   return ids;
@@ -329,6 +336,9 @@ export function checkNicknameAvailability(
   }
   if (isPlaceholderNickname(trimmed)) {
     return { status: 'placeholder', takenByCount: 0 };
+  }
+  if (!Array.isArray(entries)) {
+    return { status: 'available', takenByCount: 0 };
   }
   const target = normalizeNicknameForCompare(trimmed);
   const matchedUsers = new Set<string>();

@@ -154,16 +154,26 @@ export function getCourseLessonForProgress(
   why: string;
   badgeText: string;
 } {
-  const idx = Math.max(0, Math.min(13, Math.max(completedDays, currentStreak)));
+  const safeCompleted = Number.isFinite(completedDays) ? Math.floor(completedDays) : 0;
+  const safeStreak = Number.isFinite(currentStreak) ? Math.floor(currentStreak) : 0;
+  const idx = Math.max(
+    0,
+    Math.min(FOURTEEN_DAY_LESSONS.length - 1, Math.max(safeCompleted, safeStreak))
+  );
   const lesson = FOURTEEN_DAY_LESSONS[idx];
-  const isZh = language === 'zh' || language === 'zh-Hant';
+  const isHant = language === 'zh-Hant';
+  const isZh = language === 'zh' || isHant;
   return {
     lesson,
     totalDays: FOURTEEN_DAY_LESSONS.length,
     title: isZh ? lesson.titleZh : lesson.titleEn,
     action: isZh ? lesson.actionZh : lesson.actionEn,
     why: isZh ? lesson.whyZh : lesson.whyEn,
-    badgeText: isZh
+    badgeText: isHant
+      ? persona === 'secular'
+        ? `14天代謝穩態課 · 第 ${lesson.day}/14 課`
+        : `14日過午定慧課 · 第 ${lesson.day}/14 課`
+      : isZh
       ? persona === 'secular'
         ? `14天代谢稳态课 · 第 ${lesson.day}/14 课`
         : `14日过午定慧课 · 第 ${lesson.day}/14 课`

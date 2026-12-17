@@ -178,9 +178,9 @@ export const CLASSICAL_POLYPHONE_TTS_RULES: readonly PolyphoneCalibrationRule[] 
   { pattern: '长相思', replacement: '常相思', note: 'cháng' },
 ];
 
-const SORTED_RULES = [...CLASSICAL_POLYPHONE_TTS_RULES].sort(
-  (a, b) => b.pattern.length - a.pattern.length
-);
+const SORTED_RULES = [...CLASSICAL_POLYPHONE_TTS_RULES]
+  .filter((r) => r.pattern.length > 0)
+  .sort((a, b) => b.pattern.length - a.pattern.length);
 
 export const CLASSICAL_POLYPHONE_RULE_COUNT = CLASSICAL_POLYPHONE_TTS_RULES.length;
 
@@ -189,7 +189,7 @@ export const CLASSICAL_POLYPHONE_RULE_COUNT = CLASSICAL_POLYPHONE_TTS_RULES.leng
  * Mandarin homophones for OpenAI `tts-1` synthesis.
  */
 export function calibrateClassicalTextForTts(rawText: string): string {
-  if (!rawText) return '';
+  if (!rawText || typeof rawText !== 'string') return '';
   let out = rawText.replace(/\[[^\]]+\]/g, '');
   for (const rule of SORTED_RULES) {
     if (out.includes(rule.pattern)) {

@@ -10,13 +10,14 @@ export function buildCloudSyncFingerprint(params: {
   practiceCount: number;
   stillMindKeysCount: number;
 }): string {
+  const safeCount = (n: number): number => (Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0);
   return [
-    params.checkInsCount,
-    params.fastingCount,
-    params.wellnessCount,
-    params.weightCount,
-    params.practiceCount,
-    params.stillMindKeysCount,
+    safeCount(params.checkInsCount),
+    safeCount(params.fastingCount),
+    safeCount(params.wellnessCount),
+    safeCount(params.weightCount),
+    safeCount(params.practiceCount),
+    safeCount(params.stillMindKeysCount),
   ].join(':');
 }
 
@@ -38,10 +39,12 @@ export function shouldTriggerAutoCloudSync(params: {
       : DEFAULT_AUTO_CLOUD_SYNC_INTERVAL_MS;
   if (
     params.lastSyncedAt !== null &&
-    Number.isFinite(params.lastSyncedAt) &&
-    params.nowMs - params.lastSyncedAt < minInterval
+    Number.isFinite(params.lastSyncedAt)
   ) {
-    return false;
+    const elapsed = params.nowMs - params.lastSyncedAt;
+    if (elapsed >= 0 && elapsed < minInterval) {
+      return false;
+    }
   }
   return true;
 }
@@ -51,9 +54,11 @@ export function shouldOfferCloudRestore(params: {
   localPractices: number;
   cloudStatus: CloudSyncStatus;
 }): boolean {
+  const checkIns = Number.isFinite(params.localCheckIns) ? Math.max(0, Math.floor(params.localCheckIns)) : 0;
+  const practices = Number.isFinite(params.localPractices) ? Math.max(0, Math.floor(params.localPractices)) : 0;
   return (
-    params.localCheckIns === 0 &&
-    params.localPractices === 0 &&
-    Boolean(params.cloudStatus.available && params.cloudStatus.hasBackup)
+    checkIns === 0 &&
+    practices === 0 &&
+    Boolean(params.cloudStatus?.available && params.cloudStatus?.hasBackup)
   );
 }

@@ -1108,7 +1108,7 @@ export function getCantongqiSlotByHour(hour: number): CantongqiSlot {
 }
 
 export function getFirePhaseMeta(phase: CantongqiFirePhase) {
-  return FIRE_PHASE_META[phase];
+  return FIRE_PHASE_META[phase] || FIRE_PHASE_META.bathe_stillness;
 }
 
 export function getDailyAnchorForShichen(shichenIndex: number): CantongqiDailyAnchorId {
@@ -2417,9 +2417,9 @@ export function getCantongqiHourStageAt(
   return {
     hourEntry,
     stepIndex,
-    stepZh: hourEntry.outline.stepsZh[stepIndex],
-    stepEn: hourEntry.outline.stepsEn[stepIndex],
-    stepEs: hourEntry.outline.stepsEs[stepIndex],
+    stepZh: hourEntry.outline.stepsZh[stepIndex] || hourEntry.outline.stepsZh[0] || '',
+    stepEn: hourEntry.outline.stepsEn[stepIndex] || hourEntry.outline.stepsEn[0] || '',
+    stepEs: hourEntry.outline.stepsEs[stepIndex] || hourEntry.outline.stepsEs[0] || '',
     progress,
   };
 }

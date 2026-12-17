@@ -9,6 +9,7 @@ export type PresetBackgroundSound = 'none' | 'insects' | 'ocean' | 'rain' | 'bir
 export interface MeditationPreset {
   id: string;
   nameZh: string;
+  nameZhHant?: string;
   nameEn: string;
   nameEs: string;
   mode: MeditationModeId;
@@ -22,11 +23,15 @@ export interface MeditationPreset {
 
 const PRESETS_STORAGE_KEY = '@guowu_meditation_presets_v1';
 const MAX_CUSTOM_PRESETS = 6;
+const VALID_BACKGROUND_SOUNDS = new Set<PresetBackgroundSound>(['none', 'insects', 'ocean', 'rain', 'birds']);
+let presetWriteQueue: Promise<unknown> = Promise.resolve();
+let presetIdSeq = 0;
 
 export const BUILTIN_MEDITATION_PRESETS: readonly MeditationPreset[] = [
   {
     id: 'preset_morning_diamond',
     nameZh: '早课 · 双盘金刚经 30分',
+    nameZhHant: '早課 · 雙盤金剛經 30分',
     nameEn: 'Morning Diamond Sutra · 30m',
     nameEs: 'Mañana · Diamante 30m',
     mode: 'standard',
@@ -40,6 +45,7 @@ export const BUILTIN_MEDITATION_PRESETS: readonly MeditationPreset[] = [
   {
     id: 'preset_still_amitabha',
     nameZh: '静心 · 南无阿弥陀佛 15分',
+    nameZhHant: '靜心 · 南無阿彌陀佛 15分',
     nameEn: 'Namo Amitabha Loop · 15m',
     nameEs: 'Namo Amitabha · 15m',
     mode: 'standard',
@@ -53,6 +59,7 @@ export const BUILTIN_MEDITATION_PRESETS: readonly MeditationPreset[] = [
   {
     id: 'preset_evening_qingjing',
     nameZh: '睡前 · 清静经养神 10分',
+    nameZhHant: '睡前 · 清靜經養神 10分',
     nameEn: 'Evening Qingjing · 10m',
     nameEs: 'Noche · Qingjing 10m',
     mode: 'cantongqi_alchemy',
@@ -66,9 +73,10 @@ export const BUILTIN_MEDITATION_PRESETS: readonly MeditationPreset[] = [
 ];
 
 export function getMeditationPresetLabel(preset: MeditationPreset, language: Language): string {
-  if (language === 'zh' || language === 'zh-Hant') return preset.nameZh;
-  if (language === 'es') return preset.nameEs;
-  return tx(language, preset.nameEn);
+  if (language === 'zh-Hant') return preset.nameZhHant || preset.nameZh;
+  if (language === 'zh') return preset.nameZh;
+  if (language === 'es') return preset.nameEs || preset.nameEn || preset.nameZh;
+  return tx(language, preset.nameEn || preset.nameZh);
 }
 
 export async function loadMeditationPresets(): Promise<MeditationPreset[]> {
@@ -77,55 +85,78 @@ export async function loadMeditationPresets(): Promise<MeditationPreset[]> {
     if (!raw) return [...BUILTIN_MEDITATION_PRESETS];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [...BUILTIN_MEDITATION_PRESETS];
-    const custom = parsed.filter(
-      (p): p is MeditationPreset =>
-        Boolean(
-          p &&
-            typeof p.id === 'string' &&
-            typeof p.nameZh === 'string' &&
-            typeof p.durationMin === 'number' &&
-            Number.isFinite(p.durationMin) &&
-            p.durationMin > 0 &&
-            !p.isBuiltIn
-        )
-    );
+    const custom = parsed
+      .filter(
+        (p): p is MeditationPreset =>
+          Boolean(
+            p &&
+              typeof p.id === 'string' &&
+              typeof p.nameZh === 'string' &&
+              typeof p.durationMin === 'number' &&
+              Number.isFinite(p.durationMin) &&
+              p.durationMin > 0 &&
+              p.durationMin <= 720 &&
+              !p.isBuiltIn
+          )
+      )
+      .map((p) => ({
+        ...p,
+        nameEn: typeof p.nameEn === 'string' && p.nameEn ? p.nameEn : p.nameZh,
+        nameEs: typeof p.nameEs === 'string' && p.nameEs ? p.nameEs : p.nameZh,
+        durationMin: Math.max(1, Math.min(720, Math.round(p.durationMin))),
+        backgroundSound: VALID_BACKGROUND_SOUNDS.has(p.backgroundSound) ? p.backgroundSound : 'none',
+        voiceGuideEnabled: Boolean(p.voiceGuideEnabled),
+      }));
     return [...BUILTIN_MEDITATION_PRESETS, ...custom.slice(0, MAX_CUSTOM_PRESETS)];
   } catch {
     return [...BUILTIN_MEDITATION_PRESETS];
   }
 }
 
-export async function saveCustomMeditationPreset(
-  preset: Omit<MeditationPreset, 'id' | 'isBuiltIn'>
-): Promise<MeditationPreset[]> {
-  const existing = await loadMeditationPresets();
-  const customOnly = existing.filter((p) => !p.isBuiltIn);
-  const safeDurationMin =
-    typeof preset.durationMin === 'number' && Number.isFinite(preset.durationMin) && preset.durationMin > 0
-      ? Math.round(preset.durationMin)
-      : 15;
-  const nextItem: MeditationPreset = {
-    ...preset,
-    durationMin: safeDurationMin,
-    id: `custom_preset_${Date.now()}`,
-    isBuiltIn: false,
-  };
-  const nextCustom = [nextItem, ...customOnly].slice(0, MAX_CUSTOM_PRESETS);
+async function persistCustomPresets(nextCustom: MeditationPreset[]): Promise<void> {
   try {
     await AsyncStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(nextCustom));
   } catch {
     // Non-fatal storage error
   }
-  return [...BUILTIN_MEDITATION_PRESETS, ...nextCustom];
 }
 
-export async function deleteCustomMeditationPreset(id: string): Promise<MeditationPreset[]> {
-  const existing = await loadMeditationPresets();
-  const nextCustom = existing.filter((p) => !p.isBuiltIn && p.id !== id);
-  try {
-    await AsyncStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(nextCustom));
-  } catch {
-    // Non-fatal storage error
-  }
-  return [...BUILTIN_MEDITATION_PRESETS, ...nextCustom];
+export function saveCustomMeditationPreset(
+  preset: Omit<MeditationPreset, 'id' | 'isBuiltIn'>
+): Promise<MeditationPreset[]> {
+  const op = presetWriteQueue.then(async () => {
+    const existing = await loadMeditationPresets();
+    const customOnly = existing.filter((p) => !p.isBuiltIn);
+    const safeDurationMin =
+      typeof preset.durationMin === 'number' && Number.isFinite(preset.durationMin) && preset.durationMin > 0
+        ? Math.max(1, Math.min(720, Math.round(preset.durationMin)))
+        : 15;
+    const safeNameZh = (preset.nameZh || preset.nameEn || 'Preset').trim().slice(0, 28) || 'Preset';
+    const nextItem: MeditationPreset = {
+      ...preset,
+      nameZh: safeNameZh,
+      nameEn: preset.nameEn || safeNameZh,
+      nameEs: preset.nameEs || preset.nameEn || safeNameZh,
+      backgroundSound: VALID_BACKGROUND_SOUNDS.has(preset.backgroundSound) ? preset.backgroundSound : 'none',
+      durationMin: safeDurationMin,
+      id: `custom_preset_${Date.now()}_${++presetIdSeq}`,
+      isBuiltIn: false,
+    };
+    const nextCustom = [nextItem, ...customOnly].slice(0, MAX_CUSTOM_PRESETS);
+    await persistCustomPresets(nextCustom);
+    return [...BUILTIN_MEDITATION_PRESETS, ...nextCustom];
+  });
+  presetWriteQueue = op.catch(() => {});
+  return op;
+}
+
+export function deleteCustomMeditationPreset(id: string): Promise<MeditationPreset[]> {
+  const op = presetWriteQueue.then(async () => {
+    const existing = await loadMeditationPresets();
+    const nextCustom = existing.filter((p) => !p.isBuiltIn && p.id !== id);
+    await persistCustomPresets(nextCustom);
+    return [...BUILTIN_MEDITATION_PRESETS, ...nextCustom];
+  });
+  presetWriteQueue = op.catch(() => {});
+  return op;
 }

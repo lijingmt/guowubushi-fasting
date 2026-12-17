@@ -50,6 +50,7 @@ import {
   normalizeNicknameForCompare,
   pickUniqueCallsignSuggestion,
   resolvePractitionerName,
+  stripInvisibleChars,
 } from '../src/utils/leaderboardDisplay';
 import {
   alignCompareCurveValues,
@@ -115,6 +116,7 @@ import {
   getCantongqiSlotByIndex,
   getCantongqiStageAt,
   getDailyAnchorForShichen,
+  getFirePhaseMeta,
   getLunarNaJiaInfo,
 } from '../src/utils/cantongqi';
 import {
@@ -12833,6 +12835,99 @@ async function main() {
       pickSrc.includes('persistScripturePrefsQueue') && pickSrc.includes('rawAccent'),
       'ScriptureQuickPicker.tsx missing serialized persistScripturePrefsQueue or safe accent guard'
     );
+  });
+
+  await runSection('234. Sprint 142 — Core Domain Utilities NaN/Clock-Skew/Race/Android-Locale & zh-Hant Hardening', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const utilDir = path.join(repoRoot, 'src/utils');
+
+    // 1. fourteenDayCourse
+    const nanLesson = getCourseLessonForProgress(Number.NaN, Number.NaN, 'zen', 'zh-Hant');
+    assert.strictEqual(nanLesson.lesson.day, 1);
+    assert.ok(nanLesson.badgeText.includes('14日過午定慧課'));
+
+    // 2. meditationModes
+    const modeStageNaN = getMeditationModeStageAt('vitality_transmutation', Number.NaN, Number.NaN);
+    assert.strictEqual(modeStageNaN.stageIndex, 0);
+    assert.strictEqual(modeStageNaN.progress, 0);
+
+    // 3. meditationScriptures
+    assert.strictEqual(formatSleepCountdown(Number.NaN), '00:00');
+    const shuffled = buildShuffledScriptureQueue(undefined, () => 1);
+    assert.strictEqual(shuffled.length, ALL_SCRIPTURE_TRACK_IDS.length);
+    assert.ok(shuffled.every((id) => typeof id === 'string' && id.length > 0));
+    assert.strictEqual(isValidScripturePlaybackRate(Number.NaN), false);
+    assert.strictEqual(formatScriptureRateLabel(Number.NaN as any), '1.0x');
+
+    // 4. meditationPresets static write queue + zh-Hant parity
+    const presetsSrc = fs.readFileSync(path.join(utilDir, 'meditationPresets.ts'), 'utf8');
+    assert.ok(
+      presetsSrc.includes('presetWriteQueue') &&
+      presetsSrc.includes('presetIdSeq') &&
+      presetsSrc.includes('nameZhHant') &&
+      presetsSrc.includes('早課 · 雙盤金剛經 30分'),
+      'meditationPresets.ts missing serialized presetWriteQueue, presetIdSeq, or nameZhHant parity'
+    );
+
+    // 5. cloudAutoSync negative/NaN fingerprint & backwards clock skew
+    assert.strictEqual(
+      buildCloudSyncFingerprint({
+        checkInsCount: Number.NaN,
+        fastingCount: -3,
+        wellnessCount: 1.9,
+        weightCount: Number.POSITIVE_INFINITY,
+        practiceCount: 0,
+        stillMindKeysCount: -1,
+      }),
+      '0:0:1:0:0:0'
+    );
+    assert.strictEqual(
+      shouldTriggerAutoCloudSync({
+        enabled: true,
+        lastSyncedAt: 5000,
+        lastFingerprint: 'a',
+        nextFingerprint: 'b',
+        nowMs: 1000,
+        minIntervalMs: 500,
+      }),
+      true
+    );
+
+    // 6. fastingEdit out-of-range Date safety
+    assert.strictEqual(formatFastTimestamp(1e20, false), '--/-- --:--');
+
+    // 7. leaderboardDisplay bidi strip & malformed bounds
+    assert.strictEqual(stripInvisibleChars('禅\u202E客\u2066'), '禅客');
+    const lbRows = buildLeaderboardDisplayRows(
+      [{ userId: 'u1', nickname: '清泉', rank: Number.NaN as any, streak: 1, totalFastHours: 16 } as any],
+      'en'
+    );
+    assert.strictEqual(lbRows[0]?.rank, 1);
+    assert.deepStrictEqual(getAdjacentPractitionerPrefetchIds([], 1.5, null, {}, {}), []);
+
+    // 8. breathworkStudio zh-Hant label parity
+    const hantStep = computeBreathVisualStep(0, 'dao_408', 'zh-Hant');
+    assert.ok(hantStep.label.includes('緩緩吸氣'));
+
+    // 9. classicalPolyphoneTts null/non-string input
+    assert.strictEqual(calibrateClassicalTextForTts(null as any), '');
+
+    // 10. meditationShareFormat sub-1 fractional sessionCount guard
+    assert.strictEqual(computeAverageMeditationMinutes(30, 0.5), 0);
+
+    // 11. meditationVoiceScript Android underscore locale + CDN lang traversal guard
+    assert.strictEqual(
+      pickBestVoiceFromList([{ identifier: 'android-zh', language: 'zh_CN', quality: 'enhanced' }], 'zh-CN'),
+      'android-zh'
+    );
+    assert.strictEqual(
+      getMeditationVoiceClipUrl({ mode: 'standard', stageIndex: 0, language: '../evil' as any }),
+      `${VOICE_CDN_BASE_URL}/en/standard_s1.mp3`
+    );
+
+    // 12. cantongqi unknown phase fallback
+    const phaseMeta = getFirePhaseMeta('unknown' as any);
+    assert.ok(Boolean(phaseMeta && phaseMeta.labelZh));
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

@@ -309,8 +309,9 @@ export function getMeditationModeStageAt(
   if (!stages.length) {
     return { stage: null, stageIndex: 0, progress: 0 };
   }
-  const safeTotal = Math.max(60, totalSec);
-  const clampedElapsed = Math.max(0, Math.min(safeTotal, elapsedSec));
+  const safeTotal = Number.isFinite(totalSec) ? Math.max(60, totalSec) : 60;
+  const safeElapsed = Number.isFinite(elapsedSec) ? elapsedSec : 0;
+  const clampedElapsed = Math.max(0, Math.min(safeTotal, safeElapsed));
   const progress = clampedElapsed / safeTotal;
   let stageIndex = stages.findIndex(
     (s) => progress >= s.startRatio && progress < s.endRatio

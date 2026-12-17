@@ -48,15 +48,19 @@ export function formatMeditationDurationParts(
   totalMinutes: number,
   language: Language | string
 ): FormattedMeditationDuration {
-  const safe = Number.isFinite(totalMinutes) && totalMinutes > 0 ? Math.round(totalMinutes) : 0;
+  const safe =
+    Number.isFinite(totalMinutes) && totalMinutes > 0
+      ? Math.min(52_560_000, Math.round(totalMinutes))
+      : 0;
+  const safeLang = language || 'en';
   const hours = Math.floor(safe / 60);
   const minutes = safe % 60;
-  const isZhHant = language === 'zh-Hant';
-  const isZh = language === 'zh' || isZhHant;
+  const isZhHant = safeLang === 'zh-Hant';
+  const isZh = safeLang === 'zh' || isZhHant;
 
-  const hoursUnit = isZhHant ? '小時' : isZh ? '小时' : tx(language, 'h');
-  const minutesUnit = isZhHant ? '分鐘' : isZh ? '分钟' : tx(language, 'min');
-  const shortMinutesUnit = isZh ? '分' : tx(language, 'm');
+  const hoursUnit = isZhHant ? '小時' : isZh ? '小时' : tx(safeLang, 'h');
+  const minutesUnit = isZhHant ? '分鐘' : isZh ? '分钟' : tx(safeLang, 'min');
+  const shortMinutesUnit = isZh ? '分' : tx(safeLang, 'm');
 
   let compact: string;
   if (hours > 0 && minutes > 0) {
@@ -87,8 +91,9 @@ export function computeAverageMeditationMinutes(
   sessionCount: number
 ): number {
   if (!Number.isFinite(totalMinutes) || !Number.isFinite(sessionCount)) return 0;
-  if (sessionCount <= 0 || totalMinutes <= 0) return 0;
-  return Math.max(1, Math.round(totalMinutes / sessionCount));
+  const safeSessions = Math.floor(sessionCount);
+  if (safeSessions <= 0 || totalMinutes <= 0) return 0;
+  return Math.max(1, Math.round(totalMinutes / safeSessions));
 }
 
 function resolveTierIndex(totalMinutes: number): 0 | 1 | 2 | 3 {
