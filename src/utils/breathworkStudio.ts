@@ -125,7 +125,7 @@ export function computeBreathVisualStep(
   const safeElapsed = Number.isFinite(elapsedSec) ? Math.max(0, Math.floor(elapsedSec)) : 0;
   const s = safeElapsed % Math.max(1, cycle);
   const rawLang = typeof language === 'string' ? language.trim() : '';
-  const isHant = rawLang === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(rawLang);
+  const isHant = !/^zh[-_]hans\b/i.test(rawLang) && (rawLang === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(rawLang));
   const isZh = rawLang === 'zh' || isHant || /^zh(?:[-_]|$)/i.test(rawLang);
   const isEs = rawLang === 'es' || /^es[-_]/i.test(rawLang);
   const safeInhale = Math.max(1, proto.inhaleSec);
@@ -287,3 +287,69 @@ export const BEGINNER_POSTURE_GUIDES: readonly BeginnerPostureGuide[] = [
     ],
   },
 ] as const;
+
+const BREATHWORK_HANT_CHAR_MAP: Record<string, string> = {
+  '与': '與',
+  '专': '專',
+  '两': '兩',
+  '余': '餘',
+  '养': '養',
+  '冲': '衝',
+  '减': '減',
+  '动': '動',
+  '双': '雙',
+  '变': '變',
+  '叠': '疊',
+  '叹': '嘆',
+  '后': '後',
+  '复': '復',
+  '头': '頭',
+  '宁': '寧',
+  '对': '對',
+  '尽': '盡',
+  '处': '處',
+  '异': '異',
+  '来': '來',
+  '松': '鬆',
+  '时': '時',
+  '气': '氣',
+  '温': '溫',
+  '烦': '煩',
+  '满': '滿',
+  '着': '著',
+  '盘': '盤',
+  '练': '練',
+  '缓': '緩',
+  '经': '經',
+  '约': '約',
+  '纳': '納',
+  '节': '節',
+  '虑': '慮',
+  '贴': '貼',
+  '轻': '輕',
+  '边': '邊',
+  '适': '適',
+  '钟': '鐘',
+  '长': '長',
+  '闭': '閉',
+  '阶': '階',
+  '静': '靜',
+  '颈': '頸',
+  '顺': '順',
+  '饥': '饑',
+  '饿': '餓',
+  '馋': '饞',
+};
+
+/**
+ * Converts Breathwork & Posture Simplified Chinese guidance copy to Traditional
+ * Chinese while preserving 只, 椅面/地面, and 累了.
+ */
+export function toZhHantBreathworkText(input: string): string {
+  if (!input) return input;
+  let out = '';
+  for (const ch of input) {
+    out += BREATHWORK_HANT_CHAR_MAP[ch] ?? ch;
+  }
+  return out;
+}

@@ -23857,6 +23857,41 @@ async function main() {
     }
   );
 
+  await runSection(
+    '471. Sprint 379 — BreathworkStudio & BreathworkNapModal zh-Hant + zh-Hans-TW Parity',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const modalSrc = fs.readFileSync(path.join(repoRoot, 'src/components/BreathworkNapModal.tsx'), 'utf8');
+      const {
+        BEGINNER_POSTURE_GUIDES,
+        BREATHWORK_PROTOCOLS,
+        computeBreathVisualStep,
+        toZhHantBreathworkText,
+      } = require('../src/utils/breathworkStudio');
+
+      assert.strictEqual(computeBreathVisualStep(0, 'dao_408', 'zh-Hans-TW' as any).label.startsWith('缓缓吸气'), true);
+      assert.strictEqual(computeBreathVisualStep(0, 'dao_408', 'zh-Hant' as any).label.startsWith('緩緩吸氣'), true);
+
+      const allHant = [
+        ...BREATHWORK_PROTOCOLS.map((p: any) => `${p.titleZh} ${p.subtitleZh}`),
+        ...BEGINNER_POSTURE_GUIDES.map((g: any) => `${g.titleZh} ${g.badgeZh} ${g.stepsZh.join(' ')}`),
+      ]
+        .map((s) => toZhHantBreathworkText(s))
+        .join(' ');
+
+      assert.ok(allHant.includes('椅面') && allHant.includes('地面') && !allHant.includes('麵'));
+      assert.ok(allHant.includes('只練') && !allHant.includes('隻'));
+      assert.ok(allHant.includes('恢復清明') && allHant.includes('迷走神經') && allHant.includes('午後饑餓衝動'));
+      assert.ok(
+        !/[与专两余养冲减动双变叠叹后复头宁对尽处异来松时气温烦满着盘练缓经约纳节虑贴轻边适钟长闭阶静颈顺饥饿馋]/.test(
+          allHant
+        ),
+        `Simplified leak in Breathwork zh-Hant output: ${allHant}`
+      );
+      assert.ok(modalSrc.includes('const zhText = (s: string) => (isHant ? toZhHantBreathworkText(s) : s);'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

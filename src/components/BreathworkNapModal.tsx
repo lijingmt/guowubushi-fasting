@@ -20,6 +20,7 @@ import {
   POWER_NAP_DURATIONS_MIN,
   buildNapWakeSchedule,
   computeBreathVisualStep,
+  toZhHantBreathworkText,
   type BreathworkProtocolId,
 } from '../utils/breathworkStudio';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
@@ -75,6 +76,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
       langLower.startsWith('zh-mo'));
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const isEs = langLower === 'es' || langLower.startsWith('es-');
+  const zhText = (s: string) => (isHant ? toZhHantBreathworkText(s) : s);
 
   const [tab, setTab] = useState<BreathworkNapTab>(initialTab);
   const [protocolId, setProtocolId] = useState<BreathworkProtocolId>(initialProtocolId);
@@ -530,7 +532,11 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
             {tab === 'posture' ? (
               <View style={{ gap: vs(12), paddingBottom: vs(12) }}>
                 {BEGINNER_POSTURE_GUIDES.map((guide) => {
-                  const steps = isZh ? guide.stepsZh : isEs ? guide.stepsEs : guide.stepsEn.map((s) => tx(language, s));
+                  const steps = isZh
+                    ? guide.stepsZh.map(zhText)
+                    : isEs
+                    ? guide.stepsEs
+                    : guide.stepsEn.map((s) => tx(language, s));
                   return (
                     <View
                       key={guide.id}
@@ -545,10 +551,10 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8) }}>
                         <Text style={{ flex: 1, fontSize: fs(14), fontWeight: '800', color: colors.text }}>
-                          {guide.icon} {isZh ? guide.titleZh : isEs ? guide.titleEs : tx(language, guide.titleEn)}
+                          {guide.icon} {isZh ? zhText(guide.titleZh) : isEs ? guide.titleEs : tx(language, guide.titleEn)}
                         </Text>
                         <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.primary }}>
-                          {isZh ? guide.badgeZh : isEs ? guide.badgeEs : tx(language, guide.badgeEn)}
+                          {isZh ? zhText(guide.badgeZh) : isEs ? guide.badgeEs : tx(language, guide.badgeEn)}
                         </Text>
                       </View>
                       {steps.map((step, sIdx) => (
@@ -640,7 +646,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                 <View style={{ gap: vs(6) }}>
                   {BREATHWORK_PROTOCOLS.map((proto) => {
                     const active = proto.id === protocolId;
-                    const protoTitle = isZh ? proto.titleZh : isEs ? proto.titleEs : tx(language, proto.titleEn);
+                    const protoTitle = isZh ? zhText(proto.titleZh) : isEs ? proto.titleEs : tx(language, proto.titleEn);
                     return (
                       <TouchableOpacity
                         key={proto.id}
@@ -664,7 +670,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                           {protoTitle}
                         </Text>
                         <Text style={{ fontSize: fs(11.5), color: colors.textSecondary, marginTop: 2 }}>
-                          {isZh ? proto.subtitleZh : isEs ? proto.subtitleEs : tx(language, proto.subtitleEn)}
+                          {isZh ? zhText(proto.subtitleZh) : isEs ? proto.subtitleEs : tx(language, proto.subtitleEn)}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -724,7 +730,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                   const breathCtaLabel = breathRunning
                     ? isHant ? '⏹ 結束呼吸訓練' : isZh ? '⏹ 结束呼吸训练' : tx(language, "⏹ Stop Session")
                     : isHant
-                    ? `▶ 開始 ${currentProtocol.titleZh.split('·')[0].trim()} (${breathMinutes}分鐘)`
+                    ? `▶ 開始 ${zhText(currentProtocol.titleZh.split('·')[0].trim())} (${breathMinutes}分鐘)`
                     : isZh
                     ? `▶ 开始 ${currentProtocol.titleZh.split('·')[0].trim()} (${breathMinutes}分钟)`
                     : txf(language, "▶ Start {0}m Breathwork", breathMinutes);
