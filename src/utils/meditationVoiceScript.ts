@@ -1,5 +1,6 @@
 import type { Language } from '../i18n/translations';
 import { getCantongqiHourEntry } from './cantongqi';
+import { isChineseLanguage, isSpanishLanguage } from './date';
 import { getMeditationModeMeta, type MeditationModeId } from './meditationModes';
 
 export const LANGUAGE_TO_BCP47: Record<Language, string> = {
@@ -321,11 +322,11 @@ export function getMeditationVoiceClipKey(params: {
     return 'standard_s1';
   }
   if (params.mode === 'cantongqi_alchemy') {
+    const resolvedLang = resolveVoiceLanguage(params.language);
     if (
-      params.language === 'zh' ||
-      params.language === 'zh-Hant' ||
-      params.language === 'en' ||
-      params.language === 'es'
+      isChineseLanguage(resolvedLang) ||
+      resolvedLang === 'en' ||
+      isSpanishLanguage(resolvedLang)
     ) {
       const hour =
         typeof params.cantongqiHour === 'number' && Number.isFinite(params.cantongqiHour)

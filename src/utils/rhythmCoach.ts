@@ -3,7 +3,12 @@ import { tx, txf } from '../i18n/uiPhrasebook';
 import type { CravingEvent, DailyCheckIn, FastingTier, UserSettings, UserStats, WellnessRecord } from '../types';
 import { analyzeCravingTide } from './cravingTide';
 import { getAthletePhaseMeta } from './athleteRhythm';
-import { getLocalDateString, isChineseLanguage } from './date';
+import {
+  getLocalDateString,
+  isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
+} from './date';
 import { FASTING_TIERS, getEffectiveDaySchedule, getRecommendedTier } from './fastingRhythm';
 import { getSolarTermInfo } from './solarTerm';
 import { isVitalityResetAllowed } from './vitalityReset';
@@ -68,9 +73,9 @@ export function buildDailyCoachInsight({
   now?: Date;
   language?: Language;
 }): DailyCoachInsight {
-  const isHant = language === 'zh-Hant';
+  const isHant = isTraditionalChineseLanguage(language);
   const isZh = isChineseLanguage(language);
-  const isEs = language === 'es';
+  const isEs = isSpanishLanguage(language);
 
   const safeNow = now instanceof Date && Number.isFinite(now.getTime()) ? now : new Date();
   const currentHour = safeNow.getHours();

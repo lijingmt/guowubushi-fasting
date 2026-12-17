@@ -1,5 +1,10 @@
 import type { Language } from '../i18n/translations';
 import { tx } from '../i18n/uiPhrasebook';
+import {
+  isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
+} from './date';
 import type { ScriptureTrackId } from './meditationScriptures';
 
 export interface LocalHealthSignalSnapshot {
@@ -49,9 +54,9 @@ export function buildLocalHealthAdvice(
   metrics: LocalHealthSignalSnapshot | null | undefined,
   language: Language = 'zh'
 ): LocalHealthAdvice {
-  const isZhHant = language === 'zh-Hant';
-  const isZh = language === 'zh' || isZhHant;
-  const isEs = language === 'es';
+  const isZhHant = isTraditionalChineseLanguage(language);
+  const isZh = isChineseLanguage(language);
+  const isEs = isSpanishLanguage(language);
 
   const sleep = finiteMetric(metrics?.lastNightSleepHours, 0.1, 24);
   const rhr = finiteMetric(metrics?.restingHeartRateBpm, 25, 220);

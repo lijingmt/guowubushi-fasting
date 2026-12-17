@@ -227,7 +227,8 @@ import {
   finalizePassTracker,
 } from '../src/utils/scriptureListeningStats';
 import { buildLocalHealthAdvice } from '../src/utils/localHealthAdvisor';
-import { SACRED_SITES } from '../src/data/sacredSites';
+import { SACRED_SITES, getSacredSiteRegionTitle } from '../src/data/sacredSites';
+import { BUILTIN_MEDITATION_PRESETS, getMeditationPresetLabel } from '../src/utils/meditationPresets';
 import {
   SCRIPTURE_DAILY_VERSES,
   estimateActiveParagraphIndex,
@@ -17563,6 +17564,61 @@ async function main() {
         `${rel} still contains inline exact language === 'zh-Hant' or 'es'`
       );
     }
+  });
+
+  await runSection("328. Sprint 236 — Global Zero Exact lang(uage) === 'zh-Hant'/'es' Invariant Across Entire src/ Tree", async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const offenders: string[] = [];
+    const walkAllSrc = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const fullPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walkAllSrc(fullPath);
+        } else if (entry.isFile() && /\.(ts|tsx)$/.test(entry.name)) {
+          const lines = fs.readFileSync(fullPath, 'utf8').split('\n');
+          lines.forEach((line, idx) => {
+            if (/\blang(?:uage)?\s*===\s*['"](?:zh-Hant|es)['"]/.test(line)) {
+              offenders.push(`${path.relative(repoRoot, fullPath)}:${idx + 1}: ${line.trim()}`);
+            }
+          });
+        }
+      }
+    };
+    walkAllSrc(path.join(repoRoot, 'src'));
+    assert.deepEqual(
+      offenders,
+      [],
+      `Found inline exact lang(uage) === 'zh-Hant'/'es' checks in src/:\n${offenders.join('\n')}`
+    );
+
+    assert.equal(getSacredSiteRegionTitle('china', 'zh-TW'), '全國道場');
+    assert.equal(getSacredSiteRegionTitle('global', 'zh-CN'), '全球道场');
+
+    assert.ok(getMeditationPresetLabel(BUILTIN_MEDITATION_PRESETS[0], 'zh-HK' as any).includes('早課'));
+    assert.ok(getMeditationPresetLabel(BUILTIN_MEDITATION_PRESETS[0], 'es-MX' as any).includes('Mañana'));
+
+    assert.equal(
+      getMeditationVoiceClipKey({
+        mode: 'cantongqi_alchemy',
+        stageIndex: 0,
+        language: 'es-MX' as any,
+        cantongqiHour: 6,
+      }),
+      'cantongqi_alchemy_h06_s1'
+    );
+
+    assert.deepEqual(
+      buildLocalHealthAdvice({ lastNightSleepHours: 5.5, restingHeartRateBpm: 62 }, 'zh-TW' as any),
+      buildLocalHealthAdvice({ lastNightSleepHours: 5.5, restingHeartRateBpm: 62 }, 'zh-Hant' as any)
+    );
+    assert.deepEqual(
+      buildLocalHealthAdvice({ lastNightSleepHours: 5.5, restingHeartRateBpm: 62 }, 'es-MX' as any),
+      buildLocalHealthAdvice({ lastNightSleepHours: 5.5, restingHeartRateBpm: 62 }, 'es' as any)
+    );
+    assert.equal(
+      buildLocalHealthAdvice({ lastNightSleepHours: 5.5 }, 'zh-TW' as any).signalPills[0]?.label,
+      '睡眠'
+    );
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

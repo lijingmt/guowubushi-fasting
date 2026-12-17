@@ -16,7 +16,15 @@ import type {
   WeeklySummary,
 } from '../types';
 
-import { addLocalDays, getLocalDateString, getLocalWeekKey, isValidDateString } from './date';
+import {
+  addLocalDays,
+  getLocalDateString,
+  getLocalWeekKey,
+  isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
+  isValidDateString,
+} from './date';
 import { tx } from '../i18n/uiPhrasebook';
 
 export const DEFAULT_RETENTION_STATE: RetentionState = {
@@ -64,10 +72,8 @@ export const normalizeRetentionState = (state?: Partial<RetentionState> | null):
     : [],
 });
 
-const isHant = (language: UserSettings['language']) =>
-  language === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(String(language || ''));
-const isZh = (language: UserSettings['language']) =>
-  language === 'zh' || isHant(language) || /^zh(?:[-_]|$)/i.test(String(language || ''));
+const isHant = (language: UserSettings['language']) => isTraditionalChineseLanguage(language);
+const isZh = (language: UserSettings['language']) => isChineseLanguage(language);
 
 const copy = (language: UserSettings['language']) => {
   const hant = isHant(language);
@@ -436,7 +442,7 @@ export const buildGrowthProfile = (
     ? growthTitlesHant[titleIdx]
     : zh
     ? growthTitles[titleIdx]
-    : language === 'es'
+    : isSpanishLanguage(language)
     ? growthTitlesEs[titleIdx]
     : tx(language, growthTitlesEn[titleIdx]);
   return {

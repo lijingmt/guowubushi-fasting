@@ -1,4 +1,5 @@
 import type { Language } from '../i18n/translations';
+import { isChineseLanguage, isTraditionalChineseLanguage } from './date';
 import {
   ALL_SCRIPTURE_TRACK_IDS,
   getScriptureMeta,
@@ -245,8 +246,8 @@ export function buildScriptureListeningSummary(
   language: Language = 'zh'
 ): ScriptureListeningSummary {
   const safeMap = statsMap && typeof statsMap === 'object' && !Array.isArray(statsMap) ? statsMap : {};
-  const isZhHant = language === 'zh-Hant';
-  const isZh = language === 'zh' || isZhHant;
+  const isZhHant = isTraditionalChineseLanguage(language);
+  const isZh = isChineseLanguage(language);
 
   const rawEntries = ALL_SCRIPTURE_TRACK_IDS.map((trackId) => {
     const meta = getScriptureMeta(trackId);

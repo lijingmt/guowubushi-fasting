@@ -1,4 +1,9 @@
 import type { Language } from '../i18n/translations';
+import {
+  isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
+} from './date';
 
 export type ScriptureTrackId =
   | 'amitabha_chant'
@@ -804,7 +809,7 @@ function resolveScriptureLanguage(language: unknown): Language {
 
 export function isChineseScriptureLocale(language: Language): boolean {
   const lang = resolveScriptureLanguage(language);
-  return lang === 'zh' || lang === 'zh-Hant';
+  return isChineseLanguage(lang);
 }
 
 /**
@@ -856,9 +861,9 @@ export function getScriptureShortLabel(
   language: Language
 ): string {
   const lang = resolveScriptureLanguage(language);
-  if (lang === 'zh-Hant') return item.shortZhHant;
-  if (lang === 'zh') return item.shortZh;
-  if (lang === 'es') return item.shortEs;
+  if (isTraditionalChineseLanguage(lang)) return item.shortZhHant;
+  if (isChineseLanguage(lang)) return item.shortZh;
+  if (isSpanishLanguage(lang)) return item.shortEs;
   return item.shortEn;
 }
 
@@ -867,9 +872,9 @@ export function getScriptureSubtitle(
   language: Language
 ): string {
   const lang = resolveScriptureLanguage(language);
-  if (lang === 'zh-Hant') return item.subtitleZhHant;
-  if (lang === 'zh') return item.subtitleZh;
-  if (lang === 'es') return item.subtitleEs;
+  if (isTraditionalChineseLanguage(lang)) return item.subtitleZhHant;
+  if (isChineseLanguage(lang)) return item.subtitleZh;
+  if (isSpanishLanguage(lang)) return item.subtitleEs;
   return item.subtitleEn;
 }
 
@@ -894,9 +899,9 @@ export function getMokugyoTempoLabel(
   language: Language
 ): string {
   const lang = resolveScriptureLanguage(language);
-  if (lang === 'zh-Hant') return item.labelZhHant;
-  if (lang === 'zh') return item.labelZh;
-  if (lang === 'es') return item.labelEs;
+  if (isTraditionalChineseLanguage(lang)) return item.labelZhHant;
+  if (isChineseLanguage(lang)) return item.labelZh;
+  if (isSpanishLanguage(lang)) return item.labelEs;
   return item.labelEn;
 }
 
@@ -968,9 +973,9 @@ export function getScriptureSleepTimerLabel(
   const item =
     SCRIPTURE_SLEEP_TIMER_OPTIONS.find((opt) => opt.id === id) || SCRIPTURE_SLEEP_TIMER_OPTIONS[0];
   const lang = resolveScriptureLanguage(language);
-  if (lang === 'zh-Hant') return item.labelZhHant;
-  if (lang === 'zh') return item.labelZh;
-  if (lang === 'es') return item.labelEs;
+  if (isTraditionalChineseLanguage(lang)) return item.labelZhHant;
+  if (isChineseLanguage(lang)) return item.labelZh;
+  if (isSpanishLanguage(lang)) return item.labelEs;
   return item.labelEn;
 }
 

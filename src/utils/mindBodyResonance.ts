@@ -1,6 +1,11 @@
 import type { Language } from '../i18n/translations';
 import type { DailyCheckIn, FastingSession, PracticeRecord, WellnessRecord } from '../types';
-import { getLocalDateString } from './date';
+import {
+  getLocalDateString,
+  isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
+} from './date';
 import type { LocalHealthSignalSnapshot } from './localHealthAdvisor';
 
 export interface MindBodyResonanceReport {
@@ -29,9 +34,9 @@ export function buildMindBodyResonance(params: {
   language?: Language;
 }): MindBodyResonanceReport {
   const lang = params?.language || 'zh';
-  const isHant = lang === 'zh-Hant';
-  const isZh = lang === 'zh' || isHant;
-  const isEs = lang === 'es';
+  const isHant = isTraditionalChineseLanguage(lang);
+  const isZh = isChineseLanguage(lang);
+  const isEs = isSpanishLanguage(lang);
 
   const clampScore = (val: number): number =>
     Number.isFinite(val) ? Math.max(0, Math.min(100, Math.round(val))) : 0;

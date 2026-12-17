@@ -31,7 +31,11 @@ import { NicknameEditField } from '../components/NicknameEditField';
 import { HeartLampPool } from '../components/HeartLampPool';
 import { VitalityTransmutationModal } from '../components/VitalityTransmutationModal';
 import { StillMind7DayModal } from '../components/StillMind7DayModal';
-import { getLocalDateString } from '../utils/date';
+import {
+  getLocalDateString,
+  isChineseLanguage,
+  isTraditionalChineseLanguage,
+} from '../utils/date';
 import { saveMindfulMinutesToAppleHealth } from '../services/nativeHealth';
 import { getVitalityPhaseAt } from '../utils/vitalityReset';
 import {
@@ -1039,15 +1043,16 @@ export const MeditationScreen = () => {
       }
       const meta = getScriptureMeta(info.trackId);
       const lang = languageRef.current;
-      const zhLoc = lang === 'zh' || lang === 'zh-Hant';
+      const isHantLoc = isTraditionalChineseLanguage(lang);
+      const zhLoc = isChineseLanguage(lang);
       const title =
-        lang === 'zh-Hant'
+        isHantLoc
           ? meta.titleZhHant
           : zhLoc
           ? meta.titleZh
           : getScriptureShortLabel(meta, lang);
       const traditionLabel =
-        lang === 'zh-Hant'
+        isHantLoc
           ? `${meta.tradition === 'daoist' ? '道家經典' : '佛法經典'} · 過午不食`
           : zhLoc
           ? `${meta.tradition === 'daoist' ? '道家经典' : '佛法经典'} · 过午不食`

@@ -5,7 +5,14 @@ import type {
   FastingSession,
   PracticeRecord,
 } from '../types';
-import { addLocalDays, getLocalDateString, isValidDateString } from './date';
+import {
+  addLocalDays,
+  getLocalDateString,
+  isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
+  isValidDateString,
+} from './date';
 import { getMeditationModeMeta, type MeditationModeId } from './meditationModes';
 import { getScriptureMeta, getScriptureShortLabel, type ScriptureId } from './meditationScriptures';
 import type { StillMindState } from './stillMindChallenge';
@@ -172,9 +179,9 @@ export function buildWeeklyInsightReport(params: {
     }
   }
 
-  const isHant = language === 'zh-Hant';
-  const isZh = language === 'zh' || isHant;
-  const isEs = language === 'es';
+  const isHant = isTraditionalChineseLanguage(language);
+  const isZh = isChineseLanguage(language);
+  const isEs = isSpanishLanguage(language);
   const topMeditationModeLabel = topMeditationMode
     ? isZh
       ? getMeditationModeMeta(topMeditationMode).titleZh

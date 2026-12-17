@@ -1,4 +1,5 @@
 import { SacredSite, SacredTradition } from '../types';
+import { isChineseLanguage, isTraditionalChineseLanguage } from '../utils/date';
 
 export const SACRED_RITE_LABELS: Record<string, { zh: string; en: string }> = {
   visit: { zh: '到访参礼', en: 'Visit' },
@@ -3450,6 +3451,7 @@ export const SACRED_SITES: SacredSite[] = [
 export const getSacredSiteById = (siteId: string) => SACRED_SITES.find((site) => site.id === siteId);
 
 export const getSacredSiteRegionTitle = (region: 'china' | 'global', language: string) => {
-  if (language === 'zh' || language === 'zh-Hant') return region === 'china' ? '全国道场' : '全球道场';
+  if (isTraditionalChineseLanguage(language)) return region === 'china' ? '全國道場' : '全球道場';
+  if (isChineseLanguage(language)) return region === 'china' ? '全国道场' : '全球道场';
   return region === 'china' ? 'China' : 'Global';
 };

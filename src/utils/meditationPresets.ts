@@ -1,6 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Language } from '../i18n/translations';
 import { tx } from '../i18n/uiPhrasebook';
+import {
+  isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
+} from './date';
 import type { MeditationModeId } from './meditationModes';
 import type { MokugyoTempoId, ScriptureId } from './meditationScriptures';
 
@@ -82,9 +87,9 @@ export const BUILTIN_MEDITATION_PRESETS: readonly MeditationPreset[] = [
 const BUILTIN_PRESET_IDS = new Set(BUILTIN_MEDITATION_PRESETS.map((p) => p.id));
 
 export function getMeditationPresetLabel(preset: MeditationPreset, language: Language): string {
-  if (language === 'zh-Hant') return preset.nameZhHant || preset.nameZh;
-  if (language === 'zh') return preset.nameZh;
-  if (language === 'es') return preset.nameEs || preset.nameEn || preset.nameZh;
+  if (isTraditionalChineseLanguage(language)) return preset.nameZhHant || preset.nameZh;
+  if (isChineseLanguage(language)) return preset.nameZh;
+  if (isSpanishLanguage(language)) return preset.nameEs || preset.nameEn || preset.nameZh;
   return tx(language, preset.nameEn || preset.nameZh);
 }
 
