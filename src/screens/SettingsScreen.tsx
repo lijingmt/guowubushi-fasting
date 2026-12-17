@@ -61,6 +61,7 @@ import {
   formatTempleAffiliationBadge,
   getTempleAffiliationCopy,
   isValidTempleAffiliation,
+  localizeCustomStatusPreset,
   normalizeCustomStatus,
   normalizeDharmaTitle,
 } from '../utils/templeAffiliation';
@@ -2386,14 +2387,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
                     }}
                   >
                     {CUSTOM_STATUS_PRESETS.map((preset) => {
-                      const presetText =
-                        isHant
-                          ? preset.zhHant
-                          : isZh
-                          ? preset.zh
-                          : isEs
-                          ? preset.es
-                          : tx(language, preset.en);
+                      const presetText = localizeCustomStatusPreset(preset, language);
                       const active = aff?.role === 'custom' && aff.customStatus === presetText;
                       return (
                         <TouchableOpacity

@@ -223,6 +223,7 @@ import {
   getTempleAffiliationCopy,
   getTempleAffiliationRoleMeta,
   isValidTempleAffiliation,
+  localizeCustomStatusPreset,
   normalizeCustomStatus,
   normalizeDharmaTitle,
 } from '../src/utils/templeAffiliation';
@@ -34960,6 +34961,166 @@ async function main() {
         'utf8'
       );
       assert.ok(modalSrc.includes('localizeDistractionTag'), 'StillMind7DayModal missing localizeDistractionTag');
+    }
+  );
+
+  await runSection(
+    '694. Sprint 602 — Temple Affiliation Badges, Custom Status Presets & Indonesian Copy 16-Locale Parity',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const jaKanaRe = /[\u3040-\u30ff]/;
+      const koHangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+      const ruRe = /[\u0400-\u04ff]/;
+
+      const enHome = formatTempleAffiliationBadge(
+        { role: 'home_lay', updatedAt: 1, dharmaTitle: 'Qingfeng' },
+        null,
+        'en'
+      );
+      const enResident = formatTempleAffiliationBadge(
+        { role: 'resident', siteId: 'shaolin', updatedAt: 1 },
+        'Shaolin',
+        'en'
+      );
+      const enGuest = formatTempleAffiliationBadge(
+        { role: 'guest_monk', siteId: 'shaolin', updatedAt: 1 },
+        'Shaolin',
+        'en'
+      );
+      assert.ok(enHome && enResident && enGuest);
+
+      for (const loc of locales) {
+        const homeBadge = formatTempleAffiliationBadge(
+          { role: 'home_lay', updatedAt: 1, dharmaTitle: 'Qingfeng' },
+          null,
+          loc
+        );
+        const residentBadge = formatTempleAffiliationBadge(
+          { role: 'resident', siteId: 'shaolin', updatedAt: 1 },
+          'Shaolin',
+          loc
+        );
+        const guestBadge = formatTempleAffiliationBadge(
+          { role: 'guest_monk', siteId: 'shaolin', updatedAt: 1 },
+          'Shaolin',
+          loc
+        );
+        assert.ok(homeBadge && homeBadge.includes('Qingfeng'), `${loc} homeBadge missing dharmaTitle`);
+        assert.ok(residentBadge && residentBadge.includes('Shaolin'), `${loc} residentBadge missing site`);
+        assert.ok(guestBadge && guestBadge.includes('Shaolin'), `${loc} guestBadge missing site`);
+
+        if (loc !== 'en') {
+          assert.notStrictEqual(homeBadge, enHome, `${loc} homeBadge fell back to EN`);
+          assert.notStrictEqual(residentBadge, enResident, `${loc} residentBadge fell back to EN`);
+          assert.notStrictEqual(guestBadge, enGuest, `${loc} guestBadge fell back to EN`);
+        }
+
+        const roleOnlyHome = homeBadge.replace('Qingfeng', '');
+        const roleOnlyRes = residentBadge.replace('Shaolin', '');
+        const roleOnlyGuest = guestBadge.replace('Shaolin', '');
+        for (const piece of [roleOnlyHome, roleOnlyRes, roleOnlyGuest]) {
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(piece), `ja badge missing kana: ${piece}`);
+          } else if (loc === 'ko') {
+            assert.ok(koHangulRe.test(piece) && !cjkRe.test(piece), `ko badge invalid script: ${piece}`);
+          } else if (loc === 'ar') {
+            assert.ok(arRe.test(piece), `ar badge missing Arabic: ${piece}`);
+          } else if (loc === 'hi') {
+            assert.ok(hiRe.test(piece), `hi badge missing Devanagari: ${piece}`);
+          } else if (loc === 'th') {
+            assert.ok(thRe.test(piece), `th badge missing Thai: ${piece}`);
+          } else if (loc === 'ru') {
+            assert.ok(ruRe.test(piece), `ru badge missing Cyrillic: ${piece}`);
+          }
+        }
+
+        for (const preset of CUSTOM_STATUS_PRESETS) {
+          const label = localizeCustomStatusPreset(preset, loc);
+          assert.ok(label.trim().length > 0, `${loc} preset ${preset.id} empty`);
+          if (loc !== 'en') {
+            assert.notStrictEqual(label, preset.en, `${loc} preset ${preset.id} fell back to EN`);
+          }
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(label), `ja preset ${preset.id} missing kana: ${label}`);
+          } else if (loc === 'ko') {
+            assert.ok(koHangulRe.test(label) && !cjkRe.test(label), `ko preset ${preset.id} invalid script: ${label}`);
+          } else if (loc === 'ar') {
+            assert.ok(arRe.test(label), `ar preset ${preset.id} missing Arabic`);
+          } else if (loc === 'hi') {
+            assert.ok(hiRe.test(label), `hi preset ${preset.id} missing Devanagari`);
+          } else if (loc === 'th') {
+            assert.ok(thRe.test(label), `th preset ${preset.id} missing Thai`);
+          } else if (loc === 'ru') {
+            assert.ok(ruRe.test(label), `ru preset ${preset.id} missing Cyrillic`);
+          }
+        }
+      }
+
+      // Indonesian copy parity & in-ID alias
+      const enCopy = getTempleAffiliationCopy('en');
+      const idCopy = getTempleAffiliationCopy('id');
+      const inIdCopy = getTempleAffiliationCopy('in-ID');
+      assert.deepStrictEqual(inIdCopy, idCopy, 'in-ID getTempleAffiliationCopy mismatch');
+      for (const [k, v] of Object.entries(idCopy) as [keyof typeof idCopy, string][]) {
+        assert.ok(v.trim().length > 0, `idCopy.${k} empty`);
+        assert.notStrictEqual(v, enCopy[k], `idCopy.${k} fell back to EN`);
+      }
+
+      // BCP-47 variant parity: zh-Hans-TW stays Simplified while zh-TW uses Traditional
+      assert.strictEqual(localizeCustomStatusPreset(CUSTOM_STATUS_PRESETS[0], 'zh-Hans-TW'), '闭关禅修');
+      assert.strictEqual(localizeCustomStatusPreset(CUSTOM_STATUS_PRESETS[0], 'zh-TW'), '閉關禪修');
+      assert.ok(
+        formatTempleAffiliationBadge({ role: 'resident', siteId: 's1', updatedAt: 1 }, '靈隱寺', 'zh-Hans-TW')?.includes('本寺归属修行人')
+      );
+      assert.ok(
+        formatTempleAffiliationBadge({ role: 'resident', siteId: 's1', updatedAt: 1 }, '靈隱寺', 'zh-TW')?.includes('本寺歸屬修行人')
+      );
+      assert.strictEqual(getTempleAffiliationCopy('zh-Hans-TW').clearBtn, '取消标注');
+      assert.strictEqual(getTempleAffiliationCopy('zh-TW').clearBtn, '取消標注');
+
+      for (const preset of CUSTOM_STATUS_PRESETS) {
+        assert.strictEqual(
+          localizeCustomStatusPreset(preset, 'in-ID'),
+          localizeCustomStatusPreset(preset, 'id'),
+          `in-ID preset ${preset.id} mismatch`
+        );
+      }
+      assert.strictEqual(
+        formatTempleAffiliationBadge({ role: 'home_lay', updatedAt: 1 }, null, 'in-ID'),
+        formatTempleAffiliationBadge({ role: 'home_lay', updatedAt: 1 }, null, 'id')
+      );
+
+      const templeSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/TempleMapScreen.tsx'),
+        'utf8'
+      );
+      const settingsSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/SettingsScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(templeSrc.includes('localizeCustomStatusPreset'), 'TempleMapScreen missing localizeCustomStatusPreset');
+      assert.ok(settingsSrc.includes('localizeCustomStatusPreset'), 'SettingsScreen missing localizeCustomStatusPreset');
     }
   );
 

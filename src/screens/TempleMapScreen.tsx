@@ -65,6 +65,7 @@ import {
   getTempleAffiliationCopy,
   getTempleAffiliationRoleMeta,
   isValidTempleAffiliation,
+  localizeCustomStatusPreset,
   normalizeCustomStatus,
   normalizeDharmaTitle,
   type TempleAffiliationRole,
@@ -1693,14 +1694,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo(({ e
             <View style={{ gap: vs(7), paddingTop: vs(4) }}>
               <View accessibilityRole="tablist" style={styles.affiliationActionRow}>
                 {CUSTOM_STATUS_PRESETS.map((preset) => {
-                  const presetText =
-                    isHant
-                      ? preset.zhHant
-                      : isZh
-                      ? preset.zh
-                      : isEs
-                      ? preset.es
-                      : tx(language, preset.en);
+                  const presetText = localizeCustomStatusPreset(preset, language);
                   const active = affiliation?.role === 'custom' && affiliation.customStatus === presetText;
                   return (
                     <TouchableOpacity

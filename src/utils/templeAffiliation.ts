@@ -148,6 +148,214 @@ const isEsLang = (lang: unknown): boolean => {
   return s === 'es' || /^es[-_]/i.test(s);
 };
 
+type AffiliationExtendedLocale =
+  | 'zh'
+  | 'zh-Hant'
+  | 'en'
+  | 'es'
+  | 'ja'
+  | 'ko'
+  | 'fr'
+  | 'de'
+  | 'pt'
+  | 'it'
+  | 'ru'
+  | 'ar'
+  | 'hi'
+  | 'th'
+  | 'vi'
+  | 'id';
+
+type AffiliationExtendedDictLocale = Exclude<
+  AffiliationExtendedLocale,
+  'zh' | 'zh-Hant' | 'en' | 'es'
+>;
+
+function resolveAffiliationExtendedLocale(lang: unknown): AffiliationExtendedLocale {
+  if (isHantLang(lang)) return 'zh-Hant';
+  if (isZhLang(lang)) return 'zh';
+  if (isEsLang(lang)) return 'es';
+  const raw = typeof lang === 'string' ? lang.trim().toLowerCase().replace(/_/g, '-') : '';
+  const base = raw.split('-')[0];
+  const canonical = base === 'in' ? 'id' : base;
+  if (
+    canonical === 'ja' ||
+    canonical === 'ko' ||
+    canonical === 'fr' ||
+    canonical === 'de' ||
+    canonical === 'pt' ||
+    canonical === 'it' ||
+    canonical === 'ru' ||
+    canonical === 'ar' ||
+    canonical === 'hi' ||
+    canonical === 'th' ||
+    canonical === 'vi' ||
+    canonical === 'id'
+  ) {
+    return canonical;
+  }
+  return 'en';
+}
+
+export const TEMPLE_ROLE_LABEL_I18N: Record<
+  AffiliationExtendedDictLocale,
+  Record<'resident' | 'guest_monk' | 'home_lay', string>
+> = {
+  ja: {
+    resident: '本寺の修行者',
+    guest_monk: '滞在中の客僧',
+    home_lay: '自宅での修行',
+  },
+  ko: {
+    resident: '사찰 상주 수행자',
+    guest_monk: '방문 객승',
+    home_lay: '재가 수행',
+  },
+  fr: {
+    resident: 'Pratiquant résident',
+    guest_monk: 'Moine visiteur',
+    home_lay: 'Pratique à domicile',
+  },
+  de: {
+    resident: 'Ansässiger Praktizierender',
+    guest_monk: 'Gastmönch',
+    home_lay: 'Praxis zu Hause',
+  },
+  pt: {
+    resident: 'Praticante residente',
+    guest_monk: 'Monge visitante',
+    home_lay: 'Prática em casa',
+  },
+  it: {
+    resident: 'Praticante residente',
+    guest_monk: 'Monaco ospite',
+    home_lay: 'Pratica a casa',
+  },
+  ru: {
+    resident: 'Практик монастыря',
+    guest_monk: 'Странствующий монах',
+    home_lay: 'Домашняя практика',
+  },
+  ar: {
+    resident: 'ممارس مقيم بالدير',
+    guest_monk: 'راهب زائر',
+    home_lay: 'ممارسة في المنزل',
+  },
+  hi: {
+    resident: 'मठ आवासीय साधक',
+    guest_monk: 'अतिथि भिक्षु',
+    home_lay: 'घर पर साधना',
+  },
+  th: {
+    resident: 'ผู้ปฏิบัติธรรมประจำวัด',
+    guest_monk: 'พระอาคันตุกะ',
+    home_lay: 'ปฏิบัติธรรมที่บ้าน',
+  },
+  vi: {
+    resident: 'Hành giả thường trú',
+    guest_monk: 'Tăng khách vân du',
+    home_lay: 'Tu tập tại gia',
+  },
+  id: {
+    resident: 'Praktisi Tetap Wihara',
+    guest_monk: 'Biksu Tamu',
+    home_lay: 'Praktik di Rumah',
+  },
+};
+
+export const CUSTOM_STATUS_PRESETS_I18N: Record<
+  AffiliationExtendedDictLocale,
+  Record<string, string>
+> = {
+  ja: {
+    retreat: 'ひとり禅リトリート',
+    mountain: '山林での静修',
+    wandering: '行脚・雲水の修行',
+    vow: '正午断食の誓い',
+  },
+  ko: {
+    retreat: '홀로 참선 집중',
+    mountain: '산속 고요한 수행',
+    wandering: '유랑 행각 수행',
+    vow: '정오 단식 서원',
+  },
+  fr: {
+    retreat: 'Retraite solitaire',
+    mountain: 'Calme en montagne',
+    wandering: 'Pratique itinérante',
+    vow: 'Vœu de jeûne de midi',
+  },
+  de: {
+    retreat: 'Stiller Rückzug',
+    mountain: 'Bergstille',
+    wandering: 'Wanderpraxis',
+    vow: 'Mittagsfasten-Gelübde',
+  },
+  pt: {
+    retreat: 'Retiro solitário',
+    mountain: 'Silêncio na montanha',
+    wandering: 'Prática errante',
+    vow: 'Voto de jejum ao meio-dia',
+  },
+  it: {
+    retreat: 'Ritiro solitario',
+    mountain: 'Quiete in montagna',
+    wandering: 'Pratica itinerante',
+    vow: 'Voto del digiuno meridiano',
+  },
+  ru: {
+    retreat: 'Уединённый ретрит',
+    mountain: 'Горная тишина',
+    wandering: 'Странствующая практика',
+    vow: 'Обет полуденного поста',
+  },
+  ar: {
+    retreat: 'خلوة تأمل فردية',
+    mountain: 'سكون الجبال',
+    wandering: 'ارتحال للتأمل',
+    vow: 'عهد صيام ما بعد الظهر',
+  },
+  hi: {
+    retreat: 'एकांत ध्यान साधना',
+    mountain: 'पर्वतीय मौन साधना',
+    wandering: 'भ्रमणशील साधना',
+    vow: 'मध्याह्न उपवास व्रत',
+  },
+  th: {
+    retreat: 'ปลีกวิเวกภาวนา',
+    mountain: 'วิเวกกลางขุนเขา',
+    wandering: 'ธุดงค์ปฏิบัติธรรม',
+    vow: 'อธิษฐานงดหลังเที่ยง',
+  },
+  vi: {
+    retreat: 'Tịnh tu một mình',
+    mountain: 'Tĩnh tu nơi núi rừng',
+    wandering: 'Du phương hành đạo',
+    vow: 'Nguyện quá ngọ bất thực',
+  },
+  id: {
+    retreat: 'Retret Sunyi Mandiri',
+    mountain: 'Keheningan Pegunungan',
+    wandering: 'Praktik Pengembaraan',
+    vow: 'Nazar Puasa Tengah Hari',
+  },
+};
+
+/**
+ * Resolves a custom practitioner status preset pill in all 16 locales.
+ */
+export function localizeCustomStatusPreset(
+  preset: CustomStatusPreset,
+  language?: Language | string
+): string {
+  const loc = resolveAffiliationExtendedLocale(language);
+  if (loc === 'zh-Hant') return preset.zhHant;
+  if (loc === 'zh') return preset.zh;
+  if (loc === 'es') return preset.es;
+  if (loc === 'en') return preset.en;
+  return CUSTOM_STATUS_PRESETS_I18N[loc]?.[preset.id] ?? preset.en;
+}
+
 export function normalizeDharmaTitle(raw?: string): string | undefined {
   if (typeof raw !== 'string') return undefined;
   const cleaned = raw.replace(INVISIBLE_STRIP_REGEX, '').trim().replace(/\s+/g, ' ');
@@ -188,13 +396,14 @@ export function getTempleAffiliationRoleMeta(
 export function formatTempleAffiliationBadge(
   affiliation: TempleAffiliation | null | undefined,
   siteDisplayName: string | null,
-  language: Language
+  language: Language | string
 ): string | null {
   if (!isValidTempleAffiliation(affiliation)) return null;
   const title = normalizeDharmaTitle(affiliation.dharmaTitle);
   const hant = isHantLang(language);
   const zh = isZhLang(language);
   const es = isEsLang(language);
+  const loc = resolveAffiliationExtendedLocale(language);
 
   if (affiliation.role === 'home_lay') {
     const meta = getTempleAffiliationRoleMeta('home_lay');
@@ -207,7 +416,11 @@ export function formatTempleAffiliationBadge(
     if (es) {
       return `${meta.icon} ${meta.labelEs}${title ? ` (${title})` : ''}`;
     }
-    return `${meta.icon} ${meta.labelEn}${title ? ` (${title})` : ''}`;
+    const roleLabel =
+      loc === 'zh' || loc === 'zh-Hant' || loc === 'es' || loc === 'en'
+        ? meta.labelEn
+        : TEMPLE_ROLE_LABEL_I18N[loc].home_lay;
+    return `${meta.icon} ${roleLabel}${title ? ` (${title})` : ''}`;
   }
 
   if (affiliation.role === 'custom') {
@@ -231,7 +444,11 @@ export function formatTempleAffiliationBadge(
   if (es) {
     return `${meta.icon} ${cleanSite} · ${meta.labelEs}${title ? ` (${title})` : ''}`;
   }
-  return `${meta.icon} ${cleanSite} · ${meta.labelEn}${title ? ` (${title})` : ''}`;
+  const roleLabel =
+    loc === 'zh' || loc === 'zh-Hant' || loc === 'es' || loc === 'en'
+      ? meta.labelEn
+      : TEMPLE_ROLE_LABEL_I18N[loc][affiliation.role === 'guest_monk' ? 'guest_monk' : 'resident'];
+  return `${meta.icon} ${cleanSite} · ${roleLabel}${title ? ` (${title})` : ''}`;
 }
 
 export interface TempleAffiliationCopy {
@@ -253,7 +470,29 @@ export interface TempleAffiliationCopy {
   modalTitle: string;
 }
 
-export function getTempleAffiliationCopy(language: Language): TempleAffiliationCopy {
+const TEMPLE_AFFILIATION_COPY_ID: TempleAffiliationCopy = {
+  sectionTitle: '🧘 Afiliasi Praktisi Wihara',
+  sectionHint: 'Tandai wihara suci ini sebagai tempat menetap atau singgah sebagai biksu tamu (ketuk lagi untuk hapus).',
+  dharmaPlaceholder: 'Nama Dharma / gelar opsional (maks. 24 karakter)',
+  locateBtn: 'Temukan',
+  clearBtn: 'Hapus',
+  myStatusTitle: 'Status Praktik Saya',
+  unsetLabel: 'Belum diatur (Praktik di Rumah, Kustom, atau pilih Wihara)',
+  saveTitleBtn: 'Simpan Gelar',
+  settingsLabel: 'Status Praktik / Wihara',
+  homeLayBtn: '🏠 Praktik di Rumah',
+  homeLayActiveBtn: '🏠 Praktik di Rumah ✓',
+  customBtn: '✍️ Status Kustom',
+  customPlaceholder: 'Masukkan status praktik kustom (mis. Retret Sunyi...)',
+  saveCustomBtn: 'Simpan Status',
+  mapHint: 'Atau ketuk Praktisi Tetap / Biksu Tamu pada wihara mana pun',
+  modalTitle: 'Status Praktik & Wihara',
+};
+
+export function getTempleAffiliationCopy(language: Language | string): TempleAffiliationCopy {
+  if (resolveAffiliationExtendedLocale(language) === 'id') {
+    return TEMPLE_AFFILIATION_COPY_ID;
+  }
   if (isHantLang(language)) {
     return {
       sectionTitle: '🧘 寺院修行人身份標注',
