@@ -21864,6 +21864,38 @@ async function main() {
     }
   );
 
+  await runSection(
+    '410. Sprint 318 — Global Strict BCP-47 Locale Invariant (pickLocalized, Hans Script Priority, isChineseLanguage Trim & Watch Notification isHant)',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      assert.strictEqual(pickLocalized('en-HK', { zh: '简', zhHant: '繁', en: 'EN' }), 'EN');
+      assert.strictEqual(pickLocalized('zh_TW', { zh: '简', zhHant: '繁', en: 'EN' }), '繁');
+
+      assert.strictEqual(
+        resolveDeviceLocale([
+          { languageCode: 'zh', languageScriptCode: 'Hans', regionCode: 'TW', languageTag: 'zh-Hans-TW' },
+        ]).language,
+        'zh'
+      );
+      assert.strictEqual(
+        resolveDeviceLocale([
+          { languageCode: 'zh', languageTag: 'zh-Hant-HK', regionCode: 'HK' },
+        ]).language,
+        'zh-Hant'
+      );
+
+      assert.strictEqual(isChineseLanguage(' zh-TW '), true);
+
+      const workoutSrc = fs.readFileSync(
+        path.join(repoRoot, 'ios/GuowuWatch/MeditationWorkoutManager.swift'),
+        'utf8'
+      );
+      assert.ok(workoutSrc.includes('let isHant = WatchSessionManager.shared.state.isHant'));
+      assert.ok(!workoutSrc.includes('.lowercased().contains("hant")'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -95,7 +95,7 @@ export function getLocalWeekKey(dateStr: string = getLocalDateString()): string 
  */
 export function isChineseLanguage(lang?: string): boolean {
   if (typeof lang !== 'string') return false;
-  const lower = lang.toLowerCase();
+  const lower = lang.trim().toLowerCase();
   return lower === 'zh' || lower.startsWith('zh-') || lower.startsWith('zh_');
 }
 

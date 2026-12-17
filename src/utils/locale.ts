@@ -56,16 +56,18 @@ export function resolveDeviceLocale(
     const region = typeof item.regionCode === 'string' ? item.regionCode.trim().toUpperCase() : '';
 
     if (code === 'zh' || code.startsWith('zh') || tag.startsWith('zh')) {
+      const explicitHans = script === 'hans' || /(?:^|[-_])hans(?:[-_]|$)/.test(tag);
       const isTraditional =
-        script === 'hant' ||
-        tag.includes('hant') ||
-        TRADITIONAL_CHINESE_REGIONS.has(region) ||
-        tag.includes('-tw') ||
-        tag.includes('-hk') ||
-        tag.includes('-mo') ||
-        tag.includes('_tw') ||
-        tag.includes('_hk') ||
-        tag.includes('_mo');
+        !explicitHans &&
+        (script === 'hant' ||
+          tag.includes('hant') ||
+          TRADITIONAL_CHINESE_REGIONS.has(region) ||
+          tag.includes('-tw') ||
+          tag.includes('-hk') ||
+          tag.includes('-mo') ||
+          tag.includes('_tw') ||
+          tag.includes('_hk') ||
+          tag.includes('_mo'));
       language = isTraditional ? 'zh-Hant' : 'zh';
       break;
     }
@@ -94,20 +96,23 @@ export function pickLocalized<T>(
   language: string,
   copy: { zh: T; zhHant?: T; en: T; es?: T }
 ): T {
-  const lower = typeof language === 'string' ? language.toLowerCase() : '';
-  if (
-    lower === 'zh-hant' ||
-    lower.includes('hant') ||
-    lower.includes('-tw') ||
-    lower.includes('-hk') ||
-    lower.includes('-mo')
-  ) {
-    return copy.zhHant ?? copy.zh;
-  }
-  if (lower === 'zh' || lower.startsWith('zh-') || lower.startsWith('zh_')) {
+  const norm = typeof language === 'string' ? language.trim().toLowerCase().replace(/_/g, '-') : '';
+  if (norm === 'zh' || norm.startsWith('zh-')) {
+    if (
+      norm === 'zh-hant' ||
+      norm.startsWith('zh-hant-') ||
+      norm === 'zh-tw' ||
+      norm.startsWith('zh-tw-') ||
+      norm === 'zh-hk' ||
+      norm.startsWith('zh-hk-') ||
+      norm === 'zh-mo' ||
+      norm.startsWith('zh-mo-')
+    ) {
+      return copy.zhHant ?? copy.zh;
+    }
     return copy.zh;
   }
-  if (lower === 'es' || lower.startsWith('es-') || lower.startsWith('es_')) {
+  if (norm === 'es' || norm.startsWith('es-')) {
     return copy.es ?? copy.en;
   }
   return copy.en;
