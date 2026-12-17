@@ -183,6 +183,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = React.m
       {/* Top Row: Title + Office/Leisure 1-Tap Switch + Bell */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: rs(6) }}>
         <Text
+          accessibilityRole="header"
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.78}

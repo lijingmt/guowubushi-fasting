@@ -25925,6 +25925,32 @@ async function main() {
     }
   );
 
+  // 533. Dashboard Cards Batch 2 & 12-Component Titled Card VoiceOver Headings Invariant
+  await runSection(
+    '533. Dashboard Cards Batch 2 & 12-Component Titled Card VoiceOver Headings Invariant',
+    async () => {
+      const titledDashboardComps = [
+        'AppErrorBoundary.tsx',
+        'HeartLampPool.tsx',
+        'MeditationAnalyticsCard.tsx',
+        'MindBodyResonanceCard.tsx',
+        'OnlineMeditatorsList.tsx',
+        'PhysiologicalTimelineCard.tsx',
+        'PractitionerCurveChart.tsx',
+        'RhythmCoachCard.tsx',
+        'ScriptureQuickPicker.tsx',
+        'SeasonalNutritionCard.tsx',
+        'ShichenNavigatorCard.tsx',
+        'WelcomeScreen.tsx',
+      ];
+      for (const f of titledDashboardComps) {
+        const src = fs.readFileSync(path.join(process.cwd(), 'src/components', f), 'utf8');
+        assert.ok(src.includes('accessibilityRole="header"'), `components/${f} missing accessibilityRole="header"`);
+      }
+      console.log(`   -> Verified accessibilityRole="header" across all ${titledDashboardComps.length} titled dashboard/onboarding components`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

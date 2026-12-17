@@ -55,7 +55,7 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = React
   return (
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <View style={styles.headerRow}>
-        <Text style={[styles.title, { color: colors.text }]}>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
           {isHant
             ? `🥣 ${zhText(guide.solarTerm.nameZh)}食養 · 抗餓與復食`
             : isZh

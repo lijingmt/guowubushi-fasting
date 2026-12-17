@@ -329,7 +329,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
 
         {step === 1 && (
           <>
-            <Text style={[styles.stepTitle, { color: colors.text }]}>
+            <Text accessibilityRole="header" style={[styles.stepTitle, { color: colors.text }]}>
               {isHant ? '第一步 · 選擇你的核心目標' : isZh ? '第一步 · 选择你的核心目标' : isEs ? 'Paso 1 · Tu Objetivo' : tx(language, "Step 1 · Your Main Goal")}
             </Text>
             <Text style={[styles.stepSubtitle, { color: colors.textSecondary }]}>
@@ -474,7 +474,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
 
         {step === 2 && (
           <>
-            <Text style={[styles.stepTitle, { color: colors.text }]}>
+            <Text accessibilityRole="header" style={[styles.stepTitle, { color: colors.text }]}>
               {isHant ? '第二步 · 選擇過午階梯' : isZh ? '第二步 · 选择过午阶梯' : isEs ? 'Paso 2 · Elige Tu Nivel' : tx(language, "Step 2 · Choose Starting Tier")}
             </Text>
             <Text style={[styles.stepSubtitle, { color: colors.textSecondary }]}>
@@ -595,7 +595,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
 
         {step === 3 && (
           <>
-            <Text style={[styles.stepTitle, { color: colors.text }]}>
+            <Text accessibilityRole="header" style={[styles.stepTitle, { color: colors.text }]}>
               {isHant ? '第三步 · 科學安心開始' : isZh ? '第三步 · 科学安心开始' : isEs ? 'Paso 3 · Seguridad Consciente' : tx(language, "Step 3 · Mindful Safety")}
             </Text>
             <Text style={[styles.stepSubtitle, { color: colors.textSecondary }]}>
@@ -717,7 +717,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
 
           return (
             <>
-              <Text style={[styles.stepTitle, { color: colors.text }]}>
+              <Text accessibilityRole="header" style={[styles.stepTitle, { color: colors.text }]}>
                 {isHant ? '你的專屬 28 天節律藍圖' : isZh ? '你的专属 28 天节律蓝图' : isEs ? 'Tu Plan de 28 Días Listo' : tx(language, "Your 28-Day Rhythm Blueprint")}
               </Text>
               <Text style={[styles.stepSubtitle, { color: colors.primary, fontWeight: '700' }]}>

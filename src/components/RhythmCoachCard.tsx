@@ -62,7 +62,7 @@ export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = React.memo(({ onA
         </View>
       </View>
 
-      <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]} numberOfLines={2}>
         {insight.title}
       </Text>
       <Text style={[styles.body, { color: colors.textSecondary }]} numberOfLines={3}>

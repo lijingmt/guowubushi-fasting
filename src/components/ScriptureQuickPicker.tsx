@@ -172,6 +172,7 @@ export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = React.m
         }}
       >
         <Text
+          accessibilityRole="header"
           style={{
             fontSize: fs(12),
             fontWeight: '700',
