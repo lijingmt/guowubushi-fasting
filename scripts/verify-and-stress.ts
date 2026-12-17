@@ -22091,7 +22091,7 @@ async function main() {
       const stepsPill = stepAdvice.signalPills.find((p) => p.id === 'steps');
       assert.ok(stepsPill);
       assert.strictEqual(stepsPill.value.includes('.'), false);
-      assert.strictEqual(stepsPill.value, Math.round(8432.6).toLocaleString());
+      assert.strictEqual(stepsPill.value, Math.round(8432.6).toLocaleString('en'));
 
       // 3) generatePersonalInsights: ignore invalid weight date & deterministic same-day tie-breaking
       const insightsReport = generatePersonalInsights({
@@ -22277,7 +22277,7 @@ async function main() {
       );
 
       assert.ok(
-        statsSrc.includes('Math.round(healthMetrics.todaySteps).toLocaleString()') &&
+        statsSrc.includes('Math.round(healthMetrics.todaySteps).toLocaleString(') &&
           statsSrc.includes('[styles.heatmapHeader, { gap: 8 }]') &&
           statsSrc.includes("flexShrink: 0, fontSize: 12, fontWeight: '800', color: colors.primary")
       );
@@ -29680,6 +29680,46 @@ async function main() {
         }
       }
       assert.ok(totalInputs >= 34, `Expected >= 34 <TextInput> elements across app UI, got ${totalInputs}`);
+    }
+  );
+
+  // 619. App-Locale toLocaleString Parity, MealsScreen Favorite Toggle Lock & Search/Code spellCheck={false}
+  await runSection(
+    '619. App-Locale toLocaleString Parity, MealsScreen Favorite Toggle Lock & Search/Code spellCheck={false}',
+    async () => {
+      const root = process.cwd();
+      for (const rel of [
+        'src/components/AchievementShareCard.tsx',
+        'src/screens/MealsScreen.tsx',
+        'src/screens/StatsScreen.tsx',
+        'src/utils/localHealthAdvisor.ts',
+      ]) {
+        const src = fs.readFileSync(path.join(root, rel), 'utf8');
+        assert.ok(
+          !/\.toLocale(?:Date|Time)?String\(\s*\)/.test(src),
+          `${rel} must pass explicit app locale to .toLocale*String()`
+        );
+      }
+
+      const mealsSrc = fs.readFileSync(path.join(root, 'src/screens/MealsScreen.tsx'), 'utf8');
+      assert.ok(
+        mealsSrc.includes('togglingFavoriteRef') && mealsSrc.includes('if (isMountedRef.current) {\n                      setFavoriteMeals(next);'),
+        'MealsScreen.tsx missing togglingFavoriteRef or mount guard on favorite toggle'
+      );
+      assert.ok(
+        (mealsSrc.match(/spellCheck=\{false\}/g) || []).length >= 2,
+        'MealsScreen.tsx must set spellCheck={false} on both search and barcode inputs'
+      );
+
+      for (const rel of [
+        'src/screens/BedtimeListeningScreen.tsx',
+        'src/screens/FriendsScreen.tsx',
+        'src/screens/LeaderboardScreen.tsx',
+        'src/screens/TempleMapScreen.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(root, rel), 'utf8');
+        assert.ok(src.includes('spellCheck={false}'), `${rel} missing spellCheck={false} on search/code input`);
+      }
     }
   );
 

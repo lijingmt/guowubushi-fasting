@@ -190,7 +190,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = React.m
           <View style={styles.statDivider} />
           <View style={styles.mainStatItem}>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.mainStatValue}>
-              {safeNum(stats.totalCaloriesSaved).toLocaleString()}
+              {safeNum(stats.totalCaloriesSaved).toLocaleString(isHant ? 'zh-TW' : isZh ? 'zh-CN' : language)}
             </Text>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.mainStatLabel}>
               {isZh ? (isHant ? '節省卡路里' : '节省卡路里') : tx(language, 'kcal Saved')}

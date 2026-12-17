@@ -1354,6 +1354,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = React.memo(({
             returnKeyType="search"
             onSubmitEditing={Keyboard.dismiss}
             autoCorrect={false}
+            spellCheck={false}
             autoCapitalize="none"
             clearButtonMode="never"
             accessibilityLabel={ui.searchPlaceholder}

@@ -1006,6 +1006,7 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo(({ e
           textContentType="none"
           accessibilityLabel={copy.search}
           autoCorrect={false}
+          spellCheck={false}
           autoCapitalize="none"
           returnKeyType="search"
           onSubmitEditing={Keyboard.dismiss}

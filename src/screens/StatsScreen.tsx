@@ -1308,8 +1308,8 @@ export const StatsScreen: React.FC = React.memo(() => {
                       : '--'} ·{' '}
                     {typeof healthMetrics?.todaySteps === 'number' && Number.isFinite(healthMetrics.todaySteps)
                       ? isZh
-                        ? `${Math.round(healthMetrics.todaySteps).toLocaleString()} 步`
-                        : txf(language, '{0} steps', Math.round(healthMetrics.todaySteps).toLocaleString())
+                        ? `${Math.round(healthMetrics.todaySteps).toLocaleString(isHant ? 'zh-TW' : 'zh-CN')} 步`
+                        : txf(language, '{0} steps', Math.round(healthMetrics.todaySteps).toLocaleString(language))
                       : '--'}
                   </Text>
                 </View>

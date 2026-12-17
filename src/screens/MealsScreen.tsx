@@ -129,6 +129,7 @@ export const MealsScreen: React.FC = React.memo(() => {
   const refreshingRef = useRef(false);
   const pickingPhotoRef = useRef(false);
   const photoAnalyzeSeqRef = useRef(0);
+  const togglingFavoriteRef = useRef(false);
   const isMountedRef = useRef(true);
 
   useForegroundInterval(() => {
@@ -388,7 +389,7 @@ export const MealsScreen: React.FC = React.memo(() => {
         weekday: 'long',
       }).format(new Date());
     } catch {
-      return new Date().toLocaleDateString();
+      return new Date().toLocaleDateString(loc);
     }
   }, [isHant, isZh, language, todayKey]);
 
@@ -690,14 +691,24 @@ export const MealsScreen: React.FC = React.memo(() => {
                   backgroundColor: safeHexAlpha(colors.primary, '10'),
                 }}
                 onPress={async () => {
+                  if (togglingFavoriteRef.current) return;
+                  togglingFavoriteRef.current = true;
                   void Haptics.selectionAsync().catch(() => {});
-                  const next = await toggleFavoriteMeal(favoriteMeals, {
-                    name: meal.name,
-                    calories: meal.calories,
-                    proteinGrams: meal.proteinGrams,
-                    qualityTags: meal.qualityTags || ['whole_food'],
-                  });
-                  setFavoriteMeals(next);
+                  try {
+                    const next = await toggleFavoriteMeal(favoriteMeals, {
+                      name: meal.name,
+                      calories: meal.calories,
+                      proteinGrams: meal.proteinGrams,
+                      qualityTags: meal.qualityTags || ['whole_food'],
+                    });
+                    if (isMountedRef.current) {
+                      setFavoriteMeals(next);
+                    }
+                  } catch {
+                    // Ignore transient storage toggle error
+                  } finally {
+                    togglingFavoriteRef.current = false;
+                  }
                 }}
               >
                 <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.primary }}>
@@ -879,6 +890,7 @@ export const MealsScreen: React.FC = React.memo(() => {
               textContentType="none"
               accessibilityLabel={isHant ? '搜尋開食食材' : isZh ? '搜索开食食材' : tx(language, "Search tofu, bass, broth, eggs...")}
               autoCorrect={false}
+              spellCheck={false}
               autoCapitalize="none"
               returnKeyType="search"
               onSubmitEditing={Keyboard.dismiss}
@@ -1829,6 +1841,7 @@ export const MealsScreen: React.FC = React.memo(() => {
                   selectionColor={colors.primary}
                   autoComplete="off"
                   textContentType="none"
+                  spellCheck={false}
                   accessibilityLabel={isHant ? '條形碼數字' : isZh ? '条形码数字' : tx(language, "Enter barcode digits...")}
                   onSubmitEditing={() => {
                     void handleManualBarcodeLookup();

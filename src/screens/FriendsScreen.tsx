@@ -481,6 +481,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = React.memo(({ emb
               accessibilityLabel={t.enterFriendCode}
               autoCapitalize="none"
               autoCorrect={false}
+              spellCheck={false}
               returnKeyType="send"
               onSubmitEditing={handleAddFriend}
             />
