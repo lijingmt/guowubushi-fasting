@@ -11300,6 +11300,26 @@ async function main() {
     );
   });
 
+  await runSection('210. Sprint 118: Harden BedtimeListeningScreen (line-tap audio claim, stale-closure & empty-list guards, O(1) favorites & zh-Hant parity)', () => {
+    const repoRoot = process.cwd();
+    const bedSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+    const claimCount = (bedSrc.match(/claimAudioChannel\('listening'\)/g) || []).length;
+    assert.ok(
+      claimCount >= 3 &&
+      bedSrc.includes('mountedRef') &&
+      bedSrc.includes('rateRef') &&
+      bedSrc.includes('sleepMinRef') &&
+      bedSrc.includes('checkingRegistryRef') &&
+      bedSrc.includes('favoriteIdSet') &&
+      bedSrc.includes('if (!isZhRef.current)') &&
+      bedSrc.includes('if (list.length === 0) return;') &&
+      bedSrc.includes('sleepMinRef.current > 0 && !sleepIntervalRef.current') &&
+      bedSrc.includes("'🎧 聽經藏經閣'") &&
+      bedSrc.includes('.catch(() => {})'),
+      `BedtimeListeningScreen.tsx missing audio claim (${claimCount}), live refs, O(1) favorites, empty-list guard, sleep timer preservation, zh-Hant parity, or haptic catch`
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

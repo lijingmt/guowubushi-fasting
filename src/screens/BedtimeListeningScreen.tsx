@@ -228,9 +228,23 @@ function normalizeSearchQuery(raw: string): string {
     .toLowerCase()
     .replace(/清净/g, '清静')
     .replace(/道德家/g, '道德经')
-    .replace(/金刚經/g, '金刚经')
-    .replace(/心經/g, '心经')
-    .replace(/道德經/g, '道德经');
+    .replace(/金剛/g, '金刚')
+    .replace(/經/g, '经')
+    .replace(/壇/g, '坛')
+    .replace(/莊/g, '庄')
+    .replace(/黃/g, '黄')
+    .replace(/內/g, '内')
+    .replace(/參/g, '参')
+    .replace(/論/g, '论')
+    .replace(/語/g, '语')
+    .replace(/彌/g, '弥')
+    .replace(/門/g, '门')
+    .replace(/嚴/g, '严')
+    .replace(/華/g, '华')
+    .replace(/靜/g, '静')
+    .replace(/淨/g, '静')
+    .replace(/詩/g, '诗')
+    .replace(/詞/g, '词');
 }
 
 const CORE_BUDDHIST_SET = new Set<string>(CORE_BUDDHIST_IDS);
@@ -275,6 +289,7 @@ export const BedtimeListeningScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const { colors, language } = useApp();
   const isZh = language === 'zh' || language === 'zh-Hant';
+  const isHant = language === 'zh-Hant';
   const intlLang = useMemo(() => normalizeIntlAudioLang(language), [language]);
   const intlUi = useMemo(() => getIntlListeningUiCopy(language), [language]);
 
@@ -362,6 +377,14 @@ export const BedtimeListeningScreen: React.FC = () => {
   const posterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reopenReaderAfterPosterRef = useRef(false);
   const sharingAudioRef = useRef(false);
+  const mountedRef = useRef(true);
+  const rateRef = useRef<0.8 | 1.0 | 1.25>(rate);
+  rateRef.current = rate;
+  const sleepMinRef = useRef<number>(sleepMin);
+  sleepMinRef.current = sleepMin;
+  const checkingRegistryRef = useRef(false);
+
+  const favoriteIdSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
 
   const intlTrackById = useMemo(
     () => new Map(intlTracks.map((t) => [t.id, t])),
@@ -472,7 +495,7 @@ export const BedtimeListeningScreen: React.FC = () => {
     async (item: ClassicCatalogEntry) => {
       if (sharingAudioRef.current) return;
       sharingAudioRef.current = true;
-      Haptics.selectionAsync();
+      void Haptics.selectionAsync().catch(() => {});
       try {
         if (!isZh) {
           const intlMatch = intlTrackById.get(item.id);
@@ -496,9 +519,13 @@ export const BedtimeListeningScreen: React.FC = () => {
   );
 
   const refreshSyncedFlags = useCallback(async (force = false) => {
-    if (!isZh) {
-      const intlSet = await getIntlDownloadedFilenameSet();
-      setSyncedFilenames(intlSet);
+    if (!isZhRef.current) {
+      try {
+        const intlSet = await getIntlDownloadedFilenameSet();
+        setSyncedFilenames(intlSet);
+      } catch {
+        // Ignore cache scan failure
+      }
       return;
     }
     if (refreshingSyncRef.current) return;
@@ -512,6 +539,8 @@ export const BedtimeListeningScreen: React.FC = () => {
       setSyncedFilenames((prev) => (prev.size === next.size && !force ? prev : next));
       const summary = computeClassicsSyncSummaryFromSet(catalog, next);
       setSyncSnap((prev) => ({ ...prev, ...summary }));
+    } catch {
+      // Ignore cache scan failure
     } finally {
       refreshingSyncRef.current = false;
     }
@@ -557,7 +586,7 @@ export const BedtimeListeningScreen: React.FC = () => {
   );
 
   const toggleFavorite = useCallback((id: string) => {
-    Haptics.selectionAsync();
+    void Haptics.selectionAsync().catch(() => {});
     setFavoriteIds((prev) => {
       const next = toggleFavoriteClassicId(prev, id);
       void AsyncStorage.setItem(FAVORITES_KEY, JSON.stringify(next)).catch(() => {});
@@ -603,6 +632,8 @@ export const BedtimeListeningScreen: React.FC = () => {
   const checkRemoteRegistryUpdates = useCallback(
     async (cellularOverride?: boolean) => {
       if (!isZh) return;
+      if (checkingRegistryRef.current) return;
+      checkingRegistryRef.current = true;
       setCheckingRegistry(true);
       try {
         const res = await syncRemoteClassicsRegistry();
@@ -616,6 +647,7 @@ export const BedtimeListeningScreen: React.FC = () => {
       } catch {
         // Offline or network hiccup: fall through to local sync/cache status check
       } finally {
+        checkingRegistryRef.current = false;
         setCheckingRegistry(false);
         void triggerSyncCycle(cellularOverride ?? allowCellular);
       }
@@ -625,44 +657,51 @@ export const BedtimeListeningScreen: React.FC = () => {
 
   useEffect(() => {
     let mounted = true;
+    mountedRef.current = true;
     if (!isZh) {
       setFilter('all');
-      void loadIntlClassicsForLanguage(intlLang).then(async (loaded) => {
-        if (!mounted) return;
-        setIntlTracks(loaded.tracks);
-        setIntlTexts(loaded.texts);
-        const dlSet = await getIntlDownloadedFilenameSet();
-        if (!mounted) return;
-        setSyncedFilenames(dlSet);
-        const firstId = loaded.tracks[0]?.id;
-        if (firstId) {
-          const firstEntry = loaded.tracks.find((t) => t.id === selectedItem.id) || loaded.tracks[0];
-          if (firstEntry) {
-            setSelectedItem(toIntlCatalogEntry(firstEntry));
+      void loadIntlClassicsForLanguage(intlLang)
+        .then(async (loaded) => {
+          if (!mounted) return;
+          setIntlTracks(loaded.tracks);
+          setIntlTexts(loaded.texts);
+          const dlSet = await getIntlDownloadedFilenameSet();
+          if (!mounted) return;
+          setSyncedFilenames(dlSet);
+          const firstId = loaded.tracks[0]?.id;
+          if (firstId) {
+            const firstEntry = loaded.tracks.find((t) => t.id === selectedItem.id) || loaded.tracks[0];
+            if (firstEntry) {
+              setSelectedItem(toIntlCatalogEntry(firstEntry));
+            }
           }
-        }
-      });
+        })
+        .catch(() => {});
     } else {
       setFilter('featured');
     }
     void refreshSyncedFlags(true);
     if (isZh) {
       applyRevokedCleanup(DEFAULT_REVOKED_CLASSIC_IDS);
-      void fetchClassicsHeatSnapshot().then((snap) => {
-        if (!mounted) return;
-        setHeatCounts(snap.counts);
-        setHeatTodayCounts(snap.todayCounts);
-        setTotalGlobalPlays(snap.totalPlays);
-      });
-      void loadCachedRemoteClassics().then((cached) => {
-        if (!mounted) return;
-        applyRevokedCleanup(cached.revokedIds);
-        if (cached.tracks.length === 0) return;
-        setRemoteTracks(cached.tracks);
-        setRemoteTexts((prev) => ({ ...prev, ...cached.texts }));
-        allClassicsRef.current = mergeDynamicClassics(CLASSICS_950_CATALOG, cached.tracks, cached.revokedIds);
-        void refreshSyncedFlags(true);
-      });
+      void fetchClassicsHeatSnapshot()
+        .then((snap) => {
+          if (!mounted) return;
+          setHeatCounts(snap.counts);
+          setHeatTodayCounts(snap.todayCounts);
+          setTotalGlobalPlays(snap.totalPlays);
+        })
+        .catch(() => {});
+      void loadCachedRemoteClassics()
+        .then((cached) => {
+          if (!mounted) return;
+          applyRevokedCleanup(cached.revokedIds);
+          if (cached.tracks.length === 0) return;
+          setRemoteTracks(cached.tracks);
+          setRemoteTexts((prev) => ({ ...prev, ...cached.texts }));
+          allClassicsRef.current = mergeDynamicClassics(CLASSICS_950_CATALOG, cached.tracks, cached.revokedIds);
+          void refreshSyncedFlags(true);
+        })
+        .catch(() => {});
     }
     AsyncStorage.multiGet([ALLOW_CELLULAR_KEY, RESUME_MAP_KEY, FAVORITES_KEY, RECENT_KEY, AMBIENT_MODE_KEY, WOODEN_FISH_KEY])
       .then((entries) => {
@@ -742,6 +781,7 @@ export const BedtimeListeningScreen: React.FC = () => {
 
     return () => {
       mounted = false;
+      mountedRef.current = false;
       syncAbortRef.current = true;
       cancelActiveBackgroundClassicsSync();
       if (posterTimerRef.current) {
@@ -871,7 +911,7 @@ export const BedtimeListeningScreen: React.FC = () => {
   };
 
   const toggleWoodenFish = async () => {
-    Haptics.selectionAsync();
+    void Haptics.selectionAsync().catch(() => {});
     const next = !woodenFishOnRef.current;
     woodenFishOnRef.current = next;
     setWoodenFishOn(next);
@@ -964,7 +1004,7 @@ export const BedtimeListeningScreen: React.FC = () => {
       await toggleWoodenFish();
       return;
     }
-    Haptics.selectionAsync();
+    void Haptics.selectionAsync().catch(() => {});
     const prevMode = ambientModeRef.current;
     const nextMode = prevMode === mode && mode !== 'none' ? 'none' : mode;
     setAmbientMode(nextMode);
@@ -1190,16 +1230,19 @@ export const BedtimeListeningScreen: React.FC = () => {
       setHeatCounts((prev) => ({ ...prev, [item.id]: (prev[item.id] || 0) + 1 }));
       setHeatTodayCounts((prev) => ({ ...prev, [item.id]: (prev[item.id] || 0) + 1 }));
       setTotalGlobalPlays((prev) => prev + 1);
-      void recordClassicPlayHeat(item.id).then((res) => {
-        setHeatCounts((prev) => ({
-          ...prev,
-          [item.id]: Math.max(prev[item.id] || 0, res.plays),
-        }));
-        setHeatTodayCounts((prev) => ({
-          ...prev,
-          [item.id]: Math.max(prev[item.id] || 0, res.todayPlays),
-        }));
-      });
+      void recordClassicPlayHeat(item.id)
+        .then((res) => {
+          if (!mountedRef.current) return;
+          setHeatCounts((prev) => ({
+            ...prev,
+            [item.id]: Math.max(prev[item.id] || 0, res.plays),
+          }));
+          setHeatTodayCounts((prev) => ({
+            ...prev,
+            [item.id]: Math.max(prev[item.id] || 0, res.todayPlays),
+          }));
+        })
+        .catch(() => {});
     }
     await Promise.all([stopMain(), syncAccompanimentWithPlayback(false)]);
     if (reqId !== playRequestIdRef.current) return;
@@ -1270,8 +1313,10 @@ export const BedtimeListeningScreen: React.FC = () => {
       if (!source) {
         setLoadingPct(null);
         Alert.alert(
-          isZh ? '云端拉取失败' : tx(language, "Stream Unavailable"),
-          isZh
+          isHant ? '雲端拉取失敗' : isZh ? '云端拉取失败' : tx(language, "Stream Unavailable"),
+          isHant
+            ? '目前離線且此卷尚未同步到手機，請連接 Wi-Fi 或先聆聽 426 首已內置離線經典。'
+            : isZh
             ? '当前离线且此卷尚未同步到手机，请连接 Wi-Fi 或先聆听 426 首已内置离线经典。'
             : tx(language, "Offline and this track is not cached yet.")
         );
@@ -1289,7 +1334,7 @@ export const BedtimeListeningScreen: React.FC = () => {
       const { sound } = await Audio.Sound.createAsync(source, {
         shouldPlay: true,
         positionMillis: initialPosMs,
-        rate,
+        rate: rateRef.current,
         shouldCorrectPitch: true,
         volume: 1.0,
         isLooping: item.subType === 'scripture',
@@ -1390,9 +1435,9 @@ export const BedtimeListeningScreen: React.FC = () => {
         if (status.didJustFinish) {
           persistResumePosition(item.id, 0, dur, true);
           if (item.subType !== 'scripture') {
-            const curList = filteredItemsRef.current;
+            const curList = filteredItemsRef.current.length > 0 ? filteredItemsRef.current : allClassicsRef.current;
             const curIdx = curList.findIndex((i) => i.id === item.id);
-            const next = curList[(curIdx + 1) % curList.length];
+            const next = curList.length > 0 ? curList[(curIdx + 1 + curList.length) % curList.length] : undefined;
             if (next && next.id !== item.id) {
               void playItem(next, undefined, true);
             } else {
@@ -1405,8 +1450,8 @@ export const BedtimeListeningScreen: React.FC = () => {
         }
       });
 
-      if (sleepMin > 0) {
-        startSleepTimer(sleepMin);
+      if (sleepMinRef.current > 0 && !sleepIntervalRef.current) {
+        startSleepTimer(sleepMinRef.current);
       }
     } catch {
       if (reqId === playRequestIdRef.current) {
@@ -1419,7 +1464,7 @@ export const BedtimeListeningScreen: React.FC = () => {
   };
 
   const handleTapSentenceLine = async (line: TimedClassicLine) => {
-    Haptics.selectionAsync();
+    void Haptics.selectionAsync().catch(() => {});
     if (!mainSoundRef.current) {
       await playItem(selectedItem, line.startRatio);
       return;
@@ -1431,13 +1476,19 @@ export const BedtimeListeningScreen: React.FC = () => {
         return;
       }
       const totalMs = status.durationMillis || durationMs || selectedItem.durationSec * 1000;
-      const targetMs = Math.max(0, Math.floor(line.startRatio * totalMs));
+      const targetMs =
+        Number.isFinite(totalMs) && totalMs > 0
+          ? Math.max(0, Math.floor(line.startRatio * totalMs))
+          : 0;
       await mainSoundRef.current.setPositionAsync(targetMs);
       setPositionMs(targetMs);
       if (!status.isPlaying) {
+        if (!(await claimAudioChannel('listening'))) return;
+        const currentMain = mainSoundRef.current;
+        if (!currentMain) return;
         isPlayingRef.current = true;
         setIsPlaying(true);
-        await mainSoundRef.current.playAsync();
+        await currentMain.playAsync();
         await syncAccompanimentWithPlayback(true);
       }
     } catch {
@@ -1446,7 +1497,7 @@ export const BedtimeListeningScreen: React.FC = () => {
   };
 
   const seekBySeconds = async (deltaSec: number) => {
-    Haptics.selectionAsync();
+    void Haptics.selectionAsync().catch(() => {});
     if (!mainSoundRef.current) return;
     try {
       const status = await mainSoundRef.current.getStatusAsync();
@@ -1464,6 +1515,7 @@ export const BedtimeListeningScreen: React.FC = () => {
 
   const stepTrack = (dir: 1 | -1) => {
     const list = filteredItems.length > 0 ? filteredItems : allClassics;
+    if (list.length === 0) return;
     const idx = list.findIndex((i) => i.id === selectedItem.id);
     const nextIdx = idx < 0 ? 0 : (idx + dir + list.length) % list.length;
     const next = list[nextIdx];
@@ -1553,6 +1605,7 @@ export const BedtimeListeningScreen: React.FC = () => {
       const m = Math.floor(sec / 60);
       const s = sec % 60;
       if (!isZh) return s > 0 ? `${m}m ${s}s` : `${m}m`;
+      if (isHant) return s > 0 ? `${m}分${s}秒` : `${m}分鐘`;
       return s > 0 ? `${m}分${s}秒` : `${m}分钟`;
     }
     return isZh ? `${sec}秒` : `${sec}s`;
@@ -1569,25 +1622,39 @@ export const BedtimeListeningScreen: React.FC = () => {
   const syncPhaseLabel = (() => {
     switch (syncSnap.phase) {
       case 'syncing':
-        return isZh
+        return isHant
+          ? `Wi-Fi 後台同步中 (${syncSnap.cloudDownloaded}/${activeCloudTotal})…`
+          : isZh
           ? `Wi-Fi 后台同步中 (${syncSnap.cloudDownloaded}/${activeCloudTotal})…`
           : txf(language, "Syncing ({0}/{1})…", syncSnap.cloudDownloaded, activeCloudTotal);
       case 'waiting_wifi':
-        return isZh
+        return isHant
+          ? `流動網絡保護流量，已暫停雲端同步 (${syncSnap.cloudDownloaded}/${activeCloudTotal})`
+          : isZh
           ? `移动网络保护流量，已暂停云端同步 (${syncSnap.cloudDownloaded}/${activeCloudTotal})`
           : tx(language, "Waiting for Wi-Fi");
       case 'offline':
-        return isZh ? `当前离线：${BUNDLED_CLASSICS_COUNT} 首内置经典可零网畅听` : tx(language, "Offline");
+        return isHant
+          ? `目前離線：${BUNDLED_CLASSICS_COUNT} 首內置經典可零網暢聽`
+          : isZh
+          ? `当前离线：${BUNDLED_CLASSICS_COUNT} 首内置经典可零网畅听`
+          : tx(language, "Offline");
       case 'completed':
-        return isZh
+        return isHant
+          ? `🎉 全集 ${totalCatalogCount} 部已 100% 離線落盤！`
+          : isZh
           ? `🎉 全集 ${totalCatalogCount} 部已 100% 离线落盘！`
           : txf(language, "All {0} synced!", totalCatalogCount);
       case 'paused':
-        return isZh
+        return isHant
+          ? `同步已暫停 (${syncSnap.cloudDownloaded}/${activeCloudTotal})`
+          : isZh
           ? `同步已暂停 (${syncSnap.cloudDownloaded}/${activeCloudTotal})`
           : tx(language, "Sync paused");
       default:
-        return isZh
+        return isHant
+          ? `準備自動同步剩餘 ${activeCloudTotal} 首雲端經典`
+          : isZh
           ? `准备自动同步剩余 ${activeCloudTotal} 首云端经典`
           : tx(language, "Ready to sync cloud vault");
     }
@@ -1595,10 +1662,31 @@ export const BedtimeListeningScreen: React.FC = () => {
 
   const syncPillText =
     syncSnap.phase === 'completed'
-      ? `🎉 ${totalCatalogCount}全离线`
+      ? isHant ? `🎉 ${totalCatalogCount}全離線` : `🎉 ${totalCatalogCount}全离线`
+      : isHant
+      ? `📦 ${BUNDLED_CLASSICS_COUNT}離線 · ☁️ ${syncSnap.cloudDownloaded}/${activeCloudTotal}`
       : `📦 ${BUNDLED_CLASSICS_COUNT}离线 · ☁️ ${syncSnap.cloudDownloaded}/${activeCloudTotal}`;
 
-  const FILTER_PILLS: Array<{ id: FilterTab; label: string }> = isZh
+  const FILTER_PILLS: Array<{ id: FilterTab; label: string }> = isHant
+    ? [
+        { id: 'featured', label: `⭐ 常用必聽 (${countsByFilter.featured})` },
+        { id: 'hot', label: '🔥 熱度榜' },
+        { id: 'favorites', label: `❤️ 收藏 (${favoriteIds.length})` },
+        { id: 'recent', label: `🕒 最近 (${recentIds.length})` },
+        { id: 'all', label: `全部 (${countsByFilter.all})` },
+        { id: 'buddhist', label: `🪷 佛經 (${countsByFilter.buddhist})` },
+        { id: 'daoist', label: `☯️ 道經 (${countsByFilter.daoist})` },
+        { id: 'yijing', label: `☰ 周易 (${countsByFilter.yijing})` },
+        { id: 'confucian', label: `📜 儒學 (${countsByFilter.confucian})` },
+        { id: 'medical', label: `🌿 醫道 (${countsByFilter.medical})` },
+        { id: 'shijing_weijin', label: `🎋 詩經魏晉 (${countsByFilter.shijing_weijin})` },
+        { id: 'tang_poetry', label: `🏮 唐詩 (${countsByFilter.tang_poetry})` },
+        { id: 'song_guwen', label: `✒️ 宋詞古文 (${countsByFilter.song_guwen})` },
+        { id: 'guides', label: `📖 白話導讀 (${countsByFilter.guides})` },
+        { id: 'bedtime', label: `🌌 枕邊夜話 (${countsByFilter.bedtime})` },
+        { id: 'offline_ready', label: `📦 僅離線 (${countsByFilter.offline_ready})` },
+      ]
+    : isZh
     ? [
         { id: 'featured', label: `⭐ 常用必听 (${countsByFilter.featured})` },
         { id: 'hot', label: '🔥 热度榜' },
@@ -1656,29 +1744,33 @@ export const BedtimeListeningScreen: React.FC = () => {
         >
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={isZh ? `继续上次听到：${latestResumeEntry.titleZh}` : `${intlUi.resumePrefix}: ${latestResumeEntry.titleEn}`}
+            accessibilityLabel={isHant ? `繼續上次聽到：${latestResumeEntry.titleZh}` : isZh ? `继续上次听到：${latestResumeEntry.titleZh}` : `${intlUi.resumePrefix}: ${latestResumeEntry.titleEn}`}
             onPress={() => {
-              Haptics.selectionAsync();
+              void Haptics.selectionAsync().catch(() => {});
               void playItem(latestResumeEntry);
             }}
             style={{ flex: 1 }}
           >
             <Text numberOfLines={1} style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.primary }}>
-              {isZh
+              {isHant
+                ? `▶ 繼續上次聽到：${latestResumeEntry.titleZh}`
+                : isZh
                 ? `▶ 继续上次听到：${latestResumeEntry.titleZh}`
                 : `▶ ${intlUi.resumePrefix}: ${latestResumeEntry.titleEn}`}
             </Text>
             <Text numberOfLines={1} style={{ fontSize: fs(10.5), color: colors.textSecondary, marginTop: 1 }}>
-              {isZh
+              {isHant
+                ? `已聽 ${formatMmSs(latestResume.positionMs)}（${getResumePercent(latestResume)}%）· 點擊斷點續播`
+                : isZh
                 ? `已听 ${formatMmSs(latestResume.positionMs)}（${getResumePercent(latestResume)}%）· 点击断点续播`
                 : `${intlUi.listenedLabel} ${formatMmSs(latestResume.positionMs)} (${getResumePercent(latestResume)}%) · ${intlUi.tapToResumeHint}`}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={isZh ? '从头听' : intlUi.restartBtn}
+            accessibilityLabel={isHant ? '從頭聽' : isZh ? '从头听' : intlUi.restartBtn}
             onPress={() => {
-              Haptics.selectionAsync();
+              void Haptics.selectionAsync().catch(() => {});
               void playItem(latestResumeEntry, undefined, true);
             }}
             style={{
@@ -1691,7 +1783,7 @@ export const BedtimeListeningScreen: React.FC = () => {
             }}
           >
             <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.textSecondary }}>
-              {isZh ? '从头听' : intlUi.restartBtn}
+              {isHant ? '從頭聽' : isZh ? '从头听' : intlUi.restartBtn}
             </Text>
           </TouchableOpacity>
         </View>
@@ -1700,10 +1792,10 @@ export const BedtimeListeningScreen: React.FC = () => {
         <View style={{ gap: vs(7) }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ fontSize: fs(13), fontWeight: '800', color: colors.text }}>
-              {'⭐ 最常用 · 传世经典（一键即播）'}
+              {isHant ? '⭐ 最常用 · 傳世經典（一鍵即播）' : '⭐ 最常用 · 传世经典（一键即播）'}
             </Text>
             <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.success || '#2E7D32' }}>
-              {'100% 永久免费'}
+              {isHant ? '100% 永久免費' : '100% 永久免费'}
             </Text>
           </View>
           <ScrollView
@@ -1722,7 +1814,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                   accessibilityState={{ selected: isCurrent }}
                   accessibilityLabel={card.shortTitle}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     void playItem(entry);
                   }}
                   activeOpacity={0.82}
@@ -1775,7 +1867,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                       const heatLabel = formatHeatCount(heatCounts[entry.id] || 0, isZh);
                       return heatLabel
                         ? `${formatDurationLabel(entry.durationSec)} · 🔥 ${heatLabel}`
-                        : `📦 离线 · ${formatDurationLabel(entry.durationSec)}`;
+                        : `📦 ${isHant ? '離線' : '离线'} · ${formatDurationLabel(entry.durationSec)}`;
                     })()}
                   </Text>
                 </TouchableOpacity>
@@ -1800,7 +1892,11 @@ export const BedtimeListeningScreen: React.FC = () => {
           }}
         >
           <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary, flex: 1 }}>
-            {isZh
+            {isHant
+              ? totalGlobalPlays > 0
+                ? `🔥 全站累計共聽 ${totalGlobalPlays} 次 · 即時統計大家最愛聽的經典`
+                : '🔥 即時熱度榜 · 每次點擊聆聽即自動累計全站人氣'
+              : isZh
               ? totalGlobalPlays > 0
                 ? `🔥 全站累计共听 ${totalGlobalPlays} 次 · 实时统计大家最爱听的经典`
                 : '🔥 实时热度榜 · 每次点击聆听即自动累计全站人气'
@@ -1824,7 +1920,9 @@ export const BedtimeListeningScreen: React.FC = () => {
           }}
         >
           <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.textSecondary }}>
-            {isZh
+            {isHant
+              ? `找到 ${filteredItems.length} 部相關經典`
+              : isZh
               ? `找到 ${filteredItems.length} 部相关经典`
               : `${filteredItems.length} ${intlUi.foundResultsLabel}`}
           </Text>
@@ -1832,14 +1930,14 @@ export const BedtimeListeningScreen: React.FC = () => {
             {filter !== 'all' && filter !== 'featured' && (
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={isZh ? `在全部 ${totalCatalogCount} 部中搜索` : `${intlUi.searchAllLabel} (${totalCatalogCount})`}
+                accessibilityLabel={isHant ? `在全部 ${totalCatalogCount} 部中搜尋` : isZh ? `在全部 ${totalCatalogCount} 部中搜索` : `${intlUi.searchAllLabel} (${totalCatalogCount})`}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   setFilter('all');
                 }}
               >
                 <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
-                  {isZh ? `在全部 ${totalCatalogCount} 部中搜索` : `${intlUi.searchAllLabel} (${totalCatalogCount})`}
+                  {isHant ? `在全部 ${totalCatalogCount} 部中搜尋` : isZh ? `在全部 ${totalCatalogCount} 部中搜索` : `${intlUi.searchAllLabel} (${totalCatalogCount})`}
                 </Text>
               </TouchableOpacity>
             )}
@@ -1847,7 +1945,7 @@ export const BedtimeListeningScreen: React.FC = () => {
               accessibilityRole="button"
               accessibilityLabel={isZh ? '重置' : intlUi.resetBtn}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setSearchQuery('');
               }}
             >
@@ -1893,7 +1991,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                 minimumFontScale={0.78}
                 style={{ fontSize: fs(18), fontWeight: '800', color: colors.text, flexShrink: 1 }}
               >
-                {isZh ? '🎧 听经藏经阁' : `🎧 ${intlUi.headerTitle}`}
+                {isHant ? '🎧 聽經藏經閣' : isZh ? '🎧 听经藏经阁' : `🎧 ${intlUi.headerTitle}`}
               </Text>
             </View>
             <TouchableOpacity
@@ -1902,7 +2000,7 @@ export const BedtimeListeningScreen: React.FC = () => {
               accessibilityLabel={isZh ? syncPillText : intlUi.freeBadge}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setShowSyncPanel((v) => !v);
               }}
               style={{
@@ -1977,7 +2075,9 @@ export const BedtimeListeningScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.text }}>
-                {`${syncPhaseLabel} · 云端源 GitHub 开源归档 (${CLOUD_RELEASE_BASE.includes('github.com') ? '免发版云端同步' : '镜像'}) · 缓存 ${(syncSnap.cloudBytes / 1048576).toFixed(1)} MB`}
+                {isHant
+                  ? `${syncPhaseLabel} · 雲端源 GitHub 開源歸檔 (${CLOUD_RELEASE_BASE.includes('github.com') ? '免發版雲端同步' : '鏡像'}) · 快取 ${(syncSnap.cloudBytes / 1048576).toFixed(1)} MB`
+                  : `${syncPhaseLabel} · 云端源 GitHub 开源归档 (${CLOUD_RELEASE_BASE.includes('github.com') ? '免发版云端同步' : '镜像'}) · 缓存 ${(syncSnap.cloudBytes / 1048576).toFixed(1)} MB`}
               </Text>
               <View style={{ height: 5, borderRadius: 999, backgroundColor: colors.backgroundSecondary, overflow: 'hidden' }}>
                 <View style={{ width: `${syncProgressPct}%`, height: '100%', backgroundColor: colors.primary }} />
@@ -1985,9 +2085,13 @@ export const BedtimeListeningScreen: React.FC = () => {
               <View style={{ flexDirection: 'row', gap: rs(8), flexWrap: 'wrap' }}>
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityLabel={syncSnap.phase === 'syncing' && !syncPaused ? '暂停后台同步' : 'Wi-Fi 自动补全'}
+                  accessibilityLabel={
+                    syncSnap.phase === 'syncing' && !syncPaused
+                      ? isHant ? '暫停後台同步' : '暂停后台同步'
+                      : isHant ? 'Wi-Fi 自動補全' : 'Wi-Fi 自动补全'
+                  }
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     if (syncSnap.phase === 'syncing' && !syncPaused) {
                       syncAbortRef.current = true;
                       setSyncPaused(true);
@@ -2003,15 +2107,18 @@ export const BedtimeListeningScreen: React.FC = () => {
                   }}
                 >
                   <Text style={{ fontSize: fs(11), fontWeight: '800', color: '#FFF' }}>
-                    {syncSnap.phase === 'syncing' && !syncPaused ? '⏸ 暂停后台同步' : '▶ Wi-Fi 自动补全'}
+                    {syncSnap.phase === 'syncing' && !syncPaused
+                      ? isHant ? '⏸ 暫停後台同步' : '⏸ 暂停后台同步'
+                      : isHant ? '▶ Wi-Fi 自動補全' : '▶ Wi-Fi 自动补全'}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityState={{ busy: checkingRegistry }}
-                  accessibilityLabel={checkingRegistry ? '刷新中' : '检查新经藏'}
+                  accessibilityState={{ busy: checkingRegistry, disabled: checkingRegistry }}
+                  accessibilityLabel={checkingRegistry ? (isHant ? '重新整理中' : '刷新中') : (isHant ? '檢查新經藏' : '检查新经藏')}
+                  disabled={checkingRegistry}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     void checkRemoteRegistryUpdates();
                   }}
                   style={{
@@ -2021,18 +2128,19 @@ export const BedtimeListeningScreen: React.FC = () => {
                     borderWidth: 1,
                     borderColor: colors.primary + '44',
                     backgroundColor: colors.backgroundSecondary,
+                    opacity: checkingRegistry ? 0.6 : 1,
                   }}
                 >
                   <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary }}>
-                    {checkingRegistry ? '🔄 刷新中…' : '🔄 检查新经藏'}
+                    {checkingRegistry ? (isHant ? '🔄 刷新中…' : '🔄 刷新中…') : isHant ? '🔄 檢查新經藏' : '🔄 检查新经藏'}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="switch"
                   accessibilityState={{ checked: allowCellular }}
-                  accessibilityLabel={allowCellular ? '允许 4G/5G：开' : '仅 Wi-Fi 同步'}
+                  accessibilityLabel={allowCellular ? (isHant ? '允許 4G/5G：開' : '允许 4G/5G：开') : (isHant ? '僅 Wi-Fi 同步' : '仅 Wi-Fi 同步')}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     const next = !allowCellular;
                     setAllowCellular(next);
                     void AsyncStorage.setItem(ALLOW_CELLULAR_KEY, next ? '1' : '0');
@@ -2050,12 +2158,14 @@ export const BedtimeListeningScreen: React.FC = () => {
                   }}
                 >
                   <Text style={{ fontSize: fs(11), fontWeight: '700', color: allowCellular ? colors.primary : colors.textSecondary }}>
-                    {allowCellular ? '📶 允许 4G/5G：开' : '📶 仅 Wi-Fi 同步'}
+                    {allowCellular ? (isHant ? '📶 允許 4G/5G：開' : '📶 允许 4G/5G：开') : isHant ? '📶 僅 Wi-Fi 同步' : '📶 仅 Wi-Fi 同步'}
                   </Text>
                 </TouchableOpacity>
               </View>
               <Text style={{ fontSize: fs(10.5), lineHeight: fs(15), color: colors.textSecondary, marginTop: vs(2) }}>
-                {'📜 原创声明：全部经典原典均取材自全球公有领域古籍；白话导读文稿、多音字正音与立体声音频均由《过午不食》原创出品，100% 永久免费。'}
+                {isHant
+                  ? '📜 原創聲明：全部經典原典均取材自全球公有領域古籍；白話導讀文稿、多音字正音與立體聲音頻均由《過午不食》原創出品，100% 永久免費。'
+                  : '📜 原创声明：全部经典原典均取材自全球公有领域古籍；白话导读文稿、多音字正音与立体声音频均由《过午不食》原创出品，100% 永久免费。'}
               </Text>
             </View>
           )}
@@ -2077,7 +2187,7 @@ export const BedtimeListeningScreen: React.FC = () => {
             <TextInput
               value={searchQuery}
               onChangeText={setSearchQuery}
-              placeholder={isZh ? '搜经名/作者：金刚经、心经、道德经、庄子…' : intlUi.searchPlaceholder}
+              placeholder={isHant ? '搜經名/作者：金剛經、心經、道德經、莊子…' : isZh ? '搜经名/作者：金刚经、心经、道德经、庄子…' : intlUi.searchPlaceholder}
               placeholderTextColor={colors.textSecondary}
               returnKeyType="search"
               style={{
@@ -2090,10 +2200,10 @@ export const BedtimeListeningScreen: React.FC = () => {
             {searchQuery.length > 0 && (
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={isZh ? '清除搜索' : tx(language, 'Clear search')}
+                accessibilityLabel={isHant ? '清除搜尋' : isZh ? '清除搜索' : tx(language, 'Clear search')}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   setSearchQuery('');
                 }}
                 style={{ paddingHorizontal: rs(6), paddingVertical: vs(4) }}
@@ -2119,7 +2229,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                   accessibilityRole="button"
                   accessibilityLabel={kw}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     setSearchQuery(kw);
                   }}
                   style={{
@@ -2154,7 +2264,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                   accessibilityState={{ selected: active }}
                   accessibilityLabel={tab.label}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    void Haptics.selectionAsync().catch(() => {});
                     setFilter(tab.id);
                   }}
                   style={{
@@ -2210,34 +2320,64 @@ export const BedtimeListeningScreen: React.FC = () => {
               gap: vs(10),
             }}
           >
-            <Text style={{ fontSize: fs(13.5), fontWeight: '700', color: colors.textSecondary }}>
-              {isZh ? `当前分类下未找到匹配 “${searchQuery}” 的经典` : txf(language, "No tracks matching \"{0}\"", searchQuery)}
+            <Text style={{ fontSize: fs(13.5), fontWeight: '700', color: colors.textSecondary, textAlign: 'center' }}>
+              {searchQuery.trim().length > 0
+                ? isHant
+                  ? `目前分類下未找到匹配 “${searchQuery}” 的經典`
+                  : isZh
+                  ? `当前分类下未找到匹配 “${searchQuery}” 的经典`
+                  : txf(language, "No tracks matching \"{0}\"", searchQuery)
+                : filter === 'favorites'
+                ? isHant
+                  ? '暫無收藏經典，輕點曲目右側 ☆ 即可收藏'
+                  : isZh
+                  ? '暂无收藏经典，轻点曲目右侧 ☆ 即可收藏'
+                  : intlUi.filterAll
+                : filter === 'recent'
+                ? isHant
+                  ? '暫無最近聆聽記錄'
+                  : isZh
+                  ? '暂无最近聆听记录'
+                  : intlUi.filterAll
+                : isHant
+                ? '目前分類下暫無可播放經典'
+                : isZh
+                ? '当前分类下暂无可播放经典'
+                : intlUi.filterAll}
             </Text>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={isZh ? `清空搜索，查看全部 ${totalCatalogCount} 部` : `${intlUi.filterAll} (${totalCatalogCount})`}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setSearchQuery('');
-                setFilter('all');
-              }}
-              style={{
-                paddingHorizontal: rs(14),
-                paddingVertical: vs(8),
-                borderRadius: rs(999),
-                backgroundColor: colors.primary,
-              }}
-            >
-              <Text style={{ fontSize: fs(12), fontWeight: '800', color: '#FFF' }}>
-                {isZh ? `清空搜索，查看全部 ${totalCatalogCount} 部` : `${intlUi.filterAll} (${totalCatalogCount})`}
-              </Text>
-            </TouchableOpacity>
+            {(searchQuery.trim().length > 0 || filter !== 'all') && (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isHant ? `查看全部 ${totalCatalogCount} 部` : isZh ? `清空搜索，查看全部 ${totalCatalogCount} 部` : `${intlUi.filterAll} (${totalCatalogCount})`}
+                onPress={() => {
+                  void Haptics.selectionAsync().catch(() => {});
+                  setSearchQuery('');
+                  setFilter('all');
+                }}
+                style={{
+                  paddingHorizontal: rs(14),
+                  paddingVertical: vs(8),
+                  borderRadius: rs(999),
+                  backgroundColor: colors.primary,
+                }}
+              >
+                <Text style={{ fontSize: fs(12), fontWeight: '800', color: '#FFF' }}>
+                  {isHant ? `查看全部 ${totalCatalogCount} 部` : isZh ? `清空搜索，查看全部 ${totalCatalogCount} 部` : `${intlUi.filterAll} (${totalCatalogCount})`}
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         }
         renderItem={({ item, index }) => {
           const active = item.id === selectedItem.id;
           const isSynced = syncedFilenames.has(item.filename);
-          const statusBadge = isZh
+          const statusBadge = isHant
+            ? item.bundled
+              ? '📦 離線'
+              : isSynced
+              ? '✅ 已同步'
+              : '☁️ Wi-Fi同步中'
+            : isZh
             ? item.bundled
               ? '📦 离线'
               : isSynced
@@ -2251,7 +2391,7 @@ export const BedtimeListeningScreen: React.FC = () => {
           const todayPlays = heatTodayCounts[item.id] || 0;
           const heatLabel = formatHeatCount(plays, isZh);
           const resumeEntry = resumeMap[item.id];
-          const isFav = favoriteIds.includes(item.id);
+          const isFav = favoriteIdSet.has(item.id);
           const showRankBadge = filter === 'hot' && !searchQuery.trim() && index < 50;
           const isTop3 = showRankBadge && index < 3;
 
@@ -2273,7 +2413,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                 accessibilityState={{ selected: active }}
                 accessibilityLabel={isZh ? item.titleZh : item.titleEn}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   void playItem(item);
                 }}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: rs(9), flex: 1 }}
@@ -2315,7 +2455,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                   </Text>
                   <Text numberOfLines={1} style={{ fontSize: fs(11), color: colors.textSecondary, marginTop: 2 }}>
                     {`${statusBadge} · ${durLabel} · ${item.authorZh}${
-                      resumeEntry ? ` · ${isZh ? '续播' : intlUi.resumeShortTag} ${formatMmSs(resumeEntry.positionMs)}` : ''
+                      resumeEntry ? ` · ${isHant ? '續播' : isZh ? '续播' : intlUi.resumeShortTag} ${formatMmSs(resumeEntry.positionMs)}` : ''
                     }${
                       heatLabel ? ` · 🔥 ${heatLabel}${todayPlays > 0 ? `(${isZh ? '今日' : intlUi.todayPlaysLabel}+${todayPlays})` : ''}` : ''
                     }`}
@@ -2325,12 +2465,9 @@ export const BedtimeListeningScreen: React.FC = () => {
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityState={{ selected: isFav }}
-                accessibilityLabel={isZh ? '收藏经典' : tx(language, 'Favorite')}
+                accessibilityLabel={isHant ? '收藏經典' : isZh ? '收藏经典' : tx(language, 'Favorite')}
                 hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  toggleFavorite(item.id);
-                }}
+                onPress={() => toggleFavorite(item.id)}
                 style={{
                   paddingHorizontal: rs(7),
                   paddingVertical: vs(6),
@@ -2346,12 +2483,9 @@ export const BedtimeListeningScreen: React.FC = () => {
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={isZh ? '传经分享' : intlUi.shareBtn}
+                accessibilityLabel={isHant ? '傳經分享' : isZh ? '传经分享' : intlUi.shareBtn}
                 hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  void handleShareClassicAudio(item);
-                }}
+                onPress={() => void handleShareClassicAudio(item)}
                 style={{
                   paddingHorizontal: rs(9),
                   paddingVertical: vs(6),
@@ -2362,7 +2496,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                 }}
               >
                 <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.primary }}>
-                  {isZh ? '📤 传经' : `📤 ${intlUi.shareBtn}`}
+                  {isHant ? '📤 傳經' : isZh ? '📤 传经' : `📤 ${intlUi.shareBtn}`}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -2395,9 +2529,9 @@ export const BedtimeListeningScreen: React.FC = () => {
         >
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={`${isZh ? selectedItem.titleZh : selectedItem.titleEn} · ${isZh ? '打开全文文稿' : intlUi.readerBtn}`}
+            accessibilityLabel={`${isZh ? selectedItem.titleZh : selectedItem.titleEn} · ${isHant ? '打開全文文稿' : isZh ? '打开全文文稿' : intlUi.readerBtn}`}
             onPress={() => {
-              Haptics.selectionAsync();
+              void Haptics.selectionAsync().catch(() => {});
               setReaderModalVisible(true);
             }}
             activeOpacity={0.8}
@@ -2441,7 +2575,7 @@ export const BedtimeListeningScreen: React.FC = () => {
 
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={isPlaying ? (isZh ? '暂停' : tx(language, '⏸ Pause')) : isZh ? '开始聆听' : tx(language, '▶ Listen')}
+            accessibilityLabel={isPlaying ? (isHant ? '暫停' : isZh ? '暂停' : tx(language, '⏸ Pause')) : isHant ? '開始聆聽' : isZh ? '开始聆听' : tx(language, '▶ Listen')}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             onPress={() => void togglePlayPause()}
             style={{
@@ -2467,7 +2601,7 @@ export const BedtimeListeningScreen: React.FC = () => {
             accessibilityLabel={isZh ? '下一首' : tx(language, 'Next ⏭')}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             onPress={() => {
-              Haptics.selectionAsync();
+              void Haptics.selectionAsync().catch(() => {});
               stepTrack(1);
             }}
             style={{
@@ -2487,7 +2621,7 @@ export const BedtimeListeningScreen: React.FC = () => {
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityState={{ checked: woodenFishOn }}
-            accessibilityLabel={isZh ? (woodenFishOn ? '关闭木鱼伴奏' : '开启木鱼伴奏') : woodenFishOn ? intlUi.woodenFishOnLabel : intlUi.woodenFishOffLabel}
+            accessibilityLabel={isHant ? (woodenFishOn ? '關閉木魚伴奏' : '開啟木魚伴奏') : isZh ? (woodenFishOn ? '关闭木鱼伴奏' : '开启木鱼伴奏') : woodenFishOn ? intlUi.woodenFishOnLabel : intlUi.woodenFishOffLabel}
             hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
             onPress={() => void toggleWoodenFish()}
             style={{
@@ -2504,16 +2638,16 @@ export const BedtimeListeningScreen: React.FC = () => {
               numberOfLines={1}
               style={{ fontSize: fs(11), fontWeight: '800', color: woodenFishOn ? '#B45309' : colors.textSecondary }}
             >
-              {isZh ? (woodenFishOn ? '🪵 木鱼 开' : '🪵 木鱼') : woodenFishOn ? intlUi.woodenFishOnLabel : intlUi.woodenFishOffLabel}
+              {isHant ? (woodenFishOn ? '🪵 木魚 開' : '🪵 木魚') : isZh ? (woodenFishOn ? '🪵 木鱼 开' : '🪵 木鱼') : woodenFishOn ? intlUi.woodenFishOnLabel : intlUi.woodenFishOffLabel}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={isZh ? '打开全文文稿' : intlUi.readerBtn}
+            accessibilityLabel={isHant ? '打開全文文稿' : isZh ? '打开全文文稿' : intlUi.readerBtn}
             hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
             onPress={() => {
-              Haptics.selectionAsync();
+              void Haptics.selectionAsync().catch(() => {});
               setReaderModalVisible(true);
             }}
             style={{
@@ -2566,7 +2700,7 @@ export const BedtimeListeningScreen: React.FC = () => {
               accessibilityLabel={isZh ? '收起文稿' : intlUi.closeBtn}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               onPress={() => {
-                Haptics.selectionAsync();
+                void Haptics.selectionAsync().catch(() => {});
                 setReaderModalVisible(false);
               }}
               style={{
@@ -2588,6 +2722,11 @@ export const BedtimeListeningScreen: React.FC = () => {
                 {(() => {
                   if (!isZh) return `${selectedItem.authorZh} · ${intlUi.tapLineHint}`;
                   const hl = formatHeatCount(heatCounts[selectedItem.id] || 0, isZh);
+                  if (isHant) {
+                    return hl
+                      ? `${selectedItem.authorZh} · 🔥 ${hl} · 輕點任一句跳聽`
+                      : `${selectedItem.authorZh} · 立體聲·校音 · 輕點任一句跳聽`;
+                  }
                   return hl
                     ? `${selectedItem.authorZh} · 🔥 ${hl} · 轻点任一句跳听`
                     : `${selectedItem.authorZh} · 立体声·校音 · 轻点任一句跳听`;
@@ -2597,38 +2736,35 @@ export const BedtimeListeningScreen: React.FC = () => {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityState={{ selected: favoriteIds.includes(selectedItem.id) }}
-                accessibilityLabel={isZh ? '收藏经典' : tx(language, 'Favorite')}
+                accessibilityState={{ selected: favoriteIdSet.has(selectedItem.id) }}
+                accessibilityLabel={isHant ? '收藏經典' : isZh ? '收藏经典' : tx(language, 'Favorite')}
                 hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  toggleFavorite(selectedItem.id);
-                }}
+                onPress={() => toggleFavorite(selectedItem.id)}
                 style={{
                   paddingHorizontal: rs(8),
                   paddingVertical: vs(6),
                   borderRadius: rs(10),
                   borderWidth: 1,
-                  borderColor: favoriteIds.includes(selectedItem.id) ? '#D97706' : colors.border,
-                  backgroundColor: favoriteIds.includes(selectedItem.id) ? '#D9770618' : colors.card,
+                  borderColor: favoriteIdSet.has(selectedItem.id) ? '#D97706' : colors.border,
+                  backgroundColor: favoriteIdSet.has(selectedItem.id) ? '#D9770618' : colors.card,
                 }}
               >
                 <Text
                   style={{
                     fontSize: fs(12),
                     fontWeight: '800',
-                    color: favoriteIds.includes(selectedItem.id) ? '#D97706' : colors.textSecondary,
+                    color: favoriteIdSet.has(selectedItem.id) ? '#D97706' : colors.textSecondary,
                   }}
                 >
-                  {favoriteIds.includes(selectedItem.id) ? '★' : '☆'}
+                  {favoriteIdSet.has(selectedItem.id) ? '★' : '☆'}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={isZh ? '生成海报' : intlUi.posterBtn}
+                accessibilityLabel={isHant ? '生成海報' : isZh ? '生成海报' : intlUi.posterBtn}
                 hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  void Haptics.selectionAsync().catch(() => {});
                   openPosterSafely();
                 }}
                 style={{
@@ -2641,12 +2777,12 @@ export const BedtimeListeningScreen: React.FC = () => {
                 }}
               >
                 <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
-                  {isZh ? '🖼️ 海报' : `🖼️ ${intlUi.posterBtn}`}
+                  {isHant ? '🖼️ 海報' : isZh ? '🖼️ 海报' : `🖼️ ${intlUi.posterBtn}`}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={isZh ? '传经分享' : intlUi.shareBtn}
+                accessibilityLabel={isHant ? '傳經分享' : isZh ? '传经分享' : intlUi.shareBtn}
                 hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
                 onPress={() => {
                   void handleShareClassicAudio(selectedItem);
@@ -2661,7 +2797,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                 }}
               >
                 <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
-                  {isZh ? '📤 传经' : `📤 ${intlUi.shareBtn}`}
+                  {isHant ? '📤 傳經' : isZh ? '📤 传经' : `📤 ${intlUi.shareBtn}`}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -2744,10 +2880,12 @@ export const BedtimeListeningScreen: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.textSecondary }}>
-                {isZh ? '— 《过午不食》原创出品 —' : tx(language, "— NoonFast Original · Free Forever —")}
+                {isHant ? '— 《過午不食》原創出品 —' : isZh ? '— 《过午不食》原创出品 —' : tx(language, "— NoonFast Original · Free Forever —")}
               </Text>
               <Text style={{ fontSize: fs(10.5), color: colors.textSecondary, textAlign: 'center', lineHeight: fs(15) }}>
-                {isZh
+                {isHant
+                  ? '依據全球公有領域古籍原典編撰、正音校準與立體聲錄製 · 永久免費'
+                  : isZh
                   ? '依据全球公有领域古籍原典编撰、正音校准与立体声录制 · 永久免费'
                   : intlUi.originalCredit}
               </Text>
@@ -2772,7 +2910,9 @@ export const BedtimeListeningScreen: React.FC = () => {
               <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
                 {`${formatMmSs(positionMs)} / ${formatMmSs(effectiveDurMs)}${
                   loadingPct !== null
-                    ? isZh
+                    ? isHant
+                      ? ` · 下載 ${loadingPct}%`
+                      : isZh
                       ? ` · 下载 ${loadingPct}%`
                       : ` · ${intlUi.loadingPctLabel} ${loadingPct}%`
                     : ''
@@ -2786,7 +2926,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                     accessibilityState={{ selected: rate === r }}
                     accessibilityLabel={`${r}x`}
                     onPress={async () => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       setRate(r);
                       if (mainSoundRef.current) {
                         await mainSoundRef.current.setRateAsync(r, true).catch(() => {});
@@ -2825,7 +2965,11 @@ export const BedtimeListeningScreen: React.FC = () => {
                 accessibilityRole="switch"
                 accessibilityState={{ checked: woodenFishOn }}
                 accessibilityLabel={
-                  isZh
+                  isHant
+                    ? woodenFishOn
+                      ? '木魚伴奏：開'
+                      : '木魚伴奏：關'
+                    : isZh
                     ? woodenFishOn
                       ? '木鱼伴奏：开'
                       : '木鱼伴奏：关'
@@ -2850,7 +2994,11 @@ export const BedtimeListeningScreen: React.FC = () => {
                     color: woodenFishOn ? '#B45309' : colors.textSecondary,
                   }}
                 >
-                  {isZh
+                  {isHant
+                    ? woodenFishOn
+                      ? '🪵 木魚伴奏：開'
+                      : '🪵 木魚伴奏：關'
+                    : isZh
                     ? woodenFishOn
                       ? '🪵 木鱼伴奏：开'
                       : '🪵 木鱼伴奏：关'
@@ -2899,7 +3047,10 @@ export const BedtimeListeningScreen: React.FC = () => {
                 accessibilityRole="button"
                 accessibilityLabel={isZh ? '上一首' : tx(language, '⏮ Prev')}
                 hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-                onPress={() => stepTrack(-1)}
+                onPress={() => {
+                  void Haptics.selectionAsync().catch(() => {});
+                  stepTrack(-1);
+                }}
                 style={{
                   paddingHorizontal: rs(10),
                   paddingVertical: vs(8),
@@ -2913,7 +3064,7 @@ export const BedtimeListeningScreen: React.FC = () => {
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={isZh ? '后退 15 秒' : tx(language, 'Rewind 15s')}
+                accessibilityLabel={isHant ? '後退 15 秒' : isZh ? '后退 15 秒' : tx(language, 'Rewind 15s')}
                 hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                 onPress={() => void seekBySeconds(-15)}
                 style={{
@@ -2929,7 +3080,7 @@ export const BedtimeListeningScreen: React.FC = () => {
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={isPlaying ? (isZh ? '暂停' : tx(language, '⏸ Pause')) : isZh ? '开始聆听' : tx(language, '▶ Listen')}
+                accessibilityLabel={isPlaying ? (isHant ? '暫停' : isZh ? '暂停' : tx(language, '⏸ Pause')) : isHant ? '開始聆聽' : isZh ? '开始聆听' : tx(language, '▶ Listen')}
                 hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                 onPress={() => void togglePlayPause()}
                 style={{
@@ -2943,13 +3094,13 @@ export const BedtimeListeningScreen: React.FC = () => {
                   <ActivityIndicator size="small" color="#FFF" />
                 ) : (
                   <Text style={{ fontSize: fs(13.5), fontWeight: '800', color: '#FFF' }}>
-                    {isPlaying ? (isZh ? '⏸ 暂停' : tx(language, '⏸ Pause')) : isZh ? '▶ 开始聆听' : tx(language, '▶ Listen')}
+                    {isPlaying ? (isHant ? '⏸ 暫停' : isZh ? '⏸ 暂停' : tx(language, '⏸ Pause')) : isHant ? '▶ 開始聆聽' : isZh ? '▶ 开始聆听' : tx(language, '▶ Listen')}
                   </Text>
                 )}
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={isZh ? '快进 15 秒' : tx(language, 'Forward 15s')}
+                accessibilityLabel={isHant ? '快進 15 秒' : isZh ? '快进 15 秒' : tx(language, 'Forward 15s')}
                 hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                 onPress={() => void seekBySeconds(15)}
                 style={{
@@ -2967,7 +3118,10 @@ export const BedtimeListeningScreen: React.FC = () => {
                 accessibilityRole="button"
                 accessibilityLabel={isZh ? '下一首' : tx(language, 'Next ⏭')}
                 hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-                onPress={() => stepTrack(1)}
+                onPress={() => {
+                  void Haptics.selectionAsync().catch(() => {});
+                  stepTrack(1);
+                }}
                 style={{
                   paddingHorizontal: rs(10),
                   paddingVertical: vs(8),
@@ -2983,10 +3137,10 @@ export const BedtimeListeningScreen: React.FC = () => {
 
             <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), flexWrap: 'wrap' }}>
               <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.textSecondary }}>
-                {isZh ? '🌙 睡前渐弱停音：' : tx(language, "🌙 Sleep:")}
+                {isHant ? '🌙 睡前漸弱停音：' : isZh ? '🌙 睡前渐弱停音：' : tx(language, "🌙 Sleep:")}
               </Text>
               {SLEEP_MINUTES.map((m) => {
-                const sLabel = m === 0 ? (isZh ? '不定时' : intlUi.sleepOff) : `${m}m`;
+                const sLabel = m === 0 ? (isHant ? '不定時' : isZh ? '不定时' : intlUi.sleepOff) : `${m}m`;
                 return (
                   <TouchableOpacity
                     key={m}
@@ -2994,7 +3148,7 @@ export const BedtimeListeningScreen: React.FC = () => {
                     accessibilityState={{ selected: sleepMin === m }}
                     accessibilityLabel={sLabel}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      void Haptics.selectionAsync().catch(() => {});
                       startSleepTimer(m);
                     }}
                     style={{
