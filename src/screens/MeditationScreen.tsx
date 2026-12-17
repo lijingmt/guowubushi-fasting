@@ -1009,9 +1009,9 @@ export const MeditationScreen: React.FC = React.memo(() => {
       const sourceB = getSoundAssetSource(effectiveSoundB);
 
       if (sourceA) {
-        const [{ sound: trackA }, { sound: trackB }] = await Promise.all([
+        const [resA, resB] = await Promise.allSettled([
           Audio.Sound.createAsync(sourceA, {
-            shouldPlay: true,
+            shouldPlay: false,
             volume: volA,
             isLooping: false,
             progressUpdateIntervalMillis: 250,
@@ -1023,6 +1023,21 @@ export const MeditationScreen: React.FC = React.memo(() => {
             progressUpdateIntervalMillis: 250,
           }),
         ]);
+
+        if (resA.status !== 'fulfilled' || resB.status !== 'fulfilled') {
+          if (resA.status === 'fulfilled') {
+            await resA.value.sound.stopAsync().catch(() => {});
+            await resA.value.sound.unloadAsync().catch(() => {});
+          }
+          if (resB.status === 'fulfilled') {
+            await resB.value.sound.stopAsync().catch(() => {});
+            await resB.value.sound.unloadAsync().catch(() => {});
+          }
+          return;
+        }
+
+        const trackA = resA.value.sound;
+        const trackB = resB.value.sound;
 
         if (audioSessionIdRef.current !== sessionId) {
           await Promise.all([
@@ -1037,11 +1052,23 @@ export const MeditationScreen: React.FC = React.memo(() => {
         activeSoundRef.current = trackA;
         standbySoundRef.current = trackB;
         attachLoopMonitor(trackA, trackB, sessionId);
+        await trackA.playAsync();
+        if (audioSessionIdRef.current !== sessionId) {
+          if (activeSoundRef.current === trackA) activeSoundRef.current = null;
+          if (standbySoundRef.current === trackB) standbySoundRef.current = null;
+          await Promise.all([
+            trackA.stopAsync().catch(() => {}),
+            trackA.unloadAsync().catch(() => {}),
+            trackB.stopAsync().catch(() => {}),
+            trackB.unloadAsync().catch(() => {}),
+          ]);
+          return;
+        }
       }
 
       if (sourceB) {
         const { sound: layerB } = await Audio.Sound.createAsync(sourceB, {
-          shouldPlay: true,
+          shouldPlay: false,
           volume: volB,
           isLooping: true,
         });
@@ -1051,6 +1078,13 @@ export const MeditationScreen: React.FC = React.memo(() => {
           return;
         }
         secondaryAudioRef.current = layerB;
+        await layerB.playAsync();
+        if (audioSessionIdRef.current !== sessionId) {
+          if (secondaryAudioRef.current === layerB) secondaryAudioRef.current = null;
+          await layerB.stopAsync().catch(() => {});
+          await layerB.unloadAsync().catch(() => {});
+          return;
+        }
       }
     } catch (error) {
       if (__DEV__) console.error('Error playing background sound:', error);

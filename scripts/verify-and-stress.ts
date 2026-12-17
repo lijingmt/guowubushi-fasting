@@ -28349,6 +28349,40 @@ async function main() {
     }
   );
 
+  // 593. Meditation Dual-Track Zombie-Leak Guard, Listening Pause-Catch Guard & Large-Backup Clipboard Resilience
+  await runSection(
+    '593. Meditation Dual-Track Zombie-Leak Guard, Listening Pause-Catch Guard & Large-Backup Clipboard Resilience',
+    async () => {
+      const root = process.cwd();
+      const medSrc = fs.readFileSync(path.join(root, 'src/screens/MeditationScreen.tsx'), 'utf8');
+      assert.ok(
+        medSrc.includes('Promise.allSettled([') &&
+        medSrc.includes('shouldPlay: false') &&
+        medSrc.includes("resA.status !== 'fulfilled' || resB.status !== 'fulfilled'") &&
+        medSrc.includes('await trackA.playAsync()') &&
+        medSrc.includes('await layerB.playAsync()') &&
+        medSrc.includes('if (activeSoundRef.current === trackA) activeSoundRef.current = null;') &&
+        medSrc.includes('if (secondaryAudioRef.current === layerB) secondaryAudioRef.current = null;'),
+        'MeditationScreen.tsx missing Promise.allSettled / deferred playAsync / zombie-track cleanup'
+      );
+
+      const listenSrc = fs.readFileSync(path.join(root, 'src/screens/BedtimeListeningScreen.tsx'), 'utf8');
+      assert.ok(
+        listenSrc.includes('let wasPausing = false;') &&
+        listenSrc.includes('wasPausing = true;') &&
+        listenSrc.includes('if (wasPausing)') &&
+        listenSrc.includes('await syncAccompanimentWithPlayback(false).catch(() => {});'),
+        'BedtimeListeningScreen.tsx missing wasPausing catch guard in togglePlayPause'
+      );
+
+      const settingsSrc = fs.readFileSync(path.join(root, 'src/screens/SettingsScreen.tsx'), 'utf8');
+      assert.ok(
+        settingsSrc.includes('await Clipboard.setStringAsync(json).catch(() => {});'),
+        'SettingsScreen.tsx missing .catch(() => {}) on large-backup Clipboard copy before file share'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -1688,7 +1688,7 @@ export const SettingsScreen: React.FC = React.memo(() => {
               const json = await exportBackupJson();
               if (!isMountedRef.current) return;
               void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-              await Clipboard.setStringAsync(json);
+              await Clipboard.setStringAsync(json).catch(() => {});
               if (!isMountedRef.current) return;
               const fileName = `guowubushi-backup-${getLocalDateString()}.json`;
               const backupFile = new File(Paths.cache, fileName);

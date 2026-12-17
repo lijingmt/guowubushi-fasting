@@ -1974,6 +1974,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
     if (togglingPlayPauseRef.current) return;
     togglingPlayPauseRef.current = true;
     let resumeClaimGen: number | null = null;
+    let wasPausing = false;
     try {
       if (!mainSoundRef.current) {
         await playItem(selectedItem);
@@ -1985,6 +1986,7 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
         return;
       }
       if (status.isPlaying) {
+        wasPausing = true;
         isPlayingRef.current = false;
         setIsPlaying(false);
         releaseAudioChannel('listening');
@@ -2026,6 +2028,12 @@ export const BedtimeListeningScreen: React.FC = React.memo(() => {
         await syncAccompanimentWithPlayback(true);
       }
     } catch {
+      if (wasPausing) {
+        isPlayingRef.current = false;
+        if (mountedRef.current) setIsPlaying(false);
+        await syncAccompanimentWithPlayback(false).catch(() => {});
+        return;
+      }
       const canFallbackPlay =
         resumeClaimGen === null
           ? getActiveAudioChannel() === null || getActiveAudioChannel() === 'listening'
