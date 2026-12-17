@@ -44,7 +44,9 @@ export const SOLAR_TERMS: SolarTermInfo[] = [
  * Returns the active Chinese 24 Solar Term for a given local Date.
  */
 export function getSolarTermInfo(date: Date = new Date()): SolarTermInfo {
-  const mmdd = (date.getMonth() + 1) * 100 + date.getDate();
+  const safeDate =
+    date instanceof Date && Number.isFinite(date.getTime()) ? date : new Date();
+  const mmdd = (safeDate.getMonth() + 1) * 100 + safeDate.getDate();
   let matched = SOLAR_TERMS[SOLAR_TERMS.length - 1];
   for (let i = 0; i < SOLAR_TERMS.length; i++) {
     const term = SOLAR_TERMS[i];

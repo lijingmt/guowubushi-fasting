@@ -34,12 +34,15 @@ export function pickBestVoiceFromList(
   voices: SpeechVoiceCandidate[],
   bcp47Locale: string
 ): string | undefined {
-  if (!voices || voices.length === 0) return undefined;
+  if (!voices || voices.length === 0 || !bcp47Locale || typeof bcp47Locale !== 'string') {
+    return undefined;
+  }
   const targetLower = bcp47Locale.toLowerCase();
   const primaryLang = targetLower.split('-')[0];
 
   const scored = voices
     .filter((v) => {
+      if (!v || !v.identifier) return false;
       const lang = (v.language || '').toLowerCase();
       return lang === targetLower || lang.startsWith(`${primaryLang}-`) || lang === primaryLang;
     })
@@ -296,7 +299,8 @@ export function getMeditationVoiceClipKey(params: {
   language: Language;
   cantongqiHour?: number;
 }): string {
-  const stageNum = Math.max(1, Math.min(4, Math.floor(params.stageIndex) + 1));
+  const safeStageIndex = Number.isFinite(params.stageIndex) ? Math.floor(params.stageIndex) : 0;
+  const stageNum = Math.max(1, Math.min(4, safeStageIndex + 1));
   if (params.mode === 'standard') {
     return 'standard_s1';
   }
@@ -476,8 +480,10 @@ export function buildMeditationVoiceIntro(params: {
 
   if (params.language !== 'zh' && params.language !== 'zh-Hant' && params.language !== 'en' && params.language !== 'es') {
     const langFns = OTHER_LANG_INTROS[params.language];
-    const fn = langFns?.[params.mode] || OTHER_LANG_INTROS.ja.standard;
-    return { text: fn(), bcp47Locale, clipKey, clipUrl };
+    if (langFns) {
+      const fn = langFns[params.mode] || langFns.standard;
+      return { text: fn(), bcp47Locale, clipKey, clipUrl };
+    }
   }
 
   if (params.mode === 'cantongqi_alchemy') {

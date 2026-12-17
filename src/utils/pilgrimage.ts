@@ -112,9 +112,11 @@ const SITE_BY_ID = new Map<string, SacredSite>(SACRED_SITES.map((s) => [s.id, s]
 export function calculatePilgrimageKm(
   stats: Pick<UserStats, 'completedDays' | 'totalMeditationMinutes' | 'totalSingleFastingSessions'>
 ): number {
-  const daysKm = Math.max(0, stats.completedDays || 0) * 12;
-  const meditationKm = Math.floor(Math.max(0, stats.totalMeditationMinutes || 0) / 15) * 3;
-  const sessionKm = Math.max(0, stats.totalSingleFastingSessions || 0) * 5;
+  const finiteNonNeg = (n: unknown): number =>
+    typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : 0;
+  const daysKm = finiteNonNeg(stats?.completedDays) * 12;
+  const meditationKm = Math.floor(finiteNonNeg(stats?.totalMeditationMinutes) / 15) * 3;
+  const sessionKm = finiteNonNeg(stats?.totalSingleFastingSessions) * 5;
   return daysKm + meditationKm + sessionKm;
 }
 

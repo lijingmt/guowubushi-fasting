@@ -337,6 +337,7 @@ import { computeResponsiveLayout } from '../src/utils/responsiveLayout';
 import {
   CHALDEAN_ORDER,
   WEEKDAY_RULER,
+  getMeridianForHour,
   getQiZheng24HourSchedule,
   getQiZhengHourSnapshot,
   getSeasonalElement,
@@ -370,6 +371,7 @@ import {
   buildMeditationVoiceIntro,
   buildStageTransitionVoiceCue,
   getDefaultChineseVoiceDialect,
+  getMeditationVoiceClipKey,
   getMeditationVoiceClipUrl,
   getVoiceGuideUiStrings,
   pickBestVoiceFromList,
@@ -9788,6 +9790,60 @@ async function main() {
     assert.strictEqual(getActiveTimedLineIndex(timedLines, Number.NaN, 10000), 0);
     assert.strictEqual(getActiveTimedLineIndex(timedLines, 5000, Number.NaN), 0);
     assert.strictEqual(getActiveTimedLineIndex(timedLines, 5000, Number.POSITIVE_INFINITY), 0);
+  });
+
+  await runSection('178. Sprint 86: Harden Voice Scripts, Cantongqi, QiZheng, SolarTerm & Pilgrimage Engines', () => {
+    // 1. meditationVoiceScript
+    const nanClipKey = getMeditationVoiceClipKey({
+      mode: 'vitality_transmutation',
+      stageIndex: Number.NaN,
+      language: 'en',
+    });
+    assert.strictEqual(nanClipKey, 'vitality_transmutation_s1');
+    const unknownLangIntro = buildMeditationVoiceIntro({
+      mode: 'standard',
+      durationMin: 15,
+      language: 'xx' as any,
+    });
+    assert.ok(unknownLangIntro.text.includes('Beginning cross-legged meditation'));
+    assert.ok(!/[\u3040-\u30ff]/.test(unknownLangIntro.text));
+    assert.strictEqual(
+      pickBestVoiceFromList([{ identifier: 'v1', language: 'en-US' }], ''),
+      undefined
+    );
+
+    // 2. cantongqi
+    const stageNaN = getCantongqiStageAt(0, Number.NaN, 600);
+    assert.strictEqual(stageNaN.stageIndex, 0);
+    assert.strictEqual(stageNaN.progress, 0);
+    const hourStageNaN = getCantongqiHourStageAt(12, Number.NaN, 600);
+    assert.strictEqual(hourStageNaN.stepIndex, 0);
+    assert.strictEqual(hourStageNaN.progress, 0);
+    const lunarInvalid = getLunarNaJiaInfo(new Date('invalid'));
+    assert.ok(Number.isFinite(lunarInvalid.lunarDay) && lunarInvalid.lunarDay >= 1 && lunarInvalid.lunarDay <= 30);
+    assert.ok(!lunarInvalid.phaseTitleEn.includes('NaN'));
+
+    // 3. qizheng
+    const meridianNaN = getMeridianForHour(Number.NaN);
+    assert.ok(Boolean(meridianNaN && meridianNaN.organEn));
+    const snapInvalid = getQiZhengHourSnapshot(new Date('invalid'));
+    assert.ok(Boolean(snapInvalid && snapInvalid.luminary && snapInvalid.meridian));
+    const schedInvalid = getQiZheng24HourSchedule(new Date('invalid'));
+    assert.strictEqual(schedInvalid.length, 24);
+
+    // 4. solarTerm
+    const termInvalid = getSolarTermInfo(new Date('invalid'));
+    assert.ok(Boolean(termInvalid && termInvalid.nameZh && termInvalid.nameEn));
+
+    // 5. pilgrimage
+    assert.strictEqual(
+      calculatePilgrimageKm({
+        completedDays: Number.POSITIVE_INFINITY,
+        totalMeditationMinutes: Number.NaN,
+        totalSingleFastingSessions: 2,
+      }),
+      10
+    );
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

@@ -1094,12 +1094,14 @@ export const CANTONGQI_CORE_PRINCIPLES: CantongqiPrincipleCard[] = [
 ];
 
 export function getCantongqiSlotByIndex(index: number): CantongqiSlot {
-  const normalized = ((Math.floor(index) % 12) + 12) % 12;
+  const safeIndex = Number.isFinite(index) ? Math.floor(index) : 0;
+  const normalized = ((safeIndex % 12) + 12) % 12;
   return CANTONGQI_SLOTS[normalized] || CANTONGQI_SLOTS[0];
 }
 
 export function getCantongqiSlotByHour(hour: number): CantongqiSlot {
-  const normalized = ((Math.floor(hour) % 24) + 24) % 24;
+  const safeHour = Number.isFinite(hour) ? Math.floor(hour) : 0;
+  const normalized = ((safeHour % 24) + 24) % 24;
   if (normalized === 23 || normalized === 0) return CANTONGQI_SLOTS[0];
   const idx = Math.floor((normalized + 1) / 2);
   return getCantongqiSlotByIndex(idx);
@@ -1110,7 +1112,8 @@ export function getFirePhaseMeta(phase: CantongqiFirePhase) {
 }
 
 export function getDailyAnchorForShichen(shichenIndex: number): CantongqiDailyAnchorId {
-  const normalized = ((Math.floor(shichenIndex) % 12) + 12) % 12;
+  const safeIdx = Number.isFinite(shichenIndex) ? Math.floor(shichenIndex) : 0;
+  const normalized = ((safeIdx % 12) + 12) % 12;
   const found = CANTONGQI_DAILY_ANCHORS.find((a) => a.shichenIndices.includes(normalized));
   return found ? found.id : 'morning_zhun';
 }
@@ -1121,8 +1124,9 @@ export function getCantongqiStageAt(
   totalSec: number
 ): { stage: MeditationGuideStage; stageIndex: number; progress: number } {
   const slot = getCantongqiSlotByIndex(shichenIndex);
-  const safeTotal = Math.max(60, totalSec);
-  const clamped = Math.max(0, Math.min(safeTotal, elapsedSec));
+  const safeTotal = Number.isFinite(totalSec) ? Math.max(60, totalSec) : 60;
+  const safeElapsed = Number.isFinite(elapsedSec) ? elapsedSec : 0;
+  const clamped = Math.max(0, Math.min(safeTotal, safeElapsed));
   const progress = clamped / safeTotal;
   let stageIndex = slot.stages.findIndex(
     (s) => progress >= s.startRatio && progress < s.endRatio
@@ -2386,7 +2390,8 @@ export const CANTONGQI_24H_GUIDE: CantongqiHourEntry[] = Array.from({ length: 24
 });
 
 export function getCantongqiHourEntry(hour: number): CantongqiHourEntry {
-  const normalized = ((Math.floor(hour) % 24) + 24) % 24;
+  const safeHour = Number.isFinite(hour) ? Math.floor(hour) : 0;
+  const normalized = ((safeHour % 24) + 24) % 24;
   return CANTONGQI_24H_GUIDE[normalized] || CANTONGQI_24H_GUIDE[0];
 }
 
@@ -2403,8 +2408,9 @@ export function getCantongqiHourStageAt(
   progress: number;
 } {
   const hourEntry = getCantongqiHourEntry(hour);
-  const safeTotal = Math.max(60, totalSec);
-  const clamped = Math.max(0, Math.min(safeTotal, elapsedSec));
+  const safeTotal = Number.isFinite(totalSec) ? Math.max(60, totalSec) : 60;
+  const safeElapsed = Number.isFinite(elapsedSec) ? elapsedSec : 0;
+  const clamped = Math.max(0, Math.min(safeTotal, safeElapsed));
   const progress = clamped / safeTotal;
   const stepIndex =
     progress < 0.25 ? 0 : progress < 0.6 ? 1 : progress < 0.95 ? 2 : 3;
@@ -2426,7 +2432,9 @@ const REFERENCE_NEW_MOON_UTC = Date.UTC(2000, 0, 6, 18, 14, 0);
  * Zhen-Geng (3) -> Dui-Ding (8) -> Qian-Jia (15) -> Xun-Xin (16) -> Gen-Bing (23) -> Kun-Yi (30).
  */
 export function getLunarNaJiaInfo(date: Date = new Date()): LunarNaJiaInfo {
-  const diffMs = date.getTime() - REFERENCE_NEW_MOON_UTC;
+  const safeMs =
+    date instanceof Date && Number.isFinite(date.getTime()) ? date.getTime() : Date.now();
+  const diffMs = safeMs - REFERENCE_NEW_MOON_UTC;
   const phaseRatio = ((diffMs % SYNODIC_MONTH_MS) + SYNODIC_MONTH_MS) % SYNODIC_MONTH_MS;
   const ageDays = phaseRatio / (86400 * 1000);
   const lunarDay = Math.max(1, Math.min(30, Math.floor(ageDays) + 1));

@@ -487,7 +487,8 @@ export function getWangXiangStatus(target: FiveElement, season: FiveElement): Wa
 }
 
 export function getMeridianForHour(hour: number): MeridianSlot {
-  const h = ((Math.floor(hour) % 24) + 24) % 24;
+  const safeHour = Number.isFinite(hour) ? Math.floor(hour) : 0;
+  const h = ((safeHour % 24) + 24) % 24;
   // 23,0 -> index 0 (Zi); 1,2 -> index 1 (Chou); ... ; 21,22 -> index 11 (Hai)
   const slotIndex = Math.floor(((h + 1) % 24) / 2);
   return MERIDIAN_SLOTS[slotIndex];
@@ -516,8 +517,10 @@ export function getQiZhengHourSnapshot(
   date: Date = new Date(),
   origin: QiZhengCycleOrigin = 'sunrise_6'
 ): QiZhengHourSnapshot {
-  const hour = ((date.getHours() % 24) + 24) % 24;
-  const weekday = date.getDay();
+  const safeDate =
+    date instanceof Date && Number.isFinite(date.getTime()) ? date : new Date();
+  const hour = ((safeDate.getHours() % 24) + 24) % 24;
+  const weekday = safeDate.getDay();
 
   let effectiveDay = weekday;
   let cycleStep = hour;
@@ -536,7 +539,7 @@ export function getQiZhengHourSnapshot(
   const luminaryId = CHALDEAN_ORDER[(startIdx + cycleStep) % 7];
   const luminary = SEVEN_LUMINARIES[luminaryId];
 
-  const season = getSeasonalElement(date);
+  const season = getSeasonalElement(safeDate);
   const wangXiang = getWangXiangStatus(luminary.element, season.element);
   const meridian = getMeridianForHour(hour);
 
@@ -580,9 +583,11 @@ export function getQiZheng24HourSchedule(
   date: Date = new Date(),
   origin: QiZhengCycleOrigin = 'sunrise_6'
 ): QiZhengHourSnapshot[] {
-  const year = date.getFullYear();
-  const month = date.getMonth();
-  const day = date.getDate();
+  const safeDate =
+    date instanceof Date && Number.isFinite(date.getTime()) ? date : new Date();
+  const year = safeDate.getFullYear();
+  const month = safeDate.getMonth();
+  const day = safeDate.getDate();
   return Array.from({ length: 24 }, (_, h) =>
     getQiZhengHourSnapshot(new Date(year, month, day, h, 0, 0), origin)
   );
