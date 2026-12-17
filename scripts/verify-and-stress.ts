@@ -24126,6 +24126,36 @@ async function main() {
     }
   );
 
+  await runSection(
+    '478. Sprint 386 — ScriptureInsights & Reader/Seal Modal Traditional Chinese (zh-Hant) Parity',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const sealSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ScriptureVerseSealModal.tsx'), 'utf8');
+      const readerSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ScriptureReaderModal.tsx'), 'utf8');
+      const { SCRIPTURE_ANNOTATED_TEXTS } = require('../src/data/scriptureAnnotatedTexts');
+      const { SCRIPTURE_DAILY_VERSES, toZhHantScriptureInsightText } = require('../src/utils/scriptureInsights');
+
+      const allHant = [
+        ...Object.values(SCRIPTURE_DAILY_VERSES).map((g: any) => `${g.sealZh} ${g.verseZh} ${g.commentaryZh}`),
+        ...Object.values(SCRIPTURE_ANNOTATED_TEXTS).map((d: any) => `${d.titleZh} ${d.subtitleZh}`),
+      ]
+        .map((s) => toZhHantScriptureInsightText(s))
+        .join(' ');
+
+      assert.ok(allHant.includes('南无阿彌陀佛') && allHant.includes('南无觀世音菩薩') && !allHant.includes('南無'));
+      assert.ok(allHant.includes('復甦回流') && allHant.includes('黏滯') && allHant.includes('只靜靜') && !allHant.includes('隻'));
+      assert.ok(allHant.includes('無為') && allHant.includes('莊子·逍遙遊'));
+      assert.ok(
+        !/[万与严为义乡乱云众传体养净减刚劝劳动华参双发号后听响嚣圆圣处复头实宽对尽师并庄应开弥弹归当恒恶愿扰护摄断无时昼显杂极来松乐气汉温游滞满灭灵点爱现碍祸禅离积稳穷笃紧纳纵纷经给绝统继续绷缓胜节苏莲药萨蕴虑虚观规觉让证译诵调轻辩达过这进选遥读贤钟铭门闲间闻阔阳阴际随难静顷顺频飞饿鱼着]/.test(
+          allHant.split('南无').join('')
+        ),
+        'Simplified leak found in ScriptureInsights zh-Hant output'
+      );
+      assert.ok(sealSrc.includes('const zhInsight = (s: string) => (isHant ? toZhHantScriptureInsightText(s) : s);'));
+      assert.ok(readerSrc.includes('const zhInsight = (s: string) => (isHant ? toZhHantScriptureInsightText(s) : s);'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

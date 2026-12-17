@@ -21,7 +21,7 @@ import {
   getScriptureShortLabel,
   type ScriptureTrackId,
 } from '../utils/meditationScriptures';
-import { SCRIPTURE_DAILY_VERSES } from '../utils/scriptureInsights';
+import { SCRIPTURE_DAILY_VERSES, toZhHantScriptureInsightText } from '../utils/scriptureInsights';
 import { getLocalDateString } from '../utils/date';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
 import { tx, txf } from '../i18n/uiPhrasebook';
@@ -70,6 +70,7 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
+  const zhInsight = (s: string) => (isHant ? toZhHantScriptureInsightText(s) : s);
   const meta = getScriptureMeta(trackId);
   const safeCompletedCount =
     typeof completedCount === 'number' && Number.isFinite(completedCount) && completedCount > 0
@@ -101,7 +102,7 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
         await Sharing.shareAsync(uri, { mimeType: 'image/png' });
       } else {
         await Share.share({
-          message: `${title}\n「${isZh ? gatha.verseZh : tx(language, gatha.verseEn)}」`,
+          message: `${title}\n「${isZh ? zhInsight(gatha.verseZh) : tx(language, gatha.verseEn)}」`,
         });
       }
     } catch {
@@ -160,19 +161,19 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
                   : tx(language, "☸ Buddhist Daily Insight")}
               </Text>
               <View style={styles.sealBadge}>
-                <Text style={styles.sealBadgeText}>{gatha.sealZh}</Text>
+                <Text style={styles.sealBadgeText}>{zhInsight(gatha.sealZh)}</Text>
               </View>
             </View>
 
             <Text style={styles.classicTitle}>{title}</Text>
             <Text style={styles.verseQuote}>
-              「{isZh ? gatha.verseZh : tx(language, gatha.verseEn)}」
+              「{isZh ? zhInsight(gatha.verseZh) : tx(language, gatha.verseEn)}」
             </Text>
 
             <View style={styles.divider} />
 
             <Text style={styles.commentaryText}>
-              {isZh ? gatha.commentaryZh : tx(language, gatha.commentaryEn)}
+              {isZh ? zhInsight(gatha.commentaryZh) : tx(language, gatha.commentaryEn)}
             </Text>
 
             <View style={styles.posterFooter}>

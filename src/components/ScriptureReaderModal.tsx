@@ -20,6 +20,7 @@ import {
   estimateParagraphSeekRatio,
   loadVerseNotes,
   saveVerseNotes,
+  toZhHantScriptureInsightText,
   toggleVerseBookmark,
   type ScriptureVerseNote,
 } from '../utils/scriptureInsights';
@@ -84,6 +85,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
   const isZh = isHant || langLower === 'zh' || langLower.startsWith('zh-');
   const isEs = langLower === 'es' || langLower.startsWith('es-');
+  const zhInsight = (s: string) => (isHant ? toZhHantScriptureInsightText(s) : s);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -343,7 +345,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: '#A93226' }}>
                       {isZh
-                        ? noteDoc?.titleZh || note.trackId
+                        ? (noteDoc?.titleZh ? zhInsight(noteDoc.titleZh) : note.trackId)
                         : noteDoc
                         ? tx(language, noteDoc.titleEn)
                         : note.trackId}
@@ -533,10 +535,10 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
             <ZenIcon name="scroll" size={20} color={colors.primary} />
             <View style={{ flex: 1, flexShrink: 1, minWidth: 0 }}>
               <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
-                {isZh ? doc.titleZh : `${doc.titleZh} · ${tx(language, doc.titleEn)}`}
+                {isZh ? zhInsight(doc.titleZh) : `${doc.titleZh} · ${tx(language, doc.titleEn)}`}
               </Text>
               <Text numberOfLines={1} style={[styles.subtitle, { color: colors.textSecondary }]}>
-                {doc.subtitleZh}
+                {zhInsight(doc.subtitleZh)}
               </Text>
             </View>
           </View>
@@ -658,9 +660,9 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                     const item = SCRIPTURE_ANNOTATED_TEXTS[tid];
                     const active = tid === trackId;
                     const displayTitle = isZh
-                      ? item.titleZh
+                      ? zhInsight(item.titleZh)
                       : getScriptureShortLabel(getScriptureMeta(tid), language);
-                    const displaySub = isZh ? item.subtitleZh : tx(language, item.titleEn);
+                    const displaySub = isZh ? zhInsight(item.subtitleZh) : tx(language, item.titleEn);
                     return (
                       <TouchableOpacity
                         key={tid}
@@ -720,7 +722,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
                   const item = SCRIPTURE_ANNOTATED_TEXTS[tid];
                   const active = tid === trackId;
                   const chipLabel = isZh
-                    ? item.titleZh.replace(/[《》]/g, '').replace('六字洪名', '')
+                    ? zhInsight(item.titleZh).replace(/[《》]/g, '').replace('六字洪名', '')
                     : getScriptureShortLabel(getScriptureMeta(tid), language);
                   return (
                     <TouchableOpacity
