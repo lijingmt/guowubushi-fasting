@@ -8,6 +8,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { fs, rs, useResponsiveLayout, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
@@ -316,7 +317,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           ))}
         </View>
 
-        <View style={[styles.emblem, { backgroundColor: primaryHex + '16', borderColor: primaryHex + '44' }]}>
+        <View style={[styles.emblem, { backgroundColor: safeHexAlpha(primaryHex, '16'), borderColor: safeHexAlpha(primaryHex, '44') }]}>
           <Text style={styles.emblemIcon}>{step === 1 ? '🌿' : step === 2 ? '⏳' : step === 3 ? '🪷' : '✨'}</Text>
         </View>
 
@@ -360,7 +361,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       styles.optionCard,
                       rl.isDualColumn && { width: rl.columnWidth },
                       {
-                        backgroundColor: active ? primaryHex + '14' : colors.card,
+                        backgroundColor: active ? safeHexAlpha(primaryHex, '14') : colors.card,
                         borderColor: active ? colors.primary : colors.border,
                       },
                     ]}
@@ -429,7 +430,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       borderRadius: rs(14),
                       padding: rs(10),
                       borderColor: active ? colors.primary : colors.border,
-                      backgroundColor: active ? primaryHex + '14' : colors.card,
+                      backgroundColor: active ? safeHexAlpha(primaryHex, '14') : colors.card,
                     }}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), marginBottom: vs(4) }}>
@@ -491,7 +492,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     style={[
                       styles.tierCard,
                       {
-                        backgroundColor: active ? primaryHex + '14' : colors.card,
+                        backgroundColor: active ? safeHexAlpha(primaryHex, '14') : colors.card,
                         borderColor: active ? colors.primary : colors.border,
                       },
                     ]}
@@ -505,7 +506,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       <Text style={[styles.optionTitle, { color: colors.text }]}>
                         {tierLabel}
                       </Text>
-                      <View style={[styles.ratioBadge, { backgroundColor: primaryHex + '20' }]}>
+                      <View style={[styles.ratioBadge, { backgroundColor: safeHexAlpha(primaryHex, '20') }]}>
                         <Text style={[styles.ratioText, { color: colors.primary }]}>{tier.ratio}</Text>
                       </View>
                     </View>
@@ -536,7 +537,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       borderRadius: rs(12),
                       borderWidth: 1,
                       borderColor: active ? colors.primary : colors.border,
-                      backgroundColor: active ? primaryHex + '16' : colors.card,
+                      backgroundColor: active ? safeHexAlpha(primaryHex, '16') : colors.card,
                     }}
                     onPress={() => {
                       Haptics.selectionAsync().catch(() => {});

@@ -30,6 +30,7 @@ import {
 } from '../utils/meditationShareFormat';
 import { resolveCurveScrubIndex } from '../utils/practitionerCurve';
 import { fs, rs, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 
 interface MeditationAnalyticsCardProps {
   practiceRecords: PracticeRecord[];
@@ -166,8 +167,8 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
             style={[
               styles.rankPill,
               {
-                borderColor: primaryHex + '55',
-                backgroundColor: primaryHex + '14',
+                borderColor: safeHexAlpha(primaryHex, '55'),
+                backgroundColor: safeHexAlpha(primaryHex, '14'),
               },
             ]}
           >
@@ -188,8 +189,8 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
           style={[
             styles.sharePill,
             {
-              borderColor: primaryHex + '55',
-              backgroundColor: primaryHex + '14',
+              borderColor: safeHexAlpha(primaryHex, '55'),
+              backgroundColor: safeHexAlpha(primaryHex, '14'),
             },
           ]}
         >
@@ -339,8 +340,8 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
               style={[
                 styles.inspectedPill,
                 {
-                  backgroundColor: primaryHex + '16',
-                  borderColor: primaryHex + '55',
+                  backgroundColor: safeHexAlpha(primaryHex, '16'),
+                  borderColor: safeHexAlpha(primaryHex, '55'),
                 },
               ]}
             >

@@ -44,7 +44,7 @@ import { addLocalDays, getLocalDateString, isChineseLanguage } from '../utils/da
 import { buildLocalHealthAdvice } from '../utils/localHealthAdvisor';
 import { getHealthConnectStatus, openAndroidHealthConnect } from '../services/nativeHealth';
 import { vs, useResponsiveLayout } from '../theme/responsive';
-import { THEME_SKINS } from '../theme/colors';
+import { safeHexAlpha, THEME_SKINS } from '../theme/colors';
 import { FASTING_GOALS, FASTING_TIERS, PAUSE_REASONS } from '../utils/fastingRhythm';
 import { getTeaSupporterBadge, isProSkin } from '../utils/proCatalog';
 import { parseAndValidateBackupPayload } from '../utils/backup';
@@ -215,8 +215,14 @@ export const SettingsScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
   const isZh = isChineseLanguage(language);
-  const isHant = language === 'zh-Hant';
-  const isEs = language === 'es';
+  const langLower = (language || '').toLowerCase().replace(/_/g, '-');
+  const isHant =
+    langLower === 'zh-hant' ||
+    langLower.startsWith('zh-hant-') ||
+    langLower.startsWith('zh-tw') ||
+    langLower.startsWith('zh-hk') ||
+    langLower.startsWith('zh-mo');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const fmtSleep = (val?: number | null) =>
     typeof val === 'number' && Number.isFinite(val) ? val.toFixed(1) : '--';
 
@@ -569,7 +575,7 @@ export const SettingsScreen: React.FC = () => {
             setShowMyCardModal(true);
           }}
         >
-          <View style={[styles.profileSeal, { backgroundColor: primaryHex + '1A', borderColor: colors.primary }]}>
+          <View style={[styles.profileSeal, { backgroundColor: safeHexAlpha(primaryHex, '1A'), borderColor: colors.primary }]}>
             <Text style={[styles.profileSealText, { color: colors.primary }]}>Lv.{growthProfile.level}</Text>
           </View>
           <View style={{ flex: 1 }}>
@@ -577,22 +583,25 @@ export const SettingsScreen: React.FC = () => {
               <Text style={[styles.profileName, { color: colors.text }]}>
                 {myCardRow.baseName}
               </Text>
-              {teaBadge && (
+              {teaBadge && (() => {
+                const teaBadgeColor = isDarkMode ? '#F28B82' : '#B93A32';
+                return (
                 <View
                   style={{
-                    backgroundColor: '#B93A321A',
-                    borderColor: '#B93A32',
+                    backgroundColor: safeHexAlpha(teaBadgeColor, '1A', '#B93A32'),
+                    borderColor: teaBadgeColor,
                     borderWidth: 1,
                     borderRadius: 8,
                     paddingHorizontal: 7,
                     paddingVertical: 2,
                   }}
                 >
-                  <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#B93A32' }}>
+                  <Text style={{ fontSize: 10.5, fontWeight: '800', color: teaBadgeColor }}>
                     {isZh ? teaBadge.titleZh : isEs ? teaBadge.titleEs : tx(language, teaBadge.titleEn)}
                   </Text>
                 </View>
-              )}
+                );
+              })()}
             </View>
             <Text style={[styles.profileMeta, { color: colors.textSecondary }]}>
               {isHant
@@ -1290,7 +1299,7 @@ export const SettingsScreen: React.FC = () => {
                     void syncToICloud();
                   }
                 }}
-                trackColor={{ false: colors.divider, true: primaryHex + '80' }}
+                trackColor={{ false: colors.divider, true: safeHexAlpha(primaryHex, '80') }}
                 thumbColor={settings.autoCloudSync !== false && settings.iCloudAutoSync !== false ? colors.primary : colors.textLight}
               />
             </View>
@@ -1400,7 +1409,7 @@ export const SettingsScreen: React.FC = () => {
                 paddingHorizontal: 10,
                 paddingVertical: 5,
                 borderRadius: 10,
-                backgroundColor: primaryHex + '16',
+                backgroundColor: safeHexAlpha(primaryHex, '16'),
               }}
             >
               <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.primary }}>
@@ -1492,8 +1501,8 @@ export const SettingsScreen: React.FC = () => {
                 paddingVertical: 8,
                 borderRadius: 10,
                 borderWidth: 1,
-                borderColor: primaryHex + '40',
-                backgroundColor: primaryHex + '10',
+                borderColor: safeHexAlpha(primaryHex, '40'),
+                backgroundColor: safeHexAlpha(primaryHex, '10'),
                 alignSelf: 'flex-start',
               }}
             >
@@ -1661,7 +1670,7 @@ export const SettingsScreen: React.FC = () => {
                     borderRadius: 999,
                     borderWidth: 1,
                     borderColor: active ? colors.primary : colors.border,
-                    backgroundColor: active ? primaryHex + '18' : colors.backgroundSecondary,
+                    backgroundColor: active ? safeHexAlpha(primaryHex, '18') : colors.backgroundSecondary,
                   }}
                 >
                   <Text
@@ -2199,7 +2208,7 @@ export const SettingsScreen: React.FC = () => {
                   >
                     {CUSTOM_STATUS_PRESETS.map((preset) => {
                       const presetText =
-                        language === 'zh-Hant'
+                        isHant
                           ? preset.zhHant
                           : language === 'zh'
                           ? preset.zh

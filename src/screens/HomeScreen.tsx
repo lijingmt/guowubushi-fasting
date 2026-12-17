@@ -70,7 +70,13 @@ export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const isZh = isChineseLanguage(language);
-  const isHant = language === 'zh-Hant';
+  const langLower = (language || '').toLowerCase().replace(/_/g, '-');
+  const isHant =
+    langLower === 'zh-hant' ||
+    langLower.startsWith('zh-hant-') ||
+    langLower.startsWith('zh-tw') ||
+    langLower.startsWith('zh-hk') ||
+    langLower.startsWith('zh-mo');
   const isEs = language === 'es';
   const shareCardRef = useRef<View>(null);
   const sharingRef = useRef(false);
@@ -351,12 +357,12 @@ export const HomeScreen: React.FC = () => {
             link.click();
             URL.revokeObjectURL(url);
             await recordShareAction('daily');
-            setShowSharePreview(false);
+            if (isMountedRef.current) setShowSharePreview(false);
           }
         }, 'image/png');
       } catch (err) {
         console.error('Failed to generate image:', err);
-        alert((language === 'zh' || language === 'zh-Hant') ? '请截图保存' : tx(language, "Please take a screenshot to save"));
+        alert(isHant ? '請截圖保存' : isZh ? '请截图保存' : tx(language, "Please take a screenshot to save"));
       }
     }
   };

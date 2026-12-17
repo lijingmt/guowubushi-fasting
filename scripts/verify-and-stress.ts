@@ -16946,6 +16946,57 @@ async function main() {
     );
   });
 
+  await runSection('313. Sprint 221 — Global Zero primaryHex String-Concat Invariant, Stats/Home/Settings/Meals Regional zh-Hant & Dark-Mode/Finite Polish', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const srcRoot = path.join(repoRoot, 'src');
+    const rawPrimaryConcatFiles: string[] = [];
+    const scanDir = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          scanDir(full);
+        } else if (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) {
+          const content = fs.readFileSync(full, 'utf8');
+          if (content.includes("primaryHex + '")) {
+            rawPrimaryConcatFiles.push(path.relative(repoRoot, full));
+          }
+        }
+      }
+    };
+    scanDir(srcRoot);
+    assert.deepStrictEqual(rawPrimaryConcatFiles, []);
+
+    const statsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/StatsScreen.tsx'), 'utf8');
+    assert.ok(
+      statsSrc.includes('syncAppleHealth().catch(() => {})') &&
+        statsSrc.includes('Number.isFinite(healthMetrics.lastNightSleepHours)') &&
+        statsSrc.includes("langLower.startsWith('zh-tw')"),
+      'StatsScreen.tsx missing syncAppleHealth catch, finite sleep check, or regional zh-TW'
+    );
+
+    const homeSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/HomeScreen.tsx'), 'utf8');
+    assert.ok(
+      homeSrc.includes('if (isMountedRef.current) setShowSharePreview(false);') &&
+        homeSrc.includes('請截圖保存') &&
+        homeSrc.includes("langLower.startsWith('zh-tw')"),
+      'HomeScreen.tsx missing mounted share close guard, zh-Hant fallback alert, or regional zh-TW'
+    );
+
+    const settingsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/SettingsScreen.tsx'), 'utf8');
+    assert.ok(
+      settingsSrc.includes("isDarkMode ? '#F28B82' : '#B93A32'") &&
+        settingsSrc.includes("langLower.startsWith('zh-tw')"),
+      'SettingsScreen.tsx missing dark-mode teaBadge color or regional zh-TW'
+    );
+
+    const mealsSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/MealsScreen.tsx'), 'utf8');
+    assert.ok(
+      mealsSrc.includes("const loc = isHant ? 'zh-TW' : isZh ? 'zh-CN' : language;") &&
+        mealsSrc.includes("langLower.startsWith('zh-tw')"),
+      'MealsScreen.tsx missing regional zh-TW date locale or regional detection'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

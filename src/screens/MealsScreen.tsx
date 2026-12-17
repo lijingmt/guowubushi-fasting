@@ -71,8 +71,14 @@ export const MealsScreen: React.FC = () => {
     language,
   } = useApp();
   const isZh = isChineseLanguage(language);
-  const isHant = language === 'zh-Hant';
-  const isEs = language === 'es';
+  const langLower = (language || '').toLowerCase().replace(/_/g, '-');
+  const isHant =
+    langLower === 'zh-hant' ||
+    langLower.startsWith('zh-hant-') ||
+    langLower.startsWith('zh-tw') ||
+    langLower.startsWith('zh-hk') ||
+    langLower.startsWith('zh-mo');
+  const isEs = langLower === 'es' || langLower.startsWith('es-');
   const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#2D6A4F';
   const insets = useSafeAreaInsets();
   const [showAddModal, setShowAddModal] = useState(false);
@@ -597,7 +603,7 @@ export const MealsScreen: React.FC = () => {
                 paddingHorizontal: 7,
                 paddingVertical: 2,
                 borderRadius: 6,
-                backgroundColor: primaryHex + '18',
+                backgroundColor: safeHexAlpha(primaryHex, '18'),
               }}
             >
               <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }}>
@@ -699,7 +705,7 @@ export const MealsScreen: React.FC = () => {
         <Text style={[styles.title, { color: colors.text }]}>{t.meals}</Text>
         <Text style={[styles.date, { color: colors.textSecondary }]}>
           {(() => {
-            const loc = language === 'zh' ? 'zh-CN' : language === 'zh-Hant' ? 'zh-TW' : language;
+            const loc = isHant ? 'zh-TW' : isZh ? 'zh-CN' : language;
             try {
               return new Intl.DateTimeFormat(loc, {
                 month: 'long',
@@ -1699,7 +1705,7 @@ export const MealsScreen: React.FC = () => {
                     void handleManualBarcodeLookup();
                   }}
                   disabled={scanningBarcode}
-                  style={{ paddingHorizontal: 14, borderRadius: 12, backgroundColor: primaryHex + '1A', justifyContent: 'center' }}
+                  style={{ paddingHorizontal: 14, borderRadius: 12, backgroundColor: safeHexAlpha(primaryHex, '1A'), justifyContent: 'center' }}
                 >
                   <Text style={{ fontSize: 13, fontWeight: '800', color: colors.primary }}>{isHant ? '查詢' : isZh ? '查询' : tx(language, "Lookup")}</Text>
                 </TouchableOpacity>

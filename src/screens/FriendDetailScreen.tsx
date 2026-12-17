@@ -18,6 +18,7 @@ import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { Card } from '../components/Card';
 import { PractitionerCurveChart } from '../components/PractitionerCurveChart';
 import { rs, vs, fs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { tx } from '../i18n/uiPhrasebook';
 import { getLocalDateString } from '../utils/date';
 import {
@@ -337,7 +338,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
           {(medStageBadge || isOnline) && (
             <View style={styles.badgesRow}>
               {medStageBadge && (
-                <View style={[styles.stagePill, { backgroundColor: primaryHex + '16', borderColor: primaryHex + '44' }]}>
+                <View style={[styles.stagePill, { backgroundColor: safeHexAlpha(primaryHex, '16'), borderColor: safeHexAlpha(primaryHex, '44') }]}>
                   <Text style={[styles.stagePillText, { color: colors.primary }]}>
                     🪷 {medStageBadge}
                   </Text>

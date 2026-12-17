@@ -99,7 +99,13 @@ export const StatsScreen: React.FC = () => {
   } = useApp();
   const rl = useResponsiveLayout();
   const isZh = isChineseLanguage(language);
-  const isHant = language === 'zh-Hant';
+  const langLower = (language || '').toLowerCase().replace(/_/g, '-');
+  const isHant =
+    langLower === 'zh-hant' ||
+    langLower.startsWith('zh-hant-') ||
+    langLower.startsWith('zh-tw') ||
+    langLower.startsWith('zh-hk') ||
+    langLower.startsWith('zh-mo');
   const isEs = language === 'es';
   const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#2D6A4F';
   const useLb = settings.weightUnit === 'lb';
@@ -1216,10 +1222,10 @@ export const StatsScreen: React.FC = () => {
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel={isHant ? '同步健康數據' : isZh ? '同步健康数据' : isEs ? 'Sincronizar' : tx(language, "Sync Now")}
-                  style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: primaryHex + '1A' }}
+                  style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: safeHexAlpha(primaryHex, '1A') }}
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {});
-                    void syncAppleHealth();
+                    void syncAppleHealth().catch(() => {});
                   }}
                 >
                   <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
@@ -1233,8 +1239,10 @@ export const StatsScreen: React.FC = () => {
                     {isHant ? '昨夜睡眠 / 今日步數' : isZh ? '昨夜睡眠 / 今日步数' : tx(language, "Last Night Sleep / Steps")}
                   </Text>
                   <Text style={{ fontSize: 13.5, fontWeight: '700', color: colors.text }}>
-                    {healthMetrics?.lastNightSleepHours != null ? `${healthMetrics.lastNightSleepHours.toFixed(1)}h` : '--'} ·{' '}
-                    {healthMetrics?.todaySteps != null
+                    {typeof healthMetrics?.lastNightSleepHours === 'number' && Number.isFinite(healthMetrics.lastNightSleepHours)
+                      ? `${healthMetrics.lastNightSleepHours.toFixed(1)}h`
+                      : '--'} ·{' '}
+                    {typeof healthMetrics?.todaySteps === 'number' && Number.isFinite(healthMetrics.todaySteps)
                       ? isZh
                         ? `${healthMetrics.todaySteps} 步`
                         : txf(language, '{0} steps', healthMetrics.todaySteps)
