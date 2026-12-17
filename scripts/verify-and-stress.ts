@@ -16019,6 +16019,85 @@ async function main() {
     assert.equal(shouldTriggerAutoCloudSync(null as any), false);
   });
 
+  await runSection('299. Sprint 207 — PersonalInsights Completed-Session/Pill Fix, MeditationAnalytics Streak/Null-Points & ListeningState Prototype/Regional Safety', () => {
+    const wellnessOnlyReport = generatePersonalInsights({
+      checkInRecords: [],
+      weightRecords: [],
+      wellnessRecords: Array.from({ length: 5 }, (_, i) => ({
+        id: `w${i}`,
+        date: `2026-12-1${i}`,
+        energy: 4,
+        sleep: 4,
+        hunger: 4,
+        mood: 4,
+        timestamp: 1700000000000 + i,
+      })),
+      cravingEvents: [],
+      practiceRecords: [],
+      fastingSessions: [
+        ...Array.from({ length: 4 }, (_, i) => ({
+          id: `fc${i}`,
+          startTime: 1700000000000,
+          endTime: 1700057600000,
+          durationHours: 16,
+          status: 'cancelled' as const,
+          date: '2026-12-16',
+        })),
+        {
+          id: 'fok1',
+          startTime: 1700000000000,
+          endTime: 1700057600000,
+          durationHours: 16,
+          status: 'completed' as const,
+          date: '2026-12-17',
+        },
+      ],
+      currentStreak: 1,
+      weightUnit: 'kg',
+    });
+    const energyCard = wellnessOnlyReport.insights.find((c) => c.id === 'energy_sleep');
+    const consistencyCard = wellnessOnlyReport.insights.find((c) => c.id === 'consistency_rhythm');
+    assert.equal(energyCard?.metricPill, '0/2');
+    assert.ok(consistencyCard && !consistencyCard.actionEn.includes('5 timed fasts'));
+
+    const invalidTodayMed = buildMeditationAnalytics(
+      [{ id: 'm_bad', type: 'meditation', date: 'invalid', duration: 15, timestamp: 1700000000000 }],
+      { today: 'invalid', windowDays: Number.NaN as any, language: 'zh' }
+    );
+    assert.equal(invalidTodayMed.summary.currentStreakDays, 1);
+    assert.equal(invalidTodayMed.summary.windowDays, 14);
+
+    const curveWithNull = buildSmoothCurvePaths(
+      [
+        null as any,
+        { date: '2026-12-17', shortLabel: 'Today', minutes: 20, sessions: 1, isToday: true },
+      ],
+      300,
+      120
+    );
+    assert.equal(curveWithNull.coords.length, 1);
+
+    const protoResume = upsertResumeMap(
+      {},
+      { id: 'constructor', positionMs: 20000, durationMs: 100000, updatedAt: 100 }
+    );
+    assert.equal(Object.prototype.hasOwnProperty.call(protoResume, 'constructor'), false);
+
+    const twPoster = buildListeningPosterCopy({
+      titleZh: '心經',
+      authorZh: '玄奘',
+      verseText: '觀自在菩薩',
+      plays: 10,
+      positionMs: 30000,
+      language: 'zh-TW',
+    });
+    assert.ok(
+      twPoster.metaLine.includes('已誦至') &&
+        twPoster.metaLine.includes('全站共聽') &&
+        twPoster.footerLine.includes('過午不食')
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

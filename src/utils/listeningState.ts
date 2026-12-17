@@ -47,6 +47,13 @@ export const ZEN_AMBIENT_MODES: readonly ZenAmbientConfig[] = [
   },
 ] as const;
 
+const isSafeKey = (id: unknown): id is string =>
+  typeof id === 'string' &&
+  id.length > 0 &&
+  id !== '__proto__' &&
+  id !== 'constructor' &&
+  id !== 'prototype';
+
 export function shouldPersistResumePosition(positionMs: number, durationMs: number): boolean {
   if (!Number.isFinite(positionMs) || positionMs < 5000) return false;
   if (Number.isFinite(durationMs) && durationMs > 0 && positionMs / durationMs >= 0.96) {
@@ -61,8 +68,9 @@ export function upsertResumeMap(
   maxEntries = 80
 ): Record<string, ClassicResumeEntry> {
   const safeMax = Number.isFinite(maxEntries) && maxEntries >= 1 ? Math.floor(maxEntries) : 80;
-  const next: Record<string, ClassicResumeEntry> = map && typeof map === 'object' ? { ...map } : {};
-  if (!entry || !entry.id) return next;
+  const next: Record<string, ClassicResumeEntry> =
+    map && typeof map === 'object' && !Array.isArray(map) ? { ...map } : {};
+  if (!entry || !isSafeKey(entry.id)) return next;
   if (!shouldPersistResumePosition(entry.positionMs, entry.durationMs)) {
     delete next[entry.id];
     return next;
@@ -89,7 +97,7 @@ export function upsertResumeMap(
     );
     const trimmed: Record<string, ClassicResumeEntry> = {};
     for (const item of entries.slice(0, safeMax)) {
-      trimmed[item.id] = item;
+      if (item && isSafeKey(item.id)) trimmed[item.id] = item;
     }
     return trimmed;
   }
@@ -128,7 +136,7 @@ export function getResumePercent(entry: ClassicResumeEntry): number {
 
 export function toggleFavoriteClassicId(list: string[], id: string): string[] {
   const safeList = Array.isArray(list) ? list : [];
-  if (!id) return safeList;
+  if (typeof id !== 'string' || !id.trim()) return safeList;
   if (safeList.includes(id)) {
     return safeList.filter((item) => item !== id);
   }
@@ -137,7 +145,7 @@ export function toggleFavoriteClassicId(list: string[], id: string): string[] {
 
 export function pushRecentClassicId(list: string[], id: string, maxEntries = 40): string[] {
   const safeList = Array.isArray(list) ? list : [];
-  if (!id) return safeList;
+  if (typeof id !== 'string' || !id.trim()) return safeList;
   const safeMax = Number.isFinite(maxEntries) && maxEntries >= 1 ? Math.floor(maxEntries) : 40;
   const filtered = safeList.filter((item) => item !== id);
   return [id, ...filtered].slice(0, safeMax);
@@ -157,11 +165,22 @@ export function buildListeningPosterCopy(params: {
   metaLine: string;
   footerLine: string;
 } {
-  const isHant = params.language === 'zh-Hant';
-  const isZh = params.language ? params.language === 'zh' || isHant : params.isZh !== false;
-  const cleanVerse = (params.verseText || '').trim() || params.titleZh;
-  const safePosMs = Number.isFinite(params.positionMs) ? Math.max(0, params.positionMs) : 0;
-  const safePlays = Number.isFinite(params.plays) ? Math.max(0, Math.floor(params.plays)) : 0;
+  const langLower = typeof params?.language === 'string' ? params.language.toLowerCase() : '';
+  const isHant =
+    langLower === 'zh-hant' ||
+    langLower.includes('hant') ||
+    langLower.includes('-tw') ||
+    langLower.includes('-hk') ||
+    langLower.includes('-mo');
+  const isZh = langLower
+    ? langLower === 'zh' || langLower.startsWith('zh-') || langLower.startsWith('zh_')
+    : params?.isZh !== false;
+  const safeTitle = typeof params?.titleZh === 'string' ? params.titleZh : '';
+  const safeAuthor = typeof params?.authorZh === 'string' ? params.authorZh : '';
+  const safeVerseText = typeof params?.verseText === 'string' ? params.verseText : '';
+  const cleanVerse = safeVerseText.trim() || safeTitle;
+  const safePosMs = Number.isFinite(params?.positionMs) ? Math.max(0, params.positionMs) : 0;
+  const safePlays = Number.isFinite(params?.plays) ? Math.max(0, Math.floor(params.plays)) : 0;
   const sec = Math.max(0, Math.floor(safePosMs / 1000));
   const mm = Math.floor(sec / 60);
   const ss = String(sec % 60).padStart(2, '0');
@@ -183,9 +202,9 @@ export function buildListeningPosterCopy(params: {
       : '';
 
   return {
-    headline: params.titleZh,
+    headline: safeTitle,
     verse: cleanVerse.length > 120 ? `${cleanVerse.slice(0, 118)}…` : cleanVerse,
-    metaLine: `${params.authorZh}${posPart}${playsPart}`,
+    metaLine: `${safeAuthor}${posPart}${playsPart}`,
     footerLine: isHant
       ? '過午不食 · 2,000 集佛道儒醫經典離線靜聽 · guowubushi.net'
       : isZh

@@ -67,13 +67,13 @@ export function generatePersonalInsights(input: {
 }): PersonalInsightsReport {
   const insights: PersonalInsightCard[] = [];
 
-  const safeCheckIns = Array.isArray(input.checkInRecords) ? input.checkInRecords : [];
+  const safeCheckIns = Array.isArray(input?.checkInRecords) ? input.checkInRecords : [];
   const checkInSuccessSet = new Set(
     safeCheckIns.filter((c) => Boolean(c) && c.completed && typeof c.date === 'string').map((c) => c.date)
   );
 
   // 1. Free Card: Fasting x Energy / Sleep Attribution
-  const wellness = Array.isArray(input.wellnessRecords) ? input.wellnessRecords : [];
+  const wellness = Array.isArray(input?.wellnessRecords) ? input.wellnessRecords : [];
   let fastWellnessCount = 0;
   let fastEnergySum = 0;
   let fastSleepSum = 0;
@@ -142,13 +142,13 @@ export function generatePersonalInsights(input: {
       actionZh: '可在上方切换到「身心体感」或断食结束卡片一键记录。',
       actionEn: 'Use the Wellness tab above or the post-fast prompt to log in 2 seconds.',
       actionEs: 'Usa la pestaña Bienestar arriba o la tarjeta tras terminar tu ayuno.',
-      metricPill: `${wellness.length}/2`,
+      metricPill: `${Math.min(2, fastWellnessCount)}/2`,
     });
   }
 
   // 2. Pro Card: Craving Peak & Meditation Survival
-  const tide = analyzeCravingTide(Array.isArray(input.cravingEvents) ? input.cravingEvents : []);
-  const practiceCount = Array.isArray(input.practiceRecords) ? input.practiceRecords.length : 0;
+  const tide = analyzeCravingTide(Array.isArray(input?.cravingEvents) ? input.cravingEvents : []);
+  const practiceCount = Array.isArray(input?.practiceRecords) ? input.practiceRecords.length : 0;
   insights.push({
     id: 'craving_meditation',
     category: 'craving',
@@ -176,7 +176,9 @@ export function generatePersonalInsights(input: {
   });
 
   // 3. Pro Card: 14-Day Weight Trend & Plateau Detector (>= 5 days within <= 0.4 kg spread)
-  const safeWeightsInput = Array.isArray(input.weightRecords) ? input.weightRecords : [];
+  const safeUnit: 'kg' | 'jin' | 'lb' =
+    input?.weightUnit === 'jin' || input?.weightUnit === 'lb' ? input.weightUnit : 'kg';
+  const safeWeightsInput = Array.isArray(input?.weightRecords) ? input.weightRecords : [];
   const sortedWeights = [...safeWeightsInput]
     .filter(
       (w) =>
@@ -194,7 +196,7 @@ export function generatePersonalInsights(input: {
   if (sortedWeights.length >= 3) {
     const recentSlice = sortedWeights.slice(-6);
     const spanDays = dayDiff(recentSlice[0].date, recentSlice[recentSlice.length - 1].date);
-    const kgs = recentSlice.map((w) => toKg(w.weight, input.weightUnit));
+    const kgs = recentSlice.map((w) => toKg(w.weight, safeUnit));
     let minKg = Infinity;
     let maxKg = -Infinity;
     for (const kg of kgs) {
@@ -230,7 +232,7 @@ export function generatePersonalInsights(input: {
     const first = sortedWeights[Math.max(0, sortedWeights.length - 14)];
     const last = sortedWeights[sortedWeights.length - 1];
     const diff = Number((last.weight - first.weight).toFixed(1));
-    const unitLabel = input.weightUnit;
+    const unitLabel = safeUnit;
     const sign = diff > 0 ? '+' : '';
     weightHeadlineZh = `近期体重变化 ${sign}${diff} ${unitLabel}，走势整体受「过午止食」节律稳步引导。`;
     weightHeadlineEn = `Recent weight shift is ${sign}${diff} ${unitLabel}, moving steadily with your fasting cadence.`;
@@ -261,9 +263,11 @@ export function generatePersonalInsights(input: {
 
   // 4. Pro Card: Consistency & Pause-Pass Protection
   const completedCount = checkInSuccessSet.size;
-  const sessionsCount = Array.isArray(input.fastingSessions) ? input.fastingSessions.length : 0;
-  const safeStreak = safeNonNegInt(input.currentStreak);
-  const pauseUsed = safeNonNegInt(input.pausePassesUsed);
+  const sessionsCount = Array.isArray(input?.fastingSessions)
+    ? input.fastingSessions.filter((s) => Boolean(s) && s.status === 'completed').length
+    : 0;
+  const safeStreak = safeNonNegInt(input?.currentStreak);
+  const pauseUsed = safeNonNegInt(input?.pausePassesUsed);
   insights.push({
     id: 'consistency_rhythm',
     category: 'consistency',

@@ -239,7 +239,10 @@ export function buildMeditationAnalytics(
   const language = options?.language || 'zh';
   const today = options?.today || getLocalDateString();
   const yesterday = addLocalDays(today, -1);
-  const windowDays = options?.windowDays || 14;
+  const windowDays =
+    typeof options?.windowDays === 'number' && Number.isFinite(options.windowDays) && options.windowDays >= 1
+      ? Math.min(365, Math.floor(options.windowDays))
+      : 14;
   const maxItinerary =
     typeof options?.maxItinerary === 'number' && Number.isFinite(options.maxItinerary)
       ? Math.max(0, Math.floor(options.maxItinerary))
@@ -284,11 +287,13 @@ export function buildMeditationAnalytics(
   // Consecutive meditation streak (count from today if active today, else from yesterday)
   let currentStreakDays = 0;
   let cursorDate = (dayMap.get(today)?.sessions || 0) > 0 ? today : yesterday;
-  for (let i = 0; i < 366; i++) {
+  for (let i = 0; i < 3650; i++) {
     const entry = dayMap.get(cursorDate);
     if (!entry || entry.sessions <= 0) break;
     currentStreakDays += 1;
-    cursorDate = addLocalDays(cursorDate, -1);
+    const nextCursor = addLocalDays(cursorDate, -1);
+    if (nextCursor === cursorDate) break;
+    cursorDate = nextCursor;
   }
 
   // Frequency series ordered oldest -> today
@@ -349,7 +354,7 @@ export function buildMeditationAnalytics(
   if (typeBreakdown.length > 0) {
     const sumPct = typeBreakdown.reduce((s, b) => s + b.percentage, 0);
     if (sumPct !== 100) {
-      typeBreakdown[0].percentage = Math.max(0, typeBreakdown[0].percentage + (100 - sumPct));
+      typeBreakdown[0].percentage = Math.max(0, Math.min(100, typeBreakdown[0].percentage + (100 - sumPct)));
     }
   }
 
@@ -433,7 +438,11 @@ export function buildSmoothCurvePaths(
   const baselineY = Math.max(safePadTop + 10, safeHeight - safePadBottom);
   const midY = (safePadTop + baselineY) / 2;
 
-  if (!points || points.length === 0) {
+  const safePoints = Array.isArray(points)
+    ? points.filter((p): p is MeditationFrequencyPoint => Boolean(p) && typeof p === 'object')
+    : [];
+
+  if (safePoints.length === 0) {
     const linePath = `M ${safePadX.toFixed(1)} ${baselineY.toFixed(1)} L ${(safeWidth - safePadX).toFixed(1)} ${baselineY.toFixed(1)}`;
     const areaPath = `${linePath} L ${(safeWidth - safePadX).toFixed(1)} ${baselineY.toFixed(1)} L ${safePadX.toFixed(1)} ${baselineY.toFixed(1)} Z`;
     return { linePath, areaPath, baselineY, midY, coords: [] };
@@ -441,13 +450,13 @@ export function buildSmoothCurvePaths(
 
   const safeMin = (m: unknown): number =>
     typeof m === 'number' && Number.isFinite(m) && m > 0 ? m : 0;
-  const maxMinutes = points.reduce((maxVal, p) => Math.max(maxVal, safeMin(p.minutes)), 1);
+  const maxMinutes = safePoints.reduce((maxVal, p) => Math.max(maxVal, safeMin(p.minutes)), 1);
   const usableW = Math.max(10, safeWidth - safePadX * 2);
   const usableH = Math.max(10, baselineY - safePadTop);
 
-  const coords: MeditationSmoothCurveCoord[] = points.map((p, idx) => {
+  const coords: MeditationSmoothCurveCoord[] = safePoints.map((p, idx) => {
     const mins = safeMin(p.minutes);
-    const ratioX = points.length === 1 ? 0.5 : idx / (points.length - 1);
+    const ratioX = safePoints.length === 1 ? 0.5 : idx / (safePoints.length - 1);
     const x = safePadX + ratioX * usableW;
     const ratioY = mins > 0 ? mins / maxMinutes : 0;
     const y = baselineY - ratioY * usableH;
