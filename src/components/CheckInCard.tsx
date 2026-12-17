@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Modal, TextInput, Switch, ScrollView, Dimensions, Animated, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, TouchableOpacity, Modal, TextInput, Switch, ScrollView, Dimensions, Animated, KeyboardAvoidingView, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -629,6 +629,17 @@ export const CheckInCard: React.FC = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={modalMode === 'weightPicker' ? styles.pickerOverlay : styles.modalOverlay}
         >
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => {
+              if (modalMode === 'weightPicker') {
+                setModalMode('checkIn');
+              } else {
+                setShowModal(false);
+              }
+            }}
+          />
           <View
             style={[
               modalMode === 'weightPicker' ? styles.pickerContent : styles.modalContent,

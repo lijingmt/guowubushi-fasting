@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { AppState, View, Text, StyleSheet, TouchableOpacity, Modal, Alert, ScrollView } from 'react-native';
+import { AppState, View, Text, StyleSheet, Pressable, TouchableOpacity, Modal, Alert, ScrollView } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { responsiveSize, fs, rs, vs } from '../theme/responsive';
 import { safeHexAlpha } from '../theme/colors';
@@ -496,6 +496,11 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
         onRequestClose={() => setShowBackfillModal(false)}
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: rs(20) }}>
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowBackfillModal(false)}
+          />
           <View style={{ width: '100%', maxWidth: rs(350), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }}>
             <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(10) }}>
               {isZh ? (isHant ? '補錄已完成單次斷食' : '补录已完成单次断食') : tx(language, "Log Completed Fast")}
@@ -616,6 +621,11 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
         onRequestClose={() => setShowEditActiveModal(false)}
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'center', alignItems: 'center', padding: rs(20) }}>
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowEditActiveModal(false)}
+          />
           <View style={{ width: '100%', maxWidth: rs(350), borderRadius: rs(20), padding: rs(18), backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }}>
             <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: vs(10) }}>
               {isZh ? (isHant ? '✏️ 調整當前斷食起止' : '✏️ 调整当前断食起止') : tx(language, "✏️ Edit Active Fast")}
@@ -940,6 +950,11 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
       onRequestClose={onClose}
     >
       <View style={styles.modalOverlay}>
+        <Pressable
+          accessible={false}
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+        />
         <View style={[styles.disclaimerContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
           <Text style={[styles.disclaimerTitle, { color: colors.text }]}>{terms.title}</Text>
           <Text style={[styles.disclaimerSubtitle, { color: colors.textSecondary }]}>
@@ -1204,6 +1219,11 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
       onRequestClose={handleClose}
     >
       <View style={styles.modalOverlay}>
+        <Pressable
+          accessible={false}
+          style={StyleSheet.absoluteFill}
+          onPress={handleClose}
+        />
         <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
           <Text style={[styles.modalTitle, { color: colors.text }]}>{getModalTitle()}</Text>
 

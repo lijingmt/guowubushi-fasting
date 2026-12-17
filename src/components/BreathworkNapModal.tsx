@@ -3,7 +3,9 @@ import {
   Animated,
   Easing,
   Modal,
+  Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   TouchableOpacity,
   View,
@@ -355,6 +357,11 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
           alignItems: 'center',
         }}
       >
+        <Pressable
+          accessible={false}
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+        />
         <View
           style={{
             width: '100%',

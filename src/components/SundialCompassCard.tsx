@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -499,6 +499,11 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
         onRequestClose={() => setShowTierModal(false)}
       >
         <View style={styles.modalOverlay}>
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowTierModal(false)}
+          />
           <View style={[styles.modalCard, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <View accessibilityRole="tablist" style={[styles.modalSwitchRow, { backgroundColor: colors.backgroundSecondary }]}>
               <TouchableOpacity
@@ -852,6 +857,11 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
         onRequestClose={() => setShowStageModal(false)}
       >
         <View style={styles.modalOverlay}>
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowStageModal(false)}
+          />
           <View style={[styles.modalCard, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <View accessibilityRole="tablist" style={[styles.modalSwitchRow, { backgroundColor: colors.backgroundSecondary }]}>
               <TouchableOpacity

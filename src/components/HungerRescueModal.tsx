@@ -3,6 +3,7 @@ import {
   Alert,
   Animated,
   Modal,
+  Pressable,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -316,6 +317,11 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
+        <Pressable
+          accessible={false}
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+        />
         <View style={[styles.card, { marginBottom: Math.max(0, insets.bottom) }]}>
           <View style={styles.topRow}>
             <Text style={styles.badge}>

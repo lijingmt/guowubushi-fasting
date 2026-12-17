@@ -14163,6 +14163,43 @@ async function main() {
     );
   });
 
+  await runSection('262. Sprint 170 — Tap-Outside Backdrop Dismiss Across 10 Core Interactive Component Modals', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const expectedBackdropCounts: Array<[string, number]> = [
+      ['src/components/AudioGuideLibraryModal.tsx', 1],
+      ['src/components/BreathworkNapModal.tsx', 1],
+      ['src/components/HungerRescueModal.tsx', 1],
+      ['src/components/CheckInCard.tsx', 1],
+      ['src/components/FastingTimerCard.tsx', 4],
+      ['src/components/SundialCompassCard.tsx', 2],
+    ];
+    for (const [rel, expectedCount] of expectedBackdropCounts) {
+      const src = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+      const matches = src.match(/<Pressable\s+accessible=\{false\}\s+style=\{StyleSheet\.absoluteFill\}/g) || [];
+      assert.equal(
+        matches.length,
+        expectedCount,
+        `${rel} expected ${expectedCount} StyleSheet.absoluteFill backdrop Pressables, got ${matches.length}`
+      );
+    }
+
+    const fastingSrc = fs.readFileSync(path.join(repoRoot, 'src/components/FastingTimerCard.tsx'), 'utf8');
+    assert.ok(
+      fastingSrc.includes('onPress={() => setShowBackfillModal(false)}') &&
+        fastingSrc.includes('onPress={() => setShowEditActiveModal(false)}') &&
+        fastingSrc.includes('onPress={onClose}') &&
+        fastingSrc.includes('onPress={handleClose}'),
+      'FastingTimerCard.tsx missing dedicated close handler on one of its 4 modals'
+    );
+
+    const sundialSrc = fs.readFileSync(path.join(repoRoot, 'src/components/SundialCompassCard.tsx'), 'utf8');
+    assert.ok(
+      sundialSrc.includes('onPress={() => setShowTierModal(false)}') &&
+        sundialSrc.includes('onPress={() => setShowStageModal(false)}'),
+      'SundialCompassCard.tsx missing dedicated close handler on tier/stage modal'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
