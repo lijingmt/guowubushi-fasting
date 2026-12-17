@@ -84,11 +84,17 @@ struct ActiveMeditationView: View {
           }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(
+          mode == .cantongqi
+            ? (zh ? (showScriptureScroll ? "隐藏滚动经文背景" : "显示滚动经文背景") : (showScriptureScroll ? "Hide scripture backdrop" : "Show scripture backdrop"))
+            : mode.title(zh)
+        )
 
         // Clock: Always-On hides volatile seconds to save OLED & keep calm
         if isLuminanceReduced {
           Text(WatchTimeFormatter.hmShort(workoutManager.remainingSec, zh: zh))
             .font(.system(size: 28, weight: .semibold, design: .rounded))
+            .monospacedDigit()
             .foregroundColor(.white.opacity(0.75))
         } else {
           Text(WatchTimeFormatter.hms(workoutManager.remainingSec))
@@ -123,6 +129,8 @@ struct ActiveMeditationView: View {
               .monospacedDigit()
               .foregroundColor(.secondary)
           }
+          .accessibilityElement(children: .combine)
+          .accessibilityLabel(zh ? "心率 \(bpm) 次每分" : "Heart rate \(bpm) bpm")
         }
 
         if !isLuminanceReduced {
@@ -137,6 +145,7 @@ struct ActiveMeditationView: View {
               }
               .buttonStyle(.bordered)
               .tint(audioManager.isMuted ? .gray : accent)
+              .accessibilityLabel(zh ? (audioManager.isMuted ? "取消静音" : "静音背景音") : (audioManager.isMuted ? "Unmute sound" : "Mute sound"))
             }
 
             Button {
@@ -148,6 +157,7 @@ struct ActiveMeditationView: View {
             }
             .buttonStyle(.bordered)
             .tint(accent)
+            .accessibilityLabel(zh ? (workoutManager.isPaused ? "继续打坐" : "暂停打坐") : (workoutManager.isPaused ? "Resume meditation" : "Pause meditation"))
 
             Button {
               showEndDialog = true
@@ -158,6 +168,7 @@ struct ActiveMeditationView: View {
             }
             .buttonStyle(.bordered)
             .tint(.red)
+            .accessibilityLabel(zh ? "结束打坐" : "End meditation")
           }
           .padding(.top, 2)
         }
@@ -199,6 +210,7 @@ struct ActiveMeditationView: View {
             ? "心率变化：\(startHr) → \(endHr) bpm" + (delta > 0 ? "（↓\(delta)）" : "")
             : "HR: \(startHr) → \(endHr) bpm" + (delta > 0 ? " (−\(delta))" : ""))
             .font(.system(size: 11, weight: .semibold))
+            .monospacedDigit()
             .foregroundColor(.pink)
         }
 

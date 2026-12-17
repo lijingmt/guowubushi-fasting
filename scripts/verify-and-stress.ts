@@ -8545,6 +8545,40 @@ async function main() {
     );
   });
 
+  await runSection('150. Sprint 58: Apple Watch SwiftUI VoiceOver Accessibility, Monospaced Digits & Cantongqi Snap-to-Now UX', () => {
+    const watchDir = path.join(path.resolve(__dirname, '..'), 'ios/GuowuWatch');
+
+    const activeSrc = fs.readFileSync(path.join(watchDir, 'ActiveMeditationView.swift'), 'utf8');
+    assert.ok(
+      (activeSrc.match(/\.accessibilityLabel\(/g) || []).length >= 5 &&
+      (activeSrc.match(/\.monospacedDigit\(\)/g) || []).length >= 4,
+      'ActiveMeditationView.swift missing VoiceOver accessibilityLabel or monospacedDigit modifiers'
+    );
+
+    const fastingSrc = fs.readFileSync(path.join(watchDir, 'FastingWatchView.swift'), 'utf8');
+    assert.ok(
+      (fastingSrc.match(/\.accessibilityLabel\(/g) || []).length >= 4 &&
+      (fastingSrc.match(/\.monospacedDigit\(\)/g) || []).length >= 3,
+      'FastingWatchView.swift missing VoiceOver accessibilityLabel or monospacedDigit modifiers'
+    );
+
+    const setupSrc = fs.readFileSync(path.join(watchDir, 'MeditationSetupView.swift'), 'utf8');
+    assert.ok(
+      (setupSrc.match(/\.accessibilityLabel\(/g) || []).length >= 2 &&
+      setupSrc.includes('.monospacedDigit()') &&
+      setupSrc.includes('.disabled(sessionManager.isRefreshingEntitlements)'),
+      'MeditationSetupView.swift missing stepper a11y labels, monospacedDigit, or sync disabled guard'
+    );
+
+    const cantongqiWatchSrc = fs.readFileSync(path.join(watchDir, 'CantongqiWatchView.swift'), 'utf8');
+    assert.ok(
+      (cantongqiWatchSrc.match(/\.accessibilityLabel\(/g) || []).length >= 3 &&
+      (cantongqiWatchSrc.match(/\.monospacedDigit\(\)/g) || []).length >= 2 &&
+      cantongqiWatchSrc.includes('selectedHour = nowHour'),
+      'CantongqiWatchView.swift missing hour stepper a11y labels, monospacedDigit, or snap-to-now action'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

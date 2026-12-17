@@ -36,7 +36,10 @@ struct FastingWatchView: View {
                 .foregroundColor(.orange)
               Text("\(st.currentStreak)\(zh ? "天" : "d")")
                 .font(.caption2.weight(.bold))
+                .monospacedDigit()
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(zh ? "连续过午 \(st.currentStreak) 天" : "Fasting streak \(st.currentStreak) days")
           }
 
           // Hero Circular Progress Ring
@@ -66,6 +69,7 @@ struct FastingWatchView: View {
                 .lineLimit(1)
             }
             .padding(.horizontal, 10)
+            .accessibilityElement(children: .combine)
           }
           .frame(width: 122, height: 122)
           .padding(.vertical, 2)
@@ -121,6 +125,7 @@ struct FastingWatchView: View {
             }
             .buttonStyle(.bordered)
             .tint(.cyan)
+            .accessibilityLabel(zh ? "喝水加 250 毫升，今日已喝 \(st.todayWaterMl) 毫升" : "Add 250ml water, today \(st.todayWaterMl)ml")
 
             Button {
               sessionManager.recordCravingSurvived()
@@ -136,6 +141,7 @@ struct FastingWatchView: View {
             }
             .buttonStyle(.bordered)
             .tint(.orange)
+            .accessibilityLabel(zh ? "记录渡过一次馋意，今日 \(st.todayCravingSurvivedCount) 次" : "Log craving survived, \(st.todayCravingSurvivedCount) today")
 
             Button {
               sessionManager.recordDailyCheckIn()
@@ -151,6 +157,7 @@ struct FastingWatchView: View {
             }
             .buttonStyle(.bordered)
             .tint(st.hasCheckedToday ? .green : .gray)
+            .accessibilityLabel(zh ? (st.hasCheckedToday ? "今日已打卡" : "今日过午打卡") : (st.hasCheckedToday ? "Checked in today" : "Log daily check-in"))
           }
 
           // Quick Shortcut to Meditation Tab

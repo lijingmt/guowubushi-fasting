@@ -27,16 +27,28 @@ struct CantongqiWatchView: View {
               .frame(width: 24, height: 24)
           }
           .buttonStyle(.bordered)
+          .accessibilityLabel(zh ? "上一个小时" : "Previous hour")
 
           Spacer()
 
-          VStack(spacing: 1) {
-            Text(String(format: "%02d:00 · %@", entry.hour, entry.shichenName(zh)))
-              .font(.system(size: 13, weight: .bold))
-            Text(selectedHour == nowHour ? (zh ? "此时火候" : "Current Hour") : entry.timeRange)
-              .font(.system(size: 9))
-              .foregroundColor(.secondary)
+          Button {
+            if selectedHour != nowHour {
+              selectedHour = nowHour
+              WKInterfaceDevice.current().play(.click)
+            }
+          } label: {
+            VStack(spacing: 1) {
+              Text(String(format: "%02d:00 · %@", entry.hour, entry.shichenName(zh)))
+                .font(.system(size: 13, weight: .bold))
+                .monospacedDigit()
+              Text(selectedHour == nowHour ? (zh ? "此时火候" : "Current Hour") : entry.timeRange)
+                .font(.system(size: 9))
+                .monospacedDigit()
+                .foregroundColor(selectedHour == nowHour ? .secondary : accent)
+            }
           }
+          .buttonStyle(.plain)
+          .accessibilityLabel(selectedHour != nowHour ? (zh ? "返回当前时辰" : "Jump to current hour") : entry.timeRange)
 
           Spacer()
 
@@ -49,6 +61,7 @@ struct CantongqiWatchView: View {
               .frame(width: 24, height: 24)
           }
           .buttonStyle(.bordered)
+          .accessibilityLabel(zh ? "下一个小时" : "Next hour")
         }
 
         // Hexagram + Suitability Card

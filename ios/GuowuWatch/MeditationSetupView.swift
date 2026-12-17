@@ -101,6 +101,8 @@ struct MeditationSetupView: View {
                 .foregroundColor(.secondary)
             }
             .buttonStyle(.plain)
+            .disabled(durationIndex < 1)
+            .accessibilityLabel(zh ? "减少打坐时长" : "Decrease duration")
 
             Spacer()
 
@@ -108,6 +110,7 @@ struct MeditationSetupView: View {
               HStack(spacing: 3) {
                 Text(WatchTimeFormatter.durationChip(selectedDuration, zh: zh))
                   .font(.system(size: 20, weight: .bold, design: .rounded))
+                  .monospacedDigit()
                   .foregroundColor(selectedMode.accentColor)
                 if durationLocked {
                   Image(systemName: "lock.fill")
@@ -135,6 +138,8 @@ struct MeditationSetupView: View {
                 .foregroundColor(.secondary)
             }
             .buttonStyle(.plain)
+            .disabled(Int(durationIndex.rounded()) >= durations.count - 1)
+            .accessibilityLabel(zh ? "增加打坐时长" : "Increase duration")
           }
           .padding(.horizontal, 8)
           .padding(.vertical, 6)
@@ -280,6 +285,7 @@ struct MeditationSetupView: View {
           .buttonStyle(.borderedProminent)
           .tint(.yellow)
           .foregroundColor(.black)
+          .disabled(sessionManager.isRefreshingEntitlements)
 
           Button {
             if selectedDuration > 30, let idx30 = durations.firstIndex(of: 30) {
