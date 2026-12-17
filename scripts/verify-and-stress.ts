@@ -23475,6 +23475,58 @@ async function main() {
     }
   );
 
+  await runSection(
+    '460. Sprint 368 — WeeklyInsightReport Traditional Chinese Mode Labels & FormatDuration zh-Hans Priority',
+    () => {
+      const { buildWeeklyInsightReport } = require('../src/utils/weeklyInsightReport');
+      const { formatMeditationDurationLabel } = require('../src/utils/meditationModes');
+
+      const hantReport = buildWeeklyInsightReport({
+        today: '2026-12-17',
+        checkInRecords: [
+          { id: 'c1', date: '2026-12-16', completed: true, brokeAfterNoon: false, checkInTime: 1, meditation: true },
+        ],
+        practiceRecords: [
+          {
+            id: 'p1',
+            date: '2026-12-16',
+            timestamp: Date.now(),
+            type: 'meditation',
+            duration: 20,
+            mode: 'vitality_transmutation',
+            scriptureId: 'heart_sutra',
+          },
+        ],
+        fastingSessions: [],
+        cravingEvents: [],
+        language: 'zh-Hant',
+      });
+      assert.strictEqual(hantReport.topMeditationModeLabel, '煉精化氣 · 引導打坐');
+      assert.ok(hantReport.insightBody.includes('常修功法為「煉精化氣 · 引導打坐」'));
+
+      const hansTwReport = buildWeeklyInsightReport({
+        today: '2026-12-17',
+        checkInRecords: [],
+        practiceRecords: [
+          {
+            id: 'p2',
+            date: '2026-12-16',
+            timestamp: Date.now(),
+            type: 'meditation',
+            duration: 15,
+            mode: 'cantongqi_alchemy',
+          },
+        ],
+        fastingSessions: [],
+        cravingEvents: [],
+        language: 'zh-Hans-TW',
+      });
+      assert.strictEqual(hansTwReport.topMeditationModeLabel, '参同契 · 顺时火候打坐');
+      assert.strictEqual(formatMeditationDurationLabel(90, 'zh-Hans-TW'), '1.5 小时');
+      assert.strictEqual(formatMeditationDurationLabel(90, 'zh-Hant'), '1.5 小時');
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

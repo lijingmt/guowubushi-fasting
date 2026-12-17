@@ -20,6 +20,13 @@ import type { StillMindState } from './stillMindChallenge';
 const safePosInt = (v: unknown): number =>
   typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
 
+const MODE_TITLE_HANT: Record<MeditationModeId, string> = {
+  standard: '常規靜心打坐',
+  vitality_transmutation: '煉精化氣 · 引導打坐',
+  ear_organ_perfect: '耳根圓通 · 楞嚴觀音打坐',
+  cantongqi_alchemy: '參同契 · 順時火候打坐',
+};
+
 export interface WeeklyInsightReport {
   weekStart: string;
   weekEnd: string;
@@ -183,7 +190,9 @@ export function buildWeeklyInsightReport(params: {
   const isZh = isChineseLanguage(language);
   const isEs = isSpanishLanguage(language);
   const topMeditationModeLabel = topMeditationMode
-    ? isZh
+    ? isHant
+      ? MODE_TITLE_HANT[topMeditationMode] || getMeditationModeMeta(topMeditationMode).titleZh
+      : isZh
       ? getMeditationModeMeta(topMeditationMode).titleZh
       : isEs
       ? getMeditationModeMeta(topMeditationMode).titleEs

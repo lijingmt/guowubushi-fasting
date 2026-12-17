@@ -333,7 +333,9 @@ export function formatMeditationDurationLabel(
 ): string {
   const safeMins = Number.isFinite(mins) && mins > 0 ? mins : 0;
   const rawLang = typeof lang === 'string' ? lang.trim() : '';
-  const isHant = rawLang === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(rawLang);
+  const isHant =
+    !/^zh[-_]hans\b/i.test(rawLang) &&
+    (rawLang === 'zh-Hant' || /^zh[-_](?:hant|tw|hk|mo)\b/i.test(rawLang));
   const isZh = rawLang === 'zh' || isHant || /^zh(?:[-_]|$)/i.test(rawLang);
   if (safeMins >= 60) {
     const hours = Number((safeMins / 60).toFixed(1));
