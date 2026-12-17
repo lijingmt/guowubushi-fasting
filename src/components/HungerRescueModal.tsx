@@ -406,6 +406,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = React.memo(({
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="fade" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={onClose}>
       <View
+        accessibilityViewIsModal
         style={[
           styles.overlay,
           {

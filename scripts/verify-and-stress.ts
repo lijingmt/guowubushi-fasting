@@ -27461,6 +27461,45 @@ async function main() {
     }
   );
 
+  // 577. Component Modals Batch 1 accessibilityViewIsModal Focus-Trap Parity
+  await runSection(
+    '577. Component Modals Batch 1 accessibilityViewIsModal Focus-Trap Parity',
+    async () => {
+      const stripComments = (src: string): string =>
+        src
+          .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+          .replace(/\/\/[^\n]*/g, (m) => ' '.repeat(m.length));
+
+      const expectedCounts: Array<[string, number]> = [
+        ['src/components/AudioGuideLibraryModal.tsx', 1],
+        ['src/components/BreathworkNapModal.tsx', 1],
+        ['src/components/CheckInCard.tsx', 2],
+        ['src/components/FastingTimerCard.tsx', 4],
+        ['src/components/HungerRescueModal.tsx', 1],
+        ['src/components/ListeningPosterModal.tsx', 1],
+        ['src/components/MeditationConfigSheets.tsx', 1],
+        ['src/components/MeditationShareCard.tsx', 1],
+        ['src/components/PractitionerCardModal.tsx', 1],
+        ['src/components/ProStoreModal.tsx', 2],
+      ];
+
+      for (const [rel, expectedMin] of expectedCounts) {
+        const clean = stripComments(fs.readFileSync(path.join(process.cwd(), rel), 'utf8'));
+        const modalBlocks = clean.match(/<Modal\b[\s\S]*?<\/Modal>/g) ?? [];
+        assert.ok(
+          modalBlocks.length >= expectedMin,
+          `${rel} expected >= ${expectedMin} <Modal> blocks, got ${modalBlocks.length}`
+        );
+        for (let idx = 0; idx < modalBlocks.length; idx++) {
+          assert.ok(
+            modalBlocks[idx].includes('accessibilityViewIsModal'),
+            `${rel} Modal #${idx + 1} missing accessibilityViewIsModal focus trap`
+          );
+        }
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

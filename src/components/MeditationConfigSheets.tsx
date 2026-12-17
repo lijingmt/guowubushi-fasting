@@ -386,6 +386,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = Rea
   return (
     <Modal visible={Boolean(activeSheet)} transparent statusBarTranslucent animationType="slide" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={onClose}>
       <KeyboardAvoidingView
+        accessibilityViewIsModal
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={[
           styles.overlay,

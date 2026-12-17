@@ -425,6 +425,7 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="slide" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={onClose}>
       <View
+        accessibilityViewIsModal
         style={{
           flex: 1,
           backgroundColor: 'rgba(17,23,21,0.58)',

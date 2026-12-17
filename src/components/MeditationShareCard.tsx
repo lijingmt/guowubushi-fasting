@@ -604,6 +604,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = React.mem
   return (
     <Modal visible transparent statusBarTranslucent animationType="fade" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={onClose}>
       <View
+        accessibilityViewIsModal
         style={[
           styles.modalOverlay,
           {

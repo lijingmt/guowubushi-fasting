@@ -616,6 +616,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
           onRequestClose={() => setShowBackfillModal(false)}
         >
           <View
+            accessibilityViewIsModal
             style={{
               flex: 1,
               backgroundColor: 'rgba(17,23,21,0.58)',
@@ -774,6 +775,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = React.memo(({ c
           onRequestClose={() => setShowEditActiveModal(false)}
         >
           <View
+            accessibilityViewIsModal
             style={{
               flex: 1,
               backgroundColor: 'rgba(17,23,21,0.58)',
@@ -1095,6 +1097,7 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = React.memo
       onRequestClose={onClose}
     >
       <View
+        accessibilityViewIsModal
         style={[
           styles.modalOverlay,
           {
@@ -1380,6 +1383,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = React.memo(({
       onRequestClose={handleClose}
     >
       <View
+        accessibilityViewIsModal
         style={[
           styles.modalOverlay,
           {

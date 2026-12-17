@@ -478,6 +478,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = React
       onRequestClose={onClose}
     >
       <View
+        accessibilityViewIsModal
         style={[
           styles.backdrop,
           rl.isNarrowCover && { paddingHorizontal: rs(8) },

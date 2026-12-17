@@ -274,6 +274,7 @@ export const ProStoreModal: React.FC = React.memo(() => {
           onRequestClose={() => { if (!proBusy) closeProStore(); }}
         >
         <View
+          accessibilityViewIsModal
           style={[
             styles.overlay,
             {
@@ -813,6 +814,7 @@ export const ProStoreModal: React.FC = React.memo(() => {
           onRequestClose={dismissTeaThankYou}
         >
           <View
+            accessibilityViewIsModal
             style={[
               styles.overlay,
               {
