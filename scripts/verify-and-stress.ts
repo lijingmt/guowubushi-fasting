@@ -17725,6 +17725,132 @@ async function main() {
     );
   });
 
+  await runSection('331. Sprint 239 — PartyKit 64KB Frame Cap, Curve Input Bounds, Resolved-Request Storage GC & usePartyKit Idempotent Connect / Full Nickname Sync', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const room = new MockRoom();
+    const server = new FastingServer(room as any);
+    await server.onStart();
+
+    const connA = new MockConnection('c239_A');
+    const connB = new MockConnection('c239_B');
+    room.addConnection(connA);
+    room.addConnection(connB);
+
+    // 1) Oversized WS frame (> 65_536 chars) ignored safely without mutating state
+    const hugeMsg = JSON.stringify({
+      type: 'updateNickname',
+      userId: 'u239_a',
+      nickname: 'X'.repeat(70_000),
+    });
+    await server.onMessage(hugeMsg, connA as any);
+    assert.equal(server.state.userNicknames['u239_a'], undefined, 'Oversized frame must be dropped before parsing');
+
+    // 2) shareStats with 500 dailyCurve & 100 monthlyCurve points normalizes cleanly to 30/24 & empty nickname works via ??
+    await server.onMessage(
+      JSON.stringify({
+        type: 'publish',
+        payload: {
+          userId: 'u239_a',
+          nickname: 'OldName',
+          lastUpdate: Date.now(),
+          currentStreak: 5,
+          fastingDaysThisWeek: 4,
+          fastingDaysThisMonth: 10,
+          fastingDaysThisYear: 20,
+          meditationMinutesThisWeek: 60,
+          meditationMinutesThisMonth: 120,
+          meditationMinutesThisYear: 300,
+          meditationDaysThisMonth: 4,
+          meditationDaysThisYear: 10,
+          sessionCountThisWeek: 3,
+        },
+      }),
+      connA as any
+    );
+
+    const daily500 = Array.from({ length: 500 }, (_, i) => ({
+      date: addLocalDays('2025-08-01', i),
+      fasting: (i % 2) as 0 | 1,
+      meditation: (i % 60) + 1,
+    }));
+    const monthly100 = Array.from({ length: 100 }, (_, i) => ({
+      month: `${2018 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`,
+      fastingDays: 10,
+      meditationMinutes: 200,
+    }));
+    await server.onMessage(
+      JSON.stringify({
+        type: 'shareStats',
+        payload: {
+          userId: 'u239_a',
+          nickname: 'OldName',
+          streak: 5,
+          totalMeditationMinutes: 300,
+          totalMerit: 50,
+          meditationSessionCount: 10,
+          longestMeditationSession: 45,
+          totalMeditationDays: 10,
+          dailyCurve: daily500,
+          monthlyCurve: monthly100,
+        },
+      }),
+      connA as any
+    );
+    assert.equal(server.state.userStats['u239_a']?.dailyCurve?.length, 30);
+    assert.equal(server.state.userStats['u239_a']?.monthlyCurve?.length, 24);
+
+    // Clearing nickname to '' must return '' in getStats (not fallback to stale strings)
+    await server.onMessage(
+      JSON.stringify({ type: 'updateNickname', userId: 'u239_a', nickname: '' }),
+      connA as any
+    );
+    connB.sent = [];
+    await server.onMessage(JSON.stringify({ type: 'getStats', userId: 'u239_a' }), connB as any);
+    const statsMsg = connB.sent.find((m) => m.type === 'userStats');
+    assert.equal(statsMsg?.stats?.nickname, '', 'Cleared nickname must propagate cleanly via ??');
+
+    // 3) Accepting friendRequest deletes resolved storage key & cleans pendingFriendRequests
+    await server.onMessage(
+      JSON.stringify({
+        type: 'friendRequest',
+        payload: { fromUserId: 'u239_b', fromNickname: 'Bob', toUserId: 'u239_a' },
+      }),
+      connB as any
+    );
+    const pendingList = server.state.pendingFriendRequests['u239_a'] || [];
+    assert.equal(pendingList.length, 1);
+    const reqId = pendingList[0].id;
+    await server.onMessage(
+      JSON.stringify({
+        type: 'friendResponse',
+        payload: { requestId: reqId, fromUserId: 'u239_b', toUserId: 'u239_a', status: 'accepted' },
+      }),
+      connA as any
+    );
+    assert.equal(server.state.pendingFriendRequests['u239_a'], undefined, 'Resolved friendRequest must be removed from pending state');
+    assert.ok(server.state.friendPairs[server.getPairKey('u239_a', 'u239_b')], 'Friend pair must still be created');
+    const storageMap = await room.storage.list();
+    assert.equal(
+      storageMap.has(`friendRequest:u239_a:${reqId}`),
+      false,
+      'Resolved friendRequest storage key must be garbage-collected'
+    );
+
+    // 4) usePartyKit.ts idempotent connect, expanded prototype guard, and full nickname propagation
+    const pkSrc = fs.readFileSync(path.join(repoRoot, 'src/hooks/usePartyKit.ts'), 'utf8');
+    assert.ok(
+      pkSrc.includes("wsRef.current.readyState === WebSocket.OPEN") &&
+        pkSrc.includes("wsRef.current.readyState === WebSocket.CONNECTING") &&
+        pkSrc.includes("'toString'") &&
+        pkSrc.includes('Object.assign(Object.create(null), prev)') &&
+        pkSrc.includes('setFriendRequests((prev) =>') &&
+        pkSrc.includes('setBuddyChallenges((prev) =>') &&
+        pkSrc.includes('setRecentSilentGestures((prev) =>'),
+      'usePartyKit.ts missing idempotent connect guard, prototype-safe setBoundedRecord, or full nicknameUpdate propagation'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

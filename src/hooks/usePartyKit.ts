@@ -32,7 +32,7 @@ const QUEUEABLE_MESSAGE_TYPES = new Set([
 const SINGLETON_QUEUE_TYPES = new Set(['updateNickname', 'publish', 'shareStats']);
 const MAX_CACHED_FRIEND_STATS = 160;
 const MAX_STATS_NOT_FOUND = 200;
-const FORBIDDEN_RECORD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const FORBIDDEN_RECORD_KEYS = new Set(['__proto__', 'constructor', 'prototype', 'toString', 'valueOf', 'hasOwnProperty']);
 
 function setBoundedRecord<T>(
   prev: Record<string, T>,
@@ -41,7 +41,7 @@ function setBoundedRecord<T>(
   maxSize: number
 ): Record<string, T> {
   if (!key || FORBIDDEN_RECORD_KEYS.has(key)) return prev;
-  const next: Record<string, T> = { ...prev };
+  const next: Record<string, T> = Object.assign(Object.create(null), prev);
   if (Object.prototype.hasOwnProperty.call(next, key)) {
     delete next[key];
   }
@@ -251,6 +251,15 @@ export function usePartyKit(): UsePartyKitReturn {
 
   const connect = useCallback((userId: string, _nickname: string) => {
     if (!userId || !isMountedRef.current || isBackgroundRef.current) return;
+    if (
+      wsRef.current &&
+      userIdRef.current === userId &&
+      (wsRef.current.readyState === WebSocket.OPEN ||
+        wsRef.current.readyState === WebSocket.CONNECTING)
+    ) {
+      isIntentionalCloseRef.current = false;
+      return;
+    }
     userIdRef.current = userId;
     isIntentionalCloseRef.current = false;
     clearReconnect();
@@ -366,11 +375,31 @@ export function usePartyKit(): UsePartyKitReturn {
                     ? prev[updatedUid]
                     : undefined;
                   if (!existing) return prev;
-                  return {
-                    ...prev,
+                  return Object.assign(Object.create(null), prev, {
                     [updatedUid]: { ...existing, nickname: updatedNick },
-                  };
+                  });
                 });
+                setFriendRequests((prev) =>
+                  prev.some((r) => r.fromUserId === updatedUid && r.fromNickname !== updatedNick)
+                    ? prev.map((r) => (r.fromUserId === updatedUid ? { ...r, fromNickname: updatedNick } : r))
+                    : prev
+                );
+                setBuddyChallenges((prev) =>
+                  prev.some((c) => c.users.includes(updatedUid) && c.nicknames?.[updatedUid] !== updatedNick)
+                    ? prev.map((c) =>
+                        c.users.includes(updatedUid)
+                          ? { ...c, nicknames: { ...c.nicknames, [updatedUid]: updatedNick } }
+                          : c
+                      )
+                    : prev
+                );
+                setRecentSilentGestures((prev) =>
+                  prev.some((g) => g.userId === updatedUid && g.nickname !== (updatedNick || 'Anonymous'))
+                    ? prev.map((g) =>
+                        g.userId === updatedUid ? { ...g, nickname: updatedNick || 'Anonymous' } : g
+                      )
+                    : prev
+                );
                 setLeaderboardData((prev) => {
                   let changed = false;
                   const patchList = (list: LeaderboardEntry[]) =>

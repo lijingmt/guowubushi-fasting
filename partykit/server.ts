@@ -166,6 +166,7 @@ const ONLINE_STALE_MS = 5 * 60 * 1000;
 const LEADERBOARD_BROADCAST_DELAY_MS = 1000;
 const ONLINE_BROADCAST_DELAY_MS = 500;
 const SILENT_ROOM_BROADCAST_DELAY_MS = 500;
+const MAX_WS_MESSAGE_CHARS = 65_536;
 
 export default class FastingServer implements Party.Server {
   private static readonly FORBIDDEN_KEYS = new Set([
@@ -256,7 +257,7 @@ export default class FastingServer implements Party.Server {
 
       if (key.startsWith(FRIEND_REQUEST_KEY_PREFIX)) {
         const request = value as FriendRequest;
-        if (!request || !request.id || !this.isSafeId(request.toUserId) || !this.isSafeId(request.fromUserId)) continue;
+        if (!request || !request.id || request.status !== "pending" || !this.isSafeId(request.toUserId) || !this.isSafeId(request.fromUserId)) continue;
         if (!this.state.pendingFriendRequests[request.toUserId]) {
           this.state.pendingFriendRequests[request.toUserId] = [];
         }
@@ -384,7 +385,9 @@ export default class FastingServer implements Party.Server {
 
   async onMessage(message: string | ArrayBuffer, sender: Party.Connection) {
     try {
-      const data = JSON.parse(typeof message === "string" ? message : new TextDecoder().decode(message));
+      const rawMsg = typeof message === "string" ? message : new TextDecoder().decode(message);
+      if (rawMsg.length > MAX_WS_MESSAGE_CHARS) return;
+      const data = JSON.parse(rawMsg);
       if (!data || typeof data !== "object") return;
 
       switch (data.type) {
@@ -542,7 +545,7 @@ export default class FastingServer implements Party.Server {
                 type: "userStats",
                 stats: {
                   ...stats,
-                  nickname: this.state.userNicknames[targetUserId] || lb?.nickname || stats.nickname,
+                  nickname: this.state.userNicknames[targetUserId] ?? lb?.nickname ?? stats.nickname,
                   totalFastingDays: stats.totalFastingDays ?? lb?.fastingDaysThisYear,
                 },
               })
@@ -554,7 +557,7 @@ export default class FastingServer implements Party.Server {
                 type: "userStats",
                 stats: {
                   userId: targetUserId,
-                  nickname: this.state.userNicknames[targetUserId] || lb.nickname || "",
+                  nickname: this.state.userNicknames[targetUserId] ?? lb.nickname ?? "",
                   streak: lb.currentStreak,
                   totalMeditationMinutes: lb.meditationMinutesThisYear,
                   totalMerit: 0,
@@ -621,12 +624,16 @@ export default class FastingServer implements Party.Server {
 
           const status: FriendRequest["status"] = data.payload?.status === "accepted" ? "accepted" : "rejected";
           const requests = this.state.pendingFriendRequests[toUserId] || [];
-          const found = requests.find(
+          const foundIdx = requests.findIndex(
             (r) => r.id === requestId && r.fromUserId === fromUserId && r.status === "pending"
           );
-          if (!found) break;
+          if (foundIdx < 0) break;
+          const [found] = requests.splice(foundIdx, 1);
           found.status = status;
-          await this.room.storage.put(`${FRIEND_REQUEST_KEY_PREFIX}${found.toUserId}:${found.id}`, found);
+          if (requests.length === 0) {
+            delete this.state.pendingFriendRequests[toUserId];
+          }
+          await this.room.storage.delete(`${FRIEND_REQUEST_KEY_PREFIX}${found.toUserId}:${found.id}`);
           if (status === "accepted") {
             const pairKey = this.getPairKey(fromUserId, toUserId);
             const pair: FriendPair = {
@@ -1318,8 +1325,9 @@ export default class FastingServer implements Party.Server {
 
     let dailyCurve: PracticeCurveDayPoint[] | undefined;
     if (Array.isArray(raw.dailyCurve)) {
+      const boundedDaily = raw.dailyCurve.length > 90 ? raw.dailyCurve.slice(-90) : raw.dailyCurve;
       const dayMap = new Map<string, PracticeCurveDayPoint>();
-      for (const item of raw.dailyCurve) {
+      for (const item of boundedDaily) {
         if (!item || typeof item !== "object" || !this.isValidCalendarDate(item.date)) continue;
         dayMap.set(item.date, {
           date: item.date,
@@ -1336,8 +1344,9 @@ export default class FastingServer implements Party.Server {
 
     let monthlyCurve: PracticeCurveMonthPoint[] | undefined;
     if (Array.isArray(raw.monthlyCurve)) {
+      const boundedMonthly = raw.monthlyCurve.length > 48 ? raw.monthlyCurve.slice(-48) : raw.monthlyCurve;
       const monthMap = new Map<string, PracticeCurveMonthPoint>();
-      for (const item of raw.monthlyCurve) {
+      for (const item of boundedMonthly) {
         if (!item || typeof item !== "object" || typeof item.month !== "string" || !MONTH_RE.test(item.month)) continue;
         monthMap.set(item.month, {
           month: item.month,
