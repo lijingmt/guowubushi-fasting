@@ -74,6 +74,7 @@ import {
   EXTENDED_FASTING_PROTOCOLS,
   FASTING_GOALS,
   FASTING_TIERS,
+  MEAL_QUALITY_TAG_META,
   PAUSE_REASONS,
   PHYSIOLOGICAL_STAGE_GUIDES,
   computeFastingMilestoneTriggers,
@@ -85,6 +86,9 @@ import {
   getProtectedDates,
   getRecommendedTier,
   getSundialRhythmState,
+  localizeCleanFastDrink,
+  localizeMealQualityGrade,
+  localizeMealQualityTag,
 } from '../src/utils/fastingRhythm';
 import {
   FEMALE_VITALITY_STAGES,
@@ -34580,6 +34584,161 @@ async function main() {
         mealsSrc.includes('getLocalizedCalorieReferences'),
         'MealsScreen.tsx missing getLocalizedCalorieReferences wiring'
       );
+    }
+  );
+
+  await runSection(
+    '691. Sprint 599 — Clean-Fast Drinks, Meal Quality Tags & Grade Badges 15-Language + zh-Hant + id Parity',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const jaKanaRe = /[\u3040-\u30ff]/;
+      const koHangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+      const ruRe = /[\u0400-\u04ff]/;
+      const hantLeakRe =
+        /[与专严于云仅优会传体余倾养冲减刚剧动区员响后宁导尽岛复干并应开张强归态惯战护换摄断时昼显机极标气汤润渐温游满热焕状电盐离稳简纤纯线细经结统肠脉脏脑脚节荐补观认议记许调谢质轻过运进适释铁钟长门间阶静顺饥饮饱饿馋黄]/;
+
+      const gradeResults = [
+        computeMealQualityScore(['protein', 'fiber']),
+        computeMealQualityScore([]),
+        computeMealQualityScore(['sugar_refined', 'late_heavy']),
+      ];
+
+      for (const loc of locales) {
+        for (const drink of CLEAN_FAST_DRINKS) {
+          const copy = localizeCleanFastDrink(drink, loc);
+          assert.ok(copy.label.trim().length > 0 && copy.note.trim().length > 0, `${loc} drink ${drink.id} empty`);
+          if (loc !== 'en') {
+            assert.notStrictEqual(copy.label, drink.en, `${loc} drink ${drink.id} label fell back to EN`);
+            assert.notStrictEqual(copy.note, drink.noteEn, `${loc} drink ${drink.id} note fell back to EN`);
+          }
+          const combined = `${copy.label} ${copy.note}`;
+          if (loc === 'zh-Hant') {
+            assert.strictEqual(hantLeakRe.test(combined), false, `zh-Hant drink ${drink.id} simplified leak: ${combined}`);
+          } else if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(copy.label) && jaKanaRe.test(copy.note), `ja drink ${drink.id} missing kana: ${combined}`);
+          } else if (loc === 'ko') {
+            assert.ok(koHangulRe.test(copy.label) && !cjkRe.test(combined), `ko drink ${drink.id} invalid script: ${combined}`);
+          } else if (loc === 'ar') {
+            assert.ok(arRe.test(copy.label) && arRe.test(copy.note), `ar drink ${drink.id} missing Arabic`);
+          } else if (loc === 'hi') {
+            assert.ok(hiRe.test(copy.label) && hiRe.test(copy.note), `hi drink ${drink.id} missing Devanagari`);
+          } else if (loc === 'th') {
+            assert.ok(thRe.test(copy.label) && thRe.test(copy.note), `th drink ${drink.id} missing Thai`);
+          } else if (loc === 'ru') {
+            assert.ok(ruRe.test(copy.label) && ruRe.test(copy.note), `ru drink ${drink.id} missing Cyrillic`);
+          }
+        }
+
+        for (const tag of MEAL_QUALITY_TAG_META) {
+          const label = localizeMealQualityTag(tag, loc);
+          assert.ok(label.trim().length > 0, `${loc} tag ${tag.id} empty`);
+          if (loc !== 'en') {
+            assert.notStrictEqual(label, tag.en, `${loc} tag ${tag.id} fell back to EN`);
+          }
+          if (loc === 'zh-Hant') {
+            assert.strictEqual(hantLeakRe.test(label), false, `zh-Hant tag ${tag.id} simplified leak: ${label}`);
+          } else if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(label), `ja tag ${tag.id} missing kana: ${label}`);
+          } else if (loc === 'ko') {
+            assert.ok(koHangulRe.test(label) && !cjkRe.test(label), `ko tag ${tag.id} invalid script: ${label}`);
+          } else if (loc === 'ar') {
+            assert.ok(arRe.test(label), `ar tag ${tag.id} missing Arabic`);
+          } else if (loc === 'hi') {
+            assert.ok(hiRe.test(label), `hi tag ${tag.id} missing Devanagari`);
+          } else if (loc === 'th') {
+            assert.ok(thRe.test(label), `th tag ${tag.id} missing Thai`);
+          } else if (loc === 'ru') {
+            assert.ok(ruRe.test(label), `ru tag ${tag.id} missing Cyrillic`);
+          }
+        }
+
+        for (const res of gradeResults) {
+          const badge = localizeMealQualityGrade(res, loc);
+          assert.ok(badge.startsWith(res.grade), `${loc} grade ${res.grade} should start with ${res.grade}: ${badge}`);
+          if (loc !== 'en') {
+            assert.notStrictEqual(badge, res.labelEn, `${loc} grade ${res.grade} fell back to EN`);
+          }
+          if (loc === 'zh-Hant') {
+            assert.strictEqual(hantLeakRe.test(badge), false, `zh-Hant grade ${res.grade} simplified leak: ${badge}`);
+          } else if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(badge), `ja grade ${res.grade} missing kana: ${badge}`);
+          } else if (loc === 'ko') {
+            assert.ok(koHangulRe.test(badge) && !cjkRe.test(badge), `ko grade ${res.grade} invalid script: ${badge}`);
+          } else if (loc === 'ar') {
+            assert.ok(arRe.test(badge), `ar grade ${res.grade} missing Arabic`);
+          } else if (loc === 'hi') {
+            assert.ok(hiRe.test(badge), `hi grade ${res.grade} missing Devanagari`);
+          } else if (loc === 'th') {
+            assert.ok(thRe.test(badge), `th grade ${res.grade} missing Thai`);
+          } else if (loc === 'ru') {
+            assert.ok(ruRe.test(badge), `ru grade ${res.grade} missing Cyrillic`);
+          }
+        }
+      }
+
+      // BCP-47 variant parity: zh-Hans-TW stays Simplified while zh-TW uses Traditional
+      assert.strictEqual(localizeCleanFastDrink(CLEAN_FAST_DRINKS[0], 'zh-Hans-TW').label, '温开水 / 气泡水');
+      assert.strictEqual(localizeCleanFastDrink(CLEAN_FAST_DRINKS[0], 'zh-TW').label, '溫開水 / 氣泡水');
+      assert.strictEqual(localizeMealQualityTag(MEAL_QUALITY_TAG_META[0], 'zh-Hans-TW'), '优质蛋白');
+      assert.strictEqual(localizeMealQualityTag(MEAL_QUALITY_TAG_META[0], 'zh-TW'), '優質蛋白');
+      assert.strictEqual(localizeMealQualityGrade(gradeResults[0], 'zh-Hans-TW'), 'A · 稳糖护断食');
+      assert.strictEqual(localizeMealQualityGrade(gradeResults[0], 'zh-TW'), 'A · 穩糖護斷食');
+
+      // Indonesian legacy alias in-ID parity
+      for (const drink of CLEAN_FAST_DRINKS) {
+        assert.deepStrictEqual(
+          localizeCleanFastDrink(drink, 'in-ID'),
+          localizeCleanFastDrink(drink, 'id'),
+          `in-ID drink ${drink.id} mismatch`
+        );
+      }
+      for (const tag of MEAL_QUALITY_TAG_META) {
+        assert.strictEqual(
+          localizeMealQualityTag(tag, 'in-ID'),
+          localizeMealQualityTag(tag, 'id'),
+          `in-ID tag ${tag.id} mismatch`
+        );
+      }
+      for (const res of gradeResults) {
+        assert.strictEqual(
+          localizeMealQualityGrade(res, 'in-ID'),
+          localizeMealQualityGrade(res, 'id'),
+          `in-ID grade ${res.grade} mismatch`
+        );
+      }
+
+      const sundialSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/SundialCompassCard.tsx'),
+        'utf8'
+      );
+      const mealsSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/MealsScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(sundialSrc.includes('localizeCleanFastDrink'), 'SundialCompassCard missing localizeCleanFastDrink');
+      assert.ok(mealsSrc.includes('localizeMealQualityTag'), 'MealsScreen missing localizeMealQualityTag');
+      assert.ok(mealsSrc.includes('localizeMealQualityGrade'), 'MealsScreen missing localizeMealQualityGrade');
     }
   );
 

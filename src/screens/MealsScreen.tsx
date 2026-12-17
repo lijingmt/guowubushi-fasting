@@ -29,7 +29,13 @@ import {
   toZhHantCalorieRefText,
 } from '../constants/achievements';
 import { getLocalDateString, isChineseLanguage } from '../utils/date';
-import { MEAL_QUALITY_TAG_META, computeMealQualityScore, toZhHantFastingRhythmText } from '../utils/fastingRhythm';
+import {
+  MEAL_QUALITY_TAG_META,
+  computeMealQualityScore,
+  localizeMealQualityGrade,
+  localizeMealQualityTag,
+  toZhHantFastingRhythmText,
+} from '../utils/fastingRhythm';
 import {
   SATIETY_MEAL_PRESETS,
   computeMealSatietyScore,
@@ -658,7 +664,7 @@ export const MealsScreen: React.FC = React.memo(() => {
             }}
           >
             <Text style={{ fontSize: 11, fontWeight: '800', color: quality.color }}>
-              {isZh ? zhText(quality.labelZh) : isEs ? quality.labelEs : tx(language, quality.labelEn)}
+              {localizeMealQualityGrade(quality, language)}
             </Text>
           </View>
           {typeof meal.satietyScore === 'number' && (
@@ -1656,7 +1662,7 @@ export const MealsScreen: React.FC = React.memo(() => {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
                 {MEAL_QUALITY_TAG_META.map((tag) => {
                   const active = selectedTags.includes(tag.id);
-                  const tagLabel = isZh ? zhText(tag.zh) : isEs ? tag.es : tx(language, tag.en);
+                  const tagLabel = localizeMealQualityTag(tag, language);
                   return (
                     <TouchableOpacity
                       key={tag.id}

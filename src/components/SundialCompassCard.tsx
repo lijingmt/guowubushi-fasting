@@ -15,6 +15,7 @@ import {
   getEffectiveDaySchedule,
   getRecommendedTier,
   getSundialRhythmState,
+  localizeCleanFastDrink,
   toZhHantFastingRhythmText,
 } from '../utils/fastingRhythm';
 import { addLocalDays, formatClockHour, getLocalDateString, isChineseLanguage } from '../utils/date';
@@ -1020,7 +1021,9 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                       ? 'Un ayuno limpio (0 kcal sin picos de insulina) protege la autofagia'
                       : tx(language, "Clean fasting avoids calories & insulin spikes to preserve autophagy")}
                   </Text>
-                  {CLEAN_FAST_DRINKS.map((d) => (
+                  {CLEAN_FAST_DRINKS.map((d) => {
+                    const drinkCopy = localizeCleanFastDrink(d, language);
+                    return (
                     <View
                       key={d.id}
                       style={[
@@ -1033,7 +1036,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                     >
                       <View style={styles.tierOptionTop}>
                         <Text style={[styles.tierOptionTitle, { color: colors.text }]}>
-                          {d.icon} {isZh ? zhText(d.zh) : isEs ? d.es : tx(language, d.en)}
+                          {d.icon} {drinkCopy.label}
                         </Text>
                         <View
                           style={[
@@ -1047,10 +1050,11 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                         </View>
                       </View>
                       <Text style={[styles.tierOptionDesc, { color: colors.textSecondary }]}>
-                        {isZh ? zhText(d.noteZh) : isEs ? d.noteEs : tx(language, d.noteEn)}
+                        {drinkCopy.note}
                       </Text>
                     </View>
-                  ))}
+                    );
+                  })}
                 </>
               )}
             </ScrollView>

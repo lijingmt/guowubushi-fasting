@@ -1,5 +1,13 @@
 import type { ActiveFastingState, FastingGoal, FastingTier, MealQualityTag, PauseReason, UserSettings } from '../types';
-import { addLocalDays, getLocalDateString, isValidDateString, parseLocalDate } from './date';
+import {
+  addLocalDays,
+  getLocalDateString,
+  isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
+  isValidDateString,
+  parseLocalDate,
+} from './date';
 
 export interface FastingTierMeta {
   id: FastingTier;
@@ -939,4 +947,478 @@ export function toZhHantFastingRhythmText(input: string): string {
     out += FASTING_RHYTHM_HANT_CHAR_MAP[ch] ?? ch;
   }
   return out;
+}
+
+type FastingRhythmExtendedLocale =
+  | 'zh'
+  | 'zh-Hant'
+  | 'en'
+  | 'es'
+  | 'ja'
+  | 'ko'
+  | 'fr'
+  | 'de'
+  | 'pt'
+  | 'it'
+  | 'ru'
+  | 'ar'
+  | 'hi'
+  | 'th'
+  | 'vi'
+  | 'id';
+
+type FastingRhythmExtendedDictLocale = Exclude<
+  FastingRhythmExtendedLocale,
+  'zh' | 'zh-Hant' | 'en' | 'es'
+>;
+
+function resolveFastingRhythmLocale(language?: string): FastingRhythmExtendedLocale {
+  if (isTraditionalChineseLanguage(language)) return 'zh-Hant';
+  if (isChineseLanguage(language)) return 'zh';
+  if (isSpanishLanguage(language)) return 'es';
+  const raw = typeof language === 'string' ? language.trim().toLowerCase().replace(/_/g, '-') : '';
+  const base = raw.split('-')[0];
+  const canonical = base === 'in' ? 'id' : base;
+  if (
+    canonical === 'ja' ||
+    canonical === 'ko' ||
+    canonical === 'fr' ||
+    canonical === 'de' ||
+    canonical === 'pt' ||
+    canonical === 'it' ||
+    canonical === 'ru' ||
+    canonical === 'ar' ||
+    canonical === 'hi' ||
+    canonical === 'th' ||
+    canonical === 'vi' ||
+    canonical === 'id'
+  ) {
+    return canonical;
+  }
+  return 'en';
+}
+
+export const CLEAN_FAST_DRINKS_I18N: Record<
+  FastingRhythmExtendedDictLocale,
+  Record<string, { label: string; note: string }>
+> = {
+  ja: {
+    water: {
+      label: '白湯・炭酸水（無糖）',
+      note: '0 kcal · いつでも安心して水分補給',
+    },
+    tea: {
+      label: '無糖の緑茶・ハーブティー',
+      note: '茶葉だけで淹れ、はちみつ・ミルク・甘い果物は加えずに',
+    },
+    black_coffee: {
+      label: 'ブラックコーヒー（無糖・無乳）',
+      note: '頭をすっきり保つのに役立ちます。睡眠のため、夕方以降は控えましょう。',
+    },
+    break_fast: {
+      label: 'ラテ・はちみつ水・ジュース・ゼロ炭酸',
+      note: '砂糖や牛乳、カロリーのあるスープ、甘味料はインスリンの分泌を促します。',
+    },
+  },
+  ko: {
+    water: {
+      label: '생수 및 탄산수(무가당)',
+      note: '0 kcal · 언제나 안심하고 수분 보충',
+    },
+    tea: {
+      label: '무가당 녹차 · 허브티',
+      note: '찻잎만 우려 마시고 꿀, 우유, 단 과일은 넣지 않아요',
+    },
+    black_coffee: {
+      label: '블랙커피(설탕·우유 없음)',
+      note: '정신을 맑게 하는 데 도움이 돼요. 숙면을 위해 늦은 오후에는 피하세요.',
+    },
+    break_fast: {
+      label: '라떼 · 꿀물 · 주스 · 제로 탄산음료',
+      note: '설탕, 우유, 열량이 있는 국물, 감미료는 인슐린 분비를 자극해요.',
+    },
+  },
+  fr: {
+    water: {
+      label: 'Eau plate ou gazeuse',
+      note: '0 kcal · Toujours sans risque et hydratant',
+    },
+    tea: {
+      label: 'Thé vert ou tisane sans sucre',
+      note: 'Infusez uniquement des feuilles, sans miel, lait ni fruits sucrés',
+    },
+    black_coffee: {
+      label: 'Café noir (sans lait ni sucre)',
+      note: 'Favorise la vigilance. Évitez d’en prendre en fin d’après-midi pour préserver votre sommeil.',
+    },
+    break_fast: {
+      label: 'Latte, eau miellée, jus ou soda light',
+      note: 'Le sucre, le lait, les calories du bouillon ou les édulcorants stimulent la sécrétion d’insuline.',
+    },
+  },
+  de: {
+    water: {
+      label: 'Stilles Wasser & Sprudel',
+      note: '0 kcal · Jederzeit unbedenklich und durstlöschend',
+    },
+    tea: {
+      label: 'Ungesüßter Grün- / Kräutertee',
+      note: 'Nur reine Teeblätter verwenden, ohne Honig, Milch oder süßes Obst',
+    },
+    black_coffee: {
+      label: 'Schwarzer Kaffee (ohne Milch/Zucker)',
+      note: 'Hält dich wach. Verzichte am späten Nachmittag darauf, damit du gut schläfst.',
+    },
+    break_fast: {
+      label: 'Latte / Honigwasser / Saft / Diät-Limo',
+      note: 'Zucker, Milch, kalorienhaltige Brühe oder Süßstoffe regen die Insulinausschüttung an.',
+    },
+  },
+  pt: {
+    water: {
+      label: 'Água pura ou com gás',
+      note: '0 kcal · Sempre uma opção segura e hidratante',
+    },
+    tea: {
+      label: 'Chá verde / de ervas sem açúcar',
+      note: 'Use apenas folhas puras, sem mel, leite ou frutas doces',
+    },
+    black_coffee: {
+      label: 'Café preto (sem leite/açúcar)',
+      note: 'Ajuda a manter a atenção. Evite no fim da tarde para preservar o sono',
+    },
+    break_fast: {
+      label: 'Latte / água com mel / suco / refrigerante zero',
+      note: 'Açúcar, leite, caldos com calorias ou adoçantes estimulam a produção de insulina.',
+    },
+  },
+  it: {
+    water: {
+      label: 'Acqua naturale o frizzante',
+      note: '0 kcal · Idrata sempre in sicurezza',
+    },
+    tea: {
+      label: 'Tè verde o tisana senza zucchero',
+      note: 'Solo foglie in infusione, senza miele, latte o frutta dolce',
+    },
+    black_coffee: {
+      label: 'Caffè nero (senza latte né zucchero)',
+      note: 'Aiuta a mantenere alta l’attenzione. Evita di consumarlo nel tardo pomeriggio per proteggere il sonno.',
+    },
+    break_fast: {
+      label: 'Latte macchiato, acqua e miele, succhi o bibite zero',
+      note: 'Zucchero, latte, calorie del brodo o dolcificanti stimolano il rilascio di insulina',
+    },
+  },
+  ru: {
+    water: {
+      label: 'Обычная или газированная вода',
+      note: '0 kcal · Всегда безопасно и помогает утолить жажду',
+    },
+    tea: {
+      label: 'Зелёный или травяной чай без сахара',
+      note: 'Только чайные листья. Не добавляйте мёд, молоко или сладкие фрукты',
+    },
+    black_coffee: {
+      label: 'Чёрный кофе (без молока и сахара)',
+      note: 'Помогает взбодриться. Ближе к вечеру лучше воздержаться, чтобы сохранить хороший сон.',
+    },
+    break_fast: {
+      label: 'Латте, вода с мёдом, сок и газировка без сахара',
+      note: 'Сахар, молоко, калорийный бульон или подсластители стимулируют выработку инсулина.',
+    },
+  },
+  ar: {
+    water: {
+      label: 'ماء عادي أو فوّار',
+      note: '0 kcal · آمن دائمًا ويساعد على الترطيب',
+    },
+    tea: {
+      label: 'شاي أخضر أو أعشاب بدون سكر',
+      note: 'استخدم الأوراق وحدها، دون عسل أو حليب أو فاكهة حلوة',
+    },
+    black_coffee: {
+      label: 'قهوة سوداء (بدون حليب أو سكر)',
+      note: 'يساعد على اليقظة. تجنّب تناوله في أواخر فترة بعد الظهر حفاظًا على نومك.',
+    },
+    break_fast: {
+      label: 'لاتيه أو ماء بالعسل أو عصير أو مشروب دايت',
+      note: 'قد يحفّز السكر أو الحليب أو السعرات الموجودة في المرق أو المحلّيات إفراز الإنسولين.',
+    },
+  },
+  hi: {
+    water: {
+      label: 'सादा और स्पार्कलिंग पानी',
+      note: '0 kcal · हमेशा सुरक्षित, पानी की पूर्ति करे',
+    },
+    tea: {
+      label: 'बिना चीनी ग्रीन / हर्बल चाय',
+      note: 'केवल सादी चायपत्ती लें। शहद, दूध या मीठे फल न मिलाएँ',
+    },
+    black_coffee: {
+      label: 'ब्लैक कॉफी (बिना दूध/चीनी)',
+      note: 'चुस्त रहने में मदद करता है। नींद अच्छी रखने के लिए ढलती दोपहर में इसे लेने से बचें।',
+    },
+    break_fast: {
+      label: 'लैटे / शहद पानी / जूस / डाइट सोडा',
+      note: 'चीनी, दूध, शोरबे की कैलोरी या मिठास देने वाले पदार्थ इंसुलिन का स्राव बढ़ाते हैं।',
+    },
+  },
+  th: {
+    water: {
+      label: 'น้ำเปล่าและน้ำแร่มีฟอง',
+      note: '0 kcal · ปลอดภัยเสมอและช่วยเติมน้ำให้ร่างกาย',
+    },
+    tea: {
+      label: 'ชาเขียว / ชาสมุนไพรไม่ใส่น้ำตาล',
+      note: 'ใช้เฉพาะใบชา ไม่เติมน้ำผึ้ง นม หรือผลไม้รสหวาน',
+    },
+    black_coffee: {
+      label: 'กาแฟดำ (ไม่ใส่นม/น้ำตาล)',
+      note: 'ช่วยให้ตื่นตัว ควรเลี่ยงช่วงบ่ายแก่ ๆ เพื่อให้นอนหลับได้ดี',
+    },
+    break_fast: {
+      label: 'ลาเต้ / น้ำผึ้ง / น้ำผลไม้ / โซดาไม่มีน้ำตาล',
+      note: 'น้ำตาล นม พลังงานจากน้ำซุป หรือสารให้ความหวาน กระตุ้นการหลั่งอินซูลิน',
+    },
+  },
+  vi: {
+    water: {
+      label: 'Nước lọc & nước khoáng có ga',
+      note: '0 kcal · Luôn an toàn và giúp bổ sung nước',
+    },
+    tea: {
+      label: 'Trà xanh / trà thảo mộc không đường',
+      note: 'Chỉ dùng lá trà nguyên chất, không thêm mật ong, sữa hay trái cây ngọt.',
+    },
+    black_coffee: {
+      label: 'Cà phê đen (không sữa, không đường)',
+      note: 'Giúp tỉnh táo. Tránh dùng vào cuối buổi chiều để dễ ngủ.',
+    },
+    break_fast: {
+      label: 'Latte / nước mật ong / nước ép / soda ăn kiêng',
+      note: 'Đường, sữa, calo từ nước dùng hoặc chất tạo ngọt kích thích cơ thể tiết insulin.',
+    },
+  },
+  id: {
+    water: {
+      label: 'Air mineral & air soda tawar',
+      note: '0 kcal · Selalu aman dan menghidrasi',
+    },
+    tea: {
+      label: 'Teh hijau / herbal tanpa gula',
+      note: 'Cukup seduh daun teh murni; hindari madu, susu, atau buah manis',
+    },
+    black_coffee: {
+      label: 'Kopi hitam (tanpa susu & gula)',
+      note: 'Membantu fokus; hindari sore menjelang malam demi kualitas tidur',
+    },
+    break_fast: {
+      label: 'Latte / air madu / jus / soda diet',
+      note: 'Gula, susu, kalori kaldu, atau pemanis memicu lonjakan insulin',
+    },
+  },
+};
+
+/**
+ * Resolves a clean-fast beverage item's title and guidance note in all 16 locales.
+ */
+export function localizeCleanFastDrink(
+  drink: CleanFastDrinkItem,
+  language?: string
+): { label: string; note: string } {
+  const loc = resolveFastingRhythmLocale(language);
+  if (loc === 'zh-Hant') {
+    return {
+      label: toZhHantFastingRhythmText(drink.zh),
+      note: toZhHantFastingRhythmText(drink.noteZh),
+    };
+  }
+  if (loc === 'zh') return { label: drink.zh, note: drink.noteZh };
+  if (loc === 'es') return { label: drink.es, note: drink.noteEs };
+  if (loc === 'en') return { label: drink.en, note: drink.noteEn };
+  return CLEAN_FAST_DRINKS_I18N[loc]?.[drink.id] ?? { label: drink.en, note: drink.noteEn };
+}
+
+export const MEAL_QUALITY_TAG_I18N: Record<
+  FastingRhythmExtendedDictLocale,
+  Record<MealQualityTag, string>
+> = {
+  ja: {
+    protein: '高たんぱく質',
+    fiber: '食物せんい豊富',
+    whole_food: '未精製の自然食',
+    sugar_refined: '添加糖・甘い飲み物',
+    late_heavy: '高脂質・揚げ物',
+  },
+  ko: {
+    protein: '고단백 식단',
+    fiber: '식이섬유 풍부',
+    whole_food: '자연식품 위주',
+    sugar_refined: '정제당 · 단 음료',
+    late_heavy: '기름진 음식 · 튀김',
+  },
+  fr: {
+    protein: 'Riche en protéines',
+    fiber: 'Riche en fibres',
+    whole_food: 'Aliments bruts',
+    sugar_refined: 'Sucres ajoutés',
+    late_heavy: 'Plat lourd / frit',
+  },
+  de: {
+    protein: 'Proteinreich',
+    fiber: 'Ballaststoffreich',
+    whole_food: 'Naturbelassen',
+    sugar_refined: 'Zuckerzusatz',
+    late_heavy: 'Deftig / Frittiert',
+  },
+  pt: {
+    protein: 'Rico em proteína',
+    fiber: 'Rico em fibras',
+    whole_food: 'Alimentos integrais',
+    sugar_refined: 'Açúcar adicionado',
+    late_heavy: 'Fritura / Pesada',
+  },
+  it: {
+    protein: 'Ricco di proteine',
+    fiber: 'Ricco di fibre',
+    whole_food: 'Cibi integrali',
+    sugar_refined: 'Zuccheri aggiunti',
+    late_heavy: 'Piatto pesante / fritto',
+  },
+  ru: {
+    protein: 'Много белка',
+    fiber: 'Много клетчатки',
+    whole_food: 'Цельные продукты',
+    sugar_refined: 'Добавленный сахар',
+    late_heavy: 'Жирное / жареное',
+  },
+  ar: {
+    protein: 'غني بالبروتين',
+    fiber: 'غني بالألياف',
+    whole_food: 'أطعمة كاملة طبيعية',
+    sugar_refined: 'سكر مضاف',
+    late_heavy: 'طعام دسم / مقلي',
+  },
+  hi: {
+    protein: 'उच्च प्रोटीन',
+    fiber: 'उच्च फाइबर',
+    whole_food: 'साबुत प्राकृतिक आहार',
+    sugar_refined: 'अतिरिक्त चीनी',
+    late_heavy: 'तला-भुना / भारी भोजन',
+  },
+  th: {
+    protein: 'โปรตีนสูง',
+    fiber: 'ใยอาหารสูง',
+    whole_food: 'อาหารไม่ขัดสี',
+    sugar_refined: 'น้ำตาลเติมแต่ง',
+    late_heavy: 'ของทอด / อาหารหนักท้อง',
+  },
+  vi: {
+    protein: 'Giàu đạm',
+    fiber: 'Giàu chất xơ',
+    whole_food: 'Thực phẩm nguyên bản',
+    sugar_refined: 'Đường tinh luyện',
+    late_heavy: 'Nhiều dầu mỡ / chiên rán',
+  },
+  id: {
+    protein: 'Tinggi Protein',
+    fiber: 'Tinggi Serat',
+    whole_food: 'Makanan Utuh',
+    sugar_refined: 'Gula Tambahan',
+    late_heavy: 'Berlemak / Gorengan',
+  },
+};
+
+/**
+ * Resolves a meal quality tag chip label in all 16 locales.
+ */
+export function localizeMealQualityTag(tag: MealQualityTagMeta, language?: string): string {
+  const loc = resolveFastingRhythmLocale(language);
+  if (loc === 'zh-Hant') return toZhHantFastingRhythmText(tag.zh);
+  if (loc === 'zh') return tag.zh;
+  if (loc === 'es') return tag.es;
+  if (loc === 'en') return tag.en;
+  return MEAL_QUALITY_TAG_I18N[loc]?.[tag.id] ?? tag.en;
+}
+
+export const MEAL_QUALITY_GRADE_I18N: Record<
+  FastingRhythmExtendedDictLocale,
+  Record<'A' | 'B' | 'C', string>
+> = {
+  ja: {
+    A: 'A・すっきり安定',
+    B: 'B・バランス型',
+    C: 'C・食欲の引き金',
+  },
+  ko: {
+    A: 'A · 깔끔하고 안정적',
+    B: 'B · 균형 잡힌 식사',
+    C: 'C · 식욕 유발 주의',
+  },
+  fr: {
+    A: 'A · Pur et stable',
+    B: 'B · Équilibré',
+    C: 'C · Déclencheur d’envie',
+  },
+  de: {
+    A: 'A · Klar & beständig',
+    B: 'B · Ausgewogen',
+    C: 'C · Auslöser für Heißhunger',
+  },
+  pt: {
+    A: 'A · Leve e constante',
+    B: 'B · Equilibrado',
+    C: 'C · Gatilho de fome',
+  },
+  it: {
+    A: 'A · Pulito e regolare',
+    B: 'B · Equilibrato',
+    C: 'C · Stimola l’appetito',
+  },
+  ru: {
+    A: 'A · Чистота и ровный ритм',
+    B: 'B · Сбалансированно',
+    C: 'C · Провоцирует тягу',
+  },
+  ar: {
+    A: 'A · نقاء وثبات',
+    B: 'B · متوازن',
+    C: 'C · يحفّز الرغبة في الأكل',
+  },
+  hi: {
+    A: 'A · स्वच्छ और स्थिर',
+    B: 'B · संतुलित',
+    C: 'C · तलब बढ़ाने वाला',
+  },
+  th: {
+    A: 'A · สะอาดและคงที่',
+    B: 'B · สมดุลพอดี',
+    C: 'C · กระตุ้นความหิว',
+  },
+  vi: {
+    A: 'A · Thanh nhẹ & ổn định',
+    B: 'B · Cân bằng',
+    C: 'C · Dễ gây thèm ăn',
+  },
+  id: {
+    A: 'A · Bersih & Stabil',
+    B: 'B · Seimbang',
+    C: 'C · Pemicu Lapar',
+  },
+};
+
+/**
+ * Resolves a computed meal quality grade badge (`A`, `B`, or `C`) in all 16 locales.
+ */
+export function localizeMealQualityGrade(
+  result: MealQualityScoreResult,
+  language?: string
+): string {
+  const loc = resolveFastingRhythmLocale(language);
+  if (loc === 'zh-Hant') return toZhHantFastingRhythmText(result.labelZh);
+  if (loc === 'zh') return result.labelZh;
+  if (loc === 'es') return result.labelEs;
+  if (loc === 'en') return result.labelEn;
+  return MEAL_QUALITY_GRADE_I18N[loc]?.[result.grade] ?? result.labelEn;
 }
