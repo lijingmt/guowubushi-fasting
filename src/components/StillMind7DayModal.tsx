@@ -144,13 +144,16 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: vs(12) }}>
-            <View style={styles.dayRow}>
+            <View accessibilityRole="tablist" style={styles.dayRow}>
               {SEVEN_DAY_STILL_MIND_CURRICULUM.map((d) => {
                 const selected = selectedDay === d.day;
                 const isDone = d.day <= stillMindProgress.consecutiveDays;
                 return (
                   <TouchableOpacity
                     key={d.day}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={`D${d.day}`}
                     style={[
                       styles.dayChip,
                       {
@@ -171,6 +174,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                       style={{
                         fontSize: fs(11.5),
                         fontWeight: '800',
+                        fontVariant: ['tabular-nums'],
                         color: selected ? '#FFFFFF' : isDone ? colors.success : colors.text,
                       }}
                     >
@@ -199,16 +203,20 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
             <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
               {isZh ? '定心之锚（念起即念阿弥陀佛 · 以一念代万念）' : isEs ? 'Ancla Mental (Namo Amitabha)' : tx(language, "Focus Anchor (Free)")}
             </Text>
-            <View style={styles.anchorRow}>
+            <View accessibilityRole="tablist" style={styles.anchorRow}>
               {([
                 { id: 'pure_anchor' as StillMindAnchor, zh: '🙏 念阿弥陀佛', en: '🙏 Namo Amitabha', es: '🙏 Namo Amitabha' },
                 { id: 'breath_count' as StillMindAnchor, zh: '🌬️ 数息观住', en: '🌬️ Breath Count', es: '🌬️ Contar Respiro' },
                 { id: 'mental_noting' as StillMindAnchor, zh: '🏷️ 念起标记', en: '🏷️ Mental Noting', es: '🏷️ Etiquetar' },
               ]).map((a) => {
                 const active = stillMindState.anchor === a.id;
+                const anchorLabel = isZh ? a.zh : isEs ? a.es : tx(language, a.en);
                 return (
                   <TouchableOpacity
                     key={a.id}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={anchorLabel}
                     style={[
                       styles.anchorChip,
                       {
@@ -229,7 +237,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                         color: active ? colors.primary : colors.textSecondary,
                       }}
                     >
-                      {isZh ? a.zh : isEs ? a.es : tx(language, a.en)}
+                      {anchorLabel}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -238,6 +246,8 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
 
             {stillMindState.anchor === 'pure_anchor' && (
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '🙏 默念一声「阿弥陀佛」转念' : isEs ? '🙏 Recitar "Namo Amitabha"' : tx(language, '🙏 Recite "Namo Amitabha"')}
                 style={[
                   styles.chantBtn,
                   {
@@ -278,23 +288,28 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                 : txf(language, "⚡ Catch Urges → Drop with Focus Anchor (Today: {0})", stillMindProgress.todayCaught)}
             </Text>
             <View style={styles.tagGrid}>
-              {DISTRACTION_TAGS.map((tag) => (
-                <TouchableOpacity
-                  key={tag.id}
-                  style={[
-                    styles.tagBtn,
-                    {
-                      backgroundColor: colors.backgroundSecondary,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                  onPress={() => handleCatchDistraction(tag.id)}
-                >
-                  <Text numberOfLines={1} style={[styles.tagBtnText, { color: colors.text }]}>
-                    {tag.icon} {isZh ? tag.zh : isEs ? tag.es : tx(language, tag.en)}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+              {DISTRACTION_TAGS.map((tag) => {
+                const tagLabel = isZh ? tag.zh : isEs ? tag.es : tx(language, tag.en);
+                return (
+                  <TouchableOpacity
+                    key={tag.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={tagLabel}
+                    style={[
+                      styles.tagBtn,
+                      {
+                        backgroundColor: colors.backgroundSecondary,
+                        borderColor: colors.border,
+                      },
+                    ]}
+                    onPress={() => handleCatchDistraction(tag.id)}
+                  >
+                    <Text numberOfLines={1} style={[styles.tagBtnText, { color: colors.text }]}>
+                      {tag.icon} {tagLabel}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
 
             {lastReleaseCue && (
@@ -308,10 +323,13 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                 <Text style={[styles.sitTimerText, { color: colors.primary }]}>
                   {formatTimer(secondsLeft)}
                 </Text>
-                <View style={{ flexDirection: 'row', gap: rs(6) }}>
+                <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(6) }}>
                   {([5, 10, 15] as const).map((m) => (
                     <TouchableOpacity
                       key={m}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: sitMinutes === m }}
+                      accessibilityLabel={`${m}m`}
                       style={[
                         styles.minChip,
                         {
@@ -320,12 +338,13 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                         },
                       ]}
                       onPress={() => {
+                        Haptics.selectionAsync();
                         setIsSitting(false);
                         setSitMinutes(m);
                         setSecondsLeft(m * 60);
                       }}
                     >
-                      <Text style={{ fontSize: fs(11), fontWeight: '700', color: sitMinutes === m ? '#FFF' : colors.text }}>
+                      <Text style={{ fontSize: fs(11), fontWeight: '700', fontVariant: ['tabular-nums'], color: sitMinutes === m ? '#FFF' : colors.text }}>
                         {m}m
                       </Text>
                     </TouchableOpacity>
@@ -335,6 +354,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
 
               <View style={{ flexDirection: 'row', gap: rs(8), marginTop: vs(8) }}>
                 <TouchableOpacity
+                  accessibilityRole="button"
                   style={[styles.primaryBtn, { backgroundColor: colors.primary, flex: 1 }]}
                   onPress={() => {
                     Haptics.selectionAsync();
@@ -348,6 +368,8 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: stillMindProgress.todayDone }}
                   style={[
                     styles.doneBtn,
                     {

@@ -313,6 +313,9 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                   return (
                     <TouchableOpacity
                       key={m.id}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: active }}
+                      accessibilityLabel={`${title} · ${sub}`}
                       onPress={() => {
                         Haptics.selectionAsync();
                         onSelectMode(m.id);
@@ -346,6 +349,9 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
               <View style={{ gap: vs(12) }}>
                 <View style={styles.actionBar}>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityState={{ busy: downloadingAll, disabled: downloadingAll }}
+                    accessibilityLabel={isZh ? '一键离线缓存全部经文' : tx(language, 'Cache All Offline')}
                     onPress={handleDownloadAllOffline}
                     disabled={downloadingAll}
                     style={[
@@ -367,7 +373,10 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                   </TouchableOpacity>
 
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={isZh ? '多音字注音原文' : tx(language, 'Annotated Text')}
                     onPress={() => {
+                      Haptics.selectionAsync();
                       onClose();
                       scheduleModalSwap(readerSwapTimerRef, () => onOpenReader(readerTargetTrack), 150);
                     }}
@@ -393,21 +402,25 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                 )}
 
                 {scriptureDownloadPct !== null && scriptureDownloadPct < 100 && (
-                  <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
+                  <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary, fontVariant: ['tabular-nums'] }}>
                     {isZh ? `云端缓冲下载中 ${scriptureDownloadPct}%...` : txf(language, "Downloading {0}%...", scriptureDownloadPct)}
                   </Text>
                 )}
 
-                <View style={{ flexDirection: 'row', gap: rs(6), flexWrap: 'wrap' }}>
+                <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(6), flexWrap: 'wrap' }}>
                   {([
                     { id: 'all' as const, zh: `全部 (${ALL_SCRIPTURE_TRACK_IDS.length})`, en: `All (${ALL_SCRIPTURE_TRACK_IDS.length})`, es: `Todos (${ALL_SCRIPTURE_TRACK_IDS.length})` },
                     { id: 'buddhist' as const, zh: '☸ 佛法经典 (11)', en: 'Buddhist (11)', es: 'Budismo (11)' },
                     { id: 'daoist' as const, zh: '☯ 道家经典 (7)', en: 'Daoist (7)', es: 'Taoísmo (7)' },
                   ]).map((tab) => {
                     const active = traditionFilter === tab.id;
+                    const tabLabel = isZh ? tab.zh : isEs ? tab.es : tx(language, tab.en);
                     return (
                       <TouchableOpacity
                         key={tab.id}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: active }}
+                        accessibilityLabel={tabLabel}
                         onPress={() => {
                           Haptics.selectionAsync();
                           setTraditionFilter(tab.id);
@@ -422,7 +435,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                         }}
                       >
                         <Text style={{ fontSize: fs(11), fontWeight: '700', color: active ? '#FFF' : colors.textSecondary }}>
-                          {isZh ? tab.zh : isEs ? tab.es : tx(language, tab.en)}
+                          {tabLabel}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -468,6 +481,9 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                     return (
                       <TouchableOpacity
                         key={item.id}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: active }}
+                        accessibilityLabel={getScriptureShortLabel(item, language)}
                         onPress={() => {
                           Haptics.selectionAsync();
                           onSelectScripture(item.id);
@@ -513,7 +529,11 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                         </View>
                         {isTrack && (
                           <TouchableOpacity
+                            accessibilityRole="button"
+                            accessibilityLabel={isZh ? '多音字注音原文' : tx(language, 'Annotated Text')}
+                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                             onPress={() => {
+                              Haptics.selectionAsync();
                               onClose();
                               scheduleModalSwap(
                                 readerSwapTimerRef,
@@ -540,15 +560,26 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                       </Text>
                       <View style={{ flexDirection: 'row', gap: rs(6) }}>
                         <TouchableOpacity
-                          onPress={onCycleScriptureVolume}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${scriptureUi.volumeLabel} ${Math.round(scriptureVolume * 100)}%`}
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            onCycleScriptureVolume();
+                          }}
                           style={[styles.miniPill, { backgroundColor: colors.card, borderColor: colors.border }]}
                         >
-                          <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.text }}>
+                          <Text style={{ fontSize: fs(11), fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] }}>
                             {`${scriptureUi.volumeLabel} ${Math.round(scriptureVolume * 100)}%`}
                           </Text>
                         </TouchableOpacity>
                         <TouchableOpacity
-                          onPress={onTogglePreviewScripture}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: isPreviewingScripture }}
+                          accessibilityLabel={isPreviewingScripture ? scriptureUi.stopLabel : scriptureUi.previewLabel}
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            onTogglePreviewScripture();
+                          }}
                           style={[
                             styles.miniPill,
                             {
@@ -563,13 +594,20 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                         </TouchableOpacity>
                       </View>
                     </View>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
+                    <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
                       {MOKUGYO_TEMPO_OPTIONS.map((opt) => {
                         const active = mokugyoTempo === opt.id;
+                        const tempoLabel = getMokugyoTempoLabel(opt, language);
                         return (
                           <TouchableOpacity
                             key={opt.id}
-                            onPress={() => onSelectMokugyoTempo(opt.id)}
+                            accessibilityRole="tab"
+                            accessibilityState={{ selected: active }}
+                            accessibilityLabel={tempoLabel}
+                            onPress={() => {
+                              Haptics.selectionAsync();
+                              onSelectMokugyoTempo(opt.id);
+                            }}
                             style={[
                               styles.miniPill,
                               {
@@ -579,7 +617,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                             ]}
                           >
                             <Text style={{ fontSize: fs(11.5), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
-                              {getMokugyoTempoLabel(opt, language)}
+                              {tempoLabel}
                             </Text>
                           </TouchableOpacity>
                         );
@@ -592,12 +630,16 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                       <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
                         {isZh ? '诵经语速倍速' : isEs ? 'Velocidad' : tx(language, "Playback Speed")}
                       </Text>
-                      <View style={{ flexDirection: 'row', gap: rs(6) }}>
+                      <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: rs(6) }}>
                         {SCRIPTURE_PLAYBACK_RATES.map((rate) => {
                           const active = Math.abs(scriptureRate - rate) < 0.01;
+                          const rateLabel = formatScriptureRateLabel(rate);
                           return (
                             <TouchableOpacity
                               key={String(rate)}
+                              accessibilityRole="tab"
+                              accessibilityState={{ selected: active }}
+                              accessibilityLabel={rateLabel}
                               onPress={() => {
                                 Haptics.selectionAsync();
                                 onSelectScriptureRate(rate);
@@ -610,8 +652,8 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                                 },
                               ]}
                             >
-                              <Text style={{ fontSize: fs(11), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
-                                {formatScriptureRateLabel(rate)}
+                              <Text style={{ fontSize: fs(11), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary, fontVariant: ['tabular-nums'] }}>
+                                {rateLabel}
                               </Text>
                             </TouchableOpacity>
                           );
@@ -624,7 +666,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                         {isZh ? '🌙 睡前定时渐弱停止' : isEs ? '🌙 Temporizador nocturno' : tx(language, "🌙 Sleep Fade-Out Timer")}
                       </Text>
                       {sleepTimerMode !== 'off' && (
-                        <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary }}>
+                        <Text style={{ fontSize: fs(11), fontWeight: '800', color: colors.primary, fontVariant: ['tabular-nums'] }}>
                           {sleepTimerMode === 'end_of_pass'
                             ? isZh
                               ? '本遍结束后渐弱停'
@@ -635,12 +677,16 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                         </Text>
                       )}
                     </View>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
+                    <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6) }}>
                       {SCRIPTURE_SLEEP_TIMER_OPTIONS.map((opt) => {
                         const active = sleepTimerMode === opt.id;
+                        const timerLabel = getScriptureSleepTimerLabel(opt.id, language);
                         return (
                           <TouchableOpacity
                             key={opt.id}
+                            accessibilityRole="tab"
+                            accessibilityState={{ selected: active }}
+                            accessibilityLabel={timerLabel}
                             onPress={() => {
                               Haptics.selectionAsync();
                               onSelectSleepTimer(opt.id);
@@ -654,7 +700,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                             ]}
                           >
                             <Text style={{ fontSize: fs(11), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
-                              {getScriptureSleepTimerLabel(opt.id, language)}
+                              {timerLabel}
                             </Text>
                           </TouchableOpacity>
                         );
@@ -670,12 +716,16 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                 <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary }}>
                   {isZh ? '自然环境白噪音' : isEs ? 'Sonido Ambiental' : tx(language, "Ambient Nature Sound")}
                 </Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8) }}>
+                <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(8) }}>
                   {SOUND_CHOICES.map((sc) => {
                     const active = backgroundSound === sc.id;
+                    const scLabel = isZh ? sc.zh : isEs ? sc.es : tx(language, sc.en);
                     return (
                       <TouchableOpacity
                         key={sc.id}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: active }}
+                        accessibilityLabel={scLabel}
                         onPress={() => {
                           Haptics.selectionAsync();
                           onSelectBackgroundSound(sc.id);
@@ -689,7 +739,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                         ]}
                       >
                         <Text style={{ fontSize: fs(12.5), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.text }}>
-                          {isZh ? sc.zh : isEs ? sc.es : tx(language, sc.en)}
+                          {scLabel}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -709,13 +759,20 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                     />
                   </View>
                   {voiceGuideEnabled && isZh && (
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6), marginTop: vs(8) }}>
+                    <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(6), marginTop: vs(8) }}>
                       {CHINESE_VOICE_DIALECTS.map((d) => {
                         const active = voiceDialect === d.id;
+                        const dialectLabel = language === 'zh-Hant' ? d.labelZhHant : d.labelZh;
                         return (
                           <TouchableOpacity
                             key={d.id}
-                            onPress={() => onSelectVoiceDialect(d.id)}
+                            accessibilityRole="tab"
+                            accessibilityState={{ selected: active }}
+                            accessibilityLabel={dialectLabel}
+                            onPress={() => {
+                              Haptics.selectionAsync();
+                              onSelectVoiceDialect(d.id);
+                            }}
                             style={[
                               styles.miniPill,
                               {
@@ -725,7 +782,7 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                             ]}
                           >
                             <Text style={{ fontSize: fs(11), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
-                              {language === 'zh-Hant' ? d.labelZhHant : d.labelZh}
+                              {dialectLabel}
                             </Text>
                           </TouchableOpacity>
                         );
@@ -774,7 +831,10 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = ({
                   returnKeyType="done"
                 />
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={isZh ? '保存并置顶显示' : tx(language, 'Save Preset')}
                   onPress={() => {
+                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                     onSavePreset(presetName.trim());
                     onClose();
                   }}

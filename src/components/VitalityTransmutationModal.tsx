@@ -66,6 +66,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
 }) => {
   const {
     colors,
+    isDarkMode,
     language,
     settings,
     updateSettings,
@@ -276,15 +277,19 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
-            <View style={styles.modeRow}>
+            <View accessibilityRole="tablist" style={styles.modeRow}>
               {([
                 { id: 'classic_male' as const, zh: '☯️ 男性专属 · 炼精化气', en: '☯️ Male · Vitality', es: '☯️ Masculino' },
                 { id: 'female_cycle' as const, zh: '🌸 女性护航 · 已禁用', en: '🌸 Female · Disabled', es: '🌸 Femenino' },
               ]).map((item) => {
                 const active = profile === item.id;
+                const itemLabel = isZh ? item.zh : isEs ? item.es : tx(language, item.en);
                 return (
                   <TouchableOpacity
                     key={item.id}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={itemLabel}
                     style={[
                       styles.modeChip,
                       {
@@ -300,7 +305,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     }}
                   >
                     <Text style={[styles.modeChipText, { color: active ? colors.primary : colors.textSecondary }]}>
-                      {isZh ? item.zh : isEs ? item.es : tx(language, item.en)}
+                      {itemLabel}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -309,7 +314,15 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
 
             {(!maleResetAllowed || isCyclePaused) ? (
               <View style={styles.doneBox}>
-                <View style={styles.safetyCallout}>
+                <View
+                  style={[
+                    styles.safetyCallout,
+                    {
+                      backgroundColor: isDarkMode ? '#3A1925' : '#FFF1F4',
+                      borderColor: isDarkMode ? '#C95477' : '#D94B72',
+                    },
+                  ]}
+                >
                   <View style={styles.safetyPill}>
                     <Text style={styles.safetyPillText}>
                       {isZh
@@ -319,12 +332,12 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                         : tx(language, "⛔ SAFETY NOTICE · DISABLED FOR FEMALE USERS")}
                     </Text>
                   </View>
-                  <Text style={styles.safetyHeadline}>
+                  <Text style={[styles.safetyHeadline, { color: isDarkMode ? '#FFD1DF' : '#8E1F40' }]}>
                     {isCyclePaused
                       ? isZh ? '生理期温养护航中（7日免费）' : isEs ? 'Descanso Menstrual Activo' : tx(language, "Period Rest Sanctuary Active")
                       : isZh ? '已全面锁定女性「炼精化气」入口' : isEs ? 'Práctica bloqueada por seguridad' : tx(language, "Upward Jing-to-Qi Reset Blocked")}
                   </Text>
-                  <Text style={styles.safetyBody}>
+                  <Text style={[styles.safetyBody, { color: isDarkMode ? '#F4B8CA' : '#6E233A' }]}>
                     {isCyclePaused
                       ? isZh
                         ? `经期宜静卧保暖、严禁导气或强行屏息；连胜自动免费保留至 ${settings.cyclePauseUntilDate || today}，建议改用下方免费静心与温和打坐。`
@@ -340,6 +353,8 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                 </View>
 
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isCyclePaused }}
                   style={[
                     styles.primaryBtn,
                     {
@@ -370,8 +385,12 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                 </TouchableOpacity>
                 {onOpenStillMind && (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     style={[styles.primaryBtn, { backgroundColor: colors.success, width: '100%', marginBottom: vs(8) }]}
-                    onPress={onOpenStillMind}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      onOpenStillMind();
+                    }}
                   >
                     <Text style={styles.primaryBtnText}>
                       {isZh ? '🪷 打开 100% 免费「7日一念代万念」静心' : isEs ? '🪷 Abrir Mente Serena Gratis' : tx(language, "🪷 Open Free 7-Day Still-Mind")}
@@ -380,8 +399,12 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                 )}
                 {onStartEarOrgan && (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     style={[styles.secondaryBtn, { borderColor: colors.primary, width: '100%' }]}
-                    onPress={onStartEarOrgan}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      onStartEarOrgan();
+                    }}
                   >
                     <Text style={[styles.secondaryBtnText, { color: colors.primary }]}>
                       {isZh ? '👂 进入进阶「耳根圆通」打坐（安全适合所有用户）' : isEs ? '👂 Meditación Auditiva Avanzada' : tx(language, "👂 Try Advanced Ear-Organ Meditation")}
@@ -392,8 +415,16 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
             ) : step === 'session' ? (
               onStartMeditation ? (
                 <>
-                  <View style={styles.inlineSafetyStrip}>
-                    <Text style={styles.inlineSafetyText}>
+                  <View
+                    style={[
+                      styles.inlineSafetyStrip,
+                      {
+                        backgroundColor: isDarkMode ? '#341723' : '#FFF5F7',
+                        borderColor: isDarkMode ? '#8E3A55' : '#E8A5BC',
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.inlineSafetyText, { color: isDarkMode ? '#FFC2D4' : '#9C254A' }]}>
                       {isZh
                         ? '⚠️ 仅限男性练习 · 女性生理安全已禁止（若为女性请切至上方「女性护航」）'
                         : isEs
@@ -415,12 +446,16 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                   <Text style={[styles.durationHeading, { color: colors.textSecondary }]}>
                     {isZh ? '选择炼精化气打坐时长（最长支持 3 小时）' : isEs ? 'Elige duración (hasta 3h)' : tx(language, "Choose Seated Duration (up to 3h)")}
                   </Text>
-                  <View style={[styles.modeRow, { flexWrap: 'wrap', gap: rs(6) }]}>
+                  <View accessibilityRole="tablist" style={[styles.modeRow, { flexWrap: 'wrap', gap: rs(6) }]}>
                     {VITALITY_SEATED_DURATIONS_MIN.map((mins) => {
                       const active = seatedDurationMin === mins;
+                      const durLabel = formatMeditationDurationLabel(mins, isZh ? 'zh' : isEs ? 'es' : 'en');
                       return (
                         <TouchableOpacity
                           key={mins}
+                          accessibilityRole="tab"
+                          accessibilityState={{ selected: active }}
+                          accessibilityLabel={durLabel}
                           style={[
                             styles.modeChip,
                             {
@@ -435,8 +470,8 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                             setSeatedDurationMin(mins);
                           }}
                         >
-                          <Text style={[styles.modeChipText, { color: active ? '#FFFFFF' : colors.text }]}>
-                            {formatMeditationDurationLabel(mins, isZh ? 'zh' : isEs ? 'es' : 'en')}
+                          <Text style={[styles.modeChipText, { color: active ? '#FFFFFF' : colors.text, fontVariant: ['tabular-nums'] }]}>
+                            {durLabel}
                           </Text>
                         </TouchableOpacity>
                       );
@@ -480,6 +515,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                   />
 
                   <TouchableOpacity
+                    accessibilityRole="button"
                     style={[styles.primaryBtn, { backgroundColor: colors.primary, marginTop: vs(4) }]}
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
@@ -503,8 +539,16 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                 </>
               ) : (
                 <>
-                  <View style={styles.inlineSafetyStrip}>
-                    <Text style={styles.inlineSafetyText}>
+                  <View
+                    style={[
+                      styles.inlineSafetyStrip,
+                      {
+                        backgroundColor: isDarkMode ? '#341723' : '#FFF5F7',
+                        borderColor: isDarkMode ? '#8E3A55' : '#E8A5BC',
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.inlineSafetyText, { color: isDarkMode ? '#FFC2D4' : '#9C254A' }]}>
                       {isZh
                         ? '⚠️ 仅限男性练习 · 女性生理安全已禁止'
                         : isEs
@@ -512,13 +556,24 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                         : tx(language, "⚠️ Male-only practice · Disabled for female safety.")}
                     </Text>
                   </View>
-                  <View style={styles.modeRow}>
+                  <View accessibilityRole="tablist" style={styles.modeRow}>
                     {([180, 300] as const).map((secs) => {
                       const locked = secs === 300 && isBillingEnabled && !isProUnlocked;
                       const active = durationSec === secs;
+                      const modeText =
+                        secs === 180
+                          ? isZh ? '3 分钟 · 快速平复' : isEs ? '3 min · Rápido' : tx(language, "3 min · Quick Reset")
+                          : isZh
+                          ? `5 分钟 · 深度化气${locked ? ' 🔒' : ''}`
+                          : isEs
+                          ? `5 min · Profundo${locked ? ' 🔒' : ''}`
+                          : txf(language, "5 min · Deep Mode{0}", locked ? ' 🔒' : '');
                       return (
                         <TouchableOpacity
                           key={secs}
+                          accessibilityRole="tab"
+                          accessibilityState={{ selected: active, disabled: false }}
+                          accessibilityLabel={modeText}
                           style={[
                             styles.modeChip,
                             {
@@ -534,13 +589,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                               { color: active ? colors.primary : colors.textSecondary },
                             ]}
                           >
-                            {secs === 180
-                              ? isZh ? '3 分钟 · 快速平复' : isEs ? '3 min · Rápido' : tx(language, "3 min · Quick Reset")
-                              : isZh
-                              ? `5 分钟 · 深度化气${locked ? ' 🔒' : ''}`
-                              : isEs
-                              ? `5 min · Profundo${locked ? ' 🔒' : ''}`
-                              : txf(language, "5 min · Deep Mode{0}", locked ? ' 🔒' : '')}
+                            {modeText}
                           </Text>
                         </TouchableOpacity>
                       );
@@ -608,6 +657,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
 
                   <View style={styles.actionsRow}>
                     <TouchableOpacity
+                      accessibilityRole="button"
                       style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
                       onPress={() => {
                         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -624,6 +674,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     </TouchableOpacity>
                     {elapsedSec >= 30 && (
                       <TouchableOpacity
+                        accessibilityRole="button"
                         style={[styles.secondaryBtn, { borderColor: colors.border }]}
                         onPress={handleFinishEarly}
                       >
@@ -647,9 +698,13 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                 <View style={styles.intentionGrid}>
                   {VITALITY_INTENTIONS.map((item) => {
                     const active = selectedIntention === item.id;
+                    const itemTitle = isZh ? item.titleZh : isEs ? item.titleEs : tx(language, item.titleEn);
                     return (
                       <TouchableOpacity
                         key={item.id}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: active }}
+                        accessibilityLabel={itemTitle}
                         style={[
                           styles.intentionCard,
                           {
@@ -669,13 +724,14 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                             { color: active ? colors.primary : colors.text },
                           ]}
                         >
-                          {isZh ? item.titleZh : isEs ? item.titleEs : tx(language, item.titleEn)}
+                          {itemTitle}
                         </Text>
                       </TouchableOpacity>
                     );
                   })}
                 </View>
                 <TouchableOpacity
+                  accessibilityRole="button"
                   style={[styles.primaryBtn, { backgroundColor: colors.primary, marginTop: vs(12) }]}
                   onPress={handleSealIntention}
                 >
@@ -698,8 +754,12 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     : txf(language, "{0} resets logged ({1}-day streak). Carry this clarity into your work.", vitalityStats.totalCount, vitalityStats.currentStreak)}
                 </Text>
                 <TouchableOpacity
+                  accessibilityRole="button"
                   style={[styles.primaryBtn, { backgroundColor: colors.primary, width: '100%' }]}
-                  onPress={onClose}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    onClose();
+                  }}
                 >
                   <Text style={styles.primaryBtnText}>
                     {isZh ? '开启今日专注' : isEs ? 'Comenzar Día' : tx(language, "Start My Day")}

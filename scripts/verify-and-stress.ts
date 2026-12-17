@@ -8255,6 +8255,49 @@ async function main() {
     assert.ok(shichenSrc.includes("fontVariant: ['tabular-nums']"), 'ShichenNavigatorCard missing tabular-nums on timeLabel');
   });
 
+  await runSection('143. Sprint 51: MeditationConfigSheets + VitalityTransmutationModal + StillMind7DayModal Dark-Mode & VoiceOver Parity', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const sheetsSrc = fs.readFileSync(path.join(rootDir, 'src/components/MeditationConfigSheets.tsx'), 'utf8');
+    assert.ok(
+      sheetsSrc.includes('accessibilityRole="radio"') &&
+      sheetsSrc.includes('accessibilityRole="tablist"') &&
+      sheetsSrc.includes('accessibilityRole="tab"') &&
+      sheetsSrc.includes('accessibilityState={{ busy: downloadingAll, disabled: downloadingAll }}'),
+      'MeditationConfigSheets missing radio/tablist/tab or busy offline-cache VoiceOver annotations'
+    );
+    assert.ok(sheetsSrc.includes("fontVariant: ['tabular-nums']"), 'MeditationConfigSheets missing tabular-nums on volume/speed/countdown');
+
+    const vitSrc = fs.readFileSync(path.join(rootDir, 'src/components/VitalityTransmutationModal.tsx'), 'utf8');
+    assert.ok(
+      vitSrc.includes('isDarkMode,') &&
+      vitSrc.includes("isDarkMode ? '#3A1925' : '#FFF1F4'") &&
+      vitSrc.includes("isDarkMode ? '#341723' : '#FFF5F7'"),
+      'VitalityTransmutationModal missing dark-mode safetyCallout/inlineSafetyStrip adaptation'
+    );
+    assert.ok(
+      vitSrc.includes('accessibilityRole="tablist"') &&
+      vitSrc.includes('accessibilityRole="tab"') &&
+      vitSrc.includes('accessibilityRole="radio"') &&
+      vitSrc.includes('accessibilityRole="button"'),
+      'VitalityTransmutationModal missing tablist/tab/radio/button VoiceOver roles'
+    );
+    assert.ok(vitSrc.includes("fontVariant: ['tabular-nums']"), 'VitalityTransmutationModal missing tabular-nums');
+
+    const stillSrc = fs.readFileSync(path.join(rootDir, 'src/components/StillMind7DayModal.tsx'), 'utf8');
+    assert.ok(
+      stillSrc.includes('accessibilityRole="tablist"') &&
+      stillSrc.includes('accessibilityRole="tab"') &&
+      stillSrc.includes('accessibilityRole="button"'),
+      'StillMind7DayModal missing tablist/tab/button VoiceOver roles'
+    );
+    assert.ok(
+      /setSitMinutes\(m\)/.test(stillSrc) &&
+      (stillSrc.match(/Haptics\.selectionAsync\(\)/g) || []).length >= 5,
+      'StillMind7DayModal missing Haptics.selectionAsync() on sit duration / tabs'
+    );
+    assert.ok(stillSrc.includes("fontVariant: ['tabular-nums']"), 'StillMind7DayModal missing tabular-nums');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
