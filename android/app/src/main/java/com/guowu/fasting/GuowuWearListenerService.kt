@@ -4,6 +4,7 @@ import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.MessageEvent
+import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
 import java.nio.charset.StandardCharsets
 
@@ -30,6 +31,10 @@ class GuowuWearListenerService : WearableListenerService() {
             val json = dataMap.getString("json")
             if (!json.isNullOrBlank()) {
               GuowuWatchBridgeModule.dispatchInboundAction(applicationContext, json)
+            }
+            try {
+              Wearable.getDataClient(applicationContext).deleteDataItems(event.dataItem.uri)
+            } catch (_: Throwable) {
             }
           }
         }

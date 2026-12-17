@@ -313,8 +313,18 @@ data class WearWatchState(
     val cal = Calendar.getInstance().apply { timeInMillis = nowMs }
     val hour = cal.get(Calendar.HOUR_OF_DAY)
     val cutoff = cutoffHour.coerceIn(11, 20)
-    val eatStart = 5
-    val isFasting = hour >= cutoff || hour < eatStart
+    val fastHours = if (targetDurationHours.isFinite() && targetDurationHours > 0.0) {
+      Math.round(targetDurationHours).toInt().coerceIn(10, 23)
+    } else {
+      16
+    }
+    val eatStart = (cutoff + fastHours) % 24
+    val eatHours = 24 - fastHours
+    val isFasting = if (eatStart < cutoff) {
+      hour >= cutoff || hour < eatStart
+    } else {
+      hour >= cutoff && hour < eatStart
+    }
 
     if (isFasting) {
       val startCal = (cal.clone() as Calendar).apply {
@@ -322,9 +332,9 @@ data class WearWatchState(
         set(Calendar.MINUTE, 0)
         set(Calendar.SECOND, 0)
         set(Calendar.MILLISECOND, 0)
-        if (hour < eatStart) add(Calendar.DAY_OF_YEAR, -1)
+        if (eatStart < cutoff && hour < eatStart) add(Calendar.DAY_OF_YEAR, -1)
       }
-      val endCal = (startCal.clone() as Calendar).apply { add(Calendar.HOUR_OF_DAY, 16) }
+      val endCal = (startCal.clone() as Calendar).apply { add(Calendar.HOUR_OF_DAY, fastHours) }
       val totalSec = maxOf(1L, (endCal.timeInMillis - startCal.timeInMillis) / 1000L)
       val elapsed = maxOf(0L, (nowMs - startCal.timeInMillis) / 1000L).coerceAtMost(365L * 86400L)
       val remaining = maxOf(0L, (endCal.timeInMillis - nowMs) / 1000L).coerceAtMost(365L * 86400L)
@@ -336,13 +346,9 @@ data class WearWatchState(
         set(Calendar.MINUTE, 0)
         set(Calendar.SECOND, 0)
         set(Calendar.MILLISECOND, 0)
+        if (eatStart > cutoff && hour < cutoff) add(Calendar.DAY_OF_YEAR, -1)
       }
-      val endCal = (cal.clone() as Calendar).apply {
-        set(Calendar.HOUR_OF_DAY, cutoff)
-        set(Calendar.MINUTE, 0)
-        set(Calendar.SECOND, 0)
-        set(Calendar.MILLISECOND, 0)
-      }
+      val endCal = (startCal.clone() as Calendar).apply { add(Calendar.HOUR_OF_DAY, eatHours) }
       val totalSec = maxOf(1L, (endCal.timeInMillis - startCal.timeInMillis) / 1000L)
       val elapsed = maxOf(0L, (nowMs - startCal.timeInMillis) / 1000L).coerceAtMost(365L * 86400L)
       val remaining = maxOf(0L, (endCal.timeInMillis - nowMs) / 1000L).coerceAtMost(365L * 86400L)
@@ -393,7 +399,8 @@ data class WearWatchState(
 
     fun defaultState(): WearWatchState {
       val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-      val langZh = Locale.getDefault().language.lowercase(Locale.US).startsWith("zh")
+      val defaultTag = Locale.getDefault().toLanguageTag()
+      val langZh = defaultTag.lowercase(Locale.US).startsWith("zh")
       return WearWatchState(
         updatedAt = System.currentTimeMillis(),
         mode = if (hour >= 13 || hour < 5) "fasting" else "eating",
@@ -411,7 +418,7 @@ data class WearWatchState(
         dailyWaterGoalMl = 1800,
         todayMeditationMinutes = 0,
         todayCravingSurvivedCount = 0,
-        language = if (langZh) "zh" else "en",
+        language = if (langZh && defaultTag.isNotBlank()) defaultTag else if (langZh) "zh" else "en",
         subscriptionTier = "free",
         lastDayString = todayString()
       )

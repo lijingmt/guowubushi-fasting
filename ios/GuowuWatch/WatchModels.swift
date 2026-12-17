@@ -411,13 +411,21 @@ struct WatchState: Codable, Equatable {
     let cal = Calendar.current
     let hour = cal.component(.hour, from: now)
     let cutoff = min(max(cutoffHour, 11), 20)
-    let eatStartHour = 5
+    let fastHours = (targetDurationHours.isFinite && targetDurationHours > 0)
+      ? min(23, max(10, Int(targetDurationHours.rounded())))
+      : 16
+    let eatStartHour = (cutoff + fastHours) % 24
+    let eatHours = 24 - fastHours
 
-    let isFasting = hour >= cutoff || hour < eatStartHour
+    let isFasting = eatStartHour < cutoff
+      ? (hour >= cutoff || hour < eatStartHour)
+      : (hour >= cutoff && hour < eatStartHour)
     if isFasting {
       let startToday = cal.date(bySettingHour: cutoff, minute: 0, second: 0, of: now) ?? now
-      let start = hour >= cutoff ? startToday : (cal.date(byAdding: .day, value: -1, to: startToday) ?? now)
-      let end = cal.date(byAdding: .hour, value: 16, to: start) ?? now
+      let start = (eatStartHour < cutoff && hour < eatStartHour)
+        ? (cal.date(byAdding: .day, value: -1, to: startToday) ?? now)
+        : startToday
+      let end = cal.date(byAdding: .hour, value: fastHours, to: start) ?? now
       let total = max(1.0, end.timeIntervalSince(start))
       let elapsed = max(0.0, now.timeIntervalSince(start))
       let remaining = max(0.0, end.timeIntervalSince(now))
@@ -428,8 +436,11 @@ struct WatchState: Codable, Equatable {
       let stage = physiologicalStage(fastingHours: safeElapsed / 3600.0)
       return (true, progress, Int(safeRemaining), Int(safeElapsed), stage.0, stage.1)
     } else {
-      let start = cal.date(bySettingHour: eatStartHour, minute: 0, second: 0, of: now) ?? now
-      let end = cal.date(bySettingHour: cutoff, minute: 0, second: 0, of: now) ?? now
+      let startToday = cal.date(bySettingHour: eatStartHour, minute: 0, second: 0, of: now) ?? now
+      let start = (eatStartHour > cutoff && hour < cutoff)
+        ? (cal.date(byAdding: .day, value: -1, to: startToday) ?? now)
+        : startToday
+      let end = cal.date(byAdding: .hour, value: eatHours, to: start) ?? now
       let total = max(1.0, end.timeIntervalSince(start))
       let elapsed = max(0.0, now.timeIntervalSince(start))
       let remaining = max(0.0, end.timeIntervalSince(now))

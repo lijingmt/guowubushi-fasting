@@ -21533,6 +21533,35 @@ async function main() {
     }
   );
 
+  await runSection(
+    '404. Sprint 312 — Watch Dynamic Circadian Window Math (watchOS & Wear OS), Wear zh-Hant Default & Action DataItem Cleanup',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const watchModels = fs.readFileSync(
+        path.join(repoRoot, 'ios/GuowuWatch/WatchModels.swift'),
+        'utf8'
+      );
+      assert.ok(watchModels.includes('let eatStartHour = (cutoff + fastHours) % 24'));
+      assert.ok(watchModels.includes('let eatHours = 24 - fastHours'));
+      assert.ok(watchModels.includes('byAdding: .hour, value: fastHours'));
+
+      const wearModels = fs.readFileSync(
+        path.join(repoRoot, 'android/wear/src/main/java/com/guowu/fasting/wear/WearModels.kt'),
+        'utf8'
+      );
+      assert.ok(wearModels.includes('val eatStart = (cutoff + fastHours) % 24'));
+      assert.ok(wearModels.includes('add(Calendar.HOUR_OF_DAY, fastHours)'));
+      assert.ok(wearModels.includes('Locale.getDefault().toLanguageTag()'));
+
+      const wearListener = fs.readFileSync(
+        path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuWearListenerService.kt'),
+        'utf8'
+      );
+      assert.ok(wearListener.includes('Wearable.getDataClient(applicationContext).deleteDataItems(event.dataItem.uri)'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
