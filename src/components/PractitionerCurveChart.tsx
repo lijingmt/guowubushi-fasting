@@ -31,6 +31,7 @@ import {
 import { formatMeditationDurationParts } from '../utils/meditationShareFormat';
 import { tx } from '../i18n/uiPhrasebook';
 import { fs, rs, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 
 interface PractitionerCurveChartProps {
   entry?: LeaderboardEntry | null;
@@ -41,6 +42,7 @@ interface PractitionerCurveChartProps {
   colors: any;
   isLoadingRemote?: boolean;
   containerStyle?: StyleProp<ViewStyle>;
+  onScrubChange?: (scrubbing: boolean) => void;
 }
 
 const CHART_WIDTH = 292;
@@ -56,6 +58,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
   colors,
   isLoadingRemote = false,
   containerStyle,
+  onScrubChange,
 }) => {
   const isHant = language === 'zh-Hant';
   const isZh = language === 'zh' || isHant;
@@ -73,6 +76,12 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
   const chartWidthRef = useRef<number>(CHART_WIDTH);
   const pointCountRef = useRef<number>(0);
   const lastScrubIdxRef = useRef<number>(-1);
+  const onScrubChangeRef = useRef(onScrubChange);
+  onScrubChangeRef.current = onScrubChange;
+
+  useEffect(() => () => {
+    onScrubChangeRef.current?.(false);
+  }, []);
 
   useEffect(() => {
     setMetric(initialMetric);
@@ -131,6 +140,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
         pointCountRef.current > 1 && Math.abs(gs.dx) > Math.abs(gs.dy) && Math.abs(gs.dx) > 4,
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (evt) => {
+        onScrubChangeRef.current?.(true);
         const nextIdx = resolveCurveScrubIndex(
           evt.nativeEvent.locationX,
           chartWidthRef.current,
@@ -151,6 +161,12 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
         lastScrubIdxRef.current = nextIdx;
         Haptics.selectionAsync().catch(() => {});
         setSelectedIndex(nextIdx);
+      },
+      onPanResponderRelease: () => {
+        onScrubChangeRef.current?.(false);
+      },
+      onPanResponderTerminate: () => {
+        onScrubChangeRef.current?.(false);
       },
     })
   ).current;
@@ -187,11 +203,14 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
 
   const sharedScaleMax = useMemo(() => {
     if (!isComparing) return undefined;
-    return Math.max(
-      1,
-      ...values.filter(Number.isFinite),
-      ...compareValues.filter(Number.isFinite)
-    );
+    let maxVal = 1;
+    for (const v of values) {
+      if (Number.isFinite(v) && v > maxVal) maxVal = v;
+    }
+    for (const v of compareValues) {
+      if (Number.isFinite(v) && v > maxVal) maxVal = v;
+    }
+    return maxVal;
   }, [isComparing, values, compareValues]);
 
   const geometry = useMemo(
@@ -275,12 +294,16 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
     if (series.points.length <= 5) {
       return series.points.map((p) => p.shortLabel);
     }
-    const first = series.points[0]?.fullLabel.slice(5) || series.points[0]?.shortLabel;
+    const firstPt = series.points[0];
+    const firstLabel =
+      firstPt?.fullLabel.length >= 10
+        ? `${firstPt.fullLabel.slice(5, 7)}/${firstPt.fullLabel.slice(8, 10)}`
+        : firstPt?.shortLabel || '';
     const mid = series.points[Math.floor(series.points.length / 2)];
     const midLabel = mid?.fullLabel.length >= 10 ? `${mid.fullLabel.slice(5, 7)}/${mid.fullLabel.slice(8, 10)}` : mid?.shortLabel;
     const last = series.points[series.points.length - 1];
     const lastLabel = last?.fullLabel.length >= 10 ? `${last.fullLabel.slice(5, 7)}/${last.fullLabel.slice(8, 10)}` : last?.shortLabel;
-    return [first.replace('-', '/'), midLabel || '', lastLabel || ''];
+    return [firstLabel, midLabel || '', lastLabel || ''];
   }, [series.points]);
 
   return (
@@ -351,7 +374,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                 accessibilityState={{ selected: timeframe === '30d' }}
                 style={[
                   styles.segmentBtn,
-                  timeframe === '30d' && { backgroundColor: primaryHex + '22' },
+                  timeframe === '30d' && { backgroundColor: safeHexAlpha(primaryHex, '22') },
                 ]}
                 onPress={() => {
                   Haptics.selectionAsync().catch(() => {});
@@ -375,7 +398,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
                 accessibilityState={{ selected: timeframe === 'journey' }}
                 style={[
                   styles.segmentBtn,
-                  timeframe === 'journey' && { backgroundColor: primaryHex + '22' },
+                  timeframe === 'journey' && { backgroundColor: safeHexAlpha(primaryHex, '22') },
                 ]}
                 onPress={() => {
                   Haptics.selectionAsync().catch(() => {});
@@ -405,7 +428,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
             accessibilityState={{ selected: metric === 'meditation' }}
             style={[
               styles.segmentBtn,
-              metric === 'meditation' && { backgroundColor: primaryHex + '22' },
+              metric === 'meditation' && { backgroundColor: safeHexAlpha(primaryHex, '22') },
             ]}
             onPress={() => {
               Haptics.selectionAsync().catch(() => {});
@@ -427,7 +450,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
             accessibilityState={{ selected: metric === 'fasting' }}
             style={[
               styles.segmentBtn,
-              metric === 'fasting' && { backgroundColor: `${fastingGold}22` },
+              metric === 'fasting' && { backgroundColor: safeHexAlpha(fastingGold, '22', '#C68B33') },
             ]}
             onPress={() => {
               Haptics.selectionAsync().catch(() => {});
@@ -722,7 +745,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
           style={
             peakIdx >= 0 && activeIdx === peakIdx
               ? {
-                  backgroundColor: strokeColor + '16',
+                  backgroundColor: safeHexAlpha(strokeColor, '16', primaryHex),
                   borderRadius: rs(6),
                   paddingHorizontal: rs(5),
                   paddingVertical: vs(1),
@@ -764,7 +787,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
             style={[
               styles.compareBtn,
               {
-                backgroundColor: isComparing ? compareColor + '1F' : colors.card,
+                backgroundColor: isComparing ? safeHexAlpha(compareColor, '1F', '#4A7BD0') : colors.card,
                 borderColor: isComparing ? compareColor : colors.border,
               },
             ]}

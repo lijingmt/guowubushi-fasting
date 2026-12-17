@@ -75,6 +75,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
   const [cheered, setCheered] = useState(false);
   const [friendRequested, setFriendRequested] = useState(Boolean(isRequestSent));
   const [sharing, setSharing] = useState(false);
+  const [isScrubbingCurve, setIsScrubbingCurve] = useState(false);
   const cardCaptureRef = useRef<View>(null);
   const scrollViewRef = useRef<ScrollView>(null);
   const sharingRef = useRef(false);
@@ -107,6 +108,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     cheeringRef.current = false;
     setCheered(false);
     setFriendRequested(Boolean(isRequestSent));
+    setIsScrubbingCurve(false);
     scrollViewRef.current?.scrollTo({ y: 0, animated: false });
   }, [userId, visible]);
 
@@ -317,13 +319,19 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
           return;
         }
       }
+      const shareDisplayName = row.disambiguator
+        ? `${row.baseName} ${row.disambiguator}`
+        : row.baseName;
       await Share.share({
-        message: `${labels.cardHeader} · ${row.baseName} (${rankBadge || medStageBadge}) — 🔥 ${streakVal} ${labels.daysUnit} · ${medCompact}`,
+        message: `${labels.cardHeader} · ${shareDisplayName} (${rankBadge || medStageBadge}) — 🔥 ${streakVal} ${labels.daysUnit} · ${medCompact}`,
       });
     } catch {
       try {
+        const shareDisplayName = row.disambiguator
+          ? `${row.baseName} ${row.disambiguator}`
+          : row.baseName;
         await Share.share({
-          message: `${labels.cardHeader} · ${row.baseName} (${rankBadge || medStageBadge}) — 🔥 ${streakVal} ${labels.daysUnit} · ${medCompact}`,
+          message: `${labels.cardHeader} · ${shareDisplayName} (${rankBadge || medStageBadge}) — 🔥 ${streakVal} ${labels.daysUnit} · ${medCompact}`,
         });
       } catch {
         // user dismissed share sheet
@@ -458,6 +466,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
 
           <ScrollView
             ref={scrollViewRef}
+            scrollEnabled={!isScrubbingCurve}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollBody}
           >
@@ -574,6 +583,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
               colors={colors}
               isLoadingRemote={isLoadingRemote}
               containerStyle={styles.curveBox}
+              onScrubChange={setIsScrubbingCurve}
             />
             </View>
           </ScrollView>

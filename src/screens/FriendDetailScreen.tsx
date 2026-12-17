@@ -53,6 +53,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const navigation = useNavigation<any>();
   const [refreshing, setRefreshing] = useState(false);
   const [cheered, setCheered] = useState(false);
+  const [isScrubbingCurve, setIsScrubbingCurve] = useState(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cheeringRef = useRef(false);
   const isMountedRef = useRef(true);
@@ -230,6 +231,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
+      scrollEnabled={!isScrubbingCurve}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={[
         styles.content,
@@ -311,6 +313,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
         language={language}
         colors={colors}
         containerStyle={styles.curveContainer}
+        onScrubChange={setIsScrubbingCurve}
       />
 
       <TouchableOpacity

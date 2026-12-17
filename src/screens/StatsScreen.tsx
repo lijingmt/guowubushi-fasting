@@ -126,6 +126,7 @@ export const StatsScreen: React.FC = () => {
   const [showScriptureStats, setShowScriptureStats] = useState(false);
   const [showTargetModal, setShowTargetModal] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [isScrubbingCurve, setIsScrubbingCurve] = useState(false);
   const savingTargetRef = useRef(false);
   const sharingReportRef = useRef(false);
   const isMountedRef = useRef(true);
@@ -408,6 +409,7 @@ export const StatsScreen: React.FC = () => {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.background }}
+      scrollEnabled={!isScrubbingCurve}
       showsVerticalScrollIndicator={false}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
@@ -538,6 +540,7 @@ export const StatsScreen: React.FC = () => {
             language={language}
             colors={colors}
             containerStyle={{ marginBottom: 14 }}
+            onScrubChange={setIsScrubbingCurve}
           />
           <View
             style={

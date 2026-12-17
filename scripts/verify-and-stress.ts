@@ -11079,7 +11079,7 @@ async function main() {
     const chartSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCurveChart.tsx'), 'utf8');
     assert.ok(
       chartSrc.includes("setTimeframe('journey')") &&
-      chartSrc.includes('values.filter(Number.isFinite)') &&
+      (chartSrc.includes('values.filter(Number.isFinite)') || chartSrc.includes('if (Number.isFinite(v) && v > maxVal)')) &&
       chartSrc.includes('const safeVal = Number.isFinite(val)') &&
       chartSrc.includes('accessibilityLabel={labels.d30}'),
       'PractitionerCurveChart.tsx missing timeframe alignment, finite sharedScaleMax, safeVal, or tab accessibilityLabel'
@@ -13694,6 +13694,41 @@ async function main() {
       assert.ok(
         src.includes("import { safeHexAlpha } from '../theme/colors';"),
         `${rel} missing safeHexAlpha import`
+      );
+    }
+  });
+
+  await runSection('251. Sprint 159 — Curve Scrub-vs-Scroll Lock, Consistent X-Axis Ticks & Disambiguated Card Share', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const chartSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCurveChart.tsx'), 'utf8');
+    assert.ok(
+      chartSrc.includes('onScrubChange') &&
+      chartSrc.includes('onPanResponderRelease') &&
+      chartSrc.includes('onPanResponderTerminate') &&
+      chartSrc.includes("import { safeHexAlpha } from '../theme/colors';") &&
+      chartSrc.includes('firstPt?.fullLabel.length >= 10') &&
+      !chartSrc.includes("strokeColor + '") &&
+      !chartSrc.includes("compareColor + '") &&
+      !chartSrc.includes('Math.max(1, ...values'),
+      'PractitionerCurveChart.tsx missing scrub lock, consistent X-axis ticks, safeHexAlpha, or still contains raw spread/concat'
+    );
+
+    const modalSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCardModal.tsx'), 'utf8');
+    assert.ok(
+      modalSrc.includes('isScrubbingCurve') &&
+      modalSrc.includes('scrollEnabled={!isScrubbingCurve}') &&
+      modalSrc.includes('onScrubChange={setIsScrubbingCurve}') &&
+      modalSrc.includes('shareDisplayName'),
+      'PractitionerCardModal.tsx missing scrub-vs-scroll lock or disambiguated shareDisplayName'
+    );
+
+    for (const rel of ['src/screens/FriendDetailScreen.tsx', 'src/screens/StatsScreen.tsx']) {
+      const src = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+      assert.ok(
+        src.includes('scrollEnabled={!isScrubbingCurve}') &&
+        src.includes('onScrubChange={setIsScrubbingCurve}'),
+        `${rel} missing scrollEnabled={!isScrubbingCurve} or onScrubChange={setIsScrubbingCurve}`
       );
     }
   });
