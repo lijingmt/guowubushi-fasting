@@ -26942,6 +26942,125 @@ async function main() {
     }
   );
 
+  // 569. Global Balanced-Brace JSX Invariant (Disabled State, Image Alt-Text, Modal Edge-to-Edge, Scrollbars & HitSlop)
+  await runSection(
+    '569. Global Balanced-Brace JSX Invariant (Disabled State, Image Alt-Text, Modal Edge-to-Edge, Scrollbars & HitSlop)',
+    async () => {
+      const walkTsx = (dir: string): string[] => {
+        const out: string[] = [];
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) out.push(...walkTsx(full));
+          else if (full.endsWith('.tsx')) out.push(full);
+        }
+        return out;
+      };
+
+      const stripComments = (src: string): string =>
+        src
+          .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+          .replace(/\/\/[^\n]*/g, (m) => ' '.repeat(m.length));
+
+      const findOpeningTags = (src: string, tagName: string): Array<{ index: number; end: number; tag: string }> => {
+        const results: Array<{ index: number; end: number; tag: string }> = [];
+        const re = new RegExp(`<${tagName}\\b(?=[\\s/>])`, 'g');
+        let m: RegExpExecArray | null;
+        while ((m = re.exec(src))) {
+          let i = m.index + m[0].length;
+          let brace = 0;
+          let inStr: string | null = null;
+          while (i < src.length) {
+            const ch = src[i];
+            if (inStr) {
+              if (ch === '\\') {
+                i += 2;
+                continue;
+              }
+              if (ch === inStr) inStr = null;
+            } else {
+              if (ch === '"' || ch === '\'' || ch === '`') inStr = ch;
+              else if (ch === '{') brace++;
+              else if (ch === '}') brace = Math.max(0, brace - 1);
+              else if (ch === '>' && brace === 0) {
+                results.push({ index: m.index, end: i + 1, tag: src.slice(m.index, i + 1) });
+                break;
+              }
+            }
+            i++;
+          }
+        }
+        return results;
+      };
+
+      let disabledBtnCount = 0;
+      let imageCount = 0;
+      let modalCount = 0;
+      let horizScrollCount = 0;
+      let closeBtnCount = 0;
+
+      for (const absPath of walkTsx(path.join(process.cwd(), 'src'))) {
+        const rel = path.relative(process.cwd(), absPath);
+        const src = stripComments(fs.readFileSync(absPath, 'utf8'));
+
+        for (const tagName of ['TouchableOpacity', 'Pressable'] as const) {
+          for (const { index, tag } of findOpeningTags(src, tagName)) {
+            if (/\bdisabled=\{/.test(tag)) {
+              disabledBtnCount++;
+              const line = src.slice(0, index).split('\n').length;
+              assert.ok(
+                tag.includes('accessibilityState'),
+                `${rel}:${line} <${tagName} disabled={...}> missing accessibilityState`
+              );
+            }
+          }
+        }
+
+        for (const { index, tag } of findOpeningTags(src, 'Image')) {
+          imageCount++;
+          const line = src.slice(0, index).split('\n').length;
+          assert.ok(
+            tag.includes('accessibilityLabel') || tag.includes('accessible={false}'),
+            `${rel}:${line} <Image> missing accessibilityLabel or accessible={false}`
+          );
+        }
+
+        for (const { index, tag } of findOpeningTags(src, 'Modal')) {
+          modalCount++;
+          const line = src.slice(0, index).split('\n').length;
+          assert.ok(tag.includes('supportedOrientations'), `${rel}:${line} <Modal> missing supportedOrientations`);
+          assert.ok(tag.includes('onRequestClose'), `${rel}:${line} <Modal> missing onRequestClose`);
+          assert.ok(tag.includes('statusBarTranslucent'), `${rel}:${line} <Modal> missing statusBarTranslucent`);
+        }
+
+        for (const { index, tag } of findOpeningTags(src, 'ScrollView')) {
+          if (/\bhorizontal\b/.test(tag)) {
+            horizScrollCount++;
+            const line = src.slice(0, index).split('\n').length;
+            assert.ok(
+              tag.includes('showsHorizontalScrollIndicator'),
+              `${rel}:${line} horizontal <ScrollView> missing showsHorizontalScrollIndicator`
+            );
+          }
+        }
+
+        for (const m of src.matchAll(/<TouchableOpacity\b[\s\S]*?<\/TouchableOpacity>/g)) {
+          const block = m[0];
+          if (/>[\s]*[✕×✖][\s]*</.test(block)) {
+            closeBtnCount++;
+            const line = src.slice(0, m.index ?? 0).split('\n').length;
+            assert.ok(block.includes('hitSlop'), `${rel}:${line} close-icon <TouchableOpacity> missing hitSlop`);
+          }
+        }
+      }
+
+      assert.ok(disabledBtnCount >= 50, `Expected >= 50 disabled buttons checked, got ${disabledBtnCount}`);
+      assert.ok(imageCount >= 4, `Expected >= 4 <Image> elements checked, got ${imageCount}`);
+      assert.ok(modalCount >= 50, `Expected >= 50 <Modal> elements checked, got ${modalCount}`);
+      assert.ok(horizScrollCount >= 10, `Expected >= 10 horizontal <ScrollView> elements checked, got ${horizScrollCount}`);
+      assert.ok(closeBtnCount >= 10, `Expected >= 10 close buttons checked, got ${closeBtnCount}`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
