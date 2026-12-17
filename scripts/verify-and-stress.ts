@@ -9510,6 +9510,69 @@ async function main() {
     assert.strictEqual(formatMeditationDurationLabel(Number.NaN, 'en'), '0m');
   });
 
+  await runSection('172. Sprint 80: Analytics & Insights NaN/DST/Integer-Index Hardening', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const curve = buildSmoothCurvePaths(
+      [
+        { date: '2026-12-14', shortLabel: '12/14', minutes: Number.NaN, sessions: 1, isToday: false },
+        { date: '2026-12-15', shortLabel: '12/15', minutes: Number.POSITIVE_INFINITY, sessions: 1, isToday: false },
+        { date: '2026-12-16', shortLabel: 'Today', minutes: 20, sessions: 1, isToday: true },
+      ],
+      280,
+      110
+    );
+    assert.ok(
+      !curve.linePath.includes('NaN') &&
+      !curve.areaPath.includes('NaN') &&
+      curve.coords.every((c) => Number.isFinite(c.x) && Number.isFinite(c.y) && Number.isFinite(c.minutes)),
+      'buildSmoothCurvePaths must sanitize NaN/Infinity minutes'
+    );
+
+    const resonance = buildMindBodyResonance({
+      fastingSessions: [],
+      practiceRecords: [],
+      checkInRecords: [],
+      wellnessRecords: [
+        { id: 'w1', date: '2026-12-16', energy: 4, hunger: 3, mood: 4, sleep: Number.NaN, timestamp: 1 },
+      ],
+      healthMetrics: { lastNightSleepHours: Number.NaN, hrvMs: Number.NaN },
+      language: 'en',
+    });
+    assert.strictEqual(resonance.earthBodyScore, 72, 'NaN healthMetrics must not trigger false negative penalty');
+    assert.strictEqual(resonance.sleepDeltaHours, null);
+
+    const insights = generatePersonalInsights({
+      checkInRecords: [],
+      weightRecords: [
+        { id: 'w1', date: '2026-12-01', weight: 72.0 },
+        { id: 'w2', date: '2026-12-10', weight: Number.NaN },
+        { id: 'w3', date: '2026-12-16', weight: 70.5 },
+      ],
+      wellnessRecords: [],
+      cravingEvents: [],
+      practiceRecords: [],
+      currentStreak: 3,
+      weightUnit: 'kg',
+    });
+    const weightCard = insights.insights.find((i) => i.id === 'weight_plateau');
+    assert.ok(
+      weightCard &&
+      !weightCard.headlineEn.includes('NaN') &&
+      !weightCard.metricPill.includes('NaN'),
+      'generatePersonalInsights must ignore NaN weight records'
+    );
+    const piSrc = fs.readFileSync(path.join(repoRoot, 'src/utils/personalInsights.ts'), 'utf8');
+    assert.ok(piSrc.includes('diffLocalDays(dateB, dateA)'), 'personalInsights.ts must use DST-safe diffLocalDays');
+
+    const tide = analyzeCravingTide([
+      { id: 'ev1', date: '2026-12-16', hour: 21, shichenIndex: 3.5, trigger: 'habit', durationSec: 120, survived: true, timestamp: 1 },
+    ]);
+    assert.strictEqual(tide.totalEvents, 1);
+    assert.strictEqual(tide.buckets.reduce((s, b) => s + b.count, 0), 1);
+    assert.strictEqual(tide.buckets[11].count, 1, 'Fractional shichenIndex must fall back to hour-derived integer bucket');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

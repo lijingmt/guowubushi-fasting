@@ -86,7 +86,10 @@ export function analyzeCravingTide(events: CravingEvent[]): CravingTideAnalysis 
     const safeHour = Number.isFinite(ev.hour) ? ((Math.floor(ev.hour) % 24) + 24) % 24 : 20;
     const sc = getChineseShichen(safeHour);
     const idx =
-      typeof ev.shichenIndex === 'number' && ev.shichenIndex >= 0 && ev.shichenIndex < 12
+      typeof ev.shichenIndex === 'number' &&
+      Number.isInteger(ev.shichenIndex) &&
+      ev.shichenIndex >= 0 &&
+      ev.shichenIndex < 12
         ? ev.shichenIndex
         : sc.index;
     const bucket = buckets[idx];

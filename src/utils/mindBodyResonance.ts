@@ -46,7 +46,7 @@ export function buildMindBodyResonance(params: {
 
   const heavenFastingScore = Math.min(
     100,
-    Math.round((Math.max(recentFasts.length, completedCheckIns.length) / 14) * 75 + 25)
+    Math.round((Math.max(recentFasts.length, checkInDates.size) / 14) * 75 + 25)
   );
   const humanMindScore = Math.min(
     100,
@@ -56,7 +56,7 @@ export function buildMindBodyResonance(params: {
   const sleepByDate: Record<string, number> = {};
   if (params.wellnessRecords) {
     for (const w of params.wellnessRecords) {
-      if (typeof w.sleep === 'number') {
+      if (typeof w.sleep === 'number' && Number.isFinite(w.sleep)) {
         sleepByDate[w.date] = 5.5 + w.sleep * 0.6;
       }
     }
@@ -83,11 +83,13 @@ export function buildMindBodyResonance(params: {
       : null;
 
   let bodyBase = 72;
-  if (typeof params.healthMetrics?.lastNightSleepHours === 'number') {
-    bodyBase += params.healthMetrics.lastNightSleepHours >= 7 ? 12 : -8;
+  const lastSleep = params.healthMetrics?.lastNightSleepHours;
+  if (typeof lastSleep === 'number' && Number.isFinite(lastSleep) && lastSleep > 0) {
+    bodyBase += lastSleep >= 7 ? 12 : -8;
   }
-  if (typeof params.healthMetrics?.hrvMs === 'number') {
-    bodyBase += params.healthMetrics.hrvMs >= 50 ? 10 : -6;
+  const hrvMs = params.healthMetrics?.hrvMs;
+  if (typeof hrvMs === 'number' && Number.isFinite(hrvMs) && hrvMs > 0) {
+    bodyBase += hrvMs >= 50 ? 10 : -6;
   }
   const earthBodyScore = Math.max(30, Math.min(98, bodyBase));
   const overallResonanceScore = Math.round(

@@ -421,19 +421,22 @@ export function buildSmoothCurvePaths(
     return { linePath, areaPath, baselineY, midY, coords: [] };
   }
 
-  const maxMinutes = Math.max(1, ...points.map((p) => p.minutes));
+  const safeMin = (m: unknown): number =>
+    typeof m === 'number' && Number.isFinite(m) && m > 0 ? m : 0;
+  const maxMinutes = points.reduce((maxVal, p) => Math.max(maxVal, safeMin(p.minutes)), 1);
   const usableW = Math.max(10, width - padX * 2);
   const usableH = Math.max(10, baselineY - padTop);
 
   const coords: MeditationSmoothCurveCoord[] = points.map((p, idx) => {
+    const mins = safeMin(p.minutes);
     const ratioX = points.length === 1 ? 0.5 : idx / (points.length - 1);
     const x = padX + ratioX * usableW;
-    const ratioY = p.minutes > 0 ? p.minutes / maxMinutes : 0;
+    const ratioY = mins > 0 ? mins / maxMinutes : 0;
     const y = baselineY - ratioY * usableH;
     return {
       x: Number(x.toFixed(1)),
       y: Number(y.toFixed(1)),
-      minutes: p.minutes,
+      minutes: mins,
       sessions: p.sessions,
       shortLabel: p.shortLabel,
       isToday: p.isToday,

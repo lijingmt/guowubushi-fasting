@@ -7,6 +7,7 @@ import type {
   WellnessRecord,
 } from '../types';
 import { analyzeCravingTide } from './cravingTide';
+import { diffLocalDays } from './date';
 
 export interface PersonalInsightCard {
   id: string;
@@ -39,10 +40,8 @@ function toKg(weight: number, unit: 'kg' | 'jin' | 'lb'): number {
 }
 
 function dayDiff(dateA: string, dateB: string): number {
-  const tA = new Date(`${dateA}T00:00:00`).getTime();
-  const tB = new Date(`${dateB}T00:00:00`).getTime();
-  if (!Number.isFinite(tA) || !Number.isFinite(tB)) return 0;
-  return Math.round(Math.abs(tB - tA) / (1000 * 60 * 60 * 24));
+  const delta = Math.abs(diffLocalDays(dateB, dateA));
+  return Number.isFinite(delta) ? delta : 0;
 }
 
 /**
@@ -167,7 +166,9 @@ export function generatePersonalInsights(input: {
   });
 
   // 3. Pro Card: 14-Day Weight Trend & Plateau Detector (>= 5 days within <= 0.4 kg spread)
-  const sortedWeights = [...(input.weightRecords || [])].sort((a, b) => a.date.localeCompare(b.date));
+  const sortedWeights = [...(input.weightRecords || [])]
+    .filter((w) => typeof w.weight === 'number' && Number.isFinite(w.weight) && w.weight > 0)
+    .sort((a, b) => a.date.localeCompare(b.date));
   let plateauDetected = false;
   let plateauDays = 0;
 
