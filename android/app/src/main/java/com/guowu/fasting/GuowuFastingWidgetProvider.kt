@@ -51,6 +51,12 @@ class GuowuFastingWidgetProvider : AppWidgetProvider() {
                 lang.startsWith("fr") -> arrayOf("NoonFast · Rythme Serein", "Appuyez pour ouvrir le journal", "Eau", "Jeûne", "Jeûne en cours", "Fenêtre", "Écoulé", "Objectif", "Repas doux et chaud", "Reste", "j")
                 lang.startsWith("de") -> arrayOf("NoonFast · Stiller Rhythmus", "Tippen für Fasten- & Wasserlog", "Wasser", "Fasten", "Fasten aktiv", "Essfenster", "Vergangen", "Ziel", "Leichte, warme Mahlzeit", "Rest", "T")
                 lang.startsWith("pt") -> arrayOf("NoonFast · Ritmo Sereno", "Toque para abrir seu registro", "Água", "Jejum", "Jejum ativo", "Janela", "Jejum", "Meta", "Refeição leve e morna", "Restam", "d")
+                lang.startsWith("ru") -> arrayOf("NoonFast · Спокойный ритм", "Нажмите, чтобы открыть журнал", "Вода", "Пост", "Пост активен", "Окно еды", "Прошло", "Цель", "Лёгкая тёплая еда", "Осталось", "д")
+                lang.startsWith("it") -> arrayOf("NoonFast · Ritmo Sereno", "Tocca per aprire il diario", "Acqua", "Digiuno", "Digiuno attivo", "Finestra", "Digiuno", "Obiettivo", "Pasto caldo e leggero", "Restano", "g")
+                lang.startsWith("ar") -> arrayOf("NoonFast · إيقاع هادئ", "اضغط لفتح سجل الصيام والماء", "الماء", "صيام", "الصيام نشط", "نافذة الأكل", "مضى", "الهدف", "وجبة دافئة وخفيفة", "المتبقي", "ي")
+                lang.startsWith("hi") -> arrayOf("NoonFast · शांत लय", "उपवास व जल लॉग खोलने के लिए टैप करें", "जल", "उपवास", "उपवास सक्रिय", "भोजन समय", "बीता", "लक्ष्य", "हल्का गर्म भोजन", "शेष", "दि")
+                lang.startsWith("vi") -> arrayOf("NoonFast · Nhịp Thanh Tĩnh", "Chạm để mở nhật ký nhịn ăn", "Nước", "Nhịn ăn", "Đang nhịn ăn", "Khung ăn", "Đã nhịn", "Mục tiêu", "Bữa ăn ấm nhẹ", "Còn", "n")
+                lang.startsWith("th") -> arrayOf("NoonFast · จังหวะสงบ", "แตะเพื่อเปิดบันทึกการอดอาหาร", "น้ำ", "อดอาหาร", "กำลังอดอาหาร", "ช่วงรับประทาน", "ผ่านมา", "เป้าหมาย", "อาหารอุ่นเบา", "เหลือ", "วัน")
                 else -> arrayOf("NoonFast · Mindful Rhythm", "Tap to open fasting & hydration log", "Water", "Fasting", "Fasting Active", "Eating Window", "Fasted", "Goal", "Light warm nourishment", "Left", "d")
             }
         }
@@ -88,14 +94,16 @@ class GuowuFastingWidgetProvider : AppWidgetProvider() {
                 val stageName = if (isZh) {
                     json.optString("stageTitleZh", "")
                 } else {
-                    json.optString("stageTitleEn", "").ifBlank { json.optString("stageTitleZh", "") }
+                    json.optString("stageTitleEn", "")
                 }
-                val elapsedHours = json.optDouble("fastingElapsedMinutes", 0.0) / 60.0
-                val targetHours = json.optDouble("targetDurationHours", 16.0)
-                val countdownMins = json.optInt("countdownMinutes", 0)
-                val streak = json.optInt("currentStreak", 0)
-                val waterMl = json.optInt("todayWaterMl", 0)
-                val waterGoalMl = json.optInt("dailyWaterGoalMl", 2000)
+                val rawElapsedMin = json.optDouble("fastingElapsedMinutes", 0.0)
+                val elapsedHours = if (rawElapsedMin.isFinite() && rawElapsedMin >= 0.0) rawElapsedMin / 60.0 else 0.0
+                val rawTargetHours = json.optDouble("targetDurationHours", 16.0)
+                val targetHours = if (rawTargetHours.isFinite() && rawTargetHours > 0.0) rawTargetHours.coerceIn(1.0, 72.0) else 16.0
+                val countdownMins = json.optInt("countdownMinutes", 0).coerceAtLeast(0)
+                val streak = json.optInt("currentStreak", 0).coerceAtLeast(0)
+                val waterMl = json.optInt("todayWaterMl", 0).coerceAtLeast(0)
+                val waterGoalMl = json.optInt("dailyWaterGoalMl", 2000).coerceIn(250, 10000)
 
                 phaseTitle = if (isFasting) {
                     if (stageName.isNotBlank()) "${copy[3]} · $stageName" else copy[4]

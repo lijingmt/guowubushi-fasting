@@ -10484,6 +10484,51 @@ async function main() {
     );
   });
 
+  await runSection('190. Sprint 98: Harden Android Play Billing, 15-Lang Widget, SoftSpeech & Wear Listener', () => {
+    const repoRoot = process.cwd();
+    const androidMain = path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting');
+
+    const billingSrc = fs.readFileSync(path.join(androidMain, 'GuowuPlayBillingModule.kt'), 'utf8');
+    assert.ok(
+      billingSrc.includes('AtomicReference') &&
+      billingSrc.includes('activity.isFinishing || activity.isDestroyed') &&
+      billingSrc.includes('purchases.firstOrNull { it.products.contains(fallbackProductId) }'),
+      'GuowuPlayBillingModule.kt missing AtomicReference, finishing/destroyed guard, or product-matching lookup'
+    );
+
+    const widgetKt = fs.readFileSync(path.join(androidMain, 'GuowuFastingWidgetProvider.kt'), 'utf8');
+    assert.ok(
+      widgetKt.includes('rawElapsedMin.isFinite()') && widgetKt.includes('rawTargetHours.isFinite()'),
+      'GuowuFastingWidgetProvider.kt missing NaN/finite numeric guards'
+    );
+    assert.ok(
+      !widgetKt.includes('ifBlank { json.optString("stageTitleZh"'),
+      'GuowuFastingWidgetProvider.kt still contains non-zh CJK fallback leak'
+    );
+    for (const code of ['ru', 'ar', 'hi', 'vi', 'th', 'it']) {
+      assert.ok(
+        widgetKt.includes(`lang.startsWith("${code}")`),
+        `GuowuFastingWidgetProvider.kt missing localization branch for ${code}`
+      );
+    }
+
+    const speechKt = fs.readFileSync(path.join(androidMain, 'GuowuSoftSpeechModule.kt'), 'utf8');
+    assert.ok(
+      speechKt.includes('volume.isFinite()') &&
+      speechKt.includes('rateMultiplier.isFinite()') &&
+      speechKt.includes('pitch.isFinite()') &&
+      /override fun onInit[\s\S]*synchronized\(this\)/.test(speechKt),
+      'GuowuSoftSpeechModule.kt missing finite TTS bounds or synchronized onInit'
+    );
+
+    const wearListenerKt = fs.readFileSync(path.join(androidMain, 'GuowuWearListenerService.kt'), 'utf8');
+    assert.ok(
+      /override fun onMessageReceived[\s\S]*try\s*\{/.test(wearListenerKt) &&
+      /override fun onDataChanged[\s\S]*try\s*\{/.test(wearListenerKt),
+      'GuowuWearListenerService.kt missing try/catch defensive guards'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

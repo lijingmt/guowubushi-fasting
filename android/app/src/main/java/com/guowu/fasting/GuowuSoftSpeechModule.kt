@@ -31,36 +31,39 @@ class GuowuSoftSpeechModule(reactContext: ReactApplicationContext) :
     override fun getName(): String = "GuowuSoftSpeech"
 
     override fun onInit(status: Int) {
-        if (status == TextToSpeech.SUCCESS) {
-            ttsReady = true
-            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) {}
-                override fun onDone(utteranceId: String?) {
-                    resolvePendingIfMatches(utteranceId)
-                }
+        var nextReq: SpeechRequest? = null
+        synchronized(this) {
+            val engine = tts
+            if (status == TextToSpeech.SUCCESS && engine != null) {
+                ttsReady = true
+                engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {}
+                    override fun onDone(utteranceId: String?) {
+                        resolvePendingIfMatches(utteranceId)
+                    }
 
-                @Deprecated("Deprecated in Java")
-                override fun onError(utteranceId: String?) {
-                    resolvePendingIfMatches(utteranceId)
-                }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) {
+                        resolvePendingIfMatches(utteranceId)
+                    }
 
-                override fun onError(utteranceId: String?, errorCode: Int) {
-                    resolvePendingIfMatches(utteranceId)
-                }
+                    override fun onError(utteranceId: String?, errorCode: Int) {
+                        resolvePendingIfMatches(utteranceId)
+                    }
 
-                override fun onStop(utteranceId: String?, interrupted: Boolean) {
-                    resolvePendingIfMatches(utteranceId)
-                }
-            })
-            queuedRequest?.let { req ->
+                    override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                        resolvePendingIfMatches(utteranceId)
+                    }
+                })
+                nextReq = queuedRequest
                 queuedRequest = null
-                dispatchSpeech(req)
+            } else {
+                ttsReady = false
+                queuedRequest?.promise?.resolve(false)
+                queuedRequest = null
             }
-        } else {
-            ttsReady = false
-            queuedRequest?.promise?.resolve(false)
-            queuedRequest = null
         }
+        nextReq?.let { dispatchSpeech(it) }
     }
 
     private fun resolvePendingIfMatches(utteranceId: String?) {
@@ -89,12 +92,15 @@ class GuowuSoftSpeechModule(reactContext: ReactApplicationContext) :
         pitch: Double,
         promise: Promise
     ) {
+        val safeVolume = if (volume.isFinite()) volume.toFloat().coerceIn(0.05f, 1.0f) else 0.7f
+        val safeRate = if (rateMultiplier.isFinite()) rateMultiplier.toFloat().coerceIn(0.5f, 1.3f) else 0.9f
+        val safePitch = if (pitch.isFinite()) pitch.toFloat().coerceIn(0.75f, 1.25f) else 1.0f
         val req = SpeechRequest(
             text = text,
             locale = locale,
-            volume = volume.toFloat().coerceIn(0.05f, 1.0f),
-            rate = rateMultiplier.toFloat().coerceIn(0.5f, 1.3f),
-            pitch = pitch.toFloat().coerceIn(0.75f, 1.25f),
+            volume = safeVolume,
+            rate = safeRate,
+            pitch = safePitch,
             promise = promise
         )
         synchronized(this) {

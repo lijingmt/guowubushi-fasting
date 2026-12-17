@@ -24,6 +24,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
   ReactContextBaseJavaModule(reactCtx), PurchasesUpdatedListener {
@@ -115,19 +116,25 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
       return
     }
     val completed = AtomicBoolean(false)
-    client.startConnection(object : BillingClientStateListener {
-      override fun onBillingSetupFinished(billingResult: BillingResult) {
-        if (completed.compareAndSet(false, true)) {
-          onResult(billingResult.responseCode == BillingClient.BillingResponseCode.OK)
+    try {
+      client.startConnection(object : BillingClientStateListener {
+        override fun onBillingSetupFinished(billingResult: BillingResult) {
+          if (completed.compareAndSet(false, true)) {
+            onResult(billingResult.responseCode == BillingClient.BillingResponseCode.OK)
+          }
         }
-      }
 
-      override fun onBillingServiceDisconnected() {
-        if (completed.compareAndSet(false, true)) {
-          onResult(false)
+        override fun onBillingServiceDisconnected() {
+          if (completed.compareAndSet(false, true)) {
+            onResult(false)
+          }
         }
+      })
+    } catch (_: Exception) {
+      if (completed.compareAndSet(false, true)) {
+        onResult(false)
       }
-    })
+    }
   }
 
   private fun parseIsoTrialDays(isoPeriod: String?): Int {
@@ -166,15 +173,15 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
       .setProductList(items)
       .build()
     val latch = CountDownLatch(1)
-    var found: List<ProductDetails> = emptyList()
+    val foundRef = AtomicReference<List<ProductDetails>>(emptyList())
     client.queryProductDetailsAsync(params) { billingResult, queryProductDetailsResult ->
       if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-        found = queryProductDetailsResult.productDetailsList ?: emptyList()
+        foundRef.set(queryProductDetailsResult.productDetailsList ?: emptyList())
       }
       latch.countDown()
     }
     latch.await(15, TimeUnit.SECONDS)
-    return found
+    return foundRef.get()
   }
 
   @ReactMethod
@@ -278,18 +285,18 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
 
   private fun querySubPurchasesSync(client: BillingClient): List<Purchase> {
     val latch = CountDownLatch(1)
-    var found: List<Purchase> = emptyList()
+    val foundRef = AtomicReference<List<Purchase>>(emptyList())
     val params = QueryPurchasesParams.newBuilder()
       .setProductType(BillingClient.ProductType.SUBS)
       .build()
     client.queryPurchasesAsync(params) { billingResult, list ->
       if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-        found = list
+        foundRef.set(list)
       }
       latch.countDown()
     }
     latch.await(10, TimeUnit.SECONDS)
-    return found
+    return foundRef.get()
   }
 
   @ReactMethod
@@ -391,13 +398,31 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
           })
 
           activity.runOnUiThread {
-            val launchResult = client.launchBillingFlow(activity, flowBuilder.build())
-            if (launchResult.responseCode != BillingClient.BillingResponseCode.OK) {
+            if (activity.isFinishing || activity.isDestroyed) {
               val (p, _) = takePendingPurchasePromise()
               p?.resolve(Arguments.createMap().apply {
                 putString("status", "error")
                 putString("productId", productId)
-                putString("errorMessage", launchResult.debugMessage)
+                putString("errorMessage", "Activity no longer available")
+              })
+              return@runOnUiThread
+            }
+            try {
+              val launchResult = client.launchBillingFlow(activity, flowBuilder.build())
+              if (launchResult.responseCode != BillingClient.BillingResponseCode.OK) {
+                val (p, _) = takePendingPurchasePromise()
+                p?.resolve(Arguments.createMap().apply {
+                  putString("status", "error")
+                  putString("productId", productId)
+                  putString("errorMessage", launchResult.debugMessage)
+                })
+              }
+            } catch (e: Exception) {
+              val (p, _) = takePendingPurchasePromise()
+              p?.resolve(Arguments.createMap().apply {
+                putString("status", "error")
+                putString("productId", productId)
+                putString("errorMessage", e.localizedMessage ?: "Failed to launch billing flow")
               })
             }
           }
@@ -430,7 +455,7 @@ class GuowuPlayBillingModule(private val reactCtx: ReactApplicationContext) :
       return
     }
 
-    val purchase = purchases.first()
+    val purchase = purchases.firstOrNull { it.products.contains(fallbackProductId) } ?: purchases.first()
     val pid = purchase.products.firstOrNull() ?: fallbackProductId
 
     if (purchase.purchaseState == Purchase.PurchaseState.PENDING) {
