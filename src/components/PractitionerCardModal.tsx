@@ -352,11 +352,13 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <Pressable
-        style={styles.backdrop}
-        onPress={onClose}
-      >
+      <View style={styles.backdrop}>
         <Pressable
+          accessible={false}
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+        />
+        <View
           style={[
             styles.card,
             {
@@ -365,7 +367,6 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
               marginBottom: Math.max(insets.bottom, vs(12)),
             },
           ]}
-          onPress={(e) => e.stopPropagation()}
         >
           {/* Top bar */}
           <View style={styles.topBar}>
@@ -676,8 +677,8 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
               </>
             )}
           </View>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 };

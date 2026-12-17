@@ -30,6 +30,29 @@ const QUEUEABLE_MESSAGE_TYPES = new Set([
   'claimRepairCardGifts',
 ]);
 const SINGLETON_QUEUE_TYPES = new Set(['updateNickname', 'publish', 'shareStats']);
+const MAX_CACHED_FRIEND_STATS = 160;
+const MAX_STATS_NOT_FOUND = 200;
+
+function setBoundedRecord<T>(
+  prev: Record<string, T>,
+  key: string,
+  value: T,
+  maxSize: number
+): Record<string, T> {
+  const next: Record<string, T> = { ...prev };
+  if (Object.prototype.hasOwnProperty.call(next, key)) {
+    delete next[key];
+  }
+  next[key] = value;
+  const keys = Object.keys(next);
+  if (keys.length > maxSize) {
+    const overflow = keys.length - maxSize;
+    for (let i = 0; i < overflow; i++) {
+      delete next[keys[i]];
+    }
+  }
+  return next;
+}
 
 function closeSocketSilently(ws: WebSocket | null) {
   if (!ws) return;
@@ -399,10 +422,9 @@ export function usePartyKit(): UsePartyKitReturn {
 
             case 'userStats':
               if (data.stats && data.stats.userId) {
-                setFriendStatsMap((prev) => ({
-                  ...prev,
-                  [data.stats.userId]: data.stats,
-                }));
+                setFriendStatsMap((prev) =>
+                  setBoundedRecord(prev, data.stats.userId, data.stats, MAX_CACHED_FRIEND_STATS)
+                );
                 setStatsNotFoundMap((prev) => {
                   if (!prev[data.stats.userId]) return prev;
                   const next = { ...prev };
@@ -414,10 +436,9 @@ export function usePartyKit(): UsePartyKitReturn {
 
             case 'userStatsNotFound':
               if (typeof data.userId === 'string' && data.userId) {
-                setStatsNotFoundMap((prev) => ({
-                  ...prev,
-                  [data.userId]: true,
-                }));
+                setStatsNotFoundMap((prev) =>
+                  setBoundedRecord(prev, data.userId, true, MAX_STATS_NOT_FOUND)
+                );
               }
               break;
 
@@ -532,6 +553,15 @@ export function usePartyKit(): UsePartyKitReturn {
           const delay = reconnectDelayRef.current;
           const jitteredDelay = Math.round(delay * (0.85 + Math.random() * 0.3));
           reconnectTimerRef.current = setTimeout(() => {
+            reconnectTimerRef.current = null;
+            if (
+              !isMountedRef.current ||
+              isBackgroundRef.current ||
+              isIntentionalCloseRef.current ||
+              !userIdRef.current
+            ) {
+              return;
+            }
             reconnectDelayRef.current = Math.min(delay * 2, 30000);
             connect(userIdRef.current, '');
           }, jitteredDelay);
@@ -543,6 +573,29 @@ export function usePartyKit(): UsePartyKitReturn {
       };
     } catch (err) {
       console.error('[PartyKit] Connection error:', err);
+      wsRef.current = null;
+      if (
+        isMountedRef.current &&
+        !isBackgroundRef.current &&
+        !isIntentionalCloseRef.current &&
+        userIdRef.current
+      ) {
+        const delay = reconnectDelayRef.current;
+        const jitteredDelay = Math.round(delay * (0.85 + Math.random() * 0.3));
+        reconnectTimerRef.current = setTimeout(() => {
+          reconnectTimerRef.current = null;
+          if (
+            !isMountedRef.current ||
+            isBackgroundRef.current ||
+            isIntentionalCloseRef.current ||
+            !userIdRef.current
+          ) {
+            return;
+          }
+          reconnectDelayRef.current = Math.min(delay * 2, 30000);
+          connect(userIdRef.current, '');
+        }, jitteredDelay);
+      }
     }
   }, [clearReconnect, saveLeaderboardCache]);
 
@@ -570,6 +623,10 @@ export function usePartyKit(): UsePartyKitReturn {
     if (!QUEUEABLE_MESSAGE_TYPES.has(msgType)) return;
     if (SINGLETON_QUEUE_TYPES.has(msgType)) {
       pendingQueueRef.current = pendingQueueRef.current.filter((item) => item.type !== msgType);
+    } else if (msgType === 'getStats' && typeof data.userId === 'string') {
+      pendingQueueRef.current = pendingQueueRef.current.filter(
+        (item) => !(item.type === 'getStats' && item.userId === data.userId)
+      );
     }
     if (pendingQueueRef.current.length >= 24) {
       pendingQueueRef.current.shift();

@@ -583,33 +583,43 @@ export const MealsScreen: React.FC = () => {
           {meal.notes && <Text style={[styles.mealNotes, { color: colors.textSecondary }]}>{meal.notes}</Text>}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={{
-              paddingHorizontal: 10,
-              paddingVertical: 5,
-              borderRadius: 8,
-              borderWidth: 1,
-              borderColor: safeHexAlpha(colors.primary, '40'),
-              backgroundColor: safeHexAlpha(colors.primary, '10'),
-            }}
-            onPress={async () => {
-              void Haptics.selectionAsync().catch(() => {});
-              const next = await toggleFavoriteMeal(favoriteMeals, {
-                name: meal.name,
-                calories: meal.calories,
-                proteinGrams: meal.proteinGrams,
-                qualityTags: meal.qualityTags || ['whole_food'],
-              });
-              setFavoriteMeals(next);
-            }}
-          >
-            <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.primary }}>
-              {favoriteMeals.some((f) => f.name.trim().toLowerCase() === meal.name.trim().toLowerCase())
-                ? isHant ? '★ 已收藏常吃' : isZh ? '★ 已收藏常吃' : tx(language, "★ Favorited")
-                : isHant ? '☆ 設為常吃' : isZh ? '☆ 设为常吃' : tx(language, "☆ Favorite")}
-            </Text>
-          </TouchableOpacity>
+          {(() => {
+            const isMealFav = favoriteMeals.some(
+              (f) => f.name.trim().toLowerCase() === meal.name.trim().toLowerCase()
+            );
+            const favBtnLabel = isMealFav
+              ? isHant ? '★ 已收藏常吃' : isZh ? '★ 已收藏常吃' : tx(language, "★ Favorited")
+              : isHant ? '☆ 設為常吃' : isZh ? '☆ 设为常吃' : tx(language, "☆ Favorite");
+            return (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={favBtnLabel}
+                accessibilityState={{ selected: isMealFav }}
+                style={{
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  borderRadius: 8,
+                  borderWidth: 1,
+                  borderColor: safeHexAlpha(colors.primary, '40'),
+                  backgroundColor: safeHexAlpha(colors.primary, '10'),
+                }}
+                onPress={async () => {
+                  void Haptics.selectionAsync().catch(() => {});
+                  const next = await toggleFavoriteMeal(favoriteMeals, {
+                    name: meal.name,
+                    calories: meal.calories,
+                    proteinGrams: meal.proteinGrams,
+                    qualityTags: meal.qualityTags || ['whole_food'],
+                  });
+                  setFavoriteMeals(next);
+                }}
+              >
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.primary }}>
+                  {favBtnLabel}
+                </Text>
+              </TouchableOpacity>
+            );
+          })()}
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={t.delete}

@@ -1321,35 +1321,39 @@ export const HomeScreen: React.FC = () => {
             { type: 'tea' as const, amount: 250, icon: '🍵', zh: '清茶 +250', zhHant: '清茶 +250', en: 'Tea +250', es: 'Té +250' },
             { type: 'coffee' as const, amount: 200, icon: '☕', zh: '黑咖 +200', zhHant: '黑咖 +200', en: 'Coffee +200', es: 'Café +200' },
             { type: 'electrolyte' as const, amount: 250, icon: '🧂', zh: '电解质 +250', zhHant: '電解質 +250', en: 'Salt +250', es: 'Sales +250' },
-          ].map((item) => (
-            <TouchableOpacity
-              key={item.type}
-              accessibilityRole="button"
-              style={{
-                flexBasis: '48%',
-                flexGrow: 1,
-                backgroundColor: item.type === 'water' ? colors.info : colors.backgroundSecondary,
-                borderWidth: item.type === 'water' ? 0 : 1,
-                borderColor: colors.border,
-                borderRadius: responsiveSize.borderRadius.md,
-                paddingVertical: vs(10),
-                paddingHorizontal: rs(10),
-                alignItems: 'center',
-              }}
-              onPress={() => handleAddWater(item.amount, item.type)}
-            >
-              <Text
-                numberOfLines={1}
+          ].map((item) => {
+            const itemLabel = isHant ? item.zhHant : isZh ? item.zh : isEs ? item.es : tx(language, item.en);
+            return (
+              <TouchableOpacity
+                key={item.type}
+                accessibilityRole="button"
+                accessibilityLabel={itemLabel}
                 style={{
-                  fontSize: fs(13),
-                  fontWeight: '700',
-                  color: item.type === 'water' ? '#FFFFFF' : colors.text,
+                  flexBasis: '48%',
+                  flexGrow: 1,
+                  backgroundColor: item.type === 'water' ? colors.info : colors.backgroundSecondary,
+                  borderWidth: item.type === 'water' ? 0 : 1,
+                  borderColor: colors.border,
+                  borderRadius: responsiveSize.borderRadius.md,
+                  paddingVertical: vs(10),
+                  paddingHorizontal: rs(10),
+                  alignItems: 'center',
                 }}
+                onPress={() => handleAddWater(item.amount, item.type)}
               >
-                {item.icon} {isHant ? item.zhHant : isZh ? item.zh : isEs ? item.es : tx(language, item.en)}
-              </Text>
-            </TouchableOpacity>
-          ))}
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    fontSize: fs(13),
+                    fontWeight: '700',
+                    color: item.type === 'water' ? '#FFFFFF' : colors.text,
+                  }}
+                >
+                  {item.icon} {itemLabel}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
       </Card>
 

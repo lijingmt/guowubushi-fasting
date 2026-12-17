@@ -13852,6 +13852,86 @@ async function main() {
     );
   });
 
+  await runSection('255. Sprint 163 — Global 100% TouchableOpacity & Pressable Accessibility Invariant + PartyKit Bounded Cache & Reconnect Hardening', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const srcRoot = path.join(repoRoot, 'src');
+    const offenders: string[] = [];
+
+    const scanTag = (text: string, relPath: string, tagName: string) => {
+      const re = new RegExp(`<${tagName}\\b`, 'g');
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(text)) !== null) {
+        const start = m.index;
+        let i = start + 1 + tagName.length;
+        let brace = 0;
+        let str: string | null = null;
+        while (i < text.length) {
+          const ch = text[i];
+          if (str) {
+            if (ch === '\\' && i + 1 < text.length) {
+              i += 2;
+              continue;
+            }
+            if (ch === str) str = null;
+          } else {
+            if (ch === '"' || ch === "'" || ch === '`') {
+              str = ch;
+            } else if (ch === '{') {
+              brace++;
+            } else if (ch === '}') {
+              brace = Math.max(0, brace - 1);
+            } else if (ch === '>' && brace === 0) {
+              break;
+            }
+          }
+          i++;
+        }
+        const openTag = text.slice(start, i + 1);
+        re.lastIndex = i + 1;
+        if (!/accessibilityLabel\s*=/.test(openTag) && !/accessible\s*=\s*\{\s*false\s*\}/.test(openTag)) {
+          const line = text.slice(0, start).split('\n').length;
+          offenders.push(`${relPath}:${line} <${tagName}>`);
+        }
+      }
+    };
+
+    const walkTsx = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walkTsx(full);
+        } else if (entry.name.endsWith('.tsx')) {
+          const relPath = path.relative(repoRoot, full);
+          const text = fs.readFileSync(full, 'utf8');
+          scanTag(text, relPath, 'TouchableOpacity');
+          scanTag(text, relPath, 'Pressable');
+        }
+      }
+    };
+    walkTsx(srcRoot);
+    assert.deepEqual(
+      offenders,
+      [],
+      `Found TouchableOpacity/Pressable missing accessibilityLabel or accessible={false}: ${offenders.join(', ')}`
+    );
+
+    const cardSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCardModal.tsx'), 'utf8');
+    assert.ok(
+      cardSrc.includes('StyleSheet.absoluteFill') && cardSrc.includes('accessible={false}'),
+      'PractitionerCardModal.tsx must use non-nested StyleSheet.absoluteFill backdrop Pressable with accessible={false}'
+    );
+
+    const pkSrc = fs.readFileSync(path.join(repoRoot, 'src/hooks/usePartyKit.ts'), 'utf8');
+    assert.ok(
+      pkSrc.includes('MAX_CACHED_FRIEND_STATS') &&
+        pkSrc.includes('MAX_STATS_NOT_FOUND') &&
+        pkSrc.includes('setBoundedRecord') &&
+        pkSrc.includes("item.type === 'getStats' && item.userId === data.userId") &&
+        pkSrc.includes("console.error('[PartyKit] Connection error:', err);\n      wsRef.current = null;"),
+      'usePartyKit.ts missing bounded stats caches, getStats queue dedup, or catch reconnect recovery'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

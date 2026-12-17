@@ -2085,6 +2085,9 @@ export const SettingsScreen: React.FC = () => {
                   </Text>
                   <TouchableOpacity
                     accessibilityRole="button"
+                    accessibilityLabel={
+                      aff?.role === 'home_lay' ? affCopy.homeLayActiveBtn : affCopy.homeLayBtn
+                    }
                     accessibilityState={{ selected: aff?.role === 'home_lay' }}
                     style={[
                       styles.optionButton,

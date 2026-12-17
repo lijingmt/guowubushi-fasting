@@ -444,65 +444,91 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                   </Text>
                 </View>
 
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isCyclePaused }}
-                  style={[
-                    styles.primaryBtn,
-                    {
-                      backgroundColor: isCyclePaused ? colors.backgroundSecondary : '#B03A62',
-                      borderWidth: isCyclePaused ? 1 : 0,
-                      borderColor: colors.border,
-                      width: '100%',
-                      marginBottom: vs(8),
-                    },
-                  ]}
-                  onPress={() => {
-                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-                    if (isCyclePaused) {
-                      void updateSettings({ cyclePauseActive: false, cyclePauseUntilDate: undefined });
-                    } else {
-                      void updateSettings({
-                        cyclePauseActive: true,
-                        cyclePauseUntilDate: addLocalDays(today, 6),
-                      });
-                    }
-                  }}
-                >
-                  <Text style={[styles.primaryBtnText, isCyclePaused && { color: colors.text }]}>
-                    {isCyclePaused
-                      ? isHant ? '✓ 經期結束，解除休養暫停' : isZh ? '✓ 经期结束，解除休养暂停' : isEs ? '✓ Finalizar Pausa' : tx(language, "✓ End Period Rest Pause")
-                      : isHant ? '🩸 今天生理期：開啟 7 天免費暫停（不扣連勝）' : isZh ? '🩸 今天生理期：开启 7 天免费暂停（不扣连胜）' : isEs ? '🩸 Activar Pausa Menstrual Gratis (7d)' : tx(language, "🩸 Period Started: Free 7d Streak Pause")}
-                  </Text>
-                </TouchableOpacity>
-                {onOpenStillMind && (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    style={[styles.primaryBtn, { backgroundColor: colors.success, width: '100%', marginBottom: vs(8) }]}
-                    onPress={() => {
-                      Haptics.selectionAsync().catch(() => {});
-                      onOpenStillMind();
-                    }}
-                  >
-                    <Text style={styles.primaryBtnText}>
-                      {isHant ? '🪷 打開 100% 免費「7日一念代萬念」靜心' : isZh ? '🪷 打开 100% 免费「7日一念代万念」静心' : isEs ? '🪷 Abrir Mente Serena Gratis' : tx(language, "🪷 Open Free 7-Day Still-Mind")}
-                    </Text>
-                  </TouchableOpacity>
-                )}
-                {onStartEarOrgan && (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    style={[styles.secondaryBtn, { borderColor: colors.primary, width: '100%' }]}
-                    onPress={() => {
-                      Haptics.selectionAsync().catch(() => {});
-                      onStartEarOrgan();
-                    }}
-                  >
-                    <Text style={[styles.secondaryBtnText, { color: colors.primary }]}>
-                      {isHant ? '👂 進入進階「耳根圓通」打坐（安全適合所有用戶）' : isZh ? '👂 进入进阶「耳根圆通」打坐（安全适合所有用户）' : isEs ? '👂 Meditación Auditiva Avanzada' : tx(language, "👂 Try Advanced Ear-Organ Meditation")}
-                    </Text>
-                  </TouchableOpacity>
-                )}
+                {(() => {
+                  const cyclePauseLabel = isCyclePaused
+                    ? isHant ? '✓ 經期結束，解除休養暫停' : isZh ? '✓ 经期结束，解除休养暂停' : isEs ? '✓ Finalizar Pausa' : tx(language, "✓ End Period Rest Pause")
+                    : isHant ? '🩸 今天生理期：開啟 7 天免費暫停（不扣連勝）' : isZh ? '🩸 今天生理期：开启 7 天免费暂停（不扣连胜）' : isEs ? '🩸 Activar Pausa Menstrual Gratis (7d)' : tx(language, "🩸 Period Started: Free 7d Streak Pause");
+                  return (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={cyclePauseLabel}
+                      accessibilityState={{ selected: isCyclePaused }}
+                      style={[
+                        styles.primaryBtn,
+                        {
+                          backgroundColor: isCyclePaused ? colors.backgroundSecondary : '#B03A62',
+                          borderWidth: isCyclePaused ? 1 : 0,
+                          borderColor: colors.border,
+                          width: '100%',
+                          marginBottom: vs(8),
+                        },
+                      ]}
+                      onPress={() => {
+                        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                        if (isCyclePaused) {
+                          void updateSettings({ cyclePauseActive: false, cyclePauseUntilDate: undefined });
+                        } else {
+                          void updateSettings({
+                            cyclePauseActive: true,
+                            cyclePauseUntilDate: addLocalDays(today, 6),
+                          });
+                        }
+                      }}
+                    >
+                      <Text style={[styles.primaryBtnText, isCyclePaused && { color: colors.text }]}>
+                        {cyclePauseLabel}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })()}
+                {onOpenStillMind && (() => {
+                  const openStillMindLabel = isHant
+                    ? '🪷 打開 100% 免費「7日一念代萬念」靜心'
+                    : isZh
+                    ? '🪷 打开 100% 免费「7日一念代万念」静心'
+                    : isEs
+                    ? '🪷 Abrir Mente Serena Gratis'
+                    : tx(language, "🪷 Open Free 7-Day Still-Mind");
+                  return (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={openStillMindLabel}
+                      style={[styles.primaryBtn, { backgroundColor: colors.success, width: '100%', marginBottom: vs(8) }]}
+                      onPress={() => {
+                        Haptics.selectionAsync().catch(() => {});
+                        onOpenStillMind();
+                      }}
+                    >
+                      <Text style={styles.primaryBtnText}>
+                        {openStillMindLabel}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })()}
+                {onStartEarOrgan && (() => {
+                  const startEarOrganLabel = isHant
+                    ? '👂 進入進階「耳根圓通」打坐（安全適合所有用戶）'
+                    : isZh
+                    ? '👂 进入进阶「耳根圆通」打坐（安全适合所有用户）'
+                    : isEs
+                    ? '👂 Meditación Auditiva Avanzada'
+                    : tx(language, "👂 Try Advanced Ear-Organ Meditation");
+                  return (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={startEarOrganLabel}
+                      style={[styles.secondaryBtn, { borderColor: colors.primary, width: '100%' }]}
+                      onPress={() => {
+                        Haptics.selectionAsync().catch(() => {});
+                        onStartEarOrgan();
+                      }}
+                    >
+                      <Text style={[styles.secondaryBtnText, { color: colors.primary }]}>
+                        {startEarOrganLabel}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })()}
               </View>
             ) : step === 'session' ? (
               onStartMeditation ? (
@@ -606,30 +632,31 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     }}
                   />
 
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    style={[styles.primaryBtn, { backgroundColor: colors.primary, marginTop: vs(4) }]}
-                    onPress={() => {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
-                      onStartMeditation(seatedDurationMin, { scriptureId, mokugyoTempo });
-                    }}
-                  >
-                    <Text style={styles.primaryBtnText}>
-                      {(() => {
-                        const durLabel = formatMeditationDurationLabel(
-                          seatedDurationMin,
-                          language
-                        );
-                        return isHant
-                          ? `🧘 開始煉精化氣打坐（${durLabel} · 含音樂引導）`
-                          : isZh
-                          ? `🧘 开始炼精化气打坐（${durLabel} · 含音乐引导）`
-                          : isEs
-                          ? `🧘 Iniciar Meditación Vital (${durLabel})`
-                          : txf(language, "🧘 Start Vitality Meditation ({0} · Music)", durLabel);
-                      })()}
-                    </Text>
-                  </TouchableOpacity>
+                  {(() => {
+                    const durLabel = formatMeditationDurationLabel(seatedDurationMin, language);
+                    const startVitalityLabel = isHant
+                      ? `🧘 開始煉精化氣打坐（${durLabel} · 含音樂引導）`
+                      : isZh
+                      ? `🧘 开始炼精化气打坐（${durLabel} · 含音乐引导）`
+                      : isEs
+                      ? `🧘 Iniciar Meditación Vital (${durLabel})`
+                      : txf(language, "🧘 Start Vitality Meditation ({0} · Music)", durLabel);
+                    return (
+                      <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel={startVitalityLabel}
+                        style={[styles.primaryBtn, { backgroundColor: colors.primary, marginTop: vs(4) }]}
+                        onPress={() => {
+                          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+                          onStartMeditation(seatedDurationMin, { scriptureId, mokugyoTempo });
+                        }}
+                      >
+                        <Text style={styles.primaryBtnText}>
+                          {startVitalityLabel}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })()}
                 </>
               ) : (
                 <>
@@ -751,42 +778,56 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     </Text>
                   </View>
 
-                  <View style={styles.actionsRow}>
-                    <TouchableOpacity
-                      accessibilityRole="button"
-                      style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
-                      onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-                        if (isRunning) {
-                          runStartWallMsRef.current = null;
-                          setIsRunning(false);
-                        } else {
-                          runStartElapsedRef.current = elapsedSec;
-                          runStartWallMsRef.current = Date.now();
-                          setIsRunning(true);
-                        }
-                      }}
-                    >
-                      <Text style={styles.primaryBtnText}>
-                        {isRunning
-                          ? isHant ? '⏸ 暫停靜觀' : isZh ? '⏸ 暂停静观' : isEs ? '⏸ Pausar' : tx(language, "⏸ Pause")
-                          : elapsedSec > 0
-                          ? isHant ? '▶ 繼續化氣' : isZh ? '▶ 继续化气' : isEs ? '▶ Continuar' : tx(language, "▶ Resume")
-                          : isHant ? '▶ 開始 4-4-8 化氣呼吸' : isZh ? '▶ 开始 4-4-8 化气呼吸' : isEs ? '▶ Iniciar 4-4-8' : tx(language, "▶ Start 4-4-8 Breathwork")}
-                      </Text>
-                    </TouchableOpacity>
-                    {elapsedSec >= 30 && (
-                      <TouchableOpacity
-                        accessibilityRole="button"
-                        style={[styles.secondaryBtn, { borderColor: colors.border }]}
-                        onPress={handleFinishEarly}
-                      >
-                        <Text style={[styles.secondaryBtnText, { color: colors.text }]}>
-                          {isHant ? '完成並立志 →' : isZh ? '完成并立志 →' : isEs ? 'Fijar Meta →' : tx(language, "Anchor Focus →")}
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
+                  {(() => {
+                    const breathActionLabel = isRunning
+                      ? isHant ? '⏸ 暫停靜觀' : isZh ? '⏸ 暂停静观' : isEs ? '⏸ Pausar' : tx(language, "⏸ Pause")
+                      : elapsedSec > 0
+                      ? isHant ? '▶ 繼續化氣' : isZh ? '▶ 继续化气' : isEs ? '▶ Continuar' : tx(language, "▶ Resume")
+                      : isHant ? '▶ 開始 4-4-8 化氣呼吸' : isZh ? '▶ 开始 4-4-8 化气呼吸' : isEs ? '▶ Iniciar 4-4-8' : tx(language, "▶ Start 4-4-8 Breathwork");
+                    const finishEarlyLabel = isHant
+                      ? '完成並立志 →'
+                      : isZh
+                      ? '完成并立志 →'
+                      : isEs
+                      ? 'Fijar Meta →'
+                      : tx(language, "Anchor Focus →");
+                    return (
+                      <View style={styles.actionsRow}>
+                        <TouchableOpacity
+                          accessibilityRole="button"
+                          accessibilityLabel={breathActionLabel}
+                          style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
+                          onPress={() => {
+                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                            if (isRunning) {
+                              runStartWallMsRef.current = null;
+                              setIsRunning(false);
+                            } else {
+                              runStartElapsedRef.current = elapsedSec;
+                              runStartWallMsRef.current = Date.now();
+                              setIsRunning(true);
+                            }
+                          }}
+                        >
+                          <Text style={styles.primaryBtnText}>
+                            {breathActionLabel}
+                          </Text>
+                        </TouchableOpacity>
+                        {elapsedSec >= 30 && (
+                          <TouchableOpacity
+                            accessibilityRole="button"
+                            accessibilityLabel={finishEarlyLabel}
+                            style={[styles.secondaryBtn, { borderColor: colors.border }]}
+                            onPress={handleFinishEarly}
+                          >
+                            <Text style={[styles.secondaryBtnText, { color: colors.text }]}>
+                              {finishEarlyLabel}
+                            </Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    );
+                  })()}
                 </>
               )
             ) : step === 'seal' ? (
@@ -835,19 +876,31 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     );
                   })}
                 </View>
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityState={{ busy: sealing, disabled: sealing }}
-                  disabled={sealing}
-                  style={[styles.primaryBtn, { backgroundColor: colors.primary, marginTop: vs(12), opacity: sealing ? 0.78 : 1 }]}
-                  onPress={() => {
-                    void handleSealIntention();
-                  }}
-                >
-                  <Text style={styles.primaryBtnText}>
-                    {isHant ? '✓ 歸元定志 · 記錄今日轉化' : isZh ? '✓ 归元定志 · 记录今日转化' : isEs ? '✓ Guardar Ritual' : tx(language, "✓ Seal Focus & Log Session")}
-                  </Text>
-                </TouchableOpacity>
+                {(() => {
+                  const sealLabel = isHant
+                    ? '✓ 歸元定志 · 記錄今日轉化'
+                    : isZh
+                    ? '✓ 归元定志 · 记录今日转化'
+                    : isEs
+                    ? '✓ Guardar Ritual'
+                    : tx(language, "✓ Seal Focus & Log Session");
+                  return (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={sealLabel}
+                      accessibilityState={{ busy: sealing, disabled: sealing }}
+                      disabled={sealing}
+                      style={[styles.primaryBtn, { backgroundColor: colors.primary, marginTop: vs(12), opacity: sealing ? 0.78 : 1 }]}
+                      onPress={() => {
+                        void handleSealIntention();
+                      }}
+                    >
+                      <Text style={styles.primaryBtnText}>
+                        {sealLabel}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })()}
               </View>
             ) : (
               <View style={styles.doneBox}>
@@ -864,18 +917,30 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
                     ? `Llevas ${vitalityStats.totalCount} sesiones completadas (${vitalityStats.currentStreak} días). ¡Hora de actuar!`
                     : txf(language, "{0} resets logged ({1}-day streak). Carry this clarity into your work.", vitalityStats.totalCount, vitalityStats.currentStreak)}
                 </Text>
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  style={[styles.primaryBtn, { backgroundColor: colors.primary, width: '100%' }]}
-                  onPress={() => {
-                    Haptics.selectionAsync().catch(() => {});
-                    onClose();
-                  }}
-                >
-                  <Text style={styles.primaryBtnText}>
-                    {isHant ? '開啟今日專注' : isZh ? '开启今日专注' : isEs ? 'Comenzar Día' : tx(language, "Start My Day")}
-                  </Text>
-                </TouchableOpacity>
+                {(() => {
+                  const startDayLabel = isHant
+                    ? '開啟今日專注'
+                    : isZh
+                    ? '开启今日专注'
+                    : isEs
+                    ? 'Comenzar Día'
+                    : tx(language, "Start My Day");
+                  return (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={startDayLabel}
+                      style={[styles.primaryBtn, { backgroundColor: colors.primary, width: '100%' }]}
+                      onPress={() => {
+                        Haptics.selectionAsync().catch(() => {});
+                        onClose();
+                      }}
+                    >
+                      <Text style={styles.primaryBtnText}>
+                        {startDayLabel}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })()}
               </View>
             )}
           </ScrollView>
