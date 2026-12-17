@@ -10602,6 +10602,31 @@ async function main() {
     );
   });
 
+  await runSection('193. Sprint 101: Harden Core Storage Persistence & Smart Notification Scheduling', () => {
+    const repoRoot = process.cwd();
+
+    const storageSrc = fs.readFileSync(path.join(repoRoot, 'src/services/storage.ts'), 'utf8');
+    assert.ok(
+      storageSrc.includes("typeof parsed === 'object' && !Array.isArray(parsed)") &&
+      storageSrc.includes("typeof rawParsed !== 'object' || Array.isArray(rawParsed)") &&
+      storageSrc.includes('a.date.localeCompare(b.date)') &&
+      storageSrc.includes('KEYS.VITALITY_RESETS') &&
+      storageSrc.includes('KEYS.STILL_MIND_STATE') &&
+      storageSrc.includes('KEYS.SCRIPTURE_LISTENING_STATS') &&
+      storageSrc.includes('Number.isFinite(parsed) && parsed >= 1 && parsed <= 72'),
+      'storage.ts missing object validation, date localeCompare sort, finite bounds, or complete clearAllData keys'
+    );
+
+    const smartNotifSrc = fs.readFileSync(path.join(repoRoot, 'src/services/smartNotifications.ts'), 'utf8');
+    assert.ok(
+      smartNotifSrc.includes('function clampTriggerTime') &&
+      smartNotifSrc.includes('Math.min(23') &&
+      smartNotifSrc.includes('Math.min(59') &&
+      /syncShichenTodoNotifications[\s\S]*clampTriggerTime/.test(smartNotifSrc),
+      'smartNotifications.ts missing clampTriggerTime finite clamping in both sync paths'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

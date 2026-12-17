@@ -65,7 +65,10 @@ export const getSettings = async (): Promise<UserSettings> => {
     const data = await AsyncStorage.getItem(KEYS.SETTINGS);
     let saved: UserSettings | null = null;
     if (data) {
-      saved = JSON.parse(data);
+      const parsed = JSON.parse(data);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        saved = parsed as UserSettings;
+      }
     }
 
     // 合并默认设置，处理新增字段
@@ -183,7 +186,10 @@ export const getTodayMeals = async (): Promise<MealRecord[]> => {
 export const getTodayCalories = async (): Promise<number> => {
   try {
     const meals = await getTodayMeals();
-    return meals.reduce((sum, meal) => sum + meal.calories, 0);
+    return meals.reduce(
+      (sum, meal) => sum + (Number.isFinite(meal.calories) && meal.calories > 0 ? meal.calories : 0),
+      0
+    );
   } catch (error) {
     console.error('Error getting today calories:', error);
     return 0;
@@ -211,7 +217,7 @@ export const saveWeightRecord = async (record: WeightRecord): Promise<void> => {
       records.push(record);
     }
     // 按日期排序
-    records.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    records.sort((a, b) => a.date.localeCompare(b.date));
     await AsyncStorage.setItem(KEYS.WEIGHT_RECORDS, JSON.stringify(records));
   } catch (error) {
     console.error('Error saving weight record:', error);
@@ -281,7 +287,10 @@ export const getTodayWaterIntake = async (): Promise<number> => {
     const today = getLocalDateString();
     return records
       .filter((r) => r.date === today)
-      .reduce((sum, record) => sum + record.amount, 0);
+      .reduce(
+        (sum, record) => sum + (Number.isFinite(record.amount) && record.amount > 0 ? record.amount : 0),
+        0
+      );
   } catch (error) {
     console.error('Error getting today water intake:', error);
     return 0;
@@ -298,7 +307,14 @@ export const getHealthSyncStatus = async (): Promise<HealthSyncStatus> => {
         googleFitEnabled: false,
       };
     }
-    return JSON.parse(data);
+    const parsed = JSON.parse(data);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return {
+        healthKitEnabled: false,
+        googleFitEnabled: false,
+      };
+    }
+    return parsed as HealthSyncStatus;
   } catch (error) {
     console.error('Error getting health sync status:', error);
     return {
@@ -378,7 +394,8 @@ export const getTodayPracticeRecords = async (): Promise<PracticeRecord[]> => {
 export const getLastWeight = async (): Promise<number | null> => {
   try {
     const data = await AsyncStorage.getItem(KEYS.LAST_WEIGHT);
-    return data ? parseFloat(data) : null;
+    const parsed = data ? parseFloat(data) : Number.NaN;
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
   } catch (error) {
     console.error('Error getting last weight:', error);
     return null;
@@ -412,6 +429,9 @@ export const clearAllData = async (): Promise<void> => {
       KEYS.WELLNESS_RECORDS,
       KEYS.CRAVING_EVENTS,
       KEYS.HUNGER_RESCUE_COUNT,
+      KEYS.VITALITY_RESETS,
+      KEYS.STILL_MIND_STATE,
+      KEYS.SCRIPTURE_LISTENING_STATS,
     ];
     for (const key of keys) {
       await AsyncStorage.removeItem(key);
@@ -469,7 +489,18 @@ export const getActiveFastingState = async (): Promise<ActiveFastingState | null
   try {
     const data = await AsyncStorage.getItem(KEYS.ACTIVE_FASTING_STATE);
     if (!data) return null;
-    const state: ActiveFastingState = JSON.parse(data);
+    const parsed = JSON.parse(data);
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      Array.isArray(parsed) ||
+      !Number.isFinite((parsed as ActiveFastingState).startTime) ||
+      !Number.isFinite((parsed as ActiveFastingState).endTime)
+    ) {
+      await saveActiveFastingState(null);
+      return null;
+    }
+    const state = parsed as ActiveFastingState;
     // 检查是否已过期
     if (state.endTime < Date.now()) {
       // 已过期，清除状态但不在这里更新会话状态（让AppContext处理）
@@ -507,10 +538,15 @@ export const updateFastingSessionStatus = async (
     const session = sessions.find((s) => s.id === id);
     if (session) {
       session.status = status;
-      if (completedAt) {
+      if (completedAt && Number.isFinite(completedAt)) {
         session.completedAt = completedAt;
         // 计算实际时长（分钟）
-        session.actualDurationMinutes = Math.round((completedAt - session.startTime) / 60000);
+        if (Number.isFinite(session.startTime)) {
+          session.actualDurationMinutes = Math.max(
+            1,
+            Math.round((completedAt - session.startTime) / 60000)
+          );
+        }
       }
       await saveFastingSession(session);
     }
@@ -536,7 +572,15 @@ export const calculateFastingStats = async (): Promise<{
 
     // 总分钟数
     const totalMinutes = completedSessions.reduce((sum, s) => {
-      return sum + (s.actualDurationMinutes || s.durationHours * 60);
+      const mins =
+        typeof s.actualDurationMinutes === 'number' &&
+        Number.isFinite(s.actualDurationMinutes) &&
+        s.actualDurationMinutes > 0
+          ? s.actualDurationMinutes
+          : Number.isFinite(s.durationHours) && s.durationHours > 0
+          ? s.durationHours * 60
+          : 0;
+      return sum + mins;
     }, 0);
 
     // 计算连续天数
@@ -627,7 +671,8 @@ export const saveFastingDisclaimerAgreed = async (agreed: boolean): Promise<void
 export const getLastFastingDuration = async (): Promise<number> => {
   try {
     const data = await AsyncStorage.getItem(KEYS.LAST_FASTING_DURATION);
-    return data ? parseInt(data, 10) : 8; // 默认8小时
+    const parsed = data ? parseInt(data, 10) : Number.NaN;
+    return Number.isFinite(parsed) && parsed >= 1 && parsed <= 72 ? parsed : 8; // 默认8小时
   } catch (error) {
     console.error('Error getting last fasting duration:', error);
     return 8;
@@ -869,7 +914,11 @@ export const getStillMindState = async (): Promise<StillMindState> => {
   try {
     const data = await AsyncStorage.getItem(KEYS.STILL_MIND_STATE);
     if (!data) return DEFAULT_STILL_MIND_STATE;
-    const parsed = JSON.parse(data) as Partial<StillMindState>;
+    const rawParsed = JSON.parse(data);
+    if (!rawParsed || typeof rawParsed !== 'object' || Array.isArray(rawParsed)) {
+      return DEFAULT_STILL_MIND_STATE;
+    }
+    const parsed = rawParsed as Partial<StillMindState>;
     return {
       ...DEFAULT_STILL_MIND_STATE,
       ...parsed,

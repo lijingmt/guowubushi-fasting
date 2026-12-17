@@ -5,6 +5,13 @@ import {
   type SmartNotificationInput,
 } from '../utils/smartNotificationPlanner';
 
+function clampTriggerTime(hour: number, minute: number): { hour: number; minute: number } {
+  return {
+    hour: Number.isFinite(hour) ? Math.max(0, Math.min(23, Math.floor(hour))) : 12,
+    minute: Number.isFinite(minute) ? Math.max(0, Math.min(59, Math.floor(minute))) : 0,
+  };
+}
+
 /**
  * Syncs local Craving Guard and Streak Rescue notifications via expo-notifications.
  * Never prompts for permission unexpectedly; only schedules if permission is already granted.
@@ -35,6 +42,7 @@ export async function syncSmartNotifications(input: SmartNotificationInput): Pro
         // Ignore missing ID before re-scheduling
       }
 
+      const { hour, minute } = clampTriggerTime(item.hour, item.minute);
       await Notifications.scheduleNotificationAsync({
         identifier: item.identifier,
         content: {
@@ -45,8 +53,8 @@ export async function syncSmartNotifications(input: SmartNotificationInput): Pro
         },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.DAILY,
-          hour: item.hour,
-          minute: item.minute,
+          hour,
+          minute,
         },
       });
     }
@@ -102,6 +110,12 @@ export async function syncShichenTodoNotifications(
 
     for (const item of items) {
       const identifier = `guowu_shichen_todo_${item.id}`;
+      try {
+        await Notifications.cancelScheduledNotificationAsync(identifier);
+      } catch {
+        // Ignore missing ID before re-scheduling
+      }
+      const { hour, minute } = clampTriggerTime(item.hour, item.minute);
       await Notifications.scheduleNotificationAsync({
         identifier,
         content: {
@@ -112,8 +126,8 @@ export async function syncShichenTodoNotifications(
         },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.DAILY,
-          hour: item.hour,
-          minute: item.minute,
+          hour,
+          minute,
         },
       });
     }
