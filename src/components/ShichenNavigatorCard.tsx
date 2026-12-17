@@ -26,7 +26,7 @@ interface ShichenNavigatorCardProps {
   onLaunchAction: (actionType: ShichenActionType) => void;
 }
 
-export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLaunchAction }) => {
+export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = React.memo(({ onLaunchAction }) => {
   const { colors, language, settings, updateSettings, isDarkMode } = useApp();
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
   const isHant = !langLower.startsWith('zh-hans') && (langLower === 'zh-hant' || langLower.startsWith('zh-hant-') || langLower.startsWith('zh-tw') || langLower.startsWith('zh-hk') || langLower.startsWith('zh-mo'));
@@ -453,4 +453,4 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
       </TouchableOpacity>
     </View>
   );
-};
+});

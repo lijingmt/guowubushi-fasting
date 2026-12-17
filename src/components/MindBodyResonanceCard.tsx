@@ -19,7 +19,7 @@ interface MindBodyResonanceCardProps {
   isDarkMode?: boolean;
 }
 
-export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
+export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = React.memo(({
   fastingSessions,
   practiceRecords,
   checkInRecords,
@@ -131,4 +131,4 @@ export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = ({
       <Text style={{ fontSize: fs(10.5), color: colors.textLight }}>{report.privacyNote}</Text>
     </View>
   );
-};
+});

@@ -24916,6 +24916,36 @@ async function main() {
     }
   );
 
+  // 495. Social & Home Card React.memo Optimization
+  await runSection(
+    '495. Social & Home Card React.memo Optimization (OnlineMeditators/RhythmCoach/Resonance/Nutrition/Shichen)',
+    async () => {
+      const readComp = (name: string) =>
+        fs.readFileSync(path.join(process.cwd(), 'src/components', name), 'utf8');
+      assert.ok(readComp('OnlineMeditatorsList.tsx').includes('export const OnlineMeditatorsList: React.FC = React.memo('));
+      assert.ok(
+        readComp('RhythmCoachCard.tsx').includes(
+          'export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = React.memo('
+        )
+      );
+      assert.ok(
+        readComp('MindBodyResonanceCard.tsx').includes(
+          'export const MindBodyResonanceCard: React.FC<MindBodyResonanceCardProps> = React.memo('
+        )
+      );
+      assert.ok(
+        readComp('SeasonalNutritionCard.tsx').includes(
+          'export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = React.memo('
+        )
+      );
+      assert.ok(
+        readComp('ShichenNavigatorCard.tsx').includes(
+          'export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = React.memo('
+        )
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

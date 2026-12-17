@@ -17,7 +17,7 @@ interface SeasonalNutritionCardProps {
 /**
  * 「节气食养与复食建议」：告诉用户在进食窗吃什么最抗饿、复食第一口吃什么护胃
  */
-export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ compact = false }) => {
+export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = React.memo(({ compact = false }) => {
   const { colors, language, settings } = useApp();
   const [showRefeed, setShowRefeed] = useState(false);
   const langLower = String(language || 'en').trim().toLowerCase().replace(/_/g, '-');
@@ -152,7 +152,7 @@ export const SeasonalNutritionCard: React.FC<SeasonalNutritionCardProps> = ({ co
       </View>
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   card: {

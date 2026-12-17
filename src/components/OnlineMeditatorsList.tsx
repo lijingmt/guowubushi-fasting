@@ -31,7 +31,7 @@ const ACTIVITY_ICON: Record<OnlineUser['activity'], string> = {
   checkin: '✅',
 };
 
-export const OnlineMeditatorsList: React.FC = () => {
+export const OnlineMeditatorsList: React.FC = React.memo(() => {
   const { colors, t, language, isDarkMode } = useApp();
   const {
     userId,
@@ -421,7 +421,7 @@ export const OnlineMeditatorsList: React.FC = () => {
       />
     </Card>
   );
-};
+});
 
 const styles = StyleSheet.create({
   header: {

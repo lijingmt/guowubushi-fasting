@@ -12,7 +12,7 @@ interface RhythmCoachCardProps {
   onAction: (actionType: CoachActionType) => void;
 }
 
-export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = ({ onAction }) => {
+export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = React.memo(({ onAction }) => {
   const { colors, language, stats, wellnessRecords, cravingEvents, settings, vitalityStats, healthMetrics } = useApp();
 
   const safePrimary = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#265947';
@@ -84,7 +84,7 @@ export const RhythmCoachCard: React.FC<RhythmCoachCardProps> = ({ onAction }) =>
       </TouchableOpacity>
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   card: {
