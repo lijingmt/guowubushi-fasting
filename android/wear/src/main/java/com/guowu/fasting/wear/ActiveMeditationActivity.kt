@@ -169,14 +169,16 @@ class ActiveMeditationActivity : Activity() {
       background = roundedBg(0x33FF5252, 16)
       layoutParams = LinearLayout.LayoutParams(dp(40), dp(34))
       setOnClickListener {
-        val zh = WearSyncManager.getState(this@ActiveMeditationActivity).isZh
+        val st = WearSyncManager.getState(this@ActiveMeditationActivity)
+        val zh = st.isZh
+        val hant = st.isHant
         endDialog?.dismiss()
         endDialog = AlertDialog.Builder(this@ActiveMeditationActivity)
-          .setTitle(if (zh) "提前收功还是继续？" else "End session early?")
-          .setPositiveButton(if (zh) "结束保存" else "End & Save") { _, _ ->
+          .setTitle(if (hant) "提前收功還是繼續？" else if (zh) "提前收功还是继续？" else "End session early?")
+          .setPositiveButton(if (hant) "結束保存" else if (zh) "结束保存" else "End & Save") { _, _ ->
             MeditationForegroundService.stopEarly(this@ActiveMeditationActivity)
           }
-          .setNegativeButton(if (zh) "继续安坐" else "Keep Sitting", null)
+          .setNegativeButton(if (hant) "繼續安坐" else if (zh) "继续安坐" else "Keep Sitting", null)
           .show()
       }
     }
@@ -296,10 +298,10 @@ class ActiveMeditationActivity : Activity() {
 
     isPausedForScroll = snap.isPaused
     if (snap.mode == WearMeditationMode.CANTONGQI) {
-      val key = "${snap.hour}_${zh}"
+      val key = "${snap.hour}_${zh}_${hant}"
       if (key != lastBackdropKey) {
         lastBackdropKey = key
-        val joined = outline.scrollingLines(zh).joinToString("\n\n") { "${it.first}\n${it.second}" }
+        val joined = outline.scrollingLines(zh, hant).joinToString("\n\n") { "${it.first}\n${it.second}" }
         backdropText.text = "$joined\n\n$joined"
       }
       backdropScroll.visibility = View.VISIBLE
@@ -316,7 +318,7 @@ class ActiveMeditationActivity : Activity() {
 
     headerText.setTextColor(accent)
     headerText.text = if (snap.mode == WearMeditationMode.CANTONGQI) {
-      "${stageIdx + 1}/4 · ${outline.shichenName(zh)}"
+      "${stageIdx + 1}/4 · ${outline.shichenName(zh, hant)}"
     } else {
       snap.mode.title(zh, hant)
     }
@@ -324,7 +326,7 @@ class ActiveMeditationActivity : Activity() {
     stageCueText.text = when {
       snap.isPaused -> if (hant) "已暫停" else if (zh) "已暂停" else "Paused"
       snap.mode == WearMeditationMode.CANTONGQI && steps.isNotEmpty() -> steps[stageIdx]
-      else -> snap.mode.subtitle(zh)
+      else -> snap.mode.subtitle(zh, hant)
     }
     muteBtn.visibility = if (snap.sound == WearAmbientSound.SILENT) View.GONE else View.VISIBLE
     muteBtn.text = if (WearAudioManager.isMuted) "🔇" else "🔊"

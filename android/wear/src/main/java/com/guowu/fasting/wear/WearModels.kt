@@ -41,7 +41,8 @@ data class CantongqiWearHour(
   val modernBridgeZh: String = "",
   val modernBridgeEn: String = ""
 ) {
-  fun shichenName(zh: Boolean): String = if (zh) shichenZh else shichenEn
+  fun shichenName(zh: Boolean, hant: Boolean = false): String =
+    if (zh) (if (hant) WearChineseTime.shichenZh(hour, true) else shichenZh) else shichenEn
   fun hexagramName(zh: Boolean): String = if (zh) hexagramZh else hexagramEn
   fun postureText(zh: Boolean): String = if (zh) postureZh else postureEn
   fun breathText(zh: Boolean): String = if (zh) breathZh else breathEn
@@ -50,28 +51,28 @@ data class CantongqiWearHour(
   fun steps(zh: Boolean): List<String> = if (zh) stepsZh else stepsEn
   fun keText(zh: Boolean): String = (if (zh) keLabelZh else keLabelEn).ifBlank { shichenName(zh) }
 
-  fun scrollingLines(zh: Boolean): List<Pair<String, String>> {
+  fun scrollingLines(zh: Boolean, hant: Boolean = false): List<Pair<String, String>> {
     val lines = mutableListOf<Pair<String, String>>()
-    lines.add((if (zh) "${shichenName(true)} · ${keText(true)}" else "${shichenName(false)} · ${keText(false)}") to "$hexagramSymbol ${hexagramName(zh)}")
+    lines.add((if (zh) "${shichenName(true, hant)} · ${keText(true)}" else "${shichenName(false)} · ${keText(false)}") to "$hexagramSymbol ${hexagramName(zh)}")
     val quote = if (zh) classicQuoteZh else classicQuoteEn
-    if (quote.isNotBlank()) lines.add((if (zh) "【丹经纲要】" else "CANTONGQI VERSE") to quote)
+    if (quote.isNotBlank()) lines.add((if (hant) "【丹經綱要】" else if (zh) "【丹经纲要】" else "CANTONGQI VERSE") to quote)
     val hf = if (zh) heartFireZh else heartFireEn
-    if (hf.isNotBlank()) lines.add((if (zh) "【心火调候】" else "HEART STILLNESS") to hf)
+    if (hf.isNotBlank()) lines.add((if (hant) "【心火調候】" else if (zh) "【心火调候】" else "HEART STILLNESS") to hf)
     val kw = if (zh) kidneyWaterZh else kidneyWaterEn
-    if (kw.isNotBlank()) lines.add((if (zh) "【肾水滋养】" else "VITAL ROOT") to kw)
+    if (kw.isNotBlank()) lines.add((if (hant) "【腎水滋養】" else if (zh) "【肾水滋养】" else "VITAL ROOT") to kw)
     val act = if (zh) hourlyActionZh else hourlyActionEn
-    if (act.isNotBlank()) lines.add((if (zh) "【此时行持】" else "HOURLY GUIDANCE") to act)
-    lines.add((if (zh) "【坐姿调身】" else "POSTURE") to postureText(zh))
-    lines.add((if (zh) "【绵柔呼吸】" else "BREATH") to breathText(zh))
-    lines.add((if (zh) "【止观心法】" else "MIND METHOD") to mindText(zh))
+    if (act.isNotBlank()) lines.add((if (hant) "【此時行持】" else if (zh) "【此时行持】" else "HOURLY GUIDANCE") to act)
+    lines.add((if (hant) "【坐姿調身】" else if (zh) "【坐姿调身】" else "POSTURE") to postureText(zh))
+    lines.add((if (hant) "【綿柔呼吸】" else if (zh) "【绵柔呼吸】" else "BREATH") to breathText(zh))
+    lines.add((if (hant) "【止觀心法】" else if (zh) "【止观心法】" else "MIND METHOD") to mindText(zh))
     val summary = if (zh) practiceSummaryZh else practiceSummaryEn
-    if (summary.isNotBlank()) lines.add((if (zh) "【火候总论】" else "FIRE TIMING") to summary)
+    if (summary.isNotBlank()) lines.add((if (hant) "【火候總論】" else if (zh) "【火候总论】" else "FIRE TIMING") to summary)
     val bridge = if (zh) modernBridgeZh else modernBridgeEn
-    if (bridge.isNotBlank()) lines.add((if (zh) "【现代身心】" else "MODERN VIEW") to bridge)
+    if (bridge.isNotBlank()) lines.add((if (hant) "【現代身心】" else if (zh) "【现代身心】" else "MODERN VIEW") to bridge)
     steps(zh).forEachIndexed { idx, s ->
       lines.add((if (zh) "【第${idx + 1}步】" else "STEP ${idx + 1}") to s)
     }
-    lines.add((if (zh) "【宜忌护持】" else "CAUTION") to tabooText(zh))
+    lines.add((if (hant) "【宜忌護持】" else if (zh) "【宜忌护持】" else "CAUTION") to tabooText(zh))
     return lines
   }
 
@@ -361,14 +362,21 @@ data class WearWatchState(
       val totalSec = maxOf(1L, (endCal.timeInMillis - startCal.timeInMillis) / 1000L)
       val elapsed = maxOf(0L, (nowMs - startCal.timeInMillis) / 1000L).coerceAtMost(365L * 86400L)
       val remaining = maxOf(0L, (endCal.timeInMillis - nowMs) / 1000L).coerceAtMost(365L * 86400L)
-      return FastingPhaseResult(false, (elapsed.toFloat() / totalSec.toFloat()).coerceIn(0f, 1f), remaining.toInt(), elapsed.toInt(), "进食窗口", "Eating Window")
+      return FastingPhaseResult(
+        false,
+        (elapsed.toFloat() / totalSec.toFloat()).coerceIn(0f, 1f),
+        remaining.toInt(),
+        elapsed.toInt(),
+        if (isHant) "進食視窗" else "进食窗口",
+        "Eating Window"
+      )
     }
   }
 
   private fun physiologicalStage(fastingHours: Double): Pair<String, String> = when {
     fastingHours < 4 -> "消化平息期" to "Digestive Rest"
-    fastingHours < 10 -> "糖原转化期" to "Glycogen Shift"
-    fastingHours < 14 -> "燃脂启动期" to "Fat Burn Active"
+    fastingHours < 10 -> (if (isHant) "糖原轉化期" else "糖原转化期") to "Glycogen Shift"
+    fastingHours < 14 -> (if (isHant) "燃脂啟動期" else "燃脂启动期") to "Fat Burn Active"
     else -> "深度自噬期" to "Deep Renewal"
   }
 
@@ -409,7 +417,12 @@ data class WearWatchState(
     fun defaultState(): WearWatchState {
       val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
       val defaultTag = Locale.getDefault().toLanguageTag()
-      val langZh = defaultTag.lowercase(Locale.US).startsWith("zh")
+      val normTag = defaultTag.trim().lowercase(Locale.US).replace('_', '-')
+      val langZh = normTag == "zh" || normTag.startsWith("zh-")
+      val parts = normTag.split('-').filter { it.isNotEmpty() }
+      val langHant = langZh && !parts.contains("hans") && (
+        parts.contains("hant") || parts.contains("tw") || parts.contains("hk") || parts.contains("mo")
+      )
       return WearWatchState(
         updatedAt = System.currentTimeMillis(),
         mode = if (hour >= 13 || hour < 5) "fasting" else "eating",
@@ -417,9 +430,9 @@ data class WearWatchState(
         fastStartEpochMs = null,
         fastEndEpochMs = null,
         targetDurationHours = 16.0,
-        stageTitleZh = "安稳护持",
+        stageTitleZh = if (langHant) "安穩護持" else "安稳护持",
         stageTitleEn = "Steady Rhythm",
-        shichenZh = WearChineseTime.shichenZh(hour),
+        shichenZh = WearChineseTime.shichenZh(hour, langHant),
         shichenEn = WearChineseTime.shichenEn(hour),
         currentStreak = 0,
         hasCheckedToday = false,
@@ -479,13 +492,13 @@ object WearTimeFormatter {
     }
   }
 
-  fun durationChip(minutes: Int, zh: Boolean): String {
+  fun durationChip(minutes: Int, zh: Boolean, hant: Boolean = false): String {
     if (minutes >= 60) {
       val h = minutes / 60
       val rem = minutes % 60
-      if (rem == 0) return if (zh) "${h} 小时" else "${h} hr"
+      if (rem == 0) return if (hant) "${h} 小時" else if (zh) "${h} 小时" else "${h} hr"
       return "${h}h ${rem}m"
     }
-    return if (zh) "${minutes} 分钟" else "${minutes} min"
+    return if (hant) "${minutes} 分鐘" else if (zh) "${minutes} 分钟" else "${minutes} min"
   }
 }

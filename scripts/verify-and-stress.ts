@@ -30383,6 +30383,59 @@ async function main() {
     }
   );
 
+  // 630. Wear OS (android/wear/) Complete zh-Hant & Multilingual Notification Channel Parity
+  await runSection(
+    '630. Wear OS (android/wear/) Complete zh-Hant & Multilingual Notification Channel Parity',
+    async () => {
+      const root = process.cwd();
+      const wearDir = path.join(root, 'android/wear/src/main/java/com/guowu/fasting/wear');
+      const wearModels = fs.readFileSync(path.join(wearDir, 'WearModels.kt'), 'utf8');
+      for (const token of [
+        'fun shichenName(zh: Boolean, hant: Boolean = false)',
+        'fun scrollingLines(zh: Boolean, hant: Boolean = false)',
+        '【丹經綱要】',
+        '【宜忌護持】',
+        '進食視窗',
+        '糖原轉化期',
+        '燃脂啟動期',
+        '安穩護持',
+        'fun durationChip(minutes: Int, zh: Boolean, hant: Boolean = false)',
+        '小時',
+        '分鐘',
+      ]) {
+        assert.ok(wearModels.includes(token), `WearModels.kt missing zh-Hant parity token: ${token}`);
+      }
+
+      const activeAct = fs.readFileSync(path.join(wearDir, 'ActiveMeditationActivity.kt'), 'utf8');
+      for (const token of [
+        '提前收功還是繼續？',
+        '結束保存',
+        '繼續安坐',
+        'scrollingLines(zh, hant)',
+        'shichenName(zh, hant)',
+        'subtitle(zh, hant)',
+        '${snap.hour}_${zh}_${hant}',
+      ]) {
+        assert.ok(activeAct.includes(token), `ActiveMeditationActivity.kt missing token: ${token}`);
+      }
+
+      const mainAct = fs.readFileSync(path.join(wearDir, 'MainWatchActivity.kt'), 'utf8');
+      for (const token of ['durationChip(min, zh, hant)', 'shichenName(zh, hant)']) {
+        assert.ok(mainAct.includes(token), `MainWatchActivity.kt missing token: ${token}`);
+      }
+
+      const fgService = fs.readFileSync(path.join(wearDir, 'MeditationForegroundService.kt'), 'utf8');
+      for (const token of [
+        '禪修進行中',
+        'Meditation in Progress',
+        '禪修圓滿震動提醒',
+        'Meditation Completion Alert',
+      ]) {
+        assert.ok(fgService.includes(token), `MeditationForegroundService.kt missing channel localization: ${token}`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

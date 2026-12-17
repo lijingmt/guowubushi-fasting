@@ -579,7 +579,7 @@ class MainWatchActivity : FragmentActivity() {
         btn.background = roundedBg(if (selected) mode.accentArgb else 0x18FFFFFF, 12)
       }
       medDurationText?.apply {
-        text = WearTimeFormatter.durationChip(min, zh) + if (durLocked) " 🔒" else ""
+        text = WearTimeFormatter.durationChip(min, zh, hant) + if (durLocked) " 🔒" else ""
         setTextColor(if (durLocked) 0xFFFFD54F.toInt() else accent)
       }
       medSubtitle?.text = if (durLocked) {
@@ -708,7 +708,7 @@ class MainWatchActivity : FragmentActivity() {
       val entry = CantongqiWearCatalog.outline(this@MainWatchActivity, cantongqiSelectedHour)
       val accent = entry.suitabilityColorArgb()
 
-      cqHeaderText?.text = String.format(Locale.US, "%02d:00 · %s", entry.hour, entry.shichenName(zh))
+      cqHeaderText?.text = String.format(Locale.US, "%02d:00 · %s", entry.hour, entry.shichenName(zh, hant))
       cqSubHeaderText?.text = if (entry.hour == nowHour) (if (hant) "此時火候" else if (zh) "此时火候" else "Current Hour") else entry.timeRange
       cqHexText?.text = "${entry.hexagramSymbol} ${entry.hexagramName(zh)}"
       cqSuitChip?.apply {

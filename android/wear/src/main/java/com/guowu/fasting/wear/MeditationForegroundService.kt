@@ -440,14 +440,25 @@ class MeditationForegroundService : Service() {
 
   private fun ensureChannels() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      val st = WearSyncManager.getState(this)
+      val zh = st.isZh
+      val hant = st.isHant
       val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
       nm.createNotificationChannel(
-        NotificationChannel(CHANNEL_ID, "禅修进行中", NotificationManager.IMPORTANCE_LOW).apply {
+        NotificationChannel(
+          CHANNEL_ID,
+          if (hant) "禪修進行中" else if (zh) "禅修进行中" else "Meditation in Progress",
+          NotificationManager.IMPORTANCE_LOW
+        ).apply {
           setShowBadge(false)
         }
       )
       nm.createNotificationChannel(
-        NotificationChannel(COMPLETE_CHANNEL_ID, "禅修圆满震动提醒", NotificationManager.IMPORTANCE_HIGH).apply {
+        NotificationChannel(
+          COMPLETE_CHANNEL_ID,
+          if (hant) "禪修圓滿震動提醒" else if (zh) "禅修圆满震动提醒" else "Meditation Completion Alert",
+          NotificationManager.IMPORTANCE_HIGH
+        ).apply {
           enableVibration(true)
           vibrationPattern = longArrayOf(0, 120, 200, 180, 240, 280)
         }
