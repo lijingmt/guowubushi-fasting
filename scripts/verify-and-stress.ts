@@ -24979,6 +24979,35 @@ async function main() {
     }
   );
 
+  // 498. Meditation & Utility Sub-Components React.memo Optimization
+  await runSection(
+    '498. Meditation & Utility Sub-Components React.memo Optimization (Incense/Animation/QuickPicker/Nickname)',
+    async () => {
+      const readComp = (name: string) =>
+        fs.readFileSync(path.join(process.cwd(), 'src/components', name), 'utf8');
+      assert.ok(
+        readComp('IncenseBurnTimer.tsx').includes(
+          'export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = React.memo('
+        )
+      );
+      assert.ok(
+        readComp('MeditationAnimation.tsx').includes(
+          'export const MeditationAnimation: React.FC<MeditationAnimationProps> = React.memo('
+        )
+      );
+      assert.ok(
+        readComp('ScriptureQuickPicker.tsx').includes(
+          'export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = React.memo('
+        )
+      );
+      assert.ok(
+        readComp('NicknameEditField.tsx').includes(
+          'export const NicknameEditField: React.FC = React.memo('
+        )
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

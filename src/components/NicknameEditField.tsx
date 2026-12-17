@@ -6,7 +6,7 @@ import { useApp } from '../context/AppContext';
 import { isPlaceholderNickname, resolvePractitionerName, stripInvisibleChars } from '../utils/leaderboardDisplay';
 import { rs, vs, fs } from '../theme/responsive';
 
-export const NicknameEditField: React.FC = () => {
+export const NicknameEditField: React.FC = React.memo(() => {
   const { colors, t, language } = useApp();
   const { userId, nickname, updateNickname } = useSocial();
   const [editing, setEditing] = useState(false);
@@ -87,7 +87,7 @@ export const NicknameEditField: React.FC = () => {
       </Text>
     </TouchableOpacity>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {

@@ -189,7 +189,7 @@ const Firefly = ({ index, screenWidth }: { index: number; screenWidth: number })
   );
 };
 
-export const MeditationAnimation: React.FC<MeditationAnimationProps> = ({ soundType, color }) => {
+export const MeditationAnimation: React.FC<MeditationAnimationProps> = React.memo(({ soundType, color }) => {
   const { width, height } = useWindowDimensions();
   const safeWidth = Number.isFinite(width) && width > 0 ? width : 390;
   const safeHeight = Number.isFinite(height) && height > 0 ? height : 844;
@@ -245,7 +245,7 @@ export const MeditationAnimation: React.FC<MeditationAnimationProps> = ({ soundT
   }
 
   return null;
-};
+});
 
 const styles = StyleSheet.create({
   container: {

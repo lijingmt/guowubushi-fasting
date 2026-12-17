@@ -19,7 +19,7 @@ interface IncenseBurnTimerProps {
  * 独创「一炷沉香」无字极简禅钟：
  * 隐去压迫性数字倒计时，以随时间燃尽的沉香与袅袅轻烟进入“忘时”心流；轻触香炉才浮现柔和余时。
  */
-export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
+export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = React.memo(({
   totalSeconds,
   timeLeft,
   isRunning,
@@ -230,4 +230,4 @@ export const IncenseBurnTimer: React.FC<IncenseBurnTimerProps> = ({
       </Text>
     </TouchableOpacity>
   );
-};
+});

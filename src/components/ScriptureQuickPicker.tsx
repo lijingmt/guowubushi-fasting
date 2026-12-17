@@ -114,7 +114,7 @@ interface ScriptureQuickPickerProps {
  * Compact wrap-safe scripture chanting & mokugyo tempo selector reused across
  * Cantongqi, Morning Vitality Reset, and meditation entry modals.
  */
-export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = ({
+export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = React.memo(({
   scriptureId,
   mokugyoTempo,
   onSelectScripture,
@@ -321,4 +321,4 @@ export const ScriptureQuickPicker: React.FC<ScriptureQuickPickerProps> = ({
       </Text>
     </View>
   );
-};
+});
