@@ -20938,6 +20938,37 @@ async function main() {
     }
   );
 
+  await runSection(
+    '388. Sprint 296 — AudioGuide Interactive Tap-to-Seek Scrubber & Narrow-Cover Fit + ScriptureReader Toolbar Wrap',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const guideSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/AudioGuideLibraryModal.tsx'),
+        'utf8'
+      );
+      assert.ok(guideSrc.includes('guideSeekBarWidthRef'));
+      assert.ok(guideSrc.includes('seekToRatio'));
+      assert.match(
+        guideSrc,
+        /onPress=\{\(ev\)\s*=>\s*\{[\s\S]*?seekToRatio\(ev\.nativeEvent\.locationX\s*\/\s*barW\)/
+      );
+      assert.ok(guideSrc.includes("rl.isNarrowCover ? '📤'"));
+      assert.ok(guideSrc.includes('adjustsFontSizeToFit'));
+      const wrapMatches = guideSrc.match(/flexWrap:\s*'wrap'/g) || [];
+      assert.ok(
+        wrapMatches.length >= 3,
+        `Expected >= 3 flexWrap: 'wrap' rows in AudioGuideLibraryModal, found ${wrapMatches.length}`
+      );
+
+      const readerSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/ScriptureReaderModal.tsx'),
+        'utf8'
+      );
+      assert.match(readerSrc, /toolbar:\s*\{[\s\S]*?flexWrap:\s*'wrap'[\s\S]*?gap:\s*rs\(6\)/);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -236,7 +236,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
         rl.isDualColumn && { marginHorizontal: 0, marginTop: 0, marginBottom: vs(10) },
       ]}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1, flexShrink: 1 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1, flexShrink: 1, minWidth: 120 }}>
         <ZenIcon name="subtitle" size={16} color={colors.primary} />
         <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.text, flexShrink: 1 }}>
           {isHant
@@ -528,7 +528,7 @@ export const ScriptureReaderModal: React.FC<ScriptureReaderModalProps> = ({
             },
           ]}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1, flexShrink: 1 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(8), flex: 1, flexShrink: 1, minWidth: 120 }}>
             <ZenIcon name="scroll" size={20} color={colors.primary} />
             <View style={{ flex: 1, flexShrink: 1 }}>
               <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
@@ -782,7 +782,9 @@ const styles = StyleSheet.create({
   },
   toolbar: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
+    gap: rs(6),
     marginHorizontal: rs(16),
     marginTop: vs(8),
     marginBottom: vs(6),

@@ -86,6 +86,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const soundRef = useRef<Audio.Sound | null>(null);
+  const guideSeekBarWidthRef = useRef(0);
   const sleepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const unloadRef = useRef<() => Promise<void>>(async () => {});
   const playRequestIdRef = useRef(0);
@@ -380,6 +381,26 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
     }
   };
 
+  const seekToRatio = async (rawRatio: number) => {
+    const s = soundRef.current;
+    if (!s || durationMs <= 0) return;
+    const ratio = Math.max(0, Math.min(1, Number.isFinite(rawRatio) ? rawRatio : 0));
+    void Haptics.selectionAsync().catch(() => {});
+    try {
+      const status = await s.getStatusAsync();
+      if (!status.isLoaded || soundRef.current !== s) return;
+      const total = status.durationMillis || durationMs;
+      if (!Number.isFinite(total) || total <= 0) return;
+      const targetPos = Math.round(total * ratio);
+      await s.setPositionAsync(targetPos);
+      if (isMountedRef.current && soundRef.current === s) {
+        setPositionMs(targetPos);
+      }
+    } catch {
+      // Ignore transient seek errors
+    }
+  };
+
   const formatMs = (ms: number) => {
     const safeMs = Number.isFinite(ms) ? ms : 0;
     const totalSec = Math.max(0, Math.floor(safeMs / 1000));
@@ -466,6 +487,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                   }}
                   style={{
                     flex: 1,
+                    paddingHorizontal: rs(6),
                     paddingVertical: vs(7),
                     borderRadius: rs(12),
                     borderWidth: 1,
@@ -474,7 +496,12 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                     alignItems: 'center',
                   }}
                 >
-                  <Text style={{ fontSize: fs(12), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.78}
+                    style={{ fontSize: fs(12), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}
+                  >
                     {optLabel}
                   </Text>
                 </TouchableOpacity>
@@ -494,7 +521,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
             }}
           >
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: rs(8) }}>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text numberOfLines={1} style={{ fontSize: fs(14), fontWeight: '800', color: colors.text }}>
                   {isZh ? selectedGuide.titleZh : tx(language, selectedGuide.titleEn)}
                 </Text>
@@ -525,7 +552,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                     }
                   }}
                   style={{
-                    paddingHorizontal: rs(10),
+                    paddingHorizontal: rl.isNarrowCover ? rs(8) : rs(10),
                     paddingVertical: vs(7),
                     borderRadius: rs(999),
                     borderWidth: 1,
@@ -534,7 +561,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                   }}
                 >
                   <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary }}>
-                    {isHant ? '📤 傳經' : isZh ? '📤 传经' : tx(language, "📤 Share")}
+                    {rl.isNarrowCover ? '📤' : isHant ? '📤 傳經' : isZh ? '📤 传经' : tx(language, "📤 Share")}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -542,7 +569,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                   accessibilityLabel={isPlaying ? (isHant ? '暫停' : isZh ? '暂停' : tx(language, '⏸ Pause')) : isHant ? '收聽' : isZh ? '收听' : tx(language, '▶ Play')}
                   onPress={() => void togglePlayPause()}
                   style={{
-                    paddingHorizontal: rs(14),
+                    paddingHorizontal: rl.isNarrowCover ? rs(12) : rs(14),
                     paddingVertical: vs(8),
                     borderRadius: rs(999),
                     backgroundColor: colors.primary,
@@ -552,12 +579,57 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                     <ActivityIndicator size="small" color="#FFF" />
                   ) : (
                     <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: '#FFF' }}>
-                      {isPlaying ? (isHant ? '⏸ 暫停' : isZh ? '⏸ 暂停' : tx(language, "⏸ Pause")) : isHant ? '▶ 收聽' : isZh ? '▶ 收听' : tx(language, "▶ Play")}
+                      {rl.isNarrowCover
+                        ? isPlaying ? '⏸' : '▶'
+                        : isPlaying ? (isHant ? '⏸ 暫停' : isZh ? '⏸ 暂停' : tx(language, "⏸ Pause")) : isHant ? '▶ 收聽' : isZh ? '▶ 收听' : tx(language, "▶ Play")}
                     </Text>
                   )}
                 </TouchableOpacity>
               </View>
             </View>
+
+            {(() => {
+              const progressPct =
+                durationMs > 0 ? Math.max(0, Math.min(100, (positionMs / durationMs) * 100)) : 0;
+              return (
+                <Pressable
+                  accessibilityRole="adjustable"
+                  accessibilityLabel={`${formatMs(positionMs)} / ${durationMs > 0 ? formatMs(durationMs) : selectedGuide.durationLabel}`}
+                  disabled={durationMs <= 0}
+                  hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+                  onLayout={(ev) => {
+                    guideSeekBarWidthRef.current = ev.nativeEvent.layout.width;
+                  }}
+                  onPress={(ev) => {
+                    const barW = guideSeekBarWidthRef.current;
+                    if (barW > 0 && durationMs > 0) {
+                      void seekToRatio(ev.nativeEvent.locationX / barW);
+                    }
+                  }}
+                  style={{ paddingVertical: vs(5), justifyContent: 'center' }}
+                >
+                  <View style={{ height: 4.5, borderRadius: 999, backgroundColor: colors.card, justifyContent: 'center' }}>
+                    <View style={{ width: `${progressPct}%`, height: '100%', borderRadius: 999, backgroundColor: colors.primary }} />
+                    {durationMs > 0 && (
+                      <View
+                        pointerEvents="none"
+                        style={{
+                          position: 'absolute',
+                          left: `${Math.max(0, Math.min(98, progressPct))}%`,
+                          marginLeft: -5,
+                          width: 10,
+                          height: 10,
+                          borderRadius: 5,
+                          backgroundColor: colors.primary,
+                          borderWidth: 1.5,
+                          borderColor: colors.card,
+                        }}
+                      />
+                    )}
+                  </View>
+                </Pressable>
+              );
+            })()}
 
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: rs(6) }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6) }}>
@@ -601,7 +673,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                   <Text style={{ fontSize: fs(10.5), fontWeight: '700', color: colors.primary }}>+15s</Text>
                 </TouchableOpacity>
               </View>
-              <View style={{ flexDirection: 'row', gap: rs(4) }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rs(4) }}>
                 {RATES.map((r) => (
                   <TouchableOpacity
                     key={r}
@@ -679,7 +751,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
                 gap: vs(4),
               }}
             >
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: rs(6) }}>
                 <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.primary }}>
                   {isHant ? '💡 本集心法 · 點睛一句' : isZh ? '💡 本集心法 · 点睛一句' : tx(language, "💡 Core Takeaway")}
                 </Text>
