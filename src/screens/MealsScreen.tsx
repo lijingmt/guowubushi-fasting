@@ -72,6 +72,7 @@ export const MealsScreen: React.FC = () => {
     removeMeal,
     refreshStats,
     colors,
+    isDarkMode,
     language,
   } = useApp();
   const isZh = isChineseLanguage(language);
@@ -855,6 +856,8 @@ export const MealsScreen: React.FC = () => {
               maxLength={60}
               placeholder={isHant ? '搜豆腐、鱸魚、羅漢齋、小米粥、牛肉...' : isZh ? '搜豆腐、鲈鱼、罗汉斋、小米粥、牛肉...' : tx(language, "Search tofu, bass, broth, eggs...")}
               placeholderTextColor={colors.textLight}
+              keyboardAppearance={isDarkMode ? 'dark' : 'light'}
+              selectionColor={colors.primary}
               accessibilityLabel={isHant ? '搜尋開食食材' : isZh ? '搜索开食食材' : tx(language, "Search tofu, bass, broth, eggs...")}
               autoCorrect={false}
               autoCapitalize="none"
@@ -1370,6 +1373,8 @@ export const MealsScreen: React.FC = () => {
                 style={[styles.input, { color: colors.text, backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
                 placeholder={t.mealName}
                 placeholderTextColor={colors.textLight}
+                keyboardAppearance={isDarkMode ? 'dark' : 'light'}
+                selectionColor={colors.primary}
                 accessibilityLabel={t.mealName}
                 value={mealName}
                 onChangeText={setMealName}
@@ -1383,6 +1388,8 @@ export const MealsScreen: React.FC = () => {
                 style={[styles.input, { color: colors.text, backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
                 placeholder={t.calories}
                 placeholderTextColor={colors.textLight}
+                keyboardAppearance={isDarkMode ? 'dark' : 'light'}
+                selectionColor={colors.primary}
                 accessibilityLabel={t.calories}
                 value={mealCalories}
                 onChangeText={setMealCalories}
@@ -1397,6 +1404,8 @@ export const MealsScreen: React.FC = () => {
                 style={[styles.input, { color: colors.text, backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
                 placeholder={isHant ? '蛋白質 (g，選填，提升飽腹評分)' : isZh ? '蛋白质 (g，选填，提升饱腹评分)' : isEs ? 'Proteína (g, opcional)' : tx(language, "Protein (g, optional)")}
                 placeholderTextColor={colors.textLight}
+                keyboardAppearance={isDarkMode ? 'dark' : 'light'}
+                selectionColor={colors.primary}
                 accessibilityLabel={isHant ? '蛋白質 (g)' : isZh ? '蛋白质 (g)' : tx(language, "Protein (g)")}
                 value={mealProtein}
                 onChangeText={setMealProtein}
@@ -1570,6 +1579,8 @@ export const MealsScreen: React.FC = () => {
                 style={[styles.input, styles.textArea, { color: colors.text, backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
                 placeholder={t.notes}
                 placeholderTextColor={colors.textLight}
+                keyboardAppearance={isDarkMode ? 'dark' : 'light'}
+                selectionColor={colors.primary}
                 accessibilityLabel={t.notes}
                 value={mealNotes}
                 onChangeText={setMealNotes}
@@ -1774,6 +1785,8 @@ export const MealsScreen: React.FC = () => {
                   returnKeyType="done"
                   placeholder={isHant ? '或輸入條形碼數字（如 690...）' : isZh ? '或输入条形码数字（如 690...）' : tx(language, "Enter barcode digits...")}
                   placeholderTextColor={colors.textLight}
+                  keyboardAppearance={isDarkMode ? 'dark' : 'light'}
+                  selectionColor={colors.primary}
                   accessibilityLabel={isHant ? '條形碼數字' : isZh ? '条形码数字' : tx(language, "Enter barcode digits...")}
                   onSubmitEditing={() => {
                     void handleManualBarcodeLookup();
@@ -1808,6 +1821,8 @@ export const MealsScreen: React.FC = () => {
                 maxLength={80}
                 placeholder={isHant ? '食品名稱' : isZh ? '食品名称' : tx(language, "Food name")}
                 placeholderTextColor={colors.textLight}
+                keyboardAppearance={isDarkMode ? 'dark' : 'light'}
+                selectionColor={colors.primary}
                 accessibilityLabel={isHant ? '食品名稱' : isZh ? '食品名称' : tx(language, "Food name")}
                 returnKeyType="done"
                 style={[styles.input, { color: colors.text, borderColor: colors.border, padding: 10, fontSize: 14 }]}
@@ -1821,6 +1836,8 @@ export const MealsScreen: React.FC = () => {
                   returnKeyType="done"
                   placeholder={isHant ? '熱量 (kcal)' : isZh ? '热量 (kcal)' : tx(language, "Calories (kcal)")}
                   placeholderTextColor={colors.textLight}
+                  keyboardAppearance={isDarkMode ? 'dark' : 'light'}
+                  selectionColor={colors.primary}
                   accessibilityLabel={isHant ? '熱量 (kcal)' : isZh ? '热量 (kcal)' : tx(language, "Calories (kcal)")}
                   style={[styles.input, { flex: 1, color: colors.text, borderColor: colors.border, padding: 10, fontSize: 14 }]}
                 />
@@ -1832,6 +1849,8 @@ export const MealsScreen: React.FC = () => {
                   returnKeyType="done"
                   placeholder={isHant ? '蛋白質 (g)' : isZh ? '蛋白质 (g)' : tx(language, "Protein (g)")}
                   placeholderTextColor={colors.textLight}
+                  keyboardAppearance={isDarkMode ? 'dark' : 'light'}
+                  selectionColor={colors.primary}
                   accessibilityLabel={isHant ? '蛋白質 (g)' : isZh ? '蛋白质 (g)' : tx(language, "Protein (g)")}
                   style={[styles.input, { flex: 1, color: colors.text, borderColor: colors.border, padding: 10, fontSize: 14 }]}
                 />

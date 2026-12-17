@@ -26512,6 +26512,25 @@ async function main() {
     }
   );
 
+  // 553. TextInput Dark-Mode Keyboard & Selection Parity Batch 2 (MealsScreen & TempleMapScreen)
+  await runSection(
+    '553. TextInput Dark-Mode Keyboard & Selection Parity Batch 2 (MealsScreen & TempleMapScreen)',
+    async () => {
+      const mealsSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/MealsScreen.tsx'), 'utf8');
+      const mapSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/TempleMapScreen.tsx'), 'utf8');
+
+      const mealsInputs = [...mealsSrc.matchAll(/<TextInput[\s\S]*?\/>/g)];
+      const mapInputs = [...mapSrc.matchAll(/<TextInput[\s\S]*?\/>/g)];
+      assert.ok(mealsInputs.length >= 9, `Expected >= 9 TextInputs in MealsScreen, got ${mealsInputs.length}`);
+      assert.ok(mapInputs.length >= 4, `Expected >= 4 TextInputs in TempleMapScreen, got ${mapInputs.length}`);
+
+      for (const m of [...mealsInputs, ...mapInputs]) {
+        assert.ok(m[0].includes('keyboardAppearance='), 'Batch 2 <TextInput> missing keyboardAppearance');
+        assert.ok(m[0].includes('selectionColor='), 'Batch 2 <TextInput> missing selectionColor');
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

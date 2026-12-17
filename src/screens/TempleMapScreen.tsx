@@ -999,6 +999,8 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo(({ e
           maxLength={60}
           placeholder={copy.search}
           placeholderTextColor={colors.textLight}
+          keyboardAppearance={isDarkMode ? 'dark' : 'light'}
+          selectionColor={colors.primary}
           accessibilityLabel={copy.search}
           autoCorrect={false}
           autoCapitalize="none"
@@ -1136,6 +1138,8 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo(({ e
               returnKeyType="done"
               placeholder={affiliationCopy.dharmaPlaceholder}
               placeholderTextColor={colors.textLight}
+              keyboardAppearance={isDarkMode ? 'dark' : 'light'}
+              selectionColor={colors.primary}
               accessibilityLabel={affiliationCopy.dharmaPlaceholder}
               style={[
                 styles.dharmaInput,
@@ -1724,6 +1728,8 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo(({ e
                 returnKeyType="done"
                 placeholder={affiliationCopy.dharmaPlaceholder}
                 placeholderTextColor={colors.textLight}
+                keyboardAppearance={isDarkMode ? 'dark' : 'light'}
+                selectionColor={colors.primary}
                 accessibilityLabel={affiliationCopy.dharmaPlaceholder}
                 style={[
                   styles.dharmaInput,
@@ -1743,6 +1749,8 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = React.memo(({ e
                   returnKeyType="done"
                   placeholder={affiliationCopy.customPlaceholder}
                   placeholderTextColor={colors.textLight}
+                  keyboardAppearance={isDarkMode ? 'dark' : 'light'}
+                  selectionColor={colors.primary}
                   accessibilityLabel={affiliationCopy.customPlaceholder}
                   style={[
                     styles.dharmaInput,
