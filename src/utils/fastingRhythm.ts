@@ -1422,3 +1422,37 @@ export function localizeMealQualityGrade(
   if (loc === 'en') return result.labelEn;
   return MEAL_QUALITY_GRADE_I18N[loc]?.[result.grade] ?? result.labelEn;
 }
+
+export const PHYSIOLOGICAL_STAGE_SHORT_I18N: Record<
+  FastingRhythmExtendedLocale,
+  Record<PhysiologicalStageId, string>
+> = {
+  zh: { digestion: '消化', steady_glucose: '稳糖', fat_burn: '燃脂', autophagy: '清明' },
+  'zh-Hant': { digestion: '消化', steady_glucose: '穩糖', fat_burn: '燃脂', autophagy: '清明' },
+  en: { digestion: 'Digest', steady_glucose: 'Steady', fat_burn: 'Burn', autophagy: 'Clear' },
+  es: { digestion: 'Digest.', steady_glucose: 'Estable', fat_burn: 'Quema', autophagy: 'Claridad' },
+  ja: { digestion: '消化', steady_glucose: '安定', fat_burn: '燃焼', autophagy: 'すっきり' },
+  ko: { digestion: '소화', steady_glucose: '안정', fat_burn: '연소', autophagy: '맑음' },
+  fr: { digestion: 'Digestion', steady_glucose: 'Stable', fat_burn: 'Brûlage', autophagy: 'Clarté' },
+  de: { digestion: 'Verdauung', steady_glucose: 'Stabil', fat_burn: 'Fettabbau', autophagy: 'Klarheit' },
+  pt: { digestion: 'Digestão', steady_glucose: 'Estável', fat_burn: 'Queima', autophagy: 'Clareza' },
+  it: { digestion: 'Digestione', steady_glucose: 'Stabile', fat_burn: 'Brucia', autophagy: 'Chiarezza' },
+  ru: { digestion: 'Пищевар.', steady_glucose: 'Ровно', fat_burn: 'Сжигание', autophagy: 'Ясность' },
+  ar: { digestion: 'الهضم', steady_glucose: 'مستقر', fat_burn: 'حرق', autophagy: 'صفاء' },
+  hi: { digestion: 'पाचन', steady_glucose: 'स्थिर', fat_burn: 'दहन', autophagy: 'निर्मल' },
+  th: { digestion: 'ย่อย', steady_glucose: 'คงที่', fat_burn: 'เผาผลาญ', autophagy: 'แจ่มใส' },
+  vi: { digestion: 'Tiêu hóa', steady_glucose: 'Ổn định', fat_burn: 'Đốt mỡ', autophagy: 'Thanh lọc' },
+  id: { digestion: 'Cerna', steady_glucose: 'Stabil', fat_burn: 'Bakar', autophagy: 'Jernih' },
+};
+
+/**
+ * Resolves a Sundial Compass 4-stage pill label across all 16 locales without
+ * single-word homograph collisions (such as "Clear" -> Delete or "Digest" -> Summary).
+ */
+export function localizePhysiologicalStageShort(
+  stageId: PhysiologicalStageId,
+  language?: string
+): string {
+  const loc = resolveFastingRhythmLocale(language);
+  return PHYSIOLOGICAL_STAGE_SHORT_I18N[loc]?.[stageId] ?? PHYSIOLOGICAL_STAGE_SHORT_I18N.en[stageId];
+}

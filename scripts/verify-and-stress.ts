@@ -52,6 +52,7 @@ import {
   checkNicknameAvailability,
   getAdjacentPractitionerPrefetchIds,
   getAvatarVisual,
+  getBuddyLampButtonCopy,
   getDeterministicCallsign,
   getUserHashTag,
   getUserShortTag,
@@ -89,6 +90,7 @@ import {
   localizeCleanFastDrink,
   localizeMealQualityGrade,
   localizeMealQualityTag,
+  localizePhysiologicalStageShort,
 } from '../src/utils/fastingRhythm';
 import {
   FEMALE_VITALITY_STAGES,
@@ -35547,6 +35549,149 @@ async function main() {
         assert.notStrictEqual(m.title, enMilestones[idx].title, `id milestone ${m.id} title fell back to EN`);
         assert.notStrictEqual(m.description, enMilestones[idx].description, `id milestone ${m.id} desc fell back to EN`);
       });
+    }
+  );
+
+  await runSection(
+    '698. Sprint 606 — Sundial 4-Stage Pills & Buddy Lamp Button Zero Homograph Mistranslations Across 16 Locales',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const stageIds = ['digestion', 'steady_glucose', 'fat_burn', 'autophagy'] as const;
+      const badDeleteClear = new Set([
+        'クリア',
+        '지우기',
+        'Effacer',
+        'Leeren',
+        'Limpar',
+        'Cancella',
+        'Очистить',
+        'مسح',
+        'साफ़ करें',
+        'ล้าง',
+        'Xóa',
+      ]);
+      const badDigestSummary = new Set(['Riepilogo', 'Сводка', 'Resumen']);
+      const badLightWeight = new Set([
+        'Ligero',
+        '軽い',
+        '빛',
+        'Léger',
+        'Licht',
+        'Leve',
+        'Luce',
+        'Лёгкий',
+        'خفيف',
+        'हल्का',
+        'เบา',
+        'Nhẹ',
+      ]);
+
+      const jaKanaRe = /[\u3040-\u30ff]/;
+      const koHangulRe = /[\uac00-\ud7af]/;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const arRe = /[\u0600-\u06ff]/;
+      const hiRe = /[\u0900-\u097f]/;
+      const thRe = /[\u0e00-\u0e7f]/;
+      const ruRe = /[\u0400-\u04ff]/;
+
+      for (const loc of locales) {
+        for (const stageId of stageIds) {
+          const enLabel = localizePhysiologicalStageShort(stageId, 'en');
+          const label = localizePhysiologicalStageShort(stageId, loc);
+          assert.ok(label.trim().length > 0, `${loc} stage ${stageId} empty`);
+          if (loc !== 'en') {
+            assert.notStrictEqual(label, enLabel, `${loc} stage ${stageId} fell back to EN`);
+          }
+          if (stageId === 'autophagy') {
+            assert.strictEqual(badDeleteClear.has(label), false, `${loc} autophagy leaked delete Clear: ${label}`);
+            if (loc === 'ja') {
+              assert.ok(jaKanaRe.test(label), `ja autophagy missing kana: ${label}`);
+            }
+          }
+          if (stageId === 'digestion') {
+            assert.strictEqual(badDigestSummary.has(label), false, `${loc} digestion leaked summary: ${label}`);
+          }
+          if (loc === 'ko') {
+            assert.ok(koHangulRe.test(label) && !cjkRe.test(label), `ko stage ${stageId} invalid script: ${label}`);
+          } else if (loc === 'ar') {
+            assert.ok(arRe.test(label), `ar stage ${stageId} missing Arabic: ${label}`);
+          } else if (loc === 'hi') {
+            assert.ok(hiRe.test(label), `hi stage ${stageId} missing Devanagari: ${label}`);
+          } else if (loc === 'th') {
+            assert.ok(thRe.test(label), `th stage ${stageId} missing Thai: ${label}`);
+          } else if (loc === 'ru') {
+            assert.ok(ruRe.test(label), `ru stage ${stageId} missing Cyrillic: ${label}`);
+          }
+        }
+
+        const lampCopy = getBuddyLampButtonCopy(loc);
+        assert.ok(lampCopy.light.trim().length > 0 && lampCopy.lit.trim().length > 0, `${loc} buddy lamp empty`);
+        assert.notStrictEqual(lampCopy.light, lampCopy.lit, `${loc} buddy lamp light == lit`);
+        assert.strictEqual(badLightWeight.has(lampCopy.light), false, `${loc} buddy lamp used lightweight homograph: ${lampCopy.light}`);
+        if (loc !== 'en') {
+          assert.notStrictEqual(lampCopy.light, 'Light Lamp', `${loc} lamp light fell back to EN`);
+          assert.notStrictEqual(lampCopy.lit, 'Lit', `${loc} lamp lit fell back to EN`);
+        }
+        if (loc === 'ja') {
+          assert.ok(jaKanaRe.test(lampCopy.light) && jaKanaRe.test(lampCopy.lit), `ja buddy lamp missing kana: ${JSON.stringify(lampCopy)}`);
+        } else if (loc === 'ko') {
+          const joined = `${lampCopy.light} ${lampCopy.lit}`;
+          assert.ok(koHangulRe.test(lampCopy.light) && !cjkRe.test(joined), `ko buddy lamp invalid script: ${joined}`);
+        } else if (loc === 'ar') {
+          assert.ok(arRe.test(lampCopy.light) && arRe.test(lampCopy.lit));
+        } else if (loc === 'hi') {
+          assert.ok(hiRe.test(lampCopy.light) && hiRe.test(lampCopy.lit));
+        } else if (loc === 'th') {
+          assert.ok(thRe.test(lampCopy.light) && thRe.test(lampCopy.lit));
+        } else if (loc === 'ru') {
+          assert.ok(ruRe.test(lampCopy.light) && ruRe.test(lampCopy.lit));
+        }
+      }
+
+      // BCP-47 variant parity: zh-Hans-TW stays Simplified while zh-TW uses Traditional
+      assert.strictEqual(localizePhysiologicalStageShort('steady_glucose', 'zh-Hans-TW'), '稳糖');
+      assert.strictEqual(localizePhysiologicalStageShort('steady_glucose', 'zh-TW'), '穩糖');
+      assert.deepStrictEqual(getBuddyLampButtonCopy('zh-Hans-TW'), { light: '点今日灯', lit: '已点灯' });
+      assert.deepStrictEqual(getBuddyLampButtonCopy('zh-TW'), { light: '點今日燈', lit: '已點燈' });
+
+      // Legacy in-ID alias matches id identically
+      for (const stageId of stageIds) {
+        assert.strictEqual(
+          localizePhysiologicalStageShort(stageId, 'in-ID'),
+          localizePhysiologicalStageShort(stageId, 'id'),
+          `in-ID stage ${stageId} mismatch`
+        );
+      }
+      assert.deepStrictEqual(getBuddyLampButtonCopy('in-ID'), getBuddyLampButtonCopy('id'), 'in-ID buddy lamp mismatch');
+
+      const sundialSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/SundialCompassCard.tsx'),
+        'utf8'
+      );
+      const friendsSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/FriendsScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(sundialSrc.includes('localizePhysiologicalStageShort'), 'SundialCompassCard missing localizePhysiologicalStageShort');
+      assert.ok(friendsSrc.includes('getBuddyLampButtonCopy'), 'FriendsScreen missing getBuddyLampButtonCopy');
+      assert.strictEqual(friendsSrc.includes('tx(language, "Light")'), false, 'FriendsScreen still calls homograph tx(language, "Light")');
     }
   );
 

@@ -16,6 +16,7 @@ import {
   getRecommendedTier,
   getSundialRhythmState,
   localizeCleanFastDrink,
+  localizePhysiologicalStageShort,
   toZhHantFastingRhythmText,
 } from '../utils/fastingRhythm';
 import { addLocalDays, formatClockHour, getLocalDateString, isChineseLanguage } from '../utils/date';
@@ -422,12 +423,13 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
           {STAGE_ORDER.map((item, idx) => {
             const active = rhythm.mode === 'fasting' && idx === rhythm.stage.index;
             const passed = rhythm.mode === 'fasting' && idx < rhythm.stage.index;
+            const stageShortLabel = localizePhysiologicalStageShort(item.id, language);
             return (
               <TouchableOpacity
                 key={item.id}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
-                accessibilityLabel={`${item.hours} ${isZh ? (isHant ? item.zhHant : item.zh) : isEs ? item.es : tx(language, item.en)}`}
+                accessibilityLabel={`${item.hours} ${stageShortLabel}`}
                 style={[
                   styles.stageChip,
                   {
@@ -462,8 +464,10 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(
                     { color: active ? colors.primary : passed ? colors.success : colors.textLight },
                   ]}
                   numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.78}
                 >
-                  {isZh ? (isHant ? item.zhHant : item.zh) : isEs ? item.es : tx(language, item.en)}
+                  {stageShortLabel}
                 </Text>
               </TouchableOpacity>
             );

@@ -1,6 +1,11 @@
 import type { LeaderboardEntry } from '../types';
 import type { Language } from '../i18n/translations';
 import { tx } from '../i18n/uiPhrasebook';
+import {
+  isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
+} from './date';
 
 export interface LeaderboardDisplayRow {
   entry: LeaderboardEntry;
@@ -397,4 +402,63 @@ export function pickUniqueCallsignSuggestion(
     }
   }
   return getDeterministicCallsign(`suggest:${base}:fallback`, language);
+}
+
+type BuddyLampExtendedLocale =
+  | 'zh'
+  | 'zh-Hant'
+  | 'en'
+  | 'es'
+  | 'ja'
+  | 'ko'
+  | 'fr'
+  | 'de'
+  | 'pt'
+  | 'it'
+  | 'ru'
+  | 'ar'
+  | 'hi'
+  | 'th'
+  | 'vi'
+  | 'id';
+
+export const BUDDY_LAMP_BUTTON_I18N: Record<
+  BuddyLampExtendedLocale,
+  { light: string; lit: string }
+> = {
+  zh: { light: '点今日灯', lit: '已点灯' },
+  'zh-Hant': { light: '點今日燈', lit: '已點燈' },
+  en: { light: 'Light Lamp', lit: 'Lit' },
+  es: { light: 'Encender', lit: 'Encendido' },
+  ja: { light: '灯す', lit: '点灯ずみ' },
+  ko: { light: '등 밝히기', lit: '점등됨' },
+  fr: { light: 'Allumer', lit: 'Allumé' },
+  de: { light: 'Entzünden', lit: 'Entzündet' },
+  pt: { light: 'Acender', lit: 'Aceso' },
+  it: { light: 'Accendi', lit: 'Acceso' },
+  ru: { light: 'Зажечь', lit: 'Горит' },
+  ar: { light: 'أضئ', lit: 'مضاء' },
+  hi: { light: 'जलाएँ', lit: 'प्रज्वलित' },
+  th: { light: 'จุดโคม', lit: 'จุดแล้ว' },
+  vi: { light: 'Thắp đèn', lit: 'Đã thắp' },
+  id: { light: 'Nyalakan', lit: 'Menyala' },
+};
+
+/**
+ * Resolves the Buddy Pact daily lamp button labels (`light` and `lit`) across all 16 locales,
+ * preventing single-word homograph collisions (such as "Light" -> "Lightweight").
+ */
+export function getBuddyLampButtonCopy(
+  language?: Language | string
+): { light: string; lit: string } {
+  if (isTraditionalChineseLanguage(language)) return BUDDY_LAMP_BUTTON_I18N['zh-Hant'];
+  if (isChineseLanguage(language)) return BUDDY_LAMP_BUTTON_I18N.zh;
+  if (isSpanishLanguage(language)) return BUDDY_LAMP_BUTTON_I18N.es;
+  const raw = typeof language === 'string' ? language.trim().toLowerCase().replace(/_/g, '-') : '';
+  const base = raw.split('-')[0];
+  const key = base === 'in' ? 'id' : base;
+  if (Object.prototype.hasOwnProperty.call(BUDDY_LAMP_BUTTON_I18N, key)) {
+    return BUDDY_LAMP_BUTTON_I18N[key as BuddyLampExtendedLocale];
+  }
+  return BUDDY_LAMP_BUTTON_I18N.en;
 }

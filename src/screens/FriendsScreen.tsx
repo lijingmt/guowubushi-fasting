@@ -25,6 +25,7 @@ import { getLocalDateString, isChineseLanguage } from '../utils/date';
 import { tx, txf } from '../i18n/uiPhrasebook';
 import {
   getAvatarVisual,
+  getBuddyLampButtonCopy,
   getUserHashTag,
   getUserShortTag,
   normalizeNicknameForCompare,
@@ -67,6 +68,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = React.memo(({ emb
       langLower.startsWith('zh-mo'));
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<AppNavigationProp>();
+  const buddyLampCopy = getBuddyLampButtonCopy(language);
 
   const [addCode, setAddCode] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
@@ -612,11 +614,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = React.memo(({ emb
                 </View>
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityLabel={
-                    myLitToday
-                      ? (isHant ? '已點燈' : isZh ? '已点灯' : tx(language, "Lit"))
-                      : (isHant ? '點今日燈' : isZh ? '点今日灯' : tx(language, "Light"))
-                  }
+                  accessibilityLabel={myLitToday ? buddyLampCopy.lit : buddyLampCopy.light}
                   accessibilityState={{ disabled: myLitToday }}
                   hitSlop={HIT_SLOP}
                   style={[styles.encourageBtn, { backgroundColor: myLitToday ? colors.divider : colors.primary }]}
@@ -628,9 +626,7 @@ export const FriendsScreen: React.FC<{ embedded?: boolean }> = React.memo(({ emb
                   }}
                 >
                   <Text style={[styles.encourageBtnText, { color: myLitToday ? colors.textSecondary : '#fff' }]}>
-                    {myLitToday
-                      ? (isHant ? '已點燈' : isZh ? '已点灯' : tx(language, "Lit"))
-                      : (isHant ? '點今日燈' : isZh ? '点今日灯' : tx(language, "Light"))}
+                    {myLitToday ? buddyLampCopy.lit : buddyLampCopy.light}
                   </Text>
                 </TouchableOpacity>
               </View>
