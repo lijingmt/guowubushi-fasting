@@ -111,6 +111,7 @@ import {
   CANTONGQI_CORE_PRINCIPLES,
   CANTONGQI_DAILY_ANCHORS,
   CANTONGQI_DISCLAIMER,
+  localizeCantongqiDisclaimer,
   CANTONGQI_SIT_DURATIONS_MIN,
   CANTONGQI_SLOTS,
   FIRE_PHASE_META,
@@ -34148,6 +34149,89 @@ async function main() {
           qzScreenSrc.includes('localizeQiZhengWangXiangGuidance') &&
           qzScreenSrc.includes('localizeQiZhengResonance'),
         'QiZhengScreen.tsx missing localizeQiZheng* wiring'
+      );
+    }
+  );
+
+  await runSection(
+    '687. Sprint 595 — Cantongqi Health & Safety Disclaimer Full 15-Language Parity (Short & Full + in-ID)',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const jaKanaRe = /[ぁ-んァ-ン]/;
+      const leakedEnFragments = [
+        'Health, Practice & Cultural Study Disclaimer',
+        '100% Free & Educational Only',
+        'Zero Extreme Practices',
+        'Free Cultural & Safety Notice',
+      ];
+
+      const enDisc = localizeCantongqiDisclaimer('en');
+
+      for (const loc of locales) {
+        const dLoc = localizeCantongqiDisclaimer(loc as never);
+        assert.ok(dLoc.short.trim().length >= 30, `${loc} short disclaimer too short`);
+        assert.ok(dLoc.full.trim().length >= 180, `${loc} full disclaimer too short`);
+
+        if (loc === 'ja') {
+          assert.ok(jaKanaRe.test(dLoc.short), `ja short disclaimer missing kana: ${dLoc.short}`);
+          assert.ok(jaKanaRe.test(dLoc.full), `ja full disclaimer missing kana: ${dLoc.full}`);
+        } else if (loc !== 'zh' && loc !== 'zh-Hant') {
+          assert.strictEqual(cjkRe.test(dLoc.short), false, `${loc} short leaked CJK: ${dLoc.short}`);
+          assert.strictEqual(cjkRe.test(dLoc.full), false, `${loc} full leaked CJK: ${dLoc.full}`);
+        }
+
+        if (loc !== 'en') {
+          assert.notEqual(dLoc.short, enDisc.short, `${loc} short disclaimer leaked EN`);
+          assert.notEqual(dLoc.full, enDisc.full, `${loc} full disclaimer leaked EN`);
+          for (const frag of leakedEnFragments) {
+            assert.strictEqual(
+              dLoc.short.includes(frag) || dLoc.full.includes(frag),
+              false,
+              `${loc} disclaimer leaked EN fragment "${frag}"`
+            );
+          }
+        }
+      }
+
+      assert.deepStrictEqual(
+        localizeCantongqiDisclaimer('in-ID' as never),
+        localizeCantongqiDisclaimer('id' as never),
+        'in-ID disclaimer mismatch'
+      );
+
+      const cqScreenSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/screens/CantongqiScreen.tsx'),
+        'utf8'
+      );
+      const cqModalSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/CantongqiBookModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        cqScreenSrc.includes('localizeCantongqiDisclaimer'),
+        'CantongqiScreen.tsx missing localizeCantongqiDisclaimer'
+      );
+      assert.ok(
+        cqModalSrc.includes('localizeCantongqiDisclaimer'),
+        'CantongqiBookModal.tsx missing localizeCantongqiDisclaimer'
       );
     }
   );

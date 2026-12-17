@@ -1,3 +1,9 @@
+import type { Language } from '../i18n/translations';
+import {
+  isChineseLanguage,
+  isSpanishLanguage,
+  isTraditionalChineseLanguage,
+} from './date';
 import type { MeditationGuideStage } from './meditationModes';
 
 export type CantongqiFirePhase = 'advance_yang' | 'bathe_stillness' | 'retreat_yin';
@@ -2711,5 +2717,181 @@ export function toZhHantCantongqiText(input: string): string {
     out += CANTONGQI_HANT_CHAR_MAP[ch] ?? ch;
   }
   return out;
+}
+
+type CantongqiDisclaimerLocaleKey =
+  | 'ja'
+  | 'ko'
+  | 'fr'
+  | 'de'
+  | 'pt'
+  | 'it'
+  | 'ru'
+  | 'ar'
+  | 'hi'
+  | 'th'
+  | 'vi'
+  | 'id';
+
+const CANTONGQI_DISCLAIMER_I18N: Record<
+  CantongqiDisclaimerLocaleKey,
+  { short: string; full: string }
+> = {
+  ja: {
+    short:
+      '⚠️ 無料の古典学習と安全案内：本機能は100%無料で、伝統文化の学習と穏やかな呼吸ケアを目的としています（医療助言ではありません）。夜ふかしや無理な息止めは厳禁です。',
+    full:
+      '【健康・実践・古典学習に関する免責事項】\n' +
+      '1. 完全無料・非医療：本コーナーに収録された『周易参同契』原文・解説および24時間リズム指針はすべて100%無料です。文化学習と穏やかなリラックスを目的としており、医療上の助言・診断・治療を行うものではありません。\n' +
+      '2. 極端な実践の禁止：深夜に無理をして起き続けたり、強い息止めや腹圧をかける行法は固く禁じます。夜間の十分な睡眠を常に最優先してください。\n' +
+      '3. 女性と体調への配慮：強い息止めを伴う案内は安全のため女性向けに無効化されています。女性や深い断食中の方は穏やかな自然呼吸のみを行い、生理中・妊娠中・めまい・持病がある場合は安静にしてください。\n' +
+      '4. 練習中にふらつき・胸の圧迫感・息切れなど違和感を感じた場合は直ちに中止し、医師にご相談ください。',
+  },
+  ko: {
+    short:
+      '⚠️ 무료 고전 학습 및 안전 안내: 100% 무료 문화 학습과 부드러운 마음챙김용이며 의학적 조언이 아닙니다. 밤샘 좌선이나 무리한 호흡 정지는 삼가고 자연스러운 호흡을 유지하세요.',
+    full:
+      '【건강·수련·고전 학습 면책 고지】\n' +
+      '1. 100% 무료 및 교육 목적: 본 모듈의 참동계 원문, 해설 및 24시간 리듬 가이드는 영구 무료이며 역사적 연구와 부드러운 휴식을 위한 것으로, 의학적 조언·진단·치료가 아닙니다.\n' +
+      '2. 극단적 수련 금지: 수면을 박탈하며 밤새 앉아 있거나, 무리하게 숨을 참거나 복압을 가하는 행위는 엄격히 권하지 않습니다. 늦은 밤에는 충분한 수면이 최우선입니다.\n' +
+      '3. 여성 및 건강 유의사항: 호흡 정지 수련은 여성 안전을 위해 비활성화됩니다. 여성과 장기 단식자는 부드러운 자연 코호흡만 유지하고, 생리·임신·어지럼증·고혈압·질환 시에는 완전히 휴식하세요.\n' +
+      '4. 어지러움, 호흡 곤란, 가슴 답답함 또는 불편감이 느껴지면 즉시 중단하고 전문 의료진과 상담하세요.',
+  },
+  fr: {
+    short:
+      '⚠️ Avis Culturel Gratuit & Sécurité : étude classique et pleine conscience douce 100 % gratuites — PAS un avis médical. Ne privez jamais votre sommeil et ne forcez pas l’apnée.',
+    full:
+      'Avertissement Santé, Pratique & Étude Culturelle\n' +
+      '1. 100 % Gratuit & Éducatif : Tous les textes du Cantongqi, leurs traductions et les repères horaires sont gratuits à vie et fournis uniquement pour l’étude culturelle, la réflexion circadienne et la détente douce. Ceci ne constitue ni un avis, ni un diagnostic, ni un traitement médical.\n' +
+      '2. Zéro Pratique Extrême : L’application déconseille strictement de veiller la nuit pour méditer, de forcer des apnées prolongées ou d’exercer des pressions internes. Un sommeil suffisant reste prioritaire la nuit.\n' +
+      '3. Précautions Féminines & Médicales : Les exercices de rétention d’air sont désactivés pour la sécurité des femmes. Privilégiez une respiration nasale douce et reposez-vous complètement en cas de règles, grossesse, vertiges, hypertension ou malaise.\n' +
+      '4. Arrêtez immédiatement et consultez un professionnel de santé en cas d’étourdissement, d’essoufflement ou d’oppression thoracique.',
+  },
+  de: {
+    short:
+      '⚠️ Kostenloser Kultur- & Sicherheitshinweis: 100 % kostenloses Klassiker-Studium & sanfte Achtsamkeit — KEIN medizinischer Rat. Schlaf nicht entziehen und Atem anhalten vermeiden.',
+    full:
+      'Hinweis zu Gesundheit, Praxis & Kulturstudium\n' +
+      '1. 100 % Kostenlos & Kulturell: Alle Cantongqi-Texte, Übersetzungen und 24h-Achtsamkeits Impulse sind dauerhaft kostenlos und dienen ausschließlich dem kulturellen Studium und sanfter Entspannung — keine medizinische Beratung, Diagnose oder Therapie.\n' +
+      '2. Keine Extrempraktiken: Das Wachbleiben zur Meditation über Nacht, erzwungene lange Atempausen oder angespannte Körpermanöver werden strikt abgelehnt. Ausreichender Nachtschlaf hat stets Vorrang.\n' +
+      '3. Schutz für Frauen & Gesundheit: Atemanhaltetechniken sind aus Sicherheitsgründen für Frauen deaktiviert. Bleiben Sie bei sanfter, unangestrengter Nasenatmung und ruhen Sie bei Menstruation, Schwangerschaft, Schwindel oder Bluthochdruck.\n' +
+      '4. Bei Schwindel, Atemnot oder Brustenge sofort abbrechen und ärztlichen Rat einholen.',
+  },
+  pt: {
+    short:
+      '⚠️ Aviso Gratuito e de Segurança: estudo clássico e atenção plena suave 100% gratuitos — NÃO é aconselhamento médico. Nunca prive o sono nem force retenções de ar.',
+    full:
+      'Aviso de Saúde, Prática e Estudo Cultural\n' +
+      '1. 100% Gratuito e Educativo: Todos os textos clássicos do Cantongqi, traduções e guias de 24 horas são permanentemente gratuitos apenas para estudo cultural e relaxamento leve. Não constituem orientação, diagnóstico ou tratamento médico.\n' +
+      '2. Zero Práticas Extremas: O aplicativo desencoraja estritamente virar a noite meditando, forçar apneias prolongadas ou realizar manobras intensas. Dormir bem à noite é sempre prioridade.\n' +
+      '3. Precauções Femininas e Médicas: Retenções respiratórias são desativadas por segurança feminina. Mantenha respiração nasal suave e descanse durante menstruação, gravidez, tontura ou hipertensão não controlada.\n' +
+      '4. Pare imediatamente e consulte um profissional de saúde ao sentir tontura, falta de ar ou aperto no peito.',
+  },
+  it: {
+    short:
+      '⚠️ Avviso Culturale Gratuito e Sicurezza: studio classico e mindfulness dolce 100% gratuiti — NON è consiglio medico. Non togliere ore al sonno e non forzare apnee.',
+    full:
+      'Informativa su Salute, Pratica e Studio Culturale\n' +
+      '1. 100% Gratuito ed Educativo: Tutti i testi classici del Cantongqi, le traduzioni e le guide sulle 24 ore sono gratuiti per sempre a solo scopo di studio culturale e rilassamento leggero. Non sostituiscono pareri, diagnosi o cure mediche.\n' +
+      '2. Nessuna Pratica Estrema: È fortemente sconsigliato restare svegli la notte per meditare o forzare lunghe apnee. Il riposo notturno adeguato ha sempre la priorità.\n' +
+      '3. Precauzioni Femminili e Mediche: Gli esercizi di ritenzione del respiro sono disattivati per la sicurezza femminile. Mantieni un respiro nasale naturale e riposa in caso di ciclo, gravidanza, capogiri o ipertensione.\n' +
+      '4. Interrompi subito e consulta un medico in caso di capogiri, fiato corto o oppressione toracica.',
+  },
+  ru: {
+    short:
+      '⚠️ Бесплатное культурное чтение и безопасность: тексты и мягкая осознанность 100% бесплатны — НЕ медицинский совет. Не жертвуйте сном и не задерживайте дыхание силой.',
+    full:
+      'Уведомление о здоровье, практике и культурном изучении\n' +
+      '1. 100% бесплатно и в образовательных целях: Все тексты трактата Цаньтунци, переводы и суточные ориентиры полностью бесплатны и предназначены только для культурного чтения и мягкого отдыха. Они не являются медицинской консультацией, диагнозом или лечением.\n' +
+      '2. Никаких экстремальных практик: Строго не рекомендуется бодрствовать по ночам ради медитации или насильно задерживать дыхание. Полноценный ночной сон всегда на первом месте.\n' +
+      '3. Меры предосторожности: Задержки дыхания отключены для женской безопасности. Сохраняйте мягкое естественное носовое дыхание и отдыхайте при беременности, менструации, головокружении или недомогании.\n' +
+      '4. При головокружении, одышке или дискомфорте в груди немедленно остановитесь и обратитесь к врачу.',
+  },
+  ar: {
+    short:
+      '⚠️ إشعار ثقافي مجاني للسلامة: المحتوى مجاني 100% للدراسة الكلاسيكية والاسترخاء اللطيف فقط — وليس نصيحة طبية. لا تحرم نفسك من النوم ولا تجبر حبس النفس.',
+    full:
+      'إخلاء مسؤولية حول الصحة والممارسة والدراسة الثقافية\n' +
+      '1. مجاني 100% ولأغراض ثقافية فقط: جميع نصوص تسانتونغتشي الكلاسيكية وترجماتها وإرشادات الـ24 ساعة مجانية دائماً للتأمل الثقافي والهدوء اللطيف، ولا تمثل نصيحة أو تشخيصاً أو علاجاً طبياً.\n' +
+      '2. منع الممارسات القاسية: يُمنع تماماً السهر الليلي للتأمل أو حبس النفس القسري أو أي مجهود بدني شاق؛ يظل النوم الليلي الكافي أولوية دائماً.\n' +
+      '3. احتياطات السلامة للنساء والحالات الصحية: تم تعطيل تمارين حبس النفس لحماية النساء. التزمي بالتنفس الأنفي اللطيف وتوقفي للراحة أثناء الحيض أو الحمل أو الدوار أو ارتفاع الضغط.\n' +
+      '4. توقف فوراً واستشر طبيباً مختصاً إذا شعرت بدوار أو ضيق في التنفس أو ألم في الصدر.',
+  },
+  hi: {
+    short:
+      '⚠️ निःशुल्क सांस्कृतिक अध्ययन एवं सुरक्षा सूचना: यह 100% निःशुल्क सांस्कृतिक पठन और सौम्य सजगता हेतु है — चिकित्सीय सलाह नहीं। नींद न त्यागें और श्वास बलपूर्वक न रोकें।',
+    full:
+      'स्वास्थ्य, अभ्यास एवं सांस्कृतिक अध्ययन अस्वीकरण\n' +
+      '1. 100% निःशुल्क और शैक्षिक: त्सांतोंगछी के सभी शास्त्रीय पाठ, अनुवाद और 24-घंटे की मार्गदर्शिका सदैव निःशुल्क हैं तथा केवल सांस्कृतिक अध्ययन व शांत विश्राम हेतु हैं। यह चिकित्सीय परामर्श, निदान या उपचार नहीं है।\n' +
+      '2. चरम अभ्यास निषेध: रात में जागकर ध्यान करना या बलपूर्वक श्वास रोकना पूर्णतः वर्जित है। रात्रि में पर्याप्त गहरी नींद सदैव सर्वोपरि है।\n' +
+      '3. महिला एवं स्वास्थ्य सावधानियाँ: महिला सुरक्षा हेतु श्वास-रोक अभ्यास अक्षम हैं। केवल सहज नासिका श्वास रखें तथा मासिक धर्म, गर्भावस्था, चक्कर या अस्वस्थता में विश्राम करें।\n' +
+      '4. चक्कर, सांस फूलने या सीने में जकड़न महसूस होने पर तुरंत अभ्यास रोकें और चिकित्सक से परामर्श लें।',
+  },
+  th: {
+    short:
+      '⚠️ ประกาศการเรียนรู้และปลอดภัยฟรี 100%: เนื้อหาคัมภีร์และการฝึกสติอย่างอ่อนโยนนี้ฟรีตลอดชีพ — ไม่ใช่คำแนะนำทางการแพทย์ ห้ามอดนอนหรือกลั้นหายใจฝืนร่างกาย',
+    full:
+      'คำชี้แจงด้านสุขภาพ การฝึกปฏิบัติ และการศึกษาทางวัฒนธรรม\n' +
+      '1. ฟรี 100% เพื่อการศึกษาทางวัฒนธรรม: คัมภีร์ช่านถงชี่ คำแปล และแนวทางจังหวะ 24 ชั่วโมงเปิดให้ใช้งานฟรีตลอดไป เพื่อการเรียนรู้และผ่อนคลายอย่างอ่อนโยนเท่านั้น ไม่ถือเป็นคำแนะนำ การวินิจฉัย หรือการรักษาทางการแพทย์\n' +
+      '2. งดการฝึกแบบหักโหม: ไม่สนับสนุนการอดนอนเพื่อนั่งสมาธิ การกลั้นลมหายใจฝืนร่างกาย หรือการฝึกที่ก่อให้เกิดแรงกดดันภายใน การนอนหลับพักผ่อนยามค่ำคืนสำคัญที่สุดเสมอ\n' +
+      '3. ข้อควรระวังสำหรับสตรีและสุขภาพ: ปิดการฝึกกลั้นลมหายใจเพื่อความปลอดภัยของสตรี ควรหายใจทางจมูกตามธรรมชาติอย่างนุ่มนวล และพักผ่อนเต็มที่ระหว่างมีประจำเดือน ตั้งครรภ์ หรือมีอาการเวียนศีรษะ\n' +
+      '4. หากรู้สึกหน้ามืด หายใจลำบาก หรือแน่นหน้าอก ให้หยุดฝึกทันทีและปรึกษาแพทย์ผู้เชี่ยวชาญ',
+  },
+  vi: {
+    short:
+      '⚠️ Lưu ý Văn hóa Miễn phí & An toàn: học cổ thư và tĩnh tâm nhẹ nhàng miễn phí 100% — KHÔNG phải lời khuyên y tế. Tuyệt đối không thức khuya hay ép nín thở.',
+    full:
+      'Tuyên bố Miễn trừ Trách nhiệm Sức khỏe & Nghiên cứu Văn hóa\n' +
+      '1. Miễn phí 100% & Mang tính Giáo dục: Toàn bộ văn bản Tham Đồng Khế, bản dịch và hướng dẫn 24 giờ đều miễn phí vĩnh viễn, chỉ phục vụ nghiên cứu văn hóa và thư giãn nhẹ nhàng, không thay thế tư vấn, chẩn đoán hay điều trị y khoa.\n' +
+      '2. Không Thực hành Cực đoan: Ứng dụng phản đối việc thức thâu đêm ngồi thiền, ép nín thở kéo dài hay gắng sức quá mức. Giấc ngủ ban đêm luôn là ưu tiên hàng đầu.\n' +
+      '3. Lưu ý Cho Phụ nữ & Sức khỏe: Các bài nín thở được tắt vì an toàn cho phụ nữ. Hãy thở mũi tự nhiên nhẹ nhàng và nghỉ ngơi hoàn toàn khi hành kinh, mang thai, chóng mặt hoặc huyết áp cao.\n' +
+      '4. Dừng ngay lập tức và hỏi ý kiến bác sĩ nếu bạn thấy choáng váng, khó thở hoặc tức ngực.',
+  },
+  id: {
+    short:
+      '⚠️ Pemberitahuan Budaya Gratis & Keamanan: studi klasik & mindfulness lembut 100% gratis — BUKAN saran medis. Jangan kurangi jam tidur atau memaksa tahan napas.',
+    full:
+      'Penafian Kesehatan, Praktik & Studi Budaya\n' +
+      '1. 100% Gratis & Edukatif: Seluruh teks klasik Cantongqi, terjemahan, dan panduan 24 jam gratis selamanya hanya untuk studi budaya, refleksi ritme harian, dan relaksasi lembut — bukan nasihat, diagnosis, atau pengobatan medis.\n' +
+      '2. Tanpa Praktik Ekstrem: Aplikasi melarang begadang demi meditasi atau memaksa menahan napas secara agresif. Tidur malam yang cukup selalu menjadi prioritas utama.\n' +
+      '3. Perhatian Wanita & Medis: Latihan menahan napas dinonaktifkan demi keamanan wanita. Gunakan pernapasan hidung yang lembut dan beristirahatlah penuh saat menstruasi, hamil, pusing, atau hipertensi.\n' +
+      '4. Hentikan segera dan konsultasikan dengan tenaga medis jika Anda merasa pusing, sesak napas, atau tidak nyaman di dada.',
+  },
+};
+
+export function localizeCantongqiDisclaimer(
+  language: Language | string
+): { short: string; full: string } {
+  if (isTraditionalChineseLanguage(language)) {
+    return {
+      short: toZhHantCantongqiText(CANTONGQI_DISCLAIMER.shortZh),
+      full: toZhHantCantongqiText(CANTONGQI_DISCLAIMER.fullZh),
+    };
+  }
+  if (isChineseLanguage(language)) {
+    return {
+      short: CANTONGQI_DISCLAIMER.shortZh,
+      full: CANTONGQI_DISCLAIMER.fullZh,
+    };
+  }
+  if (isSpanishLanguage(language)) {
+    return {
+      short: CANTONGQI_DISCLAIMER.shortEs,
+      full: CANTONGQI_DISCLAIMER.fullEs,
+    };
+  }
+  const base = String(language || 'en')
+    .trim()
+    .toLowerCase()
+    .replace(/_/g, '-')
+    .split('-')[0];
+  const key = base === 'in' ? 'id' : base;
+  if (Object.prototype.hasOwnProperty.call(CANTONGQI_DISCLAIMER_I18N, key)) {
+    return CANTONGQI_DISCLAIMER_I18N[key as CantongqiDisclaimerLocaleKey];
+  }
+  return {
+    short: CANTONGQI_DISCLAIMER.shortEn,
+    full: CANTONGQI_DISCLAIMER.fullEn,
+  };
 }
 

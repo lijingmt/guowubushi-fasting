@@ -38,6 +38,7 @@ import {
   getCantongqiSlotByIndex,
   getFirePhaseMeta,
   getLunarNaJiaInfo,
+  localizeCantongqiDisclaimer,
   toZhHantCantongqiText,
   type CantongqiDailyAnchorId,
   type CantongqiSitSuitability,
@@ -380,7 +381,7 @@ export const CantongqiScreen: React.FC = React.memo(() => {
         {/* 顶部醒目健康与安全免责声明 */}
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel={isHant ? '健康與安全免責聲明' : isZh ? '健康与安全免责声明' : isEs ? 'Aviso de salud y seguridad' : tx(language, CANTONGQI_DISCLAIMER.shortEn)}
+          accessibilityLabel={isHant ? '健康與安全免責聲明' : isZh ? '健康与安全免责声明' : isEs ? 'Aviso de salud y seguridad' : localizeCantongqiDisclaimer(language).short}
           activeOpacity={0.85}
           onPress={() => {
             void Haptics.selectionAsync().catch(() => {});
@@ -397,9 +398,7 @@ export const CantongqiScreen: React.FC = React.memo(() => {
           <Text style={[styles.topDisclaimerText, { color: isDarkMode ? '#FFD1DF' : '#8D243C' }]}>
             {isZh
               ? zhText(CANTONGQI_DISCLAIMER.shortZh)
-              : isEs
-              ? CANTONGQI_DISCLAIMER.shortEs
-              : tx(language, CANTONGQI_DISCLAIMER.shortEn)}
+              : localizeCantongqiDisclaimer(language).short}
           </Text>
         </TouchableOpacity>
 
@@ -1317,9 +1316,7 @@ export const CantongqiScreen: React.FC = React.memo(() => {
               <Text style={[styles.disclaimerBody, { color: isDarkMode ? '#F4C6D4' : colors.textSecondary }]}>
                 {isZh
                   ? zhText(CANTONGQI_DISCLAIMER.fullZh)
-                  : isEs
-                  ? CANTONGQI_DISCLAIMER.fullEs
-                  : tx(language, CANTONGQI_DISCLAIMER.fullEn)}
+                  : localizeCantongqiDisclaimer(language).full}
               </Text>
             </Card>
           </>

@@ -19,7 +19,11 @@ import {
   type CantongqiChapter,
   type CantongqiVolume,
 } from '../data/cantongqiBook';
-import { CANTONGQI_DISCLAIMER, toZhHantCantongqiText } from '../utils/cantongqi';
+import {
+  CANTONGQI_DISCLAIMER,
+  localizeCantongqiDisclaimer,
+  toZhHantCantongqiText,
+} from '../utils/cantongqi';
 import { tx } from '../i18n/uiPhrasebook';
 
 type ReaderMode = 'zh' | 'zh_en' | 'en' | 'es';
@@ -381,9 +385,7 @@ export const CantongqiBookModal: React.FC<CantongqiBookModalProps> = React.memo(
             <Text style={[styles.topSafetyText, { color: isDarkMode ? '#FFC2D1' : '#8D243C' }]}>
               {isZh
                 ? zhText(CANTONGQI_DISCLAIMER.shortZh)
-                : isEs
-                ? CANTONGQI_DISCLAIMER.shortEs
-                : tx(language, CANTONGQI_DISCLAIMER.shortEn)}
+                : localizeCantongqiDisclaimer(language).short}
             </Text>
           </View>
 
