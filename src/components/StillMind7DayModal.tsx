@@ -29,7 +29,7 @@ interface StillMind7DayModalProps {
   onClose: () => void;
 }
 
-export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
+export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = React.memo(({
   visible,
   onClose,
 }) => {
@@ -527,7 +527,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = ({
       </View>
     </Modal>
   );
-};
+});
 
 const styles = StyleSheet.create({
   overlay: {

@@ -71,7 +71,7 @@ const LITURGY_VOWS_TAB_LABELS: Record<Language, string> = {
   th: 'บทสวดและปณิธาน',
 };
 
-export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
+export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = React.memo(({
   visible,
   onClose,
   statsMap,
@@ -736,7 +736,7 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
       </View>
     </Modal>
   );
-};
+});
 
 const styles = StyleSheet.create({
   overlay: {

@@ -41,7 +41,7 @@ interface WelcomeScreenProps {
   language: Language;
 }
 
-export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
+export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
   onDismiss,
   onComplete,
   showTrialOffer = false,
@@ -847,7 +847,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
       )}
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {

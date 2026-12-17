@@ -51,7 +51,7 @@ function getBreathPhase(secInCycle: number, isZh: boolean, isHant: boolean, lang
  * 「此刻想吃东西？」晚间抗饿急救工具箱：
  * 15 分钟饥饿波峰倒计时 + 4-4-6 正念呼吸 + 无缝雨声 + 磬音 + 一键饮温水 + 抗饿成就记录
  */
-export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, onClose }) => {
+export const HungerRescueModal: React.FC<HungerRescueModalProps> = React.memo(({ visible, onClose }) => {
   const { language, addWater, recordHungerRescue, recordCravingEvent, hungerRescueCount, addPractice, isBillingEnabled, openProStore } = useApp();
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
@@ -669,7 +669,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
       </View>
     </Modal>
   );
-};
+});
 
 const styles = StyleSheet.create({
   overlay: {

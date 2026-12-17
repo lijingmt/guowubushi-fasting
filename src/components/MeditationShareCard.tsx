@@ -70,7 +70,7 @@ interface MeditationShareCardProps {
 /**
  * 东方美学「静坐禅录」分享雅笺（4 套水墨宣纸主题 + 14日频率曲线 + 打坐类型 + 近期行程 + 节气印章）
  */
-export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
+export const MeditationShareCard: React.FC<MeditationShareCardProps> = React.memo(({
   totalMinutes,
   sessionCount,
   longestSession,
@@ -746,7 +746,7 @@ export const MeditationShareCard: React.FC<MeditationShareCardProps> = ({
       </View>
     </Modal>
   );
-};
+});
 
 const styles = StyleSheet.create({
   modalOverlay: {

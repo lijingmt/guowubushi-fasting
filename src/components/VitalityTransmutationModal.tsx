@@ -59,7 +59,7 @@ interface VitalityTransmutationModalProps {
   completedDurationSec?: number;
 }
 
-export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProps> = ({
+export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProps> = React.memo(({
   visible,
   onClose,
   onOpenStillMind,
@@ -978,7 +978,7 @@ export const VitalityTransmutationModal: React.FC<VitalityTransmutationModalProp
       </View>
     </Modal>
   );
-};
+});
 
 const styles = StyleSheet.create({
   overlay: {

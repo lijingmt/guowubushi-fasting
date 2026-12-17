@@ -35,7 +35,7 @@ interface ListeningPosterModalProps {
 /**
  * 听经日签分享海报弹窗（100% 永久免费，无任何付费墙）
  */
-export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
+export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = React.memo(({
   visible,
   onClose,
   titleZh,
@@ -244,7 +244,7 @@ export const ListeningPosterModal: React.FC<ListeningPosterModalProps> = ({
       </View>
     </Modal>
   );
-};
+});
 
 const styles = StyleSheet.create({
   backdrop: {

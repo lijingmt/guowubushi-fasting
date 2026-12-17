@@ -23,7 +23,7 @@ interface AchievementShareCardProps {
 
 const safeNum = (v: number) => (Number.isFinite(v) && v >= 0 ? Math.round(v) : 0);
 
-export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
+export const AchievementShareCard: React.FC<AchievementShareCardProps> = React.memo(({
   stats,
   unlockedAchievements,
   language,
@@ -293,7 +293,7 @@ export const AchievementShareCard: React.FC<AchievementShareCardProps> = ({
       </View>
     </>
   );
-};
+});
 
 const styles = StyleSheet.create({
   // Hidden card for capture (fixed size for consistency)

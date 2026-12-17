@@ -55,7 +55,7 @@ const AMBIENT_OPTIONS: ReadonlyArray<{ id: NapAmbient; zh: string; zhHant: strin
   { id: 'none', zh: '🤫 静音', zhHant: '🤫 靜音', en: '🤫 Silent' },
 ];
 
-export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
+export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(({
   visible,
   initialTab = 'breathwork',
   initialProtocolId = 'dao_408',
@@ -899,4 +899,4 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
       </View>
     </Modal>
   );
-};
+});

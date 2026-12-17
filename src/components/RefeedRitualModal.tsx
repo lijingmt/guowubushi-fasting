@@ -29,7 +29,7 @@ interface RefeedRitualModalProps {
  * 「温润开食仪式 · Mindful Refeed Ritual」
  * 根据刚完成的断食时长 + 当日 24 节气生成温和 3 步开食序列，并支持一键记录第一口。
  */
-export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
+export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = React.memo(({
   visible,
   fastingHours,
   onClose,
@@ -295,7 +295,7 @@ export const RefeedRitualModal: React.FC<RefeedRitualModalProps> = ({
       </View>
     </Modal>
   );
-};
+});
 
 const styles = StyleSheet.create({
   overlay: {

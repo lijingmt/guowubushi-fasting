@@ -14,7 +14,7 @@ function detectSplashLocale() {
   }
 }
 
-export const SplashScreen: React.FC<{ onFinished: () => void }> = ({ onFinished }) => {
+export const SplashScreen: React.FC<{ onFinished: () => void }> = React.memo(({ onFinished }) => {
   const rl = useResponsiveLayout();
   const logoWidth = Math.min(280, Math.max(180, Math.round(rl.width * 0.72)));
   const logoHeight = Math.round(logoWidth * (100 / 280));
@@ -79,7 +79,7 @@ export const SplashScreen: React.FC<{ onFinished: () => void }> = ({ onFinished 
       </Animated.View>
     </TouchableOpacity>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {

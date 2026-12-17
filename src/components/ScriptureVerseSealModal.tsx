@@ -38,7 +38,7 @@ interface ScriptureVerseSealModalProps {
 /**
  * 听经圆满朱印「今夕受持一偈」导读与分享海报卡
  */
-export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = ({
+export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = React.memo(({
   visible,
   trackId,
   completedCount = 1,
@@ -228,7 +228,7 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
       </View>
     </Modal>
   );
-};
+});
 
 const styles = StyleSheet.create({
   overlay: {

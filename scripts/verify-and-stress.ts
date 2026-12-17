@@ -25047,6 +25047,31 @@ async function main() {
     }
   );
 
+  // 500. Remaining Modals, Share Cards & 100% Functional Component React.memo Invariant
+  await runSection(
+    '500. Remaining Modals, Share Cards & 100% Functional Component React.memo Invariant',
+    async () => {
+      const compDir = path.join(process.cwd(), 'src/components');
+      const allCompFiles = fs
+        .readdirSync(compDir)
+        .filter((f) => f.endsWith('.tsx') && f !== 'AppErrorBoundary.tsx')
+        .sort();
+      const missingMemo: string[] = [];
+      for (const file of allCompFiles) {
+        const src = fs.readFileSync(path.join(compDir, file), 'utf8');
+        if (!/\b(?:React\.)?memo\s*\(/.test(src)) {
+          missingMemo.push(file);
+        }
+      }
+      assert.deepStrictEqual(
+        missingMemo,
+        [],
+        `Expected 100% React.memo coverage across functional UI components, missing: ${missingMemo.join(', ')}`
+      );
+      console.log(`   -> Verified React.memo across ${allCompFiles.length} functional UI components`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

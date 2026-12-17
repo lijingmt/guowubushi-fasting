@@ -30,7 +30,7 @@ interface WeeklyInsightReportModalProps {
   language: Language;
 }
 
-export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> = ({
+export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> = React.memo(({
   visible,
   onClose,
   report,
@@ -313,7 +313,7 @@ export const WeeklyInsightReportModal: React.FC<WeeklyInsightReportModalProps> =
       </View>
     </Modal>
   );
-};
+});
 
 const styles = StyleSheet.create({
   overlay: {
