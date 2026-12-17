@@ -172,17 +172,25 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = ({
     const endAt = Date.now() + minutes * 60 * 1000;
     setSleepRemSec(minutes * 60);
     sleepTimerRef.current = setInterval(() => {
-      const rem = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
-      if (isMountedRef.current) {
-        setSleepRemSec(rem);
+      if (!isMountedRef.current) {
+        if (sleepTimerRef.current) {
+          clearInterval(sleepTimerRef.current);
+          sleepTimerRef.current = null;
+        }
+        return;
       }
+      const rem = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+      setSleepRemSec(rem);
       if (rem > 0 && rem <= 8 && soundRef.current) {
         void soundRef.current.setVolumeAsync(Math.max(0.05, rem / 8)).catch(() => {});
       }
       if (rem <= 0) {
-        if (isMountedRef.current) {
-          setSleepMin(0);
+        if (sleepTimerRef.current) {
+          clearInterval(sleepTimerRef.current);
+          sleepTimerRef.current = null;
         }
+        setSleepRemSec(null);
+        setSleepMin(0);
         void unloadPlayer();
       }
     }, 1000);

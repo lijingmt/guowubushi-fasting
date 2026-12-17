@@ -180,6 +180,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
       }
     }
 
+    let lastElapsedWall = -1;
     const timer = setInterval(() => {
       if (!isMountedRef.current) {
         clearInterval(timer);
@@ -191,10 +192,12 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
         clearInterval(timer);
         return;
       }
-      setBreathTick((prev) => {
-        const nextTick = prev + 1;
+      const elapsedWall = Math.max(0, activeTotalSeconds - nextRem);
+      setBreathTick(elapsedWall);
+      if (elapsedWall !== lastElapsedWall && elapsedWall > 0) {
+        lastElapsedWall = elapsedWall;
         if (hapticBreathRef.current) {
-          const sec = nextTick % CYCLE_SECONDS;
+          const sec = elapsedWall % CYCLE_SECONDS;
           if (sec === 0 || sec === 2) {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
           } else if (sec === 4) {
@@ -203,8 +206,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => {});
           }
         }
-        return nextTick;
-      });
+      }
     }, 1000);
 
     const breathLoop = Animated.loop(

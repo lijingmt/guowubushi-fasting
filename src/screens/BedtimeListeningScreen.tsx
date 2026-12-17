@@ -1267,8 +1267,8 @@ export const BedtimeListeningScreen: React.FC = () => {
       setSleepRemSec(null);
       return;
     }
-    let rem = minutes * 60;
-    setSleepRemSec(rem);
+    const endAt = Date.now() + minutes * 60 * 1000;
+    setSleepRemSec(minutes * 60);
     sleepIntervalRef.current = setInterval(() => {
       if (!mountedRef.current) {
         if (sleepIntervalRef.current) {
@@ -1277,8 +1277,8 @@ export const BedtimeListeningScreen: React.FC = () => {
         }
         return;
       }
-      rem -= 1;
-      setSleepRemSec(Math.max(0, rem));
+      const rem = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+      setSleepRemSec(rem);
       if (rem > 0 && rem <= 10) {
         const ratio = Math.max(0.04, rem / 10);
         ambientVolumeScaleRef.current = ratio;

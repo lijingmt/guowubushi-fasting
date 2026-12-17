@@ -24784,6 +24784,48 @@ async function main() {
     }
   );
 
+  // 491. Wall-Clock Sleep Timers & Haptic Side-Effect Hardening
+  await runSection(
+    '491. Wall-Clock Sleep Timers & Haptic Side-Effect Hardening (Bedtime/AudioGuide/HungerRescue)',
+    async () => {
+      const bedtimeSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/BedtimeListeningScreen.tsx'),
+        'utf8'
+      );
+      const guideSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/components/AudioGuideLibraryModal.tsx'),
+        'utf8'
+      );
+      const hungerSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/components/HungerRescueModal.tsx'),
+        'utf8'
+      );
+
+      assert.ok(
+        bedtimeSrc.includes('const endAt = Date.now() + minutes * 60 * 1000;') &&
+          bedtimeSrc.includes('const rem = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));') &&
+          !bedtimeSrc.includes('rem -= 1;'),
+        'BedtimeListeningScreen startSleepTimer must use wall-clock endAt instead of drifting rem -= 1'
+      );
+
+      assert.ok(
+        /setSleepRemSec\(null\);\s*setSleepMin\(0\);\s*void unloadPlayer\(\);/.test(guideSrc) &&
+          /if \(!isMountedRef\.current\) \{\s*if \(sleepTimerRef\.current\) \{\s*clearInterval\(sleepTimerRef\.current\);\s*sleepTimerRef\.current = null;\s*\}\s*return;\s*\}/.test(
+            guideSrc
+          ),
+        'AudioGuideLibraryModal sleep countdown must clear interval on unmount/zero before unloadPlayer'
+      );
+
+      assert.ok(
+        hungerSrc.includes('let lastElapsedWall = -1;') &&
+          hungerSrc.includes('const elapsedWall = Math.max(0, activeTotalSeconds - nextRem);') &&
+          hungerSrc.includes('setBreathTick(elapsedWall);') &&
+          !hungerSrc.includes('setBreathTick((prev) =>'),
+        'HungerRescueModal must derive elapsedWall cleanly outside React state updater'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
