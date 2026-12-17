@@ -93,6 +93,14 @@ const VALID_SUBTYPES = new Set<ClassicTrackSubType>([
 ]);
 
 const CLASSIC_ID_REGEX = /^[a-z][a-z0-9_]{2,48}$/;
+const FORBIDDEN_CLASSIC_IDS = new Set(['__proto__', 'constructor', 'prototype']);
+const RELEASE_TAG_REGEX = /^[a-zA-Z0-9._-]{1,64}$/;
+const INVISIBLE_BIDI_RE = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g;
+
+function cleanMetadataText(value: unknown, maxLen: number): string {
+  if (typeof value !== 'string') return '';
+  return value.replace(INVISIBLE_BIDI_RE, '').trim().slice(0, maxLen);
+}
 
 export function isTrustedArchiveUrl(rawUrl: string): boolean {
   if (!rawUrl || typeof rawUrl !== 'string') return false;
@@ -118,7 +126,7 @@ export function sanitizeRemoteTrack(
   const r = raw as Record<string, unknown>;
 
   const id = typeof r.id === 'string' ? r.id.trim() : '';
-  if (!CLASSIC_ID_REGEX.test(id)) return null;
+  if (!CLASSIC_ID_REGEX.test(id) || FORBIDDEN_CLASSIC_IDS.has(id)) return null;
 
   const pillar = (typeof r.pillar === 'string' ? r.pillar.trim() : '') as ClassicPillarId;
   if (!VALID_PILLARS.has(pillar)) return null;
@@ -126,13 +134,13 @@ export function sanitizeRemoteTrack(
   const subTypeRaw = (typeof r.subType === 'string' ? r.subType.trim() : 'classic') as ClassicTrackSubType;
   const subType: ClassicTrackSubType = VALID_SUBTYPES.has(subTypeRaw) ? subTypeRaw : 'classic';
 
-  const titleZh = typeof r.titleZh === 'string' ? r.titleZh.trim() : '';
+  const titleZh = cleanMetadataText(r.titleZh, 120);
   if (!titleZh) return null;
 
-  const titleEn = typeof r.titleEn === 'string' && r.titleEn.trim() ? r.titleEn.trim() : titleZh;
-  const authorZh = typeof r.authorZh === 'string' && r.authorZh.trim() ? r.authorZh.trim() : '中华古典正典';
-  const subtitleZh = typeof r.subtitleZh === 'string' && r.subtitleZh.trim() ? r.subtitleZh.trim() : authorZh;
-  const subtitleEn = typeof r.subtitleEn === 'string' && r.subtitleEn.trim() ? r.subtitleEn.trim() : titleEn;
+  const titleEn = cleanMetadataText(r.titleEn, 160) || titleZh;
+  const authorZh = cleanMetadataText(r.authorZh, 80) || '中华古典正典';
+  const subtitleZh = cleanMetadataText(r.subtitleZh, 160) || authorZh;
+  const subtitleEn = cleanMetadataText(r.subtitleEn, 180) || titleEn;
 
   const filename = typeof r.filename === 'string' ? r.filename.trim() : '';
   if (
@@ -145,9 +153,14 @@ export function sanitizeRemoteTrack(
     return null;
   }
 
-  const releaseTag =
-    typeof r.releaseTag === 'string' && r.releaseTag.trim() ? r.releaseTag.trim() : fallbackTag;
-  if (!releaseTag) return null;
+  const rawTag =
+    typeof r.releaseTag === 'string' && r.releaseTag.trim()
+      ? r.releaseTag.trim()
+      : typeof fallbackTag === 'string'
+      ? fallbackTag.trim()
+      : '';
+  if (!rawTag || !RELEASE_TAG_REGEX.test(rawTag) || rawTag.includes('..')) return null;
+  const releaseTag = rawTag;
 
   const bytes = typeof r.bytes === 'number' && Number.isFinite(r.bytes) ? Math.floor(r.bytes) : 0;
   const durationSec =
@@ -193,7 +206,7 @@ export function sanitizeRevokedIds(raw?: unknown): string[] {
     for (const entry of raw) {
       if (typeof entry !== 'string') continue;
       const trimmed = entry.trim();
-      if (CLASSIC_ID_REGEX.test(trimmed)) {
+      if (CLASSIC_ID_REGEX.test(trimmed) && !FORBIDDEN_CLASSIC_IDS.has(trimmed)) {
         seen.add(trimmed);
       }
     }
@@ -212,12 +225,28 @@ export function mergeDynamicClassics(
   const seen = new Set<string>();
   const out: DynamicClassicEntry[] = [];
   for (const item of safeBuiltIn) {
-    if (!item || revokedSet.has(item.id) || seen.has(item.id)) continue;
+    if (
+      !item ||
+      typeof item.id !== 'string' ||
+      FORBIDDEN_CLASSIC_IDS.has(item.id) ||
+      revokedSet.has(item.id) ||
+      seen.has(item.id)
+    ) {
+      continue;
+    }
     seen.add(item.id);
     out.push(item);
   }
   for (const item of safeRemote) {
-    if (!item || revokedSet.has(item.id) || seen.has(item.id)) continue;
+    if (
+      !item ||
+      typeof item.id !== 'string' ||
+      FORBIDDEN_CLASSIC_IDS.has(item.id) ||
+      revokedSet.has(item.id) ||
+      seen.has(item.id)
+    ) {
+      continue;
+    }
     seen.add(item.id);
     out.push({
       ...item,

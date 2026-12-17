@@ -1108,7 +1108,9 @@ export function getCantongqiSlotByHour(hour: number): CantongqiSlot {
 }
 
 export function getFirePhaseMeta(phase: CantongqiFirePhase) {
-  return FIRE_PHASE_META[phase] || FIRE_PHASE_META.bathe_stillness;
+  return typeof phase === 'string' && Object.prototype.hasOwnProperty.call(FIRE_PHASE_META, phase)
+    ? FIRE_PHASE_META[phase]
+    : FIRE_PHASE_META.bathe_stillness;
 }
 
 export function getDailyAnchorForShichen(shichenIndex: number): CantongqiDailyAnchorId {

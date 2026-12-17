@@ -16661,6 +16661,102 @@ async function main() {
     );
   });
 
+  await runSection('307. Sprint 215 — MeditationScriptures Proto/Regional Parity, RemoteClassicsValidator Path/Proto/Bidi Hardening, RefeedFoodLibrary & Cantongqi Guards', async () => {
+    // 1) meditationScriptures.ts: prototype-key safety, regional zh-TW/zh-HK/es-MX parity, null guards
+    assert.equal(getScriptureUiStrings('toString' as any).stopLabel, 'Stop');
+    const twStrings = getScriptureUiStrings('zh-TW' as any);
+    assert.equal(twStrings.stopLabel, '停止');
+    assert.equal(twStrings.sectionTitle.includes('經典誦經背景'), true);
+    assert.equal(getScriptureUiStrings('es-MX' as any).stopLabel, 'Parar');
+    assert.equal(isChineseScriptureLocale('zh-HK' as any), true);
+    assert.equal(
+      getScriptureShortLabel(MEDITATION_SCRIPTURES[1], 'zh-TW' as any),
+      MEDITATION_SCRIPTURES[1].shortZhHant
+    );
+    assert.equal(
+      getMokugyoTempoLabel(MOKUGYO_TEMPO_OPTIONS[0], 'zh-TW' as any),
+      MOKUGYO_TEMPO_OPTIONS[0].labelZhHant
+    );
+    assert.equal(getScriptureSleepTimerLabel('15m', 'zh-TW' as any), '15分');
+    assert.equal(
+      resolvePreferredMeditationScriptureIdForLanguage('heart_sutra', null as any, 'en'),
+      'heart_sutra'
+    );
+    assert.equal(
+      buildShuffledScriptureQueue(undefined, null as any).length,
+      ALL_SCRIPTURE_TRACK_IDS.length
+    );
+
+    // 2) remoteClassicsValidator.ts: forbidden prototype IDs, releaseTag traversal, bidi/ZWJ strip
+    assert.equal(
+      sanitizeRemoteTrack(
+        {
+          id: 'constructor',
+          pillar: 'core',
+          titleZh: '测试',
+          filename: 'a.m4a',
+          releaseTag: 'v1',
+          bytes: 20480,
+          durationSec: 30,
+        },
+        'v1'
+      ),
+      null
+    );
+    assert.equal(
+      sanitizeRemoteTrack(
+        {
+          id: 'test_track_2',
+          pillar: 'core',
+          titleZh: '测试',
+          filename: 'a.m4a',
+          releaseTag: '../evil/tag',
+          bytes: 20480,
+          durationSec: 30,
+        },
+        'v1'
+      ),
+      null
+    );
+    assert.equal(
+      sanitizeRemoteTrack(
+        {
+          id: 'test_track_3',
+          pillar: 'core',
+          titleZh: '\u202E心经\u200B',
+          filename: 'a.m4a',
+          releaseTag: 'v1.0_alpha',
+          bytes: 20480,
+          durationSec: 30,
+        },
+        'v1'
+      )?.titleZh,
+      '心经'
+    );
+    const revokedSafe = sanitizeRevokedIds(['constructor', 'prototype', 'valid_track_9']);
+    assert.equal(revokedSafe.includes('constructor'), false);
+    assert.equal(revokedSafe.includes('prototype'), false);
+    assert.equal(revokedSafe.includes('valid_track_9'), true);
+
+    // 3) refeedFoodLibrary.ts: invalid/null category normalization & multiplier clamp
+    assert.equal(searchRefeedFoods('', null as any).length, REFEED_FOOD_LIBRARY.length);
+    assert.equal(searchRefeedFoods('', 'unknown_cat' as any).length, REFEED_FOOD_LIBRARY.length);
+    assert.equal(
+      scaleRefeedFood(REFEED_FOOD_LIBRARY[0], 1e9 as any).calories,
+      Math.round(REFEED_FOOD_LIBRARY[0].calories * 10)
+    );
+
+    // 4) cantongqi.ts: prototype-key safety in getFirePhaseMeta
+    assert.equal(
+      getFirePhaseMeta('toString' as any).labelZh,
+      getFirePhaseMeta('bathe_stillness').labelZh
+    );
+    assert.equal(
+      getFirePhaseMeta('constructor' as any).labelEn,
+      getFirePhaseMeta('bathe_stillness').labelEn
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

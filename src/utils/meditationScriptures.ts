@@ -776,8 +776,35 @@ const SCRIPTURE_UI_MAP: Record<Language, ScriptureUiStrings> = {
   },
 };
 
+function resolveScriptureLanguage(language: unknown): Language {
+  if (typeof language !== 'string') return 'en';
+  const raw = language.trim();
+  const lower = raw.toLowerCase().replace(/_/g, '-');
+  if (Object.prototype.hasOwnProperty.call(SCRIPTURE_UI_MAP, raw)) {
+    return raw as Language;
+  }
+  if (
+    lower === 'zh-hant' ||
+    lower.startsWith('zh-hant-') ||
+    lower.startsWith('zh-tw') ||
+    lower.startsWith('zh-hk') ||
+    lower.startsWith('zh-mo')
+  ) {
+    return 'zh-Hant';
+  }
+  if (lower === 'zh' || lower.startsWith('zh-')) {
+    return 'zh';
+  }
+  const base = lower.split('-')[0];
+  if (Object.prototype.hasOwnProperty.call(SCRIPTURE_UI_MAP, base)) {
+    return base as Language;
+  }
+  return 'en';
+}
+
 export function isChineseScriptureLocale(language: Language): boolean {
-  return language === 'zh' || language === 'zh-Hant';
+  const lang = resolveScriptureLanguage(language);
+  return lang === 'zh' || lang === 'zh-Hant';
 }
 
 /**
@@ -806,7 +833,10 @@ export function resolvePreferredMeditationScriptureIdForLanguage(
   availableIntlIds: ReadonlySet<string>,
   language: Language
 ): ScriptureId {
-  if (language === 'zh' || language === 'zh-Hant' || requestedId === 'none' || requestedId === 'all_mix') {
+  if (isChineseScriptureLocale(language) || requestedId === 'none' || requestedId === 'all_mix') {
+    return requestedId;
+  }
+  if (!availableIntlIds || typeof availableIntlIds.has !== 'function') {
     return requestedId;
   }
   if (availableIntlIds.has(requestedId)) {
@@ -825,9 +855,10 @@ export function getScriptureShortLabel(
   item: MeditationScriptureOption,
   language: Language
 ): string {
-  if (language === 'zh-Hant') return item.shortZhHant;
-  if (language === 'zh') return item.shortZh;
-  if (language === 'es') return item.shortEs;
+  const lang = resolveScriptureLanguage(language);
+  if (lang === 'zh-Hant') return item.shortZhHant;
+  if (lang === 'zh') return item.shortZh;
+  if (lang === 'es') return item.shortEs;
   return item.shortEn;
 }
 
@@ -835,14 +866,16 @@ export function getScriptureSubtitle(
   item: MeditationScriptureOption,
   language: Language
 ): string {
-  if (language === 'zh-Hant') return item.subtitleZhHant;
-  if (language === 'zh') return item.subtitleZh;
-  if (language === 'es') return item.subtitleEs;
+  const lang = resolveScriptureLanguage(language);
+  if (lang === 'zh-Hant') return item.subtitleZhHant;
+  if (lang === 'zh') return item.subtitleZh;
+  if (lang === 'es') return item.subtitleEs;
   return item.subtitleEn;
 }
 
 export function getScriptureUiStrings(language: Language): ScriptureUiStrings {
-  return SCRIPTURE_UI_MAP[language] || SCRIPTURE_UI_MAP.en;
+  const lang = resolveScriptureLanguage(language);
+  return SCRIPTURE_UI_MAP[lang];
 }
 
 export function isValidMokugyoTempoId(value: unknown): value is MokugyoTempoId {
@@ -860,9 +893,10 @@ export function getMokugyoTempoLabel(
   item: MokugyoTempoOption,
   language: Language
 ): string {
-  if (language === 'zh-Hant') return item.labelZhHant;
-  if (language === 'zh') return item.labelZh;
-  if (language === 'es') return item.labelEs;
+  const lang = resolveScriptureLanguage(language);
+  if (lang === 'zh-Hant') return item.labelZhHant;
+  if (lang === 'zh') return item.labelZh;
+  if (lang === 'es') return item.labelEs;
   return item.labelEn;
 }
 
@@ -874,9 +908,10 @@ export function buildShuffledScriptureQueue(
   lastTrack?: ScriptureTrackId,
   rng: () => number = Math.random
 ): ScriptureTrackId[] {
+  const safeRng = typeof rng === 'function' ? rng : Math.random;
   const queue: ScriptureTrackId[] = [...ALL_SCRIPTURE_TRACK_IDS];
   for (let i = queue.length - 1; i > 0; i -= 1) {
-    const rawRand = rng();
+    const rawRand = safeRng();
     const clampedRand = Number.isFinite(rawRand) ? Math.min(0.999999999, Math.max(0, rawRand)) : 0;
     const j = Math.floor(clampedRand * (i + 1));
     const tmp = queue[i];
@@ -932,9 +967,10 @@ export function getScriptureSleepTimerLabel(
 ): string {
   const item =
     SCRIPTURE_SLEEP_TIMER_OPTIONS.find((opt) => opt.id === id) || SCRIPTURE_SLEEP_TIMER_OPTIONS[0];
-  if (language === 'zh-Hant') return item.labelZhHant;
-  if (language === 'zh') return item.labelZh;
-  if (language === 'es') return item.labelEs;
+  const lang = resolveScriptureLanguage(language);
+  if (lang === 'zh-Hant') return item.labelZhHant;
+  if (lang === 'zh') return item.labelZh;
+  if (lang === 'es') return item.labelEs;
   return item.labelEn;
 }
 
