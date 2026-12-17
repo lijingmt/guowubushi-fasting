@@ -233,6 +233,14 @@ struct GuowuFastingWidgetView: View {
     return Date(timeIntervalSince1970: ms / 1000.0)
   }
 
+  private var snapshotUpdatedDate: Date? {
+    guard let ms = entry.snapshot.updatedAt,
+          ms.isFinite,
+          ms > 946_684_800_000,
+          ms < 4_102_444_800_000 else { return nil }
+    return Date(timeIntervalSince1970: ms / 1000.0)
+  }
+
   private var liveTimerStartDate: Date? {
     guard isFasting,
           let start = fastStartDate,
@@ -243,10 +251,19 @@ struct GuowuFastingWidgetView: View {
 
   private var liveElapsedMinutes: Int {
     let base = max(0, entry.snapshot.fastingElapsedMinutes ?? 0)
-    guard isFasting, let start = fastStartDate else { return base }
-    let rawElapsedSec = max(0.0, entry.date.timeIntervalSince(start))
-    guard rawElapsedSec.isFinite else { return base }
-    return max(base, Int(min(rawElapsedSec, 7.0 * 86400.0) / 60.0))
+    guard isFasting else { return base }
+    if let start = fastStartDate {
+      let rawElapsedSec = max(0.0, entry.date.timeIntervalSince(start))
+      guard rawElapsedSec.isFinite else { return base }
+      return max(base, Int(min(rawElapsedSec, 7.0 * 86400.0) / 60.0))
+    }
+    if let updated = snapshotUpdatedDate {
+      let rawDeltaSec = max(0.0, entry.date.timeIntervalSince(updated))
+      guard rawDeltaSec.isFinite else { return base }
+      let deltaMin = Int(min(rawDeltaSec, 86400.0) / 60.0)
+      return min(7 * 24 * 60, base + deltaMin)
+    }
+    return base
   }
 
   private var progressRatio: Double {
@@ -265,8 +282,17 @@ struct GuowuFastingWidgetView: View {
     return String(format: "%dh %02dm", mins / 60, mins % 60)
   }
 
+  private var liveCountdownMinutes: Int {
+    let base = max(0, entry.snapshot.countdownMinutes ?? 0)
+    guard let updated = snapshotUpdatedDate else { return base }
+    let rawElapsedSec = max(0.0, entry.date.timeIntervalSince(updated))
+    guard rawElapsedSec.isFinite else { return base }
+    let elapsedMin = Int(min(rawElapsedSec, 86400.0) / 60.0)
+    return max(0, base - elapsedMin)
+  }
+
   private var countdownFormatted: String {
-    let mins = max(0, entry.snapshot.countdownMinutes ?? 0)
+    let mins = liveCountdownMinutes
     return String(format: "%dh %02dm", mins / 60, mins % 60)
   }
 
@@ -281,7 +307,7 @@ struct GuowuFastingWidgetView: View {
           Text(
             isFasting
               ? "\(max(liveElapsedMinutes / 60, max(0, entry.snapshot.fastingElapsedMinutes ?? 0) / 60))h"
-              : "\(max(0, entry.snapshot.countdownMinutes ?? 0) / 60)h"
+              : "\(liveCountdownMinutes / 60)h"
           )
           .font(.system(size: 12, weight: .bold))
           .monospacedDigit()

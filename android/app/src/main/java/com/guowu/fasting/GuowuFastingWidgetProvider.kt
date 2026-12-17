@@ -107,16 +107,25 @@ class GuowuFastingWidgetProvider : AppWidgetProvider() {
                 }
                 val rawElapsedMin = json.optDouble("fastingElapsedMinutes", 0.0)
                 val baseElapsedMin = if (rawElapsedMin.isFinite() && rawElapsedMin >= 0.0) rawElapsedMin else 0.0
+                val updatedAtMs = json.optDouble("updatedAt", 0.0)
+                val sinceUpdateMin = if (updatedAtMs.isFinite() && updatedAtMs > 946_684_800_000.0) {
+                    ((System.currentTimeMillis() - updatedAtMs) / 60_000.0).coerceIn(0.0, 24.0 * 60.0)
+                } else {
+                    0.0
+                }
                 val fastStartMs = json.optDouble("fastStartEpochMs", 0.0)
                 val liveElapsedMin = if (isFasting && fastStartMs.isFinite() && fastStartMs > 946_684_800_000.0) {
                     ((System.currentTimeMillis() - fastStartMs) / 60_000.0).coerceIn(0.0, 7.0 * 24.0 * 60.0)
+                } else if (isFasting) {
+                    (baseElapsedMin + sinceUpdateMin).coerceAtMost(7.0 * 24.0 * 60.0)
                 } else {
                     0.0
                 }
                 val elapsedHours = maxOf(baseElapsedMin, liveElapsedMin) / 60.0
                 val rawTargetHours = json.optDouble("targetDurationHours", 16.0)
                 val targetHours = if (rawTargetHours.isFinite() && rawTargetHours > 0.0) rawTargetHours.coerceIn(1.0, 72.0) else 16.0
-                val countdownMins = json.optInt("countdownMinutes", 0).coerceAtLeast(0)
+                val baseCountdownMins = json.optInt("countdownMinutes", 0).coerceAtLeast(0)
+                val countdownMins = (baseCountdownMins - sinceUpdateMin.toInt()).coerceAtLeast(0)
                 val streak = json.optInt("currentStreak", 0).coerceAtLeast(0)
                 val waterMl = json.optInt("todayWaterMl", 0).coerceAtLeast(0)
                 val waterGoalMl = json.optInt("dailyWaterGoalMl", 2000).coerceIn(250, 10000)

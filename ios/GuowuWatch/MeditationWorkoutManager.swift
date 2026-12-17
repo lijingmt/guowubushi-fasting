@@ -87,11 +87,12 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
     initialElapsedSec: Int = 0,
     skipPermissionPrompt: Bool = false
   ) {
-    stopAllInternal(resetSummary: false, stopAudio: false)
+    stopAllInternal(resetSummary: false, stopAudio: false, discardWorkout: elapsedSec < 45)
     sessionGeneration &+= 1
     let expectedGeneration = sessionGeneration
 
-    let totalSec = max(60, durationMinutes * 60)
+    let safeDurationMin = min(240, max(1, durationMinutes))
+    let totalSec = max(60, safeDurationMin * 60)
     let now = Date()
     let seedElapsed = min(totalSec - 5, max(0, initialElapsedSec))
 
@@ -219,7 +220,7 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
     let capturedEndHr = currentHeartRate
     let shouldPlayEndBell = activeSound.hasBell && (completedFully || actualMinutes > 0)
 
-    stopAllInternal(resetSummary: false, stopAudio: !shouldPlayEndBell)
+    stopAllInternal(resetSummary: false, stopAudio: !shouldPlayEndBell, discardWorkout: actualMinutes <= 0)
     let finalizedGeneration = sessionGeneration
     if shouldPlayEndBell {
       WatchAudioManager.shared.completeSessionAudio(playBell: true)
@@ -264,7 +265,7 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
     }
   }
 
-  private func stopAllInternal(resetSummary: Bool, stopAudio: Bool = true) {
+  private func stopAllInternal(resetSummary: Bool, stopAudio: Bool = true, discardWorkout: Bool = false) {
     sessionGeneration &+= 1
     ticker?.invalidate()
     ticker = nil
@@ -286,8 +287,12 @@ final class MeditationWorkoutManager: NSObject, ObservableObject, HKWorkoutSessi
     }
     if let builder = workoutBuilder {
       builder.delegate = nil
-      builder.endCollection(withEnd: Date()) { _, _ in
-        builder.finishWorkout { _, _ in }
+      if discardWorkout {
+        builder.discardWorkout()
+      } else {
+        builder.endCollection(withEnd: Date()) { _, _ in
+          builder.finishWorkout { _, _ in }
+        }
       }
     }
     workoutSession = nil

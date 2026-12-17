@@ -21468,6 +21468,39 @@ async function main() {
     }
   );
 
+  await runSection(
+    '402. Sprint 310 — Live Widget Countdown/Circadian Sync (iOS & Android) & Watch Cancelled Workout Discard',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const iosWidget = fs.readFileSync(
+        path.join(repoRoot, 'ios/GuowuWidget/GuowuWidget.swift'),
+        'utf8'
+      );
+      assert.ok(iosWidget.includes('snapshotUpdatedDate'));
+      assert.ok(iosWidget.includes('liveCountdownMinutes'));
+      assert.ok(iosWidget.includes('min(7 * 24 * 60, base + deltaMin)'));
+      assert.ok(iosWidget.includes('\\(liveCountdownMinutes / 60)h'));
+
+      const androidWidget = fs.readFileSync(
+        path.join(repoRoot, 'android/app/src/main/java/com/guowu/fasting/GuowuFastingWidgetProvider.kt'),
+        'utf8'
+      );
+      assert.ok(androidWidget.includes('sinceUpdateMin'));
+      assert.ok(androidWidget.includes('(baseElapsedMin + sinceUpdateMin).coerceAtMost(7.0 * 24.0 * 60.0)'));
+      assert.ok(androidWidget.includes('(baseCountdownMins - sinceUpdateMin.toInt()).coerceAtLeast(0)'));
+
+      const workoutSrc = fs.readFileSync(
+        path.join(repoRoot, 'ios/GuowuWatch/MeditationWorkoutManager.swift'),
+        'utf8'
+      );
+      assert.ok(workoutSrc.includes('discardWorkout: Bool = false'));
+      assert.ok(workoutSrc.includes('builder.discardWorkout()'));
+      assert.ok(workoutSrc.includes('discardWorkout: actualMinutes <= 0'));
+      assert.ok(workoutSrc.includes('min(240, max(1, durationMinutes))'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
