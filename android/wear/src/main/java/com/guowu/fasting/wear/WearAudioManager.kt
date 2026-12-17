@@ -20,16 +20,19 @@ enum class WearAmbientSound(val raw: String, val rawResId: Int?) {
   val requiresLite: Boolean
     get() = this == OCEAN || this == INSECTS || this == BIRDS
 
-  fun title(zh: Boolean): String = when (this) {
-    RAIN -> if (zh) "微雨轻音" else "Gentle Rain"
-    OCEAN -> if (zh) "松涛海潮" else "Soft Ocean"
-    INSECTS -> if (zh) "夜静虫鸣" else "Night Crickets"
-    BIRDS -> if (zh) "晨林鸟语" else "Morning Birds"
-    BELL_ONLY -> if (zh) "仅起止禅钟" else "Bell Only"
-    SILENT -> if (zh) "静音仅震动" else "Silent (Haptic)"
+  fun title(zh: Boolean, hant: Boolean = false): String = when (this) {
+    RAIN -> if (hant) "微雨輕音" else if (zh) "微雨轻音" else "Gentle Rain"
+    OCEAN -> if (hant) "松濤海潮" else if (zh) "松涛海潮" else "Soft Ocean"
+    INSECTS -> if (hant) "夜靜蟲鳴" else if (zh) "夜静虫鸣" else "Night Crickets"
+    BIRDS -> if (hant) "晨林鳥語" else if (zh) "晨林鸟语" else "Morning Birds"
+    BELL_ONLY -> if (hant) "僅起止禪鐘" else if (zh) "仅起止禅钟" else "Bell Only"
+    SILENT -> if (hant) "靜音僅震動" else if (zh) "静音仅震动" else "Silent (Haptic)"
   }
 
-  fun buttonLabel(zh: Boolean): String = if (zh) "音声: ${title(true)}" else "Audio: ${title(false)}"
+  fun buttonLabel(zh: Boolean, hant: Boolean = false): String =
+    if (hant) "音聲: ${title(true, true)}"
+    else if (zh) "音声: ${title(true, false)}"
+    else "Audio: ${title(false, false)}"
 
   fun next(): WearAmbientSound {
     val all = values()

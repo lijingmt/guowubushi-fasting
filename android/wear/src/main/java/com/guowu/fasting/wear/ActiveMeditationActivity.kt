@@ -269,7 +269,7 @@ class ActiveMeditationActivity : Activity() {
         if (zh) "收功保存" else "Saved"
       }
       summaryDetail.text = if (hant) {
-        "${summary.mode.title(true)} · ${summary.actualMinutes} 分鐘\n已同步回手機記錄"
+        "${summary.mode.title(true, true)} · ${summary.actualMinutes} 分鐘\n已同步回手機記錄"
       } else if (zh) {
         "${summary.mode.title(true)} · ${summary.actualMinutes} 分钟\n已同步回手机记录"
       } else {
@@ -318,7 +318,7 @@ class ActiveMeditationActivity : Activity() {
     headerText.text = if (snap.mode == WearMeditationMode.CANTONGQI) {
       "${stageIdx + 1}/4 · ${outline.shichenName(zh)}"
     } else {
-      snap.mode.title(zh)
+      snap.mode.title(zh, hant)
     }
     timeText.text = WearTimeFormatter.hms(snap.remainingSec)
     stageCueText.text = when {

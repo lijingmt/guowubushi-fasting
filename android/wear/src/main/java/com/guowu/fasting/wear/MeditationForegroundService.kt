@@ -468,7 +468,7 @@ class MeditationForegroundService : Service() {
     return NotificationCompat.Builder(this, CHANNEL_ID)
       .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
       .setContentTitle(if (hant) "過午 · 禪修保活中" else if (zh) "过午 · 禅修保活中" else "NoonFast · Meditation Active")
-      .setContentText(snapshot.mode.title(zh))
+      .setContentText(snapshot.mode.title(zh, hant))
       .setOngoing(true)
       .setContentIntent(openIntent)
       .build()
@@ -489,7 +489,7 @@ class MeditationForegroundService : Service() {
       .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
       .setContentTitle(if (hant) "禪修圓滿 · 收功" else if (zh) "禅修圆满 · 收功" else "Meditation Complete")
       .setContentText(
-        if (hant) "${mode.title(true)} ${minutes}分鐘已完成，緩緩睜眼收功。"
+        if (hant) "${mode.title(true, true)} ${minutes}分鐘已完成，緩緩睜眼收功。"
         else if (zh) "${mode.title(true)} ${minutes}分钟已完成，缓缓睁眼收功。"
         else "${mode.title(false)} ${minutes}m complete."
       )

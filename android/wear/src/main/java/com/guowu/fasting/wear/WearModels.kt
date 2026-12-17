@@ -280,6 +280,7 @@ data class WearWatchState(
   val isHant: Boolean
     get() {
       val l = language.trim().lowercase(Locale.US).replace('_', '-')
+      if (l.startsWith("zh-hans")) return false
       return l == "zh-hant" || l.startsWith("zh-hant-") ||
         l == "zh-tw" || l.startsWith("zh-tw-") ||
         l == "zh-hk" || l.startsWith("zh-hk-") ||

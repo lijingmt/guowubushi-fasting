@@ -378,7 +378,7 @@ class MainWatchActivity : FragmentActivity() {
       val hant = st.isHant
       val phase = st.currentPhase()
       val curHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-      val liveShichen = if (zh) WearChineseTime.shichenZh(curHour) else WearChineseTime.shichenEn(curHour)
+      val liveShichen = if (hant) WearChineseTime.shichenZh(curHour, true) else if (zh) WearChineseTime.shichenZh(curHour) else WearChineseTime.shichenEn(curHour)
       val ringArgb = if (phase.isFasting) 0xFF45B68C.toInt() else 0xFFE8B84B.toInt()
 
       shichenChip?.apply {
@@ -574,7 +574,7 @@ class MainWatchActivity : FragmentActivity() {
       }
       for ((mode, btn) in modeButtons) {
         val selected = mode == selectedMode
-        btn.text = mode.title(zh)
+        btn.text = mode.title(zh, hant)
         btn.setTextColor(if (selected) Color.BLACK else Color.WHITE)
         btn.background = roundedBg(if (selected) mode.accentArgb else 0x18FFFFFF, 12)
       }
@@ -591,7 +591,7 @@ class MainWatchActivity : FragmentActivity() {
         0 -> if (hant) "途中震動: 僅結束" else if (zh) "途中震动: 仅结束" else "Pulse: End Only"
         else -> (if (hant) "途中輕震: 每${intervalChimeMinutes}分" else if (zh) "途中轻震: 每${intervalChimeMinutes}分" else "Pulse: Every ${intervalChimeMinutes}m") + if (intLocked) " 🔒" else ""
       }
-      medSoundBtn?.text = selectedSound.buttonLabel(zh) + if (soundLocked) " 🔒" else ""
+      medSoundBtn?.text = selectedSound.buttonLabel(zh, hant) + if (soundLocked) " 🔒" else ""
       medStartBtn?.apply {
         text = if (anyLocked) {
           if (hant) "👑 手機訂閱同步解鎖" else if (zh) "👑 手机订阅同步解锁" else "👑 Unlock via Phone"
@@ -712,7 +712,7 @@ class MainWatchActivity : FragmentActivity() {
       cqSubHeaderText?.text = if (entry.hour == nowHour) (if (hant) "此時火候" else if (zh) "此时火候" else "Current Hour") else entry.timeRange
       cqHexText?.text = "${entry.hexagramSymbol} ${entry.hexagramName(zh)}"
       cqSuitChip?.apply {
-        text = entry.suitabilityLabel(zh)
+        text = entry.suitabilityLabel(zh, hant)
         setTextColor(accent)
         background = roundedBg((accent and 0x00FFFFFF) or 0x33000000, 10)
       }

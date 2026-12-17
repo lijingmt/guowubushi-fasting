@@ -22959,6 +22959,40 @@ async function main() {
     }
   );
 
+  await runSection(
+    '444. Sprint 352 — Wear OS Ambient Sound, Shichen, Mode & Suitability Traditional Chinese (hant) Wiring',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const wearDir = path.join(repoRoot, 'android/wear/src/main/java/com/guowu/fasting/wear');
+      const audioSrc = fs.readFileSync(path.join(wearDir, 'WearAudioManager.kt'), 'utf8');
+      const modelsSrc = fs.readFileSync(path.join(wearDir, 'WearModels.kt'), 'utf8');
+      const mainSrc = fs.readFileSync(path.join(wearDir, 'MainWatchActivity.kt'), 'utf8');
+      const svcSrc = fs.readFileSync(path.join(wearDir, 'MeditationForegroundService.kt'), 'utf8');
+      const actSrc = fs.readFileSync(path.join(wearDir, 'ActiveMeditationActivity.kt'), 'utf8');
+
+      assert.ok(
+        audioSrc.includes('fun title(zh: Boolean, hant: Boolean = false)') &&
+          audioSrc.includes('微雨輕音') &&
+          audioSrc.includes('音聲: ${title(true, true)}')
+      );
+      assert.ok(modelsSrc.includes('if (l.startsWith("zh-hans")) return false'));
+      assert.ok(
+        mainSrc.includes('WearChineseTime.shichenZh(curHour, true)') &&
+          mainSrc.includes('mode.title(zh, hant)') &&
+          mainSrc.includes('selectedSound.buttonLabel(zh, hant)') &&
+          mainSrc.includes('entry.suitabilityLabel(zh, hant)')
+      );
+      assert.ok(
+        svcSrc.includes('.setContentText(snapshot.mode.title(zh, hant))') &&
+          svcSrc.includes('mode.title(true, true)')
+      );
+      assert.ok(
+        actSrc.includes('summary.mode.title(true, true)') &&
+          actSrc.includes('snap.mode.title(zh, hant)')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
