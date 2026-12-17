@@ -13932,6 +13932,43 @@ async function main() {
     );
   });
 
+  await runSection('256. Sprint 164 — Multilingual Cache-First Audio Startup, Voice Error Un-Ducking & Live-Volume Fade-In', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const voiceSrc = fs.readFileSync(path.join(repoRoot, 'src/services/meditationVoice.ts'), 'utf8');
+    assert.ok(
+      voiceSrc.includes('!cachedVoices || cachedVoices.length === 0') &&
+        voiceSrc.includes('voices.length > 0') &&
+        voiceSrc.includes('!status.isLoaded && status.error'),
+      'meditationVoice.ts missing non-empty voice cache check or runtime playback error recovery'
+    );
+
+    const scSrc = fs.readFileSync(path.join(repoRoot, 'src/services/meditationScriptureAudio.ts'), 'utf8');
+    assert.ok(
+      scSrc.includes('pausedForVoice || duckedForVoice || seq !== scripturePlaybackSeq') &&
+        scSrc.includes('getEffectiveVolume() * t') &&
+        scSrc.includes('const maxAttempts = 3') &&
+        scSrc.includes('language: currentScriptureLanguage'),
+      'meditationScriptureAudio.ts missing duck-aware live-volume fade-in, mix retry loop, or liturgy language passthrough'
+    );
+
+    const intlSrc = fs.readFileSync(path.join(repoRoot, 'src/services/intlClassicsSync.ts'), 'utf8');
+    assert.ok(
+      intlSrc.includes('readCachedIntlClassics') &&
+        intlSrc.includes('refreshedIntlLangs') &&
+        intlSrc.includes('fetchAndCacheRemoteIntl') &&
+        intlSrc.includes('isPlainStringMap'),
+      'intlClassicsSync.ts missing cache-first startup, session refresh guard, or plain-string-map check'
+    );
+
+    const cacheSrc = fs.readFileSync(path.join(repoRoot, 'src/services/audioAssetCache.ts'), 'utf8');
+    assert.ok(
+      cacheSrc.includes('guowu_p2p_share/') &&
+        cacheSrc.includes('clearAudioCache'),
+      'audioAssetCache.ts missing guowu_p2p_share cleanup inside clearAudioCache'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

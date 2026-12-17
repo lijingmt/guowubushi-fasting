@@ -597,10 +597,20 @@ export async function shareOfflineClassicAudio(
 }
 
 export async function clearAudioCache(): Promise<void> {
-  if (!CACHE_ROOT || Platform.OS === 'web') return;
-  try {
-    await FileSystem.deleteAsync(CACHE_ROOT, { idempotent: true });
-  } catch {
-    // Ignore delete errors
+  if (Platform.OS === 'web') return;
+  if (CACHE_ROOT) {
+    try {
+      await FileSystem.deleteAsync(CACHE_ROOT, { idempotent: true });
+    } catch {
+      // Ignore delete errors
+    }
+  }
+  const baseDir = FileSystem.cacheDirectory || FileSystem.documentDirectory;
+  if (baseDir) {
+    try {
+      await FileSystem.deleteAsync(`${baseDir}guowu_p2p_share/`, { idempotent: true });
+    } catch {
+      // Ignore delete errors
+    }
   }
 }

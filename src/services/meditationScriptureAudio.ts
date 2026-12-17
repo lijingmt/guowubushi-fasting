@@ -360,6 +360,7 @@ function attachCoverageMonitor(sound: Audio.Sound, trackId: ScriptureTrackId, se
                 mokugyoTempo: currentMokugyoTempo,
                 playbackRate: currentPlaybackRate,
                 preserveLiturgyQueue: true,
+                language: currentScriptureLanguage,
               }
             );
           } else {
@@ -466,14 +467,12 @@ function runGentleFadeIn(seq: number): void {
     clearInterval(fadeInInterval);
     fadeInInterval = null;
   }
-  if (pausedForVoice || seq !== scripturePlaybackSeq) return;
+  if (pausedForVoice || duckedForVoice || seq !== scripturePlaybackSeq) return;
 
-  const targetScripture = getEffectiveVolume();
-  const targetMokugyo = getEffectiveMokugyoVolume();
   let step = 0;
 
   fadeInInterval = setInterval(() => {
-    if (pausedForVoice || seq !== scripturePlaybackSeq) {
+    if (pausedForVoice || duckedForVoice || seq !== scripturePlaybackSeq) {
       if (fadeInInterval) {
         clearInterval(fadeInInterval);
         fadeInInterval = null;
@@ -483,10 +482,10 @@ function runGentleFadeIn(seq: number): void {
     step += 1;
     const t = Math.min(1, step / FADE_IN_STEPS);
     if (activeScriptureSound) {
-      void activeScriptureSound.setVolumeAsync(targetScripture * t).catch(() => {});
+      void activeScriptureSound.setVolumeAsync(getEffectiveVolume() * t).catch(() => {});
     }
     if (activeMokugyoSound && currentMokugyoTempo !== 'off') {
-      void activeMokugyoSound.setVolumeAsync(targetMokugyo * t).catch(() => {});
+      void activeMokugyoSound.setVolumeAsync(getEffectiveMokugyoVolume() * t).catch(() => {});
     }
     if (step >= FADE_IN_STEPS && fadeInInterval) {
       clearInterval(fadeInInterval);
@@ -580,39 +579,62 @@ async function playNextMixTrack(
       if (mixHistory.length > 30) mixHistory.shift();
     }
 
-    let nextTrack = forcedTrack;
-    if (!nextTrack) {
-      if (mixQueue.length === 0) {
-        if (!isChineseLocale(currentScriptureLanguage)) {
-          const intlMap = await loadNativeIntlMapForLang(currentScriptureLanguage);
-          if (seq !== scripturePlaybackSeq) return false;
-          const nativeIds = ALL_SCRIPTURE_TRACK_IDS.filter((id) => intlMap.has(id));
-          const pool = nativeIds.length > 0 ? nativeIds : [];
-          if (pool.length > 1 && lastPlayedTrack) {
-            mixQueue = pool.filter((id) => id !== lastPlayedTrack);
-          } else {
-            mixQueue = [...pool];
-          }
-          for (let i = mixQueue.length - 1; i > 0; i -= 1) {
-            const j = Math.floor(Math.random() * (i + 1));
-            const tmp = mixQueue[i];
-            mixQueue[i] = mixQueue[j];
-            mixQueue[j] = tmp;
-          }
+    const refillMixQueue = async () => {
+      if (!isChineseLocale(currentScriptureLanguage)) {
+        const intlMap = await loadNativeIntlMapForLang(currentScriptureLanguage);
+        if (seq !== scripturePlaybackSeq) return;
+        const nativeIds = ALL_SCRIPTURE_TRACK_IDS.filter((id) => intlMap.has(id));
+        const pool = nativeIds.length > 0 ? nativeIds : [];
+        if (pool.length > 1 && lastPlayedTrack) {
+          mixQueue = pool.filter((id) => id !== lastPlayedTrack);
         } else {
-          mixQueue = buildShuffledScriptureQueue(lastPlayedTrack ?? undefined);
+          mixQueue = [...pool];
+        }
+        for (let i = mixQueue.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = mixQueue[i];
+          mixQueue[i] = mixQueue[j];
+          mixQueue[j] = tmp;
+        }
+      } else {
+        mixQueue = buildShuffledScriptureQueue(lastPlayedTrack ?? undefined);
+      }
+    };
+
+    let nextTrack = forcedTrack;
+    let source: number | { uri: string } | null = null;
+    if (forcedTrack) {
+      source = await resolveScriptureSoundSource(
+        forcedTrack,
+        onDownloadProgress,
+        currentScriptureLanguage
+      );
+      if (!source || seq !== scripturePlaybackSeq) return false;
+    } else {
+      const maxAttempts = 3;
+      for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+        if (seq !== scripturePlaybackSeq) return false;
+        if (mixQueue.length === 0) {
+          await refillMixQueue();
+          if (seq !== scripturePlaybackSeq) return false;
+        }
+        const candidate = mixQueue.shift();
+        if (!candidate) break;
+        const resolved = await resolveScriptureSoundSource(
+          candidate,
+          onDownloadProgress,
+          currentScriptureLanguage
+        );
+        if (seq !== scripturePlaybackSeq) return false;
+        if (resolved) {
+          nextTrack = candidate;
+          source = resolved;
+          break;
         }
       }
-      nextTrack = mixQueue.shift();
+      if (!nextTrack || !source) return false;
     }
-    if (!nextTrack) return false;
-
-    const source = await resolveScriptureSoundSource(
-      nextTrack,
-      onDownloadProgress,
-      currentScriptureLanguage
-    );
-    if (!source || seq !== scripturePlaybackSeq) return false;
+    if (!nextTrack || !source) return false;
 
     const { sound } = await Audio.Sound.createAsync(source, {
       shouldPlay: !pausedForVoice,

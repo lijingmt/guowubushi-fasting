@@ -25,8 +25,11 @@ let voicePlaybackSeq = 0;
 async function resolveBestNeuralVoice(bcp47Locale: string): Promise<string | undefined> {
   if (Platform.OS === 'web') return undefined;
   try {
-    if (!cachedVoices) {
-      cachedVoices = await Speech.getAvailableVoicesAsync();
+    if (!cachedVoices || cachedVoices.length === 0) {
+      const voices = await Speech.getAvailableVoicesAsync();
+      if (Array.isArray(voices) && voices.length > 0) {
+        cachedVoices = voices;
+      }
     }
     return pickBestVoiceFromList(
       (cachedVoices || []).map((v) => ({
@@ -175,6 +178,15 @@ export async function speakMeditationOutline(params: {
       safeOnStart();
       sound.setOnPlaybackStatusUpdate((status) => {
         if (status.isLoaded && status.didJustFinish) {
+          if (activeVoiceSound === sound) {
+            activeVoiceSound = null;
+          }
+          void sound.unloadAsync().catch(() => {});
+          tryDoneOnce(() => {
+            if (seq === voicePlaybackSeq) params.onDone?.();
+          });
+        } else if (!status.isLoaded && status.error) {
+          sound.setOnPlaybackStatusUpdate(null);
           if (activeVoiceSound === sound) {
             activeVoiceSound = null;
           }
