@@ -880,11 +880,16 @@ export const StatsScreen: React.FC = () => {
           </View>
 
           <Card style={styles.heatmapCard}>
-            <View style={styles.heatmapHeader}>
-              <Text style={[styles.chartTitle, { color: colors.text, marginBottom: 0 }]}>
+            <View style={[styles.heatmapHeader, { gap: 8 }]}>
+              <Text
+                style={[styles.chartTitle, { flex: 1, flexShrink: 1, color: colors.text, marginBottom: 0 }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.82}
+              >
                 {isHant ? '近 30 日修行熱力圖' : isZh ? '近 30 日修行热力图' : isEs ? 'Mapa de 30 Días' : tx(language, "30-Day Consistency Heatmap")}
               </Text>
-              <Text style={[styles.heatmapRateBadge, { color: colors.primary, backgroundColor: safeHexAlpha(colors.primary, '16') }]}>
+              <Text style={[styles.heatmapRateBadge, { flexShrink: 0, color: colors.primary, backgroundColor: safeHexAlpha(colors.primary, '16') }]}>
                 {heatmap30.completedCount}/30 · {heatmap30.ratePercent}%
               </Text>
             </View>
@@ -1223,46 +1228,51 @@ export const StatsScreen: React.FC = () => {
 
           {Platform.OS === 'ios' && (
             <Card style={styles.chartCard}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: 10 }}>
-                <Text style={[styles.chartTitle, { color: colors.text, marginBottom: 0 }]}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, width: '100%', marginBottom: 10 }}>
+                <Text
+                  style={[styles.chartTitle, { flex: 1, flexShrink: 1, color: colors.text, marginBottom: 0 }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.82}
+                >
                   {isHant ? '❤️ Apple Health 體徵聯動' : isZh ? '❤️ Apple Health 体征联动' : isEs ? '❤️ Apple Health' : tx(language, "❤️ Apple Health")}
                 </Text>
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel={isHant ? '同步健康數據' : isZh ? '同步健康数据' : isEs ? 'Sincronizar' : tx(language, "Sync Now")}
-                  style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: safeHexAlpha(primaryHex, '1A') }}
+                  style={{ flexShrink: 0, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: safeHexAlpha(primaryHex, '1A') }}
                   onPress={() => {
                     void Haptics.selectionAsync().catch(() => {});
                     void syncAppleHealth().catch(() => {});
                   }}
                 >
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }} numberOfLines={1}>
                     {isHant ? '同步健康數據' : isZh ? '同步健康数据' : isEs ? 'Sincronizar' : tx(language, "Sync Now")}
                   </Text>
                 </TouchableOpacity>
               </View>
               <View style={{ width: '100%', gap: 8 }}>
-                <View style={styles.weightRecordRow}>
-                  <Text style={{ fontSize: 13, color: colors.textSecondary }}>
+                <View style={[styles.weightRecordRow, { gap: 8 }]}>
+                  <Text style={{ flex: 1, flexShrink: 1, fontSize: 13, color: colors.textSecondary }}>
                     {isHant ? '昨夜睡眠 / 今日步數' : isZh ? '昨夜睡眠 / 今日步数' : tx(language, "Last Night Sleep / Steps")}
                   </Text>
-                  <Text style={{ fontSize: 13.5, fontWeight: '700', color: colors.text }}>
+                  <Text style={{ flexShrink: 0, fontSize: 13.5, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] }}>
                     {typeof healthMetrics?.lastNightSleepHours === 'number' && Number.isFinite(healthMetrics.lastNightSleepHours)
                       ? `${healthMetrics.lastNightSleepHours.toFixed(1)}h`
                       : '--'} ·{' '}
                     {typeof healthMetrics?.todaySteps === 'number' && Number.isFinite(healthMetrics.todaySteps)
                       ? isZh
-                        ? `${healthMetrics.todaySteps} 步`
-                        : txf(language, '{0} steps', healthMetrics.todaySteps)
+                        ? `${Math.round(healthMetrics.todaySteps).toLocaleString()} 步`
+                        : txf(language, '{0} steps', Math.round(healthMetrics.todaySteps).toLocaleString())
                       : '--'}
                   </Text>
                 </View>
                 {appleHealthSleepComparison && (
-                  <View style={styles.weightRecordRow}>
-                    <Text style={{ fontSize: 13, color: colors.textSecondary }}>
+                  <View style={[styles.weightRecordRow, { gap: 8 }]}>
+                    <Text style={{ flex: 1, flexShrink: 1, fontSize: 13, color: colors.textSecondary }}>
                       {isHant ? '斷食日 vs 普通日睡眠' : isZh ? '断食日 vs 普通日睡眠' : tx(language, "Fasting vs Regular Sleep")}
                     </Text>
-                    <Text style={{ fontSize: 13.5, fontWeight: '700', color: colors.primary }}>
+                    <Text style={{ flexShrink: 0, fontSize: 13.5, fontWeight: '700', color: colors.primary, fontVariant: ['tabular-nums'] }}>
                       {appleHealthSleepComparison.fastingAvg ?? '--'}h / {appleHealthSleepComparison.ordinaryAvg ?? '--'}h
                     </Text>
                   </View>
@@ -1298,11 +1308,16 @@ export const StatsScreen: React.FC = () => {
           )}
 
           <Card style={styles.chartCard}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: 8 }}>
-              <Text style={[styles.chartTitle, { color: colors.text, marginBottom: 0 }]}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, width: '100%', marginBottom: 8 }}>
+              <Text
+                style={[styles.chartTitle, { flex: 1, flexShrink: 1, color: colors.text, marginBottom: 0 }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.82}
+              >
                 {isHant ? '🌊 十二時辰欲念潮汐圖' : isZh ? '🌊 十二时辰欲念潮汐图' : isEs ? '🌊 Marea de Antojos (12 Horas)' : tx(language, "🌊 12-Shichen Craving Tide")}
               </Text>
-              <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary, fontVariant: ['tabular-nums'] }}>
+              <Text style={{ flexShrink: 0, fontSize: 12, fontWeight: '800', color: colors.primary, fontVariant: ['tabular-nums'] }}>
                 {cravingTide.totalEvents > 0
                   ? `${cravingTide.survivalRatePct}%`
                   : `${hungerRescueCount} ${isZh ? '次' : tx(language, 'times')}`}

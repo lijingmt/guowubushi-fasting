@@ -2226,12 +2226,12 @@ export const SettingsScreen: React.FC = () => {
             style={StyleSheet.absoluteFill}
             onPress={() => setShowAffiliationModal(false)}
           />
-          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 520), maxHeight: '84%', marginBottom: Math.max(0, insets.bottom) }]}>
             {(() => {
               const { affCopy, aff } = affiliationView;
               const canSaveCustomAff = Boolean(normalizeCustomStatus(affCustomInput));
               return (
-                <>
+                <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                   <Text style={[styles.modalTitle, { color: colors.text }]}>
                     {affCopy.modalTitle}
                   </Text>
@@ -2390,7 +2390,7 @@ export const SettingsScreen: React.FC = () => {
                     {affCopy.mapHint}
                   </Text>
 
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                     <TouchableOpacity
                       accessibilityRole="button"
                       accessibilityState={{ disabled: !canSaveCustomAff }}
@@ -2398,7 +2398,13 @@ export const SettingsScreen: React.FC = () => {
                       disabled={!canSaveCustomAff}
                       style={[
                         styles.cancelButton,
-                        { flex: 1, backgroundColor: colors.primary, opacity: canSaveCustomAff ? 1 : 0.45 },
+                        {
+                          flex: 1,
+                          minWidth: rl.isNarrowCover ? '100%' : 120,
+                          paddingHorizontal: 10,
+                          backgroundColor: colors.primary,
+                          opacity: canSaveCustomAff ? 1 : 0.45,
+                        },
                       ]}
                       onPress={async () => {
                         const cleaned = normalizeCustomStatus(affCustomInput);
@@ -2424,7 +2430,12 @@ export const SettingsScreen: React.FC = () => {
                         }
                       }}
                     >
-                      <Text style={[styles.cancelButtonText, { color: '#FFFFFF' }]}>
+                      <Text
+                        style={[styles.cancelButtonText, { color: '#FFFFFF' }]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.82}
+                      >
                         {affCopy.saveCustomBtn}
                       </Text>
                     </TouchableOpacity>
@@ -2434,7 +2445,7 @@ export const SettingsScreen: React.FC = () => {
                         accessibilityLabel={affCopy.clearBtn}
                         style={[
                           styles.cancelButton,
-                          { paddingHorizontal: 14, backgroundColor: colors.divider },
+                          { flexShrink: 0, paddingHorizontal: 14, backgroundColor: colors.divider },
                         ]}
                         onPress={async () => {
                           if (savingAffiliationRef.current) return;
@@ -2452,7 +2463,12 @@ export const SettingsScreen: React.FC = () => {
                           }
                         }}
                       >
-                        <Text style={[styles.cancelButtonText, { color: colors.text }]}>
+                        <Text
+                          style={[styles.cancelButtonText, { color: colors.text }]}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.82}
+                        >
                           {affCopy.clearBtn}
                         </Text>
                       </TouchableOpacity>
@@ -2462,19 +2478,24 @@ export const SettingsScreen: React.FC = () => {
                       accessibilityLabel={t.cancel}
                       style={[
                         styles.cancelButton,
-                        { paddingHorizontal: 14, backgroundColor: colors.divider },
+                        { flexShrink: 0, paddingHorizontal: 14, backgroundColor: colors.divider },
                       ]}
                       onPress={() => {
                         void Haptics.selectionAsync().catch(() => {});
                         setShowAffiliationModal(false);
                       }}
                     >
-                      <Text style={[styles.cancelButtonText, { color: colors.text }]}>
+                      <Text
+                        style={[styles.cancelButtonText, { color: colors.text }]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.82}
+                      >
                         {t.cancel}
                       </Text>
                     </TouchableOpacity>
                   </View>
-                </>
+                </ScrollView>
               );
             })()}
           </View>
@@ -2781,7 +2802,19 @@ export const SettingsScreen: React.FC = () => {
             style={StyleSheet.absoluteFill}
             onPress={() => setShowLocalHealthModal(false)}
           />
-          <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: Math.min(rl.modalMaxWidth, 460), marginBottom: Math.max(0, insets.bottom) }]}>
+          <View
+            style={[
+              styles.modalContentLarge,
+              {
+                backgroundColor: colors.card,
+                width: rl.isNarrowCover ? '92%' : '85%',
+                maxWidth: Math.min(rl.modalMaxWidth, 460),
+                maxHeight: '84%',
+                marginBottom: Math.max(0, insets.bottom),
+              },
+            ]}
+          >
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isHant ? '🔒 本機健康指標錄入（絕不上傳雲端）' : isZh ? '🔒 本机健康指标录入（绝不上传云端）' : tx(language, "🔒 On-Device Health Log (Zero Cloud)")}
             </Text>
@@ -2908,7 +2941,12 @@ export const SettingsScreen: React.FC = () => {
                 }
               }}
             >
-              <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 15 }}>
+              <Text
+                style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 15 }}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.82}
+              >
                 {isHant ? '儲存至本機並刷新教練洞察' : isZh ? '保存至本机并刷新教练洞察' : tx(language, "Save Locally")}
               </Text>
             </TouchableOpacity>
@@ -2923,6 +2961,7 @@ export const SettingsScreen: React.FC = () => {
             >
               <Text style={[styles.cancelButtonText, { color: colors.text }]}>{t.cancel}</Text>
             </TouchableOpacity>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>

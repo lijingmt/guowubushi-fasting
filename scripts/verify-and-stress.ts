@@ -22243,6 +22243,44 @@ async function main() {
     }
   );
 
+  await runSection(
+    '419. Sprint 327 — SettingsScreen Scrollable Modals & Affiliation Wrap + StatsScreen Heatmap/AppleHealth/CravingTide Narrow-Cover Fit',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const settingsSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/SettingsScreen.tsx'),
+        'utf8'
+      );
+      const statsSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/StatsScreen.tsx'),
+        'utf8'
+      );
+
+      const affStart = settingsSrc.indexOf('affCopy.modalTitle');
+      assert.ok(affStart > 0);
+      const affBlock = settingsSrc.slice(affStart - 260, affStart + 9500);
+      assert.ok(
+        affBlock.includes('<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">') &&
+          affBlock.includes("style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}") &&
+          affBlock.includes("minWidth: rl.isNarrowCover ? '100%' : 120")
+      );
+
+      const lhStart = settingsSrc.indexOf('showLocalHealthModal &&');
+      assert.ok(lhStart > 0);
+      const lhBlock = settingsSrc.slice(lhStart, lhStart + 9500);
+      assert.ok(
+        lhBlock.includes("width: rl.isNarrowCover ? '92%' : '85%'") &&
+          lhBlock.includes('<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">')
+      );
+
+      assert.ok(
+        statsSrc.includes('Math.round(healthMetrics.todaySteps).toLocaleString()') &&
+          statsSrc.includes('[styles.heatmapHeader, { gap: 8 }]') &&
+          statsSrc.includes("flexShrink: 0, fontSize: 12, fontWeight: '800', color: colors.primary")
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
