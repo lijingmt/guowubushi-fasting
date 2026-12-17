@@ -1333,7 +1333,7 @@ export const SettingsScreen: React.FC = () => {
         <SettingItem
           label={(language === 'zh' || language === 'zh-Hant') ? '隐私政策' : tx(language, "Privacy Policy")}
           onPress={() => {
-            Linking.openURL('https://github.com/lijingmt/guowubushi-fasting/blob/main/PRIVACY_POLICY.md');
+            void Linking.openURL('https://github.com/lijingmt/guowubushi-fasting/blob/main/PRIVACY_POLICY.md').catch(() => {});
           }}
         />
         {isZh && (

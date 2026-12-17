@@ -2630,7 +2630,10 @@
     "Plum": "寒梅",
     "Cloudlet": "孤雲",
     "Courtyard": "禅院",
-    "Pavilion": "清軒"
+    "Pavilion": "清軒",
+    "Friends Only": "👥 仲間のみ",
+    "{0} found": "{0}件",
+    "Top {0}%": "上位{0}%"
   },
   "ko": {
     "OK": "확인",
@@ -5263,7 +5266,10 @@
     "Plum": "매화",
     "Cloudlet": "조각구름",
     "Courtyard": "정원",
-    "Pavilion": "정자"
+    "Pavilion": "정자",
+    "Friends Only": "👥 도반만",
+    "{0} found": "{0}명",
+    "Top {0}%": "상위 {0}%"
   },
   "fr": {
     "OK": "OK",
@@ -7896,7 +7902,10 @@
     "Plum": "Prunier",
     "Cloudlet": "Nuagelet",
     "Courtyard": "Cour",
-    "Pavilion": "Pavillon"
+    "Pavilion": "Pavillon",
+    "Friends Only": "👥 Amis uniquement",
+    "{0} found": "{0}",
+    "Top {0}%": "Top {0}%"
   },
   "de": {
     "OK": "OK",
@@ -10529,7 +10538,10 @@
     "Plum": "Pflaume",
     "Cloudlet": "Wölkchen",
     "Courtyard": "Hof",
-    "Pavilion": "Pavillon"
+    "Pavilion": "Pavillon",
+    "Friends Only": "👥 Nur Freunde",
+    "{0} found": "{0}",
+    "Top {0}%": "Top {0}%"
   },
   "pt": {
     "OK": "OK",
@@ -13162,7 +13174,10 @@
     "Plum": "Ameixeira",
     "Cloudlet": "Nuvemzinha",
     "Courtyard": "Pátio",
-    "Pavilion": "Pavilhão"
+    "Pavilion": "Pavilhão",
+    "Friends Only": "👥 Apenas amigos",
+    "{0} found": "{0}",
+    "Top {0}%": "Top {0}%"
   },
   "ru": {
     "OK": "ОК",
@@ -15795,7 +15810,10 @@
     "Plum": "Слива",
     "Cloudlet": "Облачко",
     "Courtyard": "Дворик",
-    "Pavilion": "Беседка"
+    "Pavilion": "Беседка",
+    "Friends Only": "👥 Только друзья",
+    "{0} found": "{0}",
+    "Top {0}%": "Топ {0}%"
   },
   "ar": {
     "OK": "موافق",
@@ -18428,7 +18446,10 @@
     "Plum": "البرقوق",
     "Cloudlet": "السحابة",
     "Courtyard": "الفناء",
-    "Pavilion": "الجناح"
+    "Pavilion": "الجناح",
+    "Friends Only": "👥 الأصدقاء فقط",
+    "{0} found": "{0}",
+    "Top {0}%": "أفضل {0}%"
   },
   "it": {
     "OK": "OK",
@@ -21061,7 +21082,10 @@
     "Plum": "Susino",
     "Cloudlet": "Nuvoletta",
     "Courtyard": "Cortile",
-    "Pavilion": "Padiglione"
+    "Pavilion": "Padiglione",
+    "Friends Only": "👥 Solo amici",
+    "{0} found": "{0}",
+    "Top {0}%": "Top {0}%"
   },
   "hi": {
     "OK": "ठीक है",
@@ -23694,7 +23718,10 @@
     "Plum": "बेर",
     "Cloudlet": "बदली",
     "Courtyard": "आँगन",
-    "Pavilion": "मंडप"
+    "Pavilion": "मंडप",
+    "Friends Only": "👥 केवल मित्र",
+    "{0} found": "{0}",
+    "Top {0}%": "शीर्ष {0}%"
   },
   "vi": {
     "OK": "Đồng ý",
@@ -26327,7 +26354,10 @@
     "Plum": "Mai",
     "Cloudlet": "Áng mây",
     "Courtyard": "Hiên",
-    "Pavilion": "Đình"
+    "Pavilion": "Đình",
+    "Friends Only": "👥 Chỉ bạn bè",
+    "{0} found": "{0}",
+    "Top {0}%": "Top {0}%"
   },
   "th": {
     "OK": "ตกลง",
@@ -28960,7 +28990,10 @@
     "Plum": "เหมย",
     "Cloudlet": "ปุยเมฆ",
     "Courtyard": "ลาน",
-    "Pavilion": "ศาลา"
+    "Pavilion": "ศาลา",
+    "Friends Only": "👥 เฉพาะเพื่อน",
+    "{0} found": "{0}",
+    "Top {0}%": "อันดับ {0}%"
   },
   "es": {
     "OK": "Aceptar",
@@ -31593,6 +31626,9 @@
     "Plum": "Ciruelo",
     "Cloudlet": "Nubecilla",
     "Courtyard": "Patio",
-    "Pavilion": "Pabellón"
+    "Pavilion": "Pabellón",
+    "Friends Only": "👥 Solo amigos",
+    "{0} found": "{0}",
+    "Top {0}%": "Top {0}%"
   }
 }

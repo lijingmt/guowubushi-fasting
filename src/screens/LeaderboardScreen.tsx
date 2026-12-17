@@ -19,11 +19,11 @@ import { useApp } from '../context/AppContext';
 import { useSocial } from '../context/SocialContext';
 import { rs, vs, fs, responsiveSize } from '../theme/responsive';
 import { calculatePeriodStats } from '../utils/leaderboardStats';
-import { tx } from '../i18n/uiPhrasebook';
+import { tx, txf } from '../i18n/uiPhrasebook';
 import {
   buildLeaderboardDisplayRows,
   getAvatarVisual,
-  getDeterministicCallsign,
+  isPlaceholderNickname,
   resolvePractitionerName,
   type LeaderboardDisplayRow,
 } from '../utils/leaderboardDisplay';
@@ -33,6 +33,7 @@ import type { LeaderboardEntry } from '../types';
 
 type Category = 'fasting' | 'meditation';
 type Period = 'weekly' | 'monthly' | 'yearly';
+type Scope = 'all' | 'friends';
 
 const TROPHIES = ['🥇', '🥈', '🥉'];
 const ACTION_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
@@ -182,6 +183,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
 
   const [category, setCategory] = useState<Category>('fasting');
   const [period, setPeriod] = useState<Period>('weekly');
+  const [scope, setScope] = useState<Scope>('all');
   const [refreshing, setRefreshing] = useState(false);
   const [nicknameModalVisible, setNicknameModalVisible] = useState(false);
   const [nicknameDraft, setNicknameDraft] = useState('');
@@ -246,6 +248,10 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         : isZh
         ? '☁️ 共修云端连接中 · 点击重连'
         : tx(language, 'Offline · Tap to reconnect'),
+      allScope: isHant ? '🌐 全部' : isZh ? '🌐 全部' : tx(language, 'All'),
+      friendsScope: isHant ? '👥 僅看道友' : isZh ? '👥 仅看道友' : tx(language, 'Friends Only'),
+      foundCount: (n: number) => (isZh ? `${n} 位` : txf(language, '{0} found', n)),
+      topPct: (pct: number) => (isZh ? `前 ${pct}%` : txf(language, 'Top {0}%', pct)),
     }),
     [isZh, isHant, language]
   );
@@ -293,27 +299,45 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
     [entries, language]
   );
 
+  const friendIdSet = useMemo(
+    () => new Set(social.friends.map((f) => f.userId)),
+    [social.friends]
+  );
+
+  const scopedRows = useMemo(
+    () =>
+      scope === 'friends'
+        ? displayRows.filter((r) => r.entry.userId === social.userId || friendIdSet.has(r.entry.userId))
+        : displayRows,
+    [scope, displayRows, social.userId, friendIdSet]
+  );
+
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const isSearching = normalizedQuery.length > 0;
 
   const filteredRows = useMemo(() => {
-    if (!isSearching) return displayRows;
-    return displayRows.filter((row) => {
+    if (!isSearching) return scopedRows;
+    return scopedRows.filter((row) => {
       const nameMatch = row.baseName.toLowerCase().includes(normalizedQuery);
       const tagMatch = row.disambiguator ? row.disambiguator.toLowerCase().includes(normalizedQuery) : false;
       const rawNickMatch = (row.entry.nickname || '').toLowerCase().includes(normalizedQuery);
       return nameMatch || tagMatch || rawNickMatch;
     });
-  }, [displayRows, isSearching, normalizedQuery]);
+  }, [scopedRows, isSearching, normalizedQuery]);
 
   const podiumRows = useMemo(
-    () => (!isSearching && displayRows.length >= 3 ? displayRows.slice(0, 3) : []),
-    [isSearching, displayRows]
+    () => (!isSearching && scope === 'all' && scopedRows.length >= 3 ? scopedRows.slice(0, 3) : []),
+    [isSearching, scope, scopedRows]
   );
 
   const listRows = useMemo(
-    () => (isSearching ? filteredRows : displayRows.length >= 3 ? displayRows.slice(3) : displayRows),
-    [isSearching, filteredRows, displayRows]
+    () =>
+      isSearching || scope === 'friends'
+        ? filteredRows
+        : scopedRows.length >= 3
+        ? scopedRows.slice(3)
+        : scopedRows,
+    [isSearching, scope, filteredRows, scopedRows]
   );
 
   const myDisplayRow = useMemo(
@@ -321,13 +345,18 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
     [displayRows, social.userId]
   );
 
+  const myTopPercent =
+    myDisplayRow && displayRows.length >= 10
+      ? Math.max(1, Math.min(99, Math.ceil((myDisplayRow.rank / displayRows.length) * 100)))
+      : null;
+
   const myProfileDisplay = useMemo(() => {
-    const custom = (social.nickname || '').trim();
-    const displayName =
-      custom || getDeterministicCallsign(social.userId || 'local', language);
-    const visual = getAvatarVisual(social.userId || 'local', displayName);
+    const uid = social.userId || 'local';
+    const hasCustomNickname = !isPlaceholderNickname(social.nickname);
+    const displayName = resolvePractitionerName(social.nickname, uid, language);
+    const visual = getAvatarVisual(uid, displayName);
     return {
-      hasCustomNickname: custom.length > 0,
+      hasCustomNickname,
       displayName,
       visual,
     };
@@ -353,11 +382,6 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
       return `${mins} ${t.meditationMinsUnit}`;
     },
     [category, period, t.fastingDays, t.meditationMinsUnit]
-  );
-
-  const friendIdSet = useMemo(
-    () => new Set(social.friends.map((f) => f.userId)),
-    [social.friends]
   );
 
   const handleAddFriend = useCallback(
@@ -685,6 +709,44 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
         })}
       </View>
 
+      {/* Scope filter (All vs Friends Only) */}
+      {social.friends.length > 0 && (
+        <View style={[styles.scopeRow, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
+          {(['all', 'friends'] as Scope[]).map((s) => {
+            const selected = scope === s;
+            const label = s === 'all' ? ui.allScope : ui.friendsScope;
+            return (
+              <TouchableOpacity
+                key={s}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                accessibilityLabel={label}
+                style={[
+                  styles.scopePill,
+                  {
+                    backgroundColor: selected ? colors.primary + '1F' : colors.backgroundSecondary,
+                    borderColor: selected ? colors.primary : colors.border,
+                  },
+                ]}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setScope(s);
+                }}
+              >
+                <Text
+                  style={[
+                    styles.scopePillText,
+                    { color: selected ? colors.primary : colors.textSecondary },
+                  ]}
+                >
+                  {label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
+
       {/* My rank & identity card */}
       <TouchableOpacity
         activeOpacity={0.82}
@@ -709,6 +771,7 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
                 {myDisplayRow ? `#${myDisplayRow.rank}` : t.notRanked}
               </Text>
               {social.isConnected ? ` · ${social.totalParticipants} ${t.totalParticipants}` : ''}
+              {myTopPercent !== null ? ` · ${ui.topPct(myTopPercent)}` : ''}
             </Text>
           </View>
           <View style={styles.myProfileActions}>
@@ -803,15 +866,20 @@ export const LeaderboardScreen: React.FC<{ embedded?: boolean }> = ({ embedded =
             style={[styles.searchInput, { color: colors.text }]}
           />
           {isSearching && (
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={ui.clearSearch}
-              hitSlop={ACTION_HIT_SLOP}
-              onPress={() => setSearchQuery('')}
-              style={[styles.searchClearBtn, { backgroundColor: colors.backgroundSecondary }]}
-            >
-              <Text style={[styles.searchClearText, { color: colors.textSecondary }]}>✕</Text>
-            </TouchableOpacity>
+            <>
+              <Text style={[styles.searchCountText, { color: colors.textSecondary }]}>
+                {ui.foundCount(filteredRows.length)}
+              </Text>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={ui.clearSearch}
+                hitSlop={ACTION_HIT_SLOP}
+                onPress={() => setSearchQuery('')}
+                style={[styles.searchClearBtn, { backgroundColor: colors.backgroundSecondary }]}
+              >
+                <Text style={[styles.searchClearText, { color: colors.textSecondary }]}>✕</Text>
+              </TouchableOpacity>
+            </>
           )}
         </View>
       )}
@@ -1284,6 +1352,28 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: fs(13.5),
     paddingVertical: 0,
+  },
+  scopeRow: {
+    flexDirection: 'row',
+    paddingHorizontal: responsiveSize.spacing.md,
+    paddingTop: vs(2),
+    paddingBottom: vs(8),
+    gap: rs(8),
+  },
+  scopePill: {
+    paddingHorizontal: rs(12),
+    paddingVertical: vs(5),
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  scopePillText: {
+    fontSize: fs(11.5),
+    fontWeight: '700',
+  },
+  searchCountText: {
+    fontSize: fs(11),
+    fontWeight: '600',
+    marginRight: rs(6),
   },
   searchClearBtn: {
     width: rs(20),

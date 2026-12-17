@@ -7262,6 +7262,49 @@ async function main() {
     }
   });
 
+  await runSection('114. Leaderboard Friends Scope, Top Percentile, Live Search Count & Universal Safe Link/Share Guards', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const lbSrc = fs.readFileSync(path.join(rootDir, 'src/screens/LeaderboardScreen.tsx'), 'utf8');
+    assert.ok(lbSrc.includes("scope === 'friends'"), 'LeaderboardScreen missing Friends Only scope filter');
+    assert.ok(lbSrc.includes('myTopPercent'), 'LeaderboardScreen missing myTopPercent badge');
+    assert.ok(lbSrc.includes('isPlaceholderNickname'), 'LeaderboardScreen myProfileDisplay missing isPlaceholderNickname');
+    assert.ok(lbSrc.includes('searchCountText'), 'LeaderboardScreen missing live search match count badge');
+    assert.ok(lbSrc.includes("txf(language, '{0} found'"), 'LeaderboardScreen missing localized found count');
+
+    const phrasebook = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/i18n/uiPhrasebook.json'), 'utf8'));
+    for (const key of ['Friends Only', '{0} found', 'Top {0}%']) {
+      for (const [lang, dict] of Object.entries(phrasebook)) {
+        const val = (dict as Record<string, string>)[key];
+        assert.ok(typeof val === 'string' && val.trim().length > 0, `Missing ${key} in ${lang}`);
+        if (key.includes('{0}')) {
+          assert.ok(val.includes('{0}'), `Placeholder {0} missing in ${lang} for ${key}`);
+        }
+      }
+    }
+
+    const srcRoot = path.join(rootDir, 'src');
+    const walkAll = (dir: string, out: string[] = []) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walkAll(full, out);
+        else if (/\.(ts|tsx)$/.test(entry.name)) out.push(full);
+      }
+      return out;
+    };
+    for (const filePath of walkAll(srcRoot)) {
+      const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+      lines.forEach((line, idx) => {
+        if (line.includes('Linking.openURL(') || line.includes('Share.share(')) {
+          const ctx = lines.slice(Math.max(0, idx - 20), Math.min(lines.length, idx + 8)).join('\n');
+          assert.ok(
+            ctx.includes('try') || ctx.includes('catch'),
+            `${path.relative(rootDir, filePath)}:${idx + 1} has uncaught Linking.openURL/Share.share`
+          );
+        }
+      });
+    }
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

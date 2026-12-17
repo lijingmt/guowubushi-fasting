@@ -283,13 +283,13 @@ export const ProStoreModal: React.FC = () => {
                       )}
                       <TouchableOpacity
                         style={[styles.manageBtn, { borderColor: colors.success }]}
-                        onPress={() =>
-                          Linking.openURL(
+                        onPress={() => {
+                          void Linking.openURL(
                             Platform.OS === 'android'
                               ? GOOGLE_PLAY_MANAGE_SUBS_URL
                               : APPLE_MANAGE_SUBS_URL
-                          )
-                        }
+                          ).catch(() => {});
+                        }}
                       >
                         <Text style={[styles.manageBtnText, { color: colors.success }]}>
                           {Platform.OS === 'android'
@@ -562,13 +562,13 @@ export const ProStoreModal: React.FC = () => {
                       : tx(language, "Payment is charged to your Apple ID account. Subscriptions auto-renew unless cancelled at least 24 hours before period end in iPhone Settings → Apple ID → Subscriptions. Billing unlocks selected features for the current period only (no lifetime obligation).")}
                   </Text>
                   <View style={styles.legalLinksRow}>
-                    <TouchableOpacity onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}>
+                    <TouchableOpacity onPress={() => { void Linking.openURL(PRIVACY_POLICY_URL).catch(() => {}); }}>
                       <Text style={[styles.legalLink, { color: colors.primary }]}>
                         {isZh ? '《隐私政策》' : isEs ? 'Privacidad' : tx(language, "Privacy Policy")}
                       </Text>
                     </TouchableOpacity>
                     <Text style={{ color: colors.textLight }}> · </Text>
-                    <TouchableOpacity onPress={() => Linking.openURL(APPLE_EULA_URL)}>
+                    <TouchableOpacity onPress={() => { void Linking.openURL(APPLE_EULA_URL).catch(() => {}); }}>
                       <Text style={[styles.legalLink, { color: colors.primary }]}>
                         {isZh ? '《使用条款 (EULA)》' : isEs ? 'Términos (EULA)' : tx(language, "Terms (EULA)")}
                       </Text>

@@ -414,8 +414,12 @@ export const TempleMapScreen: React.FC<{ embedded?: boolean }> = ({ embedded = f
     const message = isZh
       ? `我在「过午不食」地图打卡了${traditionLabel}道场「${selectedSite.name}」：${label}。\n${selectedSite.city} · ${selectedSite.address}\n愿今日清净、节制、向善。`
       : txf(language, "I checked in at {0} on NoonFast: {1}.\n{2} · {3}\nA quiet moment for discipline and kindness.", selectedSite.localName || selectedSite.name, label, selectedSite.city, selectedSite.address);
-    await Share.share({ message });
-    await recordShareAction('daily');
+    try {
+      await Share.share({ message });
+      await recordShareAction('daily');
+    } catch {
+      // user dismissed share sheet
+    }
   };
 
   const openUrl = async (url?: string) => {

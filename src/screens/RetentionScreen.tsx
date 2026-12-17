@@ -75,12 +75,16 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
   const handleTaskAction = async (task: DailyTask) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (task.target === 'Share') {
-      await Share.share({
-        message: zh
-          ? `我今天过午不食修行拿到${dailyRating.stars}星，连续${stats.currentStreak}天。`
-          : txf(language, 'I earned {0} stars today and kept a {1}-day fasting streak.', dailyRating.stars, stats.currentStreak),
-      });
-      await recordShareAction('daily');
+      try {
+        await Share.share({
+          message: zh
+            ? `我今天过午不食修行拿到${dailyRating.stars}星，连续${stats.currentStreak}天。`
+            : txf(language, 'I earned {0} stars today and kept a {1}-day fasting streak.', dailyRating.stars, stats.currentStreak),
+        });
+        await recordShareAction('daily');
+      } catch {
+        // user dismissed share sheet
+      }
       return;
     }
     if (task.target === 'Meditation' || task.target === 'Home') {
@@ -101,8 +105,12 @@ export const RetentionScreen: React.FC<Props> = ({ navigation }) => {
           weeklySummary.meditationMinutes,
           weeklySummary.waterGoalDays
         );
-    await Share.share({ message });
-    await recordShareAction('weekly');
+    try {
+      await Share.share({ message });
+      await recordShareAction('weekly');
+    } catch {
+      // user dismissed share sheet
+    }
   };
 
   const renderStars = (stars: number) => (

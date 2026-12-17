@@ -243,8 +243,12 @@ export const HomeScreen: React.FC = () => {
         return message;
       };
       const shareMessage = `🔥 ${getMessage()}`;
-      await Share.share({ message: shareMessage });
-      await recordShareAction('daily');
+      try {
+        await Share.share({ message: shareMessage });
+        await recordShareAction('daily');
+      } catch {
+        // user dismissed share sheet
+      }
     }
   };
 
