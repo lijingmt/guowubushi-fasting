@@ -9324,6 +9324,36 @@ async function main() {
     );
   });
 
+  await runSection('167. Sprint 75: Intl Audio In-Flight Dedupe/Cancel, Cache Progress Fan-Out & Scripture Language/Seek Hardening', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const intlSrc = fs.readFileSync(path.join(repoRoot, 'src/services/intlClassicsSync.ts'), 'utf8');
+    assert.ok(
+      intlSrc.includes('inFlightIntlDownloads') &&
+      intlSrc.includes('inFlightIntlProgress') &&
+      intlSrc.includes('createDownloadResumable') &&
+      intlSrc.includes('resumable.cancelAsync()'),
+      'intlClassicsSync.ts missing in-flight dedupe, progress fan-out, or cancellable download resumable'
+    );
+
+    const cacheSrc = fs.readFileSync(path.join(repoRoot, 'src/services/audioAssetCache.ts'), 'utf8');
+    assert.ok(
+      cacheSrc.includes('scriptureProgressListeners') &&
+      cacheSrc.includes('guideProgressListeners') &&
+      cacheSrc.includes('notifyProgressListeners') &&
+      cacheSrc.includes('await FileSystem.deleteAsync(tmpPath, { idempotent: true }).catch(() => {});'),
+      'audioAssetCache.ts missing progress fan-out listeners or tmpPath cleanup in shareOfflineClassicAudio'
+    );
+
+    const scSrc = fs.readFileSync(path.join(repoRoot, 'src/services/meditationScriptureAudio.ts'), 'utf8');
+    assert.ok(
+      scSrc.includes('if (language !== currentScriptureLanguage)') &&
+      scSrc.includes('!Number.isFinite(ratio)') &&
+      scSrc.includes('language?: Language;'),
+      'meditationScriptureAudio.ts missing mixQueue language-switch reset, finite seek ratio guard, or liturgy language option'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

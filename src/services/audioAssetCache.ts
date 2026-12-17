@@ -56,6 +56,20 @@ const GUIDE_CACHE_DIR = CACHE_ROOT ? `${CACHE_ROOT}guides/` : '';
 const inFlightVoiceDownloads = new Map<string, Promise<string | null>>();
 const inFlightScriptureDownloads = new Map<string, Promise<string | null>>();
 const inFlightGuideDownloads = new Map<string, Promise<string | null>>();
+const scriptureProgressListeners = new Map<string, Set<(pct: number) => void>>();
+const guideProgressListeners = new Map<string, Set<(pct: number) => void>>();
+
+function notifyProgressListeners(
+  map: Map<string, Set<(pct: number) => void>>,
+  key: string,
+  pct: number
+): void {
+  const listeners = map.get(key);
+  if (!listeners) return;
+  for (const cb of listeners) {
+    cb(pct);
+  }
+}
 
 export function getVoiceCdnUrl(language: string, clipKey: string): string {
   return `${AUDIO_CDN_BASE}/voice/${encodeURIComponent(language)}/${encodeURIComponent(clipKey)}.mp3`;
@@ -178,6 +192,15 @@ export async function getCachedOrDownloadScriptureUri(
     // Continue to download
   }
 
+  let listeners = scriptureProgressListeners.get(id);
+  if (!listeners) {
+    listeners = new Set();
+    scriptureProgressListeners.set(id, listeners);
+  }
+  if (onProgress) {
+    listeners.add(onProgress);
+  }
+
   const existingJob = inFlightScriptureDownloads.get(id);
   if (existingJob) return existingJob;
 
@@ -204,7 +227,7 @@ export async function getCachedOrDownloadScriptureUri(
                     )
                   )
                 );
-                onProgress?.(pct);
+                notifyProgressListeners(scriptureProgressListeners, id, pct);
               }
             }
           );
@@ -214,7 +237,7 @@ export async function getCachedOrDownloadScriptureUri(
             if (tmpInfo.exists && typeof tmpInfo.size === 'number' && tmpInfo.size > 50000) {
               await FileSystem.deleteAsync(localPath, { idempotent: true });
               await FileSystem.moveAsync({ from: tmpPath, to: localPath });
-              onProgress?.(100);
+              notifyProgressListeners(scriptureProgressListeners, id, 100);
               return localPath;
             }
           }
@@ -228,6 +251,7 @@ export async function getCachedOrDownloadScriptureUri(
       return null;
     } finally {
       inFlightScriptureDownloads.delete(id);
+      scriptureProgressListeners.delete(id);
     }
   })();
 
@@ -252,6 +276,15 @@ export async function getCachedOrDownloadGuideUri(
     }
   } catch {
     // Proceed to download
+  }
+
+  let listeners = guideProgressListeners.get(cdnFile);
+  if (!listeners) {
+    listeners = new Set();
+    guideProgressListeners.set(cdnFile, listeners);
+  }
+  if (onProgress) {
+    listeners.add(onProgress);
   }
 
   const existing = inFlightGuideDownloads.get(cdnFile);
@@ -280,7 +313,7 @@ export async function getCachedOrDownloadGuideUri(
                     )
                   )
                 );
-                onProgress?.(pct);
+                notifyProgressListeners(guideProgressListeners, cdnFile, pct);
               }
             }
           );
@@ -290,7 +323,7 @@ export async function getCachedOrDownloadGuideUri(
             if (tmpInfo.exists && typeof tmpInfo.size === 'number' && tmpInfo.size > 20000) {
               await FileSystem.deleteAsync(localPath, { idempotent: true });
               await FileSystem.moveAsync({ from: tmpPath, to: localPath });
-              onProgress?.(100);
+              notifyProgressListeners(guideProgressListeners, cdnFile, 100);
               return localPath;
             }
           }
@@ -304,6 +337,7 @@ export async function getCachedOrDownloadGuideUri(
       return null;
     } finally {
       inFlightGuideDownloads.delete(cdnFile);
+      guideProgressListeners.delete(cdnFile);
     }
   })();
 
@@ -536,6 +570,7 @@ export async function shareOfflineClassicAudio(
             // Try next public mirror
           }
         }
+        await FileSystem.deleteAsync(tmpPath, { idempotent: true }).catch(() => {});
       }
     }
     if (!uri) return false;

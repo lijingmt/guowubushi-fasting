@@ -24,6 +24,8 @@ export interface LoadedIntlClassics {
 }
 
 const inFlightManifestLoads = new Map<IntlClassicLanguage, Promise<LoadedIntlClassics>>();
+const inFlightIntlDownloads = new Map<string, Promise<string | null>>();
+const inFlightIntlProgress = new Map<string, Set<(pct: number) => void>>();
 const cachedDownloadedIntlFiles = new Set<string>();
 
 async function ensureIntlDir(): Promise<void> {
@@ -202,50 +204,99 @@ export async function getOrDownloadIntlClassicUri(
     return dest;
   }
 
+  let listeners = inFlightIntlProgress.get(track.filename);
+  if (!listeners) {
+    listeners = new Set();
+    inFlightIntlProgress.set(track.filename, listeners);
+  }
+  if (onProgressPct) {
+    listeners.add(onProgressPct);
+  }
+
+  const existingDownload = inFlightIntlDownloads.get(track.filename);
+  if (existingDownload) {
+    return existingDownload;
+  }
+
+  const emitProgress = (pct: number) => {
+    const active = inFlightIntlProgress.get(track.filename);
+    if (!active) return;
+    for (const cb of active) {
+      cb(pct);
+    }
+  };
+
   const tmp = `${dest}.tmp`;
   const candidates = [
     track.cloudUrl,
     `${INTL_RELEASE_BASE}/en_${track.id}.m4a`,
   ].filter((u, idx, arr) => arr.indexOf(u) === idx);
 
-  try {
-    onProgressPct?.(15);
-    for (const url of candidates) {
-      let timer: ReturnType<typeof setTimeout> | null = null;
-      try {
-        await FileSystem.deleteAsync(tmp, { idempotent: true });
-        const timeoutPromise = new Promise<null>((resolve) => {
-          timer = setTimeout(() => resolve(null), DOWNLOAD_TIMEOUT_MS);
-        });
-        const res = await Promise.race([FileSystem.downloadAsync(url, tmp), timeoutPromise]);
-        if (res && res.status >= 200 && res.status < 300) {
-          const info = await FileSystem.getInfoAsync(tmp);
-          if (info.exists && typeof info.size === 'number' && info.size >= 16384) {
-            await FileSystem.deleteAsync(dest, { idempotent: true });
-            await FileSystem.moveAsync({ from: tmp, to: dest });
-            cachedDownloadedIntlFiles.add(track.filename);
-            onProgressPct?.(100);
-            return dest;
+  const downloadPromise = (async (): Promise<string | null> => {
+    try {
+      emitProgress(15);
+      for (const url of candidates) {
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        try {
+          await FileSystem.deleteAsync(tmp, { idempotent: true });
+          const resumable = FileSystem.createDownloadResumable(
+            url,
+            tmp,
+            {},
+            (progress) => {
+              if (progress.totalBytesExpectedToWrite > 0) {
+                const pct = Math.min(
+                  99,
+                  Math.max(
+                    15,
+                    Math.round((progress.totalBytesWritten / progress.totalBytesExpectedToWrite) * 100)
+                  )
+                );
+                emitProgress(pct);
+              }
+            }
+          );
+          const timeoutPromise = new Promise<null>((resolve) => {
+            timer = setTimeout(() => {
+              void resumable.cancelAsync().catch(() => {});
+              resolve(null);
+            }, DOWNLOAD_TIMEOUT_MS);
+          });
+          const res = await Promise.race([resumable.downloadAsync(), timeoutPromise]);
+          if (res && res.status >= 200 && res.status < 300) {
+            const info = await FileSystem.getInfoAsync(tmp);
+            if (info.exists && typeof info.size === 'number' && info.size >= 16384) {
+              await FileSystem.deleteAsync(dest, { idempotent: true });
+              await FileSystem.moveAsync({ from: tmp, to: dest });
+              cachedDownloadedIntlFiles.add(track.filename);
+              emitProgress(100);
+              return dest;
+            }
+          }
+        } catch {
+          // Try fallback URL
+        } finally {
+          if (timer) {
+            clearTimeout(timer);
+            timer = null;
           }
         }
-      } catch {
-        // Try fallback URL
-      } finally {
-        if (timer) {
-          clearTimeout(timer);
-          timer = null;
-        }
       }
+      if (existingValid) {
+        cachedDownloadedIntlFiles.add(track.filename);
+        emitProgress(100);
+        return dest;
+      }
+      return null;
+    } finally {
+      await FileSystem.deleteAsync(tmp, { idempotent: true }).catch(() => {});
+      inFlightIntlDownloads.delete(track.filename);
+      inFlightIntlProgress.delete(track.filename);
     }
-  } finally {
-    await FileSystem.deleteAsync(tmp, { idempotent: true }).catch(() => {});
-  }
-  if (existingValid) {
-    cachedDownloadedIntlFiles.add(track.filename);
-    onProgressPct?.(100);
-    return dest;
-  }
-  return null;
+  })();
+
+  inFlightIntlDownloads.set(track.filename, downloadPromise);
+  return downloadPromise;
 }
 
 export async function shareIntlClassicAudio(track: IntlClassicTrack): Promise<boolean> {

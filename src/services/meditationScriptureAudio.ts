@@ -87,6 +87,10 @@ const intlTrackMapCache = new Map<string, Map<string, IntlClassicTrack>>();
 let liturgyQueue: Array<{ trackId: ScriptureTrackId; remainingPasses: number }> = [];
 
 export function setScriptureLanguage(language: Language): void {
+  if (language !== currentScriptureLanguage) {
+    mixQueue = [];
+    mixHistory = [];
+  }
   currentScriptureLanguage = language;
 }
 
@@ -599,8 +603,6 @@ async function playNextMixTrack(
     );
     if (!source || seq !== scripturePlaybackSeq) return false;
 
-    lastPlayedTrack = nextTrack;
-    currentActiveTrackId = nextTrack;
     const { sound } = await Audio.Sound.createAsync(source, {
       shouldPlay: !pausedForVoice,
       isLooping: false,
@@ -612,6 +614,9 @@ async function playNextMixTrack(
       await unloadSoundSafely(sound);
       return false;
     }
+
+    lastPlayedTrack = nextTrack;
+    currentActiveTrackId = nextTrack;
 
     if (pausedForVoice) {
       await sound.pauseAsync().catch(() => {});
@@ -806,9 +811,24 @@ export async function skipScriptureTrack(
     flushCurrentPassTracker();
     advancingMixTrack = false;
     if (direction === 'previous') {
-      const prevTrack =
-        mixHistory.pop() ||
-        stepScriptureTrack(currentActiveTrackId || 'amitabha_chant', 'previous');
+      let prevTrack = mixHistory.pop();
+      if (!prevTrack) {
+        if (!isChineseLocale(currentScriptureLanguage)) {
+          const intlMap = await loadNativeIntlMapForLang(currentScriptureLanguage);
+          const nativeIds = ALL_SCRIPTURE_TRACK_IDS.filter((id) => intlMap.has(id));
+          if (nativeIds.length > 0) {
+            const anchor = (currentActiveTrackId ?? 'heart_sutra') as ScriptureTrackId;
+            const curIdx = nativeIds.indexOf(anchor);
+            prevTrack =
+              curIdx >= 0
+                ? nativeIds[(curIdx - 1 + nativeIds.length) % nativeIds.length]
+                : nativeIds[nativeIds.length - 1];
+          }
+        }
+        if (!prevTrack) {
+          prevTrack = stepScriptureTrack(currentActiveTrackId || 'amitabha_chant', 'previous');
+        }
+      }
       const ok = await playNextMixTrack(seq, onDownloadProgress, prevTrack, false);
       return ok ? prevTrack : null;
     }
@@ -966,7 +986,7 @@ export async function setScriptureDucked(ducked: boolean): Promise<void> {
 }
 
 export async function seekScriptureByRatio(ratio: number): Promise<void> {
-  if (!activeScriptureSound) return;
+  if (!activeScriptureSound || !Number.isFinite(ratio)) return;
   try {
     const status = await activeScriptureSound.getStatusAsync();
     if (!status.isLoaded || !status.durationMillis || status.durationMillis <= 0) return;
@@ -986,6 +1006,7 @@ export async function startLiturgyPlayback(
     mokugyoTempo?: MokugyoTempoId;
     playbackRate?: ScripturePlaybackRate;
     onDownloadProgress?: (pct: number) => void;
+    language?: Language;
   }
 ): Promise<boolean> {
   if (!Array.isArray(items) || items.length === 0) return false;
