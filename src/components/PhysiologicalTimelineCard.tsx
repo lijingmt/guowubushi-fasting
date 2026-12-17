@@ -20,7 +20,7 @@ interface PhysiologicalTimelineCardProps {
  * Interactive 5-node physiological stage bar (0h, 4h, 10h, 12h, 16h) showing
  * exact countdown to the next milestone plus trilingual science & Eastern rhythm notes.
  */
-export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps> = ({
+export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps> = React.memo(({
   elapsedHours,
   targetDurationHours = 16,
 }) => {
@@ -241,7 +241,7 @@ export const PhysiologicalTimelineCard: React.FC<PhysiologicalTimelineCardProps>
       </View>
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {

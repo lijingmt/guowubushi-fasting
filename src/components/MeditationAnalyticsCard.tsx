@@ -55,7 +55,7 @@ const CHART_HEIGHT = 104;
  * 1) 累计时间与连续打卡指标  2) 7日/14日平滑频率曲线
  * 3) 打坐类型占比胶囊条      4) 近期静坐具体行程时间线
  */
-export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = ({
+export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = React.memo(({
   practiceRecords,
   totalMinutes,
   sessionCount,
@@ -698,7 +698,7 @@ export const MeditationAnalyticsCard: React.FC<MeditationAnalyticsCardProps> = (
       </View>
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   card: {

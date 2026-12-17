@@ -57,7 +57,7 @@ const WEEKDAYS = [
   { day: 0, zh: '日', en: 'S', es: 'D' },
 ];
 
-export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
+export const SundialCompassCard: React.FC<SundialCompassCardProps> = React.memo(({
   onOpenFastingTimer,
   onOpenZenPoster,
   onOpenHungerRescue,
@@ -1044,7 +1044,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
       )}
     </>
   );
-};
+});
 
 const styles = StyleSheet.create({
   card: {

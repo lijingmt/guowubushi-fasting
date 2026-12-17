@@ -50,7 +50,7 @@ const CHART_WIDTH = 292;
 const CHART_HEIGHT = 118;
 const COMPARE_COLOR = '#4A7BD0';
 
-export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
+export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = React.memo(({
   entry,
   sharedStats,
   compareStats = null,
@@ -921,7 +921,7 @@ export const PractitionerCurveChart: React.FC<PractitionerCurveChartProps> = ({
       )}
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   wrapper: {
