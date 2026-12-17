@@ -409,7 +409,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
         />
         <View style={[styles.card, { maxWidth: Math.min(rl.modalMaxWidth, 520), marginBottom: Math.max(0, insets.bottom) }]}>
           <View style={styles.topRow}>
-            <Text style={styles.badge}>
+            <Text style={styles.badge} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
               {isHant
                 ? `化餓為禪 · 已渡化 ${hungerRescueCount} 次`
                 : isZh
@@ -460,7 +460,12 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
                     borderColor: active ? '#E0A84E' : '#345047',
                   }}
                 >
-                  <Text numberOfLines={1} style={{ fontSize: fs(11.5), fontWeight: '800', color: active ? '#F6E3BC' : '#9CB2A7' }}>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.78}
+                    style={{ fontSize: fs(11.5), fontWeight: '800', color: active ? '#F6E3BC' : '#9CB2A7' }}
+                  >
                     {modeLabel}
                   </Text>
                 </TouchableOpacity>
@@ -686,9 +691,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: rs(8),
     marginBottom: vs(10),
   },
   badge: {
+    flexShrink: 1,
     fontSize: fs(11),
     fontWeight: '700',
     color: '#E0A84E',
@@ -698,6 +705,7 @@ const styles = StyleSheet.create({
     borderRadius: rs(10),
   },
   closeBtn: {
+    flexShrink: 0,
     width: rs(30),
     height: rs(30),
     borderRadius: rs(15),

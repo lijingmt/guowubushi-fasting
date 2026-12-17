@@ -445,8 +445,13 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
             paddingBottom: Math.max(rs(18), insets.bottom + vs(10)),
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: vs(10) }}>
-            <Text style={{ fontSize: fs(17), fontWeight: '800', color: colors.text }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rs(8), marginBottom: vs(10) }}>
+            <Text
+              style={{ flex: 1, flexShrink: 1, fontSize: fs(17), fontWeight: '800', color: colors.text }}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.82}
+            >
               {tab === 'breathwork'
                 ? isHant ? '🌬️ 呼吸引導光球館' : isZh ? '🌬️ 呼吸引导光球馆' : isEs ? '🌬️ Respiración Visual' : tx(language, "🌬️ Breathwork Studio")
                 : tab === 'posture'
@@ -462,13 +467,14 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                 onClose();
               }}
               style={{
+                flexShrink: 0,
                 paddingHorizontal: rs(10),
                 paddingVertical: vs(5),
                 borderRadius: rs(10),
                 backgroundColor: colors.backgroundSecondary,
               }}
             >
-              <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary }}>
+              <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: colors.textSecondary }} numberOfLines={1}>
                 {isHant ? '關閉' : isZh ? '关闭' : tx(language, "Close")}
               </Text>
             </TouchableOpacity>
@@ -506,7 +512,12 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
                     alignItems: 'center',
                   }}
                 >
-                  <Text numberOfLines={1} style={{ fontSize: fs(12), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.78}
+                    style={{ fontSize: fs(12), fontWeight: active ? '800' : '600', color: active ? colors.primary : colors.textSecondary }}
+                  >
                     {optLabel}
                   </Text>
                 </TouchableOpacity>

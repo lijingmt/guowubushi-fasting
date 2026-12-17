@@ -646,6 +646,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                         style={{
                           flex: 1,
                           paddingVertical: vs(7),
+                          paddingHorizontal: rs(6),
                           borderRadius: rs(8),
                           backgroundColor: colors.card,
                           borderWidth: 1,
@@ -680,7 +681,12 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                           }
                         }}
                       >
-                        <Text style={{ fontSize: fs(12), fontWeight: '700', fontVariant: ['tabular-nums'], color: colors.text }}>
+                        <Text
+                          style={{ fontSize: fs(12), fontWeight: '700', fontVariant: ['tabular-nums'], color: colors.text }}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.8}
+                        >
                           {isZh ? '止食' : isEs ? 'Fin' : tx(language, "Cutoff")}:{' '}
                           {formatClockHour(settings.customCutoffHour ?? FASTING_TIERS[currentTierId].cutoffHour, isZh, false)}
                         </Text>
@@ -691,6 +697,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                         style={{
                           flex: 1,
                           paddingVertical: vs(7),
+                          paddingHorizontal: rs(6),
                           borderRadius: rs(8),
                           backgroundColor: colors.card,
                           borderWidth: 1,
@@ -725,7 +732,12 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                           }
                         }}
                       >
-                        <Text style={{ fontSize: fs(12), fontWeight: '700', fontVariant: ['tabular-nums'], color: colors.text }}>
+                        <Text
+                          style={{ fontSize: fs(12), fontWeight: '700', fontVariant: ['tabular-nums'], color: colors.text }}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.8}
+                        >
                           {isZh ? (isHant ? '時長' : '时长') : isEs ? 'Meta' : tx(language, "Fast")}:{' '}
                           {settings.customFastingHours ?? FASTING_TIERS[currentTierId].fastingHours}h
                         </Text>

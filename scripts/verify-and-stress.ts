@@ -22528,6 +22528,39 @@ async function main() {
     }
   );
 
+  await runSection(
+    '427. Sprint 335 — BreathworkNapModal, HungerRescueModal & SundialCompassCard Narrow-Cover Header & Tab/Button Fit',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const breathSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/BreathworkNapModal.tsx'),
+        'utf8'
+      );
+      const hungerSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/HungerRescueModal.tsx'),
+        'utf8'
+      );
+      const sundialSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/SundialCompassCard.tsx'),
+        'utf8'
+      );
+
+      assert.ok(
+        breathSrc.includes("flex: 1, flexShrink: 1, fontSize: fs(17), fontWeight: '800'") &&
+          breathSrc.includes('minimumFontScale={0.78}')
+      );
+      assert.ok(
+        hungerSrc.includes('flexShrink: 1,\n    fontSize: fs(11),') &&
+          hungerSrc.includes('closeBtn: {\n    flexShrink: 0,') &&
+          hungerSrc.includes('minimumFontScale={0.78}')
+      );
+      assert.ok(
+        (sundialSrc.match(/minimumFontScale=\{0\.8\}/g) || []).length >= 2 &&
+          sundialSrc.includes('paddingHorizontal: rs(6),')
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
