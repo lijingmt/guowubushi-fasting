@@ -86,6 +86,16 @@ let currentScriptureLanguage: Language = 'zh';
 const intlTrackMapCache = new Map<string, Map<string, IntlClassicTrack>>();
 let liturgyQueue: Array<{ trackId: ScriptureTrackId; remainingPasses: number }> = [];
 
+function safeInvoke<T>(fn: ((arg: T) => void) | null | undefined, arg: T): void {
+  if (!fn) return;
+  try { fn(arg); } catch {}
+}
+
+function safeCall(fn: (() => void) | null | undefined): void {
+  if (!fn) return;
+  try { fn(); } catch {}
+}
+
 export function setScriptureLanguage(language: Language): void {
   if (language !== currentScriptureLanguage) {
     mixQueue = [];
@@ -191,7 +201,7 @@ function maybeEmitTrackInfo(
   lastTrackInfoTrack = trackId;
   lastTrackInfoPlaying = isPlaying;
   lastTrackInfoSentAtMs = now;
-  activeTrackInfoListener?.({
+  safeInvoke(activeTrackInfoListener, {
     trackId,
     durationSec: durationMs > 0 ? Math.round(durationMs / 1000) : 0,
     elapsedSec: positionMs > 0 ? Math.round(positionMs / 1000) : 0,
@@ -220,15 +230,15 @@ function clearSleepTimerIntervalOnly(): void {
 
 function emitSleepTimerState(): void {
   if (sleepTimerMode === 'off') {
-    activeSleepTimerListener?.({ mode: 'off', remainingMs: null, active: false });
+    safeInvoke(activeSleepTimerListener, { mode: 'off', remainingMs: null, active: false });
     return;
   }
   if (sleepTimerMode === 'end_of_pass') {
-    activeSleepTimerListener?.({ mode: 'end_of_pass', remainingMs: null, active: true });
+    safeInvoke(activeSleepTimerListener, { mode: 'end_of_pass', remainingMs: null, active: true });
     return;
   }
   const remaining = sleepDeadlineMs ? Math.max(0, sleepDeadlineMs - Date.now()) : 0;
-  activeSleepTimerListener?.({ mode: sleepTimerMode, remainingMs: remaining, active: true });
+  safeInvoke(activeSleepTimerListener, { mode: sleepTimerMode, remainingMs: remaining, active: true });
 }
 
 function resetSleepTimerState(): void {
@@ -274,7 +284,7 @@ export function setScriptureSleepTimer(mode: ScriptureSleepTimerId): void {
       resetSleepTimerState();
       const autoStop = activeSleepAutoStopListener;
       void stopScripturePlayback().finally(() => {
-        autoStop?.();
+        safeCall(autoStop);
       });
       return;
     }
@@ -303,7 +313,7 @@ function flushCurrentPassTracker(): void {
   const evt = finalizePassTracker(activePassTracker);
   activePassTracker = null;
   if (evt) {
-    activePassCompleteListener?.(evt);
+    safeInvoke(activePassCompleteListener, evt);
   }
 }
 
@@ -328,14 +338,14 @@ function attachCoverageMonitor(sound: Audio.Sound, trackId: ScriptureTrackId, se
     });
     activePassTracker = tracker;
     const positionRatio = durMs > 0 ? Math.max(0, Math.min(1, posMs / durMs)) : 0;
-    activeProgressListener?.({
+    safeInvoke(activeProgressListener, {
       trackId: tracker.trackId,
       coveragePct,
       positionRatio,
       completedInPass: tracker.creditedInCurrentPass,
     });
     if (passEvent) {
-      activePassCompleteListener?.(passEvent);
+      safeInvoke(activePassCompleteListener, passEvent);
       if (liturgyQueue.length > 0) {
         liturgyQueue[0].remainingPasses -= 1;
         if (liturgyQueue[0].remainingPasses <= 0) {
@@ -355,7 +365,7 @@ function attachCoverageMonitor(sound: Audio.Sound, trackId: ScriptureTrackId, se
           } else {
             const autoStop = activeSleepAutoStopListener;
             void stopScripturePlayback().finally(() => {
-              autoStop?.();
+              safeCall(autoStop);
             });
           }
           return;
@@ -366,7 +376,7 @@ function attachCoverageMonitor(sound: Audio.Sound, trackId: ScriptureTrackId, se
         resetSleepTimerState();
         const autoStop = activeSleepAutoStopListener;
         void stopScripturePlayback().finally(() => {
-          autoStop?.();
+          safeCall(autoStop);
         });
       }
     }
@@ -575,6 +585,7 @@ async function playNextMixTrack(
       if (mixQueue.length === 0) {
         if (!isChineseLocale(currentScriptureLanguage)) {
           const intlMap = await loadNativeIntlMapForLang(currentScriptureLanguage);
+          if (seq !== scripturePlaybackSeq) return false;
           const nativeIds = ALL_SCRIPTURE_TRACK_IDS.filter((id) => intlMap.has(id));
           const pool = nativeIds.length > 0 ? nativeIds : [];
           if (pool.length > 1 && lastPlayedTrack) {
@@ -623,7 +634,7 @@ async function playNextMixTrack(
     }
 
     activeScriptureSound = sound;
-    activeTrackListener?.(nextTrack);
+    safeInvoke(activeTrackListener, nextTrack);
     maybeEmitTrackInfo(nextTrack, 0, 0, !pausedForVoice, true);
     if (!pausedForVoice) {
       runGentleFadeIn(seq);
@@ -649,7 +660,7 @@ async function playNextMixTrack(
           didJustFinish: Boolean(status.didJustFinish),
         });
         activePassTracker = tracker;
-        activeProgressListener?.({
+        safeInvoke(activeProgressListener, {
           trackId: tracker.trackId,
           coveragePct,
           positionRatio: durMs > 0 ? Math.max(0, Math.min(1, posMs / durMs)) : 0,
@@ -657,7 +668,7 @@ async function playNextMixTrack(
         });
         if (passEvent) {
           activePassTracker = null;
-          activePassCompleteListener?.(passEvent);
+          safeInvoke(activePassCompleteListener, passEvent);
         }
       }
       if (
@@ -670,7 +681,7 @@ async function playNextMixTrack(
           resetSleepTimerState();
           const autoStop = activeSleepAutoStopListener;
           void stopScripturePlayback().finally(() => {
-            autoStop?.();
+            safeCall(autoStop);
           });
           return;
         }
@@ -705,7 +716,7 @@ export async function startScripturePlayback(
   }
 ): Promise<boolean> {
   if (options?.language) {
-    currentScriptureLanguage = options.language;
+    setScriptureLanguage(options.language);
   }
   if (!options?.preserveLiturgyQueue) {
     liturgyQueue = [];
@@ -742,8 +753,8 @@ export async function startScripturePlayback(
 
   if (seq !== scripturePlaybackSeq || id === 'none') {
     currentActiveTrackId = null;
-    onTrackChange?.(null);
-    activeTrackInfoListener?.(null);
+    safeInvoke(onTrackChange, null);
+    safeInvoke(activeTrackInfoListener, null);
     return false;
   }
 
@@ -775,7 +786,7 @@ export async function startScripturePlayback(
         lastPlayedTrack = id;
         currentActiveTrackId = id;
         activeScriptureSound = sound;
-        activeTrackListener?.(id);
+        safeInvoke(activeTrackListener, id);
         attachCoverageMonitor(sound, id, seq);
         voiceStarted = true;
         if (!pausedForVoice) {
@@ -783,11 +794,11 @@ export async function startScripturePlayback(
         }
       } catch {
         currentActiveTrackId = null;
-        activeTrackListener?.(null);
+        safeInvoke(activeTrackListener, null);
       }
     } else {
       currentActiveTrackId = null;
-      onTrackChange?.(null);
+      safeInvoke(onTrackChange, null);
     }
   }
 
@@ -815,6 +826,7 @@ export async function skipScriptureTrack(
       if (!prevTrack) {
         if (!isChineseLocale(currentScriptureLanguage)) {
           const intlMap = await loadNativeIntlMapForLang(currentScriptureLanguage);
+          if (seq !== scripturePlaybackSeq) return null;
           const nativeIds = ALL_SCRIPTURE_TRACK_IDS.filter((id) => intlMap.has(id));
           if (nativeIds.length > 0) {
             const anchor = (currentActiveTrackId ?? 'heart_sutra') as ScriptureTrackId;
@@ -1012,7 +1024,7 @@ export async function startLiturgyPlayback(
   if (!Array.isArray(items) || items.length === 0) return false;
   liturgyQueue = items.map((item) => ({
     trackId: item.trackId,
-    remainingPasses: Math.max(1, item.targetPasses),
+    remainingPasses: Math.max(1, Number.isFinite(item.targetPasses) ? Math.round(item.targetPasses) : 1),
   }));
   return startScripturePlayback(
     liturgyQueue[0].trackId,
@@ -1043,8 +1055,8 @@ export async function stopScripturePlayback(): Promise<void> {
   mixHistory = [];
   const listener = activeTrackListener;
   activeTrackListener = null;
-  listener?.(null);
-  activeTrackInfoListener?.(null);
+  safeInvoke(listener, null);
+  safeInvoke(activeTrackInfoListener, null);
   flushCurrentPassTracker();
   const prevVoice = activeScriptureSound;
   const prevMokugyo = activeMokugyoSound;

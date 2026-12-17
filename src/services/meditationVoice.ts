@@ -126,6 +126,17 @@ export async function speakMeditationOutline(params: {
   const seq = ++voicePlaybackSeq;
   await stopVoiceOutputsOnly();
   if (seq !== voicePlaybackSeq) return;
+
+  let doneFired = false;
+  const safeOnStart = () => {
+    try { params.onStart?.(); } catch {}
+  };
+  const tryDoneOnce = (fn: () => void) => {
+    if (doneFired || seq !== voicePlaybackSeq) return;
+    doneFired = true;
+    try { fn(); } catch {}
+  };
+
   const vol =
     typeof params.volume === 'number' && Number.isFinite(params.volume)
       ? Math.max(0.08, Math.min(1, params.volume))
@@ -161,16 +172,16 @@ export async function speakMeditationOutline(params: {
         return;
       }
       activeVoiceSound = sound;
-      params.onStart?.();
+      safeOnStart();
       sound.setOnPlaybackStatusUpdate((status) => {
         if (status.isLoaded && status.didJustFinish) {
           if (activeVoiceSound === sound) {
             activeVoiceSound = null;
           }
           void sound.unloadAsync().catch(() => {});
-          if (seq === voicePlaybackSeq) {
-            params.onDone?.();
-          }
+          tryDoneOnce(() => {
+            if (seq === voicePlaybackSeq) params.onDone?.();
+          });
         }
       });
       return;
@@ -180,12 +191,18 @@ export async function speakMeditationOutline(params: {
   }
 
   if (seq !== voicePlaybackSeq) return;
+  if (!params.text || !params.text.trim()) {
+    tryDoneOnce(() => {
+      if (seq === voicePlaybackSeq) params.onDone?.();
+    });
+    return;
+  }
 
   // 2. Fallback to native soft-volume TTS when completely offline and uncached
   const fallbackVol = Math.max(0.08, Math.min(0.45, vol * 0.8));
   if (Platform.OS !== 'web' && nativeSoftSpeech?.speak) {
     try {
-      params.onStart?.();
+      safeOnStart();
       const spoken = await nativeSoftSpeech.speak(
         params.text,
         params.bcp47Locale,
@@ -195,7 +212,9 @@ export async function speakMeditationOutline(params: {
       );
       if (seq !== voicePlaybackSeq) return;
       if (spoken) {
-        params.onDone?.();
+        tryDoneOnce(() => {
+          if (seq === voicePlaybackSeq) params.onDone?.();
+        });
         return;
       }
     } catch {
@@ -208,24 +227,26 @@ export async function speakMeditationOutline(params: {
   try {
     const voice = await resolveBestNeuralVoice(params.bcp47Locale);
     if (seq !== voicePlaybackSeq) return;
-    params.onStart?.();
+    safeOnStart();
     Speech.speak(params.text, {
       language: params.bcp47Locale,
       ...(voice ? { voice } : {}),
       rate: 0.78,
       pitch: 0.94,
       volume: fallbackVol,
-      onDone: () => {
+      onDone: () => tryDoneOnce(() => {
         if (seq === voicePlaybackSeq) params.onDone?.();
-      },
-      onStopped: () => {
+      }),
+      onStopped: () => tryDoneOnce(() => {
         if (seq === voicePlaybackSeq) params.onDone?.();
-      },
-      onError: () => {
+      }),
+      onError: () => tryDoneOnce(() => {
         if (seq === voicePlaybackSeq) params.onDone?.();
-      },
+      }),
     });
   } catch {
-    if (seq === voicePlaybackSeq) params.onDone?.();
+    tryDoneOnce(() => {
+      if (seq === voicePlaybackSeq) params.onDone?.();
+    });
   }
 }

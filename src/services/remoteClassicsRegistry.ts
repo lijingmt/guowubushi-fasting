@@ -66,7 +66,7 @@ async function fetchFromCandidates<T>(urls: string[]): Promise<T | null> {
 }
 
 function safeTagFilename(tag: string): string {
-  return tag.replace(/[^a-zA-Z0-9_-]/g, '_');
+  return tag.trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'default';
 }
 
 async function readJsonFile<T>(filename: string): Promise<T | null> {
@@ -84,11 +84,18 @@ async function readJsonFile<T>(filename: string): Promise<T | null> {
 
 async function writeJsonFile(filename: string, data: unknown): Promise<void> {
   if (!REGISTRY_DIR || Platform.OS === 'web') return;
+  const fullPath = `${REGISTRY_DIR}${filename}`;
+  const tmpPath = `${fullPath}.tmp`;
   try {
     await ensureRegistryDir();
-    await FileSystem.writeAsStringAsync(`${REGISTRY_DIR}${filename}`, JSON.stringify(data));
+    await FileSystem.deleteAsync(tmpPath, { idempotent: true });
+    await FileSystem.writeAsStringAsync(tmpPath, JSON.stringify(data));
+    await FileSystem.deleteAsync(fullPath, { idempotent: true });
+    await FileSystem.moveAsync({ from: tmpPath, to: fullPath });
   } catch {
-    // Best-effort cache write
+    // Best-effort atomic cache write
+  } finally {
+    await FileSystem.deleteAsync(tmpPath, { idempotent: true }).catch(() => {});
   }
 }
 
@@ -228,6 +235,7 @@ async function runSyncRemoteClassicsRegistry(): Promise<
           if (fetchedTexts && typeof fetchedTexts === 'object' && !Array.isArray(fetchedTexts)) {
             volTexts = fetchedTexts;
             await writeJsonFile(textsFile, fetchedTexts);
+            anyUpdated = true;
           }
         }
         if (volTexts && typeof volTexts === 'object' && !Array.isArray(volTexts)) {

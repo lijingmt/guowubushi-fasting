@@ -11599,6 +11599,51 @@ async function main() {
     );
   });
 
+  await runSection('218. Sprint 126: Harden Audio & Registry Services (audioCoordinator Deadlock Timeout, audioAssetCache, meditationScriptureAudio, meditationVoice & remoteClassicsRegistry)', async () => {
+    const repoRoot = process.cwd();
+
+    resetAudioCoordinatorForTest();
+    registerAudioChannel('listening', () => new Promise<void>(() => {}));
+    const t0 = Date.now();
+    const claimed = await claimAudioChannel('meditation', 40);
+    const elapsed = Date.now() - t0;
+    assert.strictEqual(claimed, true, 'claimAudioChannel must resolve true even when another channel hangs');
+    assert.ok(elapsed < 1000, `claimAudioChannel took too long (${elapsed}ms) with 40ms timeout`);
+    assert.strictEqual(getActiveAudioChannel(), 'meditation');
+    resetAudioCoordinatorForTest();
+
+    const cacheSrc = fs.readFileSync(path.join(repoRoot, 'src/services/audioAssetCache.ts'), 'utf8');
+    assert.ok(
+      cacheSrc.includes('isSafePathSegment') &&
+      cacheSrc.includes('try { cb(pct); } catch {}') &&
+      cacheSrc.includes('finally {\n      await FileSystem.deleteAsync(tmpPath, { idempotent: true }).catch(() => {});'),
+      'audioAssetCache.ts missing isSafePathSegment, isolated progress fan-out, or finally tmpPath cleanup'
+    );
+
+    const scSrc = fs.readFileSync(path.join(repoRoot, 'src/services/meditationScriptureAudio.ts'), 'utf8');
+    assert.ok(
+      scSrc.includes('function safeInvoke') &&
+      scSrc.includes('setScriptureLanguage(options.language)') &&
+      scSrc.includes('Number.isFinite(item.targetPasses)'),
+      'meditationScriptureAudio.ts missing safeInvoke listener wrapper, setScriptureLanguage sync, or finite targetPasses guard'
+    );
+
+    const voiceSrc = fs.readFileSync(path.join(repoRoot, 'src/services/meditationVoice.ts'), 'utf8');
+    assert.ok(
+      voiceSrc.includes('tryDoneOnce') &&
+      voiceSrc.includes('safeOnStart') &&
+      voiceSrc.includes('!params.text || !params.text.trim()'),
+      'meditationVoice.ts missing tryDoneOnce, safeOnStart, or empty text TTS guard'
+    );
+
+    const regSrc = fs.readFileSync(path.join(repoRoot, 'src/services/remoteClassicsRegistry.ts'), 'utf8');
+    assert.ok(
+      regSrc.includes("|| 'default'") &&
+      regSrc.includes('FileSystem.moveAsync({ from: tmpPath, to: fullPath })'),
+      'remoteClassicsRegistry.ts missing non-empty safeTagFilename fallback or atomic moveAsync cache write'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

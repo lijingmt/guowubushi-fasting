@@ -59,6 +59,10 @@ const inFlightGuideDownloads = new Map<string, Promise<string | null>>();
 const scriptureProgressListeners = new Map<string, Set<(pct: number) => void>>();
 const guideProgressListeners = new Map<string, Set<(pct: number) => void>>();
 
+function isSafePathSegment(segment: string): boolean {
+  return Boolean(segment) && !segment.includes('..') && !segment.includes('/') && !segment.includes('\\');
+}
+
 function notifyProgressListeners(
   map: Map<string, Set<(pct: number) => void>>,
   key: string,
@@ -67,7 +71,7 @@ function notifyProgressListeners(
   const listeners = map.get(key);
   if (!listeners) return;
   for (const cb of listeners) {
-    cb(pct);
+    try { cb(pct); } catch {}
   }
 }
 
@@ -96,12 +100,12 @@ async function ensureDir(dirUri: string): Promise<void> {
 }
 
 function getLocalVoicePath(language: string, clipKey: string): string {
-  if (!VOICE_CACHE_DIR) return '';
+  if (!VOICE_CACHE_DIR || !isSafePathSegment(language) || !isSafePathSegment(clipKey)) return '';
   return `${VOICE_CACHE_DIR}${language}/${clipKey}.mp3`;
 }
 
 function getLocalScripturePath(assetFile: string): string {
-  if (!SCRIPTURE_CACHE_DIR) return '';
+  if (!SCRIPTURE_CACHE_DIR || !isSafePathSegment(assetFile)) return '';
   return `${SCRIPTURE_CACHE_DIR}${assetFile}`;
 }
 
@@ -110,8 +114,10 @@ export async function isScriptureCachedLocally(id: ScriptureTrackId): Promise<bo
   if (Platform.OS === 'web' || !SCRIPTURE_CACHE_DIR) return false;
   const meta = getScriptureMeta(id);
   if (!meta.assetFile) return false;
+  const localPath = getLocalScripturePath(meta.assetFile);
+  if (!localPath) return false;
   try {
-    const info = await FileSystem.getInfoAsync(getLocalScripturePath(meta.assetFile));
+    const info = await FileSystem.getInfoAsync(localPath);
     return Boolean(info.exists && typeof info.size === 'number' && info.size > 10000);
   } catch {
     return false;
@@ -127,6 +133,7 @@ export async function getCachedOrDownloadVoiceUri(
   }
 
   const localPath = getLocalVoicePath(language, clipKey);
+  if (!localPath) return null;
   try {
     const info = await FileSystem.getInfoAsync(localPath);
     if (info.exists && typeof info.size === 'number' && info.size > 1000) {
@@ -140,10 +147,10 @@ export async function getCachedOrDownloadVoiceUri(
   const existingJob = inFlightVoiceDownloads.get(cacheKey);
   if (existingJob) return existingJob;
 
+  const tmpPath = `${localPath}.tmp`;
   const job = (async (): Promise<string | null> => {
     try {
       await ensureDir(`${VOICE_CACHE_DIR}${language}/`);
-      const tmpPath = `${localPath}.tmp`;
       const resumable = FileSystem.createDownloadResumable(getVoiceCdnUrl(language, clipKey), tmpPath);
       const result = await downloadResumableWithTimeout(resumable);
       if (result && result.status >= 200 && result.status < 300) {
@@ -154,11 +161,11 @@ export async function getCachedOrDownloadVoiceUri(
           return localPath;
         }
       }
-      await FileSystem.deleteAsync(tmpPath, { idempotent: true });
       return null;
     } catch {
       return null;
     } finally {
+      await FileSystem.deleteAsync(tmpPath, { idempotent: true }).catch(() => {});
       inFlightVoiceDownloads.delete(cacheKey);
     }
   })();
@@ -182,6 +189,7 @@ export async function getCachedOrDownloadScriptureUri(
   }
 
   const localPath = getLocalScripturePath(meta.assetFile);
+  if (!localPath) return null;
   try {
     const info = await FileSystem.getInfoAsync(localPath);
     if (info.exists && typeof info.size === 'number' && info.size > 50000) {
@@ -204,10 +212,10 @@ export async function getCachedOrDownloadScriptureUri(
   const existingJob = inFlightScriptureDownloads.get(id);
   if (existingJob) return existingJob;
 
+  const tmpPath = `${localPath}.tmp`;
   const job = (async (): Promise<string | null> => {
     try {
       await ensureDir(SCRIPTURE_CACHE_DIR);
-      const tmpPath = `${localPath}.tmp`;
       const mirrorUrls = buildResilientAudioUrls('scripture', meta.assetFile!);
       for (const url of mirrorUrls) {
         try {
@@ -245,11 +253,11 @@ export async function getCachedOrDownloadScriptureUri(
           // Try next public mirror (GitHub Releases / Internet Archive)
         }
       }
-      await FileSystem.deleteAsync(tmpPath, { idempotent: true });
       return null;
     } catch {
       return null;
     } finally {
+      await FileSystem.deleteAsync(tmpPath, { idempotent: true }).catch(() => {});
       inFlightScriptureDownloads.delete(id);
       scriptureProgressListeners.delete(id);
     }
@@ -267,6 +275,7 @@ export async function getCachedOrDownloadGuideUri(
   if (Platform.OS === 'web' || !GUIDE_CACHE_DIR) {
     return getGuideCdnUrl(cdnFile);
   }
+  if (!isSafePathSegment(cdnFile)) return null;
   const localPath = `${GUIDE_CACHE_DIR}${cdnFile}`;
   try {
     const info = await FileSystem.getInfoAsync(localPath);
@@ -290,10 +299,10 @@ export async function getCachedOrDownloadGuideUri(
   const existing = inFlightGuideDownloads.get(cdnFile);
   if (existing) return existing;
 
+  const tmpPath = `${localPath}.tmp`;
   const job = (async (): Promise<string | null> => {
     try {
       await ensureDir(GUIDE_CACHE_DIR);
-      const tmpPath = `${localPath}.tmp`;
       const mirrorUrls = buildResilientAudioUrls('guide', cdnFile);
       for (const url of mirrorUrls) {
         try {
@@ -331,11 +340,11 @@ export async function getCachedOrDownloadGuideUri(
           // Try next public mirror (GitHub Releases / Internet Archive)
         }
       }
-      await FileSystem.deleteAsync(tmpPath, { idempotent: true });
       return null;
     } catch {
       return null;
     } finally {
+      await FileSystem.deleteAsync(tmpPath, { idempotent: true }).catch(() => {});
       inFlightGuideDownloads.delete(cdnFile);
       guideProgressListeners.delete(cdnFile);
     }
@@ -414,7 +423,7 @@ export async function downloadAllGuidesForOffline(
 
 export async function isGuideCachedLocally(cdnFile: string): Promise<boolean> {
   if (cdnFile && getBundledGuideAsset(cdnFile) !== null) return true;
-  if (!cdnFile || Platform.OS === 'web' || !GUIDE_CACHE_DIR) return false;
+  if (!cdnFile || !isSafePathSegment(cdnFile) || Platform.OS === 'web' || !GUIDE_CACHE_DIR) return false;
   try {
     const info = await FileSystem.getInfoAsync(`${GUIDE_CACHE_DIR}${cdnFile}`);
     return Boolean(info.exists && typeof info.size === 'number' && info.size > 20000);
@@ -495,7 +504,7 @@ export async function getOfflineAudioFileUri(
 ): Promise<string | null> {
   if (Platform.OS === 'web') return null;
   const dir = kind === 'scripture' ? SCRIPTURE_CACHE_DIR : GUIDE_CACHE_DIR;
-  if (!dir || !filename) return null;
+  if (!dir || !filename || !isSafePathSegment(filename)) return null;
   const localPath = `${dir}${filename}`;
   try {
     const info = await FileSystem.getInfoAsync(localPath);
@@ -548,7 +557,7 @@ export async function shareOfflineClassicAudio(
     let uri = syncedUri || (await getOfflineAudioFileUri(kind, filename));
     if (!uri) {
       const targetDir = kind === 'scripture' ? SCRIPTURE_CACHE_DIR : GUIDE_CACHE_DIR;
-      if (targetDir) {
+      if (targetDir && isSafePathSegment(filename)) {
         await ensureDir(targetDir);
         const localPath = `${targetDir}${filename}`;
         const tmpPath = `${localPath}.tmp`;

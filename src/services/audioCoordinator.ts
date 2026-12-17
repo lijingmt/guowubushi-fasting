@@ -30,7 +30,10 @@ export function registerAudioChannel(
  * Claim exclusive playback for `channel`, interrupting every other registered channel.
  * Returns `false` if another channel claimed focus while awaiting interruption cleanup.
  */
-export async function claimAudioChannel(channel: AudioChannelId): Promise<boolean> {
+export async function claimAudioChannel(
+  channel: AudioChannelId,
+  interruptTimeoutMs = 2500
+): Promise<boolean> {
   const myGen = ++claimGeneration;
   activeChannel = channel;
   const tasks: Array<Promise<void>> = [];
@@ -43,7 +46,24 @@ export async function claimAudioChannel(channel: AudioChannelId): Promise<boolea
     );
   }
   if (tasks.length > 0) {
-    await Promise.allSettled(tasks);
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    try {
+      const boundedMs =
+        Number.isFinite(interruptTimeoutMs) && interruptTimeoutMs > 0
+          ? interruptTimeoutMs
+          : 2500;
+      await Promise.race([
+        Promise.allSettled(tasks),
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, boundedMs);
+        }),
+      ]);
+    } finally {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    }
   }
   return activeChannel === channel && claimGeneration === myGen;
 }
