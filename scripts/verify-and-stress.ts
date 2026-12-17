@@ -8793,6 +8793,29 @@ async function main() {
     );
   });
 
+  await runSection('156. Sprint 64: PartyKit WebSocket Lifecycle/Queue Resilience & Meditation Voice Callback Race Fix', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const pkSrc = fs.readFileSync(path.join(repoRoot, 'src/hooks/usePartyKit.ts'), 'utf8');
+    assert.ok(
+      pkSrc.includes('closeSocketSilently') &&
+      pkSrc.includes('isMountedRef') &&
+      pkSrc.includes('isBackgroundRef') &&
+      pkSrc.includes('isIntentionalCloseRef') &&
+      pkSrc.includes('pendingQueueRef') &&
+      pkSrc.includes('if (wsRef.current !== ws) return;') &&
+      pkSrc.includes('setStatsNotFoundMap({})'),
+      'usePartyKit.ts missing closeSocketSilently, lifecycle refs, stale-socket guard, offline send queue, or statsNotFound reset'
+    );
+
+    const voiceSrc = fs.readFileSync(path.join(repoRoot, 'src/services/meditationVoice.ts'), 'utf8');
+    assert.ok(
+      (voiceSrc.match(/if \(seq === voicePlaybackSeq\) params\.onDone\?\.\(\);/g) || []).length >= 4 &&
+      !voiceSrc.includes('finally {\n      params.onDone?.();\n    }'),
+      'meditationVoice.ts missing seq === voicePlaybackSeq guards or still calls onDone in finally block'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

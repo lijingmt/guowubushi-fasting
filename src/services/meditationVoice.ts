@@ -160,7 +160,9 @@ export async function speakMeditationOutline(params: {
             activeVoiceSound = null;
           }
           void sound.unloadAsync().catch(() => {});
-          params.onDone?.();
+          if (seq === voicePlaybackSeq) {
+            params.onDone?.();
+          }
         }
       });
       return;
@@ -177,13 +179,16 @@ export async function speakMeditationOutline(params: {
     try {
       params.onStart?.();
       await nativeSoftSpeech.speak(params.text, params.bcp47Locale, fallbackVol, 0.86, 0.96);
+      if (seq === voicePlaybackSeq) {
+        params.onDone?.();
+      }
       return;
     } catch {
-      // Continue to expo-speech fallback
-    } finally {
-      params.onDone?.();
+      // Continue to expo-speech fallback without prematurely firing onDone
     }
   }
+
+  if (seq !== voicePlaybackSeq) return;
 
   try {
     const voice = await resolveBestNeuralVoice(params.bcp47Locale);
@@ -195,11 +200,17 @@ export async function speakMeditationOutline(params: {
       rate: 0.78,
       pitch: 0.94,
       volume: fallbackVol,
-      onDone: () => params.onDone?.(),
-      onStopped: () => params.onDone?.(),
-      onError: () => params.onDone?.(),
+      onDone: () => {
+        if (seq === voicePlaybackSeq) params.onDone?.();
+      },
+      onStopped: () => {
+        if (seq === voicePlaybackSeq) params.onDone?.();
+      },
+      onError: () => {
+        if (seq === voicePlaybackSeq) params.onDone?.();
+      },
     });
   } catch {
-    params.onDone?.();
+    if (seq === voicePlaybackSeq) params.onDone?.();
   }
 }
