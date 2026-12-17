@@ -36,6 +36,7 @@ struct ActiveMeditationView: View {
         CantongqiScrollingBackdrop(
           outline: outline,
           zh: zh,
+          isHant: isHant,
           accent: accent,
           isPaused: workoutManager.isPaused
         )
@@ -74,7 +75,7 @@ struct ActiveMeditationView: View {
         } label: {
           HStack(spacing: 4) {
             Text(mode == .cantongqi
-              ? "\(stageIdx + 1)/4 · \(outline.shichenName(zh)) \(outline.hexagramSymbol)"
+              ? "\(stageIdx + 1)/4 · \(outline.shichenName(zh, isHant: isHant)) \(outline.hexagramSymbol)"
               : mode.title(zh, isHant: isHant))
               .font(.system(size: 11, weight: .semibold))
               .foregroundColor(accent)
@@ -94,7 +95,7 @@ struct ActiveMeditationView: View {
 
         // Clock: Always-On hides volatile seconds to save OLED & keep calm
         if isLuminanceReduced {
-          Text(WatchTimeFormatter.hmShort(workoutManager.remainingSec, zh: zh))
+          Text(WatchTimeFormatter.hmShort(workoutManager.remainingSec, zh: zh, isHant: isHant))
             .font(.system(size: 28, weight: .semibold, design: .rounded))
             .monospacedDigit()
             .foregroundColor(.white.opacity(0.75))
@@ -260,6 +261,7 @@ private struct BackdropHeightPreferenceKey: PreferenceKey {
 struct CantongqiScrollingBackdrop: View {
   let outline: CantongqiWatchHour
   let zh: Bool
+  let isHant: Bool
   let accent: Color
   let isPaused: Bool
 
@@ -269,7 +271,7 @@ struct CantongqiScrollingBackdrop: View {
   @State private var accumulatedPause: TimeInterval = 0
 
   private var lines: [(tag: String, body: String)] {
-    outline.scrollingLines(zh)
+    outline.scrollingLines(zh, isHant: isHant)
   }
 
   var body: some View {

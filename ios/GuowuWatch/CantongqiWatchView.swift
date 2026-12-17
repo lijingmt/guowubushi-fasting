@@ -39,7 +39,7 @@ struct CantongqiWatchView: View {
             }
           } label: {
             VStack(spacing: 1) {
-              Text(String(format: "%02d:00 · %@", entry.hour, entry.shichenName(zh)))
+              Text(String(format: "%02d:00 · %@", entry.hour, entry.shichenName(zh, isHant: isHant)))
                 .font(.system(size: 13, weight: .bold))
                 .monospacedDigit()
               Text(selectedHour == nowHour ? (isHant ? "此時火候" : (zh ? "此时火候" : "Current Hour")) : entry.timeRange)

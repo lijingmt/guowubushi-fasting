@@ -259,8 +259,8 @@ struct GuowuWatchWidget: Widget {
     StaticConfiguration(kind: kind, provider: GuowuWatchProvider()) { entry in
       GuowuWatchWidgetEntryView(entry: entry)
     }
-    .configurationDisplayName("过午时辰 · 参同契")
-    .description("抬腕直看十二时辰火候与过午断食进度，轻点起坐。")
+    .configurationDisplayName(isTraditionalChineseLocale() ? "過午時辰 · 參同契" : (isChineseLocale() ? "过午时辰 · 参同契" : "NoonFast · Fire Clock"))
+    .description(isTraditionalChineseLocale() ? "抬腕直看十二時辰火候與過午斷食進度，輕點起坐。" : (isChineseLocale() ? "抬腕直看十二时辰火候与过午断食进度，轻点起坐。" : "Glance at the 12-hour circadian rhythm and fasting progress; tap to meditate."))
     .supportedFamilies([
       .accessoryCircular,
       .accessoryRectangular,

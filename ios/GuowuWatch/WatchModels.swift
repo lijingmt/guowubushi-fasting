@@ -40,7 +40,9 @@ struct CantongqiWatchHour: Codable, Identifiable, Equatable {
 
   func isZh(_ zh: Bool) -> Bool { zh }
 
-  func shichenName(_ zh: Bool) -> String { zh ? shichenZh : shichenEn }
+  func shichenName(_ zh: Bool, isHant: Bool = false) -> String {
+    zh ? (isHant ? ChineseTimeHelper.shichenZh(forHour: hour, isHant: true) : shichenZh) : shichenEn
+  }
   func hexagramName(_ zh: Bool) -> String { zh ? hexagramZh : hexagramEn }
   func postureText(_ zh: Bool) -> String { zh ? postureZh : postureEn }
   func breathText(_ zh: Bool) -> String { zh ? breathZh : breathEn }
@@ -55,43 +57,43 @@ struct CantongqiWatchHour: Codable, Identifiable, Equatable {
   func practiceSummaryText(_ zh: Bool) -> String { (zh ? practiceSummaryZh : practiceSummaryEn) ?? "" }
   func modernBridgeText(_ zh: Bool) -> String { (zh ? modernBridgeZh : modernBridgeEn) ?? "" }
 
-  func scrollingLines(_ zh: Bool) -> [(tag: String, body: String)] {
+  func scrollingLines(_ zh: Bool, isHant: Bool = false) -> [(tag: String, body: String)] {
     var lines: [(String, String)] = []
     lines.append((
-      zh ? "\(shichenName(true)) · \(keText(true))" : "\(shichenName(false)) · \(keText(false))",
+      zh ? "\(shichenName(true, isHant: isHant)) · \(keText(true))" : "\(shichenName(false)) · \(keText(false))",
       "\(hexagramSymbol) \(hexagramName(zh))"
     ))
     let quote = classicQuoteText(zh)
     if !quote.isEmpty {
-      lines.append((zh ? "【丹经纲要】" : "CANTONGQI VERSE", quote))
+      lines.append((isHant ? "【丹經綱要】" : (zh ? "【丹经纲要】" : "CANTONGQI VERSE"), quote))
     }
     let hf = heartFireText(zh)
     if !hf.isEmpty {
-      lines.append((zh ? "【心火调候】" : "HEART STILLNESS", hf))
+      lines.append((isHant ? "【心火調候】" : (zh ? "【心火调候】" : "HEART STILLNESS"), hf))
     }
     let kw = kidneyWaterText(zh)
     if !kw.isEmpty {
-      lines.append((zh ? "【肾水滋养】" : "VITAL ROOT", kw))
+      lines.append((isHant ? "【腎水滋養】" : (zh ? "【肾水滋养】" : "VITAL ROOT"), kw))
     }
     let act = hourlyActionText(zh)
     if !act.isEmpty {
-      lines.append((zh ? "【此时行持】" : "HOURLY GUIDANCE", act))
+      lines.append((isHant ? "【此時行持】" : (zh ? "【此时行持】" : "HOURLY GUIDANCE"), act))
     }
-    lines.append((zh ? "【坐姿调身】" : "POSTURE", postureText(zh)))
-    lines.append((zh ? "【绵柔呼吸】" : "BREATH", breathText(zh)))
-    lines.append((zh ? "【止观心法】" : "MIND METHOD", mindText(zh)))
+    lines.append((isHant ? "【坐姿調身】" : (zh ? "【坐姿调身】" : "POSTURE"), postureText(zh)))
+    lines.append((isHant ? "【綿柔呼吸】" : (zh ? "【绵柔呼吸】" : "BREATH"), breathText(zh)))
+    lines.append((isHant ? "【止觀心法】" : (zh ? "【止观心法】" : "MIND METHOD"), mindText(zh)))
     let summary = practiceSummaryText(zh)
     if !summary.isEmpty {
-      lines.append((zh ? "【火候总论】" : "FIRE TIMING", summary))
+      lines.append((isHant ? "【火候總論】" : (zh ? "【火候总论】" : "FIRE TIMING"), summary))
     }
     let bridge = modernBridgeText(zh)
     if !bridge.isEmpty {
-      lines.append((zh ? "【现代身心】" : "MODERN VIEW", bridge))
+      lines.append((isHant ? "【現代身心】" : (zh ? "【现代身心】" : "MODERN VIEW"), bridge))
     }
     for (i, st) in steps(zh).enumerated() {
       lines.append((zh ? "【第\(i + 1)步】" : "STEP \(i + 1)", st))
     }
-    lines.append((zh ? "【宜忌护持】" : "CAUTION", tabooText(zh)))
+    lines.append((isHant ? "【宜忌護持】" : (zh ? "【宜忌护持】" : "CAUTION"), tabooText(zh)))
     return lines
   }
 
@@ -336,7 +338,15 @@ struct WatchState: Codable, Equatable {
   static let defaultState: WatchState = {
     let now = Date()
     let hour = Calendar.current.component(.hour, from: now)
-    let localeZh = Locale.preferredLanguages.first?.lowercased().hasPrefix("zh") ?? true
+    let preferred = (Locale.preferredLanguages.first ?? "en")
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+      .lowercased()
+      .replacingOccurrences(of: "_", with: "-")
+    let localeZh = preferred == "zh" || preferred.hasPrefix("zh-")
+    let parts = preferred.split(separator: "-")
+    let localeHant = localeZh && !parts.contains("hans") && (
+      parts.contains("hant") || parts.contains("tw") || parts.contains("hk") || parts.contains("mo")
+    )
     return WatchState(
       updatedAt: now.timeIntervalSince1970 * 1000,
       mode: hour >= 13 || hour < 5 ? "fasting" : "eating",
@@ -344,9 +354,9 @@ struct WatchState: Codable, Equatable {
       fastStartEpochMs: nil,
       fastEndEpochMs: nil,
       targetDurationHours: 16,
-      stageTitleZh: "安稳护持",
+      stageTitleZh: localeHant ? "安穩護持" : "安稳护持",
       stageTitleEn: "Steady Rhythm",
-      shichenZh: ChineseTimeHelper.shichenZh(forHour: hour),
+      shichenZh: ChineseTimeHelper.shichenZh(forHour: hour, isHant: localeHant),
       shichenEn: ChineseTimeHelper.shichenEn(forHour: hour),
       currentStreak: 0,
       hasCheckedToday: false,
@@ -354,7 +364,7 @@ struct WatchState: Codable, Equatable {
       dailyWaterGoalMl: 1800,
       todayMeditationMinutes: 0,
       todayCravingSurvivedCount: 0,
-      language: localeZh ? "zh" : "en",
+      language: localeHant ? "zh-Hant" : (localeZh ? "zh" : "en"),
       subscriptionTier: "free",
       lastDayString: WatchState.todayString(from: now)
     )
@@ -451,14 +461,14 @@ struct WatchState: Codable, Equatable {
       let progress = rawProgress.isFinite ? min(1.0, max(0.0, rawProgress)) : 0.0
       let safeElapsed = elapsed.isFinite ? min(elapsed, 365 * 86400.0) : 0.0
       let safeRemaining = remaining.isFinite ? min(remaining, 365 * 86400.0) : 0.0
-      return (false, progress, Int(safeRemaining), Int(safeElapsed), "进食窗口", "Eating Window")
+      return (false, progress, Int(safeRemaining), Int(safeElapsed), isHant ? "進食視窗" : "进食窗口", "Eating Window")
     }
   }
 
   private func physiologicalStage(fastingHours: Double) -> (String, String) {
     if fastingHours < 4 { return ("消化平息期", "Digestive Rest") }
-    if fastingHours < 10 { return ("糖原转化期", "Glycogen Shift") }
-    if fastingHours < 14 { return ("燃脂启动期", "Fat Burn Active") }
+    if fastingHours < 10 { return (isHant ? "糖原轉化期" : "糖原转化期", "Glycogen Shift") }
+    if fastingHours < 14 { return (isHant ? "燃脂啟動期" : "燃脂启动期", "Fat Burn Active") }
     return ("深度自噬期", "Deep Renewal")
   }
 }
@@ -475,23 +485,23 @@ enum WatchTimeFormatter {
     return String(format: "%02d:%02d", m, sec)
   }
 
-  static func hmShort(_ totalSeconds: Int, zh: Bool) -> String {
+  static func hmShort(_ totalSeconds: Int, zh: Bool, isHant: Bool = false) -> String {
     let safeSec = max(0, totalSeconds)
     let mTotal = max(1, (safeSec + 59) / 60)
     let h = mTotal / 60
     let m = mTotal % 60
-    if h > 0 && m > 0 { return zh ? "\(h)时\(m)分" : "\(h)h \(m)m" }
-    if h > 0 { return zh ? "\(h)小时" : "\(h)h" }
-    return zh ? "\(m)分钟" : "\(m)m"
+    if h > 0 && m > 0 { return isHant ? "\(h)時\(m)分" : (zh ? "\(h)时\(m)分" : "\(h)h \(m)m") }
+    if h > 0 { return isHant ? "\(h)小時" : (zh ? "\(h)小时" : "\(h)h") }
+    return isHant ? "\(m)分鐘" : (zh ? "\(m)分钟" : "\(m)m")
   }
 
-  static func durationChip(_ minutes: Int, zh: Bool) -> String {
+  static func durationChip(_ minutes: Int, zh: Bool, isHant: Bool = false) -> String {
     if minutes >= 60 {
       let h = minutes / 60
       let rem = minutes % 60
-      if rem == 0 { return zh ? "\(h) 小时" : "\(h) hr" }
+      if rem == 0 { return isHant ? "\(h) 小時" : (zh ? "\(h) 小时" : "\(h) hr") }
       return zh ? "\(h)h \(rem)m" : "\(h)h \(rem)m"
     }
-    return zh ? "\(minutes) 分钟" : "\(minutes) min"
+    return isHant ? "\(minutes) 分鐘" : (zh ? "\(minutes) 分钟" : "\(minutes) min")
   }
 }

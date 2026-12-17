@@ -4,6 +4,26 @@ import SwiftUI
 import AppIntents
 #endif
 
+private func widgetPreferredLangNormalized() -> String {
+  (Locale.preferredLanguages.first ?? Locale.current.identifier)
+    .trimmingCharacters(in: .whitespacesAndNewlines)
+    .lowercased()
+    .replacingOccurrences(of: "_", with: "-")
+}
+
+private func isWidgetZhLocale() -> Bool {
+  let l = widgetPreferredLangNormalized()
+  return l == "zh" || l.hasPrefix("zh-")
+}
+
+private func isWidgetHantLocale() -> Bool {
+  let l = widgetPreferredLangNormalized()
+  guard l == "zh" || l.hasPrefix("zh-") else { return false }
+  let parts = l.split(separator: "-")
+  if parts.contains("hans") { return false }
+  return parts.contains("hant") || parts.contains("tw") || parts.contains("hk") || parts.contains("mo")
+}
+
 #if canImport(AppIntents)
 @available(iOSApplicationExtension 17.0, *)
 private enum GuowuWidgetPendingQueue {
@@ -141,7 +161,9 @@ struct GuowuProvider: TimelineProvider {
   }
 
   private func defaultSnapshot() -> GuowuWidgetSnapshot {
-    GuowuWidgetSnapshot(
+    let isZh = isWidgetZhLocale()
+    let isHant = isWidgetHantLocale()
+    return GuowuWidgetSnapshot(
       updatedAt: nil,
       tier: "classic",
       mode: "fasting",
@@ -149,21 +171,21 @@ struct GuowuProvider: TimelineProvider {
       countdownMinutes: 180,
       fastingElapsedMinutes: 600,
       stageId: "steady_glucose",
-      stageTitleZh: "糖原稳态期",
+      stageTitleZh: isHant ? "糖原穩態期" : "糖原稳态期",
       stageTitleEn: "Steady Glucose",
-      shichenZh: "戌时",
+      shichenZh: isHant ? "戌時" : "戌时",
       shichenEn: "Xu Hour",
-      solarTermZh: "节律清明",
+      solarTermZh: isHant ? "節律清明" : "节律清明",
       solarTermEn: "Seasonal Rhythm",
-      solarTermSeal: "过午守心",
-      solarTermQuoteZh: "心定神安，轻断自明。",
+      solarTermSeal: isHant ? "過午守心" : "过午守心",
+      solarTermQuoteZh: isHant ? "心定神安，輕斷自明。" : "心定神安，轻断自明。",
       solarTermQuoteEn: "Quiet rhythm clears the mind.",
       fastStartEpochMs: nil,
       fastEndEpochMs: nil,
       targetDurationHours: 16,
       currentStreak: 0,
       hasCheckedToday: false,
-      language: Locale.current.language.languageCode?.identifier ?? "en",
+      language: isHant ? "zh-Hant" : (isZh ? "zh" : "en"),
       themeSkin: "bamboo"
     )
   }
@@ -534,8 +556,8 @@ struct GuowuFastingWidget: Widget {
     StaticConfiguration(kind: kind, provider: GuowuProvider()) { entry in
       GuowuFastingWidgetView(entry: entry)
     }
-    .configurationDisplayName("过午不食 · 日晷节律")
-    .description("查看当前断食时长、代谢阶段、时辰节气与连胜。")
+    .configurationDisplayName(isWidgetHantLocale() ? "過午不食 · 日晷節律" : (isWidgetZhLocale() ? "过午不食 · 日晷节律" : "NoonFast · Circadian Sundial"))
+    .description(isWidgetHantLocale() ? "查看當前斷食時長、代謝階段、時辰節氣與連勝。" : (isWidgetZhLocale() ? "查看当前断食时长、代谢阶段、时辰节气与连胜。" : "Track live fasting duration, metabolic stage, seasonal rhythm, and streak."))
     .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
   }
 }

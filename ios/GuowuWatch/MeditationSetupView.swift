@@ -114,7 +114,7 @@ struct MeditationSetupView: View {
 
             VStack(spacing: 1) {
               HStack(spacing: 3) {
-                Text(WatchTimeFormatter.durationChip(selectedDuration, zh: zh))
+                Text(WatchTimeFormatter.durationChip(selectedDuration, zh: zh, isHant: isHant))
                   .font(.system(size: 20, weight: .bold, design: .rounded))
                   .monospacedDigit()
                   .foregroundColor(selectedMode.accentColor)
@@ -263,7 +263,7 @@ struct MeditationSetupView: View {
         .foregroundColor(.black)
 
         if selectedMode == .cantongqi {
-          Text("\(hourOutline.shichenName(zh)) · \(hourOutline.hexagramName(zh))")
+          Text("\(hourOutline.shichenName(zh, isHant: isHant)) · \(hourOutline.hexagramName(zh))")
             .font(.system(size: 10))
             .foregroundColor(.secondary)
             .lineLimit(1)

@@ -30326,6 +30326,63 @@ async function main() {
     }
   );
 
+  // 629. Apple Watch, Watch Complication & iOS Widget Complete zh-Hant & Multilingual Gallery Parity
+  await runSection(
+    '629. Apple Watch, Watch Complication & iOS Widget Complete zh-Hant & Multilingual Gallery Parity',
+    async () => {
+      const root = process.cwd();
+      const watchModels = fs.readFileSync(path.join(root, 'ios/GuowuWatch/WatchModels.swift'), 'utf8');
+      for (const token of [
+        'func shichenName(_ zh: Bool, isHant: Bool = false)',
+        'func scrollingLines(_ zh: Bool, isHant: Bool = false)',
+        '【丹經綱要】',
+        '【心火調候】',
+        '【宜忌護持】',
+        '"zh-Hant"',
+        '安穩護持',
+        '進食視窗',
+        '糖原轉化期',
+        '燃脂啟動期',
+        'static func hmShort(_ totalSeconds: Int, zh: Bool, isHant: Bool = false)',
+        'static func durationChip(_ minutes: Int, zh: Bool, isHant: Bool = false)',
+        '小時',
+        '分鐘',
+      ]) {
+        assert.ok(watchModels.includes(token), `WatchModels.swift missing zh-Hant parity token: ${token}`);
+      }
+
+      for (const viewName of [
+        'ActiveMeditationView.swift',
+        'FastingWatchView.swift',
+        'MeditationSetupView.swift',
+        'CantongqiWatchView.swift',
+      ]) {
+        const src = fs.readFileSync(path.join(root, 'ios/GuowuWatch', viewName), 'utf8');
+        assert.ok(src.includes('isHant: isHant'), `${viewName} missing isHant: isHant forwarding`);
+      }
+
+      const widgetSrc = fs.readFileSync(path.join(root, 'ios/GuowuWidget/GuowuWidget.swift'), 'utf8');
+      for (const token of [
+        'isWidgetHantLocale',
+        '糖原穩態期',
+        '過午守心',
+        '"zh-Hant"',
+        '過午不食 · 日晷節律',
+        'NoonFast · Circadian Sundial',
+      ]) {
+        assert.ok(widgetSrc.includes(token), `GuowuWidget.swift missing token: ${token}`);
+      }
+
+      const watchWidgetsSrc = fs.readFileSync(
+        path.join(root, 'ios/GuowuWatchWidgets/GuowuWatchWidgets.swift'),
+        'utf8'
+      );
+      for (const token of ['過午時辰 · 參同契', 'NoonFast · Fire Clock']) {
+        assert.ok(watchWidgetsSrc.includes(token), `GuowuWatchWidgets.swift missing token: ${token}`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
