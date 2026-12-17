@@ -7035,9 +7035,9 @@ async function main() {
     assert.ok(lbSrc.includes('refreshTimerRef'), 'LeaderboardScreen missing refreshTimerRef cleanup');
 
     const checkInSrc = fs.readFileSync(path.join(rootDir, 'src/components/CheckInCard.tsx'), 'utf8');
-    assert.ok(checkInSrc.includes("colors.primary + '1F'"), 'CheckInCard missing theme-aware primary highlight');
-    assert.ok(checkInSrc.includes("colors.info + '1F'"), 'CheckInCard missing theme-aware info highlight');
-    assert.ok(checkInSrc.includes("colors.warning + '1F'"), 'CheckInCard missing theme-aware warning highlight');
+    assert.ok(checkInSrc.includes("safeHexAlpha(colors.primary, '1F'") || checkInSrc.includes("colors.primary + '1F'"), 'CheckInCard missing theme-aware primary highlight');
+    assert.ok(checkInSrc.includes("safeHexAlpha(colors.info, '1F'") || checkInSrc.includes("colors.info + '1F'"), 'CheckInCard missing theme-aware info highlight');
+    assert.ok(checkInSrc.includes("safeHexAlpha(colors.warning, '1F'") || checkInSrc.includes("colors.warning + '1F'"), 'CheckInCard missing theme-aware warning highlight');
     assert.ok(!checkInSrc.includes('#E3F2FD') && !checkInSrc.includes('#FFF3E0'), 'CheckInCard still has hardcoded pastel background');
 
     const srcRoot = path.join(rootDir, 'src');
@@ -13615,6 +13615,39 @@ async function main() {
       !/colors\.\w+ \+ '[0-9A-Fa-f]{2}'/.test(homeSrc),
       'HomeScreen.tsx missing safeHexAlpha or still contains raw hex concat'
     );
+  });
+
+  await runSection('249. Sprint 157 — Core Home/Fasting Cards Mount/Prototype Safety & Zero Raw Hex Concats', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const sundialSrc = fs.readFileSync(path.join(repoRoot, 'src/components/SundialCompassCard.tsx'), 'utf8');
+    assert.ok(
+      sundialSrc.includes('isMountedRef') &&
+      sundialSrc.includes('hasOwnProperty.call(FASTING_TIERS') &&
+      sundialSrc.includes("import { safeHexAlpha } from '../theme/colors';") &&
+      !/colors\.\w+ \+ '[0-9A-Fa-f]{2}'/.test(sundialSrc),
+      'SundialCompassCard.tsx missing isMountedRef, FASTING_TIERS own-property check, safeHexAlpha, or still contains raw hex concat'
+    );
+
+    const timerSrc = fs.readFileSync(path.join(repoRoot, 'src/components/FastingTimerCard.tsx'), 'utf8');
+    assert.ok(
+      timerSrc.includes('setupMountedRef') &&
+      timerSrc.includes("import { safeHexAlpha } from '../theme/colors';") &&
+      !/colors\.\w+ \+ '[0-9A-Fa-f]{2}'/.test(timerSrc),
+      'FastingTimerCard.tsx missing setupMountedRef, safeHexAlpha, or still contains raw hex concat'
+    );
+
+    for (const rel of [
+      'src/components/CheckInCard.tsx',
+      'src/components/ShichenNavigatorCard.tsx',
+    ]) {
+      const src = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+      assert.ok(
+        src.includes("import { safeHexAlpha } from '../theme/colors';") &&
+        !/colors\.\w+ \+ '[0-9A-Fa-f]{2}'/.test(src),
+        `${rel} missing safeHexAlpha or still contains raw hex concat`
+      );
+    }
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');

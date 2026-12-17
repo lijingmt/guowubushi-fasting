@@ -20,6 +20,7 @@ import { addLocalDays, formatClockHour, getLocalDateString, isChineseLanguage } 
 import { getSolarTermInfo } from '../utils/solarTerm';
 import { getQiZhengHourSnapshot } from '../utils/qizheng';
 import { fs, rs, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { tx, txf } from '../i18n/uiPhrasebook';
 import { useForegroundInterval } from '../hooks/useForegroundInterval';
 import { clearModalSwapTimer, scheduleModalSwap } from '../utils/modalTransition';
@@ -84,8 +85,15 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
   const [pauseReason, setPauseReason] = useState<PauseReason>('social');
   const modalSwapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const updatingRef = useRef(false);
+  const isMountedRef = useRef(true);
 
-  useEffect(() => () => clearModalSwapTimer(modalSwapTimerRef), []);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      clearModalSwapTimer(modalSwapTimerRef);
+    };
+  }, []);
 
   useForegroundInterval(() => setNow(new Date()), 30000);
 
@@ -93,7 +101,9 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
   const isHant = language === 'zh-Hant';
   const isEs = language === 'es';
   const daySchedule = getEffectiveDaySchedule(now, settings);
-  const currentTierId: FastingTier = daySchedule.tierId;
+  const currentTierId: FastingTier = Object.prototype.hasOwnProperty.call(FASTING_TIERS, daySchedule.tierId)
+    ? daySchedule.tierId
+    : 'classic';
   const rhythm = getSundialRhythmState(
     now,
     currentTierId,
@@ -134,7 +144,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
         customCutoffHour: undefined,
         customFastingHours: undefined,
       });
-      setShowTierModal(false);
+      if (isMountedRef.current) setShowTierModal(false);
     } finally {
       updatingRef.current = false;
     }
@@ -218,7 +228,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                 ? `${rhythm.tier.nameZh} (${rhythm.tier.ratio})`
                 : `${rhythm.tier.ratio} · ${formatClockHour(rhythm.tier.cutoffHour, false)}`
             }
-            style={[styles.tierPill, { backgroundColor: colors.primary + '16', borderColor: colors.primary + '44' }]}
+            style={[styles.tierPill, { backgroundColor: safeHexAlpha(colors.primary, '16'), borderColor: safeHexAlpha(colors.primary, '44') }]}
             onPress={() => {
               void Haptics.selectionAsync().catch(() => {});
               setModalTab('tier');
@@ -238,7 +248,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
         </View>
 
         {daySchedule.status !== 'active' && (
-          <View style={[styles.pauseBanner, { backgroundColor: colors.info + '18', borderColor: colors.info + '44' }]}>
+          <View style={[styles.pauseBanner, { backgroundColor: safeHexAlpha(colors.info, '18', '#4A7C9B'), borderColor: safeHexAlpha(colors.info, '44', '#4A7C9B') }]}>
             <Text style={[styles.pauseBannerText, { color: colors.info }]}>
               {daySchedule.status === 'paused'
                 ? isZh
@@ -345,7 +355,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={isZh ? (isHant ? '節氣日簽' : '节气日签') : isEs ? 'Postal' : tx(language, "Poster")}
-                style={[styles.posterBtn, { borderColor: colors.warning, backgroundColor: colors.warning + '14' }]}
+                style={[styles.posterBtn, { borderColor: colors.warning, backgroundColor: safeHexAlpha(colors.warning, '14', '#C48329') }]}
                 onPress={() => {
                   void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
                   onOpenZenPoster();
@@ -358,7 +368,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={isZh ? (isHant ? '抗餓急救' : '抗饿急救') : isEs ? 'SOS' : tx(language, "SOS")}
-                style={[styles.rescueBtn, { borderColor: colors.error, backgroundColor: colors.error + '12' }]}
+                style={[styles.rescueBtn, { borderColor: colors.error, backgroundColor: safeHexAlpha(colors.error, '12', '#D94F4F') }]}
                 onPress={() => {
                   void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
                   onOpenHungerRescue();
@@ -386,9 +396,9 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                   styles.stageChip,
                   {
                     backgroundColor: active
-                      ? colors.primary + '20'
+                      ? safeHexAlpha(colors.primary, '20')
                       : passed
-                      ? colors.success + '18'
+                      ? safeHexAlpha(colors.success, '18', '#2E7D32')
                       : colors.backgroundSecondary,
                     borderColor: active ? colors.primary : 'transparent',
                   },
@@ -544,7 +554,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                         style={[
                           styles.tierOption,
                           {
-                            backgroundColor: selected ? colors.primary + '16' : colors.backgroundSecondary,
+                            backgroundColor: selected ? safeHexAlpha(colors.primary, '16') : colors.backgroundSecondary,
                             borderColor: selected ? colors.primary : colors.border,
                           },
                         ]}
@@ -559,7 +569,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                           <View
                             style={[
                               styles.unlockTag,
-                              { backgroundColor: unlocked ? colors.success + '20' : colors.warning + '20' },
+                              { backgroundColor: unlocked ? safeHexAlpha(colors.success, '20', '#2E7D32') : safeHexAlpha(colors.warning, '20', '#C48329') },
                             ]}
                           >
                             <Text style={[styles.unlockTagText, { color: unlocked ? colors.success : colors.warning }]}>
@@ -578,7 +588,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                     style={[
                       styles.tierOption,
                       {
-                        backgroundColor: settings.customCutoffHour ? colors.primary + '12' : colors.backgroundSecondary,
+                        backgroundColor: settings.customCutoffHour ? safeHexAlpha(colors.primary, '12') : colors.backgroundSecondary,
                         borderColor: settings.customCutoffHour ? colors.primary : colors.border,
                       },
                     ]}
@@ -587,7 +597,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                       <Text style={[styles.tierOptionTitle, { color: colors.text }]}>
                         {isZh ? (isHant ? '🎯 自定義每日止食與斷食窗' : '🎯 自定义每日止食与断食窗') : isEs ? '🎯 Ventana Diaria Libre' : tx(language, "🎯 Custom Daily Window")}
                       </Text>
-                      <View style={[styles.unlockTag, { backgroundColor: colors.primary + '18' }]}>
+                      <View style={[styles.unlockTag, { backgroundColor: safeHexAlpha(colors.primary, '18') }]}>
                         <Text style={[styles.unlockTagText, { color: colors.primary }]}>
                           {isProUnlocked ? 'Pro ✓' : 'Pro 🔒'}
                         </Text>
@@ -712,7 +722,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                           style={[
                             styles.weekdayCell,
                             {
-                              backgroundColor: val === 'rest' ? colors.info + '1C' : colors.backgroundSecondary,
+                              backgroundColor: val === 'rest' ? safeHexAlpha(colors.info, '1C', '#4A7C9B') : colors.backgroundSecondary,
                               borderColor: val === 'rest' ? colors.info : colors.border,
                             },
                           ]}
@@ -743,7 +753,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                           style={[
                             styles.reasonChip,
                             {
-                              backgroundColor: active ? colors.primary + '1C' : colors.backgroundSecondary,
+                              backgroundColor: active ? safeHexAlpha(colors.primary, '1C') : colors.backgroundSecondary,
                               borderColor: active ? colors.primary : colors.border,
                             },
                           ]}
@@ -892,7 +902,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                       style={[
                         styles.tierOption,
                         {
-                          backgroundColor: focused ? colors.primary + '14' : colors.backgroundSecondary,
+                          backgroundColor: focused ? safeHexAlpha(colors.primary, '14') : colors.backgroundSecondary,
                           borderColor: focused ? colors.primary : colors.border,
                         },
                       ]}
@@ -901,7 +911,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                         <Text style={[styles.tierOptionTitle, { color: colors.text }]}>
                           {isZh ? g.titleZh : isEs ? g.titleEs : tx(language, g.titleEn)}
                         </Text>
-                        <View style={[styles.unlockTag, { backgroundColor: colors.primary + '18' }]}>
+                        <View style={[styles.unlockTag, { backgroundColor: safeHexAlpha(colors.primary, '18') }]}>
                           <Text style={[styles.unlockTagText, { color: colors.primary }]}>{g.hoursLabel}</Text>
                         </View>
                       </View>
@@ -932,8 +942,8 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                       style={[
                         styles.tierOption,
                         {
-                          backgroundColor: d.allowed ? colors.success + '10' : colors.error + '10',
-                          borderColor: d.allowed ? colors.success + '44' : colors.error + '44',
+                          backgroundColor: d.allowed ? safeHexAlpha(colors.success, '10', '#2E7D32') : safeHexAlpha(colors.error, '10', '#D94F4F'),
+                          borderColor: d.allowed ? safeHexAlpha(colors.success, '44', '#2E7D32') : safeHexAlpha(colors.error, '44', '#D94F4F'),
                         },
                       ]}
                     >
@@ -944,7 +954,7 @@ export const SundialCompassCard: React.FC<SundialCompassCardProps> = ({
                         <View
                           style={[
                             styles.unlockTag,
-                            { backgroundColor: d.allowed ? colors.success + '22' : colors.error + '22' },
+                            { backgroundColor: d.allowed ? safeHexAlpha(colors.success, '22', '#2E7D32') : safeHexAlpha(colors.error, '22', '#D94F4F') },
                           ]}
                         >
                           <Text style={[styles.unlockTagText, { color: d.allowed ? colors.success : colors.error }]}>

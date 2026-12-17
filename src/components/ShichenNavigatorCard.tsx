@@ -6,6 +6,7 @@ import { useApp } from '../context/AppContext';
 import type { LifestyleMode } from '../types';
 import { getLocalDateString, isChineseLanguage } from '../utils/date';
 import { fs, rs, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import {
   buildShichenNotificationPayloads,
   buildShichenNavigationPlan,
@@ -145,7 +146,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
         backgroundColor: colors.card,
         borderRadius: rs(18),
         borderWidth: 1,
-        borderColor: colors.primary + '36',
+        borderColor: safeHexAlpha(colors.primary, '36'),
         padding: rs(14),
         marginBottom: vs(12),
         gap: vs(8),
@@ -230,7 +231,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
             borderRadius: rs(999),
             borderWidth: 1,
             borderColor: notifEnabled ? colors.primary : colors.border,
-            backgroundColor: notifEnabled ? colors.primary + '18' : colors.backgroundSecondary,
+            backgroundColor: notifEnabled ? safeHexAlpha(colors.primary, '18') : colors.backgroundSecondary,
           }}
         >
           <Text style={{ fontSize: fs(11), fontWeight: '800', color: notifEnabled ? colors.primary : colors.textSecondary }}>
@@ -242,7 +243,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
       {/* Instant Day-1 Benefit Strip */}
       <View
         style={{
-          backgroundColor: colors.primary + '12',
+          backgroundColor: safeHexAlpha(colors.primary, '12'),
           borderRadius: rs(10),
           paddingHorizontal: rs(10),
           paddingVertical: vs(6),
@@ -292,11 +293,11 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
                   ? '#D9770660'
                   : colors.border,
                 backgroundColor: isDone
-                  ? colors.success + '10'
+                  ? safeHexAlpha(colors.success, '10', '#2E7D32')
                   : isMissed
                   ? colors.backgroundSecondary
                   : item.isCurrent
-                  ? colors.primary + '0C'
+                  ? safeHexAlpha(colors.primary, '0C')
                   : colors.backgroundSecondary,
                 paddingHorizontal: rs(10),
                 paddingVertical: vs(8),
@@ -321,7 +322,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
                     paddingHorizontal: rs(8),
                     paddingVertical: vs(3),
                     borderRadius: rs(8),
-                    backgroundColor: colors.primary + '1A',
+                    backgroundColor: safeHexAlpha(colors.primary, '1A'),
                   }}
                 >
                   <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: colors.primary }}>
@@ -358,7 +359,7 @@ export const ShichenNavigatorCard: React.FC<ShichenNavigatorCardProps> = ({ onLa
                     borderRadius: rs(8),
                     borderWidth: 1,
                     borderColor: isDone ? colors.success : colors.border,
-                    backgroundColor: isDone ? colors.success + '20' : colors.card,
+                    backgroundColor: isDone ? safeHexAlpha(colors.success, '20', '#2E7D32') : colors.card,
                   }}
                 >
                   <Text style={{ fontSize: fs(10.5), fontWeight: '800', color: isDone ? colors.success : colors.textSecondary }}>

@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { responsiveSize, fs, rs, vs, layout, responsive } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import { MeditationType } from '../types';
 import { ScrollView as GestureScrollView } from 'react-native-gesture-handler';
 import { getLastWeight, saveLastWeight } from '../services/storage';
@@ -716,7 +717,7 @@ export const CheckInCard: React.FC = () => {
                         styles.waterOption,
                         { backgroundColor: colors.backgroundSecondary, borderColor: colors.border },
                         selectedWater === option.value && {
-                          backgroundColor: colors.primary + '1F',
+                          backgroundColor: safeHexAlpha(colors.primary, '1F'),
                           borderColor: colors.primary,
                         },
                       ]}
@@ -744,8 +745,8 @@ export const CheckInCard: React.FC = () => {
               {autoState.hasAutoPractice && (
                 <View
                   style={{
-                    backgroundColor: colors.success + '14',
-                    borderColor: colors.success + '44',
+                    backgroundColor: safeHexAlpha(colors.success, '14', '#2E7D32'),
+                    borderColor: safeHexAlpha(colors.success, '44', '#2E7D32'),
                     borderWidth: 1,
                     borderRadius: rs(10),
                     paddingHorizontal: rs(10),
@@ -795,7 +796,7 @@ export const CheckInCard: React.FC = () => {
                             styles.optionButton,
                             { backgroundColor: colors.divider, borderColor: colors.border },
                             meditationType === 'cross_leg' && {
-                              backgroundColor: colors.info + '1F',
+                              backgroundColor: safeHexAlpha(colors.info, '1F', '#4A7C9B'),
                               borderColor: colors.info,
                             },
                           ]}
@@ -822,7 +823,7 @@ export const CheckInCard: React.FC = () => {
                             styles.optionButton,
                             { backgroundColor: colors.divider, borderColor: colors.border },
                             meditationType === 'single_leg' && {
-                              backgroundColor: colors.info + '1F',
+                              backgroundColor: safeHexAlpha(colors.info, '1F', '#4A7C9B'),
                               borderColor: colors.info,
                             },
                           ]}
@@ -856,7 +857,7 @@ export const CheckInCard: React.FC = () => {
                               accessibilityLabel={`${selectedMeditationTime}${t.minutes}`}
                               style={[
                                 styles.timeOption,
-                                { backgroundColor: colors.info + '1F', borderColor: colors.info },
+                                { backgroundColor: safeHexAlpha(colors.info, '1F', '#4A7C9B'), borderColor: colors.info },
                               ]}
                               onPress={() => {
                                 void Haptics.selectionAsync().catch(() => {});
@@ -884,7 +885,7 @@ export const CheckInCard: React.FC = () => {
                               styles.timeOption,
                               { backgroundColor: colors.divider, borderColor: colors.border },
                               selectedMeditationTime === option.value && {
-                                backgroundColor: colors.info + '1F',
+                                backgroundColor: safeHexAlpha(colors.info, '1F', '#4A7C9B'),
                                 borderColor: colors.info,
                               },
                             ]}
@@ -936,7 +937,7 @@ export const CheckInCard: React.FC = () => {
                             styles.timeOption,
                             { backgroundColor: colors.divider, borderColor: colors.border },
                             selectedStandingTime === option.value && {
-                              backgroundColor: colors.warning + '1F',
+                              backgroundColor: safeHexAlpha(colors.warning, '1F', '#C48329'),
                               borderColor: colors.warning,
                             },
                           ]}

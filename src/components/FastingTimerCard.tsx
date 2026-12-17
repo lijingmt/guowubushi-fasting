@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { AppState, View, Text, StyleSheet, TouchableOpacity, Modal, Alert, ScrollView } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { responsiveSize, fs, rs, vs } from '../theme/responsive';
+import { safeHexAlpha } from '../theme/colors';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -262,7 +263,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
             {activeFasting ? getActiveLabel() : getFastingLabel()}
           </Text>
           {activeFasting && (
-            <View style={[styles.badge, { backgroundColor: colors.success + '20' }]}>
+            <View style={[styles.badge, { backgroundColor: safeHexAlpha(colors.success, '20', '#2E7D32') }]}>
               <Text style={[styles.badgeText, { color: colors.success }]}>
                 {activeFasting.durationHours}{getHoursLabel()}
               </Text>
@@ -337,9 +338,9 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                   marginTop: vs(10),
                   padding: rs(10),
                   borderRadius: rs(12),
-                  backgroundColor: colors.primary + '12',
+                  backgroundColor: safeHexAlpha(colors.primary, '12'),
                   borderWidth: 1,
-                  borderColor: colors.primary + '36',
+                  borderColor: safeHexAlpha(colors.primary, '36'),
                 }}
               >
                 <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text, marginBottom: vs(6) }}>
@@ -455,9 +456,9 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                         paddingHorizontal: rs(9),
                         paddingVertical: vs(5),
                         borderRadius: rs(8),
-                        backgroundColor: colors.primary + '16',
+                        backgroundColor: safeHexAlpha(colors.primary, '16'),
                         borderWidth: 1,
-                        borderColor: colors.primary + '44',
+                        borderColor: safeHexAlpha(colors.primary, '44'),
                       }}
                       onPress={() => {
                         void Haptics.selectionAsync().catch(() => {});
@@ -680,7 +681,7 @@ export const FastingTimerCard: React.FC<FastingTimerCardProps> = ({ colors, lang
                       borderRadius: rs(10),
                       borderWidth: 1,
                       borderColor: active ? colors.primary : colors.border,
-                      backgroundColor: active ? colors.primary + '16' : colors.backgroundSecondary,
+                      backgroundColor: active ? safeHexAlpha(colors.primary, '16') : colors.backgroundSecondary,
                     }}
                   >
                     <Text style={{ fontSize: fs(12.5), fontWeight: '800', fontVariant: ['tabular-nums'], color: active ? colors.primary : colors.textSecondary }}>
@@ -947,7 +948,7 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
 
           <ScrollView style={styles.disclaimerScroll} showsVerticalScrollIndicator={false}>
             {/* Section 1 */}
-            <View style={[styles.disclaimerSection, { backgroundColor: colors.warning + '10' }]}>
+            <View style={[styles.disclaimerSection, { backgroundColor: safeHexAlpha(colors.warning, '10', '#C48329') }]}>
               <Text style={[styles.disclaimerSectionTitle, { color: colors.warning }]}>
                 {terms.section1.title}
               </Text>
@@ -957,7 +958,7 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
             </View>
 
             {/* Section 2 */}
-            <View style={[styles.disclaimerSection, { backgroundColor: colors.error + '10' }]}>
+            <View style={[styles.disclaimerSection, { backgroundColor: safeHexAlpha(colors.error, '10', '#D94F4F') }]}>
               <Text style={[styles.disclaimerSectionTitle, { color: colors.error }]}>
                 {terms.section2.title}
               </Text>
@@ -967,7 +968,7 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
             </View>
 
             {/* Section 3 */}
-            <View style={[styles.disclaimerSection, { backgroundColor: colors.info + '10' }]}>
+            <View style={[styles.disclaimerSection, { backgroundColor: safeHexAlpha(colors.info, '10', '#4A7C9B') }]}>
               <Text style={[styles.disclaimerSectionTitle, { color: colors.info }]}>
                 {terms.section3.title}
               </Text>
@@ -977,7 +978,7 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
             </View>
 
             {/* Section 4 */}
-            <View style={[styles.disclaimerSection, { backgroundColor: colors.success + '10' }]}>
+            <View style={[styles.disclaimerSection, { backgroundColor: safeHexAlpha(colors.success, '10', '#2E7D32') }]}>
               <Text style={[styles.disclaimerSectionTitle, { color: colors.success }]}>
                 {terms.section4.title}
               </Text>
@@ -991,7 +992,7 @@ const FastingDisclaimerModal: React.FC<FastingDisclaimerModalProps> = ({
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={terms.agreeAll}
-                style={[styles.agreeAllButton, { backgroundColor: colors.primary + '15', borderColor: colors.primary }]}
+                style={[styles.agreeAllButton, { backgroundColor: safeHexAlpha(colors.primary, '15'), borderColor: colors.primary }]}
                 onPress={handleAgreeAll}
               >
                 <Text style={[styles.agreeAllButtonText, { color: colors.primary }]}>{terms.agreeAll}</Text>
@@ -1108,10 +1109,13 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
   const [selectedHours, setSelectedHours] = useState(initialHours);
   const [warningAcknowledged, setWarningAcknowledged] = useState(false);
   const startingRef = useRef(false);
+  const setupMountedRef = useRef(true);
   const alertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    setupMountedRef.current = true;
     return () => {
+      setupMountedRef.current = false;
       if (alertTimerRef.current) {
         clearTimeout(alertTimerRef.current);
         alertTimerRef.current = null;
@@ -1162,7 +1166,9 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
     const hoursSnapshot = selectedHours;
     try {
       await onStart(hoursSnapshot);
-      setWarningAcknowledged(false);
+      if (setupMountedRef.current) {
+        setWarningAcknowledged(false);
+      }
 
       const getSuccessTitle = () => {
         if (isZh) return isHant ? '禁食開始！' : '禁食开始！';
@@ -1175,7 +1181,9 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
       if (alertTimerRef.current) clearTimeout(alertTimerRef.current);
       alertTimerRef.current = setTimeout(() => {
         alertTimerRef.current = null;
-        Alert.alert(getSuccessTitle(), getSuccessMessage());
+        if (setupMountedRef.current) {
+          Alert.alert(getSuccessTitle(), getSuccessMessage());
+        }
       }, 100);
     } finally {
       startingRef.current = false;
@@ -1255,7 +1263,7 @@ const FastingSetupModal: React.FC<FastingSetupModalProps> = ({
             );
           })()}
 
-          <View style={[styles.warningBox, { backgroundColor: colors.warning + '15' }]}>
+          <View style={[styles.warningBox, { backgroundColor: safeHexAlpha(colors.warning, '15', '#C48329') }]}>
             <Text style={[styles.warningTitle, { color: colors.warning }]}>⚠️ {getHealthWarningTitle()}</Text>
             <Text style={[styles.warningText, { color: colors.textSecondary }]}>
               {getHealthWarningText()}
