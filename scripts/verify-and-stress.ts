@@ -8579,6 +8579,44 @@ async function main() {
     );
   });
 
+  await runSection('151. Sprint 59: iOS Widget Dark Mode, Live Activity & Watch Complication i18n/A11y & DailyZenPoster Polish', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const widgetSrc = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWidget/GuowuWidget.swift'), 'utf8');
+    assert.ok(
+      widgetSrc.includes('@Environment(\\.colorScheme)') &&
+      widgetSrc.includes('isDark') &&
+      widgetSrc.includes('isAccessory') &&
+      (widgetSrc.match(/\.accessibilityLabel\(/g) || []).length >= 4 &&
+      (widgetSrc.match(/\.monospacedDigit\(\)/g) || []).length >= 6,
+      'GuowuWidget.swift missing colorScheme dark mode, isAccessory container guard, >= 4 a11y labels, or >= 6 monospacedDigit'
+    );
+
+    const liveSrc = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWidget/GuowuLiveActivity.swift'), 'utf8');
+    assert.ok(
+      liveSrc.includes('isZh ? (isMeditation ? "禅修" : "午") : (isMeditation ? "Zen" : "Fast")') &&
+      (liveSrc.match(/\.accessibilityLabel\(/g) || []).length >= 3,
+      'GuowuLiveActivity.swift missing localized non-zh badges or >= 3 accessibilityLabel modifiers'
+    );
+
+    const watchWidgetSrc = fs.readFileSync(path.join(repoRoot, 'ios/GuowuWatchWidgets/GuowuWatchWidgets.swift'), 'utf8');
+    assert.ok(
+      watchWidgetSrc.includes('isZh ? entry.fireCueZh : entry.fireCueEn') &&
+      watchWidgetSrc.includes('isZh ? entry.shichenChar : entry.shichenEn') &&
+      (watchWidgetSrc.match(/\.accessibilityLabel\(/g) || []).length >= 4 &&
+      watchWidgetSrc.includes('.monospacedDigit()'),
+      'GuowuWatchWidgets.swift missing localized fireCueEn/shichenEn, >= 4 a11y labels, or monospacedDigit'
+    );
+
+    const posterSrc = fs.readFileSync(path.join(repoRoot, 'src/components/DailyZenPoster.tsx'), 'utf8');
+    assert.ok(
+      posterSrc.includes("tx(language, 'days')") &&
+      posterSrc.includes("posterStyle === 'midnight_ink'") &&
+      (posterSrc.match(/fontVariant:\s*\['tabular-nums'\]/g) || []).length >= 3,
+      'DailyZenPoster.tsx missing tx days localization, midnight_ink term accent contrast, or >= 3 tabular-nums styles'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

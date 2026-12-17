@@ -81,7 +81,7 @@ struct GuowuFastingLiveActivity: Widget {
           HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
               HStack(spacing: 6) {
-                Text(isMeditation ? "禅" : "日")
+                Text(isZh ? (isMeditation ? "禅" : "日") : (isMeditation ? "Z" : "F"))
                   .font(.system(size: 11, weight: .bold))
                   .foregroundColor(inkPrimary)
                   .frame(width: 18, height: 18)
@@ -130,6 +130,14 @@ struct GuowuFastingLiveActivity: Widget {
         }
       }
       .padding(14)
+      .accessibilityElement(children: .combine)
+      .accessibilityLabel(
+        isListening
+          ? (isZh ? "听经：\(context.state.stageTitleZh)" : "Listening: \(context.state.stageTitleEn)")
+          : (isZh
+              ? "\(context.attributes.sessionLabel)，\(context.state.stageTitleZh)"
+              : "\(context.attributes.sessionLabel), \(context.state.stageTitleEn)")
+      )
       .activityBackgroundTint(surfaceTint)
       .activitySystemActionForegroundColor(inkPrimary)
     } dynamicIsland: { context in
@@ -158,7 +166,7 @@ struct GuowuFastingLiveActivity: Widget {
             }
           } else {
             HStack(spacing: 4) {
-              Text(isMeditation ? "禅修" : "午")
+              Text(isZh ? (isMeditation ? "禅修" : "午") : (isMeditation ? "Zen" : "Fast"))
                 .font(.caption.bold())
                 .foregroundColor(isMeditation ? goldTint : jadeTint)
               Text(isZh ? context.state.shichenZh : context.state.shichenEn)
@@ -233,15 +241,22 @@ struct GuowuFastingLiveActivity: Widget {
           }
         }
       } compactLeading: {
-        if isListening {
-          Text("♪")
-            .font(.caption2.bold())
-            .foregroundColor(goldTint)
-        } else {
-          Text(isMeditation ? "禅" : "午")
-            .font(.caption2.bold())
-            .foregroundColor(isMeditation ? goldTint : jadeTint)
+        Group {
+          if isListening {
+            Text("♪")
+              .font(.caption2.bold())
+              .foregroundColor(goldTint)
+          } else {
+            Text(isZh ? (isMeditation ? "禅" : "午") : (isMeditation ? "Z" : "F"))
+              .font(.caption2.bold())
+              .foregroundColor(isMeditation ? goldTint : jadeTint)
+          }
         }
+        .accessibilityLabel(
+          isListening
+            ? (isZh ? "听经播放中" : "Listening")
+            : (isMeditation ? (isZh ? "打坐静修中" : "Zen sitting") : (isZh ? "过午修整中" : "Fasting"))
+        )
       } compactTrailing: {
         if isListening {
           if playingNow, endDate > startDate {
@@ -257,21 +272,31 @@ struct GuowuFastingLiveActivity: Widget {
         } else if isMeditation, endDate > startDate {
           Text(timerInterval: startDate...endDate, countsDown: true)
             .font(.caption2.monospacedDigit())
+            .foregroundColor(goldTint)
             .frame(maxWidth: 46)
         } else {
           Text(startDate, style: .timer)
             .font(.caption2.monospacedDigit())
+            .foregroundColor(jadeTint)
             .frame(maxWidth: 46)
         }
       } minimal: {
-        if isListening {
-          Text("♪")
-            .font(.caption2.bold())
-            .foregroundColor(goldTint)
-        } else {
-          Text(isMeditation ? "禅" : "午")
-            .font(.caption2.bold())
+        Group {
+          if isListening {
+            Text("♪")
+              .font(.caption2.bold())
+              .foregroundColor(goldTint)
+          } else {
+            Text(isZh ? (isMeditation ? "禅" : "午") : (isMeditation ? "Z" : "F"))
+              .font(.caption2.bold())
+              .foregroundColor(isMeditation ? goldTint : jadeTint)
+          }
         }
+        .accessibilityLabel(
+          isListening
+            ? (isZh ? "听经播放中" : "Listening")
+            : (isMeditation ? (isZh ? "打坐静修" : "Zen sit") : (isZh ? "过午断食" : "NoonFast"))
+        )
       }
     }
   }

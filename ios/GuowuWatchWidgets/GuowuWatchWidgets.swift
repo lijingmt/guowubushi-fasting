@@ -40,18 +40,18 @@ struct GuowuWatchProvider: TimelineProvider {
     let cal = Calendar.current
     let hour = cal.component(.hour, from: date)
     let shichens = [
-      ("子时", "子", "Zi", "复卦", "䷗", "一阳初动"),
-      ("丑时", "丑", "Chou", "临卦", "䷒", "深睡养阴"),
-      ("寅时", "寅", "Yin", "泰卦", "䷊", "卯前舒气"),
-      ("卯时", "卯", "Mao", "大壮", "䷡", "沐浴调息"),
-      ("辰时", "辰", "Chen", "夬卦", "䷪", "温养升清"),
-      ("巳时", "巳", "Si", "乾卦", "䷀", "纯阳正餐"),
-      ("午时", "午", "Wu", "姤卦", "䷫", "过午界限"),
-      ("未时", "未", "Wei", "遁卦", "䷠", "降火敛神"),
-      ("申时", "申", "Shen", "否卦", "䷋", "静坐良时"),
-      ("酉时", "酉", "You", "观卦", "䷓", "晚浴放空"),
-      ("戌时", "戌", "Xu", "剥卦", "䷖", "安神入静"),
-      ("亥时", "亥", "Hai", "坤卦", "䷁", "归坤深眠"),
+      ("子时", "子", "Zi", "复卦", "䷗", "一阳初动", "First Yang"),
+      ("丑时", "丑", "Chou", "临卦", "䷒", "深睡养阴", "Deep Rest"),
+      ("寅时", "寅", "Yin", "泰卦", "䷊", "卯前舒气", "Dawn Breath"),
+      ("卯时", "卯", "Mao", "大壮", "䷡", "沐浴调息", "Morning Calm"),
+      ("辰时", "辰", "Chen", "夬卦", "䷪", "温养升清", "Rise & Nourish"),
+      ("巳时", "巳", "Si", "乾卦", "䷀", "纯阳正餐", "Noon Meal"),
+      ("午时", "午", "Wu", "姤卦", "䷫", "过午界限", "Noon Cutoff"),
+      ("未时", "未", "Wei", "遁卦", "䷠", "降火敛神", "Settle Qi"),
+      ("申时", "申", "Shen", "否卦", "䷋", "静坐良时", "Prime Zen Sit"),
+      ("酉时", "酉", "You", "观卦", "䷓", "晚浴放空", "Evening Calm"),
+      ("戌时", "戌", "Xu", "剥卦", "䷖", "安神入静", "Quiet Mind"),
+      ("亥时", "亥", "Hai", "坤卦", "䷁", "归坤深眠", "Deep Sleep"),
     ]
     let idx = (hour == 23 || hour == 0) ? 0 : (hour + 1) / 2
     let item = shichens[min(11, max(0, idx))]
@@ -94,7 +94,7 @@ struct GuowuWatchProvider: TimelineProvider {
       hexagramZh: item.3,
       hexagramSymbol: item.4,
       fireCueZh: item.5,
-      fireCueEn: item.2,
+      fireCueEn: item.6,
       isFasting: isFasting,
       progress: progress,
       remainingText: remText
@@ -121,14 +121,24 @@ struct GuowuWatchWidgetEntryView: View {
       switch family {
       case .accessoryCircular:
         Gauge(value: entry.progress) {
-          Text(entry.shichenChar)
+          Text(isZh ? entry.shichenChar : entry.shichenEn)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
         } currentValueLabel: {
-          Text(entry.shichenChar)
+          Text(isZh ? entry.shichenChar : entry.shichenEn)
             .font(.system(size: 16, weight: .bold))
             .foregroundColor(accent)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
         }
         .gaugeStyle(.accessoryCircularCapacity)
         .tint(accent)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+          isZh
+            ? "\(entry.shichenZh)，\(entry.hexagramZh)，\(entry.isFasting ? "过午修行中，余 \(entry.remainingText)" : "进食期，\(entry.remainingText)")"
+            : "\(entry.shichenEn), \(entry.fireCueEn), \(entry.isFasting ? "fasting \(entry.remainingText) remaining" : "eating window \(entry.remainingText)")"
+        )
 
       case .accessoryRectangular:
         VStack(alignment: .leading, spacing: 2) {
@@ -138,7 +148,7 @@ struct GuowuWatchWidgetEntryView: View {
               .font(.caption.weight(.bold))
               .foregroundColor(accent)
           }
-          Text(isZh ? entry.fireCueZh : "NoonFast")
+          Text(isZh ? entry.fireCueZh : entry.fireCueEn)
             .font(.caption2)
             .foregroundColor(.secondary)
           Text(isZh
@@ -146,22 +156,43 @@ struct GuowuWatchWidgetEntryView: View {
             : (entry.isFasting ? "Fasting · \(entry.remainingText)" : "Eating · \(entry.remainingText)"))
             .font(.caption2.monospacedDigit())
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+          isZh
+            ? "\(entry.shichenZh)，\(entry.hexagramZh)，\(entry.fireCueZh)，\(entry.isFasting ? "过午修行中，余 \(entry.remainingText)" : "进食期，\(entry.remainingText)")"
+            : "\(entry.shichenEn), \(entry.fireCueEn), \(entry.isFasting ? "Fasting \(entry.remainingText)" : "Eating \(entry.remainingText)")"
+        )
 
       case .accessoryInline:
         Text(isZh
           ? "\(entry.shichenZh)·\(entry.hexagramZh) \(entry.isFasting ? "断食中" : "进食")"
-          : "\(entry.shichenEn) · \(entry.isFasting ? "Fasting" : "Eating")")
+          : "\(entry.shichenEn) · \(entry.isFasting ? "Fasting" : "Eating") \(entry.remainingText)")
+          .monospacedDigit()
+          .accessibilityLabel(
+            isZh
+              ? "\(entry.shichenZh)，\(entry.hexagramZh)，\(entry.isFasting ? "过午断食中" : "进食期")"
+              : "\(entry.shichenEn), \(entry.isFasting ? "Fasting" : "Eating") \(entry.remainingText)"
+          )
 
       case .accessoryCorner:
-        Text(entry.shichenChar)
+        Text(isZh ? entry.shichenChar : entry.shichenEn)
           .font(.system(size: 20, weight: .bold))
           .foregroundColor(accent)
+          .lineLimit(1)
+          .minimumScaleFactor(0.6)
           .widgetLabel {
             Text(isZh ? "\(entry.hexagramZh) \(entry.remainingText)" : entry.remainingText)
+              .monospacedDigit()
           }
+          .accessibilityElement(children: .combine)
+          .accessibilityLabel(
+            isZh
+              ? "\(entry.shichenZh)，\(entry.hexagramZh)，\(entry.isFasting ? "余" : "") \(entry.remainingText)"
+              : "\(entry.shichenEn), \(entry.isFasting ? "fasting" : "eating") \(entry.remainingText)"
+          )
 
       default:
-        Text(entry.shichenZh)
+        Text(isZh ? entry.shichenZh : entry.shichenEn)
       }
     }
     .containerBackground(.black, for: .widget)

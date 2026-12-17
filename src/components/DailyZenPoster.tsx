@@ -34,6 +34,7 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = ({
   const stamp = getStampById(selectedStampId);
   const isZh = language === 'zh' || language === 'zh-Hant';
   const isEs = language === 'es';
+  const termAccentColor = posterStyle === 'midnight_ink' ? palette.titleColor : solarTerm.seasonColor;
   const sealText = stamp
     ? isZh
       ? stamp.stampTextZh
@@ -56,8 +57,8 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = ({
             </Text>
             <Text style={[styles.dateText, { color: palette.mutedColor }]}>{dateStr}</Text>
           </View>
-          <View style={[styles.termPill, { borderColor: solarTerm.seasonColor }]}>
-            <Text style={[styles.termText, { color: solarTerm.seasonColor }]}>
+          <View style={[styles.termPill, { borderColor: termAccentColor }]}>
+            <Text style={[styles.termText, { color: termAccentColor }]}>
               {isZh ? solarTerm.nameZh : tx(language, solarTerm.nameEn)}
             </Text>
           </View>
@@ -70,7 +71,7 @@ export const DailyZenPoster: React.FC<DailyZenPosterProps> = ({
             </Text>
             <View style={styles.streakLine}>
               <Text style={[styles.streakNum, { color: palette.numberColor }]}>{stats.currentStreak}</Text>
-              <Text style={[styles.streakUnit, { color: palette.titleColor }]}>{isZh ? '天' : isEs ? 'días' : 'days'}</Text>
+              <Text style={[styles.streakUnit, { color: palette.titleColor }]}>{isZh ? '天' : isEs ? 'días' : tx(language, 'days')}</Text>
             </View>
           </View>
           <View style={[styles.sealBox, { borderColor: palette.sealBorder, backgroundColor: palette.sealBg }]}>
@@ -148,6 +149,7 @@ const styles = StyleSheet.create({
     fontSize: fs(11),
     color: '#7B857D',
     marginTop: vs(2),
+    fontVariant: ['tabular-nums'],
   },
   termPill: {
     borderWidth: 1,
@@ -182,6 +184,7 @@ const styles = StyleSheet.create({
     fontSize: fs(42),
     fontWeight: '900',
     color: '#1F2A24',
+    fontVariant: ['tabular-nums'],
   },
   streakUnit: {
     fontSize: fs(14),
@@ -223,6 +226,7 @@ const styles = StyleSheet.create({
     fontSize: fs(15),
     fontWeight: '800',
     color: '#1F2A24',
+    fontVariant: ['tabular-nums'],
   },
   metricLbl: {
     fontSize: fs(10),
