@@ -13969,6 +13969,37 @@ async function main() {
     );
   });
 
+  await runSection('257. Sprint 165 — SocialContext Stable Action Callbacks & Sliding-Window Dedup + Offline-Safe Practitioner Curve Fallback', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const socialSrc = fs.readFileSync(path.join(repoRoot, 'src/context/SocialContext.tsx'), 'utf8');
+    assert.ok(
+      socialSrc.includes('function trimIdSet') &&
+        socialSrc.includes('partykitGetStats') &&
+        socialSrc.includes('localFriendIds') &&
+        socialSrc.includes('Array.from(remoteMap.values())') &&
+        !socialSrc.includes('processedGiftIdsRef.current.clear()') &&
+        !socialSrc.includes('processedEncouragementIdsRef.current.clear()'),
+      'SocialContext.tsx missing trimIdSet, stable partykit action callbacks, or O(N) remote friend reconciliation'
+    );
+
+    const cardSrc = fs.readFileSync(path.join(repoRoot, 'src/components/PractitionerCardModal.tsx'), 'utf8');
+    assert.ok(
+      cardSrc.includes('remoteTimedOut') &&
+        cardSrc.includes('social.isConnected') &&
+        cardSrc.includes('3500'),
+      'PractitionerCardModal.tsx missing offline/timeout spinner fallback'
+    );
+
+    const fdSrc = fs.readFileSync(path.join(repoRoot, 'src/screens/FriendDetailScreen.tsx'), 'utf8');
+    assert.ok(
+      fdSrc.includes('remoteTimedOut') &&
+        fdSrc.includes('isConnected') &&
+        fdSrc.includes('3500'),
+      'FriendDetailScreen.tsx missing offline/timeout spinner fallback'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

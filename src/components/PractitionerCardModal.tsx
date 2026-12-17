@@ -76,6 +76,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
   const [friendRequested, setFriendRequested] = useState(Boolean(isRequestSent));
   const [sharing, setSharing] = useState(false);
   const [isScrubbingCurve, setIsScrubbingCurve] = useState(false);
+  const [remoteTimedOut, setRemoteTimedOut] = useState(false);
   const cardCaptureRef = useRef<View>(null);
   const scrollViewRef = useRef<ScrollView>(null);
   const sharingRef = useRef(false);
@@ -109,6 +110,7 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     setCheered(false);
     setFriendRequested(Boolean(isRequestSent));
     setIsScrubbingCurve(false);
+    setRemoteTimedOut(false);
     scrollViewRef.current?.scrollTo({ y: 0, animated: false });
   }, [userId, visible]);
 
@@ -173,11 +175,41 @@ export const PractitionerCardModal: React.FC<PractitionerCardModalProps> = ({
     practiceRecords,
   ]);
 
+  useEffect(() => {
+    if (
+      !visible ||
+      !userId ||
+      isMe ||
+      resolvedStats ||
+      social.statsNotFoundMap[userId] ||
+      !social.isConnected
+    ) {
+      return;
+    }
+    social.getFriendStats(userId);
+    const timer = setTimeout(() => {
+      if (isMountedRef.current) {
+        setRemoteTimedOut(true);
+      }
+    }, 3500);
+    return () => clearTimeout(timer);
+  }, [
+    visible,
+    userId,
+    isMe,
+    resolvedStats,
+    social.statsNotFoundMap,
+    social.isConnected,
+    social.getFriendStats,
+  ]);
+
   const isLoadingRemote =
     Boolean(entry) &&
     !isMe &&
     !resolvedStats &&
-    !social.statsNotFoundMap[userId];
+    !social.statsNotFoundMap[userId] &&
+    social.isConnected &&
+    !remoteTimedOut;
 
   const myCompareStats: SharedStats | null = useMemo(() => {
     if (!visible || isMe) return null;

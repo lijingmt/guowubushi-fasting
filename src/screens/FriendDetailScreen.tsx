@@ -41,6 +41,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const primaryHex = /^#[0-9A-Fa-f]{6}$/.test(colors.primary) ? colors.primary : '#2D6A4F';
   const today = getLocalDateString();
   const {
+    isConnected,
     getFriendStats,
     friendStatsMap,
     statsNotFoundMap,
@@ -54,6 +55,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [cheered, setCheered] = useState(false);
   const [isScrubbingCurve, setIsScrubbingCurve] = useState(false);
+  const [remoteTimedOut, setRemoteTimedOut] = useState(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cheeringRef = useRef(false);
   const isMountedRef = useRef(true);
@@ -96,7 +98,25 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
     [onlineUsers, friendId]
   );
   const isOnline = Boolean(onlineUser);
-  const isLoadingRemote = Boolean(friendId) && !stats && !statsNotFoundMap[friendId];
+  useEffect(() => {
+    setRemoteTimedOut(false);
+    if (!friendId || stats || statsNotFoundMap[friendId] || !isConnected) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (isMountedRef.current) {
+        setRemoteTimedOut(true);
+      }
+    }, 3500);
+    return () => clearTimeout(timer);
+  }, [friendId, stats, statsNotFoundMap, isConnected]);
+
+  const isLoadingRemote =
+    Boolean(friendId) &&
+    !stats &&
+    !statsNotFoundMap[friendId] &&
+    isConnected &&
+    !remoteTimedOut;
   const alreadyEncouragedToday =
     cheered || (retentionState.friendEncouragementsSent[today] || []).includes(friendId);
 
@@ -156,6 +176,7 @@ export const FriendDetailScreen: React.FC<Props> = ({ route }) => {
 
   const onRefresh = useCallback(() => {
     if (!friendId) return;
+    setRemoteTimedOut(false);
     setRefreshing(true);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     getFriendStats(friendId);

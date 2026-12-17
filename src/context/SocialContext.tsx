@@ -93,6 +93,17 @@ interface SocialContextType {
 
 const SocialContext = createContext<SocialContextType | null>(null);
 
+function trimIdSet(set: Set<string>, maxSize = 500, keepSize = 250): void {
+  if (set.size <= maxSize) return;
+  const excess = set.size - keepSize;
+  let removed = 0;
+  for (const id of set) {
+    set.delete(id);
+    removed += 1;
+    if (removed >= excess) break;
+  }
+}
+
 export function useSocial(): SocialContextType {
   const ctx = useContext(SocialContext);
   if (!ctx) throw new Error('useSocial must be used within SocialProvider');
@@ -101,10 +112,31 @@ export function useSocial(): SocialContextType {
 
 export function SocialProvider({ children }: { children: ReactNode }) {
   const partykit = usePartyKit();
-  const publishLeaderboard = partykit.publishLeaderboardStats;
-  const shareStatsToServer = partykit.shareStats;
-  const requestFriends = partykit.requestFriends;
-  const remoteFriends = partykit.remoteFriends;
+  const {
+    connect: partykitConnect,
+    disconnect: partykitDisconnect,
+    sendOnline: partykitSendOnline,
+    sendOffline: partykitSendOffline,
+    updateNickname: partykitUpdateNickname,
+    sendFriendRequest: partykitSendFriendRequest,
+    respondToFriendRequest: partykitRespondToFriendRequest,
+    sendFriendEncouragement: partykitSendFriendEncouragement,
+    getStats: partykitGetStats,
+    requestLeaderboard: partykitRequestLeaderboard,
+    sendSilentGesture: partykitSendSilentGesture,
+    startBuddyChallenge: partykitStartBuddyChallenge,
+    lightBuddyLamp: partykitLightBuddyLamp,
+    giftRepairCard: partykitGiftRepairCard,
+    claimRepairCardGifts: partykitClaimRepairCardGifts,
+    publishLeaderboardStats: publishLeaderboard,
+    shareStats: shareStatsToServer,
+    requestFriends,
+    remoteFriends,
+  } = partykit;
+  const friendRequestsRef = useRef<FriendRequest[]>(partykit.friendRequests);
+  useEffect(() => {
+    friendRequestsRef.current = partykit.friendRequests;
+  }, [partykit.friendRequests]);
   const {
     isLoading,
     stats,
@@ -152,7 +184,7 @@ export function SocialProvider({ children }: { children: ReactNode }) {
   // Auto-connect only after initial identity, nickname, and friends hydrate
   useEffect(() => {
     if (hydrated && userId) {
-      partykit.connect(userId, nickname);
+      partykitConnect(userId, nickname);
     }
   }, [hydrated, userId]);
 
@@ -169,8 +201,9 @@ export function SocialProvider({ children }: { children: ReactNode }) {
     for (const r of remoteFriends) {
       if (r.userId) remoteMap.set(r.userId, r);
     }
-    const missing = remoteFriends.filter(
-      (remote) => remote.userId && !friends.some((local) => local.userId === remote.userId)
+    const localFriendIds = new Set(friends.map((local) => local.userId));
+    const missing = Array.from(remoteMap.values()).filter(
+      (remote) => !localFriendIds.has(remote.userId)
     );
     const toPersist: Friend[] = [...missing];
     let hasRename = false;
@@ -202,21 +235,21 @@ export function SocialProvider({ children }: { children: ReactNode }) {
 
   const connect = useCallback(() => {
     if (userId) {
-      partykit.connect(userId, nickname);
+      partykitConnect(userId, nickname);
     }
-  }, [userId, nickname, partykit]);
+  }, [userId, nickname, partykitConnect]);
 
   const disconnect = useCallback(() => {
-    partykit.disconnect();
-  }, [partykit]);
+    partykitDisconnect();
+  }, [partykitDisconnect]);
 
   const goOnline = useCallback((activity: OnlineUser['activity']) => {
-    partykit.sendOnline(userId, nickname, activity);
-  }, [userId, nickname, partykit]);
+    partykitSendOnline(userId, nickname, activity);
+  }, [userId, nickname, partykitSendOnline]);
 
   const goOffline = useCallback(() => {
-    partykit.sendOffline(userId);
-  }, [userId, partykit]);
+    partykitSendOffline(userId);
+  }, [userId, partykitSendOffline]);
 
   const updateNickname = useCallback(async (name: string) => {
     const normalized = stripInvisibleChars(name)
@@ -231,21 +264,21 @@ export function SocialProvider({ children }: { children: ReactNode }) {
       // Non-fatal storage error
     }
     if (userId) {
-      partykit.updateNickname(userId, normalized);
+      partykitUpdateNickname(userId, normalized);
     }
-  }, [userId, partykit]);
+  }, [userId, partykitUpdateNickname]);
 
   const handleSendFriendRequest = useCallback((toUserId: string) => {
     if (!userId || !toUserId || toUserId === userId) return;
-    partykit.sendFriendRequest(userId, nickname, toUserId);
-  }, [userId, nickname, partykit]);
+    partykitSendFriendRequest(userId, nickname, toUserId);
+  }, [userId, nickname, partykitSendFriendRequest]);
 
   const handleRespondToFriendRequest = useCallback(async (requestId: string, fromUserId: string, accept: boolean) => {
     if (!userId || !fromUserId) return;
-    partykit.respondToFriendRequest(requestId, fromUserId, userId, accept);
+    partykitRespondToFriendRequest(requestId, fromUserId, userId, accept);
 
     if (accept) {
-      const request = partykit.friendRequests.find((r) => r.id === requestId);
+      const request = friendRequestsRef.current.find((r) => r.id === requestId);
       const newFriend: Friend = {
         userId: fromUserId,
         nickname: stripInvisibleChars(request?.fromNickname || '').trim(),
@@ -257,7 +290,7 @@ export function SocialProvider({ children }: { children: ReactNode }) {
         return [...prev, newFriend];
       });
     }
-  }, [userId, partykit]);
+  }, [userId, partykitRespondToFriendRequest]);
 
   const handleRemoveFriend = useCallback(async (friendUserId: string) => {
     setFriends((prev) => prev.filter((f) => f.userId !== friendUserId));
@@ -274,7 +307,7 @@ export function SocialProvider({ children }: { children: ReactNode }) {
     kind: FriendEncouragement['kind'] = 'cheer',
   ) => {
     if (!userId || !toUserId || toUserId === userId) return;
-    partykit.sendFriendEncouragement(
+    partykitSendFriendEncouragement(
       userId,
       nickname,
       toUserId,
@@ -283,65 +316,63 @@ export function SocialProvider({ children }: { children: ReactNode }) {
       kind === 'streak' ? 'Keep the streak going' : 'Practice together today'
     );
     await recordFriendEncouragement(toUserId);
-  }, [userId, nickname, partykit, recordFriendEncouragement]);
+  }, [userId, nickname, partykitSendFriendEncouragement, recordFriendEncouragement]);
 
   const shareMyStats = useCallback((stats: SharedStats) => {
-    partykit.shareStats(stats);
-  }, [partykit]);
+    shareStatsToServer(stats);
+  }, [shareStatsToServer]);
 
   const getFriendStats = useCallback((friendUserId: string) => {
-    partykit.getStats(friendUserId);
-  }, [partykit]);
+    partykitGetStats(friendUserId);
+  }, [partykitGetStats]);
 
   const publishLeaderboardStats = useCallback((entry: LeaderboardEntry) => {
-    partykit.publishLeaderboardStats(entry);
-  }, [partykit]);
+    publishLeaderboard(entry);
+  }, [publishLeaderboard]);
 
   const requestLeaderboard = useCallback((category: 'fasting' | 'meditation', period: 'weekly' | 'monthly' | 'yearly') => {
-    partykit.requestLeaderboard(category, period);
-  }, [partykit]);
+    partykitRequestLeaderboard(category, period);
+  }, [partykitRequestLeaderboard]);
 
   const sendSilentGesture = useCallback((gesture: SilentGestureType) => {
     if (!userId) return;
-    partykit.sendSilentGesture(userId, nickname, gesture);
-  }, [userId, nickname, partykit]);
+    partykitSendSilentGesture(userId, nickname, gesture);
+  }, [userId, nickname, partykitSendSilentGesture]);
 
   const startBuddyChallenge = useCallback((toUserId: string, toNickname: string, durationDays: 7 | 21) => {
     if (!userId) return;
-    partykit.startBuddyChallenge(userId, nickname, toUserId, toNickname, durationDays, getLocalDateString());
-  }, [userId, nickname, partykit]);
+    partykitStartBuddyChallenge(userId, nickname, toUserId, toNickname, durationDays, getLocalDateString());
+  }, [userId, nickname, partykitStartBuddyChallenge]);
 
   const lightBuddyLamp = useCallback((partnerUserId: string, date?: string) => {
     if (!userId) return;
-    partykit.lightBuddyLamp(userId, partnerUserId, date || getLocalDateString());
-  }, [userId, partykit]);
+    partykitLightBuddyLamp(userId, partnerUserId, date || getLocalDateString());
+  }, [userId, partykitLightBuddyLamp]);
 
   const giftRepairCard = useCallback(async (toUserId: string): Promise<boolean> => {
     if (!userId || !toUserId || toUserId === userId) return false;
     const consumed = await consumeRepairCardForGift();
     if (!consumed) return false;
-    partykit.giftRepairCard(userId, nickname, toUserId);
+    partykitGiftRepairCard(userId, nickname, toUserId);
     return true;
-  }, [userId, nickname, partykit, consumeRepairCardForGift]);
+  }, [userId, nickname, partykitGiftRepairCard, consumeRepairCardForGift]);
 
   const processedGiftIdsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     if (!userId || partykit.pendingRepairGifts.length === 0) return;
-    if (processedGiftIdsRef.current.size > 500) {
-      processedGiftIdsRef.current.clear();
-    }
+    if (processedGiftIdsRef.current.size > 500) trimIdSet(processedGiftIdsRef.current);
     const unclaimed = partykit.pendingRepairGifts.filter((g) => !processedGiftIdsRef.current.has(g.id));
     if (unclaimed.length === 0) return;
     unclaimed.forEach((g) => processedGiftIdsRef.current.add(g.id));
     void (async () => {
       try {
         await receiveRepairCardGifts(unclaimed.length);
-        partykit.claimRepairCardGifts(userId);
+        partykitClaimRepairCardGifts(userId);
       } catch {
         unclaimed.forEach((g) => processedGiftIdsRef.current.delete(g.id));
       }
     })();
-  }, [userId, partykit.pendingRepairGifts, partykit, receiveRepairCardGifts]);
+  }, [userId, partykit.pendingRepairGifts, partykitClaimRepairCardGifts, receiveRepairCardGifts]);
 
   useEffect(() => {
     if (isLoading || !partykit.isConnected || !userId) return;
@@ -459,9 +490,7 @@ export function SocialProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!userId || partykit.friendEncouragements.length === 0) return;
-    if (processedEncouragementIdsRef.current.size > 500) {
-      processedEncouragementIdsRef.current.clear();
-    }
+    if (processedEncouragementIdsRef.current.size > 500) trimIdSet(processedEncouragementIdsRef.current);
     partykit.friendEncouragements
       .filter((item) => item.toUserId === userId)
       .forEach((item) => {
