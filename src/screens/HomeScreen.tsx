@@ -277,7 +277,9 @@ export const HomeScreen: React.FC = () => {
         quality: 1,
         result: 'tmpfile',
       });
+      if (!isMountedRef.current) return;
       const sharingAvailable = uri ? await isAvailableAsync() : false;
+      if (!isMountedRef.current) return;
       if (uri && sharingAvailable) {
         await shareAsync(uri, {
           mimeType: 'image/png',
@@ -291,6 +293,7 @@ export const HomeScreen: React.FC = () => {
         }
       }
     } catch {
+      if (!isMountedRef.current) return;
       try {
         const res = await Share.share({ message: shareMessage });
         if (res.action !== Share.dismissedAction) {

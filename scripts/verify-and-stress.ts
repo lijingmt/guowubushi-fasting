@@ -20817,6 +20817,61 @@ async function main() {
     }
   );
 
+  await runSection(
+    '385. Sprint 293 — Global 100% Post-Capture Mount-Safe Sharing Invariant Across Entire src/ Tree',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const walk = (dir: string): string[] => {
+        const out: string[] = [];
+        for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+          const p = path.join(dir, ent.name);
+          if (ent.isDirectory()) out.push(...walk(p));
+          else if (p.endsWith('.ts') || p.endsWith('.tsx')) out.push(p);
+        }
+        return out;
+      };
+      const allFiles = walk(path.join(repoRoot, 'src'));
+      const captureFiles = new Set<string>();
+      for (const file of allFiles) {
+        const src = fs.readFileSync(file, 'utf8');
+        let idx = 0;
+        while ((idx = src.indexOf('await captureRef(', idx)) !== -1) {
+          const rel = path.relative(repoRoot, file);
+          captureFiles.add(rel);
+          const slice = src.slice(idx, idx + 900);
+          const shareIdx = slice.indexOf('shareAsync(');
+          assert.ok(shareIdx > 0, `${rel} captureRef missing subsequent shareAsync call`);
+          const betweenCaptureAndShare = slice.slice(0, shareIdx);
+          assert.ok(
+            /(?:isMountedRef|mountedRef)\.current/.test(betweenCaptureAndShare),
+            `${rel} missing mount guard between captureRef and shareAsync`
+          );
+          const availMatch = /isAvailableAsync\(\)/.exec(betweenCaptureAndShare);
+          if (availMatch) {
+            const afterAvail = betweenCaptureAndShare.slice(availMatch.index);
+            assert.ok(
+              /(?:isMountedRef|mountedRef)\.current/.test(afterAvail),
+              `${rel} missing mount guard between isAvailableAsync() and shareAsync()`
+            );
+          }
+          idx += 'await captureRef('.length;
+        }
+      }
+      assert.ok(
+        captureFiles.size >= 10,
+        `Expected >= 10 captureRef files across src/, found ${captureFiles.size}`
+      );
+      for (const requiredFile of [
+        'src/screens/HomeScreen.tsx',
+        'src/screens/StatsScreen.tsx',
+        'src/components/ScriptureStatsModal.tsx',
+        'src/components/ScriptureVerseSealModal.tsx',
+      ]) {
+        assert.ok(captureFiles.has(requiredFile), `${requiredFile} missing from captureFiles`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

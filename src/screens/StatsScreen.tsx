@@ -1757,7 +1757,9 @@ export const StatsScreen: React.FC = () => {
                       return;
                     }
                     const uri = await captureRef(reportCardRef, { format: 'png', quality: 1 });
+                    if (!isMountedRef.current) return;
                     const canShare = uri ? await isAvailableAsync() : false;
+                    if (!isMountedRef.current) return;
                     if (uri && canShare) {
                       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
                       await shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png' });

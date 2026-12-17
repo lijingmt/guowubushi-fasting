@@ -153,7 +153,10 @@ export const ScriptureStatsModal: React.FC<ScriptureStatsModalProps> = ({
         format: 'png',
         quality: 0.95,
       });
-      if (await isAvailableAsync()) {
+      if (!isMountedRef.current) return;
+      const sharingAvailable = await isAvailableAsync();
+      if (!isMountedRef.current) return;
+      if (sharingAvailable) {
         await shareAsync(uri, {
           mimeType: 'image/png',
           dialogTitle: isHant

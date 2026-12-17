@@ -95,6 +95,7 @@ export const ScriptureVerseSealModal: React.FC<ScriptureVerseSealModalProps> = (
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       if (!isMountedRef.current) return;
       const available = await Sharing.isAvailableAsync();
+      if (!isMountedRef.current) return;
       if (available) {
         await Sharing.shareAsync(uri, { mimeType: 'image/png' });
       } else {
