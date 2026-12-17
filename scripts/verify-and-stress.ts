@@ -30845,6 +30845,59 @@ async function main() {
     }
   );
 
+  // 640. Global Zero Concurrent Same-Handle Audio stopAsync/unloadAsync Races Invariant
+  await runSection(
+    '640. Global Zero Concurrent Same-Handle Audio stopAsync/unloadAsync Races Invariant',
+    async () => {
+      const root = process.cwd();
+      const walkTs = (dir: string, acc: string[] = []): string[] => {
+        if (!fs.existsSync(dir)) return acc;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walkTs(full, acc);
+          else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) acc.push(full);
+        }
+        return acc;
+      };
+
+      for (const filePath of walkTs(path.join(root, 'src'))) {
+        const rel = path.relative(root, filePath);
+        const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          const nextWindow = lines.slice(i + 1, Math.min(lines.length, i + 3)).join('\n');
+          const voidMatch = lines[i].match(/void\s+([a-zA-Z0-9_.]+)\.stopAsync\(/);
+          if (voidMatch && !lines[i].includes('.finally(') && !lines[i].includes('.then(')) {
+            assert.ok(
+              !nextWindow.includes(`${voidMatch[1]}.unloadAsync(`),
+              `${rel}:${i + 1} concurrent fire-and-forget stopAsync/unloadAsync race on ${voidMatch[1]}`
+            );
+          }
+          const commaMatch = lines[i].match(/([a-zA-Z0-9_.]+)\.stopAsync\([^)]*\)\s*(?:\.catch\([^)]*\))?\s*,/);
+          if (commaMatch) {
+            assert.ok(
+              !nextWindow.includes(`${commaMatch[1]}.unloadAsync(`),
+              `${rel}:${i + 1} concurrent Promise.all stopAsync/unloadAsync race on ${commaMatch[1]}`
+            );
+          }
+        }
+      }
+
+      const medSrc = fs.readFileSync(path.join(root, 'src/screens/MeditationScreen.tsx'), 'utf8');
+      assert.ok(medSrc.includes('async function disposeSoundSafely'), 'MeditationScreen.tsx missing disposeSoundSafely');
+      assert.ok(
+        medSrc.includes('Promise.all([disposeSoundSafely(trackA), disposeSoundSafely(trackB)])'),
+        'MeditationScreen.tsx missing sequential dual-track disposal'
+      );
+      assert.ok(medSrc.includes('void disposeSoundSafely(bell)'), 'MeditationScreen.tsx missing sequential bell disposal');
+
+      const lampSrc = fs.readFileSync(path.join(root, 'src/components/HeartLampPool.tsx'), 'utf8');
+      assert.ok(
+        lampSrc.includes('.finally(() => {') && lampSrc.includes('s.unloadAsync().catch(() => {})'),
+        'HeartLampPool.tsx missing .finally() chaining before unloadAsync()'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

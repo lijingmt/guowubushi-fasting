@@ -105,8 +105,9 @@ export const HeartLampPool: React.FC = React.memo(() => {
         const s = bellRef.current;
         bellRef.current = null;
         s.setOnPlaybackStatusUpdate(null);
-        void s.stopAsync().catch(() => {});
-        void s.unloadAsync().catch(() => {});
+        void s.stopAsync().catch(() => {}).finally(() => {
+          void s.unloadAsync().catch(() => {});
+        });
       }
     };
   }, []);

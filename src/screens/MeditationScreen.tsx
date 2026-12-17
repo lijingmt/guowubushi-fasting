@@ -174,6 +174,15 @@ import { getActiveTimedLineIndex, splitClassicIntoTimedLines } from '../utils/sy
 import type { Language } from '../i18n/translations';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
+async function disposeSoundSafely(sound: Audio.Sound | null | undefined): Promise<void> {
+  if (!sound) return;
+  try {
+    sound.setOnPlaybackStatusUpdate(null);
+  } catch {}
+  await sound.stopAsync().catch(() => {});
+  await sound.unloadAsync().catch(() => {});
+}
+
 const MEDITATION_CLASSICS_TEXTS = require('../data/classics1200Texts.json') as Record<string, string>;
 
 const MEDITATION_DURATION_KEY = '@guowu_meditation_duration';
@@ -1041,12 +1050,7 @@ export const MeditationScreen: React.FC = React.memo(() => {
         const trackB = resB.value.sound;
 
         if (audioSessionIdRef.current !== sessionId) {
-          await Promise.all([
-            trackA.stopAsync().catch(() => {}),
-            trackA.unloadAsync().catch(() => {}),
-            trackB.stopAsync().catch(() => {}),
-            trackB.unloadAsync().catch(() => {}),
-          ]);
+          await Promise.all([disposeSoundSafely(trackA), disposeSoundSafely(trackB)]);
           return;
         }
 
@@ -1057,12 +1061,7 @@ export const MeditationScreen: React.FC = React.memo(() => {
         if (audioSessionIdRef.current !== sessionId) {
           if (activeSoundRef.current === trackA) activeSoundRef.current = null;
           if (standbySoundRef.current === trackB) standbySoundRef.current = null;
-          await Promise.all([
-            trackA.stopAsync().catch(() => {}),
-            trackA.unloadAsync().catch(() => {}),
-            trackB.stopAsync().catch(() => {}),
-            trackB.unloadAsync().catch(() => {}),
-          ]);
+          await Promise.all([disposeSoundSafely(trackA), disposeSoundSafely(trackB)]);
           return;
         }
       }
@@ -1336,9 +1335,7 @@ export const MeditationScreen: React.FC = React.memo(() => {
     const bell = bellSoundRef.current;
     bellSoundRef.current = null;
     if (bell) {
-      bell.setOnPlaybackStatusUpdate(null);
-      void bell.stopAsync().catch(() => {});
-      void bell.unloadAsync().catch(() => {});
+      void disposeSoundSafely(bell);
     }
     void clearVoiceIntro();
     void clearWoodenFishCues();
