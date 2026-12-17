@@ -106,7 +106,7 @@ export function buildWeeklyInsightReport(params: {
     if (isMedDay) {
       medDaysTotal += 1;
       if (fastDone) medDaysFastDone += 1;
-    } else if (dayCheckIns.length > 0) {
+    } else if (dayCheckIns.length > 0 || hasCompletedSession) {
       nonMedDaysTotal += 1;
       if (fastDone) nonMedDaysFastDone += 1;
     }
@@ -123,9 +123,11 @@ export function buildWeeklyInsightReport(params: {
       ? meditationDayFastRatePct
       : 0;
 
-  const totalMeditationMinutes = windowMedPractices.reduce(
-    (sum, p) => sum + (typeof p.duration === 'number' && Number.isFinite(p.duration) && p.duration > 0 ? p.duration : 0),
-    0
+  const totalMeditationMinutes = Math.round(
+    windowMedPractices.reduce(
+      (sum, p) => sum + (typeof p.duration === 'number' && Number.isFinite(p.duration) && p.duration > 0 ? p.duration : 0),
+      0
+    )
   );
 
   const modeCounts = new Map<MeditationModeId, number>();

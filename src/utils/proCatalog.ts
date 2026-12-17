@@ -219,7 +219,7 @@ export function resolveEffectiveThemeSkin(
   skin: ThemeSkinId | undefined,
   hasLiteOrProAccess: boolean
 ): ThemeSkinId {
-  if (!skin || (isProSkin(skin) && !hasLiteOrProAccess)) {
+  if (!skin || (skin !== 'bamboo' && !isProSkin(skin)) || (isProSkin(skin) && !hasLiteOrProAccess)) {
     return 'bamboo';
   }
   return skin;
@@ -229,7 +229,7 @@ export function resolveEffectivePosterStyle(
   style: PosterStyleId | undefined,
   hasLiteOrProAccess: boolean
 ): PosterStyleId {
-  if (!style || (isProPosterStyle(style) && !hasLiteOrProAccess)) {
+  if (!style || (style !== 'xuan_paper' && !isProPosterStyle(style)) || (isProPosterStyle(style) && !hasLiteOrProAccess)) {
     return 'xuan_paper';
   }
   return style;

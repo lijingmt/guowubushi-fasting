@@ -144,22 +144,22 @@ export function buildLocalHealthAdvice(
     const reasonPartsEn: string[] = [];
     const reasonPartsEs: string[] = [];
     if (lowSleep && sleep !== null) {
-      reasonPartsZh.push(`睡眠仅 ${sleep.toFixed(1)}h`);
+      reasonPartsZh.push(isZhHant ? `睡眠僅 ${sleep.toFixed(1)}h` : `睡眠仅 ${sleep.toFixed(1)}h`);
       reasonPartsEn.push(`sleep ${sleep.toFixed(1)}h`);
       reasonPartsEs.push(`sueño ${sleep.toFixed(1)}h`);
     }
     if (lowHrv && hrv !== null) {
-      reasonPartsZh.push(`HRV 偏低 ${Math.round(hrv)}ms`);
+      reasonPartsZh.push(isZhHant ? `HRV 偏低 ${Math.round(hrv)}ms` : `HRV 偏低 ${Math.round(hrv)}ms`);
       reasonPartsEn.push(`low HRV ${Math.round(hrv)}ms`);
       reasonPartsEs.push(`HRV baja ${Math.round(hrv)}ms`);
     }
     if (highRhr && rhr !== null) {
-      reasonPartsZh.push(`静息心率偏高 ${Math.round(rhr)}bpm`);
+      reasonPartsZh.push(isZhHant ? `靜息心率偏高 ${Math.round(rhr)}bpm` : `静息心率偏高 ${Math.round(rhr)}bpm`);
       reasonPartsEn.push(`elevated RHR ${Math.round(rhr)}bpm`);
       reasonPartsEs.push(`FCR alta ${Math.round(rhr)}bpm`);
     }
     if (menstrualPeriod) {
-      reasonPartsZh.push('经期柔和护养');
+      reasonPartsZh.push(isZhHant ? '經期柔和護養' : '经期柔和护养');
       reasonPartsEn.push('cycle gentle rest');
       reasonPartsEs.push('cuidado menstrual');
     }
@@ -167,17 +167,23 @@ export function buildLocalHealthAdvice(
       readinessScore,
       readinessTier,
       privacyBadge,
-      headline: isZh
+      headline: isZhHant
+        ? `本機恢復指數 ${readinessScore} 分（${reasonPartsZh.join(' · ')}）`
+        : isZh
         ? `本机恢复指数 ${readinessScore} 分（${reasonPartsZh.join(' · ')}）`
         : isEs
         ? `Recuperación ${readinessScore}/100 (${reasonPartsEs.join(' · ')})`
         : `Recovery ${readinessScore}/100 (${reasonPartsEn.join(' · ')})`,
-      fastingTip: isZh
+      fastingTip: isZhHant
+        ? '今日建議啟用溫柔斷食窗（或提前至 14h 收窗），午後多補溫水電解質，勿硬扛飢餓消耗心神。'
+        : isZh
         ? '今日建议启用温柔断食窗（或提前至 14h 收窗），午后多补温水电解质，勿硬扛饥饿消耗心神。'
         : isEs
         ? 'Usa una ventana suave hoy (14h), hidrátate bien y evita el estrés metabólico.'
         : 'Prefer a gentle fasting window today (~14h) with warm electrolytes rather than pushing a long stretch.',
-      meditationTip: isZh
+      meditationTip: isZhHant
+        ? '宜修 10–15 分鐘《太上老君說常清靜經》或《南無阿彌陀佛》低聲收攝，助副交感神經恢復。'
+        : isZh
         ? '宜修 10–15 分钟《太上老君说常清静经》或《南无阿弥陀佛》低声收摄，助副交感神经恢复。'
         : isEs
         ? 'Haz 10–15 min de reposo suave con Qingjing Jing o respiración tranquila.'
@@ -193,17 +199,23 @@ export function buildLocalHealthAdvice(
       readinessScore,
       readinessTier,
       privacyBadge,
-      headline: isZh
+      headline: isZhHant
+        ? `今日活動量充足（恢復 ${readinessScore} 分）· 適合高效代謝窗`
+        : isZh
         ? `今日活动量充足（恢复 ${readinessScore} 分）· 适合高效代谢窗`
         : isEs
         ? `Alta actividad hoy (Recuperación ${readinessScore}/100)`
         : `High Activity Day (Readiness ${readinessScore}/100)`,
-      fastingTip: isZh
+      fastingTip: isZhHant
+        ? '活動消耗較高，午食注意優質蛋白+溫熱複合碳水補足，午後斷食期間補充淡鹽溫水或清茶。'
+        : isZh
         ? '活动消耗较高，午食注意优质蛋白+温热复合碳水补足，午后断食期间补充淡盐温水或清茶。'
         : isEs
         ? 'Mayor gasto hoy: prioriza proteína en el almuerzo y electrolitos durante el ayuno.'
         : 'High energy output today—hit solid protein at midday and keep electrolytes steady through the fast.',
-      meditationTip: isZh
+      meditationTip: isZhHant
+        ? '晚間建議《耳根圓通章》或《心經》15 分鐘放鬆肌群與心率。'
+        : isZh
         ? '晚间建议《耳根圆通章》或《心经》15 分钟放松肌群与心率。'
         : isEs
         ? 'Prueba 15 min del Sutra del Corazón para relajar el cuerpo.'
@@ -219,17 +231,23 @@ export function buildLocalHealthAdvice(
       readinessScore,
       readinessTier,
       privacyBadge,
-      headline: isZh
+      headline: isZhHant
+        ? `身心狀態上佳（本機指數 ${readinessScore} 分）· 黃金專注日`
+        : isZh
         ? `身心状态上佳（本机指数 ${readinessScore} 分）· 黄金专注日`
         : isEs
         ? `Recuperación óptima (${readinessScore}/100)`
         : `Peak Recovery Day (Score ${readinessScore}/100)`,
-      fastingTip: isZh
+      fastingTip: isZhHant
+        ? '睡眠與自主神經狀態良好，今日非常適合穩步執行標準過午不食（16–18h 潔淨斷食）。'
+        : isZh
         ? '睡眠与自主神经状态良好，今日非常适合稳步执行标准过午不食（16–18h 洁净断食）。'
         : isEs
         ? 'Buen descanso y balance: día ideal para mantener tu ventana estándar de ayuno.'
         : 'Sleep and autonomic recovery look strong—ideal day for a clean 16–18h fast.',
-      meditationTip: isZh
+      meditationTip: isZhHant
+        ? '能量充沛，可挑戰 20–30 分鐘《金剛經》或《周易參同契》深層觀息。'
+        : isZh
         ? '能量充沛，可挑战 20–30 分钟《金刚经》或《周易参同契》深层观息。'
         : isEs
         ? 'Ideal para una sesión profunda de 20–30 min con Sutra del Diamante.'
@@ -244,17 +262,23 @@ export function buildLocalHealthAdvice(
     readinessScore,
     readinessTier,
     privacyBadge,
-    headline: isZh
+    headline: isZhHant
+      ? '同步健康指標可獲得本機專屬作息建議（絕不傳雲端）'
+      : isZh
       ? '同步健康指标可获得本机专属作息建议（绝不传云端）'
       : isEs
       ? 'Conecta tus métricas locales para consejos personalizados (cero nube)'
       : 'Sync local health signals for tailored recovery cues (zero cloud)',
-    fastingTip: isZh
+    fastingTip: isZhHant
+      ? '保持午後清水、清茶潔淨斷食，順應晝夜節律平穩收降。'
+      : isZh
       ? '保持午后清水、清茶洁净断食，顺应昼夜节律平稳收降。'
       : isEs
       ? 'Mantén agua o té sin azúcar por la tarde siguiendo el ritmo circadiano.'
       : 'Keep a clean afternoon fast with water or plain tea aligned with daylight hours.',
-    meditationTip: isZh
+    meditationTip: isZhHant
+      ? '每日 10–15 分鐘靜態觀息或《南無阿彌陀佛》一念代萬念，穩固自律心流。'
+      : isZh
       ? '每日 10–15 分钟静态观息或《南无阿弥陀佛》一念代万念，稳固自律心流。'
       : isEs
       ? 'Dedica 10–15 min a respiración tranquila cada tarde.'

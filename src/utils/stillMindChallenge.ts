@@ -248,6 +248,15 @@ export const SEVEN_DAY_STILL_MIND_CURRICULUM: StillMindCurriculumDay[] = [
   },
 ];
 
+const VALID_DISTRACTION_TAGS = new Set<DistractionTag>([
+  'greed',
+  'anger',
+  'delusion',
+  'pride',
+  'doubt',
+  'anxiety',
+]);
+
 export function computeStillMindProgress(
   state: StillMindState,
   todayDate: string = getLocalDateString()
@@ -257,8 +266,11 @@ export function computeStillMindProgress(
 
   const safeState = state && typeof state === 'object' ? state : DEFAULT_STILL_MIND_STATE;
   const safeToday = typeof todayDate === 'string' && todayDate.length > 0 ? todayDate : getLocalDateString();
-  const logs = safeState.logs && typeof safeState.logs === 'object' ? safeState.logs : {};
-  const todayLog = logs[safeToday];
+  const logs =
+    safeState.logs && typeof safeState.logs === 'object' && !Array.isArray(safeState.logs)
+      ? safeState.logs
+      : {};
+  const todayLog = Object.prototype.hasOwnProperty.call(logs, safeToday) ? logs[safeToday] : undefined;
   const todayCaught = safeNonNeg(todayLog?.caughtCount);
   const todayChants = safeNonNeg(todayLog?.chantCount);
   const todayMinutes = safeNonNeg(todayLog?.minutesPracticed);
@@ -266,7 +278,7 @@ export function computeStillMindProgress(
 
   let consecutiveDays = 0;
   let cursor = todayDone ? safeToday : addLocalDays(safeToday, -1);
-  while (logs[cursor]?.completed && consecutiveDays < 3650) {
+  while (Object.prototype.hasOwnProperty.call(logs, cursor) && logs[cursor]?.completed && consecutiveDays < 3650) {
     consecutiveDays += 1;
     const nextCursor = addLocalDays(cursor, -1);
     if (nextCursor === cursor) break;
@@ -278,8 +290,9 @@ export function computeStillMindProgress(
   for (const log of Object.values(logs)) {
     if (!log || typeof log !== 'object') continue;
     totalCaught += safeNonNeg(log.caughtCount);
-    if (log.tags && typeof log.tags === 'object') {
+    if (log.tags && typeof log.tags === 'object' && !Array.isArray(log.tags)) {
       for (const [tag, cnt] of Object.entries(log.tags)) {
+        if (!VALID_DISTRACTION_TAGS.has(tag as DistractionTag)) continue;
         const t = tag as DistractionTag;
         tagTotals[t] = (tagTotals[t] || 0) + safeNonNeg(cnt);
       }

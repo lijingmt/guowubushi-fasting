@@ -68,6 +68,7 @@ export function buildDailyCoachInsight({
   now?: Date;
   language?: Language;
 }): DailyCoachInsight {
+  const isHant = language === 'zh-Hant';
   const isZh = isChineseLanguage(language);
   const isEs = language === 'es';
 
@@ -89,41 +90,49 @@ export function buildDailyCoachInsight({
 
   // -1. Menstrual Cycle Free Sanctuary guard (disables morning vitality reset & strict fasting stress)
   if (
-    settings.cyclePauseActive &&
+    settings?.cyclePauseActive &&
     (!settings.cyclePauseUntilDate || todayStr <= settings.cyclePauseUntilDate)
   ) {
     return {
       id: 'cycle_rest',
       icon: '🌸',
-      badge: isZh ? '节律教练 · 生理期温养护航' : tx(language, 'Rhythm Coach · Cycle Sanctuary'),
-      title: isZh
+      badge: isHant
+        ? '節律教練 · 生理期溫養護航'
+        : isZh
+        ? '节律教练 · 生理期温养护航'
+        : tx(language, 'Rhythm Coach · Cycle Sanctuary'),
+      title: isHant
+        ? '生理期溫養休息中，已免費暫停嚴格斷食與化氣功法'
+        : isZh
         ? '生理期温养休息中，已免费暂停严格断食与化气功法'
         : tx(language, 'Period Rest Mode active — streak protected for free'),
-      body: isZh
+      body: isHant
+        ? '經期以保暖補鐵與舒緩靜心為主，勿強行導氣或長時飢餓；可隨時點下方進入免費的「一念不生」柔靜安神。'
+        : isZh
         ? '经期以保暖补铁与舒缓静心为主，勿强行导气或长时饥饿；可随时点下方进入免费的「一念不生」柔静安神。'
         : tx(language, 'Focus on warm nourishment and gentle rest; intense fasting & upward breathwork are paused safely.'),
-      actionLabel: isZh ? '免费静心安神' : tx(language, 'Free Gentle Stillness'),
+      actionLabel: isHant ? '免費靜心安神' : isZh ? '免费静心安神' : tx(language, 'Free Gentle Stillness'),
       actionType: 'still_mind',
     };
   }
 
   // -0.5 Pro Athlete Mode circadian & fueling phase coach
-  if (settings.athleteMode) {
+  if (settings?.athleteMode) {
     const phaseMeta = getAthletePhaseMeta(settings.athleteDayPhase || 'training');
     return {
       id: 'athlete_phase',
       icon: phaseMeta.icon,
-      badge: isZh ? '职业运动员节律 · 专业模式' : tx(language, 'Pro Athlete Mode'),
+      badge: isHant ? '職業運動員節律 · 專業模式' : isZh ? '职业运动员节律 · 专业模式' : tx(language, 'Pro Athlete Mode'),
       title: isZh ? phaseMeta.titleZh : isEs ? phaseMeta.titleEs : phaseMeta.titleEn,
       body: isZh ? phaseMeta.fastingRuleZh : isEs ? phaseMeta.fastingRuleEs : phaseMeta.fastingRuleEn,
-      actionLabel: isZh ? '练赛前无念专注' : tx(language, 'Pre-Start Still Mind'),
+      actionLabel: isHant ? '練賽前無念專注' : isZh ? '练赛前无念专注' : tx(language, 'Pre-Start Still Mind'),
       actionType: 'still_mind',
     };
   }
 
   // 0. Morning window (05:00-10:59): suggest Morning Vitality Reset ONLY when male/classic mode is enabled
   if (
-    isVitalityResetAllowed(settings.vitalityProfile) &&
+    isVitalityResetAllowed(settings?.vitalityProfile) &&
     currentHour >= 5 &&
     currentHour <= 10 &&
     safeVitalityTodayCount === 0
@@ -131,14 +140,18 @@ export function buildDailyCoachInsight({
     return {
       id: 'vitality_reset',
       icon: '🌅',
-      badge: isZh ? '节律教练 · 晨起炼精化气' : tx(language, 'Rhythm Coach · Morning Reset'),
-      title: isZh
+      badge: isHant ? '節律教練 · 晨起煉精化氣' : isZh ? '节律教练 · 晨起炼精化气' : tx(language, 'Rhythm Coach · Morning Reset'),
+      title: isHant
+        ? '晨起元氣充盈，3 分鐘化躁為清明專注'
+        : isZh
         ? '晨起元气充盈，3 分钟化躁为清明专注'
         : tx(language, 'Channel morning vitality into 3-min calm focus'),
-      body: isZh
+      body: isHant
+        ? '清晨陽氣初生易見慾望起伏，以 4-4-8 長呼氣升清降濁、立下今日正事之志，神清氣爽開啟高效一天。'
+        : isZh
         ? '清晨阳气初生易见欲望起伏，以 4-4-8 长呼气升清降浊、立下今日正事之志，神清气爽开启高效一天。'
         : tx(language, '4-4-8 slow-exhale breathwork settles morning urges and anchors your vitality into deep work or training.'),
-      actionLabel: isZh ? '开始 3 分钟化气' : tx(language, 'Start 3-Min Reset'),
+      actionLabel: isHant ? '開始 3 分鐘化氣' : isZh ? '开始 3 分钟化气' : tx(language, 'Start 3-Min Reset'),
       actionType: 'vitality_reset',
     };
   }
@@ -167,10 +180,10 @@ export function buildDailyCoachInsight({
     return {
       id: 'fatigue_flex',
       icon: '🫀',
-      badge: isZh ? '本机健康洞察 · 柔和护航' : tx(language, 'On-Device Health · Gentle Day'),
+      badge: isHant ? '本機健康洞察 · 柔和護航' : isZh ? '本机健康洞察 · 柔和护航' : tx(language, 'On-Device Health · Gentle Day'),
       title: localHealthAdvice.headline,
       body: `${localHealthAdvice.fastingTip} ${localHealthAdvice.meditationTip}`,
-      actionLabel: isZh ? '10分钟静心调养' : tx(language, '10m Recovery Sit'),
+      actionLabel: isHant ? '10分鐘靜心調養' : isZh ? '10分钟静心调养' : tx(language, '10m Recovery Sit'),
       actionType: 'meditation',
     };
   }
@@ -183,14 +196,18 @@ export function buildDailyCoachInsight({
     return {
       id: 'fatigue_flex',
       icon: '🛟',
-      badge: isZh ? '节律教练 · 柔和护航' : tx(language, 'Rhythm Coach · Recovery'),
-      title: isZh
+      badge: isHant ? '節律教練 · 柔和護航' : isZh ? '节律教练 · 柔和护航' : tx(language, 'Rhythm Coach · Recovery'),
+      title: isHant
+        ? '近幾日精力或睡眠偏低，今日可啟用柔性節律'
+        : isZh
         ? '近几日精力或睡眠偏低，今日可启用柔性节律'
         : tx(language, 'Low energy detected — consider a gentle day today'),
-      body: isZh
+      body: isHant
+        ? `${solarTerm.nameZh}之際宜順勢調養：點擊首頁日晷右上角階梯，可開啟「彈性休養日」或 14:10 初階窗口，不傷連勝。`
+        : isZh
         ? `${solarTerm.nameZh}之际宜顺势调养：点击首页日晷右上角阶梯，可开启「弹性休养日」或 14:10 初阶窗口，不伤连胜。`
         : tx(language, 'Taking a Scheduled Rest Day or shifting to 14:10 protects recovery without breaking your streak.'),
-      actionLabel: isZh ? '静心舒缓 10 分钟' : tx(language, '10m Calm Sitting'),
+      actionLabel: isHant ? '靜心舒緩 10 分鐘' : isZh ? '静心舒缓 10 分钟' : tx(language, '10m Calm Sitting'),
       actionType: 'meditation',
     };
   }
@@ -201,21 +218,28 @@ export function buildDailyCoachInsight({
     return {
       id: 'craving_prep',
       icon: '🌊',
-      badge: isZh ? '节律教练 · 潮汐预警' : tx(language, 'Rhythm Coach · Tide Prep'),
-      title: isZh
+      badge: isHant ? '節律教練 · 潮汐預警' : isZh ? '节律教练 · 潮汐预警' : tx(language, 'Rhythm Coach · Tide Prep'),
+      title: isHant
+        ? `你常在「${pk.nameZh} (${pk.range})」想進食`
+        : isZh
         ? `你常在「${pk.nameZh} (${pk.range})」想进食`
         : txf(language, 'Cravings often peak around {0} ({1})', pk.shortEn, pk.range),
-      body: isZh
+      body: isHant
+        ? `衝浪成功率已達 ${cravingTide.survivalRatePct}%。提前備好一杯溫開水或淡清茶，若饞意來襲可用「抗餓急救」2 分鐘呼吸度過。`
+        : isZh
         ? `冲浪成功率已达 ${cravingTide.survivalRatePct}%。提前备好一杯温开水或淡清茶，若馋意来袭可用「抗饿急救」2 分钟呼吸度过。`
         : txf(language, "You've overcome {0}% of waves. Keep warm water nearby or tap Craving Rescue if hungry.", cravingTide.survivalRatePct),
-      actionLabel: isZh ? '打开抗饿急救' : tx(language, 'Craving Rescue'),
+      actionLabel: isHant ? '打開抗餓急救' : isZh ? '打开抗饿急救' : tx(language, 'Craving Rescue'),
       actionType: 'hunger_rescue',
     };
   }
 
   // 3. Tier progression suggestion when user unlocked a higher tier
   const curTier: FastingTier =
-    settings?.fastingTier && FASTING_TIERS[settings.fastingTier] ? settings.fastingTier : 'beginner';
+    settings?.fastingTier &&
+    Object.prototype.hasOwnProperty.call(FASTING_TIERS, settings.fastingTier)
+      ? settings.fastingTier
+      : 'beginner';
   const recTier = getRecommendedTier(safeCompletedDays);
   const rank: Record<string, number> = { beginner: 0, intermediate: 1, classic: 2 };
   if (rank[recTier] > rank[curTier]) {
@@ -223,8 +247,10 @@ export function buildDailyCoachInsight({
     return {
       id: 'tier_upgrade',
       icon: '⛰️',
-      badge: isZh ? '节律教练 · 进阶提示' : tx(language, 'Rhythm Coach · Level Up'),
-      title: isZh
+      badge: isHant ? '節律教練 · 進階提示' : isZh ? '节律教练 · 进阶提示' : tx(language, 'Rhythm Coach · Level Up'),
+      title: isHant
+        ? `已穩步達成 ${safeCompletedDays} 天，可挑戰「${targetMeta.nameZh} (${targetMeta.ratio})」`
+        : isZh
         ? `已稳步达成 ${safeCompletedDays} 天，可挑战「${targetMeta.nameZh} (${targetMeta.ratio})」`
         : txf(
             language,
@@ -233,14 +259,16 @@ export function buildDailyCoachInsight({
             isEs ? targetMeta.nameEs : targetMeta.nameEn,
             targetMeta.ratio,
           ),
-      body: isZh
+      body: isHant
+        ? `你的身體已逐步適應當前窗口，嘗試在日晷卡片右上角切換或僅在工作日體驗 ${targetMeta.windowZh}。`
+        : isZh
         ? `你的身体已逐步适应当前窗口，尝试在日晷卡片右上角切换或仅在工作日体验 ${targetMeta.windowZh}。`
         : txf(
             language,
             'Your circadian rhythm is adapting cleanly. Try {0} on weekdays via the Sundial tier selector.',
             isEs ? targetMeta.windowEs : targetMeta.windowEn,
           ),
-      actionLabel: isZh ? '开启单次断食计时' : tx(language, 'Open Fasting Timer'),
+      actionLabel: isHant ? '開啟單次斷食計時' : isZh ? '开启单次断食计时' : tx(language, 'Open Fasting Timer'),
       actionType: 'fasting_timer',
     };
   }
@@ -250,21 +278,31 @@ export function buildDailyCoachInsight({
   return {
     id: 'momentum',
     icon: '🧭',
-    badge: isZh
+    badge: isHant
+      ? `節律教練 · ${solarTerm.nameZh}`
+      : isZh
       ? `节律教练 · ${solarTerm.nameZh}`
       : txf(language, 'Rhythm Coach · {0}', solarTerm.nameEn),
     title: morningWindow
-      ? isZh
+      ? isHant
+        ? `早午營養蓄能 · ${FASTING_TIERS[curTier].windowZh}`
+        : isZh
         ? `早午营养蓄能 · ${FASTING_TIERS[curTier].windowZh}`
         : txf(
             language,
             'Morning nourishment · {0}',
             isEs ? FASTING_TIERS[curTier].windowEs : FASTING_TIERS[curTier].windowEn,
           )
+      : isHant
+      ? `晚間淨腹安神 · 穩守 ${safeCurrentStreak} 天連勝`
       : isZh
       ? `晚间净腹安神 · 稳守 ${safeCurrentStreak} 天连胜`
       : txf(language, 'Evening stillness · Protecting your {0}-day streak', safeCurrentStreak),
-    body: isZh
+    body: isHant
+      ? morningWindow
+        ? `${solarTerm.tipZh} 進食窗優先保證優質蛋白與膳食纖維，下午更不易饞餓。`
+        : '睡前保持 3 小時以上清腹有助於提升深度睡眠質量；微餓時先飲 250ml 溫水觀察 10 分鐘。'
+      : isZh
       ? morningWindow
         ? `${solarTerm.tipZh} 进食窗优先保证优质蛋白与膳食纤维，下午更不易馋饿。`
         : '睡前保持 3 小时以上清腹有助于提升深度睡眠质量；微饿时先饮 250ml 温水观察 10 分钟。'
@@ -272,8 +310,8 @@ export function buildDailyCoachInsight({
       ? txf(language, '{0} Prioritize clean protein and fiber now for effortless fasting later.', solarTerm.tipEn)
       : tx(language, 'Leaving 3+ hours between your last meal and sleep deepens recovery; sip warm water first if tempted.'),
     actionLabel: morningWindow
-      ? isZh ? '启动单次断食计时' : tx(language, 'Start Fasting Timer')
-      : isZh ? '抗饿呼吸急救' : tx(language, 'Ride Out Cravings'),
+      ? isHant ? '啟動單次斷食計時' : isZh ? '启动单次断食计时' : tx(language, 'Start Fasting Timer')
+      : isHant ? '抗餓呼吸急救' : isZh ? '抗饿呼吸急救' : tx(language, 'Ride Out Cravings'),
     actionType: morningWindow ? 'fasting_timer' : 'hunger_rescue',
   };
 }

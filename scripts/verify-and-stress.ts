@@ -15838,6 +15838,88 @@ async function main() {
     assert.equal(getActiveTimedLineIndex(syntheticLines, 499500, 500000), 499);
   });
 
+  await runSection('296. Sprint 204 — ProCatalog Invalid-ID Guards, LocalHealth/RhythmCoach zh-Hant Parity, WeeklyInsight Symmetry & StillMind Safety', () => {
+    assert.equal(resolveEffectiveThemeSkin('unknown_skin' as any, true), 'bamboo');
+    assert.equal(resolveEffectivePosterStyle('unknown_poster' as any, true), 'xuan_paper');
+
+    const hantHealth = buildLocalHealthAdvice({ lastNightSleepHours: 5.0, hrvMs: 25 }, 'zh-Hant');
+    assert.ok(
+      hantHealth.headline.includes('本機恢復指數') &&
+        hantHealth.fastingTip.includes('溫柔斷食窗') &&
+        hantHealth.meditationTip.includes('常清靜經'),
+      'zh-Hant LocalHealthAdvice missing Traditional Chinese copy'
+    );
+
+    const hantCycleCoach = buildDailyCoachInsight({
+      stats: { completedDays: 5, currentStreak: 5 },
+      wellnessRecords: [],
+      cravingEvents: [],
+      settings: {
+        fastingTier: 'beginner',
+        cyclePauseActive: true,
+      },
+      language: 'zh-Hant',
+    });
+    assert.ok(
+      hantCycleCoach.badge.includes('生理期溫養護航') && hantCycleCoach.actionLabel.includes('免費靜心安神'),
+      'zh-Hant cycle coach missing Traditional Chinese copy'
+    );
+
+    const safePrototypeCoach = buildDailyCoachInsight({
+      stats: { completedDays: 1, currentStreak: 1 },
+      wellnessRecords: [],
+      cravingEvents: [],
+      settings: {
+        fastingTier: 'toString' as any,
+      },
+      now: new Date(2026, 11, 17, 15, 0, 0),
+      language: 'zh-Hant',
+    });
+    assert.equal(safePrototypeCoach.id, 'momentum');
+    assert.ok(safePrototypeCoach.title.includes('穩守'));
+
+    const weeklySym = buildWeeklyInsightReport({
+      today: '2026-12-17',
+      checkInRecords: [],
+      practiceRecords: [],
+      fastingSessions: [
+        {
+          id: 'fs_nonmed_1',
+          startTime: 1700000000000,
+          endTime: 1700057600000,
+          durationHours: 16,
+          status: 'completed',
+          date: '2026-12-17',
+        },
+      ],
+      cravingEvents: [],
+      language: 'zh',
+    });
+    assert.equal(weeklySym.nonMeditationDaysCount, 1);
+    assert.equal(weeklySym.nonMeditationDayFastRatePct, 100);
+
+    const smClean = computeStillMindProgress(
+      {
+        active: true,
+        startDate: '2026-12-15',
+        anchor: 'pure_anchor',
+        completedCycles: 0,
+        logs: {
+          '2026-12-17': {
+            date: '2026-12-17',
+            dayNumber: 1,
+            caughtCount: 2,
+            minutesPracticed: 10,
+            completed: true,
+            tags: { toString: 99, bogus: 50, greed: 2 } as any,
+          },
+        },
+      },
+      '2026-12-17'
+    );
+    assert.equal(smClean.topDistraction, 'greed');
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
