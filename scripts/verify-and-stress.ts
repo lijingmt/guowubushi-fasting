@@ -33311,6 +33311,102 @@ async function main() {
     }
   );
 
+  await runSection(
+    '680. Sprint 588 — CheckInAutoSync Notes Full 15-Language Parity (Meditation, Standing, Chanting, Listening & in-ID)',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const jaKanaRe = /[ぁ-んァ-ン]/;
+
+      const fullPatch = {
+        meditation: true,
+        meditationType: 'cross_leg' as const,
+        meditationMinutes: 20,
+        standingMeditation: true,
+        standingMeditationMinutes: 15,
+        scriptureChanting: true,
+        scriptureListening: true,
+      };
+      const singleLegPatch = {
+        meditation: true,
+        meditationType: 'single_leg' as const,
+        meditationMinutes: 10,
+      };
+
+      const enFull = mergeAutoPracticeIntoNotes(undefined, fullPatch, 'en');
+      const enSingle = mergeAutoPracticeIntoNotes(undefined, singleLegPatch, 'en');
+      assert.ok(enFull && enSingle);
+      const enFullLines = enFull.split('\n');
+      assert.strictEqual(enFullLines.length, 4);
+
+      for (const loc of locales) {
+        const merged = mergeAutoPracticeIntoNotes(undefined, fullPatch, loc as never);
+        const single = mergeAutoPracticeIntoNotes(undefined, singleLegPatch, loc as never);
+        assert.ok(merged && single, `${loc} auto-sync note empty`);
+        const lines = merged.split('\n');
+        assert.strictEqual(lines.length, 4, `${loc} expected 4 lines, got ${lines.length}`);
+        assert.ok(lines[0].startsWith('🧘'), `${loc} line 0 missing 🧘`);
+        assert.ok(lines[1].startsWith('🧍'), `${loc} line 1 missing 🧍`);
+        assert.ok(lines[2].startsWith('📿'), `${loc} line 2 missing 📿`);
+        assert.ok(lines[3].startsWith('🎧'), `${loc} line 3 missing 🎧`);
+        assert.ok(single.startsWith('🧘'), `${loc} single-leg missing 🧘`);
+
+        // Idempotent in-place update
+        const updated = mergeAutoPracticeIntoNotes(
+          merged,
+          { meditation: true, meditationType: 'cross_leg', meditationMinutes: 30 },
+          loc as never
+        );
+        assert.ok(updated);
+        assert.strictEqual(updated.split('\n').length, 4, `${loc} re-merge duplicated lines`);
+        assert.ok(updated.split('\n')[0].includes('30'), `${loc} re-merge failed to update mins`);
+
+        for (const textLine of [...lines, single]) {
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(textLine), `ja line missing kana: ${textLine}`);
+          } else if (loc !== 'zh' && loc !== 'zh-Hant') {
+            assert.strictEqual(cjkRe.test(textLine), false, `${loc} leaked CJK: ${textLine}`);
+          }
+        }
+
+        if (loc !== 'en') {
+          for (let i = 0; i < 4; i += 1) {
+            assert.notEqual(lines[i], enFullLines[i], `${loc} line ${i} leaked EN: ${lines[i]}`);
+          }
+          assert.notEqual(single, enSingle, `${loc} single-leg leaked EN: ${single}`);
+        }
+      }
+
+      assert.strictEqual(
+        mergeAutoPracticeIntoNotes(undefined, fullPatch, 'in-ID' as never),
+        mergeAutoPracticeIntoNotes(undefined, fullPatch, 'id' as never),
+        'in-ID full note mismatch'
+      );
+      assert.strictEqual(
+        mergeAutoPracticeIntoNotes(undefined, singleLegPatch, 'in-ID' as never),
+        mergeAutoPracticeIntoNotes(undefined, singleLegPatch, 'id' as never),
+        'in-ID single-leg note mismatch'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

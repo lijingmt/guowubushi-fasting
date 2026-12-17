@@ -179,46 +179,179 @@ export function deriveAutoCheckInState(params: {
   };
 }
 
+type AutoSyncNoteLocaleKey =
+  | 'zh'
+  | 'zh-Hant'
+  | 'en'
+  | 'es'
+  | 'ja'
+  | 'ko'
+  | 'fr'
+  | 'de'
+  | 'pt'
+  | 'it'
+  | 'ru'
+  | 'ar'
+  | 'hi'
+  | 'th'
+  | 'vi'
+  | 'id';
+
+interface AutoSyncNoteCopy {
+  meditation: (type: MeditationType, minutes: number) => string;
+  chanting: string;
+  listening: string;
+  standing: (minutes: number) => string;
+}
+
+const AUTO_SYNC_NOTE_COPY: Record<AutoSyncNoteLocaleKey, AutoSyncNoteCopy> = {
+  zh: {
+    meditation: (type, minutes) =>
+      `🧘 打坐(${type === 'single_leg' ? '单盘' : '双盘'}) ${minutes}分钟`,
+    chanting: '📿 诵经 (+10功德)',
+    listening: '🎧 听经 (+5功德)',
+    standing: (minutes) => `🧍 站桩 ${minutes}分钟`,
+  },
+  'zh-Hant': {
+    meditation: (type, minutes) =>
+      `🧘 打坐(${type === 'single_leg' ? '單盤' : '雙盤'}) ${minutes}分鐘`,
+    chanting: '📿 誦經 (+10功德)',
+    listening: '🎧 聽經 (+5功德)',
+    standing: (minutes) => `🧍 站樁 ${minutes}分鐘`,
+  },
+  en: {
+    meditation: (type, minutes) =>
+      `🧘 Meditation (${type === 'single_leg' ? 'Single-leg' : 'Cross-legged'}) ${minutes}min`,
+    chanting: '📿 Mantra / Chanting (+10 Zen pts)',
+    listening: '🎧 Wisdom Audio (+5 Zen pts)',
+    standing: (minutes) => `🧍 Standing Qigong ${minutes}min`,
+  },
+  es: {
+    meditation: (type, minutes) =>
+      `🧘 Meditación (${type === 'single_leg' ? 'Medio loto' : 'Loto completo'}) ${minutes}min`,
+    chanting: '📿 Mantra / Canto (+10 pts Zen)',
+    listening: '🎧 Audio de Sabiduría (+5 pts Zen)',
+    standing: (minutes) => `🧍 Qigong de Pie ${minutes}min`,
+  },
+  ja: {
+    meditation: (type, minutes) =>
+      `🧘 瞑想（${type === 'single_leg' ? '半跏・片脚組み' : '結跏・両脚組み'}）${minutes}分`,
+    chanting: '📿 読経・念仏（+10 功徳ポイント）',
+    listening: '🎧 経典リスニング（+5 功徳ポイント）',
+    standing: (minutes) => `🧍 立ち禅・站椿 ${minutes}分`,
+  },
+  ko: {
+    meditation: (type, minutes) =>
+      `🧘 좌선 명상 (${type === 'single_leg' ? '반가부좌' : '결가부좌'}) ${minutes}분`,
+    chanting: '📿 독경 · 염불 (+10 선 포인트)',
+    listening: '🎧 경전 듣기 (+5 선 포인트)',
+    standing: (minutes) => `🧍 기공 서기 명상 ${minutes}분`,
+  },
+  fr: {
+    meditation: (type, minutes) =>
+      `🧘 Méditation (${type === 'single_leg' ? 'Demi-lotus' : 'Lotus complet'}) ${minutes} min`,
+    chanting: '📿 Mantra / Récitation (+10 pts Zen)',
+    listening: '🎧 Audio de Sagesse (+5 pts Zen)',
+    standing: (minutes) => `🧍 Qigong debout ${minutes} min`,
+  },
+  de: {
+    meditation: (type, minutes) =>
+      `🧘 Meditation (${type === 'single_leg' ? 'Halblotus' : 'Lotussitz'}) ${minutes} Min.`,
+    chanting: '📿 Mantra / Rezitation (+10 Zen-Pkt.)',
+    listening: '🎧 Weisheits-Audio (+5 Zen-Pkt.)',
+    standing: (minutes) => `🧍 Stehendes Qigong ${minutes} Min.`,
+  },
+  pt: {
+    meditation: (type, minutes) =>
+      `🧘 Meditação (${type === 'single_leg' ? 'Meio lótus' : 'Lótus completo'}) ${minutes} min`,
+    chanting: '📿 Mantra / Recitação (+10 pts Zen)',
+    listening: '🎧 Áudio de Sabedoria (+5 pts Zen)',
+    standing: (minutes) => `🧍 Qigong em pé ${minutes} min`,
+  },
+  it: {
+    meditation: (type, minutes) =>
+      `🧘 Meditazione (${type === 'single_leg' ? 'Mezzo loto' : 'Loto completo'}) ${minutes} min`,
+    chanting: '📿 Mantra / Recitazione (+10 pt Zen)',
+    listening: '🎧 Audio di Saggezza (+5 pt Zen)',
+    standing: (minutes) => `🧍 Qigong in piedi ${minutes} min`,
+  },
+  ru: {
+    meditation: (type, minutes) =>
+      `🧘 Медитация (${type === 'single_leg' ? 'Полулотос' : 'Полный лотос'}) ${minutes} мин`,
+    chanting: '📿 Мантра / Чтение сутр (+10 очк. Дзен)',
+    listening: '🎧 Аудио сутр (+5 очк. Дзен)',
+    standing: (minutes) => `🧍 Столбовая практика (Чжанчжуан) ${minutes} мин`,
+  },
+  ar: {
+    meditation: (type, minutes) =>
+      `🧘 تأمل (${type === 'single_leg' ? 'نصف لوتس' : 'لوتس كامل'}) ${minutes} د`,
+    chanting: '📿 ترتيل / ذكر (+10 نقاط زن)',
+    listening: '🎧 استماع للحكمة (+5 نقاط زن)',
+    standing: (minutes) => `🧍 تشي كونغ واقف ${minutes} د`,
+  },
+  hi: {
+    meditation: (type, minutes) =>
+      `🧘 ध्यान (${type === 'single_leg' ? 'अर्ध पद्मासन' : 'पद्मासन'}) ${minutes} मि`,
+    chanting: '📿 मंत्र / पाठ (+10 ज़ेन अंक)',
+    listening: '🎧 ज्ञान श्रवण (+5 ज़ेन अंक)',
+    standing: (minutes) => `🧍 स्थिर चीगोंग अभ्यास ${minutes} मि`,
+  },
+  th: {
+    meditation: (type, minutes) =>
+      `🧘 นั่งสมาธิ (${type === 'single_leg' ? 'พับเพียบ/ขัดสมาธิชั้นเดียว' : 'ขัดสมาธิเพชร'}) ${minutes} นาที`,
+    chanting: '📿 สวดมนต์ / ภาวนา (+10 แต้มเซน)',
+    listening: '🎧 ฟังพระสูตร (+5 แต้มเซน)',
+    standing: (minutes) => `🧍 ยืนสมาธิชี่กง ${minutes} นาที`,
+  },
+  vi: {
+    meditation: (type, minutes) =>
+      `🧘 Tọa thiền (${type === 'single_leg' ? 'Bán già' : 'Kiết già'}) ${minutes} phút`,
+    chanting: '📿 Tụng kinh / Niệm Phật (+10 điểm Thiền)',
+    listening: '🎧 Nghe kinh điển (+5 điểm Thiền)',
+    standing: (minutes) => `🧍 Thiền đứng (Trạm trang) ${minutes} phút`,
+  },
+  id: {
+    meditation: (type, minutes) =>
+      `🧘 Meditasi (${type === 'single_leg' ? 'Setengah teratai' : 'Teratai penuh'}) ${minutes} mnt`,
+    chanting: '📿 Mantra / Pelafalan (+10 poin Zen)',
+    listening: '🎧 Audio Kebijaksanaan (+5 poin Zen)',
+    standing: (minutes) => `🧍 Qigong berdiri ${minutes} mnt`,
+  },
+};
+
+function resolveAutoSyncNoteLocale(language: Language | string): AutoSyncNoteLocaleKey {
+  if (isTraditionalChineseLanguage(language)) return 'zh-Hant';
+  if (isChineseLanguage(language)) return 'zh';
+  if (isSpanishLanguage(language)) return 'es';
+  const base = String(language || 'en')
+    .trim()
+    .toLowerCase()
+    .replace(/_/g, '-')
+    .split('-')[0];
+  const normalized = base === 'in' ? 'id' : base;
+  return Object.prototype.hasOwnProperty.call(AUTO_SYNC_NOTE_COPY, normalized)
+    ? (normalized as AutoSyncNoteLocaleKey)
+    : 'en';
+}
+
 function formatMeditationSummaryLine(
   type: MeditationType,
   minutes: number,
   language: Language
 ): string {
-  const isHant = isTraditionalChineseLanguage(language);
-  const isZh = isChineseLanguage(language);
-  if (isSpanishLanguage(language)) {
-    const label = type === 'single_leg' ? 'Medio loto' : 'Loto completo';
-    return `🧘 Meditación (${label}) ${minutes}min`;
-  }
-  if (!isZh) {
-    const label = type === 'single_leg' ? 'Single-leg' : 'Cross-legged';
-    return `🧘 Meditation (${label}) ${minutes}min`;
-  }
-  const label = isHant
-    ? (type === 'single_leg' ? '單盤' : '雙盤')
-    : (type === 'single_leg' ? '单盘' : '双盘');
-  return isHant ? `🧘 打坐(${label}) ${minutes}分鐘` : `🧘 打坐(${label}) ${minutes}分钟`;
+  return AUTO_SYNC_NOTE_COPY[resolveAutoSyncNoteLocale(language)].meditation(type, minutes);
 }
 
 function formatChantingSummaryLine(language: Language): string {
-  if (isSpanishLanguage(language)) return '📿 Mantra / Canto (+10 pts Zen)';
-  if (isTraditionalChineseLanguage(language)) return '📿 誦經 (+10功德)';
-  if (isChineseLanguage(language)) return '📿 诵经 (+10功德)';
-  return '📿 Mantra / Chanting (+10 Zen pts)';
+  return AUTO_SYNC_NOTE_COPY[resolveAutoSyncNoteLocale(language)].chanting;
 }
 
 function formatListeningSummaryLine(language: Language): string {
-  if (isSpanishLanguage(language)) return '🎧 Audio de Sabiduría (+5 pts Zen)';
-  if (isTraditionalChineseLanguage(language)) return '🎧 聽經 (+5功德)';
-  if (isChineseLanguage(language)) return '🎧 听经 (+5功德)';
-  return '🎧 Wisdom Audio (+5 Zen pts)';
+  return AUTO_SYNC_NOTE_COPY[resolveAutoSyncNoteLocale(language)].listening;
 }
 
 function formatStandingSummaryLine(minutes: number, language: Language): string {
-  if (isSpanishLanguage(language)) return `🧍 Qigong de Pie ${minutes}min`;
-  if (isTraditionalChineseLanguage(language)) return `🧍 站樁 ${minutes}分鐘`;
-  if (isChineseLanguage(language)) return `🧍 站桩 ${minutes}分钟`;
-  return `🧍 Standing Qigong ${minutes}min`;
+  return AUTO_SYNC_NOTE_COPY[resolveAutoSyncNoteLocale(language)].standing(minutes);
 }
 
 export function mergeAutoPracticeIntoNotes(
