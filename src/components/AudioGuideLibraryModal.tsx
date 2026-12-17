@@ -425,7 +425,7 @@ export const AudioGuideLibraryModal: React.FC<AudioGuideLibraryModalProps> = Rea
 
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="slide" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'flex-end', alignItems: 'center' }}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(17,23,21,0.58)', justifyContent: 'flex-end', alignItems: 'center', paddingLeft: insets.left, paddingRight: insets.right }}>
         <Pressable
           accessible={false}
           style={StyleSheet.absoluteFill}

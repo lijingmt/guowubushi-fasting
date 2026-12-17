@@ -25479,6 +25479,33 @@ async function main() {
     }
   );
 
+  // 516. Docked Mini-Player & Bottom-Sheet Modals Landscape Safe-Area Insets
+  await runSection(
+    '516. Docked Mini-Player & Bottom-Sheet Modals Landscape Safe-Area Insets',
+    async () => {
+      const bedtimeSrc = fs.readFileSync(
+        path.join(process.cwd(), 'src/screens/BedtimeListeningScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        bedtimeSrc.includes('gap: rl.isNarrowCover ? rs(5) : rs(8),\n            paddingLeft: Math.max(rl.horizontalPadding, insets.left),'),
+        'BedtimeListeningScreen docked mini-player missing landscape insets'
+      );
+      for (const file of [
+        'AudioGuideLibraryModal.tsx',
+        'BreathworkNapModal.tsx',
+        'MeditationConfigSheets.tsx',
+        'ProStoreModal.tsx',
+        'StillMind7DayModal.tsx',
+        'VitalityTransmutationModal.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(process.cwd(), 'src/components', file), 'utf8');
+        assert.ok(src.includes('insets.left'), `${file} missing insets.left`);
+        assert.ok(src.includes('insets.right'), `${file} missing insets.right`);
+      }
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

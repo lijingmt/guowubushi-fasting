@@ -392,6 +392,10 @@ export const MeditationConfigSheets: React.FC<MeditationConfigSheetsProps> = Rea
             alignItems: 'center',
             padding: rs(16),
           },
+          {
+            paddingLeft: Math.max(rl.isDualColumn ? rs(16) : 0, insets.left),
+            paddingRight: Math.max(rl.isDualColumn ? rs(16) : 0, insets.right),
+          },
         ]}
       >
         <TouchableOpacity accessible={false} style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} />

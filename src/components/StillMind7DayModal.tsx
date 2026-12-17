@@ -151,7 +151,7 @@ export const StillMind7DayModal: React.FC<StillMind7DayModalProps> = React.memo(
 
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="slide" supportedOrientations={ALL_MODAL_ORIENTATIONS} onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      <View style={[styles.overlay, { paddingLeft: insets.left, paddingRight: insets.right }]}>
         <Pressable
           accessible={false}
           style={StyleSheet.absoluteFill}

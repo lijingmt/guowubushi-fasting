@@ -430,6 +430,8 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = React.memo(
           backgroundColor: 'rgba(17,23,21,0.58)',
           justifyContent: 'flex-end',
           alignItems: 'center',
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
         }}
       >
         <Pressable

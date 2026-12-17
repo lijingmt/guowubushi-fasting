@@ -273,7 +273,15 @@ export const ProStoreModal: React.FC = React.memo(() => {
           supportedOrientations={ALL_MODAL_ORIENTATIONS}
           onRequestClose={() => { if (!proBusy) closeProStore(); }}
         >
-        <View style={styles.overlay}>
+        <View
+          style={[
+            styles.overlay,
+            {
+              paddingLeft: Math.max(rs(14), insets.left),
+              paddingRight: Math.max(rs(14), insets.right),
+            },
+          ]}
+        >
           <Pressable
             accessible={false}
             style={StyleSheet.absoluteFill}
@@ -803,7 +811,15 @@ export const ProStoreModal: React.FC = React.memo(() => {
           supportedOrientations={ALL_MODAL_ORIENTATIONS}
           onRequestClose={dismissTeaThankYou}
         >
-          <View style={styles.overlay}>
+          <View
+            style={[
+              styles.overlay,
+              {
+                paddingLeft: Math.max(rs(14), insets.left),
+                paddingRight: Math.max(rs(14), insets.right),
+              },
+            ]}
+          >
             <Pressable
               accessible={false}
               style={StyleSheet.absoluteFill}
