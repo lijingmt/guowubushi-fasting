@@ -31,9 +31,11 @@ async function downloadResumableWithTimeout(
   timeoutMs = MIRROR_DOWNLOAD_TIMEOUT_MS
 ): Promise<FileSystem.FileSystemDownloadResult | undefined> {
   let timer: ReturnType<typeof setTimeout> | null = null;
+  const activeDownload = resumable.downloadAsync();
+  activeDownload.catch(() => {});
   try {
     return await Promise.race([
-      resumable.downloadAsync(),
+      activeDownload,
       new Promise<undefined>((_, reject) => {
         timer = setTimeout(() => {
           void resumable.cancelAsync().catch(() => {});
@@ -153,6 +155,7 @@ export async function getCachedOrDownloadVoiceUri(
   const job = (async (): Promise<string | null> => {
     try {
       await ensureDir(`${VOICE_CACHE_DIR}${language}/`);
+      await FileSystem.deleteAsync(tmpPath, { idempotent: true });
       const resumable = FileSystem.createDownloadResumable(getVoiceCdnUrl(language, clipKey), tmpPath);
       const result = await downloadResumableWithTimeout(resumable);
       if (result && result.status >= 200 && result.status < 300 && isAcceptableAudioDownloadHeaders(result.headers)) {
@@ -562,7 +565,7 @@ export async function shareOfflineClassicAudio(
       if (targetDir && isSafePathSegment(filename)) {
         await ensureDir(targetDir);
         const localPath = `${targetDir}${filename}`;
-        const tmpPath = `${localPath}.tmp`;
+        const tmpPath = `${localPath}.share.${Date.now()}.tmp`;
         for (const url of buildResilientAudioUrls(kind, filename)) {
           try {
             await FileSystem.deleteAsync(tmpPath, { idempotent: true });

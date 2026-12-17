@@ -363,7 +363,9 @@ export async function getOrDownloadIntlClassicUri(
               resolve(null);
             }, DOWNLOAD_TIMEOUT_MS);
           });
-          const res = await Promise.race([resumable.downloadAsync(), timeoutPromise]);
+          const activeDownload = resumable.downloadAsync();
+          activeDownload.catch(() => {});
+          const res = await Promise.race([activeDownload, timeoutPromise]);
           if (res && res.status >= 200 && res.status < 300 && isAcceptableAudioDownloadHeaders(res.headers)) {
             const info = await FileSystem.getInfoAsync(tmp);
             if (info.exists && typeof info.size === 'number' && info.size >= 16384) {

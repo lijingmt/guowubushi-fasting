@@ -31182,6 +31182,64 @@ async function main() {
     }
   );
 
+  // ── 647. Global 100% Promise.race Download-Cancel Unhandled-Rejection Guard & Collision-Free Audio Temp-File Hygiene ──
+  await runSection(
+    '647. Global 100% Promise.race Download-Cancel Unhandled-Rejection Guard & Collision-Free Audio Temp-File Hygiene',
+    async () => {
+      const root = process.cwd();
+      const walkTs = (dir: string, acc: string[] = []): string[] => {
+        if (!fs.existsSync(dir)) return acc;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walkTs(full, acc);
+          else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) acc.push(full);
+        }
+        return acc;
+      };
+
+      let raceCount = 0;
+      for (const filePath of walkTs(path.join(root, 'src'))) {
+        const rel = path.relative(root, filePath);
+        const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          if (!lines[i].includes('Promise.race(')) continue;
+          raceCount++;
+          const windowNext = lines.slice(i, Math.min(lines.length, i + 4)).join('\n');
+          const windowPrev = lines.slice(Math.max(0, i - 4), i + 1).join('\n');
+          const isSafe =
+            windowNext.includes('Promise.allSettled(') ||
+            windowPrev.includes('.catch(() => {})');
+          assert.ok(
+            isSafe,
+            `${rel}:${i + 1} Promise.race() missing preceding .catch(() => {}) or Promise.allSettled() rejection guard`
+          );
+        }
+      }
+      assert.ok(raceCount >= 4, `Expected >= 4 Promise.race() sites audited across src/, got ${raceCount}`);
+
+      const audioCacheSrc = fs.readFileSync(
+        path.join(root, 'src/services/audioAssetCache.ts'),
+        'utf8'
+      );
+      const audioLines = audioCacheSrc.split('\n');
+      let preDeleteCount = 0;
+      for (let i = 0; i < audioLines.length; i++) {
+        if (!audioLines[i].includes('FileSystem.createDownloadResumable(')) continue;
+        const prev5 = audioLines.slice(Math.max(0, i - 5), i).join('\n');
+        assert.ok(
+          prev5.includes('FileSystem.deleteAsync(tmpPath, { idempotent: true })'),
+          `audioAssetCache.ts:${i + 1} createDownloadResumable() missing preceding tmpPath deleteAsync()`
+        );
+        preDeleteCount++;
+      }
+      assert.ok(preDeleteCount >= 4, `Expected >= 4 pre-delete guards before createDownloadResumable() in audioAssetCache.ts, got ${preDeleteCount}`);
+      assert.ok(
+        audioCacheSrc.includes('`${localPath}.share.${Date.now()}.tmp`'),
+        'audioAssetCache.ts shareOfflineAudioFile() must use collision-free .share.${Date.now()}.tmp'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

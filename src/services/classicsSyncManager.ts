@@ -237,7 +237,9 @@ async function downloadWithTimeout(
         resolve(null);
       }, timeoutMs);
     });
-    const res = await Promise.race([resumable.downloadAsync(), timeoutPromise]);
+    const activeDownload = resumable.downloadAsync();
+    activeDownload.catch(() => {});
+    const res = await Promise.race([activeDownload, timeoutPromise]);
     return res ?? null;
   } finally {
     if (timer) {
