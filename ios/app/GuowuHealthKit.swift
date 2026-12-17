@@ -410,9 +410,19 @@ final class GuowuMealVision: NSObject {
         return URL(fileURLWithPath: trimmedUri)
       }()
 
-      guard let fileUrl = resolvedUrl,
-            let image = UIImage(contentsOfFile: fileUrl.path),
-            let cgImage = image.cgImage else {
+      guard let fileUrl = resolvedUrl else {
+        reject("E_IMAGE_LOAD", "Unable to decode meal photo at URI", nil)
+        return
+      }
+      let cgImage: CGImage
+      let cgOrientation: CGImagePropertyOrientation
+      if let thumb = Self.loadDownsampledCGImage(at: fileUrl, maxPixelSize: 512) {
+        cgImage = thumb
+        cgOrientation = .up
+      } else if let image = UIImage(contentsOfFile: fileUrl.path), let fallbackCg = image.cgImage {
+        cgImage = fallbackCg
+        cgOrientation = Self.cgImageOrientation(for: image.imageOrientation)
+      } else {
         reject("E_IMAGE_LOAD", "Unable to decode meal photo at URI", nil)
         return
       }
@@ -422,7 +432,7 @@ final class GuowuMealVision: NSObject {
         let request = VNClassifyImageRequest()
         let handler = VNImageRequestHandler(
           cgImage: cgImage,
-          orientation: Self.cgImageOrientation(for: image.imageOrientation),
+          orientation: cgOrientation,
           options: [:]
         )
         do {
@@ -466,9 +476,19 @@ final class GuowuMealVision: NSObject {
         return URL(fileURLWithPath: trimmedUri)
       }()
 
-      guard let fileUrl = resolvedUrl,
-            let image = UIImage(contentsOfFile: fileUrl.path),
-            let cgImage = image.cgImage else {
+      guard let fileUrl = resolvedUrl else {
+        reject("E_IMAGE_LOAD", "Unable to decode food label photo", nil)
+        return
+      }
+      let cgImage: CGImage
+      let cgOrientation: CGImagePropertyOrientation
+      if let thumb = Self.loadDownsampledCGImage(at: fileUrl, maxPixelSize: 1600) {
+        cgImage = thumb
+        cgOrientation = .up
+      } else if let image = UIImage(contentsOfFile: fileUrl.path), let fallbackCg = image.cgImage {
+        cgImage = fallbackCg
+        cgOrientation = Self.cgImageOrientation(for: image.imageOrientation)
+      } else {
         reject("E_IMAGE_LOAD", "Unable to decode food label photo", nil)
         return
       }
@@ -486,7 +506,7 @@ final class GuowuMealVision: NSObject {
 
         let handler = VNImageRequestHandler(
           cgImage: cgImage,
-          orientation: Self.cgImageOrientation(for: image.imageOrientation),
+          orientation: cgOrientation,
           options: [:]
         )
         do {
@@ -553,6 +573,23 @@ final class GuowuMealVision: NSObject {
     queue.asyncAfter(deadline: .now() + 1.5) {
       finish("wifi")
     }
+  }
+
+  private static func loadDownsampledCGImage(
+    at fileUrl: URL,
+    maxPixelSize: Int
+  ) -> CGImage? {
+    let safeMax = max(64, maxPixelSize)
+    guard let source = CGImageSourceCreateWithURL(fileUrl as CFURL, nil) else {
+      return nil
+    }
+    let options: [CFString: Any] = [
+      kCGImageSourceCreateThumbnailFromImageAlways: true,
+      kCGImageSourceCreateThumbnailWithTransform: true,
+      kCGImageSourceThumbnailMaxPixelSize: safeMax,
+      kCGImageSourceShouldCacheImmediately: true,
+    ]
+    return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
   }
 
   private static func cgImageOrientation(for orientation: UIImage.Orientation) -> CGImagePropertyOrientation {

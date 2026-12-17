@@ -7,6 +7,7 @@ final class GuowuWatchSessionManager: NSObject, WCSessionDelegate {
 
   private let pendingActionsKey = "guowu_watch_pending_actions_v1"
   private let cachedStateKey = "guowu_watch_last_state_json_v1"
+  private let maxStateBytes = 65_536
   private let queueLock = NSLock()
 
   private weak var bridge: GuowuWatchBridge?
@@ -49,19 +50,21 @@ final class GuowuWatchSessionManager: NSObject, WCSessionDelegate {
   }
 
   func pushState(_ jsonString: String) {
-    UserDefaults.standard.set(jsonString, forKey: cachedStateKey)
+    let trimmed = jsonString.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty, trimmed.utf8.count <= maxStateBytes else { return }
+    UserDefaults.standard.set(trimmed, forKey: cachedStateKey)
     guard WCSession.isSupported() else { return }
     activate()
     let session = WCSession.default
     guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
 
     let context: [String: Any] = [
-      "stateJson": jsonString,
+      "stateJson": trimmed,
       "updatedAt": Date().timeIntervalSince1970 * 1000,
     ]
     try? session.updateApplicationContext(context)
     if session.isReachable {
-      session.sendMessage(["type": "state", "stateJson": jsonString], replyHandler: nil, errorHandler: nil)
+      session.sendMessage(["type": "state", "stateJson": trimmed], replyHandler: nil, errorHandler: nil)
     }
   }
 
@@ -216,6 +219,10 @@ final class GuowuWatchBridge: RCTEventEmitter {
     super.invalidate()
   }
 
+  deinit {
+    GuowuWatchSessionManager.shared.clearBridge(self)
+  }
+
   func emitActionJson(_ jsonString: String) {
     sendEvent(withName: "GuowuWatchAction", body: ["json": jsonString])
   }
@@ -226,7 +233,12 @@ final class GuowuWatchBridge: RCTEventEmitter {
     resolver resolve: RCTPromiseResolveBlock,
     rejecter reject: RCTPromiseRejectBlock
   ) {
-    GuowuWatchSessionManager.shared.pushState(jsonString)
+    let trimmed = jsonString.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty, trimmed.utf8.count <= 65_536 else {
+      resolve(false)
+      return
+    }
+    GuowuWatchSessionManager.shared.pushState(trimmed)
     resolve(true)
   }
 

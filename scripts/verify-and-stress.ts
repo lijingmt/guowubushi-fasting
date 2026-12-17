@@ -31533,6 +31533,38 @@ async function main() {
     }
   );
 
+  // ── 653. iOS Native Bridge Memory & IPC Safety (HealthKit ImageIO Downsampling, WidgetBridge 64KB JSON Validation & WatchBridge 64KB Cap/deinit) ──
+  await runSection(
+    '653. iOS Native Bridge Memory & IPC Safety (HealthKit ImageIO Downsampling, WidgetBridge 64KB JSON Validation & WatchBridge 64KB Cap/deinit)',
+    async () => {
+      const root = process.cwd();
+      const hkSrc = fs.readFileSync(path.join(root, 'ios/app/GuowuHealthKit.swift'), 'utf8');
+      for (const token of [
+        'loadDownsampledCGImage',
+        'CGImageSourceCreateThumbnailAtIndex',
+        'kCGImageSourceThumbnailMaxPixelSize',
+        'maxPixelSize: 512',
+        'maxPixelSize: 1600',
+      ]) {
+        assert.ok(hkSrc.includes(token), `ios/app/GuowuHealthKit.swift missing token: ${token}`);
+      }
+
+      const wbSrc = fs.readFileSync(path.join(root, 'ios/app/GuowuWidgetBridge.swift'), 'utf8');
+      assert.ok(
+        wbSrc.includes('trimmed.utf8.count <= 65_536') && wbSrc.includes('JSONSerialization.jsonObject(with: data)'),
+        'ios/app/GuowuWidgetBridge.swift missing 64KB UTF-8 bound or JSON object validation'
+      );
+
+      const watchBridgeSrc = fs.readFileSync(path.join(root, 'ios/app/GuowuWatchBridge.swift'), 'utf8');
+      assert.ok(
+        watchBridgeSrc.includes('maxStateBytes = 65_536') &&
+          watchBridgeSrc.includes('trimmed.utf8.count <= 65_536') &&
+          watchBridgeSrc.includes('deinit'),
+        'ios/app/GuowuWatchBridge.swift missing 64KB cap or deinit'
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

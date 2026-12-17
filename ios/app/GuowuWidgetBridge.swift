@@ -61,8 +61,16 @@ final class GuowuWidgetBridge: NSObject {
     resolver resolve: RCTPromiseResolveBlock,
     rejecter reject: RCTPromiseRejectBlock
   ) {
+    let trimmed = jsonString.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty,
+          trimmed.utf8.count <= 65_536,
+          let data = trimmed.data(using: .utf8),
+          (try? JSONSerialization.jsonObject(with: data)) is [String: Any] else {
+      resolve(false)
+      return
+    }
     let defaults = UserDefaults(suiteName: appGroupId)
-    defaults?.set(jsonString, forKey: snapshotKey)
+    defaults?.set(trimmed, forKey: snapshotKey)
     defaults?.synchronize()
     #if canImport(WidgetKit)
     if #available(iOS 14.0, *) {
