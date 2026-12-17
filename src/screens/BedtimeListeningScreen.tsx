@@ -927,7 +927,7 @@ export const BedtimeListeningScreen: React.FC = () => {
     woodenFishOnRef.current = next;
     setWoodenFishOn(next);
     void AsyncStorage.setItem(WOODEN_FISH_KEY, next ? '1' : '0').catch(() => {});
-    if (next && isPlayingRef.current) {
+    if (next && isPlayingRef.current && getActiveAudioChannel() === 'listening') {
       ambientVolumeScaleRef.current = 1;
       await startWoodenFish();
     } else {
@@ -936,7 +936,7 @@ export const BedtimeListeningScreen: React.FC = () => {
   };
 
   const syncAccompanimentWithPlayback = async (playing: boolean) => {
-    if (!playing) {
+    if (!playing || getActiveAudioChannel() !== 'listening') {
       await Promise.all([stopAmbient(), stopWoodenFish()]);
       return;
     }
@@ -1238,10 +1238,13 @@ export const BedtimeListeningScreen: React.FC = () => {
     if (!stillOwner) return;
     const claimGen = getAudioClaimGeneration();
     if (!mountedRef.current) {
-      releaseAudioChannel('listening');
+      releaseAudioChannel('listening', claimGen);
       return;
     }
-    if (reqId !== playRequestIdRef.current) return;
+    if (reqId !== playRequestIdRef.current) {
+      releaseAudioChannel('listening', claimGen);
+      return;
+    }
     setSelectedItem(item);
     lineYMapRef.current = Object.create(null);
     lastScrolledLineRef.current = -1;
@@ -1283,7 +1286,10 @@ export const BedtimeListeningScreen: React.FC = () => {
         .catch(() => {});
     }
     await Promise.all([stopMain({ skipClearNowPlaying: true }), syncAccompanimentWithPlayback(false)]);
-    if (reqId !== playRequestIdRef.current) return;
+    if (reqId !== playRequestIdRef.current) {
+      releaseAudioChannel('listening', claimGen);
+      return;
+    }
     setLoadingPct(5);
     try {
       await Audio.setAudioModeAsync({
@@ -1292,6 +1298,7 @@ export const BedtimeListeningScreen: React.FC = () => {
         shouldDuckAndroid: true,
       });
       if (reqId !== playRequestIdRef.current) {
+        releaseAudioChannel('listening', claimGen);
         if (mountedRef.current) setLoadingPct(null);
         return;
       }
@@ -1305,6 +1312,7 @@ export const BedtimeListeningScreen: React.FC = () => {
           if (reqId === playRequestIdRef.current && mountedRef.current) setLoadingPct(pct);
         });
         if (reqId !== playRequestIdRef.current) {
+          releaseAudioChannel('listening', claimGen);
           if (mountedRef.current) setLoadingPct(null);
           return;
         }
@@ -1321,6 +1329,7 @@ export const BedtimeListeningScreen: React.FC = () => {
       } else {
         const syncedUri = await getCloudClassicLocalUri(item.filename);
         if (reqId !== playRequestIdRef.current) {
+          releaseAudioChannel('listening', claimGen);
           if (mountedRef.current) setLoadingPct(null);
           return;
         }
@@ -1331,6 +1340,7 @@ export const BedtimeListeningScreen: React.FC = () => {
             if (reqId === playRequestIdRef.current && mountedRef.current) setLoadingPct(pct);
           });
           if (reqId !== playRequestIdRef.current) {
+            releaseAudioChannel('listening', claimGen);
             if (mountedRef.current) setLoadingPct(null);
             return;
           }
@@ -1348,12 +1358,13 @@ export const BedtimeListeningScreen: React.FC = () => {
       }
 
       if (reqId !== playRequestIdRef.current) {
+        releaseAudioChannel('listening', claimGen);
         if (mountedRef.current) setLoadingPct(null);
         return;
       }
 
       if (!source) {
-        releaseAudioChannel('listening');
+        releaseAudioChannel('listening', claimGen);
         if (mountedRef.current) {
           setLoadingPct(null);
           Alert.alert(
@@ -1386,13 +1397,13 @@ export const BedtimeListeningScreen: React.FC = () => {
       });
       if (
         reqId !== playRequestIdRef.current || !mountedRef.current ||
+        getAudioClaimGeneration() !== claimGen ||
         getActiveAudioChannel() !== 'listening'
       ) {
         await sound.stopAsync().catch(() => {});
         await sound.unloadAsync().catch(() => {});
-        if (!mountedRef.current) {
-          releaseAudioChannel('listening', claimGen);
-        } else {
+        releaseAudioChannel('listening', claimGen);
+        if (mountedRef.current) {
           setLoadingPct(null);
         }
         return;
@@ -1513,7 +1524,7 @@ export const BedtimeListeningScreen: React.FC = () => {
     } catch {
       if (reqId === playRequestIdRef.current) {
         isPlayingRef.current = false;
-        releaseAudioChannel('listening');
+        releaseAudioChannel('listening', claimGen);
         if (mountedRef.current) {
           setLoadingPct(null);
           setIsPlaying(false);
@@ -1529,6 +1540,7 @@ export const BedtimeListeningScreen: React.FC = () => {
       await playItem(selectedItem, line.startRatio);
       return;
     }
+    let tapClaimGen: number | null = null;
     try {
       const status = await mainSoundRef.current.getStatusAsync();
       if (!status.isLoaded) {
@@ -1545,18 +1557,35 @@ export const BedtimeListeningScreen: React.FC = () => {
       setPositionMs(targetMs);
       if (!status.isPlaying) {
         if (!(await claimAudioChannel('listening'))) return;
+        const claimGen = getAudioClaimGeneration();
+        tapClaimGen = claimGen;
         const currentMain = mainSoundRef.current;
         if (!currentMain || !mountedRef.current) {
-          releaseAudioChannel('listening');
+          releaseAudioChannel('listening', claimGen);
           return;
         }
         isPlayingRef.current = true;
         setIsPlaying(true);
         await currentMain.playAsync();
+        if (
+          !mountedRef.current ||
+          getAudioClaimGeneration() !== claimGen ||
+          getActiveAudioChannel() !== 'listening'
+        ) {
+          await currentMain.pauseAsync().catch(() => {});
+          isPlayingRef.current = false;
+          if (mountedRef.current) setIsPlaying(false);
+          releaseAudioChannel('listening', claimGen);
+          return;
+        }
         await syncAccompanimentWithPlayback(true);
       }
     } catch {
-      if (mountedRef.current) {
+      const canFallbackPlay =
+        tapClaimGen === null
+          ? getActiveAudioChannel() === null || getActiveAudioChannel() === 'listening'
+          : getAudioClaimGeneration() === tapClaimGen;
+      if (mountedRef.current && canFallbackPlay) {
         await playItem(selectedItem, line.startRatio);
       }
     }
@@ -1595,6 +1624,7 @@ export const BedtimeListeningScreen: React.FC = () => {
   const togglePlayPause = async () => {
     if (togglingPlayPauseRef.current) return;
     togglingPlayPauseRef.current = true;
+    let resumeClaimGen: number | null = null;
     try {
       if (!mainSoundRef.current) {
         await playItem(selectedItem);
@@ -1615,8 +1645,9 @@ export const BedtimeListeningScreen: React.FC = () => {
       } else {
         if (!(await claimAudioChannel('listening'))) return;
         const claimGen = getAudioClaimGeneration();
+        resumeClaimGen = claimGen;
         if (!mountedRef.current) {
-          releaseAudioChannel('listening');
+          releaseAudioChannel('listening', claimGen);
           return;
         }
         const currentMain = mainSoundRef.current;
@@ -1632,10 +1663,25 @@ export const BedtimeListeningScreen: React.FC = () => {
         isPlayingRef.current = true;
         setIsPlaying(true);
         await currentMain.playAsync();
+        if (
+          !mountedRef.current ||
+          getAudioClaimGeneration() !== claimGen ||
+          getActiveAudioChannel() !== 'listening'
+        ) {
+          await currentMain.pauseAsync().catch(() => {});
+          isPlayingRef.current = false;
+          if (mountedRef.current) setIsPlaying(false);
+          releaseAudioChannel('listening', claimGen);
+          return;
+        }
         await syncAccompanimentWithPlayback(true);
       }
     } catch {
-      if (mountedRef.current) {
+      const canFallbackPlay =
+        resumeClaimGen === null
+          ? getActiveAudioChannel() === null || getActiveAudioChannel() === 'listening'
+          : getAudioClaimGeneration() === resumeClaimGen;
+      if (mountedRef.current && canFallbackPlay) {
         await playItem(selectedItem);
       }
     } finally {

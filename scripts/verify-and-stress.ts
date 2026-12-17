@@ -13587,7 +13587,7 @@ async function main() {
       !/colors\.\w+ \+ '[0-9A-Fa-f]{2}'/.test(bedSrc) &&
       bedSrc.includes('reqId !== playRequestIdRef.current || !mountedRef.current') &&
       bedSrc.includes('await sound.stopAsync().catch(() => {});') &&
-      (bedSrc.match(/releaseAudioChannel\('listening'\)/g) || []).length >= 6,
+      (bedSrc.match(/releaseAudioChannel\('listening'/g) || []).length >= 6,
       'BedtimeListeningScreen.tsx missing safeHexAlpha, zombie-sound guard, full listening channel release, or still contains raw hex concat'
     );
 
@@ -16956,8 +16956,8 @@ async function main() {
     assert.ok(
       bedSrc.includes("langLower.startsWith('zh-tw')") &&
         bedSrc.includes('Object.prototype.hasOwnProperty.call(prev, item.id)') &&
-        /if\s*\(!mountedRef\.current\)\s*\{\s*releaseAudioChannel\('listening'\);\s*return;\s*\}/.test(bedSrc) &&
-        /if\s*\(mountedRef\.current\)\s*\{\s*await\s+playItem\(selectedItem\);/.test(bedSrc),
+        /if\s*\(!mountedRef\.current\)\s*\{\s*releaseAudioChannel\('listening'(?:,\s*claimGen)?\);\s*return;\s*\}/.test(bedSrc) &&
+        /if\s*\(mountedRef\.current(?:\s*&&\s*canFallbackPlay)?\)\s*\{\s*await\s+playItem\(selectedItem\);/.test(bedSrc),
       'BedtimeListeningScreen.tsx missing regional zh-TW, proto-safe heat count lookup, or post-unmount audio channel/replay guards'
     );
   });
@@ -19912,6 +19912,78 @@ async function main() {
           ),
         'MeditationScreen.tsx missing isMountedRef.current post-await guards in completeSession or stopTimer'
       );
+    }
+  );
+
+  await runSection(
+    '366. Sprint 274 — BedtimeListening Generation-Safe Channel Ownership & Zero-Overlap Preemption Guards',
+    async () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const bedSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/screens/BedtimeListeningScreen.tsx'),
+        'utf8'
+      );
+
+      const genReleaseMatches =
+        bedSrc.match(/releaseAudioChannel\('listening',\s*claimGen\)/g) || [];
+      assert.ok(
+        bedSrc.includes("if (next && isPlayingRef.current && getActiveAudioChannel() === 'listening')") &&
+          bedSrc.includes("if (!playing || getActiveAudioChannel() !== 'listening')") &&
+          bedSrc.includes('getAudioClaimGeneration() !== claimGen') &&
+          bedSrc.includes('let tapClaimGen: number | null = null;') &&
+          bedSrc.includes('let resumeClaimGen: number | null = null;') &&
+          genReleaseMatches.length >= 10,
+        `BedtimeListeningScreen.tsx missing accompaniment channel check, tapClaimGen/resumeClaimGen, or generation-safe releases (${genReleaseMatches.length})`
+      );
+
+      // Runtime stress test: 50 interleaved listening <-> meditation claim/preemption races
+      const {
+        claimAudioChannel,
+        getActiveAudioChannel,
+        getAudioClaimGeneration,
+        registerAudioChannel,
+        releaseAudioChannel,
+      } = require('../src/services/audioCoordinator');
+
+      let listeningAccompanimentRunning = false;
+      const unsubListening = registerAudioChannel('listening', async () => {
+        listeningAccompanimentRunning = false;
+      });
+      const unsubMeditation = registerAudioChannel('meditation', async () => {
+        await new Promise((r) => setTimeout(r, 1));
+      });
+
+      try {
+        for (let i = 0; i < 50; i += 1) {
+          assert.equal(await claimAudioChannel('listening'), true);
+          const oldListeningGen = getAudioClaimGeneration();
+
+          // Meditation preempts listening mid-playAsync / download
+          assert.equal(await claimAudioChannel('meditation'), true);
+          const meditationGen = getAudioClaimGeneration();
+          assert.notEqual(oldListeningGen, meditationGen);
+
+          // Stale listening release must NEVER drop active meditation channel
+          releaseAudioChannel('listening', oldListeningGen);
+          assert.equal(getActiveAudioChannel(), 'meditation');
+          assert.equal(getAudioClaimGeneration(), meditationGen);
+
+          // Preempted resume checks generation & active channel before starting accompaniment
+          if (
+            getAudioClaimGeneration() === oldListeningGen &&
+            getActiveAudioChannel() === 'listening'
+          ) {
+            listeningAccompanimentRunning = true;
+          }
+          assert.equal(listeningAccompanimentRunning, false);
+
+          releaseAudioChannel('meditation', meditationGen);
+          assert.equal(getActiveAudioChannel(), null);
+        }
+      } finally {
+        unsubListening();
+        unsubMeditation();
+      }
     }
   );
 
