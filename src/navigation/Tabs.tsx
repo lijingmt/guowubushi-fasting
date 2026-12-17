@@ -158,6 +158,7 @@ const TabNavigator = () => {
         tabBarLabelStyle: {
           fontSize: tabLabelFontSize,
           fontWeight: '600',
+          paddingHorizontal: rl.isNarrowCover ? 0 : 2,
         },
         tabBarIconStyle: {
           marginTop: 2,
@@ -315,6 +316,8 @@ const CustomStackHeader: React.FC<NativeStackHeaderProps> = ({
         <Text
           accessibilityRole="header"
           numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.82}
           style={{
             flex: 1,
             textAlign: 'center',

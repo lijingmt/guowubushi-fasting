@@ -21896,6 +21896,39 @@ async function main() {
     }
   );
 
+  await runSection(
+    '411. Sprint 319 — Foreground-Interval Exception Resilience, Responsive SplashScreen & Header/ErrorBoundary Narrow-Cover Fit',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const fgSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/hooks/useForegroundInterval.ts'),
+        'utf8'
+      );
+      assert.ok(fgSrc.includes('const safeInvoke = () => {'));
+      assert.ok(/start\(\);\s*safeInvoke\(\);/.test(fgSrc));
+
+      const splashSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/SplashScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(splashSrc.includes('useResponsiveLayout()'));
+      assert.ok(splashSrc.includes('logoWidth'));
+      assert.ok(splashSrc.includes('minimumFontScale={0.78}'));
+
+      const tabsSrc = fs.readFileSync(path.join(repoRoot, 'src/navigation/Tabs.tsx'), 'utf8');
+      assert.ok(tabsSrc.includes('paddingHorizontal: rl.isNarrowCover ? 0 : 2'));
+      assert.ok((tabsSrc.match(/minimumFontScale=\{0\.82\}/g) || []).length >= 2);
+
+      const errSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/AppErrorBoundary.tsx'),
+        'utf8'
+      );
+      assert.ok(errSrc.includes('minimumFontScale={0.8}'));
+      assert.ok(errSrc.includes("maxWidth: '100%'"));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

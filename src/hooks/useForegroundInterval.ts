@@ -17,9 +17,16 @@ export function useForegroundInterval(
     if (!enabled || !Number.isFinite(delayMs) || delayMs <= 0) return;
 
     let interval: ReturnType<typeof setInterval> | null = null;
+    const safeInvoke = () => {
+      try {
+        savedCallback.current();
+      } catch {
+        // Isolate transient callback errors so interval keep-alive never stalls
+      }
+    };
     const start = () => {
       if (!interval) {
-        interval = setInterval(() => savedCallback.current(), delayMs);
+        interval = setInterval(safeInvoke, delayMs);
       }
     };
     const stop = () => {
@@ -35,8 +42,8 @@ export function useForegroundInterval(
 
     const sub = AppState.addEventListener('change', (nextState: AppStateStatus) => {
       if (nextState === 'active') {
-        savedCallback.current();
         start();
+        safeInvoke();
       } else {
         stop();
       }

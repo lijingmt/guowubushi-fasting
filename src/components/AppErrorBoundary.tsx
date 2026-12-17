@@ -116,7 +116,7 @@ export class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, App
             onPress={this.handleReset}
             style={[styles.button, { backgroundColor: c.primary }]}
           >
-            <Text style={styles.buttonText}>{buttonLabel}</Text>
+            <Text style={styles.buttonText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{buttonLabel}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -157,6 +157,7 @@ const styles = StyleSheet.create({
     marginBottom: vs(20),
   },
   button: {
+    maxWidth: '100%',
     paddingVertical: vs(12),
     paddingHorizontal: rs(28),
     borderRadius: rs(14),

@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { getLocales } from 'expo-localization';
 import { resolveDeviceLocale, type DeviceLocaleInput } from '../utils/locale';
 import { tx } from '../i18n/uiPhrasebook';
+import { rs, useResponsiveLayout } from '../theme/responsive';
 
 function detectSplashLocale() {
   try {
@@ -14,6 +15,9 @@ function detectSplashLocale() {
 }
 
 export const SplashScreen: React.FC<{ onFinished: () => void }> = ({ onFinished }) => {
+  const rl = useResponsiveLayout();
+  const logoWidth = Math.min(280, Math.max(180, Math.round(rl.width * 0.72)));
+  const logoHeight = Math.round(logoWidth * (100 / 280));
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const onFinishedRef = useRef(onFinished);
   onFinishedRef.current = onFinished;
@@ -61,14 +65,14 @@ export const SplashScreen: React.FC<{ onFinished: () => void }> = ({ onFinished 
         <Image
           accessible={false}
           source={require('../../assets/brand_logo.jpg')}
-          style={styles.logo}
+          style={[styles.logo, { width: logoWidth, height: logoHeight }]}
           resizeMode="contain"
         />
-        <Text style={styles.title}>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={styles.title}>
           {isHant ? '過午不食' : isZh ? '过午不食' : 'NoonFast'}
         </Text>
         {!isZh && (
-          <Text style={styles.subtitle}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={styles.subtitle}>
             {isEs ? 'Ayuno Circadiano Zen' : tx(language, 'Circadian Zen')}
           </Text>
         )}
@@ -86,6 +90,7 @@ const styles = StyleSheet.create({
   },
   content: {
     alignItems: 'center',
+    paddingHorizontal: rs(20),
   },
   logo: {
     width: 280,
