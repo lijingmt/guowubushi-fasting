@@ -372,6 +372,7 @@ import {
 import {
   ONBOARDING_CHALLENGES,
   buildOnboardingBlueprint,
+  localizeOnboardingBlueprint,
 } from '../src/utils/onboardingBlueprint';
 import { generatePersonalInsights } from '../src/utils/personalInsights';
 import { classifyMealFromVisionSignals } from '../src/utils/mealPhotoAnalyzer';
@@ -33571,6 +33572,159 @@ async function main() {
         'utf8'
       );
       assert.ok(modalSrc.includes('localizeRefeedRitual'), 'RefeedRitualModal missing localizeRefeedRitual');
+    }
+  );
+
+  await runSection(
+    '683. Sprint 591 — 28-Day Onboarding Blueprint Full 15-Language Parity (Zero Dynamic tx() Leaks & All 4 Goals + in-ID)',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const jaKanaRe = /[ぁ-んァ-ン]/;
+      const leakedEnFragments = [
+        'Cutoff',
+        'Fast)',
+        'Kitchen Closed',
+        'Restorative overnight',
+        'Steady 28-day',
+        'Replace willpower',
+        'Align eating with daylight',
+      ];
+
+      const baseBp = buildOnboardingBlueprint({
+        fastingGoal: 'gut_sleep',
+        fastingTier: 'beginner',
+        challenge: 'late_cravings',
+      });
+      const enLoc = localizeOnboardingBlueprint(baseBp, 'en');
+
+      for (const loc of locales) {
+        const bpLoc = localizeOnboardingBlueprint(baseBp, loc as never);
+        assert.ok(bpLoc.tierSummary.trim().length > 0, `${loc} tierSummary empty`);
+        assert.ok(bpLoc.strategy.trim().length > 0, `${loc} strategy empty`);
+        assert.ok(bpLoc.expectedOutcome.trim().length > 0, `${loc} expectedOutcome empty`);
+        assert.strictEqual(bpLoc.adaptationCurve.length, 4, `${loc} expected 4 week points`);
+        assert.strictEqual(bpLoc.dailySchedule.length, 4, `${loc} expected 4 daily slots`);
+
+        const texts = [
+          bpLoc.tierSummary,
+          bpLoc.strategy,
+          bpLoc.expectedOutcome,
+          ...bpLoc.adaptationCurve.map((p) => p.label),
+          ...bpLoc.dailySchedule.flatMap((s) => [s.title, s.detail]),
+        ];
+
+        for (const t of texts) {
+          assert.ok(t.trim().length > 0, `${loc} blueprint text empty`);
+          if (loc !== 'zh' && loc !== 'zh-Hant' && loc !== 'ja') {
+            assert.strictEqual(cjkRe.test(t), false, `${loc} blueprint leaked CJK: ${t}`);
+          }
+        }
+
+        if (loc === 'ja') {
+          for (const jf of [
+            bpLoc.tierSummary,
+            bpLoc.dailySchedule[2].title,
+            bpLoc.strategy,
+            bpLoc.expectedOutcome,
+          ]) {
+            assert.ok(jaKanaRe.test(jf), `ja blueprint field missing kana: ${jf}`);
+          }
+        }
+
+        if (loc !== 'en') {
+          assert.notEqual(bpLoc.tierSummary, enLoc.tierSummary, `${loc} tierSummary leaked EN`);
+          assert.notEqual(
+            bpLoc.dailySchedule[2].title,
+            enLoc.dailySchedule[2].title,
+            `${loc} slot[2].title leaked EN`
+          );
+          assert.notEqual(bpLoc.strategy, enLoc.strategy, `${loc} strategy leaked EN`);
+          assert.notEqual(
+            bpLoc.expectedOutcome,
+            enLoc.expectedOutcome,
+            `${loc} expectedOutcome leaked EN`
+          );
+          assert.notEqual(
+            bpLoc.adaptationCurve[0].label,
+            enLoc.adaptationCurve[0].label,
+            `${loc} curve[0] label leaked EN`
+          );
+
+          for (const t of texts) {
+            for (const frag of leakedEnFragments) {
+              assert.strictEqual(
+                t.includes(frag),
+                false,
+                `${loc} blueprint leaked EN fragment "${frag}": ${t}`
+              );
+            }
+          }
+        }
+      }
+
+      const goals = [
+        'weight_loss',
+        'gut_sleep',
+        'mindful_discipline',
+        'traditional_practice',
+      ] as const;
+      for (const goal of goals) {
+        const gBp = buildOnboardingBlueprint({
+          fastingGoal: goal,
+          fastingTier: 'intermediate',
+          challenge: 'consistency',
+        });
+        const enOut = localizeOnboardingBlueprint(gBp, 'en').expectedOutcome;
+        for (const loc of ['ja', 'ko', 'fr', 'de', 'ar', 'th', 'vi', 'id'] as const) {
+          const out = localizeOnboardingBlueprint(gBp, loc as never).expectedOutcome;
+          assert.notEqual(out, enOut, `${loc} goal ${goal} outcome leaked EN`);
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(out), `ja goal ${goal} outcome missing kana: ${out}`);
+          } else {
+            assert.strictEqual(cjkRe.test(out), false, `${loc} goal ${goal} leaked CJK: ${out}`);
+          }
+        }
+      }
+
+      for (const tier of ['beginner', 'intermediate', 'classic'] as const) {
+        const tBp = buildOnboardingBlueprint({
+          fastingGoal: 'weight_loss',
+          fastingTier: tier,
+          challenge: 'sleep_stress',
+        });
+        assert.deepStrictEqual(
+          localizeOnboardingBlueprint(tBp, 'in-ID' as never),
+          localizeOnboardingBlueprint(tBp, 'id' as never),
+          `in-ID blueprint mismatch for tier ${tier}`
+        );
+      }
+
+      const welcomeSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/WelcomeScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        welcomeSrc.includes('localizeOnboardingBlueprint'),
+        'WelcomeScreen.tsx missing localizeOnboardingBlueprint wiring'
+      );
     }
   );
 

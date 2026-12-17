@@ -17,7 +17,12 @@ import Svg, { Path as SvgPath, Circle as SvgCircle, Line as SvgLine, Text as Svg
 import type { Language } from '../i18n/translations';
 import type { FastingGoal, FastingTier, OnboardingChallenge } from '../types';
 import { FASTING_GOALS, FASTING_TIERS, toZhHantFastingRhythmText } from '../utils/fastingRhythm';
-import { ONBOARDING_CHALLENGES, buildOnboardingBlueprint, toZhHantOnboardingText } from '../utils/onboardingBlueprint';
+import {
+  ONBOARDING_CHALLENGES,
+  buildOnboardingBlueprint,
+  localizeOnboardingBlueprint,
+  toZhHantOnboardingText,
+} from '../utils/onboardingBlueprint';
 import { ZenIcon } from './ZenIcon';
 import { tx, txf } from '../i18n/uiPhrasebook';
 
@@ -695,7 +700,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
             fastingTier: selectedTier,
             challenge: selectedChallenge,
           });
-          const pts = blueprint.adaptationCurve;
+          const localizedBp = localizeOnboardingBlueprint(blueprint, language);
+          const pts = localizedBp.adaptationCurve;
           const svgW = Math.max(
             240,
             Math.min(420, Math.round((rl.isDualColumn ? rl.contentMaxWidth : rl.effectiveContentWidth) - rs(36)))
@@ -722,7 +728,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
                 {isHant ? '你的專屬 28 天節律藍圖' : isZh ? '你的专属 28 天节律蓝图' : isEs ? 'Tu Plan de 28 Días Listo' : tx(language, "Your 28-Day Rhythm Blueprint")}
               </Text>
               <Text style={[styles.stepSubtitle, { color: colors.primary, fontWeight: '700' }]}>
-                {isZh ? zhBlueprint(blueprint.tierSummaryZh) : isEs ? blueprint.tierSummaryEs : tx(language, blueprint.tierSummaryEn)}
+                {localizedBp.tierSummary}
               </Text>
 
               {/* 4-Week Adaptation Curve */}
@@ -744,7 +750,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
                         {safePct}%
                       </SvgText>
                       <SvgText x={x} y={svgH - 6} fontSize={9.5} fill={colors.textSecondary} textAnchor="middle">
-                        {isZh ? zhBlueprint(pt.labelZh) : isEs ? pt.labelEs : tx(language, pt.labelEn)}
+                        {pt.label}
                       </SvgText>
                     </React.Fragment>
                   ))}
@@ -756,26 +762,26 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = React.memo(({
                 <Text style={{ fontSize: fs(12.5), fontWeight: '800', color: colors.text, marginBottom: vs(6) }}>
                   {isHant ? '⏰ 每日定製時間軸' : isZh ? '⏰ 每日定制时间轴' : isEs ? '⏰ Horario Diario Personalizado' : tx(language, "⏰ Daily Rhythm Schedule")}
                 </Text>
-                {blueprint.dailySchedule.map((slot) => (
+                {localizedBp.dailySchedule.map((slot) => (
                   <View key={slot.time} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: vs(6), gap: rs(8) }}>
                     <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: colors.primary, width: rs(44), fontVariant: ['tabular-nums'] }}>{slot.time}</Text>
                     <Text style={{ fontSize: fs(13) }}>{slot.icon}</Text>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.text }}>
-                        {isZh ? zhBlueprint(slot.titleZh) : isEs ? slot.titleEs : tx(language, slot.titleEn)}
+                        {slot.title}
                       </Text>
                       <Text style={{ fontSize: fs(10.5), color: colors.textSecondary }}>
-                        {isZh ? zhBlueprint(slot.detailZh) : isEs ? slot.detailEs : tx(language, slot.detailEn)}
+                        {slot.detail}
                       </Text>
                     </View>
                   </View>
                 ))}
                 <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: vs(8), marginTop: vs(4) }}>
                   <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: colors.primary }}>
-                    💡 {isZh ? zhBlueprint(blueprint.strategyZh) : isEs ? blueprint.strategyEs : tx(language, blueprint.strategyEn)}
+                    💡 {localizedBp.strategy}
                   </Text>
                   <Text style={{ fontSize: fs(11), color: colors.textSecondary, marginTop: vs(3) }}>
-                    ✨ {isZh ? zhBlueprint(blueprint.expectedOutcomeZh) : isEs ? blueprint.expectedOutcomeEs : tx(language, blueprint.expectedOutcomeEn)}
+                    ✨ {localizedBp.expectedOutcome}
                   </Text>
                 </View>
               </View>
