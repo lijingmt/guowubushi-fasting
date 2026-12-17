@@ -123,6 +123,9 @@ const safePositiveMs = (v: unknown): number | null =>
   typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;
 
 let inFlightEntitlementSync: Promise<ProEntitlementState> | null = null;
+let inFlightRestore: Promise<{ state: ProEntitlementState; ok: boolean; error?: string }> | null = null;
+let inFlightPurchase: Promise<{ result: NativePurchaseResult; state: ProEntitlementState }> | null = null;
+let inFlightPurchaseProductId: string | null = null;
 
 export async function loadProState(): Promise<ProEntitlementState> {
   try {
@@ -233,99 +236,129 @@ export async function syncNativeEntitlements(
 export async function restoreNativePurchases(
   current?: ProEntitlementState
 ): Promise<{ state: ProEntitlementState; ok: boolean; error?: string }> {
-  const base = current || (await loadProState());
-  const mod = getNativeStoreKit();
-  if (!mod) {
-    return {
-      state: base,
-      ok: false,
-      error: Platform.OS === 'android' ? 'Google Play Billing unavailable' : 'StoreKit unavailable',
-    };
+  if (inFlightRestore) {
+    return inFlightRestore;
   }
-  try {
-    const summary = await mod.restorePurchases();
-    const activeIds = Array.isArray(summary?.activeProductIds)
-      ? summary.activeProductIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
-      : [];
-    const derivedTier = resolveSubscriptionTier(activeIds);
-    const tier: SubscriptionTier =
-      summary?.tier === 'pro' || summary?.tier === 'lite' ? summary.tier : derivedTier;
-    const next: ProEntitlementState = {
-      ...base,
-      tier,
-      isPro: tier === 'pro',
-      activeProductIds: activeIds,
-      expiresAtMs: safePositiveMs(summary?.expiresAtMs),
-      lastCheckedAt: Date.now(),
-    };
-    await saveProState(next);
-    return { state: next, ok: true };
-  } catch (err) {
-    return {
-      state: base,
-      ok: false,
-      error: err instanceof Error ? err.message : String(err),
-    };
-  }
+  const job: Promise<{ state: ProEntitlementState; ok: boolean; error?: string }> = (async () => {
+    const base = current || (await loadProState());
+    const mod = getNativeStoreKit();
+    if (!mod) {
+      return {
+        state: base,
+        ok: false,
+        error: Platform.OS === 'android' ? 'Google Play Billing unavailable' : 'StoreKit unavailable',
+      };
+    }
+    try {
+      const summary = await mod.restorePurchases();
+      const activeIds = Array.isArray(summary?.activeProductIds)
+        ? summary.activeProductIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+        : [];
+      const derivedTier = resolveSubscriptionTier(activeIds);
+      const tier: SubscriptionTier =
+        summary?.tier === 'pro' || summary?.tier === 'lite' ? summary.tier : derivedTier;
+      const next: ProEntitlementState = {
+        ...base,
+        tier,
+        isPro: tier === 'pro',
+        activeProductIds: activeIds,
+        expiresAtMs: safePositiveMs(summary?.expiresAtMs),
+        lastCheckedAt: Date.now(),
+      };
+      await saveProState(next);
+      return { state: next, ok: true };
+    } catch (err) {
+      return {
+        state: base,
+        ok: false,
+        error: err instanceof Error ? err.message : String(err),
+      };
+    }
+  })().finally(() => {
+    inFlightRestore = null;
+  });
+  inFlightRestore = job;
+  return job;
 }
 
 export async function purchaseNativeProduct(
   productId: string,
   current?: ProEntitlementState
 ): Promise<{ result: NativePurchaseResult; state: ProEntitlementState }> {
-  const base = current || (await loadProState());
-  const mod = getNativeStoreKit();
-  if (!mod) {
+  if (inFlightPurchase) {
+    if (inFlightPurchaseProductId === productId) {
+      return inFlightPurchase;
+    }
     return {
-      result: { status: 'unavailable', productId },
-      state: base,
+      result: { status: 'pending', productId },
+      state: current || (await loadProState()),
     };
   }
 
-  try {
-    const result = await mod.purchase(productId);
-    if (result.status !== 'purchased') {
-      return { result, state: base };
+  inFlightPurchaseProductId = productId;
+  const job: Promise<{ result: NativePurchaseResult; state: ProEntitlementState }> = (async (): Promise<{
+    result: NativePurchaseResult;
+    state: ProEntitlementState;
+  }> => {
+    const base = current || (await loadProState());
+    const mod = getNativeStoreKit();
+    if (!mod) {
+      return {
+        result: { status: 'unavailable', productId },
+        state: base,
+      };
     }
 
-    const isTeaTip = (TEA_TIP_IDS as readonly string[]).includes(productId);
-    if (isTeaTip) {
-      const next: ProEntitlementState = {
+    try {
+      const result = await mod.purchase(productId);
+      if (result.status !== 'purchased') {
+        return { result, state: base };
+      }
+
+      const isTeaTip = (TEA_TIP_IDS as readonly string[]).includes(productId);
+      if (isTeaTip) {
+        const next: ProEntitlementState = {
+          ...base,
+          teaTipsCount: base.teaTipsCount + 1,
+          lastCheckedAt: Date.now(),
+        };
+        await saveProState(next);
+        return { result, state: next };
+      }
+
+      const nextIds = Array.from(new Set([...base.activeProductIds, productId]));
+      const derivedTier = resolveSubscriptionTier(nextIds);
+      const optimistic: ProEntitlementState = {
         ...base,
-        teaTipsCount: base.teaTipsCount + 1,
+        tier: derivedTier,
+        isPro: derivedTier === 'pro',
+        activeProductIds: nextIds,
+        expiresAtMs: safePositiveMs(result.expirationDateMs) ?? base.expiresAtMs,
         lastCheckedAt: Date.now(),
       };
-      await saveProState(next);
-      return { result, state: next };
+      await saveProState(optimistic);
+      const refreshed = await syncNativeEntitlements(optimistic, true);
+      const finalState = mergeVerifiedPurchaseWithSync(optimistic, refreshed);
+      if (finalState === optimistic) {
+        await saveProState(finalState);
+      }
+      return { result, state: finalState };
+    } catch (err) {
+      return {
+        result: {
+          status: 'error',
+          productId,
+          errorMessage: err instanceof Error ? err.message : String(err),
+        },
+        state: base,
+      };
     }
-
-    const nextIds = Array.from(new Set([...base.activeProductIds, productId]));
-    const derivedTier = resolveSubscriptionTier(nextIds);
-    const optimistic: ProEntitlementState = {
-      ...base,
-      tier: derivedTier,
-      isPro: derivedTier === 'pro',
-      activeProductIds: nextIds,
-      expiresAtMs: safePositiveMs(result.expirationDateMs) ?? base.expiresAtMs,
-      lastCheckedAt: Date.now(),
-    };
-    await saveProState(optimistic);
-    const refreshed = await syncNativeEntitlements(optimistic, true);
-    const finalState = mergeVerifiedPurchaseWithSync(optimistic, refreshed);
-    if (finalState === optimistic) {
-      await saveProState(finalState);
-    }
-    return { result, state: finalState };
-  } catch (err) {
-    return {
-      result: {
-        status: 'error',
-        productId,
-        errorMessage: err instanceof Error ? err.message : String(err),
-      },
-      state: base,
-    };
-  }
+  })().finally(() => {
+    inFlightPurchase = null;
+    inFlightPurchaseProductId = null;
+  });
+  inFlightPurchase = job;
+  return job;
 }
 
 export async function incrementMonthlyPausePassUsage(
@@ -333,7 +366,11 @@ export async function incrementMonthlyPausePassUsage(
 ): Promise<ProEntitlementState> {
   const base = current || (await loadProState());
   const ym = getCurrentYearMonth();
-  const prevCount = base.pausePassUsageMonth === ym ? base.pausePassMonthlyCount || 0 : 0;
+  const safeStoredCount =
+    typeof base.pausePassMonthlyCount === 'number' && Number.isFinite(base.pausePassMonthlyCount)
+      ? Math.max(0, Math.floor(base.pausePassMonthlyCount))
+      : 0;
+  const prevCount = base.pausePassUsageMonth === ym ? safeStoredCount : 0;
   const next: ProEntitlementState = {
     ...base,
     pausePassUsageMonth: ym,

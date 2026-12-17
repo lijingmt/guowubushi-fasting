@@ -27,6 +27,7 @@ export interface LoadedRemoteClassics {
 }
 
 const BUILTIN_ID_SET = new Set<string>(CLASSICS_950_CATALOG.map((c) => c.id));
+const FORBIDDEN_TEXT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 async function ensureRegistryDir(): Promise<void> {
   if (!REGISTRY_DIR || Platform.OS === 'web') return;
@@ -42,10 +43,13 @@ async function ensureRegistryDir(): Promise<void> {
 
 async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 8000): Promise<T | null> {
   if (!isTrustedArchiveUrl(url)) return null;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = setTimeout(() => controller?.abort(), timeoutMs);
   try {
-    const res = await fetch(url, { method: 'GET', signal: controller.signal });
+    const res = await fetch(
+      url,
+      controller ? { method: 'GET', signal: controller.signal } : { method: 'GET' }
+    );
     if (!res.ok) return null;
     const json = (await res.json()) as T;
     return json;
@@ -149,6 +153,7 @@ export async function loadCachedRemoteClassics(): Promise<LoadedRemoteClassics> 
       const volTexts = await readJsonFile<Record<string, unknown>>(`texts-${tagKey}.json`);
       if (volTexts && typeof volTexts === 'object' && !Array.isArray(volTexts)) {
         for (const [id, val] of Object.entries(volTexts)) {
+          if (FORBIDDEN_TEXT_KEYS.has(id)) continue;
           if (!revokedSet.has(id) && typeof val === 'string' && val.trim().length >= 20) {
             texts[id] = val.trim();
           }
@@ -240,6 +245,7 @@ async function runSyncRemoteClassicsRegistry(): Promise<
         }
         if (volTexts && typeof volTexts === 'object' && !Array.isArray(volTexts)) {
           for (const [id, val] of Object.entries(volTexts)) {
+            if (FORBIDDEN_TEXT_KEYS.has(id)) continue;
             if (!revokedSet.has(id) && typeof val === 'string' && val.trim().length >= 20) {
               nextTexts[id] = val.trim();
             }

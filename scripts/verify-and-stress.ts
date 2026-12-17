@@ -14000,6 +14000,41 @@ async function main() {
     );
   });
 
+  await runSection('258. Sprint 166 — IAP Purchase/Restore Concurrency Locks, Classics Download Race/Leak Fix & Remote Registry Prototype Guard', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    const syncSrc = fs.readFileSync(path.join(repoRoot, 'src/services/classicsSyncManager.ts'), 'utf8');
+    const destCheckIdx = syncSrc.indexOf('const dest = getCloudClassicPath(item.filename);');
+    const progMapIdx = syncSrc.indexOf('inFlightClassicProgress.get(item.filename)');
+    const setJobIdx = syncSrc.indexOf('inFlightClassicDownloads.set(item.filename, job)');
+    const ensureInJobIdx = syncSrc.indexOf('await ensureSyncDir();', syncSrc.indexOf('export async function downloadSingleClassic'));
+    assert.ok(
+      destCheckIdx !== -1 &&
+        progMapIdx !== -1 &&
+        destCheckIdx < progMapIdx &&
+        ensureInJobIdx !== -1 &&
+        ensureInJobIdx < setJobIdx &&
+        syncSrc.includes('inFlightClassicDownloads.set(item.filename, job)'),
+      'classicsSyncManager.ts must validate path before adding progress listeners and avoid await before inFlightClassicDownloads.set'
+    );
+
+    const iapSrc = fs.readFileSync(path.join(repoRoot, 'src/services/iap.ts'), 'utf8');
+    assert.ok(
+      iapSrc.includes('inFlightRestore') &&
+        iapSrc.includes('inFlightPurchase') &&
+        iapSrc.includes('inFlightPurchaseProductId') &&
+        iapSrc.includes('Number.isFinite(base.pausePassMonthlyCount)'),
+      'iap.ts missing inFlightPurchase, inFlightPurchaseProductId, inFlightRestore, or finite pausePassMonthlyCount guard'
+    );
+
+    const regSrc = fs.readFileSync(path.join(repoRoot, 'src/services/remoteClassicsRegistry.ts'), 'utf8');
+    assert.ok(
+      regSrc.includes('FORBIDDEN_TEXT_KEYS') &&
+        regSrc.includes("typeof AbortController !== 'undefined'"),
+      'remoteClassicsRegistry.ts missing FORBIDDEN_TEXT_KEYS or AbortController guard'
+    );
+  });
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

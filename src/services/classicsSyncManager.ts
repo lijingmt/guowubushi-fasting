@@ -259,6 +259,9 @@ export async function downloadSingleClassic(
     return existing;
   }
 
+  const dest = getCloudClassicPath(item.filename);
+  if (!dest) return null;
+
   let listeners = inFlightClassicProgress.get(item.filename);
   if (!listeners) {
     listeners = new Set();
@@ -281,9 +284,6 @@ export async function downloadSingleClassic(
     }
   };
 
-  await ensureSyncDir();
-  const dest = getCloudClassicPath(item.filename);
-  if (!dest) return null;
   const tmp = `${dest}.tmp`;
   const candidateUrls = [
     getClassicCloudUrl(item),
@@ -292,6 +292,7 @@ export async function downloadSingleClassic(
 
   const job = (async (): Promise<string | null> => {
     try {
+      await ensureSyncDir();
       emitProgress(15);
       for (const url of candidateUrls) {
         try {
