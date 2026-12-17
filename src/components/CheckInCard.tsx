@@ -1084,7 +1084,7 @@ export const CheckInCard: React.FC = () => {
                   style={[styles.modalButton, styles.noButton, { backgroundColor: colors.divider }]}
                   onPress={() => void handleCheckIn(false)}
                 >
-                  <Text style={[styles.noButtonText, { color: colors.text }]}>{t.notCompleted} 😔</Text>
+                  <Text style={[styles.noButtonText, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>{t.notCompleted} 😔</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -1092,7 +1092,7 @@ export const CheckInCard: React.FC = () => {
                   style={[styles.modalButton, styles.yesButton, { backgroundColor: colors.success }]}
                   onPress={() => void handleCheckIn(true)}
                 >
-                  <Text style={styles.yesButtonText}>{t.completed} 🔥</Text>
+                  <Text style={styles.yesButtonText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>{t.completed} 🔥</Text>
                 </TouchableOpacity>
               </View>
 
@@ -1576,6 +1576,7 @@ const createResponsiveStyles = () => {
     modalButton: {
       flex: 1,
       paddingVertical: vs(16),
+      paddingHorizontal: rs(8),
       borderRadius: responsiveSize.borderRadius.md,
       alignItems: 'center',
     },

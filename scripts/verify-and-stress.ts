@@ -21034,6 +21034,60 @@ async function main() {
     }
   );
 
+  await runSection(
+    '391. Sprint 299 — WelcomeScreen & CheckInCard iPad/Foldable/Narrow-Cover Ergonomics',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const welcomeSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/WelcomeScreen.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        !welcomeSrc.includes('const svgW = 280;'),
+        'WelcomeScreen should not hardcode const svgW = 280;'
+      );
+      assert.match(
+        welcomeSrc,
+        /const svgW = Math\.max\([\s\S]*?rl\.isDualColumn \? rl\.contentMaxWidth : rl\.effectiveContentWidth/
+      );
+      assert.match(
+        welcomeSrc,
+        /styles\.modalContent[\s\S]*?maxWidth:\s*rl\.modalMaxWidth/
+      );
+      assert.match(
+        welcomeSrc,
+        /flex:\s*1,\s*minWidth:\s*0[\s\S]*?adjustsFontSizeToFit[\s\S]*?\{styleLabel\}/
+      );
+      assert.match(
+        welcomeSrc,
+        /tierHeader:\s*\{[\s\S]*?gap:\s*rs\(8\)[\s\S]*?\}/
+      );
+      assert.match(
+        welcomeSrc,
+        /ratioBadge:\s*\{[\s\S]*?flexShrink:\s*0[\s\S]*?\}/
+      );
+      const welcomeFitMatches = welcomeSrc.match(/adjustsFontSizeToFit/g) || [];
+      assert.ok(
+        welcomeFitMatches.length >= 6,
+        `Expected >= 6 adjustsFontSizeToFit in WelcomeScreen (persona, hurdle, step2 & step3 nav buttons), found ${welcomeFitMatches.length}`
+      );
+
+      const checkInSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/CheckInCard.tsx'),
+        'utf8'
+      );
+      assert.match(
+        checkInSrc,
+        /modalButton:\s*\{[\s\S]*?paddingHorizontal:\s*rs\(8\)[\s\S]*?\}/
+      );
+      assert.match(
+        checkInSrc,
+        /styles\.noButtonText[\s\S]*?adjustsFontSizeToFit[\s\S]*?styles\.yesButtonText[\s\S]*?adjustsFontSizeToFit/
+      );
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

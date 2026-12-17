@@ -436,7 +436,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: rs(6), marginBottom: vs(4) }}>
                       <ZenIcon name={p.icon} size={16} color={active ? colors.primary : colors.textSecondary} />
-                      <Text style={{ fontSize: fs(13), fontWeight: '800', color: active ? colors.primary : colors.text }}>
+                      <Text
+                        style={{ flex: 1, minWidth: 0, fontSize: fs(13), fontWeight: '800', color: active ? colors.primary : colors.text }}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.78}
+                      >
                         {styleLabel}
                       </Text>
                     </View>
@@ -504,7 +509,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     activeOpacity={0.85}
                   >
                     <View style={styles.tierHeader}>
-                      <Text style={[styles.optionTitle, { color: colors.text }]}>
+                      <Text style={[styles.optionTitle, { flex: 1, minWidth: 0, color: colors.text }]}>
                         {tierLabel}
                       </Text>
                       <View style={[styles.ratioBadge, { backgroundColor: safeHexAlpha(primaryHex, '20') }]}>
@@ -546,7 +551,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     }}
                     activeOpacity={0.85}
                   >
-                    <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: active ? colors.primary : colors.text }} numberOfLines={1}>
+                    <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: active ? colors.primary : colors.text }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                       {item.icon} {hurdleLabel}
                     </Text>
                   </TouchableOpacity>
@@ -564,7 +569,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   setStep(1);
                 }}
               >
-                <Text style={[styles.backBtnText, { color: colors.text }]}>
+                <Text style={[styles.backBtnText, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                   {isZh ? '上一步' : isEs ? 'Atrás' : tx(language, "Back")}
                 </Text>
               </TouchableOpacity>
@@ -577,7 +582,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   setStep(3);
                 }}
               >
-                <Text style={styles.primaryBtnText}>
+                <Text style={styles.primaryBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                   {isHant ? '下一步：安全確認' : isZh ? '下一步：安全确认' : isEs ? 'Siguiente: Seguridad' : tx(language, "Next: Terms")}
                 </Text>
               </TouchableOpacity>
@@ -658,7 +663,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   setStep(2);
                 }}
               >
-                <Text style={[styles.backBtnText, { color: colors.text }]}>
+                <Text style={[styles.backBtnText, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                   {isZh ? '上一步' : isEs ? 'Atrás' : tx(language, "Back")}
                 </Text>
               </TouchableOpacity>
@@ -672,7 +677,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 }}
                 disabled={!agreed}
               >
-                <Text style={styles.primaryBtnText}>
+                <Text style={styles.primaryBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                   {isHant ? '生成專屬 28 天藍圖' : isZh ? '生成专属 28 天蓝图' : isEs ? 'Ver Plan de 28 Días' : tx(language, "Build 28-Day Blueprint")}
                 </Text>
               </TouchableOpacity>
@@ -687,7 +692,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             challenge: selectedChallenge,
           });
           const pts = blueprint.adaptationCurve;
-          const svgW = 280;
+          const svgW = Math.max(
+            240,
+            Math.min(420, Math.round((rl.isDualColumn ? rl.contentMaxWidth : rl.effectiveContentWidth) - rs(36)))
+          );
           const svgH = 96;
           const padX = 24;
           const coords = pts.map((pt, i) => {
@@ -811,7 +819,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             style={StyleSheet.absoluteFill}
             onPress={() => setShowTerms(false)}
           />
-          <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card, maxWidth: rl.modalMaxWidth, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>{termsCopy.termsTitle}</Text>
             <ScrollView style={styles.modalScroll} showsVerticalScrollIndicator={false}>
               {termsCopy.terms.map((section) => (
@@ -923,9 +931,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: rs(8),
     marginBottom: vs(4),
   },
   ratioBadge: {
+    flexShrink: 0,
     borderRadius: rs(8),
     paddingHorizontal: rs(8),
     paddingVertical: vs(2),
@@ -948,6 +958,7 @@ const styles = StyleSheet.create({
   primaryBtn: {
     width: '100%',
     paddingVertical: vs(15),
+    paddingHorizontal: rs(12),
     borderRadius: rs(14),
     alignItems: 'center',
   },
@@ -964,6 +975,7 @@ const styles = StyleSheet.create({
   backBtn: {
     flex: 0.9,
     paddingVertical: vs(15),
+    paddingHorizontal: rs(8),
     borderRadius: rs(14),
     alignItems: 'center',
   },
@@ -974,6 +986,7 @@ const styles = StyleSheet.create({
   nextBtn: {
     flex: 1.6,
     paddingVertical: vs(15),
+    paddingHorizontal: rs(8),
     borderRadius: rs(14),
     alignItems: 'center',
   },
