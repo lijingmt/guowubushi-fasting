@@ -25715,6 +25715,64 @@ async function main() {
     }
   );
 
+  // 525. HomeScreen Share Modals & App-Wide Interactive Modal Scrollability Invariant
+  await runSection(
+    '525. HomeScreen Share Modals & App-Wide Interactive Modal Scrollability Invariant',
+    async () => {
+      const stripComments = (src: string): string =>
+        src
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+          .replace(/\/\/[^\n]*/g, '');
+
+      // Exempt ONLY the 5 tiny compact/non-interactive modals (<= 220pt tall)
+      const exemptModals = new Set([
+        'components/CheckInCard.tsx#2',
+        'screens/HomeScreen.tsx#1',
+        'screens/HomeScreen.tsx#2',
+        'screens/LeaderboardScreen.tsx#1',
+        'screens/StatsScreen.tsx#1',
+      ]);
+
+      let scrollableCount = 0;
+      const missingScroll: string[] = [];
+
+      for (const sub of ['screens', 'components']) {
+        const dir = path.join(process.cwd(), 'src', sub);
+        for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.tsx')).sort()) {
+          const cleaned = stripComments(fs.readFileSync(path.join(dir, f), 'utf8'));
+          let idx = 0;
+          let modalIndex = 0;
+          while ((idx = cleaned.indexOf('<Modal', idx)) !== -1) {
+            const next = cleaned[idx + 6];
+            if (next && !/[\s/>]/.test(next)) {
+              idx += 6;
+              continue;
+            }
+            modalIndex += 1;
+            const id = `${sub}/${f}#${modalIndex}`;
+            const endIdx = cleaned.indexOf('</Modal>', idx);
+            const block = endIdx !== -1 ? cleaned.slice(idx, endIdx) : cleaned.slice(idx);
+            if (!exemptModals.has(id)) {
+              if (block.includes('<ScrollView') || block.includes('<FlatList')) {
+                scrollableCount += 1;
+              } else {
+                missingScroll.push(id);
+              }
+            }
+            idx += 6;
+          }
+        }
+      }
+
+      assert.strictEqual(scrollableCount, 46, `Expected 46 scrollable modals + 5 compact exempt modals, found ${scrollableCount}`);
+      assert.deepStrictEqual(missingScroll, [], `Modals missing <ScrollView>/<FlatList>: ${missingScroll.join(', ')}`);
+
+      const homeSrc = fs.readFileSync(path.join(process.cwd(), 'src/screens/HomeScreen.tsx'), 'utf8');
+      assert.ok(homeSrc.includes('nestedScrollEnabled'), 'HomeScreen shareCardModal should enable nestedScrollEnabled');
+      console.log(`   -> Verified landscape short-viewport scrollability across all ${scrollableCount} interactive/tall modals (plus ${exemptModals.size} compact exempt)`);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 

@@ -1780,7 +1780,8 @@ export const HomeScreen: React.FC = () => {
             style={StyleSheet.absoluteFill}
             onPress={() => setShowSharePreview(false)}
           />
-          <View style={[styles.sharePreviewContent, { marginBottom: Math.max(0, insets.bottom) }]}>
+          <View style={[styles.sharePreviewContent, { maxHeight: '92%', marginBottom: Math.max(0, insets.bottom) }]}>
+            <ScrollView style={{ width: '100%' }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false}>
             <Text style={[styles.sharePreviewTitle, { color: '#FFFFFF' }]}>
               {isZh ? '分享成就' : tx(language, "Share Achievement")}
             </Text>
@@ -1823,6 +1824,7 @@ export const HomeScreen: React.FC = () => {
             <Text style={[styles.sharePreviewHint, { color: 'rgba(255, 255, 255, 0.85)' }]}>
               {isHant ? '提示：也可以直接截圖分享' : isZh ? '提示：也可以直接截图分享' : tx(language, "Tip: You can also take a screenshot")}
             </Text>
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -1849,12 +1851,14 @@ export const HomeScreen: React.FC = () => {
               styles.shareCardModalContent,
               {
                 maxWidth: Math.min(rl.modalMaxWidth, 500),
+                maxHeight: '92%',
                 width: '100%',
                 alignSelf: 'center',
                 marginBottom: Math.max(0, insets.bottom),
               },
             ]}
           >
+            <ScrollView style={{ width: '100%' }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false} nestedScrollEnabled>
             <Text style={styles.shareCardModalTitle}>
               {isHant ? '每日節氣日簽' : isZh ? '每日节气日签' : tx(language, "Daily Zen Card")}
             </Text>
@@ -2009,6 +2013,7 @@ export const HomeScreen: React.FC = () => {
                 </Text>
               </TouchableOpacity>
             </View>
+            </ScrollView>
           </View>
         </View>
       </Modal>
