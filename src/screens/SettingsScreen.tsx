@@ -26,9 +26,12 @@ import { useSocial } from '../context/SocialContext';
 import { Card } from '../components/Card';
 import { PractitionerCardModal } from '../components/PractitionerCardModal';
 import { calculatePeriodStats } from '../utils/leaderboardStats';
+import { formatMeditationDurationParts } from '../utils/meditationShareFormat';
 import {
+  checkNicknameAvailability,
   getAvatarVisual,
   isPlaceholderNickname,
+  pickUniqueCallsignSuggestion,
   resolvePractitionerName,
   type LeaderboardDisplayRow,
 } from '../utils/leaderboardDisplay';
@@ -129,6 +132,9 @@ export const SettingsScreen: React.FC = () => {
   const [lhHrvInput, setLhHrvInput] = useState('');
   const [lhStepsInput, setLhStepsInput] = useState('');
   const [showMyCardModal, setShowMyCardModal] = useState(false);
+  const [showNicknameModal, setShowNicknameModal] = useState(false);
+  const [nicknameInput, setNicknameInput] = useState('');
+  const [nicknameSeed, setNicknameSeed] = useState(() => Date.now());
 
   const insets = useSafeAreaInsets();
   const rl = useResponsiveLayout();
@@ -177,6 +183,45 @@ export const SettingsScreen: React.FC = () => {
     [stats, settings.selectedPilgrimageRouteId]
   );
   const teaBadge = getTeaSupporterBadge(proState.teaTipsCount);
+
+  const allLeaderboardEntries = useMemo(() => {
+    const lb = social.leaderboardData;
+    if (!lb) return [];
+    return [
+      ...(lb.meditation?.weekly || []),
+      ...(lb.meditation?.monthly || []),
+      ...(lb.meditation?.yearly || []),
+      ...(lb.fasting?.weekly || []),
+      ...(lb.fasting?.monthly || []),
+      ...(lb.fasting?.yearly || []),
+    ];
+  }, [social.leaderboardData]);
+
+  const existingLeaderboardNames = useMemo(() => {
+    const seen = new Set<string>();
+    const names: string[] = [];
+    const uid = social.userId || '';
+    for (const entry of allLeaderboardEntries) {
+      if (!entry?.userId || entry.userId === uid || seen.has(entry.userId)) continue;
+      seen.add(entry.userId);
+      names.push(resolvePractitionerName(entry.nickname, entry.userId, language));
+      if (!isPlaceholderNickname(entry.nickname)) {
+        names.push((entry.nickname || '').trim());
+      }
+    }
+    return names;
+  }, [allLeaderboardEntries, social.userId, language]);
+
+  const nicknameAvailability = useMemo(
+    () =>
+      checkNicknameAvailability(
+        nicknameInput,
+        social.userId || 'local-practitioner',
+        allLeaderboardEntries,
+        language,
+      ),
+    [nicknameInput, social.userId, allLeaderboardEntries, language],
+  );
 
   const handleToggleNotifications = async (value: boolean) => {
     if (value) {
@@ -329,7 +374,13 @@ export const SettingsScreen: React.FC = () => {
   }) => (
     <TouchableOpacity
       style={styles.settingItem}
-      onPress={onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={value ? `${label}, ${value}` : label}
+      onPress={() => {
+        if (!onPress) return;
+        Haptics.selectionAsync();
+        onPress();
+      }}
       disabled={!onPress}
     >
       <Text style={[styles.settingLabel, { color: colors.text, flexShrink: 1 }]} numberOfLines={2}>
@@ -355,6 +406,7 @@ export const SettingsScreen: React.FC = () => {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.background }}
+      showsVerticalScrollIndicator={false}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={[
@@ -373,14 +425,23 @@ export const SettingsScreen: React.FC = () => {
 
       {/* 个人档案概览卡片 */}
       <Card style={{ marginBottom: 14 }}>
-        <View style={styles.profileHeader}>
+        <TouchableOpacity
+          style={styles.profileHeader}
+          accessibilityRole="button"
+          accessibilityLabel={`${myCardRow.baseName} · ${isZh ? '名片与修行曲线' : tx(language, 'Tap to view card')}`}
+          activeOpacity={0.75}
+          onPress={() => {
+            Haptics.selectionAsync();
+            setShowMyCardModal(true);
+          }}
+        >
           <View style={[styles.profileSeal, { backgroundColor: colors.primary + '1A', borderColor: colors.primary }]}>
             <Text style={[styles.profileSealText, { color: colors.primary }]}>Lv.{growthProfile.level}</Text>
           </View>
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
               <Text style={[styles.profileName, { color: colors.text }]}>
-                {social.nickname || (isZh ? '清修同修' : tx(language, "Mindful Practitioner"))}
+                {myCardRow.baseName}
               </Text>
               {teaBadge && (
                 <View
@@ -405,7 +466,21 @@ export const SettingsScreen: React.FC = () => {
                 : txf(language, "Lv.{0} · {1}d streak · {2} km", growthProfile.level, stats.currentStreak, pilgrimage.totalKm)}
             </Text>
           </View>
-        </View>
+          <View
+            style={{
+              paddingHorizontal: 8,
+              paddingVertical: 4,
+              borderRadius: 999,
+              backgroundColor: colors.backgroundSecondary,
+              borderWidth: 1,
+              borderColor: colors.border,
+            }}
+          >
+            <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primary }} numberOfLines={1}>
+              {isZh ? '🪪 名片 ›' : `🪪 ${tx(language, 'Tap to view card')} ›`}
+            </Text>
+          </View>
+        </TouchableOpacity>
         <View style={styles.profileStatsRow}>
           <View style={[styles.profileMiniTile, { backgroundColor: colors.backgroundSecondary }]}>
             <Text style={[styles.profileMiniVal, { color: colors.primary }]}>{retentionState.repairCards}</Text>
@@ -416,7 +491,9 @@ export const SettingsScreen: React.FC = () => {
             <Text style={[styles.profileMiniLbl, { color: colors.textSecondary }]}>{isZh ? '已获印章' : tx(language, "Stamps")}</Text>
           </View>
           <View style={[styles.profileMiniTile, { backgroundColor: colors.backgroundSecondary }]}>
-            <Text style={[styles.profileMiniVal, { color: colors.warning }]}>{stats.totalMeditationMinutes}m</Text>
+            <Text style={[styles.profileMiniVal, { color: colors.warning }]}>
+              {formatMeditationDurationParts(stats.totalMeditationMinutes, language).compact}
+            </Text>
             <Text style={[styles.profileMiniLbl, { color: colors.textSecondary }]}>{isZh ? '累计静坐' : tx(language, "Zen Min")}</Text>
           </View>
         </View>
@@ -429,8 +506,13 @@ export const SettingsScreen: React.FC = () => {
           ].map((item) => (
             <TouchableOpacity
               key={item.route}
+              accessibilityRole="button"
+              accessibilityLabel={item.label}
               style={[styles.quickNavBtn, { backgroundColor: colors.backgroundSecondary }]}
-              onPress={() => navigation.navigate(item.route)}
+              onPress={() => {
+                Haptics.selectionAsync();
+                navigation.navigate(item.route);
+              }}
             >
               <Text style={[styles.quickNavText, { color: colors.text }]}>{item.label}</Text>
             </TouchableOpacity>
@@ -786,16 +868,15 @@ export const SettingsScreen: React.FC = () => {
         {(language === 'zh' || language === 'zh-Hant') ? '同修社区' : language === 'es' ? 'Comunidad' : tx(language, "Community")}
       </Text>
       <Card>
-        <View style={styles.settingItem}>
-          <View>
-            <Text style={[styles.settingLabel, { color: colors.text }]}>
-              {(language === 'zh' || language === 'zh-Hant') ? '法号/昵称' : tx(language, "Nickname")}
-            </Text>
-            <Text style={[styles.settingDesc, { color: colors.textLight }]}>
-              {social.nickname || ((language === 'zh' || language === 'zh-Hant') ? '未设置' : tx(language, "Not set"))}
-            </Text>
-          </View>
-        </View>
+        <SettingItem
+          label={(language === 'zh' || language === 'zh-Hant') ? '法号/昵称' : tx(language, "Nickname")}
+          value={social.nickname?.trim() ? social.nickname.trim() : `${myCardRow.baseName} (${tx(language, 'Not set')})`}
+          onPress={() => {
+            setNicknameInput(social.nickname || '');
+            setNicknameSeed(Date.now());
+            setShowNicknameModal(true);
+          }}
+        />
         <Divider />
         <SettingItem
           label={(language === 'zh' || language === 'zh-Hant') ? '👥 同修好友' : tx(language, "👥 Friends")}
@@ -866,13 +947,22 @@ export const SettingsScreen: React.FC = () => {
           <Text style={[styles.settingLabel, { color: colors.text, marginBottom: 8 }]}>
             {isZh ? '🎨 东方美学皮肤' : isEs ? '🎨 Tema Oriental' : tx(language, "🎨 Eastern Aesthetic Skin")}
           </Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            accessibilityRole="tablist"
+            contentContainerStyle={{ gap: 8 }}
+          >
             {THEME_SKINS.map((skin) => {
               const locked = !isLiteUnlocked && isProSkin(skin.id);
               const active = !locked && (settings.themeSkin || 'bamboo') === skin.id;
+              const skinLabel = isZh ? skin.nameZh : isEs ? skin.nameEs : tx(language, skin.nameEn);
               return (
                 <TouchableOpacity
                   key={skin.id}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active, disabled: locked }}
+                  accessibilityLabel={skinLabel}
                   onPress={() => {
                     Haptics.selectionAsync();
                     if (locked) {
@@ -1041,6 +1131,9 @@ export const SettingsScreen: React.FC = () => {
                     {localAdvice.privacyBadge}
                   </Text>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={isZh ? '本机录入 / 更新' : tx(language, "Local Input")}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     onPress={() => {
                       Haptics.selectionAsync();
                       setLhSleepInput(
@@ -1097,6 +1190,14 @@ export const SettingsScreen: React.FC = () => {
                 </Text>
                 {Platform.OS === 'android' && (
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      isZh
+                        ? 'Android Health Connect 本机健康联动'
+                        : isEs
+                        ? 'Android Health Connect (Local)'
+                        : tx(language, "❤️ Android Health Connect Local Sync")
+                    }
                     onPress={async () => {
                       Haptics.selectionAsync();
                       const status = await getHealthConnectStatus();
@@ -1243,7 +1344,10 @@ export const SettingsScreen: React.FC = () => {
               ? '自动按个性化定位展示「饮食营养」或「参同契丹道」，也可手动锁定（中文版底部已常驻独立「听经」页签）'
               : tx(language, "Follows your persona automatically, or lock Nutrition or Alchemy")}
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 }}>
+          <View
+            accessibilityRole="tablist"
+            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 }}
+          >
             {(
               [
                 { id: 'auto', zh: '智能跟随', en: 'Auto Persona' },
@@ -1253,9 +1357,13 @@ export const SettingsScreen: React.FC = () => {
             ).map((opt) => {
               const currentMode = settings.thirdTabMode || 'auto';
               const active = currentMode === opt.id;
+              const optLabel = isZh ? opt.zh : tx(language, opt.en);
               return (
                 <TouchableOpacity
                   key={opt.id}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={optLabel}
                   onPress={() => {
                     Haptics.selectionAsync();
                     void updateSettings({ thirdTabMode: opt.id });
@@ -1431,7 +1539,7 @@ export const SettingsScreen: React.FC = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalOverlay}
         >
-          <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>{t.setReminderTime}</Text>
 
             <View style={styles.timeInputContainer}>
@@ -1470,14 +1578,24 @@ export const SettingsScreen: React.FC = () => {
 
             <View style={styles.modalButtons}>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={t.cancel}
                 style={[styles.modalButton, styles.modalButtonCancel, { backgroundColor: colors.divider }]}
-                onPress={() => setShowTimePicker(false)}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setShowTimePicker(false);
+                }}
               >
                 <Text style={[styles.modalButtonText, { color: colors.text }]}>{t.cancel}</Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={t.ok}
                 style={[styles.modalButton, styles.modalButtonConfirm, { backgroundColor: colors.primary }]}
-                onPress={handleSaveTime}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  handleSaveTime();
+                }}
               >
                 <Text style={[styles.modalButtonText, { color: '#fff' }]}>{t.ok}</Text>
               </TouchableOpacity>
@@ -1495,32 +1613,44 @@ export const SettingsScreen: React.FC = () => {
         onRequestClose={() => setShowLanguagePicker(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContentLarge, { backgroundColor: colors.card }]}>
+          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>{t.language}</Text>
 
             <ScrollView style={styles.languageList} showsVerticalScrollIndicator={false}>
-              {LANGUAGE_LIST.map((lang) => (
-                <TouchableOpacity
-                  key={lang.code}
-                  style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
-                  onPress={async () => {
-                    await updateSettings({ language: lang.code as any, languageManuallySelected: true });
-                    setShowLanguagePicker(false);
-                  }}
-                >
-                  <Text style={[styles.optionText, { color: colors.text }]}>
-                    {lang.nativeName}
-                  </Text>
-                  {settings.language === lang.code && (
-                    <Text style={[styles.checkIcon, { color: colors.primary }]}>✓</Text>
-                  )}
-                </TouchableOpacity>
-              ))}
+              {LANGUAGE_LIST.map((lang) => {
+                const selected = settings.language === lang.code;
+                return (
+                  <TouchableOpacity
+                    key={lang.code}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={lang.nativeName}
+                    style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
+                    onPress={async () => {
+                      Haptics.selectionAsync();
+                      await updateSettings({ language: lang.code as any, languageManuallySelected: true });
+                      setShowLanguagePicker(false);
+                    }}
+                  >
+                    <Text style={[styles.optionText, { color: colors.text }]}>
+                      {lang.nativeName}
+                    </Text>
+                    {selected && (
+                      <Text style={[styles.checkIcon, { color: colors.primary }]}>✓</Text>
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
             </ScrollView>
 
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={t.cancel}
               style={[styles.modalButton, styles.modalButtonCancel, { backgroundColor: colors.divider }]}
-              onPress={() => setShowLanguagePicker(false)}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setShowLanguagePicker(false);
+              }}
             >
               <Text style={[styles.modalButtonText, { color: colors.text }]}>{t.cancel}</Text>
             </TouchableOpacity>
@@ -1537,12 +1667,16 @@ export const SettingsScreen: React.FC = () => {
         onRequestClose={() => setShowThemePicker(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>{t.theme}</Text>
 
             <TouchableOpacity
+              accessibilityRole="radio"
+              accessibilityState={{ selected: settings.theme === 'light' }}
+              accessibilityLabel={t.themeLightFull}
               style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
               onPress={async () => {
+                Haptics.selectionAsync();
                 await updateSettings({ theme: 'light' });
                 setShowThemePicker(false);
               }}
@@ -1552,8 +1686,12 @@ export const SettingsScreen: React.FC = () => {
             </TouchableOpacity>
 
             <TouchableOpacity
+              accessibilityRole="radio"
+              accessibilityState={{ selected: settings.theme === 'dark' }}
+              accessibilityLabel={t.themeDarkFull}
               style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
               onPress={async () => {
+                Haptics.selectionAsync();
                 await updateSettings({ theme: 'dark' });
                 setShowThemePicker(false);
               }}
@@ -1563,8 +1701,12 @@ export const SettingsScreen: React.FC = () => {
             </TouchableOpacity>
 
             <TouchableOpacity
+              accessibilityRole="radio"
+              accessibilityState={{ selected: settings.theme === 'auto' }}
+              accessibilityLabel={t.themeAutoFull}
               style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
               onPress={async () => {
+                Haptics.selectionAsync();
                 await updateSettings({ theme: 'auto' });
                 setShowThemePicker(false);
               }}
@@ -1574,8 +1716,13 @@ export const SettingsScreen: React.FC = () => {
             </TouchableOpacity>
 
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={t.cancel}
               style={[styles.modalButton, styles.modalButtonCancel, { backgroundColor: colors.divider }]}
-              onPress={() => setShowThemePicker(false)}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setShowThemePicker(false);
+              }}
             >
               <Text style={[styles.modalButtonText, { color: colors.text }]}>{t.cancel}</Text>
             </TouchableOpacity>
@@ -1592,12 +1739,16 @@ export const SettingsScreen: React.FC = () => {
         onRequestClose={() => setShowWeightUnitPicker(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>{t.weightUnit}</Text>
 
             <TouchableOpacity
+              accessibilityRole="radio"
+              accessibilityState={{ selected: settings.weightUnit === 'kg' }}
+              accessibilityLabel={t.kg}
               style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
               onPress={() => {
+                Haptics.selectionAsync();
                 updateSettings({ weightUnit: 'kg' });
                 setShowWeightUnitPicker(false);
               }}
@@ -1611,8 +1762,12 @@ export const SettingsScreen: React.FC = () => {
             </TouchableOpacity>
 
             <TouchableOpacity
+              accessibilityRole="radio"
+              accessibilityState={{ selected: settings.weightUnit === 'lb' }}
+              accessibilityLabel={t.lb}
               style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
               onPress={() => {
+                Haptics.selectionAsync();
                 updateSettings({ weightUnit: 'lb' });
                 setShowWeightUnitPicker(false);
               }}
@@ -1626,8 +1781,13 @@ export const SettingsScreen: React.FC = () => {
             </TouchableOpacity>
 
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={t.cancel}
               style={[styles.cancelButton, { backgroundColor: colors.divider }]}
-              onPress={() => setShowWeightUnitPicker(false)}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setShowWeightUnitPicker(false);
+              }}
             >
               <Text style={[styles.cancelButtonText, { color: colors.text }]}>{t.cancel}</Text>
             </TouchableOpacity>
@@ -1647,7 +1807,7 @@ export const SettingsScreen: React.FC = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalOverlay}
         >
-          <View style={[styles.modalContentLarge, { backgroundColor: colors.card }]}>
+          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             {(() => {
               const affCopy = getTempleAffiliationCopy(language);
               const aff = isValidTempleAffiliation(settings.templeAffiliation)
@@ -1659,6 +1819,8 @@ export const SettingsScreen: React.FC = () => {
                     {affCopy.modalTitle}
                   </Text>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: aff?.role === 'home_lay' }}
                     style={[
                       styles.optionButton,
                       {
@@ -1714,6 +1876,9 @@ export const SettingsScreen: React.FC = () => {
                       return (
                         <TouchableOpacity
                           key={preset.id}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: active }}
+                          accessibilityLabel={presetText}
                           style={{
                             paddingHorizontal: 10,
                             paddingVertical: 6,
@@ -1724,7 +1889,10 @@ export const SettingsScreen: React.FC = () => {
                               ? colors.primary
                               : colors.backgroundSecondary,
                           }}
-                          onPress={() => setAffCustomInput(presetText)}
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            setAffCustomInput(presetText);
+                          }}
                         >
                           <Text
                             style={{
@@ -1792,6 +1960,8 @@ export const SettingsScreen: React.FC = () => {
 
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={affCopy.saveCustomBtn}
                       style={[
                         styles.cancelButton,
                         { flex: 1, backgroundColor: colors.primary },
@@ -1817,11 +1987,14 @@ export const SettingsScreen: React.FC = () => {
                     </TouchableOpacity>
                     {aff && (
                       <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel={affCopy.clearBtn}
                         style={[
                           styles.cancelButton,
                           { paddingHorizontal: 14, backgroundColor: colors.divider },
                         ]}
                         onPress={async () => {
+                          Haptics.selectionAsync();
                           await updateSettings({ templeAffiliation: null });
                           setShowAffiliationModal(false);
                         }}
@@ -1832,11 +2005,16 @@ export const SettingsScreen: React.FC = () => {
                       </TouchableOpacity>
                     )}
                     <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={t.cancel}
                       style={[
                         styles.cancelButton,
                         { paddingHorizontal: 14, backgroundColor: colors.divider },
                       ]}
-                      onPress={() => setShowAffiliationModal(false)}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        setShowAffiliationModal(false);
+                      }}
                     >
                       <Text style={[styles.cancelButtonText, { color: colors.text }]}>
                         {t.cancel}
@@ -1859,38 +2037,49 @@ export const SettingsScreen: React.FC = () => {
         onRequestClose={() => setShowTierPicker(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContentLarge, { backgroundColor: colors.card }]}>
+          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isZh ? '选择过午阶梯' : tx(language, "Choose Fasting Tier")}
             </Text>
             {(['beginner', 'intermediate', 'classic'] as FastingTier[]).map((tierId) => {
               const tier = FASTING_TIERS[tierId];
+              const selected = (settings.fastingTier || 'classic') === tierId;
+              const tierTitle = isZh ? `${tier.nameZh} · ${tier.windowZh}` : `${tx(language, tier.nameEn)} · ${tier.ratio}`;
               return (
                 <TouchableOpacity
                   key={tierId}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={tierTitle}
                   style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
                   onPress={async () => {
+                    Haptics.selectionAsync();
                     await updateSettings({ fastingTier: tierId });
                     setShowTierPicker(false);
                   }}
                 >
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.optionText, { color: colors.text }]}>
-                      {isZh ? `${tier.nameZh} · ${tier.windowZh}` : `${tx(language, tier.nameEn)} · ${tier.ratio}`}
+                      {tierTitle}
                     </Text>
                     <Text style={[styles.settingDesc, { color: colors.textLight }]}>
                       {isZh ? tier.descZh : tx(language, tier.descEn)}
                     </Text>
                   </View>
-                  {(settings.fastingTier || 'classic') === tierId && (
+                  {selected && (
                     <Text style={[styles.checkIcon, { color: colors.primary }]}>✓</Text>
                   )}
                 </TouchableOpacity>
               );
             })}
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={t.cancel}
               style={[styles.cancelButton, { backgroundColor: colors.divider }]}
-              onPress={() => setShowTierPicker(false)}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setShowTierPicker(false);
+              }}
             >
               <Text style={[styles.cancelButtonText, { color: colors.text }]}>{t.cancel}</Text>
             </TouchableOpacity>
@@ -1907,33 +2096,46 @@ export const SettingsScreen: React.FC = () => {
         onRequestClose={() => setShowGoalPicker(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContentLarge, { backgroundColor: colors.card }]}>
+          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isZh ? '选择当前目标' : tx(language, "Select Goal")}
             </Text>
-            {FASTING_GOALS.map((goal) => (
-              <TouchableOpacity
-                key={goal.id}
-                style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
-                onPress={async () => {
-                  await updateSettings({
-                    fastingGoal: goal.id as FastingGoal,
-                    traditionalMode: goal.traditionalMode,
-                  });
-                  setShowGoalPicker(false);
-                }}
-              >
-                <Text style={[styles.optionText, { color: colors.text }]}>
-                  {goal.icon} {isZh ? goal.titleZh : tx(language, goal.titleEn)}
-                </Text>
-                {(settings.fastingGoal || 'mindful_discipline') === goal.id && (
-                  <Text style={[styles.checkIcon, { color: colors.primary }]}>✓</Text>
-                )}
-              </TouchableOpacity>
-            ))}
+            {FASTING_GOALS.map((goal) => {
+              const selected = (settings.fastingGoal || 'mindful_discipline') === goal.id;
+              const goalTitle = isZh ? goal.titleZh : tx(language, goal.titleEn);
+              return (
+                <TouchableOpacity
+                  key={goal.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={goalTitle}
+                  style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
+                  onPress={async () => {
+                    Haptics.selectionAsync();
+                    await updateSettings({
+                      fastingGoal: goal.id as FastingGoal,
+                      traditionalMode: goal.traditionalMode,
+                    });
+                    setShowGoalPicker(false);
+                  }}
+                >
+                  <Text style={[styles.optionText, { color: colors.text }]}>
+                    {goal.icon} {goalTitle}
+                  </Text>
+                  {selected && (
+                    <Text style={[styles.checkIcon, { color: colors.primary }]}>✓</Text>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={t.cancel}
               style={[styles.cancelButton, { backgroundColor: colors.divider }]}
-              onPress={() => setShowGoalPicker(false)}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setShowGoalPicker(false);
+              }}
             >
               <Text style={[styles.cancelButtonText, { color: colors.text }]}>{t.cancel}</Text>
             </TouchableOpacity>
@@ -1953,13 +2155,16 @@ export const SettingsScreen: React.FC = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalOverlay}
         >
-          <View style={[styles.modalContentLarge, { backgroundColor: colors.card }]}>
+          <View style={[styles.modalContentLarge, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isZh ? '📥 从 JSON 恢复备份' : tx(language, "📥 Restore from Backup JSON")}
             </Text>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '从剪贴板粘贴 JSON' : tx(language, "📋 Paste from Clipboard")}
               style={[styles.optionButton, { backgroundColor: colors.backgroundSecondary }]}
               onPress={async () => {
+                Haptics.selectionAsync();
                 const clip = await Clipboard.getStringAsync();
                 setImportJsonText(clip || '');
               }}
@@ -2008,6 +2213,9 @@ export const SettingsScreen: React.FC = () => {
               );
             })()}
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ busy: isBackupBusy, disabled: isBackupBusy }}
+              accessibilityLabel={isZh ? '确认校验并覆盖恢复' : tx(language, "Validate & Restore Now")}
               style={[
                 styles.optionButton,
                 {
@@ -2018,6 +2226,7 @@ export const SettingsScreen: React.FC = () => {
               ]}
               disabled={isBackupBusy}
               onPress={async () => {
+                Haptics.selectionAsync();
                 const check = parseAndValidateBackupPayload(importJsonText);
                 if (!check.ok) {
                   Alert.alert(isZh ? '备份格式无效' : tx(language, "Invalid Backup"), check.error);
@@ -2044,8 +2253,13 @@ export const SettingsScreen: React.FC = () => {
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={t.cancel}
               style={[styles.cancelButton, { backgroundColor: colors.divider }]}
-              onPress={() => setShowImportModal(false)}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setShowImportModal(false);
+              }}
             >
               <Text style={[styles.cancelButtonText, { color: colors.text }]}>{t.cancel}</Text>
             </TouchableOpacity>
@@ -2064,7 +2278,7 @@ export const SettingsScreen: React.FC = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalOverlay}
         >
-          <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {isZh ? '🔒 本机健康指标录入（绝不上传云端）' : tx(language, "🔒 On-Device Health Log (Zero Cloud)")}
             </Text>
@@ -2142,6 +2356,8 @@ export const SettingsScreen: React.FC = () => {
               }}
             />
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '保存至本机并刷新教练洞察' : tx(language, "Save Locally")}
               style={[styles.optionButton, { backgroundColor: colors.primary, justifyContent: 'center' }]}
               onPress={async () => {
                 Haptics.selectionAsync();
@@ -2163,11 +2379,137 @@ export const SettingsScreen: React.FC = () => {
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={t.cancel}
               style={[styles.cancelButton, { backgroundColor: colors.divider }]}
-              onPress={() => setShowLocalHealthModal(false)}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setShowLocalHealthModal(false);
+              }}
             >
               <Text style={[styles.cancelButtonText, { color: colors.text }]}>{t.cancel}</Text>
             </TouchableOpacity>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* Nickname Editor Modal */}
+      <Modal
+        visible={showNicknameModal}
+        transparent
+        statusBarTranslucent
+        animationType="fade"
+        onRequestClose={() => setShowNicknameModal(false)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.modalOverlay}
+        >
+          <View
+            style={[
+              styles.modalContentLarge,
+              { backgroundColor: colors.card, marginBottom: Math.max(0, insets.bottom) },
+            ]}
+          >
+            <Text style={[styles.modalTitle, { color: colors.text }]}>
+              {isZh ? '设置修行法号 / 昵称' : tx(language, 'Edit Nickname')}
+            </Text>
+            <TextInput
+              value={nicknameInput}
+              onChangeText={setNicknameInput}
+              maxLength={20}
+              returnKeyType="done"
+              autoFocus
+              placeholder={myCardRow.baseName}
+              placeholderTextColor={colors.textLight}
+              style={{
+                borderWidth: 1.5,
+                borderColor: colors.primary,
+                backgroundColor: colors.backgroundSecondary,
+                color: colors.text,
+                borderRadius: 10,
+                paddingHorizontal: 12,
+                paddingVertical: 10,
+                fontSize: 15,
+                marginBottom: 8,
+              }}
+            />
+            {nicknameAvailability.status !== 'empty' && (
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: '600',
+                  marginBottom: 10,
+                  color:
+                    nicknameAvailability.status === 'available'
+                      ? colors.success || '#2E7D32'
+                      : colors.warning || '#C87A19',
+                }}
+              >
+                {nicknameAvailability.status === 'available'
+                  ? `✓ ${isZh ? '该法号可用' : tx(language, 'Name available')}`
+                  : nicknameAvailability.status === 'placeholder'
+                  ? `⚠ ${isZh ? '通用占位名将自动分配唯一雅号' : tx(language, 'Generic placeholder name')}`
+                  : `⚠ ${isZh ? `排行榜已有 ${nicknameAvailability.takenByCount} 位道友使用此名（将附尾标区分）` : tx(language, 'Already used on leaderboard')}`}
+              </Text>
+            )}
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isZh ? '随机生成不重名雅号' : tx(language, 'Random Name')}
+              style={[
+                styles.optionButton,
+                {
+                  backgroundColor: colors.backgroundSecondary,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  justifyContent: 'center',
+                  gap: 6,
+                },
+              ]}
+              onPress={() => {
+                Haptics.selectionAsync();
+                const nextSeed = nicknameSeed + 101;
+                setNicknameSeed(nextSeed);
+                const picked = pickUniqueCallsignSuggestion(
+                  existingLeaderboardNames,
+                  language,
+                  nextSeed,
+                );
+                setNicknameInput(picked);
+              }}
+            >
+              <Text style={[styles.optionText, { color: colors.primary, fontWeight: '700' }]}>
+                🎲 {isZh ? '随机不重名雅号' : tx(language, 'Random Name')}
+              </Text>
+            </TouchableOpacity>
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={t.cancel}
+                style={[styles.modalButton, styles.modalButtonCancel, { backgroundColor: colors.divider }]}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setShowNicknameModal(false);
+                }}
+              >
+                <Text style={[styles.modalButtonText, { color: colors.text }]}>{t.cancel}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={isZh ? '保存' : tx(language, 'Save')}
+                style={[styles.modalButton, styles.modalButtonConfirm, { backgroundColor: colors.primary }]}
+                onPress={() => {
+                  const trimmed = nicknameInput.trim();
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  social.updateNickname(trimmed);
+                  setShowNicknameModal(false);
+                }}
+              >
+                <Text style={[styles.modalButtonText, { color: '#fff' }]}>
+                  {isZh ? '保存' : tx(language, 'Save')}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </KeyboardAvoidingView>
       </Modal>
@@ -2388,6 +2730,7 @@ const styles = StyleSheet.create({
   profileMiniVal: {
     fontSize: 16,
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   profileMiniLbl: {
     fontSize: 11,

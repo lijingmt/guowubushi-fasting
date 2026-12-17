@@ -262,3 +262,65 @@ export function getAdjacentPractitionerPrefetchIds(
   }
   return ids;
 }
+
+export interface NicknameAvailabilityResult {
+  status: 'empty' | 'placeholder' | 'taken' | 'available';
+  takenByCount: number;
+}
+
+/**
+ * Check whether a proposed nickname is blank, a generic placeholder, or already
+ * used on the leaderboard by another practitioner (excluding myUserId).
+ */
+export function checkNicknameAvailability(
+  rawName: string,
+  myUserId: string,
+  entries: ReadonlyArray<LeaderboardEntry>,
+  language: Language,
+): NicknameAvailabilityResult {
+  const trimmed = (rawName || '').trim();
+  if (!trimmed) {
+    return { status: 'empty', takenByCount: 0 };
+  }
+  if (isPlaceholderNickname(trimmed)) {
+    return { status: 'placeholder', takenByCount: 0 };
+  }
+  const target = trimmed.toLowerCase();
+  const matchedUsers = new Set<string>();
+  for (const entry of entries) {
+    if (!entry?.userId || entry.userId === myUserId) continue;
+    const resolved = resolvePractitionerName(entry.nickname, entry.userId, language).toLowerCase();
+    const rawCustom = !isPlaceholderNickname(entry.nickname)
+      ? (entry.nickname || '').trim().toLowerCase()
+      : '';
+    if (resolved === target || (rawCustom && rawCustom === target)) {
+      matchedUsers.add(entry.userId);
+    }
+  }
+  return matchedUsers.size > 0
+    ? { status: 'taken', takenByCount: matchedUsers.size }
+    : { status: 'available', takenByCount: 0 };
+}
+
+/**
+ * Pick a serene callsign suggestion that does not collide with any existing name.
+ */
+export function pickUniqueCallsignSuggestion(
+  existingNames: Iterable<string>,
+  language: Language,
+  seed?: number,
+): string {
+  const taken = new Set<string>();
+  for (const name of existingNames) {
+    const clean = (name || '').trim().toLowerCase();
+    if (clean) taken.add(clean);
+  }
+  const base = Math.abs(Math.floor(seed ?? Date.now()));
+  for (let i = 0; i < 64; i++) {
+    const candidate = getDeterministicCallsign(`suggest:${base + i * 7919}:${i}`, language);
+    if (!taken.has(candidate.toLowerCase())) {
+      return candidate;
+    }
+  }
+  return getDeterministicCallsign(`suggest:${base}:fallback`, language);
+}

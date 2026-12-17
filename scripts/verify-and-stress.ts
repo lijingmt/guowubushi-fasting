@@ -38,11 +38,13 @@ import {
   CALLSIGN_PREFIX_ZH,
   CALLSIGN_SUFFIX_ZH,
   buildLeaderboardDisplayRows,
+  checkNicknameAvailability,
   getAdjacentPractitionerPrefetchIds,
   getAvatarVisual,
   getDeterministicCallsign,
   getUserShortTag,
   isPlaceholderNickname,
+  pickUniqueCallsignSuggestion,
   resolvePractitionerName,
 } from '../src/utils/leaderboardDisplay';
 import {
@@ -7998,6 +8000,49 @@ async function main() {
 
     const sundialSrc = fs.readFileSync(path.join(compDir, 'SundialCompassCard.tsx'), 'utf8');
     assert.ok(sundialSrc.includes('accessibilityRole="tablist"') && sundialSrc.includes('accessibilityRole="tab"'), 'SundialCompassCard missing tablist/tab a11y');
+  });
+
+  await runSection('135. Settings Profile Card, Collision-Free Nickname Editor & Full A11y/Safe-Area Parity', () => {
+    const sampleEntries = [
+      { userId: 'u_alpha_1', nickname: 'CloudWalker', rank: 1, completedDays: 10, totalFastingHours: 160, currentStreak: 10, meditationMinutes: 120, listeningMinutes: 30, updatedAt: 1000 },
+      { userId: 'u_beta_2', nickname: '', rank: 2, completedDays: 9, totalFastingHours: 144, currentStreak: 9, meditationMinutes: 90, listeningMinutes: 20, updatedAt: 1000 },
+      { userId: 'u_gamma_3', nickname: 'cloudwalker', rank: 3, completedDays: 8, totalFastingHours: 128, currentStreak: 8, meditationMinutes: 60, listeningMinutes: 15, updatedAt: 1000 },
+    ] as any[];
+
+    assert.deepEqual(checkNicknameAvailability('   ', 'u_self', sampleEntries, 'en'), { status: 'empty', takenByCount: 0 });
+    assert.deepEqual(checkNicknameAvailability('Anonymous', 'u_self', sampleEntries, 'en'), { status: 'placeholder', takenByCount: 0 });
+    assert.deepEqual(checkNicknameAvailability('道友', 'u_self', sampleEntries, 'zh'), { status: 'placeholder', takenByCount: 0 });
+    assert.deepEqual(checkNicknameAvailability('CloudWalker', 'u_self', sampleEntries, 'en'), { status: 'taken', takenByCount: 2 });
+    assert.deepEqual(checkNicknameAvailability('CloudWalker', 'u_alpha_1', sampleEntries, 'en'), { status: 'taken', takenByCount: 1 });
+    assert.deepEqual(checkNicknameAvailability('SereneCrane99', 'u_self', sampleEntries, 'en'), { status: 'available', takenByCount: 0 });
+
+    const betaAutoZh = resolvePractitionerName('', 'u_beta_2', 'zh');
+    assert.deepEqual(checkNicknameAvailability(betaAutoZh, 'u_self', sampleEntries, 'zh'), { status: 'taken', takenByCount: 1 });
+
+    // Stress-test collision-free callsign picker across 7 locales (200 sequential draws without duplicates)
+    for (const lang of ['zh', 'zh-Hant', 'en', 'ja', 'es', 'ko', 'ar'] as const) {
+      const taken: string[] = [];
+      const drawn = new Set<string>();
+      for (let i = 0; i < 200; i++) {
+        const picked = pickUniqueCallsignSuggestion(taken, lang, 1700000000 + i * 31);
+        assert.ok(picked.trim().length > 0, `Empty callsign for ${lang}`);
+        assert.ok(!drawn.has(picked.toLowerCase()), `Duplicate suggested callsign for ${lang}: ${picked}`);
+        drawn.add(picked.toLowerCase());
+        taken.push(picked);
+      }
+    }
+
+    const rootDir = path.resolve(__dirname, '..');
+    const settingsSrc = fs.readFileSync(path.join(rootDir, 'src/screens/SettingsScreen.tsx'), 'utf8');
+    assert.ok(settingsSrc.includes('showsVerticalScrollIndicator={false}'), 'SettingsScreen ScrollView missing showsVerticalScrollIndicator={false}');
+    assert.ok(settingsSrc.includes('formatMeditationDurationParts(stats.totalMeditationMinutes, language).compact'), 'SettingsScreen must use formatMeditationDurationParts for total meditation');
+    assert.ok(!settingsSrc.includes('{stats.totalMeditationMinutes}m'), 'SettingsScreen must not hardcode {stats.totalMeditationMinutes}m');
+    assert.ok(settingsSrc.includes("fontVariant: ['tabular-nums']"), 'SettingsScreen profileMiniVal missing tabular-nums');
+    assert.ok(settingsSrc.includes('setShowMyCardModal(true)') && settingsSrc.includes('setShowNicknameModal(true)'), 'SettingsScreen missing Profile Card / Nickname Modal triggers');
+    assert.ok(settingsSrc.includes('checkNicknameAvailability') && settingsSrc.includes('pickUniqueCallsignSuggestion'), 'SettingsScreen missing nickname availability/suggestion wiring');
+    assert.ok(settingsSrc.includes('accessibilityRole="tablist"') && settingsSrc.includes('accessibilityRole="tab"') && settingsSrc.includes('accessibilityRole="radio"'), 'SettingsScreen missing tablist/tab/radio VoiceOver roles');
+    const modalInsetCount = (settingsSrc.match(/marginBottom:\s*Math\.max\(0,\s*insets\.bottom\)/g) || []).length;
+    assert.ok(modalInsetCount >= 10, `Expected >= 10 safe-area modal inset margins in SettingsScreen, got ${modalInsetCount}`);
   });
 
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
