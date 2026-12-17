@@ -1199,7 +1199,14 @@ export const restoreAllLocalData = async (payload: BackupPayload): Promise<void>
     );
   }
   if (typeof d.hungerRescueCount === 'number' && Number.isFinite(d.hungerRescueCount)) {
-    writes.push(AsyncStorage.setItem(KEYS.HUNGER_RESCUE_COUNT, String(Math.max(0, Math.floor(d.hungerRescueCount)))));
+    writes.push(
+      enqueueKeyWrite(KEYS.HUNGER_RESCUE_COUNT, () =>
+        AsyncStorage.setItem(
+          KEYS.HUNGER_RESCUE_COUNT,
+          String(Math.max(0, Math.floor(d.hungerRescueCount!)))
+        )
+      )
+    );
   }
   if (d.scriptureListeningStats && typeof d.scriptureListeningStats === 'object' && !Array.isArray(d.scriptureListeningStats)) {
     writes.push(

@@ -104,6 +104,15 @@ if (fs.existsSync(path.join(root, infoPlistPath))) {
   writeText(infoPlistPath, infoPlist);
 }
 
+const foodScannerPath = 'src/services/foodScanner.ts';
+if (fs.existsSync(path.join(root, foodScannerPath))) {
+  const foodScanner = readText(foodScannerPath).replace(
+    /(NoonFast-GuowuBushi\/)([0-9]+\.[0-9]+\.[0-9]+)/,
+    `$1${version}`
+  );
+  writeText(foodScannerPath, foodScanner);
+}
+
 if (bumpType) {
   console.log(`Version bumped ${currentVersion} -> ${version}`);
   console.log(`Android versionCode ${currentAndroidVersionCode} -> ${androidVersionCode}`);

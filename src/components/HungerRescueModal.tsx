@@ -255,7 +255,7 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
         }
         return;
       }
-      await Audio.setAudioModeAsync({ playsInSilentModeIOS: true });
+      await Audio.setAudioModeAsync({ playsInSilentModeIOS: true, shouldDuckAndroid: true });
       const { sound } = await Audio.Sound.createAsync(
         require('../../assets/sounds/rain.mp3'),
         { isLooping: true, shouldPlay: true, volume: 0.45 }
@@ -286,8 +286,14 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
     }
   };
 
+  const canPlayBell = () => {
+    const ch = getActiveAudioChannel();
+    return ch === null || ch === 'hunger_rescue';
+  };
+
   const playBell = async () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    if (!canPlayBell()) return;
     const myGen = audioGenRef.current;
     try {
       if (bellSoundRef.current) {
@@ -295,11 +301,14 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
         await bellSoundRef.current.unloadAsync().catch(() => {});
         bellSoundRef.current = null;
       }
+      if (audioGenRef.current !== myGen || !isMountedRef.current || !canPlayBell()) {
+        return;
+      }
       const { sound } = await Audio.Sound.createAsync(
         require('../../assets/sounds/temple_bell.mp3'),
         { shouldPlay: true, volume: 0.5 }
       );
-      if (audioGenRef.current !== myGen || !isMountedRef.current) {
+      if (audioGenRef.current !== myGen || !isMountedRef.current || !canPlayBell()) {
         await sound.stopAsync().catch(() => {});
         await sound.unloadAsync().catch(() => {});
         return;
@@ -307,6 +316,12 @@ export const HungerRescueModal: React.FC<HungerRescueModalProps> = ({ visible, o
       bellSoundRef.current = sound;
       sound.setOnPlaybackStatusUpdate((status) => {
         if (status.isLoaded && status.didJustFinish) {
+          if (bellSoundRef.current === sound) {
+            bellSoundRef.current = null;
+          }
+          sound.setOnPlaybackStatusUpdate(null);
+          void sound.unloadAsync().catch(() => {});
+        } else if (!status.isLoaded && status.error) {
           if (bellSoundRef.current === sound) {
             bellSoundRef.current = null;
           }

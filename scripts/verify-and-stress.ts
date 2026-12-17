@@ -17041,8 +17041,8 @@ async function main() {
     const breathSrc = fs.readFileSync(path.join(repoRoot, 'src/components/BreathworkNapModal.tsx'), 'utf8');
     assert.ok(
       breathSrc.includes("langLower.startsWith('zh-tw')") &&
-        breathSrc.includes('napSessionGenRef.current !== myGen || !isMountedRef.current') &&
-        /if\s*\(napSessionGenRef\.current\s*!==\s*myGen\s*\|\|\s*!isMountedRef\.current\)\s*\{\s*releaseAudioChannel\('breathwork'\);/.test(
+        /napSessionGenRef\.current\s*!==\s*myGen\s*\|\|\s*!isMountedRef\.current/.test(breathSrc) &&
+        /if\s*\(\s*napSessionGenRef\.current\s*!==\s*myGen\s*\|\|\s*!isMountedRef\.current(?:\s*\|\|\s*getActiveAudioChannel\(\)\s*!==\s*'breathwork')?\s*\)\s*\{\s*releaseAudioChannel\('breathwork'(?:,\s*claimGen)?\);/.test(
           breathSrc
         ),
       'BreathworkNapModal.tsx missing regional zh-TW or post-unmount breathwork channel release guards'
@@ -20869,6 +20869,50 @@ async function main() {
       ]) {
         assert.ok(captureFiles.has(requiredFile), `${requiredFile} missing from captureFiles`);
       }
+    }
+  );
+
+  await runSection(
+    '386. Sprint 294 — Breathwork/HungerRescue Audio Preemption Guards, Serialized Restore & Bump-Version Sync',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+
+      const breathSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/BreathworkNapModal.tsx'),
+        'utf8'
+      );
+      assert.ok(breathSrc.includes('getAudioClaimGeneration'));
+      assert.ok(breathSrc.includes('const claimGen = getAudioClaimGeneration()'));
+      assert.ok(breathSrc.includes("getActiveAudioChannel() !== 'breathwork'"));
+      assert.ok(breathSrc.includes("releaseAudioChannel('breathwork', claimGen)"));
+
+      const rescueSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/components/HungerRescueModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        rescueSrc.includes(
+          'Audio.setAudioModeAsync({ playsInSilentModeIOS: true, shouldDuckAndroid: true })'
+        )
+      );
+      assert.ok(rescueSrc.includes('canPlayBell'));
+      assert.ok(rescueSrc.includes('!status.isLoaded && status.error'));
+
+      const storageSrc = fs.readFileSync(
+        path.join(repoRoot, 'src/services/storage.ts'),
+        'utf8'
+      );
+      assert.match(
+        storageSrc,
+        /enqueueKeyWrite\(KEYS\.HUNGER_RESCUE_COUNT,\s*\(\)\s*=>/
+      );
+
+      const bumpSrc = fs.readFileSync(
+        path.join(repoRoot, 'scripts/bump-version.js'),
+        'utf8'
+      );
+      assert.ok(bumpSrc.includes('src/services/foodScanner.ts'));
+      assert.ok(bumpSrc.includes('NoonFast-GuowuBushi\\/'));
     }
   );
 

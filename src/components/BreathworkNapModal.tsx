@@ -28,6 +28,7 @@ import { tx, txf } from '../i18n/uiPhrasebook';
 import {
   claimAudioChannel,
   getActiveAudioChannel,
+  getAudioClaimGeneration,
   registerAudioChannel,
   releaseAudioChannel,
 } from '../services/audioCoordinator';
@@ -310,8 +311,13 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
       const myGen = ++napSessionGenRef.current;
       const stillOwner = await claimAudioChannel('breathwork');
       if (!stillOwner) return;
-      if (napSessionGenRef.current !== myGen || !isMountedRef.current) {
-        releaseAudioChannel('breathwork');
+      const claimGen = getAudioClaimGeneration();
+      if (
+        napSessionGenRef.current !== myGen ||
+        !isMountedRef.current ||
+        getActiveAudioChannel() !== 'breathwork'
+      ) {
+        releaseAudioChannel('breathwork', claimGen);
         return;
       }
       setNapCompletedBanner(false);
@@ -328,8 +334,12 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
             staysActiveInBackground: true,
             shouldDuckAndroid: true,
           });
-          if (napSessionGenRef.current !== myGen || !isMountedRef.current) {
-            releaseAudioChannel('breathwork');
+          if (
+            napSessionGenRef.current !== myGen ||
+            !isMountedRef.current ||
+            getActiveAudioChannel() !== 'breathwork'
+          ) {
+            releaseAudioChannel('breathwork', claimGen);
             return;
           }
           const { sound } = await Audio.Sound.createAsync(asset, {
@@ -337,10 +347,14 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
             volume: 0.42,
             shouldPlay: true,
           });
-          if (napSessionGenRef.current !== myGen || !isMountedRef.current) {
+          if (
+            napSessionGenRef.current !== myGen ||
+            !isMountedRef.current ||
+            getActiveAudioChannel() !== 'breathwork'
+          ) {
             await sound.stopAsync().catch(() => {});
             await sound.unloadAsync().catch(() => {});
-            releaseAudioChannel('breathwork');
+            releaseAudioChannel('breathwork', claimGen);
             return;
           }
           ambientSoundRef.current = sound;
@@ -349,8 +363,18 @@ export const BreathworkNapModal: React.FC<BreathworkNapModalProps> = ({
         }
       }
 
-      if (napSessionGenRef.current !== myGen || !isMountedRef.current) {
-        releaseAudioChannel('breathwork');
+      if (
+        napSessionGenRef.current !== myGen ||
+        !isMountedRef.current ||
+        getActiveAudioChannel() !== 'breathwork'
+      ) {
+        if (ambientSoundRef.current) {
+          const straySound = ambientSoundRef.current;
+          ambientSoundRef.current = null;
+          await straySound.stopAsync().catch(() => {});
+          await straySound.unloadAsync().catch(() => {});
+        }
+        releaseAudioChannel('breathwork', claimGen);
         return;
       }
       timerRef.current = setInterval(() => {
