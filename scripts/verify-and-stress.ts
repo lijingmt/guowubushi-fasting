@@ -33027,6 +33027,201 @@ async function main() {
     }
   );
 
+  await runSection(
+    '678. Sprint 586 — WeeklyInsightReport Full 15-Language Parity (Modes, Headlines, Bodies & in-ID Alias)',
+    () => {
+      const locales = [
+        'zh',
+        'zh-Hant',
+        'en',
+        'es',
+        'ja',
+        'ko',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ru',
+        'ar',
+        'hi',
+        'th',
+        'vi',
+        'id',
+      ] as const;
+      const cjkRe = /[\u4e00-\u9fff]/;
+      const jaKanaRe = /[ぁ-んァ-ン]/;
+
+      const comparisonBase = {
+        today: '2026-12-17',
+        checkInRecords: [
+          {
+            id: 'c1',
+            date: '2026-12-16',
+            completed: true,
+            brokeAfterNoon: false,
+            checkInTime: 1,
+            meditation: true,
+          },
+          {
+            id: 'c2',
+            date: '2026-12-15',
+            completed: false,
+            brokeAfterNoon: true,
+            checkInTime: 2,
+            meditation: false,
+          },
+        ],
+        practiceRecords: [
+          {
+            id: 'p1',
+            date: '2026-12-16',
+            timestamp: 1,
+            type: 'meditation' as const,
+            duration: 20,
+            mode: 'vitality_transmutation' as const,
+          },
+        ],
+        fastingSessions: [],
+        cravingEvents: [
+          {
+            id: 'cr1',
+            date: '2026-12-15',
+            hour: 20,
+            shichenIndex: 10,
+            trigger: 'habit' as const,
+            survived: true,
+            durationSec: 60,
+            timestamp: 1,
+          },
+        ],
+      };
+
+      const nonMedBase = {
+        today: '2026-12-17',
+        checkInRecords: [
+          {
+            id: 'c1',
+            date: '2026-12-16',
+            completed: true,
+            brokeAfterNoon: false,
+            checkInTime: 1,
+            meditation: false,
+          },
+        ],
+        practiceRecords: [],
+        fastingSessions: [],
+        cravingEvents: [
+          {
+            id: 'cr1',
+            date: '2026-12-16',
+            hour: 20,
+            shichenIndex: 10,
+            trigger: 'habit' as const,
+            survived: true,
+            durationSec: 60,
+            timestamp: 1,
+          },
+        ],
+      };
+
+      const enComp = buildWeeklyInsightReport({ ...comparisonBase, language: 'en' });
+      const enNonMed = buildWeeklyInsightReport({ ...nonMedBase, language: 'en' });
+      assert.ok(enComp.correlationDeltaPct > 0);
+      assert.strictEqual(enNonMed.meditationDaysCount, 0);
+
+      for (const loc of locales) {
+        const comp = buildWeeklyInsightReport({ ...comparisonBase, language: loc as never });
+        const nonMed = buildWeeklyInsightReport({ ...nonMedBase, language: loc as never });
+
+        for (const field of [
+          comp.topMeditationModeLabel,
+          comp.headline,
+          comp.insightBody,
+          nonMed.topMeditationModeLabel,
+          nonMed.topScriptureLabel,
+          nonMed.headline,
+          nonMed.insightBody,
+        ]) {
+          assert.ok(field.trim().length > 0, `${loc} weekly insight field empty`);
+          if (loc === 'ja') {
+            assert.ok(jaKanaRe.test(field), `ja weekly insight missing kana: ${field}`);
+          } else if (loc !== 'zh' && loc !== 'zh-Hant') {
+            assert.strictEqual(cjkRe.test(field), false, `${loc} weekly insight leaked CJK: ${field}`);
+          }
+        }
+
+        if (loc !== 'en') {
+          assert.notEqual(
+            comp.topMeditationModeLabel,
+            enComp.topMeditationModeLabel,
+            `${loc} comp mode label leaked EN`
+          );
+          assert.notEqual(comp.headline, enComp.headline, `${loc} comp headline leaked EN`);
+          assert.notEqual(comp.insightBody, enComp.insightBody, `${loc} comp body leaked EN`);
+          assert.notEqual(
+            nonMed.topMeditationModeLabel,
+            enNonMed.topMeditationModeLabel,
+            `${loc} nonMed fallback mode leaked EN`
+          );
+          assert.notEqual(
+            nonMed.topScriptureLabel,
+            enNonMed.topScriptureLabel,
+            `${loc} nonMed fallback scripture leaked EN`
+          );
+          assert.notEqual(nonMed.headline, enNonMed.headline, `${loc} nonMed headline leaked EN`);
+          assert.notEqual(nonMed.insightBody, enNonMed.insightBody, `${loc} nonMed body leaked EN`);
+        }
+      }
+
+      // All 4 meditation modes checked across key scripts
+      const modes = ['standard', 'vitality_transmutation', 'ear_organ_perfect', 'cantongqi_alchemy'] as const;
+      for (const mode of modes) {
+        const enModeReport = buildWeeklyInsightReport({
+          ...comparisonBase,
+          practiceRecords: [{ ...comparisonBase.practiceRecords[0], mode }],
+          language: 'en',
+        });
+        for (const loc of ['ja', 'ko', 'fr', 'de', 'ar', 'th', 'id'] as const) {
+          const mReport = buildWeeklyInsightReport({
+            ...comparisonBase,
+            practiceRecords: [{ ...comparisonBase.practiceRecords[0], mode }],
+            language: loc as never,
+          });
+          assert.notEqual(
+            mReport.topMeditationModeLabel,
+            enModeReport.topMeditationModeLabel,
+            `${loc} mode ${mode} leaked EN`
+          );
+          if (loc === 'ja') {
+            assert.ok(
+              jaKanaRe.test(mReport.topMeditationModeLabel),
+              `ja mode ${mode} missing kana: ${mReport.topMeditationModeLabel}`
+            );
+          } else {
+            assert.strictEqual(
+              cjkRe.test(mReport.topMeditationModeLabel),
+              false,
+              `${loc} mode ${mode} leaked CJK: ${mReport.topMeditationModeLabel}`
+            );
+          }
+        }
+      }
+
+      const idComp = buildWeeklyInsightReport({ ...comparisonBase, language: 'id' as never });
+      const inIdComp = buildWeeklyInsightReport({ ...comparisonBase, language: 'in-ID' as never });
+      assert.strictEqual(inIdComp.topMeditationModeLabel, idComp.topMeditationModeLabel);
+      assert.strictEqual(inIdComp.headline, idComp.headline);
+      assert.strictEqual(inIdComp.insightBody, idComp.insightBody);
+
+      const idNonMed = buildWeeklyInsightReport({ ...nonMedBase, language: 'id' as never });
+      const inIdNonMed = buildWeeklyInsightReport({ ...nonMedBase, language: 'in-ID' as never });
+      assert.strictEqual(inIdNonMed.topMeditationModeLabel, idNonMed.topMeditationModeLabel);
+      assert.strictEqual(inIdNonMed.topScriptureLabel, idNonMed.topScriptureLabel);
+      assert.strictEqual(inIdNonMed.headline, idNonMed.headline);
+      assert.strictEqual(inIdNonMed.insightBody, idNonMed.insightBody);
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
