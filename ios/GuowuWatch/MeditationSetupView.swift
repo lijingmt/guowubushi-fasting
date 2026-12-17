@@ -75,7 +75,7 @@ struct MeditationSetupView: View {
                 Image(systemName: mode.iconName)
                   .font(.caption)
                   .foregroundColor(selected ? .black : mode.accentColor)
-                Text(mode.title(zh))
+                Text(mode.title(zh, isHant: isHant))
                   .font(.system(size: 11, weight: .semibold))
                   .lineLimit(1)
                   .minimumScaleFactor(0.75)

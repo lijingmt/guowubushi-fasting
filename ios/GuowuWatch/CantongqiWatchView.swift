@@ -73,7 +73,7 @@ struct CantongqiWatchView: View {
             .font(.caption2.weight(.semibold))
             .lineLimit(1)
           Spacer()
-          Text(entry.suitabilityLabel(zh))
+          Text(entry.suitabilityLabel(zh, isHant: isHant))
             .font(.system(size: 10, weight: .bold))
             .padding(.horizontal, 6)
             .padding(.vertical, 2)

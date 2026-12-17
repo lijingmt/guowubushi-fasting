@@ -75,7 +75,7 @@ struct ActiveMeditationView: View {
           HStack(spacing: 4) {
             Text(mode == .cantongqi
               ? "\(stageIdx + 1)/4 · \(outline.shichenName(zh)) \(outline.hexagramSymbol)"
-              : mode.title(zh))
+              : mode.title(zh, isHant: isHant))
               .font(.system(size: 11, weight: .semibold))
               .foregroundColor(accent)
             if mode == .cantongqi && !isLuminanceReduced {
@@ -115,7 +115,7 @@ struct ActiveMeditationView: View {
             .lineLimit(2)
             .padding(.horizontal, 14)
         } else {
-          Text(workoutManager.isPaused ? (isHant ? "已暫停" : (zh ? "已暂停" : "Paused")) : mode.subtitle(zh))
+          Text(workoutManager.isPaused ? (isHant ? "已暫停" : (zh ? "已暂停" : "Paused")) : mode.subtitle(zh, isHant: isHant))
             .font(.system(size: 11))
             .foregroundColor(.secondary)
             .lineLimit(1)

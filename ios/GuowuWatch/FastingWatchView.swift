@@ -15,7 +15,7 @@ struct FastingWatchView: View {
     TimelineView(.periodic(from: .now, by: isLuminanceReduced ? 60.0 : 1.0)) { context in
       let phase = st.currentPhaseProgressAndRemaining(now: context.date)
       let liveHour = Calendar.current.component(.hour, from: context.date)
-      let liveShichen = zh ? ChineseTimeHelper.shichenZh(forHour: liveHour) : ChineseTimeHelper.shichenEn(forHour: liveHour)
+      let liveShichen = zh ? ChineseTimeHelper.shichenZh(forHour: liveHour, isHant: isHant) : ChineseTimeHelper.shichenEn(forHour: liveHour)
       let ringColor = phase.isFasting
         ? Color(red: 0.27, green: 0.78, blue: 0.58)
         : Color(red: 0.92, green: 0.72, blue: 0.29)

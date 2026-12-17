@@ -22942,6 +22942,23 @@ async function main() {
     }
   );
 
+  await runSection(
+    '443. Sprint 351 — Apple Watch SwiftUI Views Passing isHant to Shichen, Mode & Suitability Models',
+    () => {
+      const repoRoot = path.resolve(__dirname, '..');
+      const watchDir = path.join(repoRoot, 'ios/GuowuWatch');
+      const fw = fs.readFileSync(path.join(watchDir, 'FastingWatchView.swift'), 'utf8');
+      const cq = fs.readFileSync(path.join(watchDir, 'CantongqiWatchView.swift'), 'utf8');
+      const setup = fs.readFileSync(path.join(watchDir, 'MeditationSetupView.swift'), 'utf8');
+      const active = fs.readFileSync(path.join(watchDir, 'ActiveMeditationView.swift'), 'utf8');
+
+      assert.ok(fw.includes('ChineseTimeHelper.shichenZh(forHour: liveHour, isHant: isHant)'));
+      assert.ok(cq.includes('entry.suitabilityLabel(zh, isHant: isHant)'));
+      assert.ok(setup.includes('mode.title(zh, isHant: isHant)'));
+      assert.ok(active.includes('mode.subtitle(zh, isHant: isHant)'));
+    }
+  );
+
   console.log('\nALL VERIFICATION & STRESS TESTS PASSED');
 }
 
