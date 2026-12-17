@@ -151,16 +151,40 @@ export function SocialProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (remoteFriends.length === 0) return;
 
+    const remoteMap = new Map<string, Friend>();
+    for (const r of remoteFriends) {
+      if (r.userId) remoteMap.set(r.userId, r);
+    }
     const missing = remoteFriends.filter(
       (remote) => remote.userId && !friends.some((local) => local.userId === remote.userId)
     );
-    if (missing.length === 0) return;
+    const toPersist: Friend[] = [...missing];
+    let hasRename = false;
+    const updatedExisting = friends.map((local) => {
+      const remote = remoteMap.get(local.userId);
+      const nextNick = (remote?.nickname || '').trim();
+      if (nextNick && nextNick !== (local.nickname || '').trim()) {
+        hasRename = true;
+        const updatedFriend = { ...local, nickname: nextNick };
+        toPersist.push(updatedFriend);
+        return updatedFriend;
+      }
+      return local;
+    });
+    if (missing.length === 0 && !hasRename) return;
 
-    setFriends((prev) => [...prev, ...missing]);
-    missing.forEach((friend) => {
+    setFriends([...updatedExisting, ...missing]);
+    toPersist.forEach((friend) => {
       void storageSaveFriend(friend);
     });
   }, [remoteFriends, friends]);
+
+  useEffect(() => {
+    if (!partykit.isConnected) {
+      lastLeaderboardPublishRef.current = '';
+      lastSharedStatsRef.current = '';
+    }
+  }, [partykit.isConnected]);
 
   const connect = useCallback(() => {
     if (userId) {

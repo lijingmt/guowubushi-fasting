@@ -45,6 +45,7 @@ import {
   getDeterministicCallsign,
   getUserShortTag,
   isPlaceholderNickname,
+  normalizeNicknameForCompare,
   pickUniqueCallsignSuggestion,
   resolvePractitionerName,
 } from '../src/utils/leaderboardDisplay';
@@ -8980,6 +8981,34 @@ async function main() {
       speechSrc.includes('queuedRequest?.promise?.resolve(false)') &&
       speechSrc.includes('pendingPromise?.resolve(false)'),
       'GuowuSoftSpeechModule.kt missing TextToSpeech.ERROR check or invalidate promise cleanup'
+    );
+  });
+
+  await runSection('161. Sprint 69: Visual-Clone Leaderboard Disambiguation, Multi-Lang Placeholders & SocialContext Friend/Reconnect Sync', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+
+    assert.strictEqual(isPlaceholderNickname('Anónimo'), true);
+    assert.strictEqual(isPlaceholderNickname('匿名ユーザー'), true);
+    assert.strictEqual(isPlaceholderNickname('익명'), true);
+    assert.strictEqual(isPlaceholderNickname('禅友'), true);
+    assert.strictEqual(isPlaceholderNickname(' \u200B '), true);
+    assert.strictEqual(normalizeNicknameForCompare('Pine\u200B   Walker'), 'pine walker');
+    assert.strictEqual(getAvatarVisual('u1', '').initial, '✦');
+
+    const e1 = calculatePeriodStats('usr_1001_aaaa', 'Pine  Walker', [], [], 5);
+    const e2 = calculatePeriodStats('usr_1002_bbbb', 'Pine\u200B Walker', [], [], 4);
+    const rows = buildLeaderboardDisplayRows([e1, e2], 'en');
+    assert.strictEqual(rows.length, 2);
+    assert.ok(rows[0].disambiguator && rows[1].disambiguator, 'Visual-clone names must both receive #XXXX disambiguators');
+    assert.notStrictEqual(rows[0].disambiguator, rows[1].disambiguator);
+    assert.strictEqual(checkNicknameAvailability('Pine   Walker', 'usr_1003_cccc', [e1, e2], 'en').status, 'taken');
+
+    const socialCtxSrc = fs.readFileSync(path.join(repoRoot, 'src/context/SocialContext.tsx'), 'utf8');
+    assert.ok(
+      socialCtxSrc.includes('hasRename') &&
+      socialCtxSrc.includes('lastLeaderboardPublishRef.current = \'\'') &&
+      socialCtxSrc.includes('lastSharedStatsRef.current = \'\''),
+      'SocialContext.tsx missing friend rename sync or reconnect curve republish reset'
     );
   });
 

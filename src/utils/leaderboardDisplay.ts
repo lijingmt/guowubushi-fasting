@@ -147,14 +147,38 @@ const PLACEHOLDER_NICKNAMES = new Set([
   '未知',
   '用户',
   '用戶',
+  'anónimo',
+  'anonimo',
+  'anonyme',
+  'anonym',
+  '匿名ユーザー',
+  '익명',
+  'no name',
+  'none',
+  '无名氏',
+  '無名氏',
+  '过午道友',
+  '過午道友',
+  '禅修者',
+  '禪修者',
+  '禅友',
+  '禪友',
 ]);
+
+export function stripInvisibleChars(raw: string | undefined | null): string {
+  return (raw || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+}
+
+export function normalizeNicknameForCompare(raw: string | undefined | null): string {
+  return stripInvisibleChars(raw).replace(/\s+/g, ' ').toLowerCase();
+}
 
 /**
  * Returns true when a raw nickname is empty or an unpersonalized placeholder (e.g. "Anonymous").
  */
 export function isPlaceholderNickname(raw: string | undefined | null): boolean {
-  const trimmed = (raw || '').trim();
-  return trimmed.length === 0 || PLACEHOLDER_NICKNAMES.has(trimmed.toLowerCase());
+  const norm = normalizeNicknameForCompare(raw);
+  return norm.length === 0 || PLACEHOLDER_NICKNAMES.has(norm);
 }
 
 /**
@@ -168,7 +192,7 @@ export function resolvePractitionerName(
 ): string {
   return isPlaceholderNickname(nickname)
     ? getDeterministicCallsign(userId, language)
-    : (nickname || '').trim();
+    : stripInvisibleChars(nickname);
 }
 
 /**
@@ -180,8 +204,8 @@ export function getAvatarVisual(
 ): { bgColor: string; textColor: string; initial: string } {
   const paletteIdx = hashUserId32(`avatar:${userId || displayName}`) % EASTERN_AVATAR_PALETTE.length;
   const palette = EASTERN_AVATAR_PALETTE[paletteIdx];
-  const trimmed = (displayName || '').trim();
-  const initial = trimmed ? Array.from(trimmed)[0].toUpperCase() : '禅';
+  const trimmed = stripInvisibleChars(displayName);
+  const initial = trimmed ? Array.from(trimmed)[0].toUpperCase() : '✦';
   return {
     bgColor: palette.bgColor,
     textColor: palette.textColor,
@@ -218,12 +242,12 @@ export function buildLeaderboardDisplayRows(
 
   const nameCounts = new Map<string, number>();
   for (const item of resolved) {
-    const norm = item.baseName.toLowerCase();
+    const norm = normalizeNicknameForCompare(item.baseName);
     nameCounts.set(norm, (nameCounts.get(norm) || 0) + 1);
   }
 
   return resolved.map((item) => {
-    const isDuplicate = (nameCounts.get(item.baseName.toLowerCase()) || 0) > 1;
+    const isDuplicate = (nameCounts.get(normalizeNicknameForCompare(item.baseName)) || 0) > 1;
     const disambiguator = isDuplicate ? `#${getUserShortTag(item.entry.userId)}` : null;
     const visual = getAvatarVisual(item.entry.userId, item.baseName);
     return {
@@ -278,20 +302,20 @@ export function checkNicknameAvailability(
   entries: ReadonlyArray<LeaderboardEntry>,
   language: Language,
 ): NicknameAvailabilityResult {
-  const trimmed = (rawName || '').trim();
+  const trimmed = stripInvisibleChars(rawName);
   if (!trimmed) {
     return { status: 'empty', takenByCount: 0 };
   }
   if (isPlaceholderNickname(trimmed)) {
     return { status: 'placeholder', takenByCount: 0 };
   }
-  const target = trimmed.toLowerCase();
+  const target = normalizeNicknameForCompare(trimmed);
   const matchedUsers = new Set<string>();
   for (const entry of entries) {
     if (!entry?.userId || entry.userId === myUserId) continue;
-    const resolved = resolvePractitionerName(entry.nickname, entry.userId, language).toLowerCase();
+    const resolved = normalizeNicknameForCompare(resolvePractitionerName(entry.nickname, entry.userId, language));
     const rawCustom = !isPlaceholderNickname(entry.nickname)
-      ? (entry.nickname || '').trim().toLowerCase()
+      ? normalizeNicknameForCompare(entry.nickname)
       : '';
     if (resolved === target || (rawCustom && rawCustom === target)) {
       matchedUsers.add(entry.userId);
@@ -312,13 +336,13 @@ export function pickUniqueCallsignSuggestion(
 ): string {
   const taken = new Set<string>();
   for (const name of existingNames) {
-    const clean = (name || '').trim().toLowerCase();
+    const clean = normalizeNicknameForCompare(name);
     if (clean) taken.add(clean);
   }
   const base = Math.abs(Math.floor(seed ?? Date.now()));
   for (let i = 0; i < 64; i++) {
     const candidate = getDeterministicCallsign(`suggest:${base + i * 7919}:${i}`, language);
-    if (!taken.has(candidate.toLowerCase())) {
+    if (!taken.has(normalizeNicknameForCompare(candidate))) {
       return candidate;
     }
   }
